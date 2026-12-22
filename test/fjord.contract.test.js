@@ -126,7 +126,7 @@ describe('Fjord Harbour: the built place', () => {
     for (const k of ['fjord:wall', 'fjord:falls', 'fjord:mist', 'fjord:water', 'fjord:far', 'fjordb:village', 'fjordb:glow', 'fjordb:jetty', 'fjordb:rocks', 'fjordb:shore', 'fjordb:beach']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(26126); // 1.25 times the 20,900 of 2026-12-21 (26,125): the water pass (a shoreline and wind ripples, 1,500 triangles) raised it from 26,000
+    expect(tris).toBeLessThan(27626); // (the undergrowth, water and nature corners passes together: 27,311 built + 1%)
     expect(scene.children.length).toBeLessThan(33); // (the landmark pass adds its one mesh)
   });
   it('draws the ridges without fog (their haze is painted in) and the falls and spray transparent; the windows are unlit', () => {
@@ -829,5 +829,68 @@ describe('Fjord Harbour: water and weather (beauty pass)', async () => {
     expect(s.children.length).toBe(before);
     expect(mine(s).draws).toBe(2);
     expect(() => { for (const p of W.createFjordWater({ scene: new THREE.Scene() }).pieces) p.dispose(); }).not.toThrow();
+  });
+});
+
+describe('Fjord Harbour: nature corners (beauty pass)', async () => {
+  const C = await import('../src/world/fjordcorners.js');
+  const R = await import('../src/world/fjordrock.js');
+  const trisOf = (g) => (g.attributes.position ? g.attributes.position.count / 3 : 0);
+  const withTier = (tier, reducedMotion = false) => { const s = new THREE.Scene(); const a = build(s, { water: { quality: tier, reducedMotion } }); return { s, a }; };
+  const drawn = (s) => {
+    const mesh = s.getObjectByName('fjord:corners'), ferns = s.getObjectByName('fjord:cornerferns'), inst = ferns?.children.find((c) => c.isInstancedMesh);
+    return { mesh, ferns, inst, n: inst ? inst.count * trisOf(inst.geometry) : 0 };
+  };
+  it('draws the same corners every time (seeded, no random number): same seed, same triangles', () => {
+    expect(Array.from(C.cornersGeometry('high').attributes.position.array)).toEqual(Array.from(C.cornersGeometry('high').attributes.position.array));
+    expect(JSON.stringify(C.fernPlan())).toBe(JSON.stringify(C.fernPlan()));
+    expect(['fjordcorners', 'fjordcornerbody', 'fjordcornergeo'].map((f) => readSource(`src/world/${f}.js`)).join('\n')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('keeps every corner inside the place, off every path, collider, the water, the spawn and the driftwood', () => {
+    const logs = R.driftwoodPlan();
+    for (const f of C.footprints()) {
+      expect(inside(f.x, f.z, 2), `(${f.x}, ${f.z}) inside`).toBe(true);
+      expect(P.pathGap(f.x, f.z), `(${f.x}, ${f.z}) off the paths`).toBeGreaterThan(f.r + 0.2);
+      expect(P.inWater(f.x, f.z)).toBe(false);
+      expect(Math.hypot(f.x - P.FJORDHARBOUR_SPAWN.x, f.z - P.FJORDHARBOUR_SPAWN.z)).toBeGreaterThan(3);
+      for (const c of colliders) expect(Math.hypot(f.x - c.x, f.z - c.z), `(${f.x}, ${f.z}) clear of (${c.x}, ${c.z})`).toBeGreaterThan(c.r + f.r * 0.6);
+      for (const l of logs) expect(Math.hypot(f.x - l.x, f.z - l.z)).toBeGreaterThan(l.len / 2 + f.r);
+    }
+  });
+  it('is one mesh and one instanced fern draw, under the triangle cap, every vertex finite and low (every body under 0.3 m)', () => {
+    const { mesh, ferns, inst, n } = drawn(withTier(null).s);
+    expect(mesh).toBeTruthy();
+    expect(mesh.castShadow).toBe(false);
+    expect(inst).toBeTruthy();
+    expect(ferns.children.filter((c) => c.isInstancedMesh)).toHaveLength(1);
+    expect(trisOf(mesh.geometry) + n).toBeLessThanOrEqual(C.CAP);
+    expect(trisOf(mesh.geometry)).toBeGreaterThan(1200);
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { expect([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)).toBe(true); expect(p.getY(i)).toBeLessThan(0.45); expect(p.getY(i)).toBeGreaterThan(-0.02); }
+  });
+  it('adds no light and no collider', () => {
+    const { s, a } = withTier(null); let lights = 0; s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(a.colliders).toEqual(colliders);
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    const hi = drawn(withTier(null).s), lo = drawn(withTier({ name: 'low' }).s), lite = drawn(withTier({ name: 'lite' }).s);
+    expect(trisOf(lo.mesh.geometry)).toBeLessThanOrEqual(trisOf(hi.mesh.geometry) * 0.55);
+    expect(trisOf(lo.mesh.geometry)).toBeGreaterThan(trisOf(hi.mesh.geometry) * 0.25);
+    expect(lo.n).toBeLessThanOrEqual(hi.n * 0.5);
+    expect(lite.mesh).toBeUndefined();
+    expect(lite.ferns).toBeUndefined();
+    expect(C.cornersLevel({ bare: true })).toBe('lite');
+    expect(C.cornersLevel({ rung: 5 })).toBe('lite');
+    expect(C.cornersLevel({ name: 'low' })).toBe('low');
+    expect(trisOf(C.cornersGeometry('lite'))).toBe(0);
+  });
+  it('holds a still frame under reduced motion: the ferns do not move with the clock', () => {
+    const { s, a } = withTier(null, true), life = a.life({ scene: s, reducedMotion: true });
+    const mats = () => Array.from(drawn(s).inst.instanceMatrix.array);
+    const before = mats();
+    life.update(1, 5, { x: 0, z: 46 }); life.update(1, 9, { x: 0, z: 46 });
+    expect(mats()).toEqual(before);
+    expect(Array.from(drawn(s).mesh.geometry.attributes.position.array)).toEqual(Array.from(C.cornersGeometry('high').attributes.position.array));
   });
 });

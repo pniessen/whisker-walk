@@ -961,6 +961,82 @@ describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only 
   });
 });
 
+// ---- beauty pass: big plants (venicegreen.js: two plane trees on the north bank, two tubs at the lane's mouth; the nature kit's makeTreeCrown and makeShrub) ----------------
+const GRN = await import('../src/world/venicegreen.js');
+const { createKit: greenKit } = await import('../src/world/venicekit.js');
+
+describe('Venice: beauty pass (big plants)', () => {
+  const spots = [...GRN.TREES, ...GRN.TUBS];
+  const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) n += (m.geometry.attributes.position.count / 3) * (m.count ?? 1); }); return n; };
+  const make = (/** @type {any} */ o = {}) => { const scene = new THREE.Scene(); return { scene, g: GRN.createGreenery({ scene, ...o }) }; };
+
+  it('stands every plant inside the bounds, off the paths, the colliders, the water and the story points', () => {
+    const clear = [...P.SCENICS, ...P.FINDS, P.LAMP_HOOK, P.PARCEL_PICKUP, ...P.LAMP_CALM.stones, ...P.PIGEONS, ...P.PIGEON_LANDS, ...P.CAFES];
+    for (const p of spots) {
+      expect(inside(p.x, p.z, 2), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z}) path`).toBeGreaterThan(0.5);
+      for (const c of P.veniceColliders().filter((k) => Math.hypot(k.x - p.x, k.z - p.z) > 0.01)) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `(${p.x}, ${p.z}) collider`).toBeGreaterThan(0.25);
+      for (const s of clear) expect(Math.hypot(s.x - p.x, s.z - p.z), `(${p.x}, ${p.z}) near ${s.x}, ${s.z}`).toBeGreaterThan(2.5);
+      for (const w of P.WATERS) expect(p.x < w.minX || p.x > w.maxX || p.z < w.minZ || p.z > w.maxZ, `(${p.x}, ${p.z}) in ${w.id}`).toBe(true);
+    }
+  });
+  it('is plain seeded data: two builds make the same plants, and the trees differ in size and turn', () => {
+    const a = make(), b = make();
+    const key = (/** @type {{ g: ReturnType<typeof GRN.createGreenery> }} */ r) => r.g.parts.map((p) => /** @type {THREE.InstancedMesh} */ (p.object.children[0]).instanceMatrix.array.join(','));
+    expect(key(b)).toEqual(key(a));
+    expect(new Set(GRN.TREES.map((t) => t.scale)).size).toBe(GRN.TREES.length);
+    expect(new Set(GRN.TREES.map((t) => t.yaw)).size).toBe(GRN.TREES.length);
+    a.g.dispose(); b.g.dispose();
+  });
+  it('gives every trunk and tub a collider, and keeps the tubs off every door', () => {
+    const cols = P.veniceColliders();
+    for (const p of spots) expect(cols.some((c) => c.x === p.x && c.z === p.z && c.r >= 0.3), `(${p.x}, ${p.z})`).toBe(true);
+    const units = P.houseUnits().filter((u) => u.z > 15 && u.z < 21 && u.x > -16 && u.x < 16);
+    for (const t of GRN.TUBS) for (const u of units) { // a door stands a quarter of the front from the unit's middle, on one side: stay clear of both
+      for (const d of [-0.25, 0.25]) expect(Math.abs(t.x - (u.x + d * u.w)), `tub ${t.x} door of ${u.x}`).toBeGreaterThan(t.r + 0.58);
+    }
+  });
+  it('costs at most three draws and 2500 triangles in all (plants, stone rings and tubs); every plant stays on LOW and LITE, in a cheaper shape', () => {
+    const kit = greenKit();
+    GRN.drawPlanters(kit);
+    const stone = kit.meshes().reduce((n, m) => n + trisOf(m), 0);
+    const hi = make({ tier: 'high' }), lo = make({ tier: 'low' }), lite = make({ tier: 'lite' });
+    expect(hi.g.stats.draws).toBeLessThanOrEqual(3);
+    expect(stone + trisOf(hi.scene)).toBeLessThanOrEqual(2500);
+    for (const r of [hi, lo, lite]) expect(r.g.parts.reduce((n, p) => n + p.stats.count, 0), 'every tree and tub drawn').toBe(spots.length);
+    expect(trisOf(lo.scene)).toBeLessThan(trisOf(hi.scene));
+    expect(trisOf(lite.scene)).toBeLessThanOrEqual(trisOf(lo.scene));
+    for (const r of [hi, lo, lite]) r.g.dispose();
+  });
+  it('casts shade from the crowns on every setting, not from the tubs', () => {
+    for (const tier of ['high', 'low', 'lite']) {
+      const { g } = make({ tier });
+      expect(g.parts[0].stats.shadowTriangles, tier).toBeGreaterThan(0);
+      expect(g.parts[1].stats.shadowTriangles, tier).toBe(0);
+      g.dispose();
+    }
+  });
+  it('holds one still frame under reduced motion and frees everything on dispose', () => {
+    const { scene, g } = make({ reducedMotion: true });
+    const u = /** @type {any} */ (/** @type {THREE.Mesh} */ (g.parts[0].object.children[0]).material).userData.plantUniforms;
+    const before = u.uTime.value;
+    g.update(1, { x: -5, z: 2 }); g.update(9, { x: -5.5, z: 2.4 });
+    expect(u.uTime.value).toBe(before);
+    expect(scene.children).toHaveLength(2);
+    g.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is part of the stage: its life makes the greens and its draw makes the stone', () => {
+    expect(readSource('src/world/venicestageb.js')).toContain('createGreenery(ctx)');
+    expect(readSource('src/world/venicestageb.js')).toContain('drawPlanters(kit)');
+    const scene = new THREE.Scene();
+    const life = build(new THREE.Scene()).life({ scene });
+    expect(scene.children.some((o) => o.name === 'venice:green')).toBe(true);
+    life.dispose();
+    expect(scene.children.some((o) => o.name === 'venice:green')).toBe(false);
+  });
+});
+
 describe('Venice: beauty pass (birds and insects)', () => {
   const make = async (extra = {}) => { const VB = await import('../src/world/venicebirds.js'); const scene = new THREE.Scene(); return { VB, scene, b: VB.createVeniceBirds({ scene, ...extra }) }; };
   const state = (b) => b.birds.birds.map((s) => [s.x, s.y, s.z].map((v) => Math.round(v * 1e4) / 1e4));
@@ -1501,5 +1577,61 @@ describe('Venice: the pigeons\' sitting spot', () => {
     expect(last.fx).toEqual(expect.arrayContaining(['sitspot', 'lightpool']));
     expect(last.beacon.pools[0]).toMatchObject({ x: last.where.x, z: last.where.z });
     expect(last.kidSays).not.toMatch(/\{Act\}/); // (the step is done by walking in: no press is offered, so none is promised)
+  });
+});
+
+const VU = await import('../src/world/veniceundergrowth.js');
+describe('Venice: beauty pass "undergrowth" (wall-foot grass and wall flowers beside the arrival path)', () => {
+  const make = async (extra = {}) => { const scene = new THREE.Scene(); const u = VU.addUndergrowth({ scene, ...extra }); await u.ready; return { scene, u }; };
+  const tris = (u) => u.parts.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = async () => [...(await VU.tuftPlacements()), ...VU.daisyPlacements()];
+  const pos = (u) => u.parts.map((p) => { const out = []; p.object.traverse((o) => { if (o.isInstancedMesh) out.push(Array.from(o.instanceMatrix.array)); }); return out; });
+  it('is two instanced meshes (two draw calls) under 2,500 triangles, and goes away with dispose', async () => {
+    const { scene, u } = await make();
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:undergrowth-grass', 'venice:undergrowth-daisies']);
+    expect(u.parts.reduce((n, p) => n + p.stats.draws, 0)).toBe(2);
+    expect(tris(u)).toBeLessThanOrEqual(2500);
+    u.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same plants for the same seed, and a still frame under reduced motion', async () => {
+    expect(await spots()).toEqual(await spots());
+    const a = await make({ reducedMotion: true }), b = await make({ reducedMotion: true });
+    a.u.update(1, { x: 0, z: 24 }); b.u.update(50, { x: 0, z: 24 });
+    expect(pos(a.u)).toEqual(pos(b.u));
+  });
+  it('stays inside its drifts, off every path and every collider, clear of the finds, and keeps the grass at the kit\'s own size', async () => {
+    const list = await spots();
+    expect((await VU.tuftPlacements()).length).toBeGreaterThan(30);
+    expect(VU.daisyPlacements()).toHaveLength(VU.DAISIES);
+    for (const s of list) {
+      expect(VU.DRIFTS.some((d) => s.x >= d.minX && s.x <= d.maxX && s.z >= d.minZ && s.z <= d.maxZ), `(${s.x}, ${s.z}) in a drift`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `(${s.x}, ${s.z}) off paths`).toBeGreaterThanOrEqual(0.5);
+      for (const c of P.veniceColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, `(${s.x}, ${s.z}) off colliders`).toBeGreaterThan(0.3);
+      expect(VU.undergrowthOk(s.x, s.z)).toBe(true);
+      expect(VU.wallGap(s.x, s.z), `(${s.x}, ${s.z}) within 0.6 m of a wall`).toBeLessThanOrEqual(0.6);
+      for (const d of VU.doors()) expect(Math.hypot(s.x - d.x, s.z - d.z), `(${s.x}, ${s.z}) 1 m clear of a door`).toBeGreaterThanOrEqual(1);
+    }
+    for (const d of VU.DRIFTS) expect(inside(d.minX, d.minZ) && inside(d.maxX, d.maxZ)).toBe(true);
+    for (const d of VU.DRIFTS) for (const s of [...P.FINDS, ...P.SCENICS]) expect(s.x < d.minX || s.x > d.maxX || s.z < d.minZ || s.z > d.maxZ).toBe(true);
+  });
+  it('takes the grass colour from the stone: olive and straw, never a lawn green', () => {
+    const r = (c) => (c >> 16) & 255, g = (c) => (c >> 8) & 255, b = (c) => c & 255;
+    for (const c of [VU.OLIVE, ...VU.STRAW]) { expect(r(c)).toBeGreaterThan(b(c) + 40); expect(g(c) - r(c)).toBeLessThan(25); }
+  });
+  it('draws about half on LOW (the kit\'s own halving, not halved again) and nothing on LITE', async () => {
+    const high = tris((await make()).u), low = tris((await make({ tier: { rung: 3 } })).u), lite = await make({ tier: { rung: 6 } }), bare = await make({ tier: { bare: true } });
+    expect(low).toBeLessThanOrEqual(high / 2 + 1);
+    expect(lite.u.parts).toHaveLength(0);
+    expect(lite.scene.children).toHaveLength(0);
+    expect(bare.u.parts).toHaveLength(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', async () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    await life.under.ready;
+    expect(scene.getObjectByName('venice:undergrowth-grass')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:undergrowth-grass')).toBeUndefined();
   });
 });

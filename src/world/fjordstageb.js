@@ -9,10 +9,10 @@ import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js'; import { drawLandmark, settleLandmark } from './fjordlandmark.js'; import { createFjordWater, addWater } from './fjordwater.js';
 import { drawGround } from './fjordground.js';
-import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { drawFjordUndergrowth, withFjordUndergrowth } from './fjordundergrowth.js';
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { drawCorners, withCorners } from './fjordcorners.js'; import { drawFjordUndergrowth, withFjordUndergrowth } from './fjordundergrowth.js';
 
 /** The trees of the world now standing (drawn with the place, moved by its life). */
-let ug = /** @type {ReturnType<typeof drawFjordUndergrowth> | null} */ (null); let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
+let ug = /** @type {ReturnType<typeof drawFjordUndergrowth> | null} */ (null); let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null); let corners = /** @type {ReturnType<typeof drawCorners> | null} */ (null);
 let fjordWater = /** @type {ReturnType<typeof createFjordWater> | null} */ (null); // (and the water's dressing)
 
 const WOOD = 0x7a5a3a, DECK = 0x8a6a48, SLATE = 0x3d4452, WARM = 0xffd27a, ROCK = P.LOOK.rock, SHADE = P.LOOK.rockShade;
@@ -124,8 +124,8 @@ ST.b = Object.freeze({
     drawScatter(kit, M);    addKit(scene, kit);
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
     drawRockBark(scene); drawLandmark(scene);
-    trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); ug = drawFjordUndergrowth(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); fjordWater = createFjordWater({ scene, tier, reducedMotion: !!water?.reducedMotion });
+    trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); ug = drawFjordUndergrowth(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); fjordWater = createFjordWater({ scene, tier, reducedMotion: !!water?.reducedMotion }); corners = drawCorners(scene, tier, water);
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordUndergrowth(withFjordTrees(addWater(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), fjordWater), trees), ug),
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withCorners(withFjordUndergrowth(withFjordTrees(addWater(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), fjordWater), trees), ug), corners),
 });
