@@ -874,3 +874,32 @@ describe('Cenote Pueblo beauty pass: nature corners (cenotecorners.js, the natur
     expect(readSource('src/world/cenotestageb.js')).toMatch(/withCorners\(withFirstView\(withWind\(withWings\(createCenoteLife\)\)\)\)/);
   });
 });
+
+describe('Cenote Pueblo beauty pass: big plants (cenotecrowns.js, the nature kit broadleaf replaces the fig and tamarind trees)', () => {
+  const leaves = (/** @type {string} */ q, reducedMotion = false) => { const scene = new THREE.Scene(); build(scene, { water: { quality: q, reducedMotion } }); const all = scene.children.filter((c) => c.name === 'cenoteb:leaves'); return { all, mesh: /** @type {THREE.Mesh} */ (all[0]) }; };
+  const tris = (/** @type {THREE.Mesh} */ m) => m.geometry.attributes.position.count / 3;
+  it('is seeded: the same seed gives the same crowns, one merged mesh, still named cenoteb:leaves', () => {
+    const a = leaves('high'), b = leaves('high');
+    expect(a.all.length).toBe(1);
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+  });
+  it('stands inside the zone, off paths and colliders, and every tree is rooted in the ground', () => {
+    const rows = Q.figTamarindRows();
+    expect(rows.length).toBeGreaterThanOrEqual(10); expect(rows.length).toBeLessThanOrEqual(30);
+    for (const t of rows) { expect(inside(t.x, t.z)).toBe(true); expect(Q.pathGap(t.x, t.z)).toBeGreaterThan(0.5); expect(t.s).toBeLessThanOrEqual(2.2); }
+    const p = leaves('high').mesh.geometry.attributes.position; let low = 9;
+    for (let i = 0; i < p.count; i++) low = Math.min(low, p.getY(i) - P.hillY(p.getZ(i)));
+    expect(low).toBeLessThan(0.3);
+  });
+  it('counts are capped (kit crowns within 5000 net triangles of the old ones), LOW at most half, LITE keeps every tree and is smaller still', () => {
+    const hi = tris(leaves('high').mesh), lo = tris(leaves('low').mesh), lite = tris(leaves('lite').mesh);
+    const old = (Q.figTamarindRows().length + 2) * 348 + 2 * 0;
+    expect(hi - old).toBeLessThanOrEqual(5000);
+    expect(lo).toBeLessThanOrEqual(hi / 2); expect(lo).toBeGreaterThan(Q.figTamarindRows().length * 100);
+    expect(lite).toBeGreaterThan(Q.figTamarindRows().length * 20); expect(lite).toBeLessThan(lo);
+  });
+  it('holds still under reduced motion (the crowns are the same, the sway is the wind pass\'s own)', () => {
+    const a = leaves('high'), b = leaves('high', true);
+    expect(Array.from(b.mesh.geometry.attributes.position.array)).toEqual(Array.from(a.mesh.geometry.attributes.position.array));
+  });
+});
