@@ -125,11 +125,11 @@ function clothMaterial(/** @type {THREE.Side} */ side = THREE.DoubleSide, roughn
   float ph = dot(transformed.xz, uWDir) * 0.21 - uWT * 1.5;
   float gust = 0.55 + 0.45 * sin(ph) + 0.18 * sin(ph * 2.3 + 1.7);
   float rip = 0.5 + 0.5 * sin(ph * 1.9 + transformed.x * 2.4 + transformed.z * 1.7);
-  transformed.xz += uWDir * (gust * aMove.x * 0.12 * uWAmp);
-  transformed.y += aMove.y * rip * 0.045 * uWAmp - aMove.x * 0.02 * uWAmp * gust;
+  transformed.xz += uWDir * (gust * aMove.x * 0.28 * uWAmp);
+  transformed.y += aMove.y * rip * 0.1 * uWAmp - aMove.x * 0.04 * uWAmp * gust;
 }`);
   };
-  material.customProgramCacheKey = () => 'sunreed-cloth-v2-' + side;
+  material.customProgramCacheKey = () => 'sunreed-cloth-v4-' + side;
   return { material, uniforms };
 }
 
