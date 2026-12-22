@@ -1012,3 +1012,130 @@ describe('Marrakech Souk: water and weather (beauty pass)', () => {
     still.life.dispose();
   });
 });
+
+describe('Marrakech Souk: the nature corners (beauty pass)', () => {
+  const load = async () => { const C = await import('../src/world/soukcorners.js'); return { C, high: C.buildCorners('high'), low: C.buildCorners('low'), lite: C.buildCorners('lite') }; };
+  it('builds the same pieces every time, with no bad number, above the paving and inside the place', async () => {
+    const { C, high } = await load();
+    const again = C.buildCorners('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    expect(high.pos.concat(high.col).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0.02); // sunk a little into the flags (0.052 to 0.064), never under the joint bed
+      expect(y, `${x},${z}`).toBeLessThan(1.2);
+      expect(inRect(x, z, -3.4, 3.4, -8, 26) || inRect(x, z, -9, 9, -28, -8), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps the small pieces and the grass off every path and out of every collider, and the lane pieces against a wall', async () => {
+    const { C, high } = await load();
+    const walls = new Set(P.wallCircles().map((c) => `${c.x},${c.z}`)), solid = P.marrakechSoukColliders().filter((c) => !walls.has(`${c.x},${c.z}`));
+    for (const [x, z] of C.groundSpots('high')) {
+      if (Math.abs(x) < 3.3 && z > -8) expect(Math.abs(x), `lane piece ${x},${z}`).toBeGreaterThan(2.5);
+      else expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(0.05);
+      expect(solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.05), `${x},${z}`).toBe(false);
+    }
+    for (const g of C.grassSpots()) expect(Math.abs(g.x), `grass ${g.x},${g.z}`).toBeGreaterThan(2.5);
+    for (let i = 0; i < high.pos.length; i += 3) if (high.pos[i + 1] > 0.3 && high.pos[i + 2] > -8) expect(Math.abs(high.pos[i]), `${high.pos[i]},${high.pos[i + 2]}`).toBeGreaterThan(2.45);
+  });
+  it('stays within the budget: 1,500 solid triangles and 6 kit tufts (2,500 together), two draw calls, LOW at most half, LITE none', async () => {
+    const { C, high, low, lite } = await load();
+    const THREE = await import('three');
+    expect(C.TRI_CAP).toBeLessThanOrEqual(1500);
+    expect(high.tris).toBeLessThanOrEqual(C.TRI_CAP);
+    expect(high.tris + C.grassSpots().length * 180).toBeLessThanOrEqual(2500);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.5);
+    expect(lite.tris).toBe(0);
+    for (const tier of ['high', 'low', 'lite']) {
+      const life = { group: new THREE.Group(), update() {}, dispose() {} }, out = /** @type {any} */ (C.addSoukCorners(/** @type {any} */ (life), { tier }));
+      expect(life.group.children.length, tier).toBe(tier === 'lite' ? 0 : 2);
+      if (tier === 'lite') { expect(out).toBe(life); continue; }
+      expect(out.corners.info.drawCalls, tier).toBe(2);
+      expect(out.corners.info.solidTriangles, tier).toBe({ high, low }[/** @type {'high' | 'low'} */ (tier)].tris);
+      expect(out.corners.info.grassTufts, tier).toBeLessThanOrEqual(6);
+      out.update(0.1, 0, { x: 0, z: 20 });
+      out.dispose();
+      expect(life.group.children.length, tier).toBe(0);
+    }
+  });
+  it('uses no random number or clock of its own, and holds one still frame under reduced motion', async () => {
+    const src = readSource('src/world/soukcorners.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+    const THREE = await import('three');
+    const { addSoukCorners } = await import('../src/world/soukcorners.js');
+    const life = { group: new THREE.Group(), update() {}, dispose() {} }, out = /** @type {any} */ (addSoukCorners(/** @type {any} */ (life), { tier: 'high', reducedMotion: true }));
+    const grass = /** @type {any} */ (life.group.getObjectByName('souk:corners:grass'));
+    const t0 = grass.children[0].material.userData.plantUniforms.uTime.value;
+    for (let i = 0; i < 5; i++) out.update(0.5, i, { x: 0, z: 20 });
+    expect(grass.children[0].material.userData.plantUniforms.uTime.value).toBe(t0);
+    out.dispose();
+  });
+  it('is drawn once by the built place (the solid mesh and the grass; none on LITE)', async () => {
+  });
+});
+
+// Wild animals (beauty pass): a tortoise and a hedgehog from the shared nature kit, in the courtyard's open middle (src/world/soukwild.js).
+describe('Marrakech Souk: wild animals (beauty pass)', () => {
+  const mk = async (tier, reducedMotion = false) => { const S = await import('../src/world/soukwild.js'); return { S, w: S.createSoukWild({ tier, reducedMotion }) }; };
+  const snap = (w) => JSON.stringify(w.animals.map((q) => [q.x, q.z, q.yaw]));
+  it('is seeded: the same animals twice; no clock and no random number in the file', async () => {
+    const { w: a } = await mk(), { w: b } = await mk();
+    for (let i = 0; i < 300; i++) { a.update(i * 0.2, { x: 0, z: -11 }); b.update(i * 0.2, { x: 0, z: -11 }); }
+    expect(snap(a)).toBe(snap(b));
+    expect(readSource('src/world/soukwild.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|addCollider|colliders\.push|PointLight|SpotLight/);
+    a.dispose(); b.dispose();
+  });
+  it('keeps a tortoise and a hedgehog (one kind each, never in water) inside the courtyard\'s middle, off every path and solid, all along their rounds, with the cat near and away', async () => {
+    const { S, w } = await mk();
+    expect(S.WILD_PLACES.map((p) => p.kind).sort()).toEqual(['hedgehog', 'turtle']);
+    const solid = P.marrakechSoukColliders().filter((c) => c.z < -9 && c.z > -29 && Math.abs(c.x) < 10 && c.r < 3);
+    for (const p of S.WILD_PLACES) { expect(S.wildOk(p.x, p.z), p.kind).toBe(true); expect(P.pathGap(p.x, p.z), p.kind).toBeGreaterThan(1); expect(P.inWater(p.x, p.z)).toBe(false); }
+    for (let i = 0; i < 1500; i++) {
+      w.update(i * 0.2, i % 400 < 200 ? { x: 0, z: -11 } : undefined);
+      for (const q of w.animals) {
+        expect(S.wildOk(q.x, q.z), `animal ${i}`).toBe(true);
+        expect(P.pathGap(q.x, q.z)).toBeGreaterThan(0);
+        expect(solid.find((c) => Math.hypot(q.x - c.x, q.z - c.z) < c.r), `solid ${i}`).toBeUndefined();
+      }
+    }
+    expect(S.wildOk(0, -9)).toBe(false);
+    expect(S.wildOk(0, -19)).toBe(false); // (the fountain)
+    w.dispose();
+  });
+  it('stays within 2,500 triangles and one draw call, LOW draws about half, LITE none', async () => {
+    const h = (await mk(undefined)).w, l = (await mk({ rung: 3 })).w, z = (await mk({ rung: 7 })).w, bare = (await mk({ bare: true })).w;
+    expect(h.info.triangles).toBeLessThanOrEqual(2500);
+    expect(h.info.triangles).toBeGreaterThan(1000);
+    expect(h.info.drawCalls).toBe(1);
+    expect(l.info.triangles).toBeLessThanOrEqual(h.info.triangles * 0.65);
+    expect(l.info.triangles).toBeGreaterThan(0);
+    expect(z.info.triangles + z.info.drawCalls + bare.info.triangles + bare.info.drawCalls).toBe(0);
+    for (const x of [h, l, z, bare]) x.dispose();
+  });
+  it('holds one still frame under reduced motion, moves otherwise, and the life draws it as one named mesh', async () => {
+    const run = async (reducedMotion) => { const { w } = await mk(undefined, reducedMotion); w.update(0, { x: 0, z: -11 }); const first = snap(w); for (let i = 1; i < 300; i++) w.update(i * 0.3, { x: 0, z: -11 }); const out = [first, snap(w)]; w.dispose(); return out; };
+    const [r0, r1] = await run(true);
+    expect(r1).toBe(r0);
+    const [m0, m1] = await run(false);
+    expect(m1).not.toBe(m0);
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const quality of ['high', 'low', 'lite']) {
+      const scene = new THREE.Scene(), area = build(scene, { water: { quality } });
+      const life = area.life({ scene, ground: area.ground, reducedMotion: false, tier: quality === 'high' ? undefined : { name: quality, shadows: quality !== 'lite', bare: quality === 'lite' } });
+      expect(scene.getObjectsByProperty('name', 'souk:corners').length, quality).toBe(quality === 'lite' ? 0 : 1);
+      expect(scene.getObjectsByProperty('name', 'souk:corners:grass').length, quality).toBe(quality === 'lite' ? 0 : 1);
+      life.dispose();
+    }
+    const life = build(new THREE.Scene()).life({ reducedMotion: false });
+    const names = [];
+    life.group.traverse((o) => names.push(o.name));
+    expect(names.filter((k) => k.startsWith('souk:wild')).length).toBeGreaterThan(0);
+    life.dispose();
+  });
+});

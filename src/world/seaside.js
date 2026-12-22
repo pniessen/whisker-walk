@@ -12,7 +12,7 @@ import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL, beachKeepOut } from './bea
 import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
-import { createSeasideLife, jobLife } from './seasidelife.js';
+import { createSeasideLife, jobLife } from './seasidelife.js'; import { STUMP_COLLIDER } from './seasidecorners.js';
 
 export { wetness } from './seasidewet.js';
 
@@ -760,7 +760,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // waterline and a couple of metres east of the boardwalk.
   const boxes = SEASIDE_BOXES;
   for (const b2 of boxes) scene.add(b.cardboardBox(b2[0], b2[1]));
-  for (const c of [...SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA).map(([x, z]) => ({ x, z, r: 0.45 })), ...SEASIDE_CASTLES.map((k) => ({ x: k.x, z: k.z, r: k.r - 0.15 })), ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 0.45 }))]) addC(c.x, c.z, c.r); // boulders and sand castles are solid
+  for (const c of [...SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA).map(([x, z]) => ({ x, z, r: 0.45 })), ...SEASIDE_CASTLES.map((k) => ({ x: k.x, z: k.z, r: k.r - 0.15 })), ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 0.45 })), STUMP_COLLIDER]) addC(c.x, c.z, c.r); // boulders and sand castles are solid
   const area = {
     name: 'Seaside',
     colliders, floors: [{ x0: PIER.minX, x1: PIER.maxX, z0: PIER.minZ, z1: PIER.maxZ, top: PIER_Y }], // her paws on the pier's boards (src/floors.js)

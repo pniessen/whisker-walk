@@ -12,7 +12,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as P from './treehouseplan.js';
-import { paint, placed, pad } from './treehouseparts.js';
 import { TRACK } from './treehousebeauty.js';
 import { drawDetail } from './treehousedetail.js';
 import { drawTrimTufts } from './treehousetrim.js';
@@ -87,7 +86,6 @@ function blade(/** @type {Acc} */ a, /** @type {number} */ x, /** @type {number}
 
 export function drawGrass(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const plan = planGrass();
-  for (const p of plan.patches) kit.put('paint', M.paint, paint(placed(pad(7), p.x, p.y + 0.006, p.z, { sx: p.rx, sz: p.rz, yaw: p.yaw }), p.hex, 0));
   const a = acc();
   const c0 = new THREE.Color(); const c1 = new THREE.Color();
   for (const t of plan.tufts) {
