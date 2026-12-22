@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { ell, mesh } from './granitecritters.js';
-import { furMaterial, grade, plain, tufts } from './granitefur.js';
+import { calm, furMaterial, grade, plain, tufts } from './granitefur.js';
 
 const FUR_LIGHT = 0x9a6a40, SADDLE = 0x5a361f, LEG = 0x40261a, TAN = 0xcfa874, TAN_DARK = 0xa47a4e, PAD = 0x6a4430, BROW = 0x3a2113, LID = 0x5d3822, INK = 0x1c110b, CREAM = 0xf0e2c4, AMBER = 0xd99a2b;
 const BACK = 0x8a5630, BELLY = 0xc79a66, ARM = 0x5e3a22, ARM_LOW = 0x7a4c2c, SHIN = 0x4a2b1a, TUFT = [0x9a6438, 0x8a5630, 0xa87240], TUFT_DARK = 0x6e4426;
@@ -43,8 +43,8 @@ export function drawBramwell() {
     fur(0.4, 0.34, 0.36, 0, 0.3, 0, BACK, 0x9a6a40, {}, 10), // the big skull
     fur(0.19, 0.14, 0.2, -0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 8), fur(0.19, 0.14, 0.2, 0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 8), // jowls
     fur(0.12, 0.08, 0.1, -0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 6), fur(0.12, 0.08, 0.1, 0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 6), // soft cheeks under the eyes
-    fur(0.21, 0.15, 0.3, 0, 0.14, 0.36, 0xd2ae7c, 0xe0c394, {}, 8), // the long, broad muzzle, lighter
-    fur(0.12, 0.08, 0.12, 0, 0.0, 0.4, TAN, 0xe0c394, {}, 6), // a soft chin
+    calm(fur(0.21, 0.15, 0.3, 0, 0.14, 0.36, 0xd2ae7c, 0xe0c394, {}, 8)), // the long, broad muzzle, lighter, with the calmest coat
+    calm(fur(0.12, 0.08, 0.12, 0, 0.0, 0.4, TAN, 0xe0c394, {}, 6)), // a soft chin
     plain(ell(0.105, 0.07, 0.07, 0, 0.225, 0.64, 0x3d2b25, {}, 8)), // the big nose
     plain(ell(0.024, 0.03, 0.02, -0.045, 0.225, 0.7, INK, {}, 4)), plain(ell(0.024, 0.03, 0.02, 0.045, 0.225, 0.7, INK, {}, 4)), // its nostrils
     fur(0.115, 0.115, 0.05, -0.34, 0.58, -0.04, 0x6e4426, BACK, {}, 7), fur(0.115, 0.115, 0.05, 0.34, 0.58, -0.04, 0x6e4426, BACK, {}, 7), // small round ears, set wide

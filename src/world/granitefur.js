@@ -6,27 +6,41 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 
 const _c = new THREE.Color(), _d = new THREE.Color();
-const W = 1024, H = 512, PLAIN = 0.006; // the stroke picture; its top-left corner stays plain white, where the eyes, pads and tufts point their uv
+const W = 1024, H = 512, PLAIN = 0.006, CALM = { x: 24, y: 2, w: 200, h: 80 }; // the stroke picture; its top-left corner stays plain white, where the eyes, pads and tufts point their uv
 
-/** The fur picture: warm mid-brown-grey ground, thousands of short fine strokes (light and dark), most of them running down the picture (down the body). Same every time. Null where there is no canvas (tests). */
+/** The fur picture: a warm pale-brown ground with very many fine, short and long strokes only a little lighter or darker than it (at most 12% below, about 8% on the upper part, the back and head), each fading out at both ends, most running down the picture (down the body); the poles of the picture fade to plain. A calm patch (calm()) holds the muzzle's even finer coat. Same every time. Null where there is no canvas (tests). */
 export function furTexture() {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
   if (!g) return null;
-  g.fillStyle = 'rgb(222,208,196)';
+  const BASE = [222, 208, 196];
+  g.fillStyle = `rgb(${BASE})`;
   g.fillRect(0, 0, W, H);
   g.lineCap = 'round';
-  for (let i = 0; i < 9000; i++) {
-    const x = hash01(i, 1, 11) * W, y = hash01(i, 2, 12) * H, len = 14 + hash01(i, 3, 13) * 34, lean = (hash01(i, 4, 14) - 0.5) * 0.5, bend = (hash01(i, 5, 15) - 0.5) * 10;
-    const light = hash01(i, 6, 16) < 0.45, tone = hash01(i, 7, 17);
-    g.strokeStyle = light ? `rgba(255,${238 + tone * 14 | 0},${205 + tone * 30 | 0},${0.35 + tone * 0.35})` : `rgba(${70 + tone * 40 | 0},${40 + tone * 22 | 0},${28 + tone * 16 | 0},${0.3 + tone * 0.4})`;
-    g.lineWidth = 0.9 + hash01(i, 8, 18) * 1.7;
+  const stroke = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ len, /** @type {number} */ k, /** @type {number} */ wid) => {
+    const lean = (hash01(i, 4, 14) - 0.5) * 0.5, bend = (hash01(i, 5, 15) - 0.5) * 8, light = hash01(i, 6, 16) < 0.5, tone = 0.5 + hash01(i, 7, 17) * 0.5;
+    const edge = Math.min(1, Math.min(y, H - y) / 40), amt = k * tone * edge; // fades towards the poles of the picture
+    const m = light ? 1 + amt : 1 - amt, rgb = BASE.map((v) => Math.min(255, v * m | 0)).join(',');
     for (const dx of [-W, 0, W]) { // wraps round the body
-      g.beginPath(); g.moveTo(x + dx, y); g.quadraticCurveTo(x + dx + bend, y + len / 2, x + dx + lean * len, y + len); g.stroke();
+      const x0 = x + dx, x1 = x0 + lean * len;
+      if (Math.max(x0, x1) < -4 || Math.min(x0, x1) > W + 4) continue;
+      const gr = g.createLinearGradient(x0, y, x1, y + len); // fades out at both ends
+      gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(0.35, `rgba(${rgb},0.9)`); gr.addColorStop(0.7, `rgba(${rgb},0.9)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.strokeStyle = gr; g.lineWidth = wid;
+      g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo(x0 + bend, y + len / 2, x1, y + len); g.stroke();
     }
+  };
+  for (let i = 0; i < 18000; i++) { // twice as many, half as wide; lengths and gaps mixed
+    const y = hash01(i, 2, 12) * H, len = hash01(i, 3, 13) < 0.3 ? 30 + hash01(i, 9, 19) * 30 : 8 + hash01(i, 9, 19) * 22;
+    stroke(i, hash01(i, 1, 11) * W, y, len, 0.08 + 0.04 * Math.min(1, y / (H * 0.6)), 0.45 + hash01(i, 8, 18) * 0.85);
   }
+  g.fillStyle = `rgb(${BASE})`; // the calm patch: the same ground, a few faint short strokes
+  g.fillRect(CALM.x, CALM.y, CALM.w, CALM.h);
+  g.save(); g.beginPath(); g.rect(CALM.x, CALM.y, CALM.w, CALM.h); g.clip();
+  for (let i = 0; i < 260; i++) stroke(30000 + i, CALM.x + hash01(i, 1, 41) * CALM.w, CALM.y + 10 + hash01(i, 2, 42) * (CALM.h - 30), 6 + hash01(i, 3, 43) * 12, 0.05, 0.45 + hash01(i, 8, 48) * 0.5);
+  g.restore();
   g.fillStyle = '#fff';
   g.fillRect(0, 0, 14, 10);
   const t = new THREE.CanvasTexture(cv);
@@ -43,6 +57,13 @@ export function plain(/** @type {THREE.BufferGeometry} */ g) {
   const n = g.attributes.position.count, uv = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { uv[i * 2] = PLAIN; uv[i * 2 + 1] = 1 - PLAIN; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/** Points a piece's uv into the calm patch of the picture (the muzzle and chin: an even, finer coat). In place; returns it. */
+export function calm(/** @type {THREE.BufferGeometry} */ g) {
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (CALM.x + 6 + uv.getX(i) * (CALM.w - 12)) / W, 1 - (CALM.y + 4 + (1 - uv.getY(i)) * (CALM.h - 8)) / H);
   return g;
 }
 
