@@ -6,7 +6,7 @@
 import { registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE } from '../tools.js';
-import { weedShape, calfShapes } from '../../world/tumblefordcritters.js';
+import { weedMesh, penMesh, calfShapes } from '../../world/tumblefordcritters.js';
 import { farmAnimalMaterial } from '../../farmmodels.js';
 import { PEN_AT, CALF_HOME, MILK_DROP } from './tumblefordspots.js';
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -68,10 +68,8 @@ function mover(name, draw, turns) {
 }
 
 const weed = mover('tumbleford-job-weed', (g, mats) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-  mats.push(m);
-  const ball = new THREE.Mesh(weedShape(WEED_R), m);
-  ball.position.y = WEED_R;
+  const ball = weedMesh(WEED_R);
+  mats.push(/** @type {import('three').Material} */ (ball.material));
   g.add(ball);
   return (moved) => { ball.rotation.x += moved / WEED_R; };
 }, true);
@@ -88,13 +86,10 @@ const calf = mover('tumbleford-job-calf', (g, mats) => {
   return (moved, t) => { root.position.y = moved > 0 ? Math.abs(Math.sin(t * 9)) * 0.03 : 0; head.rotation.x = moved > 0 ? 0 : 0.1 + Math.sin(t * 1.3) * 0.08; };
 }, true);
 
-/** Three low rails round the back of the pen, open to the flats. */
 const pen = mover('tumbleford-job-pen', (g, mats) => {
-  const m = new THREE.MeshStandardMaterial({ color: 0xa68558, roughness: 0.9 });
-  mats.push(m);
-  const post = new THREE.CylinderGeometry(0.07, 0.08, 0.8, 6);
-  for (const [x, z] of [[-1.2, -0.2], [-1.2, 1.2], [1.2, 1.2], [1.2, -0.2]]) { const o = new THREE.Mesh(post, m); o.position.set(x, 0.4, z); g.add(o); }
-  for (const [x, z, w, d] of [[-1.2, 0.5, 0.08, 1.4], [0, 1.2, 2.4, 0.08], [1.2, 0.5, 0.08, 1.4]]) for (const y of [0.35, 0.65]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), m); o.position.set(x, y, z); g.add(o); }
+  const o = penMesh();
+  mats.push(/** @type {import('three').Material} */ (o.material));
+  g.add(o);
   return () => {};
 }, false);
 

@@ -22,8 +22,11 @@ export const running = { now: /** @type {ReturnType<typeof start> | null} */ (nu
 const GOLD = Object.freeze({ top: 0x6f7fae, horizon: 0xf2a862 }); // the sundown over the street
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const RISE = Object.freeze({ saffron: 1.35, pony: 2.35 });
-/** The words a step says when it opens (every step has some). */
-const OPEN = Object.freeze(['quiet', 'point', 'walk', 'jam', 'free', 'sit', 'told']);
+/** The words a step says when it opens, one per step (the ids written out: the phrase table's test reads them). */
+const OPEN = Object.freeze([
+  () => phrase('tumbleford.story.quiet'), () => phrase('tumbleford.story.point'), () => phrase('tumbleford.story.walk'), () => phrase('tumbleford.story.jam'),
+  () => phrase('tumbleford.story.free'), () => phrase('tumbleford.story.sit'), () => phrase('tumbleford.story.told'),
+]);
 
 /** @param {StoryHost} host */
 export function start(host) {
@@ -57,7 +60,7 @@ export function start(host) {
     beat = next; t = 0;
     bub.show(BUBBLE[next]?.icon ?? null);
     if (next !== BEAT.MEET) walk.audio?.chime?.();
-    host.say(phrase(`tumbleford.story.${OPEN[next]}`));
+    host.say(OPEN[next]());
     if (next === BEAT.CORRAL) goalPt = PONY_HOME;
     else if (next === BEAT.TRAIL) { ponyS = 0; goalPt = trail[trail.length - 1]; }
     else if (next === BEAT.JAM) goalPt = BALL_AT;

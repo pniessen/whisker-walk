@@ -2,7 +2,7 @@
 // windmill, the pump rod and its tub, the water in the corral's trough and the drip from the tank's spout. Animals only; nothing sharp.
 import * as THREE from 'three';
 import { buildCat } from '../../cat/model.js';
-import { weedShape } from '../../world/tumblefordcritters.js';
+import { weedShape } from '../../world/tumbleweed.js';
 import { TROUGH, TANK, WINDMILL } from '../../world/tumblefordplan.js';
 import { TUB_AT } from './beats.js';
 
@@ -60,9 +60,9 @@ export function bubble() {
 export function stuckWeed() {
   const group = new THREE.Group();
   group.name = 'tumbleford-story:weed';
-  const geo = weedShape(0.75), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  const R = 0.75, geo = weedShape(R), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const ball = new THREE.Group();
-  ball.position.y = 0.75;
+  ball.position.y = R; // (it rests on the ground)
   group.add(ball);
   for (const [k, yaw] of [[1, 0], [0.78, 1.1], [0.6, 2.3]]) { const o = mesh(geo, m, 0, 0, 0, ball); o.scale.setScalar(k); o.rotation.set(yaw * 0.7, yaw, 0); }
   return { group, ball };
