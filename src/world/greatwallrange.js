@@ -27,7 +27,7 @@ export const GRIDS = Object.freeze({
 });
 /** The wall's lines beyond the walk: [x, z, ground height it lifts the hills to]. East and west leave the two ends of the walk's wall and meet on the far crest. */
 export const ROUTES = Object.freeze({
-  east: [[55, -4, 10.4], [75, -8, 14], [100, -22, 22], [122, -48, 34], [128, -80, 42], [118, -108, 40], [112, -140, 50], [100, -175, 68], [84, -200, 80]],
+  east: [[55, -4, 10.4], [78, -3, 17], [104, -9, 28], [126, -30, 38], [132, -60, 44], [128, -84, 44], [118, -108, 40], [112, -140, 50], [100, -175, 68], [84, -200, 80]],
   crest: [[84, -200, 80], [50, -205, 86], [15, -198, 82], [-20, -206, 90], [-55, -199, 84], [-90, -204, 82]],
   west: [[-90, -204, 82], [-112, -175, 66], [-128, -140, 48], [-122, -105, 36], [-112, -75, 28], [-95, -45, 18], [-75, -20, 8], [-55, -4, 0]],
 });
@@ -35,7 +35,7 @@ export const ROUTES = Object.freeze({
 export const RELAY = Object.freeze({ z: -107.2, x0: -122, x1: 118, towerZ: -106.8, towerD: 4.4 });
 const WALL = Object.freeze({ up: 4, down: 3, w: 3.6 }), TOWER = Object.freeze({ w: 6, h: 11.5, sink: 3 });
 const COL = Object.freeze({ forest: 0x4c7148, meadow: 0x7d9a5c, rock: 0x8a8576, pale: 0xa9a493, wall: 0xc4baa1, body: 0xcdc3ab, roof: 0x5b5d60, pine: 0x2f5135, stone: 0x8d887a, mist: 0xdce7e3 });
-const MIST = Object.freeze([[-47, -60, -77, -31, 0.5], [-114, -128, -143, 11, 0.42]]);
+const MIST = Object.freeze([[-52, -68, -84, -13, 0.42], [-114, -128, -143, 11, 0.42]]);
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.min(b, Math.max(a, v));
 /** Height between keys [z, y] (z falling). */
@@ -56,7 +56,7 @@ function landY(/** @type {number} */ x, /** @type {number} */ z) {
   if (z >= NEAR.z0 && z <= NEAR.z1) return P.terrainY(cx, z) - 1.2 + band;
   if (z > NEAR.z1) return P.terrainY(cx, NEAR.z1) - 1.2 + keyed([[48, 0], [75, 8], [105, 18], [140, 30], [180, 42], [225, 50], [270, 46]], z) + band * 0.6;
   const side = 0.2 * Math.max(0, ax - 95), peak = 22 * (0.5 + 0.5 * Math.sin(x * 0.017 + 0.8)) + 8 * hash01(Math.round(x / 40), 0, 7);
-  return keyed([[-44, P.terrainY(cx, NEAR.z0) - 1.2 + band], [-62, -42 + side], [-85, -8 + side], [-105, P.ridgeCrest(1, x) + side], [-128, 2 + side], [-150, 30 + side],
+  return keyed([[-44, P.terrainY(cx, NEAR.z0) - 1.2 + band], [-66, -20 + side], [-86, -9 + side], [-105, P.ridgeCrest(1, x) + side], [-128, 2 + side], [-150, 30 + side],
     [-175, 58 + side], [-200, 80 + side], [-225, 92 + side], [-255, 112 + side + peak], [-290, 96 + side]], z);
 }
 
@@ -140,8 +140,9 @@ export function rangePlan(/** @type {string} */ level) {
     const x = gx + (hash01(gx, gz, 81) - 0.5) * G.rocks * 0.8, z = gz + (hash01(gx, gz, 82) - 0.5) * G.rocks * 0.8;
     if (outside(x, z) < 12 || !awayFromWall(x, z, 5)) continue;
     const y = gridY(lv, x, z), s = slope(x, z);
-    if (!(s > 0.45 || y > 80) || hash01(gx, gz, 83) < 0.35) continue;
-    rocks.push([x, y, z, 3 + 6 * hash01(gx, gz, 84), hash01(gx, gz, 85) * 6.28]);
+    if (!(s > 0.45 || y > 80) || s > 1.1 || hash01(gx, gz, 83) < 0.35) continue;
+    const size = 2.2 + 2.6 * hash01(gx, gz, 84);
+    rocks.push([x, y - size * (0.25 + 0.4 * s), z, size, hash01(gx, gz, 85) * 6.28]); // sunk into the slope, so no rock stands proud of a face like a boulder in the air
   }
   return { level: lv, xs: G.xs, zs: G.zs, lines, towers, woods, rocks };
 }
@@ -168,8 +169,8 @@ export function rangeGeometry(/** @type {RangePlan} */ plan) {
   for (let v = 0; v < pos.length / 3; v++) {
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], up = n.getY(v);
     c.set(COL.forest);
-    c.lerp(t.set(COL.meadow), clamp((-26 - y) / 10, 0, 1) * (z < 0 ? 1 : 0) + clamp((up - 0.97) / 0.03, 0, 1) * 0.5);
-    c.lerp(t.set(COL.rock), clamp((0.8 - up) / 0.12, 0, 1));
+    c.lerp(t.set(COL.meadow), clamp((-12 - y) / 8, 0, 1) * (z < 0 ? 1 : 0) + clamp((up - 0.97) / 0.03, 0, 1) * 0.5);
+    c.lerp(t.set(COL.rock), clamp((0.7 - up) / 0.15, 0, 1)); // only true crags go grey: a wooded slope stays green through the fog
     c.lerp(t.set(COL.pale), clamp((y - 82) / 16, 0, 1));
     c.multiplyScalar(0.92 + 0.14 * hash01(x, z, 62));
     col.push(c.r, c.g, c.b);
@@ -204,7 +205,7 @@ function farMaterial(/** @type {THREE.Material} */ mat) {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999);');
     shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>',
-      '#ifdef USE_FOG\n\tfloat fogFactor = min(smoothstep(fogNear, fogFar, vFogDepth), 0.5 + 0.32 * smoothstep(fogFar, 330.0, vFogDepth));\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);\n#endif');
+      '#ifdef USE_FOG\n\tfloat fogFactor = min(smoothstep(fogNear, fogFar, vFogDepth), 0.3 + 0.42 * smoothstep(fogFar, 330.0, vFogDepth));\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);\n#endif');
   };
   mat.customProgramCacheKey = () => 'greatwall-far-range';
   return mat;
@@ -272,7 +273,10 @@ export function addRange(/** @type {THREE.Object3D} */ scene, /** @type {RangePl
     woods.setColorAt(i, c.setRGB(shade * (0.9 + 0.2 * hash01(x, z, 66)), shade, shade * 0.95));
   });
   const rocks = inst(S.rock, plan.rocks.length);
-  plan.rocks.forEach(([x, y, z, s, yaw], i) => rocks.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, yaw), sc.set(s * 1.3, s * 0.7, s))));
+  plan.rocks.forEach(([x, y, z, s, yaw], i) => {
+    rocks.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, yaw), sc.set(s * 1.4, s * 0.6, s)));
+    rocks.setColorAt(i, c.setScalar(0.62 + 0.16 * hash01(x, z, 86))); // weathered grey, darker than the lit pale tops
+  });
   const mm = farMaterial(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const mist = new THREE.Mesh(mistGeometry(), mm);
   const meshes = [ground, wall, towers, woods, rocks, mist];
