@@ -1,0 +1,62 @@
+[
+ {
+  "name": "path1-spawn",
+  "x": 0,
+  "z": 28,
+  "toward": [
+   0,
+   0
+  ],
+  "eval": "(()=>{const p=window.__ww.player; p.addOrbit(0,1000); p.addOrbit(0,-242.5); return 1;})()"
+ },
+ {
+  "name": "path2-river-west",
+  "x": -22,
+  "z": -2,
+  "toward": [
+   -8,
+   -8
+  ],
+  "eval": "(()=>{const p=window.__ww.player; p.addOrbit(0,1000); p.addOrbit(0,-242.5); return 1;})()"
+ },
+ {
+  "name": "path3-east-edge",
+  "x": 30,
+  "z": 14,
+  "toward": [
+   44,
+   14
+  ],
+  "eval": "(()=>{const p=window.__ww.player; p.addOrbit(0,1000); p.addOrbit(0,-242.5); return 1;})()"
+ },
+ {
+  "name": "path4-north-edge",
+  "x": 4,
+  "z": -28,
+  "toward": [
+   4,
+   -38
+  ],
+  "eval": "(()=>{const p=window.__ww.player; p.addOrbit(0,1000); p.addOrbit(0,-242.5); return 1;})()"
+ },
+ {
+  "name": "wide5-over-river",
+  "x": 20,
+  "z": -2,
+  "toward": [
+   20,
+   -30
+  ],
+  "eval": "(()=>{const p=window.__ww.player; p.addOrbit(0,1000); p.addOrbit(0,-262.5); return 1;})()"
+ },
+ {
+  "name": "close6-bridge",
+  "x": 10,
+  "z": -1,
+  "toward": [
+   10,
+   -8
+  ],
+  "eval": "(()=>{const p=window.__ww.player; p.addOrbit(0,1000); p.addOrbit(0,-167.49999999999997); return 1;})()"
+ }
+]

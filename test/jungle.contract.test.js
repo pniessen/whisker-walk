@@ -2287,3 +2287,50 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// Jungle Lodge beauty pass 25: the far view (three soft layers of hills round the valley and a cloud's shadow on them). One merged mesh, far beyond the bounds, no collider, light or caster.
+describe('pass 25', () => {
+  const { readFileSync } = __s19;
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const load = async () => import('../src/world/junglebeauty25.js');
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); return { M, scene, s: M.createFarRidges({ scene, tier, reducedMotion }) }; };
+  const colours = (s) => Array.from(s.mesh.geometry.attributes.color.array);
+  it('adds one mesh, under 2,500 triangles, that casts nothing and takes no fog; dispose takes it away', async () => {
+    const { scene, s } = await make(HIGH); expect(scene.children).toHaveLength(1); const m = scene.children[0]; expect(m.isMesh).toBe(true); expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); expect(m.material.fog).toBe(false);
+    expect(s.triangles).toBeGreaterThan(500); expect(s.triangles).toBeLessThan(2500); expect(m.geometry.index.count / 3).toBe(s.triangles); s.dispose(); expect(scene.children).toHaveLength(0);
+  });
+  it('the same seed gives the same hills, closed on themselves, soft (no spike) and clear of the bounds', async () => {
+    const M = await load(); const a = M.ridgeParts('high'); const b = M.ridgeParts('high'); expect(Array.from(a.pos)).toEqual(Array.from(b.pos));
+    const P = await import('../src/world/jungleplan.js'); const B = P.JUNGLE_BOUNDS; const far = Math.hypot(B.maxX, B.maxZ);
+    M.LAYERS25.forEach((L, k) => {
+      expect(L.r).toBeGreaterThan(far + 40); expect(L.r).toBeLessThan(200); let prev = M.crestAt(k, 0);
+      for (let i = 1; i <= 360; i++) { const h = M.crestAt(k, (i / 360) * Math.PI * 2); expect(Math.abs(h - prev)).toBeLessThan(L.r * 0.0175); expect(h).toBeGreaterThanOrEqual(6); prev = h; }
+      expect(M.crestAt(k, 0)).toBeCloseTo(M.crestAt(k, Math.PI * 2), 6);
+    });
+  });
+  it('keeps the lodge clear: the hills are lower behind it than the valley average', async () => {
+    const M = await load(); const k = 0; let sum = 0; for (let i = 0; i < 360; i++) sum += M.crestAt(k, (i / 360) * Math.PI * 2);
+    expect(M.crestAt(k, M.V25.lodge)).toBeLessThan((sum / 360) * 0.7);
+  });
+  it('the layers grow paler and higher with distance (haze)', async () => {
+    const M = await load(); const L = M.LAYERS25; const lum = (hex) => ((hex >> 16) & 255) + ((hex >> 8) & 255) + (hex & 255);
+    for (let i = 1; i < L.length; i++) { expect(L[i].r).toBeGreaterThan(L[i - 1].r); expect(lum(L[i].crest)).toBeGreaterThan(lum(L[i - 1].crest)); expect(L[i].base).toBeGreaterThan(L[i - 1].base); }
+  });
+  it('the cloud shadow is a pure, soft function of the angle and the second, and it moves', async () => {
+    const M = await load(); for (const t of [0, 77.7, 4000]) for (let a = 0; a < 6.3; a += 0.37) { const c = M.cloudAt(a, t, 1); expect(c).toEqual(M.cloudAt(a, t, 1)); expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); }
+    let moved = false; for (let a = 0; a < 6.3; a += 0.1) if (Math.abs(M.cloudAt(a, 0, 0) - M.cloudAt(a, 600, 0)) > 0.2) moved = true; expect(moved).toBe(true);
+  });
+  it('reduced motion holds one still frame; the high rung changes the colours over time', async () => {
+    const r = await make(HIGH, true); const c0 = colours(r.s); for (const t of [10, 100, 1000]) r.s.update(0.25, t); expect(colours(r.s)).toEqual(c0); r.s.dispose();
+    const m = await make(HIGH); const d0 = colours(m.s); m.s.update(0.25, 500); expect(colours(m.s)).not.toEqual(d0); m.s.dispose();
+  });
+  it('low draws half the triangles, lite draws nothing', async () => {
+    const h = await make(HIGH); const l = await make(LOW); const t = await make(LITE);
+    expect(l.s.triangles).toBeLessThanOrEqual(h.s.triangles / 2 + 1); expect(l.s.triangles).toBeGreaterThan(0); expect(t.s.mesh).toBeNull(); expect(t.scene.children).toHaveLength(0); h.s.dispose(); l.s.dispose(); t.s.dispose();
+  });
+  it('adds no collider, light or clock: no word, no random number, nothing sacred', async () => {
+    const src = readFileSync('src/world/junglebeauty25.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/collider|keepClear|Light\(|Date\.now|new Date|Math\.random|performance\.now|audio/);
+  });
+});
