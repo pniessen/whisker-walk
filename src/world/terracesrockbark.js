@@ -129,7 +129,7 @@ export function ledgePlan(/** @type {THREE.Object3D | null | undefined} */ hills
   };
   Array.from({ length: 9 }, (_, k) => 4.4 + k * 1.0).forEach((y, k) => run(k, y, (i) => [-21 + i * 1.0, -27], [0, -1], 43, 3 + k * 5)); // the great cliff behind the high terrace
   for (const s of [-1, 1]) [1.0, 1.9, 2.8, 3.7].forEach((y, k) => run(10 + k, y, (i) => [s * 24, -43 + i * 0.8], [s, 0], 21, 40 + k * 7 + s)); // the two flank cliffs
-  return out.filter((l) => l.pts.length >= 3);
+  return out.filter((l) => l.pts.length >= 12); // only broad ledges: short ones read as scratches
 }
 
 /** A ledge as a ribbon along the cliff: its top (lit, a pale stone), its front lip sloping back into the rock, the back buried in the rock. */
@@ -165,16 +165,23 @@ function drawStore(/** @type {K.Kit} */ kit, /** @type {{ paint: THREE.Material 
   const S = P.STORE, y0 = 1.2, put = (/** @type {THREE.BufferGeometry} */ g) => kit.put('rock', M.paint, g);
   const STONES = [L.stone, L.stoneLight, L.stoneDark];
   const doorTh = (3 * Math.PI) / 2; // the door faces -x: the corner between facets 8 and 9 of the wall's twelve
-  const plinth = (/** @type {number} */ facet, /** @type {number} */ row) => { // a stone footing right round the wall: two rows of dressed blocks, stopping short of the door's frame only
-    const th = ((facet + 0.5) / 12) * Math.PI * 2, y = y0 + 0.14 + row * 0.27, rad = (2.1 - 0.1 * ((y - y0) / 1.9)) * 0.966 + 0.04;
-    const us = row === 0 ? [-0.26, 0.26] : [0], wd = row === 0 ? 0.46 : 0.94;
-    for (const [c, u] of us.entries()) {
-      const du = Math.hypot(Math.sin(th) * rad + Math.cos(th) * u - Math.sin(doorTh) * 2.03, Math.cos(th) * rad - Math.sin(th) * u - Math.cos(doorTh) * 2.03);
-      if (du < 0.62) continue; // the door's jamb stones stand there
-      put(K.paint(K.place(new THREE.BoxGeometry(wd - 0.03 * hash01(facet, c, 49), 0.25 + 0.04 * hash01(facet, row + c, 53), 0.2), S.x + Math.sin(th) * rad + Math.cos(th) * u, y, S.z + Math.cos(th) * rad - Math.sin(th) * u, { yaw: th }), STONES[Math.floor(hash01(facet + row * 5, c, 50) * 3)], hash01(row, c + facet, 51) * 2 - 1));
+  const ROWS = 6, PITCH = 1.9 / ROWS, HALF = 0.544; // six courses of fieldstone from the foot to the eave; a facet of the wall is 1.09 wide
+  const plinth = (/** @type {number} */ facet, /** @type {number} */ row) => { // the whole wall in uneven fieldstone: 3 blocks to a facet on even courses, 2 on odd ones (a running bond), none left out but at the door
+    const th = ((facet + 0.5) / 12) * Math.PI * 2, y = y0 + PITCH * (row + 0.5), rad = (2.1 - 0.1 * ((y - y0) / 1.9)) * 0.966 + 0.04;
+    const n = row % 2 === 0 ? 3 : 2;
+    const cuts = [-HALF - 0.03];
+    for (let k = 1; k < n; k++) cuts.push(-HALF + (2 * HALF * k) / n + (hash01(facet, row * 3 + k, 71) - 0.5) * 0.22);
+    cuts.push(HALF + 0.03);
+    for (let c = 0; c < n; c++) {
+      const u = (cuts[c] + cuts[c + 1]) / 2, wd = cuts[c + 1] - cuts[c] + 0.03, hh = PITCH + 0.03 + 0.04 * hash01(facet, row + c, 53), dp = 0.17 + 0.1 * hash01(facet + c, row, 72);
+      const px = S.x + Math.sin(th) * rad + Math.cos(th) * u, pz = S.z + Math.cos(th) * rad - Math.sin(th) * u;
+      if (y < y0 + 1.56 && Math.hypot(px - (S.x + Math.sin(doorTh) * 2.03), pz - (S.z + Math.cos(doorTh) * 2.03)) < 0.7) continue; // the door's jamb stones and lintel stand there
+      const g = new THREE.BoxGeometry(wd, hh, dp);
+      if (g.index) g.setIndex(Array.from(g.index.array).slice(0, 18).concat(Array.from(g.index.array).slice(24, 30))); // no bottom, no back: they are inside the wall
+      put(K.paint(K.place(g, px, y + (hash01(c, facet + row, 73) - 0.5) * 0.03, pz, { yaw: th + (hash01(facet, c + row, 74) - 0.5) * 0.06 }), STONES[Math.floor(hash01(facet + row * 5, c, 50) * 3)], (hash01(row, c + facet, 51) * 2 - 1) * 0.55));
     }
   };
-  for (let f = 0; f < 12; f++) for (let row = 0; row < 2; row++) if (keep(f, level) || row === 0 && f % 3 === 1) plinth(f, row);
+  for (let f = 0; f < 12; f++) for (let row = 0; row < ROWS; row++) if (level >= 1 || row === 0 || (keep(f, level) && row % 2 === 0)) plinth(f, row);
   const dx = S.x - S.r;
   put(K.paint(K.place(new THREE.BoxGeometry(0.34, 0.26, 1.42), dx - 0.04, y0 + 1.42, S.z), L.stoneDark, 0.3)); // the lintel
   for (const s of [-1, 1]) for (let j = 0; j < 3; j++) put(K.paint(K.place(new THREE.BoxGeometry(0.3, 0.44, 0.24 + hash01(s, j, 46) * 0.06), dx - 0.04, y0 + 0.24 + j * 0.44, S.z + s * (0.56 + 0.05 * hash01(j, s, 47))), STONES[(j + (s > 0 ? 1 : 0)) % 3], hash01(j, s, 48) * 2 - 1)); // the jambs

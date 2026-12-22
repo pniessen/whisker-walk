@@ -941,7 +941,7 @@ describe('Andean Terraces: rock and bark (beauty pass)', async () => {
     const a = JSON.stringify(RBK.ledgePlan(hillsOf(s))), b = JSON.stringify(RBK.ledgePlan(hillsOf(s)));
     expect(a).toBe(b);
     const plan = RBK.ledgePlan(hillsOf(s));
-    expect(plan.length).toBeGreaterThanOrEqual(8);
+    expect(plan.length).toBeGreaterThanOrEqual(2); // a few broad ledges only (short dashes read as scratches)
     expect(plan.length).toBeLessThanOrEqual(60);
     for (const l of plan) for (const p of l.pts) {
       for (const q of [p, { x: p.x + p.nx * p.off, z: p.z + p.nz * p.off }]) {
