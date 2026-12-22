@@ -57,7 +57,7 @@ export function daisyPlan() {
 
 /** The two kit builders for a level (not yet in any scene). */
 export function makeUndergrowth(/** @type {'high' | 'low'} */ tier, reducedMotion = false) {
-  const meadow = makeMeadow({ area: { minX: DRIFTS[0].minX, maxX: DRIFTS[1].maxX, minZ: Z0, maxZ: Z1 }, ok: undergrowthOk, count: UNDERGROWTH.tufts, edge: 0.6, back: [0, 1], flowers: 0.7, colours: [...FLOWERS], grass: 0x679a4a, height: 1.6, seed: UNDERGROWTH.seed, tier, reducedMotion });
+  const meadow = makeMeadow({ area: { minX: DRIFTS[0].minX, maxX: DRIFTS[1].maxX, minZ: Z0, maxZ: Z1 }, ok: undergrowthOk, count: UNDERGROWTH.tufts, edge: 0.6, back: [0, 1], flowers: 0.7, colours: [...FLOWERS], grass: 0x679a4a, height: 1, seed: UNDERGROWTH.seed, tier, reducedMotion });
   const daisies = makeFlowers({ head: 'daisy', placements: daisyPlan(), colours: [...DAISY], seed: UNDERGROWTH.seed + 1, tier, reducedMotion });
   meadow.object.name = 'floatingmarket:meadow';
   daisies.object.name = 'floatingmarket:daisies';
