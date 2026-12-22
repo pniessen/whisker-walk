@@ -7,6 +7,7 @@ stubCanvasDocument();
 
 const I = await import('../src/world/island.js');
 const { segDist } = await import('../src/segdist.js');
+const G = await import('../src/world/islandground.js');
 const { ISLAND_DRESSING, ISLAND_LAND, BRIDGE_DECK, ISLAND_BEAUTY, ISLAND_PUDDLES } = I;
 
 const records = [
@@ -111,6 +112,63 @@ describe('island dressing meshes', () => {
       expect(pa).toEqual(pb);
     }
     expect(total).toBeLessThanOrEqual(1500);
+  });
+});
+
+describe('island ground texture (the kit\'s painted turf, islandground.js)', () => {
+  const world = () => {
+    const sc = new THREE.Scene();
+    const { colliders } = I.buildIsland(new THREE.Scene(), {});
+    return {
+      world: { land: ISLAND_LAND, deck: BRIDGE_DECK, ring: I.MEETING_STONES, ash: { x: ISLAND_LAND.x, z: ISLAND_LAND.z, r: 1 }, watch: { x: 38, z: 28 }, solid: colliders, records: [...records, ...ISLAND_DRESSING.ferns, ...ISLAND_DRESSING.toadstools, ISLAND_DRESSING.log, ...ISLAND_DRESSING.reeds] },
+      sc,
+    };
+  };
+  const tris = (o) => { let t = 0; o.traverse((m) => { if (m.isMesh) t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return t; };
+  const paint = (tier) => { const { world: w, sc } = world(); const h = G.paintIslandGround(sc, w, tier); return { w, sc, h, ground: sc.getObjectByName('island:ground'), dress: sc.getObjectByName('island:dressing') }; };
+  it('paints one round patch and one merged dressing mesh: 2 draws, under the pass cap', () => {
+    const { ground, dress, sc } = paint(null);
+    expect(ground).toBeTruthy(); expect(dress).toBeTruthy();
+    expect(sc.children.length).toBe(2);
+    expect(tris(ground) + tris(dress)).toBeLessThanOrEqual(2500);
+    expect(ground.userData.ground).toBe(true);
+  });
+  it('the patch is the shore\'s circle, never wider than a hand past it (the lake stays uncovered)', () => {
+    const { ground } = paint(null);
+    const p = ground.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i) - ISLAND_LAND.x, p.getZ(i) - ISLAND_LAND.z)).toBeLessThanOrEqual(ISLAND_LAND.r + 0.2);
+  });
+  it('the dressing is the same every time', () => {
+    const a = paint(null), b2 = paint(null);
+    expect(Array.from(a.dress.children[0]?.geometry.attributes.position.array ?? a.dress.geometry.attributes.position.array)).toEqual(Array.from(b2.dress.children[0]?.geometry.attributes.position.array ?? b2.dress.geometry.attributes.position.array));
+    expect(G.islandDressingPlacements(a.w)).toEqual(G.islandDressingPlacements(b2.w));
+  });
+  it('the dressing stands inside the zone, off the desire line, colliders, records and the deck', () => {
+    const { w } = paint(null);
+    const paths = G.islandPaths(w);
+    const places = G.islandDressingPlacements(w);
+    expect(places.length).toBeGreaterThan(30);
+    for (const p of places) {
+      expect(Math.hypot(p.x - ISLAND_LAND.x, p.z - ISLAND_LAND.z)).toBeLessThanOrEqual(ISLAND_LAND.r - 1.5);
+      for (const g of paths) for (const s of g.segs) expect(segDist(p.x, p.z, s[0], s[1], s[2], s[3])).toBeGreaterThan(g.w / 2);
+      for (const c of w.solid) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThanOrEqual(c.r + 0.5);
+      for (const r of w.records) expect(Math.hypot(p.x - r.x, p.z - r.z)).toBeGreaterThanOrEqual(1.3);
+      expect(deck(p)).toBeGreaterThanOrEqual(1.4);
+    }
+  });
+  it('the counts are capped, LOW draws about half and LITE none of the dressing', () => {
+    const high = tris(paint(null).dress), low = tris(paint({ name: 'low', rung: 3 }).dress), lite = paint({ bare: true, rung: 7 }).dress;
+    expect(high).toBeLessThanOrEqual(1500);
+    expect(low).toBeLessThanOrEqual(high * 0.65);
+    expect(low).toBeGreaterThan(0);
+    expect(lite.visible === false || tris(lite) === 0).toBe(true);
+  });
+  it('the desire line starts at the bridge landing and nothing moves (no update, so reduced motion is the same frame)', () => {
+    const { w, h } = paint(null);
+    const s = G.islandPaths(w)[0].segs[0];
+    expect([s[0], s[1]]).toEqual([BRIDGE_DECK.x1, BRIDGE_DECK.z1]);
+    expect(typeof h.dress.update).toBe('function');
+    expect(h.dress.update(1, null)).toBeUndefined();
   });
 });
 
