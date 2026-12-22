@@ -10,6 +10,7 @@ import { hash01 } from './hashmath.js';
 import * as P from './silverleafplan.js';
 import { greeceY, surfaceY as surfaceAt, BOWL } from './silverleafheight.js';
 import { box, post, cypress, dim, WHITE } from './silverleafparts.js';
+import { pine, plantLevel } from './silverleafplants.js';
 
 import { outcrop } from './silverleafrock.js';
 const CAT_STONE = 0xf1eee6, WALL = 0xd6cfbd; // marble; the garden wall's stone
@@ -101,7 +102,7 @@ function drawEdges(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     const x = B.maxX + 1.2 + hash01(z, 1, 26) * 1.4, y = surfaceAt(x, z);
     for (const g of outcrop(x, y, z, 1.8 + hash01(z, 2, 27) * 1.2, 70 + z)) kit.put('rock', M.paint, g); // bedded limestone in two layers with lichen (silverleafrock.js)
   }
-  for (let z = -34; z <= 24; z += 14) { const x = B.maxX + 6, y = surfaceAt(x, z); post(kit, M, 'bark', 0.1, 0.17, 2.2, x, y, z, 0x5f4a34, 6); kit.put('pine', M.paint, K.paint(K.place(new THREE.ConeGeometry(1.3, 3.0, 7), x, y + 3.3, z), 0x4a6a4a)); }
+  for (let z = -34; z <= 24; z += 14) { const x = B.maxX + 6, y = surfaceAt(x, z); if (plantLevel(kit) !== 'lite') { pine(kit, M, { x, z, s: 1.7, colour: 0x4a6a4a }, plantLevel(kit) === 'low', y); continue; } post(kit, M, 'bark', 0.1, 0.17, 2.2, x, y, z, 0x5f4a34, 6); kit.put('pine', M.paint, K.paint(K.place(new THREE.ConeGeometry(1.3, 3.0, 7), x, y + 3.3, z), 0x4a6a4a)); }
 }
 /** Part 2 of the stage's drawing. */
 export function drawGardenCourtAndEdges(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {

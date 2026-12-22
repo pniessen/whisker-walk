@@ -24,12 +24,12 @@ Triangles are per plant (high / low); draw calls are 1 per builder call, whateve
 | `makeFlowers({ head: 'bell' })` | 0.38 m | 216 / 144 | bluebell, harebell, snowdrop (white); woods, banks |
 | `makeFlowers({ head: 'spike' })` | 0.62 m | 272 / 176 | lupin, foxglove, lavender, salvia; cottage gardens |
 | `makeReeds({ head: 'cattail' \| 'plume' \| 'none' })` | 1.5 m | 315 / 210 | pond and canal edges, marsh, riverbank |
-| `makeFern({ frond? })` | 0.5 m tall, 0.9 m across | 216 / 96 | woods, shade, jungle floor, gorge |
-| `makeShrub({ blossom?, colours? })` | 1.0 m | 284 / 164 | hedges, bushes; `blossom: true` with a pale colour: azalea, hawthorn, blackthorn |
+| `makeFern({ frond? })` | 0.5 m tall, 0.9 m across | 210 / 76 | woods, shade, jungle floor, gorge. A rosette of arching fronds (a rib with joined leaflets that taper to the tip) and a few curled fiddleheads |
+| `makeShrub({ blossom?, colours?, twig? })` | 1.05 m tall, 1.4 m wide | 256 / 160 (blossom 288 / 176) | hedges, bushes; `blossom: true` with a pale colour: azalea, hawthorn, blackthorn. Leafy from the ground up (leaf lumps under leaf shingles), no trunk shows; `twig` only darkens the hollow at its foot |
 | `makeTreeCrown({ kind: 'broadleaf' })` | 4.2 m | 832 / 168 | oak, maple, beech (autumn: pass red or gold `colours`) |
-| `makeTreeCrown({ kind: 'poplar' })` | 7 m | 228 / 160 | poplar, cypress, columnar rows |
+| `makeTreeCrown({ kind: 'poplar' })` | 7 m | 200 / 130 | poplar, cypress, columnar rows. One tall flame, widest a quarter of the way up |
 | `makeTreeCrown({ kind: 'conifer' })` | 5 m | 272 / 160 | spruce, fir, pine (snow worlds: pale `colours`) |
-| `makeTreeCrown({ kind: 'willow' })` | 4 m | 548 / 356 | willow, birch fronds, weeping trees |
+| `makeTreeCrown({ kind: 'willow' })` | 4 m tall, 4.3 m across | 558 / 328 | willow, weeping birch, weeping trees. A rounded dome under about 66 fine fronds that start all over it and fall in an overlapping curtain to 0.25 to 0.85 m off the ground, darker inside. Default greens are a willow yellow-green |
 
 Tiers: HIGH draws every placement; LOW draws about half of them (deterministic: hash01 of the place), with fewer blades, petals and leaves per plant; LITE draws nothing (`object` is an empty group, `update` and `dispose` are safe to call).
 
@@ -37,7 +37,7 @@ Tiers: HIGH draws every placement; LOW draws about half of them (deterministic: 
 
 - Wind is `src/render/grass.js`'s `WIND_DIR` at about its pace. A gust wave travels across the world along that direction, so a field ripples in one direction instead of nodding together. Roots stay put and tips lead (bend weight squared, per vertex).
 - Trunks and branches are rigid (weight 0), as `src/render/wind.js` wants: what is seen matches the colliders. Only leaves and crown tips bend. A world still adds its own tree collider.
-- Soft plants (grass, flowers, reeds, fern, shrub) part a little away from the cat and spring back. The cat's spot is eased, so a teleport never snaps anything. Tree crowns do not part.
+- Soft plants (grass, flowers, reeds, fern, shrub) part a little away from the cat and spring back. A willow's fronds hang close to the ground but do not part: give it a collider around the curtain, not only the trunk, if the cat should not walk through it. The cat's spot is eased, so a teleport never snaps anything. Tree crowns do not part.
 - Reduced motion holds one still frame: a mid-breeze lean, nothing moves, nothing parts.
 - One patched material program for the whole kit (`customProgramCacheKey: 'natureplant-v1'`); nothing else patches materials.
 
@@ -55,4 +55,4 @@ Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no cloc
 
 ## Files
 
-`natureplant.js` (the one door), `natureplantflora.js` (grass, flowers, reeds, fern), `natureplantwoody.js` (shrub, tree crown), `natureplantbase.js` (material, instancing, tiers, wind, cat), `natureplantgeo.js` (ribbons, tubes, blobs). Pictures: `tools/verify/verify-nature-plants.html` with `node tools/verify/nature-plants-shot.mjs`.
+`natureplant.js` (the one door), `natureplantflora.js` (grass, flowers, reeds, fern), `natureplantwoody.js` (shrub, tree crown), `natureplantbase.js` (material, instancing, tiers, wind, cat), `natureplantgeo.js` (ribbons, tubes, blobs). Pictures: `tools/verify/verify-nature-plants.html` with `node tools/verify/nature-plants-shot.mjs` (close views `shrub-fern-near` and `willow-near`, and `motion-woody`: the fern parting round the cat and the willow's curtain in the wind).

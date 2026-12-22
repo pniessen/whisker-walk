@@ -222,3 +222,67 @@ describe('sound and words', () => {
     for (const id of Object.keys(SKYREACH_LINES)) expect(phrase(id, 1)).not.toMatch(/clan|warrior|apprentice|medicine/i);
   });
 });
+
+describe('beauty pass, the far view and the air (skyreachfar.js): ranges, mist, cloud shadows', () => {
+  const trisOf = (/** @type {THREE.Mesh} */ m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const drawn = (/** @type {THREE.Mesh} */ m) => Math.min(m.geometry.index ? m.geometry.index.count : Infinity, m.geometry.drawRange.count) / 3;
+  const far = (/** @type {THREE.Scene} */ scene) => /** @type {THREE.Mesh[]} */ (['skyreach:ranges', 'skyreach:mist'].map((n) => scene.getObjectByName(n)).filter(Boolean));
+
+  it('same seed, same result: the ranges and the mist build to the same numbers twice', async () => {
+    const F = await import('../src/world/skyreachfar.js');
+    expect(Array.from(F.rangesGeometry().attributes.position.array)).toEqual(Array.from(F.rangesGeometry().attributes.position.array));
+    expect(Array.from(F.mistGeometry().attributes.color.array)).toEqual(Array.from(F.mistGeometry().attributes.color.array));
+    expect(F.ridgeHeights(1)).toEqual(F.ridgeHeights(1));
+  });
+
+  it('two draw calls and at most 2,500 triangles, no light, no new collider, all of it well outside both islands', () => {
+    const w = makeWalk();
+    const meshes = far(w.scene);
+    expect(meshes.length).toBe(2);
+    expect(meshes.reduce((n, m) => n + trisOf(m), 0)).toBeLessThanOrEqual(2500);
+    expect(w.scene.children.some((c) => /** @type {any} */ (c).isLight)).toBe(false);
+    expect(w.area.colliders.length).toBe(P.SKYREACH_COLLIDERS.length);
+    for (const m of meshes) {
+      expect(m.userData.noCast).toBe(true);
+      const p = m.geometry.attributes.position;
+      const at = m.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i) + at.x;
+        const z = p.getZ(i) + at.z;
+        for (const isl of P.ISLANDS) expect(Math.hypot(x - isl.x, z - isl.z)).toBeGreaterThan(100); // clear of the grass, the paths, the pads and the story points
+        expect(Math.hypot(x - 20, z)).toBeLessThan(250); // inside the camera's 300 m from anywhere she can stand
+      }
+    }
+  });
+
+  it('LOW draws about half, the lite rung none', () => {
+    const full = makeWalk();
+    const low = makeWalk({ tier: /** @type {any} */ ({ name: 'low', shadows: true }) });
+    const lite = makeWalk({ tier: { shadows: false } });
+    const sum = (/** @type {THREE.Scene} */ s) => far(s).reduce((n, m) => n + drawn(m), 0);
+    expect(sum(full.scene)).toBeGreaterThan(1000);
+    expect(sum(low.scene)).toBeLessThanOrEqual(sum(full.scene) * 0.8);
+    expect(sum(low.scene)).toBeGreaterThanOrEqual(sum(full.scene) * 0.5);
+    expect(far(lite.scene).length).toBe(0);
+  });
+
+  it('moves with the clock and holds still under reduced motion', () => {
+    const live = makeWalk();
+    const still = makeWalk({ reducedMotion: true });
+    const mist = (/** @type {{ scene: THREE.Scene }} */ w) => /** @type {THREE.Mesh} */ (w.scene.getObjectByName('skyreach:mist'));
+    live.run(3);
+    expect(mist(live).rotation.y).not.toBe(0);
+    const before = mist(still).rotation.y;
+    still.run(3);
+    expect(mist(still).rotation.y).toBe(before);
+  });
+
+  it('the cloud shadows are in the grass, path, pads and cloud sea shaders (no mesh of their own), and not on the lite rung', () => {
+    const w = makeWalk();
+    const lite = makeWalk({ tier: { shadows: false } });
+    for (const n of ['skyreach:grass', 'skyreach:path', 'skyreach:pads', 'skyreach:sea']) {
+      expect(String(/** @type {THREE.Mesh} */ (w.scene.getObjectByName(n)).material.customProgramCacheKey())).toContain('skyshade');
+      expect(String(/** @type {THREE.Mesh} */ (lite.scene.getObjectByName(n)).material.customProgramCacheKey())).not.toContain('skyshade');
+    }
+  });
+});
