@@ -4,7 +4,8 @@
 // The kit's mist and drift each read ONE ground height, and this lawn climbs 12 cm a metre: so the mist lies in a narrow band of the slope (z about 31 to 34) and the seeds come off the spruces
 // that stand within two metres of one contour (z about 30) and are blown along it (x only), so both stay on the grass. Reduced motion holds the kit's still frame; LOW draws half; LITE none.
 // Part of the lazy stage (alpinestageb.js wraps the life); nothing here runs at start-up.
-import { makeMist, makeDrift } from './naturewater.js';
+import { makeMist } from './naturedriftmist.js';
+import { makeDrift } from './naturedrift.js';
 import * as P from './alpineplan.js';
 import { stoneRung } from './alpinestone.js';
 import { hash01 } from './hashmath.js';
@@ -37,12 +38,12 @@ export function createAlpineWeather(/** @type {{ scene: THREE.Scene, reducedMoti
   return { pieces, mist, seeds, update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of pieces) p.update(t, cat); }, dispose() { for (const p of pieces) { p.object.parent?.remove(p.object); p.dispose(); } } };
 }
 
-/** Wraps the world's life: the weather is added and moves with the life's own clock (still under reduced motion), and goes with it. @template {{ dispose: () => void, update?: (...a: any[]) => void }} T */
+/** Wraps the world's life: the weather is added and moves with the life's own clock (still under reduced motion), and goes with it. @template {{ dispose: () => void, update?: (dt: number, t: number, cat?: { x: number, z: number }) => void }} T */
 export function withWeather(/** @type {T} */ life, /** @type {Parameters<typeof createAlpineWeather>[0]} */ ctx) {
   const weather = createAlpineWeather(ctx), done = life.dispose, step = life.update;
   let clock = 0;
   life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, ...rest) => {
-    step?.call(life, dt, t, cat, ...rest);
+    step?.call(life, dt, t, cat);
     if (!ctx.reducedMotion) clock += Math.min(dt, 0.1);
     weather.update(clock, cat);
   };
