@@ -11,7 +11,7 @@ import { withLocalUuids } from './localuuids.js';
 
 const MEADOW = Object.freeze({ seed: 67, count: 32, flowers: 0.3, height: 1.5 }); // 32 tufts x 38 triangles on HIGH = 1,216
 const FERNS = Object.freeze({ seed: 71, max: 6 }); // 6 ferns x 210 triangles on HIGH = 1,260; the pass total is 2,476 (the cap is 2,500)
-const ZONE = Object.freeze({ minX: -22, maxX: 8, minZ: -6, maxZ: 20 }); // the drifts' box: the square and the lane's foot, where the arrival and the close views look
+const ZONE = Object.freeze({ minX: -17, maxX: 1, minZ: 0, maxZ: 15 }); // the drifts' box: the arrival frame and the lane's foot, where the arrival and the close views look (tight, so the 32 tufts read as drifts)
 const WINTER_GRASS = 0x7e8f5c; // the blade green of the cold season
 const WINTER_FLOWERS = Object.freeze([0xf1f4f6, 0x8f7fb5, 0xd6b34e]); // snow-white, winter heath, lichen gold
 const SEED_HEADS = Object.freeze([0xb5a27a, 0x8c8a5c, 0xa8a88c]); // dried seed heads, the snow's own straw
