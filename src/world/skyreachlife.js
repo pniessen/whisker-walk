@@ -14,6 +14,7 @@ import { bus } from '../events.js';
 import * as P from './skyreachplan.js';
 import { createWisp, createFlowers, createBell, createRainbow, createWind, FLOWER_COLOURS, BOW } from './skyreachparts.js';
 import { createSkySound } from './skyreachsound.js';
+import { createFarView } from './skyreachfar.js';
 import { targetFor, wispSpot, createNudge, HELP } from './skyreachnudge.js';
 import './skyreachwords.js';
 
@@ -101,6 +102,7 @@ export function createSkyreachLife(ctx, createGlide) {
   const bell = createBell(scene);
   const bow = createRainbow(scene);
   const wind = createWind(scene, lite);
+  const far = createFarView(ctx);
   const puffs = /** @type {import('three').Mesh | undefined} */ (scene.getObjectByName('skyreach:sea-puffs'));
   if (lite && puffs) puffs.geometry.setDrawRange(0, Math.floor((puffs.geometry.index?.count ?? 0) / 2)); // half the cloud sea's puffs
 
@@ -206,6 +208,7 @@ export function createSkyreachLife(ctx, createGlide) {
     if (swingT >= 0) swingT += dt;
     bell.rotation.x = swingT >= 0 && swingT < 2 && !still ? Math.sin(swingT * 9) * 0.45 * (1 - swingT / 2) : 0;
     if (!still) wind.update(clock);
+    far.update(clock);
   }
 
   return {
@@ -243,6 +246,7 @@ export function createSkyreachLife(ctx, createGlide) {
     dispose() {
       glide.dispose();
       sound.dispose();
+      far.dispose();
     },
   };
 }
