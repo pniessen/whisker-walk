@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
+import { windMaterials, ensureWind } from './venicewind.js';
 
 export const STONE = 0xe6dfd0, PALE = 0xf0e9da, SHADE = 0xcfc4ae, GLASS = 0x33485c, SHUTTER = 0x4f7260, ROOF = 0xb5533c, WOOD = 0x7a5434, BLACK = 0x23252b,
   BRICK = 0xb4654a, LEAD = 0x8f9aa2, COPPER = 0x6fa596, GOLD = 0xe0b04a, RED = 0xc0453a, WHITE = 0xf4efe4, GREEN = 0x4f8a4a, BLUE = 0x3d6590,
@@ -30,6 +31,7 @@ export function createKit() {
   // the far cut-outs are painted as they look (haze and all) and the lamp-lit panes shine by themselves
   const unlit = { skyline: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
   const own = (/** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g) => {
+    if (key === 'wind') ensureWind(g); // the cloth, pennants and boats that sway (venicewind.js)
     let list = buckets.get(key);
     if (!list) buckets.set(key, (list = []));
     list.push(g);
@@ -45,8 +47,10 @@ export function createKit() {
     },
     meshes: () => [...buckets].map(([key, geos]) => {
       const bright = unlit[/** @type {keyof typeof unlit} */ (key)];
-      const m = new THREE.Mesh(mergeGeometries(geos), bright ?? mat);
-      m.name = `venice:${key}`;
+      const swing = key === 'wind' ? windMaterials() : null;
+      const m = new THREE.Mesh(mergeGeometries(geos), swing?.lit ?? bright ?? mat);
+      if (swing) Object.assign(m, { customDepthMaterial: swing.depth }).userData.windTime = swing.time;
+      m.name = `venice:${swing ? 'boats' : key}`; // the boats' mesh (it carries the cloth that sways too)
       m.castShadow = !['trim', 'far', 'statue', 'domes'].includes(key);
       m.receiveShadow = !bright;
       if (bright) Object.assign(m, { castShadow: false }).userData.noCast = true;
