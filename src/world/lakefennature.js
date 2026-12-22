@@ -1,6 +1,7 @@
 // Lake and Fen at Dusk: the shared nature kit's first proof (docs/nature-kit/water.md). The lake's and the pools' edges get a wet band and a soft, broken, breathing foam; the shallows get
 // pebbles and streaming weed (seeded places from the world's own `waters`); and willow leaves come off the willow behind the camp, tumble down and are blown across the lawn. Part of the
 // lazy stage (lakefenstageb.js): the kit is only downloaded with this world. Seeded; the clock is the walk's own; nothing here makes a light, a collider or a draw call beyond four.
+import { createLakefenWeather } from './lakefenweather.js';
 import * as P from './lakefenplan.js';
 import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeDrift } from './naturewater.js';
 /** @import * as THREE from 'three' */
@@ -18,7 +19,7 @@ export function createLakefenNature(/** @type {{ scene: THREE.Scene, reducedMoti
   const stones = makeStones({ ...base, spots: spots.filter((_, i) => i % 3 !== 0), y: 0.03, size: 0.16 });
   const plants = makeWaterPlants({ ...base, weed: spots.filter((_, i) => i % 3 === 0), y: 0.03, bed: 0, weedColor: 0x5f8a45 });
   const drift = makeDrift({ ...base, kind: 'leaf', sources: [WILLOW], count: 40, size: 1.3, colors: [...WILLOW_LEAVES], wind: { x: 0.5, z: -0.28 }, ground: 0.014 });
-  const pieces = [shore, stones, plants, drift];
+  const pieces = [shore, stones, plants, drift, ...createLakefenWeather(ctx)]; // + dusk mist and rising fish (lakefenweather.js)
   for (const p of pieces) { if (!(/** @type {THREE.Mesh} */ (p.object).isMesh)) continue; p.object.userData.noMerge = true; ctx.scene.add(p.object); } // (a LITE tier gives an empty group: nothing to add)
   return {
     pieces,

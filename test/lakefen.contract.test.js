@@ -599,6 +599,49 @@ describe('Lake and Fen at Dusk: the shared nature kit (shore, shallows, willow l
   });
 });
 
+describe('Lake and Fen at Dusk: water and weather (dusk mist and rising fish, beauty pass 2026-12-22)', () => {
+  const WN = ['naturewater:mist', 'naturewater:ripples'];
+  const wsnap = (/** @type {THREE.Scene} */ s) => JSON.stringify(WN.map((n) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName(n)); return m ? Array.from(m.geometry.attributes.position.array) : null; }));
+  const wtris = (/** @type {THREE.Scene} */ s) => WN.reduce((n, k) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName(k)); return n + (m ? (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 : 0); }, 0);
+  it('adds two meshes (mist, fish rings), seeded, and takes them away on dispose', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    const life = build(a).life({ reducedMotion: false });
+    const other = build(b).life({});
+    for (const n of WN) expect(a.getObjectByName(n), n).toBeTruthy();
+    expect(wsnap(a)).toBe(wsnap(b));
+    life.update(0.05, 12, { x: 4, z: 25 }, undefined);
+    expect(JSON.parse(wsnap(a)).every((/** @type {number[]} */ v) => v.every(Number.isFinite))).toBe(true);
+    life.dispose(); other.dispose();
+    for (const n of WN) expect(a.getObjectByName(n), n).toBeUndefined();
+  });
+  it('keeps every patch and fish spot in the water, off the paths, jetty, canoe and colliders; mist capped at 6 small patches', async () => {
+    const { MIST_PATCHES, FISH_SPOTS } = await import('../src/world/lakefenweather.js');
+    expect(MIST_PATCHES.length).toBeLessThanOrEqual(6);
+    for (const p of [...MIST_PATCHES, ...FISH_SPOTS]) {
+      const r = /** @type {{ r?: number }} */ (p).r ?? 0;
+      expect(inWater(P.lakefenWaters(), p.x, p.z), `${p.x},${p.z} in water`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} off paths`).toBeGreaterThan(r + 1);
+      expect(Math.hypot(p.x - P.CANOE.x, p.z - P.CANOE.z)).toBeGreaterThan(r + 2);
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + r);
+    }
+    for (const p of MIST_PATCHES) expect(p.r).toBeLessThanOrEqual(2.5);
+  });
+  it('draws nothing at the lite rung, half at the low one, and holds still under reduced motion', () => {
+    const lite = new THREE.Scene(), hi = new THREE.Scene(), lo = new THREE.Scene();
+    build(lite).life({ tier: { name: 'low', rung: 5 } });
+    for (const n of WN) expect(lite.getObjectByName(n), n).toBeUndefined();
+    build(hi).life({}); build(lo).life({ tier: { name: 'low', rung: 3 } });
+    expect(wtris(lo)).toBeLessThanOrEqual(wtris(hi) * 0.55);
+    expect(wtris(hi)).toBeLessThan(2500);
+    const still = new THREE.Scene(), life = build(still).life({ reducedMotion: true });
+    const before = wsnap(still);
+    for (const t of [0, 7, 90]) life.update(0.05, t, { x: 4, z: 20 }, undefined);
+    expect(wsnap(still)).toBe(before);
+    life.dispose();
+  });
+});
+
 describe('Lake and Fen at Dusk: rock and bark (beauty pass, 2026-12-21)', () => {
   const kitMesh = (/** @type {string} */ quality) => {
     const sc = new THREE.Scene();
