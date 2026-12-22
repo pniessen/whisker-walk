@@ -6,7 +6,7 @@ import * as P from './windisleplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
-import { addRockBark } from './windislerock.js';
+import { addRockBark } from './windislerock.js'; import { addWorks } from './windisleworks.js';
 import { addBirdsAndInsects as addBirds } from './windislebirds.js';
 
 const WOOD = 0x9a7650, WOOD_DARK = 0x6b4a2e, PLANK = 0xb08a5a;
@@ -104,5 +104,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js), plus the kit's birds and insects (windislebirds.js)
+  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addWorks(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js), plus the kit's birds and insects (windislebirds.js)
 });
