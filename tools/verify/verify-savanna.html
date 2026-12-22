@@ -22,7 +22,7 @@
   renderer.setPixelRatio(1);
   await loadSavannaStages();
   const scene = new THREE.Scene();
-  const area = build(scene, {});
+  const area = build(scene, { quality: new URLSearchParams(location.search).get('quality') ?? undefined });
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
@@ -61,6 +61,12 @@
     'north-zebra': [10, -26, N, 0], // (replaced by the herd's own place in __shot)
     'gazelle-run': [-36, 0, W, 0],
     'far-herd': [-40, 45, -40, 0],
+    // big plants pass: acacias seen from the trail
+    'grove-east': [30, 0, N + 8, 0],
+    'grove-west': [-22, 40, W + 150, 0],
+    'trail-north': [-8, -12, N + 40, 0],
+    'acacia-close': [-16.2, 32.2, 152, 0],
+    'acacia-under': [-16.5, 35, 135, 0],
   };
   const T_STEPS = { 'hole-herd': 0, 'north-zebra': 0 }; // seconds of herd time the picture runs on from the still frame (a different moment of the same route)
   window.__spots = Object.keys(SPOTS);
