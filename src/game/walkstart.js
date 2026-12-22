@@ -66,11 +66,11 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     player.setViewYaw(yaw);
     camera.position.copy(cat.position).add(cameraOffset(yaw, 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
-  } else if (lesson?.kind === 'camp') {
-    // The first walk on home land: the cat and the camera start facing the camp.
-    cat.rotation.y = /** @type {number} */ (lesson.heading);
-    player.setViewYaw(/** @type {number} */ (lesson.heading));
-    camera.position.copy(cat.position).add(cameraOffset(lesson.heading, 0.18, startView.dist, startView.height));
+  } else if (lesson?.kind === 'camp' || Number.isFinite(areaData.spawnYaw)) {
+    // The first walk on home land: the cat and the camera start facing the camp; or a place's own start facing (areaData.spawnYaw: Tiny Town looks down its table).
+    const h = /** @type {number} */ (lesson?.kind === 'camp' ? lesson.heading : areaData.spawnYaw); cat.rotation.y = h;
+    player.setViewYaw(h);
+    camera.position.copy(cat.position).add(cameraOffset(h, 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   }
   // A place whose life keeps the view clear (the Old House: its walls sink and

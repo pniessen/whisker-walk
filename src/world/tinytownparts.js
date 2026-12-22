@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as P from './tinytownplan.js';
 import { rampOf } from './tinytownground.js';
 import { paint, place, slab } from './tinytownkit.js';
+import { dressHall } from './tinytownhall.js';
 
 const L = P.LOOK;
 const STICK = 0x8a6038, DARK = 0x3a2a22, CREAM = 0xf2ead6, RAIL = 0x8a8a90, SLEEPER = 0x7a5a3c;
@@ -36,8 +37,7 @@ function drawStation(/** @type {import('./tinytownkit.js').Kit} */ kit, /** @typ
   kit.put('stations', m, slab(hx, 2.9, hz, 3.7, 0.2, 3.7, 0xf6efdc)); // the flat roof at 3.1 m (the photo spot of a later slice)
   const face = Math.sign(s.z - hz) || 1; // the hall's door looks at the platform
   kit.put('trim', m, slab(hx, 0, hz + face * 1.52, 0.9, 1.5, 0.06, DARK)); // the door
-  kit.put('trim', m, slab(hx - 1.0, 1.4, hz + face * 1.52, 0.5, 0.5, 0.06, 0xbfe0ec));
-  kit.put('trim', m, slab(hx + 1.0, 1.4, hz + face * 1.52, 0.5, 0.5, 0.06, 0xbfe0ec));
+  dressHall(kit, m, hx, hz, col, face); // boards, windows on every wall and the painted engine sign (tinytownhall.js)
   const px = s.x + s.w / 2 - 0.5, pz = s.z + face * -0.9; // a sign post at the platform's end, with a picture: a house, a tower, a tree, a wave
   kit.put('trim', m, slab(px, s.deckY, pz, 0.08, 1.6, 0.08, STICK));
   const top = s.deckY + 1.6;

@@ -174,6 +174,15 @@ describe('Tinytown: the built place', () => {
     expect(area.critterSpawns).toEqual([]);
     expect(area.scenics).toEqual([]);
   });
+  it('starts a fresh walk looking east down the table, not into the Depot hall, and dresses every hall with boards, windows and a painted sign', () => {
+    expect(area.spawnYaw).toBe(P.TINYTOWN_SPAWN_YAW);
+    expect(-Math.sin(P.TINYTOWN_SPAWN_YAW)).toBeGreaterThan(0.9); // the walk faces (-sin, -cos): east
+    expect(readSource('src/game/walkstart.js')).toMatch(/areaData\.spawnYaw/);
+    expect(readSource('src/world/tinytownparts.js')).toMatch(/dressHall\(kit, m, hx, hz, col, face\)/);
+    const hall = readSource('src/world/tinytownhall.js');
+    for (const k of ['glazed(', 'sign(']) expect(hall, k).toContain(k);
+    expect(hall).not.toMatch(/TextGeometry|fillText|CanvasTexture/); // a painted sign, no real writing
+  });
   it('draws the same table every time (no clock, no random numbers in the plan, the ground or the drawing)', () => {
     for (const f of ['tinytownplan', 'tinytownground', 'tinytownparts', 'tinytownstageb', 'tinytown']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/tinytownplan.js')).not.toMatch(/from 'three'/);
