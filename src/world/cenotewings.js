@@ -30,7 +30,7 @@ export function clear(/** @type {number} */ x, /** @type {number} */ z, pad = 1.
 export function grackleHomes() {
   const out = /** @type {{ x: number, z: number }[]} */ ([]);
   for (const [z0, z1, i] of [[6, 18, 0], [-16, -4, 1]]) {
-    let best = null;
+    let best = /** @type {{ x: number, z: number } | null} */ (null);
     for (let k = 0; k < 160 && !best; k++) {
       const x = (hash01(k, i, 11) * 2 - 1) * 9, z = z0 + hash01(k, i, 12) * (z1 - z0);
       const g = Q.pathGap(x, z);
