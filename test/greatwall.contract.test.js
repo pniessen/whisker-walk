@@ -1070,3 +1070,71 @@ describe('The Great Wall: light and colour (beauty pass, greatwalllight.js)', ()
     expect(meshesNamed(scene, 'greatwall:light')).toHaveLength(0);
   });
 });
+
+const WD = await import('../src/world/greatwallwild.js');
+const PATH = await import('../src/world/greatwallpath.js');
+
+describe('The Great Wall: wild animals (beauty pass, greatwallwild.js, from the animals kit)', () => {
+  const grab = (/** @type {object} */ tier, /** @type {boolean} */ reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, w: WD.addWild(scene, /** @type {any} */ (tier), reducedMotion) }; };
+  const spots = (/** @type {ReturnType<typeof WD.addWild>} */ w) => w.wild.animals.map((b) => [Math.round(b.x * 1e4), Math.round(b.z * 1e4)].join(':')).join(',');
+  const run = (/** @type {ReturnType<typeof WD.addWild>} */ w, /** @type {number} */ secs, /** @type {{ x: number, z: number } | null} */ cat, /** @type {(() => void) | null} */ each = null) => { for (let t = 0; t < secs * 10; t++) { w.update(0.1, cat); each?.(); } };
+
+  it('gives the same squirrels every time, in one draw call and at most 2,500 triangles', () => {
+    const a = grab(null), b = grab(null);
+    run(a.w, 40, { x: -40, z: 13 }); run(b.w, 40, { x: -40, z: 13 });
+    expect(spots(a.w)).toBe(spots(b.w));
+    expect(a.w.info.count).toBe(3);
+    expect(a.w.info.drawCalls).toBe(1);
+    expect(a.w.info.triangles).toBeGreaterThan(1500);
+    expect(a.w.info.triangles).toBeLessThanOrEqual(2500);
+    a.w.dispose(); b.w.dispose();
+  });
+  it('they stand 1 to 4 m from the trail, off every collider, and stay in their patch however long the walk runs', () => {
+    const cols = P.greatwallColliders();
+    for (const s of WD.SQUIRREL_SPOTS) {
+      expect(WD.free(s.x, s.z), `home ${s.x}, ${s.z}`).toBe(true);
+      expect(standable(s.x, s.z)).toBe(true);
+      const off = Math.abs(s.z - PATH.trailZ(s.x));
+      expect(off).toBeGreaterThanOrEqual(1.5); expect(off).toBeLessThanOrEqual(4);
+    }
+    const { scene, w } = grab(null);
+    const seen = /** @type {{ x: number, z: number }[]} */ ([]);
+    run(w, 60, { x: -41, z: 16 }, () => { for (const b of w.wild.animals) seen.push({ x: b.x, z: b.z }); });
+    run(w, 30, null, () => { for (const b of w.wild.animals) seen.push({ x: b.x, z: b.z }); });
+    for (const p of seen) {
+      expect(WD.free(p.x, p.z), `a squirrel at ${p.x}, ${p.z}`).toBe(true);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r * 0.8);
+    }
+    expect(scene.children).toHaveLength(1);
+    w.dispose();
+  });
+  it('LOW draws at most half, LITE none', () => {
+    const hi = grab(null), low = grab({ rung: 3 }), lite = grab({ bare: true });
+    expect(low.w.info.count).toBeLessThanOrEqual(2);
+    expect(low.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 400);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(lite.w.info.drawCalls).toBe(0);
+    for (const g of [hi, low, lite]) g.w.dispose();
+  });
+  it('reduced motion holds one steady frame, nothing casts, and the life stage lays it and takes it away', async () => {
+    const a = grab(null, true), before = spots(a.w);
+    run(a.w, 30, { x: -41, z: 15 });
+    expect(spots(a.w)).toBe(before);
+    for (const o of a.scene.children) o.traverse((n) => { expect(/** @type {THREE.Mesh} */ (n).castShadow).toBeFalsy(); });
+    a.w.dispose();
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const scene = new THREE.Scene(), ar = build(scene);
+    const names = (/** @type {string} */ n) => { const out = /** @type {THREE.Object3D[]} */ ([]); scene.traverse((o) => { if (o.name === n) out.push(o); }); return out; };
+    const life = ar.life(/** @type {any} */ ({ scene, ground: ar.ground, reducedMotion: false, tier: null, audio: null }));
+    expect(names('greatwall:squirrels:mesh')).toHaveLength(1);
+    life.update(1 / 30, 1, { x: -41, z: 15 }, null, undefined);
+    life.dispose();
+    expect(names('greatwall:squirrels:mesh')).toHaveLength(0);
+  });
+  it('is in the kit\'s way: lazy, no random number, no clock', () => {
+    expect(readSource('src/world/greatwallwild.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/greatwallstagewild.js')).toMatch(/greatwallwild/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallwild/);
+  });
+});
