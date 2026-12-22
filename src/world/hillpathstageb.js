@@ -140,5 +140,5 @@ ST.b = Object.freeze({
     bakeLight(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addWind(/** @type {ReturnType<typeof createHillpathLife>} */ (addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx)), ctx)), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addWind(/** @type {Parameters<typeof addWind>[0]} */ (addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx)), ctx)), ctx),
 });

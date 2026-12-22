@@ -99,7 +99,9 @@ function contourYaw(/** @type {number} */ x, /** @type {number} */ z) {
 export function tuftGeometry() {
   const H = [0.95, 0.74, 0.86, 0.66], OUT = [0.3, 0.5, 0.22, 0.44];
   const foot = new THREE.Color(0x4a6a34), mid = new THREE.Color(0x86a04c), tip = new THREE.Color(0xcdbf7c);
-  /** @type {number[]} */ const pos = [], col = [], sway = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const sway = [];
   const push = (/** @type {number[]} */ p, /** @type {THREE.Color} */ c) => { pos.push(...p); col.push(c.r, c.g, c.b); sway.push(clamp01(p[1] / 0.9) ** 1.4); };
   for (let i = 0; i < H.length; i++) {
     const a = i * 2.4 + 0.3, ux = Math.cos(a), uz = Math.sin(a), tx = -uz, tz = ux, r0 = 0.06, w0 = 0.18, w1 = 0.13;
@@ -136,7 +138,7 @@ export function cedarWeights(/** @type {THREE.BufferGeometry} */ geo) {
   const p = geo.attributes.position, w = new Float32Array(p.count), trees = P.hillTrees();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    let best = null, bd = Infinity;
+    let best = /** @type {{ x: number, z: number, s: number } | null} */ (null), bd = Infinity;
     for (const t of trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < bd) { bd = d; best = t; } }
     if (!best || bd > 2.6 * best.s) continue;
     w[i] = clamp01((y - terrainY(best.x, best.z) - 1.9 * best.s) / (4.2 * best.s)) ** 1.3;
