@@ -115,7 +115,7 @@ describe('Chimney Valley: the built place', () => {
     expect(built.strayCap).toBe(0);
     expect(built.pois).toHaveLength(P.CHIMNEYVALE_POIS.length);
     expect(built.waters).toEqual([]);
-    expect(built.life).toBeUndefined(); // nothing alive in slice 1
+    expect(typeof built.life).toBe('function'); // slice 2 gave the place its life (the stage's; the landing alone draws nothing alive)
   });
   it('draws the ground, the horizon, the lane and the stage\'s pieces in a handful of meshes under a triangle ceiling', () => {
     const names = scene.children.map((c) => c.name);
@@ -131,5 +131,91 @@ describe('Chimney Valley: the built place', () => {
     const src = readSource('src/world/chimneyvaleplan.js') + readSource('src/world/chimneyvale.js') + readSource('src/world/chimneyvalestageb.js');
     expect(src).toMatch(/cappadociavalleyplan\.js/);
     expect(src).not.toMatch(/-48|-42, maxZ/); // the bounds are the plan's
+  });
+});
+
+// ---- Slice 2: the life (a balloon keeper, a baker, a potter, six strays, twenty doves, five hovering balloons; ambient only, no story) ----
+describe('Chimney Valley: the life (slice 2)', async () => {
+  const LP = await import('../src/world/chimneyvalelifeplan.js');
+  const MO = await import('../src/world/chimneyvalelifemotion.js');
+  const at = (x, z) => ({ x, z });
+  const Ts = [0, 3.3, 14.9, 31.9, 120, 999.5];
+  const sources = ['src/world/chimneyvalelifemotion.js', 'src/world/chimneyvalelife.js'];
+  const walkOut = () => ({ x: 0, z: 0, yaw: 0, moving: false, walked: 0, mode: 'stand', near: 0, look: 0 });
+  const inBounds = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+
+  it('reads the life plan under the world\'s own name, and counts what the plan counts', () => {
+    expect(readSource('src/world/chimneyvalelifeplan.js')).toMatch(/cappadociavalleylifeplan\.js/);
+    expect(MO.PEOPLE).toHaveLength(LP.LIFE_COUNTS.keepers + LP.LIFE_COUNTS.bakers + LP.LIFE_COUNTS.potters);
+    expect(MO.STRAYS).toHaveLength(LP.LIFE_COUNTS.strays);
+    expect(LP.DOVES).toHaveLength(LP.LIFE_COUNTS.doves);
+    expect(MO.HOVER).toHaveLength(LP.FLEET.risingAtFirstLight);
+  });
+  it('keeps the motion pure: no clock, no Math.random, no THREE; the same answer for the same T and cat', () => {
+    for (const f of sources) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource(sources[0])).not.toMatch(/from 'three'/);
+    for (const T of Ts) for (let i = 0; i < 3; i++) expect(MO.personAt(i, T, at(-20, 10), false, walkOut())).toEqual(MO.personAt(i, T, at(-20, 10), false, { ...walkOut(), x: 9 }));
+  });
+  it('keeps every figure inside the bounds and on dry open ground along its whole route, in plain data order', () => {
+    for (let T = 0; T < 400; T += 2.5) {
+      for (let i = 0; i < MO.PEOPLE.length; i++) { const o = MO.personAt(i, T, undefined, false, walkOut()); expect([i, T, inBounds(o.x, o.z)]).toEqual([i, T, true]); expect(P.inWater(o.x, o.z)).toBe(false); }
+      for (let i = 0; i < MO.STRAYS.length; i++) { const o = MO.strayAt(i, T, undefined, false, walkOut()); expect([i, T, inBounds(o.x, o.z)]).toEqual([i, T, true]); }
+    }
+  });
+  it('walks a person from the spot along the route and back, pausing at each point, and holds still under reduced motion', () => {
+    const seen = new Set();
+    for (let T = 0; T < 200; T += 0.5) seen.add(MO.personAt(1, T, undefined, false, walkOut()).moving);
+    expect(seen).toEqual(new Set([true, false]));
+    for (const T of Ts) for (let i = 0; i < 3; i++) { const a = MO.personAt(i, T, undefined, true, walkOut()), b = MO.personAt(i, 0, undefined, true, walkOut()); expect(a).toEqual(b); expect(a.moving).toBe(false); }
+    for (let i = 0; i < MO.STRAYS.length; i++) expect(MO.strayAt(i, 5, undefined, true, walkOut())).toEqual(MO.strayAt(i, 77, undefined, true, walkOut()));
+  });
+  it('lets the cat be noticed gently: the keeper waves near her, a stray turns to look, a dove hops a pace and never rises out of sight, nothing flees', () => {
+    const k = LP.KEEPER.spot;
+    let waved = false; for (let T = 0; T < 80; T += 0.5) waved ||= MO.personAt(0, T, at(k.x, k.z + 2), false, walkOut()).mode === 'wave';
+    expect(waved).toBe(true);
+    for (let i = 0; i < LP.DOVES.length; i++) {
+      const d = LP.DOVES[i], o = { x: 0, y: 0, z: 0, yaw: 0, flap: 0 };
+      for (const c of [undefined, at(d.spot.x, d.spot.z), at(d.spot.x + 2, d.spot.z)]) { MO.doveAt(i, 30, c, false, o); expect(o.y - MO.dovePerchY(i)).toBeLessThan(0.4); expect(o.y).toBeLessThan(2.5); }
+      MO.doveAt(i, 30, at(d.spot.x, d.spot.z), false, o); expect(Math.hypot(o.x - d.route[0].x, o.z - d.route[0].z)).toBeLessThan(0.01); // settled at its route's first point
+    }
+    const s = LP.STRAYS[0].spot; let looked = 0; for (let T = 0; T < 120; T += 0.5) looked = Math.max(looked, MO.strayAt(0, T, at(s.x + 1, s.z), false, walkOut()).look);
+    expect(looked).toBeGreaterThan(0.5);
+    for (const b of MO.HOVER.keys()) { const o = { x: 0, y: 0, z: 0 }; MO.balloonAt(b, 50, false, o); expect(o.y).toBeGreaterThan(20); }
+  });
+  it('plays the sound spots from the walk\'s existing sounds only, and only while she stands near one', async () => {
+    const real = await import('../src/audiosounds.js');
+    const names = Object.keys(real.createSounds({ ensure: () => null, tone() {}, vocal() {}, isMuted: () => true }));
+    for (const s of MO.SOUND_CALLS) if (s.call) expect(names).toContain(s.call);
+    expect(MO.SOUND_CALLS).toHaveLength(LP.SOUND_SPOTS.length);
+    const heard = [], audio = new Proxy({}, { get: (_t, k) => (v) => heard.push([k, v]) });
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(0, 40));
+    expect(heard).toEqual([]);
+    const spot = LP.SOUND_SPOTS[2];
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(spot.x, spot.z));
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard.every(([k]) => names.includes(String(k)))).toBe(true);
+    life.dispose();
+  });
+  it('shows no writing, flags, names or symbols, dresses villagers in plain work clothes, and draws the life in a handful of meshes', () => {
+    for (const f of [...sources, 'src/world/chimneyvalelifeplan.js']) expect(readSource(f), f).not.toMatch(/CanvasTexture|fillText|createElement|flag\b|emblem|crest/i);
+    const scene = new THREE.Scene(), life = build(scene).life({}), names = [];
+    life.group.traverse((o) => { if (o.isMesh) names.push(o.name); });
+    expect(names.sort()).toEqual(['chimneyvale:balloons', 'chimneyvale:doves', 'chimneyvale:strays']); // (the people join when the walk hands over its factory)
+    expect(life.state()).toMatchObject({ strays: 6, doves: 20, balloons: 5 });
+    expect(() => { life.update(0.016, 0, at(-40, 34)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(scene.children.some((c) => c.name === 'chimneyvale:life')).toBe(false);
+  });
+  it('stands the three villagers up from the people kit when the walk hands it over, and holds still under reduced motion', async () => {
+    const { createPeopleKit } = await import('../src/people/index.js');
+    const make = (reducedMotion) => build(new THREE.Scene()).life({ reducedMotion, people: createPeopleKit, ground: ground });
+    const life = make(false), still = make(true);
+    expect(life.state().people).toBe(3);
+    const spot = LP.BAKER.spot, mine = (l) => { const g = []; l.group.traverse((o) => { if (o.name === 'chimneyvale:person-baker') g.push(o.position.toArray().join()); }); return g[0]; };
+    const before = mine(still);
+    for (let i = 0; i < 600; i++) { life.update(0.1, i * 0.1, at(spot.x, spot.z + 20)); still.update(0.1, i * 0.1, at(spot.x, spot.z + 20)); }
+    expect(mine(still)).toBe(before);
+    expect(mine(life)).not.toBe(before);
+    life.dispose(); still.dispose();
   });
 });

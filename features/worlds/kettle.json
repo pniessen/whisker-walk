@@ -1,8 +1,8 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"kettle","jobs":null,"map":null,"modules":["src/world/kettle.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettle"},
-  "edition": {"id":"world-kettle","kind":"feature","desc":"Geyser Basin (slice 1: the place only. A pale-gold steaming plain with a boardwalk loop and an east spur, five colour-ringed hot pools, six vents with three paw plates, a mud-pot patch, a ranger hut, a viewing deck and the big geyser in its fenced ring; walkable and quiet, nothing alive, no jobs, no story)","switches":["?kettle"],"default":"off; ?kettle=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-kettle","kind":"feature","desc":"Geyser Basin (slice 1: the place, slice 2: the ambient life. A pale-gold steaming plain with a boardwalk loop and an east spur, five colour-ringed hot pools, six vents with three paw plates, a mud-pot patch, a ranger hut, a viewing deck and the big geyser in its fenced ring; two basin cats, two rangers at their work, two ravens on the deck rail, small and ground birds, and two quiet sound spots; no jobs, no story)","switches":["?kettle"],"default":"off; ?kettle=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
-  "life": false,
+  "life": true,
   "staged": {"label":"kettle stages ","stageCeiling":65,"totalCeiling":150,"stages":[["kettleb","b",["src/world/kettlestageb.js"],"the drawn pieces: out of the landing"]]}
 }
