@@ -12,6 +12,7 @@ import { drawCarpet } from './junglecarpet.js';
 import { drawHouse } from './junglehouse.js';
 import { drawProps, propColliders } from './jungleprops.js';
 import { createWing } from './junglewinglive.js';
+import { drawBigPlants, tickBigPlants } from './junglebigplants.js';
 
 // junglestrays.js reaches the walk's stray module, so it stays a file of its own, asked for when the life starts (the stage chunk itself never imports it).
 function createStraysLazy(ctx) {
@@ -36,6 +37,7 @@ Object.assign(ST, {
     story: wingStory(),
     draw: (kit, M) => { drawWing(kit, M); drawPolish(kit, M); drawHouse(kit, M); drawFoliage(kit, M); drawProps(kit, M); drawCarpet(kit, M); ST.story?.drawBeauty?.(kit, M); }, // the wing, the J8 beauty round (shrubs, tufts, logs, roots, bromeliads, lianas), then round two: the lodge's detail, the foliage and the lived-in props, then the beauty passes' drawing (the story stage's, called here so the order of the merged buckets is unchanged)
     fruitModel,
+    bigPlants: drawBigPlants, tickBigPlants, // the big-plants pass: the kit's trees (junglebigplants.js)
     wing: createWing,
   }),
 });

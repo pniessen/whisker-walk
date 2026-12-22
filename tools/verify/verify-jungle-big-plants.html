@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jungle Lodge big plants picture page</title>
+<!-- Jungle Lodge "big plants" picture page: the world built as the walk builds it (no life), a cat, and the walk camera at named spots. ?plants=off draws the old trees (the "before"), ?tier=low|lite the lower rungs, ?size=WxH. -->
+<style>html,body{margin:0;background:#1c3a24;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { effectiveWear } from '/src/suithook.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { build } from '/src/world/jungle.js';
+  import { ST, loadJungleStages } from '/src/world/junglestages.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W0, H0] = (params.get('size') || '960x540').split('x').map(Number);
+  const TIER = params.get('tier') || 'high';
+  const OLD = params.get('plants') === 'off';
+  const tier = TIER === 'lite' ? { name: 'low', rung: 5, shadows: false, envIntensity: 0.3 } : TIER === 'low' ? { name: 'low', rung: 3, shadows: true, envIntensity: 0.3 } : { name: 'high', shadows: true, envIntensity: 0.3 };
+  let W = W0, H = H0;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = tier.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+  document.body.prepend(renderer.domElement);
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  await loadJungleStages();
+  const area = build(scene, { water: { quality: OLD ? 'lite' : tier, reducedMotion: params.get('still') === '1' } });
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  const ground = area.ground;
+  const wear = effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'jungle');
+  const cat = buildCat('tabby', wear); scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(48, W / H, 0.1, 300);
+  const shadows = tier.shadows ? createShadowFit(sun, camera, { radius: 20, mapSize: tier.rung >= 3 ? 1024 : 2048 }) : null;
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = tier.shadows;
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  // spots: the cat at (x, z) looking at (fx, fz); the walk camera sits `back` m behind her and `up` m above (default 4.5 and 2.2, as the walk does); `look` overrides the point looked at.
+  const SPOTS = {
+    arrive: { x: 0, z: 31, fx: 0, fz: 22 },
+    arrive2: { x: 3, z: 30, fx: 12, fz: 22 },
+    path1: { x: 2, z: 24, fx: 8.7, fz: 15.8 },
+    path2: { x: -10, z: 28, fx: -20, fz: 29 },
+    path3: { x: -6, z: 33, fx: -14, fz: 35 },
+    path4: { x: 12, z: 28, fx: 13.7, fz: 34.9 },
+    close: { x: 6.2, z: 23, fx: 7.7, fz: 20.1, back: 2.4, up: 1.2 },
+    closeE: { x: 5.6, z: 12.4, fx: 8.7, fz: 15.8, back: 2.6, up: 1.4 },
+    below: { x: 7.4, z: 18.2, fx: 8.7, fz: 15.8, back: 1.2, up: 0.5, look: [8.7, 6, 15.8] },
+    wide: { x: 4, z: 20, fx: 8.7, fz: 15.8, back: 20, up: 12 },
+    wide2: { x: -14, z: 30, fx: -28, fz: 30.3, back: 18, up: 10 },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const V = SPOTS[name]; if (!V) throw new Error('no shot ' + name);
+    const dx = V.fx - V.x, dz = V.fz - V.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+    cat.position.set(V.x, ground.y(V.x, V.z), V.z); cat.rotation.set(0, facingYaw(ux, uz), 0);
+    const back = V.back ?? 4.5, up = V.up ?? 2.2;
+    camera.position.set(V.x - ux * back, cat.position.y + up, V.z - uz * back);
+    const lk = V.look ?? [V.x, cat.position.y + 0.7, V.z];
+    camera.lookAt(lk[0], lk[1], lk[2]);
+    W = W0; H = H0; renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix();
+    for (let i = 0; i < 20; i++) { ST.b?.tickBigPlants?.(3 + i / 30, cat.position); if (shadows) shadows.update(0, 1 / 30); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>

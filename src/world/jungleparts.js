@@ -430,9 +430,9 @@ function putTree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {TreeK
     kit.put(back ? 'treeBack' : 'tree', M.paint, piece, { noCast: back });
   });
 }
-export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done = new Set()) {
   const trees = P.scatterTrees();
-  for (const k of trees) putTree(kit, M, k, k.rim);
+  for (const k of trees) if (!done.has(`${k.x},${k.z}`)) putTree(kit, M, k, k.rim); // (a tree with a kit tree, junglebigplants.js, is not drawn here: the whole old tree goes)
   trees.filter((k) => !k.rim && k.s > 1.2 && (k.shape === 'broad' || k.shape === 'emergent')).forEach((k, i) => { // a hanging vine under the bigger crowns
     const len = 2.6;
     kit.put('paint', M.paint, paint(stand(cyl(0.025, 0.02, len, 4), k.x + 0.7 * k.s, k.z + 0.5 * k.s, (k.top ?? 4.6 * k.s) - 2.6 * k.s * 0.3 - len / 2), COL.leafDeep, i), { noCast: true });

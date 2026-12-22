@@ -30,7 +30,7 @@ const JUNGLE_LIGHT = Object.freeze({
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 
-export function build(scene) {
+export function build(scene, { water = /** @type {{ quality?: unknown, reducedMotion?: boolean }} */ ({}) } = {}) {
   // PLACE JOBS (src/jobs/places/jungle.js): on a job walk Mossy's errand of the day sits out, and two of the macaws are drawn where the job says (jobFlags.macaws[slot]: on, x, y, z, yaw, flap, scale; have = the rung has that macaw).
   const jobFlags = { macaws: [0, 1, 2].map(() => ({ on: false, have: false, x: 0, y: 0, z: 0, yaw: 0, flap: 0, scale: 1 })) };
   return withLocalUuids('jungle-build', () => {
@@ -43,7 +43,7 @@ export function build(scene) {
     K.drawLodge(kit, M);
     K.drawCrossings(kit, M);
     K.drawLeaves(kit, M);
-    K.drawTrees(kit, M);
+    K.drawTrees(kit, M, ST.b?.bigPlants?.(scene, water?.quality, !!water?.reducedMotion)); // (the kit's trees, stage b: junglebigplants.js; the old drawing stays where it has none)
     K.drawFerns(kit, M);
     K.drawStones(kit, M);
     ST.b?.draw?.(kit, M); // the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid and the supper's lanterns (milestone J5, in the merged buckets)
@@ -101,7 +101,7 @@ export function build(scene) {
           interact: () => prompts.interact(),
           // a step done by anyone in the room (a `jl-` event): an errand done by a partner is credited to ours, a supper begun by a partner starts ours, any other step is Mossy's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? mossy.credit(ev),
-          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos); mossy.update(dt, t, catPos, camera, session); wing?.update(dt, t, camera, session); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos, light.state); air?.update(dt, t, catPos, light.state.strength, camera, session); strays?.update(dt, t, catPos); },
+          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos); mossy.update(dt, t, catPos, camera, session); wing?.update(dt, t, camera, session); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos, light.state); air?.update(dt, t, catPos, light.state.strength, camera, session); strays?.update(dt, t, catPos); ST.b?.tickBigPlants?.(t, catPos); },
           jobQuiet(/** @type {boolean} */ on) { if (!on) for (const m of jobFlags.macaws) m.on = false; }, // when a place job is gone the macaws are the world's again
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: Mossy's errand is back
           dispose() { door.dispose(); for (const m of jobFlags.macaws) m.on = false; air?.dispose(); strays?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); mossy.dispose(); light.dispose(); },

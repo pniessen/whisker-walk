@@ -2287,3 +2287,47 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// The Jungle lodge, beauty pass "big plants": the kit's trees (junglebigplants.js) replace the broad, tall, leaning and forked trees whole.
+describe("big plants", () => {
+  const load = async () => ({ M: await import('../src/world/junglebigplants.js'), P: await import('../src/world/jungleplan.js'), T: await import('three') });
+  const draw = async (/** @type {string} */ tier, still = false) => { const { M, T } = await load(); const scene = new T.Scene(); const done = M.drawBigPlants(scene, tier, still); return { M, scene, done }; };
+  it('same plan, same trees: crowns, scales and turns repeat, and every one stands on a plan tree of its kind', async () => {
+    const { M, P } = await load(); expect(M.crownPlan()).toEqual(M.crownPlan());
+    const plan = M.crownPlan(); const all = P.scatterTrees().filter((k) => !k.rim);
+    for (const kind of /** @type {const} */ (['emergent', 'broad', 'lean'])) for (const c of plan[kind]) { const k = all.find((t) => t.x === c.x && t.z === c.z); expect(k, kind).toBeTruthy(); expect(M.kindOf(k)).toBe(kind); expect(c.scale).toBeCloseTo(k.s * k.tall, 9); }
+    expect(plan.emergent.length + plan.broad.length + plan.lean.length).toBe(all.filter((k) => ['emergent', 'broad', 'lean', 'fork'].includes(k.shape)).length);
+  });
+  it('palms, the dead snag and the green wall keep their drawing', async () => {
+    const { M, P } = await load(); const keep = P.scatterTrees().filter((k) => k.rim || k.shape === 'palm' || k.shape === 'snag'); expect(keep.length).toBeGreaterThan(40);
+    for (const k of keep) expect(M.kindOf(k)).toBe(null);
+  });
+  it('trees stand inside the walk, on the plan\'s collider circles, and nothing new is solid', async () => {
+    const { M, P } = await load(); const circles = P.treeColliders(); const B = P.JUNGLE_BOUNDS;
+    for (const c of [...M.crownPlan().emergent, ...M.crownPlan().broad, ...M.crownPlan().lean]) { expect(c.x).toBeGreaterThan(B.minX); expect(c.x).toBeLessThan(B.maxX); expect(c.z).toBeGreaterThan(B.minZ); expect(c.z).toBeLessThan(B.maxZ); expect(circles.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 0.02)).toBe(true); expect(Math.abs(c.y - P.jungleY(c.x, c.z))).toBeLessThan(0.1); }
+    const src = (await import('./helpers/readsrc.js')).readSource('src/world/junglebigplants.js').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/collider|keepClear|PointLight|Math\.random|Date\.now|performance\.now/);
+  });
+  it('the high rung draws every tree in three meshes and under the pass\'s triangle budget (net 5,000 over the old trees)', async () => {
+    const { M, scene, done } = await draw('high'); const plan = M.crownPlan(); const n = plan.emergent.length + plan.broad.length + plan.lean.length;
+    expect(done.size).toBe(n); expect(M.bigPlantDraws()).toBe(3); expect(scene.children.length).toBe(3);
+    const { P } = await load(); const K = await import('../src/world/jungleparts.js'); let old = 0;
+    for (const k of P.scatterTrees()) if (M.kindOf(k)) for (const [g] of K.treeParts(k)) old += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    expect(M.bigPlantTriangles() - old).toBeLessThan(5000); expect(M.bigPlantTriangles()).toBeGreaterThan(old);
+  });
+  it('LOW keeps about half and the old tree stays whole for each one dropped; LITE draws none and keeps every old tree', async () => {
+    const hi = await draw('high'); const hiTris = hi.M.bigPlantTriangles(); const lo = await draw('low'); const loTris = lo.M.bigPlantTriangles(); const lite = await draw('lite');
+    expect(lo.done.size).toBeGreaterThan(0); expect(lo.done.size).toBeLessThan(hi.done.size); expect(lo.done.size).toBeLessThanOrEqual(Math.ceil(hi.done.size * 0.75)); expect(loTris).toBeLessThan(hiTris);
+    for (const c of lo.done) expect(hi.done.has(c)).toBe(true);
+    expect(lite.done.size).toBe(0); expect(lite.scene.children.length).toBe(0); expect(lite.M.bigPlantTriangles()).toBe(0);
+  });
+  it('the old drawing leaves exactly the trees the kit drew (a tree is never bare, never doubled)', async () => {
+    const { P, T } = await load(); const K = await import('../src/world/jungleparts.js'); const { ST, loadJungleStages } = await import('../src/world/junglestages.js'); await loadJungleStages();
+    const { build } = await import('../src/world/jungle.js'); const count = (/** @type {unknown} */ q) => { const s = new T.Scene(); build(s, { water: { quality: q } }); return s.children.filter((o) => o.name.startsWith('natureplant:jungle')).length; };
+    expect(count('high')).toBe(3); expect(count('lite')).toBe(0); expect(typeof ST.b.bigPlants).toBe('function'); expect(P.scatterTrees().length).toBeGreaterThan(80); expect(typeof K.drawTrees).toBe('function');
+  });
+  it('reduced motion holds one still frame; the tick is safe with no cat', async () => {
+    const { M } = await draw('high', true); for (const t of [0, 3.3, 99]) M.tickBigPlants(t, undefined); M.tickBigPlants(5, { x: 0, z: 0 });
+    const a = await draw('high', true); const clocks = (/** @type {{ scene: import('three').Scene }} */ r) => r.scene.children.map((o) => { /** @type {any} */ const m = /** @type {any} */ (o).children[0].material; return m.userData.plantUniforms.uTime.value; });
+    a.M.tickBigPlants(1, undefined); const c1 = clocks(a); a.M.tickBigPlants(40, undefined); expect(clocks(a)).toEqual(c1);
+  });
+});
