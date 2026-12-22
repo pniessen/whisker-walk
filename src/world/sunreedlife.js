@@ -12,6 +12,8 @@ import { paint, place } from './hollowkit.js';
 import * as L from './pyramidslifeplan.js';
 import * as M from './sunreedlifemove.js';
 import { sandY } from './pyramidsplan.js';
+import { createSunreedWing } from './sunreedwing.js';
+import { makeSunreedPalms } from './sunreedpalms.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -55,6 +57,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   add('potter', 'potters-cat', 'village', L.VILLAGE_CATS[0], 0);
   add('baker', 'bakers-cat', 'village', L.VILLAGE_CATS[1], 0, 0, 1, 2);
 
+  const wings = createSunreedWing({ scene, reducedMotion: still, tier: ctx.tier }); // the egret, the kite and the butterflies (sunreedwing.js): their own two draws, beside the group
+
   const pose = { x: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -65,6 +69,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
     frames++;
+    wings.update(T, cat);
+    palmsDrawn.update(_t, cat);
     for (const k of Object.keys(noticed)) noticed[k] = 0;
     for (const f of folk) {
       const led = f.kind === 'mouse' ? family?.[f.phase] : undefined;
@@ -92,11 +98,19 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       if (pick && M.heard(spot, cat)) audio?.[pick[0]]?.(pick[1], pick[2]);
     });
   }
+  // the date palms (sunreedpalms.js): in HIGH and LOW they replace the cone palms the stage drew; LITE keeps the cones
+  const palmsDrawn = makeSunreedPalms({ tier: ctx.tier, reducedMotion: still });
+  if (palmsDrawn.stats.draws) {
+    const cones = scene.getObjectByName('sunreedb:palms');
+    if (cones) { scene.remove(cones); /** @type {THREE.Mesh} */ (cones).geometry.dispose(); }
+    scene.add(palmsDrawn.object);
+  }
   update(0, 0, undefined); // the first frame is already drawn
 
   return {
     update,
     group,
+    wings,
     /** The story's call: the three mice (mother first) stand where it says, or null gives them back to their rounds. */
     setFamily(/** @type {readonly { x: number, z: number, yaw: number }[] | null} */ spots) { family = spots; },
     /** What the last frame shows (a test and the picture sheet read it): how strongly each kind has noticed the cat, and the frame count. */
@@ -104,7 +118,10 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     dispose() {
       if (disposed) return;
       disposed = true;
+      wings.dispose();
       scene.remove(group);
+      scene.remove(palmsDrawn.object);
+      palmsDrawn.dispose();
       for (const g of Object.values(geos)) g.dispose();
       mat.dispose();
     },
