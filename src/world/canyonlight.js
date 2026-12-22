@@ -29,7 +29,7 @@ export function lightShare(/** @type {{ bare?: boolean, rung?: number, name?: st
 export function wallLight(/** @type {number} */ hex, /** @type {readonly number[]} */ inward, /** @type {number} */ t) {
   const lit = inward[0] * SUN[0] + inward[2] * SUN[1]; // +1 facing the sun, -1 turned away
   const toward = lit > 0 ? mixHex(hex, 0xffd49a, 0.14 * lit) : mixHex(hex, 0x8a4a30, 0.1 * -lit); // away: the same red-brown, a little deeper (never grey or blue)
-  return shade(toward, (lit > 0 ? 1 + 0.04 * lit : 1 + 0.06 * lit) * (1 + 0.03 * Math.min(1, Math.max(0, t * 1.5 - 0.1))));
+  return shade(toward, (lit > 0 ? 1 + 0.02 * lit : 1 + 0.06 * lit) * (1 + 0.015 * Math.min(1, Math.max(0, t * 1.5 - 0.1))));
 }
 
 /** The pass as plain data: pools (round shade under a thing) and runs (the wall foot), the same every time. */
