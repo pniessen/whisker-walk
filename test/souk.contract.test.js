@@ -1012,3 +1012,78 @@ describe('Marrakech Souk: water and weather (beauty pass)', () => {
     still.life.dispose();
   });
 });
+
+describe('Marrakech Souk: the nature corners (beauty pass)', () => {
+  const load = async () => { const C = await import('../src/world/soukcorners.js'); return { C, high: C.buildCorners('high'), low: C.buildCorners('low'), lite: C.buildCorners('lite') }; };
+  it('builds the same pieces every time, with no bad number, above the paving and inside the place', async () => {
+    const { C, high } = await load();
+    const again = C.buildCorners('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    expect(high.pos.concat(high.col).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0.02); // sunk a little into the flags (0.052 to 0.064), never under the joint bed
+      expect(y, `${x},${z}`).toBeLessThan(1.2);
+      expect(inRect(x, z, -3.4, 3.4, -8, 26) || inRect(x, z, -9, 9, -28, -8), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps the small pieces and the grass off every path and out of every collider, and the lane pieces against a wall', async () => {
+    const { C, high } = await load();
+    const walls = new Set(P.wallCircles().map((c) => `${c.x},${c.z}`)), solid = P.marrakechSoukColliders().filter((c) => !walls.has(`${c.x},${c.z}`));
+    for (const [x, z] of C.groundSpots('high')) {
+      if (Math.abs(x) < 3.3 && z > -8) expect(Math.abs(x), `lane piece ${x},${z}`).toBeGreaterThan(2.5);
+      else expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(0.05);
+      expect(solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.05), `${x},${z}`).toBe(false);
+    }
+    for (const g of C.grassSpots()) expect(Math.abs(g.x), `grass ${g.x},${g.z}`).toBeGreaterThan(2.5);
+    for (let i = 0; i < high.pos.length; i += 3) if (high.pos[i + 1] > 0.3 && high.pos[i + 2] > -8) expect(Math.abs(high.pos[i]), `${high.pos[i]},${high.pos[i + 2]}`).toBeGreaterThan(2.45);
+  });
+  it('stays within the budget: 1,500 solid triangles and 6 kit tufts (2,500 together), two draw calls, LOW at most half, LITE none', async () => {
+    const { C, high, low, lite } = await load();
+    const THREE = await import('three');
+    expect(C.TRI_CAP).toBeLessThanOrEqual(1500);
+    expect(high.tris).toBeLessThanOrEqual(C.TRI_CAP);
+    expect(high.tris + C.grassSpots().length * 180).toBeLessThanOrEqual(2500);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.5);
+    expect(lite.tris).toBe(0);
+    for (const tier of ['high', 'low', 'lite']) {
+      const life = { group: new THREE.Group(), update() {}, dispose() {} }, out = /** @type {any} */ (C.addSoukCorners(/** @type {any} */ (life), { tier }));
+      expect(life.group.children.length, tier).toBe(tier === 'lite' ? 0 : 2);
+      if (tier === 'lite') { expect(out).toBe(life); continue; }
+      expect(out.corners.info.drawCalls, tier).toBe(2);
+      expect(out.corners.info.solidTriangles, tier).toBe({ high, low }[/** @type {'high' | 'low'} */ (tier)].tris);
+      expect(out.corners.info.grassTufts, tier).toBeLessThanOrEqual(6);
+      out.update(0.1, 0, { x: 0, z: 20 });
+      out.dispose();
+      expect(life.group.children.length, tier).toBe(0);
+    }
+  });
+  it('uses no random number or clock of its own, and holds one still frame under reduced motion', async () => {
+    const src = readSource('src/world/soukcorners.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+    const THREE = await import('three');
+    const { addSoukCorners } = await import('../src/world/soukcorners.js');
+    const life = { group: new THREE.Group(), update() {}, dispose() {} }, out = /** @type {any} */ (addSoukCorners(/** @type {any} */ (life), { tier: 'high', reducedMotion: true }));
+    const grass = /** @type {any} */ (life.group.getObjectByName('souk:corners:grass'));
+    const t0 = grass.children[0].material.userData.plantUniforms.uTime.value;
+    for (let i = 0; i < 5; i++) out.update(0.5, i, { x: 0, z: 20 });
+    expect(grass.children[0].material.userData.plantUniforms.uTime.value).toBe(t0);
+    out.dispose();
+  });
+  it('is drawn once by the built place (the solid mesh and the grass; none on LITE)', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const quality of ['high', 'low', 'lite']) {
+      const scene = new THREE.Scene(), area = build(scene, { water: { quality } });
+      const life = area.life({ scene, ground: area.ground, reducedMotion: false, tier: quality === 'high' ? undefined : { name: quality, shadows: quality !== 'lite', bare: quality === 'lite' } });
+      expect(scene.getObjectsByProperty('name', 'souk:corners').length, quality).toBe(quality === 'lite' ? 0 : 1);
+      expect(scene.getObjectsByProperty('name', 'souk:corners:grass').length, quality).toBe(quality === 'lite' ? 0 : 1);
+      life.dispose();
+    }
+  });
+});
