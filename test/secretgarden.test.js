@@ -8,6 +8,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 stubCanvasDocument();
 const { build: buildDen, DEN_FIXTURES } = await import('../src/world/den.js');
 const { build: buildGarden, createGardenLife, GARDEN_COLLIDERS, GARDEN_SPAWN, GARDEN_FLAP, GARDEN_BOUNDS, GARDEN_CAMERA_WEDGE, GARDEN_HOP, GARDEN_HOMES, hideawayCats, hideawayPlan } = await import('../src/world/garden.js');
+const { createGardenTrees, GARDEN_TREE_PLAN } = await import('../src/world/gardentrees.js');
 const { DEN_FLAP, DEN_IVY, DEN_HOP, inFlap } = await import('../src/world/denflap.js');
 
 const CAT_RADIUS = 0.35;
@@ -313,5 +314,78 @@ describe('The Secret Garden: the far view and the air (beauty pass)', async () =
     const { sc, life } = mkFar();
     sc.traverse((o) => expect(o.isLight, o.name).toBeFalsy());
     life.dispose();
+  });
+});
+
+// Beauty pass "big plants" (gardentrees.js): every tree of the garden is the nature kit's. (This world has no garden.contract.test.js; its own test file takes the rows.)
+describe('the Secret Garden: big plants (the kit trees)', () => {
+  const PLAN = [...GARDEN_TREE_PLAN.west, ...GARDEN_TREE_PLAN.east, ...GARDEN_TREE_PLAN.poplar];
+  const drawn = (tier, reducedMotion = false) => { const scene = new THREE.Scene(), trees = createGardenTrees({ scene, tier, reducedMotion }); return { scene, trees }; };
+  const crowns = (scene) => { const out = []; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:') && !o.name.endsWith(':shadow')) out.push(o); }); return out; };
+  const uTime = (scene) => crowns(scene)[0].material.userData.plantUniforms.uTime.value;
+
+  it('draws the same trees for the same plan, in three instanced draws, with no light and nothing in the way', () => {
+    const a = drawn('high'), b = drawn('high');
+    const mats = (w) => crowns(w.scene).map((m) => Array.from(m.instanceMatrix.array));
+    expect(mats(a)).toEqual(mats(b));
+    expect(crowns(a.scene).length).toBe(3);
+    expect(a.trees.stats().calls).toBe(5); // three crowns and two draws of apples
+    a.scene.traverse((o) => { expect(o.isLight).toBeFalsy(); });
+    expect(PLAN.length).toBeLessThanOrEqual(20);
+    for (const m of crowns(a.scene)) expect(m.castShadow).toBe(false);
+  });
+  it('keeps the apple trees on their old circles, and every other tree outside the walls, off the landing, the paths and her homes', () => {
+    const apples = [GARDEN_TREE_PLAN.west[0], ...GARDEN_TREE_PLAN.east.slice(0, 2)];
+    for (const t of apples) expect(GARDEN_COLLIDERS.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.05 && c.r >= 0.4), `apple ${t.x},${t.z}`).toBe(true);
+    const { minX, maxX, minZ, maxZ } = GARDEN_BOUNDS;
+    for (const t of PLAN.filter((p) => !apples.includes(p))) {
+      expect(t.x < minX - 0.3 || t.x > maxX + 0.3 || t.z < minZ - 0.3 || t.z > maxZ + 0.3, `outside the bounds ${t.x},${t.z}`).toBe(true); // nothing the cat can reach needs a collider
+      expect(t.scale).toBeLessThanOrEqual(1); // never above the kit's natural size
+    }
+    for (const t of PLAN) {
+      expect(Math.hypot(t.x - GARDEN_SPAWN.x, t.z - GARDEN_SPAWN.z)).toBeGreaterThan(3);
+      for (const h of GARDEN_HOMES) expect(Math.hypot(t.x - h.x, t.z - h.z), `home ${h.id}`).toBeGreaterThan(1.4);
+      const onPath = Math.abs(t.x) < 0.8 && Math.abs(t.z) < 9.9 || Math.abs(t.z) < 0.8 && Math.abs(t.x) < 9.9;
+      expect(onPath, `path ${t.x},${t.z}`).toBe(false);
+    }
+    // nothing near the camera's volume behind the landing
+    const w = GARDEN_CAMERA_WEDGE;
+    for (const t of PLAN) expect(t.z < w.minZ || Math.abs(t.x - GARDEN_SPAWN.x) > w.halfWidth + 1.5 || t.z > 10.3, `wedge ${t.x},${t.z}`).toBe(true);
+  });
+  it('hangs small apples on the three apple trees only, each inside the crown\'s reach, fewer on LOW and none on LITE', () => {
+    const count = (tier) => { const { scene } = drawn(tier); let n = 0; scene.traverse((o) => { if (o.name === 'garden:apples') n += o.count; }); return n; };
+    const hi = count('high'), lo = count('low');
+    expect(hi).toBeGreaterThanOrEqual(12); expect(hi).toBeLessThanOrEqual(30);
+    expect(lo).toBeGreaterThan(0); expect(lo).toBeLessThanOrEqual(hi / 2 + 3); expect(count('lite')).toBe(0);
+    const { scene } = drawn('high'), ms = []; scene.traverse((o) => { if (o.name === 'garden:apples') ms.push(o); });
+    const v = new THREE.Matrix4(), trees = [GARDEN_TREE_PLAN.west[0], ...GARDEN_TREE_PLAN.east.slice(0, 2)];
+    for (const m of ms) for (let i = 0; i < m.count; i++) {
+      m.getMatrixAt(i, v); const p = new THREE.Vector3().setFromMatrixPosition(v);
+      const near = trees.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < 2.6 * t.scale);
+      expect(near, 'apple ' + i).toBe(true); expect(p.y).toBeGreaterThan(1.6); expect(p.y).toBeLessThan(3.6);
+    }
+  });
+  it('keeps to its triangle cap, LOW at most half and LITE small, every tree crowned on every setting', () => {
+    const hi = drawn('high'), lo = drawn('low'), lite = drawn('lite');
+    expect(hi.trees.stats().triangles).toBeLessThanOrEqual(9200); // 7800 for the crowns, plus the apples (round two)
+    expect(lo.trees.stats().triangles).toBeLessThanOrEqual(hi.trees.stats().triangles / 2);
+    expect(lite.trees.stats().triangles).toBeLessThanOrEqual(PLAN.length * 48);
+    for (const w of [hi, lo, lite]) expect(crowns(w.scene).reduce((n, m) => n + m.count, 0)).toBe(PLAN.length); // keep: 'all': no tree is bare or missing
+  });
+  it('moves with the walk\'s clock, holds one still frame under reduced motion, and adds no collider', () => {
+    const live = buildGarden(new THREE.Scene(), { water: { quality: 'high', reducedMotion: false } });
+    const sc = new THREE.Scene(), g = buildGarden(sc, { water: { quality: 'high', reducedMotion: false } }), l = g.life({ scene: sc, reducedMotion: false });
+    l.update(0.1, 2, { x: 0, z: 4 }); l.update(0.1, 9, { x: 1, z: 4 });
+    expect(uTime(sc)).toBe(9);
+    l.dispose();
+    const sc2 = new THREE.Scene(), g2 = buildGarden(sc2, { water: { quality: 'high', reducedMotion: true } }), h = g2.life({ scene: sc2, reducedMotion: true });
+    h.update(0.1, 2, { x: 0, z: 4 });
+    const still = uTime(sc2);
+    h.update(0.1, 9, { x: 1, z: 4 });
+    expect(uTime(sc2)).toBe(still);
+    expect(g2.colliders.length).toBe(live.colliders.length);
+    expect(g2.colliders).toEqual(GARDEN_COLLIDERS.map((c) => ({ ...c })));
+    h.dispose();
+    expect(crowns(sc2)).toEqual([]);
   });
 });
