@@ -237,6 +237,12 @@ export const STORY_CARDS = {
     preview: 'The tea-house cat points up the long hill. A young fox sits on the path, shy of the way up, and a tea tray waits in the yard.',
     done: ['The tea has reached the top, the hidden grove is found, and the young fox is no longer shy.'],
   },
+  // Tufty at the Bridge (the Himalayan Trail, ?himalayantrail=1): walk-scoped, so the card is the same at every start.
+  himalayantrail: {
+    title: 'Tufty at the Bridge',
+    preview: 'A young yak calls from high up. A flask of warm tea waits by the gateway, and the rope bridge sways.',
+    done: ['Tufty crossed the bridge, the tea is warm and the wool is back on the line.'],
+  },
   // Three Hellos (Geyser Basin, ?kettle=1): walk-scoped, so the card is the same at every start.
   kettle: {
     title: 'Three Hellos',
@@ -307,6 +313,12 @@ export const STORY_CARDS = {
     title: 'The First Water',
     preview: 'Mosey the old tortoise sits by a rock pool that has gone dry, and the sky far away looks full of rain.',
     done: ['The first water has come, the pools are full, and the desert is glad.'],
+  },
+  // The Jammed Windmill (Tumbleford, ?tumbleford=1): walk-scoped, so the card is the same at every start.
+  tumbleford: {
+    title: 'The Jammed Windmill',
+    preview: 'Saffron, the Milk Bar cat, watches the windmill out past the town. Its wheel is not turning.',
+    done: ['The wheel turns, the water runs, and the herd is home to drink.'],
   },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
