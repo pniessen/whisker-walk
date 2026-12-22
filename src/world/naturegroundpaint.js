@@ -84,7 +84,8 @@ function raster(/** @type {number} */ w, /** @type {number} */ h, /** @type {Box
 /** The zones every recipe gets unless `defaults: false`: scree at the walls, damp ground and a wet edge at the water, litter round the tree feet, a worn verge and the path itself. */
 function defaultZones(/** @type {Recipe} */ r) {
   const L = GROUNDS[r.ground], sandy = L.pattern === 'ripples';
-  /** @type {Zone[]} */ const before = [], paths = [];
+  /** @type {Zone[]} */ const before = [];
+  /** @type {Zone[]} */ const paths = [];
   if (r.walls) before.push({ near: 'wall', within: 2.8, ground: 'scree', amount: 0.85, wobble: 1.4 });
   if (r.water) before.push({ near: 'water', within: 2.6, ground: sandy ? 'dampSand' : 'moss', amount: 0.65, wobble: 1.2 }, { near: 'water', within: 0.8, ground: sandy ? 'dampSand' : 'shingle', amount: 0.9, wobble: 0.5 });
   if (r.trees?.length) before.push({ near: 'tree', within: 1.5, ground: 'litter', amount: 0.7, wobble: 0.6 });
@@ -111,7 +112,7 @@ export function paintBytes(r) {
   const big = field(B, 14, seed * 7 + 1), mid = field(B, 3.4, seed * 7 + 2), fine = field(B, 1.1, seed * 7 + 3), p1 = field(B, 7, seed * 7 + 4), p2 = field(B, 5, seed * 7 + 5);
   const patches = r.patches ?? 1;
   const { before, paths: pathZones } = r.defaults === false ? { before: [], paths: [] } : defaultZones(r);
-  const zones = [...before, ...(r.zones ?? []), ...pathZones];
+  /** @type {Zone[]} */ const zones = [...before, ...(r.zones ?? []), ...pathZones];
   const margin = (/** @type {string} */ kind) => Math.max(1, ...zones.filter((z) => z.near === kind).map((z) => (z.within ?? 1) + (z.wobble ?? (z.within ?? 1) * 0.4) + 0.5)); // each raster reaches only as far as its own zones
   // the distance rasters and the coarse fields, made once
   const segs = (r.paths ?? []).flatMap((g) => g.segs.map((s) => ({ s, w: g.w })));

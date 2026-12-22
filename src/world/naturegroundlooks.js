@@ -18,11 +18,11 @@ const f = Object.freeze;
  * @type {Readonly<Record<GroundName, GroundLook>>}
  */
 export const GROUNDS = f({
-  turf: f({ colours: f([0x6c9a50, 0x517e44, 0x9c9d5c, 0x7ea856]), mode: 0.5, warmth: 0.22, pattern: 'clumps', grain: 'blades', tile: 1.6, stone: 14, contrast: 0.45, path: 'packedEarth', verge: 'straw', suits: 'lawns, village greens, coastal turf' }),
-  meadow: f({ colours: f([0x7fa35e, 0x6a904c, 0x93ad5c, 0x8fb264]), mode: 0.5, warmth: 0.22, pattern: 'clumps', grain: 'blades', tile: 2.2, stone: 14, contrast: 0.4, path: 'packedEarth', verge: 'straw', suits: 'hay and alpine meadows, pasture, parkland' }),
+  turf: f({ colours: f([0x6c9a50, 0x517e44, 0x9c9d5c, 0x7ea856]), mode: 0.5, warmth: 0.22, pattern: 'clumps', grain: 'blades', tile: 1.6, stone: 14, contrast: 0.36, path: 'packedEarth', verge: 'straw', suits: 'lawns, village greens, coastal turf' }),
+  meadow: f({ colours: f([0x7fa35e, 0x6a904c, 0x93ad5c, 0x8fb264]), mode: 0.5, warmth: 0.22, pattern: 'clumps', grain: 'blades', tile: 2.2, stone: 14, contrast: 0.32, path: 'packedEarth', verge: 'straw', suits: 'hay and alpine meadows, pasture, parkland' }),
   sand: f({ colours: f([0xdfb77a, 0xe9c88e, 0xcda06a, 0xf0d6a2]), mode: 0.5, warmth: 0.12, pattern: 'ripples', grain: 'grit', tile: 3, stone: 16, contrast: 0.42, path: 'packedEarth', verge: null, suits: 'desert dunes, beaches above the tide, wadis' }),
   redEarth: f({ colours: f([0xa65a3c, 0xb86c46, 0x8f4b33, 0xc08058]), mode: 0.5, warmth: 0.14, pattern: 'clods', grain: 'grit', tile: 2.4, stone: 18, contrast: 0.4, path: 'packedEarth', verge: null, suits: 'outback, savanna tracks, canyon floors, terracotta country' }),
-  packedEarth: f({ colours: f([0x9a8062, 0x8b7256, 0xa58d6e, 0x8e7a60]), mode: 0.14, warmth: 0.12, pattern: 'clods', grain: 'grit', tile: 2.4, stone: 22, contrast: 0.3, path: 'packedEarth', verge: null, suits: 'footpaths, farmyards, trodden camps' }),
+  packedEarth: f({ colours: f([0x9a8062, 0x8b7256, 0xa58d6e, 0x8e7a60]), mode: 0.14, warmth: 0.12, pattern: 'clods', grain: 'grit', tile: 2.4, stone: 22, contrast: 0.3, path: 'packedEarth', verge: null, suits: 'footpaths, farmyards, trodden yards' }),
   litter: f({ colours: f([0x6b5238, 0x5b4630, 0x8a6a3a, 0x4f4a2c]), mode: 0.5, warmth: 0.55, pattern: 'litter', grain: 'needles', tile: 1.8, stone: 16, contrast: 0.5, path: 'packedEarth', verge: null, suits: 'beech and oak woods, pine needles, tree feet' }),
   snow: f({ colours: f([0xeef2f6, 0xdfe8f2, 0xf8fafc, 0xe6ecf4]), mode: 0.5, warmth: 0.3, pattern: 'drifts', grain: 'sparkle', tile: 3.2, stone: 12, contrast: 0.34, path: 'packedSnow', verge: null, suits: 'snowfields, winter villages, high passes' }),
   shingle: f({ colours: f([0x8d9096, 0x9a948a, 0x777c86, 0xa39a8e]), mode: 1, warmth: 0.3, pattern: 'pebbles', grain: 'grit', tile: 1.4, stone: 9, contrast: 0.5, path: 'packedEarth', verge: null, suits: 'stony shores, river bars, fjord beaches' }),
@@ -97,7 +97,7 @@ function pattern(/** @type {PatternName} */ kind, /** @type {number} */ u, /** @
     a = 0.5 + 0.35 * (crest - 0.6);
   } else if (kind === 'clumps') { // turf: tussocks and the darker hollows between, two sizes
     const big = tn(u, v, 6, 11), mid = tn(u, v, 14, 12), small = tn(u, v, 30, 13);
-    r = 0.5 + 0.55 * (big - 0.5) + 0.4 * (mid - 0.5) + 0.25 * (small - 0.5);
+    r = 0.5 + 0.3 * (big - 0.5) + 0.4 * (mid - 0.5) + 0.4 * (small - 0.5);
     a = 0.5 + 0.8 * (tn(u, v, 4, 14) - 0.5);
   } else if (kind === 'clods') { // earth: clods with fine cracks between them, a little stone
     cells(u, v, 9, 21, _c);
@@ -155,7 +155,7 @@ function grainAt(/** @type {GrainName} */ kind, /** @type {number} */ x, /** @ty
 function stamp(ch, warm, n, count, salt, o) {
   for (let k = 0; k < count; k++) {
     const cx = ih(k, 1, salt) * n, cy = ih(k, 2, salt) * n, ang = ih(k, 3, salt) * Math.PI, len = o.len[0] + (o.len[1] - o.len[0]) * ih(k, 4, salt);
-    const wid = o.wid[0] + (o.wid[1] - o.wid[0]) * ih(k, 5, salt), val = o.val[0] + (o.val[1] - o.val[0]) * ih(k, 6, salt), hue = ih(k, 7, salt);
+    const wid = o.wid[0] + (o.wid[1] - o.wid[0]) * ih(k, 5, salt), val = o.val[0] + (o.val[1] - o.val[0]) * ih(k, 6, salt), hue = 0.45 + 0.55 * ih(k, 7, salt); // leaves run from neutral brown to gold and rust
     const dx = Math.cos(ang), dy = Math.sin(ang), reach = Math.ceil(len / 2 + wid + 1);
     for (let y = Math.floor(cy - reach); y <= cy + reach; y++) for (let x = Math.floor(cx - reach); x <= cx + reach; x++) {
       const px = x + 0.5 - cx, py = y + 0.5 - cy, along = px * dx + py * dy, across = -px * dy + py * dx;
@@ -193,7 +193,7 @@ export function patternBytes(/** @type {GroundName} */ name, n = 256) {
   if (L.pattern === 'litter') stamp(R, A, n, 900, 401, { len: [8, 18], wid: [3, 6], val: [0.4, 0.9], oval: true }); // leaves, 6 to 13 cm on a 1.8 m tile
   if (L.grain === 'blades') { for (let i = 0; i < N; i++) Bc[i] = 0.3 + (Bc[i] - 0.5) * 0.5; stamp(Bc, null, n, 2600, 402, { len: [9, 24], wid: [0.9, 1.8], val: [0.48, 0.95] }); } // blades on dark gaps
   if (L.grain === 'needles') stamp(Bc, null, n, 900, 403, { len: [8, 16], wid: [0.6, 1.1], val: [0.2, 0.8] });
-  for (const ch of [R, G, Bc, A]) centre(ch);
+  for (const ch of [R, G, Bc]) centre(ch); // (A is a hue, not a brightness: it does not fade with distance, so it keeps its own balance)
   for (let i = 0; i < N; i++) { const o = i * 4; data[o] = Math.round(255 * R[i]); data[o + 1] = Math.round(255 * G[i]); data[o + 2] = Math.round(255 * Bc[i]); data[o + 3] = Math.round(255 * A[i]); }
   return { n, data };
 }

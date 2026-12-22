@@ -12,11 +12,12 @@ import { addSway } from './dunessway.js';
 import { ST } from './dunesstages.js';
 import { paintDunesGround, withDunesGround } from './dunesgroundkit.js';
 
-/** @type {ReturnType<typeof paintDunesGround>} */ let painted = null; // the sand's painted ground (dunesgroundkit.js), made with the build, tiered and dressed by the life
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintDunesGround>>>} */ const painted = new WeakMap(); // each build's painted sand (dunesgroundkit.js), made with the build, tiered and dressed by that scene's life
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
-    painted = paintDunesGround(scene);
+    const paint = paintDunesGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = K.hollowMaterials();
     const kit = K.createKit('dunes');
     drawStage(kit, M);
@@ -37,6 +38,6 @@ ST.b = Object.freeze({
       interact: () => prompts.interact(),
       update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y?: number, z: number }} */ catPos, /** @type {THREE.Camera} */ camera, /** @type {import('./dunesboardlive.js').BoardSession | null} */ session) { board.frame(dt, t, catPos, camera, session); life.update(dt, t, catPos); },
       dispose() { life.dispose(); board.dispose(); },
-    }, ctx, painted); // (plus the painted ground's tier and its stones and tufts, dunesgroundkit.js)
+    }, ctx, painted.get(ctx.scene) ?? null); // (plus the painted ground's tier and its stones and tufts, dunesgroundkit.js)
   },
 });
