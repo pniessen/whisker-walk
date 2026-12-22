@@ -433,3 +433,215 @@ describe('Marrakech Souk: the story (The Blue Skein, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+// Rock and bark (beauty pass): the walls' rubble footing and plaster skin (src/world/soukrock.js), one merged mesh in the life.
+describe('Marrakech Souk: rock and bark (beauty pass)', () => {
+  const tris = (g) => g.attributes.position.count / 3;
+  const rock = async () => ({ R: await import('../src/world/soukrock.js'), THREE: await import('three') });
+  it('is the same every time, and capped at 2,500 triangles (the slowest device designed for is an M1 iPad Air)', async () => {
+    const { R } = await rock();
+    const a = R.rockGeometry('high'), b = R.rockGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(tris(a)).toBeGreaterThan(1500);
+    expect(tris(a)).toBeLessThanOrEqual(R.TRI_CAP);
+    expect(R.TRI_CAP).toBeLessThanOrEqual(2500);
+  });
+  it('keeps every vertex within 15 cm in front of the face of a wall, inside its length and height, and the face itself stands at the walls\' colliders (no new collider)', async () => {
+    const { R } = await rock();
+    const faces = R.wallFaces('high'), p = R.rockGeometry('high').attributes.position.array, colliders = P.marrakechSoukColliders();
+    const local = (F, i) => { const dx = p[i] - F.ox, dz = p[i + 2] - F.oz; return { u: dx * F.ax + dz * F.az, off: dx * F.nx + dz * F.nz, side: Math.abs(dx * F.ax * F.nx + dz * F.az * F.nz) }; };
+    for (let i = 0; i < p.length; i += 3) {
+      expect(p[i + 1]).toBeGreaterThanOrEqual(-0.001);
+      expect(p[i + 1]).toBeLessThanOrEqual(4.001);
+      expect(faces.some((F) => { const { u, off } = local(F, i); return u >= -0.05 && u <= F.len + 0.05 && off >= -0.001 && off <= 0.15; }), `vertex ${i / 3}`).toBe(true);
+    }
+    for (const F of faces) for (let u = 0.3; u < F.len - 0.3; u += 0.6) {
+      const x = F.ox + F.ax * u, z = F.oz + F.az * u;
+      expect(colliders.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r + 0.12), `the face at u ${u}`).toBe(true);
+    }
+  });
+  it('stays off the paths: no vertex lies on a path\'s centreline strip, and the skin never reaches the fountain, a pot, the stair or the plank', async () => {
+    const { R } = await rock();
+    const p = R.rockGeometry('high').attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) {
+      expect(P.onPath(p[i], p[i + 2]) && Math.abs(p[i]) < 3.0 && p[i + 2] > -9, `vertex ${i / 3} on a path`).toBe(false);
+      expect(Math.hypot(p[i] - P.FOUNTAIN.x, p[i + 2] - P.FOUNTAIN.z)).toBeGreaterThan(P.FOUNTAIN.r + 1);
+    }
+    for (const t of P.orangeTrees()) for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i] - t.x, p[i + 2] - t.z)).toBeGreaterThan(0.5 * t.s);
+  });
+  it('draws half as many on LOW and none on LITE, from the tier the walk passes', async () => {
+    const { R } = await rock();
+    expect(R.rockLevel(null)).toBe('high');
+    expect(R.rockLevel({ name: 'low' })).toBe('low');
+    expect(R.rockLevel({ shadows: false })).toBe('low');
+    expect(R.rockLevel({ rung: 3 })).toBe('low');
+    expect(R.rockLevel({ bare: true })).toBe('lite');
+    expect(R.rockLevel({ rung: 7 })).toBe('lite');
+    expect(tris(R.rockGeometry('low'))).toBeLessThanOrEqual(tris(R.rockGeometry('high')) / 2);
+    expect(R.wallFaces('lite')).toEqual([]);
+    expect(R.rockGeometry('lite').attributes.position.count).toBe(0);
+  });
+  it('is ONE non-casting mesh with no light and no collider; LITE has none; reduced motion shows the same still frame; disposes twice', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const frames = [];
+    for (const [reducedMotion, tier] of [[false, undefined], [true, undefined], [false, { bare: true }], [false, { name: 'low' }]]) {
+      const scene = new THREE.Scene();
+      const area = build(scene);
+      const colliders = area.colliders.length;
+      const life = area.life({ scene, reducedMotion, tier });
+      if (tier?.bare) { expect(life.rock).toBeUndefined(); life.dispose(); continue; }
+      expect(life.rock.isMesh).toBe(true);
+      expect(life.rock.castShadow).toBe(false);
+      let lights = 0, rocks = 0;
+      scene.traverse((o) => { if (o.isLight) lights++; if (o.name === 'souk:rock') rocks++; });
+      expect(lights).toBe(0);
+      expect(rocks).toBe(1);
+      expect(area.colliders.length).toBe(colliders);
+      const before = Array.from(life.rock.geometry.attributes.position.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 20 });
+      expect(Array.from(life.rock.geometry.attributes.position.array).join()).toBe(before);
+      frames.push(before.length);
+      expect(() => { life.dispose(); life.dispose(); }).not.toThrow();
+    }
+    expect(frames[0]).toBe(frames[1]);
+    expect(frames[2]).toBeLessThan(frames[0]);
+  });
+  it('reads no clock and draws no random number', async () => {
+    expect(readSource('src/world/soukrock.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Marrakech Souk: the ground texture (beauty pass)', () => {
+  const rungs = async () => { const G = await import('../src/world/soukground.js'); return { G, high: G.buildGround('high'), low: G.buildGround('low'), lite: G.buildGround('lite') }; };
+  const wallKey = new Set(P.wallCircles().map((c) => `${c.x},${c.z}`));
+  it('builds the same ground every time (seeded by place only), and every vertex is on the lane, courtyard or alley floor', async () => {
+    const { G, high } = await rungs();
+    const again = G.buildGround('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThan(0.04);
+      expect(y, `${x},${z}`).toBeLessThan(0.12);
+      expect(inRect(x, z, -3.4, 3.4, -8.1, 26) || inRect(x, z, -11.8, 11.8, -29.2, -7.9) || inRect(x, z, -14.5, -3, 9.7, 12.3), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps every chip and leaf off the walk and off every solid thing (the wall feet they lie against apart)', async () => {
+    const { high } = await rungs();
+    const solid = P.marrakechSoukColliders().filter((c) => !wallKey.has(`${c.x},${c.z}`));
+    expect(high.spots.length).toBeGreaterThan(30);
+    for (const [x, z] of high.spots) {
+      expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThanOrEqual(0.15);
+      expect(Math.hypot(x - P.FOUNTAIN.x, z - P.FOUNTAIN.z), `${x},${z}`).toBeGreaterThan(5.5);
+      expect(solid.find((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.1), `${x},${z}`).toBeUndefined();
+    }
+  });
+  it('stays within 2,500 triangles and one draw call, LOW draws about half, LITE draws none', async () => {
+    const G = await import('../src/world/soukground.js');
+    const THREE = await import('three');
+    const total = (r) => { const sc = new THREE.Scene(); const m = G.addSoukGround(sc, r); return { m, tris: m ? m.geometry.attributes.position.count / 3 : 0, kids: sc.children.length }; };
+    const h = total('high'), l = total('low'), z = total('lite');
+    expect(h.tris).toBeLessThanOrEqual(2500);
+    expect(h.tris).toBeGreaterThan(1500); // clearly richer than the flat floor
+    expect(h.kids).toBe(1);
+    expect(l.tris).toBeLessThanOrEqual(h.tris * 0.55);
+    expect(l.tris).toBeGreaterThan(0);
+    expect(z.kids).toBe(0);
+    expect(G.buildGround('lite').tris).toBe(0);
+    expect(h.m.castShadow).toBe(false);
+    expect(G.groundRung({ name: 'low' })).toBe('low');
+    expect(G.groundRung({ shadows: false })).toBe('lite');
+    expect(G.groundRung(undefined)).toBe('high');
+  });
+  it('holds one still frame whatever the motion setting: no clock, no random number, nothing moves', () => {
+    const src = readSource('src/world/soukground.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+  });
+  it('is drawn once by the built place, on every tier but LITE', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const [quality, n] of [['high', 1], ['low', 1], ['lite', 0]]) {
+      const scene = new THREE.Scene();
+      build(scene, { water: { quality, reducedMotion: quality === 'low' } });
+      expect(scene.getObjectsByProperty('name', 'souk:ground').length, quality).toBe(n);
+    }
+  });
+});
+
+describe('Marrakech Souk: birds and insects (beauty pass)', () => {
+  const mk = async (tier, reducedMotion = false) => { const S = await import('../src/world/soukbirds.js'); return { S, b: S.createSoukBirds({ tier, reducedMotion }) }; };
+  const snap = (b) => JSON.stringify([b.birds.birds.map((q) => [q.x, q.y, q.z, q.mode]), b.insects.insects.map((q) => [q.x, q.y, q.z])]);
+  it('is seeded: the same flock and the same paths, run twice; no clock and no random number in the file', async () => {
+    const { b: a } = await mk(), { b } = await mk();
+    for (let i = 0; i < 300; i++) { a.update(i * 0.2, { x: 0, z: 20 }); b.update(i * 0.2, { x: 0, z: 20 }); }
+    expect(snap(a)).toBe(snap(b));
+    expect(readSource('src/world/soukbirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    a.dispose(); b.dispose();
+  });
+  it('keeps the stork on its nest on the north wall top and the dove on the open paving: inside the bounds, off every path and every solid, all along their rounds', async () => {
+    const { S, b } = await mk();
+    expect(S.NEST.x > B.minX && S.NEST.x < B.maxX && S.NEST.z >= B.minZ && S.NEST.z < -29).toBe(true);
+    expect(S.NEST.top).toBe(4); // (the wall's top: the plan's north wall is 4 m high)
+    const solid = P.marrakechSoukColliders().filter((c) => c.r < 3 && c.z < -9 && c.z > -29 && Math.abs(c.x) < 10 && Math.hypot(c.x - P.FOUNTAIN.x, c.z - P.FOUNTAIN.z) > 2.5);
+    for (let i = 0; i < 1500; i++) {
+      b.update(i * 0.2, undefined);
+      const [stork, dove] = b.birds.birds;
+      expect(Math.hypot(stork.x - S.NEST.x, stork.z - S.NEST.z), `stork ${i}`).toBeLessThan(0.95);
+      expect(dove.x > S.DOVE_ZONE.x0 && dove.x < S.DOVE_ZONE.x1 && dove.z > S.DOVE_ZONE.z0 && dove.z < S.DOVE_ZONE.z1, `dove ${i}`).toBe(true);
+      expect(P.pathGap(dove.x, dove.z), `dove path ${i}`).toBeGreaterThan(0);
+      expect(solid.find((c) => Math.hypot(dove.x - c.x, dove.z - c.z) < c.r), `dove solid ${i}`).toBeUndefined();
+    }
+    expect(S.birdOk(S.NEST.x, S.NEST.z)).toBe(true);
+    expect(S.birdOk(0, -19)).toBe(false); // (the fountain)
+    expect(S.birdOk(0, -9)).toBe(false); // (the courtyard's walk)
+    b.dispose();
+  });
+  it('puts the blossoms on the four orange trees and keeps the bee and the butterfly among them', async () => {
+    const { S, b } = await mk();
+    const bl = S.blossoms();
+    expect(bl.length).toBe(8);
+    for (const q of bl) { const t = P.orangeTrees()[q[6]]; expect(Math.hypot(q[0] - t.x, q[1] - 2.1 * t.s, q[2] - t.z)).toBeLessThan(0.96 * t.s); expect(q[1]).toBeGreaterThan(1.2); }
+    for (let i = 0; i < 400; i++) b.update(i * 0.25, { x: 0, z: -12 });
+    for (const q of b.insects.insects) { expect(q.y).toBeGreaterThan(0.5); expect(q.y).toBeLessThan(4.5); expect(Math.abs(q.x)).toBeLessThan(10); expect(q.z).toBeLessThan(-9); expect(q.z).toBeGreaterThan(-29); }
+    b.dispose();
+  });
+  it('stays within 2,500 triangles and three draw calls, LOW draws about half, LITE none, and adds no collider or light', async () => {
+    const h = (await mk(undefined)).b, l = (await mk({ rung: 3 })).b, z = (await mk({ rung: 6 })).b, bare = (await mk({ bare: true })).b;
+    expect(h.info.triangles).toBeLessThanOrEqual(2500);
+    expect(h.info.triangles).toBeGreaterThan(2000);
+    expect(h.info.drawCalls).toBeLessThanOrEqual(3);
+    expect(h.info.count).toBeLessThanOrEqual(4);
+    expect(l.info.triangles).toBeLessThanOrEqual(h.info.triangles * 0.5);
+    expect(l.info.triangles).toBeGreaterThan(0);
+    expect(z.info.triangles + z.info.drawCalls + bare.info.triangles + bare.info.drawCalls).toBe(0);
+    for (const x of [h, l, z, bare]) x.dispose();
+    expect(readSource('src/world/soukbirds.js')).not.toMatch(/addCollider|colliders\.push|PointLight|SpotLight|castShadow = true/);
+  });
+  it('holds one pleasant frame under reduced motion, and moves otherwise', async () => {
+    const run = async (reducedMotion) => { const { b } = await mk(undefined, reducedMotion); b.update(0, { x: 0, z: 0 }); const first = snap(b); for (let i = 1; i < 300; i++) b.update(i * 0.3, { x: 0, z: 0 }); const out = [first, snap(b)]; b.dispose(); return out; };
+    const [r0, r1] = await run(true);
+    expect(r1).toBe(r0);
+    const [m0, m1] = await run(false);
+    expect(m1).not.toBe(m0);
+  });
+  it('is drawn by the built place\'s life: the kit\'s two meshes and the nest, none on LITE', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const [tier, n] of [[undefined, 3], [{ rung: 3 }, 3], [{ rung: 7 }, 0]]) {
+      const life = build(new THREE.Scene()).life({ reducedMotion: false, tier });
+      const names = [];
+      life.group.traverse((o) => names.push(o.name));
+      expect(['souk:birds:mesh', 'souk:insects:mesh', 'souk:nest'].filter((k) => names.includes(k)).length, JSON.stringify(tier)).toBe(n);
+      life.dispose();
+    }
+  });
+});
