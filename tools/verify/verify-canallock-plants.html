@@ -19,7 +19,8 @@
   renderer.setPixelRatio(1);
   await loadCanallockStages();
   const scene = new THREE.Scene();
-  const area = build(scene, {});
+  const tierName = new URLSearchParams(location.search).get('tier') || 'high'; // ?tier=low draws the place as the low setting does
+  const area = build(scene, { water: { quality: tierName } });
   const life = new URLSearchParams(location.search).get('nolife') ? null : area.life({ reducedMotion: false });
   scene.environment = env;
   scene.environmentIntensity = 0.45;
@@ -36,7 +37,7 @@
   scene.add(cat);
 
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
-  const SPOTS = { 'tow-lock': [-12, 4, E], 'tow-boatyard': [22, 4, E], 'meadow-east': [-52, 28, E], 'garden-west': [36, 5, W], 'tow-west': [10, 4, W] };
+  const SPOTS = { 'tow-lock': [-12, 4, E], 'tow-boatyard': [22, 4, E], 'meadow-east': [-52, 28, E], 'garden-west': [36, 5, W], 'tow-west': [10, 4, W], 'arrival': [-52, 28, -45], 'yard-near': [30, 4, E] };
   const CAMS = { 'close-willow': [26.5, 0.9, 5.2, 31.8, 2.2, 7.7], 'overview': [10, 22, 36, 24, 0, 10] };
   let clock = 0;
   window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
