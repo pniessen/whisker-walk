@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 
 const SAND = 0xd8b088; // the dust that gathers on every ledge and at every foot (P.LOOK.sand)
-const LICHEN = 0x8f9a74; // pale grey-green crust lichen
+const LICHEN = 0xa39a6a; // pale grey-green crust lichen
 const _c = new THREE.Color(), _d = new THREE.Color();
 
 /** @typedef {{ p: number[], c: number[] }} Soup */
@@ -52,8 +52,8 @@ function finish(/** @type {Soup} */ s) {
  * One tall block of layered sandstone (a butte, a mesa): `layers` strata, each a wall that juts or recesses a little (hard and soft rock), a dusty ledge between them, gullies and
  * dark varnish streaks running down the columns, lichen near the foot, a sandy flare buried at the foot and a worn pale cap. The foot never passes `r * (1 + flare)`.
  */
-export function towerGeometry(/** @type {{ x: number, z: number, r: number, h: number, segs: number, layers: number, palette: number[], salt: number, flare?: number, taper?: number, grit?: number, hard?: number, lichen?: number, streak?: number, vary?: number, band?: number, phase?: number }} */ o) {
-  const { x, z, r, h, segs, layers, palette, salt, flare = 0, taper = 0.12, grit = 0.07, hard = 0.05, lichen = 0, streak = 0.2, vary = 1, band = 0.06, phase = o.salt } = o;
+export function towerGeometry(/** @type {{ x: number, z: number, r: number, h: number, segs: number, layers: number, palette: number[], salt: number, flare?: number, taper?: number, grit?: number, hard?: number, lichen?: number, streak?: number, vary?: number, band?: number, phase?: number, lift?: number }} */ o) {
+  const { x, z, r, h, segs, layers, palette, salt, flare = 0, taper = 0.12, grit = 0.07, hard = 0.05, lichen = 0, streak = 0.2, vary = 1, band = 0.06, phase = o.salt, lift = 1 } = o;
   const th = Array.from({ length: layers }, (_, k) => 0.7 + hash01(salt, k, 1) * 0.8), sum = th.reduce((a, b) => a + b, 0);
   const ys = [0]; for (let k = 0; k < layers; k++) ys.push(ys[k] + (h * th[k]) / sum);
   const flareH = flare ? Math.min(0.4, h * 0.05) : 0;
@@ -74,12 +74,12 @@ export function towerGeometry(/** @type {{ x: number, z: number, r: number, h: n
     if (k === 0 && rg.role !== 'flare') off = -Math.abs(off) * 1.6; // at the foot the gullies cut in and nothing juts out past the collider
     if (rg.role === 'flare') off *= 0.5; else if (rg.role === 'upper') off += (hash01(i * 1.3, salt, k + 40) - 0.5) * grit * 0.5;
     const R = r * rg.scale * (1 + off), yf = Math.max(0, rg.y) / h;
-    let tone = 1 + ((colN[i] - 0.5) * 0.22 + (lay - 0.5) * 0.12) * vary, dust = 0, to = SAND, shade = 1;
+    let tone = lift + ((colN[i] - 0.5) * 0.22 + (lay - 0.5) * 0.12) * vary, dust = 0, to = SAND, shade = 1;
     if (colN[i] < 0.22) shade *= 0.88; // the gully's shadow
     if (streakI[i] && k > 0) shade *= 0.6 + 0.32 * (1 - yf); // desert varnish: dark streaks hang from the top
     if (rg.role === 'lower' && k > 0) shade *= 0.92; // and the foot of a wall sits in its own shade
     if (rg.role === 'flare') { dust = 0.6; shade *= 0.95; } else if (j === 1 && flare) dust = 0.28;
-    if (lichI[i] && k < 2 && rg.role !== 'flare') { dust = 0.38; to = LICHEN; }
+    if (lichI[i] && k < 2 && rg.role !== 'flare') { dust = 0.26; to = LICHEN; }
     tone *= k % 2 ? 1 - band : 1 + band * 0.4; // a darker, softer band between the lighter ones
     const [cr, cg, cb] = col(palette[(phase + k) % palette.length], tone, dust, to, shade);
     const [lr, lg, lb] = col(palette[(phase + k) % palette.length], tone * 1.04, 0.5, SAND, shade > 0.9 ? 1 : 0.9); // the dusty ledge the wall above stands on
@@ -124,7 +124,7 @@ export function finGeometry(/** @type {{ x: number, zMin: number, zMax: number, 
     V.push(rows.map((rw, j) => [-1, 1].map((side) => {
       const wob = 1 - hash01(s * 1.9 + side, salt, 16 + rw.k) * 0.22, half = Math.min(w / 2 - Math.abs(sway), hw * m[rw.k] * wob * (rw.role === 'crest' ? 0.72 : 1));
       const y = rw.f * topY, up = rw.role === 'upper';
-      let tone = 1 + (hash01(s, salt, 17 + rw.k) - 0.5) * 0.2, dust = up ? 0.04 : 0, shade = 1, to = SAND;
+      let tone = 1.06 + (hash01(s, salt, 17 + rw.k) - 0.5) * 0.34, dust = up ? 0.04 : 0, shade = 1, to = SAND;
       if (streakS[s] && rw.k > 0) shade *= 0.62 + 0.3 * (1 - rw.f);
       if (rw.role === 'lower') shade *= 0.92;
       if (rw.k === 0 && hash01(s * 2.1 + side, salt, 18) > 0.5) { dust = 0.38; to = LICHEN; }
@@ -158,12 +158,12 @@ export function finGeometry(/** @type {{ x: number, zMin: number, zMax: number, 
 }
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top (the stage's own)
-const BUTTE = [0x8a4030, 0xbd6a3a, 0xa44a32, 0xb87a54, 0xb0523a]; // a butte's layers: maroon silt, orange sandstone, red, a buff band, rust
+const BUTTE = [0x9a4430, 0xbd6a3a, 0xa44a32, 0xb86e46, 0xb0523a]; // a butte's layers: maroon silt, orange sandstone, red, a buff band, rust
 const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
 
 /** Every butte the plan names, as layered rock standing on its own collider circle (the foot reaches 1.1 r at most, as the old drums did). */
 export function addButtes(/** @type {import('./hollowkit.js').Kit} */ kit, /** @type {import('./hollowkit.js').Mats} */ M, /** @type {{ x: number, z: number, r: number, h: number }[]} */ buttes) {
-  buttes.forEach((t, i) => kit.put('buttes', M.paint, towerGeometry({ x: t.x, z: t.z, r: t.r, h: t.h, segs: 12, layers: 7, palette: BUTTE, salt: 10 + i, phase: i * 2, flare: 0.04, taper: 0.12, grit: 0.09, hard: 0.05, band: 0.08, lichen: 0.3, streak: 0.3 })));
+  buttes.forEach((t, i) => kit.put('buttes', M.paint, towerGeometry({ x: t.x, z: t.z, r: t.r, h: t.h, segs: 12, layers: 6, palette: BUTTE, salt: 10 + i, phase: i * 2, flare: 0.04, taper: 0.12, grit: 0.09, hard: 0.05, band: 0.08, lichen: 0.25, streak: 0.3, vary: 1.9 })));
 }
 
 /** The six fins as layered slabs, never wider than the plan's `w` (so never wider than their collider row). */
@@ -174,7 +174,7 @@ export function addFins(/** @type {import('./hollowkit.js').Kit} */ kit, /** @ty
 
 /** The far flat-topped mesas as terraced, gullied blocks ([x, z, radius at the foot, height] each). */
 export function addMesas(/** @type {import('./hollowkit.js').Kit} */ kit, /** @type {import('./hollowkit.js').Mats} */ M, /** @type {number[][]} */ mesas) {
-  mesas.forEach(([x, z, r, h], i) => kit.put('far', M.paint, towerGeometry({ x, z, r, h, segs: 7, layers: 3, palette: MESA, salt: 40 + i, flare: 0, taper: 0.26, grit: 0.08, hard: 0.07, lichen: 0, streak: 0.18, vary: 2.2, band: 0.14 }), { noCast: true }));
+  mesas.forEach(([x, z, r, h], i) => kit.put('far', M.paint, towerGeometry({ x, z, r, h, segs: 7, layers: 3, palette: MESA, salt: 40 + i, flare: 0, taper: 0.26, grit: 0.08, hard: 0.07, lichen: 0, streak: 0.18, vary: 2.2, band: 0.14, lift: 1.22 }), { noCast: true }));
 }
 
 /** Balanced Rock's pedestal: a short column of the same layered rock (the boulder on top is the stage's own). */

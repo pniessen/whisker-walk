@@ -1,29 +1,32 @@
-// Mean brightness of PNG files (8-bit RGB/RGBA, no deps): node tools/verify/png-mean.mjs a.png b.png ...
+#!/usr/bin/env node
+// Mean brightness (0 to 255, Rec. 709 luma of the sRGB bytes) of PNG pictures, to hold a before/after pair within 2 percent. 8-bit RGB or RGBA, non-interlaced (what Chrome writes).
+//   node tools/verify/png-mean.mjs a.png b.png ...
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
-for (const f of process.argv.slice(2)) {
-  const b = readFileSync(f);
+for (const file of process.argv.slice(2)) {
+  const buf = readFileSync(file);
   let o = 8, w = 0, h = 0, ch = 4;
   const idat = [];
-  while (o < b.length) {
-    const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8);
-    if (t === 'IHDR') { w = b.readUInt32BE(o + 8); h = b.readUInt32BE(o + 12); ch = b[o + 17] === 6 ? 4 : 3; }
-    if (t === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + n));
-    o += 12 + n;
+  while (o < buf.length) {
+    const len = buf.readUInt32BE(o), type = buf.toString('latin1', o + 4, o + 8);
+    if (type === 'IHDR') { w = buf.readUInt32BE(o + 8); h = buf.readUInt32BE(o + 12); ch = buf[o + 17] === 6 ? 4 : 3; }
+    if (type === 'IDAT') idat.push(buf.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
   }
-  const raw = inflateSync(Buffer.concat(idat));
-  const st = w * ch;
-  let prev = Buffer.alloc(st), sum = 0;
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * ch;
+  let prev = Buffer.alloc(stride), sum = 0;
   for (let y = 0; y < h; y++) {
-    const ft = raw[y * (st + 1)], row = Buffer.from(raw.subarray(y * (st + 1) + 1, (y + 1) * (st + 1)));
-    for (let i = 0; i < st; i++) {
-      const a = i >= ch ? row[i - ch] : 0, u = prev[i], c = i >= ch ? prev[i - ch] : 0;
-      const p = a + u - c, pa = Math.abs(p - a), pb = Math.abs(p - u), pc = Math.abs(p - c);
-      row[i] = (row[i] + (ft === 0 ? 0 : ft === 1 ? a : ft === 2 ? u : ft === 3 ? (a + u) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? u : c)) & 255;
+    const f = raw[y * (stride + 1)], line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= ch ? line[i - ch] : 0, b = prev[i], c = i >= ch ? prev[i - ch] : 0;
+      let add = 0;
+      if (f === 1) add = a; else if (f === 2) add = b; else if (f === 3) add = (a + b) >> 1;
+      else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); add = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      line[i] = (line[i] + add) & 255;
     }
-    for (let x = 0; x < w; x++) sum += (row[x * ch] + row[x * ch + 1] + row[x * ch + 2]) / 3;
-    prev = row;
+    for (let x = 0; x < w; x++) sum += 0.2126 * line[x * ch] + 0.7152 * line[x * ch + 1] + 0.0722 * line[x * ch + 2];
+    prev = line;
   }
-  console.log(f.split('/').slice(-2).join('/'), (sum / (w * h)).toFixed(2));
+  console.log(`${(sum / (w * h)).toFixed(2)}  ${file}`);
 }

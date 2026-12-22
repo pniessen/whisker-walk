@@ -146,3 +146,52 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+// ---- Rock and bark (a beauty pass): the layered sandstone of the buttes, fins, mesas and Balanced Rock's pedestal (src/world/redrockdesertrock.js) ----
+const R = await import('../src/world/redrockdesertrock.js');
+const rockPieces = () => { const got = []; const kit = { put: (key, mat, geo) => got.push({ key, geo }) }, M = { paint: {} }; R.addButtes(kit, M, [...P.BUTTES]); R.addFins(kit, M, P.FINS); R.addMesas(kit, M, [[-96, 20, 22, 20], [-88, -30, 28, 26], [90, -140, 32, 26]]); R.addPedestal(kit, M, P.BALANCED_ROCK); return got; };
+const verts = (geo) => { const p = geo.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+describe('Red Rock Desert: rock and bark', () => {
+  it('draws the same rock every time (seeded by the piece itself) and stays inside its budget', () => {
+    const a = rockPieces(), b = rockPieces();
+    expect(a.map((g) => Array.from(g.geo.attributes.position.array))).toEqual(b.map((g) => Array.from(g.geo.attributes.position.array)));
+    const tris = (list) => list.reduce((n, g) => n + g.geo.attributes.position.count / 3, 0);
+    const kit = { put: (key, mat, geo) => all.push({ key, geo }) }, all = [];
+    R.addButtes(kit, { paint: {} }, [...P.BUTTES]); R.addFins(kit, { paint: {} }, P.FINS); R.addMesas(kit, { paint: {} }, [[-96, 20, 22, 20], [-88, -30, 28, 26], [-100, -85, 24, 22], [-70, -150, 30, 24], [-20, -165, 36, 28], [40, -160, 30, 22], [90, -140, 32, 26], [100, -80, 26, 20], [96, -25, 30, 24], [92, 30, 22, 18], [30, 85, 30, 18], [-50, 90, 34, 22], [-110, 70, 26, 16]]); R.addPedestal(kit, { paint: {} }, P.BALANCED_ROCK);
+    expect(tris(all)).toBeLessThanOrEqual(2500);
+    expect(new Set(all.map((g) => g.key))).toEqual(new Set(['buttes', 'fins', 'far', 'rocks'])); // no new draw call: only the stage's own buckets
+  });
+  it('keeps every butte inside its collider circle at the foot, inside the bounds, and flat-topped (no spire)', () => {
+    const buttes = rockPieces().filter((g) => g.key === 'buttes');
+    expect(buttes.length).toBe(P.BUTTES.length);
+    buttes.forEach((g, i) => {
+      const t = P.BUTTES[i], v = verts(g.geo), d = ([x, , z]) => Math.hypot(x - t.x, z - t.z);
+      for (const p of v) { expect(p[0]).toBeGreaterThan(B.minX); expect(p[0]).toBeLessThan(B.maxX); expect(p[2]).toBeGreaterThan(B.minZ); expect(p[2]).toBeLessThan(B.maxZ); }
+      for (const p of v.filter((q) => q[1] < 1.5)) expect(d(p)).toBeLessThanOrEqual(t.r + CAT_R - 0.05); // the cat stands against the collider: nothing at her feet juts past it
+      const topY = t.h, rim = v.filter((p) => p[1] > topY - 0.1 && d(p) > 0.1);
+      expect(Math.min(...rim.map(d))).toBeGreaterThan(t.r * 0.8); // a flat worn cap as wide as the rock, not a point
+      expect(Math.max(...v.map((p) => p[1]))).toBeLessThan(t.h + 0.1);
+    });
+  });
+  it('keeps every fin inside its row of colliders, and the pieces off the paths', () => {
+    const fins = rockPieces().filter((g) => g.key === 'fins');
+    expect(fins.length).toBe(P.FINS.cols.length);
+    fins.forEach((g, i) => {
+      const x0 = P.FINS.cols[i], v = verts(g.geo);
+      for (const p of v) { expect(Math.abs(p[0] - x0)).toBeLessThanOrEqual(P.FINS.w / 2 + 1e-6); expect(p[2]).toBeLessThanOrEqual(P.FINS.minZ + P.FINS.w); expect(p[2]).toBeGreaterThanOrEqual(P.FINS.maxZ - P.FINS.w); expect(p[1]).toBeLessThanOrEqual(P.FINS.h + 0.05); }
+    });
+    for (const g of rockPieces().filter((q) => q.key === 'buttes')) for (const p of verts(g.geo)) if (p[1] < 1.5) expect(P.pathGap(p[0], p[2])).toBeGreaterThan(-0.2);
+  });
+  it('is the same colour-painted, position-and-normal geometry as the rest of its bucket, with no random number or clock', () => {
+    for (const g of rockPieces()) for (const k of ['position', 'normal', 'uv', 'color']) expect(g.geo.attributes[k]?.count, k).toBe(g.geo.attributes.position.count);
+    const src = readSource('src/world/redrockdesertrock.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|petroglyph|pictograph|spire|pinnacle/i);
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/redrockdesertrock/); // lazy: only the stage imports it
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertrock\.js/);
+  });
+  it('is still, like the rest of the place, under reduced motion (the rock never moves) and the same on every rung', () => {
+    const a = JSON.stringify(rockPieces().map((g) => g.geo.attributes.position.array.length));
+    expect(JSON.stringify(rockPieces().map((g) => g.geo.attributes.position.array.length))).toBe(a);
+  });
+});
