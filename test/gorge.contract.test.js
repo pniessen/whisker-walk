@@ -25,6 +25,7 @@ const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, GORGE_DENS,
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
 const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
+const nc = await import('../src/world/gorgecorners.js');
 
 // One Gorge build shared by every row below.
 const scene = new THREE.Scene();
@@ -109,8 +110,9 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
     // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
     // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
-    expect(meshes).toBe(63);
-    expect(casters).toBe(35);
+    // nature corners: +2 meshes, gorgeCorners (log, boulders, stump, fungi and finds, one merged vertex-coloured mesh) and gorgeCornersFerns (the plant kit's two ferns, one InstancedMesh)
+    expect(meshes).toBe(65);
+    expect(casters).toBe(36); // nature corners: the merged corners mesh casts (the ferns do not)
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
   }, 120_000);
@@ -773,5 +775,97 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     const pos = geo.getAttribute('position');
     const tris = pos.count / 3;
     expect(tris).toBeLessThan(1000);
+  });
+});
+
+// The nature corners (beauty pass): a log with fungi, a seep boulder with kit ferns and a stump, on the Narrows' sand beside the path.
+describe('nature corners', () => {
+  const { cornersGeometry, cornerFernPlacements, addCorners, CORNERS } = nc;
+  const { GORGE_PATHS, GORGE_KEEP_CLEAR } = gorge;
+  const g = gorgeGround();
+  const ground = { y: (x, z) => g.y(x, z) };
+  const triCount = (geo) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+  const segDist2 = (x, z, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+  };
+
+  it('is built by the gorge: two new draw calls, the merged mesh and the fern group', () => {
+    const corners = scene.getObjectByName('gorgeCorners');
+    expect(corners?.isMesh).toBe(true);
+    const ferns = scene.getObjectByName('gorgeCornersFerns');
+    expect(ferns).toBeTruthy();
+    let meshes = 0;
+    ferns.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBe(1);
+  });
+
+  it('draws the same corners every time (seeded, no Math.random)', () => {
+    const a = cornersGeometry(ground), b2 = cornersGeometry(ground);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b2.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b2.attributes.color.array));
+    expect(cornerFernPlacements(ground)).toEqual(cornerFernPlacements(ground));
+  });
+
+  it('stays inside the Narrows, on the floor, in at most 1,000 triangles in one mesh', () => {
+    const geo = cornersGeometry(ground);
+    expect(triCount(geo)).toBeLessThanOrEqual(1000);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(-47);
+      expect(p.getX(i)).toBeLessThan(-26);
+      expect(p.getZ(i)).toBeGreaterThan(-15.5);
+      expect(p.getZ(i)).toBeLessThan(-7);
+      expect(p.getY(i)).toBeGreaterThan(-0.2);
+      expect(p.getY(i)).toBeLessThan(1.0);
+    }
+  });
+
+  it('keeps off the paths, the finds and every collider', () => {
+    const p = cornersGeometry(ground).attributes.position;
+    for (const c of [...Object.values(CORNERS), ...cornerFernPlacements(ground)]) {
+      expect(Math.min(...GORGE_PATHS.map((s) => segDist2(c.x, c.z, s)))).toBeGreaterThanOrEqual(1.6);
+      expect(Math.min(...GORGE_KEEP_CLEAR.map(([x, z]) => Math.hypot(c.x - x, c.z - z)))).toBeGreaterThan(2);
+    }
+    // no stone or fungus reaches the walked ribbon (the path is 3 m wide for scenery, about 1 m of it trodden)
+    for (let i = 0; i < p.count; i++) expect(Math.min(...GORGE_PATHS.map((s) => segDist2(p.getX(i), p.getZ(i), s)))).toBeGreaterThan(0.9);
+    for (const k of area.colliders) for (const c of Object.values(CORNERS)) expect(Math.hypot(c.x - k.x, c.z - k.z)).toBeGreaterThan(k.r + 1);
+  });
+
+  it('draws about half on LOW, nothing on LITE', () => {
+    const hi = triCount(cornersGeometry(ground)), lo = triCount(cornersGeometry(ground, { low: true }));
+    expect(lo).toBeLessThanOrEqual(hi / 2);
+    expect(cornerFernPlacements(ground, { low: true }).length).toBeLessThanOrEqual(Math.ceil(cornerFernPlacements(ground).length / 2));
+    const s = new THREE.Scene();
+    addCorners(s, { ground, tier: 'lite' });
+    expect(s.children.length).toBe(0);
+    const s2 = new THREE.Scene();
+    addCorners(s2, { ground, tier: { name: 'low' } });
+    expect(s2.getObjectByName('gorgeCorners')).toBeTruthy();
+  });
+
+  it('paints moss green into the boulder and keeps every colour finite', () => {
+    const c = cornersGeometry(ground).attributes.color.array;
+    let green = 0;
+    for (let i = 0; i < c.length; i += 3) {
+      expect(Number.isFinite(c[i] + c[i + 1] + c[i + 2])).toBe(true);
+      if (c[i + 1] > c[i] * 1.1 && c[i + 1] > c[i + 2] * 1.3) green++;
+    }
+    expect(green).toBeGreaterThan(20);
+  });
+
+  it('holds the ferns on one still frame under reduced motion, and lets them sway otherwise', () => {
+    const run = (reducedMotion) => {
+      const s = new THREE.Scene();
+      const corners = addCorners(s, { ground, tier: null });
+      const life = corners.wrap({ update() {} }, { reducedMotion });
+      const mat = s.getObjectByName('gorgeCornersFerns').children[0].material;
+      const t = [];
+      for (const now of [1, 50]) { life.update(0.016, now, { x: -40, z: -11 }); t.push(mat.userData.plantUniforms.uTime.value); }
+      return t;
+    };
+    const still = run(true), moving = run(false);
+    expect(still[0]).toBe(still[1]);
+    expect(moving[0]).not.toBe(moving[1]);
   });
 });
