@@ -556,6 +556,48 @@ describe('Aurora Ice Bay slice 3: the seams', () => {
   });
 });
 
+describe('Aurora Ice Bay beauty pass: rock and bark (aurorarockbark.js)', () => {
+  const RB = async () => await import('../src/world/aurorarockbark.js');
+  it('is the same every time, inside the place, with a capped count', async () => {
+    const M = await RB();
+    const plan = M.rockBarkPlan();
+    expect(JSON.stringify(M.rockBarkPlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(60); // fewer and larger: 13 outcrops in 8 uneven groups, not a brick wall
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.RB.maxTris);
+    for (const p of plan) expect(inside(p.x, p.z, -3), `${p.t} ${p.x},${p.z}`).toBe(true);
+    expect(readSource('src/world/aurorarockbark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('puts the rock on the ridge boulders and round the cave, never on a trail or in the cave mouth', async () => {
+    const M = await RB();
+    const rocks = M.rockBarkPlan().filter((p) => p.seed >= 30 && p.t !== 'sleeve' && p.t !== 'ring');
+    expect(rocks.length).toBeGreaterThan(40);
+    for (const p of rocks) {
+      if (p.seed >= 200) expect(P.ridge().some((k) => Math.hypot(k.x - p.x, k.z - p.z) < k.r * 1.5), `${p.x},${p.z} stands at a ridge boulder`).toBe(true);
+      if (p.seed < 80) expect(Math.hypot(p.x - P.CAVE.x, p.z - (P.CAVE.z + 1)) > 2.4 || p.y > 0.5, `${p.x},${p.z} leaves the cave mouth open`).toBe(true);
+      if (p.seed >= 200 || (p.seed >= 30 && p.seed < 80)) expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(0.3);
+    }
+  });
+  it('draws one mesh, about half on the low rung, none on the bare one, and the colliders are untouched', async () => {
+    const M = await RB();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createRockBark({ scene: full }), b = M.createRockBark({ scene: low, tier: { name: 'low' } }), c = M.createRockBark({ scene: bare, tier: { bare: true } });
+    const tris = (/** @type {THREE.Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {THREE.Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    expect(full.children).toHaveLength(1);
+    expect(tris(full)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.6);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.3);
+    expect(bare.children).toHaveLength(0);
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('holds one still picture: the same geometry twice, no clock', async () => {
+    const M = await RB();
+    const pos = () => Array.from(M.rockBarkGeometry(M.rockBarkPlan()).attributes.position.array.slice(0, 600));
+    expect(pos()).toEqual(pos());
+  });
+});
+
 // ---- beauty pass: the ice cave's icicles drip (auroradrips.js) ---------------------------------------------------------------------------
 const DR = await import('../src/world/auroradrips.js');
 const tris = (m) => m.geometry.attributes.position.count / 3;
