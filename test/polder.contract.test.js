@@ -530,6 +530,57 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
   });
 });
 
+// Beauty pass "landmark and walls" (src/world/polderlandmark.js): the barn's door, vents, windows and hoists, the mill's door and gallery trim, the lifting bridge's rails and ropes, and the plank decks as boards; one merged geometry in the flat bucket.
+describe('Tulip Polder: landmark and walls (beauty pass)', async () => {
+  const L = await import('../src/world/polderlandmark.js');
+  const R = await import('../src/world/polderrock.js');
+  const tris = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? g.attributes.position.count / 3 : 0);
+  const full = /** @type {THREE.BufferGeometry} */ (L.landmarkGeometry(1));
+  const low = /** @type {THREE.BufferGeometry} */ (L.landmarkGeometry(2));
+  const verts = (/** @type {THREE.BufferGeometry} */ g) => { const p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => ({ x: p.getX(i), y: p.getY(i), z: p.getZ(i) })); };
+  const decks = P.WATERS.flatMap((w) => w.decks);
+  /** Whether a point dresses what the pass names: the barn (with its hoists), the mill's gallery and door, the lifting bridge and its towers, a plank deck. */
+  const dresses = (/** @type {{ x: number, y: number, z: number }} */ v) => {
+    const B2 = P.BARN, M = P.MILL, lb = P.LIFT_BRIDGE.deck;
+    if (Math.abs(v.x - B2.x) <= B2.w / 2 + 2.0 && Math.abs(v.z - B2.z) <= B2.d / 2 + 1.0 && v.y <= 7.4) return true;
+    if (Math.hypot(v.x - M.x, v.z - M.z) <= M.galleryR + 0.2 && v.y <= 5.0) return true;
+    if (Math.hypot(v.x - M.x, v.z - M.z) <= M.r + 0.6 && v.y <= 3.3) return true;
+    if (v.x >= lb.minX - 1.1 && v.x <= lb.maxX + 1.1 && v.z >= lb.minZ - 0.8 && v.z <= lb.maxZ + 0.8 && v.y <= 4.2) return true;
+    return decks.some((d) => v.x >= d.minX - 1e-4 && v.x <= d.maxX + 1e-4 && v.z >= d.minZ - 1e-4 && v.z <= d.maxZ + 1e-4 && v.y <= P.DECK_TOP + 0.05);
+  };
+  it('is the same every time (a seeded pass: no clock, no random number) and holds still under reduced motion', () => {
+    expect(Array.from(L.landmarkGeometry(1)?.attributes.position.array ?? [])).toEqual(Array.from(full.attributes.position.array));
+    expect(readSource('src/world/polderlandmark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|\.update\s*\(/);
+    const a = new THREE.Scene(), b2 = new THREE.Scene();
+    build(a, { water: { quality: 'high', reducedMotion: true } });
+    build(b2, { water: { quality: 'high', reducedMotion: false } });
+    const flat = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('polder:flat')).geometry.attributes.position.count;
+    expect(flat(a)).toBe(flat(b2));
+  });
+  it('stays inside its zone (the barn, the mill\'s gallery and door, the lifting bridge, the decks) and nothing is under the ground', () => {
+    for (const g of [full, low]) for (const v of verts(g)) { expect(v.y).toBeGreaterThanOrEqual(-1e-6); expect(dresses(v), `${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}`).toBe(true); }
+  });
+  it('stays off the paths and the colliders: nothing at ground level lies on a path, the boards end a hand under the old top, and no collider is added', () => {
+    for (const v of verts(full)) {
+      if (v.y > 0.3) continue;
+      const atBarnDoor = Math.abs(v.x - (P.BARN.x - P.BARN.w / 2)) < 0.5 && Math.abs(v.z - P.BARN.z) < 2.1; // the big door's frame stands where the quay's path ends at it
+      const onDeck = decks.some((d) => v.x >= d.minX - 1e-4 && v.x <= d.maxX + 1e-4 && v.z >= d.minZ - 1e-4 && v.z <= d.maxZ + 1e-4);
+      if (!atBarnDoor && !onDeck) expect(P.pathGap(v.x, v.z), `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`).toBeGreaterThan(-1e-9);
+    }
+    for (const v of verts(full)) if (decks.filter((d) => d.minX !== P.LIFT_BRIDGE.deck.minX || d.minZ !== P.LIFT_BRIDGE.deck.minZ).some((d) => v.x >= d.minX && v.x <= d.maxX && v.z >= d.minZ && v.z <= d.maxZ) && v.y < 1) expect(v.y).toBeLessThanOrEqual(P.DECK_TOP + 0.02);
+    expect(P.polderColliders().length).toBe(area.colliders.length);
+  });
+  it('is capped at 1,500 triangles, about half of that on the low rungs, none on lite and bare, and adds no draw call', () => {
+    expect(tris(full)).toBeLessThanOrEqual(1500);
+    expect(tris(full)).toBeGreaterThan(1000); // (a real pass, not a dot of detail)
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) / 2);
+    expect(L.landmarkGeometry(R.rockDetail({ name: 'low', rung: 5 }))).toBeNull();
+    expect(L.landmarkGeometry(0)).toBeNull();
+    const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+    expect(meshes('high')).toBe(meshes({ name: 'low' }));
+  });
+});
+
 // Beauty pass, the far view and the air (src/world/polderfar.js): a layered horizon and cumulus beyond the walk, and the soft shadows of those clouds on the grass.
 describe('Tulip Polder: the far view and the air (beauty pass)', async () => {
   const F = await import('../src/world/polderfar.js');

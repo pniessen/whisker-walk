@@ -7,6 +7,7 @@ import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { drawRockAndBark } from './polderrock.js';
+import { drawLandmark } from './polderlandmark.js';
 import { createPolderLife } from './polderlife.js';
 import { drawPolderGround } from './polderground.js';
 import { paintPolderLawn, dressPolderLawn, withPolderLawn } from './polderlawn.js';
@@ -61,6 +62,7 @@ ST.b = Object.freeze({
     S.drawBarn(kit, M);
     S.drawTrees(kit, M);
     drawRockAndBark(kit, M, quality);
+    drawLandmark(kit, M, quality);
     for (const m of [...kit.meshes(), drawPolderGround(quality)]) if (m) scene.add(m); // the ground pass: one mesh, none on LITE
     paintPolderLawn(scene, quality); // the kit's painted turf on the lawn itself (no new draw)
     dressPolderLawn(scene, quality); // and a few flints and pebbles on it: one draw, none on LITE
