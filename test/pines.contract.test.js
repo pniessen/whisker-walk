@@ -416,51 +416,11 @@ describe('the needle litter', () => {
   });
 });
 
-// ---------- landmark and walls (beauty pass: the truce stones in layers, the island bridge with piles and a rope rail) ----------
+// ---------- landmark and walls (beauty pass: the island bridge with piles and a rope rail) ----------
 // Static, seeded, no motion: reduced motion has the same still frame as any other. LOW draws about half, LITE none.
-const { truceStoneData } = await import('../src/world/pinesstones.js');
 const { bridgeDressPlan, bridgeDressData, bridgeLevel, BRIDGE_DRESS_CAP } = await import('../src/world/pinesbridge.js');
 const { BRIDGE_DECK } = await import('../src/world/island.js');
 const { segDist } = await import('../src/segdist.js');
-
-describe('landmark and walls: the truce stones', () => {
-  const stone = (k) => truceStoneData(k, TRUCE_R, TRUCE_H);
-  it('is seeded, finite, and the two stones differ', () => {
-    for (const k of ['truce-0', 'truce-1']) {
-      expect(Array.from(stone(k).position)).toEqual(Array.from(stone(k).position));
-      expect(Array.from(stone(k).position).every(Number.isFinite)).toBe(true);
-    }
-    expect(Array.from(stone('truce-0').position)).not.toEqual(Array.from(stone('truce-1').position));
-  });
-  it('keeps the old foot and height: inside the collider below 0.3 m, about 1.25 m tall, flat on the ground', () => {
-    for (const k of ['truce-0', 'truce-1']) {
-      const v = verts(stone(k));
-      for (const [x, y, z] of v) {
-        const h = Math.hypot(x, z);
-        if (y < 0.3) expect(h, `${k} foot at y ${y}`).toBeLessThanOrEqual(TRUCE_R + 0.02);
-        expect(h, `${k} at y ${y}`).toBeLessThanOrEqual(TRUCE_R + 0.08);
-      }
-      const top = Math.max(...v.map((p) => p[1]));
-      expect(top).toBeGreaterThanOrEqual(1.1);
-      expect(top).toBeLessThanOrEqual(1.35);
-      expect(Math.min(...v.map((p) => p[1]))).toBeCloseTo(0, 6);
-    }
-  });
-  it('is built in beds: many distinct tones, and a capped triangle count', () => {
-    const d = stone('truce-0');
-    const tones = new Set();
-    for (let i = 0; i < d.color.length; i += 3) tones.add(`${d.color[i].toFixed(2)},${d.color[i + 1].toFixed(2)},${d.color[i + 2].toFixed(2)}`);
-    expect(tones.size).toBeGreaterThan(12);
-    expect(d.index.length / 3).toBeLessThanOrEqual(330);
-  });
-  it('the Pines draws it: two layered meshes and the same two colliders', () => {
-    const scene = new THREE.Scene();
-    const area = pines.build(scene);
-    const truce = scene.getObjectByName('truceStones');
-    for (const s of truce.children) expect(s.geometry.index.count / 3).toBeGreaterThan(200);
-    expect(area.colliders.filter((c) => Math.hypot(c.x - 9, c.z - 3.6) < 0.01 || Math.hypot(c.x - 12.2, c.z - 3.6) < 0.01)).toHaveLength(2);
-  });
-});
 
 describe('landmark and walls: the island bridge dress', () => {
   const triCount = (level) => bridgeDressData(bridgeDressPlan(level)).index.length / 3;

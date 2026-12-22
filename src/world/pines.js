@@ -23,7 +23,7 @@ import { tintGround, once } from './dressing.js';
 import { addPinesShafts, pinesShaftPlan } from './pinesshafts.js';
 import { pinesBeauty } from './pinesbeauty.js';
 import { forestFloorMesh, pinesFloorTint, pinesMossField, canopyShade } from './forestfloor.js';
-import { lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js'; import { truceStoneData } from './pinesstones.js'; import { addPinesBridgeDress } from './pinesbridge.js';
+import { standingStoneData, lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js'; import { addPinesBridgeDress } from './pinesbridge.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
 import * as grow from './pinesstrips.js';
@@ -935,7 +935,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   truceStones.name = 'truceStones';
   const stoneMat = litMaterial(0xffffff, { ...surfaceProps('cobble'), vertexColors: true });
   for (const [i, { x, z, r }] of TRUCE_STONES.entries()) {
-    const geo = fillGeometry(new THREE.BufferGeometry(), truceStoneData(`truce-${i}`, r, TRUCE_STONE_RENDER_H));
+    const geo = fillGeometry(new THREE.BufferGeometry(), standingStoneData(`truce-${i}`, r, TRUCE_STONE_RENDER_H));
     const stone = new THREE.Mesh(geo, stoneMat);
     stone.position.set(x, 0, z);
     truceStones.add(stone);
