@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1 + 1 + 2); // the life's group, plus the first view's ferns, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
+    expect(s.children.length).toBe(before + 1 + 1 + 2 + 1); // the life's group, plus the first view's ferns, plus the birds' and the insects' own groups (cenoteanimals.js adds one more group, one draw call; cenotewings.js: two draw calls, beside the group, as in Alpine Village)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -735,6 +735,54 @@ describe('Cenote Pueblo beauty pass: the first view (two fern clumps north of th
     for (let i = 0; i < 100; i++) a.layer.update(0.1, i * 0.1, { x: 0, z: 30 });
     expect(snap(a.layer)).toBe(s0);
     expect(readSource('src/world/cenotefirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
-    expect(readSource('src/world/cenotestageb.js')).toMatch(/withFirstView\(withWings\(createCenoteLife\)\)/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withFirstView\(withAnimals\(withWings\(createCenoteLife\)\)\)/);
+  });
+});
+
+describe('Cenote Pueblo beauty pass: wild animals (cenoteanimals.js, the nature kit)', () => {
+  /** @param {{ reducedMotion?: boolean, rung?: number, bare?: boolean }} o */
+  const make = async (o = {}) => {
+    const M = await import('../src/world/cenoteanimals.js');
+    const scene = new THREE.Scene();
+    const layer = M.createCenoteAnimals({ scene, reducedMotion: !!o.reducedMotion, tier: { rung: o.rung ?? 0, bare: !!o.bare } });
+    return { M, scene, layer };
+  };
+  const pos = (/** @type {any} */ l) => JSON.stringify(l.wild.animals.map((/** @type {any} */ a) => [a.x, a.z]));
+  it('is seeded: the same homes every time, inside the place, off the paths, the solids, the water and the points of interest, apart from one another', async () => {
+    const M = await import('../src/world/cenoteanimals.js');
+    const homes = M.animalHomes();
+    expect(homes).toEqual(M.animalHomes());
+    expect(homes.length).toBe(4);
+    expect(new Set(homes.map((h) => h.kind))).toEqual(new Set(['lizard', 'toad']));
+    for (const h of homes) {
+      expect(inside(h.x, h.z)).toBe(true);
+      expect(Q.pathGap(h.x, h.z)).toBeGreaterThan(1.2);
+      expect(Q.pathGap(h.x, h.z)).toBeLessThan(4);
+      expect(hit(h.x, h.z, 0.5)).toBeUndefined();
+      expect(Math.hypot(h.x - Q.CENOTE.x, h.z - Q.CENOTE.z)).toBeGreaterThan(Q.CENOTE.r + 3);
+      for (const p of P.CENOTE_POIS) expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeGreaterThan(2);
+      for (const o of homes) if (o !== h) expect(Math.hypot(h.x - o.x, h.z - o.z)).toBeGreaterThan(3);
+    }
+  });
+  it('draws at most 2,500 triangles in one draw call; LOW at most half; LITE none; no light, no collider', async () => {
+    const hi = await make(), lo = await make({ rung: 3 }), lite = await make({ bare: true });
+    expect(hi.layer.wild.info.triangles).toBeLessThanOrEqual(hi.M.ANIMALS.maxTriangles); expect(hi.layer.wild.info.triangles).toBeGreaterThan(2000);
+    expect(hi.layer.wild.info.drawCalls).toBeLessThanOrEqual(hi.M.ANIMALS.drawCalls);
+    expect(lo.layer.wild.info.triangles).toBeLessThanOrEqual(hi.layer.wild.info.triangles / 2);
+    expect(lite.layer.wild.info.triangles).toBe(0); expect(lite.layer.wild.info.drawCalls).toBe(0);
+    expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('holds one still frame under reduced motion (nothing moves) and moves otherwise', async () => {
+    const a = await make({ reducedMotion: true }), before = pos(a.layer);
+    for (let i = 0; i < 200; i++) a.layer.update(0.1, i * 0.1, { x: 0, z: 0 });
+    expect(pos(a.layer)).toBe(before);
+    const m = await make(), s0 = pos(m.layer), h = m.M.animalHomes()[0];
+    for (let i = 0; i < 300; i++) m.layer.update(0.1, i * 0.1, { x: h.x, z: h.z + 1.5 });
+    expect(pos(m.layer)).not.toBe(s0);
+  });
+  it('is part of the life (one update, one dispose) and reads no random number and no clock', async () => {
+    expect(readSource('src/world/cenoteanimals.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withAnimals\(withWings\(createCenoteLife\)\)/);
   });
 });
