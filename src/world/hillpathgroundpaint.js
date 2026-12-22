@@ -26,8 +26,8 @@ export function hillZones() {
     { near: nearRocks, from: 0, within: 1.5, colour: 0xa7a595, amount: 0.55, mode: 0.3, wobble: 0.6 }, // pale grit round the rocks
     { near: (x, z) => inBox(x, z), from: 0, within: 10, colour: 0x8d8a55, amount: 0.4, modeAmount: 0, wobble: 3 }, // the far hillside is drier
     { near: 'path', from: 0.1, within: 1.5, colour: 0xa5a066, amount: 0.55, mode: 0.3, wobble: 0.9 }, // the verge: worn, dry turf
-    { near: 'path', from: -0.2, within: 0.55, colour: 0xd3c398, amount: 0.95, mode: 0.14, wobble: 0.7 }, // the path: packed earth, pale
-    { near: 'path', from: -1.5, within: -0.45, colour: 0xc9b78a, amount: 0.3, mode: 0.12, wobble: 0.6 }, // the trodden centre, a shade deeper, fading out sideways
+    { near: 'path', from: -0.2, within: 0.55, colour: 0xbdae84, amount: 0.95, mode: 0.14, wobble: 0.7 }, // the path: packed earth, pale
+    { near: 'path', from: -1.5, within: -0.45, colour: 0xb3a279, amount: 0.3, mode: 0.12, wobble: 0.6 }, // the trodden centre, a shade deeper, fading out sideways
   ];
 }
 
@@ -35,7 +35,7 @@ export function hillZones() {
 export function hillRecipe() {
   return {
     ground: /** @type {const} */ ('turf'), box: PAINT_BOX, size: 1024, seed: 17, grain: 0.5, relief: 0.1, heightAt: P.hillY,
-    colours: [0x7eab63, 0x73a057, 0x90b365, 0x689952], defaults: false, paths: P.PATHS, zones: hillZones(), key: 'hillpath',
+    colours: [0x759f5c, 0x6b9651, 0x86a95f, 0x628f4d], defaults: false, paths: P.PATHS, zones: hillZones(), key: 'hillpath',
   };
 }
 
