@@ -56,7 +56,8 @@ export function createSeasideLife(ctx = {}) {
   const gulls = scene ? createSeasideGulls({ reducedMotion, rung }) : NO_GULLS;
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
-  const unshade = scene && ctx.shadePools ? addSeasideShade(scene, rung, ctx.shadePools) : () => {}; // the soft pools at the foot of the boulders, the billboard and the crates
+  const shadePools = /** @type {{ shadePools?: Parameters<typeof addSeasideShade>[2] }} */ (ctx).shadePools;
+  const unshade = scene && shadePools ? addSeasideShade(scene, rung, shadePools) : () => {}; // the soft pools at the foot of the boulders, the billboard and the crates
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
   let gone = false;
   return {

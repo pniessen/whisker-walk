@@ -50,7 +50,8 @@ export const poolsForRung = (rung, n) => (rung >= 5 ? 0 : rung >= 3 ? Math.ceil(
  */
 export function seasideShadeMesh(pools) {
   if (!pools.length) return null;
-  const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ a) => { pos.push(x, y, z); col.push(0, 0, 0, a); };
   for (const p of pools) {
     const y = footY(p.x, p.z) + LIFT;
