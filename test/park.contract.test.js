@@ -517,13 +517,14 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // beauty-next3: + 5,313 for parkbeauty.js (bench detail, lamp caps, fountain
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
   // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
-  it('keeps the Park under 35,600 triangles', () => {
+  // rock and bark (parkrockbark.js): + about 1,900 for furrowed trunks and coursed seat-wall stones. Raised on purpose, 35,600 -> 37,600 (under 1.25 x 35,600).
+  it('keeps the Park under 37,600 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(35600);
+    expect(total).toBeLessThanOrEqual(37600);
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -584,7 +585,7 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     // also exclude the PRK-4 picnic (folded into parkBeauty, so counted by tier) and parkGlint, which aren't part of dapple
     const own = (s, tier) => {
       const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-      return triCount(s) - glintTris - picnicTriangles(tier);
+      return triCount(s) - glintTris - picnicTriangles(tier) - (s.userData.rockBarkTris ?? 0); // the rock-and-bark pass's own share differs by tier too
     };
     expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
@@ -891,6 +892,87 @@ describe('City Park — picnic blanket, basket and kite (PRK-4)', async () => {
     }
     expect(PICNIC_X).toBe(0);
     expect(PICNIC_Z).toBe(24);
+  });
+});
+
+// Rock and bark (parkrockbark.js): the furrowed trunks, the coursed seat-wall stones and the stained fountain stone, painted into what the park already draws.
+describe('City Park — rock and bark', async () => {
+  const rb = await import('../src/world/parkrockbark.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const lite = { water: { quality: { name: 'lite', bare: true } } }, lowT = { water: { quality: { name: 'low' } } };
+  const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const total = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += tri(o.geometry); }); return n; };
+  const meshes = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const stones = (scene) => scene.children.filter((o) => o.isMesh && rb.WALL_STONES.some(([x, z]) => o.position.x === x && o.position.z === z));
+  const trunks = (scene) => scene.children.filter((o) => o.userData?.canopyKind && o.userData.canopyKind !== 'birch').map((o) => o.children[0]);
+  const fountainBasin = (scene) => scene.children.find((o) => o.isGroup && o.getObjectByName?.('fountainBasin')).getObjectByName('fountainBasin');
+  const high = built(), plain = built(lite), low = built(lowT);
+
+  it('adds no mesh and no collider or perch, and stays inside the park\'s own triangle cap', () => {
+    expect(meshes(high.scene)).toBe(meshes(plain.scene));
+    expect(high.area.colliders).toEqual(plain.area.colliders);
+    expect(high.area.perches).toEqual(plain.area.perches);
+    const added = high.scene.userData.rockBarkTris;
+    expect(added).toBeGreaterThan(300);
+    expect(added).toBeLessThanOrEqual(rb.RB.trianglesMax);
+    expect(total(high.scene)).toBeLessThanOrEqual(37600);
+  });
+
+  it('is the same on every build (seeded, no random stream)', () => {
+    const again = built();
+    const key = (s) => [...trunks(s), ...stones(s)].map((m) => Array.from(m.geometry.attributes.position.array).join(',')).join('|');
+    expect(key(again.scene)).toBe(key(high.scene));
+    const real = Math.random;
+    let draws = 0;
+    Math.random = () => { draws++; return real(); };
+    try { built(); const a = draws; draws = 0; built(lite); expect(draws).toBe(a); } finally { Math.random = real; }
+  });
+
+  it('keeps each seat-wall stone on its square, its top flat at the perch height, and every vertex within a hand of its footprint', () => {
+    expect(stones(high.scene)).toHaveLength(4);
+    for (const m of stones(high.scene)) {
+      const p = m.geometry.attributes.position, perch = high.area.perches.find((q) => q.x === m.position.x && q.z === m.position.z);
+      let top = -Infinity, over = 0;
+      for (let i = 0; i < p.count; i++) { top = Math.max(top, p.getY(i)); over = Math.max(over, Math.abs(p.getX(i)) - 0.5, Math.abs(p.getZ(i)) - 0.5); }
+      expect(m.position.y + top).toBeCloseTo(perch.y, 5);
+      expect(over).toBeLessThan(0.03);
+      expect(m.geometry.attributes.color).toBeTruthy();
+      expect(m.material.vertexColors).toBe(true);
+    }
+  });
+
+  it('keeps every trunk inside its old radius plus a root flare, and the fountain lathes as they were', () => {
+    for (const t of trunks(high.scene)) {
+      const p = t.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(0.35 * 1.3);
+      expect(t.geometry.attributes.color.count).toBe(p.count);
+    }
+    expect(fountainBasin(high.scene).geometry.type).toBe('LatheGeometry');
+    expect(fountainBasin(high.scene).geometry.attributes.color).toBeTruthy();
+  });
+
+  it('stands every tree it dresses clear of the walks', () => {
+    for (const t of high.scene.children.filter((o) => o.userData?.canopyKind)) {
+      for (const [x1, z1, x2, z2] of PARK_PATHS) {
+        const dx = x2 - x1, dz = z2 - z1, u = Math.max(0, Math.min(1, ((t.position.x - x1) * dx + (t.position.z - z1) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(t.position.x - (x1 + u * dx), t.position.z - (z1 + u * dz))).toBeGreaterThan(2.1);
+      }
+    }
+  });
+
+  it('keeps about half on the low tier and nothing on lite', () => {
+    const addedLow = low.scene.userData.rockBarkTris, addedHigh = high.scene.userData.rockBarkTris; // the pass's own count: the low tier also drops other passes' meshes
+    expect(addedLow).toBeLessThanOrEqual(addedHigh / 2);
+    expect(addedLow).toBeGreaterThan(0);
+    expect(rb.tierLevel({ name: 'lite' })).toBe(0);
+    for (const m of [...trunks(plain.scene), ...stones(plain.scene)]) expect(m.geometry.attributes.color).toBeUndefined();
+    expect(fountainBasin(plain.scene).geometry.attributes.color).toBeUndefined();
+  });
+
+  it('stands still: no clock, no per-frame hook, the same under reduced motion', () => {
+    const still = built({ water: { reducedMotion: true } });
+    expect(total(still.scene)).toBe(total(high.scene));
+    for (const m of [...trunks(high.scene), ...stones(high.scene)]) expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
   });
 });
 
