@@ -763,13 +763,13 @@ describe('Lake and Fen at Dusk: the light and colour pass (shade pools, sun patc
     expect(JSON.stringify(LT.lightPlan())).toBe(JSON.stringify(LT.lightPlan()));
     const plan = LT.lightPlan();
     const kinds = new Set(plan.pieces.map((p) => p.kind));
-    for (const k of ['tree', 'tent', 'log', 'sun']) expect(kinds.has(k), k).toBe(true);
+    for (const k of ['tree', 'tent', 'log']) expect(kinds.has(k), k).toBe(true);
     for (const p of plan.pieces) {
       expect(inside(p.x, p.z, 1), `${p.kind} ${p.x},${p.z}`).toBe(true);
       expect(P.pathGap(p.x, p.z), `path at ${p.x},${p.z}`).toBeGreaterThan(0.3);
       expect(waterClearance(P.lakefenWaters(), p.x, p.z), `water at ${p.x},${p.z}`).toBeGreaterThan(0.1);
-      if (p.kind === 'sun') for (const c of P.lakefenColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider at ${p.x},${p.z}`).toBeGreaterThan(0);
-      expect(p.a, 'a shaded side is at most 10% darker (the half-dark colour at 0.2 opaque; the trunk foot peaks at 1.5 times that)').toBeLessThanOrEqual(0.2);
+      expect(p.a, 'round two: shade at 0.4 opaque (HQ), no sun patches').toBeLessThanOrEqual(0.4);
+      expect(p.kind).not.toBe('sun');
     }
     for (const t of plan.pieces.filter((p) => p.kind === 'tree')) {
       const near = P.ringTrees().reduce((best, r) => (Math.hypot(r.x - t.x, r.z - t.z) < Math.hypot(best.x - t.x, best.z - t.z) ? r : best));

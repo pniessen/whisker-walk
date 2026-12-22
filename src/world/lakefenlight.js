@@ -2,11 +2,10 @@
 // where they meet the grass, and the lawn was one mid-green from the path to the tree line. Two parts, no light and no shadow map added:
 //   * the lawn's own vertex colours (free: no triangle, no draw) gain a low, warm-lit / cool-hollow swell and a deeper green under the tree ring and round the shore, so the open lawn reads lit and the edges read held;
 //   * ONE merged vertex-coloured mesh (one draw, soft-edged fans of 12 sides, never casting, no collider) of shade pools, each laid on the side AWAY from the dusk sun (the sun stands north-west, low:
-//     shadows fall south-east) of a thing that casts it (a spruce or willow, a tent, a log seat), and a few warm sun patches on open lawn where the low light gets through the trees.
+//     shadows fall south-east) of a thing that casts it (a spruce or willow, a tent, a log seat) (round two: no sun patches, shade at 0.4).
 // A shaded side keeps its colour: a pool is the grass colour halved at most 20% opaque (never more than 10% darker, never grey), cooler by a hair. No random draw beyond seeded streams, no clock (nothing moves:
 // reduced motion shows the same frame). LOW draws every other piece and a gentler lawn; LITE (bare, rung 7+) none of it. Part of the lazy stage (lakefenstageb.js chains addLight on the life slot).
 import * as THREE from 'three';
-import { mulberry32 } from '../rng.js';
 import { waterClearance } from './water.js';
 import { smoothField } from './dressing.js';
 import * as P from './lakefenplan.js';
@@ -20,14 +19,11 @@ const Y = 0.024; // a hair over the lawn, under the trails' and the lake's own h
 /** Where the dusk sun's shadows fall: away from the sun at (-36, 15, -24) (rig.js), so toward +x and +z. */
 export const SHADE_DIR = Object.freeze({ x: 0.83, z: 0.55 });
 const SHADE = [0.05, 0.12, 0.06]; // linear colour of the shade: the grass (0x5f8a52) at about half and a hair cooler
-const SUN = [1, 0.6, 0.23]; // the warm of a low sun through the trees
-const SHADE_ALPHA = 0.2; // half-dark colour at 0.2 opaque is 10% darker at the centre
-const SUN_ALPHA = 0.18;
+const SHADE_ALPHA = 0.4; // round two (HQ): the half-dark colour at 0.4 opaque, 20% darker at the centre (round one at 0.2 was too faint)
 
-/** @typedef {{ kind: 'tree' | 'tent' | 'log' | 'sun', x: number, z: number, rx: number, rz: number, rot: number, a: number, ring?: boolean }} Piece */
+/** @typedef {{ kind: 'tree' | 'tent' | 'log', x: number, z: number, rx: number, rz: number, rot: number, a: number, ring?: boolean }} Piece */
 
 const waters = P.lakefenWaters();
-const colliders = P.lakefenColliders();
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 /** A piece's centre is on dry, open ground: inside the zone, off the trails, off the water, not inside anything solid. */
@@ -58,17 +54,6 @@ export function lightPlan(level = 'high') {
   // the tents (a pool on their shade side) and the log seats (a long one along each)
   for (const t of P.TENTS) pieces.push({ kind: 'tent', x: round2(t.x + SHADE_DIR.x * 1.15), z: round2(t.z + SHADE_DIR.z * 1.15), rx: 2.5, rz: 1.8, rot: round2(rot), a: SHADE_ALPHA });
   for (const l of P.LOGS) pieces.push({ kind: 'log', x: round2(l.x + SHADE_DIR.x * 0.35), z: round2(l.z + SHADE_DIR.z * 0.35), rx: 1.15, rz: 0.55, rot: round2(-l.yaw), a: SHADE_ALPHA });
-  // warm sun patches: long, along the shadows, on open lawn clear of the camp and the paths (seeded)
-  const rnd = mulberry32(0x11e7);
-  for (let i = 0, n = 0; i < 600 && n < 5; i++) {
-    const x = -30 + rnd() * 60, z = 12 + rnd() * 22;
-    if (!clear(x, z, 1.7) || P.pathGap(x, z) < 1.8 || waterClearance(waters, x, z) < 2) continue;
-    if (colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 2.2)) continue;
-    if (Math.hypot(x - P.FIRE.x, z - P.FIRE.z) < 5 || P.TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < 4.5)) continue;
-    if (pieces.some((q) => q.kind === 'sun' && Math.hypot(q.x - x, q.z - z) < 6)) continue;
-    pieces.push({ kind: 'sun', x: round2(x), z: round2(z), rx: round2(3.2 + rnd() * 1.2), rz: round2(1.1 + rnd() * 0.4), rot: round2(rot + (rnd() - 0.5) * 0.3), a: SUN_ALPHA });
-    n++;
-  }
   if (level === 'low') return { pieces: pieces.filter((_, i) => i % 2 === 1) };
   return { pieces };
 }
@@ -90,7 +75,7 @@ export function lightGeometry(/** @type {ReturnType<typeof lightPlan>} */ plan) 
   /** @type {number[]} */ const col = [];
   const c = new THREE.Color();
   for (const p of plan.pieces) {
-    const [r, g, b] = p.kind === 'sun' ? SUN : SHADE;
+    const [r, g, b] = SHADE;
     c.setRGB(r, g, b);
     const cr = Math.cos(p.rot), sr = Math.sin(p.rot);
     const at = (/** @type {number} */ a, /** @type {number} */ k) => { const lx = Math.cos(a) * p.rx * k * (1 + 0.06 * Math.sin(a * 3 + p.x)), lz = Math.sin(a) * p.rz * k; return [p.x + lx * cr - lz * sr, Y, p.z + lx * sr + lz * cr]; };
