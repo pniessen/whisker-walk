@@ -58,18 +58,20 @@ function drawVillageBits(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const f of P.BEAN_FIELDS) for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) solid(kit, M, box(f.maxX - f.minX - 1, 0.2, 0.3, (f.minX + f.maxX) / 2, 0.1, z), 0x5a7d38, hash01(f.minX, z, 7));
 }
 
+/** The old cone palms, in their own bucket: sunreedpalms.js takes them away when it draws the real ones (and LITE keeps these). */
+const oldPalm = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => kit.put('palms', M.paint, K.paint(geo, hex, j));
 function drawPalms(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const t of P.palms()) {
     const h = 4.2 * t.s, lean = (hash01(t.x, t.z, 8) - 0.5) * 0.2;
-    solid(kit, M, K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, h, 6, 1), t.x, h / 2, t.z, { roll: lean }), 0x7a6040, hash01(t.x, t.z, 9));
+    oldPalm(kit, M, K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, h, 6, 1), t.x, h / 2, t.z, { roll: lean }), 0x7a6040, hash01(t.x, t.z, 9));
     const cx = t.x - Math.sin(lean) * h * 0.5, cy = h * 0.98;
     for (let i = 0; i < 7; i++) {
       const tilt = 1.1 + 0.4 * hash01(t.x, i, 10);
       const frond = new THREE.ConeGeometry(0.3 * t.s, 2.6 * t.s, 4, 1);
       frond.translate(0, 1.3 * t.s, 0);
-      solid(kit, M, K.place(frond, cx, cy, t.z, { sz: 0.3, roll: -tilt, yaw: (i / 7) * Math.PI * 2 + hash01(t.z, i, 11) }), t.colour, hash01(i, t.x, 12) * 2 - 1);
+      oldPalm(kit, M, K.place(frond, cx, cy, t.z, { sz: 0.3, roll: -tilt, yaw: (i / 7) * Math.PI * 2 + hash01(t.z, i, 11) }), t.colour, hash01(i, t.x, 12) * 2 - 1);
     }
-    solid(kit, M, K.place(new THREE.IcosahedronGeometry(0.28 * t.s, 0), cx, cy - 0.15, t.z), 0x8a5f2e);
+    oldPalm(kit, M, K.place(new THREE.IcosahedronGeometry(0.28 * t.s, 0), cx, cy - 0.15, t.z), 0x8a5f2e);
   }
 }
 
