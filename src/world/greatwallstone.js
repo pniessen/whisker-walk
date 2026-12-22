@@ -289,3 +289,4 @@ export function addStone(/** @type {THREE.Scene} */ scene, /** @type {Tier} */ t
   let done = false;
   return { mesh, dispose() { if (done) return; done = true; scene.remove(mesh); geo.dispose(); mat.dispose(); } };
 }
+export { course, ridge, COOL, MOD, N_MOD, shade, mix }; // the next layer (greatwalllandmark.js) lays courses the same way
