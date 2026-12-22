@@ -91,14 +91,13 @@ function amongTrees(trees, x, z) {
 // green), the moss patches a deeper, cooler moss, and the canopy shade a touch
 // darker and spread wider and softer (WOODS_SHADE_REACH); the litter reaches
 // ~1.5 m further out from the trunks (WOODS_LITTER_REACH).
-const SHADE = [0.82, 0.8, 0.79];
+const SHADE = [0.8, 0.8, 0.8]; // beauty light-and-colour: the SAME factor in red, green and blue, so a shaded side keeps its own colour
 const LITTER = [1.6, 0.66, 0.48];
 const MOSS_TINT = [0.7, 0.95, 0.74];
-const WOOD_DIM = 0.8;
+const WOOD_DIM = 0.822; // (was 0.8: the shade pools are narrower now, the mean stays within 0.5%)
 const WOOD_COOL = [0.94, 1, 1.07];
-const WOODS_SHADE_REACH = Object.freeze({ inner: 1.0, outer: 4.6 });
+const WOODS_SHADE_REACH = Object.freeze({ inner: 0.5, outer: 2.7 }); // a soft dark touch at the foot of each trunk, close by (wide pools read as dirt)
 const WOODS_LITTER_REACH = Object.freeze({ outer: 4.8 });
-const DAPPLE = [1.32, 1.28, 0.95];
 const FERNY = [0.88, 1.1, 0.84];
 /** @param {number} v */
 const clampTint = (v) => (v < 0.5 ? 0.5 : v > 1.5 ? 1.5 : v);
@@ -128,8 +127,11 @@ export function woodsFloorTint(trees, clearing, { edge = null } = /** @type {any
     // beauty WDS-1: sun dapples where the canopy lets light through (warm,
     // brighter, strongest where it is not under a trunk) and a yellower
     // green here and there; colour only, no triangles
-    const dapple = smoothstep(0.0, 0.6, smoothField(x, z, 151, 6)) * (1 - shade * 0.6);
-    m = mul3(m, lerp3(ONE, DAPPLE, dapple));
+    // (light and colour: the warm sun patches read as stains and are gone; instead the
+    // whole floor swells and dips by a few percent, the SAME factor in all three channels:
+    // brighter tops, deeper hollows, no patch edges anywhere)
+    const swell = 1 + 0.07 * smoothField(x, z, 151, 13) * (1 - shade);
+    m = scale3(m, swell);
     m = mul3(m, lerp3(ONE, FERNY, smoothstep(0.15, 0.5, smoothField(x, z, 163, 7)) * (1 - litter)));
     // the wood's look fades out over the clearing's last 3 m
     let wood = smoothstep(clearing.r - 3, clearing.r, Math.hypot(x - clearing.x, z - clearing.z));

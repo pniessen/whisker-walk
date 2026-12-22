@@ -112,6 +112,13 @@ describe('the Woods floor tint', () => {
     expect(edged(20, 20)).toEqual(tint(20, 20));
   });
 
+  it('gives the same ground twice, (light and colour: seeded, no random)', () => {
+    const again = woodsFloorTint(woodsTreeSpots(), CLEARING);
+    for (const [x, z] of [[20, 20], [-30, 25], [12.5, -33], [40, 5]]) {
+      expect(again(x, z)).toEqual(tint(x, z));
+    }
+  });
+
   it('is darker in the shade of the trees than in the open', () => {
     const lum = ([r, g, bl]) => r + g + bl;
     const shade = [];

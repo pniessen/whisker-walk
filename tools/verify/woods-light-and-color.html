@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Woods, light and colour: picture page</title>
+<!-- The REAL game in a full-page frame, started in the Woods by day. Shots: p1 (east path, from the spawn), p2 (south path), p3 (north path),
+     close (a big trunk beside the south path, cat 3.5 m from it), cat (the clearing edge, cat in view).
+       npx vite --port 5433 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5433/tools/verify/woods-light-and-color.html" --size 1280x800 --out tools/verify/woods-light-and-color-pics/before --shots p1,p2,p3,close,cat -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const f = document.getElementById('g');
+  f.src = '/';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 60000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  async function dismiss() {
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  let SPOTS = null;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('woods')) p.state.unlocked.areas.push('woods');
+    p.setArea('woods');
+    await sleep(500);
+    button(/Change place/)?.click();
+    const t = await until(() => doc().getElementById('dusk-toggle'), 'the dusk switch', 8000).catch(() => null);
+    if (t && !t.disabled && t.checked) t.click();
+    await sleep(300);
+    button(/Back to my cat/)?.click();
+    await until(() => button(/Explore/), 'the home screen again');
+    button(/Explore/).click();
+    await until(() => doc().getElementById('btn-resume') || win().__ww.session?.cat, 'the walk');
+    if (doc().getElementById('btn-resume')) { doc().getElementById('btn-resume').click(); await sleep(1200); }
+    await until(() => win().__ww.session?.cat, 'the walk to engage');
+    const card = () => doc().querySelector('#overlay:not(.hidden) .pause-card');
+    await sleep(800);
+    if (card()) { doc().getElementById('btn-resume')?.click(); await sleep(1200); }
+    if (card()) win().__ww.player.setTouchEngaged(true);
+    await until(() => !card(), 'the walk to engage');
+    await sleep(9000);
+    await dismiss();
+    // the close view: the biggest trunk within 7 m of the south path, 3.5 m before it
+    const m = await import('/src/world/woods.js');
+    const trees = m.woodsTreeSpots();
+    let best = null;
+    for (const tr of trees) {
+      if (tr.x < -10 || tr.x > 30 || tr.z < 30) continue;
+      const dz = Math.abs(tr.z - (44 - tr.x * 0.0)); // rough: the south path runs z 40..44
+      if (dz > 9 || dz < 3.5) continue;
+      if (!best || tr.scale > best.scale) best = tr;
+    }
+    best ??= trees[0];
+    SPOTS = {
+      p1: { at: [44, 12], look: [26, 6] },
+      p2: { at: [30, 41.5], look: [10, 43.5] },
+      p3: { at: [46, -4], look: [46, -30] },
+      close: { at: [best.x + 3.5, best.z + (best.z > 42 ? -0.6 : 0.6)], look: [best.x, best.z] },
+      cat: { at: [14, 22], look: [4, 12] },
+    };
+    console.warn('close tree', JSON.stringify(best));
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:0;left:0;z-index:9;background:#fff;color:#c00;font:12px monospace'; d.textContent = 'FAILED ' + e.message; document.body.append(d); window.__ready = true; });
+  window.__shot = async (name) => {
+    const S = win().__ww.session;
+    if (!S?.cat || !SPOTS) return name;
+    const { at, look } = SPOTS[name];
+    for (let k = 0; k < 14; k++) {
+      S.cat.position.set(at[0], S.ground.y(at[0], at[1]), at[1]);
+      const dx = look[0] - at[0], dz = look[1] - at[1];
+      S.cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+      win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+      await sleep(250);
+    }
+    await dismiss();
+    return name;
+  };
+</script>
+</body>
+</html>
