@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import { paint, place } from './starobservatorykit.js';
 import { QUILL, FIREFLIES, MOTHS, SOUND_SPOTS, CLOUD, SHOOTING_STAR } from './starobservatorylifeplan.js';
 import * as Q from './starobservatorylifepose.js';
+import { thinCloud } from './starobservatorynight.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -97,10 +98,8 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
   streak.name = 'starobservatory:shooting-star'; streak.visible = false; streak.frustumCulled = false;
   group.add(streak);
 
-  // ---- the cloud: five soft flattened balls, thin enough to see stars through ----
-  const cloudGeo = merged([[0, 0, 0, 9], [8, 0.6, 1, 7], [-8, 0.4, -1, 7], [15, -0.4, 0, 5], [-15, -0.5, 0, 5]].map(([x, y, z, r]) => place(new THREE.SphereGeometry(r, 10, 6), x, y, z, { sy: 0.4 })));
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xcfd2f0, transparent: true, opacity: 0.42, depthWrite: false, fog: false });
-  const cloud = mark(new THREE.Mesh(cloudGeo, cloudMat));
+  // ---- the cloud: a few thin soft streaks (starobservatorynight.js), thin enough to see stars through ----
+  const thin = thinCloud(), cloud = mark(thin.group);
   cloud.name = 'starobservatory:cloud'; cloud.position.set(0, CLOUD.y, CLOUD.z); cloud.frustumCulled = false;
   group.add(cloud);
 
@@ -155,8 +154,9 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
       if (disposed) return;
       disposed = true;
       scene.remove(group);
-      for (const g of [bodyGeo, headGeo, flyGeo, wing, hogGeo, lampGeo, starGeo, cloudGeo]) g.dispose();
-      for (const m of [mat, flyMat, wingMat, lampMat, starMat, cloudMat]) m.dispose();
+      for (const g of [bodyGeo, headGeo, flyGeo, wing, hogGeo, lampGeo, starGeo]) g.dispose();
+      for (const m of [mat, flyMat, wingMat, lampMat, starMat]) m.dispose();
+      thin.dispose();
       flies.dispose(); moths.dispose();
     },
   };

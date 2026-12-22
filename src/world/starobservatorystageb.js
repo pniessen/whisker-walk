@@ -5,6 +5,7 @@ import { ST } from './starobservatorystages.js';
 import * as P from './starobservatoryplan.js';
 import { createKit, place } from './starobservatorykit.js';
 import { createStarobservatoryLife } from './starobservatorylife.js';
+import { buildNightSky } from './starobservatorynight.js';
 
 const L = P.LOOK;
 const BRASS = 0xd9b25f, STONE_TOP = 0xb8b0d0, WOOD_DARK = 0x7a5a3a, ROOF = 0x6a5a8a, HEDGE = [0x4d8089, 0x58909a], LEAF = [0x4d8089, 0x5f93a0], BARK = 0x7a6272, CHART = 0x2f3f86;
@@ -32,10 +33,10 @@ function drawStones(/** @type {Kit} */ kit) {
 function drawGate(/** @type {Kit} */ kit) {
   const { x, z, w } = P.GATE;
   for (const sx of [-1, 1]) {
-    kit.add('stone', place(new THREE.BoxGeometry(0.7, 1.5, 0.7), x + sx * w / 2, 0.75, z), L.stone);
-    kit.add('stonetop', place(new THREE.BoxGeometry(0.9, 0.18, 0.9), x + sx * w / 2, 1.6, z), STONE_TOP);
+    kit.add('stone', place(new THREE.BoxGeometry(0.6, 3.2, 0.6), x + sx * w / 2, 1.6, z), L.stone);
+    kit.add('stonetop', place(new THREE.BoxGeometry(0.8, 0.18, 0.8), x + sx * w / 2, 3.25, z), STONE_TOP);
   }
-  kit.add('stone', place(new THREE.BoxGeometry(w + 0.4, 0.3, 0.5), x, 1.55, z), L.stone); // the low lintel: a low arch, under the camera's eye
+  kit.add('brass', place(new THREE.TorusGeometry(w / 2, 0.12, 5, 18, Math.PI), x, 3.3, z, { sy: 0.32 }), BRASS); // a thin high arch: above the camera, so the first view is the cat, the lamps and the dome
 }
 
 /** A triangle with both faces drawn (the hut's gable ends). */
@@ -110,6 +111,7 @@ ST.b = Object.freeze({
     const kit = createKit('starobservatory');
     drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit);
     for (const m of kit.meshes()) scene.add(m);
+    for (const o of buildNightSky()) scene.add(o);
   },
   colliders: () => [],
   life: (/** @type {Parameters<typeof createStarobservatoryLife>[0]} */ ctx) => createStarobservatoryLife(ctx), // slice 2: Quill, fireflies, moths, the hedgehog, the sky's streak and cloud, the sound spots (starobservatorylife.js)
