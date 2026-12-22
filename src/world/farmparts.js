@@ -746,7 +746,7 @@ export function wheat(/** @type {{ x: number, z: number }[]} */ spots) {
     const band = Math.floor(s.z / 1.9) % 2 ? 0.93 : 1;
     const tone = (0.86 + 0.24 * hash01(s.x, s.z, 25)) * band;
     const tint = patch < 0.3 ? WHEAT_GREEN : patch > 0.72 ? WHEAT_WARM : null;
-    for (let f = 0; f < 2; f++) {
+    for (let f = 0; f < 1; f++) { // one fan of three blades (the ears, farmwheatears.js, took the triangles of the second)
       const yaw = yaw0 + f * Math.PI / 2;
       const ux = Math.cos(yaw);
       const uz = Math.sin(yaw);

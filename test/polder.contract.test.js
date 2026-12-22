@@ -427,3 +427,34 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
     expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
   });
 });
+
+const K = await import('../src/world/polderland.js');
+describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*.js)', () => {
+  const places = K.tulipPlacements();
+  const tulipMesh = (/** @type {any} */ l) => { /** @type {THREE.InstancedMesh | undefined} */ let m; l.group.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name === 'natureplant:flowers-tulip') m = o; }); return m; };
+  it('stands one tulip in each row about every third of a metre, in the row\'s colour, inside its own field', () => {
+    expect(places.length).toBeGreaterThan(8000);
+    expect(places.length).toBeLessThan(20000);
+    const colours = new Set(Object.values(P.LOOK.tulips));
+    for (const p of places) expect(colours.has(p.colour)).toBe(true);
+    for (const p of places) expect(P.FIELDS.some((f) => p.x > f.minX && p.x < f.maxX && p.z > f.minZ && p.z < f.maxZ)).toBe(true);
+    expect(K.tulipPlacements()).toEqual(places); // seeded: the same every time
+  });
+  it('is one more draw in the life\'s group, only the tulips near her are drawn, and they hold still under reduced motion', () => {
+    const live = area.life({ reducedMotion: false }), held = area.life({ reducedMotion: true });
+    const a = tulipMesh(live), b = tulipMesh(held);
+    expect(a).toBeTruthy();
+    expect(a?.count).toBe(0); // nothing drawn until she is somewhere
+    const cat = { x: 20, z: 3 };
+    live.update(0.1, 1, cat); held.update(0.1, 1, cat);
+    expect(a?.count).toBeGreaterThan(300);
+    expect(a?.count).toBeLessThan(places.length / 3);
+    const u = (/** @type {any} */ m) => m.material.userData.plantUniforms;
+    const still = u(b).uTime.value;
+    held.update(0.1, 9, { x: 21, z: 3 });
+    expect(u(b).uTime.value).toBe(still);
+    live.update(0.1, 9, { x: 21, z: 3 });
+    expect(u(a).uTime.value).toBe(9);
+    for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
+  });
+});

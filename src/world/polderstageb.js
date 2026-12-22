@@ -1,5 +1,6 @@
 // Tulip Polder, stage b (the drawn pieces): fills ST.b when it loads (polderstages.js). The plan's numbers are polderplan.js (tulippolderplan.js); the dyke, fields, ditches, paths and fences are
-// polderland.js; the mill, barn, bridges, barge and trees are polderparts.js.
+// polderland.js; the mill, barn, bridges, barge and trees are polderparts.js. The tulips are the nature kit's makeFlowers (natureplantflora.js, docs/nature-kit/plants.md): one instanced draw, only the
+// ones near the cat, swaying and parting as she walks; they are made with the life (which knows the quality tier) and move with its clock.
 import { ST } from './polderstages.js';
 import { createKit } from './hollowkit.js';
 import * as K from './polderland.js';
@@ -7,6 +8,26 @@ import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { drawRockAndBark } from './polderrock.js';
 import { createPolderLife } from './polderlife.js';
+import { makeFlowers } from './natureplantflora.js';
+
+/** The polder's life and its tulips as one. */
+function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) {
+  const life = createPolderLife(ctx);
+  const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
+  life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
+  return {
+    ...life,
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
+      life.update(dt, t, cat);
+      tulips.update(t, cat);
+    },
+    dispose() {
+      life.group.remove(tulips.object);
+      tulips.dispose();
+      life.dispose();
+    },
+  };
+}
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ quality = 'high') {
@@ -32,5 +53,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createPolderLife,
+  life: createPolderLifeAndTulips,
 });
