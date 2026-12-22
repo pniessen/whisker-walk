@@ -1,9 +1,9 @@
 // Marrakech Souk beauty pass: the LANDMARK (the gate's arch) and the WALLS. Loaded with the lazy stage (soukstageb.js), never at start-up.
-// WHY THESE: an old-town lane in a dry warm country is walled in plastered rammed earth and brick: a stone footing against the damp, a dark dusty foot, plaster sun-faded and patched in broad tones, a spot where
-// the plaster fell and the bricks show, buttress-like pilasters that carry the roof beams, a stepped stone cornice at the top, small windows with a stone sill, a lintel and blue wooden shutters (with a rain stain
-// running down from each sill), and shop mouths with stone jambs and shelves in the dark. The gate is a round arch of cut stone blocks (voussoirs round a keystone) on posts of laid courses. No sacred building, no
+// WHY THESE: an old-town lane in a dry warm country is walled in plastered rammed earth and brick; the plaster skin, the rubble footing and the broken patches are soukrock.js's. What stands proud of that skin is built:
+// a stepped stone cornice at the top, pilasters that carry the roof beams, small windows with stone jambs, lintel and sill and blue wooden shutters, shop mouths with stone jambs and a shelf in the dark, and the courtyard doors' stone surrounds.
+// The gate is a round arch of cut stone blocks (voussoirs round a keystone) on posts of laid courses, under the lane's roof slats. No sacred building, no
 // word, no script, no brand: plain building. ONE merged vertex-coloured mesh (one draw call), no collider, no light, no motion (reduced motion is the same still frame), no random number (hash01 of a piece's place).
-// LOW builds about half (broader plaster, fewer pilasters and windows, no brick patches); LITE builds only the gate, in a plainer shape (the arch is the thing this place is known for: never a hole).
+// LOW builds about a third (no pilasters or door surrounds, half the windows, plainer shop mouths); LITE builds only the gate, in a plainer shape (the arch is the thing this place is known for: never a hole).
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
@@ -12,7 +12,6 @@ import { groundRung } from './soukground.js';
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50]; // the same three plasters as the stage's walls (soukstageb.js)
 const STONE = [0xd9c49a, 0xcdb68c, 0xe0cba2, 0xc9b087]; // cut limestone, honey and cream
-const BRICK = [0xa65a38, 0x93482e, 0xb4683f, 0x8a4a34];
 const MORTAR = 0x94775a, DARK = 0x3b2a1e, BLUE = 0x2f6f9f, WOOD = 0x7a5430, TERRA = 0xc4683a, CREAM = 0xefd9b0;
 
 const _c = new THREE.Color();
@@ -57,41 +56,14 @@ function solid(s, map, [u0, u1], [v0, v1], [n0, n1], hex, o = {}) {
   }
 }
 
-/** A slow tone across a wall, a bilinear blend of a hash on a 3 m grid: -1..1. @param {number} u @param {number} v @param {number} salt */
-function macro(u, v, salt) {
-  const gu = Math.floor(u / 3), gv = Math.floor(v / 2), fu = u / 3 - gu, fv = v / 2 - gv, su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);
-  const h = (/** @type {number} */ i, /** @type {number} */ j) => hash01(gu + i, gv + j, salt) * 2 - 1;
-  return (h(0, 0) * (1 - su) + h(1, 0) * su) * (1 - sv) + (h(0, 1) * (1 - su) + h(1, 1) * su) * sv;
-}
-/** How bright the plaster is at (u, v): dark and damp at the foot, sun-faded in the middle, shaded under the cornice, in broad patches. */
-function tone(/** @type {Frame} */ F, /** @type {number} */ u, /** @type {number} */ v) {
-  const foot = v < 0.7 ? 0.7 + (v / 0.7) * 0.3 : 1, mid = v > 1.2 && v < 2.6 ? 0.05 : 0, top = v > 2.9 ? 1 - (v - 2.9) * 0.28 : 1;
-  return foot * top * (1 + mid + macro(u, v, 60 + F.id) * 0.2 + (hash01(u * 1.7, v * 2.3, 61 + F.id) - 0.5) * 0.08);
-}
-
-const OFF = 0.02; // the plaster sheet stands this far off the wall's face
-/** The plaster of a stretch of wall as a grid of vertex-coloured quads: continuous tone, so patches and fading, never a seam.
- * @param {Sink} s @param {Frame} F @param {number} u0 @param {number} u1 @param {number} cell @param {number[]} rows */
-function plaster(s, F, u0, u1, cell, rows) {
-  const map = mapOf(F), nc = Math.max(1, Math.round((u1 - u0) / cell)), back = map(0, 2, -2);
-  const node = (/** @type {number} */ i, /** @type {number} */ j) => { const u = u0 + ((u1 - u0) * i) / nc; return [map(u, rows[j], OFF), rgb(F.hex, tone(F, u, rows[j]))]; };
-  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < nc; i++) {
-    const q = [node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)];
-    quad(s, q.map((x) => x[0]), q.map((x) => x[1]), back);
-  }
-  const seam = rgb(F.hex, 0.88), lit = rgb(F.hex, 1.05); // the lifts of rammed earth: a dark seam with a pale lip above it, every half metre or so
-  for (const v of F.id < 2 ? LIFTS : []) { // the lane's walls only
-    quad(s, [map(u0, v, OFF + 0.006), map(u1, v, OFF + 0.006), map(u1, v + 0.03, OFF + 0.006), map(u0, v + 0.03, OFF + 0.006)], [seam, seam, seam, seam], back);
-    quad(s, [map(u0, v + 0.03, OFF + 0.006), map(u1, v + 0.03, OFF + 0.006), map(u1, v + 0.075, OFF + 0.006), map(u0, v + 0.075, OFF + 0.006)], [lit, lit, lit, lit], back);
-  }
-}
-const LIFTS = [0.95, 1.5, 2.05, 2.6, 3.1];
-
 /** The stone footing, the stepped cornice and (if asked) the pilasters along a stretch of wall.
  * @param {Sink} s @param {Frame} F @param {number} u0 @param {number} u1 @param {number[]} pil where the pilasters stand (u) @param {number} top the cornice's height */
-function trim(s, F, u0, u1, pil, top) {
+function trim(s, F, u0, u1, pil, top, corb = false) {
   const map = mapOf(F), hx = STONE[F.id % STONE.length];
-  solid(s, map, [u0, u1], [0, 0.34], [0, 0.1], hx, { k: 0.9, g: [0.7, 1], skip: 'bd' }); // the footing, a course of stone, dusty at its foot
+  if (corb) for (let u = u0 + 1.1; u < u1 - 0.6; u += 2.1) { // stone corbels under the moulding, where nothing else hangs: they carry the cornice and throw a row of small shadows
+    if (pil.some((p) => Math.abs(p - u) < 0.6) || SHOP_U.some(([f, z]) => f === F && Math.abs(z - u) < 1.5) || WINDOWS.some(([f, z]) => f === F && Math.abs(z - u) < 0.9)) continue;
+    solid(s, map, [u - 0.1, u + 0.1], [top - 0.52, top - 0.3], [0, 0.17], hx, { k: 0.95, skip: "bt" });
+  }
   solid(s, map, [u0, u1], [top - 0.3, top - 0.18], [0, 0.12], hx, { k: 1 }); // the lower moulding
   solid(s, map, [u0 - 0.02, u1 + 0.02], [top - 0.18, top], [0, 0.24], hx, { k: 1.05 }); // the cornice, jutting out to throw the rain
   for (const u of pil) {
@@ -101,46 +73,24 @@ function trim(s, F, u0, u1, pil, top) {
   }
 }
 
-/** Where the plaster fell and the bricks show: a ragged dark bed and laid courses of bricks with a few missing at the ends.
- * @param {Sink} s @param {Frame} F @param {number} u @param {number} v @param {number} salt */
-function brickPatch(s, F, u, v, salt) {
-  const map = mapOf(F), back = map(0, 2, -2), rows = 4, bh = 0.2, bw = 0.4, ru = 1.05, rv = 0.52, cv = v + rows * bh * 0.5, mc = rgb(MORTAR, 1);
-  const bed = []; // the bed: a ragged ellipse of dark mortar, a hand-span bigger than the bricks it holds
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, j = 0.9 + hash01(u, i, salt) * 0.2; bed.push(map(u + Math.cos(a) * ru * j, cv + Math.sin(a) * rv * j, 0.03)); }
-  const mid = map(u, cv, 0.03);
-  for (let i = 0; i < 9; i++) tri(s, mid, bed[i], bed[(i + 1) % 9], [mc, mc, mc], back);
-  for (let r = 0; r < rows; r++) {
-    const n = r % 2 ? 4 : 5;
-    for (let i = 0; i < n; i++) {
-      const bu = u - (n * bw) / 2 + i * bw + 0.015, bv = v + r * bh + 0.015, cu = bu + bw / 2 - u, cw = bv + bh / 2 - cv;
-      if (hash01(u + i, r, salt + 2) < 0.1 || (Math.abs(cu) + bw / 2) ** 2 / (0.95 * 0.95) + (Math.abs(cw) + bh / 2) ** 2 / (0.5 * 0.5) > 1) continue; // a brick wholly inside the bed; a few missing
-      const k = 0.82 + hash01(u, r * 7 + i, salt + 3) * 0.3, hex = BRICK[Math.floor(hash01(i, r, salt + 4) * BRICK.length)], t = rgb(hex, k * 1.08), d = rgb(hex, k * 0.85);
-      quad(s, [map(bu, bv, 0.045), map(bu + bw - 0.03, bv, 0.045), map(bu + bw - 0.03, bv + bh - 0.03, 0.045), map(bu, bv + bh - 0.03, 0.045)], [d, d, t, t], back);
-    }
-  }
-}
-
 /** A window: a dark opening, stone jambs, lintel and sill, a blue shutter swung open, and a rain stain running down from the sill.
  * @param {Sink} s @param {Frame} F @param {number} u @param {number} v the opening's bottom @param {number} sign which side the shutter swings */
 function windowAt(s, F, u, v, sign) {
   const map = mapOf(F), back = map(0, 2, -2), w = 0.72, h = 0.95, stone = STONE[1];
-  quad(s, [map(u - w / 2, v, 0.035), map(u + w / 2, v, 0.035), map(u + w / 2, v + h, 0.035), map(u - w / 2, v + h, 0.035)], [rgb(DARK, 1), rgb(DARK, 1), rgb(DARK, 1.3), rgb(DARK, 1.3)], back); // the dark opening
-  for (const e of [-1, 1]) solid(s, map, [u + e * (w / 2) - 0.07 + e * 0.04, u + e * (w / 2) + 0.07 + e * 0.04], [v - 0.02, v + h + 0.02], [0, 0.09], stone, { k: 1, skip: 'bdt' });
-  solid(s, map, [u - w / 2 - 0.14, u + w / 2 + 0.14], [v + h, v + h + 0.13], [0, 0.13], stone, { k: 1.05 }); // the lintel
-  solid(s, map, [u - w / 2 - 0.16, u + w / 2 + 0.16], [v - 0.09, v - 0.01], [0, 0.22], stone, { k: 1.08 }); // the sill, jutting
+  quad(s, [map(u - w / 2, v, 0.16), map(u + w / 2, v, 0.16), map(u + w / 2, v + h, 0.16), map(u - w / 2, v + h, 0.16)], [rgb(DARK, 1), rgb(DARK, 1), rgb(DARK, 1.3), rgb(DARK, 1.3)], back); // the dark opening
+  for (const e of [-1, 1]) solid(s, map, [u + e * (w / 2) - 0.07 + e * 0.04, u + e * (w / 2) + 0.07 + e * 0.04], [v - 0.02, v + h + 0.02], [0, 0.19], stone, { k: 1, skip: 'bdt' });
+  solid(s, map, [u - w / 2 - 0.14, u + w / 2 + 0.14], [v + h, v + h + 0.13], [0, 0.2], stone, { k: 1.05 }); // the lintel
+  solid(s, map, [u - w / 2 - 0.16, u + w / 2 + 0.16], [v - 0.09, v - 0.01], [0, 0.28], stone, { k: 1.08 }); // the sill, jutting
   const hinge = u + sign * (w / 2 + 0.02), sw = 0.36, ang = 0.9, du = Math.cos(ang) * sw * sign, dn = Math.sin(ang) * sw; // the shutter: a blue board swung out from the jamb
-  solid(s, (a, b, c) => map(hinge + du * a - (dn / sw) * c, b, 0.1 + dn * a + (du / sw) * c), [0, 1], [v, v + h], [0, 0.035], BLUE, { skip: '', k: 1, g: [0.85, 1.05] });
-  const x0 = u - 0.2, dark = rgb(F.hex, tone(F, x0, v - 0.1) * 0.7), end = v - 1.05; // the rain stain: dark under the sill, fading to the plaster's own tone
-  const fade = (/** @type {number} */ uu) => rgb(F.hex, tone(F, uu, end));
-  quad(s, [map(x0, v - 0.1, 0.03), map(x0 + 0.4, v - 0.1, 0.03), map(x0 + 0.32, end, 0.03), map(x0 + 0.08, end, 0.03)], [dark, dark, fade(x0 + 0.32), fade(x0 + 0.08)], back);
+  solid(s, (a, b, c) => map(hinge + du * a - (dn / sw) * c, b, 0.2 + dn * a + (du / sw) * c), [0, 1], [v, v + h], [0, 0.035], BLUE, { skip: '', k: 1, g: [0.85, 1.05] });
 }
 
 /** A shop's mouth in the lane's wall: the dark opening under the blue lintel, stone jambs, and two shelves in the dark.
  * @param {Sink} s @param {Frame} F @param {number} u */
 function shopMouth(s, F, u, low = false) {
   const map = mapOf(F), back = map(0, 2, -2), dk = rgb(DARK, 1), lt = rgb(0x5a3e2a, 1);
-  quad(s, [map(u - 1.0, 0.1, 0.035), map(u + 1.0, 0.1, 0.035), map(u + 1.0, 2.15, 0.035), map(u - 1.0, 2.15, 0.035)], [dk, dk, lt, lt], back);
-  for (const e of low ? [] : [-1, 1]) solid(s, map, [u + e * 1.12 - 0.12, u + e * 1.12 + 0.12], [0, 2.2], [0, 0.14], STONE[2], { k: 1, g: [0.75, 1] });
+  quad(s, [map(u - 1.0, 0.1, 0.16), map(u + 1.0, 0.1, 0.16), map(u + 1.0, 2.15, 0.16), map(u - 1.0, 2.15, 0.16)], [dk, dk, lt, lt], back);
+  for (const e of low ? [] : [-1, 1]) solid(s, map, [u + e * 1.12 - 0.12, u + e * 1.12 + 0.12], [0, 2.2], [0, 0.2], STONE[2], { k: 1, g: [0.75, 1] });
   if (!low) for (const y of [1.6]) solid(s, map, [u - 1.0, u + 1.0], [y, y + 0.05], [0, 0.26], WOOD, { k: 1.1 });
 }
 
@@ -162,12 +112,11 @@ const WINDOWS = /** @type {[Frame, number, number, number][]} */ ([
   [LANE_W, 22.4, 1.9, 1], [LANE_W, 17.8, 1.9, -1], [LANE_W, 6.2, 1.9, 1],
   [LANE_E, 22, 1.9, -1], [LANE_E, 16.6, 1.9, 1], [LANE_E, 2.2, 1.9, 1],
 ]);
-const BRICKS = /** @type {[Frame, number, number][]} */ ([[LANE_W, 19.8, 0.8], [LANE_E, 19.4, 0.9], [LANE_W, 0.2, 1.0], [LANE_E, 4.8, 0.8], [LANE_W, 8.3, 0.7]]);
 
 /** Pilasters along a stretch: one at each end (the wall's corner stones) and one about every 4.3 m between, never within 1.5 m of a shop mouth or a window.
  * @param {Frame} F @param {number} u0 @param {number} u1 @param {boolean} low */
 function pilastersFor(F, u0, u1, low) {
-  const n = Math.max(1, Math.round((u1 - u0) / (low ? 10 : 6.2))), out = [];
+  const n = Math.max(1, Math.round((u1 - u0) / (low ? 10 : 5.2))), out = [];
   const near = (/** @type {number} */ u) => SHOP_U.some(([f, z]) => f === F && Math.abs(z - u) < 1.55) || WINDOWS.some(([f, z]) => f === F && Math.abs(z - u) < 0.9);
   for (let i = 0; i <= n; i++) { const u = i === 0 ? u0 + 0.3 : i === n ? u1 - 0.3 : u0 + ((u1 - u0) * i) / n; if (!near(u)) out.push(u); }
   return out;
@@ -223,15 +172,16 @@ export function buildWalls(rung) {
   gate(s, detail); mark("gate");
   endWall(s, detail); mark("end");
   if (rung === 'lite') return { pos: s.pos, col: s.col, tris: s.pos.length / 9, marks };
-  const rows = [0.04, 0.6, 2.0, TOP - 0.3], cell = low ? 6 : 3.4;
-  for (const [F, u0, u1] of LANE_STRETCH) { plaster(s, F, u0, u1, cell, rows); trim(s, F, u0, u1, low ? [] : pilastersFor(F, u0, u1, low), TOP); }
+  // the plaster's skin, the rubble footing and the broken patches on these faces are soukrock.js's (rock and bark pass): this adds the built things that stand proud of that skin
+  for (const [F, u0, u1] of LANE_STRETCH) trim(s, F, u0, u1, low ? [] : pilastersFor(F, u0, u1, low), TOP, !low);
   mark("lane"); for (const [F, u] of SHOP_U) shopMouth(s, F, u, low); mark("shops");
   WINDOWS.forEach(([F, u, v, sg], i) => { if (!low || i % 2 === 0) windowAt(s, F, u, v, sg); });
-  mark("windows"); if (!low) BRICKS.forEach(([F, u, v], i) => brickPatch(s, F, u, v, 80 + i));
-  for (const [F, u0, u1] of /** @type {[Frame, number, number][]} */ ([[YARD_W, -29.1, -8.2], [YARD_E, -29.1, -8.2], [YARD_N, -11.7, 11.7], [YARD_SW, -12.2, -3.6], [YARD_SE, 3.6, 12.2]])) {
-    plaster(s, F, u0, u1, low ? 9 : 4.8, rows);
-    solid(s, mapOf(F), [u0, u1], [TOP - 0.18, TOP], [0, 0.1], STONE[F.id % STONE.length], { k: 1.05 }); // a plain stone coping line under the roof's edge
-    solid(s, mapOf(F), [u0, u1], [0, 0.26], [0, 0.07], STONE[F.id % STONE.length], { k: 0.9, g: [0.7, 1] });
+  mark("windows");
+  for (const [F, u0, u1] of /** @type {[Frame, number, number][]} */ ([[YARD_W, -29.1, -8.2], [YARD_E, -29.1, -8.2], [YARD_N, -11.7, 11.7], [YARD_SW, -12.2, -3.6], [YARD_SE, 3.6, 12.2]])) trim(s, F, u0, u1, [], TOP); // the courtyard's walls: the same stepped cornice
+  if (!low) for (const F of [YARD_W, YARD_E]) for (const z of [-12, -17, -22, -27]) { // the courtyard's blue doors get stone jambs and a lintel
+    const map = mapOf(F);
+    for (const e of [-1, 1]) solid(s, map, [z + e * 0.84 - 0.08, z + e * 0.84 + 0.08], [0, 2.3], [0, 0.2], STONE[1], { k: 1, g: [0.75, 1], skip: 'bdt' });
+    solid(s, map, [z - 1.0, z + 1.0], [2.2, 2.34], [0, 0.22], STONE[2], { k: 1.05 });
   }
   return { pos: s.pos, col: s.col, tris: s.pos.length / 9, marks };
 }
