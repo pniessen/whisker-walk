@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef undergrowth picture page</title>
+<!-- The Reef (real build and real life), views for the undergrowth pass. URL params: size=WxH, tier=high|low|lite, reduced=1. NOT in the game's page.
+     window.__shot(name) with tools/verify/reef-undergrowth-shot.mjs. Shots: arrival path1 path2 path3 close. Same views before and after. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const tier = params.get('tier') || 'high';
+  const area = build(scene, { water: { quality: { name: tier, shadows: tier === 'high' } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const cat = new THREE.Group(); cat.position.set(0, 0, 36);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: params.get('reduced') === '1', visits: 1, doc: null, tier, season: 'summer', night: false, sun, fill, holidayDecor: 'off' }); } catch (e) { console.warn('no life', e); }
+  if (params.get('before') === '1') for (const o of scene.children.filter((c) => c.name === 'reef:undergrowth')) scene.remove(o); // the main picture: the same page without the undergrowth
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); } };
+  const Y = (x, z) => P.reefY(x, z);
+  // the walk camera: behind and above her, looking a little ahead (what the game does)
+  const play = (x, z, dx = 0, dz = -1, dist = 4.6, up = 2.4, ahead = 3, fov = 58) => {
+    cat.position.set(x, Y(x, z), z); step(60);
+    camera.fov = fov; camera.aspect = W / H; camera.updateProjectionMatrix();
+    camera.position.set(x - dx * dist, cat.position.y + up, z - dz * dist);
+    camera.lookAt(x + dx * ahead, cat.position.y + 0.3, z + dz * ahead); renderer.render(scene, camera);
+  };
+  const look = (pos, tgt, fov = 55) => { step(60); camera.fov = fov; camera.aspect = W / H; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); renderer.render(scene, camera); };
+  const shots = {
+    arrival: () => play(0, 36, 0, -1),
+    path1: () => play(-8, 26, -0.6, -0.8),
+    path2: () => play(6, 22, 0.7, -0.7),
+    path3: () => play(-14, 12, -0.5, -0.85),
+    flats: () => play(-6, -4, 0, -1),
+    close: () => { cat.position.set(-1.2, Y(-1.2, 35), 35); look([-1.0, Y(-1, 34) + 0.8, 34.2], [-3.6, Y(-3.6, 31) + 0.2, 31], 62); },
+    closeeast: () => { cat.position.set(1.2, Y(1.2, 35), 35); look([1.2, Y(1.2, 34) + 0.8, 34], [3.4, Y(3.4, 30.4) + 0.2, 30.4], 62); },
+  };
+  window.__spots = Object.keys(shots);
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>
