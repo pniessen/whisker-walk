@@ -39,7 +39,8 @@ export function ridgeHeights(/** @type {number} */ steps, /** @type {number} */ 
 function drawRidge(/** @type {Kit} */ kit, /** @type {number} */ detail, /** @type {number} */ r, /** @type {number} */ hmax, /** @type {number} */ lit, /** @type {number} */ shade, /** @type {number} */ mist, /** @type {number} */ salt) {
   const steps = Math.round(360 / (detail < 1 ? 5 : 2.5)), h = ridgeHeights(steps, hmax, salt);
   const cLit = new THREE.Color(lit).lerp(HAZE, mist), cShade = new THREE.Color(shade).lerp(HAZE, mist), foot = new THREE.Color(0xf0b48a).lerp(new THREE.Color(shade), 0.1 + mist * 0.1);
-  const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const vert = (/** @type {number} */ i, /** @type {number} */ y, /** @type {THREE.Color} */ c) => {
     const a = (i / steps) * Math.PI * 2;
     pos.push(Math.sin(a) * r, y, Math.cos(a) * r);
@@ -158,11 +159,12 @@ export const CLOUDS = Object.freeze(Array.from({ length: 18 }, (_, i) => {
   return Object.freeze([yaw, out, 15 + hash01(i, 3, 343) * 14, 22 + hash01(i, 4, 344) * 26, 1.8 + hash01(i, 5, 345) * 2]);
 }));
 
-/** The soft mesh: the haze at the world's edge, the clouds and their shadows. Returns its triangle count too, for the budget. */
+/** The soft mesh: the haze at the world's edge, the clouds. Returns its triangle count too, for the budget. */
 export function buildFarHaze(detail = 1) {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const warm = new THREE.Color(0xffc784), cool = new THREE.Color(0xb7a4cf), rose = new THREE.Color(0xf2a98a);
-  // the haze: a ring round the whole view, thickest just over the horizon and thinning to nothing 16 m up
+  // the haze: a ring round the whole view, thickest just over the horizon and thinning to nothing 7 m up
   const veil = (/** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ r) => {
     const at = (/** @type {number} */ a, /** @type {number} */ y, /** @type {number} */ al) => { pos.push(Math.sin(a) * r, y, Math.cos(a) * r); col.push(HAZE.r, HAZE.g, HAZE.b, al); };
     for (const [y0, y1, al0, al1] of [[-1, 1.5, 0, 0.42], [1.5, 7, 0.42, 0]]) {
