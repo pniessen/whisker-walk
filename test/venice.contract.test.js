@@ -1034,7 +1034,7 @@ describe('Venice: beauty pass "ground texture" (slab, brick and the weather\'s w
     for (const [tiles, size] of /** @type {const} */ ([[VGT.TILES_A, VGT.ATLAS_A], [VGT.TILES_B, VGT.ATLAS_B]])) for (const t of Object.values(tiles)) { expect(t.x + t.w).toBeLessThanOrEqual(size.w); expect(t.y + t.h).toBeLessThanOrEqual(size.h); }
     expect(VGT.pavingAtlas(1)).not.toBeNull(); expect(VGT.weatherAtlas(1)).not.toBeNull();
   });
-  it('covers the walks in brick and edges them in pale stone, and breaks no edge band across a crossing', () => {
+  it('covers the walks in brick and edges them in pale stone (the band lies a hair above the brick)', () => {
     const quads = pts(high.paving).length / 18;
     expect(quads).toBeGreaterThan(300);
     // the band lies 0.2 m wide along each walk: no band vertex is inside another walk's middle
