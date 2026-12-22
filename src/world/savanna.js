@@ -18,6 +18,7 @@ import * as P from './savannaplan.js';
 import * as K from './savannakit.js';
 import { addDecor, decorColliders } from './savannadecor.js';
 import { addKopje, kopjeRung } from './savannakopje.js';
+import { drawAcacias } from './savannatrees.js';
 import { ST } from './savannastages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { SAVANNA_NAME, SAVANNA_BOUNDS, SAVANNA_SPAWN } from './savannaplan.js';
@@ -71,7 +72,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xd9b98a }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
 
     const kit = K.createKit('savanna');
-    P.ACACIAS.forEach((a) => K.acacia(kit, M, a.x, a.z, a.s));
+    drawAcacias(kit, M, water.quality ?? 'high', (a) => K.acacia(kit, M, a.x, a.z, a.s)); // big plants: whole trees (LITE keeps the old ones)
     // the kopje (savannakopje.js: sheeted granite tors up to the lookout, the boulder, the two big stones, Zuri's den and its frame); the loose flat stones stay plain
     addKopje(kit, M, kopjeRung(opts.water?.quality ?? opts.quality));
     P.STONES.forEach((s, i) => { if (i > 1) K.boulder(kit, M, s.x, s.z, s.r, s.h, 33 + i, s.dark ? P.LOOK.rockDark : P.LOOK.rock); });
