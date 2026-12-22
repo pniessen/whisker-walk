@@ -532,3 +532,26 @@ describe('Red Rock Desert: the water and weather pass', () => {
     expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertwater\.js/);
   });
 });
+
+const RK = await import('../src/world/redrockdesertrock.js');
+const reach = (g, cx, cz) => { const p = g.attributes.position.array; let m = 0; for (let i = 0; i < p.length; i += 3) m = Math.max(m, Math.hypot(p[i] - cx, p[i + 2] - cz)); return m; };
+const same = (a, b) => a.attributes.position.array.every((v, i) => v === b.attributes.position.array[i]);
+
+describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
+  it('is deterministic and keeps the knoll within 1.1 x its collider radius', () => {
+    const t = P.SUNSET_ROCK;
+    const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.95, t.h, RK.KNOLL, RK.BEDS.cap, { n: 12, salt: 5, ax: 1.1, az: 0.9, lump: 0.1 });
+    expect(same(mk(), mk())).toBe(true);
+    expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
+  });
+  it('keeps each fin within 0.68 m of its middle line, with a capped triangle count', () => {
+    for (const x of [-12, -7.2, 0]) {
+      const g = RK.fin(x, -71, 1.2, 18, 2.42, 30);
+      expect(same(g, RK.fin(x, -71, 1.2, 18, 2.42, 30))).toBe(true);
+      const p = g.attributes.position.array; let m = 0;
+      for (let i = 0; i < p.length; i += 3) m = Math.max(m, Math.abs(p[i] - x));
+      expect(m).toBeLessThanOrEqual(0.68);
+      expect(p.length / 9).toBeLessThanOrEqual(400);
+    }
+  });
+});
