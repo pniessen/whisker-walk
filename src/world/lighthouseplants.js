@@ -28,7 +28,7 @@ const CONIFERS = Object.freeze([
   [-8.1, -29.6, 0.86, 1], [-10.0, -31.4, 0.58, 0.7], // the east lip's far end, north of the cave's roof: a pair on the cliff top, seen from the cove
 ]);
 const SYCAMORES = Object.freeze([
-  [-29.4, -12.4, 0.62, 0.74], [-27.0, -12.1, 0.42, 0.52], // beside the windbreak, wind-pruned and small
+  [-29.9, -15.6, 0.62, 0.74], [-27.4, -14.4, 0.42, 0.52], // beside the windbreak, wind-pruned and small
   [-19.8, 2.3, 0.5, 0.6], // the south lip's low one
 ]);
 
