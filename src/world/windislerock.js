@@ -3,7 +3,7 @@
 //  - the crater's rim: the flat green panels get ONE continuous skin of layered volcanic rock from the foot to the turf (dark basalt below, brown tuff, rusty scoria on top) whose hard layers jut and step back,
 //    a lip of turf overhanging its top, shading that darkens toward each foot, moss on the faces that look north (the shaded side), orange lichen and white gull droppings on the ledges (a seabird island: Xanthoria lichen and guano are what a real
 //    gull rock carries); the lake side gets the same, so no side is plain;
-//  - the boat hut: overlapping weatherboards and roof courses that poke out at their lower edge, a stone plinth, corner posts, a door frame and doorstep, a window sill and lintel;
+//  - the boat hut: overlapping weatherboards that poke out at their lower edge (the roof is windisleworks.js), a stone plinth, corner posts, a door frame and doorstep, a window sill and lintel;
 //  - the little trees: bark ridges up each trunk and three roots spreading at the foot.
 // Part of the lazy stage (windislestageb.js wraps the life slot with addRockBark); nothing here runs at start-up. LOW keeps the outer faces, the hut courses and the roof, LITE (bare, rung 7+) none.
 import * as THREE from 'three';

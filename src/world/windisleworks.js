@@ -113,7 +113,7 @@ function hill(/** @type {Soup} */ s, /** @type {boolean} */ full) {
 function roof(/** @type {Soup} */ s, /** @type {boolean} */ full) {
   const { x, z } = P.HUT, C = roofCorners(), apex = /** @type {V3} */ ([x, 3.2, z]);
   const lerp3 = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {number} */ t) => /** @type {V3} */ ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
-  let pipe = null, pipeScore = -9;
+  /** @type {V3 | null} */ let pipe = null; let pipeScore = -9;
   for (let k = 0; k < 4; k++) {
     const A = C[k], B = C[(k + 1) % 4], J = 8, last = 0.94;
     const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [apex[0] - A[0], apex[1] - A[1], apex[2] - A[2]];
