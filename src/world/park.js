@@ -8,7 +8,7 @@ import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
-import { addParkGlint } from './parkglint.js'; import { parkCornerLife, CORNER_COLLIDERS } from './parkcorners.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
+import { addParkGlint } from './parkglint.js'; import { addParkRockBark } from './parkrockbark.js'; import { parkCornerLife, CORNER_COLLIDERS } from './parkcorners.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
 import { picnicParts } from './parkpicnic.js';
 import { createUndergrowthLife } from './parkundergrowthlife.js'; // the meadow drifts (lazy kit)
 import { createParkWater } from './parkwater.js';
@@ -432,7 +432,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const b2 of [[5, 33], [-12, -14]]) scene.add(b.cardboardBox(b2[0], b2[1]));
 
   // The beauty rounds: furniture, beds, pond edge, tree feet, meadow flowers, and the picnic on the lawn (parkbeauty.js, parkpicnic.js); leaf-light under the big crowns (parkdapple.js).
-  addParkBeauty(scene, picnicParts(water.quality)); addParkDapple(scene, water.quality); addParkGlint(scene, water.quality, !!water.reducedMotion); withLocalUuids('park-shade', () => addParkShade(scene, water.quality)); withLocalUuids('park-stone', () => addParkStone(scene, water.quality)); withLocalUuids('park-ground', () => { paintParkGround(scene, water.quality); dressParkGround(scene, colliders, water.quality); }); // the painted lawn and its tufts and stones (parkground.js)
+  addParkBeauty(scene, picnicParts(water.quality)); addParkDapple(scene, water.quality); addParkGlint(scene, water.quality, !!water.reducedMotion); withLocalUuids('park-rockbark', () => addParkRockBark(scene, water.quality)); withLocalUuids('park-shade', () => addParkShade(scene, water.quality)); withLocalUuids('park-stone', () => addParkStone(scene, water.quality)); withLocalUuids('park-ground', () => { paintParkGround(scene, water.quality); dressParkGround(scene, colliders, water.quality); }); // the painted lawn and its tufts and stones (parkground.js)
 
   const thief = { id: 'picnic-thief', label: 'a squirrel making off with a picnic sandwich', x: 3, z: 26, from: { x: -30, z: 10 } };
   const moments = [{ id: 'duck-parade', label: 'a duckling parade crossing the path!', x: -8, z: 8, from: { x: -14, z: 2 } }, thief];

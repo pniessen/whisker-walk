@@ -519,13 +519,13 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
   // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
   // ground texture (parkground.js, the nature kit): + 2,430 for the merged tufts, stones and pebbles (one mesh; 37,541 measured). Raised on purpose, 35,600 -> 38,000 (under 1.25 times the 2026-12-21 cap).
-  it('keeps the Park under 38,000 triangles', () => {
+  it('keeps the Park under 39,350 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(38000);
+    expect(total).toBeLessThanOrEqual(39350); // 12-22: with the rock-and-bark trunks, 38,923 measured + 1%
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -588,7 +588,7 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
       const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
       const dressTris = s.children.filter((o) => o.name === 'natureground:dressing').reduce((n, o) => n + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, 0); // the ground kit's dressing (parkground.js) is not part of dapple either
       const shadeTris = s.children.filter((o) => o.name === 'parkShade').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-      return triCount(s) - glintTris - dressTris - shadeTris - picnicTriangles(tier);
+      return triCount(s) - glintTris - dressTris - shadeTris - picnicTriangles(tier) - (s.userData.rockBarkTris ?? 0); // the rock-and-bark pass's own share differs by tier too
     };
     expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
@@ -958,7 +958,8 @@ describe('City Park — stone courses on the fountain and the seat wall (landmar
   });
 
   it('adds no triangle: the same scene with the low tier has the same shapes', () => {
-    const hiTris = tris(built().scene), loTris = tris(built(low).scene);
+    const own = (sc) => tris(sc) - (sc.userData.rockBarkTris ?? 0); // the rock-and-bark trunks count their own share, which differs by tier
+    const hiTris = own(built().scene), loTris = own(built(low).scene);
     expect(hiTris - loTris).toBeLessThan(2000); // the low tier drops other passes only (glints, dapples, kite)
     const hi = built().scene, lo = built(low).scene;
     for (const name of ['fountainBasin', 'fountainSpire']) {
@@ -1364,5 +1365,80 @@ describe('City Park, nature corners', () => {
     const a = um.uTime.value;
     moving.update(9, null);
     expect(um.uTime.value).not.toBe(a);
+  });
+});
+
+// Rock and bark (parkrockbark.js): the furrowed trunks, painted into what the park already draws.
+describe('City Park — rock and bark', async () => {
+  const rb = await import('../src/world/parkrockbark.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const lite = { water: { quality: { name: 'lite', bare: true } } }, lowT = { water: { quality: { name: 'low' } } };
+  const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const total = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += tri(o.geometry); }); return n; };
+  const meshes = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh && o.name !== 'parkShade' && o.name !== 'natureground:dressing' /* other passes' meshes, not on LITE */) n++; }); return n; };
+  const stones = () => []; // the seat-wall stones are another pass's: this one leaves them as they were
+  const trunks = (scene) => scene.children.filter((o) => o.userData?.canopyKind && o.userData.canopyKind !== 'birch').map((o) => o.children[0]);
+  const fountainBasin = (scene) => scene.children.find((o) => o.isGroup && o.getObjectByName?.('fountainBasin')).getObjectByName('fountainBasin');
+  const high = built(), plain = built(lite), low = built(lowT);
+
+  it('adds no mesh and no collider or perch, and stays inside the park\'s own triangle cap', () => {
+    expect(meshes(high.scene)).toBe(meshes(plain.scene));
+    expect(high.area.colliders).toEqual(plain.area.colliders);
+    expect(high.area.perches).toEqual(plain.area.perches);
+    const added = high.scene.userData.rockBarkTris;
+    expect(added).toBeGreaterThan(300);
+    expect(added).toBeLessThanOrEqual(rb.RB.trianglesMax);
+    expect(total(high.scene)).toBeLessThanOrEqual(39350);
+  });
+
+  it('is the same on every build (seeded, no random stream)', () => {
+    const again = built();
+    const key = (s) => [...trunks(s), ...stones(s)].map((m) => Array.from(m.geometry.attributes.position.array).join(',')).join('|');
+    expect(key(again.scene)).toBe(key(high.scene));
+    const real = Math.random;
+    let draws = 0;
+    Math.random = () => { draws++; return real(); };
+    try { built(); const a = draws; draws = 0; built(lite); expect(draws).toBe(a); } finally { Math.random = real; }
+  });
+
+  it('leaves the seat-wall stones and the fountain exactly as they were', () => {
+    for (const [x, z] of [[4.7, 25], [6.4, 26], [6.5, 27.9], [9.65, 27.9]]) {
+      const m = high.scene.children.find((o) => o.isMesh && o.position.x === x && o.position.z === z);
+      expect(m.geometry.type).toBe('BoxGeometry');
+      expect(m.geometry.attributes.color).toBeUndefined();
+    }
+    expect(fountainBasin(high.scene).geometry.attributes.color).toBeUndefined();
+  });
+
+  it('keeps every trunk inside its old radius plus a root flare', () => {
+    for (const t of trunks(high.scene)) {
+      const p = t.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(0.35 * 1.3);
+      expect(t.geometry.attributes.color.count).toBe(p.count);
+    }
+  });
+
+  it('stands every tree it dresses clear of the walks', () => {
+    for (const t of high.scene.children.filter((o) => o.userData?.canopyKind)) {
+      for (const [x1, z1, x2, z2] of PARK_PATHS) {
+        const dx = x2 - x1, dz = z2 - z1, u = Math.max(0, Math.min(1, ((t.position.x - x1) * dx + (t.position.z - z1) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(t.position.x - (x1 + u * dx), t.position.z - (z1 + u * dz))).toBeGreaterThan(2.1);
+      }
+    }
+  });
+
+  it('keeps about half on the low tier and nothing on lite', () => {
+    const addedLow = low.scene.userData.rockBarkTris, addedHigh = high.scene.userData.rockBarkTris; // the pass's own count: the low tier also drops other passes' meshes
+    expect(addedLow).toBeLessThanOrEqual(addedHigh / 2);
+    expect(addedLow).toBeGreaterThan(0);
+    expect(rb.tierLevel({ name: 'lite' })).toBe(0);
+    for (const m of [...trunks(plain.scene), ...stones(plain.scene)]) expect(m.geometry.attributes.color).toBeUndefined();
+    expect(fountainBasin(plain.scene).geometry.attributes.color).toBeUndefined();
+  });
+
+  it('stands still: no clock, no per-frame hook, the same under reduced motion', () => {
+    const still = built({ water: { reducedMotion: true } });
+    expect(total(still.scene)).toBe(total(high.scene));
+    for (const m of [...trunks(high.scene), ...stones(high.scene)]) expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
   });
 });
