@@ -732,7 +732,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
 
   const groundRule = { ...MOOR_RULES.grass, water: 0.5, path: 1.8, trail: 1.3, clear: 1.6, spawn: 6 };
   const groundWorld = { waters: MOOR_WATERS, lake: LAKE, paths: MOOR_PATHS, trails: [...MOOR_TRAIL, ...MOOR_GORGE_TRAIL], trailW: TRAIL_W, sheep: sheepPathLines(), rocks: [...TORS, HIGH_TOR], spawn: SPAWN, fits: (/** @type {number} */ x, /** @type {number} */ z) => fitsMoor(x, z, groundRule), boulders: moorBoulders(), heather: moorHeather(), solid: colliders };
-  const groundDress = dressMoorGround(scene, groundWorld, water.quality); // the tufts, stones and pebbles come before the strip, so the core's objects keep their order (moorground.js)
+  const groundDress = withLocalUuids('moor-ground-dress', () => dressMoorGround(scene, groundWorld, water.quality)); // the tufts, stones and pebbles come before the strip, so the core's objects keep their order (moorground.js)
   // --- the north strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
@@ -755,7 +755,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     perches.push(...north.northTreePerches(), ...north.NORTH_PERCHES);
   }
 
-  paintMoorGround(groundMesh, scene, groundWorld, water.quality, !!G); shadeProps(groundMesh, groundMesh); // the painted floor (moorground.js) for the tier the walk builds at; the cloud shade is patched onto it again
+  withLocalUuids('moor-ground-paint', () => paintMoorGround(groundMesh, scene, groundWorld, water.quality, !!G)); shadeProps(groundMesh, groundMesh); // the painted floor (moorground.js) for the tier the walk builds at; the cloud shade is patched onto it again
   return {
     name: 'The Moor',
     colliders,
