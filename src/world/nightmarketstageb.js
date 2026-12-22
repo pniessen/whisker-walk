@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { createNightmarketLife } from './nightmarketlife.js';
+import { createNightmarketCritters } from './nightmarketcritters.js';
 import { addWashSway } from './nightmarketwash.js';
 
 const WALL = [0x54464e, 0x4a4256, 0x56463e, 0x424c56], TRIM = 0x2e2830, WOOD = 0x5a3e2c, IRON = 0x34383e, TANK = 0x6a7c84, RED = 0xa8402e, CLOTH = [0xc46a3a, 0x3a7a8a, 0xd0a040, 0x7a9a4a, 0xb85a7a];
@@ -250,6 +251,7 @@ function draw(/** @type {THREE.Scene} */ scene) {
   drawBlocks(kit, M); drawGate(kit, M, lamps); drawTree(kit, M, lamps); drawStalls(kit, M, lamps); drawStairs(kit, M); drawRoof(kit, M); drawTemple(kit, M, lamps);
   drawLanterns(scene, kit, M, lamps);
   addKit(scene, kit);
+  scene.add(createNightmarketCritters().group); // the toads, geckos and snails (the life drives them)
 }
 
 ST.b = Object.freeze({ draw, life: createNightmarketLife });

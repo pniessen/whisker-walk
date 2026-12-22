@@ -316,6 +316,68 @@ describe('Night Market: the life (slice 2)', () => {
     expect(full.meshes).toBe(lite.meshes); // no extra mesh by tier: the sway is a shader, no new draw
     expect(readSource('src/world/nightmarketwash.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('the wild animals (toads, geckos, snails): seeded, inside the place, off paths, colliders and story points, counts capped, LOW half, LITE none, reduced motion steady', async () => {
+    const CP = await import('../src/world/nightmarketcritterplan.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const first = JSON.stringify([CP.toads(), CP.geckos(), CP.snails()]);
+    expect(first).toBe(JSON.stringify([CP.toads(), CP.geckos(), CP.snails()])); // same seed, same result
+    expect([CP.toads().length, CP.geckos().length, CP.snails().length]).toEqual([CP.TOAD_N, CP.GECKO_N, CP.SNAIL_N]); // every one found its home, and no more than the cap
+    const colliders = P.nightMarketColliders();
+    const spots = CP.critterSpots();
+    expect(spots.length).toBeGreaterThan(100);
+    for (const s of spots) {
+      expect(inside(s.x, s.z), s.id).toBe(true);
+      if (s.wall) { // a gecko lies on a tenement wall: its lane side is a lane, never a path, and no collider is in the way of its spot's lane side
+        expect(P.pathGap(s.x, s.z), s.id).toBeGreaterThan(-3.5);
+        continue;
+      }
+      expect(P.onPath(s.x, s.z), `${s.id} ${s.x},${s.z} on a path`).toBe(false);
+      expect(P.pathGap(s.x, s.z), s.id).toBeGreaterThan(0.1);
+      expect(clear(s.x, s.z, colliders) ?? null, `${s.id} ${s.x},${s.z}`).toBeNull();
+      expect(G.y(s.x, s.z), s.id).toBe(0); // on the flat floor, never on a ramp
+    }
+    const story = await import('../src/placestory/nightmarket/beats.js');
+    for (const s of spots) for (const q of [story.CRATE, story.GRATE, story.BASKET, story.BELL_HID]) expect(Math.hypot(s.x - q.x, s.z - q.z), `${s.id} near a story point`).toBeGreaterThan(1.5);
+    for (const gk of CP.geckos()) expect(gk.y).toBeGreaterThan(1.2); // up on the wall, at a pane's height
+    for (const t of CP.toads()) expect(P.zoneAt(t.x, t.z)).not.toBe('temple'); // nobody at the temple step
+    const pose = { x: 0, z: 0, lift: 0, yaw: 0, hop: 0, breath: 0 }, again = { x: 0, z: 0, lift: 0, yaw: 0, hop: 0, breath: 0 };
+    CP.toadPose(0, 41.3, pose); CP.toadPose(0, 41.3, again); expect(again).toEqual(pose); // a pure function of the clock
+    let top = 0; for (let T = 0; T < 40; T += 0.1) { CP.toadPose(0, T, pose); top = Math.max(top, pose.lift); } expect(top).toBeLessThan(0.15); // a small hop, never a leap
+    const run = (/** @type {object} */ opts, /** @type {{ x: number, z: number } | undefined} */ cat) => {
+      const s = new THREE.Scene(), area = build(s), g = s.getObjectByName('nightmarket:critters');
+      expect(g.children.length).toBe(3); // three draws, one a kind
+      let lights = 0; s.traverse((o) => { if (o.isLight) lights++; });
+      const life = area.life(opts);
+      const sig = () => g.children.map((m) => m.instanceMatrix.array.join()).join('|');
+      const a = sig();
+      for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, cat);
+      const out = { counts: g.children.map((m) => m.count), visible: g.visible, moved: sig() !== a, tris: g.userData.critters.triangles(), lights, colliders: area.colliders.length, meshes: s.children.length };
+      life.dispose();
+      return out;
+    };
+    const full = run({}, undefined), low = run({ tier: { rung: 3 } }, undefined), lite = run({ tier: { bare: true } }, undefined), still = run({ reducedMotion: true }, { x: 2, z: 10 }), still2 = run({ reducedMotion: true }, undefined);
+    expect(full.counts).toEqual([CP.TOAD_N, CP.GECKO_N, CP.SNAIL_N]);
+    expect(full.moved).toBe(true);
+    expect(full.tris).toBeLessThanOrEqual(2500); // the pass's triangle budget on an M1 iPad Air
+    low.counts.forEach((c, i) => expect(c).toBeLessThanOrEqual(full.counts[i] / 2)); // LOW draws half or fewer
+    expect(low.visible).toBe(true);
+    expect(lite.visible).toBe(false); // LITE draws none
+    expect(lite.counts).toEqual([0, 0, 0]);
+    expect(still.moved).toBe(false); // reduced motion: one steady frame, the cat or not
+    expect(still.counts).toEqual(full.counts);
+    expect(still2.moved).toBe(false);
+    expect(full.lights).toBe(0); // no new light
+    expect(full.colliders).toBe(lite.colliders); // no new collider
+    expect(full.meshes).toBe(lite.meshes);
+    const near = run({}, { x: CP.toads()[0].x + 1, z: CP.toads()[0].z }), far = run({}, { x: 0, z: 27 });
+    expect(near.moved && far.moved).toBe(true);
+    const src = readSource('src/world/nightmarketcritters.js') + readSource('src/world/nightmarketcritterplan.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/nightmarketcritterplan.js')).not.toMatch(/from 'three'/);
+  });
 });
 
 // ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------

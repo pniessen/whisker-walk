@@ -121,12 +121,14 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
   // ---- per frame ----------------------------------------------------------------------------------------------------------------------------
   let T = L.STILL_T, drawn = 0, disposed = false;
   const wash = scene.getObjectByName('nightmarket:wash')?.userData.wash, washK = washStrength(ctx.tier); // the roof's washing: the stage's own mesh, driven here
-  const nSound = L.SOUND_SPOTS.length, last = L.SOUND_SPOTS.map((_, i) => L.soundIndex(i, T)), heard = L.SOUND_SPOTS.map(() => 0);
+  const critters = /** @type {ReturnType<typeof import('./nightmarketcritters.js').createNightmarketCritters> | undefined} */ (scene.getObjectByName('nightmarket:critters')?.userData.critters);
+  const nSound =L.SOUND_SPOTS.length, last = L.SOUND_SPOTS.map((_, i) => L.soundIndex(i, T)), heard = L.SOUND_SPOTS.map(() => 0);
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
     if (wash) { const w = washPose(T, still, washK); wash.uWashT.value = w.t; wash.uWashAmp.value = w.amp; }
+    critters?.update(dt, T, cat, still, washK); // the wild animals (nightmarketcritters.js): half at LOW, none at LITE
     stalls.forEach((st, si) => {
       sc.setHex(st.colour);
       for (let k = 0; k < per; k++) {
