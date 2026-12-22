@@ -764,3 +764,59 @@ describe('Aurora Ice Bay beauty pass: big plants (aurorabigplants.js)', () => {
     expect(scene.children.length).toBe(before);
   });
 });
+
+// ---- beauty pass: birds (aurorabirds.js; no insects: none live on polar snow) ----------------------------------------------------------
+const AB = await import('../src/world/aurorabirds.js');
+const birdLife = (tier, reducedMotion = false) => {
+  const scene = new THREE.Scene();
+  const life = build(scene).life({ reducedMotion, tier });
+  return { scene, life, mesh: scene.getObjectByName('aurora:birds:mesh') };
+};
+describe('Aurora Ice Bay beauty pass: birds', () => {
+  it('places three birds inside the place, off the trails and every collider, the same every time', () => {
+    expect(AB.AURORA_BIRDS).toHaveLength(3);
+    for (const b of AB.AURORA_BIRDS) {
+      expect(inside(b.x, b.z, 3)).toBe(true);
+      if (b.kind !== 'soarer') expect(P.pathGap(b.x, b.z)).toBeGreaterThan(1); // (a petrel flies overhead)
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - b.x, c.z - b.z) >= c.r), 'not inside a collider').toBe(true);
+      expect(AB.openSnow(b.x, b.z) || b.kind === 'soarer').toBe(true);
+    }
+    const a = birdLife(null), b = birdLife(null);
+    for (let i = 0; i < 90; i++) { a.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); b.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); }
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    for (const k of posOf(a.mesh)) expect(Number.isFinite(k)).toBe(true);
+  });
+  it('is one non-casting mesh, no light, no new collider, at most 2,500 triangles, and the walk clock moves it', () => {
+    const base = new THREE.Scene();
+    const area = build(base);
+    const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const lightsBefore = lights(), collBefore = P.auroraColliders().length;
+    const life = area.life({ reducedMotion: false });
+    const mesh = base.getObjectByName('aurora:birds:mesh');
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    expect(P.auroraColliders()).toHaveLength(collBefore);
+    expect(mesh.geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    const before = posOf(mesh);
+    life.update(1 / 30, 0.5, { x: 0, y: 0, z: 29 }, null, null);
+    life.update(1 / 30, 3, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(mesh)).not.toEqual(before);
+    life.dispose();
+    expect(base.getObjectByName('aurora:birds')).toBeUndefined();
+  });
+  it('gives LOW at most half, LITE and bare none, and reduced motion one steady frame', () => {
+    const n = (m) => m.geometry.index.count / 3;
+    const full = n(birdLife(null).mesh), low = n(birdLife({ name: 'low' }).mesh);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(birdLife({ rung: 3 }).mesh).toBeDefined();
+    expect(birdLife({ bare: true }).mesh).toBeUndefined();
+    expect(birdLife({ rung: 7 }).mesh).toBeUndefined();
+    const s = birdLife(null, true), at = posOf(s.mesh);
+    for (let i = 0; i < 60; i++) s.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(s.mesh)).toEqual(at);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/aurorabirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});
