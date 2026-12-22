@@ -20,15 +20,16 @@ const BED = Object.freeze([
 ]);
 
 /**
- * @param {{ tier?: any, reducedMotion?: boolean, roomSeed?: number }} ctx
+ * @param {{ scene?: import('three').Scene, tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean, roomSeed?: number }} ctx
  */
 export function createTreehouseBirdsInsects(ctx = {}) {
   const tier = ctx.tier ?? null;
-  const rung = tier?.rung ?? 0;
+  const rung = typeof tier === 'object' && tier ? tier.rung ?? 0 : 0;
+  /** @type {'high' | 'low' | 'lite'} */
   const quality = rung >= 6 ? 'lite' : rung >= 3 ? 'low' : 'high';
   const reducedMotion = !!ctx.reducedMotion;
   const seed = 0x5a17 ^ ((ctx.roomSeed ?? 7) & 0xffff);
-  const flock = withLocalUuids('treehouse-flock', () => makeBirds({ birds: FLOCK.map((p) => ({ ...p })), seed, quality: /** @type {any} */ (quality), reducedMotion, ground: () => 0, name: 'treehouse:flock' }));
+  const flock = withLocalUuids('treehouse-flock', () => makeBirds({ birds: FLOCK.map((p) => ({ ...p })), seed, quality, reducedMotion, ground: () => 0, name: 'treehouse:flock' }));
   const bed = withLocalUuids('treehouse-daisy-bed', () => makeFlowers({ head: 'daisy', placements: BED.map((p) => ({ ...p })), seed: seed + 3, tier, reducedMotion, colours: [0xfbfbf4] }));
   return {
     objects: [flock.object, bed.object],
