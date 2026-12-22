@@ -332,3 +332,79 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+// ---- the ground (beauty pass): worn earth, patches, long grass, river stones and fallen fronds on both banks (src/world/floatingmarketground.js) ----------------------------------------------------
+describe('Floating Market: the ground (beauty pass)', () => {
+  let G, THREE, build;
+  beforeAll(async () => {
+    G = await import('../src/world/floatingmarketground.js');
+    THREE = await import('three');
+    const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
+    await loadFloatingmarketStages();
+    build = (await import('../src/world/floatingmarket.js')).build;
+  });
+  const tris = (g) => g.attributes.position.count / 3;
+  const verts = (g) => Array.from({ length: g.attributes.position.count }, (_, i) => [g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)]);
+  it('gives the same plan every time, and LOW keeps at most half of every kind of piece, LITE none', () => {
+    const hi = G.groundPlan('high'), lo = G.groundPlan('low');
+    expect(G.groundPlan('high')).toEqual(hi);
+    for (const k of ['palms', 'patches', 'tracks', 'tufts', 'stones', 'fronds']) {
+      expect(hi[k].length, k).toBeGreaterThan(0);
+      expect(lo[k].length, k).toBeLessThanOrEqual(Math.ceil(hi[k].length / 2));
+    }
+    const lite = G.groundPlan('lite');
+    for (const k of ['palms', 'patches', 'tracks', 'tufts', 'stones', 'fronds']) expect(lite[k]).toEqual([]);
+    expect(G.groundLevel(null)).toBe('high');
+    expect(G.groundLevel({ name: 'low' })).toBe('low');
+    expect(G.groundLevel({ shadows: false })).toBe('low');
+    expect(G.groundLevel({ rung: 3 })).toBe('low');
+    expect(G.groundLevel({ bare: true })).toBe('lite');
+    expect(G.groundLevel({ rung: 7 })).toBe('lite');
+  });
+  it('keeps every piece inside the place, off the walks, the water and every collider', () => {
+    const hi = G.groundPlan('high');
+    for (const t of [...hi.tufts, ...hi.stones, ...hi.fronds, ...hi.patches]) {
+      expect(inside(t.x, t.z), JSON.stringify(t)).toBe(true);
+      expect(P.inWater(t.x, t.z)).toBe(false);
+      expect(P.pathGap(t.x, t.z), JSON.stringify(t)).toBeGreaterThanOrEqual(0);
+    }
+    for (const t of [...hi.tufts, ...hi.stones, ...hi.fronds]) expect(inCollider(t.x, t.z, 0), JSON.stringify(t)).toBe(false);
+    for (const f of hi.fronds) for (const q of [-0.5, 0.5]) {
+      const x = f.x + Math.cos(f.yaw) * f.len * q, z = f.z + Math.sin(f.yaw) * f.len * q;
+      expect(P.pathGap(x, z)).toBeGreaterThanOrEqual(0);
+      expect(inCollider(x, z, 0)).toBe(false);
+    }
+    for (const p of hi.patches) expect(P.pathGap(p.x, p.z), 'a whole patch lies off the walk').toBeGreaterThan(p.r * 1.3);
+    // every drawn corner of the flat overlay is on a bank, off the walks and out of the water (the lawn tint runs a little past the bounds, to hide its own edge)
+    for (const v of verts(G.overlayGeometry(hi))) {
+      expect(Math.abs(v[0])).toBeLessThanOrEqual(48);
+      expect(Math.abs(v[2] - P.NEAR_WALK.z) >= P.NEAR_WALK.w / 2 - 1e-6 && Math.abs(v[2] - P.FAR_WALK.z) >= P.FAR_WALK.w / 2 - 1e-6, `${v} is on a plank walk`).toBe(true);
+      expect(P.inWater(v[0], v[2]), `${v}`).toBe(false);
+      expect(Math.abs(v[2])).toBeLessThanOrEqual(24);
+      expect(v[1]).toBeLessThan(0.06);
+    }
+    for (const v of verts(G.detailGeometry(hi))) { expect(v[1]).toBeLessThan(1.1); expect(Math.abs(v[2])).toBeLessThanOrEqual(24); }
+  });
+  it('stays within the budget: under 2,500 triangles in two meshes (LOW about half), no collider, no light, no shadow cast', () => {
+    const hi = G.groundPlan('high'), lo = G.groundPlan('low');
+    const total = (p) => tris(G.overlayGeometry(p)) + tris(G.detailGeometry(p));
+    expect(total(hi)).toBeLessThanOrEqual(G.GROUND_LIMITS.triangles);
+    expect(total(lo)).toBeLessThanOrEqual(total(hi) / 2 + 1);
+    expect(G.GROUND_LIMITS.draws).toBe(2);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders()); // no new collider
+    const count = (tier) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false, tier }); let n = 0, lights = 0; s.traverse((o) => { if (o.name.startsWith('floatingmarket:ground')) n++; if (o.isLight) lights++; }); life.dispose(); return { n, lights }; };
+    expect(count(null)).toEqual({ n: 2, lights: 0 });
+    expect(count({ name: 'low' }).n).toBe(2);
+    expect(count({ bare: true }).n, 'LITE draws none').toBe(0);
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false });
+    for (const m of [life.groundcover.flat, life.groundcover.stand]) { expect(m.castShadow).toBe(false); expect(m.receiveShadow).toBe(true); }
+    life.dispose(); life.dispose();
+    expect(s.children.some((o) => o.name.startsWith('floatingmarket:ground')), 'dispose takes both meshes away').toBe(false);
+  });
+  it('holds one steady frame under reduced motion (nothing here moves), and draws no random number and no clock', () => {
+    const snap = (rm) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion: rm }); const a = Array.from(life.groundcover.stand.geometry.attributes.position.array).join(), c = Array.from(life.groundcover.flat.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 12 }); const b = Array.from(life.groundcover.stand.geometry.attributes.position.array).join(); life.dispose(); return [a, b, c]; };
+    const [a, b, c] = snap(true), [d, , e] = snap(false);
+    expect(b).toBe(a); expect(d).toBe(a); expect(e).toBe(c);
+    expect(readSource('src/world/floatingmarketground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});

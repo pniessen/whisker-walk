@@ -7,6 +7,7 @@ import * as P from './floatingmarketplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createFloatingMarketLife } from './floatingmarketlife.js';
+import { addGroundCover } from './floatingmarketground.js';
 
 const WOOD = 0x7a5c3e, DARK = 0x5a4630, STRAW = 0xe0c88a, SEAT = 0xc9694a;
 const MATS = [0xd9a441, 0xc9694a, 0xe4c04e, 0x7fae8c, 0xd98aa0]; // route pads' mats, one bright tone each
@@ -123,5 +124,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; if (m.name === 'floatingmarketb:deck') m.userData.ground = true; scene.add(m); } // the deck is the walk's raised ground
   },
   colliders: () => [],
-  life: createFloatingMarketLife,
+  life: (/** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => addGroundCover(createFloatingMarketLife(ctx), ctx), // the life, plus the bank's ground cover (floatingmarketground.js)
 });
