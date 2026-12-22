@@ -1,7 +1,7 @@
 // =============================================================================
 // THE JUNGLE LODGE: NATURE CORNERS (beauty pass 25, 2026-12-22). Three small scenes close beside the cat's way, each one composed group: a big thing, some middle things, a few tiny ones.
 //   * THE FALLEN LOG by the stone ring's court (seen from the arrival): a rotting trunk with moss painted into its bark, a snapped end and a cut end, a stub of branch, a shelf-fungus stair on the path side,
-//     fern at both ends, three small pale mushrooms and two river pebbles at its foot.
+//     fern at both ends, three small pale mushrooms at its foot.
 //   * THE MOSSY STUMP on the court's other side: flared at the foot with three buttress roots, a hollow top with a splintered rim, moss painted over its damp side, fungus shelves, a fern, windfall figs.
 //   * THE WINDFALL by the way to the mango grove: a short broken limb, moss on its back, four fallen mangoes sunk into the ground, a fern.
 // True to a lowland rainforest floor: rotting wood in the damp, bracket fungi, ferns, and fruit the wind brings down. Nothing sacred, no words.
@@ -16,7 +16,6 @@ import { hash01 } from './hashmath.js';
 import * as P from './jungleplan.js';
 import { paint } from './jungleparts.js';
 import { rungOf } from './junglesparkle.js';
-import { makeFern } from './natureplant.js';
 
 /** The three corners. `side` is the log's / stump's path side (a unit vector in x, z): the fungi face it. */
 export const CORNERS = Object.freeze({
@@ -130,10 +129,6 @@ function mushroom(/** @type {number} */ x, /** @type {number} */ z, /** @type {n
 function fruit(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ hex, /** @type {number} */ j, long = 1) {
   return paint(new THREE.SphereGeometry(r, 6, 4).scale(long, 0.86, 0.9).rotateY(j * 1.7).translate(x, P.jungleY(x, z) + r * 0.5, z), hex, j);
 }
-/** A river pebble half sunk in the ground. */
-function pebble(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ j) {
-  return paint(new THREE.IcosahedronGeometry(r, 0).scale(1.2, 0.62, 0.95).rotateY(j * 2.3).translate(x, P.jungleY(x, z) + r * 0.2, z), 0x8a8f86, j);
-}
 
 /** The stump: flared at the foot into three buttress roots, round above, a splintered rim round a hollow top, moss painted down its damp side, the foot dark. */
 function stump(/** @type {{ x: number, z: number, r: number, h: number }} */ o, /** @type {boolean} */ hi) {
@@ -171,13 +166,10 @@ export function cornerPieces(/** @type {boolean} */ hi) {
   stairs.forEach(([s, a0], q) => { // each stair: three shelves one above another on the path side, the lowest the biggest
     for (let k = 0; k < 3; k++) { const p = at(s + 0.02 * k, a0 + 0.2 * k + 0.1 * q, 1.0); g.push(...shelf(p[0], p[1], p[2], sx * 0.95 + 0.3 * log.dir[0], sz * 0.95 + 0.3 * log.dir[1], 0.17 - 0.035 * k - 0.02 * q, k + q)); }
   });
-  { const p = at(0.74, 0.5, 0.88); const tip = [p[0] - sx * 0.1, p[1] + 0.3, p[2] - sz * 0.1]; // a stub of branch, its foot inside the log
-    const st = new THREE.CylinderGeometry(0.04, 0.062, 0.34, 6); st.translate(0, 0.17, 0); st.rotateZ(0.0); st.rotateX(0.0); st.translate(p[0], p[1], p[2]); g.push(paint(st, BARK_DARK, 1));
-    g.push(paint(new THREE.CylinderGeometry(0.036, 0.036, 0.012, 6).translate(tip[0] + (p[0] - tip[0]), p[1] + 0.346, p[2] + (p[2] - tip[2]) * 0), WOOD_PALE, 0)); }
-  if (hi) { // three small pale mushrooms and two river pebbles at the foot, the path side
+  { const p = at(0.74, 0.5, 0.88); g.push(paint(new THREE.CylinderGeometry(0.04, 0.062, 0.34, 6).translate(p[0], p[1] + 0.17, p[2]), BARK_DARK, 1), paint(new THREE.CylinderGeometry(0.036, 0.036, 0.012, 6).translate(p[0], p[1] + 0.346, p[2]), WOOD_PALE, 0)); } // a stub of branch, its foot inside the log
+  if (hi) { // three small pale mushrooms at the foot, the path side
     const f = at(0.46, Math.PI / 2, 1.0); const bx = f[0] + sx * 0.3, bz = f[2] + sz * 0.3;
     [[0, 0, 1.1], [0.1, 0.07, 0.8], [-0.07, 0.1, 0.9]].forEach(([ox, oz, s], j) => g.push(...mushroom(bx + ox, bz + oz, s, j)));
-    g.push(pebble(bx + 0.45, bz - 0.2, 0.07, 1), pebble(bx + 0.62, bz - 0.08, 0.045, 2));
   }
   // --- the mossy stump, with windfall figs
   const S = CORNERS.stump; g.push(...stump(S, hi));
@@ -205,16 +197,17 @@ export function fernSpots() {
 
 /** `ctx` = { scene, tier, reducedMotion }. `update(t, cat)` moves the ferns; LITE builds nothing. Triangles are in `tris`. */
 export function createNatureCorners(/** @type {{ scene: THREE.Object3D, tier?: import('../types/walkdeps.js').WalkTier | null, reducedMotion?: boolean }} */ { scene, tier = null, reducedMotion = false }) {
-  const rung = rungOf(tier); if (rung !== 'high' && rung !== 'low') return { count: 0, tris: 0, mesh: null, update() {}, dispose() {} };
+  const rung = rungOf(tier); if (rung !== 'high' && rung !== 'low') return { count: 0, tris: 0, mesh: null, ready: Promise.resolve(), ferns: null, update() {}, dispose() {} };
   const hi = rung === 'high'; const pieces = cornerPieces(hi); const geo = mergeGeometries(pieces); for (const p of pieces) p.dispose();
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'jungle:corners'; mesh.castShadow = false; mesh.receiveShadow = true; Object.assign(mesh.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(mesh);
-  const ferns = makeFern({ placements: fernSpots(), colours: [0x4a8a3c], seed: 25, tier, reducedMotion, keep: 'all' }); scene.add(ferns.object);
+  /** @type {{ object: THREE.Object3D, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void } | null} */ let ferns = null; let gone = false; // the kit's ferns arrive from their own lazy chunk (natureplant.js), a moment after the mesh
+  const ready = import('./natureplant.js').then(({ makeFern }) => { if (gone) return; ferns = makeFern({ placements: fernSpots(), colours: [0x4a8a3c], seed: 25, tier, reducedMotion, keep: 'all' }); scene.add(ferns.object); });
   const tris = geo.attributes.position.count / 3;
   return {
-    count: pieces.length, tris, mesh, ferns,
-    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ cat = null) { ferns.update(t, cat ?? undefined); },
-    dispose() { scene.remove(mesh); scene.remove(ferns.object); geo.dispose(); mat.dispose(); ferns.dispose(); },
+    count: pieces.length, tris, mesh, ready, get ferns() { return ferns; },
+    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ cat = null) { ferns?.update(t, cat ?? undefined); },
+    dispose() { gone = true; scene.remove(mesh); if (ferns) { scene.remove(ferns.object); ferns.dispose(); } geo.dispose(); mat.dispose(); },
   };
 }

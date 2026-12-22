@@ -2295,7 +2295,7 @@ describe('pass 25', () => {
   const LOW = { name: 'low', rung: 3, shadows: true };
   const LITE = { name: 'low', rung: 5, shadows: false };
   const load = async () => import('../src/world/junglenature.js');
-  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); return { M, scene, s: M.createNatureCorners({ scene, tier, reducedMotion }) }; };
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); const s = M.createNatureCorners({ scene, tier, reducedMotion }); await s.ready; return { M, scene, s }; };
   /** triangles of everything the pass put in the scene */
   const trisOf = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); }); return n; };
   const drawsOf = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++; }); return n; };

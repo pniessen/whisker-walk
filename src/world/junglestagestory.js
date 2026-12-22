@@ -9,7 +9,6 @@ import { drawBeauty4 } from './junglebeauty4.js';
 import { drawBeauty12, createJungleAfterRain } from './junglebeauty12.js';
 import { createJungleVisitors } from './junglebeauty13.js';
 import { createStoneLife } from './junglebeauty24.js'; // pass 24: the stepping stones' wet rims, ripples and a drifting leaf
-import { createNatureCorners } from './junglenature.js'; // pass 25: three nature corners (fallen log, mossy stump, windfall)
 import { createRoomBeds } from './junglebeauty15.js';
 import { createSmallSounds } from './junglebeauty16.js';
 import { createSmallSounds17 } from './junglebeauty17.js';
@@ -28,8 +27,9 @@ Object.assign(ST, {
       const six = createSmallSounds(ctx.audio ?? null, { voice: two.voice, beds: five, seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 16: the macaws' call and the dragonfly's wing-buzz, under pass 15's one ceiling (the drawing is pass 13's Points)
       const seven = createSmallSounds17(ctx.audio ?? null, { voice: two.voice, beds: five, seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 17: the gecko's chirp and the fish's plip, under the same ceiling (the drawing is pass 13's Points)
       const eight = createStoneLife({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // pass 24: the stepping stones sit in the water (its own small Points)
-      const nine = createNatureCorners({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // pass 25: the nature corners (one merged mesh and the kit's ferns)
-      return { one, two, three, four, five, six, seven, eight, nine, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); seven.update(dt, t, catPos, rain, dayAt(t)); eight.update(dt, t, camera); nine.update(t, catPos); }, dispose() { nine.dispose(); eight.dispose(); seven.dispose(); six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
+      /** @type {{ update: (t: number, cat?: { x: number, z: number } | null) => void, dispose: () => void } | null} */ let nine = null; let gone = false; // pass 25: the nature corners (one merged mesh and the kit's ferns), from their own lazy chunk
+      import('./junglenature.js').then((m) => { if (!gone) nine = m.createNatureCorners({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); });
+      return { one, two, three, four, five, six, seven, eight, nine, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); seven.update(dt, t, catPos, rain, dayAt(t)); eight.update(dt, t, camera); nine?.update(t, catPos); }, dispose() { gone = true; nine?.dispose(); eight.dispose(); seven.dispose(); six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
     },
   }),
 });
