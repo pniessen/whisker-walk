@@ -502,23 +502,23 @@ describe('Castle Hill: the ground beauty pass', async () => {
     expect(high.tris).toBeGreaterThan(1000);
     expect(low.tris).toBeLessThanOrEqual(high.tris / 2 + 40);
     expect(lite.tris).toBe(0);
-    expect(lite.geometry).toBeNull();
+    expect(lite.geometry).toBeNull(); // and so no mesh
     expect(G.groundRung({ rung: 3 })).toBe('low');
     expect(G.groundRung({ shadows: false })).toBe('lite');
     expect(G.groundRung(undefined)).toBe('high');
   });
-  it('adds one draw call (one mesh, no light) and none on LITE; nothing in it moves or reads a clock, so reduced motion is the same still frame', () => {
+  it('adds two draw calls (a hard mesh and a soft one, no light) and none on LITE; nothing in it moves or reads a clock, so reduced motion is the same still frame', () => {
     const scene = new THREE.Scene();
     const mesh = G.addGroundDetail(scene, 'high');
-    expect(scene.children).toEqual([mesh]);
-    expect(mesh.isMesh).toBe(true);
-    expect(mesh.castShadow).toBe(false);
+    expect(scene.children).toEqual(mesh);
+    expect(mesh).toHaveLength(2);
+    for (const m of mesh) { expect(m.isMesh).toBe(true); expect(m.castShadow).toBe(false); }
     const bare = new THREE.Scene();
-    expect(G.addGroundDetail(bare, 'lite')).toBeNull();
+    expect(G.addGroundDetail(bare, 'lite')).toEqual([]);
     expect(bare.children).toHaveLength(0);
     const a = new THREE.Scene(), b = new THREE.Scene();
     G.addGroundDetail(a, 'low'); G.addGroundDetail(b, 'low');
-    expect(Array.from(a.children[0].geometry.attributes.position.array)).toEqual(Array.from(b.children[0].geometry.attributes.position.array));
+    expect(Array.from(a.children[1].geometry.attributes.position.array)).toEqual(Array.from(b.children[1].geometry.attributes.position.array));
   });
   it('gives the painted surfaces world-position coordinates and the built place carries the verge mesh', async () => {
     const geo = new THREE.BoxGeometry(2, 1, 2).toNonIndexed();

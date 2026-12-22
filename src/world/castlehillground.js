@@ -121,11 +121,12 @@ export function worldUV(geo, metres) {
 /** Gives the meadow, the hill, the bank and the path their painted surfaces. No draw call and no triangle is added. No canvas (a headless test): nothing happens. @param {THREE.Scene} scene */
 export function paintGroundSurfaces(scene) {
   if (typeof document === 'undefined') return 0;
-  const probe = /** @type {any} */ (document.createElement('canvas').getContext?.('2d'));
+  const probe = /** @type {Partial<CanvasRenderingContext2D> | null} */ (document.createElement('canvas').getContext?.('2d'));
   if (!probe || typeof probe.createRadialGradient !== 'function' || typeof probe.ellipse !== 'function' || typeof probe.quadraticCurveTo !== 'function') return 0; // a headless stub canvas
   const grass = paintGrass(512), path = paintPath(512);
   let n = 0;
-  /** @type {THREE.CanvasTexture | null} */ let grassTex = null, pathTex = null;
+  /** @type {THREE.CanvasTexture | null} */ let grassTex = null;
+  /** @type {THREE.CanvasTexture | null} */ let pathTex = null;
   const gt = () => (grassTex ??= toTexture(grass, 1)), pt = () => (pathTex ??= toTexture(path, 1));
   for (const m of scene.children) {
     if (!(/** @type {THREE.Mesh} */ (m).isMesh)) continue;
@@ -169,7 +170,7 @@ function fits(x, z, gap) {
   return Math.hypot(x - P.BENCH.x, z - P.BENCH.z) > 1.6 && Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z) > 2.5;
 }
 
-/** A clump of grass: `n` blades, each one triangle leaning out from the root, dark at its foot and pale at its tip. @param {{ pos: number[], col: number[] }} out */
+/** A clump of grass: `n` blades, each one triangle leaning out from the root, dark at its foot and pale at its tip. @param {{ pos: number[], col: number[] }} out @param {number} x @param {number} y @param {number} z @param {number} h @param {number} n @param {number} salt */
 function clump(out, x, y, z, h, n, salt) {
   for (let b = 0; b < n; b++) {
     const a = (b / n) * 6.283 + hash01(x, z, salt + b) * 1.2, lean = 0.12 + hash01(z, x, salt + b) * 0.5, hh = h * (0.55 + hash01(x + b, z, salt) * 0.6), w = 0.03 + hh * 0.045;
@@ -179,7 +180,7 @@ function clump(out, x, y, z, h, n, salt) {
     pushRgb(out.col, GRASS_ROOT[b % 3], 0.8); pushRgb(out.col, GRASS_ROOT[(b + 1) % 3], 0.8); pushRgb(out.col, GRASS_TIP[(b + salt) % 4]);
   }
 }
-/** A stone: a twenty-faced rock, pushed about, squashed flat and half sunk. @param {{ pos: number[], col: number[] }} out */
+/** A stone: a twenty-faced rock, pushed about, squashed flat and half sunk. @param {{ pos: number[], col: number[] }} out @param {number} x @param {number} y @param {number} z @param {number} r @param {number} salt @param {boolean} [small] */
 function stone(out, x, y, z, r, salt, small = false) {
   const g = small ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, key = new Map(), sq = 0.42 + hash01(x, z, salt) * 0.25;
   const hex = STONE_TONES[Math.floor(hash01(z, x, salt) * STONE_TONES.length)], yaw = hash01(x, z, salt + 4) * 6.283, cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -195,9 +196,9 @@ function stone(out, x, y, z, r, salt, small = false) {
 
 /** The verge things for a rung: { geometry, tris, tufts, stones }. 'lite' builds nothing. Pure and seeded: the same call gives the same geometry. @param {string} rung */
 export function buildGroundDetail(rung) {
-  const out = { pos: /** @type {number[]} */ ([]), col: /** @type {number[]} */ ([]) };
+  const out = { pos: /** @type {number[]} */ ([]), col: /** @type {number[]} */ ([]) }, tout = { pos: /** @type {number[]} */ ([]), col: /** @type {number[]} */ ([]) };
   const stats = { tufts: 0, stones: 0, positions: /** @type {number[][]} */ ([]) };
-  if (rung === 'lite') return { geometry: null, tris: 0, ...stats };
+  if (rung === 'lite') return { geometry: null, tuftGeometry: null, tris: 0, ...stats };
   const every = rung === 'low' ? 2 : 1, rnd = mulberry32(0xca51), wind = P.PATHS[0].segs;
   let i = 0;
   for (const [ax, az, bx, bz] of wind) { // the limestone along the winding path's edge, a few at a time, as a hand would have laid them and the years moved them
@@ -216,25 +217,30 @@ export function buildGroundDetail(rung) {
   for (let k = 0; k < 900 && seenTufts < 160; k++) { // grass clumps: thick along the verge where nothing mows, thinner out in the meadow, a few in the yard
     const nearPath = k % 3 !== 2, x = (rnd() * 2 - 1) * 42, z = (rnd() * 2 - 1) * 38, gap = P.pathGap(x, z);
     if (!fits(x, z, nearPath ? 0.12 : 1.0) || (nearPath && gap > 1.5) || seenTufts++ % every !== 0) continue;
-    clump(out, x, GROUND.y(x, z) - 0.02, z, 0.55 + rnd() * 0.6, 7, 53 + k);
+    clump(tout, x, GROUND.y(x, z) - 0.02, z, 0.55 + rnd() * 0.6, 7, 53 + k);
     stats.tufts++; stats.positions.push([x, z]);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3));
-  geometry.computeVertexNormals(); // non-indexed: every face its own plane, the low-poly look
-  return { geometry, tris: out.pos.length / 9, ...stats };
+  const make = (/** @type {{ pos: number[], col: number[] }} */ o) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
+    g.computeVertexNormals(); // non-indexed: every face its own plane, the low-poly look
+    return g;
+  };
+  return { geometry: make(out), tuftGeometry: make(tout), tris: (out.pos.length + tout.pos.length) / 9, ...stats };
 }
 
-/** The whole pass: painted surfaces on the existing meshes, and the verge things as one mesh (none on LITE). Returns the mesh, or null. @param {THREE.Scene} scene @param {unknown} tier */
+/** The whole pass: painted surfaces on the existing meshes, and the verge things as two meshes, hard (stones) and soft (grass clumps: test/fixtures/solidsoft/castlehill.json). None on LITE. Returns the meshes. @param {THREE.Scene} scene @param {unknown} tier */
 export function addGroundDetail(scene, tier) {
   paintGroundSurfaces(scene);
-  const { geometry } = buildGroundDetail(groundRung(tier));
-  if (!geometry) return null;
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
-  mesh.name = 'castlehill:verge';
-  mesh.castShadow = false; mesh.receiveShadow = true;
-  Object.assign(mesh.userData, { noContactShadow: true, noMerge: true });
-  scene.add(mesh);
-  return mesh;
+  const { geometry, tuftGeometry } = buildGroundDetail(groundRung(tier));
+  if (!geometry || !tuftGeometry) return [];
+  return [['castlehill:verge', geometry], ['castlehill:tufts', tuftGeometry]].map(([name, geo]) => {
+    const mesh = new THREE.Mesh(/** @type {THREE.BufferGeometry} */ (geo), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
+    mesh.name = /** @type {string} */ (name);
+    mesh.castShadow = false; mesh.receiveShadow = true;
+    Object.assign(mesh.userData, { noContactShadow: true, noMerge: true });
+    scene.add(mesh);
+    return mesh;
+  });
 }
