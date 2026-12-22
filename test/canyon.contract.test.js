@@ -274,6 +274,44 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonspring.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     full.life.dispose(); low.life.dispose();
   });
+  it('wild animals (hyraxes and agamas): seeded, on the floor, off the walk and every collider and the other animals, capped, LOW at most half, LITE none, still frame fixed, 3 draws, no light, under 2,500 triangles', async () => {
+    const WP = await import('../src/world/canyonwildplan.js');
+    expect(WP.hyraxSpots()).toEqual(WP.hyraxSpots());
+    expect(WP.agamaSpots()).toEqual(WP.agamaSpots());
+    const hy = WP.hyraxSpots(), ag = WP.agamaSpots();
+    expect(hy).toHaveLength(WP.WILD.hyrax);
+    expect(ag).toHaveLength(WP.WILD.agama);
+    const plan = await import('../src/world/rockcanyonlifeplan.js');
+    const others = [plan.FOX_KIT.spot, plan.CAMEL_CALF.spot, plan.CAMEL_CALF.trough, ...plan.FAR_CAMELS.map((c) => c.spot)];
+    for (const s of [...hy, ...ag]) {
+      expect(R.onFloor(s.x, s.z), `${s.x},${s.z} on the floor`).toBe(true);
+      expect(R.pathGap(s.x, s.z), `${s.x},${s.z} off the walk`).toBeGreaterThan(1.2);
+      expect(inCollider(s.x, s.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.25);
+      for (const o of others) expect(Math.hypot(s.x - o.x, s.z - o.z)).toBeGreaterThan(2.5);
+      for (const [cx, cz] of R.CHANNEL.pts) expect(Math.hypot(s.x - cx, s.z - cz)).toBeGreaterThan(1);
+    }
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const nOf = (m) => m.life.wild ? m.life.wild.meshes.reduce((a, x) => a + x.count, 0) : 0;
+    expect(nOf(full)).toBe(2 * WP.WILD.hyrax + WP.WILD.agama);
+    expect(nOf(low)).toBeLessThanOrEqual(nOf(full) / 2);
+    expect(lite.life.wild).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:wild')).toBeUndefined();
+    let draws = 0, tris = 0, lights = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.parent?.name === 'canyon:wild') { draws++; tris += o.geometry.attributes.position.count / 3 * o.count; expect(o.castShadow).toBe(false); expect(o.material.transparent).toBe(false); } });
+    expect(draws).toBeLessThanOrEqual(3);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(lights).toBe(0);
+    const frame = (T, cat) => { const m = mk(null, true); m.life.update(0.1, T, cat); m.life.update(0.1, T + 5, cat); return m.life.wild.meshes.map((x) => [...x.instanceMatrix.array]); };
+    expect(frame(1)).toEqual(frame(40, { x: hy[0].x + 1, z: hy[0].z }));
+    const a = full.life.wild; a.update(7, undefined); const m1 = [...a.meshes[1].instanceMatrix.array]; a.update(7, undefined);
+    expect([...a.meshes[1].instanceMatrix.array]).toEqual(m1);
+    a.update(7, { x: hy[0].x + 1.5, z: hy[0].z }); expect([...a.meshes[1].instanceMatrix.array]).not.toEqual(m1); // the head turns to her
+    for (const p of a.state()) expect(Number.isFinite(p.x + p.z + p.turn)).toBe(true);
+    full.life.dispose(); low.life.dispose(); lite.life.dispose();
+    for (const f of ['src/world/canyonwild.js', 'src/world/canyonwildplan.js']) expect(readSource(f), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
   it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
     for (const f of ['src/world/canyonlifepose.js', 'src/world/canyonlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/canyonlifepose.js')).not.toMatch(/from 'three'/);
