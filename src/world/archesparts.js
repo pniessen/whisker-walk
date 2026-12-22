@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './archesplan.js';
+import { weather, chipRock } from './archesrock.js';
 
 const _c = new THREE.Color();
 const _d = new THREE.Color();
@@ -39,7 +40,7 @@ export function archGeometry(/** @type {number} */ cx, /** @type {number} */ cz,
   for (let i = 0; i <= N; i++) { const t = (i / N) * Math.PI; pts.push(new THREE.Vector3(Math.cos(t) * span / 2, Math.max(-0.2, Math.sin(t) * h - (i === 0 || i === N ? 0.2 : 0)), 0)); }
   const k = pts.findIndex((p) => p.y >= 0.55 + tube); // the first point whose tube clears 0.55 m of air
   const cuts = k > 0 && k < N / 2 ? [pts.slice(0, k + 1), pts.slice(k, N - k + 1), pts.slice(N - k)] : [pts];
-  return cuts.map((c, i) => K.place(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), c.length * 3, i === 1 && cuts.length === 3 ? tube * 1.04 : tube, 7, false), cx, 0, cz, { sz: depth, yaw }).toNonIndexed()); // the crown a hair fatter: it caps the feet and shares no vertex with them
+  return cuts.map((c, i) => K.place(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), c.length * 2, i === 1 && cuts.length === 3 ? tube * 1.04 : tube, 10, false), cx, 0, cz, { sz: depth, yaw }).toNonIndexed()); // the crown a hair fatter: it caps the feet and shares no vertex with them
 }
 
 /** A lumpy rock sitting on the ground at (x, z): radius `r`, flattened to `squash`. */
@@ -57,7 +58,7 @@ export function cairn(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @ty
   const n = s > 0.4 ? 3 : 2;
   for (let i = 0; i < n; i++) {
     const r = s * (0.78 - i * 0.2), y = i * s * 0.42;
-    kit.put('rocks', M.paint, K.paint(K.blob(x + (hash01(x, z, salt + i) - 0.5) * 0.12, y + r * 0.36, z + (hash01(z, x, salt + i) - 0.5) * 0.12, r, salt + i, { squash: 0.7 }), hex, hash01(x, z, salt) * 2 - 1));
+    kit.put('rocks', M.paint, weather(chipRock(K.blob(x + (hash01(x, z, salt + i) - 0.5) * 0.12, y + r * 0.36, z + (hash01(z, x, salt + i) - 0.5) * 0.12, r, salt + i, { squash: 0.7 }), x, z, salt + i, { band: 0.14 }), hex, P.LOOK.rockShade, salt + i, { band: 0.14, foot: 0.2 }));
   }
 }
 
