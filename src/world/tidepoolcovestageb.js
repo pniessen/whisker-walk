@@ -30,7 +30,7 @@ function drawSkerry(kit, M) {
   }
   for (let k = 0; k < 10; k++) { // weed and wet rock round the foot
     const a = (k / 10) * 6.28 + 0.2, d = 2.2 + hash01(k, 4, 21) * 0.3;
-    kit.put('weed', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.3, 9, 5), S.x + Math.cos(a) * d, 0.1, S.z + Math.sin(a) * d, { sy: 0.45, sx: 1.4 }), WEED, hash01(k, 5, 21) * 2 - 1));
+    kit.put('weed', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.3, 7, 3), S.x + Math.cos(a) * d, 0.1, S.z + Math.sin(a) * d, { sy: 0.45, sx: 1.4 }), WEED, hash01(k, 5, 21) * 2 - 1));
   }
 }
 

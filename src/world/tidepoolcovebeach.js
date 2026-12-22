@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as P from './tidepoolcoveplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { seaEdge } from './tidepoolcovetide.js';
 
 const HIGH_WATER = -4.3; // the sea's edge at tide 1 (tidepoolcovetide.js: 16 - 20 x level), where the wrack is left
 const WRACK = [0x4d5636, 0x5f5a36, 0x6b5a3a, 0x3f4a30];
@@ -59,7 +60,7 @@ function drawWrack(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type 
       const yaw = lie + (hash01(k, x, 924) - 0.5) * 1.6 + (k % 2 ? Math.PI : 0), len = 0.35 + hash01(k, x, 925) * 0.6;
       kit.put('weed', M.paint, K.paint(strandGeo(x + (hash01(k, x, 928) - 0.5) * 0.3, z + (hash01(k, x, 929) - 0.5) * 0.2, yaw, len, 0.05 + hash01(k, x, 926) * 0.05, (hash01(k, x, 930) - 0.5) * 3), WRACK[(k + Math.floor(x)) & 3], hash01(k, x, 931) * 2 - 1));
     }
-    for (let k = 0; k < 1; k++) kit.put('weed', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(0.045, 0), x + (k - 0.5) * 0.22, 0.03, z + (hash01(k, x, 932) - 0.5) * 0.15, { sy: 0.7 }), 0x6b6232, 0)); // bladders
+    for (let k = 0; k < 1; k++) kit.put('weed', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.05, 0), x + (k - 0.5) * 0.22, 0.03, z + (hash01(k, x, 932) - 0.5) * 0.15, { sy: 0.7 }), 0x6b6232, 0)); // bladders
     const kind = hash01(x, salt, 933);
     if (kind < 0.3) kit.put('weed', M.paint, K.paint(strandGeo(x - 0.4, z + 0.12, lie + 0.2, 1.1 + kind * 2, 0.16, (kind - 0.15) * 2, 6, 0.02), 0x7a6430, hash01(x, salt, 934) * 2 - 1)); // a kelp ribbon, frilled
     else if (kind > 0.85) kit.put('weed', M.paint, K.paint(strandGeo(x + 0.2, z - 0.15, lie + 2, 0.3, 0.22, 2.5, 3), 0x79a843, 0)); // a scrap of sea lettuce
@@ -93,10 +94,41 @@ function drawFamilies(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @ty
   });
 }
 
+/** The sand's own small things: worm casts (a coil and its hole) in the wet sand above today's edge, drifts of tiny shells along the high-water mark, and paw-size bits (a periwinkle, a cockle, a grit of pebble) at the path's edges where she walks. */
+function drawSand(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ shore) {
+  const B = P.TIDEPOOLCOVE_BOUNDS, top = Math.min(shore - 0.7, B.maxZ - 1);
+  for (let i = 0; i < 34; i++) { // worm casts, in little gatherings
+    const x = B.minX + 3 + hash01(i, 1, 960) * (B.maxX - B.minX - 6) + (i % 3) * 0.4, z = top - hash01(i, 2, 960) * 4.5;
+    if (z < B.minZ + 2 || z > seaEdge(x, shore) - 0.5 || P.scatterGap(x, z) < 0.3) continue;
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.06, 0.05, 5, 1, true), x, 0.012, z, { sx: 1.3 }), 0x8e7a5a, hash01(i, 3, 960) - 0.5)); // the coil
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.CircleGeometry(0.03, 5), x + 0.12, 0.02, z + 0.05, { pitch: -Math.PI / 2 }), 0x4f4230, 0)); // its hole
+  }
+  for (let d = 0; d < 7; d++) { // shell drifts: a curved spill of tiny shells lying along the old line
+    const cx = B.minX + 4 + d * 7.4 + hash01(d, 1, 970) * 3, cz = HIGH_WATER - 1 - hash01(d, 2, 970) * 0.8;
+    for (let k = 0; k < 9; k++) {
+      const x = cx + (k - 4) * 0.16 + (hash01(k, d, 971) - 0.5) * 0.15, z = cz + Math.sin(k * 0.6) * 0.18 + (hash01(k, d, 972) - 0.5) * 0.12;
+      if (P.scatterGap(x, z) < 0.2) continue;
+      kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.035 + hash01(k, d, 973) * 0.025, 0.05, 4, 1, true), x, 0.012, z, { pitch: Math.PI / 2 - 0.25, yaw: hash01(k, d, 974) * 6 }), SHELL_BIT[(k + d) % 3], hash01(k, d, 975) - 0.5));
+    }
+  }
+  for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) { // paw-size bits at the path's edges
+    const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
+    for (let t = 0.6; t < len; t += 1.4 + hash01(ax, t, 980) * 1.2) {
+      const side = hash01(t, az, 981) < 0.5 ? -1 : 1, off = g.w / 2 + 0.3 + hash01(t, ax, 982) * 0.5;
+      const x = ax + (bx - ax) * t / len + nx * side * off, z = az + (bz - az) * t / len + nz * side * off, kind = hash01(x, z, 983);
+      if (P.pathGap(x, z) < 0.25 || P.scatterGap(x, z) < 0 || z > seaEdge(x, shore) - 0.3) continue;
+      if (kind < 0.35) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.045, 0.07, 5), x, 0.03, z, { pitch: 0.9, yaw: x }), 0x4a4440, 0)); // a periwinkle
+      else if (kind < 0.65) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.07, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2), x, 0, z, { sy: 0.45 }), SHELL_BIT[Math.floor(kind * 9) % 3], 0)); // a cockle
+      else kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.05 + kind * 0.04, 0), x, 0.015, z, { sy: 0.5, yaw: z }), BOULDER[Math.floor(kind * 11) % 4], 0)); // a grit of pebble
+    }
+  }
+}
+
 /** Draws the beach's small things into the kit for today's sea edge `cove.shore`. @param {K.Kit} kit @param {K.Mats} M @param {{ shore: number }} cove @param {ReturnType<typeof stoneFamilies>} fams */
 export function drawBeach(kit, M, cove, fams) {
   drawFinds(kit, M, cove.shore); // the ripples in the wet sand are the shore's (tidepoolcoveshore.js): soft, see-through bands
   drawWrack(kit, M, HIGH_WATER - 0.4, 1); // the high-water mark: the old line, at every tide
   if (cove.shore > HIGH_WATER + 2.5) drawWrack(kit, M, cove.shore - 0.7, 2); // today's fresh line, just above the edge
   drawFamilies(kit, M, fams);
+  drawSand(kit, M, cove.shore);
 }
