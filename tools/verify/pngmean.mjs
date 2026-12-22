@@ -1,31 +1,34 @@
 #!/usr/bin/env node
-// Mean brightness (0..255, Rec. 709 luma) of PNG pictures, for the "as bright as main within 2%" check of a beauty pass: node tools/verify/pngmean.mjs before/a.png after/a.png ...
-// Reads 8-bit, non-interlaced RGB or RGBA PNGs only (what Chrome's screenshot makes). No dependency.
-import { readFileSync } from 'node:fs';
+// Mean brightness (0-255, Rec. 709 on the stored values) of each PNG given; prints a "before after change" line for pairs of dirs.
+//   node tools/verify/pngmean.mjs <before-dir> <after-dir>
+import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
+import { join } from 'node:path';
 
 function mean(/** @type {string} */ file) {
   const b = readFileSync(file);
-  let p = 8, w = 0, h = 0, ch = 4;
-  /** @type {Buffer[]} */ const data = [];
+  let p = 8, w = 0, h = 0, ct = 0; const idat = [];
   while (p < b.length) {
-    const len = b.readUInt32BE(p), type = b.toString('ascii', p + 4, p + 8), body = b.subarray(p + 8, p + 8 + len);
-    if (type === 'IHDR') { w = body.readUInt32BE(0); h = body.readUInt32BE(4); ch = body[9] === 6 ? 4 : 3; }
-    if (type === 'IDAT') data.push(body);
+    const len = b.readUInt32BE(p), type = b.toString('ascii', p + 4, p + 8);
+    if (type === 'IHDR') { w = b.readUInt32BE(p + 8); h = b.readUInt32BE(p + 12); ct = b[p + 17]; }
+    if (type === 'IDAT') idat.push(b.subarray(p + 8, p + 8 + len));
     p += 12 + len;
   }
-  const raw = inflateSync(Buffer.concat(data)), stride = w * ch, out = Buffer.alloc(stride * h);
+  const bpp = ct === 6 ? 4 : 3, raw = inflateSync(Buffer.concat(idat)), stride = w * bpp;
+  let prev = Buffer.alloc(stride), sum = 0;
   for (let y = 0; y < h; y++) {
-    const f = raw[y * (stride + 1)], row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    for (let x = 0; x < stride; x++) {
-      const a = x >= ch ? out[y * stride + x - ch] : 0, up = y ? out[(y - 1) * stride + x] : 0, c = x >= ch && y ? out[(y - 1) * stride + x - ch] : 0;
-      const pa = Math.abs(up - c), pb = Math.abs(a - c), pc = Math.abs(a + up - 2 * c);
-      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? up : c;
-      out[y * stride + x] = (row[x] + (f === 0 ? 0 : f === 1 ? a : f === 2 ? up : f === 3 ? (a + up) >> 1 : paeth)) & 255;
+    const f = raw[y * (stride + 1)], row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? row[i - bpp] : 0, up = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      const pr = f === 1 ? a : f === 2 ? up : f === 3 ? (a + up) >> 1 : f === 4 ? (() => { const pp = a + up - c, pa = Math.abs(pp - a), pb = Math.abs(pp - up), pc = Math.abs(pp - c); return pa <= pb && pa <= pc ? a : pb <= pc ? up : c; })() : 0;
+      row[i] = (row[i] + pr) & 255;
     }
+    for (let x = 0; x < w; x++) sum += 0.2126 * row[x * bpp] + 0.7152 * row[x * bpp + 1] + 0.0722 * row[x * bpp + 2];
+    prev = row;
   }
-  let sum = 0;
-  for (let i = 0; i < w * h; i++) sum += 0.2126 * out[i * ch] + 0.7152 * out[i * ch + 1] + 0.0722 * out[i * ch + 2];
   return sum / (w * h);
 }
-for (const f of process.argv.slice(2)) console.log(mean(f).toFixed(2), f);
+const [a, b] = process.argv.slice(2);
+for (const f of readdirSync(a).filter((n) => n.endsWith('.png'))) {
+  try { const m1 = mean(join(a, f)), m2 = mean(join(b, f)); console.log(`${f}: ${m1.toFixed(2)} -> ${m2.toFixed(2)} (${(((m2 - m1) / m1) * 100).toFixed(2)}%)`); } catch (e) { console.log(`${f}: skipped`); }
+}

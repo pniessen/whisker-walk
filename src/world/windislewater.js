@@ -3,13 +3,12 @@
 //   - the SEA'S SURF (this file's own ribbon, the one thing the nature kit cannot make: the kit dresses a circle or a rectangle of water, and the sea is the open water OUTSIDE an oval): a pale shelf of
 //     shallow, sandy-bottomed water (turquoise, fading out over 7 m), a swash of foam that washes up against the coast rocks and back, and two broken lines of breaking wave that rolls in from the open sea
 //     and dissolves on the shelf, as the real thing does on a rocky, wind-swept island coast. Nothing at the cove's mouth (the jetty and the boat are there);
-//   - the CRATER LAKE and the COVE get the kit's shoreline (docs/nature-kit/water.md): a soft damp darkening of the bank and a few short wisps of foam, the real shore of the plan's own `waters`.
-// Two draw calls (the sea's ribbon, the kit's shoreline), no light, no collider, no Points. Seeded (a hash of the arc, no random number), motion is a pure function of the life's clock, reduced motion holds one still
+//   - (the crater lake and the cove keep their plain banks: HQ took the kit shoreline off them after the first round's pictures.)
+// One draw call (the sea's ribbon), no light, no collider, no Points. Seeded (a hash of the arc, no random number), motion is a pure function of the life's clock, reduced motion holds one still
 // frame, LOW draws about half, LITE nothing. Part of the lazy stage (windislestageb.js).
 // =============================================================================
 
 import * as THREE from 'three';
-import { makeShoreline } from './naturewater.js';
 import { tierOf, nothing, bin, paintMaterial, liveMesh, noise1, smooth, rgbOf } from './naturewatercore.js';
 import * as P from './windisleplan.js';
 import { rockBarkLevel } from './windislerock.js';
@@ -19,13 +18,7 @@ export const SEA_Y = 0.045; // the sea sheet's height (windisle.js)
 const SEED = 0x6c1;
 const HOLE = 1.045; // the sea's oval hole, as a multiple of the island's oval (windisle.js)
 const STILL_T = 3.4; // the still frame's moment
-const SHELF = 0x7fd2d0, FOAM = 0xf2f8f6, WET = 0x3b3a2c, CAT = 0xdcecf2;
-
-/** The lake and the cove as `waters` records (windisle.js's own, redrawn here so this file never imports the landing). */
-export const windisleWaters = () => [
-  { id: P.LAKE.id, kind: /** @type {const} */ ('circle'), x: P.LAKE.x, z: P.LAKE.z, r: P.LAKE.r, shallow: P.LAKE.shallow },
-  { id: P.COVE_WATER.id, kind: /** @type {const} */ ('circle'), x: P.COVE_WATER.cx, z: P.COVE_WATER.cz, r: P.COVE_WATER.rx + 0.1, decks: P.COVE_WATER.decks.map((d) => ({ ...d })) },
-];
+const SHELF = 0x7fd2d0, FOAM = 0xf2f8f6;
 
 /** Equal steps (about `step` m) round the sea's edge: { x, z, nx, nz (outward), s (arc length), cove (0 at the cove's mouth, 1 elsewhere) }. Pure. */
 export function seaEdge(step = 2.4) {
@@ -126,13 +119,12 @@ export function addWater(life, ctx) {
   if (level === 'lite' || !scene) return life;
   const still = !!ctx?.reducedMotion, base = { seed: SEED, tier: level, reducedMotion: still };
   const surf = makeSurf(base);
-  const shore = makeShoreline({ ...base, waters: windisleWaters(), y: 0.03, ground: 0.012, strength: 0.65, water: P.LOOK.lake, light: CAT, wet: WET });
-  /** @type {Built[]} */ const parts = [surf, shore];
+  /** @type {Built[]} */ const parts = [surf];
   for (const p of parts) { if ((/** @type {THREE.Mesh} */ (p.object)).isMesh) scene.add(p.object); }
   let clock = 0, done = false;
   return {
     ...life,
-    water: { surf, shore },
+    water: { surf },
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {unknown[]} */ ...rest) {
       life.update?.(dt, t, cat, ...rest);
       if (!still) clock += Math.min(dt, 0.1);

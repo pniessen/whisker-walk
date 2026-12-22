@@ -646,7 +646,7 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
 describe('Gull Crater Isle: water and weather (beauty pass)', () => {
   const tris = (o) => { let t = 0; o.traverse((m) => { if (m.isMesh) t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return t; };
   const waterOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
-  const snap = (r) => [r.life.water.surf.object, r.life.water.shore.object].map((o) => Array.from(o.geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join()).join('|');
+  const snap = (r) => [r.life.water.surf.object].map((o) => Array.from(o.geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join()).join('|');
   it('lays the surf round the sea edge only: outside the island, off the loop, clear of the cove mouth', async () => {
     const W = await import('../src/world/windislewater.js');
     const pts = W.seaEdge();
@@ -666,13 +666,13 @@ describe('Gull Crater Isle: water and weather (beauty pass)', () => {
     expect(snap(h)).toBe(before);
     h.life.dispose();
   });
-  it('is two draws, at most 2,500 triangles, LOW at most half, LITE nothing, no light, no new collider', async () => {
+  it('is one draw (the sea), at most 2,500 triangles, LOW at most half, LITE nothing, no light, no new collider', async () => {
     const H = await waterOf(null), L = await waterOf({ name: 'low' }), N = await waterOf({ bare: true });
-    const mine = (r) => [r.life.water.surf.object, r.life.water.shore.object];
+    const mine = (r) => [r.life.water.surf.object];
     expect(mine(H).every((o) => o.isMesh)).toBe(true);
     const total = (r) => mine(r).reduce((a, o) => a + tris(o), 0);
     expect(total(H)).toBeLessThanOrEqual(2500);
-    expect(total(H)).toBeGreaterThan(1500);
+    expect(total(H)).toBeGreaterThan(600);
     expect(total(L)).toBeGreaterThan(0);
     expect(total(L)).toBeLessThanOrEqual(total(H) / 2 + 20);
     expect(N.life.water).toBeUndefined();
