@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { PARK_BENCHES, PARK_LAMPS, nearHoliday } from './parkbeauty.js';
+import { TREE_LIGHTS } from './holidayspots.js';
 import { DAPPLE_KEEP } from './parkdapple.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
@@ -85,6 +86,9 @@ const SWAY_GLSL = `#include <begin_vertex>
   vec3 d = vec3(lean * 0.83 - side * 0.55 + fl, -s * 0.07 + fl * 0.5, lean * 0.55 + side * 0.83 + fl);
   transformed += inverse(mat3(modelMatrix)) * d;
 }`;
+
+/** Whether a tree at (x, z) is one of the five crowns the Winter Lights, the Blackbirds' nest and the perches hang on (TREE_LIGHTS.park): those stay still. Pure. */
+export const isLitCrown = (/** @type {number} */ x, /** @type {number} */ z) => TREE_LIGHTS.park.some((t) => Math.hypot(x - t.x, z - t.z) < 0.6);
 
 /** The crown mesh of a tree Group: of its mesh children, the one whose middle is highest. (After the props merge a tree is its trunk and its crown, two meshes.) */
 function crownOf(/** @type {THREE.Object3D} */ tree) {
@@ -203,7 +207,7 @@ export function addParkWind(life, walk, colliders) {
     if (u) { u.uWindT.value = STILL_T; u.uWindAmp.value = STILL_AMP * scale; winds.push(u); }
   };
   for (const tree of scene.children) {
-    if (!tree.userData?.canopy) continue;
+    if (!tree.userData?.canopy || isLitCrown(tree.position.x, tree.position.z)) continue; // the five lit crowns stand still
     const crown = crownOf(tree);
     if (!crown) continue;
     const bb = /** @type {THREE.Box3} */ (crown.geometry.boundingBox);

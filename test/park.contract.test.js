@@ -1020,7 +1020,7 @@ describe('City Park — wind and motion', async () => {
     expect(W.crownWeight(4, 0, 4)).toBeCloseTo(1, 6);
     expect(W.crownWeight(2, 0, 4)).toBeGreaterThan(W.crownWeight(1, 0, 4));
     const { scene } = walk();
-    for (const t of crownsOf(scene)) {
+    for (const t of crownsOf(scene).filter((t) => !W.isLitCrown(t.position.x, t.position.z))) {
       const swayed = t.children.filter((c) => c.geometry?.attributes?.aSway);
       expect(swayed).toHaveLength(1); // the crown only: never the trunk
       expect(swayed[0].geometry.attributes.aSway.array.every((v) => v >= 0.3 * W.CROWN_REACH - 1e-6 && v <= W.CROWN_REACH + 1e-6)).toBe(true);
@@ -1038,6 +1038,17 @@ describe('City Park — wind and motion', async () => {
     for (const [bx, bz] of PARK_BENCHES) expect(W.beautyReach(bx, 0.7, bz)).toBe(0);
     for (const [lx, lz] of PARK_LAMPS) expect(W.beautyReach(lx, 1.2, lz)).toBe(0);
     expect(W.beautyReach(0, 2, 20)).toBe(0); // the fountain
+  });
+
+  it('the five TREE_LIGHTS.park crowns stand still (lights, the nest and perches hang on them); the other crowns sway', async () => {
+    const { TREE_LIGHTS } = await import('../src/world/holidayspots.js');
+    const { scene } = walk();
+    const lit = crownsOf(scene).filter((t) => TREE_LIGHTS.park.some((l) => Math.hypot(t.position.x - l.x, t.position.z - l.z) < 0.6));
+    expect(lit).toHaveLength(TREE_LIGHTS.park.length);
+    for (const t of lit) expect(t.children.some((c) => c.geometry?.attributes?.aSway)).toBe(false);
+    const others = crownsOf(scene).filter((t) => !lit.includes(t));
+    expect(others.length).toBeGreaterThan(0);
+    for (const t of others) expect(t.children.some((c) => c.geometry?.attributes?.aSway)).toBe(true);
   });
 
   it('draws no random number and reads no clock of its own', () => {
