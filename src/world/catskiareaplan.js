@@ -76,6 +76,7 @@ function treeRoom(/** @type {number} */ x, /** @type {number} */ z, /** @type {{
   if (Math.hypot(x - LODGE.x, z - LODGE.z) < 4.5) return false; // clear of the lodge
   if (Math.hypot(x - TRAIL_BOARD.x, z - TRAIL_BOARD.z) < 2) return false; // clear of the board
   if (Math.hypot(x - SUMMIT_HUT.x, z - SUMMIT_HUT.z) < 3) return false; // clear of the summit hut
+  if (Math.abs(x - CHAIRLIFT.x) < 3 && z < CHAIRLIFT.z0 + 2 && z > CHAIRLIFT.z1 - 2) return false; // clear of the chairlift's line (slice 2 hangs the chairs there; a fir on it would hide the towers)
   return !taken.some((t) => Math.hypot(x - t.x, z - t.z) < TREES.minGap);
 }
 /** The firs: seeded (mulberry32), never Math.random; a ring round the hill, the base and the paths left open. */
@@ -96,7 +97,7 @@ export function hillTrees() {
 export function catskiareacolliders() {
   return [
     ...hillTrees().map((t) => ({ x: t.x, z: t.z, r: TREES.r })),
-    { x: LODGE.x, z: LODGE.z, r: 2 }, // the lodge: a circle through its walls (the corners are art, not stone)
+    ...[-1.8, 0, 1.8].map((dx) => ({ x: LODGE.x + dx, z: LODGE.z, r: LODGE.h / 2 })), // the lodge: three circles along its 6 m wall (one circle left a metre of each end open, so she walked into the walls)
     { x: TRAIL_BOARD.x, z: TRAIL_BOARD.z, r: 0.5 },
     { x: SUMMIT_HUT.x, z: SUMMIT_HUT.z, r: SUMMIT_HUT.r },
   ];
