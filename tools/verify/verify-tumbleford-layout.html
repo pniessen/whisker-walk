@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tumbleford slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Tumbleford slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/tumbleford-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTumblefordStages } from '/src/world/tumblefordstages.js';
+  import { build } from '/src/world/tumbleford.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTumblefordStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [-32, 28, E], 'arrival-north': [-32, 28, N], 'street-west': [-38, -11, E], 'street-fronts': [-6, -6, N], 'milkbar-porch': [-6, -14, N], 'store-porch': [-26, -13.5, N], 'lostfound': [14, -13, N],
+    corral: [-14, 16, E], 'corral-gate': [-8, 6, S], trail: [10, -9, E], 'trail-flats': [12, 3, E], lookout: [22, -2, E], 'lookout-from-north': [31, -9, S], cacti: [26, 3, S], 'cacti-in': [34, 12, E], arroyo: [-12, 35, E], tank: [-30, 24, W],
+  };
+  const OVER = { above: [0, 105, 62, 0, 0, 0], 'above-street': [-6, 40, -12, -6, 0, -14], 'above-east': [28, 38, 22, 28, 0, 4] };
+
+  let clock = 0;
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(OVER)];
+  window.__shot = (name) => {
+    if (OVER[name]) {
+      scene.fog = null; // the overhead views see the whole plain
+      const [cx, cy, cz, tx, ty, tz] = OVER[name];
+      cat.position.set(P(name)[0], 0, P(name)[1]);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(tx, ty, tz);
+      renderer.render(scene, camera);
+      return name;
+    }
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); clock += 1 / 30; }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  const P = (/** @type {string} */ n) => [OVER[n][3], OVER[n][5]];
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

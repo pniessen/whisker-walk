@@ -1,6 +1,11 @@
 // Turns a run folder's judge.json into the report (docs/reviews/playtest/<date>-<place>.md). The "Suggested fix" lines are
 // for whoever reads the run: the harness leaves them to be written.
 const WHAT = {
+  story: 'The story\'s next step',
+  quick: 'Do it',
+  errand: 'Finish the errand she started',
+  quest: 'Finish the neighbour\'s quest',
+  tally: 'Finish a tally',
   find: 'Find the trouble: walk up to whoever needs help, so the job starts',
   listen: 'Go to the one who is calling or showing something',
   follow: 'Follow it to where it goes',
