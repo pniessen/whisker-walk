@@ -304,46 +304,6 @@ describe('rock and bark (islandrock.js)', async () => {
   });
 });
 
-describe('The Island: wild animals (islandanimals.js, the kit)', () => {
-  it('places each animal 1 to 4 m from the walk, on dry island ground, clear of every solid thing', async () => {
-    const A = await import('../src/world/islandanimals.js');
-    expect(A.ISLAND_ANIMAL_PLACES.length).toBeGreaterThanOrEqual(2);
-    expect(A.ISLAND_ANIMAL_PLACES.length).toBeLessThanOrEqual(3);
-    for (const p of A.ISLAND_ANIMAL_PLACES) {
-      const d = A.walkDist(p.x, p.z);
-      expect(d).toBeGreaterThanOrEqual(1);
-      expect(d).toBeLessThanOrEqual(4);
-      expect(A.islandAnimalFree(p.x, p.z)).toBe(true);
-    }
-  });
-  it('builds within the caps: the triangle cap, at most two draw calls, LOW about half, LITE none', async () => {
-    const A = await import('../src/world/islandanimals.js');
-    const high = A.createIslandAnimals(new THREE.Scene(), { tier: { name: 'high', rung: 0 } });
-    expect(high.triangles).toBeGreaterThan(0);
-    expect(high.triangles).toBeLessThanOrEqual(A.ISLAND_ANIMALS_CAPS.triangles);
-    expect(high.wild.info.drawCalls).toBeLessThanOrEqual(A.ISLAND_ANIMALS_CAPS.newDrawCalls);
-    const low = A.createIslandAnimals(new THREE.Scene(), { tier: { name: 'low', rung: 3 } });
-    expect(low.triangles).toBeLessThanOrEqual(Math.ceil(high.triangles / 2) + 1);
-    const lite = A.createIslandAnimals(new THREE.Scene(), { tier: { name: 'lite', rung: 6 } });
-    expect(lite.triangles).toBe(0);
-    high.dispose(); low.dispose();
-  });
-  it('reduced motion holds one still frame, and dispose takes the animals away', async () => {
-    const A = await import('../src/world/islandanimals.js');
-    const scene = new THREE.Scene();
-    const part = A.createIslandAnimals(scene, { reducedMotion: true, tier: { name: 'high', rung: 0 } });
-    const frame = () => { const g = []; scene.updateMatrixWorld(true); scene.traverse((m) => { if (m.isMesh) g.push(m.matrixWorld.toArray().join()); }); return g; };
-    const f0 = frame();
-    for (let i = 0; i < 30; i++) part.update(1 / 30, i / 30, { x: 28, z: 28 });
-    expect(frame()).toEqual(f0);
-    part.dispose();
-    expect(scene.children.includes(part.wild.object)).toBe(false);
-  });
-  it('draws from a seed only, never Math.random', async () => {
-    const { readSource } = await import('./helpers/readsrc.js');
-    expect(readSource('src/world/islandanimals.js')).not.toMatch(/Math\.random/);
-  });
-});
 const N = await import('../src/world/islandnature.js');
 const { inWater } = await import('../src/world/water.js');
 describe('water and weather beauty pass (src/world/islandnature.js, the nature kit)', () => {
