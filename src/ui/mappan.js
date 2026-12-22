@@ -23,7 +23,7 @@ import { badgesHtml } from './mapbadges.js';
 import { MAPLANDS } from '../maplands.js';
 import { pagePoint } from '../touchinput.js';
 import { tourSeam } from '../tourflag.js';
-import { landscapePan } from './landscapepan.js';
+import { landscapePan, fillLandscape } from './landscapepan.js';
 import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale, homeFloor } from './mapframe.js';
 export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
 
@@ -105,7 +105,8 @@ function refit(view, box, world, minScale, from = /** @type {{ w: number, h: num
 // Wires the map in `frame` (.wm-frame, holding svg.world-map and the
 // [data-wm-zoom] buttons). Null when there is no map, or it has no size yet.
 export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = null, view = null, onView = () => {} } = /** @type {any} */ ({})) {
-  const svg = frame?.querySelector?.('svg.world-map');
+  const found = frame?.querySelector?.('svg.world-map, [data-landscape]');
+  const svg = found?.hasAttribute?.('data-landscape') ? fillLandscape(found) : found; // (the landscape map's start-up shell is swapped for its drawing)
   if (!svg) return null;
   const readBox = () => {
     const r = svg.getBoundingClientRect?.();

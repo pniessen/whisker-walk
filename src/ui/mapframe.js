@@ -61,7 +61,6 @@ export const viewBoxAttr = (v) => [v.x, v.y, v.w, v.h].map(r1).join(' ');
 // kit lands, is handed the same view and keeps it.
 export function frameMap(frame, world, targets, focus, view) {
   const svg = frame?.querySelector('svg.world-map');
-  if (svg?.hasAttribute?.('data-landscape')) return null; // (the landscape map frames itself when the kit fills it, ui/mappan.js)
   const r = svg?.getBoundingClientRect();
   if (!(r?.width > 0 && r.height > 0)) return null;
   const v = view ?? startView(world, { w: r.width, h: r.height }, focus, minScaleFor(targets), targets);

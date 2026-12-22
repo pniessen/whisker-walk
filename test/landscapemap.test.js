@@ -40,13 +40,11 @@ describe('the switch', () => {
     setLandscape(false);
     expect(worldMapModel(save, CATALOG).regions.map((r) => [r.id, r.x, r.y])).toEqual(before);
   });
-  it('on: a shell of sea is drawn at start-up and the model is kept for the kit', () => {
+  it('on: an empty shell is drawn at start-up and the model is kept for the kit', () => {
     setLandscape(true);
     const m = worldMapModel(save, CATALOG);
     const html = renderWorldMapHtml(m);
-    expect(html).toContain('data-landscape');
-    expect(html).toContain('class="territory-map world-map ls-map"');
-    expect(html.length).toBeLessThan(400);
+    expect(html).toBe('<div class="territory-map world-map" data-landscape></div>'); // (not svg.world-map: frameMap leaves it to the kit)
     expect(keptLandscapeModel()).toBe(m);
   });
 });

@@ -7,18 +7,18 @@ import { LS_WORLD, LS_HIT_R, STAR_HIT_R, fitBoard, spotOf, regionAt, lsWorldScal
 /** @typedef {{ x: number, y: number, r: number, areaId?: string, id?: string, selected?: boolean, next?: boolean }} Target */
 /** @typedef {{ w: number, h: number }} Box */
 
-/** The shell drawn in full, once per render (a page without DOMParser, such as the test page, keeps the shell). @param {Element} svg */
-export function fillLandscape(svg) {
-  if (svg.hasAttribute('data-ls-filled')) return;
+/** The start-up shell swapped for the drawn map; returns the map, or null when it cannot be drawn (no model, or a page without DOMParser such as the test page). @param {Element} shell @returns {Element | null} */
+export function fillLandscape(shell) {
+  if (shell.localName === 'svg') return shell; // (drawn already)
   const model = keptLandscapeModel();
-  if (!model || typeof globalThis.DOMParser !== 'function') return;
+  if (!model || typeof globalThis.DOMParser !== 'function') return null;
   const html = renderLandscapeHtml(/** @type {import('./landscapemap.js').MapModel} */ (model));
   const parsed = new globalThis.DOMParser().parseFromString(html, 'image/svg+xml').documentElement;
-  if (parsed.localName !== 'svg') return; // (a drawing that does not parse leaves the shell, never a broken map)
-  const doc = svg.ownerDocument;
-  svg.replaceChildren(...[...parsed.children].map((c) => doc.importNode(c, true)));
-  for (const a of ['class', 'data-ls-filled', 'data-tier']) svg.setAttribute(a, parsed.getAttribute(a) ?? '');
+  if (parsed.localName !== 'svg') return null; // (a drawing that does not parse leaves the shell, never a broken map)
+  const svg = /** @type {Element} */ (shell.ownerDocument.importNode(parsed, true));
+  shell.replaceWith(svg);
   paintGround(svg);
+  return svg;
 }
 
 /** Tap targets at their landscape spots; World Tour stops leave the land. The island's star (the one target without an id) moves with her board. @param {Target[]} targets @returns {Target[]} */
@@ -39,7 +39,6 @@ export function landscapeTargets(targets) {
  */
 export function landscapePan(svg, targets) {
   if (!svg.hasAttribute?.('data-landscape')) return null;
-  fillLandscape(svg);
   const moved = landscapeTargets(targets);
   const today = moved.find((t) => t.selected && t.id) ?? moved.find((t) => t.areaId === 'neighborhood');
   const focus = /** @type {[number, number]} */ (today ? [today.x, today.y] : [2270, 1520]);
