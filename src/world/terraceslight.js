@@ -21,7 +21,7 @@ const keep = (/** @type {number} */ i, /** @type {number} */ level) => level >= 
 const SUN = new THREE.Vector3(-36, 15, -24).normalize(); // rig.js's sun: the light comes from the north-west and shadows fall to the south-east
 const DOWN = Object.freeze({ x: 0.83, z: 0.55 }); // the horizontal direction a shadow falls
 const LIFT = 0.07; // over the ground (the path quads stand at 0.04)
-const SHADE = [0.2, 0.2, 0.3], SUNNY = [1, 0.97, 0.8], HOLLOW = [0.22, 0.3, 0.28];
+const SHADE = [0.2, 0.2, 0.3], SUNNY = [1, 0.8, 0.34], HOLLOW = [0.22, 0.3, 0.28];
 
 // ---- the geometry builder: positions, colours with alpha, indices ------------------------------------------------------------------------------------------
 /** @returns {{ pos: number[], col: number[], idx: number[], v: (x: number, y: number, z: number, rgb: number[], a: number) => number, tri: (a: number, b: number, c: number) => void }} */
@@ -169,8 +169,8 @@ export function tone(/** @type {THREE.Mesh} */ mesh, /** @type {Kind} */ kind) {
       const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i), lit = nx * SUN.x + ny * SUN.y + nz * SUN.z; // -1 .. 1
       if (ny > 0.5) { _c.r *= 1.16; _c.g *= 1.09; _c.b *= 0.9; } // tops take the sun
       else if (lit > 0) { const t = clamp01(lit / 0.7); _c.r *= 1 + 0.34 * t; _c.g *= 1 + 0.18 * t; _c.b *= 1 - 0.08 * t; } // lit faces: warm and bright
-      else { const t = clamp01(-lit / 0.55); _c.r *= 1 - 0.46 * t; _c.g *= 1 - 0.38 * t; _c.b *= 1 - 0.2 * t; } // shaded faces: darker and cooler (blue holds)
-      if (ny < 0.5) { const f = clamp01(h / 0.6); _c.multiplyScalar(kind === 'plaster' ? 0.82 + 0.18 * f : 0.7 + 0.3 * f); } // deeper where it meets the ground
+      else { const t = clamp01(-lit / 0.55); _c.r *= 1 - 0.23 * t; _c.g *= 1 - 0.19 * t; _c.b *= 1 - 0.1 * t; } // shaded faces: a little darker and cooler (blue holds)
+      if (ny < 0.5) { const f = clamp01(h / 0.6); _c.multiplyScalar(kind === 'plaster' ? 0.91 + 0.09 * f : 0.85 + 0.15 * f); } // deeper where it meets the ground
     }
     col.setXYZ(i, Math.min(1, _c.r), Math.min(1, _c.g), Math.min(1, _c.b));
   }
