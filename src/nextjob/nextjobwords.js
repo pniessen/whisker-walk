@@ -42,6 +42,7 @@ export const STORY_HOOKS = Object.freeze({
   wattle: 'a young kangaroo on the creek bank has her ears up', // The Creek Runs
   fjord: 'an otter points at empty fish racks by a boathouse', // The Drying Day
   hillpath: 'a tea-house cat points up a long hill at a young fox', // The Tea Tray
+  kettle: 'a ranger waves from a hut by a boardwalk of puffing vents', // (a dev-switch world: nothing points here yet; Three Hellos, ?kettle=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // The Jar in the Thread Garden
   lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // Four Floats
