@@ -9,7 +9,7 @@ import { bx, flat, cyl, face, dial, STONE, WALL, IRON, CREAM, SLATE, GLASS } fro
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
-const HEDGE = 0x4f7a47, BRICK = [0xcbbfa6, 0xb9a98c, 0xd3c9b2, 0xa89a82, 0xc4b69a, 0xbfb6a6];
+const HEDGE = 0x4f7a47; export const BRICK = [0xcbbfa6, 0xb9a98c, 0xd3c9b2, 0xa89a82, 0xc4b69a, 0xbfb6a6];
 
 /** The clock tower: a plain square cream shaft, a belfry with a round dial on each face, a pyramid roof and a spike; Clock Court's paving at its foot. */
 export function drawTower(/** @type {Ink} */ ink) {

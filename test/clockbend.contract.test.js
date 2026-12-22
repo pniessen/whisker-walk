@@ -399,3 +399,65 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
     expect(j.edition.desc).toMatch(/story/);
   });
 });
+
+// Beauty pass "rock and bark" (clockbendrock.js): worn stone, brick and bark laid on the faces the place already draws. One mesh, seeded, no collider, no clock.
+describe('Clockbend: rock and bark (beauty pass)', () => {
+  const R = () => import('../src/world/clockbendrock.js');
+  const verts = (s) => Array.from({ length: s.pos.length / 3 }, (_, i) => [s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]]);
+  it('is seeded: the same sheet every time, and it never changes the plan', async () => {
+    const { rockSheet } = await R();
+    const a = rockSheet(1), b = rockSheet(1);
+    expect(a.pos).toEqual(b.pos);
+    expect(a.col).toEqual(b.col);
+    expect(P.parkTrees()).toHaveLength(13);
+  });
+  it('keeps to its triangle budget: at most 2,500 in full, LOW at most half, LITE none', async () => {
+    const { rockSheet, rockLevel, rockTriangles } = await R();
+    const full = rockTriangles(1), low = rockTriangles(0.5);
+    expect(full).toBeGreaterThan(1500);
+    expect(full).toBeLessThanOrEqual(2500);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(rockSheet(0).pos).toHaveLength(0);
+    expect([rockLevel('high'), rockLevel('low'), rockLevel('lite'), rockLevel({ name: 'low' }), rockLevel({ name: 'lite' }), rockLevel({ bare: true }), rockLevel({ rung: 4 }), rockLevel({ rung: 7 }), rockLevel(undefined)]).toEqual([1, 0.5, 0, 0.5, 0, 0, 0.5, 0, 1]);
+  });
+  it('lies inside its zone, hugs a drawn solid or a trunk (no new standing thing), and never rests in the middle of a path', async () => {
+    const { rockSheet } = await R();
+    const trees = P.parkTrees().map((t) => ({ x: t.x, z: t.z, r: 0.4 * t.s + 0.3 }));
+    const near = 0.45;
+    for (const [x, y, z] of verts(rockSheet(1))) {
+      expect(x).toBeGreaterThanOrEqual(B.minX - 0.5); expect(x).toBeLessThanOrEqual(B.maxX + 0.5);
+      expect(z).toBeGreaterThanOrEqual(P.TERRACE.minZ - 0.1); expect(z).toBeLessThanOrEqual(B.maxZ);
+      expect(y).toBeGreaterThanOrEqual(-0.001); expect(y).toBeLessThan(15.5);
+      const onSolid = solids.some((s) => ('r1' in s ? Math.hypot(x - s.x, z - s.z) <= s.r1 + near : x >= s.x0 - near && x <= s.x1 + near && z >= s.z0 - near && z <= s.z1 + near)) || trees.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r);
+      expect(onSolid).toBe(true);
+      expect(P.pathGap(x, z)).toBeGreaterThan(-0.7);
+    }
+  });
+  it('is one mesh in the scene (none on LITE), casts no shadow, moves nothing, and reads no clock or random number', async () => {
+    const { drawRock } = await R();
+    const scene = new THREE.Scene();
+    expect(drawRock(scene, 'lite')).toBeNull();
+    expect(drawRock(scene, { name: 'lite' })).toBeNull();
+    expect(scene.children).toHaveLength(0);
+    const m = drawRock(scene, 'high');
+    expect(scene.children).toHaveLength(1);
+    expect(m.name).toBe('clockbendrock');
+    expect(m.castShadow).toBe(false);
+    expect(m.geometry.attributes.position.count / 3).toBeLessThanOrEqual(2500);
+    expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender); // nothing animates, so reduced motion holds the same still frame
+    expect(readSource('src/world/clockbendrock.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+    const low = drawRock(new THREE.Scene(), 'low');
+    expect(low.geometry.attributes.position.count).toBeLessThan(m.geometry.attributes.position.count / 2 + 1);
+  });
+  it('is drawn by the world when its stage loads, and left out by the world on a LITE tier', async () => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const named = (s) => s.children.filter((o) => o.name === 'clockbendrock').length;
+    const full = new THREE.Scene(); build(full);
+    const lite = new THREE.Scene(); build(lite, { water: { quality: { name: 'lite' } } });
+    expect(named(full)).toBe(1);
+    expect(named(lite)).toBe(0);
+  });
+});
