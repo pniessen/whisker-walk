@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import * as L from './archeslifeplan.js';
 import * as Q from './archeslifepose.js';
+import { createArchesWings } from './archesbirds.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, extra?: THREE.Object3D }} Figure */
@@ -70,26 +71,9 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
     for (const sx of [-1, 1]) part(head, new THREE.ConeGeometry(0.06, 0.2, 4), 0xd4b48a, sx * 0.07, 0.14, 0); // the big ears
     return /** @type {Figure} */ ({ root, head });
   }
-  function raven() {
-    const root = new THREE.Group(), wings = new THREE.Group();
-    part(root, ball(0.12), 0x1c1a22, 0, 0, 0, [0.8, 0.7, 1.9]);
-    part(root, ball(0.07), 0x1c1a22, 0, 0.05, 0.22);
-    part(root, new THREE.ConeGeometry(0.03, 0.12, 4), 0x2a2830, 0, 0.04, 0.34).rotation.x = Math.PI / 2;
-    root.add(wings);
-    for (const sx of [-1, 1]) { const w = part(wings, new THREE.BoxGeometry(0.5, 0.02, 0.22), 0x24222c, sx * 0.3, 0.03, 0); w.userData.side = sx; }
-    root.scale.setScalar(1.6);
-    return /** @type {Figure} */ ({ root, head: root, extra: wings });
-  }
-  function wren() {
-    const root = new THREE.Group(), head = new THREE.Group();
-    part(root, ball(0.06), 0x8a5a3a, 0, 0.1, 0, [0.9, 0.9, 1.3]);
-    part(root, new THREE.ConeGeometry(0.03, 0.12, 4), 0x6a4430, 0, 0.14, -0.1).rotation.x = -2.0; // the cocked tail
-    head.position.set(0, 0.15, 0.06); root.add(head);
-    part(head, ball(0.04), 0xe8dcc4, 0, 0, 0.02); // the pale throat and face
-    part(head, new THREE.ConeGeometry(0.012, 0.06, 4), 0x4a3424, 0, 0, 0.08).rotation.x = Math.PI / 2;
-    root.scale.setScalar(1.8);
-    return /** @type {Figure} */ ({ root, head });
-  }
+  // the ravens and the wren are drawn by the nature kit (archesbirds.js); these figures only hold their pose, so the story and the sound spots keep their one clock
+  const pose0 = (/** @type {THREE.Group} */ root) => { const head = new THREE.Group(), wings = new THREE.Group(); root.add(head, wings); return /** @type {Figure} */ ({ root, head, extra: wings }); };
+  const raven = () => pose0(new THREE.Group()), wren = () => pose0(new THREE.Group());
 
   // ---- the cast: the plan's counts, each at the plan's spot ----------------------------------------------------------------------------------------------------
   const cast = [
@@ -104,6 +88,7 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
   wrenFig.root.name = 'arches:wren';
   group.add(wrenFig.root);
 
+  const wings = createArchesWings({ parent: group, reducedMotion: still, tier: ctx.tier }); // the raven, the wren and the butterflies (the kit's own, two meshes)
   const pose = { x: 0, z: 0, yaw: 0, go: false }, rp = { x: 0, y: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   let T = Q.STILL_T, S = 0, frames = 0, disposed = false;
@@ -116,6 +101,7 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
     S += step;
     if (!still) T += step;
     frames++;
+    wings.update(S, cat);
     for (const c of cast) {
       const hand = placed[c.name];
       if (hand) { pose.x = hand.x; pose.z = hand.z; pose.yaw = hand.yaw; pose.go = !!hand.go; } else Q.routePose(c.route, c.speed, T, c.which, pose);
@@ -165,6 +151,7 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      wings.dispose();
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
       mats.clear();

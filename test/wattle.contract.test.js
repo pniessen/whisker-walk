@@ -457,6 +457,91 @@ describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
   });
 });
 
+describe('Wattle Creek: the big plants (beauty pass)', () => {
+  const tris = (/** @type {any} */ m) => (m ? m.geometry.index.count / 3 : 0);
+  const gumsOf = (/** @type {import('three').Scene} */ sc) => /** @type {any} */ (sc.children.find((o) => o.name === 'wattle-gums'));
+  it('draws the sixteen gums as ONE merged mesh (and no simple gum beside it), the same every build', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    const m = gumsOf(scene);
+    expect(m, 'the gums mesh').toBeTruthy();
+    expect(scene.children.filter((o) => o.name === 'wattle-gums')).toHaveLength(1);
+    expect(tris(m)).toBeGreaterThan(5000); // (round two thinned the far trees to fit the world's 40,000 triangles)
+    const again = W.makeGums(1);
+    expect(again.geometry.attributes.position.array).toEqual(m.geometry.attributes.position.array);
+    expect(again.geometry.attributes.color.array).toEqual(m.geometry.attributes.color.array);
+  });
+  it('adds at most 5,000 triangles net over the simple gums it replaces, and LOW adds at most half of that', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    const { createKit, hollowMaterials } = await import('../src/world/hollowkit.js');
+    const { drawOldGums } = await import('../src/world/wattleparts.js');
+    const base = createKit('t');
+    drawOldGums({ put: (/** @type {string} */ _p, /** @type {any} */ mat, /** @type {any} */ geo) => base.put('solid', mat, geo), meshes: () => base.meshes() }, hollowMaterials());
+    const old = base.meshes().reduce((n, mesh) => n + mesh.geometry.attributes.position.count / 3, 0);
+    const high = tris(W.makeGums(1)), low = tris(W.makeGums(0.5));
+    expect(high - old).toBeLessThanOrEqual(5000);
+    expect(low - old).toBeLessThanOrEqual((high - old) / 2);
+    expect(W.makeGums(0)).toBeNull();
+  });
+  it('keeps every vertex of every gum inside the place and off the paths (a crown may overhang one, a trunk never stands on one)', async () => {
+    const m = gumsOf(scene);
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(inside(p.getX(i) - Math.sign(p.getX(i)) * 3, p.getZ(i) - Math.sign(p.getZ(i)) * 3) || (Math.abs(p.getX(i)) < B.maxX + 3 && Math.abs(p.getZ(i)) < B.maxZ + 3), 'inside the bounds (a crown may overhang the rim by 3 m)').toBe(true);
+      expect(p.getY(i)).toBeGreaterThan(-0.7); // (a foot sunk into the ground, never hanging)
+    }
+    for (const t of [...P.ghostGums(), ...P.groveGums()]) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0);
+  });
+  it('every ghost gum trunk rises ring by ring (no fold back into a stump)', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    for (const t of P.ghostGums()) {
+      const ys = W.ghostRingHeights(t.s);
+      for (let i = 1; i < ys.length; i++) expect(ys[i], `tree ${t.x}, ${t.z} ring ${i}`).toBeGreaterThan(ys[i - 1] + 0.05);
+    }
+  });
+  it('starts each koala limb on the trunk\'s own centre line (inside the bark, no blunt butt beside it), and thins far trees only', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    /** @type {[number, number, number][]} */ const tp = [[0, 0, 0], [1, 2, 0], [1, 4, 2]];
+    expect(W.trunkCentreAt(tp, 1)).toEqual([0.5, 1, 0]);
+    expect(W.trunkCentreAt(tp, 3)).toEqual([1, 3, 1]);
+    const near = P.groveGums().filter((t) => P.pathGap(t.x, t.z) <= 5).length;
+    expect(near, 'some grove gums stand close to a path and keep full detail').toBeGreaterThan(0);
+  });
+  it('keeps each trunk inside its collider and puts a limb through every koala fork', async () => {
+    const m = gumsOf(scene);
+    const p = m.geometry.attributes.position;
+    const all = [...P.ghostGums(), ...P.groveGums()];
+    for (const t of all) {
+      let widest = 0;
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z); if (p.getY(i) < 1 && d < 1.2 * t.s && all.every((o) => o === t || Math.hypot(p.getX(i) - o.x, p.getZ(i) - o.z) > d)) widest = Math.max(widest, d); } // (the trunk's own foot: a neighbour's is further than that)
+      const collider = P.ghostGums().includes(t) ? 0.6 * t.s : 0.8 * t.s;
+      expect(widest, `tree ${t.x}, ${t.z}`).toBeLessThanOrEqual(collider + 0.3);
+    }
+    const { koalaFork } = await import('../src/world/wattlelifepose.js');
+    for (let i = 0; i < 4; i++) {
+      const f = koalaFork(i);
+      let near = Infinity;
+      for (let k = 0; k < p.count; k++) near = Math.min(near, Math.hypot(p.getX(k) - f.x, p.getY(k) - (f.y - 0.14), p.getZ(k) - f.z));
+      expect(near, `koala ${i} sits on wood`).toBeLessThan(0.3);
+    }
+  });
+  it('thins with the tier: LOW redraws it smaller, LITE puts the simple gums back; reduced motion changes nothing (it is still)', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    const sc = new THREE.Scene();
+    W.draw(sc);
+    const high = tris(gumsOf(sc));
+    W.thin(sc, { name: 'low' });
+    expect(tris(gumsOf(sc))).toBeLessThan(high);
+    expect(sc.children.filter((o) => o.name === 'wattle-gums')).toHaveLength(1);
+    W.thin(sc, { name: 'lite', bare: true });
+    expect(gumsOf(sc)).toBeUndefined();
+    expect(sc.children.some((o) => o.name === 'wattle-oldgums:solid')).toBe(true);
+    const sc2 = new THREE.Scene();
+    W.draw(sc2);
+    W.thin(sc2, { name: 'high' });
+    expect(tris(gumsOf(sc2))).toBe(high);
+  });
+});
+
 describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands there)', () => {
   const K = import('../src/world/wattlebark.js');
   const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
@@ -530,5 +615,71 @@ describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands t
     expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
     const src = readSource('src/world/wattlebark.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Rock and the homestead\'s build)', () => {
+  const K = import('../src/world/wattlewalls.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const sig = (/** @type {THREE.BufferGeometry} */ g) => { let a = 0; const p = g.attributes.position.array, c = g.attributes.color.array; for (let i = 0; i < p.length; i++) a += p[i] * (1 + (i % 7)) + c[i] * (1 + (i % 5)); return Math.round(a * 1e4); };
+
+  it('draws the same stone and walls from the same seed, with at most 1,500 net triangles, LOW about half and LITE none', async () => {
+    const { wallsPlan, wallsGeometry, wallsLevel } = await K;
+    const hi = wallsGeometry(wallsPlan('high')), lo = wallsGeometry(wallsPlan('low'));
+    expect(sig(hi)).toBe(sig(wallsGeometry(wallsPlan('high'))));
+    expect(tris(hi)).toBeGreaterThan(900);
+    expect(tris(hi)).toBeLessThanOrEqual(1500);
+    expect(tris(lo)).toBeLessThanOrEqual(0.62 * tris(hi));
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(wallsPlan('lite')).toEqual([]);
+    expect(wallsLevel({ bare: true })).toBe('lite');
+    expect(wallsLevel({ rung: 7 })).toBe('lite');
+    expect(wallsLevel({ name: 'low' })).toBe('low');
+    expect(wallsLevel(null)).toBe('high');
+  });
+  it('round two: nothing is stuck on the rock\'s face, only the fallen blocks at its foot (low and half sunk), and the homestead keeps its windows, chimney and gutter', async () => {
+    const { wallsPlan } = await K;
+    const kinds = new Set(wallsPlan('high').map((p) => p.kind));
+    expect(kinds.has('knob')).toBe(false);
+    expect(kinds.has('stack')).toBe(false);
+    for (const k of ['block', 'window', 'chimney', 'eave']) expect(kinds.has(k), k).toBe(true);
+    for (const p of wallsPlan('high').filter((q) => q.kind === 'block')) {
+      const b = new THREE.Box3().setFromBufferAttribute(/** @type {THREE.BufferAttribute} */ (p.geo().attributes.position));
+      expect(b.max.y, 'a fallen block stays low').toBeLessThan(1.3);
+    }
+  });
+  it('keeps every piece inside its zone (the stone inside the bluff\'s wall of colliders, the rest at the Station) and off every path', async () => {
+    const { wallsPlan, wallsGeometry } = await K;
+    const p = wallsGeometry(wallsPlan('high')).attributes.position, S = P.STATION;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y < 1.2) expect(P.pathGap(x, z), `piece at ${x.toFixed(1)}, ${z.toFixed(1)} on a path`).toBeGreaterThan(0); // (the veranda's bearer and braces are overhead)
+      const nearBluff = Math.abs(x - L.x) < L.w / 2 + 2 && Math.abs(z - L.z) < L.d / 2 + 2;
+      const nearStation = Math.abs(x - S.x) < 14 && Math.abs(z - S.z) < 12;
+      expect(nearBluff || nearStation, `piece at ${x.toFixed(1)}, ${z.toFixed(1)} is in neither zone`).toBe(true);
+      expect(y).toBeGreaterThan(-0.6);
+      if (nearBluff) { expect(Math.abs(x - L.x), 'x').toBeLessThanOrEqual(L.w / 2 + 1.1); expect(Math.abs(z - L.z), 'z').toBeLessThanOrEqual(L.d / 2 + 1.1); expect(y).toBeLessThanOrEqual(L.h + 1.2); }
+    }
+  });
+  it('adds one still, non-casting mesh (nothing moves, so reduced motion shows the same frame), none on LITE, no collider or light, and takes it away on dispose', async () => {
+    const { addWalls } = await K;
+    const sc = new THREE.Scene();
+    let gone = 0;
+    const life = addWalls({ dispose() { gone++; } }, { scene: sc, tier: null });
+    const meshes = sc.children.filter((o) => o.name === 'wattle:walls');
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).castShadow).toBe(false);
+    const before = JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry);
+    expect(/** @type {{ update?: (dt: number) => void }} */ (life).update?.(1)).toBeUndefined();
+    expect(JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry)).toBe(before);
+    life.dispose(); life.dispose();
+    expect(gone).toBe(2);
+    expect(sc.children.filter((o) => o.name === 'wattle:walls')).toHaveLength(0);
+    const bare = new THREE.Scene();
+    addWalls({ dispose() {} }, { scene: bare, tier: { bare: true } });
+    expect(bare.children).toHaveLength(0);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(readSource('src/world/wattlewalls.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
