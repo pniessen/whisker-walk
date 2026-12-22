@@ -15,7 +15,8 @@ export function roofShape(/** @type {number} */ i) {
 export function terraceRoof(/** @type {import('./clockbenddraw.js').Ink} */ ink, /** @type {number} */ i, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ hex, jit = 0) {
   const g = roofShape(i), top = g.ht + g.rise, ya = g.ht;
   const A = [x0, ya, g.zb], B2 = [x1, ya, g.zb], C = [x1, ya, g.zf], D = [x0, ya, g.zf], R0 = [x0, top, g.zm], R1 = [x1, top, g.zm];
-  /** @type {number[]} */ const pos = [], nor = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
   const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ hint) => {
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
