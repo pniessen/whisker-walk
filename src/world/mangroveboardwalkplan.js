@@ -37,9 +37,10 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 export const DECK_Y = 1.6; // the planks' height above the mud and water (the spec's section 3.2)
 export const SPANS = freeze([ // the three broken spans: each a gap in the planks with a low chain (3 roots) and a high chain (2 roots)
   freeze({ id: 'G1', x: -36, z: 0, gap: 3.4, lowRoots: /** @type {[number, number][]} */ ([[-37.4, 0.9], [-36, -0.9], [-34.6, 0.9]]), highRoots: /** @type {[number, number][]} */ ([[-36.8, 0], [-35.2, 0]]) }), // G1 (after the Long Walk, 3.4 m, easy: both chains)
-  freeze({ id: 'G2', x: -4, z: 0, gap: 4.6, lowRoots: /** @type {[number, number][]} */ ([[-5.6, 1], [-4, -1], [-2.4, 1]]), highRoots: /** @type {[number, number][]} */ ([[-4.8, 0], [-3.2, 0]]) }), // G2 (before the Heron Bend, 4.6 m, wide)
+  freeze({ id: 'G2', x: -4, z: 0, gap: 4.6, lowRoots: /** @type {[number, number][]} */ ([[-5.6, 1], [-4, -1], [-2.4, 1]]), highRoots: /** @type {[number, number][]} */ ([[-5.3, 0], [-2.7, 0]]) }), // G2 (the high roots sit 1.3 m either side of the middle so each lies within ROOT_R of its neighbour and of the plank ends) (before the Heron Bend, 4.6 m, wide)
   freeze({ id: 'G3', x: 30, z: -4, gap: 4, lowRoots: /** @type {[number, number][]} */ ([[28.6, -3.2], [30, -4.8], [31.4, -3.2]]), highRoots: /** @type {[number, number][]} */ ([[29.2, -4], [30.8, -4]]) }), // G3 (the Fork to the Stilt Hut, 4 m, the longest chain)
 ]);
+export const ROOT_R = 1.4; // a root top's footing: the walk's disc on it (slice 1 lets her walk the chain: a root is within this of the next and of the plank ends)
 export const RAILS = freeze({ sides: ['north', 'south'], exceptAtGaps: true, postEvery: 0.9, lanternAtGaps: true }); // rails on both sides except at the gaps; a gap's edge has a post and a lantern bracket so the break reads as a place to hop (the spec's section 3.1)
 
 // ---- the five spots (the spec's section 3.1): positions only; the life and the story are later slices ---------------------------------------------------------------------------------
@@ -48,16 +49,17 @@ export const LONG_WALK = freeze({ from: freeze({ x: -48, z: 0 }), to: freeze({ x
 export const HERON_BEND = freeze({ x: -16, z: 0, platform: freeze({ w: 8, d: 6 }), post: freeze({ x: -14, z: -2 }), bench: freeze({ x: -18, z: 2 }) }); // C. the Heron Bend: a wide platform with the heron's post and a bench for a sibling
 export const FORK = freeze({ x: 16, z: 0 }); // D. the Fork: the boardwalk splits — an upper loop of planks and a short low spur (open only at low tide)
 export const STILT_HUT = freeze({ x: 48, z: -8, lantern: freeze({ x: 46, z: -6 }), hammock: freeze({ x: 50, z: -10 }) }); // E. the Stilt Hut: the far end, a lantern, a hammock; the story's end
-export const MUD_FLAT = freeze({ y: 0.4, ribbon: /** @type {[number, number][]} */ ([[-44, 6], [-20, 8], [0, 8], [20, 6]]), stairs: /** @type {[number, number][]} */ ([[-44, 4], [20, 4]]) }); // the mud-flat ribbon below the walkway: reached by two stairs, walkable only at low tide (the spec's section 3.2)
+export const HUT_HOUSE = freeze({ x: 53, z: -8, r: 1.5 }); // E. the hut itself, on the platform's east edge (solid, and clear of the story's end at (48, -8))
+export const MUD_FLAT = freeze({ y: 0.4, ribbon: /** @type {[number, number][]} */ ([[-44, 6], [-20, 8], [0, 8], [14, 7]]), stairs: /** @type {[number, number][]} */ ([[-40, 4], [12, 4]]) }); // the mud-flat ribbon below the walkway: reached by two stairs, walkable only at low tide (the spec's section 3.2)
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres); the boardwalk is the only path --------------------------------------------------------------------------------------
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
-  group(2.4, [[-52, 0, -38.4, 0]]), // the Landing's head and the walk up to G1's west edge
-  group(2.4, [[-33.6, 0, -6.4, 0]]), // the Long Walk's east stretch: from G1's east edge to G2's west edge
-  group(2.4, [[-1.6, 0, 12, 0]]), // the Heron Bend's platform and the run east to the Fork
-  group(2.4, [[20, 0, 27.6, -4]]), // the Fork's upper loop's first leg: north-east toward G3
-  group(2.4, [[32.4, -4, 48, -8]]), // G3's east edge out to the Stilt Hut
+  group(2.4, [[-52, 0, -37.7, 0]]), // the Landing's head and the walk up to G1's west edge (-36 - 3.4/2: the plank ends where the gap does)
+  group(2.4, [[-34.3, 0, -6.3, 0]]), // the Long Walk's east stretch: from G1's east edge (-34.3) to G2's west edge (-4 - 4.6/2)
+  group(2.4, [[-1.7, 0, 20, 0]]), // the Heron Bend's platform and the run east through the Fork to where the spur and the upper leg start (was cut at 12: a 3 m hole before the Fork)
+  group(2.4, [[20, 0, 28, -4]]), // the Fork's upper loop's first leg: north-east toward G3
+  group(2.4, [[32, -4, 48, -8]]), // G3's east edge out to the Stilt Hut
   group(2, [[16, 0, 16, 10], [16, 10, 30, 10], [30, 10, 30, -2]]), // the Fork's upper loop of planks: a loop back to the main line (open at all tides)
   group(1.6, [[20, 0, 34, 4], [34, 4, 44, 0]]), // the Fork's short low spur: only open when the tide is out (the spec's D)
 ]);
@@ -129,6 +131,8 @@ export function mangroveColliders() {
     { x: HERON_BEND.post.x, z: HERON_BEND.post.z, r: 0.3 }, // the heron's post: solid; the heron keeps about 2 m (a later slice)
     { x: STILT_HUT.lantern.x, z: STILT_HUT.lantern.z, r: 0.25 }, // the hut's lantern post: solid
     { x: LANDING.sign.x, z: LANDING.sign.z, r: 0.25 }, // the Landing's sign post: solid
+    { x: HUT_HOUSE.x, z: HUT_HOUSE.z, r: HUT_HOUSE.r }, // the hut's walls: solid
+    { x: LANDING.bench.x, z: LANDING.bench.z, r: 0.6 }, { x: HERON_BEND.bench.x, z: HERON_BEND.bench.z, r: 0.6 }, // the two benches: solid
   ];
 }
 
