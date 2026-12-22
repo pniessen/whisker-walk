@@ -37,7 +37,7 @@ const GLSL = (/** @type {number} */ sets) => `
     return sin(s);
   }`;
 
-/** Chain the combed-sand look onto the ground material (the caustic shader already on it). @param {{ onBeforeCompile?: any, customProgramCacheKey?: any, needsUpdate: boolean, userData: any }} mat @param {{ rung?: string, reducedMotion?: boolean }} [o] */
+/** Chain the combed-sand look onto the ground material (the caustic shader already on it). @param {import("three").Material} mat @param {{ rung?: string, reducedMotion?: boolean }} [o] */
 export function combSand(mat, { rung = 'high', reducedMotion = false } = {}) {
   const sets = rippleSets(rung);
   if (!sets || mat.userData.sandCombed) return false;
@@ -46,7 +46,7 @@ export function combSand(mat, { rung = 'high', reducedMotion = false } = {}) {
   const key = mat.customProgramCacheKey;
   const swell = { value: reducedMotion ? 1.3 : 0 };
   mat.userData.swellTime = swell;
-  mat.onBeforeCompile = (/** @type {any} */ sh, /** @type {any} */ r) => {
+  mat.onBeforeCompile = (/** @type {import("three").WebGLProgramParametersWithUniforms} */ sh, /** @type {import("three").WebGLRenderer} */ r) => {
     prior?.(sh, r);
     sh.uniforms.uRS = swell;
     sh.fragmentShader = sh.fragmentShader
@@ -72,7 +72,7 @@ export function combSand(mat, { rung = 'high', reducedMotion = false } = {}) {
   return true;
 }
 
-/** The pass's life. @param {{ scene: any, rung?: string, reducedMotion?: boolean }} o */
+/** The pass's life. @param {{ scene: import("three").Object3D, rung?: string, reducedMotion?: boolean }} o */
 export function createReefWaterWeather({ scene, rung = 'high', reducedMotion = false }) {
   const ground = scene.getObjectByName('reef:ground');
   const on = !!ground && combSand(ground.material, { rung, reducedMotion });
