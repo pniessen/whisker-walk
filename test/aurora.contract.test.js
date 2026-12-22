@@ -604,7 +604,7 @@ describe('Aurora Ice Bay beauty pass: landmark and walls (aurorawalls.js)', () =
     const M = await WL();
     const plan = M.wallsPlan();
     expect(JSON.stringify(M.wallsPlan())).toBe(JSON.stringify(plan));
-    expect(plan.length).toBeGreaterThan(100);
+    expect(plan.length).toBeGreaterThan(80); // round two took the lookout boards away (the count was over 100 with them)
     expect(M.planTris(plan)).toBeLessThanOrEqual(M.WALLS.maxTris);
     for (const p of plan) expect(inside(p.x, p.z, -3), `${p.t} ${p.x},${p.z}`).toBe(true);
     expect(readSource('src/world/aurorawalls.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);

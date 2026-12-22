@@ -22,7 +22,6 @@ const TRIS = Object.freeze({ block: 12, cone: 6, tube: 12 });
 const FRAME = Object.freeze([0xcfeaf8, 0xaed8f0, 0xe0f2fb]);
 const LUMP = Object.freeze([0x9ccbe8, 0x84bbe0, 0xbfe0f4, 0x7db2da]);
 const SHELF = Object.freeze([0x7fb8de, 0x96c8e8, 0x6fa9d4, 0xa6d2ee]);
-const BOARD = Object.freeze([0x8a6244, 0x9a8670, 0xa89678, 0x6f5038, 0x7d6a58, 0x93785a]);
 const RAIL = Object.freeze([0x7a6a58, 0x8a6244, 0x6f5f4e]);
 const SNOW = 0xf1f6ff, IRON = 0x2c2a2a;
 
@@ -56,7 +55,7 @@ export function wallsPlan() {
   ]);
   lumps.forEach(([lx, ly, lz, r, dx, dy, dz], i) => {
     const d = Math.hypot(dx, dy, dz), ux = dx / d, uy = dy / d, uz = dz / d, k = 0.84 + 0.1 * hash01(i, 2, 51);
-    put({ t: 'block', m: 'ice', x: C.x + lx + ux * r * k, y: ly + uy * r * k, z: C.z + lz + uz * r * k, nx: ux, ny: uy, nz: uz, spin: hash01(i, 3, 52) * 6.28,
+    put({ t: 'block', m: 'ice', x: C.x + lx + ux * r * k, y: ly + uy * r * k - (ly > 3 && uy > 0.9 ? 0.4 : 0), z: C.z + lz + uz * r * k, nx: ux, ny: uy, nz: uz, spin: hash01(i, 3, 52) * 6.28,
       a: 1.0 + 0.5 * hash01(i, 4, 53), b: (1.0 + 0.4 * hash01(i, 5, 54)) * (uy > 0.9 ? 0.55 : 1), c: 0.9 + 0.5 * hash01(i, 6, 55), hex: pick(LUMP, hash01(i, 7, 56)), seed: 350 + i, frost: 0.45 }, g + (i % 2));
   });
   g += 2;
@@ -75,14 +74,7 @@ export function wallsPlan() {
   // ---- the lookout: boards of uneven width over the flat deck, a second rail ----------------------------------------------------------------
   {
     const L = P.LOOKOUT;
-    let x = -L.r + 0.15, i = 0;
-    while (x < L.r - 0.9) {
-      const w = Math.min(0.5 + 0.34 * hash01(i, 1, 71), L.r - 0.5 - x), cx = x + w / 2, half = Math.sqrt(Math.max(0.1, (L.r - 0.3) ** 2 - (Math.abs(cx) + w / 2) ** 2)) - 0.1;
-      put({ t: 'block', m: 'plank', x: L.x + cx, y: 0.019, z: L.z + (hash01(i, 2, 72) - 0.5) * 0.1, spin: (hash01(i, 3, 73) - 0.5) * 0.03, a: w - 0.045, b: 0.04, c: half * 2,
-        hex: pick(BOARD, hash01(i, 4, 74)), seed: 500 + i, frost: Math.abs(cx) > L.r - 1.2 ? 0.2 : 0.03 }, g + (i % 4));
-      x += w; i++;
-    }
-    g += 4;
+    g += 4; // (the deck boards were taken away in round two: they z-fought the old deck top)
     const post = (/** @type {number} */ q) => [L.x + Math.cos(Math.PI + (q / 10) * Math.PI) * L.r, L.z + Math.sin(Math.PI + (q / 10) * Math.PI) * L.r];
     for (let q = 0; q < 10; q++) {
       const [px, pz] = post(q), [qx, qz] = post(q + 1);
