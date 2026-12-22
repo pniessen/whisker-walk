@@ -230,11 +230,23 @@ export const STORY_CARDS = {
     title: 'The Jar in the Thread Garden',
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
+  },
+  // The Slow Afternoon (Lavender Valley, ?lavender=1): walk-scoped, so the card is the same at every start.
+  lavender: {
+    title: 'The Slow Afternoon',
+    preview: 'The lavender picker waves from the rows. The hive is empty, and the bees have wandered off.',
+    done: ['The bees are back in the rows, and the bell rings from the village.'],
   },  // The Bell Has No Rope (Cenote Pueblo, ?cenote=1): walk-scoped, so the card is the same at every start.
   cenote: {
     title: 'The Bell Has No Rope',
     preview: 'Miel, the old village cat, sits by the bell on its post. The bell has lost its rope.',
     done: ['The bell has its cord, and it rings.'],
+  },
+  // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
+  paris: {
+    title: 'Zinc\'s Postcards',
+    preview: 'Zinc, the booksellers\' cat, wakes by the last green box. The wind has blown the day\'s postcards away.',
+    done: ['The postcards are home, the lamps are lit, and Zinc has stamped your card.'],
   },
   // Four Floats (Gull Crater Isle, ?windisle=1): walk-scoped, so the card is the same at every start.
   windisle: {
