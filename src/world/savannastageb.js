@@ -2,5 +2,6 @@
 // The animals, their routes and their drawings are all here and in savannaherd.js, savannaanimals.js and savannalife.js; none of it is in the landing chunk.
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
+import * as First from './savannafirst.js'; // the first-view pass: grass clumps along the arrival track and rebuilt logs (drawn into the landing's own buckets)
 
-ST.b = Object.freeze({ life: createSavannaLife });
+ST.b = Object.freeze({ life: createSavannaLife, first: First });

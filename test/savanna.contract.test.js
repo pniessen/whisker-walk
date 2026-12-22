@@ -991,3 +991,69 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
     expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
   });
 });
+
+describe('Sunset Savanna: the first view (savannafirst.js: grass clumps along the arrival track, rebuilt logs)', () => {
+  const first = async () => import('../src/world/savannafirst.js');
+  const drawn = async (/** @type {string} */ tier) => {
+    const { drawFirstView } = await first();
+    const kit = K.createKit('f');
+    const tris = drawFirstView(kit, K.savannaMaterials(), tier);
+    return { tris, meshes: kit.meshes() };
+  };
+
+  it('draws the same clumps every time, all inside the world, off the track, every collider and each other, in the first stretch of the walk', async () => {
+    const { FIRST_CLUMPS } = await first();
+    expect(FIRST_CLUMPS.length).toBeGreaterThan(60);
+    expect(FIRST_CLUMPS.length).toBeLessThanOrEqual(110);
+    const solids = [...P.savannaColliders(), ...(await import('../src/world/savannadecor.js')).decorColliders()];
+    for (const c of FIRST_CLUMPS) {
+      expect(inside(c.x, c.z, 3), `${c.x},${c.z}`).toBe(true);
+      expect(P.trailDistance(c.x, c.z), 'trail').toBeGreaterThanOrEqual(2.4);
+      expect(Math.hypot(c.x - P.HOLE.cx, c.z - P.HOLE.cz), 'hole').toBeGreaterThan(P.HOLE.mudR);
+      for (const s of solids) expect(Math.hypot(c.x - s.x, c.z - s.z), 'collider').toBeGreaterThan(s.r);
+      expect(c.h, 'the cat stays clear of ears').toBeLessThanOrEqual(1.0);
+    }
+    for (const a of FIRST_CLUMPS) for (const b of FIRST_CLUMPS) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(1.8);
+    const a = await drawn('high'), b = await drawn('high');
+    expect(a.tris).toBe(b.tris);
+    expect(a.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60)))).toEqual(b.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60))));
+  });
+
+  it('puts every piece in the kit\'s own buckets (no new draw call), under 2,600 triangles drawn, every blade under 1.1 m and every log sunk no more than a hand into the ground', async () => {
+    const { tris, meshes } = await drawn('high');
+    expect(meshes.map((m) => m.name).sort()).toEqual(['f:decor', 'f:tuft']);
+    expect(tris).toBeLessThan(2600); // (it replaces about a thousand triangles of old spike tufts and plain logs: the net figure is in the pull request text)
+    for (const m of meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { expect(p.getY(i)).toBeLessThan(1.15); expect(p.getY(i)).toBeGreaterThan(-0.25); }
+    }
+  });
+
+  it('LOW draws about half the clumps (and plainer logs), LITE none and leaves main\'s tufts and logs', async () => {
+    const hi = await drawn('high'), low = await drawn('low'), lite = await drawn('lite');
+    const { clumpsFor, skipTuft, skipDecor } = await first();
+    expect(low.tris).toBeLessThanOrEqual(hi.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(clumpsFor('low').length * 2 - clumpsFor('high').length).toBeLessThanOrEqual(1);
+    expect(lite.tris).toBe(0);
+    expect(lite.meshes).toHaveLength(0);
+    expect(clumpsFor('lite')).toHaveLength(0);
+    expect(skipTuft(-30, 35, 'lite')).toBe(false);
+    expect(skipDecor('small-stone', -38, 38)).toBe(false);
+  });
+
+  it('is plain code with nothing moving: no random number, no clock, no animation hook', () => {
+    expect(readSource('src/world/savannafirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+
+  it('rebuilds every log (never a hole) and leaves the collider list as it was', async () => {
+    const { skipDecor } = await first();
+    const { SAVANNA_DECOR } = await import('../src/world/savannadecor2plan.js');
+    const logs = SAVANNA_DECOR.filter((d) => d.kind === 'dry-log');
+    expect(logs.length).toBeGreaterThan(0);
+    for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
+    for (const d of logs) expect(skipDecor(d.kind, d.x, d.z)).toBe(true);
+    const w = build(new THREE.Scene());
+    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+  });
+});

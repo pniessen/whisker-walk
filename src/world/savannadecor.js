@@ -9,8 +9,9 @@ import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecor2plan.j
 /** @typedef {import('./savannakit.js').Mats} Mats */
 
 /** Adds every decoration item to the kit. */
-export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {((kind: string, x: number, z: number) => boolean) | undefined} */ skip = undefined) {
   for (const d of SAVANNA_DECOR) {
+    if (skip?.(d.kind, d.x, d.z)) continue; // (the first-view pass draws these itself)
     const { x, z } = d, s = d.size, yaw = hash01(x, z, 21) * 6.28, jit = hash01(x, z, 22) * 2 - 1;
     /** @param {THREE.BufferGeometry} g @param {number} hex */
     const solid = (g, hex) => kit.put('decor', M.paint, paint(g, hex, jit));

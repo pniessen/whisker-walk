@@ -37,7 +37,7 @@ const HORIZON = Object.freeze({
 });
 
 /** Grass tufts over the plains: dense round the hole and in the tall patch, thin elsewhere, never on the trail, the rocks or the pool. */
-function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {((x: number, z: number, tier: string) => boolean) | undefined} */ skip = undefined, tier = 'high') {
   const near = (/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number }} */ c, /** @type {number} */ r) => Math.hypot(x - c.x, z - c.z) < r;
   const T = P.TALL_GRASS_PATCH;
   for (let gx = -52; gx <= 52; gx += 1.9) {
@@ -45,7 +45,7 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
       const x = gx + (hash01(gx, gz, 1) - 0.5) * 1.7, z = gz + (hash01(gx, gz, 2) - 0.5) * 1.7;
       const dHole = Math.hypot(x - P.HOLE.cx, z - P.HOLE.cz);
       const inTall = x > T.minX && x < T.maxX && z > T.minZ && z < T.maxZ;
-      if (dHole < P.HOLE.mudR - 0.5 || P.trailDistance(x, z) < 1.9 || near(x, z, { x: P.KOPJE.baseX, z: P.KOPJE.baseZ }, 8) || hash01(gx, gz, 3) > (inTall ? 0.95 : 0.7)) continue;
+      if (dHole < P.HOLE.mudR - 0.5 || P.trailDistance(x, z) < 1.9 || near(x, z, { x: P.KOPJE.baseX, z: P.KOPJE.baseZ }, 8) || hash01(gx, gz, 3) > (inTall ? 0.95 : 0.7) || skip?.(x, z, tier)) continue;
       const h = (inTall ? 0.9 : 0.4) + hash01(gx, gz, 4) * (inTall ? 0.5 : 0.35);
       K.tuft(kit, M, x, z, h, hash01(gx, gz, 5) > 0.5 ? P.LOOK.tuft : P.LOOK.tuftDry, hash01(gx, gz, 6) * 2 - 1);
     }
@@ -54,6 +54,7 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 export function build(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
   return withLocalUuids('savanna-build', () => {
+    const tier = water.quality ?? 'high';
     b.applySky(scene, SKY.top, SKY.horizon);
     const M = K.savannaMaterials();
     const lawn = b.ground(120, P.LOOK.grass, { surface: 'grass' });
@@ -70,7 +71,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xd9b98a }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
 
     const kit = K.createKit('savanna');
-    drawAcacias(kit, M, water.quality ?? 'high', (a) => K.acacia(kit, M, a.x, a.z, a.s)); // big plants: whole trees (LITE keeps the old ones)
+    drawAcacias(kit, M, tier, (a) => K.acacia(kit, M, a.x, a.z, a.s)); // big plants: whole trees (LITE keeps the old ones)
     // the kopje: three rock tops stepping up to the lookout, the big boulder behind them, and a few stones about its foot
     P.KOPJE.tiers.forEach((t, i) => K.rockTop(kit, M, t.x, t.z, t.r, t.y, 11 + i * 5));
     K.boulder(kit, M, P.KOPJE.back.x, P.KOPJE.back.z, P.KOPJE.back.r * 1.0, P.KOPJE.back.h, 31);
@@ -82,8 +83,10 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     K.pole(kit, M, R.x1, R.z1, 2.2);
     K.pole(kit, M, R.x2, R.z2, 2.2);
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
-    addTufts(kit, M);
-    addDecor(kit, M);
+    const FV = tier === 'lite' ? undefined : ST.b?.first; // first-view pass (savannafirst.js): grass clumps and rebuilt logs; LITE keeps main's tufts and logs
+    addTufts(kit, M, FV?.skipTuft, tier);
+    addDecor(kit, M, FV?.skipDecor);
+    FV?.drawFirstView(kit, M, tier);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
     ST.b?.draw?.(scene);
 
