@@ -159,7 +159,7 @@ describe('Sunreed: the life (slice 2)', async () => {
     const area = build(new THREE.Scene());
     expect(typeof area.life).toBe('function');
     expect(area.strayCap).toBe(0);
-    expect(readSource('src/world/sunreedstageb.js')).toMatch(/life: createSunreedLife/);
+    expect(readSource('src/world/sunreedstageb.js')).toMatch(/life: .*createSunreedLife/);
     life.dispose();
   });
   it('walks every route along the plan\'s own points, a pure function of the clock', () => {
@@ -494,5 +494,75 @@ describe('Sunreed: the birds and insects (beauty pass)', async () => {
     expect(scene.children.map((c) => c.name)).not.toContain('sunreed:birds');
     expect(readSource('src/world/sunreedwing.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     expect(readSource('src/world/sunreed.js')).not.toMatch(/sunreedwing|naturebirds|natureinsects/);
+  });
+});
+
+describe('Sunreed: beauty pass, the far view and the air', async () => {
+  const F = await import('../src/world/sunreedfar.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); return { scene, far: F.createFarView({ scene, ...o }) }; };
+  const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += m.geometry.attributes.position.count / 3; }); return n; };
+  const hash = (/** @type {THREE.Object3D} */ g) => { const out = /** @type {number[]} */ ([]); g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 97) out.push(p[i]); } }); return out.join(','); };
+
+  it('draws the same far view for the same seed, in two draw calls and under the triangle cap', () => {
+    const a = mk(), b = mk();
+    expect(hash(a.far.group)).toBe(hash(b.far.group));
+    expect(a.far.group.children.length).toBe(2); // two draw calls
+    expect(tris(a.far.group)).toBeLessThanOrEqual(F.FAR_RULE.triCap);
+    expect(tris(a.far.group)).toBeLessThanOrEqual(2500);
+    for (const m of a.far.group.children) { expect(m.userData.noCast).toBe(true); expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); }
+    a.far.dispose(); b.far.dispose();
+  });
+  it('keeps the ridges and clouds beyond the walkable place and the shadows inside the camera range, with every number finite', () => {
+    const { far } = mk();
+    const [solid, shade] = far.group.children.map((c) => /** @type {THREE.Mesh} */ (c).geometry.attributes.position.array);
+    expect(Array.from(solid).every(Number.isFinite)).toBe(true);
+    expect(Array.from(shade).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < solid.length; i += 3) expect(Math.hypot(solid[i], solid[i + 2]), 'ridges and clouds beyond the monuments, inside the camera range').toBeGreaterThan(110);
+    for (let i = 0; i < solid.length; i += 3) expect(Math.hypot(solid[i], solid[i + 2])).toBeLessThan(300);
+    for (const p of F.shadowPlan()) expect(Math.abs(p.x) + p.rx).toBeLessThan(80);
+    far.dispose();
+  });
+  it('adds no collider, no light and no new walkable thing: the far view is meshes only', () => {
+    const { scene, far } = mk();
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders.length).toBe(PP.pyramidsColliders().length);
+    expect(readSource('src/world/sunreedfar.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|colliders/);
+    far.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE or the bare rung', () => {
+    const full = mk(), low = mk({ tier: { rung: 3 } });
+    expect(tris(low.far.group)).toBeLessThanOrEqual(tris(full.far.group) * 0.55);
+    expect(tris(low.far.group)).toBeGreaterThan(0);
+    expect(mk({ tier: { rung: 6 } }).far).toBeNull();
+    expect(mk({ tier: { rung: 7 } }).far).toBeNull();
+    expect(mk({ tier: { bare: true } }).far).toBeNull();
+    expect(F.farTriangles(0.5).solid).toBeLessThanOrEqual(F.farTriangles(1).solid * 0.55);
+    full.far.dispose(); low.far.dispose();
+  });
+  it('lets the cloud shadows drift with the clock, and holds one steady frame under reduced motion', () => {
+    const moving = mk(), still = mk({ reducedMotion: true });
+    const z0 = moving.far.group.children[1].position.z, s0 = still.far.group.children[1].position.z;
+    for (let i = 0; i < 100; i++) { moving.far.update(0.1); still.far.update(0.1); }
+    expect(moving.far.group.children[1].position.z).not.toBe(z0);
+    expect(moving.far.group.children[1].position.z).toBeLessThan(F.FAR_RULE.shade.period);
+    expect(still.far.group.children[1].position.z).toBe(s0);
+    moving.far.dispose(); still.far.dispose();
+  });
+  it('is hooked into the village life, goes with it, and leaves the area\'s own meshes alone', () => {
+    expect(readSource('src/world/sunreedstageb.js')).toMatch(/withFarView\(createSunreedLife\(ctx\), ctx\)/);
+    const scene = new THREE.Scene();
+    const a = build(scene);
+    const before = scene.children.length;
+    const life = a.life({ reducedMotion: true, tier: null });
+    expect(scene.children.some((c) => c.name === 'sunreed:farview-group')).toBe(true);
+    life.update(0.1, 0, undefined);
+    life.dispose();
+    expect(scene.children.some((c) => c.name === 'sunreed:farview-group')).toBe(false);
+    expect(scene.children.length).toBe(before);
+    const lite = a.life({ tier: { rung: 7 } });
+    expect(scene.children.some((c) => c.name === 'sunreed:farview-group')).toBe(false);
+    lite.dispose();
   });
 });
