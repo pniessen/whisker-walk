@@ -46,6 +46,11 @@ import { tinytownOn } from './tinytownflag.js';
 import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
+import { redrockdesertOn } from './redrockdesertflag.js';
+import { redwoodfogOn } from './redwoodfogflag.js';
+import { starobservatoryOn } from './starobservatoryflag.js';
+import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
+import { tidepoolcoveOn } from './tidepoolcoveflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -120,6 +125,11 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'templegarden' && !templegardenOn()) return false; // Stillwater Garden (Temple Garden): behind ?templegarden=1 (src/templegardenflag.js)
   if (entry && entry.flag === 'railwayhalt' && !railwayhaltOn()) return false; // Hazel Halt (Railway Halt): behind ?railwayhalt=1 (src/railwayhaltflag.js)
   if (entry && entry.flag === 'piratecove' && !piratecoveOn()) return false; // Pirate Cove: behind ?piratecove=1 (src/piratecoveflag.js)
+  if (entry && entry.flag === 'redrockdesert' && !redrockdesertOn()) return false; // Long Shadow Flats: behind ?redrockdesert=1 (src/redrockdesertflag.js)
+  if (entry && entry.flag === 'redwoodfog' && !redwoodfogOn()) return false; // The Redwood Hollow: behind ?redwoodfog=1 (src/redwoodfogflag.js)
+  if (entry && entry.flag === 'starobservatory' && !starobservatoryOn()) return false; // The Star Observatory: behind ?starobservatory=1 (src/starobservatoryflag.js)
+  if (entry && entry.flag === 'mangroveboardwalk' && !mangroveboardwalkOn()) return false; // Mangrove Boardwalk: behind ?mangroveboardwalk=1 (src/mangroveboardwalkflag.js)
+  if (entry && entry.flag === 'tidepoolcove' && !tidepoolcoveOn()) return false; // Tidepool Cove: behind ?tidepoolcove=1 (src/tidepoolcoveflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

@@ -72,6 +72,11 @@ export const REGIONS = Object.freeze({
     'templegarden',
     'railwayhalt',
     'piratecove',
+    'redrockdesert',
+    'redwoodfog',
+    'starobservatory',
+    'mangroveboardwalk',
+    'tidepoolcove',
   ],
   shore: [
     'docks',
