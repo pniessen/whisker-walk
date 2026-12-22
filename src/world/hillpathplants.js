@@ -83,7 +83,7 @@ export function makeBigPlants(o) {
 }
 
 /** Adds the two to a life object (hillpathlife.js's): the kit's results go into the scene (the life's own group stays the animals and the weathering), its update runs them on the walk's clock, its dispose frees them. */
-export function addBigPlants(/** @type {{ group: import('three').Group, update: (...a: any[]) => void, dispose: () => void }} */ life, /** @type {{ scene?: import('three').Scene, tier?: TierLike, reducedMotion?: boolean } | undefined} */ ctx) {
+export function addBigPlants(/** @type {{ group: import('three').Group, update?: (dt: number, t: number, cat: { x: number, z: number } | undefined, ...rest: unknown[]) => void, dispose: () => void }} */ life, /** @type {{ scene?: import('three').Scene, tier?: TierLike, reducedMotion?: boolean } | undefined} */ ctx) {
   const made = makeBigPlants({ tier: ctx?.tier, reducedMotion: ctx?.reducedMotion });
   const parts = [made.cedars, made.bamboo], home = ctx?.scene ?? life.group;
   for (const p of parts) home.add(p.object);
@@ -92,7 +92,7 @@ export function addBigPlants(/** @type {{ group: import('three').Group, update: 
     ...life,
     bigplants: made,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {unknown[]} */ ...rest) {
-      life.update(dt, t, cat, ...rest);
+      life.update?.(dt, t, cat, ...rest);
       for (const p of parts) p.update(t, cat);
     },
     dispose() {
