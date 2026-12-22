@@ -51,10 +51,10 @@ export function ravenSpot() {
 function makePlants(/** @type {{ tier?: { bare?: boolean, rung?: number } | null, reducedMotion: boolean }} */ o) {
   const sites = bloomSites().slice(0, 3);
   const common = { tier: o.tier ?? null, reducedMotion: o.reducedMotion };
-  // Open tufts, not mounds: thin dry-green grass leaves (galleta and Indian ricegrass grow like this in slickrock pockets), five small clumps spread round each site with gaps between, no higher than the cat's back.
-  const ring = (/** @type {number} */ k, /** @type {number} */ seed) => { const a = k * 2.4 + seed, d = 0.5 + 0.9 * hash01(k, seed, 73); return [Math.cos(a) * d, Math.sin(a) * d]; };
-  const tufts = makeGrassClump({ ...common, seed: 5, blade: 0x9aa066, dry: 0.35, placements: sites.flatMap((s, i) => [0, 1, 2, 3, 4].map((k) => { const [dx, dz] = ring(k, i); return { x: s.x + dx, z: s.z + dz, scale: 1.2 + hash01(k, i, 72) * 0.4, yaw: k * 1.7 }; })) });
-  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: sites.flatMap((s, i) => [0, 1, 2, 3].map((k) => { const [dx, dz] = ring(k + 5, i + 3); return { x: s.x + dx, z: s.z + dz, scale: 0.8 + hash01(k, i, 76) * 0.25 }; })) }); // slim orange globemallow spikes among the tufts, about 0.5 m
+  // Open tufts, not mounds: thin dry-green grass leaves (galleta and Indian ricegrass grow like this in slickrock pockets), two small clumps spread round each site with gaps between, no higher than the cat's back.
+  const ring = (/** @type {number} */ k, /** @type {number} */ seed) => { const a = k * 2.4 + seed, d = 0.35 + 0.5 * hash01(k, seed, 73); return [Math.cos(a) * d, Math.sin(a) * d]; };
+  const tufts = makeGrassClump({ ...common, seed: 5, blade: 0x9aa066, dry: 0.35, placements: sites.flatMap((s, i) => [0, 1].slice(0, i === 2 ? 1 : 2).map((k) => { const [dx, dz] = ring(k, i); return { x: s.x + dx, z: s.z + dz, scale: 1.2 + hash01(k, i, 72) * 0.4, yaw: k * 1.7 }; })) });
+  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: sites.slice(0, 2).flatMap((s, i) => [0].map((k) => { const [dx, dz] = ring(k + 5, i + 3); return { x: s.x + dx, z: s.z + dz, scale: 0.8 + hash01(k, i, 76) * 0.25 }; })) }); // slim orange globemallow spikes among the tufts, about 0.5 m
   return { shrubs: tufts, spikes };
 }
 

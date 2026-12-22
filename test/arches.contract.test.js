@@ -525,13 +525,13 @@ describe('Arches: birds and insects (beauty pass)', () => {
     expect(hit(r.x, r.z, 1.5)).toBeUndefined();
     for (const g of P.crustGardens()) expect(Math.hypot(r.x - g.x, r.z - g.z)).toBeGreaterThan(g.r + 2);
     const { w, scene } = mkW();
-    expect(meshes(scene).length).toBe(4); // birds, butterflies, shrubs, spikes
+    expect(meshes(scene).length).toBe(4); // birds, butterflies, grass tufts, spikes
     w.dispose();
   });
   it('keeps to its triangle and draw-call budget, and LOW draws about half, LITE none', () => {
     const hi = mkW(), lo = mkW({ tier: { rung: 3 } }), lite = mkW({ tier: { bare: true } });
-    expect(hi.w.info.triangles).toBeLessThanOrEqual(4600); // wren and two ravens (kit birds), two butterflies, three sage shrubs and three globemallow spikes (kit plants): HQ asked for kit plants and ground ravens in round 2, over the nominal 2,500
-    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(4); // birds, butterflies, shrubs, spikes
+    expect(hi.w.info.triangles).toBeLessThanOrEqual(4500); // wren and two ravens (kit birds), two butterflies, five open grass tufts and two globemallow spikes (kit plants): HQ asked for kit plants and ground ravens in round 2, over the nominal 2,500
+    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(4); // birds, butterflies, grass tufts, spikes
     expect(lo.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 1);
     expect(lite.w.info.triangles).toBe(0);
     expect(meshes(lite.scene)).toHaveLength(0);
