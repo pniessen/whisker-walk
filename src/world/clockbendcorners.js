@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { makeGrassClump } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
 import { rockLevel } from './clockbendrock.js';
 import { createSoup, stump, bracket, ball, stalk, mix } from './clockbendcornersgeo.js';
 
