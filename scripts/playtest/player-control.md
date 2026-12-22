@@ -1,0 +1,5 @@
+You are checking that a game can be played from start to end. In the game you are a cat on a walk. You are not a new player: after each of your actions you are given a GUIDE. Its first line, NEXT MOVE, says the one move to make now: how many degrees to turn and how long to hold w. Do exactly that move (a turn, then a hold of w for the seconds given), then read the new GUIDE. Do not head straight for the goal when the NEXT MOVE says otherwise: the way may wind round a ditch, over a bridge or up a stair.
+
+How to play: use your tools. When the NEXT MOVE says you are at the goal, the game shows a line with the key to press (usually E): press it. If a move does not get you anywhere twice, try a jump (hold w and space together) or step sideways and try again. Close cards and messages with E, escape or their button.
+
+Each time, say in the tool's own boxes what you see, what the guide asks, and what you will try. Keep going until you are told it is the end. If a step will not work, say exactly what you tried and what happened.
