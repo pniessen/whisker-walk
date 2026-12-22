@@ -17,6 +17,7 @@ const { loadKettlequayStages } = await import('../src/world/kettlequaystages.js'
 await loadKettlequayStages(); // stage b (the drawn pieces) is part of the place
 const { build } = await import('../src/world/kettlequay.js');
 const W = await import('../src/world/kettlequaywild.js');
+const KB = await import('../src/world/kettlequaybirds.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
@@ -625,6 +626,62 @@ describe('Kettle Quay: the wild animals (beauty pass: two hedgehogs and a red sq
     life.dispose();
     expect(readSource('src/world/kettlequaywild.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     expect(readSource('src/world/kettlequay.js')).not.toMatch(/kettlequaywild|natureanimals/);
+  });
+});
+
+describe('Kettle Quay: the birds and insects (beauty pass: gulls, a pigeon flock, bees and butterflies at the terrace pots, the nature kit)', () => {
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => KB.createKettlequayBirds({ ground: ground.y, ...o });
+  it('stands every bird inside the place, clear of every collider, where the kit may step, never fewer than the box birds', () => {
+    expect(KB.GROUND.length).toBeGreaterThanOrEqual(LP.GULLS.length + LP.PIGEONS.length);
+    for (const g of KB.GROUND) {
+      expect(KB.birdsOk(g.x, g.z), `${g.kindOf} at ${g.x}, ${g.z}`).toBe(true);
+      expect(g.x).toBeGreaterThan(B.minX); expect(g.x).toBeLessThan(B.maxX); expect(g.z).toBeGreaterThan(B.minZ); expect(g.z).toBeLessThan(B.maxZ);
+      expect(R.pathGap(g.x, g.z), `${g.kindOf} off the path`).toBeGreaterThanOrEqual(1);
+      for (const c of R.istanbulCatsColliders()) expect(Math.hypot(g.x - c.x, g.z - c.z), `${g.kindOf} against a collider`).toBeGreaterThanOrEqual(c.r);
+      if (g.kindOf !== 'gull') expect(standable(g.x, g.z), g.kindOf).toBe(true); // (the gulls keep the railing's foot, as the box ones did)
+    }
+    // a loose flock of three or more pigeons, 5 to 10 m from the walk line
+    const flock = KB.GROUND.filter((g) => g.kindOf === 'pigeon' && g.z > 20);
+    expect(flock.length).toBeGreaterThanOrEqual(3);
+    for (const g of flock) { expect(33 - g.z).toBeGreaterThanOrEqual(5); expect(33 - g.z).toBeLessThanOrEqual(10); }
+  });
+  it('keeps the same birds for the same seed, within the triangle and draw-call budget, LOW at most half, LITE none', () => {
+    const a = mk(), b = mk();
+    expect(a.info).toEqual(b.info);
+    expect(a.info.count).toBeLessThanOrEqual(16 + 12);
+    expect(a.info.triangles).toBeLessThanOrEqual(4000);
+    expect(a.info.drawCalls).toBeLessThanOrEqual(2);
+    const low = mk({ tier: { rung: 3 } }), lite = mk({ tier: { rung: 6 } });
+    expect(low.info.triangles).toBeLessThanOrEqual(a.info.triangles / 2);
+    expect(low.info.count).toBeGreaterThan(0);
+    expect(lite.info.count).toBe(0);
+    expect(lite.info.drawCalls).toBe(0);
+    for (const k of [a, b, low, lite]) k.dispose();
+  });
+  it('holds one still frame under reduced motion and moves otherwise', () => {
+    const sum = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) for (const v of g.attributes.position.array) n += v; }); return n.toFixed(4); };
+    const snap = (/** @type {boolean} */ reducedMotion) => {
+      const k = mk({ reducedMotion }), out = [];
+      for (let t = 0; t < 120; t += 1) {
+        k.update(t, { x: 8, z: 30 });
+        if (t % 119 === 0) out.push(sum(k.birds.object) + "|" + sum(k.insects.object));
+      }
+      k.dispose();
+      return out;
+    };
+    const still = snap(true), live = snap(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+  });
+  it('is in the life as two meshes, the old box birds keep their names but are not drawn, and no clock or random number is read', () => {
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    expect(sc.getObjectByName('kettlequay:birds')).toBeTruthy();
+    expect(sc.getObjectByName('kettlequay:insects')).toBeTruthy();
+    expect(life.state().birds).toBe(LP.GULLS.length + LP.PIGEONS.length);
+    for (const b of Q.BIRDS) expect(sc.getObjectByName('kettlequay:' + b.name)?.visible, b.name).toBe(false);
+    life.dispose();
+    expect(readSource('src/world/kettlequaybirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/kettlequay.js')).not.toMatch(/kettlequaybirds|naturebirds|natureinsects/);
   });
 });
 

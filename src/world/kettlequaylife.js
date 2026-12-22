@@ -13,7 +13,7 @@ import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
 import { createKettlequayFolk } from './kettlequayfolk.js';
-import { createKettlequayWild } from './kettlequaywild.js';
+import { createKettlequayWild } from './kettlequaywild.js'; import { createKettlequayBirds } from './kettlequaybirds.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
@@ -89,14 +89,14 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
 
   // ---- the cast: the plan's spots; the strays stand on the ground's own height, the boats and swifts are far and high ----------------------------------------------------------------
   const cats = Q.CATS.map((c) => { const f = cat(c); f.root.name = 'kettlequay:cat:' + c.name; group.add(f.root); return { c, f }; });
-  const birds = Q.BIRDS.map((b) => { const f = bird(b.kind); f.root.name = 'kettlequay:' + b.name; group.add(f.root); return { b, f }; });
+  const birds = Q.BIRDS.map((b) => { const f = bird(b.kind); f.root.name = 'kettlequay:' + b.name; f.root.visible = false; /* (redrawn with the nature kit: kettlequaybirds.js) */ group.add(f.root); return { b, f }; });
   const boats = bare ? [] : Q.BOATS.map((b) => { const r = boat(b); r.name = 'kettlequay:' + b.name; group.add(r); return r; });
   const swifts = bare ? [] : Array.from({ length: Q.SWIFTS }, (_, i) => { const r = swift(); r.name = 'kettlequay:swift' + i; group.add(r); return r; });
 
   // the six shopkeepers and the round of doors (kettlequayfolk.js): the people only when the walk hands the people kit
   const folk = createKettlequayFolk({ scene, people: ctx.people, lodNear: ctx.lodNear, reducedMotion: still, audio, ground });
   const wild = createKettlequayWild({ ground: ground.y, reducedMotion: still, tier: ctx.tier }); // the hedgehogs and the lizard (the nature kit; kettlequaywild.js)
-  group.add(wild.object);
+  group.add(wild.object); const kq = createKettlequayBirds({ ground: ground.y, reducedMotion: still, tier: ctx.tier }); group.add(kq.birds.object, kq.insects.object); // the gulls, pigeons, bees and butterflies (kettlequaybirds.js)
   const pose = { x: 0, z: 0, yaw: 0, go: false }, bp = { x: 0, z: 0, yaw: 0 }, sp = { x: 0, y: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -138,7 +138,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       (r.children[1]?.children ?? []).forEach((w, k) => { w.rotation.z = flap * (k ? -1 : 1); });
     });
     folk.update(dt, _t, catAt);
-    wild.update(still ? 0 : S, catAt ?? null);
+    wild.update(still ? 0 : S, catAt ?? null); kq.update(still ? 0 : S, catAt ?? null);
     const near = new Set(Q.soundsNear(catAt));
     L.SOUND_SPOTS.forEach((_s, i) => {
       const k = Math.floor(S / Q.SOUND_PERIOD + i * 0.37);
@@ -164,7 +164,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       if (disposed) return;
       disposed = true;
       folk.dispose();
-      wild.dispose();
+      wild.dispose(); kq.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
