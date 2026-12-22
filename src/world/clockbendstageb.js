@@ -10,6 +10,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { bx, flat, cyl, face, railing, STONE, WALL, IRON, RED, GLASS, WOOD } from './clockbenddraw.js';
 import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge } from './clockbendtown.js';
+import { drawRock } from './clockbendrock.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
@@ -125,7 +126,7 @@ function drawPark(/** @type {Ink} */ ink) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality) {
     const M = { ...K.hollowMaterials(), glass: litMaterial(0xffffff, { vertexColors: true, transparent: true, opacity: 0.38, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false }) };
     const kit = K.createKit('clockbendb');
     const ink = { kit, M };
@@ -144,7 +145,7 @@ ST.b = Object.freeze({
     drawHall(ink);
     drawTerrace(ink);
     drawHedges(ink);
-    drawFarBridge(ink);
+    drawFarBridge(ink); drawRock(scene, quality);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
