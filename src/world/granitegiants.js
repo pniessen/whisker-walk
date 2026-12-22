@@ -12,7 +12,8 @@ const _a = new THREE.Color(), _b = new THREE.Color();
 /** The giant's trunk as one painted, non-indexed piece (position, normal, uv, colour: it merges with the kit's other painted geometry). Radius never passes 1.3 r (the foot is 1.24 r, plus a little jitter): the grove's collider is 1.3 r. */
 export function giantTrunk(/** @type {{ x: number, z: number, r: number, h: number }} */ g) {
   const ys = [0, 3.2, g.h * 0.5, g.h * 0.78, g.h], ks = [1.24, 1.08, 1.0, 0.8, 0.62];
-  const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const vert = (/** @type {number} */ ring, /** @type {number} */ jj) => {
     const j = jj % SIDES; // the last side closes on the first: same vertex, no seam
     const groove = j % 2 === 1, jit = (hash01(g.x + j, g.z + ring, 21) - 0.5) * 0.09, depth = (groove ? 0.15 : 0) * (1 - ring * 0.12);
