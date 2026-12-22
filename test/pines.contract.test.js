@@ -415,3 +415,55 @@ describe('the needle litter', () => {
     expect(tint(60, 0)).toEqual([1, 1, 1]);
   });
 });
+
+// ---------- the painted ground (beauty pass: ground texture; src/world/pinesground.js, the nature kit) ----------
+describe('the painted ground', () => {
+  const buildAt = (tier) => { const scene = new THREE.Scene(); const area = pines.build(scene, { water: { quality: tier, reducedMotion: false } }); return { scene, area }; };
+  const dressOf = (scene) => scene.children.find((c) => c.name === 'natureground:dressing');
+  const tris = (m) => (m?.geometry ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0);
+  let HIGH;
+  beforeAll(() => { HIGH = buildAt('high'); });
+
+  it('paints the forest floor itself (no new draw) and adds one merged dressing mesh', () => {
+    const ground = HIGH.scene.children.find((c) => c.userData.ground);
+    expect(ground.material.name).toBe('natureground:turf');
+    expect(HIGH.scene.children.filter((c) => c.name === 'natureground:dressing').length).toBe(1);
+  });
+
+  it('keeps the dressing under the triangle cap, the same every build', () => {
+    const t = tris(dressOf(HIGH.scene));
+    expect(t).toBeGreaterThan(300);
+    expect(t).toBeLessThanOrEqual(2500);
+    expect(tris(dressOf(buildAt('high').scene))).toBe(t);
+  });
+
+  it('draws about half on LOW and none on LITE', () => {
+    const t = tris(dressOf(HIGH.scene));
+    const low = tris(dressOf(buildAt({ name: 'low', rung: 3 }).scene));
+    expect(low).toBeLessThanOrEqual(Math.ceil(t * 0.62));
+    expect(low).toBeGreaterThan(0);
+    expect(tris(dressOf(buildAt({ bare: true, rung: 7 }).scene))).toBe(0);
+  });
+
+  it('keeps every piece inside the forest, off the paths and out of the colliders', () => {
+    const pos = dressOf(HIGH.scene).geometry.attributes.position;
+    const onPath = (x, z) => pines.PINES_PATHS.some((s) => {
+      const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - (s[0] + t * dx), z - (s[1] + t * dz)) < 1.3;
+    });
+    let bad = 0;
+    for (let i = 0; i < pos.count; i += 3) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (Math.abs(x) > 49.8 || Math.abs(z) > 49.8) bad++; // (the forest is 50 m each way; a tuft's blades reach a little past its centre)
+      if (onPath(x, z)) bad += 1000;
+      for (const c of HIGH.area.colliders) if (Math.hypot(x - c.x, z - c.z) < c.r - 0.05) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+
+  it('holds still: reduced motion builds the same picture (nothing moves)', () => {
+    const scene = new THREE.Scene();
+    pines.build(scene, { water: { quality: 'high', reducedMotion: true } });
+    expect(tris(dressOf(scene))).toBe(tris(dressOf(HIGH.scene)));
+  });
+});
