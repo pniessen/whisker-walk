@@ -1,7 +1,7 @@
 // GULL CRATER ISLE: THE PAINTED GROUND (beauty pass, round two). The lawn and the windy hill were colour with no grain, and a brown patch ended in a hard line at the hill's foot. Now both
 // meshes keep their shape and take the shared nature kit's painted ground (natureground.js): one colour map read by world x and z, so the lawn and the hill share it and no seam can show, with the
 // kit's turf pattern (tussocks and stamped blades) on top. Round one's colours are kept as zones: dry stretches bleach to straw, damp ones go to deep clover, the wind has stripped patches
-// of the hill and the lawn to red scoria, the crater's shore is black cinder gravel, the hill is a shade deeper than the lawn, and the paths are the calmest strip. Every edge is wobbled by noise.
+// of the hill and the lawn to red scoria, the hill is a shade deeper than the lawn, and the paths are the calmest strip. Every edge is wobbled by noise.
 // No new draw (the two meshes' own materials are swapped and come back on dispose), no light, no collider, nothing moves. LITE shows the colours only. Lazy stage only.
 import * as P from './windisleplan.js';
 import { makePaintedGround } from './natureground.js';
@@ -29,8 +29,7 @@ export const WINDISLE_GROUND_RECIPE = Object.freeze({
     { near: (x, z) => dryness(x, z) * 12, from: 4.2, within: 5.6, ground: 'turf', amount: 0.4, modeAmount: 0, wobble: 2 }, // damp ones are deep clover
     { near: (x, z) => patch(bareness(x, z), 0.83), from: 0, within: 1.8, ground: 'redEarth', amount: 0.48, wobble: 1.8 }, // the wind has stripped the turf to red scoria
     { near: (x, z) => Math.hypot(x - H.x, z - H.z) - H.r, from: -1, within: 2.5, ground: 'turf', amount: 0.15, modeAmount: 0, wobble: 2 }, // the hill a shade deeper than the lawn
-    { near: (x, z) => Math.hypot(x - L.x, z - L.z) - L.r, from: 1.2, within: 4.2, colour: 0x77716a, amount: 0.65, mode: 0.85, wobble: 1.2 }, // the crater's shore: black cinder gravel
-    { near: P.PATHS.slice(0, 2), from: 0.2, within: 2.2, ground: 'straw', amount: 0.3, wobble: 0.9 }, // a dry verge
+    { near: P.PATHS.slice(0, 2), from: 0.2, within: 2.6, ground: 'turf', amount: 0.55, modeAmount: 0, wobble: 0.9 }, // round two: the grass beside the trails a little deeper (the pale gravel apron at the lake is gone: its shore is the lawn)
     { near: P.PATHS.slice(0, 2), from: -0.25, within: 0.45, colour: 0xb59a6e, amount: 0.92, mode: 0, wobble: 0.35 }, // the worn path, the colour of the trail laid over the lawn, so the hill's stretch of it joins that one with no step
   ]),
   key: 'windisle',
