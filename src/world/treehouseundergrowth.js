@@ -57,15 +57,16 @@ export function flowerSpots() {
  * @param {{ scene: import('three').Scene, tier?: unknown, reducedMotion?: boolean }} o
  */
 export function drawUndergrowth(o) {
-  const tier = tierName(/** @type {import('./natureplantbase.js').TierLike} */ (o.tier));
   /** @type {PlantResult[]} */ const parts = [];
+  const tier = tierName(/** @type {import('./natureplantbase.js').TierLike} */ (o.tier));
   if (tier !== 'lite') {
     const area = { minX: Math.min(...DRIFTS.map((d) => d.x - d.rx)), maxX: Math.max(...DRIFTS.map((d) => d.x + d.rx)), minZ: Math.min(...DRIFTS.map((d) => d.z - d.rz)), maxZ: Math.max(...DRIFTS.map((d) => d.z + d.rz)) };
     parts.push(makeMeadow({ area, ok: groundOk, count: MEADOW_COUNT, edge: 1.0, flowers: 0.45, colours: MEADOW_FLOWERS, grass: GRASS, back: [0, -1], seed: SEED, tier, reducedMotion: o.reducedMotion }));
     parts.push(makeFlowers({ head: 'open', placements: flowerSpots(), colours: BLOOMS, seed: SEED + 7, tier, reducedMotion: o.reducedMotion }));
+    for (const p of parts) o.scene.add(p.object);
   }
-  for (const p of parts) o.scene.add(p.object);
   return {
+    ready: Promise.resolve(), // (the pictures' page and the tests wait on it)
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of parts) p.update(t, cat); },
     dispose() { for (const p of parts.splice(0)) { o.scene.remove(p.object); p.dispose(); } },
     triangles() { return parts.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0); },

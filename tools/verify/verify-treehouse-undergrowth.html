@@ -24,6 +24,7 @@
   const area = build(scene);
   const tier = q.get('tier') || 'high';
   const grow = q.get('grow') !== '0' && ST.lift?.undergrowth ? ST.lift.undergrowth({ scene, tier, reducedMotion: q.has('still') }) : null;
+  await grow?.ready;
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();

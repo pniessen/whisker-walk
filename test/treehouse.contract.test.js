@@ -2744,17 +2744,17 @@ describe('the undergrowth: two drifts of the kit\'s meadow and wild flowers', as
   const U = await import('../src/world/treehouseundergrowth.js');
   const { TRACK } = M_treehousebeauty;
   const P = M_treehouseplan;
-  const at = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const g = U.drawUndergrowth({ scene, tier, reducedMotion }); return { scene, g }; };
+  const at = async (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const g = U.drawUndergrowth({ scene, tier, reducedMotion }); await g.ready; return { scene, g }; };
   const meshes = (scene) => { const out = []; scene.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
   const spots = (scene) => meshes(scene).flatMap((m) => { const a = m.instanceMatrix.array; return Array.from({ length: m.count }, (_, i) => ({ x: a[i * 16 + 12], z: a[i * 16 + 14], y: a[i * 16 + 13] })); });
-  it('the same seed gives the same plants', () => {
-    const a = spots(at('high').scene), b = spots(at('high').scene);
+  it('the same seed gives the same plants', async () => {
+    const a = spots((await at('high')).scene), b = spots((await at('high')).scene);
     expect(a.length).toBeGreaterThan(30);
     expect(b).toEqual(a);
     expect(U.flowerSpots()).toEqual(U.flowerSpots());
   });
-  it('every plant stands inside a bank, off the track, the colliders, the raised strips and the spots', () => {
-    const list = spots(at('high').scene);
+  it('every plant stands inside a bank, off the track, the colliders, the raised strips and the spots', async () => {
+    const list = spots((await at('high')).scene);
     for (const s of list) {
       expect(U.DRIFTS.some((d) => ((s.x - d.x) / d.rx) ** 2 + ((s.z - d.z) / d.rz) ** 2 < 1)).toBe(true);
       for (const [tx, tz] of TRACK) expect(Math.hypot(s.x - tx, s.z - tz)).toBeGreaterThan(1.5);
@@ -2765,8 +2765,8 @@ describe('the undergrowth: two drifts of the kit\'s meadow and wild flowers', as
       expect(s.y).toBe(0);
     }
   });
-  it('counts and cost are capped: at most 2,500 triangles and 2 draw calls; LOW about half; LITE none', () => {
-    const hi = at('high'), lo = at('low'), lite = at('lite');
+  it('counts and cost are capped: at most 2,500 triangles and 2 draw calls; LOW about half; LITE none', async () => {
+    const hi = await at('high'), lo = await at('low'), lite = await at('lite');
     expect(hi.g.triangles()).toBeLessThanOrEqual(2500);
     expect(hi.g.draws()).toBeLessThanOrEqual(2);
     expect(meshes(hi.scene).length).toBeLessThanOrEqual(2);
@@ -2775,10 +2775,13 @@ describe('the undergrowth: two drifts of the kit\'s meadow and wild flowers', as
     expect(meshes(lite.scene)).toHaveLength(0);
     for (const k of [hi, lo, lite]) { let lights = 0; k.scene.traverse((o) => { if (o.isLight) lights++; }); expect(lights).toBe(0); }
   });
-  it('reduced motion holds one still frame; the walk\'s clock moves the plants otherwise', () => {
-    const frame = (reducedMotion, t) => { const { scene, g } = at('high', reducedMotion); g.update(t, { x: 0, z: 25 }); return meshes(scene).map((m) => JSON.stringify(m.material.userData?.uniformsSnapshot ?? m.material.customProgramCacheKey?.())); };
-    expect(frame(true, 1)).toEqual(frame(true, 9));
-    const { g } = at('high'); g.update(1, undefined); g.update(2, { x: 0, z: 25 }); g.dispose();
+  it('reduced motion holds one still frame; the walk\'s clock moves the plants otherwise', async () => {
+    const time = async (reducedMotion, t) => { const { scene, g } = await at('high', reducedMotion); g.update(t, { x: 0, z: 25 }); return meshes(scene).map((m) => m.material.userData.plantUniforms.uTime.value); };
+    const still = await time(true, 1);
+    expect(still.length).toBe(2);
+    expect(await time(true, 9)).toEqual(still);
+    expect(await time(false, 9)).toEqual([9, 9]);
+    const { g } = await at('high'); g.update(1, undefined); g.update(2, { x: 0, z: 25 }); g.dispose();
   });
   it('draws no random number and reads no clock', () => {
     const src = readSource('../src/world/treehouseundergrowth.js');
