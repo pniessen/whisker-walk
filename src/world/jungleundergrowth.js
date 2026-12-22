@@ -9,7 +9,7 @@ import * as P from './jungleplan.js';
 
 /** The drifts: { x, z, r } a soft blob each (metres). The pool's drift hugs the water's edge on its far side; the second rises at the tree foot east of the signpost; the third lines the lodge yard's edge. */
 export const DRIFTS = Object.freeze([{ x: -8.4, z: 28.6, r: 3.6 }, { x: 7.8, z: 31.2, r: 3.6 }, { x: 5.4, z: 23.6, r: 2.8 }].map((d) => Object.freeze(d)));
-export const UNDER = Object.freeze({ tufts: 34, flowers: 12, grass: 0x77953a, seeds: [0xcdbf7a, 0xb9bd78, 0xc8b070], petals: [0xe65a86, 0xf08c34, 0xf3ecd8], seed: 0x6a75 });
+export const UNDER = Object.freeze({ tufts: 34, flowers: 12, poolTufts: 12, poolGrass: 0x89c16b, poolSeeds: [0xa9c97a, 0xbfd08a, 0xc8c47c], grass: 0x77953a, seeds: [0xcdbf7a, 0xb9bd78, 0xc8b070], petals: [0xe65a86, 0xf08c34, 0xf3ecd8], seed: 0x6a75 });
 /** Where the cat's arrival path runs: the spawn, the ring and the walk from the ring to the lodge's steps keep a clear lane of this half-width (metres). */
 const LANE = 2.4;
 
@@ -20,8 +20,8 @@ const laneDist = (/** @type {number} */ x, /** @type {number} */ z) => {
 };
 
 /** True where a tuft or flower may stand: inside a drift, off the path lane, the ring, the pool's water, the signpost, the colliders, the river and the lodge. Pure. */
-export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z, solid = P.jungleColliders()) {
-  if (!DRIFTS.some((d) => Math.hypot(x - d.x, z - d.z) < d.r)) return false;
+export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z, solid = P.jungleColliders(), /** @type {readonly { x: number, z: number, r: number }[]} */ drifts = DRIFTS) {
+  if (!drifts.some((d) => Math.hypot(x - d.x, z - d.z) < d.r)) return false;
   if (laneDist(x, z) < LANE) return false;
   if (Math.hypot(x - P.RING.x, z - P.RING.z) < 4.2) return false;
   if (Math.hypot(x - P.MOSS_POOL.x, z - P.MOSS_POOL.z) < P.MOSS_POOL.r + 0.35) return false; // the water itself stays clear
@@ -51,21 +51,28 @@ const rungOf = (/** @type {string | { name?: string, rung?: number, bare?: boole
 /** `ctx` = { scene, tier, reducedMotion }. Returns { meadow, flowers, ready, update(t, cat), dispose() }; the kit loads lazily (its own chunk), so meadow and flowers are null until `ready` resolves; on LITE nothing is ever drawn. */
 export function createUndergrowth(/** @type {{ scene: { add: (o: object) => void, remove: (o: object) => void }, tier?: string | { name?: string, rung?: number, bare?: boolean } | null, reducedMotion?: boolean }} */ { scene, tier = 'high', reducedMotion = false }) {
   const rung = rungOf(tier);
-  /** @type {{ meadow: KitPlants | null, flowers: KitPlants | null, ready: Promise<void>, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} */
-  const self = { meadow: null, flowers: null, ready: Promise.resolve(), update() {}, dispose() {} };
+  /** @type {{ meadow: KitPlants | null, pool: KitPlants | null, flowers: KitPlants | null, ready: Promise<void>, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} */
+  const self = { meadow: null, pool: null, flowers: null, ready: Promise.resolve(), update() {}, dispose() {} };
   if (rung === 'lite') return self;
   let gone = false;
   self.ready = import('./natureplant.js').then(({ makeMeadow, makeFlowers }) => {
     if (gone) return;
-    const solid = P.jungleColliders(); const xs = DRIFTS.map((d) => d.x); const zs = DRIFTS.map((d) => d.z); const R = Math.max(...DRIFTS.map((d) => d.r));
-    const meadow = makeMeadow({
-      area: { minX: Math.min(...xs) - R, maxX: Math.max(...xs) + R, minZ: Math.min(...zs) - R, maxZ: Math.max(...zs) + R }, ok: (x, z) => undergrowthOk(x, z, solid), count: UNDER.tufts, edge: 0.9, back: [0, -1],
-      flowers: 0.3, colours: UNDER.petals, grass: UNDER.grass, seedColours: [...UNDER.seeds], height: 1, y: P.jungleY, seed: UNDER.seed, tier: rung, reducedMotion,
-    });
+    const solid = P.jungleColliders();
+    /** One kit meadow for a set of drifts, in the colour of the ground they stand on. */
+    const meadowOf = (/** @type {{ x: number, z: number, r: number }[]} */ ds, /** @type {number} */ count, /** @type {number} */ grass, /** @type {number[]} */ seeds, /** @type {number} */ seed) => {
+      const xs = ds.map((d) => d.x); const zs = ds.map((d) => d.z); const R = Math.max(...ds.map((d) => d.r));
+      return makeMeadow({
+        area: { minX: Math.min(...xs) - R, maxX: Math.max(...xs) + R, minZ: Math.min(...zs) - R, maxZ: Math.max(...zs) + R }, ok: (x, z) => undergrowthOk(x, z, solid, ds), count, edge: 0.9, back: [0, -1],
+        flowers: 0.3, colours: UNDER.petals, grass, seedColours: seeds, height: 1, y: P.jungleY, seed, tier: rung, reducedMotion,
+      });
+    };
+    const meadow = meadowOf(DRIFTS.slice(1), UNDER.tufts - UNDER.poolTufts, UNDER.grass, [...UNDER.seeds], UNDER.seed);
+    // The moss-pool drift takes the lawn's own green (about 0x89c16b lit), with greener seed heads.
+    const pool = meadowOf(DRIFTS.slice(0, 1), UNDER.poolTufts, UNDER.poolGrass, [...UNDER.poolSeeds], UNDER.seed + 9);
     const flowers = makeFlowers({ head: 'open', placements: flowerSpots(UNDER.flowers, solid), colours: [...UNDER.petals], seed: UNDER.seed + 5, tier: rung, reducedMotion });
-    scene.add(meadow.object); scene.add(flowers.object); self.meadow = meadow; self.flowers = flowers;
+    scene.add(meadow.object); scene.add(pool.object); scene.add(flowers.object); self.meadow = meadow; self.pool = pool; self.flowers = flowers;
   });
-  self.update = (t, cat) => { self.meadow?.update(t, cat); self.flowers?.update(t, cat); };
-  self.dispose = () => { gone = true; for (const k of [self.meadow, self.flowers]) if (k) { scene.remove(k.object); k.dispose(); } self.meadow = null; self.flowers = null; };
+  self.update = (t, cat) => { self.meadow?.update(t, cat); self.pool?.update(t, cat); self.flowers?.update(t, cat); };
+  self.dispose = () => { gone = true; for (const k of [self.meadow, self.pool, self.flowers]) if (k) { scene.remove(k.object); k.dispose(); } self.meadow = null; self.pool = null; self.flowers = null; };
   return self;
 }
