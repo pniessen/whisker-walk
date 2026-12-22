@@ -177,9 +177,11 @@ const STONE = [0x9a9aa2, 0x8e8c92, 0xa6a39f, 0x84858d].map((h) => new THREE.Colo
 /**
  * A beach boulder's own skin, in place of the plain grey cut stone b.rock() makes: the same stone, the same size and place (top at 0.8, so the perch stands on it), but worn:
  * an uneven, rounded shape, bedding lines that run across it in two or three tones, a darker, damp foot and a sun-bleached shoulder.
- * Seeded by the boulder's own place. Same mesh, same material kind, so no new draw call.
+ * Seeded by the boulder's own place. Same mesh, one shared material, so no new draw call.
  */
-export function weatherBoulder(/** @type {THREE.Mesh} */ mesh) {
+/** The one material every boulder shares (so the walk merges them as it merged the plain ones). */
+export const stoneMaterial = () => litMaterial(0xffffff, { vertexColors: true, flatShading: true, roughness: 0.95 });
+export function weatherBoulder(/** @type {THREE.Mesh} */ mesh, /** @type {THREE.Material} */ material) {
   const seed = mesh.position.x * 3.7 + mesh.position.z * 5.3;
   const geo = new THREE.IcosahedronGeometry(0.5, 1).toNonIndexed();
   const pos = geo.attributes.position;
@@ -204,7 +206,7 @@ export function weatherBoulder(/** @type {THREE.Mesh} */ mesh) {
   mesh.geometry.dispose();
   mesh.geometry = geo;
   const old = /** @type {THREE.Material} */ (mesh.material);
-  mesh.material = litMaterial(0xffffff, { vertexColors: true, flatShading: true, roughness: 0.95 });
+  mesh.material = material;
   old.dispose();
   return mesh;
 }

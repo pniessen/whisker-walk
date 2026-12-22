@@ -13,7 +13,7 @@ import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
-import { strata, dropFaces, weatherBoulder } from './seasiderock.js';
+import { strata, dropFaces, weatherBoulder, stoneMaterial } from './seasiderock.js';
 
 export { wetness } from './seasidewet.js';
 
@@ -561,7 +561,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // beach props. Two of these four boulders have carried perches since v11
   // ((-8,10) and the "overlook boulder" at (-28,18)); the rest of the sand is
   // scenery, and CF-9b opens it — see clawPerches below.
-  for (const [x, z] of SEASIDE_ROCKS) scene.add(weatherBoulder(b.rock(x, z)));
+  const rockMat = stoneMaterial(); for (const [x, z] of SEASIDE_ROCKS) scene.add(weatherBoulder(b.rock(x, z), rockMat));
 
   // a dune ledge beside the overlook boulder — second step of a short climb
   // chain (boulder y 0.72 -> ledge y 1.9), 1.41 horizontally and 1.18
@@ -595,7 +595,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   for (const [x, z] of SEASIDE_BUSHES) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // a few more rocks and beach plants scattered on the sand
-  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(weatherBoulder(b.rock(x, z))); addSealRock(scene, { rock: { x: 31.5, z: 4 }, buoy: { x: 28.4, z: 6.8 }, stones: [[25.8, 22], [25.9, 16], [25.8, 10], [26, 5]].map(([x, z]) => ({ x, z })) }); // the Sea Legs trial's seal rock, buoy and stepping rocks (src/trials/courses/seaside.js)
+  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(weatherBoulder(b.rock(x, z), rockMat)); addSealRock(scene, { rock: { x: 31.5, z: 4 }, buoy: { x: 28.4, z: 6.8 }, stones: [[25.8, 22], [25.9, 16], [25.8, 10], [26, 5]].map(([x, z]) => ({ x, z })) }); // the Sea Legs trial's seal rock, buoy and stepping rocks (src/trials/courses/seaside.js)
   for (const [x, z] of SEASIDE_BUSHES_EXTRA) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // driftwood washed up at the sand line. Thin-member rule: 0.15 by 0.25, so
