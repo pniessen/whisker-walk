@@ -31,6 +31,7 @@ import { setSeason, seasonData, frostMeshes } from './lighthouseseason.js';
 import { hourLook, hourNow } from './lighthouseday.js';
 import { createLighthouseLife } from './lighthouselife.js';
 import './lighthousewords.js';
+import { lighthouseTreeColliders } from './lighthouseplants.js';
 import { phrase } from '../clanphrases.js';
 
 export { LIGHTHOUSE_BOUNDS, LIGHTHOUSE_SPAWN } from './lighthouseplan.js';
@@ -132,7 +133,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
       name: plan.name,
       bounds: plan.bounds,
       spawn: plan.spawn,
-      colliders: solidWalls(plan.colliders, lighthouseSolids()),
+      colliders: [...solidWalls(plan.colliders, lighthouseSolids()), ...lighthouseTreeColliders()], // the trees' trunks (lighthouseplants.js)
       waters: plan.waters,
       waterFx: [seaEast, seaWest],
       perches: named(plan.perches, PERCH_WORDS, (o) => o.label),
