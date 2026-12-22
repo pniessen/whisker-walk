@@ -17,7 +17,7 @@ import { hash01 } from './hashmath.js';
 /** @typedef {'quad' | 'bird' | 'lizard' | 'frog' | 'turtle' | 'crab'} Form */
 /** @typedef {{ form: Form, len: number, girth: number, wide: number, hips: number, waist: number, deep: number, lean: number, legLen: number, hindLen: number, legR: number, hindR: number, foot: number, hindFoot: number, splay: number, neckLen: number, neckUp: number, neckS: number, headLen: number, headR: number, headW: number, snout: number, snoutR: number, snoutDrop: number, headDown: number, earLen: number, earW: number, earBack: number, earOut: number, earTip: number, tailLen: number, tailR: number, tailUp: number, tailBush: number, tailCurl: number, tailJoin: boolean, tailFlat: number, tailDroop: number, eye: number, eyeUp: number, eyeFwd: number, eyeHex: number, eyeRing: number, coat: number, belly: number, marks: Mark[], extra: Extra }} Body */
 /** What the walk needs to know of a built body. */
-/** @typedef {{ len: number, height: number, hipY: number, chestY: number, legLen: number, hindLen: number, frontZ: number, hindZ: number, spread: number, headY: number }} Size */
+/** @typedef {{ len: number, height: number, hipY: number, chestY: number, legLen: number, hindLen: number, frontZ: number, hindZ: number, spread: number, headY: number, splay: number }} Size */
 /** @typedef {{ hex: number[], pos: Float32Array, index: number[], bone: Uint8Array, wt: Float32Array, pivots: number[][], axes: ('x' | 'y')[], triangles: number, size: Size }} Template */
 
 const add = (/** @type {number[]} */ a, /** @type {number[]} */ b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -64,6 +64,7 @@ function spine(/** @type {Body} */ sp) {
   const yc = sp.legLen + G * sp.deep, yh = sp.hindLen + Gh * 0.95;
   const lean = (/** @type {number} */ z) => z * sp.lean;
   const zHip = -L / 2 + Gh * 0.9, zChest = L / 2 - G * 1.0;
+  const under = sp.form === 'turtle'; // its chest and neck stay low, inside the shell
   /** @type {Knot[]} */
   const body = [
     { p: [0, yh + Gh * 0.08 + lean(-L / 2 + Gh * 0.3), -L / 2 + Gh * 0.3], w: Wh * 0.55, h: Gh * 0.55, lo: 0.9, s: 0.02 },
@@ -71,7 +72,7 @@ function spine(/** @type {Body} */ sp) {
     { p: [0, yh + lean(zHip), zHip], w: Wh, h: Gh, lo: 0.95, s: 0.22 },
     { p: [0, (yh + yc) / 2 + G * 0.04 + lean((zHip + zChest) / 2), (zHip + zChest) / 2], w: ((Wh + Wc) / 2) * sp.waist, h: ((Gh + G) / 2) * sp.waist, lo: 0.88, s: 0.5 },
     { p: [0, yc + lean(zChest), zChest], w: Wc, h: G, lo: 1, s: 0.78 },
-    { p: [0, yc + G * 0.1 + lean(L / 2 - G * 0.4), L / 2 - G * 0.4], w: Wc * 0.88, h: G * 0.9, lo: 0.95, s: 0.92 },
+    { p: [0, yc + G * (under ? 0 : 0.1) + lean(L / 2 - G * 0.4), L / 2 - G * 0.4], w: Wc * 0.88, h: G * (under ? 0.7 : 0.9), lo: 0.95, s: 0.92 },
   ];
   // the tail, as part of the body (tip first), or a rounded rump for a separate tail
   const tail = /** @type {Knot[]} */ ([]);
@@ -95,11 +96,12 @@ function spine(/** @type {Body} */ sp) {
     body.unshift({ p: [0, yh + Gh * 0.12 + lean(-L / 2), -L / 2], w: Wh * 0.2, h: Gh * 0.2, s: 0 });
   }
   // the neck: from the shoulders along `neckUp`, with an S for a heron
-  const N0 = [0, yc + G * 0.38 + lean(L / 2), L / 2 - G * 0.05], d = [0, Math.sin(sp.neckUp), Math.cos(sp.neckUp)];
+  const root = under ? 0.44 : 0.78, rootW = under ? 0.42 : 0.74;
+  const N0 = [0, yc + G * (under ? -0.02 : 0.38) + lean(L / 2), L / 2 - G * 0.05], d = [0, Math.sin(sp.neckUp), Math.cos(sp.neckUp)];
   const neck = /** @type {Knot[]} */ ([]);
   const nn = sp.neckLen > G * 2.5 ? 4 : 2, headR = sp.headR, headW = sp.headW;
   for (let i = 0; i <= nn; i++) {
-    const u = i / nn, r = G * 0.78 + (headR * 0.82 - G * 0.78) * Math.pow(u, 0.7), w = Wc * 0.74 + (headW * 0.82 - Wc * 0.74) * Math.pow(u, 0.7);
+    const u = i / nn, r = G * root + (headR * 0.82 - G * root) * Math.pow(u, 0.7), w = Wc * rootW + (headW * 0.82 - Wc * rootW) * Math.pow(u, 0.7);
     const sway = sp.neckS * sp.neckLen * Math.sin(u * Math.PI * 2) * 0.16;
     neck.push({ p: add(N0, [0, -sway * Math.sin(sp.neckUp) * 0, -sway], 1).map((c, k) => c + d[k] * sp.neckLen * u), w, h: r, lo: 1, s: 1 + u * 0.9 });
   }
@@ -211,6 +213,6 @@ export function buildBody(sp, { low = false, seed = 1 } = {}) {
   for (let i = 1; i < m.pos.length; i += 3) top = Math.max(top, m.pos[i]);
   return {
     hex: m.hex, pos: new Float32Array(m.pos), index: m.index, bone: new Uint8Array(m.bone), wt: new Float32Array(m.wt), pivots, axes, triangles: trianglesOf(m),
-    size: { len: sp.len + sp.headLen + sp.neckLen * Math.cos(sp.neckUp), height: top, hipY: S.yh, chestY: S.yc, legLen: sp.legLen, hindLen: sp.hindLen, frontZ: S.zChest + sp.girth * 0.15, hindZ: S.zHip, spread: S.Wc * 0.5 + (sp.form === 'lizard' || sp.form === 'turtle' || sp.form === 'crab' ? sp.splay : 0), headY: S.headTop },
+    size: { len: sp.len + sp.headLen + sp.neckLen * Math.cos(sp.neckUp), height: top, hipY: S.yh, chestY: S.yc, legLen: sp.legLen, hindLen: sp.hindLen, splay: sp.splay, frontZ: S.zChest + sp.girth * 0.15, hindZ: S.zHip, spread: S.Wc * 0.5 + (sp.form === 'lizard' || sp.form === 'turtle' || sp.form === 'crab' ? sp.splay : 0), headY: S.headTop },
   };
 }
