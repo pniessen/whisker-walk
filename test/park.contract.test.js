@@ -517,14 +517,14 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // beauty-next3: + 5,313 for parkbeauty.js (bench detail, lamp caps, fountain
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
   // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
-  // rock and bark (parkrockbark.js): + about 1,900 for furrowed trunks and coursed seat-wall stones. Raised on purpose, 35,600 -> 37,600 (under 1.25 x 35,600).
-  it('keeps the Park under 37,600 triangles', () => {
+  // rock and bark (parkrockbark.js): + about 1,190 for furrowed trunks (36,765 measured). Raised on purpose, 35,600 -> 36,800 (under 1.25 x 35,600).
+  it('keeps the Park under 36,800 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(37600);
+    expect(total).toBeLessThanOrEqual(36800);
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -895,7 +895,7 @@ describe('City Park — picnic blanket, basket and kite (PRK-4)', async () => {
   });
 });
 
-// Rock and bark (parkrockbark.js): the furrowed trunks, the coursed seat-wall stones and the stained fountain stone, painted into what the park already draws.
+// Rock and bark (parkrockbark.js): the furrowed trunks, painted into what the park already draws.
 describe('City Park — rock and bark', async () => {
   const rb = await import('../src/world/parkrockbark.js');
   const { PARK_PATHS } = await import('../src/world/park.js');
@@ -903,7 +903,7 @@ describe('City Park — rock and bark', async () => {
   const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const total = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += tri(o.geometry); }); return n; };
   const meshes = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
-  const stones = (scene) => scene.children.filter((o) => o.isMesh && rb.WALL_STONES.some(([x, z]) => o.position.x === x && o.position.z === z));
+  const stones = () => []; // the seat-wall stones are another pass's: this one leaves them as they were
   const trunks = (scene) => scene.children.filter((o) => o.userData?.canopyKind && o.userData.canopyKind !== 'birch').map((o) => o.children[0]);
   const fountainBasin = (scene) => scene.children.find((o) => o.isGroup && o.getObjectByName?.('fountainBasin')).getObjectByName('fountainBasin');
   const high = built(), plain = built(lite), low = built(lowT);
@@ -915,7 +915,7 @@ describe('City Park — rock and bark', async () => {
     const added = high.scene.userData.rockBarkTris;
     expect(added).toBeGreaterThan(300);
     expect(added).toBeLessThanOrEqual(rb.RB.trianglesMax);
-    expect(total(high.scene)).toBeLessThanOrEqual(37600);
+    expect(total(high.scene)).toBeLessThanOrEqual(36800);
   });
 
   it('is the same on every build (seeded, no random stream)', () => {
@@ -928,27 +928,21 @@ describe('City Park — rock and bark', async () => {
     try { built(); const a = draws; draws = 0; built(lite); expect(draws).toBe(a); } finally { Math.random = real; }
   });
 
-  it('keeps each seat-wall stone on its square, its top flat at the perch height, and every vertex within a hand of its footprint', () => {
-    expect(stones(high.scene)).toHaveLength(4);
-    for (const m of stones(high.scene)) {
-      const p = m.geometry.attributes.position, perch = high.area.perches.find((q) => q.x === m.position.x && q.z === m.position.z);
-      let top = -Infinity, over = 0;
-      for (let i = 0; i < p.count; i++) { top = Math.max(top, p.getY(i)); over = Math.max(over, Math.abs(p.getX(i)) - 0.5, Math.abs(p.getZ(i)) - 0.5); }
-      expect(m.position.y + top).toBeCloseTo(perch.y, 5);
-      expect(over).toBeLessThan(0.03);
-      expect(m.geometry.attributes.color).toBeTruthy();
-      expect(m.material.vertexColors).toBe(true);
+  it('leaves the seat-wall stones and the fountain exactly as they were', () => {
+    for (const [x, z] of [[4.7, 25], [6.4, 26], [6.5, 27.9], [9.65, 27.9]]) {
+      const m = high.scene.children.find((o) => o.isMesh && o.position.x === x && o.position.z === z);
+      expect(m.geometry.type).toBe('BoxGeometry');
+      expect(m.geometry.attributes.color).toBeUndefined();
     }
+    expect(fountainBasin(high.scene).geometry.attributes.color).toBeUndefined();
   });
 
-  it('keeps every trunk inside its old radius plus a root flare, and the fountain lathes as they were', () => {
+  it('keeps every trunk inside its old radius plus a root flare', () => {
     for (const t of trunks(high.scene)) {
       const p = t.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(0.35 * 1.3);
       expect(t.geometry.attributes.color.count).toBe(p.count);
     }
-    expect(fountainBasin(high.scene).geometry.type).toBe('LatheGeometry');
-    expect(fountainBasin(high.scene).geometry.attributes.color).toBeTruthy();
   });
 
   it('stands every tree it dresses clear of the walks', () => {
