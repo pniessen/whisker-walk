@@ -431,6 +431,13 @@ describe('Wattle Creek: the big plants (beauty pass)', () => {
     }
     for (const t of [...P.ghostGums(), ...P.groveGums()]) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0);
   });
+  it('every ghost gum trunk rises ring by ring (no fold back into a stump)', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    for (const t of P.ghostGums()) {
+      const ys = W.ghostRingHeights(t.s);
+      for (let i = 1; i < ys.length; i++) expect(ys[i], `tree ${t.x}, ${t.z} ring ${i}`).toBeGreaterThan(ys[i - 1] + 0.05);
+    }
+  });
   it('keeps each trunk inside its collider and puts a limb through every koala fork', async () => {
     const m = gumsOf(scene);
     const p = m.geometry.attributes.position;

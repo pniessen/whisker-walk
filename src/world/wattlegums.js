@@ -114,12 +114,18 @@ function leaf(/** @type {Acc} */ a, /** @type {{ n: number }} */ tick, /** @type
   pad(a, p[0], p[1], p[2], r, rnd, base, bronze);
 }
 
+/** The six ring heights of a ghost gum's trunk, always rising (foot sunk in the ground, up to the fork). @param {number} s */
+export function ghostRingHeights(s) {
+  const fork = 0.36 * 3.3 * s;
+  return [-0.2, 0.3, 0.3 + (fork - 0.3) * 0.3, 0.3 + (fork - 0.3) * 0.55, 0.3 + (fork - 0.3) * 0.8, fork];
+}
+
 /** @param {Acc} a @param {{ x: number, z: number, s: number, colour: number }} t @param {number} level */
 function ghostGum(a, t, level) {
   const rnd = mulberry32(Math.floor(hash01(t.x, t.z, 9101) * 2 ** 30)), s = t.s, salt = Math.floor(hash01(t.x, t.z, 9102) * 90), tick = { n: 0 };
   const H = 3.3 * s, fork = 0.36 * H, lean = rnd() * 6.28, leanAmt = 0.1 + rnd() * 0.12;
   const cream = col(GHOST.cream), pink = col(GHOST.pink), grey = col(GHOST.grey), foot = col(GHOST.foot), limbC = col(GHOST.limb), leafC = col(GHOST.leaf);
-  const ys = [-0.2, 0.3, 0.7 * s, fork * 0.5, fork * 0.78, fork];
+  const ys = ghostRingHeights(s);
   const rr = [0.33 * s, 0.28 * s, 0.24 * s, 0.22 * s, 0.2 * s, 0.18 * s];
   /** @type {V3[]} */ const tp = ys.map((y, i) => [t.x + Math.cos(lean) * leanAmt * (y + 0.2) * (i ? 1 : 0) + Math.sin(i * 1.7 + salt) * 0.06 * s, y, t.z + Math.sin(lean) * leanAmt * (y + 0.2) * (i ? 1 : 0) + Math.cos(i * 1.3 + salt) * 0.06 * s]);
   tube(a, tp, rr, 8, (i, k) => {
