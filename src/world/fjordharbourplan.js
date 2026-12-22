@@ -1,5 +1,5 @@
 // =============================================================================
-// FJORD HARBOUR: THE PLAN (slice 1: the place). A rowing world between rock walls (walkable box 70 x 140 m, north
+// FJORD HARBOUR: THE PLAN (slice 1: the place). (The spruce groves of the big-plants pass: fjordTreePlan, below the shore stones.) A rowing world between rock walls (walkable box 70 x 140 m, north
 // is -z): the fjord's water runs north between 18 to 24 m rock walls, 8 to 30 m wide; the village sits on the south
 // shore (four painted wooden houses, a boathouse, three drying racks); the jetty is the arrival; Echo Narrows pinches
 // the water to 8 m; the shelf path climbs the west wall (about 80 m, 1 in 16, a stone lip on the water side) to
@@ -221,6 +221,31 @@ export function shoreStones() {
   return out;
 }
 
+// ---- the spruce groves (big-plants pass, round 2): four full groups, drawn by fjordtrees.js, solid trunks here so the walk and the proof both know them --------------------------------------------
+/** Three spruce on the west side of the jetty's landing (the arrival's frame), then three groves on the banks along the shelf path and the east shore path, big old trees in the middle and young ones at the edge. */
+const GROVES = freeze([
+  { x: -7.4, z: 47.6, r: 3.0, n: 3, big: 1.45, small: 0.95 }, // (the east side of the landing keeps the signpost to Snowville, at 6, 50)
+  { x: -27, z: 34, r: 5.4, n: 5, big: 2.2, small: 1.1 }, { x: -27, z: 17, r: 4.6, n: 3, big: 2.0, small: 1.1 }, { x: 26.5, z: 30.5, r: 5.2, n: 7, big: 2.2, small: 1.1 },
+]);
+/** Every spruce: { x, z, scale, yaw }, scale 1 = a 5 m tree. Seeded (the same list every call), young to old, each clear of paths, water, houses and the rest (room), and 1.6 m or more from its neighbours. */
+export function fjordTreePlan() {
+  const rnd = mulberry32(0x5b2e);
+  /** @type {{ x: number, z: number, scale: number, yaw: number }[]} */
+  const spruce = [];
+  GROVES.forEach((g) => {
+    for (let i = 0, tries = 0, placed = 0; placed < g.n && tries < 80; tries++, i++) {
+      const a = (placed * 2.4 + rnd() * 1.4), d = g.n <= 3 && g.r < 3 ? (placed ? 0.6 + 0.4 * placed : 0) * g.r + rnd() * 0.3 : g.r * Math.sqrt((placed + 0.3) / g.n) * (0.8 + rnd() * 0.4);
+      const x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d * 0.9, scale = g.big - (d / g.r) * (g.big - g.small) * 0.9 + (rnd() - 0.5) * 0.25;
+      if (!room(x, z, 0.5 + 0.35 * scale) || spruce.some((s) => Math.hypot(s.x - x, s.z - z) < 1.6 + 0.3 * Math.min(scale, s.scale))) continue;
+      spruce.push(freeze({ x: round2(x), z: round2(z), scale: round2(Math.max(0.8, scale)), yaw: round2(rnd() * 6.283) }));
+      placed++;
+    }
+  });
+  return spruce;
+}
+/** A trunk's circle: the trunk and its root flare, not the crown (the cat walks under the low boughs of the big ones; the crown starts 0.9 m up, times the scale). */
+export const treeColliders = () => fjordTreePlan().map((s) => ({ x: s.x, z: s.z, r: round2(0.3 + 0.07 * s.scale) }));
+
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The four houses, the boathouse, the three drying racks (as { x, z, r } circles), the rock tooth that hides the cove, the shore chain's rocks and the shore stones as circles; the jetty's deck, the shelf path, the paths, the water and the Great Fall's pool are not solid, so these are the only solid structures; nothing solid stands on a path, and the rock walls are drawn data (EDGES), not colliders. */
 export function fjordHarbourColliders() {
@@ -235,6 +260,7 @@ export function fjordHarbourColliders() {
   for (const c of shoreChain()) out.push(c); // the shore chain: keeps a swimmer in the shallows
   for (const c of wallRocks()) out.push(c); // the niche behind Curtain Fall and the face of Thread Fall's bluff
   for (const s of shoreStones()) out.push({ x: s.x, z: s.z, r: round2(0.5 * s.s) }); // the few shore stones: low stones, not rails; the self-check's post-gap warning names them (results/T19.md)
+  for (const c of treeColliders()) out.push(c); // the spruce's trunks
   return out;
 }
 
