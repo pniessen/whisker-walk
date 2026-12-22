@@ -909,4 +909,26 @@ describe('Aurora Ice Bay beauty pass: wind and motion (aurorawind.js)', () => {
     expect(M.gustAt(0, 0, 0)).not.toBe(M.gustAt(10, 0, 0)); // the wave travels across the bay
     for (let t = 0; t < 30; t += 0.7) { const g = M.gustAt(3, 5, t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
   });
+  it('lays each bunting flag top edge on the cord (same in a lull and a gust) and has no white finish pennant', async () => {
+    const M = await WM();
+    const plan = M.windPlan();
+    expect(plan.filter((p) => p.kind === 'flag')).toHaveLength(7);
+    expect(plan.some((p) => p.kind === 'pennant' && p.len === 1.9)).toBe(false);
+    const live = windLife(null);
+    const tops = () => {
+      const pos = live.mesh.geometry.attributes.position.array, out = [];
+      let v = 0;
+      for (const p of M.windFor(plan, null)) { if (p.kind === 'flag') out.push(Array.from(pos.slice(v * 3, v * 3 + 6))); v += (p.segs + 1) * 2; }
+      return out;
+    };
+    live.life.update(0.03, 0, null, null, null);
+    const a = tops();
+    live.life.update(0.03, 2.9, null, null, null);
+    expect(tops()).toEqual(a);
+    const flags = plan.filter((p) => p.kind === 'flag');
+    a.forEach((t, i) => { // the edge has exactly the cord's slope there, never tilts off it
+      const run = Math.hypot(t[3] - t[0], t[5] - t[2]);
+      expect((t[4] - t[1]) / run).toBeCloseTo(flags[i].sag, 3);
+    });
+  });
 });

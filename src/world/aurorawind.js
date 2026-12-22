@@ -1,9 +1,9 @@
 // =============================================================================
 // AURORA ICE BAY, beauty pass "wind and motion": the bay is alive when nothing is happening. A steady cold breeze comes off the open water (the game's own WIND_DIR, src/render/grass.js), and
 // the biggest soft things that stand in it answer it, each in its own time. The spruce already sway through the nature kit (natureplantbase.js), but the bay had no cloth at all, so this adds it:
-//   * a red tapering pennant on each of the arrival's two lamp posts, two streamers (red and white) from each tall start post, a long orange pennant over the finish flag, a teal one on the
+//   * a red tapering pennant on each of the arrival's two lamp posts, two streamers (red and white) from each tall start post, a teal one on the
 //     lookout's lamp post. Each is a strip of eight rows that hangs in a lull and streams out in a gust, with a flutter that runs from root to tip;
-//   * a string of bunting across the arrival, a cord sagging between the two lamp posts with seven small flags that swing in the gusts, so the first view up the trail has something moving in it.
+//   * a string of bunting across the arrival, a cord sagging between the two lamp posts with seven small flags whose top edges lie along the cord while the tips swing in the gusts, so the first view up the trail has something moving in it.
 // (Blowing-snow flakes were tried: flat white pieces read as scraps of paper on the snow, so they were left out.) Gusts travel across the bay along the wind: the same wave moves every piece. All of it is
 // fixed to posts that already stand; nothing that is a collider, a perch, a job thing or a hint moves. ONE merged mesh, ONE draw call, no light, no collider. Seeded only (hash01); the walk's clock drives it
 // (no Date.now, no Math.random). Reduced motion holds one still, pleasantly hanging frame. LOW draws half of the pieces, LITE none. The update reuses its arrays: no garbage per frame.
@@ -15,7 +15,7 @@ import { hash01 } from './hashmath.js';
 
 export const WD = Object.freeze({ maxTris: 500, windX: 0.8, windZ: 0.6, still: 4.2 });
 
-/** @typedef {{ g: number, kind: 'pennant' | 'cord', x: number, y: number, z: number, len: number, w: number, hex: number, taper: number, phase: number, segs: number, hang: number, reach: number, x2: number, z2: number, sag: number }} Piece */
+/** @typedef {{ g: number, kind: 'pennant' | 'cord' | 'flag', x: number, y: number, z: number, len: number, w: number, hex: number, taper: number, phase: number, segs: number, hang: number, reach: number, x2: number, z2: number, sag: number }} Piece */
 
 const RED = 0xd8493c, WHITE = 0xf2f7ff;
 const BUNT = Object.freeze([0xd8493c, 0xf2f7ff, 0x3fb7b0, 0xffcc4a, 0xd8493c, 0xf2f7ff, 0x3fb7b0]);
@@ -33,15 +33,15 @@ export function windPlan() {
     pennant(x, 2.97, z, 2.1, 0.3, RED, 0.8);
     pennant(x, 2.72, z, 1.7, 0.22, WHITE, 0.8);
   }
-  const [fx, fz] = S[S.length - 1];
-  pennant(fx - 2.4, 3.17, fz, 1.9, 0.5, WHITE, 0.12);
   pennant(P.LOOKOUT.x - 2.8, 2.37, P.LOOKOUT.z + 2.2, 1.15, 0.34, 0x3fb7b0, 0.15);
   // the bunting across the arrival: a cord between the two lamp heads (the heads are at 2.75, the cord hangs from just under them) and seven flags
   const [a, b] = P.LAMPS, SAG = 0.32, TOP = 2.4;
   out.push({ g: out.length, kind: 'cord', x: a.x, y: TOP, z: a.z, len: 0, w: 0.03, hex: 0x5a3e2a, taper: 1, phase: 0, segs: 8, hang: 0, reach: 0, x2: b.x, z2: b.z, sag: SAG });
+  // each flag's top edge lies along the cord (x2, z2 = the cord's unit direction; sag = the cord's slope there); only the tip swings
+  const cl = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / cl, uz = (b.z - a.z) / cl;
   BUNT.forEach((hex, i) => {
-    const u = (i + 1) / (BUNT.length + 1), s = 4 * u * (1 - u);
-    out.push({ g: out.length, kind: 'pennant', x: a.x + (b.x - a.x) * u, y: TOP - SAG * s, z: a.z + (b.z - a.z) * u, len: 0.36, w: 0.3, hex, taper: 0.05, phase: i * 1.7, segs: 2, hang: 0.08, reach: 0.55, x2: 0, z2: 0, sag: 0 });
+    const u = (i + 1) / (BUNT.length + 1), s = 4 * u * (1 - u), slope = -4 * SAG * (1 - 2 * u) / cl;
+    out.push({ g: out.length, kind: 'flag', x: a.x + (b.x - a.x) * u, y: TOP - SAG * s, z: a.z + (b.z - a.z) * u, len: 0.36, w: 0.3, hex, taper: 0.05, phase: i * 1.7, segs: 2, hang: 0.08, reach: 0.55, x2: ux, z2: uz, sag: slope });
   });
   return Object.freeze(out.map((p) => Object.freeze(p)));
 }
@@ -110,6 +110,18 @@ export function createWind(/** @type {{ scene: THREE.Scene, tier?: { bare?: bool
         continue;
       }
       const g = gustAt(c.x, c.z, t + c.phase * 0.1);
+      if (c.kind === 'flag') { // top edge fixed on the cord; the swing grows toward the tip
+        const sw = c.hang + c.reach * g;
+        for (let r = 0; r <= c.segs; r++) {
+          const u = r / c.segs, half = (c.w / 2) * (1 - (1 - c.taper) * u), th = sw * u;
+          const out = c.len * Math.sin(th) * u + 0.03 * u * u * Math.sin(5.2 * t + c.phase) * (0.35 + 0.65 * g);
+          const cx = c.x + WD.windX * out, cz = c.z + WD.windZ * out, cy = c.y - c.len * u * Math.cos(th);
+          const o = (b + r * 2) * 3, sl = c.sag * half;
+          pos[o] = cx - c.x2 * half; pos[o + 1] = cy - sl; pos[o + 2] = cz - c.z2 * half;
+          pos[o + 3] = cx + c.x2 * half; pos[o + 4] = cy + sl; pos[o + 5] = cz + c.z2 * half;
+        }
+        continue;
+      }
       const th = c.hang + c.reach * g; // angle from straight down: a lull hangs, a gust streams
       const st = Math.sin(th), ct = Math.cos(th);
       const dx = WD.windX * st, dy = -ct, dz = WD.windZ * st; // the way the cloth points (unit)
