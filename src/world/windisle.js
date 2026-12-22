@@ -69,7 +69,7 @@ function drawCoast(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.holl
 
 /** The windy hill: a vertex-coloured mound (rings of points out from its centre) that follows the plan's rings a hand's breadth above them, worn to earth where a path crosses it. */
 function drawHill(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.hollowMaterials>} */ M) {
-  const H = P.HILL, rings = 34, sectors = 128;
+  const H = P.HILL, rings = 28, sectors = 100;
   const grass = new THREE.Color(P.LOOK.grass), earth = new THREE.Color(P.LOOK.path), c = new THREE.Color();
   const count = 1 + rings * sectors, pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
   const put = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ z) => {
@@ -110,7 +110,7 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.hollow
     for (const [s, colour, jit] of /** @type {[THREE.Shape, number, number][]} */ ([[side, 0x6c9250, hash01(mx, mz, 3) * 0.5 - 0.25], [foot, 0x6f675d, hash01(mx, mz, 7) * 2 - 1], [top, 0x80a85c, hash01(mx, mz, 4) * 2 - 1]])) {
       const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
       g.translate(0, 0, -len / 2);
-      kit.put(colour === 0x6f675d ? 'rimrock' : colour === 0x6c9250 ? 'rimside' : 'rimtop', M.paint, K.paint(K.place(g, mx, 0, mz, { yaw: -am }), colour, jit));
+      kit.put('rim', M.paint, K.paint(K.place(g, mx, 0, mz, { yaw: -am }), colour, jit));
     }
   }
 }
