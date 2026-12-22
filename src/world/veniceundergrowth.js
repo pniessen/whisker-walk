@@ -4,9 +4,8 @@
 // Two kit builders, so two draw calls: makeMeadow (the tufts at the kit's height 1, its own LOW half and its own thin LITE rule kept off here: LITE draws none) and makeFlowers 'daisy' set among them.
 // Seeded only (hash01 and the kit's own streams), off every path (0.5 m), off every collider, clear of the finds and job spots; no light, no collider, no clock of its own (the life's seconds). Reduced
 // motion holds the kit's still frame. Part of the lazy stage (venicestageb.js). Docs: docs/nature-kit/plants.md.
-import { makeMeadow, makeFlowers, meadowPlacements } from './natureplant.js';
 import * as P from './veniceplan.js';
-import { stream } from './natureplantgeo.js';
+import { mulberry32 } from '../rng.js';
 
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
 /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Box */
@@ -37,12 +36,13 @@ export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z) 
 }
 
 /** The tufts' places (the kit's own seeded scatter, thick at the wall foot, taller toward the north end of the lane). */
-export function tuftPlacements() {
-  return { ok: undergrowthOk, list: meadowPlacements({ area: AREA, ok: undergrowthOk, count: TUFTS, edge: 0.5, back: [0, -1], flowers: 0.55, colours: BLOOM, seedColours: STRAW, grass: OLIVE, seed: SEED }) };
+export async function tuftPlacements() {
+  const { meadowPlacements } = await import('./natureplant.js'); // lazy: the kit is its own download, not part of the Venice stage
+  return meadowPlacements({ area: AREA, ok: undergrowthOk, count: TUFTS, edge: 0.5, back: [0, -1], flowers: 0.55, colours: BLOOM, seedColours: STRAW, grass: OLIVE, seed: SEED });
 }
 /** The daisies' places: a few in the gaps, each at least 0.6 m from the next, seeded. */
 export function daisyPlacements() {
-  const rnd = stream(SEED * 5 + 1), ok = undergrowthOk, out = /** @type {{ x: number, z: number, scale: number, colour: number }[]} */ ([]);
+  const rnd = mulberry32(SEED * 5 + 1), ok = undergrowthOk, out = /** @type {{ x: number, z: number, scale: number, colour: number }[]} */ ([]);
   for (let i = 0; i < 400 && out.length < DAISIES; i++) {
     const x = AREA.minX + rnd() * (AREA.maxX - AREA.minX), z = AREA.minZ + rnd() * (AREA.maxZ - AREA.minZ);
     if (!ok(x, z) || out.some((p) => Math.hypot(p.x - x, p.z - z) < 0.6)) continue;
@@ -56,15 +56,17 @@ export function addUndergrowth(ctx) {
   const tier = ctx.tier, still = !!ctx.reducedMotion;
   /** @type {Plant[]} */ const parts = [];
   const lite = typeof tier === 'object' && tier ? !!tier.bare || (tier.rung ?? 0) >= 5 : tier === 'lite';
-  if (!lite) {
+  let gone = false, last = 0;
+  const ready = lite ? Promise.resolve() : import('./natureplant.js').then(({ makeMeadow, makeFlowers }) => { // lazy: the kit is its own download, not part of the Venice stage
+    if (gone) return;
     parts.push(makeMeadow({ area: AREA, ok: undergrowthOk, count: TUFTS, edge: 0.5, back: [0, -1], flowers: 0.55, colours: BLOOM, seedColours: STRAW, grass: OLIVE, seed: SEED, tier, reducedMotion: still }));
     parts.push(makeFlowers({ head: 'daisy', placements: daisyPlacements(), colours: [0xf4f1e6], seed: SEED + 2, tier, reducedMotion: still }));
     parts[0].object.name = 'venice:undergrowth-grass'; parts[1].object.name = 'venice:undergrowth-daisies';
     for (const p of parts) ctx.scene.add(p.object);
-  }
-  let gone = false, last = 0;
+  });
   return {
     parts,
+    ready,
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
       if (gone) return;
       last = still ? last : t;

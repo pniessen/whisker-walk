@@ -146,7 +146,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   return {
     ...gondola,
     pigeons,
-    birds,
+    birds, under,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
