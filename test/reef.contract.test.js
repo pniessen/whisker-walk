@@ -50,7 +50,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 97, casters: 1, triangles: 73217 } };
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -888,3 +888,50 @@ describe('people pass: the reef divers', () => {
   });
 });
 }
+
+describe('The Reef: the painted seabed (beauty pass, 2026-12-22): the nature kit\'s floor over the sand, and its stones and tufts', async () => {
+  const GK = await import('../src/world/reefgroundkit.js');
+  const lifeOf = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const a = build(scene); const life = a.life({ scene, progression: createProgression(memoryStorage()), player: { floatY: 0, halt() {}, setFloat() {}, clearFloat() {}, setCameraZoom() {}, floatRow: { floatMax: 2.2, rise: 1.2, sink: 0.6 }, cameraZoomStep: 1 }, reducedMotion, visits: 1, doc: null, tier }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every coral, collider, the spawn and the arch', () => {
+    const a = GK.reefDressingPlacements();
+    expect(a.length).toBeGreaterThan(60);
+    expect(JSON.stringify(GK.reefDressingPlacements())).toBe(JSON.stringify(a));
+    const solid = P.reefColliders();
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(P.REEF_BOUNDS.minX); expect(p.x).toBeLessThan(P.REEF_BOUNDS.maxX);
+      expect(p.z).toBeGreaterThan(P.REEF_BOUNDS.minZ); expect(p.z).toBeLessThan(P.REEF_BOUNDS.maxZ);
+      for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+      expect(Math.hypot(p.x - P.REEF_SPAWN.x, p.z - P.REEF_SPAWN.z)).toBeGreaterThan(3);
+    }
+  });
+  it('lays one merged dressing mesh of at most 2,500 triangles on HIGH, not casting, and paints the sand itself with no new draw (its dunes\' own colour and live caustics kept)', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    const ground = o.scene.getObjectByName('reef:ground');
+    expect(ground.material.isPaintedGround).toBe(true);
+    expect(ground.material.vertexColors).toBe(true);
+    expect(ground.material.userData.causticTime).toBeTruthy();
+    o.life.dispose();
+    expect(o.scene.getObjectByName('reef:ground').material.isPaintedGround).toBeFalsy();
+  });
+  it('draws at most half the dressing on LOW and none on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose(); lite.life.dispose();
+    expect(lo.scene.children.length).toBeLessThan(before);
+  });
+  it('is only in the story stage: the kit file is imported by the story life, never by the start-up place, and draws no random number or clock', () => {
+    expect(readSource('src/world/reefstorylife.js')).toMatch(/reefgroundkit\.js/);
+    expect(readSource('src/world/reef.js')).not.toMatch(/reefgroundkit/);
+    expect(readSource('src/world/reefgroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
