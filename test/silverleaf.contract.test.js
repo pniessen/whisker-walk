@@ -535,11 +535,11 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
   const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
   const positions = (/** @type {THREE.Object3D} */ g) => { /** @type {number[]} */ const out = []; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) out.push(...Array.from(m.geometry.attributes.position.array).slice(0, 600)); }); return out; };
 
-  it('gives the world a life (the card says so) made of three meshes: the birds, the insects and the flowers, none solid, lit or casting a shadow', () => {
+  it('gives the world a life (the card says so) made of four meshes: the birds, the insects, the flowers and the undergrowth, none solid, lit or casting a shadow', () => {
     expect(typeof area.life).toBe('function');
     const { sc, life } = make();
-    expect(sc.children.map((c) => c.name).sort()).toEqual(['silverleaf:birds', 'silverleaf:flowers', 'silverleaf:insects']);
-    expect(life.birds.info.drawCalls + life.insects.info.drawCalls + life.flowers.drawCalls).toBe(3);
+    expect(sc.children.map((c) => c.name).sort()).toEqual(['silverleaf:birds', 'silverleaf:flowers', 'silverleaf:insects', 'silverleaf:undergrowth']);
+    expect(life.birds.info.drawCalls + life.insects.info.drawCalls + life.flowers.drawCalls).toBe(3); // (the undergrowth is the one new draw call, pinned in its own describe)
     let lights = 0; sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
     expect(lights).toBe(0);
     expect(area.colliders.length).toBe(P.greeceColliders().length);
@@ -567,8 +567,8 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     const a = make(), b = make(), low = make({ tier: { rung: 3 } }), lite = make({ tier: { bare: true } });
     a.life.update(0.1, 0, { x: 0, z: 36 }); b.life.update(0.1, 0, { x: 0, z: 36 });
     expect(positions(a.sc)).toEqual(positions(b.sc));
-    const high = tris(a.sc);
-    expect(high, `triangles ${high}`).toBeLessThanOrEqual(L.LIFE_SPEC.triCap); // the second round: the whole pass under 4,000 net new triangles (four birds at the kit LOW body, three insects, the plants kit tulip clumps)
+    const high = tris(a.sc), birdsAndFlowers = a.sc.children.filter((c) => c.name !== 'silverleaf:undergrowth').reduce((n, c) => n + tris(c), 0);
+    expect(birdsAndFlowers, `triangles ${birdsAndFlowers}`).toBeLessThanOrEqual(L.LIFE_SPEC.triCap); // the second round: the whole pass under 4,000 net new triangles (four birds at the kit LOW body, three insects, the wild flower clumps; the undergrowth pass is counted apart, below)
     expect(tris(low.sc), `low ${tris(low.sc)} of ${high}`).toBeLessThanOrEqual(high / 2);
     expect(lite.sc.children.every((c) => tris(c) === 0)).toBe(true);
     for (const x of [a, b, low, lite]) x.life.dispose();
@@ -590,6 +590,58 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     for (const f of ['src/world/silverleaflife.js', 'src/world/silverleafflowers.js']) expect(readSource(f)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
     const { life } = make();
     life.dispose(); life.dispose();
+  });
+});
+
+// ---- the beauty pass: undergrowth (src/world/silverleafundergrowth.js, silverleafdrifts.js; the plants kit's meadow tufts and open flowers, docs/nature-kit/plants.md) -------------------------------
+describe('Silverleaf: undergrowth (grass and wild flower drifts on the first banks)', () => {
+  /** @type {typeof import('../src/world/silverleafundergrowth.js')} */ let U;
+  /** @type {typeof import('../src/world/silverleaflife.js')} */ let L;
+  /** @type {typeof import('../src/world/silverleafflowers.js')} */ let F;
+  beforeAll(async () => { U = await import('../src/world/silverleafundergrowth.js'); L = await import('../src/world/silverleaflife.js'); F = await import('../src/world/silverleafflowers.js'); });
+  const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const pos = (/** @type {THREE.Object3D} */ g) => { /** @type {number[]} */ const out = []; g.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) out.push(...Array.from(m.instanceMatrix ? m.instanceMatrix.array : m.geometry.attributes.position.array).slice(0, 400)); }); return out; };
+
+  it('places the same tufts every time, inside the hill and a drift, off every path, collider, olive trunk and story spot, with the count capped', () => {
+    const a = U.undergrowthPlacements(), b = U.undergrowthPlacements();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(30);
+    expect(a.length).toBeLessThanOrEqual(U.UNDERGROWTH_SPEC.tufts);
+    const solid = P.greeceColliders();
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${p.x}, ${p.z} off the paths`).toBeGreaterThan(1.2);
+      expect(solid.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r)).toBe(true);
+      expect(P.GREECE_POIS.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 1.5)).toBe(true);
+    }
+    for (const c of F.flowerClumps()) expect(U.okAt(c.x, c.z) || P.pathGap(c.x, c.z) > 1.3, 'the wild flowers stand in the drifts').toBe(true);
+  });
+  it('is one draw call under 2,500 triangles on HIGH, at most half of that on LOW and nothing on LITE, with no shadow, light or collider of its own', () => {
+    const mk = (/** @type {number} */ share) => U.makeUndergrowth(share);
+    const hi = mk(1), lo = mk(0.5), lite = mk(0);
+    expect(hi.drawCalls).toBe(U.UNDERGROWTH_SPEC.draws);
+    expect(hi.triangles, `high ${hi.triangles}`).toBeLessThanOrEqual(2500);
+    expect(tris(hi.object)).toBeGreaterThan(0);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2 + 1);
+    expect(lite.triangles).toBe(0); expect(tris(lite.object)).toBe(0);
+    hi.object.traverse((o) => { expect(/** @type {THREE.Light} */ (o).isLight).toBeFalsy(); if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    for (const x of [hi, lo, lite]) x.dispose();
+  });
+  it('holds one steady frame under reduced motion and draws the same thing from the same seed', () => {
+    const a = U.makeUndergrowth(1, { reducedMotion: true }), b = U.makeUndergrowth(1, { reducedMotion: true });
+    a.update(0.1, { x: 0, z: 30 }); b.update(0.1, { x: 0, z: 30 });
+    const first = pos(a.object);
+    for (let i = 1; i < 30; i++) a.update(i * 0.3, { x: 0, z: 30 });
+    expect(pos(a.object)).toEqual(first);
+    expect(pos(b.object)).toEqual(first);
+    a.dispose(); b.dispose();
+  });
+  it('reads no random number and no wall clock, and the life adds the mesh and removes it again', () => {
+    for (const f of ['src/world/silverleafundergrowth.js', 'src/world/silverleafdrifts.js']) expect(readSource(f)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+    const sc = new THREE.Scene(), life = L.createSilverleafLife({ scene: sc });
+    expect(sc.children.some((c) => c.name === 'silverleaf:undergrowth')).toBe(true);
+    life.dispose();
+    expect(sc.children.length).toBe(0);
   });
 });
 
