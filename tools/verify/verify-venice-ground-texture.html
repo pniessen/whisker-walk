@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Venice ground texture: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Venice beauty pass: ground texture. Same rig as verify-venice-beauty.html (the game's renderer settings, sun, sky, water, cat and follow camera), one frame
+     per picture. Driven by tools/verify/venice-ground-texture-shot.mjs: window.__shot(name), window.__stats(). Spots with a fourth number set are close
+     views (a free camera, [x, z, yaw, height, pitch down]). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadVeniceStages } from '/src/world/venicestages.js';
+  import { build } from '/src/world/venice.js';
+  import { applyDusk, createLampPools } from '/src/render/dusk.js';
+  import { eveningWater } from '/src/render/water.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadVeniceStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  // ?off=1 takes the ground-texture layer away again, for the "before" pictures at sizes the first ones were not taken at
+  if (new URLSearchParams(location.search).get('off') === '1') for (const m of scene.children.filter((c) => c.name === 'venice:paving' || c.name === 'venice:weather')) scene.remove(m);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  if (area.evening) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = 0.45 * look.envScale;
+    createLampPools(scene);
+    eveningWater(area.waterFx, 'dusk');
+  }
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [0, 24, N], promenade: [-14, 23.5, E], lane: [0, 15, N], 'south-quay': [-15, 12, -55], 'square-front': [0, -10, N], 'square-east': [-6, -10, E],
+    'west-lane': [-20, 20, N],
+    // close views from low: [x, z, yaw, camera height, pitch down in degrees]
+    'close-promenade': [-9, 23.6, E, 0.55, 22], 'close-square': [2, -9, N, 0.6, 25], 'close-quay': [-12, 12.2, E, 0.55, 20],
+  };
+  const life = area.life({ scene, ground: area.ground });
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const [x, z, deg, camY, pitch] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    if (camY !== undefined) {
+      const yaw = (deg * Math.PI) / 180, back = 1.4;
+      camera.position.set(cat.position.x + Math.sin(yaw) * back, camY, cat.position.z + Math.cos(yaw) * back);
+      camera.rotation.set(-(pitch * Math.PI) / 180, yaw, 0, 'YXZ');
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
