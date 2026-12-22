@@ -24,10 +24,10 @@ const _g = [1, 1, 1];
 
 /** The ground's tint at (x, z): a soft mottle, greener along the banks. */
 export function canalLockGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const m = 0.94 + 0.06 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2) * Math.cos(z * 0.19 - x * 0.1) + 0.03 * Math.sin(x * 0.7 + z * 0.6);
+  const m = 0.92 + 0.07 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2) * Math.cos(z * 0.19 - x * 0.1) + 0.03 * Math.sin(x * 0.7 + z * 0.6) + 0.08 * Math.sin(x * 0.06 + 1) * Math.sin(z * 0.08 + 2), dry = Math.sin(x * 0.085 - z * 0.12 + 0.5) * Math.sin(z * 0.05 + x * 0.03), wear = 1 - smoothstep(0.2, 2.4, P.pathGap(x, z)); // dry and lush turf in broad drifts, the grass worn browner beside a path
   const bank = 1 - smoothstep(0, 5, Math.abs(z + 3) - 5);
   const c = bank > 0 ? lerp3([m, m, m], [m * DAMP[0], m * DAMP[1], m * DAMP[2]], bank * 0.6) : [m, m, m];
-  _g[0] = c[0]; _g[1] = c[1]; _g[2] = c[2];
+  _g[0] = c[0] * (1 + 0.15 * dry + 0.14 * wear); _g[1] = c[1] * (1 - 0.02 * dry - 0.04 * wear); _g[2] = c[2] * (1 - 0.2 * dry - 0.22 * wear);
   return _g;
 }
 
@@ -47,7 +47,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       scene.add(fx.mesh);
       return fx;
     });
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.CANALLOCK_NAME,
       bounds: { ...P.CANALLOCK_BOUNDS },

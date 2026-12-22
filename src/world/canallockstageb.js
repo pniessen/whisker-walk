@@ -6,14 +6,16 @@ import { canalLockMaterials, addKit } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js';
 import { createCanalLockLife } from './canallocklife.js';
+import { addGroundTexture } from './canallockdirt.js';
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {string | { name?: string } | undefined} */ quality) {
     const M = canalLockMaterials();
     const kit = K.createKit('canallock');
     drawStructures(kit, M);
     drawScenery(kit, M);
     addKit(scene, kit);
+    addGroundTexture(scene, quality); // the worn, tufted, stony ground (canallockdirt.js): LOW half, LITE none
   },
   colliders: () => [],
   life: createCanalLockLife,

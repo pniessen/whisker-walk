@@ -435,3 +435,71 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
     setCanallock(null);
   });
 });
+
+// ---- beauty pass: the ground texture (src/world/canallockdirtplan.js, canallockdirt.js): worn path edges, turf patches, grass clumps, flints, willow leaves, moss ----
+import * as D from '../src/world/canallockdirtplan.js';
+const DM = await import('../src/world/canallockdirt.js');
+
+describe('Canal Lock: the ground texture (beauty pass)', () => {
+  const high = D.dirtPlan('high'), low = D.dirtPlan('low'), lite = D.dirtPlan('lite');
+  const upright = [...high.tufts, ...high.stones, ...high.leaves];
+  const everything = [...upright, ...high.spills, ...high.mottles, ...high.aprons, ...high.flecks, ...high.mud, ...high.moss];
+  it('is the same ground every time (a seeded stream, no clock, no random number, no THREE in the plan)', () => {
+    expect(D.dirtPlan('high')).toEqual(high);
+    expect(readSource('src/world/canallockdirtplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/canallockdirt.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every piece inside the bounds, on dry level ground, off the water, the lock and the cottage', () => {
+    for (const p of everything) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.inWater(p.x, p.z), `${p.x},${p.z}`).toBe(false);
+      expect(p.x >= GR.BLOCK.minX && p.x <= GR.BLOCK.maxX && p.z >= GR.BLOCK.minZ && p.z <= GR.BLOCK.maxZ).toBe(false);
+      expect(Math.hypot(p.x - P.COTTAGE.x, p.z - P.COTTAGE.z)).toBeGreaterThan(6);
+    }
+  });
+  it('keeps what stands up (clumps, flints, leaves) off the paths and off every collider', () => {
+    for (const p of upright) {
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z}`).toBeGreaterThan(0);
+      for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThanOrEqual(c.r + 0.1);
+    }
+  });
+  it('has counts under their caps and the triangles under 2,500; LOW draws about half, LITE none', () => {
+    for (const [k, cap] of [['spills', D.CAPS.spill], ['mottles', D.CAPS.mottle], ['aprons', D.CAPS.apron], ['tufts', D.CAPS.tufts], ['stones', D.CAPS.stones], ['leaves', D.CAPS.leaves], ['flecks', D.CAPS.flecks], ['mud', D.CAPS.mud], ['moss', D.CAPS.moss]]) expect(high[k].length, k).toBeLessThanOrEqual(cap);
+    expect(D.planTriangles(high)).toBeLessThanOrEqual(2500);
+    expect(D.planTriangles(high)).toBeGreaterThan(1500);
+    expect(D.planTriangles(low)).toBeLessThanOrEqual(D.planTriangles(high) / 2 + 12);
+    expect(D.planTriangles(lite)).toBe(0);
+    expect(D.dirtLevel(null)).toBe('high');
+    expect(D.dirtLevel({ name: 'low' })).toBe('low');
+    expect(D.dirtLevel({ shadows: false })).toBe('low');
+    expect(D.dirtLevel({ bare: true })).toBe('lite');
+    expect(D.dirtLevel({ rung: 7 })).toBe('lite');
+  });
+  it('is two draw calls whose triangles match the plan, lying on the ground, and LITE adds nothing', () => {
+    const geos = DM.dirtGeometries(high);
+    expect(geos.flat.attributes.position.count / 3 + geos.blades.attributes.position.count / 3).toBe(D.planTriangles(high));
+    const scene = new THREE.Scene();
+    const meshes = DM.addGroundTexture(scene, 'high');
+    expect(meshes.map((c) => c.name)).toEqual(['canallock:dirt', 'canallock:tufts']);
+    for (const m of meshes) { expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    const pos = geos.flat.attributes.position;
+    for (let i = 0; i < pos.count; i += 7) expect(Math.abs(pos.getY(i) - G.y(pos.getX(i), pos.getZ(i)))).toBeLessThan(0.45);
+    const tris = (/** @type {THREE.Mesh[]} */ ms) => ms.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+    const lowScene = new THREE.Scene();
+    expect(tris(DM.addGroundTexture(lowScene, 'low'))).toBeLessThanOrEqual(tris(meshes) / 2 + 12);
+    const sceneLite = new THREE.Scene();
+    expect(DM.addGroundTexture(sceneLite, { bare: true })).toEqual([]);
+    expect(DM.addGroundTexture(sceneLite, { rung: 7 })).toEqual([]);
+    expect(sceneLite.children).toHaveLength(0);
+  });
+  it('is part of the built place (high), halves at LOW, is absent at LITE, and holds one still frame (nothing moves; the world never reads the clock)', () => {
+    const named = (/** @type {any} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); return ['canallock:dirt', 'canallock:tufts'].map((n) => /** @type {THREE.Mesh | undefined} */ (s.getObjectByName(n))); };
+    const [dirt, tufts] = named('high');
+    expect(dirt?.isMesh && tufts?.isMesh).toBe(true);
+    const [lowDirt] = named('low');
+    expect(lowDirt.geometry.attributes.position.count).toBeLessThan(dirt.geometry.attributes.position.count * 0.55);
+    expect(named({ bare: true })).toEqual([undefined, undefined]);
+    const a = Array.from(dirt.geometry.attributes.position.array).join();
+    expect(Array.from(named('high')[0].geometry.attributes.position.array).join()).toBe(a);
+  });
+});
