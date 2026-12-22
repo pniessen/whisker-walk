@@ -1,9 +1,8 @@
 // =============================================================================
-// THE NIGHT MARKET'S BREEZE: a gentle evening wind through the lanes, in three parts and no new light or collider. (1) The paper lanterns on their strings, under the awnings, on the lantern tree and the gate
-// swing from their cords (the lantern field's own instanced mesh; the cords, posts and arches stay still). (2) Every stall's awning cloth and its valance lift at the front edge, the back edge staying on its
-// back posts (the stalls bucket's vertex shader, `aCloth`: 0 at the posts and the back edge, 1 at the front edge; the posts and counters never move). (3) A few real leaves (plane-tree leaves, 14 cm, painted
+// THE NIGHT MARKET'S BREEZE: a gentle evening wind through the lanes, in two parts and no new light or collider. (1) The paper lanterns on their strings, under the awnings, on the lantern tree and the gate
+// swing from their cords (the lantern field's own instanced mesh; the cords, posts, awnings and arches stay still). (2) A few real leaves (plane-tree leaves, 14 cm, painted
 // unlit) are blown over the roofs, tumble down into a lane, lie on the paving, and are scooted on along it by a gust. The gust is ONE pure wave (`gust`) that travels along the wind's direction, so the
-// lanterns, the cloth and the steam's lean all lean together. Clock-driven by the life's T; reduced motion: nothing moves and every leaf lies on the ground; LOW half, LITE none. No random number, no clock read.
+// lanterns, the leaves and the steam's lean all lean together. Clock-driven by the life's T; reduced motion: nothing moves and every leaf lies on the ground; LOW half, LITE none. No random number, no clock read.
 // =============================================================================
 import * as THREE from 'three';
 import * as P from './nightmarketplan.js';
@@ -65,54 +64,7 @@ export function createLanternSway(/** @type {THREE.InstancedMesh} */ mesh) {
   };
 }
 
-// ---- (2) the awning cloth ----------------------------------------------------------------------------------------------------------------------
-/** How far an awning's front edge lifts in a full gust, in metres. */
-export const CLOTH_LIFT = 0.14;
-const AW = { y: 2.55, pitch: 0.12, halfW: 0.9, halfD: 0.8 }; // drawStalls: the awning is 1.7 x 1.5, tilted toward the lane (front lower); its valance (0.4 deep) hangs on the front edge
-/** How freely the point (x, y, z) of the 'stalls' bucket moves: 0 for posts, counters and goods and the awning's back edge, up to 1 at its front edge and on the valance. */
-export function clothWeight(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
-  for (const s of P.STALLS) {
-    const dx = x - s.x, dz = z - s.z;
-    if (Math.abs(dx) > 1.3 || Math.abs(dz) > 1.3) continue;
-    const [fx, fz] = s.side === 'N' ? [0, 1] : s.side === 'S' ? [0, -1] : s.side === 'W' ? [1, 0] : [-1, 0], c = fz, sn = fx; // as drawStalls: yaw = atan2(fx, fz)
-    const lx = dx * c - dz * sn, lz = dx * sn + dz * c;
-    if (Math.abs(lx) > AW.halfW) continue;
-    if (lz > 0.5 && lz < 1.05 && y > 2.0 && y < 2.2) return 1; // the valance: it hangs on the front edge, so it moves as the front edge does
-    if (lz < -AW.halfD || lz > AW.halfD) continue;
-    if (Math.abs(y - (AW.y - AW.pitch * lz)) > 0.045) continue; // the awning's own faces, not the posts that stand under it
-    const u = clamp01((lz + 0.75) / 1.5);
-    return u * u * (3 - 2 * u);
-  }
-  return 0;
-}
-
-/** Gives `mesh` (the 'stalls' bucket) its cloth: the `aCloth` attribute and its own patched copy of the material. Returns the uniforms the life drives (`userData.cloth`), or null when nothing is weighted. */
-export function addClothSway(/** @type {THREE.Mesh} */ mesh) {
-  const pos = mesh.geometry.attributes.position, w = new Float32Array(pos.count);
-  let any = false;
-  for (let i = 0; i < pos.count; i++) { w[i] = clothWeight(pos.getX(i), pos.getY(i), pos.getZ(i)); if (w[i] > 0) any = true; }
-  if (!any) return null;
-  mesh.geometry.setAttribute('aCloth', new THREE.BufferAttribute(w, 1));
-  const uniforms = { uWindT: { value: WIND_STILL_T }, uWindAmp: { value: 0 } };
-  const mat = /** @type {THREE.Material} */ (mesh.material).clone();
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aCloth;\nuniform float uWindT;\nuniform float uWindAmp;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-{
-  float s = transformed.x * ${WIND.x.toFixed(2)} + transformed.z * ${WIND.z.toFixed(2)};
-  float g = clamp(0.5 + 0.34 * sin(s * ${K1} - uWindT * ${W1}) + 0.2 * sin(s * ${K2} - uWindT * ${W2} + 1.3), 0.0, 1.0);
-  transformed.y += aCloth * uWindAmp * (0.25 + 0.75 * g) * (0.65 + 0.35 * sin(uWindT * 2.7 + s * 1.9));
-}`);
-  };
-  mat.customProgramCacheKey = () => 'nightmarket-cloth';
-  mesh.material = mat;
-  mesh.userData.cloth = uniforms;
-  return uniforms;
-}
-
-// ---- (3) the leaves ------------------------------------------------------------------------------------------------------------------------------
+// ---- (2) the leaves ------------------------------------------------------------------------------------------------------------------------------
 /** @typedef {{ axis: 'x' | 'z', c: number, lo: number, hi: number, half: number }} Lane */
 /** The lanes the leaves come down in: the main lane, the gate lane, the tea alley and the steam lane (all level, all open); each blows toward +x or +z, with the wind. `half` keeps them off the walls. */
 export const LEAF_LANES = /** @type {readonly Lane[]} */ (Object.freeze([
@@ -198,24 +150,21 @@ export function steamLean(/** @type {number} */ x, /** @type {number} */ z, /** 
   return out;
 }
 
-/** The breeze for a life: `update(T)` moves the lanterns, the cloth and the leaves; `lean(...)` is the steam's. Everything holds still under reduced motion (the leaves lying), LOW half, LITE none. */
+/** The breeze for a life: `update(T)` moves the lanterns and the leaves; `lean(...)` is the steam's. Everything holds still under reduced motion (the leaves lying), LOW half, LITE none. */
 export function createNightmarketWind(/** @type {{ scene: THREE.Scene, group: THREE.Object3D, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null, yAt: (x: number, z: number) => number }} */ ctx) {
   const still = !!ctx.reducedMotion, k = windStrength(ctx.tier), moves = k > 0 && !still;
   const lanterns = moves ? (() => { const l = ctx.scene.getObjectByName('nightmarket:lanterns'); return l instanceof THREE.InstancedMesh ? createLanternSway(l) : null; })() : null;
-  const stalls = ctx.scene.getObjectByName('nightmarket:stalls');
-  const cloth = moves && stalls instanceof THREE.Mesh ? addClothSway(stalls) : null;
   const leaves = createLeaves(ctx.group, leafCount(k), still);
   const sh = { x: 0, z: 0 };
   /** @type {number} */
   let lastT = WIND_STILL_T;
   return {
-    lanterns, cloth, leaves,
+    lanterns, leaves,
     strength: k,
     lean: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y) => (moves ? steamLean(x, z, y, lastT, k, sh) : (sh.x = sh.z = 0, sh)),
     update(/** @type {number} */ T) {
       lastT = T;
       lanterns?.update(T, k);
-      if (cloth) { cloth.uWindT.value = T; cloth.uWindAmp.value = k * CLOTH_LIFT; }
       leaves?.update(T, ctx.yAt);
     },
     dispose() { leaves?.dispose(); },
