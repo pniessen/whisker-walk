@@ -12,7 +12,7 @@ import { litMaterial } from '../render/materials.js';
 import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
-import { createKettlequayFolk } from './kettlequayfolk.js';
+import { createKettlequayFolk } from './kettlequayfolk.js'; import { tickCrowns } from './kettlequaytrees.js'; // (the plane trees' sway: the walk's clock)
 import { createKettlequayWild } from './kettlequaywild.js';
 import { createKettlequayUndergrowth } from './kettlequayundergrowth.js';
 
@@ -109,7 +109,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     const step = Math.min(dt, 0.1);
     S += step;
     if (!still) T += step;
-    frames++;
+    frames++; tickCrowns(T, catAt);
     cats.forEach(({ c, f }, i) => {
       if (c.route) Q.routePose(c.route, 0.35, T, i, pose); else { pose.x = c.spot.x; pose.z = c.spot.z; pose.yaw = 0.4 + i; pose.go = false; }
       const w = noticed[c.name] = Math.max(Q.notice(pose.x, pose.z, catAt, Q.NOTICE.cat), c.name.startsWith('garden') ? folk.fx.heads() : 0); // (the tea keeper's plate: the wall's strays turn to her)
