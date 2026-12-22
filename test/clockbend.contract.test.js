@@ -141,7 +141,7 @@ describe('Clockbend: the life (slice 2)', () => {
     const build = await mk();
     const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1); // (+1: the terrace smoke's one mesh)
+    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 2); // (+1: the terrace smoke's one mesh, +1: the critters' group)
     let meshes = 0;
     life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBeLessThan(120);
@@ -507,5 +507,79 @@ describe('Clockbend: rock and bark (beauty pass)', () => {
     const lite = new THREE.Scene(); build(lite, { water: { quality: { name: 'lite' } } });
     expect(named(full)).toBe(1);
     expect(named(lite)).toBe(0);
+  });
+});
+
+// Beauty pass "wild animals" (clockbendcritters.js): shore crabs, grey squirrels and common frogs, three merged meshes moved by the life's clock. No collider, light or random number.
+describe('Clockbend: wild animals (beauty pass)', () => {
+  const C = () => import('../src/world/clockbendcritters.js');
+  const make = async (ctx = {}) => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const s = new THREE.Scene(), l = build(s).life(ctx);
+    return { s, l, g: l.group.getObjectByName('clockbend:critters') };
+  };
+  it('stands every animal on ground the plan has: inside its zone, off paths and colliders, on sand, a kerb top or a lawn by a trunk, the same every time', async () => {
+    const M = await C();
+    expect(M.squirrelSpots()).toEqual(M.squirrelSpots());
+    const F = P.FORESHORE, pond = P.WATERS[1];
+    for (const c of M.CRABS) for (const dx of [-c.half, c.half]) { // the whole sidle stays on the strip, clear of the ramp, the bridge and the wall
+      expect(c.x + dx).toBeGreaterThan(F.minX); expect(c.x + dx).toBeLessThan(P.FORESHORE.ramp.x - 1.5);
+      expect(c.z).toBeGreaterThan(F.minZ + 0.8); expect(c.z).toBeLessThan(F.maxZ - 0.6);
+      for (const d of Object.values(P.DECKS)) expect(c.x + dx < d.minX - 0.8 || c.x + dx > d.maxX + 0.8).toBe(true);
+      for (const w of colliders()) expect(Math.hypot(c.x + dx - w.x, c.z - w.z)).toBeGreaterThan(w.r + 0.3);
+    }
+    for (const f of M.FROGS) { // on the pond's north kerb, facing the water, off the loop path
+      expect(f.x).toBeGreaterThan(pond.minX + 0.5); expect(f.x).toBeLessThan(pond.maxX - 0.5);
+      expect(f.z).toBeGreaterThan(pond.minZ - 0.3); expect(f.z).toBeLessThan(pond.minZ);
+      expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.5);
+    }
+    for (const q of M.squirrelSpots()) for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const { x, z } = M.squirrelAt(q, k);
+      expect(inside(x, z)).toBe(true); expect(P.pathGap(x, z)).toBeGreaterThan(0.3); expect(P.inWater(x, z)).toBe(false);
+      for (const w of colliders()) expect(Math.hypot(x - w.x, z - w.z)).toBeGreaterThan(w.r + 0.15);
+      expect(P.parkTrees().some((t) => Math.hypot(t.x - q.tx, t.z - q.tz) < 0.01)).toBe(true); // it lives at a real trunk
+    }
+  });
+  it('keeps to its triangle budget: at most 2,500 in full, LOW at most half, LITE none, and counts are capped', async () => {
+    const M = await C();
+    const full = M.critterTotal(1), low = M.critterTotal(0.5);
+    expect(full).toBeGreaterThan(1500); expect(full).toBeLessThanOrEqual(2500);
+    expect(low).toBeGreaterThan(0); expect(low).toBeLessThanOrEqual(full / 2);
+    expect(M.critterTotal(0)).toBe(0);
+    const n = M.critterCounts(1); expect(n.crab + n.squirrel + n.frog).toBeLessThanOrEqual(8);
+    expect(M.critterLevel({ name: 'lite' })).toBe(0); expect(M.critterLevel({ name: 'low' })).toBe(0.5); expect(M.critterLevel(null)).toBe(1);
+  });
+  it('is three draw calls (one merged mesh per kind), no shadow, no light, none on LITE, LOW about half', async () => {
+    const full = await make({}), low = await make({ tier: { name: 'low' } }), lite = await make({ tier: { name: 'lite' } });
+    expect(full.g.children).toHaveLength(3);
+    const tris = (x) => (x.g ? x.g.children.reduce((a, m) => a + m.geometry.attributes.position.count / 3, 0) : 0);
+    expect(tris(full)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) / 2); expect(tris(low)).toBeGreaterThan(0);
+    expect(lite.g).toBeUndefined();
+    for (const m of full.g.children) { expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    let lights = 0; full.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const x of [full, low, lite]) x.l.dispose();
+  });
+  it('moves with the clock, calmly reacts to the cat, keeps every vertex finite, and holds one still frame under reduced motion', async () => {
+    const run = async (ctx, steps, cat) => { const r = await make(ctx); for (let i = 0; i < steps; i++) r.l.update(0.1, 0, cat); return r; };
+    const flat = (r) => r.g.children.map((m) => Array.from(m.geometry.attributes.position.array));
+    const a = await run({}, 60, undefined), b = await run({}, 60, undefined);
+    expect(flat(a)).toEqual(flat(b)); // the same seed and clock give the same frame
+    const c = await run({}, 120, undefined);
+    expect(flat(c)).not.toEqual(flat(a)); // it moves
+    for (const arr of flat(c)) for (const v of arr) expect(Number.isFinite(v)).toBe(true);
+    const M = await C(), spot = M.FROGS[1], near = await run({}, 60, { x: spot.x, z: spot.z - 1.4 });
+    let top = -Infinity; const p = near.g.children[2].geometry.attributes.position.array; for (let i = 1; i < p.length; i += 3) top = Math.max(top, p[i]);
+    expect(top).toBeLessThan(0.28 + 0.4); // never climbs or flies
+    const away = await run({}, 60, { x: 40, z: 30 });
+    expect(flat(near)[2]).not.toEqual(flat(away)[2]); // the frog by the cat has slipped into the water
+    const still = await make({ reducedMotion: true }), first = flat(still);
+    for (let i = 0; i < 40; i++) still.l.update(0.1, 0, { x: spot.x, z: spot.z - 1 });
+    expect(flat(still)).toEqual(first);
+    for (const r of [a, b, c, near, away, still]) r.l.dispose();
+    expect(readSource('src/world/clockbendcritters.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|requestAnimationFrame/);
   });
 });

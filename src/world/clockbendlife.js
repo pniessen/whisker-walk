@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import * as L from './clockbendlifeplan.js'; import { createTerraceSmoke } from './clockbendsmoke.js';
+import * as L from './clockbendlifeplan.js'; import { createTerraceSmoke } from './clockbendsmoke.js'; import { createCritters } from './clockbendcritters.js';
 
 export const STILL_T = 0;
 /** How close the cat must be (metres) before an animal turns to look, and how fast each strolls (m/s). */
@@ -117,6 +117,7 @@ export function createClockbendLife(/** @type {{ scene: import('three').Scene, r
   group.name = 'clockbend:life';
   scene.add(group);
   const smoke = createTerraceSmoke(group, { reducedMotion: still, tier: ctx.tier }); // the terrace's thin chimney smoke (clockbendsmoke.js)
+  const critters = createCritters(group, { reducedMotion: still, tier: ctx.tier }); // shore crabs, grey squirrels and frogs (clockbendcritters.js)
   /** One animal: its figure, where it strolls and how far away it notices the cat. */
   const cast = [
     { name: 'tuppence', kind: 'cat', route: L.TUPPENCE.route, speed: SPEED.cat, reach: NOTICE.cat },
@@ -141,7 +142,7 @@ export function createClockbendLife(/** @type {{ scene: import('three').Scene, r
     const step = Math.min(dt, 0.1);
     S += step;
     if (!still) T += step;
-    frames++; smoke?.update(T);
+    frames++; smoke?.update(T); critters?.update(T, step, cat);
     for (const c of cast) {
       routePose(c.route, c.speed, T, c.i, c.pose);
       const w = c.noticed = notice(c.pose.x, c.pose.z, cat, c.reach);
@@ -170,7 +171,7 @@ export function createClockbendLife(/** @type {{ scene: import('three').Scene, r
     state: () => ({ frames, animals: cast.map((c) => ({ name: c.name, x: c.f.root.position.x, z: c.f.root.position.z, yaw: c.f.root.rotation.y, noticed: c.noticed })) }),
     dispose() {
       if (disposed) return;
-      disposed = true; smoke?.dispose();
+      disposed = true; smoke?.dispose(); critters?.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
