@@ -63,7 +63,7 @@ class Heap {
   get tris() { return this.pos.length / 9; }
   /** An indexed grid (rings x sides, wrapping) turned into triangles with smooth normals and per-vertex colours: `at(i, j)` the point, `colour(i, j, normal)` its colour. */
   tube(/** @type {number} */ rings, /** @type {number} */ sides, /** @type {(i: number, j: number) => V3} */ at, /** @type {(i: number, j: number, n: V3) => V3} */ colour) {
-    const g = new THREE.BufferGeometry(), p = new Float32Array((rings + 1) * sides * 3), idx = [];
+    const g = new THREE.BufferGeometry(), p = new Float32Array((rings + 1) * sides * 3), idx = /** @type {number[]} */ ([]);
     for (let i = 0; i <= rings; i++) for (let j = 0; j < sides; j++) { const v = at(i, j); p.set(v, (i * sides + j) * 3); }
     for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) {
       const a = i * sides + j, b = i * sides + ((j + 1) % sides), c = (i + 1) * sides + j, d = (i + 1) * sides + ((j + 1) % sides);
@@ -231,11 +231,11 @@ function stone(/** @type {Heap} */ h, /** @type {number} */ x, /** @type {number
 // ---- the corners ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The fallen willow log: a tapering limb lying along (cos a, sin a), a snapped stub on its top, ridged bark and painted moss; on the path side, three stacks of brackets; on its back, alder cones and a snail. */
 function fallenLog(/** @type {Heap} */ h, /** @type {number} */ amount) {
-  const hi = amount >= 1, L = 3.0, rad0 = 0.3, a = 1.28, ca = Math.cos(a), sa = Math.sin(a);
+  const hi = amount >= 1, L = 3.0, rad0 = 0.23, a = 1.28, ca = Math.cos(a), sa = Math.sin(a);
   const x0 = LOG.x - ca * L / 2, z0 = LOG.z - sa * L / 2, x1 = LOG.x + ca * L / 2, z1 = LOG.z + sa * L / 2;
-  const y0 = gy(x0, z0) + rad0 * 0.62, y1 = gy(x1, z1) + rad0 * 0.55; // each end sunk a third of its width: it lies in the grass, not on it
+  const y0 = gy(x0, z0) + 0.02, y1 = gy(x1, z1) + 0.01; // sunk well into the grass (a rotting limb lies half buried), and under 0.3 m in all: the cat steps over it
   const colour = barkColour(41, L, 0.62);
-  shaft(h, [x0, y0, z0], [x1, y1, z1], hi ? 8 : 5, hi ? 12 : 7, (t, ang) => rad0 * (1.12 - 0.3 * t) * (0.93 + 0.1 * vnoise(t * 7, ang * 1.5, 40)) * (1 + 0.035 * Math.cos(ang * 6)) * (1 + (t > 0.55 && t < 0.62 && Math.cos(ang) > 0.7 ? 0.12 : 0)), colour, cutColour(0.6), { capA: true, capB: true });
+  shaft(h, [x0, y0, z0], [x1, y1, z1], hi ? 8 : 5, hi ? 12 : 7, (t, ang) => rad0 * (1.12 - 0.3 * t) * (0.93 + 0.1 * vnoise(t * 7, ang * 1.5, 40)) * (1 + 0.035 * Math.cos(ang * 6)), colour, cutColour(0.6), { capA: true, capB: true });
   const at = (/** @type {number} */ t) => /** @type {V3} */ ([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t]);
   const px = Math.sin(a), pz = -Math.cos(a); // the path side: the log's west flank (the path runs at x -52)
   const west = /** @type {V3} */ ([px < 0 ? px : -px, 0, px < 0 ? pz : -pz]);
@@ -245,7 +245,7 @@ function fallenLog(/** @type {Heap} */ h, /** @type {number} */ amount) {
   stacks.forEach(([t, lift], si) => {
     const base = at(t), r = rad0 * (1.12 - 0.3 * t);
     for (let k = 0; k < (hi ? 2 : 1); k++) {
-      const dy = -0.06 + k * 0.065 + lift * 0.2, off = Math.sqrt(Math.max(0, r * r - dy * dy)) * 0.86, rr = 0.1 + 0.06 * hash01(si, k, 90) - k * 0.01; // the root sits just inside the bark at its own height
+      const dy = 0.03 + k * 0.07 + lift * 0.15, off = Math.sqrt(Math.max(0, r * r - dy * dy)) * 0.86, rr = 0.1 + 0.06 * hash01(si, k, 90) - k * 0.01; // the root sits just inside the bark at its own height
       bracket(h, [base[0] + west[0] * off, base[1] + dy, base[2] + west[2] * off], west, rr, 100 + si * 7 + k, hi ? 3 : 2);
     }
   });
@@ -253,28 +253,27 @@ function fallenLog(/** @type {Heap} */ h, /** @type {number} */ amount) {
   const cones = hi ? 2 : 1;
   for (let k = 0; k < cones; k++) {
     const t = 0.18 + k * 0.17 + hash01(k, 1, 92) * 0.05, p = at(t), r = rad0 * (1.12 - 0.3 * t);
-    shaft(h, [p[0] + 0.03 * k, p[1] + r * 0.95, p[2] + 0.04], [p[0] + 0.03 * k + 0.012, p[1] + r * 0.95 + 0.04, p[2] + 0.04 + 0.014], 1, 4, (tt) => 0.017 * (1 - 0.5 * Math.abs(tt - 0.4) * 2) + 0.004, () => mix(0x2f2a22, 0x4a3a2a, hash01(k, 3, 93)), () => [0.2, 0.15, 0.1], { capA: false });
+    shaft(h, [p[0] + 0.03 * k, p[1] + r * 0.9, p[2] + 0.04], [p[0] + 0.03 * k + 0.012, p[1] + r * 0.9 + 0.03, p[2] + 0.04 + 0.014], 1, 4, (tt) => 0.017 * (1 - 0.5 * Math.abs(tt - 0.4) * 2) + 0.004, () => mix(0x2f2a22, 0x4a3a2a, hash01(k, 3, 93)), () => [0.2, 0.15, 0.1], { capA: false });
   }
-  if (hi) { const p = at(0.62), r = rad0 * (1.12 - 0.3 * 0.62); snail(h, p[0] + 0.01, p[1] + r * 0.93, p[2], 2.2, 0.11, 94); }
+  if (hi) { const p = at(0.2), r = rad0 * (1.12 - 0.3 * 0.2); snail(h, p[0] - west[0] * r * 0.78, p[1] + r * 0.6, p[2] - west[2] * r * 0.78, 2.2, 0.085, 94); } // on the far flank, climbing
   // the stub: a snapped side branch, thick at the foot, broken off short
   const s = at(0.56), sr = rad0 * 0.86;
-  shaft(h, [s[0], s[1] + sr * 0.7, s[2]], [s[0] + 0.05, s[1] + sr * 0.7 + 0.2, s[2] + 0.04], 3, hi ? 8 : 6, (t) => 0.062 * (1 - 0.25 * t), barkColour(47, 0.3, 0.55), cutColour(0.7), { capA: false, capB: true });
+  shaft(h, [s[0], s[1] + sr * 0.5, s[2]], [s[0] + 0.04, s[1] + 0.2, s[2] + 0.03], 3, hi ? 8 : 6, (t) => 0.062 * (1 - 0.25 * t), barkColour(47, 0.3, 0.55), cutColour(0.7), { capA: false, capB: true });
 }
 
 /** The mossy stump: a flared foot, a sawn top with its rings, moss on its north side and rim, honey fungus clustered at its foot, a bracket shelf and a snail. */
 function mossyStump(/** @type {Heap} */ h, /** @type {number} */ amount) {
-  const hi = amount >= 1, ht = 0.6, r0 = 0.3, y = gy(STUMP.x, STUMP.z) - 0.04;
+  const hi = amount >= 1, ht = 0.28, r0 = 0.36, y = gy(STUMP.x, STUMP.z) - 0.03;
   const colour = barkColour(52, 1.3, 0.55);
   shaft(h, [STUMP.x, y, STUMP.z], [STUMP.x + 0.01, y + ht, STUMP.z - 0.01], hi ? 7 : 4, hi ? 12 : 7, (t, ang) => r0 * (1 + 0.5 * Math.pow(1 - t, 4) * (0.7 + 0.6 * Math.abs(Math.sin(ang * 2.5 + 0.7)))) * (0.94 + 0.12 * vnoise(t * 6, ang * 1.5, 50)) * (1 + 0.04 * Math.cos(ang * 6)) * (1 - 0.08 * t), colour, cutColour(0.4), { capA: false, capB: true });
   // honey fungus at the foot: a tuft of tan caps on slim stems
-  const caps = hi ? 3 : 2;
+  const caps = hi ? 4 : 2;
   for (let k = 0; k < caps; k++) {
     const ang = 0.5 + k * 1.05 + hash01(k, 2, 95) * 0.5, d = r0 * 1.35 + hash01(k, 3, 96) * 0.08, mx = STUMP.x + Math.cos(ang) * d, mz = STUMP.z + Math.sin(ang) * d;
     mushroom(h, mx, gy(mx, mz), mz, 0.07 + 0.05 * hash01(k, 4, 97), 0.034 + 0.014 * hash01(k, 5, 98), hexMix(0xb08a4a, 0xc9a35e, hash01(k, 6, 99)), 0xd9cfae, 100 + k, 6, 0.5);
   }
   // a bracket shelf on the west flank, a little above the foot (towards the path)
-  bracket(h, [STUMP.x + r0 * 0.88, y + 0.27, STUMP.z + 0.04], [1, 0, 0], 0.085, 120, hi ? 3 : 2);
-  if (hi) snail(h, STUMP.x - 0.06, y + ht - 0.005, STUMP.z + 0.11, 0.7, 0.1, 121);
+  bracket(h, [STUMP.x + r0 * 0.88, y + 0.13, STUMP.z + 0.04], [1, 0, 0], 0.085, 120, hi ? 3 : 2);
   // the sawn top's moss is painted already on the rim's colours (the cap's cut face is pale with a mossy edge below); nothing floats: every foot is under the ground's line
 }
 
