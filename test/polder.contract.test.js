@@ -822,3 +822,51 @@ describe('Tulip Polder: light and colour (beauty pass)', async () => {
     expect(lights).toBe(0);
   });
 });
+
+describe('Tulip Polder: wind and motion (beauty pass)', async () => {
+  const WN = await import('../src/world/polderwind.js');
+  const make = (/** @type {Record<string, unknown>} */ ctx = {}) => {
+    const scene = new THREE.Scene(), area = build(scene), life = area.life({ ...ctx });
+    const sway = /** @type {THREE.Mesh} */ (scene.getObjectByName('polder:sway'));
+    return { scene, area, life, sway, clock: () => sway.material.userData.windUniforms.uTime.value };
+  };
+  it('sways the crowns and reeds: one more draw, the same pieces and the same seed every time; the mill\'s sails stay still', () => {
+    const a = make(), b = make();
+    expect(a.sway).toBeTruthy();
+    expect(a.scene.getObjectByName('polder:sails')).toBeUndefined(); // the story says the mill has stood still all winter
+    expect(Array.from(a.sway.geometry.attributes.position.array)).toEqual(Array.from(b.sway.geometry.attributes.position.array));
+    expect(Array.from(a.sway.geometry.attributes.aBend.array)).toEqual(Array.from(b.sway.geometry.attributes.aBend.array));
+    expect(a.sway.geometry.attributes.position.count / 3).toBeLessThan(6000); // the pieces that were already there, handed over: nothing is added
+    a.life.dispose(); b.life.dispose();
+  });
+  it('leans only the crowns and the reeds, tips most, roots and trunks none, never more than the stated lean', () => {
+    const { sway } = make();
+    const b = sway.geometry.attributes.aBend, p = sway.geometry.attributes.position;
+    let max = 0, still = 0;
+    for (let i = 0; i < b.count; i++) { max = Math.max(max, b.getX(i)); if (b.getX(i) === 0) still++; expect(b.getX(i)).toBeGreaterThanOrEqual(0); }
+    expect(max).toBeLessThanOrEqual(WN.LEAN.crown + 1e-6); expect(max).toBeGreaterThan(WN.LEAN.reeds);
+    expect(still).toBeGreaterThan(0); expect(still).toBeLessThan(b.count / 3);
+    expect(p.count).toBe(b.count);
+  });
+  it('moves with the clock, and holds one still frame under reduced motion and on the lite rung', () => {
+    const live = make();
+    live.life.update(0.1, 12, { x: 40, z: 10 });
+    expect(live.clock()).toBe(12);
+    for (const ctx of [{ reducedMotion: true }, { tier: { bare: true } }, { tier: { rung: 6 } }]) {
+      const w = make(ctx), first = w.clock();
+      for (let t = 0; t < 40; t += 0.7) w.life.update(0.7, t, { x: 45, z: 20 });
+      expect(w.clock(), JSON.stringify(ctx)).toBe(first);
+      expect(w.clock()).toBe(WN.STILL_T);
+      w.life.dispose();
+    }
+    live.life.dispose();
+  });
+  it('adds no collider, light or perch: the walk\'s solids are the plan\'s', () => {
+    const { area, scene } = make();
+    expect(area.colliders).toEqual(P.polderColliders());
+    expect(area.perches).toEqual([]);
+    const lights = []; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights.push(o); });
+    expect(lights).toEqual([]);
+    expect(WN.LEAN.crown).toBeLessThan(1); // a breeze, never a storm
+  });
+});
