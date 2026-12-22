@@ -95,7 +95,7 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene, /** @type {any} */ tier, reducedMotion = false) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {string | undefined} */ tier, reducedMotion = false) {
     plants = drawBigPlants(scene, { quality: tier, reducedMotion });
     const M = K.lakefenMaterials(tier);
     const kit = K.createKit('lakefenb');
