@@ -58,10 +58,14 @@
     'stone-close': { eye: [-14.5, 3.4, -1], look: [-17, 3.2, -4] }, // the standing stone
     'store-path': [11.5, 8, E + 15], // the cat in front of the store
     'store-round': { eye: [22, 3.2, 11], look: [19, 2.4, 6] }, // the far side of the store house
+    'path-mid': [-6, 23, W + 25], // undergrowth pass: the main path, with the south drift beside it
+    'ug-cat': [5, 24.5, N - 25], // undergrowth pass: the cat beside the east drift
+    'ug-close': { eye: [4.2, 0.55, 22.5], look: [7.5, 0.2, 18.5] }, // undergrowth pass: a drift, close
     'stack-from-below': { eye: [0, 7.5, 40], look: [0, 2, -12] },
     'stack-from-side': { eye: [-44, 9, 12], look: [0, 2, -6] },
   };
   if (location.search.includes('nofv')) scene.getObjectByName('terraces:firstview')?.removeFromParent(); // the "before" pictures of the first-view pass
+  if (location.search.includes('noug')) for (const o of [...scene.children]) if (o.name.startsWith('terraces:undergrowth')) o.removeFromParent(); // the "before" pictures of the undergrowth pass
   window.__spots =Object.keys(SPOTS);
   window.__shot = (name) => {
     const s = SPOTS[name];

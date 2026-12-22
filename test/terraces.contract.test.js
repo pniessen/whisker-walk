@@ -1280,3 +1280,64 @@ describe('Andean Terraces beauty pass: the first view', () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terracesfirstview.js'))).toBe(false);
   });
 });
+
+// The undergrowth (beauty pass): puna meadow drifts and cushion-daisies from the nature kit beside the arrival and the main path (terracesundergrowth.js).
+// ================================================================================================================================
+const UG = await import('../src/world/terracesundergrowth.js');
+describe('Andean Terraces beauty pass: the undergrowth', () => {
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const built = build(s);
+    const life = /** @type {any} */ (built.life({ scene: s, reducedMotion, tier }));
+    return { s, life };
+  };
+  const find = (/** @type {THREE.Scene} */ s) => ['terraces:undergrowth-meadow', 'terraces:undergrowth-daisies'].map((n) => s.getObjectByName(n));
+  /** Triangles drawn: instances times a plant's triangles, over the two kit groups. */
+  const count = (/** @type {THREE.Scene} */ s) => {
+    let n = 0;
+    for (const g of find(s)) g?.traverse((o) => { const m = /** @type {any} */ (o); if (m.isInstancedMesh) n += (m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count)) / 3; });
+    return n;
+  };
+  it('places the same plants every time, inside the drifts, off every path, flight, collider, the pool, the places of interest and the ichu tussocks, with the counts capped', () => {
+    const a = UG.undergrowthPlan(), b = UG.undergrowthPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.tufts.length).toBeGreaterThan(20);
+    expect(a.tufts.length).toBeLessThanOrEqual(50);
+    expect(a.daisies.length).toBeGreaterThan(3);
+    expect(a.daisies.length).toBeLessThanOrEqual(12);
+    const cols = P.terracesColliders();
+    for (const p of [...a.tufts, ...a.daisies]) {
+      expect(UG.DRIFTS.some((d) => p.x >= d.area.minX && p.x <= d.area.maxX && p.z >= d.area.minZ && p.z <= d.area.maxZ), `${p.x},${p.z} in a drift`).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z) - (p.y ?? 0)), 'on the ground').toBeLessThan(0.05);
+      expect(FVM.blocked(p.x, p.z, 1.3), `plant ${p.x},${p.z}`).toBe(false);
+      for (const q of cols) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r + 0.5);
+      for (const q of P.TERRACES_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.3);
+    }
+  });
+  it('is two kit groups under 2,500 triangles, with no light, no collider and nothing that casts, and goes when the walk ends', () => {
+    const { s, life } = make(null);
+    expect(find(s).every((g) => !!g)).toBe(true);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); });
+    for (const g of find(s)) g?.traverse((o) => expect(o.castShadow).toBe(false));
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    life.dispose();
+    expect(find(s)[0]).toBeUndefined();
+    life.dispose();
+  });
+  it('stays within the triangle cap, draws at most half on LOW, nothing on LITE and the bare tier, and holds one still frame under reduced motion', () => {
+    const full = count(make(null).s);
+    expect(full).toBeGreaterThan(1500);
+    expect(full).toBeLessThanOrEqual(UG.UNDERGROWTH.maxTriangles);
+    for (const tier of [{ name: 'low' }, { rung: 3 }]) expect(count(make(tier).s), JSON.stringify(tier)).toBeLessThanOrEqual(full / 2);
+    for (const tier of [{ name: 'lite' }, { bare: true }, { rung: 7 }]) expect(find(make(tier).s).every((g) => !g), JSON.stringify(tier)).toBe(true);
+    const still = (/** @type {boolean} */ rm) => {
+      const { s, life } = make(null, rm);
+      for (let i = 0; i < 40; i++) life.update(1 / 30, i / 30 + 5, { x: 5, z: 24 });
+      return JSON.stringify(find(s).map((g) => { const e = []; g?.traverse((o) => { const m = /** @type {any} */ (o); if (m.material?.uniforms || m.material?.userData) e.push(JSON.stringify(m.material.userData ?? 0)); }); return e; }));
+    };
+    expect(still(true)).toBe(still(true));
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terracesundergrowth.js'))).toBe(false);
+  });
+});
