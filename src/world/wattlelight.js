@@ -1,22 +1,20 @@
 // =============================================================================
 // WATTLE CREEK, LIGHT AND COLOUR (beauty pass). The near world should read sunlit and solid, not flat: every gum, boulder, mound, wall and tank gets a soft round pool of shade where it meets the ground (a darker
 // red earth, never grey or mauve: the shade keeps the ground's own colour and is only a few percent darker), the bluff and the homestead darken the earth on the side turned from the sun (the sun is in the north-west,
-// so the south-east), and a few warm sun patches lie among the grove's gums where the light comes through the crowns. ONE merged, still, non-casting, soft-edged mesh ('wattle:light'): every pool is a 12-sided
+// so the south-east). There are no sun patches (they read as stains). ONE merged, still, non-casting, soft-edged mesh ('wattle:light'): every pool is a 12-sided
 // fan whose centre is the strongest and whose rim fades to nothing (so no hard edge, no band, no stripes). It is a colour on the ground, never a thing: no collider, light, shadow map or clock. Nothing here moves, so
 // reduced motion shows the same frame. LOW keeps every second pool, LITE (bare, rung 7 or more) none. Seeded by the plan alone (the same scatters the drawing and the colliders use). Part of the lazy stage
 // (wattlestageb.js wraps the life slot with addLight); nothing here runs at start-up. No random number, no clock.
 // =============================================================================
 import * as THREE from 'three';
-import { hash01 as h } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './wattleplan.js';
 
 /** @typedef {{ bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null | undefined} Tier */
 /** @typedef {{ kind: string, x: number, z: number, rx: number, rz: number, rot: number, colour: number, alpha: number }} Pool */
-const SEED = 0x71c4;
 const SIDES = 12;
 const Y = 0.05; // just above the flat ground (it is flat: the swell is only painted)
-const SHADE = 0x5c2a1e, DEEP = 0x4e2218, WARM = 0xf0a674; // the plain's own red earth, darker; a little deeper for a trunk's foot; the sunlit earth
+const SHADE = 0x5c2a1e, DEEP = 0x4e2218; // the plain's own red earth, darker; a little deeper for a trunk's foot
 const AWAY = Math.atan2(24, 36); // the way shade falls: away from the north-west sun, toward the south-east (x, z)
 
 /** 'lite' (bare, or rung 7 and more): none; 'low' (named low, no shadows, rung 3 and more): half; else 'high'. */
@@ -46,17 +44,7 @@ export function lightPlan(/** @type {string} */ level = 'high') {
   add('tank', S.x - 10 + dx * 0.4, S.z + 2 + dz * 0.4, 2.3, 1.8, DEEP, 0.75);
   add('windmill', S.x - 6 + dx * 0.4, S.z - 4 + dz * 0.4, 1.5, 1.2, DEEP, 0.75);
   add('trough', S.x + 2 + dx * 0.3, S.z + 8 + dz * 0.3, 1.9, 1.3, DEEP, 0.75);
-  // sun patches: warm earth where the light comes through the grove's crowns, beside the worn paths (never on a collider)
-  const solid = P.wattleColliders();
-  let k = 0;
-  for (let i = 0; i < 300 && k < 4; i++) {
-    const a = h(i, 3, SEED) * Math.PI * 2, r = 2 + h(i, 5, SEED) * 11, x = P.GROVE.x + Math.cos(a) * r, z = P.GROVE.z + Math.sin(a) * r;
-    if (P.inWater(x, z) || P.pathGap(x, z) < 0.5 || P.pathGap(x, z) > 3 || solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.4)) continue;
-    if (!grove.some((g) => Math.hypot(x - g.x, z - g.z) < 1.5 * g.s)) continue; // only under a crown, where the leaves let it through
-    add('sun', x, z, 0.9 + h(i, 7, SEED) * 0.5, 0.55 + h(i, 9, SEED) * 0.3, WARM, 0.4, h(i, 11, SEED) * Math.PI);
-    k++;
-  }
-  const kept = out.filter((p) => !(P.inWater(p.x, p.z) && p.kind !== 'sun'));
+  const kept = out.filter((p) => !P.inWater(p.x, p.z)); // (no sun patches: they read as stains)
   return level === 'low' ? kept.filter((_, i) => i % 2 === 0) : kept;
 }
 

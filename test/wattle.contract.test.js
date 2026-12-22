@@ -684,7 +684,7 @@ describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Ro
   });
 });
 
-describe('Wattle Creek: light and colour (beauty pass: shade where things meet the ground, sun patches among the gums)', () => {
+describe('Wattle Creek: light and colour (beauty pass: shade where things meet the ground, no sun patches)', () => {
   const K = import('../src/world/wattlelight.js');
   const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
   const sig = (/** @type {THREE.BufferGeometry} */ g) => { let a = 0; const p = g.attributes.position.array, c = g.attributes.color.array; for (let i = 0; i < p.length; i++) a += p[i] * (1 + (i % 7)); for (let i = 0; i < c.length; i++) a += c[i] * (1 + (i % 5)); return Math.round(a * 1000); };
@@ -708,16 +708,14 @@ describe('Wattle Creek: light and colour (beauty pass: shade where things meet t
     for (let i = 0; i < c.count; i += 3) { expect(c.getW(i)).toBeGreaterThan(0); expect(c.getW(i + 1)).toBe(0); expect(c.getW(i + 2)).toBe(0); }
     expect(c.count / 3 / plan.length).toBe(12);
   });
-  it('keeps every pool in the place, and the sun patches off the paths, the water and every collider', async () => {
+  it('keeps every pool in the place and out of the water, and has no sun patches (they read as stains)', async () => {
     const { lightPlan } = await K;
-    const B = P.WATTLE_BOUNDS, solid = P.wattleColliders();
+    const B = P.WATTLE_BOUNDS;
     for (const p of lightPlan('high')) {
       expect(p.x, p.kind).toBeGreaterThan(B.minX); expect(p.x, p.kind).toBeLessThan(B.maxX);
       expect(p.z, p.kind).toBeGreaterThan(B.minZ); expect(p.z, p.kind).toBeLessThan(B.maxZ);
-      if (p.kind !== 'sun') continue;
-      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0);
+      expect(p.kind).not.toBe('sun');
       expect(P.inWater(p.x, p.z)).toBe(false);
-      for (const q of solid) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r);
     }
   });
   it('adds one still, non-casting mesh (nothing moves, so reduced motion shows the same frame), none on LITE, no collider or light, and takes it away on dispose', async () => {
