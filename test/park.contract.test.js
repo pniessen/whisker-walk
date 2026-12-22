@@ -928,3 +928,87 @@ describe('cut scenes: Park', () => {
     }
   });
 });
+
+// PRK-5 (park beauty pass: a few leaves drifting down from the big crowns, src/world/parkleaves.js): one pooled Points, at most 24
+// (12 on low, none on lite), fixed by hash, clear of colliders, a day look, one fixed frame under reduced motion. No mesh, light or collider.
+describe('City Park — leaves drifting from the big trees (PRK-5)', async () => {
+  const { LEAVES, leafCount, leafAt } = await import('../src/world/parkleaves.js');
+  const { dappleTrees } = await import('../src/world/parkdapple.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const leaves = (scene) => scene.children.find((o) => o.name === 'parkLeaves');
+  const withQ = (water) => built({ water });
+  const count = (m) => m.geometry.attributes.position.count;
+  const lights = (s) => { let n = 0; s.traverse((o) => { if (o.isLight) n++; }); return n; };
+
+  it('is one Points: no mesh, light or collider added, 0 triangles, noCast, additive', () => {
+    const { scene, area } = built();
+    const rest = built();
+    rest.scene.remove(leaves(rest.scene));
+    const m = leaves(scene);
+    expect(m.isPoints).toBe(true);
+    expect(scene.children.length - rest.scene.children.length).toBe(1);
+    expect(lights(scene)).toBe(lights(rest.scene));
+    expect(m.geometry.index).toBeNull();
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    expect(area.colliders).toEqual(rest.area.colliders);
+    expect(area.perches).toEqual(rest.area.perches);
+  });
+
+  it('is the same leaves on every build, drawn from no random stream, capped at 24', () => {
+    const a = Array.from(leaves(built().scene).geometry.attributes.position.array);
+    const spy = vi.spyOn(Math, 'random');
+    const b = Array.from(leaves(built().scene).geometry.attributes.position.array);
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(count(leaves(built().scene))).toBeGreaterThan(0);
+    expect(count(leaves(built().scene))).toBeLessThanOrEqual(24);
+  });
+
+  it('starts every leaf inside a big crown’s footprint, clear of every collider, and keeps it between crown and grass', () => {
+    const { scene, area } = built();
+    const trees = dappleTrees(scene);
+    const spots = leaves(scene).userData.leaves.spots;
+    expect(spots.length).toBeGreaterThan(0);
+    for (const s of spots) {
+      expect(trees.some((t) => Math.hypot(s.x - t.x, s.z - t.z) < t.R)).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.5);
+      for (let u = 0; u <= 1; u += 0.1) {
+        const p = leafAt(s, u);
+        expect(p.y).toBeGreaterThanOrEqual(LEAVES.y - 1e-9);
+        expect(p.y).toBeLessThanOrEqual(s.top + 1e-9);
+        expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeLessThan(0.7);
+      }
+      expect(leafAt(s, 1).k).toBe(0); // faded out at the grass
+      expect(leafAt(s, 0).k).toBe(0);
+    }
+  });
+
+  it('keeps at most half on the low tier, and none on lite or bare', () => {
+    const hi = leaves(built().scene), lo = leaves(withQ({ quality: { name: 'low' } }).scene);
+    expect(count(lo) * 2).toBeLessThanOrEqual(count(hi));
+    expect(leafCount({ name: 'low' })).toBe(LEAVES.low);
+    expect(leaves(withQ({ quality: { name: 'lite' } }).scene)).toBeUndefined();
+    expect(leaves(withQ({ quality: { name: 'bare' } }).scene)).toBeUndefined();
+  });
+
+  it('drifts with a clock, and holds one identical frame under reduced motion', () => {
+    const live = leaves(built().scene);
+    expect(live.onBeforeRender).not.toBe(THREE.Object3D.prototype.onBeforeRender);
+    const before = Array.from(live.geometry.attributes.position.array);
+    live.userData.leaves.update(3);
+    expect(Array.from(live.geometry.attributes.position.array)).not.toEqual(before);
+    const a = leaves(withQ({ quality: 'high', reducedMotion: true }).scene), b = leaves(withQ({ quality: 'high', reducedMotion: true }).scene);
+    expect(a.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
+    expect(Array.from(a.geometry.attributes.color.array)).toEqual(Array.from(b.geometry.attributes.color.array));
+  });
+
+  it('is a day look: hidden at dusk', () => {
+    const { scene, area } = built();
+    expect(leaves(scene).visible).toBe(true);
+    applyDusk({ scene, sun: new THREE.DirectionalLight(), fill: new THREE.HemisphereLight(), areaData: area });
+    expect(leaves(scene).visible).toBe(false);
+  });
+});
