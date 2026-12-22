@@ -302,6 +302,12 @@ export const STORY_CARDS = {
     preview: 'A little blue jay waits by the creek landing. The hook by the cabin door is empty, and the jay wants to show you something.',
     done: ['The lantern hangs on its hook, the fog glows gold, and the tree has a little green door.'],
   },
+  // The First Water (Red Rock Desert, ?redrockdesert=1): walk-scoped, so the card is the same at every start.
+  redrockdesert: {
+    title: 'The First Water',
+    preview: 'Mosey the old tortoise sits by a rock pool that has gone dry, and the sky far away looks full of rain.',
+    done: ['The first water has come, the pools are full, and the desert is glad.'],
+  },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
     title: 'Zinc\'s Postcards',
