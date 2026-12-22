@@ -6,6 +6,7 @@ import * as P from './tinytownplan.js';
 import { createKit, toyMaterial } from './tinytownkit.js';
 import * as D from './tinytownparts.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
+import { createTinytownLife } from './tinytownlife.js';
 
 /** The ceiling's lamp (one bright disc far above the north-east, the sun) and the room's floor far below the table (a dim plane the fog fades into the wall). */
 function drawRoom(/** @type {THREE.Scene} */ scene) {
@@ -43,4 +44,5 @@ ST.b = Object.freeze({
     scene.add(pond.mesh);
     return pond;
   },
+  life: createTinytownLife,
 });
