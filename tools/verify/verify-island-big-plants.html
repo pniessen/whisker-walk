@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Island, big plants: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Island (the Pines' lake island), big-plants pass. The built Pines with the island's Old Ash, drawn with the walk's own rig, one frame per picture.
+     ?tier=lite draws the old crown (LITE keeps the far shape), ?tier=low the cheap one, ?reduced=1 holds one still frame. Driven by tools/verify/island-big-plants-shot.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createWind } from '/src/render/wind.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { ISLAND_LAND } from '/src/world/island.js';
+  import { build } from '/src/world/pines.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const tierQ = q.get('tier');
+  const tier = tierQ === 'lite' ? { name: 'low', rung: 5, bare: true } : tierQ === 'low' ? { name: 'low', rung: 3 } : { name: 'high', rung: 0 };
+  const reduced = q.get('reduced') === '1';
+  const wind = createWind({ reducedMotion: reduced });
+  const area = build(scene, { water: { quality: tier, reducedMotion: reduced }, wind });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  scene.background = new THREE.Color(0x9cc4e0);
+  scene.fog = new THREE.Fog(0xb4cfe0, 40, 150);
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 160 });
+  sun.target.position.set(ISLAND_LAND.x, 0, ISLAND_LAND.z);
+  sun.position.set(ISLAND_LAND.x, 0, ISLAND_LAND.z).add(new THREE.Vector3(-30, 45, -25));
+  scene.add(sun, sun.target, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = typeof area.life === 'function' ? area.life({ reducedMotion: reduced, tier, critters: { list: [] } }) : null;
+
+  const L = ISLAND_LAND; // the Old Ash stands here
+  const SPOTS = {
+    'arrive': { cam: [20.6, 0.7, 19.6, L.x + 0.5, 3.8, L.z - 0.5] },
+    'south-ring': { cam: [L.x + 1, 0.7, L.z + 11, L.x, 4.2, L.z] },
+    'east-shore': { cam: [L.x + 9, 0.7, L.z - 5, L.x, 4, L.z] },
+    'bridge-far': { cam: [14.2, 0.8, 8.7, L.x, 4, L.z] },
+    'close': { cam: [L.x + 3.2, 1.0, L.z + 4.4, L.x, 3.2, L.z] },
+    'under': { cam: [L.x - 1.2, 0.5, L.z + 3.2, L.x, 6.5, L.z] },
+    'cat': { cam: [L.x - 6, 0.9, L.z + 7.5, L.x - 1.5, 2.2, L.z + 2], cat: [L.x - 2.8, L.z + 4.2, 2.6] },
+    'wide': { cam: [L.x + 3, 6, L.z + 21, L.x, 3, L.z] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  let clock = 0;
+  window.__shot = (name) => {
+    const spot = SPOTS[name];
+    const [px, py, pz, lx, ly, lz] = spot.cam;
+    camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz);
+    if (spot.cat) { cat.position.set(spot.cat[0], 0, spot.cat[1]); cat.rotation.y = spot.cat[2]; } else cat.position.set(0, -50, 0);
+    for (let i = 0; i < 8; i++) { clock += 0.1; wind.update(clock, 1); life?.update?.(0.1, clock, { x: px, z: pz }, camera); }
+    for (const w of area.waterFx ?? []) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

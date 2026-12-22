@@ -1032,7 +1032,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // on it. On the island stand the Old Ash, the Meeting Ring and the Watch
   // Rock (island.js), their colliders and perches appended to the Pines'.
   scene.add(islandBridgePlank('pines'));
-  const isle = buildIsland(scene, { wind });
+  const isle = buildIsland(scene, { wind, water });
   colliders.push(...isle.colliders);
   perches.push(...isle.perches);
 
@@ -1117,7 +1117,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // Bigger areas: the strips' still stand fades tree by tree as the core's
     // does (pinesstrips.js createStandFade), run by walk.js once a walk.
     // Beauty PIN-1: the sun shafts' life and the stand fade's; on a walk with a place job, the lake's ducks and the duck-ring moment sit out (pinesjob.js).
-    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
+    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments }, isle.ash) } : {}), // (a life with the strips or the jobs switch on only: with both off nothing changes; the Old Ash then holds the kit crowns' still frame)
   };
 }
 

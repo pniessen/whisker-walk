@@ -11,9 +11,11 @@ const BACK_AFTER_DONE = 6;
 /** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
-export function pinesLife({ scene, standFade, shafts, moments }) {
-  const base = standFade || shafts ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null].filter(Boolean);
+export function pinesLife({ scene, standFade, shafts, moments }, /** @type {import('./natureplantbase.js').PlantResult | undefined} */ ash) {
+  const base = standFade || shafts || ash ? (/** @type {LifeCtx} */ ctx) => {
+    // the Old Ash's kit crowns (islandash.js) take the walk's clock and the cat's spot
+    const ashLife = ash ? { update: (/** @type {number} */ _dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) => ash.update(t, cat), dispose: () => { scene.remove(ash.object); ash.dispose(); } } : null;
+    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, ashLife].filter(Boolean);
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },

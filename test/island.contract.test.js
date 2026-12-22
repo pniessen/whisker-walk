@@ -7,6 +7,7 @@ stubCanvasDocument();
 
 const I = await import('../src/world/island.js');
 const { segDist } = await import('../src/segdist.js');
+const AshMod = await import('../src/world/islandash.js');
 const { ISLAND_DRESSING, ISLAND_LAND, BRIDGE_DECK, ISLAND_BEAUTY, ISLAND_PUDDLES } = I;
 
 const records = [
@@ -111,5 +112,54 @@ describe('island dressing meshes', () => {
       expect(pa).toEqual(pb);
     }
     expect(total).toBeLessThanOrEqual(1500);
+  });
+});
+
+describe('the Old Ash, big plants (islandash.js)', () => {
+  const make = (quality, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const isle = I.buildIsland(scene, { water: { quality, reducedMotion } });
+    return { scene, isle, crowns: isle.ash, wood: scene.getObjectByName('oldAsh').getObjectByName('oldAshWood') };
+  };
+  const trisOf = (p) => p.object.children.reduce((n, m) => n + (m.isInstancedMesh ? m.count * p.stats.trianglesEach : 0), 0);
+  const pos = (m) => Array.from(m.geometry.attributes.position.array);
+  const crownSpots = () => AshMod.ashCrowns(ISLAND_LAND.x, ISLAND_LAND.z);
+  it('is one tree: the old post and ball are gone, the bole and limbs and three kit crowns stand in their place', () => {
+    const { scene, crowns, wood } = make('high');
+    const ash = scene.getObjectByName('oldAsh');
+    expect(ash.children.filter((c) => c.name !== 'oldAshWood' && c.geometry?.type !== 'CylinderGeometry')).toEqual([]);
+    expect(wood).toBeTruthy();
+    expect(crowns.stats.count).toBe(3);
+    expect(crowns.stats.draws).toBeLessThanOrEqual(2);
+  });
+  it('is the same every time (seeded, no random number)', () => {
+    expect(pos(make('high').wood)).toEqual(pos(make('high').wood));
+    expect(crownSpots()).toEqual(crownSpots());
+  });
+  it('keeps every crown on every setting: HIGH full, LOW the cheap shape (at most half), LITE the far shape', () => {
+    const hi = make('high').crowns, lo = make('low').crowns, lite = make('lite').crowns;
+    for (const p of [hi, lo, lite]) expect(p.stats.count).toBe(3);
+    expect(trisOf(lo)).toBeLessThanOrEqual(trisOf(hi) / 2);
+    expect(trisOf(lite)).toBeLessThanOrEqual(3 * 60);
+    expect(trisOf(hi)).toBeLessThanOrEqual(3 * 900);
+  });
+  it('stands inside the land, its crowns clear of the deck, the bole no wider at its foot than its collider', () => {
+    for (const c of crownSpots()) {
+      expect(Math.hypot(c.x - ISLAND_LAND.x, c.z - ISLAND_LAND.z)).toBeLessThan(2.5);
+      expect(deck(c)).toBeGreaterThan(5);
+    }
+    const p = make('high').wood.geometry.attributes.position, s = 2.6;
+    let foot = 0;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) * s < 0.3) foot = Math.max(foot, Math.hypot(p.getX(i), p.getZ(i)) * s);
+    expect(foot).toBeLessThanOrEqual(1.15);
+    expect(colliders().some((c) => c.r >= 1.0)).toBe(true);
+  });
+  it('holds one still frame under reduced motion', () => {
+    const { crowns } = make('high', true);
+    const u = () => crowns.object.children[0].material.userData.plantUniforms.uTime.value;
+    const a = u();
+    crowns.update(1, { x: 0, z: 0 });
+    crowns.update(9, { x: 1, z: 1 });
+    expect(u()).toBe(a);
   });
 });
