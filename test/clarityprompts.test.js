@@ -91,6 +91,16 @@ describe('one thing on the E button', () => {
     expect(w.session.prompt.kind).toBe('area-life');
   });
 
+  it("a job's thing to pick up, in reach, outranks the place's own gadget offer (the jar beside the pump)", () => {
+    const w = walk({ step: { x: 0.5, z: 0.5 }, areaLife: { promptAt: () => 'E — Squeeze the pump' } });
+    w.scan();
+    expect(w.session.prompt.kind).toBe('carry');
+    expect(w.prompts.at(-1)).toMatch(/pick up/);
+    w.session.story.near = () => false; w.session.carry.items.take('story-park-wool');
+    w.scan();
+    expect(w.session.prompt.kind).toBe('area-life'); // no job thing at hand: the gadget has the button as before
+  });
+
   it("an active neighbour's quest target in reach is a step; an offered one is not", () => {
     const quest = { state: 'active', target: { x: 2, z: 0 } };
     expect(stepNear({ quest }, { x: 0, z: 0 }, null)).toBe(true);
