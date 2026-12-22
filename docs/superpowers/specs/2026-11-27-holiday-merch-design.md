@@ -5,7 +5,7 @@ Status: DESIGN ONLY, 2026-11-27, revised the same day for the owner's update (Ch
 ## What exists today (read before writing)
 
 - Accessories live in `CATALOG.accessories` (`src/progression.js:285-390`): shop items (price), `prize: true` items (visit, fair, area-story prizes such as `snowclasp`, `rainlily`, `acornlocket`), found outfits (`src/foundwear/`, hidden on walks, `find`), and gift outfits (`src/foundwear/gifts.js`, `code: true`). Prizes are rebuilt into `unlocked.accessories` on every load, so a cloud load never loses one, and are kept forever.
-- Gift events (`src/giftevents.js`): `EVENTS` table with a `last` date, `wear` list rebuilt on load, `wearOnOpen`, a `present`. `eventWindowOpen(id, now)` already reads local time. The birthday (2026-11-21) is the only event, switched on by a redeem code (`src/redeemcodes.js`).
+- Gift events (`src/giftevents.js`): `EVENTS` table with a window per event, `wear` list rebuilt on load, `wearOnOpen`, a `present`. `eventWindowOpen(id, now)` already reads local time. The birthday is the only event, switched on by a redeem code (`src/redeemcodes.js`).
 - Meshes are drawn cat-side (`src/cat/hats.js`, `foundhead.js`, `foundneck.js` FOUND_NECKS / FOUND_COLLARS, `foundbody.js` FOUND_FLOATS); names go through `clanphrases.js` `wear.<id>.name`.
 - No holiday calendar exists. "Winter Lights" is not in code yet (Snowville has Lantern Night; the Seaside has still holiday decor, no clock). The only clock code is the event window and `localDay`.
 - Word sets: `src/wordset.js` with the family set (`clanwords.js`) and the everyday set (`offclanwords.js`). Holiday names must read well in both, so they are plain words in both and need no series word.
