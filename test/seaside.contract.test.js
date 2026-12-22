@@ -557,3 +557,85 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// Seaside beauty pass, first view: the boardwalk laid board by board (seasidedeck.js) and wind ripples in the dry sand (seasideripple.js).
+const { deckBoards, deckGeometry, deckJointParts, DECK } = await import('../src/world/seasidedeck.js');
+const { rippleParts, RIPPLE_DRIFTS, RIPPLE_PER_DRIFT_MAX, PAINTED_SPOTS } = await import('../src/world/seasideripple.js');
+const { part } = await import('../src/world/seasidedecor.js');
+const beachSpots = await import('../src/world/beachdress.js');
+
+describe('first view: the boardwalk deck and the sand ripples', () => {
+  const posOf = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.position.array);
+  const centres = (/** @type {THREE.BufferGeometry[]} */ parts) => parts.map((g) => { g.computeBoundingBox(); const c = new THREE.Vector3(); g.boundingBox.getCenter(c); return [c.x, c.z]; });
+
+  it('lays the deck the same on every build, one geometry, inside the old plane, facing up', () => {
+    const a = deckGeometry(); const b = deckGeometry();
+    expect(posOf(a)).toEqual(posOf(b));
+    a.computeBoundingBox();
+    expect(a.boundingBox.min.x).toBeCloseTo(18, 5); expect(a.boundingBox.max.x).toBeCloseTo(22, 5);
+    expect(a.boundingBox.min.z).toBeCloseTo(-45, 5); expect(a.boundingBox.max.z).toBeCloseTo(45, 5);
+    expect(a.boundingBox.min.y).toBeCloseTo(DECK.y, 5); expect(a.boundingBox.max.y).toBeCloseTo(DECK.y, 5);
+    const n = a.attributes.normal; for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBe(1);
+    // winding: every triangle's face looks up
+    const p = a.attributes.position;
+    for (let t = 0; t < p.count; t += 3) {
+      const u = [p.getX(t + 1) - p.getX(t), p.getZ(t + 1) - p.getZ(t)]; const v = [p.getX(t + 2) - p.getX(t), p.getZ(t + 2) - p.getZ(t)];
+      expect(u[1] * v[0] - u[0] * v[1]).toBeGreaterThan(0);
+    }
+  });
+
+  it('covers the whole deck with no gap and no overlap, and its tones average 1 (as bright as the plain deck)', () => {
+    let area = 0; let tone = 0; let weight = 0;
+    for (const [, z0, z1, t] of deckBoards()) { expect(z0).toBeGreaterThan(z1); area += (z0 - z1) * 0.25; tone += t * (z0 - z1); weight += z0 - z1; expect(t).toBeGreaterThanOrEqual(0.9); expect(t).toBeLessThanOrEqual(1.1); }
+    expect(area).toBeCloseTo(4 * 90, 6);
+    expect(Math.abs(tone / weight - 1)).toBeLessThan(0.01);
+  });
+
+  it('puts a joint at each jointed board end, in the deck, never at the deck\'s ends, and stays inside its triangle budget', () => {
+    const joints = deckJointParts(part);
+    const jointed = deckBoards().filter((b) => b[4]);
+    expect(joints).toHaveLength(jointed.length);
+    expect(deckBoards().length).toBeLessThanOrEqual(600);
+    for (const [x, z] of centres(joints)) { expect(x).toBeGreaterThan(18); expect(x).toBeLessThan(22); expect(z).toBeLessThan(45); expect(z).toBeGreaterThan(0); }
+    const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+    expect(tris(deckGeometry()) + joints.reduce((s, g) => s + tris(g), 0)).toBeLessThanOrEqual(1250);
+  });
+
+  const area = build(new THREE.Scene());
+  it('puts the ripples in the same place every time, in the dry sand, clear of the boardwalk, the pier, the props and the colliders', () => {
+    const a = rippleParts(part, 2); const b = rippleParts(part, 2);
+    expect(a.map(posOf)).toEqual(b.map(posOf));
+    expect(a.length).toBeGreaterThan(10);
+    expect(a.length).toBeLessThanOrEqual(RIPPLE_DRIFTS * RIPPLE_PER_DRIFT_MAX);
+    for (const g of a) {
+      const p = g.attributes.position;
+      expect(p.count / 3).toBe(6);
+      for (let i = 0; i < p.count; i++) {
+        expect(p.getX(i)).toBeLessThan(18 - 1); // never over the boardwalk (x 18..22) or the sea side
+        expect(p.getX(i)).toBeGreaterThan(-13);
+        expect(p.getZ(i)).toBeGreaterThan(2); expect(p.getZ(i)).toBeLessThan(44);
+        expect(p.getY(i)).toBeGreaterThan(0.006); expect(p.getY(i)).toBeLessThan(0.012);
+        for (const c of area.colliders) if (c.r !== undefined && c.x !== undefined) expect(Math.hypot(p.getX(i) - c.x, p.getZ(i) - c.z)).toBeGreaterThan(c.r * 0.5);
+      }
+    }
+  });
+
+  it('keeps clear of the beach dressing\'s painted spots (its own copy of them cannot drift)', () => {
+    const { BEACH_SPOTS } = beachSpots;
+    expect(PAINTED_SPOTS).toEqual([[BEACH_SPOTS.towel.x, BEACH_SPOTS.towel.z], [BEACH_SPOTS.umbrella.x, BEACH_SPOTS.umbrella.z], ...BEACH_SPOTS.castles.map((c) => [c.x, c.z])]);
+  });
+
+  it('draws about half on LOW, nothing on LITE', () => {
+    const hi = rippleParts(part, 2).length; const low = rippleParts(part, 1).length; const lite = rippleParts(part, 0).length;
+    expect(lite).toBe(0);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(Math.ceil(hi / 2) + 2);
+  });
+
+  it('is still: the ripples and the joints are in the sand mesh, which is not animated here (reduced motion has nothing to hold)', () => {
+    const s = new THREE.Scene(); build(s);
+    const sw = s.children.find((c) => c.name === 'seasideSandwork');
+    expect(sw.userData.noCast).toBe(true);
+    expect(s.children.filter((c) => c.name === 'seasideSandwork')).toHaveLength(1);
+  });
+});

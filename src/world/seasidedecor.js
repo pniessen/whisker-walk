@@ -16,6 +16,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seasideBeautyParts } from './seasidebeauty.js';
 import { kiteParts } from './seasidekite.js';
+import { deckJointParts } from './seasidedeck.js';
+import { rippleParts } from './seasideripple.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
 import {
@@ -213,8 +215,8 @@ function mesh(parts, name, tint) {
 }
 
 // Adds the two meshes to the scene and returns them.
-/** @param {THREE.Scene} scene @param {{ sandTint: Tint, standTint: Tint }} o */
-export function dressSeasideLife(scene, { sandTint, standTint }) {
+/** @param {THREE.Scene} scene @param {{ sandTint: Tint, standTint: Tint, rank?: number }} o */
+export function dressSeasideLife(scene, { sandTint, standTint, rank = 2 }) {
   return withLocalUuids('seaside-life-decor', () => {
     /** @type {THREE.BufferGeometry[]} */
     const sand = [];
@@ -226,6 +228,8 @@ export function dressSeasideLife(scene, { sandTint, standTint }) {
     }
     for (const v of SEASIDE_VENDORS) patch(v.vendorAt.x, v.vendorAt.z, 0.34, sand);
     for (const g of seasideBeautyParts()) sand.push(g);
+    for (const g of deckJointParts(part)) sand.push(g); // the boardwalk's butt joints (seasidedeck.js)
+    for (const g of rippleParts(part, rank)) sand.push(g); // wind ripples in the dry sand (seasideripple.js)
     for (const g of kiteParts(part)) sand.push(g); // SEA-2
     /** @type {THREE.BufferGeometry[]} */
     const stands = [];
