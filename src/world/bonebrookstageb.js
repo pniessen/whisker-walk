@@ -7,7 +7,7 @@ import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
 import { createBonebrookBirds } from './bonebrookbirds.js';
 import { drawTrunks, createBigPlants } from './bonebrookgreen.js';
-import { withRock } from './bonebrookrock.js';
+import { withRock, rockPlan, digFade, rockGrain } from './bonebrookrock.js';
 import { withLight } from './bonebrooklight.js';
 import { dressLawn, findLawn } from './bonebrooksoil.js';
 
@@ -171,7 +171,7 @@ ST.b = Object.freeze({
     if (lawn) dressLawn(lawn); // the grain map, bump and patch map on the lawn's own material (bonebrooksoil.js)
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withLight(withRock(createBonebrookLife({ ...ctx, plants: createBigPlants }), ctx), ctx)), ctx), // slice 2: the herd and Digby (bonebrooklife.js), the big plants (bonebrookgreen.js), the rock pass (bonebrookrock.js), the light and shade (bonebrooklight.js), then the birds and insects (bonebrookbirds.js)
+  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withLight(withRock(createBonebrookLife({ ...ctx, plants: createBigPlants, rock: { rockPlan, digFade, rockGrain } }), ctx), ctx)), ctx), // slice 2: the herd and Digby (bonebrooklife.js), the big plants (bonebrookgreen.js), the rock pass (bonebrookrock.js), the light and shade (bonebrooklight.js), then the birds and insects (bonebrookbirds.js)
 });
 
 /** The raven, the soarer and the dragonflies ride on the life: they move with its update and go with its dispose. */
