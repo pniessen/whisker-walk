@@ -13,7 +13,7 @@ import { stoneLevel } from './greatwallstone.js';
 
 /** @typedef {import('./greatwallstone.js').Tier} Tier */
 export const LIGHT = Object.freeze({
-  lift: 0.04, sides: 12, groundKeep: 0.82, stoneKeep: 0.8, lowStep: 2,
+  lift: 0.04, sides: 12, groundKeep: 0.55, stoneKeep: 0.8, lowStep: 2,
   /** The direction the low sun throws shade (SUN_POSITION is (-36, 15, -24): shade runs away from it), unit length. */
   away: Object.freeze({ x: 0.83, z: 0.55 }),
   poolOld: 0.5, poolSmall: 0.42, wallAlpha: 0.2, wallReach: 1.4, wallRise: 0.9, bay: 4,

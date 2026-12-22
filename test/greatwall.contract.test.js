@@ -785,7 +785,7 @@ describe('The Great Wall: light and colour (beauty pass, greatwalllight.js)', ()
     for (const j of P.GREATWALL_POIS) expect(pools.some((p) => Math.hypot(p.x - j.x, p.z - j.z) < 0.5), 'no pool sits on a job spot').toBe(false);
   });
 
-  it('lays the shade exactly on the drawn hill, in the hill\'s own colour and at most 10% deeper (never grey), with no straight cut at a tower corner', () => {
+  it('lays the shade exactly on the drawn hill, in the hill\'s own colour and at most 25% deeper at its heart (never grey), with no straight cut at a tower corner', () => {
     for (const [x, z] of [[-30, 12], [7.3, 31.9], [20.5, 40.2], [-47, 30.1]]) expect(LT.hill(x, z).y).toBeCloseTo(P.terrainY(x, z), 1);
     const g = LT.lightGeometry('high').attributes;
     for (let i = 0; i < LT.treePools("high").length * LT.LIGHT.sides * 3; i++) { // (the tree pools; the stone strips are the stone's own colour)
@@ -794,7 +794,7 @@ describe('The Great Wall: light and colour (beauty pass, greatwalllight.js)', ()
       const h = LT.hill(x, z).col;
       expect(g.color.getX(i) / h.r, 'the hill\'s own hue, only scaled').toBeCloseTo(LT.LIGHT.groundKeep, 2);
       expect(g.color.getY(i) / h.g).toBeCloseTo(LT.LIGHT.groundKeep, 2);
-      expect(1 - a * (1 - LT.LIGHT.groundKeep), 'at most 10% darker than the hill').toBeGreaterThanOrEqual(0.9);
+      expect(1 - a * (1 - LT.LIGHT.groundKeep), 'at most 25% darker than the hill, fading to nothing at the rim').toBeGreaterThanOrEqual(0.75);
     }
   });
 
