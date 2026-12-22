@@ -59,7 +59,20 @@ The crowns themselves never cast (they are many triangles and they sway). `shado
 - Trunks and branches are rigid (weight 0), as `src/render/wind.js` wants: what is seen matches the colliders. Only leaves and crown tips bend. A world still adds its own tree collider.
 - Soft plants (grass, flowers, reeds, fern, shrub) part a little away from the cat and spring back. A willow's fronds hang close to the ground but do not part: give it a collider around the curtain, not only the trunk, if the cat should not walk through it. The cat's spot is eased, so a teleport never snaps anything. Tree crowns do not part.
 - Reduced motion holds one still frame: a mid-breeze lean, nothing moves, nothing parts.
-- One patched material program for the whole kit (`customProgramCacheKey: 'natureplant-v1'`); nothing else patches materials.
+- One patched material program for the whole kit (`customProgramCacheKey: 'natureplant-v1'`); nothing else patches materials (the view hole, below, is part of that one patch).
+
+## Trees and the camera
+
+Trees never hide the cat, and nothing to remember: every kit plant does it by itself (`natureplantclear.js`, put into the one material by `natureplantbase.js`).
+
+- **What clears.** Where a plant stands on the line from the walk camera to the cat, it thins out with a stable screen-door pattern (a 4x4 dither, alpha-tested: no blending, no sorting, no extra draw call). The hole is a cone from the camera through the cat: cleared within 0.7 m of the line at the cat, soft out to 1.4 m (never a hard circle), narrowing toward the lens. At most 85 % of the dots go, so a faint trace of the plant stays and the tree never looks cut.
+- **What the camera stands in.** Also cleared, every dot (a trace there would be a haze over the whole screen; the tree fade takes a close tree's foliage to 0 too): anything within 1.4 m of the lens, soft out to 3 m (a crown that close fills the screen even off the line); a low plant (under 0.9 m: grass, flowers, fern, the meadow) only within 0.9 m, soft to 1.9 m, and never on the line, so the grass round her paws stays as it is.
+- **What stays solid.** Everything beyond the cat: the hole ends 0.6 to 0.15 m short of her look point. Shadows are whole (the plants never cast; their stand-ins do, and three.js's shadow pass has no hole).
+- **Same as the tree fade.** `src/treefade.js` fades whole trees and buildings; it cannot reach the kit's merged meshes, so its `update` aims the kit's hole at the same camera and the same look point (`CAT_LOOK_Y` over the cat), once a walk frame, after the camera's final place, and its `dispose` turns it off. The strength eases in over 0.2 s as a walk starts (at once under reduced motion); a trunk the camera swings past thins over the hole's soft band rather than at a line.
+- **Where it is off.** Strength is 0 with no walk (the title, the map pictures, thumbnails). The hole is cut only for the camera it was aimed at (`uClearCam`, within 0.75 m), so a picture drawn from any other camera during a walk is untouched. On a split screen each view aims it at its own camera and its own cat before it draws (`coop/splitsys.js`), and view one's goes back after.
+- **Cost.** Two shared uniforms (`uClearLook`: the look point and the strength; `uClearCam`), nothing allocated in a frame, a few lines of fragment maths. In the wooded view of Skyreach (software GL, 1280x800) the frame time with the hole on and off was the same within the machine's noise.
+- **A world's own tree** (not the kit's) that should clear the same way: one line, `viewClearMaterial(material)` on its own material (the Fjord's LOW/LITE stand-in spruce, `fjordtreelow.js`). Do not put it on a material shared with walls or rocks.
+- Pictures: `node tools/verify/nature-viewclear-shot.mjs` (before/after with the same camera, behind a trunk, the camera in a crown, three steps walking past; Skyreach, Lake and Fen, Fjord, Canal Lock). Tests: `test/nature-plants.test.js`, "clears the view".
 
 ## Big fields: `near`
 
@@ -67,7 +80,7 @@ A field of thousands: pass `near: 10` and give every plant. Only plants within 1
 
 ## Rules the builders keep
 
-Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no clock of its own. One instanced mesh (plus the shadow stand-in when asked), no light, no collider, no see-through layer, `castShadow` off on the plants themselves. `update` allocates nothing. Same seed, same plants. `test/nature-plants.test.js` pins all of that, including the triangle cap per builder.
+Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no clock of its own. One instanced mesh (plus the shadow stand-in when asked), no light, no collider, no see-through layer (the view hole is alpha-tested, not blended), `castShadow` off on the plants themselves. `update` allocates nothing. Same seed, same plants. `test/nature-plants.test.js` pins all of that, including the triangle cap per builder.
 
 ## Reused, not rewritten
 
@@ -75,4 +88,4 @@ Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no cloc
 
 ## Files
 
-`natureplant.js` (the one door), `natureplantflora.js` (grass, flowers, reeds, fern), `natureplantheads.js` (the wildflower heads), `natureplantmeadow.js` (the meadow), `natureplantvine.js` (the hanging vine), `natureplantwoody.js` (shrub, tree crown), `natureplantfar.js` (the far tree shapes and the shadow stand-ins), `natureplantbase.js` (material, instancing, tiers, wind, cat), `natureplantgeo.js` (ribbons, tubes, blobs). Pictures: `tools/verify/verify-nature-plants.html` with `node tools/verify/nature-plants-shot.mjs` (close views `shrub-fern-near` and `willow-near`, and `motion-woody`: the fern parting round the cat and the willow's curtain in the wind; `wild-near`, `wild-2m-a`, `wild-2m-b` the wildflowers from 2 m, `meadow` and `meadow-eye`, `vine-near` and `vine-side`, `shade`, `willow-top`; `--tier low` or `--tier lite` for the other settings). In a live world: Canal Lock's towpath verge (`src/world/canallockverge.js`), pictured from the walk camera by `node tools/verify/canallock-verge-shot.mjs <out-dir> --tag after` (HIGH and LOW).
+`natureplant.js` (the one door), `natureplantflora.js` (grass, flowers, reeds, fern), `natureplantheads.js` (the wildflower heads), `natureplantmeadow.js` (the meadow), `natureplantvine.js` (the hanging vine), `natureplantwoody.js` (shrub, tree crown), `natureplantfar.js` (the far tree shapes and the shadow stand-ins), `natureplantbase.js` (material, instancing, tiers, wind, cat), `natureplantclear.js` (the view hole: trees and the camera), `natureplantgeo.js` (ribbons, tubes, blobs). Pictures: `tools/verify/verify-nature-plants.html` with `node tools/verify/nature-plants-shot.mjs` (close views `shrub-fern-near` and `willow-near`, and `motion-woody`: the fern parting round the cat and the willow's curtain in the wind; `wild-near`, `wild-2m-a`, `wild-2m-b` the wildflowers from 2 m, `meadow` and `meadow-eye`, `vine-near` and `vine-side`, `shade`, `willow-top`; `--tier low` or `--tier lite` for the other settings). In a live world: Canal Lock's towpath verge (`src/world/canallockverge.js`), pictured from the walk camera by `node tools/verify/canallock-verge-shot.mjs <out-dir> --tag after` (HIGH and LOW).
