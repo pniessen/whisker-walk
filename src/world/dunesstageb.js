@@ -33,7 +33,7 @@ ST.b = Object.freeze({
     const solid = meshes.find((m) => m.name === 'dunes:solid'); // (and the valances at the end of the solid bucket hang in the same wind)
     if (solid && wind) { const n = solid.geometry.attributes.position.count; const w = new Float32Array(n); w.set(CLOTH.weights, n - CLOTH.weights.length); addSway(solid, w, wind); }
   },
-  colliders: () => boardColliders().map((c) => ({ ...c })),
+  colliders: (/** @type {string | undefined} */ rung) => boardColliders(rung).map((c) => ({ ...c })),
   /** The place's life: the board and the dig, and the one arbiter for the action button. */
   life(/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) {
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });

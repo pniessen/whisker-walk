@@ -1773,6 +1773,20 @@ describe('Dune Oasis beauty pass: nature corners', () => {
     for (const s of [C.CORNER_PLAN.slab, C.CORNER_PLAN.stump]) expect(BP.boardColliders().some((k) => k.x === s.x && k.z === s.z && k.r >= 0.4 && k.r <= 0.8), `small collider at ${s.x},${s.z}`).toBe(true); // round two: the slab and the stump are solid, the palm is gone
     c.dispose();
   });
+  it('the corners\' small colliders follow what is drawn: LOW the slab alone, LITE neither, and the built area carries the same', async () => {
+    const C = await import('../src/world/dunescorners.js');
+    const at = (/** @type {any} */ list, /** @type {any} */ s) => list.some((/** @type {any} */ k) => k.x === s.x && k.z === s.z);
+    const { slab, stump } = C.CORNER_PLAN;
+    expect([at(BP.boardColliders('high'), slab), at(BP.boardColliders('high'), stump)]).toEqual([true, true]);
+    expect([at(BP.boardColliders('low'), slab), at(BP.boardColliders('low'), stump)]).toEqual([true, false]);
+    expect([at(BP.boardColliders('lite'), slab), at(BP.boardColliders('lite'), stump)]).toEqual([false, false]);
+    const D = await import('../src/world/dunes.js');
+    const { Scene } = await import('three');
+    for (const [q, want] of [[{ name: 'low', rung: 3 }, [true, false]], [{ name: 'lite', bare: true, rung: 5 }, [false, false]]]) {
+      const a = D.build(new Scene(), { water: { quality: q } });
+      expect([at(a.colliders, slab), at(a.colliders, stump)]).toEqual(want);
+    }
+  });
   it('LOW draws at most half, LITE none, and reduced motion holds one steady frame', async () => {
     const C = await import('../src/world/dunescorners.js');
     const hi = C.createCorners({ tier: 'high' }); const lo = C.createCorners({ tier: 'low' }); const lite = C.createCorners({ tier: 'lite' });
