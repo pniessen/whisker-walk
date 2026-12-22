@@ -478,3 +478,47 @@ describe('Cenote Pueblo: beauty pass "rock and bark" (the weathering layer)', ()
     for (const t of Object.values(TILES)) { expect(t.x + t.w).toBeLessThanOrEqual(1024); expect(t.y + t.h).toBeLessThanOrEqual(1024); }
   });
 });
+
+const U = await import('../src/world/cenoteundergrowth.js');
+describe('Cenote Pueblo: beauty pass "undergrowth" (ferns and dry grass from the nature kit)', () => {
+  const all = [...U.undergrowthPlacements('f'), ...U.undergrowthPlacements('g')];
+  const make = (/** @type {any} */ tier, reducedMotion = false) => U.createUndergrowth({ tier, reducedMotion });
+  const tris = (/** @type {ReturnType<typeof make>} */ u) => (u.ferns.stats.count * u.ferns.stats.trianglesEach) + (u.grass.stats.count * u.grass.stats.trianglesEach);
+  it('is the same every time (fixed plan, hash01 jitter)', () => {
+    expect(U.undergrowthPlacements('f')).toEqual(U.undergrowthPlacements('f'));
+    expect(U.undergrowthPlacements('g')).toEqual(U.undergrowthPlacements('g'));
+    expect(all.length).toBeGreaterThanOrEqual(10);
+  });
+  it('stands inside the place, off every path, clear of the water, the apron, the spawn, the points of interest and every collider', () => {
+    for (const p of all) {
+      expect(inside(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+      expect(Q.pathGap(p.x, p.z), `path ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      expect(Math.hypot(p.x - Q.CENOTE.x, p.z - Q.CENOTE.z), `apron ${p.x},${p.z}`).toBeGreaterThan(Q.APRON.rMax + 0.3);
+      expect(Math.hypot(p.x - S.x, p.z - S.z)).toBeGreaterThan(3);
+      expect(hit(p.x, p.z, 0.3), `collider ${p.x},${p.z}`).toBeUndefined();
+      for (const poi of P.CENOTE_POIS) expect(Math.hypot(p.x - poi.x, p.z - poi.z), `poi ${poi.x},${poi.z}`).toBeGreaterThan(1.5);
+      expect(p.y).toBeCloseTo(P.hillY(p.z), 5);
+    }
+  });
+  it('is a rich pass inside its budget: at most 2,500 triangles and 2 draw calls on the top rung, at most half on LOW, none on LITE', () => {
+    const hi = make('high'), lo = make('low'), li = make('lite');
+    expect(U.UNDERGROWTH.drawCalls).toBe(2);
+    expect(tris(hi)).toBeLessThanOrEqual(U.UNDERGROWTH.maxTriangles); expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(tris(li)).toBe(0); expect(li.ferns.object.children.length + li.grass.object.children.length).toBe(0);
+    expect(hi.ferns.object.children.length).toBe(1); expect(hi.grass.object.children.length).toBe(1);
+    for (const u of [hi, lo, li]) for (const p of [u.ferns, u.grass]) p.dispose();
+  });
+  it('adds no collider or light, and holds one still frame under reduced motion', () => {
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(area.colliders).toEqual(P.cenoteColliders());
+    const life = area.life({ scene, reducedMotion: true, tier: null }), cat = { x: 4.9, z: 24.4 };
+    const grab = () => { const out = []; scene.traverse((o) => { if (o.name.startsWith('cenote:undergrowth')) out.push(o.children.length); if (/** @type {any} */ (o).isLight) out.push('light'); }); return out; };
+    const before = grab(); life.update(0.1, 1, cat); life.update(0.1, 50, cat);
+    expect(grab()).toEqual(before); expect(before).not.toContain('light'); expect(before.length).toBe(2);
+    life.dispose();
+  });
+  it('reads no clock and draws no random number', () => {
+    expect(readSource('src/world/cenoteundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
