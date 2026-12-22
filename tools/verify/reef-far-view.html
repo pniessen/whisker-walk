@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Reef far view: the walk camera at six places</title>
+<!-- The REAL game (?reef=1), the cat stood at a place, the walk camera behind her.
+       npx vite --port 5291 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5291/tools/verify/reef-far-view.html --out tools/verify/reef-far-view-pics/before --shots spawn,garden,coral,edge,close,wide --size 1280x800 -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const f = document.getElementById('g');
+  f.src = '/?reef=1' + (here.get('q') ? '&' + here.get('q') : '');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('reef')) p.state.unlocked.areas.push('reef');
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea('reef');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  let started = false;
+  async function start() {
+    if (started) return; started = true;
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const hold = async (at, toward, ms = 2500) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  // name -> [where she stands, where she looks]
+  const VIEWS = {
+    spawn: [{ x: 0, z: 36 }, { x: 0, z: 20 }],     // the start, facing the arch and the garden beyond
+    garden: [{ x: -9, z: 22 }, { x: -30, z: 10 }], // the Kelp Garden, looking out west
+    coral: [{ x: 15, z: 1 }, { x: 40, z: -5 }],    // the Coral Garden, looking out east over the open water
+    edge: [{ x: 30, z: -18 }, { x: 46, z: -26 }],  // near the east wall of the world
+    close: [{ x: 20, z: 12 }, { x: 24, z: 12 }],   // a close view of what is near
+    wide: [{ x: -20, z: -20 }, { x: -44, z: -30 }],// the far south-west
+  };
+  window.__shot = async (name) => {
+    await start();
+    const sc = win().__ww?.scene ?? S().scene;
+    const far = sc?.getObjectByName?.('reef:far-ridges');
+    if (here.get('red') && far) { far.material.vertexColors = false; far.material.color.set(0xff0000); far.material.needsUpdate = true; }
+    if (here.get('need')) {
+      if (!far) throw new Error('no far ridges in the scene (scene found: ' + !!sc + ')');
+      far.geometry.computeBoundingBox();
+      throw new Error('far ridges: visible=' + far.visible + ' parent=' + far.parent?.type + ' tris=' + far.geometry.index.count / 3 + ' box=' + JSON.stringify(far.geometry.boundingBox) + ' layer=' + far.layers.mask + ' rO=' + far.renderOrder);
+    }
+    if (here.get('nofar')) for (const n of ['reef:far-ridges', 'reef:far-shafts']) { const o = sc?.getObjectByName?.(n); if (o) o.visible = false; } // the before pictures: the same code with the far view hidden
+    const [at, to] = VIEWS[name.replace(/^phone-/, '')];
+    await hold(at, to);
+    return name;
+  };
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ const m_reefbeauty4 = await import('../src/world/reefbeauty4.js');
 const m_reefbeauty5 = await import('../src/world/reefbeauty5.js');
 const m_reefbeauty6 = await import('../src/world/reefbeauty6.js');
 const m_reefbeauty7 = await import('../src/world/reefbeauty7.js');
+const m_reeffar = await import('../src/world/reeffar.js');
 const m_reefcritters = await import('../src/world/reefcritters.js');
 const m_reefdecor = await import('../src/world/reefdecor.js');
 const m_reeflife = await import('../src/world/reeflife.js');
@@ -50,7 +51,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 98, casters: 1, triangles: 73400 } }; // meshes 96 -> 98 and triangles 71195 -> 73400 (+3.1%, under 1.25x): pass 8 draws two far meshes (ridges, shafts), 2256 triangles, reeffar.js
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -885,6 +886,47 @@ describe('people pass: the reef divers', () => {
       const p4 = V.diverPose(d, 5.5, { x: 10, z: 20 }, {});
       expect(p3).toEqual(p4);
     }
+  });
+});
+
+describe('beauty pass 8: the far view (reeffar.js)', () => {
+  const F = m_reeffar;
+  const scene = () => ({ added: [], add(o) { this.added.push(o); }, remove(o) { this.added = this.added.filter((x) => x !== o); } });
+  const tris = (m) => m.geometry.index.count / 3;
+  it('is the same every time: same seed, same ridges and shafts', () => {
+    expect(Array.from(F.ridgeGeometry('high').attributes.position.array)).toEqual(Array.from(F.ridgeGeometry('high').attributes.position.array));
+    expect(F.shaftSpots(12)).toEqual(F.shaftSpots(12));
+  });
+  it('stays outside the seabed, every ridge and every shaft, so it is off every path, job and collider', () => {
+    const p = F.ridgeGeometry('high').attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getX(i)) > P.REEF_BOUNDS.maxX + 20 || Math.abs(p.getZ(i)) > P.REEF_BOUNDS.maxZ + 20, `ridge vertex ${i}`).toBe(true);
+    }
+    for (const s of F.shaftSpots(12)) expect(Math.abs(s.x) > P.REEF_BOUNDS.maxX + 10 || Math.abs(s.z) > P.REEF_BOUNDS.maxZ + 10, 'shaft').toBe(true);
+  });
+  it('is soft: the crest stays between 0.3 and 1 of its height and never jumps between neighbours', () => {
+    for (let k = 0; k < 3; k++) {
+      let prev = F.crest(k, 0);
+      for (let i = 1; i <= 360; i++) { const c = F.crest(k, (i / 360) * Math.PI * 2); expect(c).toBeGreaterThanOrEqual(0.3); expect(c).toBeLessThanOrEqual(1); expect(Math.abs(c - prev)).toBeLessThan(0.08); prev = c; }
+    }
+  });
+  it('counts are capped: at most 2500 triangles and two draws on high, low at most half, lite and bare none', () => {
+    const s = scene(); const far = F.createReefFar({ scene: s, reducedMotion: false, rung: 'high' });
+    expect(s.added).toHaveLength(2);
+    expect(tris(far.ridges) + tris(far.shafts)).toBe(far.triangles);
+    expect(far.triangles).toBe(F.farTriangles('high')); expect(far.triangles).toBeLessThanOrEqual(2500);
+    far.dispose(); expect(s.added).toHaveLength(0);
+    const low = F.createReefFar({ scene: scene(), rung: 'low' }); expect(low.triangles).toBeLessThanOrEqual(F.farTriangles('high') / 2); low.dispose();
+    expect(F.createReefFar({ scene: scene(), rung: 'lite' })).toBeNull(); expect(F.createReefFar({ scene: scene(), rung: 'bare' })).toBeNull();
+    expect(F.farTriangles('lite')).toBe(0);
+  });
+  it('reduced motion holds one still frame; otherwise the shafts drift a little and never far', () => {
+    const still = F.createReefFar({ scene: scene(), reducedMotion: true, rung: 'high' }); const a = still.shafts.rotation.y; const o = still.shafts.material.opacity;
+    for (let i = 0; i < 50; i++) still.update(0.1, i * 7);
+    expect(still.shafts.rotation.y).toBe(a); expect(still.shafts.material.opacity).toBe(o); still.dispose();
+    const live = F.createReefFar({ scene: scene(), reducedMotion: false, rung: 'high' });
+    for (let i = 0; i < 50; i++) { live.update(0.1, i * 7); expect(Math.abs(live.shafts.rotation.y)).toBeLessThanOrEqual(0.021); }
+    live.dispose();
   });
 });
 }

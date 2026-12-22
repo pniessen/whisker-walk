@@ -13,7 +13,7 @@ import { createReefBeauty2 } from './reefbeauty2.js';
 import { createReefBeauty3 } from './reefbeauty3.js';
 import { createReefBeauty4 } from './reefbeauty4.js';
 import { createReefBeauty5, nightOn } from './reefbeauty5.js';
-import { createReefBeauty6 } from './reefbeauty6.js';
+import { createReefBeauty6 } from './reefbeauty6.js'; import { createReefFar } from './reeffar.js';
 import { reefY } from './reefplan.js';
 import { placeBelow } from './guideroom.js';
 
@@ -37,7 +37,7 @@ function mountLine(doc) {
 export function createReefLife({ scene, reducedMotion = false, tier, audio, doc = globalThis.document, now = null, season = null, night = null, force = null, sun = null, fill = null, holidayDecor = 'auto', reefWeather = null, pass6 = true }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const light = createReefLight({ scene, lowTier, reducedMotion });
-  const critters = createReefCritters({ scene, tier, reducedMotion }); // (R4) fish, Sela, crabs and bubbles
+  const critters = createReefCritters({ scene, tier, reducedMotion }); const far = tier?.bare ? null : createReefFar({ scene, reducedMotion, rung: critters.counts.rung }); // (R4) fish, Sela, crabs and bubbles; beauty pass 8: the far ridges and shafts (reeffar.js)
   const beauty = createReefBeauty2({ scene, reducedMotion, rung: critters.counts.rung }); // beauty pass 2: shoals that scatter, glow, her bubble trail, the depth tint
   const react = tier?.bare ? null : createReefBeauty3({ scene, reducedMotion, rung: critters.counts.rung, audio }); // beauty pass 3: sand puffs, anemones that close, Pip, the pearl nook (nothing on the bare rung)
   const tales = tier?.bare ? null : createReefBeauty4({ scene, reducedMotion, rung: critters.counts.rung, now, season, props: !lowTier }); // beauty pass 4: the season, glint trail, heart of fish, shy octopus, story props (nothing on the bare rung)
@@ -80,7 +80,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
     update(dt, t, catPos, camera) {
       const calm = tales?.calm ?? 1; // winter's slower water
       clock += Math.max(dt, 0) * calm;
-      light.update(dt, t, camera);
+      light.update(dt, t, camera); far?.update(dt, clock);
       critters.update(dt * calm, reducedMotion ? null : catPos);
       beauty.update(dt * calm, t, catPos, camera, !!catPos && catPos.y > reefY(catPos.x, catPos.z) + 0.4);
       if (catPos) react?.update(dt, catPos, catPos.y > reefY(catPos.x, catPos.z) + 0.4, camera);
@@ -98,7 +98,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       }
     },
     dispose() {
-      light.dispose();
+      light.dispose(); far?.dispose();
       critters.dispose();
       beauty.dispose();
       voice?.dispose(); // (before pass 5: it puts the ceiling's shader hooks back in turn)
