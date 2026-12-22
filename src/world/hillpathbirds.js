@@ -72,16 +72,16 @@ export function birdsPlan(/** @type {string} */ level = 'high') {
     }
   }
   const at = (/** @type {number} */ i) => sites[i % Math.max(1, sites.length)] ?? [8, 0.1, 54];
-  const insects = [
+  const insects = /** @type {import('./natureinsects.js').InsectPlace[]} */ ([
     { kind: 'butterfly', x: at(2)[0], z: at(2)[2], y: at(2)[1], scale: 3.2, colours: [...YELLOW_SWALLOWTAIL] },
     { kind: 'butterfly', x: at(7)[0], z: at(7)[2], y: at(7)[1], scale: 2.8, colours: [...WHITE] },
     { kind: 'dragonfly', x: 10.5, z: 40, y: terrainY(10.5, 40) + 0.9, scale: 2.4 },
-  ];
+  ]);
   return { level, birds, insects, sites };
 }
 
 /** Adds the birds and insects to a life object (hillpathlife.js's) by chaining update and dispose onto it and keeping every other member. LITE adds nothing. */
-export function addBirdsAndInsects(/** @type {{ group: import('three').Group, update: (dt: number, t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: Tier } | undefined} */ ctx) {
+export function addBirdsAndInsects(/** @type {{ group: import('three').Group, update?: (dt: number, t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: Tier } | undefined} */ ctx) {
   const level = birdLevel(ctx?.tier);
   if (!ctx?.scene || level === 'lite') return life;
   const plan = birdsPlan(level), still = !!ctx.reducedMotion;
@@ -89,7 +89,7 @@ export function addBirdsAndInsects(/** @type {{ group: import('three').Group, up
   const flock = makeBirds({ birds: plan.birds.map((b) => ({ ...b, y: terrainY(b.x, b.z) })), seed: 31, quality: level, reducedMotion: still, ground, ok: (x, z) => birdsOk(x, z, hard), name: 'hillpath:birds' });
   const bugs = makeInsects({ insects: plan.insects, sites: plan.sites, seed: 17, quality: level, reducedMotion: still, name: 'hillpath:insects' });
   for (const o of [flock.object, bugs.object]) {
-    o.traverse((m) => { m.castShadow = false; m.receiveShadow = false; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true }); });
+    o.traverse((/** @type {import('three').Object3D} */ m) => { m.castShadow = false; m.receiveShadow = false; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true }); });
     ctx.scene.add(o);
   }
   let T = 0, done = false;
@@ -100,7 +100,7 @@ export function addBirdsAndInsects(/** @type {{ group: import('three').Group, up
     birds: flock,
     insects: bugs,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
-      life.update(dt, t, cat);
+      life.update?.(dt, t, cat);
       if (!still) T += Math.min(dt, 0.1);
       flock.update(T, still ? undefined : cat); // a still frame never reacts to the cat
       bugs.update(T, still ? undefined : cat);
