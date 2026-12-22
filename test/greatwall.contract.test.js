@@ -913,3 +913,84 @@ describe('The Great Wall: the landmark and the walls (beauty pass, greatwallland
     expect(/** @type {THREE.Box3} */ (roof.geometry.boundingBox).max.y, 'the Gate\'s hip roof is there with nothing else laid').toBeGreaterThan(P.shoulderY(P.GATE.x) + 6.3);
   });
 });
+
+const PT = await import('../src/world/greatwallpath.js');
+
+describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved trail and edge stones)', () => {
+  const grab = (/** @type {any} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, t: PT.addPath(scene, tier, reducedMotion) }; };
+  const pieces = (/** @type {ReturnType<typeof PT.pathPlan>} */ plan) => [...plan.slabs.map((s) => ({ ...s, reach: s.r * 1.4 })), ...plan.stones.map((s) => ({ ...s, reach: s.r * 1.2 }))];
+
+  it('lays the same trail every time, one draw call, at most 1,500 triangles, nothing see-through, and none of its source draws a random number or reads a clock', () => {
+    expect(PT.pathPlan('high')).toEqual(PT.pathPlan('high'));
+    const a = grab(null), b = grab(null);
+    expect(a.t?.info.drawCalls).toBe(1);
+    expect(a.t?.info.triangles).toBeGreaterThan(900);
+    expect(a.t?.info.triangles).toBeLessThanOrEqual(1500);
+    expect(Array.from(a.t?.mesh.geometry.attributes.position.array ?? [])).toEqual(Array.from(b.t?.mesh.geometry.attributes.position.array ?? []));
+    expect(/** @type {THREE.Material} */ (a.t?.mesh.material).transparent).toBe(false);
+    expect(a.t?.mesh.castShadow).toBe(false);
+    expect(a.scene.children.map((c) => c.name)).toEqual(['greatwall:firstview']);
+    expect(readSource('src/world/greatwallpath.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    a.t?.dispose(); b.t?.dispose();
+    expect(a.scene.children).toHaveLength(0);
+  });
+
+  it('keeps every piece in its zone on the shoulder, flush with the hill, off every collider, stair, tower, pine and place of interest, and leaves the cat room to walk', () => {
+    const cols = P.greatwallColliders(), plan = PT.pathPlan('high');
+    expect(plan.slabs.length).toBeGreaterThan(30);
+    expect(plan.stones.length).toBeGreaterThan(8);
+    for (const p of pieces(plan)) {
+      expect(p.x, 'inside the trail\'s run').toBeGreaterThanOrEqual(PT.TRAIL.x0 - 1);
+      expect(p.x).toBeLessThanOrEqual(PT.TRAIL.x1 + 1);
+      expect(p.z - PT.trailZ(p.x), 'within two metres of its middle').toBeLessThan(2.1);
+      expect(p.z - PT.trailZ(p.x)).toBeGreaterThan(-2.1);
+      expect(standable(p.x, p.z), `walkable ground at ${p.x}, ${p.z}`).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z) - P.shoulderY(p.x)), 'on the shoulder, not a stair or a platform').toBeLessThan(1e-6);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `clear of the collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r + p.reach * 0.6);
+      for (const j of P.TOWER_XS) if (Math.abs(p.x - j) < 3.2) expect(p.z, 'south of a tower\'s platform').toBeGreaterThan(P.TOWER.platZ1 + 0.2);
+      expect(p.z, 'south of the Gate\'s stair and arch').toBeGreaterThan(P.GATE.zFoot + 3);
+      for (const q of P.GREATWALL_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z), 'off the places of interest').toBeGreaterThan(2.5);
+    }
+    for (let i = 0; i < plan.slabs.length; i++) for (let j = i + 1; j < plan.slabs.length; j++) expect(Math.hypot(plan.slabs[i].x - plan.slabs[j].x, plan.slabs[i].z - plan.slabs[j].z), 'slabs do not overlap').toBeGreaterThan(0.7);
+  });
+
+  it('sits no higher than 4 cm over the hill, and every vertex is finite', () => {
+    const plan = PT.pathPlan('high'), slabsOnly = PT.pathGeometry({ slabs: plan.slabs, stones: [] }).attributes.position;
+    let slabTop = -Infinity;
+    for (let i = 0; i < slabsOnly.count; i++) {
+      expect(Number.isFinite(slabsOnly.getX(i) + slabsOnly.getY(i) + slabsOnly.getZ(i))).toBe(true);
+      slabTop = Math.max(slabTop, slabsOnly.getY(i) - P.shoulderY(slabsOnly.getX(i)));
+    }
+    expect(slabTop).toBeLessThanOrEqual(PT.TRAIL.lift + 1e-6);
+    const stones = PT.pathGeometry({ slabs: [], stones: plan.stones }).attributes.position;
+    for (let i = 0; i < stones.count; i++) expect(stones.getY(i) - P.shoulderY(stones.getX(i)), 'an edge stone is a hand high at most').toBeLessThan(0.3);
+  });
+
+  it('draws about half of that on LOW, nothing on LITE, and the same frame under reduced motion', () => {
+    const hi = PT.pathPlan('high'), low = PT.pathPlan('low'), lite = PT.pathPlan('lite');
+    for (const k of /** @type {const} */ (['slabs', 'stones'])) expect(low[k].length).toBe(Math.ceil(hi[k].length / 2));
+    const h = grab(null), l = grab({ name: 'low' }), e = grab({ bare: true }), r = grab(null, true);
+    expect(/** @type {any} */ (l.t).info.triangles).toBeLessThanOrEqual(/** @type {any} */ (h.t).info.triangles / 2 + 40);
+    expect(/** @type {any} */ (l.t).info.drawCalls).toBe(1);
+    expect(lite.slabs.length + lite.stones.length).toBe(0);
+    expect(e.t).toBeNull();
+    expect(e.scene.children).toHaveLength(0);
+    expect(Array.from(/** @type {any} */ (r.t).mesh.geometry.attributes.position.array)).toEqual(Array.from(/** @type {any} */ (h.t).mesh.geometry.attributes.position.array));
+    for (const x of [h, l, r]) x.t?.dispose();
+  });
+
+  it('is laid and taken away by the life stage, and the world\'s own file does not name it', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const names = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name === 'greatwall:firstview').length;
+    const scene = new THREE.Scene(), a = build(scene), lf = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: null, audio: null }));
+    expect(names(scene)).toBe(1);
+    lf.dispose();
+    expect(names(scene)).toBe(0);
+    const lite = new THREE.Scene(), b = build(lite), lf2 = b.life(/** @type {any} */ ({ scene: lite, ground: b.ground, reducedMotion: false, tier: { bare: true }, audio: null }));
+    expect(names(lite)).toBe(0);
+    lf2.dispose();
+    expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallpath/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallpath/);
+  });
+});
