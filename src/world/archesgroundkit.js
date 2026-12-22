@@ -5,6 +5,7 @@
 // Made at build (HIGH: no tier is known yet); the life sets the tier (LOW: less grain and half the dressing; LITE: the colours only, no dressing).
 import * as P from './archesplan.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { hash01 } from './hashmath.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.ARCHES_BOUNDS, H = 60; // the drawn plane is 120 m square
@@ -22,6 +23,24 @@ const finGap = (/** @type {number} */ x, /** @type {number} */ z) => {
 const potGap = (/** @type {number} */ x, /** @type {number} */ z) => POTS.reduce((d, p) => Math.min(d, Math.hypot(x - p.x, z - p.z) - p.across / 2), Infinity);
 const gardenGap = (/** @type {number} */ x, /** @type {number} */ z) => GARDENS.reduce((d, g) => Math.min(d, Math.hypot(x - g.x, z - g.z) - g.r), Infinity);
 const slickGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(Math.hypot(x - P.LANDING.x, z - P.LANDING.z) - 5, Math.hypot(x - P.BOWL.x, z - P.BOWL.z) - P.BOWL.across / 2);
+/** Bare slickrock pads between the sand (ellipses, the same every time) and the joints that crack them: two sets of straight cracks, the long set 4.2 m apart, short cross cracks between. */
+export const SLABS = Object.freeze(P.PATHS.flatMap((g) => g.segs).flatMap((s, i) => [0.2, 0.55, 0.85].map((t, j) => { // three pads along each line, beside it, side to side, so the walk crosses bare rock
+  const L = Math.hypot(s[2] - s[0], s[3] - s[1]), side = (i + j) % 2 ? 1 : -1, off = 2.6 + hash01(i, j, 82) * 2.5;
+  return Object.freeze({ x: s[0] + (s[2] - s[0]) * t + ((s[3] - s[1]) / L) * off * side, z: s[1] + (s[3] - s[1]) * t - ((s[2] - s[0]) / L) * off * side, rx: 4 + hash01(i, j, 83) * 4, rz: 3.5 + hash01(i, j, 84) * 3 });
+})).concat(Array.from({ length: 8 }, (_, i) => Object.freeze({ x: -54 + hash01(i, 1, 81) * 108, z: -50 + hash01(i, 2, 81) * 100, rx: 5 + hash01(i, 3, 81) * 6, rz: 4 + hash01(i, 4, 81) * 5 }))));
+const slabGap = (/** @type {number} */ x, /** @type {number} */ z) => SLABS.reduce((d, s) => Math.min(d, (Math.hypot((x - s.x) / s.rx, (z - s.z) / s.rz) - 1) * Math.min(s.rx, s.rz)), slickGap(x, z) - 1);
+export const JOINTS = Object.freeze((() => {
+  /** @type {number[][]} */ const segs = [];
+  const ux = Math.cos(0.6), uz = Math.sin(0.6), vx = -uz, vz = ux, on = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(x) < 59 && Math.abs(z) < 59 && slabGap(x, z) < -0.6;
+  const add = (/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1) => { if (on(x0, z0) && on(x1, z1)) segs.push([x0, z0, x1, z1]); };
+  for (let k = -20; k <= 20; k++) for (let t = -84, n = 0; t < 84; n++) {
+    const off = k * 4.2, len = 2.2 + hash01(k, n, 62) * 4, w0 = (hash01(k, n, 64) - 0.5) * 0.6, w1 = (hash01(k, n + 1, 64) - 0.5) * 0.6;
+    add(ux * t + vx * (off + w0), uz * t + vz * (off + w0), ux * (t + len) + vx * (off + w1), uz * (t + len) + vz * (off + w1));
+    if (hash01(k, n, 65) < 0.45) add(ux * (t + len) + vx * (off + w1), uz * (t + len) + vz * (off + w1), ux * (t + len * 0.8) + vx * (off + 4.2), uz * (t + len * 0.8) + vz * (off + 4.2)); // a cross crack to the next joint
+    t += len + 0.3 + hash01(k, n, 63) * 1.6;
+  }
+  return [Object.freeze({ w: 0.12, segs: Object.freeze(segs.map((s) => Object.freeze(s))) })];
+})());
 /** Distance to the north wall's foot, and to the south and east rims' feet (negative: inside). */
 const wallGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(z - (B.minZ - 0.5), B.maxZ + 0.5 - z, B.maxX + 0.5 - x);
 
@@ -43,6 +62,8 @@ export const ARCHES_GROUND_RECIPE = Object.freeze({
     { near: 'noise', scale: 5, within: 0.3, colour: 0xb07450, amount: 0.25, mode: 0.1, modeAmount: 0.4 }, // small lighter bare-rock patches
     { near: (x, z) => finGap(x, z), from: 0.3, within: 3.2, colour: 0xb86f4b, amount: 0.4, mode: 0.08, modeAmount: 0.8, wobble: 1.4 }, // sand drifted against the fins' feet
     { near: (x, z) => wallGap(x, z), from: 0.4, within: 5, colour: 0x9c5a3e, amount: 0.5, mode: 1, modeAmount: 0.65, wobble: 1.5 }, // red rubble at the foot of the north wall and the rims (fallen sandstone, not grey scree)
+    { near: (x, z) => slabGap(x, z), from: -0.5, within: 1.6, colour: 0xc27a50, amount: 0.7, mode: 0.3, modeAmount: 0.6, wobble: 1.4 }, // bare slickrock pads, pale and smooth, between the drifts
+    { near: JOINTS, from: 0, within: 0.1, colour: 0x6a3020, amount: 0.7, mode: 0.6, wobble: 0.06 }, // the joints that crack them: thin dark lines
     { near: (x, z) => slickGap(x, z), from: 0, within: 2.4, colour: dim(P.LOOK.slickrock, 0.82), amount: 0.65, mode: 0.1, wobble: 0.9 }, // the landing shelf and the bowl floor: light, smooth slickrock
     { near: (x, z) => potGap(x, z), from: 0.2, within: 1.1, colour: 0xb88a68, amount: 0.55, mode: 0.1, wobble: 0.4 }, // a pale silt halo round each pothole
     { near: (x, z) => gardenGap(x, z), from: 0.2, within: 1.2, colour: P.LOOK.crust, amount: 0.55, modeAmount: 0.6, wobble: 0.6 }, // the dark crust, a little wider than its drawn patch

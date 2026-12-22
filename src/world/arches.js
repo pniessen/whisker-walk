@@ -17,7 +17,7 @@ export { ARCHES_NAME, ARCHES_BOUNDS, ARCHES_SPAWN } from './archesplan.js';
 
 const SKY = Object.freeze({ top: P.LOOK.top, horizon: P.LOOK.horizon });
 const DAY_LIGHT = Object.freeze({
-  sunColor: 0xffe6c0, sunIntensity: 0.85, hemiSky: 0xf2e2c8, hemiIntensity: 0.62, groundDim: 0.95, envScale: 0.55, fogNear: 55, fogFar: 150,
+  sunColor: 0xffe6c0, sunIntensity: 0.85, hemiSky: 0xf2e2c8, hemiIntensity: 0.62, groundDim: 0.95, envScale: 0.55, fogNear: 55, fogFar: 210, // the far haze reaches past the third ring of the skyline (archesskyline.js), so each ring is paler than the one before
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 const SLICK = lin(P.LOOK.slickrock).map((v, i) => v / lin(P.LOOK.rock)[i]); // what the red rock is multiplied by to read as the pale slickrock
