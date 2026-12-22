@@ -14,6 +14,7 @@ import { bus } from '../events.js';
 import * as P from './skyreachplan.js';
 import { createWisp, createFlowers, createBell, createRainbow, createWind, FLOWER_COLOURS, BOW } from './skyreachparts.js';
 import { createSkySound } from './skyreachsound.js';
+import { createFarView } from './skyreachfar.js';
 import { targetFor, wispSpot, createNudge, HELP } from './skyreachnudge.js';
 import './skyreachwords.js';
 import { createRockAndBark, rockDetail } from './skyreachrock.js';
@@ -103,6 +104,7 @@ export function createSkyreachLife(ctx, createGlide) {
   const bell = createBell(scene);
   const bow = createRainbow(scene);
   const wind = createWind(scene, lite);
+  const far = createFarView(ctx);
   const stone = createRockAndBark(scene, rockDetail(tier)); // the layered rock under each island, the tors on the rim, the bell arch as weathered timber (skyreachrock.js)
   const wings = createSkyWings(scene, tier, still); // three swallows over the islands, butterflies and a bee on the sky-flowers (skyreachwings.js)
   const puffs = /** @type {import('three').Mesh | undefined} */ (scene.getObjectByName('skyreach:sea-puffs'));
@@ -210,6 +212,7 @@ export function createSkyreachLife(ctx, createGlide) {
     if (swingT >= 0) swingT += dt;
     bell.rotation.x = swingT >= 0 && swingT < 2 && !still ? Math.sin(swingT * 9) * 0.45 * (1 - swingT / 2) : 0;
     if (!still) wind.update(clock);
+    far.update(clock);
     wings.update(clock, catAt);
   }
 
@@ -248,6 +251,7 @@ export function createSkyreachLife(ctx, createGlide) {
     dispose() {
       glide.dispose();
       sound.dispose();
+      far.dispose();
       stone.dispose();
       wings.dispose();
     },

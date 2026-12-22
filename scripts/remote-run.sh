@@ -6,7 +6,7 @@
 # The commit goes by git push to a private mirror on the box (~/builds/ww.git, never GitHub); edits and new
 # files go as a tar on top; each branch gets its own folder (~/builds/<branch>) whose node_modules are kept and
 # reinstalled only when package-lock.json changes. Exit status is the command's. 3 = refused (a soak is
-# running, or another run holds this branch's folder).
+# running, or another run holds this branch's folder). The box may also be a Linux machine with Node (WW_BUILD_BOX=host).
 # Env: WW_BUILD_BOX (default pniessen@Peters-Mac-mini.local), WW_BUILD_FORCE=1 runs even during a soak.
 set -euo pipefail
 BOX=${WW_BUILD_BOX:-pniessen@Peters-Mac-mini.local}
@@ -57,10 +57,11 @@ EDITS=$(tr -cd '\0' < "$TMP/files" | wc -c | tr -d ' ')
 #    command's stdin is not the script).
 cat > "$TMP/run.sh" <<'RUN'
 set -euo pipefail
-slug=$1; cmd=$(printf '%s' "$2" | base64 -D); edits=$3
+slug=$1; cmd=$(printf '%s' "$2" | base64 --decode); edits=$3
 B=$HOME/builds; D=$B/$slug
-NODE_BIN=$(ls -d "$HOME"/soak/node-v*-darwin-arm64/bin 2>/dev/null | tail -1)
-[ -n "$NODE_BIN" ] || { echo "no Node in ~/soak on the build box" >&2; exit 3; }
+NODE_BIN=$(ls -d "$HOME"/soak/node-v*-darwin-arm64/bin /opt/node/bin 2>/dev/null | tail -1 || true)
+[ -n "$NODE_BIN" ] || { echo "no Node in ~/soak or /opt/node on the build box" >&2; exit 3; }
+AWAKE=(); command -v caffeinate >/dev/null && AWAKE=(caffeinate -i)
 export PATH="$NODE_BIN:$PATH"
 [ -d "$D/.git" ] || git clone -q --shared "$B/ww.git" "$D"
 cd "$D"
@@ -76,7 +77,7 @@ fi
 echo "== $(hostname -s) ~/builds/$slug: $(git log --oneline -1 | cut -c1-70) + $edits uncommitted file(s)"
 echo "== \$ $cmd"
 start=$SECONDS; set +e
-caffeinate -i bash -c "$cmd"; st=$?
+${AWAKE[@]+"${AWAKE[@]}"} bash -c "$cmd"; st=$?
 echo "== exit $st after $((SECONDS - start)) s on the build box"
 exit $st
 RUN

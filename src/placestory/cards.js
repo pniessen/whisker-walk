@@ -237,6 +237,12 @@ export const STORY_CARDS = {
     preview: 'Ranger Ivy waves from the hut door. The big geyser goes when three small vents have all said hello.',
     done: ['The three vents said hello, and the big one went up, warm and puffy.'],
   },
+  // Last Boat Home (Kettle Quay, ?kettlequay=1, off by default): walk-scoped, so the card is the same at every start.
+  kettlequay: {
+    title: 'Last Boat Home',
+    preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
+    done: ['The kitten is home on the deck, and the lamps are lit.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
