@@ -5,7 +5,7 @@ import { ST } from './hollowstages.js';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createHollowLife } from './hollowlife.js';
+import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; // the rock-and-bark beauty pass
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
@@ -93,8 +93,8 @@ ST.b = Object.freeze({
     drawBurrow(kit, M);
     drawLeafPiles(kit, M);
     drawLeafLitter(kit, M);
-    for (const m of kit.meshes()) scene.add(m);
+    for (const m of kit.meshes()) scene.add(m); RB.draw(scene);
   },
   colliders: () => [],
-  life: createHollowLife,
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return createHollowLife(ctx); },
 });
