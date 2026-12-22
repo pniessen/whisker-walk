@@ -263,7 +263,7 @@ export const SURFACE_NAMES = Object.freeze(Object.keys(SURFACES));
 // that never calls this at all (a desktop dev session, a test harness poking
 // at one prop). A phone always goes through startWalk, so it always gets its
 // gate set before geometry exists.
-let tierName = 'high';
+let tierName = 'high'; export let tierRung = 0; // the rung that set it (0 high, 3 low, 5 lite): read live by places that thin their own small extras (silverleafgroundtex.js)
 
 // The normal-map half of the same gate, tracked separately because
 // quality.js tracks it separately (`tier.normalMaps`). Two flags rather than
@@ -282,10 +282,10 @@ let normalMapsEnabled = true;
 // setTextureTier('high') meaning the same thing it means in every test and
 // harness that already says it, while a real resolveQuality tier stays the
 // authority when one is passed.
-export function setTextureTier(/** @type {string | { name?: string, normalMaps?: unknown } | null | undefined} */ tier) {
+export function setTextureTier(/** @type {string | { name?: string, normalMaps?: unknown, rung?: number } | null | undefined} */ tier) {
   const name = typeof tier === 'string' ? tier : tier && tier.name;
   if (name !== 'high' && name !== 'low') return tierName;
-  tierName = name;
+  tierName = name; tierRung = tier && typeof tier === 'object' && typeof tier.rung === 'number' ? tier.rung : name === 'low' ? 3 : 0;
   normalMapsEnabled =
     tier && typeof tier === 'object' && typeof tier.normalMaps === 'boolean'
       ? tier.normalMaps
@@ -401,7 +401,7 @@ export function __resetSurfaceTextures() {
   normals.clear();
   normalVariants.clear();
   sourceCtx.clear();
-  tierName = 'high';
+  tierName = 'high'; tierRung = 0;
   normalMapsEnabled = true;
 }
 

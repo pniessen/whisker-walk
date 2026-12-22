@@ -1,7 +1,7 @@
 // GULL CRATER ISLE: GROUND TEXTURE (a beauty pass: what the ground is made of). The lawn, the hill, the beach and the crater's shore were one flat colour each. Here the ground gets what a young volcanic island in a
 // cool, windy sea really has: tussocks of wind-bent grass (six blades each, dark at the foot and pale at the tip, leaning east like the pennant, standing in drifts: thick where the soil is damp, thin and straw-
 // coloured where it dries), cobbles and lapilli of dark basalt and rust-red scoria lying in loose clusters (more of them on the crater's black-gravel shore, along the path's verges and on the beach), strands of
-// dark drift on the tide-line, and the windy hill re-tinted in place: sun-bleached straw on its dry shoulders, deeper clover in its damp folds and bare red scoria where the wind has stripped the turf.
+// dark drift on the tide-line, and (round two, windislepaint.js) the lawn and the windy hill painted with the shared nature kit: sun-bleached straw on its dry shoulders, deeper clover in its damp folds and bare red scoria where the wind has stripped the turf.
 // Look only: TWO merged non-casting meshes (two draws: the grass and the stones), under 2,500 triangles, every piece clear of the paths, the water, the jetty, the hut, the trees, the pole, the story's spots and the
 // crater's rim; nothing taller than a paw (under 0.3 m), nothing is a collider, no light. Seeded streams only (no clock, no Math.random), nothing moves, so reduced motion shows the same frame. LOW lays every
 // second piece (half) and keeps the hill's old colour, LITE (bare, rung 7 or more) lays nothing. Part of the lazy stage (windislestageb.js); nothing here runs at start-up.
@@ -10,7 +10,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import { mulberry32 } from '../rng.js';
 import { hash01 } from './hashmath.js';
-import { smoothstep } from './dressing.js';
 import * as P from './windisleplan.js';
 import { FLOATS, FLOAT_EASY, BASKET, NET_AT, PUMICE_AT } from '../placestory/windisle/spots.js';
 
@@ -183,49 +182,6 @@ function stoneGeometry(/** @type {Stone} */ s) {
 
 const mergeParts = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 
-/** The windy hill's colours, changed in place (the landing drew it one grass colour): dry shoulders go to straw, damp folds to clover, and where the wind has stripped the turf the red scoria shows, more of it up high. Returns a function that puts the old colours back. */
-function tintHill(/** @type {THREE.Scene} */ scene) {
-  const mesh = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('windisle:hill'));
-  const att = mesh?.geometry?.attributes?.color, pos = mesh?.geometry?.attributes?.position;
-  if (!att || !pos) return () => {};
-  const old = Float32Array.from(/** @type {Float32Array} */ (att.array)), c = new THREE.Color(), straw = new THREE.Color(STRAW), clover = new THREE.Color(CLOVER), soil = new THREE.Color(SOIL);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), keep = smoothstep(0.1, 1.0, P.pathGap(x, z)); // the worn path's own colour is left alone
-    const dry = dryness(x, z), high = Math.min(1, P.hillHeight(Math.hypot(x - P.HILL.x, z - P.HILL.z)) / P.HILL.h);
-    c.fromArray(old, i * 3);
-    c.lerp(clover, keep * 0.55 * (1 - smoothstep(0.34, 0.5, dry)));
-    c.lerp(straw, keep * 0.62 * smoothstep(0.6, 0.76, dry + (field(x, z, 1.3, 16) - 0.5) * 0.22));
-    c.lerp(clover, keep * 0.25 * (1 - smoothstep(0.42, 0.58, field(x, z, 1.6, 17))));
-    c.lerp(soil, keep * 0.7 * smoothstep(0.8, 0.9, field(x, z, 2.4, 14) * 0.55 + field(x, z, 7, 15, 1.6) * 0.45 + high * 0.12));
-    c.toArray(/** @type {Float32Array} */ (att.array), i * 3);
-  }
-  att.needsUpdate = true;
-  return () => { /** @type {Float32Array} */ (att.array).set(old); att.needsUpdate = true; };
-}
-
-/** The lawn's colours, changed in place: the ground's plane carries a colour multiplier at each corner (builder.js applyMacroVariation); here it follows the drifts too, so dry stretches go to straw, damp ones to deep clover and a few spots to red scoria. */
-function tintLawn(/** @type {THREE.Scene} */ scene) {
-  const mesh = /** @type {THREE.Mesh | undefined} */ (scene.children.find((o) => o.userData.ground && /** @type {THREE.Mesh} */ (o).geometry?.attributes?.color));
-  const att = mesh?.geometry?.attributes?.color, pos = mesh?.geometry?.attributes?.position;
-  if (!mesh || !att || !pos) return () => {};
-  const old = Float32Array.from(/** @type {Float32Array} */ (att.array)), o = P.ISLAND.oval, v = new THREE.Vector3(), c = new THREE.Color();
-  const DRY = [1.22, 1.05, 0.52], WET = [0.62, 0.86, 0.6], BARE = [1.28, 0.7, 0.54], CIND = [0.6, 0.58, 0.56], L = P.LAKE;
-  mesh.updateMatrix();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix);
-    const edge = 1 - smoothstep(0.8, 0.92, Math.hypot((v.x - o.cx) / o.rx, (v.z - o.cz) / o.rz)), dry = dryness(v.x, v.z); // (the beach's own sand is left alone)
-    c.fromArray(old, i * 3);
-    const mix = (/** @type {number[]} */ m, /** @type {number} */ w) => { c.r *= 1 + (m[0] - 1) * w; c.g *= 1 + (m[1] - 1) * w; c.b *= 1 + (m[2] - 1) * w; };
-    mix(WET, edge * (1 - smoothstep(0.36, 0.52, dry)));
-    mix(DRY, edge * 0.9 * smoothstep(0.5, 0.64, dry));
-    mix(BARE, edge * 0.8 * smoothstep(0.74, 0.84, field(v.x, v.z, 3.2, 14) * 0.55 + field(v.x, v.z, 9, 15, 1.6) * 0.45));
-    mix(CIND, 0.9 * (1 - smoothstep(L.r + 0.3, L.r + 3.6, Math.hypot(v.x - L.x, v.z - L.z)))); // the crater's shore: black cinder gravel, damp
-    c.toArray(/** @type {Float32Array} */ (att.array), i * 3);
-  }
-  att.needsUpdate = true;
-  return () => { /** @type {Float32Array} */ (att.array).set(old); att.needsUpdate = true; };
-}
-
 /** Lays the ground on a scene; returns what to give back (`dispose`) or null when LITE lays nothing. */
 export function addGround(/** @type {THREE.Scene} */ scene, /** @type {Tier} */ tier) {
   const level = groundLevel(tier), plan = planFor(level);
@@ -240,7 +196,6 @@ export function addGround(/** @type {THREE.Scene} */ scene, /** @type {Tier} */ 
   };
   if (plan.tussocks.length) mesh(plan.tussocks.map(tussockGeometry), 'windisle:grass', litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
   if (plan.stones.length) mesh(plan.stones.map(stoneGeometry), 'windisle:stones', litMaterial(0xffffff, { vertexColors: true, roughness: 0.95 }));
-  const [untintHill, untintLawn] = [tintHill(scene), tintLawn(scene)];
   let done = false;
-  return { dispose() { if (done) return; done = true; untintHill(); untintLawn(); for (const m of made) scene.remove(m); for (const o of owned) o.dispose(); } };
+  return { dispose() { if (done) return; done = true; for (const m of made) scene.remove(m); for (const o of owned) o.dispose(); } };
 }

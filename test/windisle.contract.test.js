@@ -450,29 +450,172 @@ describe('Gull Crater Isle: the ground texture (beauty pass)', () => {
     expect(s.children).toHaveLength(0);
   });
 
-  it('lays itself with the life, tints the lawn and the hill in place, holds the same frame under reduced motion, and gives every colour back when the walk ends', async () => {
+  it('lays itself with the life, paints the lawn and the hill from one map in place, holds the same frame under reduced motion, and gives every material back when the walk ends', async () => {
     const T = await GT();
     await world();
     const { build } = await import('../src/world/windisle.js');
     const scene = new THREE.Scene(), area = build(scene);
     const hill = scene.getObjectByName('windisle:hill'), lawn = scene.children.find((c) => c.userData.ground && c.geometry.attributes.color);
-    const h0 = Float32Array.from(hill.geometry.attributes.color.array), l0 = Float32Array.from(lawn.geometry.attributes.color.array), n0 = scene.children.length;
+    const m0 = [hill.material, lawn.material], n0 = scene.children.length;
     const live = area.life({ reducedMotion: true });
     expect(scene.getObjectByName('windisle:grass')).toBeTruthy();
     expect(scene.getObjectByName('windisle:stones')).toBeTruthy();
-    expect(Array.from(hill.geometry.attributes.color.array)).not.toEqual(Array.from(h0));
-    expect(Array.from(lawn.geometry.attributes.color.array)).not.toEqual(Array.from(l0));
+    expect(hill.material).not.toBe(m0[0]);
+    expect(lawn.material).not.toBe(m0[1]);
+    expect(hill.material.name).toBe('natureground:meadow');
+    expect(lawn.material.name).toBe('natureground:meadow');
     const snap = () => scene.getObjectByName('windisle:grass').geometry.attributes.position.array.join() + scene.getObjectByName('windisle:stones').geometry.attributes.position.array.join();
     const before = snap();
     for (let i = 0; i < 60; i++) live.update(0.1, i * 0.1, { x: -40, z: 40 });
     expect(snap()).toBe(before);
     expect(T.surfaceY(P.HILL.x, P.HILL.z)).toBeGreaterThan(P.HILL.h);
     live.dispose();
-    expect(Array.from(hill.geometry.attributes.color.array)).toEqual(Array.from(h0));
-    expect(Array.from(lawn.geometry.attributes.color.array)).toEqual(Array.from(l0));
+    expect(hill.material).toBe(m0[0]);
+    expect(lawn.material).toBe(m0[1]);
     expect(scene.children.length).toBe(n0);
     const bare = area.life({ tier: { bare: true } });
     expect(scene.getObjectByName('windisle:grass')).toBeUndefined();
+    expect(hill.material.name).toBe('natureground:meadow'); // LITE keeps the colours (the kit shows them without the grain)
     bare.dispose();
+    expect(hill.material).toBe(m0[0]);
+  });
+
+  it('paints the whole floor from one seeded recipe: edge to edge, the hill inside it, the same bytes every time, no new draw', async () => {
+    const { WINDISLE_GROUND_RECIPE: R, paintWindisleGround } = await import('../src/world/windislepaint.js');
+    expect(R.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 });
+    expect(R.box.minX).toBeLessThan(P.HILL.x - P.HILL.r);
+    expect(R.size).toBeLessThanOrEqual(1024);
+    const { paintBytes } = await import('../src/world/naturegroundpaint.js');
+    const a = paintBytes({ ...R, size: 64 }), b = paintBytes({ ...R, size: 64 });
+    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislepaint.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    const scene = new THREE.Scene();
+    expect(paintWindisleGround(scene, undefined)).toBeNull();
+    expect(scene.children).toHaveLength(0);
+  });
+});
+
+describe('Gull Crater Isle: rock and bark (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const rockOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const lights = (root) => { let n = 0; root.traverse((o) => { if (o.isLight) n++; }); return n; };
+  it('is the same every time, and holds the same frame under reduced motion', async () => {
+    const R = await import('../src/world/windislerock.js');
+    const a = R.rockBarkGeometry('high'), b = R.rockBarkGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    const x = await rockOf(null, true), y = await rockOf(null, false);
+    const before = Array.from(x.life.rockbark.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) x.life.update(0.1, i, { x: 0, z: 30 }, null, null);
+    expect(Array.from(x.life.rockbark.geometry.attributes.position.array).join()).toBe(before);
+    expect(Array.from(y.life.rockbark.geometry.attributes.position.array).join()).toBe(before);
+    for (const r of [x, y]) r.life.dispose();
+  });
+  it('stays inside its zone: the rim mantle within 1.7 m of the crest ring, the rest at the hut and the trees; and off the paths', async () => {
+    const R = await import('../src/world/windislerock.js');
+    const g = R.rockBarkGeometry('high'), p = g.attributes.position;
+    const trees = P.trees();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(y).toBeGreaterThanOrEqual(-0.06);
+      const rim = Math.abs(Math.hypot(x - P.LAKE.x, z - P.LAKE.z) - P.LAKE.rimR) <= 1.7;
+      const hut = Math.abs(x - P.HUT.x) <= 3.4 && Math.abs(z - P.HUT.z) <= 3.2;
+      const tree = trees.some((t) => Math.hypot(x - t.x, z - t.z) <= 0.75 * t.s + 0.1);
+      expect(rim || hut || tree, `${x},${z}`).toBe(true);
+      if (rim) expect(y).toBeLessThanOrEqual(3.05); // the turf lip reaches 3.02, the wall is 3 m
+    }
+    for (const t of trees) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0);
+  });
+  it('is one mesh, capped at 2,500 triangles, LOW at most half, LITE none, with no light and no new collider', async () => {
+    const R = await import('../src/world/windislerock.js');
+    expect(R.rockBarkLevel(null)).toBe('high');
+    expect(R.rockBarkLevel({ name: 'low' })).toBe('low');
+    expect(R.rockBarkLevel({ shadows: false })).toBe('low');
+    expect(R.rockBarkLevel({ rung: 3 })).toBe('low');
+    expect(R.rockBarkLevel({ bare: true })).toBe('lite');
+    expect(R.rockBarkLevel({ rung: 7 })).toBe('lite');
+    const hi = R.rockBarkGeometry('high'), lo = R.rockBarkGeometry('low');
+    expect(tris(hi)).toBeLessThanOrEqual(2500);
+    expect(tris(hi)).toBeGreaterThan(1000);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(tris(R.rockBarkGeometry('lite'))).toBe(0);
+    const H = await rockOf(null), L = await rockOf({ name: 'low' }), N = await rockOf({ bare: true });
+    const named = (root) => { let n = 0; root.traverse((o) => { if (o.name === 'windisle:rockbark') n++; }); return n; };
+    expect(named(H.s), 'one new draw').toBe(1);
+    expect(named(L.s)).toBe(1);
+    expect(named(N.s)).toBe(0);
+    expect(N.life.rockbark).toBeUndefined();
+    expect(lights(H.s)).toBe(0);
+    expect(H.life.rockbark.castShadow).toBe(false);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislerock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const named = (root, n) => { let c = 0; root.traverse((o) => { if (o.name === n) c++; }); return c; };
+  const birdsOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const snap = (b) => Array.from(b.object.children[0].geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join();
+  it('puts every bird, butterfly and flower inside the island, on dry ground, off the loop, the trees and the colliders', async () => {
+    const W = await import('../src/world/windislebirds.js');
+    const solid = rocks.filter((c) => c.r > 0.3 && Math.abs(Math.hypot(c.x / 42, c.z / 34) - 1) > 0.02);
+    for (const s of [...W.GULL_SPOTS, ...W.THRIFT]) { // (the tropicbirds fly over the lookout, which is on the loop)
+      expect(P.inSea(s.x, s.z), `${s.x},${s.z} sea`).toBe(false);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      expect(P.pathGap(s.x, s.z), `${s.x},${s.z} path`).toBeGreaterThan(1.5);
+      expect(solid.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 0.6), `${s.x},${s.z} collider`).toBe(false);
+      expect(Math.hypot(s.x - P.HILL.x, s.z - P.HILL.z)).toBeGreaterThan(P.HILL.r);
+    }
+    for (const s of W.GULL_SPOTS) { expect(P.pathGap(s.x, s.z)).toBeGreaterThanOrEqual(4.5); expect(P.pathGap(s.x, s.z)).toBeLessThanOrEqual(10); }
+    for (const s of W.THRIFT) expect(Math.hypot(s.x - P.LAKE.x, s.z - P.LAKE.z)).toBeGreaterThan(P.LAKE.rimR + 2);
+  });
+  it('is the same every time, and holds one steady frame under reduced motion', async () => {
+    const W = await import('../src/world/windislebirds.js');
+    const a = W.thriftGeometry(), b = W.thriftGeometry();
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    const run = async () => { const x = await birdsOf(null, false); for (let i = 0; i < 90; i++) x.life.update(0.1, i * 0.1, { x: 0, z: 30 }); const out = snap(x.life.birds) + '|' + snap(x.life.insects); x.life.dispose(); return out; };
+    expect(await run()).toBe(await run());
+    const h = await birdsOf(null, true), before = snap(h.life.birds) + '|' + snap(h.life.insects);
+    for (let i = 0; i < 60; i++) h.life.update(0.1, i * 0.1, { x: -5, z: 22 });
+    expect(snap(h.life.birds) + '|' + snap(h.life.insects)).toBe(before);
+    h.life.dispose();
+  });
+  it('replaces the old birds one for one: five kit birds at HIGH, at most half of them on LOW (the rest of the old ones stay), nothing on LITE', async () => {
+    const H = await birdsOf(null), L = await birdsOf({ name: 'low' }), N = await birdsOf({ bare: true });
+    const old = (r) => ['windisle:gull:0', 'windisle:gull:1', 'windisle:gull:2', 'windisle:tropicbird:0', 'windisle:tropicbird:1'].filter((n) => r.life.group.getObjectByName(n)?.visible).length;
+    expect(H.life.birds.info.count).toBe(5);
+    expect(old(H)).toBe(0);
+    expect(L.life.birds.info.count).toBeLessThanOrEqual(3);
+    expect(L.life.birds.info.count).toBeGreaterThan(0);
+    expect(L.life.birds.info.count + old(L)).toBe(5); // never fewer birds than main had
+    expect(N.life.birds).toBeUndefined();
+    expect(old(N)).toBe(4); // LITE keeps main's two gulls and two tropicbirds, as before
+    expect(L.life.insects.info.count).toBeLessThanOrEqual(H.life.insects.info.count / 2 + 0.5);
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('is three draws (birds, insects, thrift), capped in triangles, LOW at most half, no light, no new collider', async () => {
+    const W = await import('../src/world/windislebirds.js');
+    const H = await birdsOf(null), L = await birdsOf({ name: 'low' });
+    const total = (r) => r.life.birds.info.triangles + r.life.insects.info.triangles + tris(r.life.thrift.geometry);
+    expect(H.life.birds.info.drawCalls + H.life.insects.info.drawCalls).toBe(2);
+    expect(named(H.s, 'windisle:thrift')).toBe(1);
+    expect(total(H)).toBeLessThanOrEqual(5000);
+    expect(total(L)).toBeLessThanOrEqual(total(H) / 2 + 400);
+    expect(tris(W.thriftGeometry())).toBeLessThanOrEqual(800);
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L]) r.life.dispose();
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });

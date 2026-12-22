@@ -23,12 +23,12 @@ const SUN_LIGHT = Object.freeze({
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, /** @type {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} */ ctx = undefined) {
   return withLocalUuids('silverleaf-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = SUN_LIGHT.fogNear; scene.fog.far = SUN_LIGHT.fogFar; } // a clear bright haze: the islands and the far ridge melt into it
     drawGround(scene);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, ctx);
     return {
       name: P.SILVERLEAF_NAME,
       bounds: { ...P.SILVERLEAF_BOUNDS },
@@ -36,7 +36,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       colliders: [...P.greeceColliders(), ...(ST.b?.colliders?.() ?? [])].map((c) => ({ ...c })),
       ground: GREECE_GROUND, // the hill: 7 m from the quay to the court, the Overlook's 2 m, the bowl's nine tiers, walkable everywhere a path or the open hill goes
       waters: [], // the cove and the slip are shallows she wades: no swimming
-      waterFx: [],
+      waterFx: [], life: (/** @type {Record<string, unknown> | undefined} */ c) => ST.b?.life?.({ scene, reducedMotion: !!c?.reducedMotion, tier: /** @type {{ bare?: boolean, rung?: number } | undefined} */ (c?.tier) }) ?? { update() {}, dispose() {} }, // the birds and insects (silverleaflife.js), lazy
       perches: [],
       pois: P.SILVERLEAF_POIS.map((p) => ({ ...p })),
       collectibles: [],

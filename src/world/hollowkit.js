@@ -47,13 +47,14 @@ export function createKit(/** @type {string} */ prefix) {
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));
       b.geos.push(geo);
     },
-    meshes() {
+    meshes(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
       return [...buckets.values()].map((b) => {
         const m = new THREE.Mesh(b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos), b.mat);
         m.name = `${prefix}:${b.key}`;
         m.castShadow = !b.noCast;
         m.receiveShadow = true;
         Object.assign(m.userData, { noContactShadow: true, noMerge: true });
+        mark?.(m, b.geos); // a place's view fade (viewfade.js) learns which pieces it merged
         return m;
       });
     },
