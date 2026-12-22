@@ -664,3 +664,56 @@ describe('Lavender Valley: the first view (beauty pass)', () => {
     expect(readSource('src/world/lavenderfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
   });
 });
+
+describe('Lavender Valley: the dry stream (water and weather beauty pass)', () => {
+  const mk = (opts = {}) => { const sc = new THREE.Scene(); const a = build(sc); const life = a.life({ reducedMotion: false, ...opts }); return { sc, life, a }; };
+  const mesh = (/** @type {THREE.Scene} */ sc) => /** @type {any} */ (sc.getObjectByName('lavender:stream'));
+  const stones = (/** @type {THREE.Scene} */ sc) => /** @type {any} */ (sc.getObjectByName('naturewater:stones'));
+  const tris = (/** @type {any} */ o) => (o ? o.geometry.attributes.position.count / 3 : 0);
+  const sig = (/** @type {THREE.Scene} */ sc) => Array.from(mesh(sc).geometry.attributes.position.array.slice(-1200)).join(','); // the reeds are the end of the buffer
+
+  it('draws the same stream every time (seeded): two meshes, within the triangle budget and the caps', async () => {
+    const S = await import('../src/world/lavenderstream.js');
+    const a = mk(), b = mk();
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    const n = /** @type {any} */ (a.life).stream;
+    expect(n.counts.cobbles).toBeLessThanOrEqual(S.CAPS.cobbles); expect(n.counts.reeds).toBeLessThanOrEqual(S.CAPS.reeds); expect(n.counts.stones).toBeLessThanOrEqual(S.CAPS.stones);
+    expect(tris(mesh(a.sc)) + n.counts.stones * 80).toBeLessThanOrEqual(S.MAX_TRIANGLES);
+    expect(tris(mesh(a.sc))).toBeGreaterThan(800);
+    expect(stones(a.sc)).toBeDefined();
+    expect(mesh(a.sc).castShadow).toBe(false); expect(mesh(a.sc).material.map ?? null).toBeNull();
+    a.life.dispose(); b.life.dispose();
+  });
+  it('stands in the dry bed only, level, off the paths, the bridge, the colliders and the spawn', async () => {
+    const S = await import('../src/world/lavenderstream.js');
+    const g = P.createLavenderGround(), sol = P.lavenderColliders(), s = S.streamSites();
+    expect(s.cobbles.length).toBeGreaterThan(30); expect(s.reeds.length).toBeGreaterThan(4); expect(s.stones.length).toBeGreaterThan(4);
+    for (const p of [...s.cobbles, ...s.reeds, ...s.stones]) {
+      expect(Math.abs(p.x), 'inside the bed').toBeLessThan(P.BED_HW);
+      expect(p.y, 'on the bed floor').toBeCloseTo(g.y(p.x, p.z) + 0.02, 6);
+      expect(P.pathGap(p.x, p.z), 'off the paths').toBeGreaterThan(0.4);
+      expect(Math.abs(p.z - P.BRIDGE.z), 'clear of the bridge').toBeGreaterThan(2);
+      expect(Math.hypot(p.x - P.LAVENDER_SPAWN.x, p.z - P.LAVENDER_SPAWN.z)).toBeGreaterThan(3);
+      for (const c of sol) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + 0.4);
+    }
+  });
+  it('is capped by the tier: LOW at most half, LITE none', () => {
+    const full = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } });
+    expect(tris(mesh(low.sc))).toBeLessThanOrEqual(tris(mesh(full.sc)) / 2 + 60);
+    expect(tris(mesh(low.sc))).toBeGreaterThan(0);
+    expect(mesh(lite.sc)).toBeUndefined(); expect(stones(lite.sc)).toBeUndefined();
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds one still frame under reduced motion, and sways the reeds with the clock otherwise', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const before = sig(still.sc);
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, 3 + i / 30, undefined); }
+    expect(sig(still.sc)).toBe(before);
+    expect(sig(live.sc)).not.toBe(before);
+    still.life.dispose(); live.life.dispose();
+    expect(still.sc.getObjectByName('lavender:stream')).toBeUndefined();
+  });
+  it('keeps the rules: no text, no light, nothing glowing, no clock or random number in the drawing', () => {
+    expect(readSource('src/world/lavenderstream.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
+  });
+});
