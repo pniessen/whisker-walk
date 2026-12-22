@@ -5,7 +5,8 @@ import { ST } from './aurorastages.js';
 import * as P from './auroraplan.js';
 import { createKit } from './aurorakit.js';
 import { hash01 } from './hashmath.js';
-import { icicleSpecs, createDrips } from './auroradrips.js';
+import { icicleSpecs } from './auroradrips.js';
+import { createAuroraExtras } from './aurorabirds.js';
 import { createGround } from './auroraground.js';
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
@@ -165,9 +166,9 @@ ST.b = Object.freeze({
     drawStars(scene);
   },
   colliders: () => [],
-  drips: (/** @type {Parameters<typeof createDrips>[0]} */ ctx) => { // the cave's dripping icicles and the worked ground (aurora.js's life chains them on)
-    const parts = [createDrips(ctx), createGround(ctx)].filter((p) => p);
-    return parts.length ? { update: (/** @type {number} */ dt) => parts.forEach((p) => p?.update(dt)), dispose: () => parts.forEach((p) => p?.dispose()) } : null;
+  drips: (/** @type {Parameters<typeof createAuroraExtras>[0]} */ ctx) => { // the cave's dripping icicles, the birds and the worked ground (aurora.js's life chains them on)
+    const parts = [createAuroraExtras(ctx), createGround(ctx)].filter((p) => p);
+    return parts.length ? { update: (/** @type {number} */ dt, /** @type {number} */ clock = 0, /** @type {{ x: number, z: number } | null | undefined} */ cat = null) => parts.forEach((p) => p?.update(dt, clock, cat)), dispose: () => parts.forEach((p) => p?.dispose()) } : null;
   },
   ribbon: drawRibbon, // for the lookout's rose ribbon (auroracolony.js reaches it here, so this file stays its own chunk)
 });

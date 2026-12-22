@@ -11,10 +11,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const i = args.indexOf('--size');
 const sizeArg = i < 0 ? '1280x800' : args.splice(i, 2)[1];
+const flat = args.includes('--flat'); if (flat) args.splice(args.indexOf('--flat'), 1);
 const [out = 'tools/verify/silverleaf-layout-pics', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
-mkdirSync(join(out, sizeArg), { recursive: true });
+const dir = flat ? out : join(out, sizeArg);
+mkdirSync(dir, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
@@ -35,7 +37,7 @@ try {
   for (const name of only ? only.split(',') : await evalIn(tab, 'window.__spots')) {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(out, sizeArg, `${name}.png`), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(dir, `${name}${flat && w < 600 ? '-phone' : ''}.png`), Buffer.from(shot.data, 'base64'));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);

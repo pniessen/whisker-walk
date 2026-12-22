@@ -104,6 +104,7 @@
   const query = new URLSearchParams(location.search);
   if (id === 'farm' && !query.has('nosmoke')) createFarmSmoke(scene, farm.FARMHOUSE_SMOKE_AT, { reducedMotion: true, dusk: query.has('dusk') });
   if (id === 'farm' && !query.has('novane')) createFarmVane(scene, farm.BARN_AT, { reducedMotion: true }); // ?novane: the picture without it
+  if (id === 'farm' && query.has('nofluff')) { const e = scene.getObjectByName('wheatEars'); if (e) e.visible = false; } // ?nofluff: the picture before the pass (no ears)
   let farmT = 0;
   window.__farmStep = (seconds = 0, spec = {}) => {
     const cow = spec.on ? farmAnimals.sim.cows.find((c) => c.id === spec.on) : null;

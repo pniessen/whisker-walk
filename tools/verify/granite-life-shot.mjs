@@ -32,10 +32,11 @@ try {
     if (Date.now() > end) throw new Error(`the page never got ready\n${errors.join('\n')}`);
     await sleep(500);
   }
-  for (const name of only && only !== 'all' ? only.split(',') : await evalIn(tab, 'window.__spots')) {
-    await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
+  const names = only === 'bears' ? await evalIn(tab, 'window.__bearSpots') : only && only !== 'all' ? only.split(',') : await evalIn(tab, 'window.__spots');
+  for (const name of names) {
+    await evalIn(tab, `window.${name.startsWith('bear:') ? '__bearShot' : '__shot'}(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(out, `${name}-${dims}.png`), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(out, `${name.replaceAll(':', '-')}-${dims}.png`), Buffer.from(shot.data, 'base64'));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
