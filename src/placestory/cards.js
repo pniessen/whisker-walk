@@ -225,6 +225,12 @@ export const STORY_CARDS = {
     preview: 'Tangle, the otter by the boathouse, points at the empty drying racks. The morning boat has come in.',
     done: ['The racks are full, the floats shine on the rail, and the fjord answers.'],
   },
+  // Old Marrow's Map (Pirate Cove, ?piratecove=1): walk-scoped, so the card is the same at every start.
+  piratecove: {
+    title: 'Old Marrow\'s Map',
+    preview: 'The gulls in their paper hats all look up at the old ship. An old map is waiting on its deck.',
+    done: ['Three red crosses found, three little treasures on the old bench, and a wooden cat turning on the lookout mast.'],
+  },
   // The Tea Tray (The Long Hill, ?hillpath=1): walk-scoped, so the card is the same at every start.
   hillpath: {
     title: 'The Tea Tray',

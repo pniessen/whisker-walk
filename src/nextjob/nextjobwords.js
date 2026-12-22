@@ -51,6 +51,7 @@ export const STORY_HOOKS = Object.freeze({
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
   chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // (on for everyone; ?chimneyvale=0 turns it off; The Balloon Morning)
   mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (a dev-switch world: ?mangroveboardwalk=1; The Lantern Walk)
+  piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (a dev-switch world: nothing points here yet; Old Marrow's Map, ?piratecove=1)
   railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (a dev-switch world: ?railwayhalt=1; The Ticket Cat)
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // (on for everyone; ?paris=0 turns it off; Zinc\'s Postcards)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)

@@ -287,6 +287,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/chimneyvale/index.js',
     load: () => import('./chimneyvale/index.js'),
   },
+  // Old Marrow's Map (Pirate Cove, a dev-switch world: ?piratecove=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written) and the three finds are not kept. No journal page, no keepsake.
+  piratecove: {
+    module: 'src/placestory/piratecove/index.js',
+    load: () => import('./piratecove/index.js'),
+  },
   // The Ticket Cat (Hazel Halt, a dev-switch world: ?railwayhalt=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   railwayhalt: {
     module: 'src/placestory/railwayhalt/index.js',
