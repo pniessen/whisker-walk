@@ -22,7 +22,7 @@ describe('Railway Halt: the plan', () => {
   it('pins its name, bounds and spawn', () => {
     expect(P.RAILWAYHALT_NAME).toBe("Hazel Halt");
     expect(B).toEqual({"minX":-40,"maxX":40,"minZ":-24,"maxZ":24});
-    expect(S).toEqual({"x":-2,"z":-2});
+    expect(S).toEqual({"x":0,"z":-2});
   });
   it('puts the arrival 1 m inside a path, inside the bounds, clear of every collider', () => {
     expect(inside(S.x, S.z)).toBe(true);
@@ -86,6 +86,38 @@ function floodGround() {
   return { cells, reachesWithin };
 }
 const F = floodGround();
+
+// ---- the look pass: the country round the station (railwayhaltnature.js), inside the world's budget ----------------------------------------------------------------------------------------
+describe('Railway Halt: the look (nature kit)', () => {
+  const scene = new THREE.Scene();
+  build(scene, { water: { quality: 'high' } });
+  const meshes = [];
+  scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const named = (n) => meshes.find((m) => m.name === n);
+  it('stays inside the world budget: under 40,000 triangles and 60 meshes', () => {
+    let tris = 0;
+    for (const m of meshes) { const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; }
+    expect(tris).toBeLessThan(40000);
+    expect(meshes.length).toBeLessThan(60);
+  });
+  it('paints the lawn and the pond bank with the nature kit, and draws the hedgerow, far hills, station trees and reeds', () => {
+    const lawn = meshes.find((m) => m.userData.ground && !m.userData.trail);
+    expect(lawn.material.name).toMatch(/^natureground:/);
+    expect(named('railwayhalt:bank').material.name).toMatch(/^natureground:/);
+    for (const n of ['railwayhalt:hedge', 'railwayhalt:hills', 'railwayhalt:trees', 'railwayhalt:reeds']) expect(named(n), n).toBeTruthy();
+    expect(meshes.some((m) => /bank$/.test(m.name) && m.name !== 'railwayhalt:bank')).toBe(false); // the old square brown rim is gone
+  });
+  it('rounds the pond: the bank covers every corner of the water, and the drawn shore stays inside it', async () => {
+    const { shoreR, pondGap } = await import('../src/world/railwayhaltnature.js');
+    const W = P.POND, cx = (W.minX + W.maxX) / 2, cz = (W.minZ + W.maxZ) / 2;
+    for (const [x, z] of [[W.minX, W.minZ], [W.maxX, W.minZ], [W.minX, W.maxZ], [W.maxX, W.maxZ]]) expect(pondGap(x, z)).toBeGreaterThan(0.5);
+    for (let a = 0; a < 6.28; a += 0.1) { const r = shoreR(a); expect(P.inWater(cx + Math.cos(a) * r * 0.99, cz + Math.sin(a) * r * 0.99)).toBe(true); }
+    const bank = named('railwayhalt:bank');
+    bank.geometry.computeBoundingBox();
+    const bb = bank.geometry.boundingBox;
+    expect(bb.min.x).toBeLessThan(W.minX); expect(bb.max.x).toBeGreaterThan(W.maxX); expect(bb.min.z).toBeLessThan(W.minZ); expect(bb.max.z).toBeGreaterThan(W.maxZ);
+  });
+});
 
 describe('Railway Halt: the layout (slice 1)', () => {
   it('is a dev-switch place built from the plan: its colliders, points, waters, bounds and spawn, nothing alive, no weather switch of its own', () => {
