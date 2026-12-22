@@ -203,8 +203,8 @@ function drawFarmhouse(S, ground, level) {
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { // quoins: long and short stones alternate up each corner, set a little proud of both faces
     const cx = F.x + sx * (W / 2), cz = F.z + sz * (D / 2);
     for (let k = 0; k < 5; k++) {
-      const h = H / 5 - 0.02, yy = y + (k + 0.5) * (H / 5), longX = (k + (sx + sz > 0 ? 1 : 0)) % 2 === 0, lw = 0.62 + 0.1 * hash01(k, sx + 2, 742 + sz), sw = 0.3;
-      const bw = longX ? lw : sw, bd = longX ? sw : lw, qx = cx + sx * (0.05 - bw / 2), qz = cz + sz * (0.05 - bd / 2);
+      const h = H / 5 + 0.03, yy = y + (k + 0.5) * (H / 5), longX = (k + (sx + sz > 0 ? 1 : 0)) % 2 === 0, lw = 0.62 + 0.1 * hash01(k, sx + 2, 742 + sz), sw = 0.3;
+      const bw = longX ? lw : sw, bd = longX ? sw : lw, qx = cx + sx * (0.1 - bw / 2), qz = cz + sz * (0.1 - bd / 2);
       boxTo(S.stone, qx, yy, qz, bw, h, bd, mix(C(0xe2d9c3), WASH_OFF, 0.2 + 0.3 * hash01(k, sx * 3 + sz, 743)).multiplyScalar(k === 0 ? 0.85 : 1));
     }
   }
@@ -297,21 +297,6 @@ export function tube(o) {
   return out;
 }
 
-/** The plane tree: cream, olive-green and tan bark in mottled patches that flake away, as plane bark does, with a damp mossy foot on the shaded (south-east) side. */
-function drawPlane(/** @type {Parts} */ S, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {number} */ level) {
-  const p = P.planeTree(), y = ground.y(p.x, p.z), CREAM = C(0xcfc6ac), OLIVE = C(0x8d9b70), TAN = C(0xa68c6c), DARK = C(0x5c503e);
-  S.trunks.push(tube({
-    x: p.x, y, z: p.z, h: 2.4 * p.s, around: level < 1 ? 10 : 14, rings: level < 1 ? 4 : 7, r0: 0.3 * p.s * 1.05, r1: 0.2 * p.s * 1.05, seed: 31, flare: 0.35, ridge: 0.035, urep: 2.5, vscale: 0.08,
-    colour: (th, hh, furrow) => {
-      const n = vnoise(th * 2.2, hh * 1.6, 780), m = vnoise(th * 3.1 + 4, hh * 2.4, 781);
-      let c = mix(mix(CREAM, OLIVE, Math.max(0, n - 0.38) * 3), TAN, Math.max(0, m - 0.55) * 3);
-      if (furrow) c = mix(c, DARK, 0.4);
-      const shade = Math.max(0, (Math.sin(th) + Math.cos(th)) / Math.SQRT2), foot = Math.max(0, 1 - hh / 0.9);
-      return mix(c, MOSS, shade * shade * foot * 0.8).multiplyScalar(0.92 + 0.1 * hash01(Math.round(th * 5), Math.round(hh * 4), 782));
-    },
-  }));
-}
-
 /** The old olive at the hive: deep fissures and twisted ridges, grey-green lichen, a damp mossy foot; the dark hollow keeps its rim (the skin lies flat there). */
 function drawHiveOlive(/** @type {Parts} */ S, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {number} */ level) {
   const o = P.hiveOlive(), y = ground.y(o.x, o.z);
@@ -325,22 +310,6 @@ function drawHiveOlive(/** @type {Parts} */ S, /** @type {{ y: (x: number, z: nu
       return mix(c, MOSS, shade * foot * 0.7);
     },
   }));
-}
-
-/** The olive terraces' trunks: short and twisted, silvery grey-brown with lichen. */
-function drawOlives(/** @type {Parts} */ S, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {number} */ level) {
-  if (level < 1) return;
-  P.oliveTerraces().forEach((o, i) => {
-    const y = ground.y(o.x, o.z), j = hash01(o.x, o.z, 29);
-    S.trunks.push(tube({
-      x: o.x, y, z: o.z, h: 1.2 * o.s, around: 7, rings: 2, r0: 0.2 * o.s * 1.12, r1: 0.12 * o.s * 1.12, roll: (j - 0.5) * 0.3, seed: 50 + i, flare: 0.25, ridge: 0.12, twist: 1.6, urep: 1, vscale: 0.2,
-      colour: (th, hh, furrow) => {
-        let c = mix(C(0x6e6150), C(0x9a8e7a), vnoise(th * 2 + i, hh * 3, 785));
-        if (furrow) c = mix(c, C(0x2e261c), 0.5);
-        return mix(c, MOSS, Math.max(0, Math.sin(th)) * Math.max(0, 1 - hh / 0.4) * 0.5);
-      },
-    }));
-  });
 }
 
 /** A flat-shaded geometry from a list of triangle vertices (position, colour, uv). */
@@ -365,9 +334,7 @@ export function make(/** @type {number} */ level, /** @type {{ y: (x: number, z:
   drawLowWall(S.stone, ground, level);
   drawFarmhouse(S, ground, level);
   drawBarn(S, ground, level);
-  drawPlane(S, ground, level);
   drawHiveOlive(S, ground, level);
-  drawOlives(S, ground, level);
   const out = /** @type {THREE.Mesh[]} */ ([]);
   const build = (/** @type {THREE.BufferGeometry[]} */ geos, /** @type {THREE.Texture} */ map, /** @type {string} */ name) => {
     const g = mergeGeometries(geos);
