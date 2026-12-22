@@ -136,7 +136,7 @@ function bend(cat, r, k) {
   tail.position.x = r.tx;
   const ta = clamp(r.tail, TURN.tailMax) * k;
   for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y += ta * (TURN.tailShare[i] ?? 0);
-  if (r.w > 0) stepPaws(legs, r);
+  if (r.w > 0 && !cat.userData.plant?.on) stepPaws(legs, r); // planted.js steps a standing cat's paws itself
 }
 
 // Turn her head about the middle of its box, not its own pivot, so it stays where it was on the ground.
