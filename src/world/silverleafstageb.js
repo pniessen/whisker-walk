@@ -9,6 +9,7 @@ import { setPlantLevel } from './silverleafplants.js';
 import { dressGround } from './silverleafgroundtex.js';
 import { createSilverleafLife } from './silverleaflife.js';
 import { drawBuilt } from './silverleafbuilt.js';
+import { drawLight } from './silverleaflight.js';
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
@@ -19,7 +20,7 @@ function draw(scene, ctx) {
   drawRockAndBark(kit, M, weatherLevel(ctx?.water?.quality)); // the weathered stone and bark (silverleafweather.js): LOW half, LITE none
   drawBuilt(kit, M, weatherLevel(ctx?.water?.quality)); // the landmark and the walls (silverleafbuilt.js): LOW half, LITE none
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
+  dressGround(scene); drawLight(scene, weatherLevel(ctx?.water?.quality)); // the ground beauty pass (silverleafgroundtex.js), then the baked light and soft decals over it (silverleaflight.js)
 }
 
 ST.b = Object.freeze({ draw, colliders: () => [], life: createSilverleafLife });

@@ -152,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(49500); // big plants, birds and the landmark-and-walls pass together measure 49,263 (2026-12-22); the 1.25 x limit is 50,000
+    expect(tris, `triangles ${tris}`).toBeLessThan(50000); // big plants, birds, the landmark-and-walls pass and the light pass (384 triangles, one mesh) together measure 49,647 (2026-12-22); the 1.25 x limit is 50,000
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -516,7 +516,7 @@ describe('Greece: big plants (olives with limbs and clumps, flame cypresses, umb
     const names = (/** @type {THREE.Scene} */ sc) => new Set(sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => c.name));
     const lite = new THREE.Scene();
     build(lite, { water: { quality: { bare: true, rung: 8 } } });
-    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather' || n === 'silverleaf:built', n).toBe(true); // (the same meshes: the big plants add none; 'built' is the landmark-and-walls pass, not on LITE)
+    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather' || n === 'silverleaf:built' || n === 'silverleaf:light', n).toBe(true); // (the same meshes: the big plants add none; 'built' and 'light' are the landmark-and-walls and light-and-colour passes, not on LITE)
   });
   it('keeps its added triangles under 5,000 against the plain old shapes, LOW draws at most half of the added, LITE none', async () => {
     const hi = await drawn('high'), lo = await drawn('low'), lite = await drawn('lite');
@@ -651,5 +651,70 @@ describe('Silverleaf: the landmark and the walls (the temple roof and gables, th
       if (dz < 0.3) ridge = Math.max(ridge, p.getY(i));
     }
     expect(ridge, `ridge ${ridge} eave ${eave}`).toBeGreaterThan(eave + 0.4);
+  });
+});
+
+describe('Silverleaf: light and colour (baked sun and shade, soft contact decals)', () => {
+  /** @type {typeof import('../src/world/silverleaflight.js')} */ let light;
+  beforeAll(async () => { light = await import('../src/world/silverleaflight.js'); });
+
+  it('places the same decals every time, with no random draw and no clock, so reduced motion shows the same still frame', () => {
+    expect(JSON.stringify(light.lightDecals())).toBe(JSON.stringify(light.lightDecals()));
+    const pos = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.position.array).join();
+    expect(pos(light.buildLight('high').geo)).toBe(pos(light.buildLight('high').geo));
+    expect(readSource('src/world/silverleaflight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('keeps every decal inside the hill; a trunk\'s or wall\'s touch lies off every path, the path\'s leaf shade and sun patches on one', () => {
+    const ds = light.lightDecals();
+    expect(ds.length).toBeGreaterThan(20);
+    for (const d of ds) {
+      expect(d.x, d.key).toBeGreaterThan(B.minX);
+      expect(d.x, d.key).toBeLessThan(B.maxX);
+      expect(d.z, d.key).toBeGreaterThan(B.minZ);
+      expect(d.z, d.key).toBeLessThan(B.maxZ);
+      if (/^(leaf|sun)/.test(d.key)) expect(P.pathGap(d.x, d.z), d.key).toBeLessThan(0);
+      else expect(P.pathGap(d.x, d.z), d.key).toBeGreaterThan(-0.3);
+    }
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+  });
+  it('adds under 500 triangles in twelve-sided fans, LOW at most half, LITE none', () => {
+    const hi = light.buildLight('high'), lo = light.buildLight('low'), lite = light.buildLight('lite');
+    expect(hi.triangles, `high ${hi.triangles}`).toBeLessThanOrEqual(light.LIGHT.triCap);
+    expect(hi.triangles).toBe(hi.decals.length * light.LIGHT.sides);
+    expect(light.LIGHT.sides).toBeGreaterThanOrEqual(12);
+    expect(lo.triangles, `low ${lo.triangles} of ${hi.triangles}`).toBeLessThanOrEqual(hi.triangles / 2);
+    expect(lite.triangles).toBe(0);
+  });
+  it('is one new draw call (a mesh with no shadow, no collider, no light), gone on LITE, thinner on LOW', () => {
+    const mine = scene.children.filter((c) => c.name === 'silverleaf:light');
+    expect(mine.length).toBe(1);
+    expect(/** @type {THREE.Mesh} */ (mine[0]).castShadow).toBe(false);
+    expect(scene.children.filter((c) => /** @type {THREE.Light} */ (c).isLight).length).toBe(0);
+    const lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    build(lowScene, { water: { quality: { name: 'low', shadows: false, rung: 3 } } });
+    build(liteScene, { water: { quality: { bare: true, rung: 8 } } });
+    const count = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.children.find((c) => c.name === 'silverleaf:light'))?.geometry.attributes.position.count ?? 0;
+    expect(count(liteScene)).toBe(0);
+    expect(count(lowScene)).toBeGreaterThan(0);
+    expect(count(lowScene)).toBeLessThanOrEqual(count(scene) / 2);
+  });
+  it('bakes the light into the ground colours: the colour stays in range and no patch ends more than 22% darker, even baked twice', () => {
+    const land = /** @type {THREE.Mesh} */ (scene.getObjectByName('silverleaf:ground'));
+    const col = land.geometry.attributes.color;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', land.geometry.attributes.position);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col.array), 3));
+    const once = new Float32Array(col.array);
+    light.bakeLight(g); // (a second bake over the baked colours: the worst case, twice the change)
+    let worst = 1;
+    for (let i = 0; i < col.count; i++) {
+      const r = g.attributes.color.getX(i), gg = g.attributes.color.getY(i), b = g.attributes.color.getZ(i);
+      for (const v of [r, gg, b]) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+      const was = once[i * 3] + once[i * 3 + 1] + once[i * 3 + 2];
+      if (was > 0.15) worst = Math.min(worst, (r + gg + b) / was);
+    }
+    expect(worst, `darkest ${worst}`).toBeGreaterThan(0.78);
+    expect(light.shadeAt(0, 10)).toBeGreaterThanOrEqual(0);
+    expect(light.shadeAt(0, 10)).toBeLessThanOrEqual(1);
   });
 });
