@@ -126,7 +126,7 @@ export function meadowTrees() {
 
 // ---- everything solid ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The big-plants groves (castlehilltrees.js draws them): [x, z, size, 1 for a poplar], by the arrival, the first bend, the approach and in the yard. A trunk each, so each is a collider below. */
-export const GROVES = freeze(/** @type {number[][]} */ ([[-12.6, 25.6, 2, 0], [-16.6, 22.6, 1.45, 0], [-10.2, 29.4, 1.2, 1], [-6.8, 32.2, 0.95, 0], [27.2, 25.2, 1.9, 0], [31.2, 28.2, 1.35, 0], [25.2, 30.2, 1, 1], [10.8, 16.6, 1.8, 0], [15.2, 14.8, 1.3, 1], [13.2, 19.8, 1, 0], [-18.2, 14.6, 1.6, 0], [-21.6, 17.2, 1.2, 1], [-13.2, -9.6, 1.35, 0], [-5.4, -9.4, 1.1, 0], [14.2, -15.4, 1.7, 0], [17.4, -19.2, 1.25, 1]]).map((g) => freeze(g)));
+export const GROVES = freeze(/** @type {number[][]} */ ([[-12.6, 25.6, 2, 0], [-16.6, 22.6, 1.45, 0], [-10.2, 29.4, 1.2, 1], [-6.8, 32.2, 0.95, 0], [-3.2, 27.6, 1.1, 1], [27.2, 25.2, 1.9, 0], [31.2, 28.2, 1.35, 0], [25.2, 30.2, 1, 1], [10.8, 16.6, 1.8, 0], [15.2, 14.8, 1.3, 1], [13.2, 19.8, 1, 0], [-18.2, 14.6, 1.6, 0], [-21.6, 17.2, 1.2, 1], [-13.2, -9.6, 1.35, 0], [-5.4, -9.4, 1.1, 0], [14.2, -15.4, 1.7, 0], [17.4, -19.2, 1.25, 1]]).map((g) => freeze(g)));
 
 /** Tree trunks, the apple tree, the well, the gatehouse's two stubby pillars, the bench, the hop-downs' soft things, as { x, z, r } circles. The hill's edge and the wall's parapets are drawn ground, not colliders here; the hop-down spots are chosen presses, never walked into. */
 export function castleHillColliders() {
