@@ -1,5 +1,5 @@
 // Temple Garden: the tea house and its veranda (stage b draws them). A plain timber house, a closed shell (no room inside), a hipped tile roof, paper-screen doors along its south face; the deep
-// veranda in front stands 0.4 m up, three treads along its whole front, posts and a lean-to eave (the raised ground is templegardenplan.js's templegardenGroundSpec). Every number is the plan's.
+// veranda in front stands 0.4 m up, two treads along its whole front, posts and a lean-to eave (the raised ground is templegardenplan.js's templegardenGroundSpec). Every number is the plan's.
 import * as THREE from 'three';
 import * as P from './templegardenplan.js';
 import * as K from './hollowkit.js';
@@ -27,14 +27,11 @@ export function drawTeaHouse(kit, M) {
   kit.put('roof', M.paint, K.paint(K.place(roof, H.x, WALL_H + 1.15, H.z, { sx: (H.w + 2.4) / Math.SQRT2, sz: (H.d + 2.4) / Math.SQRT2 }), L.roof, 0));
   box('roof', H.w + 2.6, 0.12, 0.5, H.x, WALL_H + 0.06, H.z + H.d / 2 + 1.1, L.roof); // the eave's lip on the south side
 
-  // the veranda: boards, a lean-to eave on posts, three treads along its front
+  // the veranda: boards, a lean-to eave on posts, two treads along its front
   const top = V.y;
   box('timber', V.w, top, V.d, V.x, top / 2, V.z, L.timber, 1);
   const front = V.z + V.d / 2 - 0.15;
   for (let i = 0; i < 6; i++) box('timber', 0.16, 2.7, 0.16, V.x - V.w / 2 + 0.5 + i * ((V.w - 1) / 5), top + 1.35, front, L.timber);
   box('roof', V.w + 0.4, 0.14, V.d + 0.8, V.x, top + 2.77, V.z - 0.1, L.roof); // the lean-to eave over the boards
-  for (let j = 1; j <= 3; j++) { // each tread at the ramp's mean height over its span (the ground under the cat is the ramp)
-    const y = top * (1 - (j - 0.5) / 3), zc = V.z + V.d / 2 + (j - 0.5) * (1.3 / 3);
-    box('tread', V.w, y, 1.3 / 3, V.x, y / 2, zc, TREAD, j);
-  }
+  for (const t of P.VERANDA_STEPS.treads) box('tread', V.w, t.y, t.z1 - t.z0, V.x, t.y / 2, (t.z0 + t.z1) / 2, TREAD, t.y * 9); // each tread is the ground's own flat step
 }

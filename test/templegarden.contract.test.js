@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import * as P from '../src/world/templegardenplan.js';
 import { onDeck, waterGap } from '../src/world/water.js';
-import { STEP_MAX, MAX_PATH_GRADE } from '../src/ground.js';
+import { STEP_MAX, MAX_GRADE, SUBSTEP } from '../src/ground.js';
 import { loadTemplegardenStages } from '../src/world/templegardenstages.js';
 import { build } from '../src/world/templegarden.js';
 
@@ -85,23 +85,25 @@ describe('Temple Garden: the layout (slice 1)', () => {
     for (const o of P.POND_ISLANDS) expect(P.inWater(o.x, o.z)).toBe(false); // the corner outcrops are dry ground
     expect(P.WATERS[0].shallow).toBeGreaterThan(1); // a wadeable rim round the deep middle
   });
-  it('never drops her on the veranda steps: the ramp is a legal slope and every sub-step of the climb is one she can take, both ways', () => {
-    const V = P.VERANDA_STEP;
-    expect(Math.abs(V.y) / Math.abs(V.zTop - V.zFoot)).toBeLessThanOrEqual(MAX_PATH_GRADE);
+  it('never drops her on the veranda steps: every riser is one she can take, up and down, at any point along the front, and the ground is flat elsewhere', () => {
+    const V = P.VERANDA_STEPS, MAXRISE = STEP_MAX + MAX_GRADE * SUBSTEP; // canStep walks in sub-steps of SUBSTEP and allows this much of a rise in each
+    const levels = [0, ...[...V.treads].reverse().map((t) => t.y), P.VERANDA.y];
+    for (let i = 1; i < levels.length; i++) { expect(levels[i] - levels[i - 1]).toBeGreaterThan(0); expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(MAXRISE); }
     for (const x of [P.VERANDA.x - P.VERANDA.w / 2 + 0.4, P.VERANDA.x, P.VERANDA.x + P.VERANDA.w / 2 - 0.4]) {
-      let prev = G.y(x, V.zFoot + 0.5);
+      const zFoot = V.treads[V.treads.length - 1].z1 + 0.5;
+      let prev = G.y(x, zFoot);
       expect(prev).toBe(0);
-      for (let z = V.zFoot + 0.45; z >= P.VERANDA.z; z -= 0.05) {
+      for (let z = zFoot - 0.05; z >= P.VERANDA.z; z -= 0.05) {
         const y = G.y(x, z);
-        expect(y - prev).toBeLessThanOrEqual(STEP_MAX);
-        expect(y).toBeGreaterThanOrEqual(prev - 1e-9);
+        expect(y).toBeGreaterThanOrEqual(prev - 1e-9); // never down on the way up
         expect(G.canStep(x, z + 0.05, x, z)).toBe(true);
         expect(G.canStep(x, z, x, z + 0.05)).toBe(true);
         prev = y;
       }
       expect(prev).toBeCloseTo(P.VERANDA.y, 6);
     }
-    expect(G.y(P.SAND.minX + 2, P.SAND.minZ + 2)).toBe(0); // flat everywhere else
+    for (const t of V.treads) expect(G.y(V.x, (t.z0 + t.z1) / 2)).toBeCloseTo(t.y, 6); // the drawn treads (templegardenhouse.js) are these
+    expect(G.y(P.SAND.minX + 2, P.SAND.minZ + 2)).toBe(0);
   });
   it("keeps the veranda's two ends a wall (a 0.4 m rim), so she goes up by the steps and does not drop off the side", () => {
     const e = P.VERANDA.x + P.VERANDA.w / 2, w = P.VERANDA.x - P.VERANDA.w / 2;

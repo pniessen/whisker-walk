@@ -91,15 +91,16 @@ export const PINES = freeze(/** @type {{ x: number, z: number, s: number }[]} */
   freeze({ x: -28.5, z: -22, s: 1.8 }), freeze({ x: 29.5, z: 3, s: 1.6 }),
 ])); // two pines: one at the grove's north end, one at the moss garden's east edge
 
-// ---- the raised ground: the veranda is one step up (0.4 m), a ramp 1.3 m long along its whole front (grade 0.31; the walk's legal step is 0.12 m) -----------------------------
-export const VERANDA_STEP = freeze({ x: VERANDA.x, w: VERANDA.w, zFoot: VERANDA.z + VERANDA.d / 2 + 1.3, zTop: VERANDA.z + VERANDA.d / 2, y: VERANDA.y }); // z grows south: the foot is the south end
+// ---- the raised ground: the veranda is one step up (0.4 m) by two treads along its whole front (risers 0.133 m: the walk's legal step is 0.12 m plus 0.5 m per metre walked, so a riser walks as a step) ----------
+const TREAD_RUN = 0.433;
+export const VERANDA_STEPS = freeze({ x: VERANDA.x, w: VERANDA.w, treads: freeze([0, 1].map((i) => freeze({ z0: round2(VERANDA.z + VERANDA.d / 2 + i * TREAD_RUN), z1: round2(VERANDA.z + VERANDA.d / 2 + (i + 1) * TREAD_RUN), y: round2(VERANDA.y * (2 - i) / 3) }))) }); // z grows south: tread 0 is next to the boards (y 0.267), tread 1 below it (y 0.133)
 export function templegardenGroundSpec() {
-  const V = VERANDA, S = VERANDA_STEP;
+  const V = VERANDA, S = VERANDA_STEPS;
   return {
     base: 0,
     strips: [
       { x0: V.x - V.w / 2, z0: V.z, y: V.y, x1: V.x + V.w / 2, z1: V.z, width: V.d },
-      { x0: S.x, z0: S.zFoot, y0: 0, x1: S.x, z1: S.zTop, y1: S.y, width: S.w },
+      ...S.treads.map((t) => ({ x0: S.x, z0: t.z0, y: t.y, x1: S.x, z1: t.z1, width: S.w })),
     ],
     discs: [],
     ceilings: [],
@@ -208,6 +209,7 @@ export function templegardenColliders() {
     ...POND_ISLANDS.map((o) => ({ x: o.x, z: o.z, r: 1.2 })), // the heap of boulders on each of the pond's four rock islands (added to the plan)
     ...BOULDERS.map((b) => ({ x: b.x, z: b.z, r: b.r })),
     ...BASINS.map((b) => ({ x: b.x, z: b.z, r: b.r })),
+    ...LANTERNS.map((l) => ({ x: l.x, z: l.z, r: 0.24 })), // a stone lantern is solid (the plan had them as props only)
     ...SAND_ROCKS.map((k) => ({ x: k.x, z: k.z, r: k.r })),
     { x: MAPLE.x, z: MAPLE.z, r: round2(0.4 * MAPLE.s) },
     ...PINES.map((p) => ({ x: p.x, z: p.z, r: round2(0.4 * p.s) })),
@@ -226,8 +228,8 @@ export const LOOK = freeze({
 export const WALL = freeze({ h: 1.8, t: 0.5, off: 6.5 }); // the low tile-capped mud wall: 1.8 m high, 0.5 m thick, standing 6.5 m outside the bounds (the camera trails 4.5 m behind her, so a wall at the bounds filled the screen); a low bamboo fence marks the bounds themselves
 export const TEMPLEGARDEN_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [0, 22], // the gate court and the spawn
-  [-19, -19], // the bench in the grove
-  [-10, -3.2], // the heron's rock
+  [-19, -17.6], // the bench in the grove (a spot beside it: the plan's point was inside the bench's collider)
+  [-11.4, -3.2], // the heron's rock (a spot beside it: the plan's point was inside the rock's collider)
   [-4, 7], // the south stepping stone (in water: the crossing starts here)
   [3.6, -5], // the north stepping stone (in water: the crossing ends here)
   [17, -11.2], // the veranda, the cat's perch

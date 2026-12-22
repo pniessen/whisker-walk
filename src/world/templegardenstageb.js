@@ -24,8 +24,9 @@ function drawWall(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ mat) {
     putBox(kit, mat, 'fence', Math.hypot(x1 - x0, z1 - z0), 0.06, 0.07, (x0 + x1) / 2, F * 0.35, (z0 + z1) / 2, L.bamboo, yaw);
     for (let i = 0; i <= n; i++) putBox(kit, mat, 'fence', 0.09, F, 0.09, x0 + ((x1 - x0) * i) / n, F / 2, z0 + ((z1 - z0) * i) / n, 0x8a7a52);
   };
-  fence(B.minX, B.minZ, B.maxX, B.minZ); fence(B.minX, B.minZ, B.minX, B.maxZ); fence(B.maxX, B.minZ, B.maxX, B.maxZ);
-  fence(B.minX, B.maxZ, -gx - 0.5, B.maxZ); fence(gx + 0.5, B.maxZ, B.maxX, B.maxZ);
+  const o = 0.3; // the fence stands just outside the bounds, where she cannot stand in it
+  fence(B.minX - o, B.minZ - o, B.maxX + o, B.minZ - o); fence(B.minX - o, B.minZ - o, B.minX - o, B.maxZ + o); fence(B.maxX + o, B.minZ - o, B.maxX + o, B.maxZ + o);
+  fence(B.minX - o, B.maxZ + o, -gx - 0.5, B.maxZ + o); fence(gx + 0.5, B.maxZ + o, B.maxX + o, B.maxZ + o);
   const x0 = B.minX - off, x1 = B.maxX + off, z0 = B.minZ - off, z1 = B.maxZ + off;
   const run = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ z) => { // an east-west stretch
     putBox(kit, mat, 'wall', b - a, h, t, (a + b) / 2, h / 2, z, L.wall);
@@ -59,7 +60,7 @@ function drawPond(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ mat) {
   spots.forEach(([x, z], i) => {
     if (Math.hypot(x - d.x1, z - d.z1) < 1.4 || Math.hypot(x - d.x2, z - d.z2) < 1.4) return; // the landings stay open
     const r = 0.36 + hash01(x, z, 71) * 0.3, jx = (hash01(x, z, 72) - 0.5) * 0.4, jz = (hash01(x, z, 73) - 0.5) * 0.4;
-    kit.put('bank', mat, K.paint(K.place(new THREE.IcosahedronGeometry(r, 0), x + jx, r * 0.3, z + jz, { sy: 0.7, yaw: hash01(x, z, 74) * 6 }), L.stone, hash01(x, z, 75) * 2 - 1 + (i % 3) * 0.2));
+    kit.put('bank', mat, K.paint(K.place(new THREE.IcosahedronGeometry(r, 0), x + jx, r * 0.1, z + jz, { sy: 0.35, yaw: hash01(x, z, 74) * 6 }), L.stone, hash01(x, z, 75) * 2 - 1 + (i % 3) * 0.2));
   });
   P.STONES.forEach((s, i) => {
     kit.put('step', mat, K.paint(K.place(new THREE.CylinderGeometry(s.r * 0.9, s.r, 0.28, 8), s.x, P.STONE_TOP - 0.14, s.z, { yaw: i }), L.stone, i % 2 ? 0.6 : -0.4));
@@ -89,7 +90,7 @@ function drawLanterns(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ ma
 
 /** The moss garden: twelve soft mounds, five boulders, three little stone basins. */
 function drawMoss(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ mat) {
-  for (const m of P.mossMounds()) kit.put('mound', mat, K.paint(K.place(new THREE.SphereGeometry(m.r * 1.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), m.x, 0, m.z, { sy: 0.4 }), L.moss, hash01(m.x, m.z, 91) * 2 - 1));
+  for (const m of P.mossMounds()) kit.put('mound', mat, K.paint(K.place(new THREE.SphereGeometry(m.r * 1.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), m.x, 0, m.z, { sy: 0.15 }), L.moss, hash01(m.x, m.z, 91) * 2 - 1));
   P.BOULDERS.forEach((o, i) => kit.put('boulder', mat, K.paint(K.blob(o.x, o.r * 0.5, o.z, o.r * 1.05, 120 + i, { squash: 0.85 }), L.stone, i % 2 - 0.5)));
   for (const s of P.BASINS) {
     kit.put('boulder', mat, K.paint(K.place(new THREE.CylinderGeometry(s.r * 1.1, s.r * 1.3, 0.34, 8), s.x, 0.17, s.z), L.stone, 0.3));
