@@ -12,9 +12,10 @@ const BACK_AFTER_DONE = 6;
 /** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null, nature?: boolean }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
+/** @param {{ scene: import('three').Scene, standFade: Parameters<typeof createStandFade>[1] | null, shafts: { life: (ctx: LifeCtx) => Life } | null, moments: { id: string }[], waters?: readonly unknown[] }} o */
 export function pinesLife({ scene, standFade, shafts, moments, waters }) {
   const base = standFade || shafts ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null].filter(Boolean);
+    const parts = /** @type {Life[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null].filter(Boolean));
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },

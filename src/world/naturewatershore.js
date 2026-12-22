@@ -92,7 +92,7 @@ export function makeShoreline(o) {
   const minAcross = o.minAcross ?? 8;
   const tooSmall = new Set(o.waters.filter((w) => acrossOf(w) < minAcross).map((w) => /** @type {{ id?: string }} */ (w).id).filter((id) => id !== undefined)); // (a water without an id cannot be told apart: it keeps its shore)
   let pieces = shorePieces(o.waters).filter((p) => (!o.ids || (p.id !== undefined && o.ids.includes(p.id))) && !(p.id !== undefined && tooSmall.has(p.id)));
-  if (o.near && o.near.length) pieces = nearPieces(pieces, o.near); // only the shore close to the given discs (a big world's few visible banks)
+  if (o.near && o.near.length) pieces = /** @type {typeof pieces} */ (nearPieces(pieces, o.near)); // only the shore close to the given discs (a big world's few visible banks)
   const runs = chainRuns(pieces);
   let total = 0;
   for (const r of runs) for (let i = 2; i < r.pts.length; i += 2) total += Math.hypot(r.pts[i] - r.pts[i - 2], r.pts[i + 1] - r.pts[i - 1]);
