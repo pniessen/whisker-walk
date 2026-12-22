@@ -2,7 +2,7 @@
 // every tree a wide cool shade on the lawn on the side away from the sun (the key light stands north-west, so shade falls south-east), the paths under the trees get leaf shade with a warm sun patch beside
 // it, and a few broad warm and cool washes break the lawn into lit rises and cool hollows. All of it is ONE merged mesh of soft fans (vertex alpha: dark or warm in the middle, clear at the edge) lying a
 // hand above the ground: one draw call, a few hundred triangles, no light, no shadow map, no collider, nothing that moves (so reduced motion is the same still frame). Seeded by the plan's own trees,
-// benches, lamps and walls (hash01 only, no random number, no clock). LOW keeps every second decal, LITE none. Nothing is laid over the river or the pond.
+// benches, lamps and walls (round two: wall and lamp shade halved, lamp fans 12-sided and small, no cool wash on the paving; hash01 only, no random number, no clock). LOW keeps every second decal, LITE none. Nothing is laid over the river or the pond.
 import * as THREE from 'three';
 import * as P from './clockbendplan.js';
 import { hash01 } from './hashmath.js';
@@ -38,7 +38,7 @@ export function lightPlan() {
       fan(px + dir.z * 1.9, pz - dir.x * 1.9, 1.0, 0.8, yaw + 0.5, WARM, 0.34, 6);
     }
   }
-  for (const l of P.LAMPS) fan(l.x, l.z, 0.9, 0.9, 0, CONTACT, 0.55, 6);
+  for (const l of P.LAMPS) fan(l.x, l.z, 0.5, 0.5, 0, CONTACT, 0.28, 12);
   for (const b of P.parkBenches()) { fan(b.x + 0.25, b.z + 0.2, 1.35, 0.6, b.yaw, CONTACT, 0.42, 6); }
   for (const b of P.BUS_BOXES) fan(b.x + 0.2, b.z + 0.2, 0.9, 0.9, 0, CONTACT, 0.42, 6);
   fan(P.BUS_STOP.x + 0.5, P.BUS_STOP.z + 0.4, 2.4, 1.5, 0, SHADE, 0.28, 8); // under the glass roof
@@ -46,11 +46,11 @@ export function lightPlan() {
   fan(P.KEEP.x + 0.8, P.KEEP.z + 0.6, 3.2, 3.0, 0, CONTACT, 0.36, 10);
   for (const [ax, az, bx, bz] of P.RIVER_WALL) { // a strip at the wall's foot on the walk's side: darkest at the stone, clear a stride out (two triangles each)
     const side = az > 0 ? 1 : -1, x0 = Math.min(ax, bx), x1 = Math.max(ax, bx);
-    out.push({ x: x0, z: az + side * P.WALL_T, rx: x1 - x0, rz: side * 1.1, yaw: 0, hex: CONTACT, a: 0.5, n: 2, strip: true });
+    out.push({ x: x0, z: az + side * P.WALL_T, rx: x1 - x0, rz: side * 1.1, yaw: 0, hex: CONTACT, a: 0.25, n: 2, strip: true });
   }
   const wash = [[-33, -16, 8, WARM, 0.28], [-20, -25, 8, COOL, 0.22], [-6, -22, 9, WARM, 0.28], [9, -26, 7, COOL, 0.22], [-34, -33, 7, COOL, 0.22], [12, -20, 8, WARM, 0.26]];
   for (const [x, z, r, hex, a] of wash) fan(x, z, r, r * 0.7, hash01(x, z, 7) * 3, hex, a, 6); // broad lit rises and cool hollows on the lawns
-  for (const [x, hex, a] of [[-27, WARM, 0.26], [-8, COOL, 0.2], [14, WARM, 0.26], [32, COOL, 0.2]]) fan(x, 12.6, 8, 2.6, 0, hex, a, 6); // the embankment's paving: sun pools and cool stretches along the walk
+  for (const [x, hex, a] of [[-27, WARM, 0.26], [14, WARM, 0.26]]) fan(x, 12.6, 8, 2.6, 0, hex, a, 6); // the embankment's paving: sun pools and cool stretches along the walk
   return out;
 }
 
