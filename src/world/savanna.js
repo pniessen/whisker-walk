@@ -110,7 +110,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       evening: true, // the walk's one switch for "no weather": the low warm sun is the place's own light
       strayCap: 0,
       // the herds (stage b: three species in three levels of detail, the drinkers, the butterflies); a walk with no stage loaded (a test of the landing) is quiet
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
   });
 }

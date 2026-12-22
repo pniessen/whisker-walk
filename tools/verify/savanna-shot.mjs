@@ -16,6 +16,7 @@ const sizeArg = flag('--size') ?? '1280x800';
 const throwaway = flag('--throwaway');
 const quality = flag('--quality'); // 'low' | 'lite': builds the place on that tier
 const page = flag('--page') ?? 'verify-savanna.html'; // verify-savanna-story.html: slice 3's story (it needs ?savanna=1)
+const nature0 = args.indexOf('--nature0') >= 0; if (nature0) args.splice(args.indexOf('--nature0'), 1); // --nature0: the water and weather pass left out (before pictures)
 const bareIdx = args.indexOf('--bare'); // --bare: the bottom rung's look (every other cut-out, no far dots)
 if (bareIdx >= 0) args.splice(bareIdx, 1);
 const [out = 'tools/verify/savanna-layout-pics', only] = args;
@@ -25,7 +26,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/${page}?savanna=1${bareIdx >= 0 ? '&bare=1' : ''}${quality ? `&quality=${quality}` : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/${page}?savanna=1${bareIdx >= 0 ? '&bare=1' : ''}${quality ? `&quality=${quality}` : ''}${nature0 ? '&nature=0' : ''}`;
 const chrome = await launchChrome({ chrome: findChrome(pickChrome()), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
   const tab = await openTab(chrome.port, url);

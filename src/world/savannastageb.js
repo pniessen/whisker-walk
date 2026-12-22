@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
+import { createSavannaWater } from './savannawater.js';
 
 ST.b = Object.freeze({
   /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle). */
@@ -11,13 +12,13 @@ ST.b = Object.freeze({
     const u = windUniforms();
     for (const n of ['savanna:leaf', 'savanna:tuft', 'savanna:decorsoft', 'savanna:pole']) { const m = scene.getObjectByName(n); if (m instanceof THREE.Mesh && addSway(m, u) && n === 'savanna:pole') m.receiveShadow = false; } // (the cloth is thin and double-faced: no shadow acne on it)
   },
-  life(/** @type {Parameters<typeof createSavannaLife>[0]} */ ctx) {
-    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);
+  life(/** @type {Parameters<typeof createSavannaLife>[0] & { nature?: boolean }} */ ctx) {
+    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx), water = ctx.nature === false ? null : createSavannaWater(ctx); // (the bank, foam and pebbles: savannawater.js; nature: false is the "before" picture)
     return {
       ...herds,
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); water?.update(t, cat); },
       wind,
-      dispose() { wind.dispose(); herds.dispose(); },
+      dispose() { water?.dispose(); wind.dispose(); herds.dispose(); },
     };
   },
 });
