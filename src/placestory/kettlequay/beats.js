@@ -11,11 +11,11 @@ import { ROUND_OF } from '../../world/kettlequayfolkdata.js';
 export const BEAT = Object.freeze({ PLATE: 1, ROUND: 2, KITTEN: 3, HOME: 4, TOLD: 5 });
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
-/** The ferry's kitten sleeps on the tea garden's north cat wall, between the two strays (x 22 and x 38), one step off the wall's run on the garden side. */
-export const KITTEN_AT = pt(30, -4.6);
+/** The ferry's kitten sleeps against the tea garden's north cat wall, between the two strays (x 22 and x 38) and well clear of the path's gap at x 30, one step off the wall's run on the garden side. */
+export const KITTEN_AT = pt(26.5, -4.7);
 export const SIT_REACH = 3.4; // metres from the kitten to take the press that sits her down beside it
-/** Where the two sit on the ferry's open deck (near the gangway's end, clear of the funnel and the rail cat). */
-export const DECK_AT = pt(FERRY_DECK.x + 2.5, FERRY_DECK.z + 0.8);
+/** Where the two sit on the ferry's open deck: the strait side of the deck, clear of the deckhand (who stands by the gangway), the funnel and the rail cat. */
+export const DECK_AT = pt(FERRY_DECK.x - 1.5, FERRY_DECK.z + 1.5);
 export const DECK_REACH = 3.2; // metres from the deck spot to take the press that ends the story
 export const KITTEN_SPEED = 2.6; // metres a second the kitten trots along her trail
 export const KITTEN_GAP = 1.4; // metres the kitten keeps behind her

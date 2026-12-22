@@ -475,7 +475,8 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     }
     expect(F.reachesWithin(SR.KITTEN_AT.x, SR.KITTEN_AT.z, SR.SIT_REACH - 1)).toBe(true);
     expect(Math.abs(SR.KITTEN_AT.z - LP.GARDEN_PAIR[0].z)).toBeLessThan(1.5); // (on the same wall as the garden's two strays)
-    expect(LP.GARDEN_PAIR.every((s) => Math.hypot(s.x - SR.KITTEN_AT.x, s.z - SR.KITTEN_AT.z) > 6)).toBe(true);
+    expect(LP.GARDEN_PAIR.every((s) => Math.hypot(s.x - SR.KITTEN_AT.x, s.z - SR.KITTEN_AT.z) > 3.5)).toBe(true);
+    expect(Math.abs(SR.KITTEN_AT.x - 30)).toBeGreaterThan(1.8 + 0.5); // (not in the gap where the garden's middle path meets the wall)
     expect(R.FERRY_DECK.deck.minX <= SR.DECK_AT.x && SR.DECK_AT.x <= R.FERRY_DECK.deck.maxX).toBe(true);
   });
   it('plays whole, in the story\'s order, on the round of doors (no second round), with no save write and an answer in the world for each press', async () => {

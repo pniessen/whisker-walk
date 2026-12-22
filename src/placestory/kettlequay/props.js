@@ -38,8 +38,8 @@ export function kitten() {
       body.position.y = go && !still ? Math.abs(Math.sin(t * 9)) * 0.03 : 0;
       head.position.set(0, asleep ? 0.17 : 0.34, asleep ? 0.2 : 0.22);
       head.rotation.x = asleep ? 0.5 : -0.1;
-      tail.rotation.x = asleep ? 0.9 : -0.9;
-      tail.rotation.y = asleep || still ? 0 : Math.sin(t * 2.2) * 0.35;
+      tail.rotation.x = asleep ? 0.5 : -0.35;
+      tail.rotation.y = asleep ? 1.1 : still ? 0 : Math.sin(t * 2.2) * 0.35; // (asleep: the tail curls round beside it)
     },
   };
 }
