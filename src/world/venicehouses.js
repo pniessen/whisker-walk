@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as P from './veniceplan.js';
 import { hash01 } from './hashmath.js';
+import { clothHang, tagWind } from './venicewind.js';
 import { PALE, SHADE, GLASS, LAMPLIT, SHUTTER, ROOF, WOOD, BLACK, BRICK, GREEN, BLUE, WHITE, SIDES, box, cyl, on, arch, peak } from './venicekit.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
@@ -143,7 +144,7 @@ export function drawWashing(/** @type {Kit} */ kit) {
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, x = x1 + t * (x2 - x1), shape = SHAPES[Math.floor(hash01(x, z, 51) * SHAPES.length)];
       const hex = CLOTH[Math.floor(hash01(x, z, 53) * CLOTH.length)], tall = 0.65 + hash01(x, z, 52) * 0.3;
-      for (const yaw of [0, Math.PI]) kit.put('trim', new THREE.ShapeGeometry(shape).scale(1, tall, 1), hex, [x, sag(t), z], { yaw });
+      for (const yaw of [0, Math.PI]) kit.put('wind', tagWind(new THREE.ShapeGeometry(shape).scale(1, tall, 1), { sway: clothHang(tall) }), hex, [x, sag(t), z], { yaw }); // sways in the breeze (venicewind.js)
       for (const yaw of [0, Math.PI]) kit.put('trim', new THREE.PlaneGeometry(0.05, 0.09), WOOD, [x, sag(t), z + (yaw ? -0.012 : 0.012)], { yaw }); // the peg
     }
   }

@@ -51,7 +51,7 @@ function drawOverlook(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const O = P.OVERLOOK;
   kit.put('rocks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(O.r, O.r * 1.06, O.y, 14), O.x, O.y / 2, O.z), P.LOOK.rock[1], 0));
   kit.put('rocks', M.paint, K.paint(K.place(new THREE.CircleGeometry(O.r - 0.15, 14), O.x, O.y + 0.02, O.z, { pitch: -Math.PI / 2 }), 0x9c9183, 0.2));
-  for (let i = 0; i < 12; i++) kit.put('rocks', M.paint, K.paint(K.blob(O.x + (hash01(i, 1, 81) - 0.5) * 9, O.y + 0.05, O.z + (hash01(i, 2, 82) - 0.5) * 9, 0.18 + hash01(i, 3, 83) * 0.25, 90 + i, { detail: 0, squash: 0.7 }), P.LOOK.rock[2 + (i % 2)], 0)); // stones and grit on the slab
+  for (let i = 0; i < 12; i++) kit.put('rocks', M.paint, K.paint(K.blob(O.x + (hash01(i, 1, 81) - 0.5) * 9, O.y + 0.05, O.z + (hash01(i, 2, 82) - 0.5) * 9, 0.18 + hash01(i, 3, 83) * 0.25, 90 + i, { detail: 0, squash: 0.7 }), [0x8d8374, 0x7c7366][i % 2], 0)); // stones and grit on the slab
   drawStrip(kit, M, { ...P.OVERLOOK_RAMP }, 11);
   // the hillside the terrace is cut into, and the dark mouth of the tunnel (the way she came in), a stone arch round it
   kit.put('rocks', M.paint, K.paint(K.place(new THREE.BoxGeometry(10, 14, 20), -59.6, 5, O.z), P.LOOK.rock[1], -0.2));
@@ -141,7 +141,7 @@ function drawFlora(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const FLOWER = [0xf4d84a, 0xffffff, 0xb78be0, 0xf08ab0, 0xf19a4a];
   for (const f of P.meadowFlora()) {
     if (f.kind === 'flower') kit.put('flora', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.11, 0.3, 4, 1, true), f.x, 0.18, f.z, { roll: Math.PI }), FLOWER[Math.floor(f.tone * FLOWER.length) % FLOWER.length], 0), { noCast: true });
-    else kit.put('flora', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.15, 0.55, 4, 1, true), f.x, 0.27, f.z), 0x4f8a3a, f.tone - 0.5), { noCast: true });
+    else kit.put('flora', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.09, 0.42, 4, 1, true), f.x, 0.21, f.z), 0x4f8a3a, f.tone - 0.5), { noCast: true });
   }
 }
 
