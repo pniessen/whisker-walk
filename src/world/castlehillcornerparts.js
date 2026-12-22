@@ -25,7 +25,11 @@ export const STONE = [rgb(0x8d8470), rgb(0x7f7662), rgb(0x978d78)], LICHEN = rgb
 
 /** A piece in its own (local) space: points, colours and triangles, turned outward when it is added. */
 export class Prim {
-  constructor(/** @type {V3} */ centre = [0, 0, 0]) { this.centre = centre; this.raw = false; /** @type {V3[]} */ this.p = []; /** @type {V3[]} */ this.c = []; /** @type {number[][]} */ this.t = []; /** @type {(V3 | null)[]} */ this.h = []; }
+  /** @type {V3[]} */ p = [];
+  /** @type {V3[]} */ c = [];
+  /** @type {number[][]} */ t = [];
+  /** @type {(V3 | null)[]} */ h = []; raw = false;
+  constructor(/** @type {V3} */ centre = [0, 0, 0]) { this.centre = centre; }
   vert(/** @type {V3} */ p, /** @type {V3} */ c) { this.p.push(p); this.c.push(c); return this.p.length - 1; }
   tri(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c, /** @type {V3 | null} */ hint = null) { this.t.push([a, b, c]); this.h.push(hint); }
   /**
@@ -50,7 +54,9 @@ const area = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c) => 
 
 /** The merged buffer of every piece. */
 export class Buf {
-  constructor() { /** @type {number[]} */ this.pos = []; /** @type {number[]} */ this.col = []; /** @type {number[]} */ this.idx = []; }
+  /** @type {number[]} */ pos = [];
+  /** @type {number[]} */ col = [];
+  /** @type {number[]} */ idx = [];
   get triangles() { return this.idx.length / 3; }
   add(/** @type {Prim} */ prim, /** @type {Frame} */ f) {
     const base = this.pos.length / 3, cy = Math.cos(f.yaw), sy = Math.sin(f.yaw);
