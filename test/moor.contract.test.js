@@ -238,9 +238,9 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(68300); // + the far ridges (moorfar.js): +1,296, measured 67,600; ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
-    expect(stats.meshes).toBe(85 + 2 + 1 + 1 + 1 + 2); // +2 the undergrowth drifts (moorundergrowth.js); +1 the far ridges; +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
-    expect(stats.casters).toBe(48);
+    expect(stats.triangles).toBeLessThanOrEqual(68300 + 2471); // + the far ridges (moorfar.js): +1,296, measured 67,600; ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
+    expect(stats.meshes).toBe(85 + 2 + 1 + 1 + 1 + 2 + 1); // +2 the undergrowth drifts (moorundergrowth.js); +1 the far ridges; +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
+    expect(stats.casters).toBe(49); // +1: the rock pass's slabs (moorrock.js)
   }, 120_000);
 
   it('the dressing is the same every build', () => {
@@ -299,7 +299,7 @@ describe('the Moor dressing', () => {
     const counts = (s) => {
       let meshes = 0, tris = 0;
       s.traverse((o) => {
-        if (!o.isMesh || o.name === 'natureground:dressing' || o.name.startsWith('moor:far')) return; // the far ridges scale with the tier on purpose (moorfar.js, tested in its own block); (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
+        if (!o.isMesh || o.name === 'moor-rb:rock' || o.name === 'natureground:dressing' || o.name.startsWith('moor:far')) return; // the far ridges scale with the tier on purpose (moorfar.js, tested in its own block); (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
         meshes++;
         const g = o.geometry;
         tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -613,5 +613,65 @@ describe('Moor beauty: undergrowth (two drifts of the shared plant kit)', () => 
     const first = snap();
     area.waterFx[0].update(0.5);
     expect(snap()).toEqual(first);
+  });
+});
+
+// The Moor beauty pass: rock and bark (src/world/moorrock.js). One merged mesh of granite slabs, moss and lichen round the tors and the High Tor.
+describe('Moor beauty: rock and bark', () => {
+  const RB = 'moor-rb:rock';
+  const rockOf = (quality, reducedMotion = false) => { const s = new THREE.Scene(); build(s, { water: { quality, reducedMotion } }); return { rock: s.getObjectByName(RB) ?? null, scene: s }; };
+  let high, again, low, lite, reduced, built;
+  beforeAll(() => {
+    built = rockOf('high');
+    high = built.rock;
+    again = rockOf('high').rock;
+    low = rockOf('low').rock;
+    lite = rockOf('lite').rock;
+    reduced = rockOf('high', true).rock;
+  }, 120_000);
+
+  it('is one cast mesh under 2,500 triangles, with no light and no collider of its own', () => {
+    expect(high?.isMesh).toBe(true);
+    expect(high.castShadow).toBe(true);
+    expect(triCount(high.geometry)).toBeLessThanOrEqual(2500);
+    expect(triCount(high.geometry)).toBeGreaterThan(300);
+    expect(high.userData.noContactShadow).toBe(true);
+    expect(high.geometry.attributes.color).toBeTruthy();
+    let lights = 0;
+    built.scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(built.scene.children.filter((o) => o.name === RB)).toHaveLength(1);
+  });
+
+  it('the same seed gives the same slabs, and reduced motion is the same still frame', () => {
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+    expect(Array.from(again.geometry.attributes.color.array)).toEqual(Array.from(high.geometry.attributes.color.array));
+    expect(Array.from(reduced.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+  });
+
+  it('stays at the rocks it dresses: every vertex within 0.9 m of a tor or the High Tor, none more than 0.1 m under the ground', () => {
+    const p = high.geometry.attributes.position;
+    const rocks = [HIGH_TOR]; // round two: the four tors are left as they were
+    for (let i = 0; i < p.count; i += 3) {
+      const near = rocks.some((t) => Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) <= t.r + 0.9);
+      expect(near, `${p.getX(i)},${p.getZ(i)}`).toBe(true);
+      expect(p.getY(i)).toBeGreaterThanOrEqual(-0.11);
+    }
+  });
+
+  it('keeps the perches where they were: no slab rises above a rock\'s top', () => {
+    const p = high.geometry.attributes.position;
+    for (const t of [{ ...HIGH_TOR, top: HIGH_TOR.y }]) {
+      let top = 0;
+      for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) <= t.r + 0.9) top = Math.max(top, p.getY(i));
+      expect(top, `tor ${t.x},${t.z}`).toBeLessThanOrEqual(t.top + 0.03);
+      expect(top).toBeGreaterThanOrEqual(t.top - 0.01);
+    }
+  });
+
+  it('LOW draws at most half the triangles, LITE none', () => {
+    expect(triCount(low.geometry)).toBeLessThanOrEqual(triCount(high.geometry) / 2);
+    expect(triCount(low.geometry)).toBeGreaterThan(0);
+    expect(lite).toBeNull();
   });
 });

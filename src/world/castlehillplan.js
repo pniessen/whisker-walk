@@ -128,8 +128,12 @@ export function meadowTrees() {
 /** The big-plants groves (castlehilltrees.js draws them): [x, z, size, 1 for a poplar], by the arrival, the first bend, the approach and in the yard. A trunk each, so each is a collider below. */
 export const GROVES = freeze(/** @type {number[][]} */ ([[-12.6, 25.6, 2, 0], [-16.6, 22.6, 1.45, 0], [-10.6, 29.2, 1.2, 1], [-3.8, 34.2, 0.95, 0], [-2, 27.4, 1.1, 1], [27.2, 25.2, 1.9, 0], [31.2, 28.2, 1.35, 0], [25.2, 30.2, 1, 1], [10.8, 16.6, 1.8, 0], [15.2, 14.8, 1.3, 1], [13.2, 19.8, 1, 0], [-18.2, 14.6, 1.6, 0], [-21.6, 17.2, 1.2, 1], [-14.4, -6.8, 1.35, 0], [-5.4, -9.4, 1.1, 0], [14.2, -15.4, 1.7, 0], [17.4, -19.2, 1.25, 1]]).map((g) => freeze(g)));
 
-/** Tree trunks, the apple tree, the well, the gatehouse's two stubby pillars, the bench, the hop-downs' soft things, as { x, z, r } circles. The hill's edge and the wall's parapets are drawn ground, not colliders here; the hop-down spots are chosen presses, never walked into. */
-export function castleHillColliders() {
+/** The fallen oak bough by the arrival (castlehillcorners.js draws it): centre, turn, length. Three small colliders along it keep the cat from standing inside it. */
+export const CORNER_LOG = freeze({ x: -1.91, z: 31.79, yaw: 0.4, L: 2.4 });
+const cornerLogColliders = () => [-0.8, 0, 0.8].map((lx) => ({ x: round2(CORNER_LOG.x + lx * Math.cos(CORNER_LOG.yaw)), z: round2(CORNER_LOG.z - lx * Math.sin(CORNER_LOG.yaw)), r: 0.3 }));
+
+/** Tree trunks, the apple tree,the well, the gatehouse's two stubby pillars, the bench, the hop-downs' soft things, as { x, z, r } circles. The hill's edge and the wall's parapets are drawn ground, not colliders here; the hop-down spots are chosen presses, never walked into. */
+export function castleHillColliders(lite = false) {
   return [
     ...meadowTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     { x: APPLE_TREE.x, z: APPLE_TREE.z, r: round2(0.5 * APPLE_TREE.s) },
@@ -137,6 +141,7 @@ export function castleHillColliders() {
     { x: WELL.x, z: WELL.z, r: WELL.r },
     ...GATEHOUSE.pillars.map((p) => ({ x: p.x, z: p.z, r: p.r })),
     { x: BENCH.x, z: BENCH.z, r: 0.6 },
+    ...(lite ? [] : cornerLogColliders()), // LITE draws no log, so nothing solid stands there
     ...HOP_DOWNS.map((h) => ({ x: h.x, z: h.z, r: h.onto === 'hay' ? 1.1 : 0.8 })),
   ];
 }
