@@ -79,7 +79,7 @@ function olives(/** @type {Sink} */ s) {
     if (!keep(s, i)) return;
     const y = greeceY(t.x, t.z), sc = t.s, lean = (hash01(t.x, t.z, 7) - 0.5) * 0.4, a0 = hash01(t.x, t.z, 90) * Math.PI * 2;
     s.pts.push({ x: t.x, z: t.z });
-    for (let k = 0; k < 4; k++) { // a root: a short, thick, blunt cone from the trunk's foot, its outer half sunk in the ground
+    for (let k = 0; k < (s.level === 'high' ? 4 : 3); k++) { // a root: a short, thick, blunt cone from the trunk's foot, its outer half sunk in the ground
       const g = new THREE.ConeGeometry(0.15 * sc, 0.5 * sc, 6, 1, true).translate(0, 0.25 * sc, 0).rotateZ(-(Math.PI / 2 + 0.4)).translate(0.04 * sc, 0, 0);
       out.push(K.paint(K.place(g, t.x, y + 0.15 * sc, t.z, { yaw: a0 + k * 1.57 + (hash01(t.x, k, 91) - 0.5) * 0.6 }), 0x73654f));
     }

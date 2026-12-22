@@ -40,14 +40,14 @@ const SHADE_BLUE = 0x8f9db3; // the faint blue-grey of limewash in shade
 function softCorners(/** @type {Sink} */ s, /** @type {Frame} */ f, /** @type {number} */ W, /** @type {number} */ H, /** @type {number} */ wall) {
   for (const sd of [-1, 1]) for (let b = 0; b < 2; b++) {
     const wdt = 0.09 + 0.03 * b, edge = W / 2 - [0, 0.09][b] - wdt / 2; // bands from the edge inwards
-    quad(f, sd * edge, 0, wdt, H, 0.012 + 0.001 * b, mix(wall, SHADE_BLUE, [0.28, 0.12][b]));
+    quad(f, sd * edge, 0, wdt, H, 0.012 + 0.001 * b, mix(wall, SHADE_BLUE, [0.4, 0.18][b]));
   }
 }
 /** A stone door step on the ground in front of a south door: a thick lower slab and a narrower upper one. */
 function doorStep(/** @type {Sink} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ zWall, /** @type {number} */ seed) {
   const tone = 0xbfb8a4;
   const slab = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ zc, /** @type {number} */ hex) => {
-    const g = K.paint(new THREE.BoxGeometry(w, h + 0.1, d).translate(0, (h - 0.1) / 2, 0), hex, 0.2 * (hash01(seed, 1, 3) - 0.5));
+    const g = K.paint(new THREE.BoxGeometry(w, h + 0.45, d).translate(0, (h - 0.45) / 2, 0), hex, 0.2 * (hash01(seed, 1, 3) - 0.5));
     s.w.push(K.place(g, x, y, zc));
   };
   slab(1.5, 0.08, 0.75, zWall + 0.375, shade(tone, 0.94));
@@ -60,12 +60,11 @@ function hamlet(/** @type {Sink} */ s) {
     const top = greeceY(h.x, h.z - hw) + 2.9 + (i % 3) * 0.35;
     const south = frame(s, h.x, greeceY(h.x, h.z + hw), h.z + hw - 0.05, 0), H = top - south.y;
     s.pts.push({ x: h.x, z: h.z + hw });
-    quad(south, 0, 0, W, 0.8, 0.01, wall, mix(wall, SHADE_BLUE, 0.4)); // the foot: a faint blue-grey shade, no tan
+    quad(south, 0, 0, W, 0.8, 0.01, wall, mix(wall, SHADE_BLUE, 0.55)); // the foot: a faint blue-grey shade, no tan
     if (keep(s, i)) quad(south, 0, H - 0.45, W, 0.45, 0.01, mix(wall, SHADE_BLUE, 0.22), wall); // under the roof edge
     if (keep(s, i)) softCorners(s, south, W, H, wall);
     if (keep(s, i)) doorStep(s, h.x - h.w * 0.12, south.y, h.z + hw - 0.05, i);
     for (let k = 0; k < 3; k++) if (keep(s, k + 1)) streak(south, -W / 2 + (k + 0.5) * W / 3 + (hash01(h.x, k, 6) - 0.5) * 0.4, H, 0.1 + 0.14 * hash01(h.x, k, 7), 0.5 + 0.9 * hash01(h.z, k, 8), wall);
-    for (let k = 0; k < 1; k++) if (keep(s, k + 2)) moss(south, -W / 2 + 0.3 + hash01(h.x, k, 9) * (W - 0.6), 0.16 + 0.08 * k, 0.16 + 0.14 * hash01(h.z, k, 10), 51 + k + i * 3);
     for (const side of [-1, 1]) { // the two side walls: a damp foot and one fallen patch, a streak or two
       const x = h.x + side * (hw - 0.05), f = frame(s, x, greeceY(x, h.z), h.z, side * Math.PI / 2);
       if (keep(s, i)) quad(f, 0, -0.2, W, 1.1, 0.01, wall, mix(wall, SHADE_BLUE, 0.4));
