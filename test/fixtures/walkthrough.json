@@ -86,6 +86,7 @@
   "CylinderGeometry#6a4a2e": 111
  },
  "moor": {
+  "moor:undergrowth>natureplant:meadow>natureplant:meadow": 177,
   "natureground:dressing": 27,
   "dressing": 367,
   "gorse>gorse": 2738,
@@ -196,6 +197,7 @@
   "houseFurniture:cellar>houseFurniture:cellar-crates": 1
  },
  "lighthouse": {
+  "natureplant:meadow>natureplant:meadow": 403,
   "lighthousePlace>lighthouse:flora": 19,
   "lighthouse:thrift": 117,
   "lighthousePlace>lighthouse:wood": 737,

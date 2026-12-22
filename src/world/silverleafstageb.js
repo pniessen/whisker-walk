@@ -12,9 +12,13 @@ import { addWind } from './silverleafwind.js';
 import { drawBuilt } from './silverleafbuilt.js';
 import { drawArrival } from './silverleafarrival.js';
 import { drawLight } from './silverleaflight.js';
+import { cornerColliders } from './silverleafcorners.js';
+
+let level = 'lite'; // the quality draw() last saw, so the corners' colliders match what is drawn
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
+  level = weatherLevel(ctx?.water?.quality);
   const M = K.hollowMaterials(), kit = K.createKit('silverleaf');
   setPlantLevel(kit, weatherLevel(ctx?.water?.quality)); // the big plants (silverleafplants.js): full, fewer clumps, or the plain old shapes
   drawHarbourAndGrove(kit, M);
@@ -26,4 +30,4 @@ function draw(scene, ctx) {
   dressGround(scene); drawLight(scene, weatherLevel(ctx?.water?.quality)); // the ground beauty pass (silverleafgroundtex.js), then the baked light and soft decals over it (silverleaflight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [], life: (/** @type {Parameters<typeof createSilverleafLife>[0]} */ ctx) => addWind(createSilverleafLife(ctx), ctx) }); // the birds and insects, plus the wind (silverleafwind.js)
+ST.b = Object.freeze({ draw, colliders: () => cornerColliders(level), life: (/** @type {Parameters<typeof createSilverleafLife>[0]} */ ctx) => addWind(createSilverleafLife(ctx), ctx) }); // the birds and insects, plus the wind (silverleafwind.js)

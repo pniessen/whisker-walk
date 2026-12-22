@@ -238,8 +238,8 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(66400); // ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
-    expect(stats.meshes).toBe(85 + 2 + 1 + 1); // +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
+    expect(stats.triangles).toBeLessThanOrEqual(68300); // + the far ridges (moorfar.js): +1,296, measured 67,600; ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
+    expect(stats.meshes).toBe(85 + 2 + 1 + 1 + 1 + 2); // +2 the undergrowth drifts (moorundergrowth.js); +1 the far ridges; +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
     expect(stats.casters).toBe(48);
   }, 120_000);
 
@@ -299,14 +299,14 @@ describe('the Moor dressing', () => {
     const counts = (s) => {
       let meshes = 0, tris = 0;
       s.traverse((o) => {
-        if (!o.isMesh || o.name === 'natureground:dressing') return; // (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
+        if (!o.isMesh || o.name === 'natureground:dressing' || o.name.startsWith('moor:far')) return; // the far ridges scale with the tier on purpose (moorfar.js, tested in its own block); (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
         meshes++;
         const g = o.geometry;
         tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       });
       return { meshes, tris, children: s.children.length };
     };
-    const built = (water) => { const s = new THREE.Scene(); const a = build(s, { water }); return { s, a, g: s.children.find((c) => c.userData.ground) }; };
+    const built = (water) => { const s = new THREE.Scene(); const a = build(s, { water }); s.getObjectByName('moor:undergrowth')?.removeFromParent(); /* the kit's own LOW half is not the shade's business */ return { s, a, g: s.children.find((c) => c.userData.ground) }; };
 
     it('adds no mesh, no draw and no triangle: a high-tier moor counts the same as a low-tier one', () => {
       const hi = built({ quality: 'high' });
@@ -498,4 +498,120 @@ describe('the painted ground', () => {
   it('holds still: reduced motion builds the same picture (nothing moves)', () => {
     expect(tris(dressOf(buildAt('high', true).scene))).toBe(tris(dressOf(HIGH.scene)));
   }, 120_000);
+});
+
+// The far view and the air (moorfar.js): three hazed ridges beyond the horizon hills, one merged mesh, their cloud shade on the lake's clock.
+describe('the Moor far view (moorfar.js)', () => {
+  let F;
+  beforeAll(async () => { F = await import('../src/world/moorfar.js'); });
+  const farOf = (scene) => scene.children.filter((o) => o.name.startsWith('moor:far'));
+  const buildWith = (water) => { const scene = new THREE.Scene(); const area = build(scene, { water }); return { scene, area }; };
+
+  it('imports without building any geometry, and the same seed gives the same ridges', () => {
+    const g1 = F.ridgeGeometry(F.RIDGES, F.SEGS, 0xe4e6d8), g2 = F.ridgeGeometry(F.RIDGES, F.SEGS, 0xe4e6d8);
+    expect(Array.from(g1.attributes.position.array)).toEqual(Array.from(g2.attributes.position.array));
+    expect(Array.from(g1.attributes.color.array)).toEqual(Array.from(g2.attributes.color.array));
+  });
+
+  it('lies far beyond the walk and its horizon hills, off every path, job spot and collider, and crests stay low and soft', () => {
+    const g = F.ridgeGeometry(F.RIDGES, F.SEGS, 0xe4e6d8), p = g.attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.hypot(p.getX(i), p.getZ(i))).toBeGreaterThan(130);
+      expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(215);
+      top = Math.max(top, p.getY(i));
+    }
+    expect(top).toBeLessThanOrEqual(30);
+    for (const h of F.RIDGES) for (let k = 0; k < 360; k++) {
+      const a = (k / 360) * Math.PI * 2, d = Math.abs(F.crestAt(h, a) - F.crestAt(h, a + 0.0175));
+      expect(d, `a degree of ridge ${h.r}`).toBeLessThan(2); // no spikes
+    }
+  });
+
+  it('is one non-casting mesh inside the triangle allowance, LOW at most half, LITE none, and adds no collider', () => {
+    const hi = buildWith({ quality: 'high' }), lo = buildWith({ quality: 'low' }), lite = buildWith({ quality: { name: 'low', rung: 7 } });
+    const [m] = farOf(hi.scene);
+    expect(farOf(hi.scene)).toHaveLength(1);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    const tris = triCount(m.geometry), low = triCount(farOf(lo.scene)[0].geometry);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(low).toBeLessThanOrEqual(tris / 2 + 1);
+    expect(farOf(lite.scene)).toHaveLength(0);
+    expect(hi.area.colliders).toEqual(lo.area.colliders);
+    expect(lite.area.colliders).toEqual(hi.area.colliders);
+  });
+
+  it('moves its shade with the lake clock, and holds one steady frame under reduced motion', () => {
+    const live = buildWith({ quality: 'high' }), still = buildWith({ quality: 'high', reducedMotion: true });
+    const tOf = (s) => { const m = farOf(s.scene)[0].material; const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' }; m.onBeforeCompile(sh); return sh.uniforms.uFarT; };
+    const l = tOf(live), s = tOf(still), l0 = l.value, s0 = s.value;
+    for (let i = 0; i < 60; i++) { live.area.waterFx[0].update(1 / 30); still.area.waterFx[0].update(1 / 30); }
+    expect(l.value).toBeGreaterThan(l0);
+    expect(s.value).toBe(s0);
+  });
+});
+
+// The undergrowth beauty pass (src/world/moorundergrowth.js): the kit's meadow and tormentil on two verges of the arrival path. Rows, not a new file.
+describe('Moor beauty: undergrowth (two drifts of the shared plant kit)', () => {
+  const U = {};
+  let ctx;
+  beforeAll(async () => {
+    Object.assign(U, await import('../src/world/moorundergrowth.js'));
+    ctx = { fits: D.fitsMoor, heather: moor.moorHeather(), gorse: moor.moorGorse() };
+  }, 120_000);
+  const draw = (extra = {}) => U.addUndergrowth(new THREE.Scene(), undefined, { ...ctx, ...extra });
+  const tris = (r) => r.parts.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = () => [...U.driftTufts(ctx), ...U.tormentilSpots(ctx)];
+
+  it('the same seed gives the same spots and the same meshes', () => {
+    expect(U.driftTufts(ctx)).toEqual(U.driftTufts(ctx));
+    expect(U.tormentilSpots(ctx)).toEqual(U.tormentilSpots(ctx));
+    const [a, b] = [draw(), draw()];
+    for (let i = 0; i < 2; i++) expect(Array.from(b.parts[i].object.children[0].instanceMatrix.array)).toEqual(Array.from(a.parts[i].object.children[0].instanceMatrix.array));
+  });
+
+  it('every plant stands inside a drift, off the paths, trails, water, decks, spawn, rocks, trunks, heather and gorse', () => {
+    expect(U.driftTufts(ctx).length).toBeGreaterThan(30);
+    for (const p of spots()) {
+      expect(U.DRIFTS.some((d) => p.x >= d.minX - 0.5 && p.x <= d.maxX + 0.5 && p.z >= d.minZ - 0.5 && p.z <= d.maxZ + 0.5), `${p.x},${p.z} in a drift`).toBe(true);
+      for (const s of [...MOOR_PATHS, ...TRAILS]) expect(segDist(p.x, p.z, s), `${p.x},${p.z} off the path`).toBeGreaterThan(2.3);
+      if (inBounds(p.x, p.z)) {
+        expect(waterDist(p.x, p.z)).toBeGreaterThan(1.4);
+        for (const [px, pz] of MOOR_KEEP_CLEAR) expect(Math.hypot(p.x - px, p.z - pz)).toBeGreaterThan(1.5);
+        for (const t of [...TORS, HIGH_TOR]) expect(Math.hypot(p.x - t.x, p.z - t.z)).toBeGreaterThan(t.r);
+        for (const t of moorTrunks()) expect(Math.hypot(p.x - t.x, p.z - t.z)).toBeGreaterThan(0.5 * t.scale);
+      }
+      expect(Math.hypot(p.x - SPAWN.x, p.z - SPAWN.z)).toBeGreaterThan(3);
+    }
+  });
+
+  it('the tufts are the kit size (scale at most 1.25), and the count is capped: at most 2,500 triangles in 2 draws', () => {
+    for (const t of U.driftTufts(ctx)) expect(t.scale).toBeLessThanOrEqual(1.25);
+    const r = draw();
+    expect(r.parts.reduce((n, p) => n + p.stats.draws, 0)).toBe(2);
+    expect(tris(r)).toBeLessThanOrEqual(2500);
+    expect(r.group.name).toBe('moor:undergrowth');
+  });
+
+  it('LOW draws no more than the kit\'s own half, LITE draws nothing', () => {
+    const [hi, lo, lite] = [draw({ tier: 'high' }), draw({ tier: 'low' }), draw({ tier: 'lite' })];
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) * 0.6);
+    expect(lite.parts).toHaveLength(0);
+    expect(lite.group.children).toHaveLength(0);
+  });
+
+  it('adds no collider, light or change of the gameplay data, and stands still under reduced motion', () => {
+    const sc = new THREE.Scene();
+    const before = build(new THREE.Scene()).colliders.length;
+    const area = build(sc, { water: { quality: 'high', reducedMotion: true } });
+    expect(area.colliders).toHaveLength(before);
+    expect(sc.children.some((c) => c.isLight && c.parent === sc && c.name === 'moor:undergrowth')).toBe(false);
+    const g = sc.getObjectByName('moor:undergrowth');
+    expect(g).toBeTruthy();
+    const snap = () => g.children.map((c) => JSON.stringify(c.children.map((m) => Array.from(m.instanceMatrix.array))));
+    const first = snap();
+    area.waterFx[0].update(0.5);
+    expect(snap()).toEqual(first);
+  });
 });
