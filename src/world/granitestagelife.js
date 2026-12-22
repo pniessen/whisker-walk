@@ -3,6 +3,5 @@
 import { ST } from './granitestages.js';
 import { createGraniteLife } from './granitelive.js';
 import { withGround } from './granitegroundkit.js'; // the painted meadow's tier and its tufts and stones
-import { withGrowth } from './granitegrowth.js'; // the undergrowth: two drifts of wild meadow and two flower clumps (the kit's)
 
-ST.life = Object.freeze({ create: (/** @type {Parameters<typeof createGraniteLife>[0]} */ ctx, /** @type {Parameters<typeof createGraniteLife>[1]} */ area) => withGrowth(withGround(createGraniteLife(ctx, area), ctx), ctx) });
+ST.life = Object.freeze({ create: (/** @type {Parameters<typeof createGraniteLife>[0]} */ ctx, /** @type {Parameters<typeof createGraniteLife>[1]} */ area) => withGround(createGraniteLife(ctx, area), ctx) });
