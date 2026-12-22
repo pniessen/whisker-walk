@@ -10,6 +10,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as P from './floatingmarketplan.js';
 import * as Q from './floatingmarketlifepose.js';
+import { createBoatRipples } from './floatingmarketripples.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -60,6 +61,7 @@ export function createFloatingMarketLife(/** @type {{ scene: import('three').Sce
   const kingfisher = figure('floatingmarket:kingfisher'); part(kingfisherBody(), kingfisher);
   const ducks = Array.from({ length: 1 + Q.DUCK_LANE.ducklings }, (_, k) => { const g = figure(`floatingmarket:duck:${k}`); part(duckBody(), g); g.scale.setScalar(k ? 0.5 : 1); return g; });
 
+  const ripples = createBoatRipples(ctx);
   const sp = { x: 0, z: 0, yaw: 0, moving: false, near: false, d: Infinity };
   const slp = { ...sp, wave: 0, sway: 0 }, cp = { ...sp, tail: 0, breath: 0, head: 0 }, ep = { ...sp, lift: 0 }, kp = { ...sp, y: 0, flying: false };
   let T = Q.STILL_T, drawn = 0, disposed = false;
@@ -81,7 +83,7 @@ export function createFloatingMarketLife(/** @type {{ scene: import('three').Sce
     });
     Q.kingfisherPose(T, at, kp); put(kingfisher, kp, kp.y + (kp.flying ? 0.5 : postTop));
     ducks.forEach((g, k) => { Q.duckPose(k, T, at, sp); put(g, sp, Q.DUCK_LANE.y + (sp.moving && !still ? Math.sin(T * 3 + k) * 0.01 : 0)); });
-    drawn++;
+    ripples.update(T); drawn++;
   }
   update(0, 0, undefined); // the first frame is already drawn
 
@@ -94,6 +96,7 @@ export function createFloatingMarketLife(/** @type {{ scene: import('three').Sce
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      ripples.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },

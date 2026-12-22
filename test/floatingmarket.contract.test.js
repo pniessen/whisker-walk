@@ -332,3 +332,63 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+// ---- Beauty pass: soft rings lap round some of the moored boats (floatingmarketripples.js) ----------------------------------------------------------------------------------------------------------------
+describe('Floating Market: the boat ripples', () => {
+  let R, THREE_, scene;
+  beforeAll(async () => { R = await import('../src/world/floatingmarketripples.js'); THREE_ = await import('three'); });
+  const make = (ctx = {}) => { scene = new THREE_.Scene(); return R.createBoatRipples({ scene, ...ctx }); };
+  const bytes = (m) => JSON.stringify([...m.instanceMatrix.array, ...m.instanceColor.array]);
+  it('places the rings the same way every time, in the canal, clear of the bridge and every collider, at most 12', () => {
+    const a = R.ripplePlan();
+    expect(JSON.stringify(R.ripplePlan())).toBe(JSON.stringify(a));
+    expect(a.length).toBeGreaterThan(5);
+    expect(a.length).toBeLessThanOrEqual(12);
+    for (const r of a) {
+      expect(Math.abs(r.z) + r.b * 1.32).toBeLessThan(P.CANAL.maxZ); // the biggest swell still stays in the water
+      expect(r.x - r.a * 1.32).toBeGreaterThan(P.CANAL.minX);
+      expect(r.x + r.a * 1.32).toBeLessThan(P.CANAL.maxX);
+      expect(Math.abs(r.x - P.BRIDGE.x)).toBeGreaterThan(P.BRIDGE.w / 2 + r.a); // never across the bridge deck
+      expect(inCollider(r.x, r.z, 0), `${r.x},${r.z}`).toBe(false);
+    }
+  });
+  it('draws one non-casting instanced mesh with under 400 triangles, adds no light and no collider', () => {
+    const l = make();
+    const meshes = []; scene.traverse((o) => { if (o.isInstancedMesh) meshes.push(o); if (o.isLight) throw new Error('a light'); });
+    expect(meshes.length).toBe(1);
+    expect(meshes[0].castShadow).toBe(false);
+    expect(meshes[0].count).toBe(l.count);
+    expect(meshes[0].geometry.index.count / 3 * meshes[0].count).toBeLessThan(400);
+    expect(P.floatingMarketColliders().length).toBe(colliders().length);
+    l.dispose();
+  });
+  it('draws six on LOW, none on LITE or bare, and a pool that is a prefix of the full one', () => {
+    const full = make(), low = make({ tier: { name: 'low', rung: 3, shadows: false } });
+    expect(full.count).toBe(R.ripplePlan().length);
+    expect(low.count).toBeLessThanOrEqual(full.count / 2 + 0.5);
+    expect(low.count).toBeLessThanOrEqual(6);
+    expect(low.plan).toEqual(full.plan.slice(0, low.count));
+    for (const tier of [{ rung: 5 }, { rung: 7 }, { bare: true }]) { const n = make({ tier }); expect(n.count).toBe(0); expect(n.mesh).toBeNull(); expect(scene.children.length).toBe(0); }
+    full.dispose(); low.dispose();
+  });
+  it('holds one fixed frame under reduced motion, moves otherwise, and disposes twice without harm', () => {
+    const a = make({ reducedMotion: true }), first = bytes(a.mesh);
+    a.update(5); a.update(123.4);
+    expect(bytes(a.mesh)).toBe(first);
+    const b = make({ reducedMotion: true });
+    expect(bytes(b.mesh)).toBe(first);
+    const m = make(), t0 = bytes(m.mesh);
+    m.update(2.5);
+    expect(bytes(m.mesh)).not.toBe(t0);
+    for (const l of [a, b, m]) { l.dispose(); expect(() => l.dispose()).not.toThrow(); }
+    expect(scene.children.length).toBe(0);
+  });
+  it('is part of the life (one more draw) and reads no random number and no clock', async () => {
+    const { createFloatingMarketLife } = await import('../src/world/floatingmarketlife.js');
+    const sc = new THREE_.Scene(), life = createFloatingMarketLife({ scene: sc, reducedMotion: true });
+    expect(sc.children.some((o) => o.name === 'floatingmarket:ripples')).toBe(true);
+    life.dispose();
+    expect(sc.children.some((o) => o.name === 'floatingmarket:ripples')).toBe(false);
+    expect(readSource('src/world/floatingmarketripples.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
