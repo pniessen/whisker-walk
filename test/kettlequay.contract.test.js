@@ -16,6 +16,7 @@ const P = await import('../src/world/kettlequayplan.js');
 const { loadKettlequayStages } = await import('../src/world/kettlequaystages.js');
 await loadKettlequayStages(); // stage b (the drawn pieces) is part of the place
 const { build } = await import('../src/world/kettlequay.js');
+const W = await import('../src/world/kettlequaywild.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
@@ -575,5 +576,54 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     const still = snap(true), moving = snap(false);
     expect(still[0]).toBe(still[1]);
     expect(moving[0]).not.toBe(moving[1]);
+  });
+});
+
+describe('Kettle Quay: the wild animals (beauty pass: two hedgehogs and a red squirrel in the tea garden, the nature kit)', () => {
+  const build3 = (/** @type {Record<string, unknown>} */ o = {}) => W.createKettlequayWild({ ground: ground.y, ...o });
+  it('stands each one inside the place, 1 to 4 m off a path, clear of every collider, plate, table and wall, and where the kit may step', () => {
+    expect(W.WILD.length).toBe(3);
+    for (const a of W.WILD) {
+      expect(W.wildFree(a.x, a.z), `${a.kind} at ${a.x}, ${a.z}`).toBe(true);
+      expect(a.x).toBeGreaterThan(B.minX); expect(a.x).toBeLessThan(B.maxX); expect(a.z).toBeGreaterThan(B.minZ); expect(a.z).toBeLessThan(B.maxZ);
+      expect(R.pathGap(a.x, a.z), a.kind).toBeGreaterThanOrEqual(1); expect(R.pathGap(a.x, a.z), a.kind).toBeLessThanOrEqual(4);
+      for (const c of R.istanbulCatsColliders()) expect(Math.hypot(a.x - c.x, a.z - c.z), `${a.kind} against a collider`).toBeGreaterThan(c.r + 0.4);
+      expect(standable(a.x, a.z), a.kind).toBe(true);
+    }
+  });
+  it('keeps the same animals for the same seed, within the triangle and draw-call budget, LOW at most half, LITE none', () => {
+    const a = build3(), b = build3();
+    expect(a.animals.map((s) => [s.x, s.z])).toEqual(b.animals.map((s) => [s.x, s.z]));
+    expect(a.info.count).toBe(3);
+    expect(a.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.info.drawCalls).toBeLessThanOrEqual(3);
+    const low = build3({ tier: { rung: 3 } }), lite = build3({ tier: { rung: 6 } });
+    expect(low.info.triangles).toBeLessThanOrEqual(a.info.triangles / 2);
+    expect(lite.info.count).toBe(0);
+    expect(lite.info.drawCalls).toBe(0);
+    for (const k of [a, b, low, lite]) k.dispose();
+  });
+  it('holds still under reduced motion, moves otherwise, and the walkers never leave free ground', () => {
+    const snap = (/** @type {boolean} */ reducedMotion) => {
+      const k = build3({ reducedMotion }), out = [];
+      for (let t = 0; t < 120; t += 1) {
+        k.update(t, { x: 27, z: 8 });
+        if (t % 119 === 0) out.push(JSON.stringify(k.animals.map((s) => [s.x, s.z, s.yaw])));
+        if (!reducedMotion) for (const s of k.animals) expect(W.wildFree(s.x, s.z), `${s.x}, ${s.z}`).toBe(true);
+      }
+      k.dispose();
+      return out;
+    };
+    const still = snap(true), live = snap(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+  });
+  it('is in the life as one mesh, loads from the lazy stage only, and reads no clock or random number', () => {
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    expect(sc.getObjectByName('kettlequay:wild')?.children.length).toBe(1);
+    expect(life.state().wildInfo.drawCalls).toBe(1);
+    life.dispose();
+    expect(readSource('src/world/kettlequaywild.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/kettlequay.js')).not.toMatch(/kettlequaywild|natureanimals/);
   });
 });
