@@ -428,6 +428,54 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
   });
 });
 
+// Beauty pass, the far view and the air (src/world/polderfar.js): a layered horizon and cumulus beyond the walk, and the soft shadows of those clouds on the grass.
+describe('Tulip Polder: the far view and the air (beauty pass)', async () => {
+  const F = await import('../src/world/polderfar.js');
+  const lowT = { name: 'low' }, liteT = { bare: true };
+  const trisOf = (/** @type {any} */ t) => { const s = F.farSoups(t); return s.land.tris() + s.sky.tris(); };
+  const radiusOf = (/** @type {number[]} */ pos, /** @type {number} */ i) => Math.hypot(pos[i], pos[i + 2]);
+  it('is the same every time and reads no clock and draws no random number', () => {
+    const a = F.farSoups(null), b = F.farSoups(null);
+    expect(a.land.pos).toEqual(b.land.pos);
+    expect(a.sky.col).toEqual(b.sky.col);
+    expect(readSource('src/world/polderfar.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('keeps the land past the walk (98 to 135 m out) and the cloud shadows flat on the grass inside the polder, so nothing can be walked into or stood on', () => {
+    const { land, sky } = F.farSoups(null);
+    for (let i = 0; i < land.pos.length; i += 3) { const r = radiusOf(land.pos, i); expect(r, 'land radius').toBeGreaterThan(F.FAR.ring.min - 6); expect(r, 'land radius').toBeLessThan(F.FAR.ring.max + 3); }
+    for (let i = 0; i < sky.pos.length; i += 3) {
+      if (sky.pos[i + 1] < 1) { expect(sky.pos[i + 1]).toBeCloseTo(0.07, 5); expect(radiusOf(sky.pos, i)).toBeLessThan(F.FAR.shadowRadius + 12); } // (a shadow: flat, low, inside the bounds' reach)
+      else expect(radiusOf(sky.pos, i)).toBeGreaterThan(F.FAR.cloudRing.min - 40); // (a cloud: out in the sky)
+    }
+    for (const c of area.colliders) expect(Math.hypot(c.x, c.z) + c.r, 'no collider reaches the far ring').toBeLessThan(F.FAR.ring.min);
+  });
+  it('caps the triangles, draws at most two meshes, halves on the low rung and draws nothing on the bare one', () => {
+    expect(trisOf(null)).toBeLessThanOrEqual(F.FAR.tris);
+    expect(trisOf(lowT)).toBeLessThanOrEqual(trisOf(null) / 2);
+    expect(trisOf(liteT)).toBe(0);
+    for (const [tier, meshes, tris] of /** @type {[any, number, number][]} */ ([[null, 2, trisOf(null)], [lowT, 2, trisOf(lowT)], [liteT, 0, 0]])) {
+      const s = new THREE.Scene(), a = build(s);
+      a.life({ tier });
+      const far = /** @type {THREE.Object3D} */ (s.getObjectByName('polder:far'));
+      let n = 0, t = 0;
+      far.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && far.visible) { n++; t += m.geometry.attributes.position.count / 3; } });
+      expect(n).toBe(meshes);
+      expect(t).toBe(tris);
+    }
+  });
+  it('turns the sky slowly with the clock and holds one still frame under reduced motion', () => {
+    const turnOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Object3D} */ (s.getObjectByName('polder:far-sky')).rotation.y;
+    const sl = new THREE.Scene(), sh = new THREE.Scene(), live = build(sl).life({}), held = build(sh).life({ reducedMotion: true });
+    const t0 = turnOf(sl), h0 = turnOf(sh);
+    for (let i = 0; i < 100; i++) { live.update(0.1, i * 0.1, undefined); held.update(0.1, i * 0.1, undefined); }
+    expect(turnOf(sl)).toBeGreaterThan(t0);
+    expect(turnOf(sl) - t0).toBeLessThan(0.2);
+    expect(turnOf(sh)).toBe(h0);
+    expect(h0).toBe(F.FAR.stillAngle);
+    for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
+  });
+});
+
 const K = await import('../src/world/polderland.js');
 describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*.js)', () => {
   const places = K.tulipPlacements();
