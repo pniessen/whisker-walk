@@ -914,3 +914,59 @@ describe('Alpine Village: the first view (tussock grass and harebells by the arr
     for (const x of [hi, lo, lite]) x.life.dispose();
   });
 });
+
+describe('Alpine Village: wind and motion (a travelling breeze, aired cloths, pennants, src/world/alpinewind.js)', async () => {
+  const WI = await import('../src/world/alpinewind.js');
+  const mkw = (/** @type {Record<string, unknown>} */ ctx) => { const scene = new THREE.Scene(), life = /** @type {any} */ (build(scene).life({ reducedMotion: false, ...ctx })); return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:wind')) }; };
+  const wt = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const wp = (/** @type {THREE.Mesh | undefined} */ m) => Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array);
+  it('is one mesh, one draw call, at most 500 triangles, the same every time (seeded, no random number)', () => {
+    const a = mkw({}), b = mkw({});
+    expect(a.scene.children.filter((c) => c.name === 'alpine:wind')).toHaveLength(1);
+    expect(wt(a.mesh)).toBeGreaterThan(100);
+    expect(wt(a.mesh)).toBeLessThanOrEqual(500);
+    expect(wp(a.mesh)).toEqual(wp(b.mesh));
+    expect(readSource('src/world/alpinewind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    a.life.dispose(); b.life.dispose();
+  });
+  it('stays inside the place, off every path and collider at foot height; cloth and pennants hang 2 m up, on the balconies', () => {
+    const p = /** @type {THREE.Mesh} */ (mkw({}).mesh).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ, `${x}, ${z}`).toBe(true);
+      if (y - P.slopeY(x, z) < 1.5) {
+        expect(P.pathGap(x, z), `grass at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
+        expect(colliders.every((k) => Math.hypot(x - k.x, z - k.z) >= k.r - 0.2), `grass at ${x}, ${z} is inside a collider`).toBe(true);
+      } else expect(y - P.slopeY(x, z)).toBeGreaterThan(2.3);
+    }
+  });
+  it('sways what stands there with a weight, never a free base: trunks, stones and the sunk ground weigh 0, tips more than middles', () => {
+    expect(WI.swayWeight('spruce', 0, P.slopeY(0, 0) + 0.5, 0)).toBe(0);
+    expect(WI.swayWeight('spruce', 0, P.slopeY(0, 0) + 6, 0)).toBeGreaterThan(WI.swayWeight('spruce', 0, P.slopeY(0, 0) + 3, 0));
+    expect(WI.swayWeight('tuft', 0, P.slopeY(0, 0) + 0.1, 0)).toBe(0);
+    expect(WI.swayWeight('tuft', 0, P.slopeY(0, 0) + 0.5, 0)).toBeGreaterThan(0);
+    expect(WI.swayWeight('nothing', 0, 9, 0)).toBe(0);
+    const { scene, life } = mkw({});
+    for (const n of ['alpine:pine', 'alpine:hedge', 'alpine:flower', 'alpine:stalk']) expect(/** @type {THREE.Mesh} */ (scene.getObjectByName(n)).geometry.getAttribute('aSway'), n).toBeTruthy();
+    const gust = [0, 5, 10, 15, 20, 25].map((t) => WI.gustAt(t, 0, 20));
+    expect(Math.max(...gust)).toBeLessThanOrEqual(1); expect(Math.min(...gust)).toBeGreaterThanOrEqual(0);
+    expect(WI.gustAt(3, -40, 10)).not.toBe(WI.gustAt(3, 40, 30)); // the gust travels: two places differ at one moment
+    life.dispose();
+  });
+  it('LOW draws at most about half, LITE none; reduced motion holds the amount at 0; dispose gives the materials and the scene back', () => {
+    const hi = mkw({}), lo = mkw({ tier: { name: 'low' } }), lite = mkw({ tier: { shadows: false, bare: true } });
+    expect(wt(lo.mesh)).toBeLessThanOrEqual(wt(hi.mesh) * 0.55);
+    expect(wt(lo.mesh)).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined();
+    const still = mkw({ reducedMotion: true }), u = still.life.wind.uniforms;
+    for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect(u.uWindAmp.value).toBe(0); expect(u.uWindT.value).toBe(0);
+    const live = hi.life.wind.uniforms, hedge = /** @type {THREE.Mesh} */ (hi.scene.getObjectByName('alpine:hedge')), own = hedge.material;
+    for (let i = 0; i < 30; i++) hi.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect(live.uWindAmp.value).toBeGreaterThan(0); expect(live.uWindT.value).toBeGreaterThan(0.5);
+    hi.life.dispose();
+    expect(hi.scene.getObjectByName('alpine:wind')).toBeUndefined();
+    expect(hedge.material).not.toBe(own);
+    expect(hedge.geometry.getAttribute('aSway')).toBeUndefined();
+  });
+});
