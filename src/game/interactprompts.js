@@ -397,7 +397,8 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
     }
   }
   // An area life's own offer (Lighthouse Point's kitten): its promptAt(catP) says the line, or null.
-  if (!s.prompt && own) {
+  // (a job's or story's own thing to pick up, in reach, outranks it: a gadget beside the jar must not take the button)
+  if (!s.prompt && own && !(s.carry && !s.carry.mouth.held && !s.perched && s.carry.items.nearest(catP, CARRY_REACH, true))) {
     s.prompt = { kind: 'area-life' };
     setPrompt(own);
   }

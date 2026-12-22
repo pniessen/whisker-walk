@@ -461,11 +461,11 @@ describe('Granite Valley life: the jar, the trout and the plate (the design\'s f
   it('lifts the latch from the front with the action button; a pika carries the jar, the cat does not (no eating, no pose of hers is set)', () => {
     const { life } = makeLife();
     life.update(FPS, 0, { x: -20.4, z: 11.2 }, null, null);
-    expect(life.promptAt({ x: -20.4, z: 11.2 })).toBe('Lift the latch');
+    expect(life.promptAt({ x: -20.4, z: 11.2 })).toBe('E — Lift the latch');
     expect(life.interact()).toBe('latch');
     for (let i = 0; i < 30 * 4; i++) life.update(FPS, i * FPS, { x: -20.4, z: 11.2 }, null, null);
     expect(life.state.gagT).toBeGreaterThan(3.9);
-    expect(life.promptAt({ x: -20.4, z: 11.2 })).not.toBe('Lift the latch'); // one gag at a time
+    expect(life.promptAt({ x: -20.4, z: 11.2 })).not.toBe('E — Lift the latch'); // one gag at a time
     for (const f of lifeFiles) expect(lifeSrc(f), f).not.toMatch(/\beat(s|ing|en)?\b|nibbl|lick|swallow|devour/i); // nothing in the life eats
     expect(lifeSrc('granitelive')).not.toMatch(/session\.(pose|perched|fair)\s*=/); // the life sets no pose of hers (the raft's seat is crystalride.js's)
     expect(life.promptAt({ x: 40, z: 0 })).toBeNull();
@@ -510,7 +510,7 @@ describe('Granite Valley life: the jar, the trout and the plate (the design\'s f
     for (const f of lifeFiles) expect(lifeSrc(f), f).not.toMatch(/snack|treat|crumb|handout/i);
     const { life } = makeLife();
     const east = { x: P.LOCKER.x + 0.95, z: P.LOCKER.z + 0.1 };
-    expect(life.promptAt(east)).toBe('Read the plate');
+    expect(life.promptAt(east)).toBe('E — Read the plate');
     expect(life.interact()).toBe('plate');
   });
 });
@@ -580,11 +580,11 @@ describe('Granite Valley life: the four gadgets, each a short kind show', () => 
       const { life } = makeLife({ reduced: true }); // reduced motion: no auto shows, so only her button starts one
       const c = near(id);
       life.update(FPS, 0, c, null, null);
-      expect(life.promptAt(c), id).toBe(L.GADGETS[id].prompt);
+      expect(life.promptAt(c), id).toBe(`E — ${L.GADGETS[id].prompt}`);
       expect(life.interact()).toBe(id);
       life.update(FPS, 0, c, null, null);
       expect(life.state.shows[id], id).not.toBeNull();
-      expect(life.promptAt(c), `${id} busy`).not.toBe(L.GADGETS[id].prompt);
+      expect(life.promptAt(c), `${id} busy`).not.toBe(`E — ${L.GADGETS[id].prompt}`);
       for (let i = 0; i < 30 * (L.GADGETS[id].dur + 1); i++) life.update(FPS, 0, c, null, null);
       expect(life.state.shows[id], `${id} done`).toBeNull();
     }
@@ -899,7 +899,7 @@ describe('Granite Valley story: a scripted run tells all four stages', () => {
     // stage 1: she lifts the latch with the life's own button, and Nib runs off with the jar
     expect(live.cue().key).toBe('1.latch');
     standAt(t, { x: -20.4, z: 11.2 });
-    expect(life.promptAt(t.cat.position)).toBe('Lift the latch');
+    expect(life.promptAt(t.cat.position)).toBe('E — Lift the latch');
     life.interact();
     tick(4);
     expect(t.rec.step).toBe(1);
@@ -915,6 +915,13 @@ describe('Granite Valley story: a scripted run tells all four stages', () => {
     expect(t.out.items.has('hay0')).toBe(false);
     // stage 3: the ripples (each rise is answered), then the basket, then supper
     expect(live.cue().key).toMatch(/^3\.ripples/);
+    // the rings are up as stage 3 opens (not first when she happens on one), and the next one has a Twinkle
+    const ringsUp = () => t.scene.children.filter((o) => o.name === 'granite-story:ripple' && o.visible).length;
+    expect(ringsUp()).toBe(3);
+    expect(live.cue().take).toEqual([{ x: SL.RIPPLES[0].x, z: SL.RIPPLES[0].z }]);
+    standAt(t, SL.RIPPLES[0]); live.update(FPS, 0, t.cat.position);
+    expect(ringsUp()).toBe(2);
+    expect(live.cue().take).toEqual([{ x: SL.RIPPLES[1].x, z: SL.RIPPLES[1].z }]);
     for (const r of SL.RIPPLES) { standAt(t, r); live.update(FPS, 0, t.cat.position); }
     expect(SR.rippleCount(live.state)).toBe(3);
     expect(live.cue().key).toBe('3.basket');
@@ -986,7 +993,7 @@ describe('Granite Valley story: the seams (register, card, jobs, save)', () => {
   it('is in the story register with no wear item and no new save key, and has a card with a title, a hook and an end', () => {
     expect(PLACE_STORIES.granite.wear).toBeUndefined();
     expect(PLACE_STORIES.granite.module).toBe('src/placestory/granite/index.js');
-    expect(PLACE_STORIES.granite.quiet).toEqual(['granite-hay']);
+    expect(PLACE_STORIES.granite.quiet).toEqual(['granite-snack', 'granite-hay']);
     const c = STORY_CARDS.granite;
     expect(c.title).toBe('One Quiet Nap');
     expect(c.preview.length).toBeGreaterThan(20);
