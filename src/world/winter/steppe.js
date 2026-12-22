@@ -3,4 +3,4 @@
 export const STRINGS = [
   { points: [[64, 2.6, 191], [76, 2.6, 191]], sag: 0.2 },
 ];
-export const TREE_LIGHTS_NONE = 'a dev-switch world (?steppe=1): its two lone trees are far from the camp and the cat; lit trees are for a later slice';
+export const TREE_LIGHTS_NONE = 'a dev-switch world (?steppe=1): its two lone trees stand far out on the grass, away from where the cat arrives; lit trees are for a later slice';
