@@ -129,7 +129,7 @@
     'crab-side': { kind: 'crab', scale: 1.6, trig: (s) => s.mode === 3 && s.moving > 0.6, dt: 0.2, dist: 0.6, h: 0.08 },
     'turtle-hide': { kind: 'turtle', cat: (t) => ({ x: 0.2, z: Math.max(1, 6 - (t - 2) * 1.5) }), cam: [0.75, 0.32, 0.75, 0, 0.06, 0], trig: (s) => s.catD < 2.2, dt: 0.3, dist: 0.9, h: 0.15, fixed: true },
     'deer-graze-look': { kind: 'deer', cat: (t) => ({ x: 0.5, z: t < 8 ? 30 : 8 }), trig: (s) => s.nib > 0.6, dt: 0.6, dist: 2.6, h: 0.5 },
-    'frog-hop': { kind: 'frog', scale: 1.4, cat: (t) => ({ x: 0.1, z: Math.max(1.0, 5 - (t - 2) * 1.5) }), trig: (s) => s.mode === 5 && s.hop > 0.05, dt: 0.1, dist: 0.9, h: 0.1, fixed: true },
+    'frog-hop': { kind: 'frog', scale: 1.4, cat: (t) => ({ x: 0.1, z: Math.max(1.0, 5 - (t - 2) * 1.5) }), trig: (s) => s.mode === 5 && s.hop > 0.05, dt: 0.1, dist: 0.9, h: 0.1 },
   };
   function strip(name) {
     const S = STRIPS[name];
