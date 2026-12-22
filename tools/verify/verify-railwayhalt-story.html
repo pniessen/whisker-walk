@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Railway Halt slice 4: the story (The Ticket Cat), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Railway Halt slice 4 (the story). The built place with its life, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it: the ticket under the shelter bench with its glow and bubble,
+     the stationmaster, the stamp, the carry along the footpath to the post at Far End, the hen and the ducks at the pond, and the way home.
+     Driven by tools/verify/railwayhalt-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRailwayhaltStages } from '/src/world/railwayhaltstages.js';
+  import { build } from '/src/world/railwayhalt.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SB from '/src/placestory/railwayhalt/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRailwayhaltStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+  const life = area.life({ reducedMotion: false, audio: {} });
+
+  const things = new Map();
+  const mouth = { held: null, grip: 0, dropped: new Set() };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { railwayhalt: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 5, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); window.__toast = text; opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+    player: { perchY: 0, inputActive: false, inputDirection: () => ({ x: 0, z: 0 }) },
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, perched: null, leaping: false, fair: null, idleTime: 0 };
+  walk.session = session;
+  await loadPlaceStory('railwayhalt', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'railwayhalt', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for railwayhalt');
+  const { running } = await import('/src/placestory/railwayhalt/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    clock += dt;
+    story.update(dt, clock, cat.position);
+    life.update(dt, clock, cat.position, camera, session);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const take = (name) => { const it = things.get(`story-railwayhalt-${name}`); put(it.mesh.position); mouth.held = { id: `story-railwayhalt-${name}` }; wait(0.3); };
+  const M = SB.MASTER_AT;
+  const SHOTS = {
+    'start': () => { // the platform: the stationmaster, the ticket under the shelter bench with its glow and the ticket picture
+      fixed = null;
+      catAt({ x: -4.5, z: -1.6 }, SB.TICKET_AT, 0.8);
+      cam([-4.2, gy(-8, -2) + 2.6, 1.4], [-9.5, gy(-9, -2) + 0.8, -2.4]);
+    },
+    'carry': () => { // the ticket in her mouth, the stationmaster glowing, the ticket picture over her
+      fixed = null; take('ticket');
+      catAt({ x: M.x + 3.0, z: M.z + 0.2 }, M, 0.6);
+      cam([M.x + 4.2, gy(M.x, M.z) + 2.3, M.z + 3.4], [M.x - 0.6, gy(M.x, M.z) + 1.0, M.z - 0.4]);
+    },
+    'stamped': () => { // stamped: the green stamp, the stamped ticket, the pond picture pointing down the line
+      fixed = null; catAt({ x: M.x + 1.5, z: M.z + 0.3 }, M, 0.3); press(); wait(0.8);
+      cam([M.x + 4.6, gy(M.x, M.z) + 2.3, M.z + 3.6], [M.x - 0.4, gy(M.x, M.z) + 1.2, M.z - 0.4]);
+    },
+    'footpath': () => { // along the footpath, the pond picture, the post glowing ahead
+      fixed = null; catAt({ x: 24, z: -4 }, SB.POST_AT, 0.6);
+      cam([20.5, 2.4, -6.2], [31, 0.8, -2.4]);
+    },
+    'post': () => { // at the post at Far End: glow, then the ticket goes in and the hen trots down
+      fixed = null; catAt({ x: SB.POST_AT.x - 1.2, z: SB.POST_AT.z }, SB.POST_AT, 0.4);
+      cam([SB.POST_AT.x - 4.2, gy(35, -1) + 2.2, SB.POST_AT.z + 1.6], [SB.POST_AT.x, gy(35, -1) + 0.9, SB.POST_AT.z]);
+    },
+    'bench': () => { // the ticket posted; the bench glows; the hen waits on the bank
+      press(); wait(1.2); fixed = null; catAt({ x: SB.BENCH_AT.x - 0.8, z: SB.BENCH_AT.z }, SB.HEN_BANK, 0.2);
+      cam([SB.BENCH_AT.x + 2.4, gy(32, -1) + 2.6, SB.BENCH_AT.z + 3.2], [SB.HEN_BANK.x - 0.5, 0.5, SB.HEN_BANK.z + 1]);
+    },
+    'pond': () => { // she has sat a moment: the hen wades into the shallows, three ducks paddle over
+      wait(4.5);
+      cam([SB.BENCH_AT.x + 2.8, gy(32, -1) + 2.8, SB.BENCH_AT.z + 3.4], [SB.HEN_WADE.x + 0.5, 0.3, SB.HEN_WADE.z - 1.6]);
+    },
+    'home': () => { // back on the platform: the flag picture, the stationmaster rings her bell
+      fixed = null; catAt({ x: M.x + 2.4, z: M.z + 0.2 }, M, 0.4);
+      cam([M.x + 5.0, gy(M.x, M.z) + 2.4, M.z + 3.8], [M.x - 0.4, gy(M.x, M.z) + 1.2, M.z - 0.4]);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toast: window.__toast, state: running.now.state });
+  window.__ready = true;
+</script>
