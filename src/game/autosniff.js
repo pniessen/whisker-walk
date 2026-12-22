@@ -27,7 +27,7 @@ export function sniffRange(breed, stars) {
 export function tickAutoSniff(session, dt) {
   session.walkTime = (session.walkTime ?? 0) + dt;
   if (!session.scent?.standSniff) return null;
-  if (session.job?.active || session.stepNear) return null; // a step's target is at hand, or a place job is open: no trail, no tip (the job's own sniff, keySniff, asks its help ladder)
+  if (session.job?.active || session.stepNear || session.areaLife?.holdsNose?.(session.cat.position)) return null; // (the Scent Meadow's unfinished smell has the nose) a step's target is at hand, or a place job is open: no trail, no tip (the job's own sniff, keySniff, asks its help ladder)
   if ((session.idleTime ?? 0) < AUTO_SNIFF_STILL_S) return null;
   if (session.walkTime - (session.autoSniffAt ?? -Infinity) < AUTO_SNIFF_EVERY_S) return null;
   if (session.prompt?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
@@ -44,7 +44,7 @@ export function tickAutoSniff(session, dt) {
 export function keySniff(session, toast, hop = () => false) {
   session.sniffTime = 1;
   if (session.job?.active) { if (session.job.near?.(session.cat.position) || !hop()) session.job.ask(); return null; }
-  if (session.stepNear) return null; // by an open step's target: the nose goes down, no trail of another thing
+  if (session.stepNear || session.areaLife?.holdsNose?.(session.cat.position)) return null; // by an open step's target, or a smell trail the area is laying (Scent Meadow): the nose goes down, no trail of another thing
   const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed, session.cat.userData.stars));
   if (found) toast('You smell something… follow the paw prints! 👃');
   else if (!hop()) toast('Nothing on the breeze.'); // (something to get up on beside her is never "nothing": E gets up on it)

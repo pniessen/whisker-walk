@@ -54,7 +54,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...MORNING },
       evening: true, // the walk's one switch for "no weather": the meadow's own light, a dry summer morning
       strayCap: 0,
-      life: (/** @type {Record<string, unknown> | undefined} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown> | undefined} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: /** @type {never} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
     };
   });
 }

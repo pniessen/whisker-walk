@@ -3,6 +3,7 @@
 // hollow) and a lumpy hedge along the boundary with a shrub on it here and there. Seeded only; LOW draws about half, LITE the oak, a few tufts and the bare hedge. Lazy: stage b only.
 import { makeMeadow, makeFlowers, makeShrub, makeTreeCrown, tierName } from './natureplant.js';
 import * as P from './scentmeadowplan.js';
+import { trailGap, TRAMPLE_R } from './scentmeadowtrailplan.js';
 import { mulberry32 } from '../rng.js';
 
 const AREA = Object.freeze({ minX: -37.2, maxX: 37.2, minZ: -32.2, maxZ: 32.2 });
@@ -10,9 +11,9 @@ const KEEP_OUT = Object.freeze([
   { x: P.LOG.x, z: P.LOG.z, r: 2.9 }, { x: P.OAK.x, z: P.OAK.z, r: 1.6 }, { x: P.RUG.x, z: P.RUG.z, r: 2.2 }, { x: P.BASKET.x, z: P.BASKET.z, r: 0.9 },
   ...P.HAYCOCKS.map((h) => ({ x: h.x, z: h.z, r: 2 })), { x: P.HAWTHORN.x, z: P.HAWTHORN.z, r: 5.2 }, { x: P.GATE.x, z: P.GATE.z, r: 4 },
 ]);
-/** Is (x, z) open meadow where long grass may stand: off the mown path (and its edge), off every landmark's footprint and inside the hedge. */
+/** Is (x, z) open meadow where long grass may stand: off the mown path (and its edge) and the three scent trails' lines (trampled low: the prints lie flat and tall grass would hide them), off every landmark's footprint and inside the hedge. */
 export function grassOk(/** @type {number} */ x, /** @type {number} */ z) {
-  return x > AREA.minX && x < AREA.maxX && z > AREA.minZ && z < AREA.maxZ && P.pathGap(x, z) > 0.55 && !KEEP_OUT.some((k) => Math.hypot(x - k.x, z - k.z) < k.r);
+  return x > AREA.minX && x < AREA.maxX && z > AREA.minZ && z < AREA.maxZ && P.pathGap(x, z) > 0.55 && trailGap(x, z) > TRAMPLE_R && !KEEP_OUT.some((k) => Math.hypot(x - k.x, z - k.z) < k.r);
 }
 
 // the great oak: a main crown 12 m high and two lower lobes so the dome is full, not a few clusters on branches

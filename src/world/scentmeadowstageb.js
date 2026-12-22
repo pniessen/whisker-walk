@@ -6,6 +6,8 @@ import { ST } from './scentmeadowstages.js';
 import { paintScentmeadowGround, withScentmeadowGround } from './scentmeadowground.js';
 import { propMeshes } from './scentmeadowprops.js';
 import { drawPlants } from './scentmeadowplants.js';
+import { withLocalUuids } from './localuuids.js';
+import { createTrailsLife } from './scentmeadowtrailslife.js';
 
 /** @type {ReturnType<typeof drawPlants> | null} */ let plants = null;
 /** @type {ReturnType<typeof paintScentmeadowGround>} */ let painted = null;
@@ -17,12 +19,13 @@ ST.b = Object.freeze({
     plants = drawPlants(scene, { quality: tier, reducedMotion });
   },
   colliders: () => [],
-  life(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx) {
-    const mine = plants, ground = painted;
+  life(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: unknown, audio?: Record<string, ((...a: number[]) => void) | undefined> | null }} */ ctx) {
+    const mine = plants, ground = painted, trails = withLocalUuids('scentmeadow-trails', () => createTrailsLife(ctx)); // (no uuid draws Math.random: the walk's stream stays its own)
     let T = 0;
     const life = {
-      update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) { T += Math.min(dt, 0.1); mine?.update(T, cat); },
-      dispose() { mine?.dispose(); if (plants === mine) plants = null; if (painted === ground) painted = null; },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {unknown} */ camera, /** @type {Parameters<typeof trails.update>[4]} */ session) { T += Math.min(dt, 0.1); mine?.update(T, cat); trails.update(dt, t, cat, camera, session); },
+      promptAt: (/** @type {{ x: number, z: number }} */ p) => trails.promptAt(p), interact: () => trails.interact(), holdsNose: (/** @type {{ x: number, z: number }} */ p) => trails.holdsNose(p), trails,
+      dispose() { trails.dispose(); mine?.dispose(); if (plants === mine) plants = null; if (painted === ground) painted = null; },
     };
     return withScentmeadowGround(life, ctx, ground);
   },
