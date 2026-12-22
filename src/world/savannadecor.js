@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
-import { strataRock, barkTube, rungOf } from './savannarock.js';
 import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecor2plan.js';
 
 /** @typedef {import('./savannakit.js').Kit} Kit */
@@ -11,7 +10,6 @@ import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecor2plan.j
 
 /** Adds every decoration item to the kit. */
 export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const rung = rungOf(kit);
   for (const d of SAVANNA_DECOR) {
     const { x, z } = d, s = d.size, yaw = hash01(x, z, 21) * 6.28, jit = hash01(x, z, 22) * 2 - 1;
     /** @param {THREE.BufferGeometry} g @param {number} hex */
@@ -27,14 +25,12 @@ export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
         soft(place(g, x + Math.cos(a) * r, 0, z + Math.sin(a) * r, { pitch: Math.cos(a) * lean, roll: Math.sin(a) * lean }), reed ? C.reedSage : C.strawTuft);
       }
     } else if (d.kind === 'dry-log') {
-      if (rung === 'lite') solid(place(new THREE.CylinderGeometry(0.13 * s, 0.16 * s, 1.7 * s, 6, 1), x, 0.14 * s, z, { roll: Math.PI / 2, yaw }), C.dryBark);
-      else kit.put('decor', M.paint, place(barkTube({ len: 1.7 * s, r0: 0.16 * s, r1: 0.13 * s, n: rung === 'low' ? 5 : 8, rings: rung === 'low' ? [0, 1] : [0, 0.5, 1], salt: Math.round(x * 5 + z), dark: 0x5a4632, light: 0xb4a07e, ridge: 0.1, flare: 0, twist: 0.05, broken: 0.12 }).translate(0, -0.85 * s, 0), x, 0.14 * s, z, { roll: Math.PI / 2, yaw }));
+      const g = new THREE.CylinderGeometry(0.13 * s, 0.16 * s, 1.7 * s, 6, 1);
+      solid(place(g, x, 0.14 * s, z, { roll: Math.PI / 2, yaw }), C.dryBark);
     } else if (d.kind === 'small-stone') {
-      if (rung === 'lite') solid(blob(x, 0.12 * s, z, 0.4 * s, 71, { detail: 0, squash: 0.55 }), C.dustStone);
-      else kit.put('decor', M.paint, strataRock({ x, z, r: 0.42 * s, h: 0.26 * s, salt: 71 + Math.round(jit * 9), hex: C.dustStone, w: 7, hs: 4, ledge: 0.03, cracks: 0, lichen: 0.35, rung }));
+      solid(blob(x, 0.12 * s, z, 0.4 * s, 71, { detail: 0, squash: 0.55 }), C.dustStone);
     } else if (d.kind === 'termite-mound') {
-      if (rung === 'lite') solid(blob(x, 0.35 * s, z, 0.6 * s, 73, { detail: 1, squash: 1.1 }), C.dustMound);
-      else kit.put('decor', M.paint, strataRock({ x, z, r: 0.6 * s, h: 0.75 * s, salt: 73 + Math.round(jit * 9), hex: C.dustMound, w: 10, hs: 6, ledge: 0.045, cracks: 2, lichen: 0.1, flat: 1.1, rung }));
+      solid(blob(x, 0.35 * s, z, 0.6 * s, 73, { detail: 1, squash: 1.1 }), C.dustMound);
     } else if (d.kind === 'bone') {
       const g = new THREE.CylinderGeometry(0.035 * s, 0.035 * s, 0.55 * s, 5, 1);
       soft(place(g, x, 0.04, z, { roll: Math.PI / 2, yaw }), C.boneIvory);

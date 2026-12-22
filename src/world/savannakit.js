@@ -5,7 +5,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, createKit, blob } from './hollowkit.js';
 import * as P from './savannaplan.js';
-import { strataRock, barkTube, rungOf } from './savannarock.js';
+import { weatherStone, barkTube, rungOf } from './savannarock.js';
 
 export { createKit };
 
@@ -20,8 +20,8 @@ export function acacia(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type 
   const lean = (hash01(x, z, 5) - 0.5) * 0.3, yaw = hash01(x, z, 6) * 6.28;
   const dx = Math.sin(lean) * 2.4 * s;
   const rung = rungOf(kit); // (high: the ridged, flared, grained trunk; low: fewer ridges; lite: the plain one)
-  const trunk = rung === 'lite' ? paint(new THREE.CylinderGeometry(0.13 * s, 0.26 * s, 2.7 * s, 6, 1), P.LOOK.bark, hash01(x, z, 7)) : barkTube({ len: 2.7 * s, r0: 0.25 * s, r1: 0.125 * s, n: rung === 'low' ? 5 : 8, salt: Math.round(x * 7 + z * 3), dark: 0x4a3a2a, light: 0xa08a6c, ridge: 0.14, flare: 0.32 });
-  kit.put('bark', M.paint, place(trunk.translate(0, -1.35 * s, 0), x + dx * 0.5, 1.35 * s, z, { roll: -lean }));
+  const trunk = rung === 'lite' ? paint(new THREE.CylinderGeometry(0.13 * s, 0.26 * s, 2.7 * s, 6, 1), P.LOOK.bark, hash01(x, z, 7)) : barkTube({ len: 2.7 * s, r0: 0.25 * s, r1: 0.125 * s, n: rung === 'low' ? 7 : 8, salt: Math.round(x * 7 + z * 3), dark: 0x4a3a2a, light: 0xa08a6c, ridge: 0.14, flare: 0.32 });
+  kit.put('bark', M.paint, place(rung === 'lite' ? trunk : trunk.translate(0, -1.35 * s, 0), x + dx * 0.5, 1.35 * s, z, { roll: -lean }));
   for (const k of [-1, 1]) { // the fork
     kit.put('bark', M.paint, paint(place(new THREE.CylinderGeometry(0.08 * s, 0.14 * s, 1.5 * s, 5, 1), x + dx + k * 0.55 * s, 3.2 * s, z, { roll: k * 0.55 }), P.LOOK.bark, hash01(x, z, 8)));
   }
@@ -33,22 +33,16 @@ export function acacia(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type 
 
 /** A rock top of the kopje: a lumpy stack reaching `y` at its middle, wider at the foot. */
 export function rockTop(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ salt) {
-  const R = r * 1.05, rung = rungOf(kit);
-  if (rung !== 'lite') {
-    kit.put('rock', M.paint, strataRock({ x, z, r: R, h: y + 0.06, salt, hex: P.LOOK.rockDark, w: 13, hs: 8, ledge: 0.045, cracks: 2, lichen: 0.9, rung }));
-    kit.put('rock', M.paint, strataRock({ x, z, r: r * 0.82, y0: y - 0.42, h: 0.5, salt: salt + 3, hex: P.LOOK.rock, w: 10, hs: 5, ledge: 0.03, cracks: 1, lichen: 0.9, flat: 0.6, rung }));
-    return;
-  }
-  kit.put('rock', M.paint, paint(blob(x, y * 0.4, z, R, salt, { detail: 1, squash: (y * 0.6) / R }), P.LOOK.rockDark, 1));
+  const R = r * 1.05, lite = rungOf(kit) === 'lite'; // (the stones are the place's own; the lower one only gets a faint dark lee and a few lichen spots)
+  const low = paint(blob(x, y * 0.4, z, R, salt, { detail: 1, squash: (y * 0.6) / R }), P.LOOK.rockDark, 1);
+  kit.put('rock', M.paint, lite ? low : weatherStone(low, salt));
   kit.put('rock', M.paint, paint(blob(x, y - 0.3, z, r * 0.8, salt + 3, { detail: 1, squash: 0.4 }), P.LOOK.rock, 0.5));
 }
 
 /** One boulder of height `h` standing on the ground. */
 export function boulder(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ salt, /** @type {number} */ hex = P.LOOK.rock) {
-  const rung = rungOf(kit);
-  if (rung === 'lite') { kit.put('rock', M.paint, paint(blob(x, h * 0.45, z, r, salt, { detail: 1, squash: (h * 0.55) / r }), hex, hash01(x, z, salt) * 2 - 1)); return; }
-  const big = h > 0.5; // (the paw-high litter is the same stone with fewer facets)
-  kit.put('rock', M.paint, strataRock({ x, z, r, h, salt, hex, w: big ? (r > 2 ? 15 : 12) : 7, hs: big ? (r > 2 ? 10 : 8) : 4, ledge: big ? 0.045 : 0.02, cracks: big ? (r > 2 ? 4 : 2) : 0, lichen: big ? 1 : 0.4, rung }));
+  const g = paint(blob(x, h * 0.45, z, r, salt, { detail: 1, squash: (h * 0.55) / r }), hex, hash01(x, z, salt) * 2 - 1);
+  kit.put('rock', M.paint, rungOf(kit) === 'lite' || h <= 0.5 ? g : weatherStone(g, salt)); // (the paw-high litter stays as it was)
 }
 
 /** The earth round the hole: dark and wet by the water, drying to pale mud, then fading into the grass colour (vertex colours by radius, no hard edge). */
