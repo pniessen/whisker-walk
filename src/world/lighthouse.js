@@ -134,7 +134,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
       name: plan.name,
       bounds: plan.bounds,
       spawn: plan.spawn,
-      colliders: [...solidWalls(plan.colliders, lighthouseSolids()), ...lighthouseTreeColliders()], // the trees' trunks (lighthouseplants.js)
+      colliders: solidWalls([...plan.colliders, ...lighthouseTreeColliders()], lighthouseSolids()), // the trees' trunks (lighthouseplants.js)
       waters: plan.waters,
       waterFx: [seaEast, seaWest],
       perches: named(plan.perches, PERCH_WORDS, (o) => o.label),
