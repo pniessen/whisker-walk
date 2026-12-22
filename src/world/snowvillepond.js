@@ -6,10 +6,9 @@
 //   * the damp bank: a dark, cold-blue band on the snow just outside the ice, fading out over about a metre with an uneven edge; it lies lower than the ice, never over it;
 //   * one open lead of still, dark water by the reeds (a spring keeps it thin there) with an ice lip round it: no foam, no rings (nothing touches it);
 //   * real reeds: clumps of bent, buff blades with snow on the bent tips round each of the nine old cattail poles (the old poles become the cattails);
-//   * wind drift: tongues of blown snow downwind of every bank stone, running out over the ice.
 // Plants that really stand together: common reed and bulrush (cattail) along a still pond's edge, which hold their dry buff blades through a winter; open water stays where a spring or
 // the reed bed's warmth keeps the ice thin. Seeded by sine hashes only (no random number, no clock); static, so reduced motion is the same still frame. LOW draws about half of it.
-// Triangles about 700 (LOW about 330); the old pond's own buried stone faces and heavy reed poles were trimmed to pay for them (snowville budget rows are tight). Every number below is this file's own; the pond's place is snowvillewingplan.js's ICE.
+// Triangles 520 (LOW 270); the old pond's own buried stone faces and heavy reed poles were trimmed to pay for them (snowville budget rows are tight). Every number below is this file's own; the pond's place is snowvillewingplan.js's ICE.
 // =============================================================================
 import * as THREE from 'three';
 import * as P from './snowvilleplan.js';
@@ -141,22 +140,6 @@ function reeds(/** @type {Soup} */ s, /** @type {number} */ blades, /** @type {n
   }
 }
 
-/** Wind drift: a long low tongue of blown snow downwind of every bank stone (the wind runs toward +x, a little south), running out over the ice. */
-function drift(/** @type {Soup} */ s, /** @type {number} */ every) {
-  const n = 18; const g = new THREE.SphereGeometry(1, 6, 3).toNonIndexed(); const pos = g.attributes.position;
-  const c = mix(POND_LOOK.streak, POND_LOOK.iceFrost, 0.3); const cs = mix(POND_LOOK.iceMid, POND_LOOK.iceFrost, 0.6);
-  for (let i = 0; i < n; i += every) {
-    const a = (i / n) * TAU + 0.2; if (Math.cos(a) > 0.1) continue; // only the stones whose lee side is the ice (the others would throw white spikes over the snow)
-    const r = ICE.r + 0.35; const len = 1.0 + 0.7 * hash(i * 1.3); const wid = 0.28 + 0.16 * hash(i * 2.9); const hgt = 0.07 + 0.04 * hash(i * 4.1); const yaw = 0.15 * Math.sin(i);
-    const sx = ICE.x + Math.cos(a) * r + len * 0.8; const sz = ICE.z + Math.sin(a) * r + len * 0.15; const cy = Math.cos(yaw); const sy = Math.sin(yaw);
-    for (let v = 0; v < pos.count; v += 3) {
-      const t = /** @type {V3[]} */ ([]); for (let k = 0; k < 3; k++) { const px = pos.getX(v + k) * len; const py = Math.max(pos.getY(v + k), -0.1) * hgt; const pz = pos.getZ(v + k) * wid; t.push([sx + px * cy - pz * sy, Math.max(P.snowY(sx, sz), ICE.y) + py, sz + px * sy + pz * cy]); }
-      s.tri(t[0], t[1], t[2], t[0][1] > ICE.y + hgt * 0.5 ? c : cs, cs, cs, [(t[0][0] + t[1][0] + t[2][0]) / 3 - sx, (t[0][1] + t[1][1] + t[2][1]) / 3 - ICE.y + 0.01, (t[0][2] + t[1][2] + t[2][2]) / 3 - sz]);
-    }
-  }
-  g.dispose();
-}
-
 /** Drops the faces of a stone that lie wholly below the snow (nobody can see them): the stones' undersides were about a third of their triangles. */
 export function dropBuried(/** @type {THREE.BufferGeometry} */ geo) {
   const pos = geo.attributes.position; if (geo.index || pos.count % 3) return geo;
@@ -168,7 +151,7 @@ export function dropBuried(/** @type {THREE.BufferGeometry} */ geo) {
   return out;
 }
 
-/** Draws the pond's ice, bank, lead, reeds and drift into the kit's merged non-casting bucket. `low` draws about half. */
+/** Draws the pond's ice, bank, lead and reeds into the kit's merged non-casting bucket. `low` draws about half. */
 export function drawPondWeather(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
   const s = new Soup();
   skin(s, low ? 2 : 4, low ? 10 : 18);
@@ -176,7 +159,6 @@ export function drawPondWeather(/** @type {Kit} */ kit, /** @type {Mats} */ M, /
   damp(s, low ? 16 : 28);
   lead(s, low ? 8 : 10);
   reeds(s, 3, low ? 2 : 1);
-  drift(s, low ? 8 : 4);
   kit.put('treeBack', M.paint, s.geometry(), { noCast: true });
   return s.count;
 }
