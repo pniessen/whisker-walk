@@ -19,6 +19,7 @@ import { gullPieces, gullGeometry } from './gullshape.js';
 import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
 import { addSeasideWind } from './seasidewind.js';
+import { makeSeasideCorners } from './seasidecorners.js';
 
 // THE WALK'S OWN GULLS (critters.js 'seagull', the ones she can chase) wear the same gull here as the rest of the beach: wings folded, one mesh in place of the
 // two plain ones. Their group still moves and turns as it did. (critters.js rides in start-up, so the better model is put on here, from the Seaside's chunk.)
@@ -55,6 +56,7 @@ export function createSeasideLife(ctx = {}) {
   const reducedMotion = ctx.reducedMotion ?? false;
   const folk = scene && ctx.people ? createSeasideFolk({ people: ctx.people, lodNear: ctx.lodNear, reducedMotion, rung }) : NO_FOLK;
   const gulls = scene ? createSeasideGulls({ reducedMotion, rung }) : NO_GULLS;
+  const corners = gulls.mesh ? makeSeasideCorners({ scene: gulls.mesh, tier: /** @type {{ tier?: { rung?: number } }} */ (ctx).tier, reducedMotion }) : null; // the nature corners (seasidecorners.js): static wood and nest, the kit's marram; hung on the gulls' mesh (it stands at the origin), so the walk's scene gains no child of its own
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
@@ -73,6 +75,7 @@ export function createSeasideLife(ctx = {}) {
       folk.update(dt, t, catPos);
       gulls.update(dt, t, catPos);
       plants.update(t, catPos);
+      corners?.update(t, catPos);
     },
     dispose() {
       if (gone) return;
@@ -81,6 +84,7 @@ export function createSeasideLife(ctx = {}) {
       folk.dispose();
       gulls.dispose();
       wind.dispose();
+      corners?.dispose();
       undress();
     },
   };
