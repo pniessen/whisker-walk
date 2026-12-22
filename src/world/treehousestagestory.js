@@ -4,5 +4,6 @@
 import { ST } from './treehousestages.js';
 import { createTreehouseCritters } from './treehousecritters.js';
 import { createTreehouseCats } from './treehousecats.js';
+import { createTreehouseWild } from './treehousewild.js';
 
-Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: createTreehouseCats }) });
+Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: createTreehouseCats, wild: createTreehouseWild }) });

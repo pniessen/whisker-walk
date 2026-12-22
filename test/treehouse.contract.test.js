@@ -2737,3 +2737,67 @@ describe('the dusk bats are bats, not pairs of dots', () => {
     life.dispose();
   });
 });
+
+// Wild animals pass (2026-12-22): two hedgehogs and a wild rabbit on the forest floor beside the worn track, made with the shared animals kit (treehousewild.js, plan in treehousewildplan.js).
+describe('the wild animals on the forest floor', async () => {
+  const W = await import('../src/world/treehousewildplan.js');
+  const { createTreehouseWild, wildQuality } = await import('../src/world/treehousewild.js');
+  const { TRACK } = M_treehousebeauty;
+  const make = async (/** @type {object} */ ctx) => { const scene = new THREE.Scene(); const w = createTreehouseWild({ scene, season: 'summer', ...ctx }); await w.ready; return { scene, w }; };
+  it('the same seed gives the same animals; a winter swaps the hedgehogs (asleep) for rabbits', () => {
+    expect(W.wildPlan()).toEqual(W.wildPlan());
+    expect(W.wildPlan(W.WILD_SEED, false).map((a) => a.kind)).toEqual(['hedgehog', 'rabbit', 'hedgehog']);
+    expect(W.wildPlan(W.WILD_SEED, true).map((a) => a.kind)).toEqual(['rabbit', 'rabbit', 'rabbit']);
+    expect(W.wildPlan(W.WILD_SEED + 5)).not.toEqual(W.wildPlan());
+  });
+  it('each one stands 1 to 4 m from the worn track, on free ground clear of colliders, decks, job spots and finds', () => {
+    for (const winter of [false, true]) for (const a of W.wildPlan(W.WILD_SEED, winter)) {
+      const gap = W.trackGap(a.x, a.z);
+      expect(gap, `${a.kind} ${a.x.toFixed(1)},${a.z.toFixed(1)}`).toBeGreaterThanOrEqual(1);
+      expect(gap).toBeLessThanOrEqual(4);
+      expect(W.wildFree(a.x, a.z)).toBe(true);
+      expect(Math.abs(a.x)).toBeLessThan(M_treehouseplan.TREEHOUSE_BOUNDS.maxX);
+      for (const c of M_treehouseplan.treehouseColliders()) expect(Math.hypot(a.x - c.x, a.z - c.z)).toBeGreaterThan(c.r + 1);
+    }
+    expect(TRACK.length).toBeGreaterThan(5);
+  });
+  it('they may never step onto the track, a deck or a collider', () => {
+    for (const [x, z] of TRACK) expect(W.wildOk(x, z)).toBe(false);
+    expect(W.wildOk(M_treehouseplan.OAK.x, M_treehouseplan.OAK.z + 3)).toBe(false);
+    expect(W.wildOk(-9, 9)).toBe(false);
+  });
+  it('the three cost at most 2,500 triangles and one draw call; LOW draws at most half, LITE none', async () => {
+    const { w } = await make({ tier: null });
+    expect(w.info.count).toBe(3);
+    expect(w.info.triangles).toBeLessThanOrEqual(2500);
+    expect(w.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(w.object.name).toBe('treehouse:wild');
+    w.dispose();
+    const low = await make({ tier: { name: 'low', rung: 3, shadows: true } });
+    expect(low.w.info.count).toBeLessThanOrEqual(2);
+    expect(low.w.info.triangles).toBeLessThanOrEqual(1250);
+    low.w.dispose();
+    const lite = await make({ tier: { name: 'low', rung: 6, shadows: false } });
+    expect(lite.w.info.count).toBe(0);
+    expect(lite.scene.children).toHaveLength(0);
+    expect(wildQuality({ bare: true })).toBe('lite');
+    expect(wildQuality({ name: 'high' })).toBe('high');
+  });
+  it('under reduced motion nothing moves, and with motion they stay inside their homes', async () => {
+    const still = await make({ reducedMotion: true });
+    const at0 = still.w.animals.map((a) => [a.x, a.z]);
+    still.w.update(0, null); still.w.update(95, { x: -3, z: 19 });
+    expect(still.w.animals.map((a) => [a.x, a.z])).toEqual(at0);
+    still.w.dispose();
+    const live = await make({});
+    for (let t = 0; t < 120; t += 0.5) live.w.update(t, t > 60 ? { x: -2.6, y: 0, z: 19 } : null);
+    for (const a of live.w.animals) expect(W.wildOk(a.x, a.z)).toBe(true);
+    live.w.dispose();
+  });
+  it('the kit is loaded lazily and nothing here reads the clock or a random number', () => {
+    for (const f of ['treehousewild', 'treehousewildplan']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\(\)\.get/);
+    expect(readSource('src/world/treehousewild.js')).toMatch(/import\('\.\/natureanimals\.js'\)/);
+    expect(readSource('src/world/treehousewild.js')).not.toMatch(/^import .*natureanimals/m);
+    expect(readSource('src/world/treehouse.js')).not.toMatch(/natureanimals/);
+  });
+});
