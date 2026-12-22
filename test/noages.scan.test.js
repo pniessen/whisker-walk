@@ -76,3 +76,23 @@ describe('no children ages in the repo', () => {
     expect(found).toEqual([]);
   }, 120_000);
 });
+
+describe('no birthday dates in the repo', () => {
+  // A gift event's id once ended in a child's birthday. Only the made-up year below may follow the prefix.
+  const dated = new RegExp(['bday', '-(?!2000)\\d{4}'].join(''));
+
+  it('catches a dated id and passes the made-up one', () => {
+    expect(dated.test(['bday', '1999-01-01'].join('-'))).toBe(true);
+    expect(['bday-2000-01-01', 'bday-party', 'bday-candles'].filter((s) => dated.test(s))).toEqual([]);
+  });
+
+  it('finds none in any tracked file', () => {
+    let found = '';
+    try {
+      found = execFileSync('git', ['grep', '-nIP', dated.source], { cwd: root }).toString();
+    } catch (e) {
+      if (/** @type {{ status?: number }} */ (e).status !== 1) throw e; // 1: no match
+    }
+    expect(found).toBe('');
+  });
+});
