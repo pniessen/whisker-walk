@@ -577,3 +577,56 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(moving[0]).not.toBe(moving[1]);
   });
 });
+
+// Beauty pass: rock and bark (kettlequayrock.js). Stone courses on the house blocks and the terrace risers, plaster damp and rain stains, peeling plane-tree bark. One mesh, still, seeded.
+describe('Kettle Quay: rock and bark (beauty pass)', async () => {
+  const { createKettlequayRock, rockLevel } = await import('../src/world/kettlequayrock.js');
+  const { createKettlequayLife } = await import('../src/world/kettlequaylife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(); const rock = createKettlequayRock({ scene: sc, ...o }); return { sc, rock }; };
+  const verts = (/** @type {THREE.Object3D} */ sc) => { /** @type {number[][]} */ const out = []; sc.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); } }); return out; };
+  const sum = (/** @type {number[][]} */ v) => v.reduce((a, [x, y, z]) => a + x * 3 + y * 5 + z * 7, 0);
+
+  it('draws the same stones every time: the same seed gives the same result', () => {
+    const a = mk(), b = mk();
+    expect(a.rock?.state()).toEqual(b.rock?.state());
+    expect(sum(verts(a.sc))).toBe(sum(verts(b.sc)));
+  });
+  it('stays inside the place, on the blocks, the risers and the plane trees only (off the paths), with one mesh and at most 2,500 triangles', () => {
+    const { sc, rock } = mk();
+    const v = verts(sc);
+    expect(rock?.state().meshes).toBe(1);
+    expect(rock?.state().triangles).toBeLessThanOrEqual(2500);
+    const trees = R.gardenTrees();
+    for (const [x, y, z] of v) {
+      expect(x).toBeGreaterThan(B.minX - 1); expect(x).toBeLessThan(B.maxX + 1); expect(z).toBeGreaterThan(B.minZ - 1); expect(z).toBeLessThan(B.maxZ + 1);
+      const onBlock = R.BLOCKS.some((b) => Math.abs(x - b.x) <= b.w / 2 + 0.2 && Math.abs(z - b.z) <= b.d / 2 + 0.2 && y <= b.h + 0.01);
+      const onRiser = [-14, -24, -34].some((rz) => Math.abs(z - rz) <= 0.1);
+      const onTree = trees.some((t) => Math.hypot(x - t.x, z - t.z) <= 0.4 * t.s * 1.1 + 0.02);
+      expect(onBlock || onRiser || onTree, `${x},${y},${z}`).toBe(true);
+      if (y > 0.3 && !onRiser) for (const g of R.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+        const l2 = (bx - ax) ** 2 + (bz - az) ** 2, t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
+        expect(Math.hypot(x - (ax + t * (bx - ax)), z - (az + t * (bz - az))), `${x},${z}`).toBeGreaterThan(g.w / 2 - 0.12);
+      }
+    }
+  });
+  it('gives LOW about half, LITE none, and holds the same still frame under reduced motion', () => {
+    const full = mk().rock?.state().triangles ?? 0, low = mk({ tier: { name: 'low' } }).rock?.state().triangles ?? 0;
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full * 0.6);
+    for (const tier of [{ bare: true }, { name: 'lite' }, { rung: 7 }]) expect(rockLevel(tier)).toBe(0);
+    expect(mk({ tier: { bare: true } }).rock).toBeNull();
+    const calm = mk({ reducedMotion: true }), live = mk();
+    expect(sum(verts(calm.sc))).toBe(sum(verts(live.sc)));
+    expect(readSource('src/world/kettlequayrock.js') + readSource('src/world/kettlequayrockface.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+  });
+  it('rides with the life and goes with it; a LITE life has none', () => {
+    const sc = new THREE.Scene();
+    const life = createKettlequayLife({ scene: sc });
+    expect(sc.children.some((c) => c.name === 'kettlequayrock:soft')).toBe(true);
+    life.dispose();
+    expect(sc.children.some((c) => c.name.startsWith('kettlequayrock'))).toBe(false);
+    const lite = new THREE.Scene();
+    createKettlequayLife({ scene: lite, tier: { bare: true } }).dispose();
+    expect(lite.children.some((c) => c.name.startsWith('kettlequayrock'))).toBe(false);
+  });
+});
