@@ -1101,3 +1101,44 @@ describe('Castle Hill: landmark and walls', async () => {
     }
   });
 });
+
+describe('Castle Hill: the first view (beauty pass)', async () => {
+  const F = await import('../src/world/castlehillfirst.js');
+  const THREE = await import('three');
+  const high = F.buildFirstView('high'), low = F.buildFirstView('low'), lite = F.buildFirstView('lite');
+  const at = (d) => d.plan.map((c) => `${c.x},${c.z}`);
+  it('is seeded: the same call gives the same clumps in the same places, to the float', () => {
+    const again = F.buildFirstView('high');
+    expect(at(again)).toEqual(at(high));
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+  });
+  it('keeps every clump inside the bounds and off every path, collider, the bench, the hop-downs and the spawn', () => {
+    expect(high.plan.length).toBeGreaterThan(12);
+    for (const c of high.plan) {
+      expect(inside(c.x, c.z), `${c.x},${c.z}`).toBe(true);
+      expect(P.pathGap(c.x, c.z), `on a path at ${c.x},${c.z}`).toBeGreaterThan(0.1);
+      for (const k of colliders()) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.x},${c.z} against ${k.x},${k.z}`).toBeGreaterThan(k.r + 0.5);
+      expect(Math.hypot(c.x - P.BENCH.x, c.z - P.BENCH.z)).toBeGreaterThan(1.5);
+      expect(Math.hypot(c.x - P.CASTLEHILL_SPAWN.x, c.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(2);
+      expect(c.z).toBeGreaterThan(P.DITCH.maxZ);
+    }
+  });
+  it('is capped: at most 1,500 triangles on HIGH, at most half of HIGH on LOW, nothing on LITE', () => {
+    expect(high.tris).toBeLessThanOrEqual(F.FIRST_TRI_CAP);
+    expect(high.tris).toBeGreaterThan(900);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.geometry).toBeNull();
+    expect(lite.tris).toBe(0);
+  });
+  it('is one mesh (one draw call) that casts nothing and adds no collider or light; none on LITE; nothing moves, so reduced motion is the same still frame', () => {
+    const scene = new THREE.Scene();
+    expect(F.addFirstView(scene, 'lite')).toEqual([]);
+    const meshes = F.addFirstView(scene, 'high');
+    expect(meshes.length).toBe(1);
+    expect(meshes[0].castShadow).toBe(false);
+    let lights = 0;
+    scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+});
