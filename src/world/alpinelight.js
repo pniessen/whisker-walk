@@ -20,7 +20,8 @@ const col = (/** @type {number} */ hex, /** @type {number} */ a) => { const c = 
 
 /** The accumulator: quads and fans into plain arrays (position and RGBA colour); LOW keeps every other piece. */
 function makeAcc(/** @type {boolean} */ low) {
-  /** @type {number[]} */ const pos = [], rgba = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const rgba = [];
   let unit = 0;
   /** @type {V3} */ let hint = [0, 1, 0]; // the way the pieces face (the grass: up); a triangle is wound so its front looks that way
   const vert = (/** @type {V3} */ p, /** @type {RGBA} */ c) => { pos.push(p[0], p[1], p[2]); rgba.push(c[0], c[1], c[2], c[3]); };
