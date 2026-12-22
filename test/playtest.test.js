@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createJudge, patience, STUCK_AFTER, FAR_MOST, MORE_FOR } from '../scripts/playtest/judge.mjs';
 import { describeLook, parseKeys, tally } from '../scripts/playtest/game.mjs';
-import { TOOLS, GIVE_UP, toolsFor } from '../scripts/playtest/session.mjs';
+import { TOOLS, GIVE_UP, GO, toolsFor } from '../scripts/playtest/session.mjs';
 import { parseArgs, playerArgs, playerEnv, readStream } from '../scripts/playtest/run.mjs';
 import { storyView } from '../scripts/playtest/observe.mjs';
 import { PLAYERS, aheadOn, bearing, guideFor, loadJobStarts, nextMove, skim, walkTarget } from '../scripts/playtest/players.mjs';
@@ -126,7 +126,7 @@ describe('the player\'s isolation', () => {
   });
   it('gives every player the same six tools; only the impatient child may give up; the control alone is guided', () => {
     expect(toolsFor('careful')).toEqual(TOOLS);
-    expect(toolsFor('control')).toEqual(TOOLS);
+    expect(toolsFor('control')).toEqual([...TOOLS, GO]); // (the control's own: the guide's move)
     expect(toolsFor('impatient')).toEqual([...TOOLS, GIVE_UP]);
     expect(Object.entries(PLAYERS).filter(([, p]) => p.guide).map(([k]) => k)).toEqual(['control']);
     const args = playerArgs({ model: 'sonnet', mcpConfig: 'm.json', system: 's', maxUsd: 1, player: 'impatient' });
@@ -160,7 +160,7 @@ describe('the control player\'s guide', () => {
     const text = guideFor(item, raw, null, aim.via);
     expect(text).toContain('"The Gate nook, on the wall"');
     expect(text).toContain('waypoint 1 of');
-    expect(text.startsWith('NEXT MOVE: turn left 90 degrees, then hold w for 2.9 seconds')).toBe(true); // to the stair's foot, 13 m west
+    expect(text.startsWith('NEXT MOVE (the go tool does it for you): turn left 90 degrees, then hold w for 2.89 seconds')).toBe(true); // to the stair's foot, 13 m west
     expect(guideFor(item, { ...raw, story: { ...raw.story, told: true } })).toContain('told');
   });
   it('walks a search step\'s spots in turn, and finds an unnoticed job where its trouble waits', async () => {
@@ -179,10 +179,17 @@ describe('the control player\'s guide', () => {
     expect(aim.to.x).toBeGreaterThan(4); // along the path's first leg, east, not straight up the bank
     expect(walkTarget(item, { ...raw, cat: { x: 0, y: 6, z: 3 } }, new Map()).to).toMatchObject({ x: 4, z: -11.6 });
   });
+  it('keeps 3.5 m behind a follow step\'s animal, and creeps', () => {
+    const item = { id: 'venice-pigeons', place: 'venice', world: 'venice', watch: { type: 'job', job: 'venice-pigeons' } };
+    const raw = { job: 'venice-pigeons', index: 1, steps: ['listen', 'follow'], cat: { x: 0, y: 0, z: 0 }, view: 0, aim: { x: 30, z: 0 }, mover: { x: 10, z: 0 } };
+    const aim = walkTarget(item, raw, new Map());
+    expect(aim).toMatchObject({ follow: true, to: { x: 6.5, z: 0 } });
+    expect(guideFor(item, raw, null, null, aim)).toContain('A follow step');
+  });
   it('gives a winding way one short leg at a time, and says when the cat is there', () => {
     const item = { id: 'castlehill-story', place: 'castlehill', world: 'castlehill', watch: { type: 'story' } };
     const raw = { cat: { x: 0, y: 0, z: 0 }, view: 0, story: { key: '1.hello', goal: { x: 20, z: -20 }, level: null, words: 'Merlon', take: [] } };
-    expect(nextMove(raw, [{ x: 0, z: -20 }, { x: 20, z: -20 }], null, raw.story.goal)).toContain('no turn needed, then hold w for 1.3 seconds (6 m, one leg');
+    expect(nextMove(raw, [{ x: 0, z: -20 }, { x: 20, z: -20 }], null, raw.story.goal)).toContain('no turn needed, then hold w for 1.33 seconds (6 m, one leg');
     expect(nextMove({ ...raw, cat: { x: 19, z: -19 } }, null, null, raw.story.goal)).toContain('you are at the goal');
   });
   it('passes a walkthrough\'s waypoints in order only (a stair\'s top lies over the yard)', () => {

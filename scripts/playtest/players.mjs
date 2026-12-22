@@ -98,23 +98,34 @@ const LEG_M = 6; // how far along a winding route one move goes: short enough to
  * @param {any} raw @param {{ x: number, z: number }[] | null} route @param {any} via @param {any} goal
  */
 export function nextMove(raw, route, via, goal) {
-  if (!raw.cat || !goal) return '';
+  const m = moveFor(raw, route, via, goal);
+  if (!m) return '';
+  if (m.there) return 'NEXT MOVE: you are at the goal. Press the key the game shows (or wait a moment if none shows).\n';
+  const turn = Math.abs(m.deg) <= 12 ? 'no turn needed' : `turn ${m.deg > 0 ? 'right' : 'left'} ${Math.abs(m.deg)} degrees`;
+  return `NEXT MOVE (the go tool does it for you): ${turn}, then hold w for ${m.secs} seconds (${m.metres} m${m.leg ? ', one leg of a winding way' : ''}).\n`;
+}
+/**
+ * The next move as numbers: degrees to turn (right +), seconds to hold w; `there` when the cat is at the goal. The go tool makes it from a
+ * fresh state, because the camera is still swinging behind the cat after a walk and a turn told from the last picture came out tens of degrees off.
+ * @param {any} raw @param {{ x: number, z: number }[] | null} route @param {any} via @param {any} goal
+ */
+export function moveFor(raw, route, via, goal) {
+  if (!raw?.cat || !goal) return null;
   const leg = route && route.length >= 2 ? aheadOn([{ x: raw.cat.x, z: raw.cat.z }, ...route], raw.cat, LEG_M) : null;
   const to = leg ?? via ?? goal;
   const b = bearing(raw.cat, raw.view ?? 0, to);
-  if (!leg && !via && b.metres < 2) return 'NEXT MOVE: you are at the goal. Press the key the game shows (or wait a moment if none shows).\n';
-  const turn = Math.abs(b.deg) <= 12 ? 'no turn needed' : `turn ${b.deg > 0 ? 'right' : 'left'} ${Math.abs(b.deg)} degrees`;
-  const secs = Math.max(0.4, Math.min(4, Math.round((b.metres / WALK_MPS) * 10) / 10));
-  return `NEXT MOVE: ${turn}, then hold w for ${secs} seconds (${b.metres} m${leg ? ', one leg of a winding way' : ''}).\n`;
+  if (!leg && !via && b.metres < 2) return { there: true, deg: 0, secs: 0, metres: b.metres, leg: false };
+  return { there: false, deg: b.deg, secs: Math.max(0.25, Math.min(4, Math.round((b.metres / WALK_MPS) * 100) / 100)), metres: b.metres, leg: !!leg };
 }
 
 /**
  * The control player's GUIDE for the item, from the judge's state (never shown to a newcomer): the next move first, then the step and its goal.
  * @param {import('./items.mjs').Item} item @param {any} raw the seam's state @param {{ x: number, z: number }[] | null} [route] the way to walkTarget()
  */
-export function guideFor(item, raw, route = null, via = null) {
+export function guideFor(item, raw, route = null, via = null, aim = /** @type {{ goal?: any, follow?: boolean } | null} */ (null)) {
   const up = via ? ` The way goes first by ${via.what}${via.n ? ` (waypoint ${via.n} of ${via.of})` : ''}.` : '';
-  return `${nextMove(raw, route, via, goalFor(item, raw))}${guideLine(item, raw)}${up}`;
+  const follow = aim?.follow ? ' (A follow step: keep a few metres behind the animal; the go tool creeps after it.)' : '';
+  return `${nextMove(raw, route, via, aim?.goal ?? goalFor(item, raw))}${guideLine(item, raw)}${up}${follow}`;
 }
 
 /** The point the control and the pilot walk to now: the walkthrough's next waypoint (a raised goal), else the goal itself. */
@@ -124,9 +135,17 @@ export function walkTarget(/** @type {import('./items.mjs').Item} */ item, /** @
   const list = goal && raw.cat ? waypointsFor(item.world ?? item.place, key) : null;
   // a search step (three ripples) is several spots, all to be walked up to: they count as waypoints, in the recipe's own order
   const spots = item.watch.type === 'job' && raw.job && raw.items?.length && raw.cat ? raw.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, what: `spot ${i + 1} to walk up to` })) : null;
+  // a follow step (the pigeons, the pika): the animal moves on only while she keeps behind it, so she aims 3.5 m short of where it is now
+  if (item.watch.type === 'job' && raw.mover && raw.cat && raw.steps?.[raw.index] === 'follow') {
+    const dx = raw.mover.x - raw.cat.x, dz = raw.mover.z - raw.cat.z, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - 3.5) / d;
+    const behind = { x: raw.cat.x + dx * k, z: raw.cat.z + dz * k };
+    return { goal: behind, via: null, to: behind, follow: true };
+  }
   // below the world's one way up (Castle Hill's winding path): a point a few metres along it, as a waypoint with no route of its own (n 0)
   const up = goal ? approachFor(item.world ?? item.place, raw.cat) : null;
-  const along = up ? aheadOn(up.path, raw.cat, LEG_M) : null;
+  // (off the path by more than a metre, the point is only 2 m on, so the move steers back onto it instead of running beside it: second control run)
+  const nearest = up ? aheadOn(up.path, raw.cat, 0) : null;
+  const along = up ? aheadOn(up.path, raw.cat, nearest && Math.hypot(nearest.x - raw.cat.x, nearest.z - raw.cat.z) > 1 ? 2 : LEG_M) : null;
   if (up && along) { const via = { ...along, what: up.what, n: 0, of: 0 }; return { goal, via, to: via }; }
   const via = list ? nextWaypoint(list, raw.cat, memo, String(key)) : spots ? nextWaypoint(spots, raw.cat, memo, `${key}.spots`) : null;
   return { goal, via, to: via ?? goal };

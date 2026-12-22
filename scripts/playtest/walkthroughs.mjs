@@ -43,13 +43,13 @@ export const approachFor = (/** @type {string} */ world, /** @type {{ y?: number
 export const waypointsFor = (/** @type {string} */ world, /** @type {string | null | undefined} */ key) => (key ? /** @type {Record<string, Record<string, readonly { x: number, z: number, what: string }[]>>} */ (WALKTHROUGHS)[world]?.[key] ?? null : null);
 
 /**
- * The next waypoint not yet reached on this step. `memo` keeps, per step key, how many are passed (one counts when she is within 1.8 m of it).
+ * The next waypoint not yet reached on this step. `memo` keeps, per step key, how many are passed (one counts when she is within 1.2 m of it).
  * @param {readonly { x: number, z: number, what: string }[]} via @param {{ x: number, z: number }} cat @param {Map<string, number>} memo @param {string} key
  */
 export function nextWaypoint(via, cat, memo, key) {
   let i = memo.get(key) ?? 0;
   // in order only: a stair's top lies over the courtyard, so passing under it must not count
-  while (i < via.length && Math.hypot(via[i].x - cat.x, via[i].z - cat.z) < 1.8) i++;
+  while (i < via.length && Math.hypot(via[i].x - cat.x, via[i].z - cat.z) < 1.2) i++; // (1.2 m: at 1.8 a 2.4 m ledge's corner was cut, Granite's climb, 2026-12-22)
   memo.set(key, i);
   return i < via.length ? { ...via[i], n: i + 1, of: via.length } : null;
 }

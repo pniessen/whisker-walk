@@ -71,7 +71,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
     return Object.fromEntries(['race', 'hop', 'stalk', 'sniff', 'brave', 'lend'].map((k) => [k, (k === 'race' ? /** @type {{ state?: string } | null} */ (s?.race ?? null) : all[k])?.state ?? null]));
   };
   /** The running race's next hoop (for the control's guide). */
-  const raceNext = (/** @type {Walk | null} */ s) => { const r = /** @type {{ state?: string, currentRing?: number, rings?: Pt[] } | null | undefined} */ (/** @type {unknown} */ (s?.race)); return r?.state === 'running' && r.rings ? spot(r.rings[r.currentRing ?? 0]) : null; };
+  const raceNext = (/** @type {Walk | null} */ s) => { const r = /** @type {{ state?: string, currentRing?: number, rings?: Pt[] } | null | undefined} */ (/** @type {unknown} */ (s?.race)); return r?.state === 'running' && r.rings ? spot(r.rings[(r.currentRing ?? 1) - 1]) : null; }; // (currentRing counts from 1, as the HUD does)
   // The place story running on this walk: its open step (the cue's key, goal and words) and its state. A story that takes a step by
   // itself (Castle Hill's 90 idle seconds) is noted, so the judge never counts that step as the player's.
   const nudged = /** @type {string[]} */ ([]);
@@ -116,7 +116,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
         walking: !!s, cat: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 10) / 10 } : null,
         job: j?.recipe?.id ?? null, index, steps: j?.recipe?.steps?.map((x) => x.kind ?? '?') ?? null, done: !!j?.done,
         meant: j?.recipe?.steps?.map((x) => x.kidSays ?? '') ?? null, // what a child is meant to think at each step, for the report
-        aim: spot(step?.where) ?? spot(step?.itemAt), items: /** @type {{ items?: Pt[] } | undefined} */ (step)?.items?.map((p) => spot(p)) ?? null, waiting: j?.troubles ?? [], prompt: s?.prompt ? true : false,
+        aim: spot(step?.where) ?? spot(step?.itemAt), items: /** @type {{ items?: Pt[] } | undefined} */ (step)?.items?.map((p) => spot(p)) ?? null, mover: spot(/** @type {{ mover?: Pt | null }} */ (/** @type {unknown} */ (j))?.mover), waiting: j?.troubles ?? [], prompt: s?.prompt ? true : false,
       };
     },
     // The judge's "move on": the job counts step `step` of job `id` as done (a job not yet noticed starts instead), and the cat is set where that step ends.

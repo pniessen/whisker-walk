@@ -7,7 +7,7 @@ import { describeLook } from './game.mjs';
 import { createJudge } from './judge.mjs';
 import { PLACES } from './places.mjs';
 import { observe, progressOf } from './observe.mjs';
-import { PLAYERS, guideFor, loadJobStarts, skim, walkTarget } from './players.mjs';
+import { PLAYERS, guideFor, loadJobStarts, moveFor, skim, walkTarget } from './players.mjs';
 
 export const MAX_ACTIONS = 150;
 // The most actions a session may take, by kind of item (a story has several steps, an errand one).
@@ -36,8 +36,13 @@ export const TOOLS = Object.freeze([
   tool('wait', 'Do nothing and watch for a few seconds.', { seconds: { type: 'number', description: '1 to 4' } }, ['seconds']),
 ]);
 export const GIVE_UP = Object.freeze({ name: 'give_up', description: 'Stop trying, because you are bored or stuck. Say why in a few words.', inputSchema: { type: 'object', properties: { why: { type: 'string', description: 'Why you are giving up.' } }, required: ['why'] } });
-/** The tools a kind of player has: the same six for all, and the impatient child may give up. */
-export const toolsFor = (/** @type {string} */ kind) => (PLAYERS[/** @type {keyof typeof PLAYERS} */ (kind)]?.giveUp ? [...TOOLS, GIVE_UP] : TOOLS);
+/** The control's own (never a newcomer's): the guide's NEXT MOVE, made from where the cat is at that moment. */
+export const GO = Object.freeze(tool('go', 'Make the NEXT MOVE the guide gives: the turn and the walk, measured afresh from where you are now.'));
+/** The tools a kind of player has: the same six for all; the impatient child may give up; the control may make the guide's move. */
+export const toolsFor = (/** @type {string} */ kind) => {
+  const p = PLAYERS[/** @type {keyof typeof PLAYERS} */ (kind)];
+  return p?.giveUp ? [...TOOLS, GIVE_UP] : p?.guide ? [...TOOLS, GO] : TOOLS;
+};
 
 /** A short count of what the player tried, for the record. */
 export const triedWords = (/** @type {{ tool: string, input?: Record<string, unknown> }[]} */ tried) => tried.map((t) => `${t.tool} ${Object.values(t.input ?? {}).join(' ')}`.trim()).join(', ');
@@ -75,9 +80,9 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
   const seenNow = async () => { last = await game.state(); return observe(what, last, from, keys); };
 
   /** What this player is told: a skimming child gets the first words of each line; the control gets its guide. */
-  function tell(/** @type {any} */ l, /** @type {{ x: number, z: number }[] | null} */ route, /** @type {any} */ via) {
+  function tell(/** @type {any} */ l, /** @type {{ x: number, z: number }[] | null} */ route, /** @type {any} */ via, /** @type {any} */ aim = null) {
     const words = who.skim ? describeLook({ ...l, text: l.text.map((t) => skim(t, who.skim)), toasts: l.toasts.map((t) => skim(t, who.skim)) }) : describeLook(l);
-    return who.guide && last ? `${words}\n\n${guideFor(what, last, route, via)}` : words;
+    return who.guide && last ? `${words}\n\n${guideFor(what, last, route, via, aim)}` : words;
   }
   const passed = /** @type {Map<string, number>} */ (new Map()); // the control's walkthrough waypoints passed, per step
   async function view(note = '') {
@@ -87,7 +92,7 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
     last = await game.state();
     const aim = who.guide ? walkTarget(what, last, passed) : null;
     const route = aim?.to && (!aim.via || aim.via.n === 1) ? await game.route(aim.to.x, aim.to.z).catch(() => null) : null;
-    const words = tell(l, route, aim?.via ?? null);
+    const words = tell(l, route, aim?.via ?? null, aim);
     return { file, words, content: [...(l.before ?? []).map(picture), picture(l.jpeg), { type: 'text', text: `${note}${l.before?.length ? 'The pictures are a moment apart, in order: the last one is now.\n\n' : ''}${words}` }] };
   }
 
@@ -127,7 +132,16 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
     else if (name === 'press') await game.press(a.key);
     else if (name === 'turn') await game.turn(a.direction, a.degrees);
     else if (name === 'wait') await game.wait(Number(a.seconds) * 1000);
-    else if (name === 'click') {
+    else if (name === 'go' && who.guide) {
+      last = await game.state();
+      const aim = walkTarget(what, last, passed);
+      const route = aim.to && (!aim.via || aim.via.n === 1) ? await game.route(aim.to.x, aim.to.z).catch(() => null) : null;
+      const m = moveFor(last, route, aim.via, aim.goal);
+      if (!m) return 'The guide has no move just now.\n\n';
+      if (m.there) return 'You are at the goal: no move to make.\n\n';
+      if (Math.abs(m.deg) > 3) await game.turn(m.deg > 0 ? 'right' : 'left', Math.abs(m.deg));
+      await game.hold(aim.follow ? 'shift+w' : 'w', m.secs * 1000);
+    } else if (name === 'click') {
       if (a.button && /head home/i.test(a.button)) return 'You decide to keep playing for now.\n\n';
       if (a.button) { if (!(await game.click(a.button))) return `There is no button with "${a.button}" on it.\n\n`; }
       else if (Number.isFinite(Number(a.x)) && Number.isFinite(Number(a.y))) await game.clickAt(Number(a.x), Number(a.y));
