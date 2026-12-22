@@ -72,10 +72,10 @@ function drawVines(/** @type {import('three').Scene} */ scene, /** @type {'high'
   const vines = (list, shape, all, sd) => {
     if (!list.length) return;
     const avg = list.reduce((n, b) => n + b.s, 0) / list.length; // one height and width for the draw; each wall's own size is its instance scale (0.8 to 1.2 of the average, so never past the kit's 2.6 m)
-    const h = makeVine({ placements: list.map((b) => ({ x: b.x, z: b.z, y: P.hillY(b.z), yaw: 0, scale: b.s / avg, colour: BRACT[(Math.round(b.x * 10) & 1) ^ (b.colour === 0xc46a9a ? 0 : 1)] })), colours: [BRACT[0]], height: avg + 0.14, width: 1.6 * avg, tier: shape === 'high' ? t : t === 'high' ? 'low' : t, keep: all ? 'all' : undefined, seed: sd, reducedMotion });
+    const h = makeVine({ placements: list.map((b) => ({ x: b.x, z: b.z, y: P.hillY(b.z), yaw: 0, scale: b.s / avg, colour: BRACT[(Math.round(b.x * 10) & 1) ^ (b.colour === 0xc46a9a ? 0 : 1)] })), colours: [BRACT[0]], height: avg - 0.02, width: 1.6 * avg, tier: shape === 'high' ? t : t === 'high' ? 'low' : t, keep: all || t === 'low' ? 'all' : undefined, seed: sd, reducedMotion });
     handles.push(h); scene.add(h.object);
     stats.vines += h.stats.count; stats.vineTris += h.stats.count * h.stats.trianglesEach; stats.draws += h.stats.draws;
-    for (const b of list) if (t === 'high' || keptOnLow(b.x, b.z, sd)) vineCovered.add(key(b.x, b.z));
+    for (const b of list) vineCovered.add(key(b.x, b.z)); // (LOW draws every wall's light vine, keep: 'all'; only LITE returns before this)
   };
   vines(walls.filter((_, i) => near.has(i)), 'high', false, 53);
   vines(walls.filter((_, i) => !near.has(i)), 'low', t === 'high', 54);
@@ -89,20 +89,8 @@ function drawVines(/** @type {import('three').Scene} */ scene, /** @type {'high'
  */
 export function bougainvilleaParts(/** @type {{ x: number, z: number, s: number, colour: number }} */ b, /** @type {number} */ y) {
   if (vineCovers(b.x, b.z)) return [];
-  const s = b.s, top = y + 1.0 * s, tone = [b.colour, 0xd0558f, 0xc46a9a, 0xe07aa8, 0xb85f8e];
-  /** @type {[string, import('three').BufferGeometry][]} */ const out = [];
-  if (rung === 'lite') return [['bloom', paint(blob(b.x, y + 1.05 * s, b.z, 0.8 * s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1)]]; // LITE: the world as it was
-  const j = (/** @type {number} */ k) => hash01(b.x, b.z, 60 + k) - 0.5; // a little seeded unevenness per lump
-  out.push(['bloom', paint(blob(b.x, top - 0.1 * s, b.z - 0.05, 0.62 * s, 90, { detail: 0, squash: 0.8 }), 0x4d7a3d, 0.3)]); // the green heart, seen between the flowers
-  for (let i = 0; i < 5; i++) { // the crown heap: wide lumps over the whole wall top, two heights, so the wall's own white edge is covered
-    const u = (i / 4 - 0.5) * 1.7 * s, r = (0.64 + j(i) * 0.3 + (i % 2) * 0.1) * s;
-    out.push(['bloom', paint(blob(b.x + u, top + (0.22 + (i % 2) * 0.2 + j(i + 9) * 0.2) * s, b.z + j(i + 3) * 0.2, r, 71 + i, { detail: 0, squash: 0.75 }), tone[i % 5], 0.25)]);
-  }
-  for (let i = 0; i < 4; i++) { // the spill down the faces of the wall: big lumps hanging over both faces, covering most of the white
-    const side = i % 2 ? 1 : -1, face = i < 2 ? 1 : -1, u = side * (0.42 + j(i + 20) * 0.2) * s;
-    out.push(['bloom', paint(blob(b.x + u, y + 0.1 * s, b.z + face * 0.3, 0.5 * s, 81 + i, { detail: 0, squash: 0.4 }), tone[(i + 2) % 5], 0.2)]); // (flat and under knee height: fallen blossom at the wall's foot, not a solid lump)
-  }
-  return out;
+  if (rung !== 'lite') return []; // (HIGH and LOW draw the kit's vine on every wall; the pink plate heap is gone)
+  return [['bloom', paint(blob(b.x, y + 1.05 * b.s, b.z, 0.8 * b.s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1)]]; // LITE: the world as it was
 }
 
 /** The kit's own rule for LOW (hash01 of the place under the seed): which crowns it keeps. Pinned by a test row against the kit's real count. */

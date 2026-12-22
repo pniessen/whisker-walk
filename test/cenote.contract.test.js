@@ -596,10 +596,8 @@ describe('Cenote Pueblo: beauty pass "big plants" (fig and tamarind crowns, cour
     const proxies = scene.children.flatMap((g) => g.children).filter((c) => c.name.endsWith(':shadow'));
     expect(proxies.length, 'a shade stand-in for each crown draw').toBe(2); expect(proxies.every((p) => p.castShadow)).toBe(true);
     const low = new THREE.Scene(), ls = BP.drawBigPlants(low, 'low');
-    expect(ls.vines).toBeLessThan(Q.bougainvillea().length); expect(ls.vines).toBeGreaterThan(0);
-    const bare = Q.bougainvillea().filter((b) => !BP.vineCovers(b.x, b.z));
-    expect(bare.length + ls.vines).toBe(Q.bougainvillea().length);
-    for (const b of bare) expect(BP.bougainvilleaParts(b, 0).length, 'the old heap stays on a wall with no vine').toBeGreaterThan(0);
+    expect(ls.vines, 'LOW draws the light vine on every wall (keep: all), no pink plates').toBe(Q.bougainvillea().length);
+    for (const b of Q.bougainvillea()) { expect(BP.vineCovers(b.x, b.z)).toBe(true); expect(BP.bougainvilleaParts(b, 0)).toEqual([]); }
     BP.drawBigPlants(new THREE.Scene(), 'lite'); for (const b of Q.bougainvillea()) expect(BP.vineCovers(b.x, b.z)).toBe(false);
     BP.drawBigPlants(new THREE.Scene(), 'high');
   });
