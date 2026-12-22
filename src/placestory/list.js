@@ -227,6 +227,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/bamboo/index.js',
     load: () => import('./bamboo/index.js'),
   },
+  // Clack's Grand Opening (Tiny Town, a dev-switch world: ?tinytown=1). Seven beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  tinytown: {
+    module: 'src/placestory/tinytown/index.js',
+    load: () => import('./tinytown/index.js'),
+  },
   // The Boat That Must Reach the Top (Canal Lock: only with ?canallock=1, which the story's own start checks). Four stages, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   canallock: {
     module: 'src/placestory/canallock/index.js',
