@@ -6,6 +6,7 @@ import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
+import { stageBark, toGeometry } from './lakefenbark.js';
 import { addGround } from './lakefenground.js';
 import { addLandmark } from './lakefenlandmark.js';
 import { drawTent, drawLog, blanketGeometry } from './lakefencamp.js';
@@ -23,7 +24,7 @@ function post(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x:
 
 function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const F = P.FIRE;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < (M.lvl ? 0 : 10); i++) { // (with the rock-and-bark pass, lakefenbark.js draws the ring, the logs, the snags and the shore stones)
     const a = (i / 10) * Math.PI * 2;
     kit.put('stone', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(0.22, 0), F.x + Math.cos(a) * 0.85, 0.12, F.z + Math.sin(a) * 0.85, { sy: 0.8, yaw: a }), STONE, hash01(i, 1, 2) * 2 - 1));
   }
@@ -34,7 +35,7 @@ function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const [r, h, y, c, dx, dz] of [[0.28, 0.9, 0.7, 0xff8a2c, -0.14, 0.05], [0.24, 1.05, 0.78, 0xffb43c, 0.12, -0.08], [0.16, 0.7, 0.62, 0xffe48a, 0.05, 0.2]]) {
     kit.put('glow', M.glow, K.paint(K.place(new THREE.ConeGeometry(r, h, 7), F.x + dx, y, F.z + dz), c), { noCast: true });
   }
-  for (const l of P.LOGS) drawLog(kit, M, l);
+  for (const l of M.lvl ? [] : P.LOGS) drawLog(kit, M, l); // (with the rock-and-bark pass, lakefenbark.js draws the log seats; this is their plain shape)
   for (const t of P.TENTS) drawTent(kit, M, t);
   const B = P.BLANKET_LINE;
   for (const k of [-1, 1]) kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.06, 0.08, 2, 6), B.x + k * B.half, 1, B.z), WOOD));
@@ -63,7 +64,7 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('paper', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.46, 14, 10), D.x, 1.78, D.z + 0.08, { sy: 1.2 }), DARK_PAPER));
   for (const y of [1.22, 2.33]) kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.24, 0.24, 0.09, 12), D.x, y, D.z + 0.08), WOOD));
   for (const p of P.FEN_LANTERNS) post(kit, M, p, false);
-  for (const t of P.SNAGS) {
+  for (const t of M.lvl ? [] : P.SNAGS) {
     kit.put('snags', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.1 * t.s, 0.26 * t.s, 3.4 * t.s, 6), t.x, 1.7 * t.s, t.z), 0x6e6672));
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + t.x, len = (1.1 + hash01(t.x, t.z, i) * 0.6) * t.s;
@@ -85,12 +86,14 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
-    const M = K.lakefenMaterials();
+  draw(/** @type {THREE.Scene} */ scene, /** @type {string | undefined} */ tier) {
+    const M = K.lakefenMaterials(tier);
     const kit = K.createKit('lakefenb');
     drawCamp(kit, M);
     drawCanoe(kit, M);
     drawFen(kit, M);
+    const bark = stageBark(M.lvl);
+    if (bark) for (const k of ['stone', 'wood', 'snags']) kit.put(k, M.paint, toGeometry(bark[/** @type {'stone' | 'wood' | 'snags'} */ (k)]));
     for (const m of kit.meshes()) scene.add(m);
     for (const p of [...P.CAMP_LANTERNS, ...P.JETTY_LANTERNS, P.FIRE]) { // each lit thing leaves a warm pool on the ground (render/dusk.js reads lampGlobeY)
       const lamp = new THREE.Object3D();
