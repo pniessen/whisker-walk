@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { graniteMaterials, addKit } from './granitewall.js';
 import { hash01 } from './hashmath.js';
 import { graniteBoulder, graniteRockMaterial } from './graniterock.js';
+import { giantTrunk } from './granitegiants.js';
 
 const SAND = 0xb09f84, WOOD = 0x7a5430;
 const PINE = [0x2f6b3b, 0x3a7a43, 0x2a5e36, 0x44854b];
@@ -98,11 +99,8 @@ function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {
 
 function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.GROVE.forEach((g, i) => {
-    const mid = g.h * 0.5;
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.0, g.r * 1.28, mid, 9, 1, true), g.x, mid / 2, g.z), 0x8c4a30, hash01(g.x, g.z, 3) - 0.5));
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 0.62, g.r * 1.0, g.h - mid, 9, 1, true), g.x, mid + (g.h - mid) / 2, g.z), 0x9a5a3a, hash01(g.x, g.z, 4) - 0.5));
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.28, g.r * 1.45, 1.4, 9, 1, true), g.x, 0.7, g.z), 0x7a3f2a, 0)); // the root flare
-    [[g.h - 1.5, 4.4, 8], [g.h + 3.2, 3.3, 7], [g.h + 7, 2.1, 6]].forEach(([y, r, h], k) => kit.put('trees', M.paint, K.paint(K.place(new THREE.ConeGeometry(r, h, 8, 1, true), g.x, y, g.z), 0x2d5a36, i * 0.2 + k * 0.15)));
+    kit.put('trees', M.paint, giantTrunk(g)); // the fluted trunk (granitegiants.js); the crown is the nature kit's conifer in the life stage
+    kit.put('trees', M.paint, K.paint(K.place(new THREE.ConeGeometry(1.2, 5, 6, 1, true), g.x, g.h + 2.5, g.z), 0x2d5a36, i * 0.2)); // a leader at the top, the whole crown where the life stage is off (LITE)
   });
 }
 

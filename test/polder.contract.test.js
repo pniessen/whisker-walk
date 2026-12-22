@@ -428,6 +428,54 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
   });
 });
 
+// Beauty pass, the far view and the air (src/world/polderfar.js): a layered horizon and cumulus beyond the walk, and the soft shadows of those clouds on the grass.
+describe('Tulip Polder: the far view and the air (beauty pass)', async () => {
+  const F = await import('../src/world/polderfar.js');
+  const lowT = { name: 'low' }, liteT = { bare: true };
+  const trisOf = (/** @type {any} */ t) => { const s = F.farSoups(t); return s.land.tris() + s.sky.tris(); };
+  const radiusOf = (/** @type {number[]} */ pos, /** @type {number} */ i) => Math.hypot(pos[i], pos[i + 2]);
+  it('is the same every time and reads no clock and draws no random number', () => {
+    const a = F.farSoups(null), b = F.farSoups(null);
+    expect(a.land.pos).toEqual(b.land.pos);
+    expect(a.sky.col).toEqual(b.sky.col);
+    expect(readSource('src/world/polderfar.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('keeps the land past the walk (98 to 135 m out) and the cloud shadows flat on the grass inside the polder, so nothing can be walked into or stood on', () => {
+    const { land, sky } = F.farSoups(null);
+    for (let i = 0; i < land.pos.length; i += 3) { const r = radiusOf(land.pos, i); expect(r, 'land radius').toBeGreaterThan(F.FAR.ring.min - 6); expect(r, 'land radius').toBeLessThan(F.FAR.ring.max + 3); }
+    for (let i = 0; i < sky.pos.length; i += 3) {
+      if (sky.pos[i + 1] < 1) { expect(sky.pos[i + 1]).toBeCloseTo(0.07, 5); expect(radiusOf(sky.pos, i)).toBeLessThan(F.FAR.shadowRadius + 12); } // (a shadow: flat, low, inside the bounds' reach)
+      else expect(radiusOf(sky.pos, i)).toBeGreaterThan(F.FAR.cloudRing.min - 40); // (a cloud: out in the sky)
+    }
+    for (const c of area.colliders) expect(Math.hypot(c.x, c.z) + c.r, 'no collider reaches the far ring').toBeLessThan(F.FAR.ring.min);
+  });
+  it('caps the triangles, draws at most two meshes, halves on the low rung and draws nothing on the bare one', () => {
+    expect(trisOf(null)).toBeLessThanOrEqual(F.FAR.tris);
+    expect(trisOf(lowT)).toBeLessThanOrEqual(trisOf(null) / 2);
+    expect(trisOf(liteT)).toBe(0);
+    for (const [tier, meshes, tris] of /** @type {[any, number, number][]} */ ([[null, 2, trisOf(null)], [lowT, 2, trisOf(lowT)], [liteT, 0, 0]])) {
+      const s = new THREE.Scene(), a = build(s);
+      a.life({ tier });
+      const far = /** @type {THREE.Object3D} */ (s.getObjectByName('polder:far'));
+      let n = 0, t = 0;
+      far.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && far.visible) { n++; t += m.geometry.attributes.position.count / 3; } });
+      expect(n).toBe(meshes);
+      expect(t).toBe(tris);
+    }
+  });
+  it('turns the sky slowly with the clock and holds one still frame under reduced motion', () => {
+    const turnOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Object3D} */ (s.getObjectByName('polder:far-sky')).rotation.y;
+    const sl = new THREE.Scene(), sh = new THREE.Scene(), live = build(sl).life({}), held = build(sh).life({ reducedMotion: true });
+    const t0 = turnOf(sl), h0 = turnOf(sh);
+    for (let i = 0; i < 100; i++) { live.update(0.1, i * 0.1, undefined); held.update(0.1, i * 0.1, undefined); }
+    expect(turnOf(sl)).toBeGreaterThan(t0);
+    expect(turnOf(sl) - t0).toBeLessThan(0.2);
+    expect(turnOf(sh)).toBe(h0);
+    expect(h0).toBe(F.FAR.stillAngle);
+    for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
+  });
+});
+
 const K = await import('../src/world/polderland.js');
 describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*.js)', () => {
   const places = K.tulipPlacements();
@@ -456,5 +504,75 @@ describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*
     live.update(0.1, 9, { x: 21, z: 3 });
     expect(u(a).uTime.value).toBe(9);
     for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
+  });
+});
+
+// Birds and insects (a beauty pass): three lapwings on the grass by the entry track, a butterfly on the east edge of the white-and-red tulip field, the storks redrawn (src/world/polderbirds.js, polderstork.js).
+describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
+  const W = await import('../src/world/polderbirds.js');
+  const LP = await import('../src/world/tulippolderlifeplan.js');
+  const { storkBodyGeo, storkWingsGeo } = await import('../src/world/polderstork.js');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const pos = (/** @type {ReturnType<typeof W.createPolderWings>} */ w) => Array.from(/** @type {THREE.Mesh} */ (w.birds.object.children[0]).geometry.attributes.position.array);
+  it('draws the same flock for the same seed, with two draws and a lean triangle count', () => {
+    const a = W.createPolderWings({}), b = W.createPolderWings({});
+    expect(pos(a)).toEqual(pos(b));
+    expect(a.info.drawCalls).toBe(2);
+    expect(a.info.count).toBe(W.LAPWING_HOMES.length + W.INSECT_HOMES.length);
+    expect(a.info.triangles).toBeLessThan(1700);
+    a.dispose(); b.dispose();
+  });
+  it('keeps the lapwings\' homes and the grass they feed on inside the bounds, off the paths, the water and every collider; they stay there while they walk', () => {
+    const circles = P.polderColliders();
+    for (const h of W.LAPWING_HOMES) {
+      expect(W.lapwingOk(h.x, h.z, circles), 'home ' + h.x + ',' + h.z).toBe(true);
+      expect(P.pathGap(h.x, h.z), 'five metres or more from the entry track\'s edge').toBeGreaterThan(5);
+    }
+    const w = W.createPolderWings({}), cat = { x: 48, z: 24 };
+    for (let t = 0; t < 120; t += 0.25) {
+      w.update(t, t > 60 ? cat : null);
+      for (const s of w.birds.birds) if (s.mode !== 3) expect(W.lapwingOk(s.x, s.z, circles) || Math.hypot(s.x - s.hx, s.z - s.hz) < 9, 'lapwing at ' + t).toBe(true);
+    }
+    w.dispose();
+  });
+  it('sets every insect site on a tulip of the east edge of the F4 field, at the height of its bloom, away from the paths and the water', () => {
+    const sites = W.insectSites();
+    expect(sites.length).toBeGreaterThan(8);
+    for (const [x, y, z] of sites) {
+      expect(P.pathGap(x, z)).toBeGreaterThan(3);
+      expect(P.inWater(x, z)).toBe(false);
+      expect(y).toBeGreaterThan(0.25); expect(y).toBeLessThan(0.55);
+    }
+    for (const { x, z } of W.INSECT_HOMES) { expect(P.pathGap(x, z)).toBeGreaterThan(3); expect(P.inWater(x, z)).toBe(false); }
+  });
+  it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
+    const hi = W.createPolderWings({ tier: tier(0) }), lo = W.createPolderWings({ tier: tier(3) }), lite = W.createPolderWings({ tier: tier(6) }), bare = W.createPolderWings({ tier: { bare: true } });
+    expect(lo.info.count).toBeLessThanOrEqual(Math.ceil(hi.info.count / 2) + 1);
+    expect(lo.info.triangles).toBeLessThan(hi.info.triangles);
+    expect(lite.info.count).toBe(0); expect(bare.info.count).toBe(0);
+    const still = W.createPolderWings({ reducedMotion: true }), first = pos(still);
+    for (let t = 0; t < 30; t += 0.5) still.update(t, { x: 45, z: 22 });
+    expect(pos(still)).toEqual(first);
+    for (const w of [hi, lo, lite, bare, still]) expect(() => { w.dispose(); w.dispose(); }).not.toThrow();
+  });
+  it('calls with the game\'s own peep only while she is near the lapwings, and not oftener than every nine seconds', () => {
+    const calls = /** @type {number[]} */ ([]);
+    const w = W.createPolderWings({ audio: { peep: () => { calls.push(1); } } });
+    for (let t = 0; t < 60; t += 0.5) w.update(t, { x: -30, z: -30 });
+    expect(calls).toEqual([]);
+    for (let t = 60; t < 100; t += 0.5) w.update(t, { x: 47, z: 24 });
+    expect(calls.length).toBeGreaterThan(0); expect(calls.length).toBeLessThanOrEqual(5);
+    w.dispose();
+  });
+  it('redraws the storks in the same two pieces, lean, with wings that are one sheet of white coverts and black flight feathers', () => {
+    const body = storkBodyGeo(), wings = storkWingsGeo();
+    expect(tris(body)).toBeLessThan(180); expect(tris(wings)).toBeLessThan(60);
+    const g = wings.getAttribute('color'), seen = new Set(Array.from({ length: g.count }, (_, i) => g.getX(i).toFixed(2)));
+    expect(seen.size).toBeGreaterThan(1);
+    const life = build(new THREE.Scene()).life({});
+    expect(life.group.children.map((c) => c.name)).toEqual(expect.arrayContaining(['polder:storks', 'polder:stork-wings', 'polder:ducks', 'polder:wings']));
+    expect(LP.LIFE_COUNTS.lifeTris).toBeLessThanOrEqual(5000); // (1.25 times the 4,000 of 2026-12-21)
+    life.dispose();
   });
 });
