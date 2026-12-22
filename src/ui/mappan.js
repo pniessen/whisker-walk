@@ -105,7 +105,7 @@ function refit(view, box, world, minScale, from = /** @type {{ w: number, h: num
 // Wires the map in `frame` (.wm-frame, holding svg.world-map and the
 // [data-wm-zoom] buttons). Null when there is no map, or it has no size yet.
 export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = null, view = null, onView = () => {} } = /** @type {any} */ ({})) {
-  const found = frame?.querySelector?.('svg.world-map, [data-landscape]');
+  const found = frame?.querySelector?.('svg.world-map') ?? frame?.querySelector?.('[data-landscape]');
   const svg = found?.hasAttribute?.('data-landscape') ? fillLandscape(found) : found; // (the landscape map's start-up shell is swapped for its drawing)
   if (!svg) return null;
   const readBox = () => {

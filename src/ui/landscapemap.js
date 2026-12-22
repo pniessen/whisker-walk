@@ -21,7 +21,7 @@ const BEYOND = 6000;
 // Region names and badges (the words move to both word sets in slice 5); `at` is where the badge and the caption sit.
 /** @type {Record<string, { name: string, short: string, icon: string, at: [number, number] }>} */
 export const REGION_LOOK = {
-  home: { name: 'Home and clan lands', short: 'Home', icon: '🏡', at: [2560, 1000] },
+  home: { name: 'Home Land', short: 'Home', icon: '🏡', at: [2560, 1000] },
   farm: { name: 'Farm and flower country', short: 'Farms', icon: '🌻', at: [3240, 800] },
   snow: { name: 'Snow and ice', short: 'Snow', icon: '❄️', at: [2240, 140] },
   mountains: { name: 'Mountains and big forests', short: 'Mountains', icon: '🌲', at: [560, 1180] },
@@ -139,7 +139,7 @@ function roadsHtml(shown) {
       by.beam.push(`M${n(x)} ${n(y - 30)} L${n(x)} ${n(y - 330)}`);
     } else by[r.kind].push(smooth(roadPoints(r), false));
   }
-  const g = (/** @type {string} */ cls, /** @type {string[]} */ ds) => (ds.length ? `<path class="${cls}" d="${ds.join(' ')}"/>` : '');
+  const g = (/** @type {string} */ cls, /** @type {string[]} */ ds) => (ds.length ? `<path class="${cls}" d="${escapeHtml(ds.join(' '))}"/>` : '');
   return `<g class="wm-roads ls-roads">${g('ls-boat', by.boat)}${g('ls-road-edge', by.road)}${g('ls-road', by.road)}${g('ls-path', by.path)}${g('ls-secret', by.secret)}`
     + `${g('ls-beam-glow', by.beam)}${g('ls-beam', by.beam)}</g>`;
 }
@@ -178,7 +178,7 @@ function wordsHtml(l, inner, ax, ay, extra = 0) {
   const lh = l.font * 1.18, top = l.cy - (l.lines.length * lh) / 2, tx = l.cx - extra / 2; // (the words left of the marks)
   const text = l.lines.map((t, i) => `<tspan x="${n(tx)}" y="${n(top + lh * i + l.font * 0.92)}">${escapeHtml(t)}</tspan>`).join('');
   return `<g class="wm-words" data-ax="${n(ax)}" data-ay="${n(ay)}" data-box="${n(l.cx - l.w / 2)} ${n(l.cy - l.h / 2)} ${n(l.cx + l.w / 2)} ${n(l.cy + l.h / 2)}"><rect class="ls-plate" x="${n(l.cx - l.w / 2)}" y="${n(l.cy - l.h / 2)}" width="${n(l.w)}" height="${n(l.h)}" rx="${n(l.h / 2.4)}"/>`
-    + `<text class="tm-label tm-name" text-anchor="middle" font-size="${l.font}">${text}</text>${inner}</g>`;
+    + `<text class="tm-label tm-name" text-anchor="middle" font-size="${n(l.font)}">${text}</text>${inner}</g>`;
 }
 
 /** A line broken at spaces into pieces of at most 22 letters. @param {string} text */
@@ -202,7 +202,7 @@ function placeHtml(p, l) {
   // the lock line, under the name (shown only well zoomed in, ui/landscapemap.css), in short lines that shrink with the name
   const lineHtml = l && line && p.locked && !p.far ? `<text class="tm-label tm-line ls-line" text-anchor="middle" font-size="30">${shortLines(line).map((t, i) => `<tspan x="${n(l.cx)}" y="${n(l.cy + l.h / 2 + 34 + 34 * i)}">${escapeHtml(t)}</tspan>`).join('')}</text>` : '';
   const words = l ? wordsHtml(l, marksHtml(p, l.cx + l.w / 2 - marksOf(p) * MARK + MARK / 2 - 10, l.cy) + lineHtml, x, y, marksOf(p) * MARK) : '';
-  return `<g class="tm-region ls-place ${stateOf(p)}${home ? ' ls-home-place' : ''}"${cueOf(p)} data-region="${escapeHtml(p.id)}" data-dr-map-place="${escapeHtml(p.areaId)}" data-ls-region="${escapeHtml(p.region)}"`
+  return `<g class="tm-region ls-place ${escapeHtml(stateOf(p))}${home ? ' ls-home-place' : ''}"${cueOf(p)} data-region="${escapeHtml(p.id)}" data-dr-map-place="${escapeHtml(p.areaId)}" data-ls-region="${escapeHtml(p.region)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(`${p.name}: ${p.line ?? ''}`)}">`
     + `<circle class="tm-hit" cx="${n(x)}" cy="${n(y)}" r="${LS_HIT_R}"/>${glow}${dot}${words}</g>`;
 }
@@ -224,7 +224,7 @@ function islandHtml(m, l) {
   const [x, y] = fitBoard([star.x, star.y]);
   const pts = [];
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 7 : 17; pts.push(`${n(x + Math.cos(a) * r)},${n(y + Math.sin(a) * r)}`); }
-  return `<g class="tm-region ls-isle ${stateOf(/** @type {Region} */ (/** @type {unknown} */ (isl)))}" data-region="island" data-dr-map-place="${escapeHtml(isl.areaId)}" data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(`${isl.name}: ${isl.line ?? ''}`)}">`
+  return `<g class="tm-region ls-isle ${escapeHtml(stateOf(/** @type {Region} */ (/** @type {unknown} */ (isl))))}" data-region="island" data-dr-map-place="${escapeHtml(isl.areaId)}" data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(`${isl.name}: ${isl.line ?? ''}`)}">`
     + `<path class="tm-island" d="${smooth(isl.outline.map(fitBoard), true)}"/><polygon class="tm-star" points="${pts.join(' ')}"/>`
     + `${l ? wordsHtml(l, '', x, y) : ''}<circle class="tm-hit" cx="${n(x)}" cy="${n(y)}" r="${STAR_HIT_R}"/></g>`;
 }
@@ -233,10 +233,11 @@ function islandHtml(m, l) {
 
 // Drawn in screen pixels round their spot: the pan scales each by 1 / its scale (ui/mappan.js), so a badge is the same size at
 // every zoom: a 48 px disc (over the 44 px a finger needs) with the region's icon, and its name under it.
-/** @param {string} key @param {string} name @param {string} short @param {string} icon @param {readonly number[]} at @param {string} attrs */
-function badgeHtml(key, name, short, icon, at, attrs) {
+/** @param {string} key a region, or 'tour' for the World Tour's balloon @param {string} name @param {string} short @param {string} icon @param {readonly number[]} at */
+function badgeHtml(key, name, short, icon, at) {
+  const attrs = key === 'tour' ? 'data-ls-tour="" data-map-spot=""' : `data-land="${escapeHtml(key)}"`;
   return `<g class="wm-badge ls-badge" ${attrs} data-x="${n(at[0])}" data-y="${n(at[1])}" data-ls-px="" transform="translate(${n(at[0])} ${n(at[1])}) scale(10)" role="button" tabindex="0" aria-label="${escapeHtml(name)}">`
-    + `<circle class="wm-badge-bg ls-badge-disc" r="24"/><text class="ls-badge-icon" y="8" text-anchor="middle" font-size="22">${icon}</text>`
+    + `<circle class="wm-badge-bg ls-badge-disc" r="24"/><text class="ls-badge-icon" y="8" text-anchor="middle" font-size="22">${escapeHtml(icon)}</text>`
     + `<text class="ls-badge-name ls-short" y="44" text-anchor="middle">${escapeHtml(short)}</text><text class="ls-badge-name ls-full" y="44" text-anchor="middle">${escapeHtml(name)}</text>`
     + '<circle class="tm-hit" r="30"/></g>';
 }
@@ -244,8 +245,8 @@ function badgeHtml(key, name, short, icon, at, attrs) {
 function badgesHtml(places) {
   const used = new Set(places.map((p) => p.region));
   const regions = [...LAND_REGIONS, 'sky'].filter((r) => used.has(r));
-  return `<g class="wm-badges ls-badges">${regions.map((r) => { const b = REGION_LOOK[r]; return badgeHtml(r, b.name, b.short, b.icon, b.at, `data-land="${r}"`); }).join('')}`
-    + (tourOn() ? badgeHtml('tour', 'World Tour', 'World Tour', '🎈', TOUR_AT, 'data-ls-tour="" data-map-spot=""') : '') + '</g>';
+  return `<g class="wm-badges ls-badges">${regions.map((r) => { const b = REGION_LOOK[r]; return badgeHtml(r, b.name, b.short, b.icon, b.at); }).join('')}`
+    + (tourOn() ? badgeHtml('tour', 'World Tour', 'World Tour', '🎈', TOUR_AT) : '') + '</g>';
 }
 
 // The Sky: a bank of cloud out over the north-east sea, under Skyreach and the Moon.
