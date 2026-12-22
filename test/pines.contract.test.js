@@ -418,7 +418,7 @@ describe('the needle litter', () => {
   });
 });
 
-// ---------- light and colour (the Pines beauty pass: soft shade at the foot of the pines and stones, a mild warm and cool drift of the ground) ----------
+// ---------- light and colour (the Pines beauty pass: soft shade at the foot of the pines and stones) ----------
 // One merged non-casting mesh of black fans (pineslight.js), so the ground under it is scaled by the same factor in red, green and blue.
 describe('the Pines light and colour', () => {
   const shadeOf = (quality) => buildArea(pines, setGrow, false, { water: { quality } }).scene.children.find((c) => c.name === 'pines:shade');
@@ -477,11 +477,4 @@ describe('the Pines light and colour', () => {
     expect(light.shadeSpots({ trees: [], paths: [], ok: () => true })).toEqual([]);
   });
 
-  it('drifts the ground warm and cool by a couple of percent, with mean one', () => {
-    const tint = light.lightGround(() => [1, 1, 1]);
-    let sum = 0, n = 0, max = 0;
-    for (let x = -60; x <= 60; x += 3) for (let z = -60; z <= 60; z += 3) { const t = tint(x, z); sum += t[0] + t[1] + t[2]; n += 3; max = Math.max(max, Math.abs(t[0] - 1), Math.abs(t[2] - 1)); }
-    expect(Math.abs(sum / n - 1)).toBeLessThan(0.01);
-    expect(max).toBeLessThanOrEqual(0.025 + 1e-9);
-  });
 });

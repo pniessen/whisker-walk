@@ -2,7 +2,6 @@
 //   * ONE small merged mesh of soft, round shade discs (12 sides, faded to nothing at the rim) lies at the foot of the pines that stand by the paths and of the truce stones, the boulders and the
 //     lightning stump: black with a low alpha, so the ground under it is multiplied by the SAME factor in red, green and blue (about 20% darker right at the foot, gone at the rim). It is thrown a little away
 //     from the sun (the sun stands north-west, so the shade falls toward +x, +z). One draw, no light, no shadow map, no collider, no texture.
-//   * the ground's colour takes a very slow, very mild warm and cool drift (mean one), so the open needle bed and moss are not one flat tone.
 // Seeded by place only (the pines' own seeded positions, hash01 for the order): no random number, no clock. Nothing moves, so reduced motion sees the same still picture. LOW keeps half the discs, LITE none.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
@@ -77,11 +76,3 @@ export function makeShade(/** @type {{ spots: ShadeSpot[], tier?: import('./natu
   return { object: group, stats: { count: spots.length, triangles: spots.length * DISC_TRIS, draws: 1 } };
 }
 
-/** The ground's drift: warm where the sun would linger, cool in the hollows between, about 2.5% at most and mean one. Wraps the ground's own tint (a function of x, z that gives [r, g, b]). */
-export function lightGround(/** @type {(x: number, z: number) => number[]} */ tint) {
-  return (/** @type {number} */ x, /** @type {number} */ z) => {
-    const m = 0.5 * Math.sin(x * 0.075 + Math.sin(z * 0.06) * 1.6) + 0.5 * Math.sin(z * 0.09 - x * 0.04 + 1.1); // -1..1, some 25 m across
-    const t = tint(x, z);
-    return [t[0] * (1 + 0.025 * m), t[1] * (1 + 0.008 * m), t[2] * (1 - 0.025 * m)];
-  };
-}
