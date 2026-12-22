@@ -26,7 +26,7 @@ export function seasidePierParts() {
   const rnd = mulberry32(seedFromCode('seaside-pier'));
   /** @param {THREE.BufferGeometry} g @param {number | ((x: number, y: number, z: number) => number[])} c */
   const add = (g, c) => { parts.push(colorParts(g, c)); };
-  const tone = (/** @type {number} */ hex, /** @type {number} */ k) => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
+  const tone = (/** @type {number} */ hex, /** @type {number} */ k) => { const c = new THREE.Color(hex); const rgb = [c.r * k, c.g * k, c.b * k]; return () => rgb; };
 
   const { minX, maxX, minZ, maxZ } = PIER_DECK;
   // the rim: two courses of board along each long edge, then one across the seaward end
@@ -55,7 +55,7 @@ export function seasidePierParts() {
     const top = TOP - 0.01 + (rnd() - 0.5) * 0.02;
     const shaft = new THREE.CylinderGeometry(r * 0.94, r, top - (WATER_Y - 0.5), 6, 1, true);
     shaft.translate(x, (top + WATER_Y - 0.5) / 2, z);
-    add(shaft, (_x, y) => (y < WATER_Y + 0.05 ? tone(TONE.pileWet, 1) : y < WATER_Y + 0.17 && y > WATER_Y + 0.09 ? tone(TONE.pileBar, 0.85) : y < WATER_Y + 0.4 ? tone(TONE.pile, 0.7) : tone(TONE.pile, 1)));
+    add(shaft, (_x, y) => (y < WATER_Y + 0.05 ? tone(TONE.pileWet, 1)() : y < WATER_Y + 0.17 && y > WATER_Y + 0.09 ? tone(TONE.pileBar, 0.85)() : y < WATER_Y + 0.4 ? tone(TONE.pile, 0.7)() : tone(TONE.pile, 1)()));
     const cap = new THREE.CircleGeometry(r * 0.94, 6);
     cap.rotateX(-Math.PI / 2).translate(x, top, z);
     add(cap, tone(TONE.pile, 1.1));
