@@ -59,7 +59,7 @@ export function fordStones() {
 // ---- the camp: three round felt tents and a felt rack, in a shallow fold ----------------------------------------------------------------
 export const TENTS = freeze([
   freeze({ x: 62, z: 183, yaw: 0.85 }),
-  freeze({ x: 76, z: 182, yaw: -0.64 }),
+  freeze({ x: 78, z: 180, yaw: -0.67 }), // was (76, 182): it stood 2.7 m inside the hollow track and touched the herd track's edge (slice 1 fix)
   freeze({ x: 72, z: 197, yaw: -2.87 }),
 ]); // 6.4 m across at the base, 3 m tall; each yaw faces the camp middle where the spawn stands
 export const RACK = freeze({ x: 69, z: 182.5, len: 4, yaw: 1.5 }); // the felt rack between the two north tents
@@ -77,7 +77,7 @@ export const CAIRN = freeze({ x: 330, z: 55, kind: 'cairn' }); // a plain landma
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
   group(2.4, [[62, 194], [70, 190], [118, 163], [160, 138], [188, 114]]), // the herd track: from the camp to the bend's bank
-  group(1.8, [[70, 190], [92, 152], [106, 100], [112, 48]]), // the hollow track: from the camp to far hollow A
+  group(1.8, [[70, 190], [83, 190], [92, 152], [106, 100], [112, 48]]), // the hollow track: from the camp to far hollow A (it leaves east of the tents: it first ran through the tent at (76, 182) and the rack)
   group(2.4, [[200, 121], [210, 119]]), // the ford: flat stones across the river, the one crossing
 ]);
 
@@ -153,8 +153,8 @@ export const STEPPE_POIS = freeze([
   [70, 190], // the camp and the spawn
   [188, 114], // the bend's bank, where the herd track ends
   [112, 48], // far hollow A, below the lone tree
-  [116, 37], // the lone tree of hollow A
-  [246, 186], // the lone tree of hollow B
-  [249, 193], // the flat stone at hollow B
-  [330, 55], // the cairn on the rise
+  [116, 40], // under the lone tree of hollow A, on its south side (the tree's trunk stands at 116, 37: a point in the trunk could not be reached)
+  [246, 189], // under the lone tree of hollow B, on its south side (trunk at 246, 186)
+  [249, 195.5], // by the flat stone at hollow B, on its south side (the stone is at 249, 193)
+  [330, 57.5], // at the cairn on the rise, on its south side (the cairn stands at 330, 55)
 ].map(([x, z]) => freeze({ x, z })));

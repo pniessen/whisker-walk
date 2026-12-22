@@ -46,7 +46,7 @@ export function build(scene) {
     K.drawTrees(kit, M);
     K.drawFerns(kit, M);
     K.drawStones(kit, M);
-    ST.b?.draw?.(kit, M); // the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid and the supper's lanterns (milestone J5, in the merged buckets)
+    ST.b?.draw?.(kit, M, scene); // the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid and the supper's lanterns (milestone J5, in the merged buckets)
     const fade = createJungleFade(); // the roof, walls, trees and big leaves step out of the camera's way (viewfade.js)
     for (const m of kit.meshes(fade.mark)) scene.add(m);
     fade.attach();

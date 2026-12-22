@@ -68,9 +68,13 @@
 // at or under its occluder's first cylinder (the trunk: the Old Willow's limb
 // counts); a material shared by trunk and foliage counts as trunk. A stand's
 // trunk mesh is `standTrunks`.
+//
+// The nature kit's plants (world/natureplant*.js) are merged instanced meshes, so they are not faded here: update()
+// aims their own screen-door hole (world/natureplantclear.js) at the same camera and look point, and dispose() turns it off.
 import * as THREE from 'three';
 import { segmentBlocked } from './fightcam.js';
 import { segmentHitsBox, fadeEntryOf } from './treefadebox.js';
+import { stepClear, resetClear } from './world/natureplantclear.js';
 
 export const FADE_OPACITY = 0.05;
 export const PAST_LOOK = 1.2; // m the fade line runs on beyond the look point (R11)
@@ -421,7 +425,9 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
     // Split screen: cat two's camera and look point (live for a few updates, so it lapses by itself).
     setSecond(camera, look) { second.camera = camera; second.look = look; second.ttl = 3; },
     update(dt, camera, look) {
-      if (disposed || (trees.length === 0 && standTrees.length === 0 && views.length === 0)) return;
+      if (disposed) return;
+      stepClear(dt, camera.position, look, reducedMotion); // the nature kit's plants: their screen-door hole on the same line (world/natureplantclear.js)
+      if (trees.length === 0 && standTrees.length === 0 && views.length === 0) return;
       aim(V0, camera.position, look);
       two = second.ttl > 0 && !!second.camera;
       if (second.ttl > 0) second.ttl--;
@@ -519,6 +525,7 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
       }
       for (const v of views) v.dispose();
       faded.clear();
+      resetClear();
       disposed = true;
     },
   };

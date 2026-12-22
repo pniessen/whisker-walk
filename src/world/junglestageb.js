@@ -13,6 +13,7 @@ import { drawHouse } from './junglehouse.js';
 import { drawProps, propColliders } from './jungleprops.js';
 import { createWing } from './junglewinglive.js';
 import { cornerSolids } from './junglenaturesolid.js';
+import { paintJungleGround, painted, groundLife } from './junglegroundkit.js';
 
 // junglestrays.js reaches the walk's stray module, so it stays a file of its own, asked for when the life starts (the stage chunk itself never imports it).
 function createStraysLazy(ctx) {
@@ -35,8 +36,9 @@ Object.assign(ST, {
     colliders: () => [...wingColliders(), ...propColliders(), ...cornerSolids()], // the wing's, and the crates, barrels and drying rack beside the lodge
     perches: wingPerches,
     story: wingStory(),
-    draw: (kit, M) => { drawWing(kit, M); drawPolish(kit, M); drawHouse(kit, M); drawFoliage(kit, M); drawProps(kit, M); drawCarpet(kit, M); ST.story?.drawBeauty?.(kit, M); }, // the wing, the J8 beauty round (shrubs, tufts, logs, roots, bromeliads, lianas), then round two: the lodge's detail, the foliage and the lived-in props, then the beauty passes' drawing (the story stage's, called here so the order of the merged buckets is unchanged)
+    draw: (kit, M, /** @type {import('three').Scene | undefined} */ scene) => { if (scene) { const paint = paintJungleGround(scene); if (paint) painted.set(scene, paint); } /* the painted floor (junglegroundkit.js); the life tiers it and adds the stones */ drawWing(kit, M); drawPolish(kit, M); drawHouse(kit, M); drawFoliage(kit, M); drawProps(kit, M); drawCarpet(kit, M); ST.story?.drawBeauty?.(kit, M); }, // the wing, the J8 beauty round (shrubs, tufts, logs, roots, bromeliads, lianas), then round two: the lodge's detail, the foliage and the lived-in props, then the beauty passes' drawing (the story stage's, called here so the order of the merged buckets is unchanged)
     fruitModel,
+    groundLife, // the painted floor's tier, tufts and stones (called from the story stage's air)
     wing: createWing,
   }),
 });

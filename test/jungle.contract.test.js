@@ -2340,3 +2340,44 @@ describe('pass 25', () => {
     expect(sol.some((c) => Math.hypot(c.x - CORNERS.windfall.x, c.z - CORNERS.windfall.z) < 1)).toBe(false);
   });
 });
+// The Jungle lodge, beauty pass: the painted ground (junglegroundkit.js, the shared nature kit). Rows only.
+describe('pass: the painted ground', () => {
+  const THREE = __s0; const P = __d3; const { build } = __d5; const { readFileSync } = __s19; const solid = P.jungleColliders();
+  const load =() => import('../src/world/junglegroundkit.js');
+  const nat = () => import('../src/world/natureground.js');
+  it('is seeded: the same places every time, inside the walk, capped, and never on a path, the river, a collider or a place the story keeps clear', async () => {
+    const G = await load(); const a = G.jungleDressingPlacements(); expect(G.jungleDressingPlacements()).toEqual(a);
+    const { DRESS_CAPS, pathGap } = await nat();
+    for (const k of ['tuft', 'stone', 'pebble']) expect(a.filter((p) => p.kind === k).length, k).toBeLessThanOrEqual(DRESS_CAPS[k]);
+    expect(a.length).toBeGreaterThan(60);
+    const B = P.JUNGLE_BOUNDS;
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(pathGap(G.JUNGLE_PATHS, p.x, p.z), `${p.x},${p.z} on the path`).toBeGreaterThan(0.1);
+      expect(P.riverDist(p.x, p.z), `${p.x},${p.z} in the river`).toBeGreaterThan(P.RIVER_W);
+      expect(P.clearOf(p.x, p.z), `${p.x},${p.z} on a kept-clear place`).toBe(true);
+      for (const o of solid) expect(Math.hypot(p.x - o.x, p.z - o.z), `${p.x},${p.z} in a collider`).toBeGreaterThan(o.r);
+    }
+  });
+  it('paints the ground mesh itself (no new mesh, no new collider): the painted material is on it, and the loose leaf and moss pads are gone from the carpet', () => {
+    const scene = new THREE.Scene(); build(scene);
+    const floor = scene.children.find((c) => c.userData.ground); expect(floor.material.name).toBe('natureground:meadow');
+    expect(scene.children.filter((c) => c.name === 'natureground:floor')).toHaveLength(0);
+    const src = readFileSync('src/world/junglecarpet.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/plan\.leaves|plan\.patches|pad\(/);
+  });
+  it('the life adds one merged mesh of at most 2,500 triangles on HIGH, about half on LOW and none on LITE; reduced motion gives the same still frame', async () => {
+    const { groundLife } = await load(); const count = (tier, reducedMotion = false) => {
+      const scene = new THREE.Scene(); build(scene); const before = scene.children.length; const g = groundLife({ scene, tier, reducedMotion });
+      const draws = scene.children.length - before; const t = g.dress.stats.triangles; g.dispose(); return { t, draws };
+    };
+    const hi = count(null); const lo = count({ name: 'low', rung: 3 }); const lite = count({ bare: true, rung: 7 });
+    expect(hi.draws).toBe(1); expect(hi.t).toBeLessThanOrEqual(2500); expect(hi.t).toBeGreaterThan(1200);
+    expect(lo.t).toBeLessThanOrEqual(hi.t * 0.62); expect(lo.t).toBeGreaterThan(0); expect(lite.t).toBe(0);
+    expect(count(null, true)).toEqual(hi);
+  });
+  it('keeps to the kit: no loose sheets, no clock or random number in the kit file', () => {
+    const src = readFileSync('src/world/junglegroundkit.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new THREE\.Mesh|PointLight|PlaneGeometry/);
+  });
+});
