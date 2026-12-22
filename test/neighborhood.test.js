@@ -248,7 +248,8 @@ describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', ()
     const meshes = scene.children.length;
     const colliders = JSON.stringify(area.colliders);
     area.life({ scene, weather: { condition: 'clear', isRaining: () => false } });
-    expect(scene.children.length).toBe(meshes);
+    // the chimney smoke is the one thing a clear walk adds, and it is not solid
+    expect(scene.children.filter((o) => o.name !== 'neighborhoodSmoke').length).toBe(meshes);
     expect(JSON.stringify(area.colliders)).toBe(colliders);
   });
 
@@ -347,5 +348,69 @@ describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', ()
     } finally {
       Math.random = real;
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Chimney smoke over the street houses (world/neighborhoodsmoke.js)
+// ---------------------------------------------------------------------------
+describe('the Cozy Neighborhood — chimney smoke', () => {
+  const walk = (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const before = scene.children.length;
+    const life = area.life({ scene, ...opts });
+    return { scene, area, life, before, smoke: scene.getObjectByName('neighborhoodSmoke') };
+  };
+  const matrices = (m) => Array.from(m.instanceMatrix.array);
+
+  it('puffs over the six chimneys, deterministically, above the roofs, one draw, no light', () => {
+    const a = walk();
+    const b = walk();
+    expect(a.smoke.count).toBe(72);
+    expect(matrices(a.smoke)).toEqual(matrices(b.smoke));
+    expect(a.scene.children.length).toBe(a.before + 1);
+    expect(a.smoke.castShadow).toBe(false);
+    expect(a.smoke.userData.noCast).toBe(true);
+    expect(a.smoke.isLight).toBeUndefined();
+    const e = a.smoke.instanceMatrix.array;
+    for (let i = 0; i < a.smoke.count; i++) {
+      expect(Math.abs(e[i * 16 + 12])).toBeLessThan(16);
+      expect(Math.abs(e[i * 16 + 14])).toBeLessThan(33);
+      expect(e[i * 16 + 13]).toBeGreaterThanOrEqual(4.9);
+    }
+  });
+
+  it('moves with the walk, and a dusk walk draws it too', () => {
+    const { life, smoke } = walk({ dusk: true });
+    expect(smoke).toBeDefined();
+    const start = matrices(smoke);
+    life.update(1.5);
+    expect(matrices(smoke)).not.toEqual(start);
+  });
+
+  it('draws half on the low tier and none on lite or bare', () => {
+    expect(walk({ tier: { name: 'low' } }).smoke.count).toBe(36);
+    expect(walk({ tier: { name: 'lite' } }).smoke).toBeUndefined();
+    expect(walk({ tier: { shadows: false } }).smoke).toBeUndefined();
+  });
+
+  it('freezes in the same frame under reduced motion', () => {
+    const a = walk({ reducedMotion: true });
+    const first = matrices(a.smoke);
+    a.life.update(2);
+    a.life.update(5);
+    expect(matrices(a.smoke)).toEqual(first);
+    expect(matrices(walk({ reducedMotion: true }).smoke)).toEqual(first);
+  });
+
+  it('adds no collider, and takes itself away on dispose', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const colliders = JSON.stringify(area.colliders);
+    const life = area.life({ scene });
+    expect(JSON.stringify(area.colliders)).toBe(colliders);
+    life.dispose();
+    expect(scene.getObjectByName('neighborhoodSmoke')).toBeUndefined();
   });
 });
