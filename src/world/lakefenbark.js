@@ -89,16 +89,17 @@ export function trunk(/** @type {Soup} */ s, /** @type {{ x: number, z: number, 
   const SIDES = 5;
   for (let k = 0; k < roots; k++) { // surface roots: thick rounded tubes that leave the swollen foot, tapering, and dive into the ground
     const a = (k / roots) * Math.PI * 2 + hash01(seed, k, 40) * 1.2, ca = Math.cos(a), sa = Math.sin(a), R = rad(0);
-    const path = /** @type {[number, number, number][]} */ ([[0.62, 1.0, 0.62], [1.25, 0.3, 0.5], [2.1, -0.08, 0.36]]); // [outward x R, height x r0, radius x r0]
-    const cs = path.map(([d, hy, rr]) => ({ c: /** @type {V3} */ ([x + ca * R * d, y0 + r0 * hy, z + sa * R * d]), r: r0 * rr }));
+    const path = /** @type {[number, number, number, number][]} */ ([[0.6, 0.15, 0.85, 0.14], [1.4, 0.05, 0.6, 0.11], [2.4, -0.05, 0.3, 0.07]]); // [outward x R, height, half-width x r0, half-height]: broad and low, a rounded buttress (under 0.3 m high, as a root is)
+    const cs = path.map(([d, hy, rr, rh]) => ({ c: /** @type {V3} */ ([x + ca * R * d, y0 + hy, z + sa * R * d]), r: r0 * rr, rh }));
     const ringAt = (/** @type {number} */ j, /** @type {number} */ m) => {
       const p = cs[Math.max(0, j - 1)].c, q = cs[Math.min(cs.length - 1, j + 1)].c, dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], dl = Math.hypot(dx, dy, dz) || 1;
       const ux = -sa, uz = ca; // sideways, horizontal
       let wx = -(dy / dl) * uz, wy = (dx / dl) * uz - (dz / dl) * ux, wz = (dy / dl) * ux; // d x u: up out of the root's flank
       const wl = Math.hypot(wx, wy, wz) || 1; wx /= wl; wy /= wl; wz /= wl;
       const th = (m / SIDES) * Math.PI * 2, c1 = Math.cos(th), s1 = Math.sin(th);
-      const n = /** @type {V3} */ ([ux * c1 + wx * s1, wy * s1, uz * c1 + wz * s1]);
-      return { p: /** @type {V3} */ ([cs[j].c[0] + n[0] * cs[j].r, cs[j].c[1] + n[1] * cs[j].r, cs[j].c[2] + n[2] * cs[j].r]), n };
+      const { r: rw, rh } = cs[j], fx = c1 * rw, fy = s1 * rh; // an oval section, wider than high
+      const nx = ux * c1 / rw + wx * s1 / rh, ny = wy * s1 / rh, nz = uz * c1 / rw + wz * s1 / rh, nl = Math.hypot(nx, ny, nz) || 1;
+      return { p: /** @type {V3} */ ([cs[j].c[0] + ux * fx + wx * fy, cs[j].c[1] + wy * fy, cs[j].c[2] + uz * fx + wz * fy]), n: /** @type {V3} */ ([nx / nl, ny / nl, nz / nl]) };
     };
     const col = tone(base, 0.9);
     for (let j = 0; j < cs.length - 1; j++) {
