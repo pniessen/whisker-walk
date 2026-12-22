@@ -163,3 +163,109 @@ describe('the Old Ash, big plants (islandash.js)', () => {
     expect(u()).toBe(a);
   });
 });
+
+// "rock and bark" (src/world/islandrock.js): the island's stone and wood re-shaped in place (no new mesh, collider or light).
+describe('rock and bark (islandrock.js)', async () => {
+  const R = await import('../src/world/islandrock.js');
+  const { pinesLife } = await import('../src/world/pinesjob.js');
+  const NAMES = ['watchRock', 'ashBoulder', 'watchRockStep', 'meetingRing', 'islandLog'];
+  const fresh = () => { const scene = new THREE.Scene(); const isle = I.buildIsland(scene, {}); return { scene, isle }; };
+  const meshCount = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh && o.visible) n++; }); return n; };
+  const boxOf = (o) => new THREE.Box3().setFromObject(o, true); // from the vertices, not from a mesh box (a merged log + stub has a loose one)
+  const geoIds = (scene) => NAMES.map((n) => { const g = []; scene.getObjectByName(n).traverse((m) => { if (m.isMesh) g.push(m.geometry.uuid); }); return g.join(); });
+  const WATCH = { rTop: 0.75, rBottom: 0.9, height: 1.9 };
+  const all = (d) => [R.watchGeometry(WATCH, d), R.boulderGeometry(28, 31.2, d), R.stoneGeometry(28, 34, d), R.logGeometry(2.2, -0.49, d)];
+
+  it('draws the same thing every time: same seed, same geometry', () => {
+    const a = all(1);
+    const b = all(1);
+    a.forEach((g, i) => {
+      expect(Array.from(g.getAttribute('position').array)).toEqual(Array.from(b[i].getAttribute('position').array));
+      expect(Array.from(g.getAttribute('color').array)).toEqual(Array.from(b[i].getAttribute('color').array));
+    });
+  });
+
+  it('is capped: at most 2,500 triangles, and no new draw call (the island meshes are re-shaped, never added)', () => {
+    const { scene } = fresh();
+    const before = meshCount(scene);
+    const rock = R.createIslandRock(scene, R.rockDetail(null));
+    expect(rock.swapped).toBeGreaterThanOrEqual(5);
+    expect(rock.triangles).toBeGreaterThan(900);
+    expect(rock.triangles).toBeLessThanOrEqual(R.ROCK_CAPS.triangles);
+    expect(R.ROCK_CAPS.newDrawCalls).toBe(0);
+    expect(meshCount(scene)).toBeLessThanOrEqual(before); // the limb and the branch stub fold into the trunk and the log
+    rock.dispose();
+    expect(meshCount(scene)).toBe(before);
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = R.createIslandRock(fresh().scene, 1).triangles;
+    const low = R.createIslandRock(fresh().scene, R.rockDetail({ name: 'low' })).triangles;
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    const lite = R.createIslandRock(fresh().scene, R.rockDetail({ name: 'lite' }));
+    expect(lite.triangles).toBe(0);
+    expect(lite.swapped).toBe(0);
+    expect(R.rockDetail({ rung: 3 })).toBe(0.5);
+    expect(R.rockDetail(null)).toBe(1);
+  });
+
+  it('stays in its zone: inside each old mesh footprint, tops at the perch heights, nothing moves, no collider added', () => {
+    for (const detail of [1, 0.5]) {
+      const { scene, isle } = fresh();
+      const old = Object.fromEntries(NAMES.map((n) => [n, boxOf(scene.getObjectByName(n))]));
+      const pos = Object.fromEntries(NAMES.map((n) => [n, scene.getObjectByName(n).position.toArray().join()]));
+      const rock = R.createIslandRock(scene, detail);
+      for (const n of NAMES) {
+        const o = scene.getObjectByName(n);
+        expect(o.position.toArray().join(), n).toBe(pos[n]);
+        const nu = boxOf(o);
+        expect(nu.min.x, n).toBeGreaterThanOrEqual(old[n].min.x - 0.1);
+        expect(nu.max.x, n).toBeLessThanOrEqual(old[n].max.x + 0.1);
+        expect(nu.min.z, n).toBeGreaterThanOrEqual(old[n].min.z - 0.1);
+        expect(nu.max.z, n).toBeLessThanOrEqual(old[n].max.z + 0.1);
+        expect(nu.max.y, n).toBeLessThanOrEqual(old[n].max.y + 0.06);
+      }
+      // the tops a cat stands on: the Watch Rock's flat top, the boulders' tops, the stones' tops
+      for (const [name, x, z] of [['watchRock', 38, 28], ['ashBoulder', 28, 31.2], ['watchRockStep', 37, 29]]) {
+        const perch = isle.perches.find((p) => Math.hypot(p.x - x, p.z - z) < 0.01);
+        const top = boxOf(scene.getObjectByName(name)).max.y;
+        expect(top, name).toBeGreaterThanOrEqual(perch.y - 0.02);
+        expect(top, name).toBeLessThanOrEqual(perch.y + 0.06);
+      }
+      const ringTop = boxOf(scene.getObjectByName('meetingRing')).max.y;
+      expect(ringTop).toBeGreaterThanOrEqual(0.395);
+      expect(ringTop).toBeLessThanOrEqual(0.41);
+      expect(isle.colliders).toHaveLength(1 + 2 + 1 + 6); // the pass adds none: the ash, two boulders, the Watch Rock, six stones
+      rock.dispose();
+    }
+  });
+
+  it('adds no light and holds still: nothing moves with the clock, so reduced motion shows the same frame; dispose gives the old shapes back', () => {
+    const { scene } = fresh();
+    const was = geoIds(scene);
+    const life = pinesLife({ scene, standFade: null, shafts: null, moments: [] })({ scene, reducedMotion: true, tier: null });
+    let lights = 0;
+    scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(geoIds(scene)).not.toEqual(was);
+    scene.updateMatrixWorld(true);
+    const frame = () => { const g = []; scene.traverse((m) => { if (m.isMesh) g.push(m.matrixWorld.toArray().join() + m.geometry.getAttribute('position').array.slice(0, 9).join() + m.visible); }); return g; };
+    const f0 = frame();
+    for (let i = 0; i < 40; i++) life.update(1 / 30, i / 30, { x: 28, z: 28 }, { position: { y: 0 } }, undefined);
+    scene.updateMatrixWorld(true);
+    expect(frame()).toEqual(f0);
+    life.dispose();
+    expect(geoIds(scene)).toEqual(was);
+  });
+
+  it('works on the merged tree a walk really has (the trunk, the limb and the log stub merged by mergeStaticProps)', async () => {
+    const { mergeStaticProps } = await import('../src/render/mergeprops.js');
+    const { scene } = fresh();
+    mergeStaticProps(scene);
+    const rock = R.createIslandRock(scene, 1);
+    expect(rock.swapped).toBeGreaterThanOrEqual(5);
+    expect(rock.triangles).toBeLessThanOrEqual(R.ROCK_CAPS.triangles);
+    rock.dispose();
+  });
+});
