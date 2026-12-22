@@ -400,3 +400,58 @@ describe('Gull Crater Isle: the story (Four floats, slice 3)', () => {
     expect(windisleCue({ beat: BEAT.TOLD, pumice: pu, holding: null, lying: [], floats: 4 })).toBeNull();
   });
 });
+
+describe('Gull Crater Isle: the big plants (beauty pass)', () => {
+  const meshes = (g) => { const out = []; g.object.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
+  const plantTris = (g) => meshes(g).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.count ?? 1), 0);
+
+  it('plants the same pines and thorn scrub every time, exactly on the plan trees, off paths, water and colliders of anything else', async () => {
+    const { plantPlan } = await import('../src/world/windisleplants.js');
+    const a = plantPlan(), b = plantPlan();
+    expect(a).toEqual(b);
+    const all = [...a.pines, ...a.scrub];
+    expect(all.length).toBe(P.trees().length);
+    expect(a.pines.length).toBeGreaterThan(8);
+    expect(a.scrub.length).toBeGreaterThan(2);
+    const spots = new Set(P.trees().map((t) => t.x + ',' + t.z));
+    for (const p of all) {
+      expect(spots.has(p.x + ',' + p.z), 'on a plan tree').toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
+      expect(P.inSea(p.x, p.z)).toBe(false);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(P.zoneAt(p.x, p.z)).not.toBe('lake');
+    }
+    expect(new Set(a.pines.map((p) => p.scale.toFixed(2))).size).toBeGreaterThan(5); // several sizes, never copies
+  });
+
+  it('draws two instanced meshes within the triangle budget, LOW at most half, LITE the old plain trees only', async () => {
+    const { createWindislePlants } = await import('../src/world/windisleplants.js');
+    const hi = createWindislePlants({ tier: 'high' }), lo = createWindislePlants({ tier: 'low' }), lite = createWindislePlants({ tier: 'lite' });
+    expect(meshes(hi).length).toBe(2);
+    expect(hi.stats.draws).toBe(2);
+    expect(hi.stats.triangles).toBeLessThanOrEqual(6500);
+    const count = (g) => meshes(g).reduce((n, m) => n + (m.count ?? 0), 0);
+    expect(count(lo)).toBeLessThanOrEqual(Math.ceil(count(hi) / 2) + 2);
+    expect(plantTris(lo)).toBeLessThan(plantTris(hi));
+    expect(meshes(lite).length).toBe(1);
+    expect(meshes(lite)[0].isInstancedMesh).toBeFalsy();
+    for (const g of [hi, lo, lite]) g.dispose();
+  });
+
+  it('holds one steady frame under reduced motion, sways otherwise, and the life brings them and takes them away', async () => {
+    const { createWindislePlants } = await import('../src/world/windisleplants.js');
+    const held = createWindislePlants({ reducedMotion: true }), live = createWindislePlants({});
+    const u = (g) => meshes(g).map((m) => m.material.userData.plantUniforms?.uTime.value);
+    held.update(3, { x: 0, z: 0 }); const h1 = u(held);
+    held.update(9, { x: 0, z: 0 });
+    expect(u(held)).toEqual(h1);
+    live.update(3); const l1 = u(live); live.update(9);
+    expect(u(live)).not.toEqual(l1);
+    for (const g of [held, live]) expect(() => { g.dispose(); g.dispose(); }).not.toThrow();
+    const { build } = await import('../src/world/windisle.js');
+    const sc = new THREE.Scene(), a = build(sc), before = sc.children.length, l = a.life({});
+    expect(sc.getObjectByName('windisle:plants')).toBeTruthy();
+    l.dispose();
+    expect(sc.children.length).toBe(before);
+  });
+});

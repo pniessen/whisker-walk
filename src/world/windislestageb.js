@@ -1,4 +1,4 @@
-// Gull Crater Isle, stage b: the hardy little trees, the boat hut, the jetty and the boat, the pennant pole on the hill, the lookout's stone lip, the reed rafts and the two far islands.
+// Gull Crater Isle, stage b: the boat hut, the jetty and the boat, the pennant pole on the hill, the lookout's stone lip, the reed rafts and the two far islands.
 // Fills ST.b when it loads (windislestages.js); windisle.js calls draw(scene) inside its own withLocalUuids. Plain geometry, merged by colour into a handful of meshes. Every number is the plan's.
 import * as THREE from 'three';
 import { ST } from './windislestages.js';
@@ -6,18 +6,21 @@ import * as P from './windisleplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
+import { createWindislePlants } from './windisleplants.js';
+
+/** The life, with the island's big plants (the nature kit's pines and thorn scrub) beside it: they come and go with it, and move on its clock. */
+function createLifeAndPlants(/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) {
+  const life = createWindisleLife(ctx), plants = createWindislePlants(ctx);
+  ctx.scene.add(plants.object); // beside the life, not in its group (that holds the animals only)
+  return {
+    ...life,
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); plants.update(t, cat); },
+    dispose() { ctx.scene.remove(plants.object); plants.dispose(); life.dispose(); },
+  };
+}
 
 const WOOD = 0x9a7650, WOOD_DARK = 0x6b4a2e, PLANK = 0xb08a5a;
 const put = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, jit = 0) => kit.put(key, M.paint, K.paint(g, hex, jit));
-
-function drawTrees(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  for (const t of P.trees()) { // hardy little trees, wind-leaning, about 2.6 m
-    const lean = 0.1 + hash01(t.x, t.z, 2) * 0.1;
-    put(kit, M, 'bark', K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, 1.7 * t.s, 6, 1), t.x, 0.85 * t.s, t.z, { roll: -lean }), WOOD_DARK);
-    put(kit, M, 'leaves', K.blob(t.x - lean * 1.6 * t.s, 1.9 * t.s, t.z, 1.15 * t.s, 41), t.colour, hash01(t.x, t.z, 6) * 2 - 1);
-    put(kit, M, 'leaves', K.blob(t.x - lean * 2.2 * t.s - 0.5 * t.s, 1.55 * t.s, t.z + 0.35 * t.s, 0.8 * t.s, 43), t.colour, -0.5);
-  }
-}
 
 function drawHut(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const { x, z, w, d } = P.HUT, wallH = 2.1;
@@ -91,7 +94,6 @@ function drawFarIslands(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials(), kit = K.createKit('windisleb');
-    drawTrees(kit, M);
     drawHut(kit, M);
     drawJetty(kit, M);
     drawBoat(kit, M);
@@ -102,5 +104,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: createWindisleLife,
+  life: createLifeAndPlants,
 });
