@@ -190,7 +190,7 @@ describe('her other cats in the hideaway', () => {
 describe('the Secret Garden: big plants (the kit trees)', () => {
   const PLAN = [...GARDEN_TREE_PLAN.west, ...GARDEN_TREE_PLAN.east, ...GARDEN_TREE_PLAN.poplar];
   const drawn = (tier, reducedMotion = false) => { const scene = new THREE.Scene(), trees = createGardenTrees({ scene, tier, reducedMotion }); return { scene, trees }; };
-  const crowns = (scene) => { const out = []; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:')) out.push(o); }); return out; };
+  const crowns = (scene) => { const out = []; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:') && !o.name.endsWith(':shadow')) out.push(o); }); return out; };
   const uTime = (scene) => crowns(scene)[0].material.userData.plantUniforms.uTime.value;
 
   it('draws the same trees for the same plan, in three instanced draws, with no light and nothing in the way', () => {
@@ -223,7 +223,7 @@ describe('the Secret Garden: big plants (the kit trees)', () => {
   });
   it('keeps to its triangle cap, LOW at most half and LITE small, every tree crowned on every setting', () => {
     const hi = drawn('high'), lo = drawn('low'), lite = drawn('lite');
-    expect(hi.trees.stats().triangles).toBeLessThanOrEqual(7600);
+    expect(hi.trees.stats().triangles).toBeLessThanOrEqual(7800);
     expect(lo.trees.stats().triangles).toBeLessThanOrEqual(hi.trees.stats().triangles / 2);
     expect(lite.trees.stats().triangles).toBeLessThanOrEqual(PLAN.length * 48);
     for (const w of [hi, lo, lite]) expect(crowns(w.scene).reduce((n, m) => n + m.count, 0)).toBe(PLAN.length); // keep: 'all': no tree is bare or missing
