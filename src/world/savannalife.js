@@ -12,6 +12,7 @@ import { litMaterial } from '../render/materials.js';
 import * as H from './savannaherd.js';
 import * as A from './savannaanimals.js';
 import { TALL_GRASS_PATCH } from './savannaplan.js';
+import { createSavannaWings } from './savannawings.js';
 
 const NAMES = H.SPECIES_NAMES;
 const FLAP = 11; // butterfly wing beats a second
@@ -59,6 +60,8 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
   const butterflies = mk(wing, wingMat, 3, 'savanna:butterflies');
   butterflies.count = 3;
   const T0 = TALL_GRASS_PATCH;
+
+  const wings = createSavannaWings({ scene, reducedMotion: still, tier: ctx.tier }); // the egret, the guineafowl, the bee and the butterfly (savannawings.js; in the scene, beside the group)
 
   // ---- photo subjects: every animal, its position kept live; photo mode only reads those within its range of the cat ----------------
   /** @type {{ type: string, label: string, pos: THREE.Vector3 }[]} */ const spottable = H.ANIMALS.map((a) => ({ type: `savanna-${NAMES[a.species]}`, label: LABELS[a.species], pos: new THREE.Vector3() }));
@@ -132,6 +135,7 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
       butterflies.setMatrixAt(b, dummy.matrix);
     }
     butterflies.instanceMatrix.needsUpdate = true;
+    wings.update(T, cat);
   }
   update(0, 0, undefined, undefined); // the first frame is already drawn
 
@@ -146,8 +150,9 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
     triangles: () => nearMesh.reduce((n, m, s) => n + m.count * (nearGeo[s].attributes.position.count / 3), 0) + midMesh.reduce((n, m, s) => n + m.count * (midGeo[s].attributes.position.count / 3), 0) + 2 * butterflies.count,
     /** The camera yaw the last frame faced the cut-outs toward (test hook). */
     facing: () => lastCamYaw,
-    group,
+    group, wings,
     dispose() {
+      wings.dispose();
       scene.remove(group);
       for (const g of [...nearGeo, ...midGeo, farGeo, wing]) g.dispose();
       for (const m of [nearMat, midMat, farMat, wingMat]) m.dispose();

@@ -61,8 +61,17 @@
     'north-zebra': [10, -26, N, 0], // (replaced by the herd's own place in __shot)
     'gazelle-run': [-36, 0, W, 0],
     'far-herd': [-40, 45, -40, 0],
+    // the birds-and-insects beauty pass: three path views, a close view, and the cat beside the egret
+    'wings-bank': [2, 17, -22, 0],
+    'wings-east': [1, 19, 15, 0],
+    'wings-flowers': [1.5, 15.5, -30, 0],
+    'wings-close': [5, 18.5, 20, 0],
+    'wings-egret-cat': [14, 6, 32, 0],
   };
-  const T_STEPS = { 'hole-herd': 0, 'north-zebra': 0 }; // seconds of herd time the picture runs on from the still frame (a different moment of the same route)
+  const T_STEPS = { 'hole-herd': 0, 'north-zebra': 0 };
+  const noWings = new URLSearchParams(location.search).get('nowings') === '1'; // the "before" pictures of the birds-and-insects pass: the same place with its birds and insects hidden
+  if (noWings) { life.wings.birds.object.visible = false; life.wings.insects.object.visible = false; }
+  const WING_SECONDS = 6; // the birds and insects run on this long before a wings-* picture (the herd stays where it is) // seconds of herd time the picture runs on from the still frame (a different moment of the same route)
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
     // the zebra and gazelle pictures stand the cat 14 m off the front animal of the herd, wherever the herd is on its route
@@ -80,6 +89,7 @@
     for (const w of area.waterFx) w.update?.(2);
     for (let k = 0; k < (T_STEPS[name] ?? 0) * 10; k++) life.update(0.1, 0, cat.position, camera); // (the herds run on in tenths of a second: a frame counts as at most 0.1 s)
     life.update(0, 0, cat.position, camera);
+    if (name.startsWith('wings-')) for (let k = 1; k <= WING_SECONDS * 10; k++) life.wings.update(1000 + k * 0.1, null);
     renderer.render(scene, camera);
     return name;
   };

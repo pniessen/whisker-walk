@@ -913,3 +913,67 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     expect(w.colliders.length - P.savannaColliders().length).toBe(27);
   });
 });
+
+// ---- beauty pass: birds and insects (the nature kit, src/world/savannawings.js) ----------------------------------------------------------------
+const W = await import('../src/world/savannawings.js');
+const { SAVANNA_DECOR: DECOR } = await import('../src/world/savannadecor2plan.js');
+const { decorColliders } = await import('../src/world/savannadecor.js');
+describe('Sunset Savanna: birds and insects (an egret, a guineafowl, a bee and a butterfly)', () => {
+  const wingsOf = (opts = {}) => { const scene = new THREE.Scene(); return { scene, w: W.createSavannaWings({ scene, ...opts }) }; };
+  const poses = (w) => [...w.birds.birds, ...w.insects.insects].map((s) => [s.x, s.y, s.z].map((v) => +v.toFixed(5)).join(',')).join('|');
+  const tick = (w, n) => { for (let k = 1; k <= n; k++) w.update(k * 0.1, undefined); };
+
+  it('is the same every time (same seed, same start, same path) and the life carries it', () => {
+    const a = wingsOf().w, b = wingsOf().w;
+    tick(a, 80); tick(b, 80);
+    expect(poses(a)).toEqual(poses(b));
+    const life = createSavannaLife({ scene: new THREE.Scene() });
+    expect(life.wings.triangles()).toBe(a.triangles());
+    life.dispose(); a.dispose(); b.dispose();
+  });
+
+  it('starts inside the walkable box, off the trail, out of the water and clear of every collider; the bee and butterfly start at real flower heads', () => {
+    const ok = W.birdOk(), cols = [...P.savannaColliders(), ...decorColliders()];
+    for (const b of W.BIRD_HOMES) {
+      expect(ok(b.x, b.z), `${b.kind} at ${b.x},${b.z}`).toBe(true);
+      expect(cols.every((c) => Math.hypot(b.x - c.x, b.z - c.z) > c.r + 0.5)).toBe(true);
+    }
+    const heads = W.flowerHeads(), patches = DECOR.filter((d) => d.kind === 'flower-patch');
+    expect(heads.length).toBeGreaterThanOrEqual(4);
+    for (const h of heads) {
+      expect(patches.some((d) => Math.hypot(h[0] - d.x, h[2] - d.z) <= 0.5 * d.size + 1e-6), `${h}`).toBe(true);
+      expect(P.trailDistance(h[0], h[2])).toBeGreaterThan(3);
+    }
+    for (const i of W.insectPlaces()) expect(heads.some((h) => h[0] === i.x && h[2] === i.z)).toBe(true);
+  });
+
+  it('keeps to its budget: 4 animals, 2 draws, at most 2,500 triangles; LOW draws half or fewer, LITE and the bare rung none', () => {
+    const hi = wingsOf().w, low = wingsOf({ tier: { rung: 4 } }).w, lite = wingsOf({ tier: { rung: 6 } }).w, bare = wingsOf({ tier: { bare: true } }).w;
+    expect(hi.birds.info.count + hi.insects.info.count).toBe(4);
+    expect(hi.drawCalls()).toBe(2);
+    expect(hi.triangles()).toBeLessThanOrEqual(2500);
+    expect(low.birds.info.count + low.insects.info.count).toBeLessThanOrEqual(2);
+    expect(low.triangles()).toBeLessThanOrEqual(hi.triangles() / 2 + 1);
+    expect(lite.triangles()).toBe(0);
+    expect(lite.drawCalls()).toBe(0);
+    expect(bare.triangles()).toBe(0);
+    for (const x of [hi, low, lite, bare]) x.dispose();
+  });
+
+  it('holds one pleasant frame under reduced motion and moves otherwise', () => {
+    const still = wingsOf({ reducedMotion: true }).w, moving = wingsOf().w;
+    const s0 = poses(still), m0 = poses(moving);
+    tick(still, 100); tick(moving, 100);
+    expect(poses(still)).toEqual(s0);
+    expect(poses(moving)).not.toEqual(m0);
+    for (const x of [still, moving]) x.dispose();
+  });
+
+  it('draws no random number and reads no clock, and the birds keep to the rim as they roam', () => {
+    expect(readSource('src/world/savannawings.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|document\./);
+    const { w } = wingsOf();
+    for (let k = 1; k <= 600; k++) { w.update(k * 0.1, undefined); for (const b of w.birds.birds) expect(Math.hypot(b.x - P.HOLE.cx, b.z - P.HOLE.cz)).toBeGreaterThan(P.HOLE.r - 1.5); } // (an egret may wade the rim of the shallows, never out into the pool)
+    expect(W.birdOk()(0, 0)).toBe(false);
+    w.dispose();
+  });
+});
