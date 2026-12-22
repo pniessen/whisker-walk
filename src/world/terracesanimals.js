@@ -1,6 +1,6 @@
 // ANDEAN TERRACES (slice 2): THE ANIMALS' SHAPES. Painted in vertex colours (hollowkit.js), flat-shaded boxes, in metres at full size, facing +z, standing on y = 0. The llama is four geometries so one
 // InstancedMesh each draws the whole herd (terraceslife.js): the torso with its blanket and tail, the neck and head (pivot at the shoulder: it dips to graze), and the two diagonal pairs of legs (pivot at the hip:
-// they swing). The wool colour is the instance colour (it multiplies the near-white wool), so five llamas are five looks of one drawing. The vizcacha is one small geometry; the condor is a flat painted cell.
+// they swing). The wool colour is the instance colour (it multiplies the near-white wool), so five llamas are five looks of one drawing. The vizcacha is one small geometry.
 // No canvas under test (the cell is then a plain square), no random number.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -70,7 +70,7 @@ export function holeGeometry() {
   return paint(place(new THREE.CircleGeometry(0.34, 10), 0, 0.22, 0), 0x2a2420);
 }
 
-/** A soft puff (the pool's wisps) and a condor's painted cell, one canvas each, painted once. Null where there is no canvas (a test): the points are then plain squares. */
+/** A soft puff (the pool's wisps), painted once. Null where there is no canvas (a test): the points are then plain squares. */
 function canvas(/** @type {number} */ w, /** @type {number} */ h, /** @type {(c: CanvasRenderingContext2D) => void} */ draw) {
   const cv = globalThis.document?.createElement?.('canvas');
   if (!cv?.getContext?.('2d')) return null;
@@ -84,17 +84,4 @@ export const puffCell = () => canvas(64, 64, (c) => {
   const g = c.createRadialGradient(32, 32, 2, 32, 32, 31);
   g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-});
-/** A condor seen from below with its wings wide: a dark body, long fingered wings, a white ruff and white wing bars. */
-export const condorCell = () => canvas(128, 128, (c) => {
-  c.translate(0, 32); // (a point sprite is square: the bird sits in the middle band)
-  c.fillStyle = '#2a2a30';
-  c.beginPath();
-  c.moveTo(64, 26); c.lineTo(104, 22); c.lineTo(126, 30); c.lineTo(112, 33); c.lineTo(122, 38); c.lineTo(104, 38); c.lineTo(112, 44);
-  c.lineTo(86, 38); c.lineTo(70, 50); c.lineTo(64, 56); c.lineTo(58, 50); c.lineTo(42, 38);
-  c.lineTo(16, 44); c.lineTo(24, 38); c.lineTo(6, 38); c.lineTo(16, 33); c.lineTo(2, 30); c.lineTo(24, 22); c.closePath();
-  c.fill();
-  c.fillStyle = '#f2f2ee';
-  c.fillRect(58, 20, 12, 5); // the ruff
-  c.fillRect(20, 28, 14, 3); c.fillRect(94, 28, 14, 3); // the wing bars
 });
