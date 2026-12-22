@@ -14,6 +14,7 @@ import { canyonY } from './canyonplan.js';
 import { CAMEL_CALF, FAR_CAMELS } from './rockcanyonlifeplan.js';
 import * as Z from './canyonlifepose.js';
 import { callVoice } from '../catvoice.js';
+import { createSpringRipples } from './canyonspring.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -99,6 +100,7 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
   addCamel(CAMEL_CALF, 'canyon:camel-calf', 0.55, 0);
   if (!bare) FAR_CAMELS.forEach((c, i) => addCamel(c, `canyon:far-camel-${i}`, 1, 20 * (i + 1)));
 
+  const rings = createSpringRipples({ scene: group, reducedMotion: still, tier: ctx.tier }); // the spring's rings (null on a LITE tier)
   const kp = /** @type {Z.Pose} */ ({ x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 });
   let T = Z.STILL_T, drawn = 0, disposed = false, sounds = 0;
   const heard = /** @type {Record<string, number>} */ ({});
@@ -118,7 +120,7 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
   function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Z.Pt | undefined} */ cat) {
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
-    drawn++;
+    drawn++; rings?.update(T);
     Z.kitPose(T, cat, kp);
     const bob = still || !kp.moving ? 0 : Math.abs(Math.sin(T * 9)) * 0.03;
     kit.position.set(kp.x, canyonY(kp.x, kp.z) + bob, kp.z);
@@ -139,10 +141,11 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
     update,
     group,
     /** What the last frame shows (a test and the picture sheet read it). */
+    rings,
     state: () => ({ frames: drawn, sounds, kit: { x: kp.x, z: kp.z, yaw: kp.yaw, look: kp.look }, camels: camels.map((c) => ({ name: c.g.name, x: c.pose.x, z: c.pose.z, look: c.pose.look })) }),
     dispose() {
       if (disposed) return;
-      disposed = true;
+      disposed = true; rings?.dispose();
       scene.remove(group);
       for (const g of geos) g.dispose();
       mat.dispose();
