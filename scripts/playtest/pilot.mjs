@@ -41,7 +41,8 @@ export async function pilot(/** @type {string} */ id, { steps = 300, out = join(
       const press = text.find((t) => /^E\b|Press E|\{Act\}|Press E or Esc/.test(t));
       if (text.some((t) => /Press E or Esc to close/.test(t))) { await game.press('e'); continue; }
       const aim = walkTarget(item, raw, passed);
-      if (press && raw.prompt) { await game.press('e'); lines.push(`${n}: press E (${press})`); continue; }
+      const atAim = aim.to && raw.cat && Math.hypot(aim.to.x - raw.cat.x, aim.to.z - raw.cat.z) < 2.5; // (a prompt with no "E" in it, like Granite's "Lift the latch", is pressed at the goal)
+      if (raw.prompt && (press || atAim)) { await game.press('e'); lines.push(`${n}: press E (${press ?? raw.prompt})`); continue; }
       if (!aim.to || !raw.cat) { await game.wait(2000); continue; }
       const goal = aim.to;
       const route = aim.via && aim.via.n > 1 ? null : await game.route(goal.x, goal.z).catch(() => null);

@@ -8,7 +8,7 @@ import { describeLook, parseKeys, tally } from '../scripts/playtest/game.mjs';
 import { TOOLS, GIVE_UP, toolsFor } from '../scripts/playtest/session.mjs';
 import { parseArgs, playerArgs, playerEnv, readStream } from '../scripts/playtest/run.mjs';
 import { storyView } from '../scripts/playtest/observe.mjs';
-import { PLAYERS, aheadOn, bearing, guideFor, skim, walkTarget } from '../scripts/playtest/players.mjs';
+import { PLAYERS, aheadOn, bearing, guideFor, nextMove, skim, walkTarget } from '../scripts/playtest/players.mjs';
 import { nextWaypoint, WALKTHROUGHS } from '../scripts/playtest/walkthroughs.mjs';
 import { unclearSteps, cell } from '../scripts/playtest/summary.mjs';
 import { report } from '../scripts/playtest/report.mjs';
@@ -160,7 +160,14 @@ describe('the control player\'s guide', () => {
     const text = guideFor(item, raw, null, aim.via);
     expect(text).toContain('"The Gate nook, on the wall"');
     expect(text).toContain('waypoint 1 of');
+    expect(text.startsWith('NEXT MOVE: turn left 90 degrees, then hold w for 2.9 seconds')).toBe(true); // to the stair's foot, 13 m west
     expect(guideFor(item, { ...raw, story: { ...raw.story, told: true } })).toContain('told');
+  });
+  it('gives a winding way one short leg at a time, and says when the cat is there', () => {
+    const item = { id: 'castlehill-story', place: 'castlehill', world: 'castlehill', watch: { type: 'story' } };
+    const raw = { cat: { x: 0, y: 0, z: 0 }, view: 0, story: { key: '1.hello', goal: { x: 20, z: -20 }, level: null, words: 'Merlon', take: [] } };
+    expect(nextMove(raw, [{ x: 0, z: -20 }, { x: 20, z: -20 }], null, raw.story.goal)).toContain('no turn needed, then hold w for 1.3 seconds (6 m, one leg');
+    expect(nextMove({ ...raw, cat: { x: 19, z: -19 } }, null, null, raw.story.goal)).toContain('you are at the goal');
   });
   it('passes a walkthrough\'s waypoints in order only (a stair\'s top lies over the yard)', () => {
     const via = WALKTHROUGHS.castlehill['1.gate'];

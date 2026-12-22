@@ -18,7 +18,7 @@ export const GIVE_UPS = 3; // the impatient player may give up this many times; 
 const picture = (/** @type {Buffer} */ b) => ({ type: 'image', data: b.toString('base64'), mimeType: 'image/jpeg' });
 const AFTER_DONE = 3; // she may see the ending
 const OVER = 'That is the end of today\'s play. Do not press anything else. Say goodbye in one sentence.';
-const BACK = 'A little later, you come back to the game and play on.\n\n';
+const BACK = 'A little later, you come back to the game and want to play again. Keep playing until you are told it is the end.\n\n';
 
 const NOTES = {
   see: { type: 'string', description: 'What you can see and hear right now, in a few plain words.' },

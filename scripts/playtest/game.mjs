@@ -10,10 +10,11 @@ import { PLACES } from './places.mjs';
 
 export const SIZE = Object.freeze({ w: 960, h: 600 });
 export const MAX_HOLD_MS = 4000;
-// A player takes a moment between doing things, standing still: the game runs this long after every action (some things only
-// happen to a cat who stops). While the player thinks, the clock stands still.
-export const SETTLE_MS = 1500;
-export const BURST_MS = 400;
+// A player takes a moment between doing things, standing still: the game runs this long after every action (a job is noticed by a cat
+// who stands still 0.6 s). Kept short: the game's own clocks (a story that takes a step itself after 90 idle seconds) must not run much
+// faster than a child's real play, who holds the keys far longer than she stands. While the player thinks, the clock stands still.
+export const SETTLE_MS = 800;
+export const BURST_MS = 250; // the three pictures of a turn are this far apart
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 
 const KEYS = {

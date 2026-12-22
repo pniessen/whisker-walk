@@ -79,20 +79,32 @@ export function aheadOn(/** @type {{ x: number, z: number }[] | null} */ route, 
   return route.at(-1) ?? null;
 }
 
-/** The way there, from the game's own route-finder, when it is not straight: the point a few metres on along it. */
-function wayWords(/** @type {any} */ raw, /** @type {{ x: number, z: number }[] | null} */ route) {
-  if (!route || route.length < 2 || !raw.cat) return '';
-  const next = aheadOn([{ x: raw.cat.x, z: raw.cat.z }, ...route], raw.cat);
-  return next ? ` The way there is not straight: keep walking toward the point a few steps along it, ${whereWords(raw.cat, raw.view ?? 0, next)}.` : '';
+const WALK_MPS = 4.5; // the cat's walking speed, measured from the runs' own positions (about 4.3 to 5 m a second)
+const LEG_M = 6; // how far along a winding route one move goes: short enough to keep to a bridge or a stair
+
+/**
+ * The one move to make now, first in the guide: turn so many degrees, then hold w so long. The first control runs headed
+ * straight at a far goal (round 1 of 2026-12-22) and fell off a bank, so a winding way is given a leg at a time.
+ * @param {any} raw @param {{ x: number, z: number }[] | null} route @param {any} via @param {any} goal
+ */
+export function nextMove(raw, route, via, goal) {
+  if (!raw.cat || !goal) return '';
+  const leg = route && route.length >= 2 ? aheadOn([{ x: raw.cat.x, z: raw.cat.z }, ...route], raw.cat, LEG_M) : null;
+  const to = leg ?? via ?? goal;
+  const b = bearing(raw.cat, raw.view ?? 0, to);
+  if (!leg && !via && b.metres < 2) return 'NEXT MOVE: you are at the goal. Press the key the game shows (or wait a moment if none shows).\n';
+  const turn = Math.abs(b.deg) <= 12 ? 'no turn needed' : `turn ${b.deg > 0 ? 'right' : 'left'} ${Math.abs(b.deg)} degrees`;
+  const secs = Math.max(0.4, Math.min(4, Math.round((b.metres / WALK_MPS) * 10) / 10));
+  return `NEXT MOVE: ${turn}, then hold w for ${secs} seconds (${b.metres} m${leg ? ', one leg of a winding way' : ''}).\n`;
 }
 
 /**
- * The control player's GUIDE for the item, from the judge's state (never shown to a newcomer).
- * @param {import('./items.mjs').Item} item @param {any} raw the seam's state @param {{ x: number, z: number }[] | null} [route] the way to goalFor()
+ * The control player's GUIDE for the item, from the judge's state (never shown to a newcomer): the next move first, then the step and its goal.
+ * @param {import('./items.mjs').Item} item @param {any} raw the seam's state @param {{ x: number, z: number }[] | null} [route] the way to walkTarget()
  */
 export function guideFor(item, raw, route = null, via = null) {
-  const up = via ? ` The way up: walk first to ${via.what} (waypoint ${via.n} of ${via.of}), ${whereWords(raw.cat, raw.view ?? 0, via)}.` : '';
-  return `${guideLine(item, raw)}${up}${wayWords(raw, route)}`;
+  const up = via ? ` The way up goes first by ${via.what} (waypoint ${via.n} of ${via.of}).` : '';
+  return `${nextMove(raw, route, via, goalFor(item, raw))}${guideLine(item, raw)}${up}`;
 }
 
 /** The point the control and the pilot walk to now: the walkthrough's next waypoint (a raised goal), else the goal itself. */
