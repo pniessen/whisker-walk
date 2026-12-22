@@ -25,10 +25,10 @@ const BLOCKS = bonebrookColliders();
 export const birdFree = (/** @type {number} */ x, /** @type {number} */ z) => x > B.minX + 4 && x < B.maxX - 4 && z > B.minZ + 6 && z < B.maxZ - 4 && !onPath(x, z) && !BLOCKS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.4);
 
 /** The group: { update(t, cat), dispose(), info }. `quality` is the kit's tier ('high', 'low', 'lite'); the seed is fixed, so every walk is the same valley. */
-export function createBonebrookBirds(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
+export function createBonebrookBirds(/** @type {{ scene: import('three').Object3D, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
   const quality = ctx.tier?.bare ? 'lite' : birdTier(ctx.tier?.rung ?? 0), reducedMotion = !!ctx.reducedMotion;
   const birds = makeBirds({ birds: [...RAVENS, ...SOARERS], seed: 41, quality, reducedMotion, ground: () => 0, ok: birdFree, name: 'bonebrook:birds' });
-  const insects = makeInsects({ insects: [...DRAGONFLIES], seed: 43, quality, reducedMotion, name: 'bonebrook:insects' });
+  const insects = makeInsects({ insects: /** @type {import('./natureinsects.js').InsectPlace[]} */ ([...DRAGONFLIES]), seed: 43, quality, reducedMotion, name: 'bonebrook:insects' });
   ctx.scene.add(birds.object, insects.object);
   return {
     birds, insects,
