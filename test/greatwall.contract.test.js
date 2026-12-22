@@ -819,3 +819,69 @@ describe('The Great Wall: the landmark and the walls (beauty pass, greatwallland
     expect(/** @type {THREE.Box3} */ (roof.geometry.boundingBox).max.y, 'the Gate\'s hip roof is there with nothing else laid').toBeGreaterThan(P.shoulderY(P.GATE.x) + 6.3);
   });
 });
+
+const UG = await import('../src/world/greatwallundergrowth.js');
+
+describe('The Great Wall: undergrowth (beauty pass, greatwallundergrowth.js, from the nature kit)', () => {
+  const grab = (/** @type {object} */ tier, /** @type {boolean} */ reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, u: UG.addUndergrowth(scene, /** @type {any} */ (tier), reducedMotion) }; };
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const tris = (/** @type {NonNullable<ReturnType<typeof UG.addUndergrowth>>} */ u) => u.info.triangles;
+
+  it('gives the same plants every time, and keeps to its budget: two draw calls and at most 2,500 triangles', () => {
+    expect(JSON.stringify(UG.meadowSpots())).toBe(JSON.stringify(UG.meadowSpots()));
+    expect(JSON.stringify(UG.pinkSpots())).toBe(JSON.stringify(UG.pinkSpots()));
+    const a = grab(null), b = grab(null);
+    expect(a.u && b.u).toBeTruthy();
+    const u = /** @type {NonNullable<typeof a.u>} */ (a.u);
+    expect(u.info.drawCalls).toBe(2);
+    expect(tris(u)).toBeGreaterThan(1200);
+    expect(tris(u)).toBeLessThanOrEqual(2500);
+    expect(tris(u)).toBe(tris(/** @type {NonNullable<typeof b.u>} */ (b.u)));
+    expect(a.scene.children.map((c) => c.name).sort()).toEqual(['greatwall:undergrowth:meadow', 'greatwall:undergrowth:pinks']);
+    u.dispose(); b.u?.dispose();
+  });
+  it('every plant stands inside a drift of the shoulder, off the worn path, off every collider, stair, platform, the court and the animals\' spots', () => {
+    const cols = P.greatwallColliders(), spots = [...UG.meadowSpots(), ...UG.pinkSpots()];
+    expect(spots.length).toBeGreaterThan(40);
+    for (const s of spots) {
+      expect(UG.free(s.x, s.z), `free at ${s.x}, ${s.z}`).toBe(true);
+      expect(UG.DRIFTS.some((d) => ((s.x - d.x) / d.rx) ** 2 + ((s.z - d.z) / d.rz) ** 2 <= 1)).toBe(true);
+      expect(s.z < 13.3 || s.z > 19.8, `on the path at ${s.x}, ${s.z}`).toBe(true);
+      expect(standable(s.x, s.z)).toBe(true);
+      for (const c of cols) expect(Math.hypot(s.x - c.x, s.z - c.z), `in a collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r + 0.9);
+      for (const h of /** @type {{ x: number, z: number }[]} */ (LP.HARE_SPOTS.flat())) expect(Math.hypot(s.x - h.x, s.z - h.z)).toBeGreaterThan(1.5);
+      for (const m of W.MAGPIE_SPOTS) expect(Math.hypot(s.x - m.x, s.z - m.z)).toBeGreaterThan(1.3);
+      expect(Math.hypot(s.x - P.GREATWALL_SPAWN.x, s.z - P.GREATWALL_SPAWN.z)).toBeGreaterThan(3);
+    }
+  });
+  it('LOW draws about half, LITE none, and reduced motion holds a steady frame that the cat does not part', () => {
+    const hi = grab(null), low = grab({ rung: 3 }), lite = grab({ bare: true });
+    expect(lite.u).toBeNull();
+    expect(lite.scene.children).toHaveLength(0);
+    const h = /** @type {NonNullable<typeof hi.u>} */ (hi.u), l = /** @type {NonNullable<typeof low.u>} */ (low.u);
+    expect(tris(l)).toBeLessThanOrEqual(tris(h) / 2 + 150);
+    h.dispose(); l.dispose();
+    const rm = grab(null, true), u = /** @type {NonNullable<typeof rm.u>} */ (rm.u);
+    const snap = () => { const t = /** @type {number[]} */ ([]); rm.scene.traverse((n) => { const m = /** @type {any} */ (n).material; if (m?.userData?.plantUniforms) t.push(m.userData.plantUniforms.uTime.value); }); return t.join(','); };
+    const before = snap();
+    u.update(3, { x: -40, z: 11 }); u.update(9, { x: -41, z: 11 });
+    expect(snap()).toBe(before);
+    for (const o of rm.scene.children) o.traverse((n) => { expect(/** @type {THREE.Mesh} */ (n).castShadow).toBeFalsy(); });
+    u.dispose();
+  });
+  it('is laid by the life stage as two non-casting meshes and taken away with the walk; LITE lays none; in the kit\'s way (no random number, no clock)', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const scene = new THREE.Scene(), ar = build(scene);
+    const life = ar.life(/** @type {any} */ ({ scene, ground: ar.ground, reducedMotion: false, tier: null, audio: null }));
+    expect(named(scene, 'greatwall:undergrowth:meadow')).toHaveLength(1);
+    expect(named(scene, 'greatwall:undergrowth:pinks')).toHaveLength(1);
+    life.update(1 / 30, 1, { x: -48, z: 15 }, null, undefined);
+    life.dispose();
+    expect(named(scene, 'greatwall:undergrowth:meadow')).toHaveLength(0);
+    const src = readSource('src/world/greatwallundergrowth.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallundergrowth/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallundergrowth/);
+  });
+});
