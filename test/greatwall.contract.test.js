@@ -543,3 +543,81 @@ describe('The Great Wall: rock and bark (beauty pass, greatwallstone.js)', () =>
     expect(meshesNamed(scene, 'greatwall:rockbark')).toHaveLength(0);
   });
 });
+
+const W = await import('../src/world/greatwallwings.js');
+
+describe('The Great Wall: birds and insects (beauty pass, greatwallwings.js, from the nature kit)', () => {
+  const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const grab = (/** @type {object} */ tier, /** @type {boolean} */ reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, w: W.addWings(scene, /** @type {any} */ (tier), reducedMotion) }; };
+  const positions = (/** @type {ReturnType<typeof W.addWings>} */ w) => [...w.birds.birds, ...w.bugs.insects].map((b) => [Math.round(b.x * 1e4), Math.round(b.z * 1e4)].join(':')).join(',');
+  const run = (/** @type {ReturnType<typeof W.addWings>} */ w, /** @type {number} */ secs, /** @type {{ x: number, z: number } | null} */ cat, /** @type {(() => void) | null} */ each = null) => { for (let t = 0; t < secs * 10; t++) { w.update(0.1, cat); each?.(); } };
+
+  it('gives the same birds and insects every time, and keeps to its budget: two draw calls and at most 2,500 triangles', () => {
+    const a = grab(null), b = grab(null);
+    run(a.w, 40, { x: -20, z: 14 }); run(b.w, 40, { x: -20, z: 14 });
+    expect(positions(a.w)).toBe(positions(b.w));
+    expect(a.w.info.drawCalls).toBe(2);
+    expect(a.w.info.triangles).toBeGreaterThan(1500);
+    expect(a.w.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.scene.children.map((c) => c.name).sort()).toEqual(['greatwall:insects', 'greatwall:magpies']);
+    a.w.dispose(); b.w.dispose();
+  });
+  it('the magpies stand inside their patch of the shoulder, off every collider, stair and pond, and stay there however long the walk runs', () => {
+    expect(W.MAGPIE_SPOTS).toEqual(W.MAGPIE_SPOTS.map((s) => ({ ...s })));
+    const cols = P.greatwallColliders();
+    for (const s of W.MAGPIE_SPOTS) {
+      expect(W.free(s.x, s.z), `home ${s.x}, ${s.z}`).toBe(true);
+      expect(standable(s.x, s.z)).toBe(true);
+      expect(Math.abs(ground.y(s.x, s.z) - P.shoulderY(s.x))).toBeLessThan(1e-6);
+    }
+    const { scene, w } = grab(null);
+    const seen = /** @type {{ x: number, z: number }[]} */ ([]);
+    run(w, 120, { x: -44, z: 10 }, () => { for (const b of w.birds.birds) seen.push({ x: b.x, z: b.z }); });
+    run(w, 60, null, () => { for (const b of w.birds.birds) seen.push({ x: b.x, z: b.z }); });
+    const far = seen.filter((p) => p.x < W.PATCH.minX - 3 || p.x > W.PATCH.maxX + 3 || p.z < W.PATCH.minZ - 3 || p.z > W.PATCH.maxZ + 3);
+    expect(far, 'a bird left its patch').toEqual([]);
+    for (const p of seen) for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `a bird in a collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r * 0.8);
+    expect(scene.children).toHaveLength(2);
+    w.dispose();
+  });
+  it('the flowers it visits are on the plum crown and over the pond, inside the court', () => {
+    const { crown, pond } = W.flowerSites(), C = P.COURT;
+    for (const [x, , z] of [...crown, ...pond]) { expect(x).toBeGreaterThan(C.minX); expect(x).toBeLessThan(C.maxX); expect(z).toBeGreaterThan(C.minZ); expect(z).toBeLessThan(C.maxZ); }
+    for (const [x, y, z] of crown) { expect(Math.hypot(x - C.plum.x, z - C.plum.z)).toBeLessThan(2.3); expect(y).toBeGreaterThan(P.shoulderY(x) + 2); }
+    const { w } = grab(null);
+    run(w, 90, { x: 18, z: 12 });
+    for (const b of w.bugs.insects) { expect(b.x).toBeGreaterThan(C.minX - 3); expect(b.x).toBeLessThan(C.maxX + 3); expect(b.z).toBeGreaterThan(C.minZ - 3); expect(b.z).toBeLessThan(C.maxZ + 3); }
+    w.dispose();
+  });
+  it('LOW draws half of them, LITE none, and the same stage tiers as the stone', () => {
+    const hi = grab(null), low = grab({ rung: 3 }), lite = grab({ bare: true });
+    expect(hi.w.birds.info.count + hi.w.bugs.info.count).toBe(5);
+    expect(low.w.birds.info.count + low.w.bugs.info.count).toBeLessThanOrEqual(3);
+    expect(low.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 400);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(lite.w.info.drawCalls).toBe(0);
+    for (const g of [hi, low, lite]) g.w.dispose();
+  });
+  it('reduced motion holds one steady frame, nothing casts, and the life stage lays it and takes it away', async () => {
+    const a = grab(null, true), before = positions(a.w);
+    run(a.w, 30, { x: -44, z: 10 });
+    expect(positions(a.w)).toBe(before);
+    for (const o of a.scene.children) o.traverse((n) => { expect(/** @type {THREE.Mesh} */ (n).castShadow).toBeFalsy(); });
+    a.w.dispose();
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const scene = new THREE.Scene(), ar = build(scene);
+    const life = ar.life(/** @type {any} */ ({ scene, ground: ar.ground, reducedMotion: false, tier: null, audio: null }));
+    expect(meshesNamed(scene, 'greatwall:magpies:mesh')).toHaveLength(1);
+    expect(meshesNamed(scene, 'greatwall:insects:mesh')).toHaveLength(1);
+    life.update(1 / 30, 1, { x: -48, z: 15 }, null, undefined);
+    life.dispose();
+    expect(meshesNamed(scene, 'greatwall:magpies:mesh')).toHaveLength(0);
+  });
+  it('is in the kit\'s way: lazy, no random number, no clock', () => {
+    const src = readSource('src/world/greatwallwings.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallwings/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallwings/);
+  });
+});
