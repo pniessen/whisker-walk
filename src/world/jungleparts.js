@@ -181,7 +181,7 @@ export function paint(/** @type {import('three').BufferGeometry} */ geo, /** @ty
 }
 
 // Place a built piece: turn it `ry` about the vertical at the origin, then stand it at (x, z), dy over the ground there.
-const stand = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, dy = 0, ry = 0) => {
+export const stand = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, dy = 0, ry = 0) => {
   if (ry) geo.rotateY(ry);
   geo.translate(x, P.jungleY(x, z) + dy, z);
   return geo;

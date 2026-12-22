@@ -2287,3 +2287,59 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// Jungle Lodge rock-and-bark pass: worn bark on the trunks, weathered stone and boards, a ragged thatch. Two soft merged buckets drawn at build (the tree pieces carry the tree's fade id); no collider, no light, nothing moves.
+describe('rock and bark', () => {
+  const { readFileSync } = __s19;
+  const load = async () => import('../src/world/junglerockbark.js');
+  const tri = (/** @type {any} */ g) => g.attributes.position.count / 3;
+  const sum = (/** @type {any[]} */ ps) => ps.reduce((n, p) => n + tri(p.geo), 0);
+  it('is seeded: the same pieces, the same corners, every time', async () => {
+    const M = await load(); const a = M.rockBarkParts(), b = M.rockBarkParts();
+    expect(a.length).toBe(b.length); expect(a.length).toBeGreaterThan(60);
+    for (const i of [0, 7, 31, a.length - 1]) { expect(Array.from(a[i].geo.attributes.position.array)).toEqual(Array.from(b[i].geo.attributes.position.array)); expect(a[i].key).toBe(b[i].key); }
+  });
+  it('costs at most 2,500 triangles in two buckets, and the low rung (the first bucket) is at most half', async () => {
+    const M = await load(); const ps = M.rockBarkParts();
+    expect(new Set(ps.map((p) => p.key))).toEqual(new Set([M.RB.a, M.RB.b]));
+    const all = sum(ps), first = sum(ps.filter((p) => p.key === M.RB.a));
+    expect(all).toBeLessThanOrEqual(2500); expect(all).toBeGreaterThan(1500); expect(first).toBeLessThanOrEqual(all / 2);
+  });
+  it('stays inside the place and on what it dresses: tree pieces by their tree, stone pieces by their stone, the lodge on the lodge', async () => {
+    const P = await import('../src/world/jungleplan.js'); const M = await load(); const B = P.JUNGLE_BOUNDS;
+    const trees = new Map(P.scatterTrees().map((k) => [`${k.x},${k.z}`, k]));
+    for (const p of M.rockBarkParts()) {
+      p.geo.computeBoundingBox(); const bb = p.geo.boundingBox;
+      expect(bb.min.x).toBeGreaterThan(B.minX); expect(bb.max.x).toBeLessThan(B.maxX); expect(bb.min.z).toBeGreaterThan(B.minZ); expect(bb.max.z).toBeLessThan(B.maxZ);
+      if (p.fade) { const k = trees.get(p.fade); expect(k, p.fade).toBeTruthy(); expect(k.rim).toBeFalsy(); expect(Math.hypot((bb.min.x + bb.max.x) / 2 - k.x, (bb.min.z + bb.max.z) / 2 - k.z)).toBeLessThan(1.2 * k.s + 0.8); expect(bb.max.x - bb.min.x).toBeLessThan(2.4 * k.s + 1); }
+    }
+  });
+  it('leaves every collider, the paths and the plan exactly where they were', async () => {
+    const P = await import('../src/world/jungleplan.js');
+    expect(P.jungleColliders().length).toBeGreaterThan(5); expect(P.treeColliders().length).toBe(P.scatterTrees().filter((k) => !k.rim).length); expect(P.stoneColliders().length).toBeGreaterThan(3);
+    const src = readFileSync('src/world/junglerockbark.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/collider|keepClear|PointLight|InstancedMesh|new THREE\.Mesh\b/);
+  });
+  it('bark and furrows sit on the trunk: no piece of a straight trunk leaves its hull by more than a ridge', async () => {
+    const M = await load(); expect(M.trunkOf({ shape: 'palm', s: 1 })).toBeNull();
+    const T = M.trunkOf({ shape: 'broad', s: 1, tall: 1 }); expect(T.n).toBe(6); expect(M.hull(0.34, 6, 0)).toBeCloseTo(0.34, 6); expect(M.hull(0.34, 6, Math.PI / 6)).toBeCloseTo(0.34 * Math.cos(Math.PI / 6), 6);
+    const pc = M.barkPieces({ x: 3, z: 4, shape: 'broad', s: 1, tall: 1 }, 0);
+    for (const g of [...pc.a, ...pc.b]) { g.computeBoundingBox(); expect(Math.hypot(g.boundingBox.max.x, g.boundingBox.max.z)).toBeLessThan(0.34 * 1.9); expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(-0.01); }
+  });
+  it('the rungs: high shows both buckets, low the first, lite none', async () => {
+    const M = await load(); const THREE = __s0;
+    const mk = () => { const s = new THREE.Scene(); for (const n of [M.RB.meshA, M.RB.meshB]) { const m = new THREE.Object3D(); m.name = n; s.add(m); } return s; };
+    const show = (/** @type {any} */ s) => [M.RB.meshA, M.RB.meshB].map((n) => s.getObjectByName(n).visible);
+    const h = mk(); M.applyRockBark(h, 'high'); expect(show(h)).toEqual([true, true]);
+    const l = mk(); M.applyRockBark(l, 'low'); expect(show(l)).toEqual([true, false]);
+    const t = mk(); M.applyRockBark(t, 'lite'); expect(show(t)).toEqual([false, false]);
+  });
+  it('is drawn into two soft buckets of the built place, the tree pieces carrying their fade id, with no light or collider added', async () => {
+    const J = await import('../src/world/jungle.js'); const S = await import('../src/world/junglestages.js'); await S.loadJungleStages();
+    const scene = new __s0.Scene(); J.build(scene); const M = await load();
+    for (const n of [M.RB.meshA, M.RB.meshB]) { const m = scene.getObjectByName(n); expect(m, n).toBeTruthy(); expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    let lights = 0; scene.traverse((o) => { if (o.isPointLight) lights++; }); expect(lights).toBe(1);
+  });
+  it('reduced motion: nothing here moves, so there is nothing to hold; no clock, no random number, no per-frame code', async () => {
+    const src = readFileSync('src/world/junglerockbark.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|requestAnimationFrame|update\s*\(/);
+  });
+});
