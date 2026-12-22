@@ -8,21 +8,30 @@ import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { drawRockAndBark } from './polderrock.js';
 import { createPolderLife } from './polderlife.js';
+import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
+import { createPolderWings } from './polderbirds.js';
+
+/** The far view of each scene (drawn with the place; the life tunes it). */
+const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
 
 /** The polder's life and its tulips as one. */
 function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) {
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
+  const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
+  life.group.add(wings.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
+      wings.update(t, cat);
     },
     dispose() {
-      life.group.remove(tulips.object);
+      life.group.remove(tulips.object, wings.object);
+      wings.dispose();
       tulips.dispose();
       life.dispose();
     },
@@ -51,7 +60,14 @@ ST.b = Object.freeze({
     S.drawTrees(kit, M);
     drawRockAndBark(kit, M, quality);
     for (const m of kit.meshes()) scene.add(m);
+    const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
+    FARS.set(scene, far);
+    scene.add(far.group);
   },
   colliders: () => [],
-  life: createPolderLifeAndTulips,
+  life: (/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) => { // the life; and the scene's far view and air (polderfar.js) is set to its tier and its motion
+    const life = createPolderLifeAndTulips(ctx), far = FARS.get(ctx.scene);
+    far?.tune(ctx.tier, !!ctx.reducedMotion);
+    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } };
+  },
 });
