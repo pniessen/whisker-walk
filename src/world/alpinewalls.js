@@ -109,7 +109,7 @@ function sides(/** @type {Acc} */ acc, /** @type {import('./alpinestone.js').Hou
 
 /** The south gable closed with vertical boards (a hay-loft hatch in the middle) and dark bargeboards along the rakes. */
 function gable(/** @type {Acc} */ acc, /** @type {import('./alpinestone.js').House} */ s) {
-  const R = s.roof, a = R.w / 2, zf = s.z + R.d / 2 + 0.035, n = 8, wb = R.w / n, hh = (x) => R.h * (1 - Math.abs(x) / a);
+  const R = s.roof, a = R.w / 2, zf = s.z + R.d / 2 + 0.035, n = 8, wb = R.w / n, hh = (/** @type {number} */ x) => R.h * (1 - Math.abs(x) / a);
   /** @type {V3} */ const hint = [0, 0, 1];
   for (let k = 0; k < n; k++) {
     if (!acc.keep()) continue;
