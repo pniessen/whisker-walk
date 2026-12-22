@@ -231,7 +231,7 @@ describe('Canal Lock: the life (slice 2)', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
+    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper', 'canallock:nature']);
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
@@ -493,5 +493,48 @@ describe('Canal Lock: rock and bark (weathering)', async () => {
     build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(0);
     expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
+
+// ---- The birds and insects beauty pass (src/world/canallocknature.js): the nature kit's grey heron, mallard drake and garden butterflies ----
+import { createCanalLockNature, inZone, gardenFlowers, HERON_BANK, MALLARD_WATER, BUTTERFLY_HOMES } from '../src/world/canallocknature.js';
+describe('Canal Lock: the birds and insects pass', () => {
+  const make = (tier, reducedMotion = false) => createCanalLockNature({ scene: new THREE.Scene(), tier, reducedMotion });
+  const spots = (n) => [...n.heron.birds, ...n.mallard.birds].map((b) => [b.x, b.z]).concat(n.insects.insects.map((i) => [i.x, i.z]));
+  const run = (n, secs, cat) => { for (let t = 0; t < secs; t += 0.1) n.update(t, cat); return JSON.stringify(spots(n)); };
+  it('is seeded: the same build and clock give the same birds and insects, and they stay inside their zones', () => {
+    const a = make(null), b = make(null);
+    expect(run(a, 12)).toBe(run(b, 12));
+    for (const [x, z] of [...a.heron.birds, ...a.mallard.birds].map((q) => [q.hx, q.hz])) expect(inZone(x, z)).toBe(true);
+    for (const h of BUTTERFLY_HOMES) expect(inZone(h.x, h.z)).toBe(true);
+    for (const f of gardenFlowers()) expect(Number.isFinite(f[1])).toBe(true);
+    a.dispose(); b.dispose();
+  });
+  it('starts off the paths and colliders, on bank, water and garden beds', () => {
+    const n = make(null);
+    for (const q of n.heron.birds) { expect(P.pathGap(q.hx, q.hz)).toBeGreaterThan(0); expect(q.hx).toBeGreaterThan(HERON_BANK.x0); expect(q.hx).toBeLessThan(HERON_BANK.x1); }
+    for (const q of n.mallard.birds) { expect(P.inWater(q.hx, q.hz)).toBe(true); expect(q.hx).toBeGreaterThan(MALLARD_WATER.x0); expect(q.hx).toBeLessThan(MALLARD_WATER.x1); }
+    for (const h of BUTTERFLY_HOMES) { expect(P.pathGap(h.x, h.z)).toBeGreaterThan(0); expect(P.canalLockColliders().some((c) => Math.hypot(h.x - c.x, h.z - c.z) < c.r)).toBe(false); }
+    n.dispose();
+  });
+  it('keeps to its budget: at most 2,500 triangles and 3 draw calls; LOW at most half; LITE none; no new light', () => {
+    const hi = make(null), lo = make({ rung: 3 }), lite = make({ bare: true });
+    expect(hi.info().triangles).toBeLessThanOrEqual(2500);
+    expect(hi.info().triangles).toBeGreaterThan(1500);
+    expect(hi.info().drawCalls).toBeLessThanOrEqual(3);
+    expect(lo.info().triangles).toBeLessThanOrEqual(hi.info().triangles / 2 + 1);
+    expect(lite.info()).toEqual({ triangles: 0, drawCalls: 0 });
+    hi.object.traverse((o) => expect(o.isLight).toBeUndefined());
+    for (const n of [hi, lo, lite]) n.dispose();
+  });
+  it('holds one still frame under reduced motion, and nothing moves however the clock runs', () => {
+    const n = make(null, true), first = JSON.stringify(spots(n));
+    expect(run(n, 20, { x: -40, z: 4 })).toBe(first);
+    n.dispose();
+  });
+  it('is wordless, seeded and lazy: no random, no clock, no start-up import', () => {
+    expect(readSource('src/world/canallocknature.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/canallock.js')).not.toMatch(/canallocknature/);
+    expect(readSource('src/world/canallocklife.js')).toMatch(/canallocknature\.js/);
   });
 });

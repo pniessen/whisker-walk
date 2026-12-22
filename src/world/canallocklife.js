@@ -11,6 +11,7 @@ import * as K from './hollowkit.js';
 import * as L from './canallocklifeplan.js';
 import * as Q from './canallocklifepose.js';
 import { CANALLOCK_GROUND } from './canallockground.js';
+import { createCanalLockNature } from './canallocknature.js'; // the kit's heron, mallard and butterflies (they replace the first blob ducks and the stick heron)
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -18,11 +19,6 @@ const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {numbe
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.ConeGeometry(r, h, 6), x, y, z, o), hex, 0);
 const post = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) => K.paint(K.place(new THREE.CylinderGeometry(r, r, h, 6), x, y, z), hex, 0);
 
-/** A duck (facing +z): a cream-brown body, a green head, an orange bill. */
-const duckBody = () => merged([ball(0.17, 0, 0.2, 0, 0x9a7b55, { sz: 1.4, sy: 0.85 }), ball(0.1, 0, 0.4, 0.2, 0x3f7a4a), cone(0.04, 0.12, 0, 0.38, 0.33, 0xe8a030, { pitch: Math.PI / 2 }), cone(0.07, 0.16, 0, 0.26, -0.28, 0x7a5f40, { pitch: -Math.PI / 2 })]);
-/** The heron: tall grey legs, a slim body, a long neck (the head is its own piece, so she can lower it), facing +z. */
-const heronBody = () => merged([post(0.02, 0.8, -0.05, 0.4, 0, 0x8a7a50), post(0.02, 0.8, 0.05, 0.4, 0, 0x8a7a50), ball(0.16, 0, 0.95, 0, 0x9aa5ad, { sz: 1.9, sy: 1.1 }), post(0.03, 0.55, 0, 1.2, 0.2, 0xb6bec4), cone(0.05, 0.25, 0, 0.9, -0.38, 0x7c878f, { pitch: -Math.PI / 2 })]);
-const heronHead = () => merged([ball(0.06, 0, 0, 0, 0xdfe5e8), cone(0.025, 0.28, 0, -0.01, 0.2, 0xe0b040, { pitch: Math.PI / 2 })]);
 /** Tansy: a ginger cat, sitting or walking, facing +z; head and tail are their own pieces. */
 const tansyBody = () => merged([ball(0.14, 0, 0.22, 0, 0xd68a3c, { sz: 1.7, sy: 0.9 }), ...[-1, 1].flatMap((s) => [post(0.04, 0.22, s * 0.07, 0.11, 0.17, 0xc67a30), post(0.04, 0.22, s * 0.07, 0.11, -0.17, 0xc67a30)])]);
 const tansyHead = () => merged([ball(0.1, 0, 0, 0, 0xdc9444), cone(0.04, 0.09, -0.06, 0.1, 0, 0xc67a30), cone(0.04, 0.09, 0.06, 0.1, 0, 0xc67a30), ball(0.015, -0.035, 0.02, 0.09, 0x1c1410), ball(0.015, 0.035, 0.02, 0.09, 0x1c1410)]);
@@ -41,13 +37,13 @@ export function createCanalLockLife(/** @type {{ scene: import('three').Scene, r
   const part = (/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Object3D} */ parent) => { geos.push(g); const m = mark(new THREE.Mesh(g, mat)); parent.add(m); return m; };
   const figure = (/** @type {string} */ name) => { const g = mark(new THREE.Group()); g.name = name; group.add(g); return g; };
 
-  const ducks = L.DUCKS.map((_, i) => { const g = figure(`canallock:duck:${i}`); part(duckBody(), g); return g; });
-  const heron = figure('canallock:heron'); part(heronBody(), heron);
-  const heronNeck = mark(new THREE.Group()); heronNeck.position.set(0, 1.5, 0.22); heron.add(heronNeck); part(heronHead(), heronNeck);
+  const ducks = L.DUCKS.map((_, i) => figure(`canallock:duck:${i}`)); // the old blob ducks are gone: the nature kit's mallard paddles the water instead (canallocknature.js); these keep their poses and names
+  const heron = figure('canallock:heron'), nature = createCanalLockNature(ctx); // the kit's grey heron stands for her (canallocknature.js)
+  const heronNeck = mark(new THREE.Group()); heronNeck.position.set(0, 1.5, 0.22); heron.add(heronNeck);
   const tansy = figure('canallock:tansy'); part(tansyBody(), tansy);
   const tHead = mark(new THREE.Group()); tHead.position.set(0, 0.34, 0.27); tansy.add(tHead); part(tansyHead(), tHead);
   const tTail = mark(new THREE.Group()); tTail.position.set(0, 0.24, -0.3); tansy.add(tTail); part(tansyTail(), tTail);
-  const keeper = figure('canallock:keeper'); part(keeperBody(), keeper);
+  const keeper = figure('canallock:keeper'); group.add(nature.object); part(keeperBody(), keeper);
   const arm = mark(new THREE.Group()); arm.position.set(0.27, 1.45, 0); keeper.add(arm); part(keeperArm(), arm);
 
   const dp = { x: 0, z: 0, yaw: 0, moving: false, near: false, d: Infinity };
@@ -67,6 +63,7 @@ export function createCanalLockLife(/** @type {{ scene: import('three').Scene, r
     tHead.rotation.y = 0;
     Q.keeperPose(T, cat, kp); put(keeper, kp);
     arm.rotation.z = still ? 0 : -kp.wave * 2.4; // a hand lifted out to the side
+    nature.update(T, cat);
     drawn++;
   }
   update(0, 0, undefined); // the first frame is already drawn
@@ -80,6 +77,7 @@ export function createCanalLockLife(/** @type {{ scene: import('three').Scene, r
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      nature.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },
