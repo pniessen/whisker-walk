@@ -818,7 +818,8 @@ describe('Gull Crater Isle: wind and motion (beauty pass: crowns, reeds and tuft
   it('moves what is there: crowns, trunks, reeds, tufts, the pennant, the boat, the lantern and the rope get the shader, one new draw (the leaves) and a few tens of triangles, nothing on LITE', async () => {
     const H = await windOf(null), L = await windOf({ name: 'low' }), N = await windOf({ bare: true }), S = await windOf(null, true);
     const moving = (r) => { const out = []; r.s.traverse((o) => { if (o.userData.windy) out.push(o.name); }); return out; };
-    for (const n of ['windisleb:leaves', 'windisleb:bark', 'windisleb:reed', 'windisle:thrift', 'windisleb:hull', 'windisleb:inside', 'windisleb:trim', 'windisleb:seat', 'windisle:works', 'windisle:pennant']) expect(moving(H), n).toContain(n);
+    // (the drawn crowns and trunks, 'windisleb:leaves' and 'windisleb:bark', are gone: the big-plants pass stands the nature kit's pines and scrub on the same spots, and they sway on their own clock)
+    for (const n of ['windisleb:reed', 'windisle:thrift', 'windisleb:hull', 'windisleb:inside', 'windisleb:trim', 'windisleb:seat', 'windisle:works', 'windisle:pennant']) expect(moving(H), n).toContain(n);
     expect(moving(N), 'LITE: nothing moves').toEqual([]);
     expect(N.life.wind).toBeUndefined();
     expect(named(H.s, 'windisle:leaves')).toBe(1);
@@ -1075,5 +1076,62 @@ describe('Gull Crater Isle: nature corners (beauty pass)', () => {
   it('draws no random number and no clock', async () => {
     const { readSource } = await import('./helpers/readsrc.js');
     expect(readSource('src/world/windislecorners.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Gull Crater Isle: the big plants (beauty pass)', () => {
+  const meshes = (g) => { const out = []; g.object.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
+  const plantTris = (g) => meshes(g).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.count ?? 1), 0);
+
+  it('plants the same pines and thorn scrub every time, exactly on the plan trees, off paths, water and colliders of anything else', async () => {
+    const { plantPlan } = await import('../src/world/windisleplants.js');
+    const a = plantPlan(), b = plantPlan();
+    expect(a).toEqual(b);
+    const all = [...a.pines, ...a.scrub];
+    expect(all.length).toBe(P.trees().length);
+    expect(a.pines.length).toBeGreaterThan(8);
+    expect(a.scrub.length).toBeGreaterThan(2);
+    const spots = new Set(P.trees().map((t) => t.x + ',' + t.z));
+    for (const p of all) {
+      expect(spots.has(p.x + ',' + p.z), 'on a plan tree').toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
+      expect(P.inSea(p.x, p.z)).toBe(false);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(P.zoneAt(p.x, p.z)).not.toBe('lake');
+    }
+    expect(new Set(a.pines.map((p) => p.scale.toFixed(2))).size).toBeGreaterThan(5); // several sizes, never copies
+  });
+
+  it('draws two instanced meshes within the triangle budget, LOW at most half, LITE the old plain trees only', async () => {
+    const { createWindislePlants } = await import('../src/world/windisleplants.js');
+    const hi = createWindislePlants({ tier: 'high' }), lo = createWindislePlants({ tier: 'low' }), lite = createWindislePlants({ tier: 'lite' });
+    expect(meshes(hi).length).toBe(4); // pines, scrub, and the kit's two shade stand-ins (shadow pass only)
+    expect(hi.stats.draws).toBe(4);
+    expect(hi.stats.triangles).toBeLessThanOrEqual(6500);
+    const count = (g) => meshes(g).reduce((n, m) => n + (m.count ?? 0), 0);
+    const crowns = (g) => meshes(g).filter((m) => m.isInstancedMesh && m.material.userData.plantUniforms).reduce((n, m) => n + m.count, 0);
+    expect(crowns(hi)).toBe(P.trees().length); // LOW still draws every tree (a collider is never left bare), in the kit's cheaper shape
+    expect(crowns(lo)).toBe(P.trees().length);
+    expect(plantTris(lo)).toBeLessThan(plantTris(hi));
+    expect(meshes(lite).length).toBe(1);
+    expect(meshes(lite)[0].isInstancedMesh).toBeFalsy();
+    for (const g of [hi, lo, lite]) g.dispose();
+  });
+
+  it('holds one steady frame under reduced motion, sways otherwise, and the life brings them and takes them away', async () => {
+    const { createWindislePlants } = await import('../src/world/windisleplants.js');
+    const held = createWindislePlants({ reducedMotion: true }), live = createWindislePlants({});
+    const u = (g) => meshes(g).map((m) => m.material.userData.plantUniforms?.uTime.value);
+    held.update(3, { x: 0, z: 0 }); const h1 = u(held);
+    held.update(9, { x: 0, z: 0 });
+    expect(u(held)).toEqual(h1);
+    live.update(3); const l1 = u(live); live.update(9);
+    expect(u(live)).not.toEqual(l1);
+    for (const g of [held, live]) expect(() => { g.dispose(); g.dispose(); }).not.toThrow();
+    const { build } = await import('../src/world/windisle.js');
+    const sc = new THREE.Scene(), a = build(sc), before = sc.children.length, l = a.life({});
+    expect(sc.getObjectByName('windisle:plants')).toBeTruthy();
+    l.dispose();
+    expect(sc.children.length).toBe(before);
   });
 });

@@ -113,7 +113,7 @@ describe('Harvest Hollow: the built place', () => {
   it('has life (slice 2) that disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the big-plants pass's group
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -692,6 +692,68 @@ describe('Harvest Hollow: the signposts stand on ground she can reach (the River
       expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
     }
   }, 120000);
+});
+
+const T =await import('../src/world/hollowtrees.js');
+describe('Harvest Hollow: the big plants pass (hollowtrees.js)', () => {
+  const draws = (tier, reducedMotion = false) => {
+    const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion });
+    const g = s.getObjectByName('hollow:bigplants');
+    let tris = 0, calls = 0;
+    g?.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) { calls++; tris += (m.geometry.attributes.position.count / 3) * m.count; } });
+    const spare = /** @type {THREE.Object3D[]} */ ([]);
+    s.traverse((o) => { if (o.userData.spare) spare.push(o); });
+    return { s, a, life, g, tris, calls, spare };
+  };
+  it('plans the same trees every call, inside the bounds, off the paths, on a collider of the same tree, capped', () => {
+    const plan = T.bigTreePlan();
+    expect(JSON.stringify(T.bigTreePlan())).toBe(JSON.stringify(plan));
+    const all = [...plan.autumn, ...plan.apple, ...plan.far];
+    expect(all.length, 'every tree: the oak, the ring and the orchard').toBe(1 + P.ringTrees().length + P.orchardTrees().length);
+    const cols = P.hollowColliders();
+    for (const t of all) {
+      expect(inside(t.x, t.z, 1), `(${t.x}, ${t.z}) inside`).toBe(true);
+      expect(P.pathGap(t.x, t.z), `(${t.x}, ${t.z}) off the paths`).toBeGreaterThan(0.5);
+      expect(cols.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01), `(${t.x}, ${t.z}) has its collider`).toBe(true);
+    }
+    expect(plan.far.every((t) => P.pathGap(t.x, t.z) >= P.NEAR_PATH), 'the cheap crown only well back from the paths').toBe(true);
+  });
+  it('hangs the apples on the crown: seven an orchard tree, inside its leaf cover, the same every call', () => {
+    const t = T.bigTreePlan().apple[0], a = T.appleSpots(0);
+    expect(JSON.stringify(T.appleSpots(0))).toBe(JSON.stringify(a));
+    expect(a.length).toBe(P.ORCHARD.apples);
+    for (const p of a) {
+      expect(Math.hypot(p.x - t.x, p.z - t.z), 'under the crown').toBeLessThan(2.6 * t.scale);
+      expect(p.y, 'hangs between the limbs').toBeGreaterThan(1.9 * t.scale);
+      expect(p.y).toBeLessThan(3.1 * t.scale);
+    }
+  });
+  it('draws every tree on every setting, with shade: HIGH net of the plain trees within 5,000 triangles; LOW cheaper; LITE the far shape; apples on HIGH only', () => {
+    const hi = draws('high'), lo = draws('low'), lite = draws('lite');
+    const all = 1 + P.ringTrees().length + P.orchardTrees().length;
+    const planCount = (/** @type {ReturnType<typeof draws>} */ r) => { let n = 0; r.g?.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh && !m.name.includes('shadow')) n += m.count; }); return n; };
+    const plain = (/** @type {ReturnType<typeof draws>} */ r) => r.spare.reduce((n, o) => n + ((o.type === 'Mesh' ? /** @type {THREE.Mesh} */ (o).geometry.attributes.position.count : 0) / 3), 0);
+    for (const r of [hi, lo, lite]) {
+      expect(planCount(r), 'every tree drawn').toBe(all);
+      expect(r.spare.every((o) => !o.visible), 'the plain trees hidden').toBe(true);
+      expect(r.tris).toBeGreaterThan(0);
+    }
+    expect(hi.tris - plain(hi), 'net triangles against the plain trees').toBeLessThan(5000);
+    expect(lo.tris).toBeLessThan(hi.tris);
+    expect(lite.tris).toBeLessThan(lo.tris);
+    const hang = (/** @type {ReturnType<typeof draws>} */ r) => (() => { let v; r.s.traverse((o) => { if (o.userData.hang) v = o.visible; }); return v; })();
+    expect([hang(hi), hang(lo), hang(lite)]).toEqual([true, false, false]);
+    expect(hi.calls).toBeLessThanOrEqual(6);
+    for (const r of [hi, lo, lite]) r.life.dispose();
+    expect(hi.s.getObjectByName('hollow:bigplants')).toBeUndefined();
+  });
+  it('is steady under reduced motion and moves with the clock otherwise', () => {
+    const still = draws('high', true), live = draws('high');
+    const clock = (/** @type {ReturnType<typeof draws>} */ r) => /** @type {any} */ (r.g?.children[0].children[0]).material.userData.plantUniforms.uTime.value;
+    for (const r of [still, live]) { r.life.update(0.1, 3, { x: 0, z: 20 }); r.life.update(0.1, 9, { x: 0, z: 20 }); }
+    expect(clock(still)).toBe(7.3);
+    expect(clock(live)).toBe(9);
+  });
 });
 
 // Beauty pass "rock and bark" (src/world/hollowrockbark.js): fluted bark, buttress roots, moss and lichen on the trunks; fitted stones round the burrow's door and fieldstones at the mound's and the oak's foot. Two merged meshes, no collider, no motion.
