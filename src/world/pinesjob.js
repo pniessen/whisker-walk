@@ -1,4 +1,4 @@
-import { createStandFade } from './pinesstrips.js';
+import { createStandFade } from './pinesstrips.js'; import { createFarView } from './pinesfar.js';
 
 // The Pines' area life: the stand fade's and the sun shafts' (Beauty PIN-1: LOW/LITE hide the shafts, reduced motion holds them), and, while a place job
 // runs (src/jobs/places/pines.js), the quiet the job asks for. Not a start-up file: the Pines' own download carries it.
@@ -13,7 +13,7 @@ const BACK_AFTER_DONE = 6;
 
 export function pinesLife({ scene, standFade, shafts, moments }) {
   const base = standFade || shafts ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null].filter(Boolean);
+    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, createFarView({ ...ctx, scene })].filter(Boolean); // the far ridges, clouds and cloud shadows (pinesfar.js)
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
