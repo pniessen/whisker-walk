@@ -13,9 +13,7 @@ const HEDGE = 0x4f7a47; export const BRICK = [0xcbbfa6, 0xb9a98c, 0xd3c9b2, 0xa8
 
 /** The clock tower: a plain square cream shaft, a belfry with a round dial on each face, a pyramid roof and a spike; Clock Court's paving at its foot. */
 export function drawTower(/** @type {Ink} */ ink) {
-  const { x, z, side } = P.TOWER, h = side / 2, C = P.CLOCK_COURT;
-  flat(ink, 'court', C.minX, C.maxX, C.minZ, C.maxZ, 0.02, STONE, 0.2);
-  for (let i = 0; i < 4; i++) flat(ink, 'court', C.minX + 1 + i * 2.5, C.minX + 2.2 + i * 2.5, C.minZ + 0.3, C.maxZ - 0.3, 0.025, WALL, 0.4); // paving seams
+  const { x, z, side } = P.TOWER, h = side / 2;
   bx(ink, 'tower', x - h - 0.3, x + h + 0.3, 0, 0.9, z - h - 0.3, z + h + 0.3, WALL, 0); // the plinth
   bx(ink, 'tower', x - h, x + h, 0.9, 12.2, z - h, z + h, CREAM, 0);
   for (const y of [4, 8]) bx(ink, 'tower', x - h - 0.08, x + h + 0.08, y, y + 0.22, z - h - 0.08, z + h + 0.08, WALL, 0); // two bands
@@ -50,7 +48,6 @@ export function drawKeep(/** @type {Ink} */ ink) {
 /** The iron market hall: a floor, iron posts, arched ribs of boxes across the span and a glass-green gabled roof; open on all sides. Six stalls are a later slice. */
 export function drawHall(/** @type {Ink} */ ink) {
   const H = P.MARKET_HALL, cx = (H.minX + H.maxX) / 2, w = H.maxX - H.minX;
-  flat(ink, 'court', H.minX, H.maxX, H.minZ, H.maxZ, 0.02, 0xaaa597, 0.3);
   for (const p of P.HALL_POSTS) bx(ink, 'iron', p.x - 0.17, p.x + 0.17, 0, 4.2, p.z - 0.17, p.z + 0.17, IRON, 0);
   for (const zz of [H.minZ + 0.25, H.maxZ - 0.25]) bx(ink, 'iron', H.minX, H.maxX, 4.2, 4.5, zz - 0.15, zz + 0.15, IRON, 0); // the eaves beam
   const zm = (H.minZ + H.maxZ) / 2, run = (H.maxZ - H.minZ) / 2 + 0.4, rise = 2.4;
