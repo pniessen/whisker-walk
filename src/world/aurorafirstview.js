@@ -83,7 +83,7 @@ function poleGeos(/** @type {Piece} */ p) {
 function capGeos(/** @type {Piece} */ p) {
   return [
     paint(new THREE.ConeGeometry(0.3, 0.2, 8, 1, false).translate(0, 3.0, 0), IRON),
-    paint(new THREE.SphereGeometry(0.2, 8, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).translate(0, 3.07, 0), SNOW),
+    paint(new THREE.ConeGeometry(0.16, 0.105, 8, 1, false).translate(0, 3.0625, 0), SNOW), // a cap on the iron cone, same slope, touching it all round
     paint(new THREE.CylinderGeometry(0.15, 0.1, 0.12, 8, 1, true).translate(0, 2.52, 0), IRON),
   ].map((g) => g.translate(p.x, 0, p.z));
 }
