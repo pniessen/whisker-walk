@@ -17,14 +17,16 @@ const throwaway = flag('--throwaway');
 const page = flag('--page') ?? 'verify-savanna.html'; // verify-savanna-story.html: slice 3's story (it needs ?savanna=1)
 const bareIdx = args.indexOf('--bare'); // --bare: the bottom rung's look (every other cut-out, no far dots)
 if (bareIdx >= 0) args.splice(bareIdx, 1);
-const [out = 'tools/verify/savanna-layout-pics', only] = args;
+const beforeIdx = args.indexOf('--before'); // --before: hide the ground skin (the world as main has it)
+if (beforeIdx >= 0) args.splice(beforeIdx, 1);
+const [out ='tools/verify/savanna-layout-pics', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/${page}?savanna=1${bareIdx >= 0 ? '&bare=1' : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/${page}?savanna=1${bareIdx >= 0 ? '&bare=1' : ''}${beforeIdx >= 0 ? '&before=1' : ''}`;
 const chrome = await launchChrome({ chrome: findChrome(pickChrome()), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
   const tab = await openTab(chrome.port, url);

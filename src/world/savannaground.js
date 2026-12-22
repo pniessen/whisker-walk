@@ -15,7 +15,7 @@ import { decorColliders } from './savannadecor.js';
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {{ x: number, z: number, r: number, hex: number, rim: number, wet: number }} Plate */
 /** @typedef {{ x: number, z: number, r: number, hex: number, yaw: number }} Pebble */
-/** @typedef {{ x: number, z: number, r: number, hex: number, a: number, yaw: number, sx: number, core: boolean }} Patch */
+/** @typedef {{ x: number, z: number, r: number, hex: number, a: number, yaw: number, sx: number, core: boolean, sides?: number }} Patch */
 
 /** 'lite' (bare or rung 7+): none; 'low' (name low, no shadows, rung 3+): half; else 'high'. */
 export function groundLevel(/** @type {Tier} */ tier) {
@@ -25,7 +25,7 @@ export function groundLevel(/** @type {Tier} */ tier) {
 }
 
 const PEBBLE_HEX = [0xb39a78, 0x8f7658, 0x7a4a34, 0xd6cdb8, 0x9c8a74, 0x6e5a48]; // granite, dark granite, ironstone, quartz, dust-grey, shale
-const CAPS = Object.freeze({ plates: 130, pebbles: 48, patches: 96 });
+const CAPS = Object.freeze({ plates: 130, pebbles: 40, patches: 96 });
 const solids = () => [...P.savannaColliders(), ...decorColliders()];
 const clearOfSolids = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => solids().every((c) => Math.hypot(x - c.x, z - c.z) > c.r + r + 0.25);
 /** @param {number} x @param {number} z */
@@ -100,7 +100,7 @@ export function patchPlan() {
   const trees = [...P.ACACIAS].filter((a) => inBounds(a.x, a.z, 2)).sort((p, q) => P.trailDistance(p.x, p.z) - P.trailDistance(q.x, q.z)).slice(0, 20);
   for (const a of trees) {
     const r = Math.min(3.1 * a.s, offTrail(a.x, a.z) * 0.9);
-    out.push({ x: a.x, z: a.z, r, sx: 1, core: true, hex: 0x4e3d22, a: 0.78, yaw: hash01(a.x, a.z, 31) * 6.28 });
+    out.push({ x: a.x, z: a.z, r, sx: 1.15, core: false, hex: 0xa97f4e, a: 0.72, yaw: hash01(a.x, a.z, 31) * 6.28, sides: 10 }); // light brown leaf litter, fading smoothly out from the middle
   }
   // trampled dust along the trail's two edges: long pale smudges just outside its width (the herds and the walkers' own wear)
   for (let i = 0; i < 12; i++) {
@@ -170,18 +170,20 @@ export function solidGeometry(/** @type {Plate[]} */ plates, /** @type {Pebble[]
     for (let k = 0; k < n; k++) tri(pos, nor, colr, [p.x, base - 0.004, p.z], ring[k], ring[(k + 1) % n], [mid, edge, edge]);
   }
   for (const s of pebbles) {
-    // a half-buried rounded stone: an eight-sided dome, smooth-shaded, its rim sunk in the soil
-    const ry = s.r * (0.7 + 0.35 * hash01(s.x, s.z, 83)), top = [s.x, ry, s.z], ring = [], nr = [];
-    for (let k = 0; k < 8; k++) {
-      const a = s.yaw + (k / 8) * Math.PI * 2, rr = s.r * (0.8 + 0.4 * hash01(s.x, s.z, 90 + k)) * (k % 2 ? 1.12 : 0.92), ca = Math.cos(a), sa = Math.sin(a), l = Math.hypot(0.9, 0.55);
-      ring.push([s.x + ca * rr, 0.012, s.z + sa * rr]);
-      nr.push([ca * 0.9 / l, 0.55 / l, sa * 0.9 / l]);
+    // a chunky half-buried stone with real thickness: a sunk base ring, a shouldered middle ring, a lopsided crown; flat facets, darker at the foot and pale on top
+    const ry = s.r * (1.0 + 0.55 * hash01(s.x, s.z, 83)), top = [s.x + (hash01(s.x, s.z, 84) - 0.5) * s.r * 0.3, ry, s.z + (hash01(s.x, s.z, 85) - 0.5) * s.r * 0.3];
+    /** @type {number[][]} */ const lo = [], mid = [];
+    for (let k = 0; k < 6; k++) {
+      const a = s.yaw + (k / 6) * Math.PI * 2, rr = s.r * 1.2 * (0.82 + 0.36 * hash01(s.x, s.z, 90 + k)), ca = Math.cos(a), sa = Math.sin(a), m = 0.9 + 0.12 * hash01(s.x, s.z, 100 + k);
+      lo.push([s.x + ca * rr, -0.02, s.z + sa * rr]);
+      mid.push([s.x + ca * rr * m * 0.9, ry * (0.5 + 0.2 * hash01(s.x, s.z, 110 + k)), s.z + sa * rr * m * 0.9]);
     }
-    const cs = [shade(s.hex, 1.1), shade(s.hex, 0.9), shade(s.hex, 0.9)];
-    for (let k = 0; k < 8; k++) {
-      const q = ring[k], w = ring[(k + 1) % 8], flip = ((q[0] - top[0]) * (w[2] - top[2]) - (q[2] - top[2]) * (w[0] - top[0])) > 0; // (the winding that keeps the normal up)
-      const v = flip ? [top, w, q] : [top, q, w], nn = flip ? [[0, 1, 0], nr[(k + 1) % 8], nr[k]] : [[0, 1, 0], nr[k], nr[(k + 1) % 8]], cc = flip ? [cs[0], cs[2], cs[1]] : cs;
-      for (let i = 0; i < 3; i++) { pos.push(v[i][0], v[i][1], v[i][2]); nor.push(nn[i][0], nn[i][1], nn[i][2]); colr.push(cc[i][0], cc[i][1], cc[i][2]); }
+    const foot = shade(s.hex, 0.66), body = shade(s.hex, 0.92), crown = shade(s.hex, 1.18);
+    for (let k = 0; k < 6; k++) {
+      const k1 = (k + 1) % 6;
+      tri(pos, nor, colr, lo[k], lo[k1], mid[k], [foot, foot, body]);
+      tri(pos, nor, colr, lo[k1], mid[k1], mid[k], [foot, body, body]);
+      tri(pos, nor, colr, mid[k], mid[k1], top, [body, body, crown]);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -196,10 +198,9 @@ export function softGeometry(/** @type {Patch[]} */ patches) {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const nor = [];
   /** @type {number[]} */ const colr = [];
-  const n = 8;
-  const push = (/** @type {number[]} */ q, /** @type {number[]} */ cc) => { pos.push(q[0], q[1], q[2]); nor.push(0, 1, 0); colr.push(cc[0], cc[1], cc[2], cc[3]); };
+  const push =(/** @type {number[]} */ q, /** @type {number[]} */ cc) => { pos.push(q[0], q[1], q[2]); nor.push(0, 1, 0); colr.push(cc[0], cc[1], cc[2], cc[3]); };
   for (const p of patches) { // two rings: a solid core out to 0.55 of the radius, then a fade to clear at the rim
-    const y = 0.02 + 0.004 * hash01(p.x, p.z, 101), /** @type {number[][]} */ inner = [], ca = Math.cos(p.yaw), sa = Math.sin(p.yaw);
+    const n = p.sides ?? 8, y = 0.02 + 0.004 * hash01(p.x, p.z, 101), /** @type {number[][]} */ inner = [], ca = Math.cos(p.yaw), sa = Math.sin(p.yaw);
     /** @type {number[][]} */ const outer = [];
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2, rr = p.r * (0.75 + 0.45 * hash01(p.x, p.z, 110 + k));

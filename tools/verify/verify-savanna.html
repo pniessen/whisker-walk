@@ -41,6 +41,7 @@
   scene.add(cat);
   const bare = new URLSearchParams(location.search).get('bare') === '1'; // ?bare=1: the bottom rung (every other cut-out, no far dots)
   const life = area.life({ reducedMotion: false, tier: { bare } });
+  if (new URLSearchParams(location.search).get('before') === '1') life.group.getObjectByName('savanna:ground').visible = false; // ?before=1: the world as main has it (no ground skin)
   if (bare) life.group.getObjectByName('savanna:far').visible = false; // the game hides every pooled Points draw on this rung (render/baregate.js)
 
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
@@ -55,6 +56,8 @@
     'trail-east': [38, 10, N + 20, 0],
     'ground-close': [-31.5, 24.5, -62, 0], // beside the first gravel cluster of the trail's edge (the ground pass)
     'mud-close': [5.5, 12.4, -20, 0], // on the cracked-mud bank
+    'acacia-litter': [-36, 37.8, -28, 0], // the leaf litter under an acacia (ground pass, round two)
+    'acacia-litter-2': [22, -5.2, N, 0],
     // slice 2a: the herds
     'hole-herd': [-8, 17, -25, 0],
     'hole-drinkers': [6, 21, 8, 0],
