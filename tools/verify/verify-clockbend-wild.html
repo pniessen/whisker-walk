@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Clockbend wild animals pass: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Clockbend beauty pass "wild animals": the built place and its life (the crabs, squirrels and frogs) drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture.
+     ?before=1 hides the critters (the "before" pictures). Driven by tools/verify/clockbend-wild-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadClockbendStages } from '/src/world/clockbendstages.js';
+  import { build } from '/src/world/clockbend.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const before = new URLSearchParams(location.search).has('before');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadClockbendStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ scene, reducedMotion: false, audio: null, tier: null });
+  const critters = life.group.getObjectByName('clockbend:critters');
+  if (before && critters) critters.visible = false;
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [catX, catZ, yaw] follows the cat; [catX, catZ, 'free', camX, camY, camZ, lookX, lookY, lookZ] is a low close view with the cat standing where she is.
+  const SPOTS = {
+    'shore-a': [-4.5, 6.5, W], 'shore-b': [-6.4, 5.9, W - 12], 'shore-c': [-3.6, 7.2, W + 22],
+    'keep-a': [4, -12, -37], 'keep-b': [6, -11, -22], 'keep-c': [1.5, -13.5, -52],
+    'pond-a': [-30.5, -31.6, S], 'pond-b': [-35.5, -31.4, S - 28], 'pond-c': [-25, -31.5, S + 30],
+    'lawn-west': [-22, -12.5, 37], 'arrival': [2, 12, N], 'walk': [-14, 12, E + 10],
+    'crab-close': [-5.6, 6.2, 'free', -6.3, 0.28, 5.7, -8, 0.1, 6.7],
+    'frog-close': [-30.4, -30.6, 'free', -31.3, 0.42, -29.9, -30.4, 0.28, -28.15],
+    'squirrel-close': [5.4, -14.4, 'free', 6.2, 0.55, -14.9, 8.1, 0.3, -17.5],
+
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, ...rest] = SPOTS[name];
+    cat.visible = true;
+    camera.up.set(0, 1, 0);
+    camera.fov = 70; camera.updateProjectionMatrix();
+    const free = deg === 'free';
+    const yaw = free ? Math.atan2(-(rest[3] - x), -(rest[5] - z)) * 0 : (deg * Math.PI) / 180;
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = free ? Math.atan2(rest[3] - x, rest[5] - z) : yaw;
+    player.setViewYaw(free ? 0 : yaw);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    for (let i = 0; i < 70; i++) life.update(0.1, 0, { x, z }); // the clock runs seven seconds with the cat standing there
+    if (free) { camera.position.set(rest[0], rest[1], rest[2]); camera.lookAt(rest[3], rest[4], rest[5]); camera.fov = 55; camera.updateProjectionMatrix(); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
