@@ -458,3 +458,73 @@ describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*
     for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
   });
 });
+
+// Birds and insects (a beauty pass): three lapwings on the grass by the entry track, a butterfly on the east edge of the white-and-red tulip field, the storks redrawn (src/world/polderbirds.js, polderstork.js).
+describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
+  const W = await import('../src/world/polderbirds.js');
+  const LP = await import('../src/world/tulippolderlifeplan.js');
+  const { storkBodyGeo, storkWingsGeo } = await import('../src/world/polderstork.js');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const pos = (/** @type {ReturnType<typeof W.createPolderWings>} */ w) => Array.from(/** @type {THREE.Mesh} */ (w.birds.object.children[0]).geometry.attributes.position.array);
+  it('draws the same flock for the same seed, with two draws and a lean triangle count', () => {
+    const a = W.createPolderWings({}), b = W.createPolderWings({});
+    expect(pos(a)).toEqual(pos(b));
+    expect(a.info.drawCalls).toBe(2);
+    expect(a.info.count).toBe(W.LAPWING_HOMES.length + W.INSECT_HOMES.length);
+    expect(a.info.triangles).toBeLessThan(1700);
+    a.dispose(); b.dispose();
+  });
+  it('keeps the lapwings\' homes and the grass they feed on inside the bounds, off the paths, the water and every collider; they stay there while they walk', () => {
+    const circles = P.polderColliders();
+    for (const h of W.LAPWING_HOMES) {
+      expect(W.lapwingOk(h.x, h.z, circles), 'home ' + h.x + ',' + h.z).toBe(true);
+      expect(P.pathGap(h.x, h.z), 'five metres or more from the entry track\'s edge').toBeGreaterThan(5);
+    }
+    const w = W.createPolderWings({}), cat = { x: 48, z: 24 };
+    for (let t = 0; t < 120; t += 0.25) {
+      w.update(t, t > 60 ? cat : null);
+      for (const s of w.birds.birds) if (s.mode !== 3) expect(W.lapwingOk(s.x, s.z, circles) || Math.hypot(s.x - s.hx, s.z - s.hz) < 9, 'lapwing at ' + t).toBe(true);
+    }
+    w.dispose();
+  });
+  it('sets every insect site on a tulip of the east edge of the F4 field, at the height of its bloom, away from the paths and the water', () => {
+    const sites = W.insectSites();
+    expect(sites.length).toBeGreaterThan(8);
+    for (const [x, y, z] of sites) {
+      expect(P.pathGap(x, z)).toBeGreaterThan(3);
+      expect(P.inWater(x, z)).toBe(false);
+      expect(y).toBeGreaterThan(0.25); expect(y).toBeLessThan(0.55);
+    }
+    for (const { x, z } of W.INSECT_HOMES) { expect(P.pathGap(x, z)).toBeGreaterThan(3); expect(P.inWater(x, z)).toBe(false); }
+  });
+  it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
+    const hi = W.createPolderWings({ tier: tier(0) }), lo = W.createPolderWings({ tier: tier(3) }), lite = W.createPolderWings({ tier: tier(6) }), bare = W.createPolderWings({ tier: { bare: true } });
+    expect(lo.info.count).toBeLessThanOrEqual(Math.ceil(hi.info.count / 2) + 1);
+    expect(lo.info.triangles).toBeLessThan(hi.info.triangles);
+    expect(lite.info.count).toBe(0); expect(bare.info.count).toBe(0);
+    const still = W.createPolderWings({ reducedMotion: true }), first = pos(still);
+    for (let t = 0; t < 30; t += 0.5) still.update(t, { x: 45, z: 22 });
+    expect(pos(still)).toEqual(first);
+    for (const w of [hi, lo, lite, bare, still]) expect(() => { w.dispose(); w.dispose(); }).not.toThrow();
+  });
+  it('calls with the game\'s own peep only while she is near the lapwings, and not oftener than every nine seconds', () => {
+    const calls = /** @type {number[]} */ ([]);
+    const w = W.createPolderWings({ audio: { peep: () => { calls.push(1); } } });
+    for (let t = 0; t < 60; t += 0.5) w.update(t, { x: -30, z: -30 });
+    expect(calls).toEqual([]);
+    for (let t = 60; t < 100; t += 0.5) w.update(t, { x: 47, z: 24 });
+    expect(calls.length).toBeGreaterThan(0); expect(calls.length).toBeLessThanOrEqual(5);
+    w.dispose();
+  });
+  it('redraws the storks in the same two pieces, lean, with wings that are one sheet of white coverts and black flight feathers', () => {
+    const body = storkBodyGeo(), wings = storkWingsGeo();
+    expect(tris(body)).toBeLessThan(180); expect(tris(wings)).toBeLessThan(60);
+    const g = wings.getAttribute('color'), seen = new Set(Array.from({ length: g.count }, (_, i) => g.getX(i).toFixed(2)));
+    expect(seen.size).toBeGreaterThan(1);
+    const life = build(new THREE.Scene()).life({});
+    expect(life.group.children.map((c) => c.name)).toEqual(expect.arrayContaining(['polder:storks', 'polder:stork-wings', 'polder:ducks', 'polder:wings']));
+    expect(LP.LIFE_COUNTS.lifeTris).toBeLessThanOrEqual(5000); // (1.25 times the 4,000 of 2026-12-21)
+    life.dispose();
+  });
+});
