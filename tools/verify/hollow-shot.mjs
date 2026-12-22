@@ -17,6 +17,7 @@ const layoutIdx = args.indexOf('--layout');
 if (layoutIdx >= 0) args.splice(layoutIdx, 1);
 const beforeIdx = args.indexOf('--before'); // --before: the world without the rock-and-bark pass (as on main)
 if (beforeIdx >= 0) args.splice(beforeIdx, 1);
+const nofvIdx = args.indexOf('--nofv'); if (nofvIdx >= 0) args.splice(nofvIdx, 1);
 const [out = 'tools/verify/hollow-life-pics/after', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +25,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-hollow.html?hollow=1${layoutIdx >= 0 ? '&life=0' : ''}${beforeIdx >= 0 ? '&rb=0' : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-hollow.html?hollow=1${layoutIdx >= 0 ? '&life=0' : ''}${beforeIdx >= 0 ? '&rb=0' : ''}${nofvIdx >= 0 ? '&fv=0' : ''}`;
 const chrome = await launchChrome({ chrome: findChrome(pickChrome()), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
   const tab = await openTab(chrome.port, url);

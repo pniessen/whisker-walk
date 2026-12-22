@@ -360,6 +360,19 @@ export const BOARD_LANDMARKS = {
     k.ball(x, y + 1.0, z, 1.5, 0x6fa05a, 3, 6, 0.7); k.box(x, y + 0.5, z + 1.45, 0.9, 0.7, 0.1, 0x2e3440); // (the tunnel hill and its mouth)
     k.cone(x + 3.7, y + 0.35, z + 2.2, 0.5, 1.4, 0x3f7a42, 6); k.box(x + 3.7, y + 0.2, z + 2.2, 0.1, 0.4, 0.1, 0x6a4a32); // (a toy tree)
   },
+  railwayhalt(k) { // Hazel Halt (Railway Halt): a little country station on a green islet, a straight track with buffer stops, a platform with a timber shelter, a signal box on stilts, a short green train and a signal arm
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9cc47e, 20);
+    for (let i = 0; i < 2; i++) k.box(x, y + 0.14, z + 0.5 + i * 0.9, 9.4, 0.1, 0.12, 0x6a6e78); // (the two rails)
+    for (let i = 0; i < 9; i++) k.box(x - 4 + i, y + 0.08, z + 0.95, 0.3, 0.1, 1.5, 0x6a5238); // (the sleepers)
+    k.box(x - 0.6, y + 0.3, z - 0.9, 7, 0.5, 1.9, 0xc9c1a8); // (the platform)
+    k.box(x - 1.6, y + 1.2, z - 1.3, 2.4, 1.3, 1.1, 0xb5845a); k.box(x - 1.6, y + 1.95, z - 1.3, 2.8, 0.25, 1.4, 0x8a4a3a); // (the timber shelter and its roof)
+    k.box(x + 3.2, y + 1.5, z - 2.4, 1.8, 1.4, 1.5, 0xe9dcc2); k.box(x + 3.2, y + 2.35, z - 2.4, 2.1, 0.25, 1.8, 0xb5694a); // (the signal box and its roof)
+    for (const dx of [-0.7, 0.7]) k.box(x + 3.2 + dx, y + 0.45, z - 2.4 + 0.5, 0.12, 0.9, 0.12, 0x6a5238); // (its stilts)
+    k.box(x - 3, y + 0.62, z + 0.95, 2.6, 0.7, 1.0, 0x4f8a5a); k.box(x - 3, y + 1.05, z + 0.95, 2.7, 0.15, 1.1, 0xa84a3a); k.box(x - 3, y + 0.62, z + 1.5, 0.5, 0.35, 0.06, 0xf4e8b8); // (the little green train, its red roof and a window)
+    k.box(x + 4.2, y + 1.1, z + 1.9, 0.12, 2.2, 0.12, 0x3a3f4a); k.box(x + 4.5, y + 1.9, z + 1.9, 0.7, 0.14, 0.06, 0xd24a3a); // (the signal post and its arm)
+    k.ball(x - 4, y + 1.1, z - 2.2, 0.9, 0x6f9a52, 3, 6, 1.1); k.box(x - 4, y + 0.4, z - 2.2, 0.14, 0.8, 0.14, 0x6a5238); // (an oak)
+  },
   windisle(k) { // Gull Crater Isle: a green oval island round a crater lake, a windy hill with a pennant, a landing jetty with a boat hut and a few gulls
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0x9ccf7a, 20);
