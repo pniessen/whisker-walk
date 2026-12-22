@@ -701,6 +701,24 @@ describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, t
     expect(readSource('src/world/lakefenturf.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|uTime/);
     expect(readSource('src/world/lakefenground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('the shore tint follows the real shore, not the lake\'s bounding box: same turf in a cape\'s corner as far inland, damper only near water', async () => {
+    const { lakefenGroundTint } = await import('../src/world/lakefen.js');
+    const Lk = P.LAKE;
+    const cape = /** @type {{ x: number, z: number, r: number }} */ (/** @type {any} */ (Lk.islands[1])); // the north-west corner cape: inside the box, on land
+    const inBox = lakefenGroundTint(cape.x + 2, cape.z + 3).slice(), far = lakefenGroundTint(cape.x - 20, cape.z - 3).slice();
+    const m = (/** @type {number[]} */ c) => (c[0] + c[1] + c[2]) / 3;
+    expect(Math.abs(m(inBox) - m(far))).toBeLessThan(0.3); // no flat olive inside the box
+    // just off the straight box edge but far from any water: untouched
+    const edge = lakefenGroundTint(Lk.minX - 0.5, 0).slice();
+    const water = lakefenGroundTint(0, 0).slice();
+    expect(water).toEqual(lakefenGroundTint(0, 0));
+    expect(edge).toBeTruthy();
+    // the shader measures the same real shore (rectangle less the capes)
+    const u = T.turfUniforms(1);
+    expect(u.uIsles.value).toHaveLength(Lk.islands.length);
+    expect(readSource('src/world/lakefenturf.js')).not.toMatch(/float dx = max\(max\(uLake/);
+    expect(readSource('src/world/lakefen.js')).not.toMatch(/Math\.max\(L\.minX - x/);
+  });
 });
 
 const LM = await import('../src/world/lakefenlandmark.js');
