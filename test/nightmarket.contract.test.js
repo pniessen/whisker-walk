@@ -367,7 +367,7 @@ describe('Night Market: the life (slice 2)', () => {
     expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
   });
-  it('big plants (the lantern tree\'s crown, kumquat bushes): seeded, in the place, off paths, stalls and spots, against a wall, capped, two draws, LOW half, LITE none, reduced motion steady', async () => {
+  it('big plants (a real crown on the lantern tree, two shade trees at the walls): seeded, in the place, off paths, stalls and spots, against a wall, capped, one draw, LOW lighter, LITE none, reduced motion steady', async () => {
     const PL = await import('../src/world/nightmarketplants.js');
     const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
     await loadNightmarketStages();
@@ -377,13 +377,13 @@ describe('Night Market: the life (slice 2)', () => {
     expect(PL.TREE.x).toBe(P.LANTERN_TREE.x); // the crown stands on the pole's own collider
     expect(PL.TREE.z).toBe(P.LANTERN_TREE.z);
     expect(P.nightMarketColliders().some((c) => c.x === PL.TREE.x && c.z === PL.TREE.z)).toBe(true);
-    expect(new Set(PL.BUSHES.map((p) => p.scale)).size).toBe(PL.BUSHES.length); // no two alike
-    for (const p of PL.BUSHES) {
+    expect(new Set(PL.TREES.map((p) => p.scale)).size).toBe(PL.TREES.length); // no two alike
+    for (const p of PL.TREES.slice(1)) {
       expect(inside(p.x, p.z)).toBe(true);
-      expect(P.pathGap(p.x, p.z), `bush ${p.x},${p.z} on a path`).toBeGreaterThan(0.5);
-      for (const s of P.STALLS) expect(Math.hypot(p.x - s.x, p.z - s.z), `bush ${p.x},${p.z} at a stall`).toBeGreaterThan(1.6);
-      for (const q of P.NIGHTMARKET_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z), `bush ${p.x},${p.z} on a spot`).toBeGreaterThan(1.5);
-      expect(P.BLOCKS.some((bl) => p.x > bl.x0 - 0.6 && p.x < bl.x1 + 0.6 && p.z > bl.z0 - 0.6 && p.z < bl.z1 + 0.6), `bush ${p.x},${p.z} against no wall`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `tree ${p.x},${p.z} on a path`).toBeGreaterThan(0.5);
+      for (const s of P.STALLS) expect(Math.hypot(p.x - s.x, p.z - s.z), `tree ${p.x},${p.z} at a stall`).toBeGreaterThan(1.6);
+      for (const q of P.NIGHTMARKET_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z), `tree ${p.x},${p.z} on a spot`).toBeGreaterThan(1.5);
+      expect(P.BLOCKS.some((bl) => p.x > bl.x0 - 0.5 && p.x < bl.x1 + 0.5 && p.z > bl.z0 - 0.5 && p.z < bl.z1 + 0.5), `tree ${p.x},${p.z} against no wall`).toBe(true);
     }
     const draw = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => {
       const s = new THREE.Scene();
@@ -391,7 +391,7 @@ describe('Night Market: the life (slice 2)', () => {
       const before = s.children.length;
       const life = area.life({ reducedMotion, tier });
       const shown = [];
-      s.traverse((o) => { if (o.name.startsWith('nightmarket:bigtree') || o.name.startsWith('nightmarket:bushes')) { let v = true; for (let p = o; p; p = p.parent) v = v && p.visible; if (v) shown.push(o); } });
+      s.traverse((o) => { if (o.name.startsWith('nightmarket:bigtree')) { let v = true; for (let p = o; p; p = p.parent) v = v && p.visible; if (v) shown.push(o); } });
       const meshes = shown.map((o) => o.children[0]);
       const sig = () => meshes.map((m) => m.instanceMatrix.array.join()).join('|') + meshes.map((m) => m.material.userData.plantUniforms.uTime.value).join(); // the wind is in the shader: its clock is what moves
       const out = { draws: meshes.length, counts: meshes.map((m) => m.count), tris: meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count, 0), sig: sig(), lights: 0, colliders: area.colliders.length, casts: meshes.some((m) => m.castShadow), added: s.children.length - before };
@@ -402,14 +402,14 @@ describe('Night Market: the life (slice 2)', () => {
       return out;
     };
     const full = draw(null), low = draw({ name: 'low' }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
-    expect(full.draws).toBe(2); // two draws
-    expect(low.draws).toBe(2);
+    expect(full.draws).toBe(1); // one draw
+    expect(low.draws).toBe(1);
     expect(lite.draws).toBe(0); // LITE draws none
     expect(full.tris).toBeLessThanOrEqual(PL.BIGPLANTS_MAX_TRIS); // counts capped
     expect(full.tris).toBeGreaterThan(1500); // rich, not one dot
     expect(low.tris).toBeLessThanOrEqual(full.tris * 0.6); // LOW draws about half
     expect(low.tris).toBeGreaterThan(0);
-    expect(full.counts).toEqual([1, PL.BUSHES.length]);
+    expect(full.counts).toEqual([3]);
     expect(still.after).toBe(still2.after); // reduced motion: the same still frame
     expect(still.after).toBe(still.sig); // and it does not move with the clock
     expect(full.after).not.toBe(full.sig); // the breeze moves the leaves
@@ -609,5 +609,67 @@ describe('Night Market: the story (Kumquat\'s Bell, slice 3)', () => {
     expect(all.replace(/—/g, '-')).toMatch(/^[\x20-\x7e]+$/); // (plain English: no borrowed word, no real script)
     const rig = storyRig();
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});
+
+describe('Night Market: the ground texture (beauty pass)', () => {
+  const GP = () => import('../src/world/nightmarketgroundplan.js');
+  const GD = () => import('../src/world/nightmarketground.js');
+  const bounds = (x, z) => x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ;
+  it('lays the same ground every time (a pure plan, hash01 only, no random number, no clock)', async () => {
+    const g = await GP();
+    expect(JSON.stringify([g.slabPlan(), g.puddlePlan(), g.gutterPlan(), g.litterPlan()])).toBe(JSON.stringify([g.slabPlan(), g.puddlePlan(), g.gutterPlan(), g.litterPlan()]));
+    expect(readSource('src/world/nightmarketgroundplan.js') + readSource('src/world/nightmarketground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    const d = await GD();
+    expect(Array.from(d.createNightmarketGround().group.children[0].geometry.attributes.position.array)).toEqual(Array.from(d.createNightmarketGround().group.children[0].geometry.attributes.position.array));
+  });
+  it('keeps every stone, puddle, gutter and leaf inside the place, on level ground, clear of every collider; stones lie on a lane, puddles by its margin', async () => {
+    const g = await GP(), solids = P.nightMarketColliders();
+    const clearOf = (x, z, pad = 0) => !solids.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + pad);
+    for (const s of g.slabPlan()) { expect(bounds(s.x, s.z)).toBe(true); expect(G.y(s.x, s.z)).toBeLessThan(0.02); expect(P.pathGap(s.x, s.z)).toBeLessThanOrEqual(-0.3); expect(clearOf(s.x, s.z)).toBe(true); }
+    for (const p of g.puddlePlan()) { expect(bounds(p.x, p.z)).toBe(true); expect(G.y(p.x, p.z)).toBeLessThan(0.02); expect(clearOf(p.x, p.z, 0.3)).toBe(true); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(-1); expect(P.pathGap(p.x, p.z)).toBeLessThanOrEqual(1.4); }
+    for (const l of g.litterPlan()) { expect(bounds(l.x, l.z)).toBe(true); expect(G.y(l.x, l.z)).toBeLessThan(0.02); expect(clearOf(l.x, l.z)).toBe(true); }
+    for (const t of g.gutterPlan()) { expect(bounds(t.x, t.z)).toBe(true); expect(G.y(t.x, t.z)).toBeLessThan(0.02); expect(P.pathGap(t.x, t.z)).toBeGreaterThanOrEqual(0.3); }
+  });
+  it('never lets two stones overlap (a running bond of disjoint cells)', async () => {
+    const slabs = (await GP()).slabPlan();
+    for (let i = 0; i < slabs.length; i++) for (let j = i + 1; j < slabs.length; j++) {
+      const a = slabs[i], b = slabs[j];
+      if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.01 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - 0.01) throw new Error(`stones ${i} and ${j} overlap`);
+    }
+  });
+  it('caps the counts and the cost: two meshes, 2,500 triangles at most, the low rung about half, the bare rung none', async () => {
+    const g = await GP(), d = await GD();
+    expect(g.slabPlan().length).toBeLessThanOrEqual(g.GROUND.maxSlabs); expect(g.litterPlan().length).toBeLessThanOrEqual(g.GROUND.maxLeaves);
+    expect(g.puddlePlan().length).toBeLessThanOrEqual(g.GROUND.maxPuddles); expect(g.gutterPlan().length).toBeLessThanOrEqual(g.GROUND.maxGutters);
+    const full = d.createNightmarketGround();
+    expect(full.group.children.length).toBe(2);
+    expect(full.counts.triangles).toBeGreaterThan(1500); expect(full.counts.triangles).toBeLessThanOrEqual(2500);
+    const drawn = (tier) => { d.trimGround(full.group, tier); return full.group.visible ? full.group.children.reduce((n, m) => n + (m.geometry.drawRange.count === Infinity ? m.geometry.attributes.position.count : m.geometry.drawRange.count) / 3, 0) : 0; };
+    const all = drawn(null), low = drawn({ name: 'low' }), lowRung = drawn({ rung: 3 }), bare = drawn({ bare: true }), top = drawn({ rung: 7 });
+    expect(all).toBe(full.counts.triangles);
+    expect(low).toBeLessThanOrEqual(all / 2 + 24); expect(low).toBeGreaterThan(all / 2 - 24); expect(lowRung).toBe(low);
+    expect(bare).toBe(0); expect(top).toBe(0);
+    d.trimGround(undefined, null); // (a world without it: nothing to trim)
+    full.dispose();
+  });
+  it('is a still frame: the same under reduced motion, casting nothing, and the life trims what the stage drew', async () => {
+    const THREE = await import('three');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const { build } = await import('../src/world/nightmarket.js');
+    const grab = (reduced, tier) => {
+      const scene = new THREE.Scene(), area = build(scene), life = area.life({ reducedMotion: reduced, tier });
+      life.update(0.5, 0.5, undefined);
+      const gr = scene.getObjectByName('nightmarket:ground');
+      const out = { t: gr.children.map((m) => Array.from(m.geometry.attributes.position.array).join()).join('|'), kids: gr.children.map((m) => [m.name, m.castShadow, m.userData.noCast]), visible: gr.visible, range: gr.children[0].geometry.drawRange.count };
+      life.dispose();
+      return out;
+    };
+    const a = grab(true, null), b = grab(false, null);
+    expect(a.t).toBe(b.t);
+    expect(a.kids).toEqual([['nightmarket:paving', false, true], ['nightmarket:wet', false, true]]);
+    expect(grab(false, { bare: true }).visible).toBe(false);
+    expect(grab(false, { name: 'low' }).range).toBeLessThan(a.range);
   });
 });
