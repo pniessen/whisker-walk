@@ -25,7 +25,8 @@ export const FAR = Object.freeze({
 
 /** A growing list of coloured triangles. `alpha` makes four-number colours (the sky's soft edges). */
 function createSoup(/** @type {boolean} */ alpha) {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const c = new THREE.Color(), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
   /** Pushes one vertex: its colour is the hex, lit by `shade`, then mixed toward the haze by `haze` and (low down) by a ground mist. */
   const vert = (/** @type {number[]} */ p, /** @type {number} */ hex, /** @type {number} */ shade, /** @type {number} */ haze, /** @type {number} */ al, ground = true) => {
@@ -116,13 +117,19 @@ function mill(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number}
 }
 
 /** The strip: an upright cut-out along an arc of the ring, its top ragged like a tree-mass (or flat like a dyke). Two triangles a step. */
-function strip(/** @type {Soup} */ s, /** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ r, /** @type {number} */ steps, /** @type {number} */ base, /** @type {number} */ rise, /** @type {number} */ rag, /** @type {number} */ seed, /** @type {number} */ hex, /** @type {number} */ haze) {
-  const top = (/** @type {number} */ i) => base + rise + rag * (hash01(i, seed, 71) - 0.5) + rag * 0.6 * Math.sin(i * 0.9 + seed);
+function strip(/** @type {Soup} */ s, /** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ r, /** @type {number} */ steps, /** @type {number} */ base, /** @type {number} */ rise, /** @type {number} */ rag, /** @type {number} */ seed, /** @type {number} */ hex, /** @type {number} */ haze, from = 0) {
+  const top = (/** @type {number} */ i) => base + rise + rag * (hash01(i + from, seed, 71) - 0.5) + rag * 0.6 * Math.sin((i + from) * 0.9 + seed);
   for (let i = 0; i < steps; i++) {
     const p = a0 + ((a1 - a0) * i) / steps, q = a0 + ((a1 - a0) * (i + 1)) / steps;
     const b0 = at(p, r, -1.5), b1 = at(q, r, -1.5), t0 = at(p, r, top(i)), t1 = at(q, r, top(i + 1));
     s.flat(b0, b1, t0, hex, haze); s.flat(t0, b1, t1, hex, haze);
   }
+}
+
+/** The same strip cut into arcs of no more than 30 degrees, each its own piece (a hair apart in radius, so none is one great wall the walk's checks would take for a solid). */
+function arcs(/** @type {Soup} */ s, /** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ count, /** @type {number} */ r, /** @type {number} */ steps, /** @type {number} */ base, /** @type {number} */ rise, /** @type {number} */ rag, /** @type {number} */ seed, /** @type {number} */ hex, /** @type {number} */ haze) {
+  const per = steps / count;
+  for (let k = 0; k < count; k++) strip(s, a0 + ((a1 - a0) * k) / count, a0 + ((a1 - a0) * (k + 1)) / count, r + k * 0.01, per, base, rise, rag, seed, hex, haze, k * per);
 }
 
 /** A cloud: flat-bottomed cumulus, `puffs` lumps on one flat base, the middle ones tallest, the underside bluish grey. */
@@ -154,8 +161,8 @@ export function farPlan() {
   let g = 0;
   const add = (/** @type {string} */ kind, /** @type {boolean} */ land, /** @type {(s: Soup, low: boolean) => void} */ put) => out.push({ g: g++, kind, land, put });
   // the far tree-mass (kept whole, coarser, on the low rung) and the straight dyke (every other arc)
-  add('mass', true, (s, low) => strip(s, 0, TAU, 126, low ? 24 : 48, 0, 6.5, 3.2, 3, 0x5f8650, 0.6));
-  for (let q = 0; q < 4; q++) add('dyke', true, (s) => strip(s, q * (TAU / 4) + 0.2 + hash01(q, 1, 61) * 0.3, q * (TAU / 4) + 1.2 + hash01(q, 2, 61) * 0.2, 118, 8, 0, 3.0, 0.5, q, 0x88a05e, 0.5));
+  add('mass', true, (s, low) => arcs(s, 0, TAU, 12, 126, low ? 24 : 48, 0, 6.5, 3.2, 3, 0x5f8650, 0.6));
+  for (let q = 0; q < 4; q++) add('dyke', true, (s) => arcs(s, q * (TAU / 4) + 0.2 + hash01(q, 1, 61) * 0.3, q * (TAU / 4) + 1.2 + hash01(q, 2, 61) * 0.2, 2, 118, 8, 0, 3.0, 0.5, q, 0x88a05e, 0.5));
   for (let k = 0; k < 6; k++) { // poplar rows: five trees along a line at right angles to the view from the centre
     const a = ((k + 0.15 + hash01(k, 1, 62) * 0.7) / 6) * TAU, r = 104 + (k % 2) * 9 + hash01(k, 2, 62) * 4, haze = 0.28 + (k % 2) * 0.14;
     add('poplars', true, (s) => { for (let i = 0; i < 5; i++) { const aa = a + (i - 2) * (5.4 / r), rr = r + (hash01(k, i, 63) - 0.5) * 1.6, p = at(aa, rr, 0), h = 13 + hash01(k, i, 64) * 5; column(s, p[0], -1, p[2], h, 2.1 + hash01(k, i, 65) * 0.7, i % 2 ? 0x4f7d3a : 0x5b8a40, haze, hash01(k, i, 66) * TAU); } });
