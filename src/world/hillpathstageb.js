@@ -10,6 +10,7 @@ import { hash01 } from './hashmath.js';
 import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
 import { createHillpathLife } from './hillpathlife.js';
+import { drawGroundTexture } from './hillpathgroundtex.js';
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -132,7 +133,7 @@ function drawBench(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality) {
     const M = K.hollowMaterials();
     const kit = K.createKit('hillpathb');
     drawCedars(kit, M);
@@ -143,6 +144,7 @@ ST.b = Object.freeze({
     for (const mesh of kit.meshes()) scene.add(mesh);
     drawGates(scene);
     drawBamboo(scene);
+    drawGroundTexture(scene, quality); // the soil, turf and path surface (hillpathgroundtex.js)
   },
   colliders: () => [],
   life: createHillpathLife,
