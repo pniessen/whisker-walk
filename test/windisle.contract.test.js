@@ -462,3 +462,58 @@ describe('Gull Crater Isle: rock and bark (beauty pass)', () => {
     expect(readSource('src/world/windislerock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: landmark and walls (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const worksOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  it('is the same every time, and holds the same frame under reduced motion', async () => {
+    const W = await import('../src/world/windisleworks.js');
+    const a = W.worksGeometry('high'), b = W.worksGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    const x = await worksOf(null, true), y = await worksOf(null, false);
+    const before = Array.from(x.life.works.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) x.life.update(0.1, i, { x: 0, z: 30 }, null, null);
+    expect(Array.from(x.life.works.geometry.attributes.position.array).join()).toBe(before);
+    expect(Array.from(y.life.works.geometry.attributes.position.array).join()).toBe(before);
+    for (const r of [x, y]) r.life.dispose();
+  });
+  it('stays at the hill, the hut, the jetty and the boat; the hill stones keep off every path', async () => {
+    const W = await import('../src/world/windisleworks.js');
+    const g = W.worksGeometry('high'), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(y).toBeGreaterThanOrEqual(-0.1);
+      const hill = Math.hypot(x - P.HILL.x, z - P.HILL.z) <= P.HILL.r;
+      const hut = Math.abs(x - P.HUT.x) <= 4.4 && Math.abs(z - P.HUT.z) <= 4.2 && y <= 4.2;
+      const D = P.JETTY.deck, jetty = x >= D.minX - 0.2 && x <= D.maxX + 0.2 && z >= D.minZ - 0.2 && z <= D.maxZ + 0.2;
+      const boat = Math.hypot(x - P.BOAT.x, z - P.BOAT.z) <= 2;
+      expect(hill || hut || jetty || boat, `${x},${z}`).toBe(true);
+      if (hill && !hut && !jetty && !boat) expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(0);
+    }
+  });
+  it('is one mesh, capped at 1,550 triangles, LOW at most half, LITE none, with no light and no new collider', async () => {
+    const W = await import('../src/world/windisleworks.js');
+    const hi = W.worksGeometry('high'), lo = W.worksGeometry('low');
+    expect(tris(hi)).toBeLessThanOrEqual(1550);
+    expect(tris(hi)).toBeGreaterThan(1000);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(tris(W.worksGeometry('lite'))).toBe(0);
+    const H = await worksOf(null), L = await worksOf({ name: 'low' }), N = await worksOf({ bare: true });
+    const named = (root) => { let n = 0; root.traverse((o) => { if (o.name === 'windisle:works') n++; }); return n; };
+    const lights = (root) => { let n = 0; root.traverse((o) => { if (o.isLight) n++; }); return n; };
+    expect(named(H.s), 'one new draw').toBe(1);
+    expect(named(L.s)).toBe(1);
+    expect(named(N.s)).toBe(0);
+    expect(N.life.works).toBeUndefined();
+    expect(lights(H.s)).toBe(0);
+    expect(H.life.works.castShadow).toBe(false);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windisleworks.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});

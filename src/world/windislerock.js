@@ -26,7 +26,7 @@ export function rockBarkLevel(/** @type {Tier} */ tier) {
 }
 
 /** A growing list of triangles with a colour at every corner; `quad` turns itself to face the `up` hint so every piece is lit from the outside. */
-function soup() {
+export function soup() {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const col = [];
   const tri = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {number[]} */ ca, /** @type {number[]} */ cb, /** @type {number[]} */ cc, /** @type {V3} */ out) => {
@@ -54,7 +54,7 @@ function soup() {
 /** @typedef {ReturnType<typeof soup>} Soup */
 
 /** A colour as [r, g, b]: `hex`, scaled in lightness by `k`, pulled toward `toward` by `mix`. */
-const rgb = (/** @type {number} */ hex, k = 1, toward = 0, mix = 0) => {
+export const rgb = (/** @type {number} */ hex, k = 1, toward = 0, mix = 0) => {
   _c.setHex(hex);
   if (mix) _c.lerp(_d.setHex(toward), mix);
   return [Math.min(1, _c.r * k), Math.min(1, _c.g * k), Math.min(1, _c.b * k)];
@@ -142,37 +142,15 @@ function rimMantle(inner = true) {
 }
 
 /** The hut's corners at the eaves (the roof is the stage's squashed four-sided cone, yawed a quarter turn): where its four faces really stand. */
-function roofCorners() {
+export function roofCorners() {
   const { x, z, w, d } = P.HUT, sx = (w / Math.SQRT2) * 1.18, sz = (d / Math.SQRT2) * 1.18, yaw = Math.PI / 4;
   return [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([px, pz]) => /** @type {V3} */ ([x + px * sx * Math.cos(yaw) + pz * sz * Math.sin(yaw), 2.1, z - px * sx * Math.sin(yaw) + pz * sz * Math.cos(yaw)]));
 }
 
-/** The boat hut: weatherboards, roof courses, plinth, corner posts, door frame and step, window sill and lintel. */
+/** The boat hut: weatherboards, plinth, corner posts, door frame and step, window sill and lintel. */
 function hut(/** @type {Soup} */ s, /** @type {boolean} */ full) {
   const { x, z, w, d } = P.HUT, hw = w / 2, hd = d / 2, wallH = 2.1;
   const up = /** @type {V3} */ ([0, 1, 0]);
-  // roof courses on the four faces: each a strip that stands a little off the face at its lower edge, so the courses overlap and cast a line of shade
-  const C = roofCorners(), apex = /** @type {V3} */ ([x, 3.2, z]);
-  for (let k = 0; k < 4; k++) {
-    const A = C[k], B = C[(k + 1) % 4];
-    const out = /** @type {V3} */ ([(A[0] + B[0]) / 2 - x, 0.5, (A[2] + B[2]) / 2 - z]);
-    const mid = (/** @type {number} */ t) => /** @type {V3} */ ([0, 1, 2].map((i) => A[i] + (apex[i] - A[i]) * t));
-    const midB = (/** @type {number} */ t) => /** @type {V3} */ ([0, 1, 2].map((i) => B[i] + (apex[i] - B[i]) * t));
-    // the face normal, for the poke
-    const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [apex[0] - A[0], apex[1] - A[1], apex[2] - A[2]];
-    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-    const nl = Math.hypot(n[0], n[1], n[2]); n = n.map((v) => v / nl);
-    if (n[0] * out[0] + n[2] * out[2] < 0) n = n.map((v) => -v);
-    const COURSES = 7, last = 0.93;
-    for (let j = 0; j < COURSES; j++) {
-      const t0 = (j / COURSES) * last, t1 = ((j + 1) / COURSES) * last, kk = hash01(x + k, z + j, 71);
-      const tone = 0.82 + kk * 0.3, stain = j < 2 ? 0.88 : 1;
-      const lo = rgb(0x4d6f86, tone * 0.62 * stain, 0xd8d4c4, 0.06 + kk * 0.1), hi = rgb(0x4d6f86, tone * 1.05 * stain, 0xd8d4c4, 0.12 + kk * 0.1);
-      const p = (/** @type {V3} */ v, /** @type {number} */ o) => /** @type {V3} */ ([v[0] + n[0] * o, v[1] + n[1] * o, v[2] + n[2] * o]);
-      const a0 = p(mid(t0), 0.07), b0 = p(midB(t0), 0.07), b1 = p(midB(t1), 0.012), a1 = p(mid(t1), 0.012);
-      s.quad(a0, b0, b1, a1, lo, lo, hi, hi, [n[0], n[1], n[2]]);
-    }
-  }
   // weatherboards: every wall in courses from the plinth's top up to the eaves
   const walls = /** @type {[V3, V3, V3][]} */ ([ // [origin on the wall's left, along, outward]
     [[x - hw, 0, z + hd], [1, 0, 0], [0, 0, 1]], [[x + hw, 0, z + hd], [0, 0, -1], [1, 0, 0]], [[x + hw, 0, z - hd], [-1, 0, 0], [0, 0, -1]], [[x - hw, 0, z - hd], [0, 0, 1], [-1, 0, 0]],

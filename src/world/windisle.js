@@ -75,7 +75,7 @@ function drawHill(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.hollo
   const put = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ z) => {
     const h = P.hillHeight(Math.hypot(x - H.x, z - H.z));
     pos[k * 3] = x; pos[k * 3 + 1] = h + 0.05 * Math.min(1, h / 0.3) + 0.004; pos[k * 3 + 2] = z;
-    c.copy(grass).offsetHSL(0, 0.02, -0.03 + (hash01(x * 3, z * 3, 9) - 0.5) * 0.05); // a shade deeper than the lawn it sits on, so the mound reads as grass and not as a pale disc
+    c.copy(grass).offsetHSL(0, 0.02, -0.03 + (hash01(x * 3, z * 3, 9) - 0.5) * 0.05 + Math.sin(x * 0.9 + Math.sin(z * 0.6) * 1.7) * Math.sin(z * 0.8 - x * 0.35) * 0.05 + (h / H.h) * 0.045); // wind-cured, paler patches that grow toward the crown; a shade deeper than the lawn it sits on, so the mound reads as grass and not as a pale disc
     c.lerp(earth, 1 - smoothstep(-0.25, 0.45, P.pathGap(x, z)));
     col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
   };
