@@ -2238,6 +2238,37 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
   });
 });
 
+// The Jungle lodge, beauty pass: the undergrowth (kit meadow drifts and wildflowers beside the arrival). Two draw calls, no collider, no light.
+describe('Jungle undergrowth', () => {
+  const tris = (/** @type {any} */ o) => { let n = 0; o.traverse((/** @type {any} */ m) => { if (m.isMesh) n += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  const make = async (/** @type {any} */ tier, reducedMotion = false) => { const M = await import('../src/world/jungleundergrowth.js'); const scene = new __s0.Scene(); const u = M.createUndergrowth({ scene, tier, reducedMotion }); await u.ready; return { M, scene, u }; };
+  it('makes the same plants for the same seed, and exactly three draw calls on high (two meadows, one flowers)', async () => {
+    const a = await make('high'); const b = await make('high');
+    expect(a.M.flowerSpots()).toEqual(a.M.flowerSpots()); expect(tris(a.u.meadow.object)).toBe(tris(b.u.meadow.object));
+    const ma = a.u.meadow.object.children[0]; const mb = b.u.meadow.object.children[0]; expect(ma.count).toBe(mb.count); expect([...ma.instanceMatrix.array]).toEqual([...mb.instanceMatrix.array]);
+    expect(a.scene.children).toHaveLength(3); a.u.dispose(); b.u.dispose();
+  });
+  it('stays inside its drifts, off the path lane, the ring, the pool, the signpost and every collider', async () => {
+    const { M } = await make('high'); const P = await import('../src/world/jungleplan.js'); const solid = P.jungleColliders();
+    const spots = M.flowerSpots(); expect(spots.length).toBeGreaterThanOrEqual(10); expect(spots.length).toBeLessThanOrEqual(M.UNDER.flowers);
+    for (const s of spots) { expect(M.undergrowthOk(s.x, s.z)).toBe(true); expect(Math.hypot(s.x - P.JUNGLE_SPAWN.x, s.z - P.JUNGLE_SPAWN.z)).toBeGreaterThan(3); expect(Math.hypot(s.x - P.MOSS_POOL.x, s.z - P.MOSS_POOL.z)).toBeGreaterThan(P.MOSS_POOL.r); for (const o of solid) expect(Math.hypot(s.x - o.x, s.z - o.z)).toBeGreaterThan(o.r + 0.3); }
+    expect(M.undergrowthOk(0, 31)).toBe(false); expect(M.undergrowthOk(P.RING.x, P.RING.z)).toBe(false);
+  });
+  it('costs at most 2,500 triangles on high, LOW draws about half, LITE none', async () => {
+    const h = await make('high'); const l = await make('low'); const t = await make('lite');
+    const th = tris(h.u.meadow.object) + tris(h.u.pool.object) + tris(h.u.flowers.object); expect(th).toBeGreaterThan(1500); expect(th).toBeLessThanOrEqual(2500);
+    const tl = tris(l.u.meadow.object) + tris(l.u.pool.object) + tris(l.u.flowers.object); expect(tl).toBeLessThan(th * 0.65); expect(tl).toBeGreaterThan(th * 0.25);
+    expect(t.u.meadow).toBeNull(); expect(t.scene.children).toHaveLength(0); expect(() => { t.u.update(1, { x: 0, z: 30 }); t.u.dispose(); }).not.toThrow();
+  });
+  it('reduced motion holds one steady frame', async () => {
+    const { u } = await make('high', true); const m = u.meadow.object.children[0]; const read = () => [...m.geometry.attributes.position.array.slice(0, 60)];
+    const first = read(); u.update(10, { x: 0, z: 30 }); u.update(20, { x: -7, z: 29 }); expect(read()).toEqual(first); u.dispose();
+  });
+  it('draws no collider, light or random number, and keeps the tufts at the kit size', () => {
+    const src = __s19.readFileSync('src/world/jungleundergrowth.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|PointLight|colliders\.push|height: (?!1\b)/);
+  });
+});
+
 // Jungle Lodge beauty pass 24: the stepping stones sit in the water (wet rims, ripples, a drifting leaf). Its own tiny Points; no mesh, no triangle, no collider; the stones and the paths are untouched.
 describe('pass 24', () => {
   const { readFileSync } = __s19;
