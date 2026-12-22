@@ -26,12 +26,26 @@ import './snowvilleskiswords.js';
 /** @typedef {import('../types/skislive').SkiHookArgs} SkiHookArgs */
 
 export const SKI_FRAME = Object.freeze({ camOut: 0.35, camUp: 0.4, camEase: 2.4, lead: 1.6 });
+/** One run's course: what a run needs of its trail. The Bunny Run's is below, from its plan; the three new trails' (snowvilletrailslive.js, slices 3 and 4) come from the trail table. `lift(ride)` is extra height under her feet (bumps, the hop); `rough(prevS, ride)` is true when she took a bump wide (a soft tumble); `soft` is its line. */
+/** @typedef {{ id: string, path: readonly { x: number, z: number }[], spec: import('./pathride.js').PathSpec, len: number, hops: () => readonly { x: number, z: number }[], gateCount: number, gates: (prevS: number, ride: import('./pathride.js').PathRide) => number[], finish: number, land: () => string, all: () => string, lift?: ((ride: import('./pathride.js').PathRide) => number) | null, rough?: ((prevS: number, ride: import('./pathride.js').PathRide) => boolean) | null, soft?: (() => string) | null, line?: () => string }} SkiCourse */
+const TUMBLE_SECONDS = 0.9; // one roll
+export const BUNNY_COURSE = /** @type {SkiCourse} */ (Object.freeze({ id: 'bunny', path: K.SKI_PATH, spec: /** @type {import('./pathride.js').PathSpec} */ (/** @type {unknown} */ (K.SKI_SPEC)), len: K.SKI_LEN, hops: () => K.SKI_HOPS, gateCount: K.GATE_COUNT, gates: K.gatesCleared, finish: K.FINISH, land: () => phrase('snowville.skis.land'), all: () => phrase('snowville.skis.all'), lift: null, rough: null, soft: null }));
+/** The ride's framing: the camera pulled out a little and up behind her, never under the snow, looking a little ahead down the run. @param {THREE.Camera} camera @param {THREE.Vector3} c @param {number} camW @param {{ v: number, heading: number }} ride @param {number} vMax @param {(x: number, z: number) => number} gy */
+function followCamera(camera, c, camW, ride, vMax, gy) {
+  const out = 1 + SKI_FRAME.camOut * camW;
+  const vx = camera.position.x - c.x, vy = camera.position.y - c.y, vz = camera.position.z - c.z;
+  camera.position.set(c.x + vx * out, c.y + vy * out + SKI_FRAME.camUp * camW, c.z + vz * out);
+  const floor = gy(camera.position.x, camera.position.z) + 0.7;
+  if (camera.position.y < floor) camera.position.y = floor;
+  const lead = SKI_FRAME.lead * camW * Math.min(1, ride.v / vMax);
+  camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.5, c.z + Math.cos(ride.heading) * lead);
+}
 /** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: true });
 
-/** @typedef {{ scene: THREE.Object3D, reducedMotion?: boolean, audio?: import('../types/skislive').SkiAudio | null, progression?: import('../types/skislive').SkiProgression | null }} SkisCtx */
+/** @typedef {{ scene: THREE.Object3D, reducedMotion?: boolean, course?: SkiCourse, entry?: ((p: SkiPoint) => SkiCourse | null) | null, audio?: import('../types/skislive').SkiAudio | null, progression?: import('../types/skislive').SkiProgression | null }} SkisCtx */
 /** createSkisLive({ scene, reducedMotion, tier, audio, progression }) -> { skis, promptAt, interact, frame, hooks, install, riding, state, slots, dispose }. */
 /** @param {SkisCtx} ctx */
 export function createSkisLive(ctx) {
@@ -53,15 +67,17 @@ export function createSkisLive(ctx) {
   let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
   /** @param {number} x @param {number} z */
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
-  let ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
-  let mode = 'parked'; // 'parked' (the skis hang in the rack) or 'riding' (she is gliding)
+  let course = ctx.course ?? BUNNY_COURSE; // the run she is on (the Bunny Run, or the trail she chose at a sign)
+  const fresh = () => createPathRide(course.path, course.spec, 0);
+  let ride = fresh();
+  let tumbles = 0, rolling = 0, mode = 'parked'; // 'parked' (the skis hang in the rack) or 'riding' (she is gliding)
   let hookSession = /** @type {SkiSession | null} */ (null);
   let hookOrig = /** @type {import('../types/skislive').SkiHooks | null | undefined} */ (null);
   let installed = false;
   let ticked = false;
-  let want = /** @type {{ kind: string, line: string } | null} */ (null);
-  let wantOn = false;
-  let wantOff = false;
+  let want = /** @type {{ kind: string, line: string, course?: SkiCourse } | null} */ (null);
+  let wantOn = false, wantOff = false;
+  let wantCourse = /** @type {SkiCourse | null} */ (null);
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
@@ -71,7 +87,7 @@ export function createSkisLive(ctx) {
   let lastSession = /** @type {SkiSession | null | undefined} */ (null);
   let cleared = new Set();
   let paid = false;
-  const seatRec = { x: 0, z: 0, y: K.SKIS.lift, yaw: 0, pose: 'follow', ride: false };
+  const seatRec = { x: 0, z: 0, y: /** @type {number} */ (K.SKIS.lift), yaw: 0, pose: 'follow', ride: false };
   const before = new THREE.Vector3();
   const leap = createRideLeap({ floor: gy, reducedMotion });
   const aim = { x: 0, y: 0, z: 0 };
@@ -80,7 +96,7 @@ export function createSkisLive(ctx) {
   function place() {
     skis.visible = mode === 'riding' || leap.boarding; // the skis wait at the start while she jumps onto them
     if (!skis.visible) return;
-    skis.position.set(ride.x, gy(ride.x, ride.z) + 0.01, ride.z);
+    skis.position.set(ride.x, gy(ride.x, ride.z) + 0.01 + (mode === 'riding' && course.lift ? course.lift(ride) : 0), ride.z);
     skis.rotation.set(0, ride.heading, 0);
     // a gentle lean into a turn: none in reduced motion
     skis.rotation.z = reducedMotion ? 0 : -0.07 * Math.sin(clock * 2.7) * Math.min(1, ride.v / 3);
@@ -96,13 +112,14 @@ export function createSkisLive(ctx) {
   function standCat(cat, player, session) {
     seatRec.x = ride.x;
     seatRec.z = ride.z;
-    seatRec.y = K.SKIS.lift;
+    const roll = rolling > 0 && !reducedMotion ? 1 - rolling / TUMBLE_SECONDS : 0; // a soft tumble: one turn over
+    seatRec.y = K.SKIS.lift + (course.lift ? course.lift(ride) : 0) + (roll > 0 ? 0.3 * Math.sin(Math.PI * roll) : 0);
     seatRec.yaw = ride.heading + Math.PI;
     session.perched = seatRec;
     session.perchHold = seatRec;
     player.perchY = seatRec.y;
     cat.position.set(ride.x, gy(ride.x, ride.z) + seatRec.y, ride.z);
-    cat.rotation.set(0, ride.heading + Math.PI, 0);
+    cat.rotation.set(0, ride.heading + Math.PI, roll * Math.PI * 2);
     session.idleTime = 0;
   }
 
@@ -121,9 +138,11 @@ export function createSkisLive(ctx) {
   const blocked = (session) => !!(session?.perched || session?.leaping);
 
   /** @param {THREE.Object3D} cat @param {SkiPlayer} player @param {SkiSession} session */
-  function board(cat, player, session) {
+  function board(cat, player, session, c = course) {
+    course = c;
     cleared = new Set();
-    ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
+    rolling = 0;
+    ride = fresh();
     // she leaps onto them (game/rideleap.js); she glides when she has landed
     leap.begin({ cat, player, session }, { to: standAt, land: () => {
       mode = 'riding';
@@ -132,10 +151,11 @@ export function createSkisLive(ctx) {
     } });
   }
 
-  /** @param {THREE.Object3D} cat @param {SkiPlayer} player @param {SkiSession} session @param {readonly { x: number, z: number }[]} [spots] @param {boolean} [cheer] */
-  function getOut(cat, player, session, spots = K.SKI_HOPS, cheer = false) {
-    const to = hopOffSpot(ride, spots);
+  /** @param {THREE.Object3D} cat @param {SkiPlayer} player @param {SkiSession} session @param {boolean} [cheer] */
+  function getOut(cat, player, session, cheer = false) {
+    const to = hopOffSpot(ride, course.hops());
     mode = 'parked';
+    rolling = 0;
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
@@ -143,14 +163,22 @@ export function createSkisLive(ctx) {
     const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
     leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
     runs++;
-    const all = cleared.size >= K.GATE_COUNT;
+    const all = cleared.size >= course.gateCount;
     if (cheer) {
-      say('snowville-skis-land', all ? phrase('snowville.skis.all') : phrase('snowville.skis.land'));
+      say('snowville-skis-land', all ? course.all() : course.land());
       if (!paid && progression?.addPoints) { paid = true; progression.addPoints(3); say('snowville-skis-paws', phrase('snowville.skis.paws')); }
       if (all && giveGoggles()) { audio?.fanfare?.(); say('snowville-skis-goggles', phrase('snowville.skis.goggles')); } // every gate on one run: the Ski Goggles, once ever
       api.onRunEnd?.({ cleared: cleared.size, all, runs });
     }
-    ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
+    ride = fresh();
+  }
+
+  /** The soft tumble (only a course that has `rough`): one roll in a puff of snow, down to the slowest speed, and on. Reduced motion: no roll, no puff, only the slow-down and the line. @param {SkiSession | null | undefined} session */
+  function tumble(session) {
+    tumbles++;
+    ride = { ...ride, v: course.spec.vMin };
+    say('snowville-skis-soft', course.soft ? course.soft() : '');
+    if (!reducedMotion) { rolling = TUMBLE_SECONDS; (session ?? lastSession)?.fx?.burst?.(new THREE.Vector3(ride.x, gy(ride.x, ride.z) + 0.3, ride.z), 0xffffff, 12); }
   }
 
   // one step while she glides: her stick, then the gates she passed (a chime and a puff each)
@@ -158,22 +186,23 @@ export function createSkisLive(ctx) {
   function advance(dt, input, cat, player, session) {
     if (mode !== 'riding') return;
     const prev = ride.s;
-    ride = stepPath(ride, input, dt, /** @type {any} */ (K.SKI_SPEC), K.SKI_PATH);
-    for (const i of K.gatesCleared(prev, ride)) {
+    ride = stepPath(ride, input, dt, course.spec, course.path);
+    if (rolling > 0) rolling = Math.max(0, rolling - dt);
+    for (const i of course.gates(prev, ride)) {
       if (cleared.has(i)) continue;
       cleared.add(i);
       audio?.chime?.();
       if (!reducedMotion) (session ?? lastSession)?.fx?.burst?.(new THREE.Vector3(ride.x, gy(ride.x, ride.z) + 0.3, ride.z), 0xffffff, 8);
     }
-    if (ride.s >= K.SKI_LEN - K.FINISH && cat) getOut(cat, /** @type {SkiPlayer} */ (player), /** @type {SkiSession} */ (session), K.SKI_HOPS, true); // the run's end: set down at the foot, with a cheer
+    if (course.rough?.(prev, ride)) tumble(session);
+    if (ride.s >= course.len - course.finish && cat) getOut(cat, /** @type {SkiPlayer} */ (player), /** @type {SkiSession} */ (session), true); // the run's end: set down at the foot, with a cheer
   }
 
   /** @param {number} dt @param {THREE.Object3D} cat @param {SkiPlayer} player @param {SkiSession} session */
   function step(dt, cat, player, session) {
     let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (mode === 'riding' && player?.inputActive) {
-      const d = player.inputDirection();
-      const h = ride.heading;
+      const d = player.inputDirection(), h = ride.heading;
       input = { fwd: d.x * Math.sin(h) + d.z * Math.cos(h), side: d.x * -Math.cos(h) + d.z * Math.sin(h) };
     }
     advance(dt, input, cat, player, session);
@@ -183,15 +212,8 @@ export function createSkisLive(ctx) {
       if (camera) {
         camera.position.add(before.negate().add(cat.position));
         camW += (1 - camW) * Math.min(1, dt * SKI_FRAME.camEase);
-        const c = cat.position;
-        const out = 1 + SKI_FRAME.camOut * camW;
-        const vx = camera.position.x - c.x, vy = camera.position.y - c.y, vz = camera.position.z - c.z;
-        camera.position.set(c.x + vx * out, c.y + vy * out + SKI_FRAME.camUp * camW, c.z + vz * out);
-        const floor = gy(camera.position.x, camera.position.z) + 0.7;
-        if (camera.position.y < floor) camera.position.y = floor;
-        const lead = SKI_FRAME.lead * camW * Math.min(1, ride.v / K.SKI_SPEC.vMax);
-        camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.5, c.z + Math.cos(ride.heading) * lead);
-        handback.keep(camera, c, camW);
+        followCamera(camera, cat.position, camW, ride, course.spec.vMax, gy);
+        handback.keep(camera, cat.position, camW);
       }
     }
   }
@@ -207,7 +229,7 @@ export function createSkisLive(ctx) {
       lastSession = session;
       ticked = true;
       leap.step(dt);
-      if (wantOn && mode === 'parked' && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
+      if (wantOn && mode === 'parked' && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session, wantCourse ?? undefined); }
       if (wantOff && mode === 'riding') { wantOff = false; getOut(cat, player, session); }
       wantOn = false;
       wantOff = false;
@@ -233,7 +255,7 @@ export function createSkisLive(ctx) {
     groundSpot(...a) {
       if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (mode !== 'riding') return prev().groundSpot?.(...a) ?? null;
-      const to = hopOffSpot(ride, K.SKI_HOPS); // a walk that ends on the slope is saved on a free spot
+      const to = hopOffSpot(ride, course.hops()); // a walk that ends on the slope is saved on a free spot
       return { x: to.x, z: to.z };
     },
     dispose() {},
@@ -253,6 +275,7 @@ export function createSkisLive(ctx) {
     if (!catPos) return null;
     if (mode === 'riding') return { kind: 'off', line: phrase('snowville.skis.off') };
     if (leap.on || blocked(hookSession)) return null;
+    if (ctx.entry) { const c = ctx.entry(catPos); return c ? { kind: 'on', line: c.line?.() ?? '', course: c } : null; } // (the trails: a sign, not the Bunny Run's rack)
     /** @param {{ x: number, z: number }} a */
     const near = (a) => dist(catPos, a) <= K.REACH && Math.abs((catPos.y ?? 0) - gy(a.x, a.z)) < 1.2;
     // the bench's goggles lie out once she has skied a few runs and has not got them (so nobody is shut out of them)
@@ -270,10 +293,12 @@ export function createSkisLive(ctx) {
     get ride() { return ride; },
     get runs() { return runs; },
     get cleared() { return cleared.size; },
+    get course() { return course; },
+    get tumbles() { return tumbles; },
     hooks,
     install,
     onRunEnd: /** @type {((r: { cleared: number, all: boolean, runs: number }) => void) | null} */ (null),
-    get state() { return { mode, riding: mode === 'riding', camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, lat: ride.lat, runs, cleared: cleared.size }; },
+    get state() { return { mode, riding: mode === 'riding', camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, lat: ride.lat, runs, cleared: cleared.size, tumbles, rolling: rolling > 0, course: course.id }; },
     /** @param {SkiPoint | null | undefined} catPos */
     promptAt(catPos) {
       want = decide(catPos);
@@ -284,7 +309,7 @@ export function createSkisLive(ctx) {
       want = null;
       if (!w) return null;
       if (w.kind === 'goggles') { if (giveGoggles()) { audio?.fanfare?.(); say('snowville-skis-bench', phrase('snowville.skis.bench.got')); } return w.kind; }
-      if (w.kind === 'on') wantOn = true; else wantOff = true;
+      if (w.kind === 'on') { wantOn = true; wantCourse = w.course ?? null; } else wantOff = true;
       return w.kind;
     },
     /** The area life's own frame: the walk's session and ground, the camera. */
