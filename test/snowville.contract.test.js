@@ -2581,9 +2581,9 @@ describe('Snowville: the undergrowth (beauty pass, 2026-12-22): winter meadow tu
   const UG = await import('../src/world/snowvilleundergrowth.js');
   const { readSource: uSrc } = await import('./helpers/readsrc.js');
   const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
-  const ugOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = __d12.build(scene); const handle = UG.attachUndergrowth({ scene, ground: a.ground, tier, reducedMotion: reduced }); return { scene, handle, grp: scene.getObjectByName('snowville:undergrowth') }; };
-  it('adds one named group with two instanced draws (the meadow and the ferns) and at most 2,500 triangles on HIGH, and tears down clean', () => {
-    const o = ugOf(null);
+  const ugOf = async (tier, reduced = false) => { const scene = new THREE.Scene(); const a = __d12.build(scene); const handle = UG.attachUndergrowth({ scene, ground: a.ground, tier, reducedMotion: reduced }); await handle.ready; return { scene, handle, grp: scene.getObjectByName('snowville:undergrowth') }; };
+  it('adds one named group with two instanced draws (the meadow and the ferns) and at most 2,500 triangles on HIGH, and tears down clean', async () => {
+    const o = await ugOf(null);
     expect(o.grp).toBeTruthy();
     let draws = 0; o.grp.traverse((c) => { if (c.isMesh) draws++; });
     expect(draws).toBe(2);
@@ -2591,15 +2591,19 @@ describe('Snowville: the undergrowth (beauty pass, 2026-12-22): winter meadow tu
     o.handle();
     expect(o.scene.getObjectByName('snowville:undergrowth')).toBeUndefined();
   });
-  it('draws about half on LOW (at most half plus one) and less again on LITE', () => {
-    const hiT = trisOf(ugOf(null).grp), loT = trisOf(ugOf({ name: 'low', rung: 3 }).grp), liteT = trisOf(ugOf({ bare: true, rung: 7 }).grp);
+  it('draws about half on LOW (at most half plus one) and less again on LITE', async () => {
+    const hiT = trisOf((await ugOf(null)).grp), loT = trisOf((await ugOf({ name: 'low', rung: 3 })).grp), liteT = trisOf((await ugOf({ bare: true, rung: 7 })).grp);
     expect(loT).toBeLessThanOrEqual(hiT / 2 + 1);
     expect(liteT).toBeLessThan(loT);
   });
-  it('is the same picture every time (seeded, no random or clock), and builds its meshes with local uuids', () => {
+  it('is the same picture every time (seeded, no random or clock), and builds its meshes with local uuids', async () => {
     const inst = (g) => { const out = []; g.traverse((c) => { if (c.isInstancedMesh) out.push(Array.from(c.instanceMatrix.array)); }); return JSON.stringify(out); };
-    expect(inst(ugOf(null).grp)).toBe(inst(ugOf(null).grp));
-    expect(uSrc('src/world/snowvilleundergrowth.js')).toMatch(/withLocalUuids\(/);
-    expect(uSrc('src/world/snowvilleundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(inst((await ugOf(null)).grp)).toBe(inst((await ugOf(null)).grp));
+    expect(uSrc('src/world/snowvilleundergrowthkit.js')).toMatch(/withLocalUuids\(/);
+    expect(uSrc('src/world/snowvilleundergrowthkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('the loader defers the kit: its own file has no builder imports, and the kit is a dynamic import', () => {
+    expect(uSrc('src/world/snowvilleundergrowth.js')).toMatch(/import\('\.\/snowvilleundergrowthkit\.js'\)/);
+    expect(uSrc('src/world/snowvilleundergrowth.js')).not.toMatch(/natureplantmeadow|natureplantflora/);
   });
 });
