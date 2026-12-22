@@ -472,3 +472,58 @@ describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands t
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Rock and the homestead\'s build)', () => {
+  const K = import('../src/world/wattlewalls.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const sig = (/** @type {THREE.BufferGeometry} */ g) => { let a = 0; const p = g.attributes.position.array, c = g.attributes.color.array; for (let i = 0; i < p.length; i++) a += p[i] * (1 + (i % 7)) + c[i] * (1 + (i % 5)); return Math.round(a * 1e4); };
+
+  it('draws the same stone and walls from the same seed, with at most 1,500 net triangles, LOW about half and LITE none', async () => {
+    const { wallsPlan, wallsGeometry, wallsLevel } = await K;
+    const hi = wallsGeometry(wallsPlan('high')), lo = wallsGeometry(wallsPlan('low'));
+    expect(sig(hi)).toBe(sig(wallsGeometry(wallsPlan('high'))));
+    expect(tris(hi)).toBeGreaterThan(900);
+    expect(tris(hi)).toBeLessThanOrEqual(1500);
+    expect(tris(lo)).toBeLessThanOrEqual(0.62 * tris(hi));
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(wallsPlan('lite')).toEqual([]);
+    expect(wallsLevel({ bare: true })).toBe('lite');
+    expect(wallsLevel({ rung: 7 })).toBe('lite');
+    expect(wallsLevel({ name: 'low' })).toBe('low');
+    expect(wallsLevel(null)).toBe('high');
+  });
+  it('keeps every piece inside its zone (the stone inside the bluff\'s wall of colliders, the rest at the Station) and off every path', async () => {
+    const { wallsPlan, wallsGeometry } = await K;
+    const p = wallsGeometry(wallsPlan('high')).attributes.position, S = P.STATION;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y < 1.2) expect(P.pathGap(x, z), `piece at ${x.toFixed(1)}, ${z.toFixed(1)} on a path`).toBeGreaterThan(0); // (the veranda's bearer and braces are overhead)
+      const nearBluff = Math.abs(x - L.x) < L.w / 2 + 2 && Math.abs(z - L.z) < L.d / 2 + 2;
+      const nearStation = Math.abs(x - S.x) < 14 && Math.abs(z - S.z) < 12;
+      expect(nearBluff || nearStation, `piece at ${x.toFixed(1)}, ${z.toFixed(1)} is in neither zone`).toBe(true);
+      expect(y).toBeGreaterThan(-0.6);
+      if (nearBluff) { expect(Math.abs(x - L.x), 'x').toBeLessThanOrEqual(L.w / 2 + 1.1); expect(Math.abs(z - L.z), 'z').toBeLessThanOrEqual(L.d / 2 + 1.1); expect(y).toBeLessThanOrEqual(L.h + 1.2); }
+    }
+  });
+  it('adds one still, non-casting mesh (nothing moves, so reduced motion shows the same frame), none on LITE, no collider or light, and takes it away on dispose', async () => {
+    const { addWalls } = await K;
+    const sc = new THREE.Scene();
+    let gone = 0;
+    const life = addWalls({ dispose() { gone++; } }, { scene: sc, tier: null });
+    const meshes = sc.children.filter((o) => o.name === 'wattle:walls');
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).castShadow).toBe(false);
+    const before = JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry);
+    expect(/** @type {{ update?: (dt: number) => void }} */ (life).update?.(1)).toBeUndefined();
+    expect(JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry)).toBe(before);
+    life.dispose(); life.dispose();
+    expect(gone).toBe(2);
+    expect(sc.children.filter((o) => o.name === 'wattle:walls')).toHaveLength(0);
+    const bare = new THREE.Scene();
+    addWalls({ dispose() {} }, { scene: bare, tier: { bare: true } });
+    expect(bare.children).toHaveLength(0);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(readSource('src/world/wattlewalls.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
