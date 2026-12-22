@@ -76,7 +76,7 @@ export function layeredFin(/** @type {number} */ x, /** @type {number} */ z0, /*
   for (let k = K_; k >= 1; k--) rows.push([z0, (k / K_) * Math.PI / 2, -1]); // the south end: every bed's outline turns round in a half circle
   for (let j = 0; j <= inner; j++) rows.push([z0 + (len * j) / inner, 0, 0]);
   for (let k = 1; k <= K_; k++) rows.push([z1, (k / K_) * Math.PI / 2, 1]);
-  const sides = one ? [1] : [-1, 1], across = sides.length * per, pos = [], tri = [];
+  const sides = one ? [1] : [-1, 1], across = sides.length * per, /** @type {number[]} */ pos = [], /** @type {number[]} */ tri = [];
   rows.forEach(([zz, psi, dir], ri) => {
     sides.forEach((sd) => {
       for (let yi = 0; yi < per; yi++) {
@@ -106,7 +106,8 @@ export function layeredFin(/** @type {number} */ x, /** @type {number} */ z0, /*
 /** A layered column on the ground at (x, z), lathe-like: radius `r0` at the foot easing to `r1` at its top, `h` high, beds of `band` metres, `sides` round, a little out of round. Never wider than `rmax`. */
 export function layeredColumn(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ h, /** @type {number} */ salt, { band = 0.55, amp = 0.12, sides = 14, y0 = 0, rx = 1, rz = 1, cap = true, ctrl = (r0 + r1) / 2, bulge = 0 } = {}) {
   const lv = levels(beds(h, band, salt), h, false), ys = lv.map((q) => q[0]);
-  const pos = [], tri = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const tri = [];
   ys.forEach((y, yi) => {
     const t = y / h, base = (1 - t) * (1 - t) * r0 + 2 * (1 - t) * t * ctrl + t * t * r1 + bulge * Math.sin(Math.PI * t);
     const sc = worn(lv[yi][2], lv[yi][1], amp, salt), wx = (hash01(lv[yi][2], salt, 7) - 0.5) * 0.18 * base, wz = (hash01(lv[yi][2], salt, 8) - 0.5) * 0.18 * base; // each bed a little out of true with the one below
