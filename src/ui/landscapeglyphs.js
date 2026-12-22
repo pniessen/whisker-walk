@@ -89,7 +89,7 @@ const DENSITY = { mountains: 0.8, jungle: 0.75, farm: 0.6, home: 0.5, snow: 0.5,
  * @param {Rect[]} rects @param {Line[]} roads
  */
 export function glyphsHtml(rects, roads) {
-  const land = [], waves = [];
+  const landHtml = [], waves = [];
   const dots = Object.values(PLACES).map((r) => [r[1], r[2]]);
   // A second, offset pass fills the farm only: its badge and seven dots leave the main grid almost no room there.
   for (const pass of [0, 1]) for (let gy = FRAME.y + STEP / (2 + 2 * pass); gy < FRAME.y + FRAME.h; gy += STEP / (1 + pass)) {
@@ -113,7 +113,7 @@ export function glyphsHtml(rects, roads) {
       if (RIVERS.some((r) => lineDist(x, y, r, false) < 70) || Math.hypot(x - LAKE.x, y - LAKE.y) < 180) continue;
       if (roads.some((r) => lineDist(x, y, r, false) < 75)) continue;
       const u = 40 + 18 * hash(x, 3, y), k = hash(y, 4, x);
-      const draw = {
+      const glyphSvg = {
         mountains: () => fir(x, y, u * 1.1, false) + (k < 0.6 ? fir(x + 0.7 * u, y + 0.25 * u, u * 0.8, false) : ''),
         snow: () => fir(x, y, u, true),
         home: () => tree(x, y, u),
@@ -122,8 +122,8 @@ export function glyphsHtml(rects, roads) {
         jungle: () => palm(x, y, u, k) + (k < 0.5 ? palm(x + 0.6 * u, y + 0.2 * u, u * 0.8, 1 - k) : ''),
         coast: () => palm(x, y, u, k),
       }[region];
-      if (draw) land.push(draw());
+      if (glyphSvg) landHtml.push(glyphSvg());
     }
   }
-  return `<g class="ls-glyphs" aria-hidden="true">${land.join('')}${waves.length ? `<path class="ls-g-wave" d="${waves.join(' ')}"/>` : ''}</g>`;
+  return `<g class="ls-glyphs" aria-hidden="true">${landHtml.join('')}${waves.length ? `<path class="ls-g-wave" d="${waves.join(' ')}"/>` : ''}</g>`;
 }
