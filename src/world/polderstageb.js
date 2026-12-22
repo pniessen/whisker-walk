@@ -15,6 +15,7 @@ import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
 import { createPolderWings } from './polderbirds.js'; import { createPolderVerge } from './polderverge.js';
 import { createPolderWind } from './polderwind.js';
+import { createPolderUndergrowth, undergrowthSlot } from './polderundergrowth.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -29,16 +30,18 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
   const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's tall grass (polderverge.js): one more
   life.group.add(wings.object, verge.object);
+  const wild = createPolderUndergrowth(ctx); // the long grass and wildflowers on the banks (polderundergrowth.js): two more draws, mounted in the scene's own slot (the life's group keeps its budget)
+  undergrowthSlot(ctx.scene).add(wild.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
-      wings.update(t, cat); verge.update(t, cat);
+      wings.update(t, cat); verge.update(t, cat); wild.update(t, cat);
     },
     dispose() {
       life.group.remove(tulips.object, wings.object);
-      wings.dispose(); verge.dispose();
+      wild.dispose(); wings.dispose(); verge.dispose();
       tulips.dispose();
       life.dispose();
     },
@@ -73,6 +76,7 @@ ST.b = Object.freeze({
     dressPolderLawn(scene, quality); // and a few flints and pebbles on it: one draw, none on LITE
     for (const o of wind.meshes()) scene.add(o);
     WINDS.set(scene, wind);
+    undergrowthSlot(scene); // where the life mounts the banks' long grass and wildflowers
     const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
     FARS.set(scene, far);
     scene.add(far.group);

@@ -86,12 +86,7 @@ export function drawCarpet(kit, M) {
   const plan = carpetPlan();
   const gy = P.jungleY;
   const put = (geo, hex, j = 0) => kit.put('paint', M.paint, paint(geo, hex, j), soft);
-  for (const l of plan.leaves) { // a diamond of two triangles, lying on the ground
-    const ca = Math.cos(l.yaw); const sa = Math.sin(l.yaw); const w = l.s * 0.32; const y = gy(l.x, l.z) + 0.045;
-    const p = (u, v) => [l.x + ca * u - sa * v, y, l.z + sa * u + ca * v];
-    put(merge([tri(p(-l.s, 0), p(0, w), p(0, -w)), tri(p(l.s, 0), p(0, -w), p(0, w))]), l.hex, l.j);
-  }
-  for (const m of plan.patches) put(pad(6).scale(m.r, 1, m.r * m.sz).rotateY(m.yaw).translate(m.x, gy(m.x, m.z) + 0.04, m.z), m.hex);
+  // the fallen leaves and the moss patches are painted into the floor itself now (junglegroundkit.js): flat diamonds and pads on a grained floor would read as cut-outs
   for (const s of plan.pebbles) { // a squashed three-sided stone with no underside
     const y = gy(s.x, s.z) + (s.wet ? 0.02 : 0.03);
     const ring = [0, 1, 2].map((k) => [s.x + Math.cos(s.yaw + (k / 3) * TAU) * s.r, y, s.z + Math.sin(s.yaw + (k / 3) * TAU) * s.r]);
