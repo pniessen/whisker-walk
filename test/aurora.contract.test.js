@@ -695,32 +695,50 @@ describe('Aurora Ice Bay beauty pass: big plants (aurorabigplants.js)', () => {
     const M = await BPM();
     const plan = M.bigPlantsPlan();
     expect(JSON.stringify(M.bigPlantsPlan())).toBe(JSON.stringify(plan));
-    expect(plan.trees.length).toBeGreaterThanOrEqual(6);
+    expect(plan.trees.length).toBeGreaterThanOrEqual(8);
     expect(M.planTris(plan)).toBeLessThanOrEqual(M.BP.maxTris);
     for (const p of plan.trees) {
-      expect(inside(p.x, p.z, -8), `${p.x},${p.z} is near the place`).toBe(true);
-      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(1.5);
-      expect(p.scale).toBeGreaterThan(0.5);
+      expect(inside(p.x, p.z, 4), `${p.x},${p.z} is inside the place`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(2);
+      expect(p.scale).toBeGreaterThan(0.4);
+      // second round: nothing by the penguin colony, the ledges or the sea side; the groups stand on the inland (south) half, where the arrival trail comes in
+      expect(Math.hypot(p.x - P.COLONY.x, p.z - P.COLONY.z), 'far from the colony').toBeGreaterThan(12);
+      expect(p.z, 'inland of the crossroads, never on the sea side').toBeGreaterThan(P.CROSS.z + 4);
+      expect(Math.hypot(p.x - P.SLIDE_START.x, p.z - P.SLIDE_START.z), 'clear of the slide start').toBeGreaterThan(8);
+      expect(Math.hypot(p.x - -5, p.z - 29.5), 'the Snowville signpost stays in plain view').toBeGreaterThan(5);
     }
     expect(new Set(plan.trees.map((t) => t.scale.toFixed(2))).size, 'sizes differ').toBe(plan.trees.length);
+    // two natural groups of uneven size and age: east and west of the arrival trail, tall and small together
+    const east = plan.trees.filter((t) => t.x > 0), west = plan.trees.filter((t) => t.x < 0);
+    expect(east.length).not.toBe(west.length);
+    for (const g of [east, west]) expect(Math.max(...g.map((t) => t.scale)) / Math.min(...g.map((t) => t.scale)), 'old and young').toBeGreaterThan(2.5);
     expect(readSource('src/world/aurorabigplants.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
-  it('keeps the cat out of every trunk: the trees stand beyond the walk', async () => {
+  it('gives every trunk a collider, leaves every landmark reachable, and keeps the arrival walkable', async () => {
     const M = await BPM();
     const plan = M.bigPlantsPlan();
-    for (const p of plan.trees) expect(inside(p.x, p.z, 0), `${p.x},${p.z} is beyond the edge`).toBe(false);
-    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    const cols = P.auroraColliders();
+    for (const p of plan.trees) {
+      const c = cols.find((k) => Math.hypot(k.x - p.x, k.z - p.z) < 0.01);
+      expect(c, `${p.x},${p.z} has a trunk collider`).toBeTruthy();
+      expect(c.r).toBeLessThan(0.7);
+      expect(c.r).toBeGreaterThan(0.3);
+    }
+    expect(cols).toEqual(build(new THREE.Scene()).colliders);
+    expect(free(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z)).toBe(true);
+    const reach = walkable();
+    for (const [x, z] of [[P.CROSS.x, P.CROSS.z], [P.SLIDE_START.x, P.SLIDE_START.z], [P.COLONY.x + 2, P.COLONY.z], [P.LOOKOUT.x - 1, P.LOOKOUT.z + 1]]) expect(reach(x, z), `${x},${z}`).toBe(true);
   });
-  it('draws one mesh, about half on the low rung, none on the bare one, and disposes them', async () => {
+  it('draws one mesh, the same trees on every rung (a trunk collider is never left without its crown), and disposes them', async () => {
     const M = await BPM();
     const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
     const a = M.createBigPlants({ scene: full }), b = M.createBigPlants({ scene: low, tier: { name: 'low' } }), c = M.createBigPlants({ scene: bare, tier: { bare: true } });
     const parts = (/** @type {THREE.Scene} */ s) => s.children.flatMap((g) => g.children);
     const count = (/** @type {THREE.Scene} */ s) => parts(s).reduce((n, o) => n + /** @type {THREE.InstancedMesh} */ (o).count, 0);
     expect(parts(full)).toHaveLength(1);
-    expect(count(low)).toBeLessThanOrEqual(Math.ceil(count(full) * 0.7));
-    expect(count(low)).toBeGreaterThan(0);
-    expect(parts(bare)).toHaveLength(0);
+    expect(count(full)).toBe(M.bigPlantsPlan().trees.length);
+    expect(count(low)).toBe(count(full));
+    expect(count(bare)).toBe(count(full));
     expect(parts(full).every((o) => !o.castShadow && o.children.length === 0)).toBe(true);
     a.update(3, { x: 0, z: 29 }); c.update(3, null); // safe on every rung
     a.dispose(); b.dispose(); c.dispose();
