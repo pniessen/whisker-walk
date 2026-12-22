@@ -54,7 +54,7 @@ function ripples(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @
  * @param {THREE.Object3D} scene @param {number} shore @param {{ reducedMotion?: boolean }} [opts]
  */
 export function drawShore(scene, shore, opts = {}) {
-  /** @type {number[]} */ const pos = [], col = [], wav = [], idx = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), wav = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
   ripples(pos, col, wav, idx, shore);
   const c = new THREE.Color(), x0 = SEA_X.minX - 1.5, cols = Math.round((SEA_X.maxX - SEA_X.minX + 3) / STEP) + 1, base = pos.length / 3;
   for (let i = 0; i < cols; i++) {
