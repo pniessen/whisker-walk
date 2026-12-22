@@ -32,11 +32,12 @@ function moteTexture(/** @type {'leaf' | 'seeds' | 'loaf'} */ kind) {
 }
 
 const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const dummy = new THREE.Object3D();
+/** @type {THREE.Object3D} */ let dummy = /** @type {never} */ (null); // (made on first use, inside the life's withLocalUuids: an Object3D at load would draw the walk's random stream)
 
 /** @param {{ scene: THREE.Object3D, reducedMotion?: boolean, lite?: boolean }} o */
 export function createTrailFx({ scene, reducedMotion = false, lite = false }) {
   const cues = cuesOn(), root = new THREE.Group(); root.name = 'scentmeadow:trailfx';
+  dummy ??= new THREE.Object3D();
   const paw = cues ? pawDecal() : null, map = /** @type {THREE.Texture | null} */ (paw ? /** @type {THREE.MeshBasicMaterial} */ (paw.material).map : null);
   if (paw) /** @type {THREE.Material} */ (paw.material).dispose(); // (the shape stays: it is the shared paw texture)
   const geo = cues ? new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2) : new THREE.CircleGeometry(0.16, 10).rotateX(-Math.PI / 2);

@@ -61,7 +61,7 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
   // ---- the animals' own places ----------------------------------------------------------------------------------------------------
   const am = { x: MOTHER_AT.x, z: MOTHER_AT.z }, ha = { ...HOG_HOME[0] }, hb = { ...HOG_HOME[1] }, mo = { x: DOOR.x, z: DOOR.z };
   let motherLift = 0, mouseGoal = /** @type {Pt} */ ({ x: DOOR.x, z: DOOR.z }), mouseSide = { x: 0, z: 1, fx: -1, fz: 0 };
-  const MOTHER_S = 0.9, HOG_S = 0.5, MOUSE_S = 0.8;
+  const MOTHER_S = 0.9, HOG_S = 0.5, MOUSE_S = 1.1;
 
   const trailRows = fx.rows;
   const unfinished = (/** @type {number} */ k) => !state.found[T.TRAILS[k].id];
@@ -135,7 +135,7 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
       if (state.mouse === 'in' && nearM && still >= MOUSE.need && state.mouseCool <= 0 && state.mouseArmed && !session?.perched) {
         state.mouseArmed = false; // (one visit each time she sits down: the mouse does not come out again until she has moved)
         const away = { x: DOOR.x - cat.x, z: DOOR.z - cat.z }, l = Math.hypot(away.x, away.z) || 1;
-        mouseGoal = { x: cat.x + (away.x / l) * 0.7 - (away.z / l) * 1.0, z: cat.z + (away.z / l) * 0.7 + (away.x / l) * 1.0 }; // (beside her nose, in view of the camera behind her)
+        mouseGoal = { x: cat.x + (away.x / l) * 0.9 - (away.z / l) * 1.4, z: cat.z + (away.z / l) * 0.9 + (away.x / l) * 1.4 }; // (beside her nose, in view of the camera behind her)
         mouseSide = { x: -(away.z / l), z: away.x / l, fx: away.x / l, fz: away.z / l };
         state.mouse = 'out'; state.mouseT = 0;
       }
