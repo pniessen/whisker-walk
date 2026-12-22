@@ -385,3 +385,66 @@ describe('Floating Market: rock and bark', () => {
     expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
   });
 });
+
+// Beauty pass "wild animals" (floatingmarketwild.js): carp, softshell turtles and marsh frogs, three instanced meshes in the lazy stage.
+describe('Floating Market: wild animals', () => {
+  let build, W;
+  beforeAll(async () => { await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; W = await import('../src/world/floatingmarketwild.js'); });
+  const mats = (life) => life.wild.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)).join());
+  const boats = () => [...P.routeBoats().map((p) => ({ ...p, w: P.BOAT.w, d: P.BOAT.d })), ...P.SIDE_BOATS.map((p) => ({ x: p.x, z: p.z, w: P.BOAT.w, d: P.BOAT.d })), ...P.sceneryBoats()];
+  it('places the same animals every time (a seeded stream, no random number or clock)', () => {
+    expect(JSON.stringify([W.fishSpots(), W.turtleSpots(), W.frogSpots()])).toBe(JSON.stringify([W.fishSpots(), W.turtleSpots(), W.frogSpots()]));
+    expect(Array.from(W.fishGeometry().attributes.position.array)).toEqual(Array.from(W.fishGeometry().attributes.position.array));
+    expect(readSource('src/world/floatingmarketwild.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps swimmers in open water (clear of every boat, the bridge and the rails) and frogs on the lawn, off every path and collider', () => {
+    for (const s of [...W.fishSpots(), ...W.turtleSpots()]) {
+      expect(P.inWater(s.x - s.hx, s.z) && P.inWater(s.x + s.hx, s.z) && Math.abs(s.z) + s.hz < 8.2).toBe(true);
+      expect(Math.abs(s.x - P.BRIDGE.x)).toBeGreaterThan(P.BRIDGE.w / 2 + s.hx);
+      for (const b of boats()) expect(Math.abs(s.x - b.x) < b.w / 2 + s.hx && Math.abs(s.z - b.z) < b.d / 2 + s.hz, `${s.x},${s.z} on a boat`).toBe(false);
+    }
+    const cols = P.floatingMarketColliders();
+    for (const s of W.frogSpots()) {
+      expect(inside(s.x, s.z) && !P.inWater(s.x, s.z)).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.2);
+      expect(cols.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 1)).toBe(false);
+    }
+  });
+  it('caps its numbers and triangles (2500), keeps LOW to half, draws nothing in LITE: three instanced meshes, no shadow, no light', async () => {
+    expect(W.fishSpots().length).toBeLessThanOrEqual(W.WILD.fish);
+    expect(W.turtleSpots().length).toBeLessThanOrEqual(W.WILD.turtles);
+    expect(W.frogSpots().length).toBeLessThanOrEqual(W.WILD.frogs);
+    const hi = W.wildTriangles('high');
+    expect(hi).toBeGreaterThan(1500);
+    expect(hi).toBeLessThanOrEqual(W.WILD.maxTriangles);
+    expect(W.WILD.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(W.wildTriangles('low')).toBeLessThanOrEqual(hi / 2);
+    expect(W.wildTriangles('lite')).toBe(0);
+    expect(W.wildLevel(null)).toBe('high');
+    expect(W.wildLevel({ name: 'low' })).toBe('low');
+    expect(W.wildLevel({ bare: true })).toBe('lite');
+    const THREE = await import('three');
+    const lives = ['high', 'low', 'lite'].map((n) => build(new THREE.Scene()).life({ reducedMotion: false, tier: n === 'lite' ? { bare: true } : n === 'low' ? { name: 'low' } : null }));
+    expect(lives[0].wild.length).toBe(3);
+    for (const m of lives[0].wild) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    expect(lives[0].wild[0].parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].wild.reduce((n, m) => n + m.count, 0)).toBeLessThanOrEqual(lives[0].wild.reduce((n, m) => n + m.count, 0) / 2);
+    expect(lives[2].wild).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('holds one still frame under reduced motion, moves with motion, and meets the cat calmly (frogs hop away, nothing leaves its zone)', async () => {
+    const THREE = await import('three');
+    const still = build(new THREE.Scene()).life({ reducedMotion: true }), a = mats(still);
+    for (let i = 0; i < 30; i++) still.update(0.1, i, { x: W.frogSpots()[0].x, z: W.frogSpots()[0].z - 1.5 });
+    expect(mats(still)).toEqual(a);
+    const live = build(new THREE.Scene()).life({ reducedMotion: false });
+    for (let i = 0; i < 30; i++) live.update(0.1, i, { x: 0, z: 30 });
+    expect(mats(live)).not.toEqual(a);
+    const frog = W.frogSpots()[0], before = mats(live)[2];
+    for (let i = 0; i < 40; i++) live.update(0.1, 30 + i, { x: frog.x, z: frog.z - 1.5 });
+    expect(mats(live)[2]).not.toBe(before);
+    for (const m of live.wild) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array; expect(Number.isFinite(e[i * 16 + 12] + e[i * 16 + 14])).toBe(true); expect(inside(e[i * 16 + 12], e[i * 16 + 14])).toBe(true); }
+    expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
+    still.dispose(); live.dispose();
+  });
+});
