@@ -366,7 +366,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const scatterTrees = [[-40, -40], [40, 40], [-40, 40], [40, -40]];
   for (const [x, z] of scatterTrees) {
     scene.add(dress(b.tree(x, z, 1.1, { wind }), crowned));
-    addC(x, z, 0.6);
+    addC(x, z, 1.2); // the kit fir's skirt reaches the ground 1.25 m out (parktrees.js)
     clawPerches.push(sureClawsTreePerch(x, z, 1.1));
   }
   // Leaf litter stays still and stays flat, both by builder decision: 9cm discs

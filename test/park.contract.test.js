@@ -1360,8 +1360,8 @@ describe('City Park — soft shade at the tree feet (light and colour)', async (
 describe('City Park — wind and motion', async () => {
   const W = await import('../src/world/parkwind.js');
   const { PARK_BENCHES, PARK_LAMPS } = await import('../src/world/parkbeauty.js');
-  const walk = (ctx = {}) => {
-    const { scene, area } = built();
+  const walk = (ctx = {}, opts) => {
+    const { scene, area } = built(opts);
     const life = area.life({ scene, ...ctx });
     return { scene, area, life };
   };
@@ -1431,9 +1431,10 @@ describe('City Park — wind and motion', async () => {
   });
 
   it('moves in the shader only: colliders, perches and the trees stand exactly as without it', () => {
-    const plain = built();
-    const { scene, area, life } = walk();
-    expect(life.sway().meshes).toBeGreaterThan(10);
+    const lowTier = { water: { quality: { name: 'low' } } }; // the tier where the kit leaves trees out, so old crowns are left to sway (the kit crowns sway in their own shader)
+    const plain = built(lowTier);
+    const { scene, area, life } = walk({}, lowTier);
+    expect(life.sway().meshes).toBeGreaterThan(5); // was 10: the kit crowns (parktrees.js) sway in their own shader, so fewer old crowns are left here
     for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1);
     expect(life.sway().amp).toBeGreaterThan(0.3);
     expect(area.colliders).toEqual(plain.area.colliders);
@@ -1447,7 +1448,7 @@ describe('City Park — wind and motion', async () => {
     expect(W.crownWeight(4, 0, 4)).toBeCloseTo(1, 6);
     expect(W.crownWeight(2, 0, 4)).toBeGreaterThan(W.crownWeight(1, 0, 4));
     const { scene } = walk();
-    for (const t of crownsOf(scene).filter((t) => !W.isLitCrown(t.position.x, t.position.z))) {
+    for (const t of crownsOf(scene).filter((t) => !W.isLitCrown(t.position.x, t.position.z) && t.children.some((c) => c.name !== 'oakLimb'))) { // a tree the kit redrew (parktrees.js) has no old crown here; the kit crown sways on its own
       const swayed = t.children.filter((c) => c.geometry?.attributes?.aSway);
       expect(swayed).toHaveLength(1); // the crown only: never the trunk
       expect(swayed[0].geometry.attributes.aSway.array.every((v) => v >= 0.3 * W.CROWN_REACH - 1e-6 && v <= W.CROWN_REACH + 1e-6)).toBe(true);
@@ -1469,11 +1470,11 @@ describe('City Park — wind and motion', async () => {
 
   it('the five TREE_LIGHTS.park crowns stand still (lights, the nest and perches hang on them); the other crowns sway', async () => {
     const { TREE_LIGHTS } = await import('../src/world/holidayspots.js');
-    const { scene } = walk();
+    const { scene } = walk({}, { water: { quality: { name: 'low' } } }); // low: the old crowns of the trees the kit drops remain
     const lit = crownsOf(scene).filter((t) => TREE_LIGHTS.park.some((l) => Math.hypot(t.position.x - l.x, t.position.z - l.z) < 0.6));
     expect(lit).toHaveLength(TREE_LIGHTS.park.length);
     for (const t of lit) expect(t.children.some((c) => c.geometry?.attributes?.aSway)).toBe(false);
-    const others = crownsOf(scene).filter((t) => !lit.includes(t));
+    const others = crownsOf(scene).filter((t) => !lit.includes(t) && t.children.some((c) => c.name !== 'oakLimb')); // still wearing the old crown
     expect(others.length).toBeGreaterThan(0);
     for (const t of others) expect(t.children.some((c) => c.geometry?.attributes?.aSway)).toBe(true);
   });
