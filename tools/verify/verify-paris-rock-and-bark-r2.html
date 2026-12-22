@@ -48,6 +48,7 @@
   SPOTS['trunk-a'] = tr(1, 4.2); SPOTS['trunk-b'] = tr(9, 4.5); SPOTS['trunk-c'] = tr(3, 3.4, 0.8); SPOTS['trunk-d'] = tr(12, 4.2);
   SPOTS['wall-garden'] = [-20, -17.5, 180, 0.0]; SPOTS['wall-bridge'] = [10, -10.5, 90];
   const life = area.life({ scene, ground: area.ground });
+  if (location.search.includes('before')) for (const o of [...scene.children]) if (o.name.startsWith('paris-rb:')) scene.remove(o); // the world as origin/main has it
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
