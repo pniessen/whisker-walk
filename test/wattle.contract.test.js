@@ -213,7 +213,7 @@ describe('Wattle Creek: beauty pass, birds and insects', () => {
     const m = await Bd;
     const a = m.birdPlaces(), b = m.birdPlaces();
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(a.length).toBe(2);
+    expect(a.length).toBe(4); // a magpie and three galahs
     for (const p of a) {
       expect(inside(p.x, p.z)).toBe(true);
       expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
@@ -228,11 +228,11 @@ describe('Wattle Creek: beauty pass, birds and insects', () => {
     const shrubs = P.shrubs();
     for (const s of sites) { expect(shrubs.some((h) => Math.hypot(h.x - s[0], h.z - s[2]) < 0.1)).toBe(true); expect(s[1]).toBeGreaterThan(0.4); }
   });
-  it('draws at most two meshes and 2,500 triangles on HIGH, about half on LOW, nothing on LITE', async () => {
+  it('draws at most three meshes and 3,100 triangles on HIGH, about half on LOW, nothing on LITE', async () => {
     const hi = await flockOf({ tier: { rung: 0 } }), lo = await flockOf({ tier: { rung: 3 } }), lite = await flockOf({ tier: { bare: true } });
     const i = hi.f.info(), l = lo.f.info();
-    expect(i.drawCalls).toBeLessThanOrEqual(2);
-    expect(i.triangles).toBeLessThanOrEqual(2500);
+    expect(i.drawCalls).toBeLessThanOrEqual(3);
+    expect(i.triangles).toBeLessThanOrEqual(3100);
     expect(i.triangles).toBeGreaterThan(1500);
     expect(l.triangles).toBeLessThanOrEqual(i.triangles / 2 + 10);
     expect(lite.f.info()).toMatchObject({ triangles: 0, drawCalls: 0, birds: 0, insects: 0 });

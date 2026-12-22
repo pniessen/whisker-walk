@@ -9,9 +9,10 @@ import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/ch
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
+const before = args.includes('--before') && !!args.splice(args.indexOf('--before'), 1);
 const i = args.indexOf('--size');
 const sizeArg = i < 0 ? '1280x800' : args.splice(i, 2)[1];
-const [out = 'tools/verify/wattle-birds-and-insects-pics/after', only] = args;
+const [out = 'tools/verify/wattle-birds-and-insects-r2-pics/after', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(join(out, sizeArg), { recursive: true });
@@ -20,7 +21,7 @@ const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.
 await server.listen();
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? (process.platform === 'darwin' ? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell` : undefined)), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
-  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-wattle-birds.html`);
+  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-wattle-birds.html${before ? '?before=1' : ''}`);
   const errors = /** @type {string[]} */ ([]);
   tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
   await tab.send('Runtime.enable');
