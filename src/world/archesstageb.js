@@ -40,7 +40,7 @@ function drawBowl(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 /** The Long Span (thin, along the north wall: its feet stand clear of the path, which runs beneath) and the Double Arch (two arches, one behind the other). */
 function drawArches(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const S = P.LONG_SPAN, z = P.LONG_SPAN_FEET[0].z; // the arch stands 3 m north of the path so neither foot is in the walkway
-  putArch(kit, M, archGeometry((S.minX + S.maxX) / 2, z, S.span, 9, 0.75, { depth: 1.6 }), L.rock, 5, 0.8);
+  putArch(kit, M, archGeometry((S.minX + S.maxX) / 2, z, S.span, 9, 0.75, { depth: 1.6 }), L.rock, 5, 0.5);
   const D = P.DOUBLE_ARCH;
   putArch(kit, M, archGeometry(D.x, D.z, 4.4, 7, 0.85, { depth: 1.1 }), L.rock, 7);
   putArch(kit, M, archGeometry(D.x, D.z + 1.2, 3.6, 5.2, 0.8, { depth: 1.1 }), 0xbd6842, 8); // the second, smaller, behind it
@@ -52,7 +52,7 @@ function drawPeekWindow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 /** An arch's pieces (a foot, the crown, a foot) into the kit, striped as sandstone. */
-function putArch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry[]} */ pieces, /** @type {number} */ hex, /** @type {number} */ salt, band = 0.55) {
+function putArch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry[]} */ pieces, /** @type {number} */ hex, /** @type {number} */ salt, band = 0.45) {
   for (const g of pieces) kit.put('arches', M.paint, weather(roughArch(g, salt, { band }), hex, L.rockShade, salt, { band }));
 }
 
