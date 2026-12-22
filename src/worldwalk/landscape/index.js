@@ -41,3 +41,5 @@ export function install() { seam.parts = parts; return parts; }
 /** Take them back (tests). */
 export function uninstall() { seam.parts = null; }
 export { everyPlaceModel };
+/** What the World Tour's balloon view (src/tour/view/, ?balloonview=1) borrows: it fetches this chunk whole rather than its modules, so the map's own chunks stay as they are. */
+export { landscapeModel, landscapeTerrain, groundH, W, H, SEA_Y }; export { Soup } from '../soup.js'; export { hash } from '../terrain.js';
