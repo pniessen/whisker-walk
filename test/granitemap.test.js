@@ -23,7 +23,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Granite Valley on the maps: with ?granite=0 nothing shows', () => {
   it('is in no table, on neither map, and has no signpost', async () => {
-    const { CATALOG, wm, gw, ed, model, ui } = await load('?granite=0');
+    const { CATALOG, wm, gw, ed, model, ui } = await load('?granite=0&lavender=0');
     expect(CATALOG.areas.granite).toBeUndefined(); // (the row exists only when the switch is on)
     expect(Object.hasOwn(wm.LAYOUT, 'granite')).toBe(false);
     expect(wm.STREET_PLACES.some((p) => p.id === 'granite')).toBe(false);
@@ -86,7 +86,7 @@ describe('Granite Valley on the maps: by default (on for everyone)', () => {
   });
 
   it('has a signpost at each end that points at the other, and a name board on the River\'s', async () => {
-    const { CATALOG, gw } = await load('');
+    const { CATALOG, gw } = await load('?lavender=0');
     const out = gw.liveEndsFor('river', CATALOG).filter((e) => e.to === 'granite'); // (the River's other signposts, Dune Oasis's, may show too)
     expect(out.map((e) => e.id)).toEqual(['river-granite']);
     expect(out[0]).toMatchObject({ to: 'granite', twin: 'granite-river', sign: true });
