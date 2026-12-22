@@ -3,7 +3,7 @@
 // docs/superpowers/plans/2026-12-21-landscape-map.md); the rules in docs/superpowers/specs/2026-12-21-landscape-map-design.md are tests on it.
 // A place not built yet has a row already; the maps draw a row only when the game has that area.
 
-/** @param {any} o */
+/** @template T @param {T} o @returns {T} */
 function deepFreeze(o) {
   if (o && typeof o === 'object' && !Object.isFrozen(o)) {
     Object.freeze(o);
@@ -138,6 +138,7 @@ for (let queue = ['neighborhood']; queue.length;) {
 export function openFrom(id, shown) {
   if (typeof id !== 'string' || !Object.hasOwn(PLACES, id)) return [];
   if (TODAY_ONLY.includes(id) || SECRET_IDS.includes(id) || TOUR_IDS.includes(id)) return [];
+  /** @type {string[]} */
   const out = [];
   for (const r of ROADS) {
     if (r.kind !== 'road' && r.kind !== 'boat') continue;
