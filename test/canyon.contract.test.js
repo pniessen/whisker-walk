@@ -342,8 +342,8 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, again, low, lite]) m.life.dispose();
   });
-  it('landmark and walls: the facades\' capitals, doorways and pediments, the hall\'s front and the walls\' ribs are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
-    const L = await import('../src/world/canyonlandmark.js'), RK = await import('../src/world/canyonrock.js');
+  it('landmark and walls: the facades\' capitals, doorways and pediments, and the hall\'s front are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
+    const L = await import('../src/world/canyonlandmark.js');
     const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
     const full = mk(null), again = mk(null, true), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
     const arr = (m) => [...m.life.landmark.mesh.geometry.attributes.position.array, ...m.life.landmark.mesh.geometry.attributes.color.array];
@@ -361,14 +361,6 @@ describe('Rock Canyon: the life (slice 2)', () => {
     for (let i = 0; i < pos.length; i += 3) {
       if (!Number.isFinite(pos[i] + pos[i + 1] + pos[i + 2])) throw new Error('landmark detail has a NaN');
       if (pos[i] < B.minX - m || pos[i] > B.maxX + m || pos[i + 2] < B.minZ - m || pos[i + 2] > B.maxZ + m) throw new Error(`landmark detail leaves the canyon at ${pos[i]},${pos[i + 2]}`);
-    }
-    const E = RK.wallEdges(), ribs = L.ribSpots(E);
-    expect(ribs.length).toBeGreaterThan(12);
-    for (const r of ribs) { // a rib's foot is in the wall (outside the walkable outline's own ground), never on a path, never over a facade
-      const e = E[r.e], x = e.a.x + (e.b.x - e.a.x) * r.u + e.n[0] * 0.1, z = e.a.z + (e.b.z - e.a.z) * r.u + e.n[1] * 0.1;
-      expect(P.canWalk(x, z), `rib at ${x},${z} stands on the floor`).toBe(false);
-      expect(P.pathGap(x, z), `rib at ${x},${z} is on a path`).toBeGreaterThan(0.3);
-      for (const f of P.FACADES) expect(Math.hypot(f.x - x, f.z - z), `rib at ${x},${z} is over a facade`).toBeGreaterThan(3.5);
     }
     let n = 0, lights = 0;
     full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:landmark-detail') { n++; expect(o.castShadow).toBe(false); } });

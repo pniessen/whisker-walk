@@ -1,17 +1,14 @@
 // Rock Canyon, landmark and walls pass: what the twelve painted facades and the hall's carved front are known for, and the great walls beside the path. A facade was a flat panel with four plain
 // posts and a dark rectangle; it gains what a worked sandstone front really has: capitals and bases on the posts, a fluting groove down each, a framed doorway with a lintel, a row of dentil
 // blocks under the cornice, a pediment on top (the gable that makes the front read from far up the canyon), and a faded red-ochre dado. The hall gets the same: corner pilasters, dentils under
-// its cap and a pediment. The walls gain fluting: tall rock ribs (a ridge between two shaded flanks, tapering into the rock at both ends) standing proud of the drawn wall, which is what weathered
-// Navajo-type sandstone does where seep water has cut the soft bed between them. Every piece is solid (a front, a top and its sides), sunk into the wall at its edges, so nothing hangs in the
+// its cap and a pediment. Every piece is solid (a front, a top and its sides), sunk into the wall at its edges, so nothing hangs in the
 // air. No collider, no light, no random number, no clock; nothing moves. One merged mesh, one draw call. LOW draws every other piece, LITE none.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import * as P from './canyonplan.js';
-import { hash01 } from './hashmath.js';
-import { createSoup, add, sub, cross, unit, shade, mixHex } from './canyonsoup.js';
+import { createSoup, add, sub, unit, shade, mixHex } from './canyonsoup.js';
 import { frameOf } from './canyonrockwork.js';
-import { wallEdges, wallAt, wallNormal, rockShare } from './canyonrock.js';
-import { bandColour } from './canyonwall.js';
+import { rockShare } from './canyonrock.js';
 
 /** @typedef {import('./canyonsoup.js').V3} V3 */
 /** @typedef {import('./canyonsoup.js').Soup} Soup */
@@ -69,45 +66,6 @@ function hallWork(/** @type {Soup} */ s) {
   pediment(s, F, H.w / 2 + 0.2, 3.725, 0.95, 0.2, -0.6, shade(STONE, 1.02));
 }
 
-/** The wall ribs' places (pure, so a test can read them): [edge index, u along the edge, half-width in metres, height 0..1 of its top]. */
-export function ribSpots(/** @type {readonly { len: number, a: { x: number, z: number }, tan: V3 }[]} */ edges = wallEdges()) {
-  const out = /** @type {{ e: number, u: number, w: number, top: number, k: number }[]} */ ([]);
-  const fac = P.FACADES;
-  edges.forEach((e, ei) => {
-    if (e.len < 8) return;
-    const slots = Math.floor((e.len - 2) / 5.5);
-    for (let k = 0; k < slots; k++) {
-      const h = (/** @type {number} */ salt) => hash01(e.a.x * 1.9 + k * 2.71, e.a.z * 2.1 - k * 1.3, 300 + salt + ei);
-      if (h(1) < 0.2) continue;
-      const m = 1.4 + ((k + 0.2 + 0.6 * h(2)) * (e.len - 2.8)) / slots;
-      const wx = e.a.x + e.tan[0] * m, wz = e.a.z + e.tan[2] * m;
-      if (fac.some((f) => Math.hypot(f.x - wx, f.z - wz) < 3.6)) continue; // never over a painted front
-      out.push({ e: ei, u: m / e.len, w: 0.4 + 0.3 * h(3), top: 0.55 + 0.4 * h(4), k });
-    }
-  });
-  return out;
-}
-
-/** One rib: a ridge between two flanks, in three steps up the wall, sunk into the rock at the foot, the top and both sides. */
-function rib(/** @type {Soup} */ s, /** @type {ReturnType<typeof wallEdges>[number]} */ e, /** @type {ReturnType<typeof ribSpots>[number]} */ r, /** @type {number} */ ph) {
-  const T = [0.0, r.top * 0.4, r.top * 0.75, r.top], A = [0.22, 0.42, 0.48, -0.06], W = [1, 0.9, 0.75, 0.3]; // height up the wall, how far the ridge stands out, how wide
-  const rows = T.map((t, i) => {
-    const w = (r.w * W[i]) / e.len, skew = 0.1 * Math.sin(r.k * 2 + i) / e.len;
-    const nrm = wallNormal(e, r.u, t), ridge = add(wallAt(e, r.u + skew, t), nrm, A[i]);
-    return { L: add(wallAt(e, r.u - w, t), wallNormal(e, r.u - w, t), -0.08), R: add(wallAt(e, r.u + w, t), wallNormal(e, r.u + w, t), -0.08), M: ridge, t };
-  });
-  for (let i = 0; i < 3; i++) {
-    const a = rows[i], b = rows[i + 1];
-    const col = (/** @type {number} */ t, /** @type {number} */ k) => shade(bandColour(r.u * e.len + e.a.x * 0.6 + e.a.z * 0.4, t, ph), k);
-    for (const [P0, P1, Q0, Q1] of [[a.L, b.L, a.M, b.M], [a.M, b.M, a.R, b.R]]) {
-      const n = unit(cross(sub(P1, P0), sub(Q0, P0)));
-      const face = n[0] * e.inward[0] + n[2] * e.inward[2] < 0 ? n.map((v) => -v) : n, lit = Math.max(0, face[0] * SUN[0] + face[1] * SUN[1] + face[2] * SUN[2]);
-      const k = 0.8 + 0.45 * lit, c0 = col(a.t, k), c1 = col(b.t, k * (i === 2 ? 1.04 : 1));
-      s.quad([P0, P1, Q1, Q0], [c0, c1, c1, c0], face);
-    }
-  }
-}
-
 /** All of it as one geometry (and its triangles); `share` is 1, 0.5 or 0. */
 export function landmarkGeometry(/** @type {number} */ share) {
   const s = createSoup();
@@ -115,8 +73,6 @@ export function landmarkGeometry(/** @type {number} */ share) {
   const every = (/** @type {number} */ k) => share >= 1 || k % 2 === 0;
   P.FACADES.forEach((f, i) => { if (every(i)) facadeWork(s, f); });
   hallWork(s);
-  const edges = wallEdges();
-  ribSpots(edges).forEach((r, i) => { if (every(i)) rib(s, edges[r.e], r, r.e * 1.37 + edges[r.e].a.x * 0.11); });
   return { geometry: s.geometry(), tris: s.count() };
 }
 
