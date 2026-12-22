@@ -874,7 +874,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
   swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
-  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
+  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife({ colliders, ...ctx }), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach
   const paint = scene.getObjectByName?.('beachPaint');

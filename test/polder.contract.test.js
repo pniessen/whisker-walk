@@ -207,7 +207,7 @@ describe('Tulip Polder: the life (slice 2)', async () => {
   it('builds a handful of draws that dispose cleanly twice, keep the stage\'s budget, and hold still under reduced motion', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the water pass's own object (polderwater.js: outside the group, whose ceilings are the creatures')
     let draws = 0, tris = 0;
     life.group.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) { draws++; const g = m.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
     expect(draws).toBeLessThanOrEqual(LP.LIFE_COUNTS.lifeMeshes);
@@ -921,5 +921,52 @@ describe('Tulip Polder: the undergrowth (beauty pass)', async () => {
     expect(life.group.children.some((c) => c.name === 'polder:undergrowth')).toBe(false);
     life.dispose();
     expect(slot?.children.length).toBe(0);
+  });
+});
+
+// Water and weather (a beauty pass): the canal's damp banks, and pond-lily pads on the canal and the near ditches, all from the nature kit (src/world/polderwater.js).
+describe('Tulip Polder: water and weather (beauty pass)', async () => {
+  const { createPolderWater } = await import('../src/world/polderwater.js');
+  const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0, d = 0; o.traverse((/** @type {any} */ c) => { if (c.isMesh) { d++; n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; } }); return { n, d }; };
+  const pos = (/** @type {ReturnType<typeof createPolderWater>} */ w) => { /** @type {number[]} */ const out = []; w.object.traverse((/** @type {any} */ c) => { if (c.isMesh) out.push(...Array.from(c.geometry.attributes.position.array)); }); return out; };
+  it('draws the same water for the same seed, in at most 2,500 triangles and two draws, and adds no light or collider', () => {
+    const a = createPolderWater({ tier: { rung: 0 } }), b = createPolderWater({ tier: { rung: 0 } });
+    expect(pos(a)).toEqual(pos(b));
+    const t = tris(a.object);
+    expect(t.d).toBe(2);
+    expect(t.n).toBeGreaterThan(800); expect(t.n).toBeLessThanOrEqual(2500);
+    let lights = 0; a.object.traverse((/** @type {any} */ c) => { if (c.isLight) lights++; });
+    expect(lights).toBe(0);
+    a.dispose(); b.dispose();
+  });
+  it('keeps every pad in the canal or a ditch, off the paths, decks and the bridge', () => {
+    const w = createPolderWater({ tier: { rung: 0 } });
+    expect(w.info.pads).toBeGreaterThan(4); expect(w.info.weed).toBe(0);
+    const mesh = /** @type {THREE.Mesh} */ (w.object.children[1]);
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 7) {
+      const x = p.getX(i), z = p.getZ(i);
+      expect(P.WATERS.some((q) => q.id !== 'river' && x > q.minX - 0.8 && x < q.maxX + 0.8 && z > q.minZ - 0.8 && z < q.maxZ + 0.8), `vertex ${x.toFixed(1)},${z.toFixed(1)} is by water`).toBe(true);
+      expect(Math.abs(z - P.LIFT_BRIDGE.z)).toBeGreaterThan(2.5);
+    }
+    w.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE or the bare rung, and holds one still frame under reduced motion', () => {
+    const hi = createPolderWater({ tier: { rung: 0 } }), lo = createPolderWater({ tier: { rung: 3 } }), lite = createPolderWater({ tier: { rung: 6 } }), bare = createPolderWater({ tier: { bare: true } });
+    expect(tris(lo.object).n).toBeLessThanOrEqual(tris(hi.object).n * 0.55);
+    expect(tris(lite.object).n).toBe(0); expect(tris(bare.object).n).toBe(0);
+    const still = createPolderWater({ reducedMotion: true }), first = pos(still);
+    for (let t = 0; t < 30; t += 0.5) still.update(t, { x: 12, z: 20 });
+    expect(pos(still)).toEqual(first);
+    const live = createPolderWater({}), before = pos(live);
+    live.update(3.3, { x: 12, z: 20 });
+    expect(pos(live)).not.toEqual(before);
+    for (const w of [hi, lo, lite, bare, still, live]) expect(() => { w.dispose(); w.dispose(); }).not.toThrow();
+  });
+  it('is added to the scene with the life, and leaves it when the life is disposed', () => {
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    expect(sc.children.map((c) => c.name)).toContain('polder:water');
+    life.dispose();
+    expect(sc.children.map((c) => c.name)).not.toContain('polder:water');
   });
 });
