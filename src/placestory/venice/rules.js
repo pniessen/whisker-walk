@@ -10,8 +10,8 @@ export const FLAG = Object.freeze({
   BELL_RUNG: 8,      // the bell has rung (day 4)
 });
 
-/** Current day (1-4) based on step. 0 means not started or done. */
-export const dayOf = (/** @type {VeniceStoryState} */ st) => st.step >= 1 && st.step <= 4 ? st.step : 0;
+/** Current day (1-4): the step is the days DONE, so the open day is the next one (step 0 = lamps on a new save; step 4 = the ride). 0 once the story is told. */
+export const dayOf = (/** @type {VeniceStoryState} */ st) => st.step >= 0 && st.step <= 3 ? st.step + 1 : st.step === 4 ? 4 : 0;
 
 /** How many lamps have been lit (day 1). */
 export const lampsLitCount = (/** @type {VeniceStoryState} */ st) => {

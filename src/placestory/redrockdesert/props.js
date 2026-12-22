@@ -6,6 +6,8 @@ import { WASH, POOL, POTHOLE_DISHES, POTHOLE_SPOT, SHADOWS, PEEK_ARCH, SUN_AT } 
 import { routeLength, routePoint } from './beats.js';
 
 const SAND = 0xd9bf94, WATER = 0x5d9fc0;
+const HEAD_Y = 0.7; // the bighorn's head inside its own group (the group stands on the ground)
+const FOAM_Y = 0.085; // the foam rides just over the flat wash bed (the dry bed is level, y 0)
 const noShadow = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; o.userData.noCast = true; o.userData.noMerge = true; o.userData.noContactShadow = true; return o; };
 const basic = (/** @type {number} */ color, /** @type {Partial<THREE.MeshBasicMaterialParameters>} */ extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
 const lit = (/** @type {number} */ color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -52,7 +54,7 @@ export function bighorn(grown = false) {
   mesh(new THREE.SphereGeometry(0.2, 8, 6), lit(pale), 0, 0.5, -0.32, body); // the pale rump
   for (const [x, z] of [[-0.12, 0.2], [0.12, 0.2], [-0.12, -0.2], [0.12, -0.2]]) mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.4, 5), lit(0x6e5a44), x, 0.2, z, body);
   const head = new THREE.Group();
-  head.position.set(0, 0.7, 0.36);
+  head.position.set(0, HEAD_Y, 0.36);
   body.add(head);
   mesh(new THREE.SphereGeometry(0.15, 10, 8), lit(hide), 0, 0, 0.04, head).scale.set(0.9, 0.95, 1.1);
   mesh(new THREE.SphereGeometry(0.075, 8, 6), lit(pale), 0, -0.05, 0.17, head); // the pale muzzle
@@ -113,7 +115,7 @@ export function waterFront(halfW = 2.7) {
       geo.setDrawRange(0, k * 6);
       g.visible = s > 0.05;
       const p = routePoint(WASH, Math.min(total, s));
-      foam.position.set(p.x, 0.085, p.z);
+      foam.position.set(p.x, FOAM_Y, p.z);
       foam.rotation.z = p.yaw;
     },
     total,

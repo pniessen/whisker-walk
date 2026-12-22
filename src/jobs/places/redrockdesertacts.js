@@ -7,7 +7,7 @@
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE } from '../tools.js';
-import { drawCritter } from '../../world/redrockdesertlife.js';
+import { drawCritter, jobShapes } from '../../world/redrockdesertlife.js';
 import { CAIRNS, RUN_END, BANK_DROP, WINDOW_AT, POOLS_WHERE, POOL_DISHES } from './redrockdesertdata.js';
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
@@ -17,13 +17,14 @@ import { CAIRNS, RUN_END, BANK_DROP, WINDOW_AT, POOLS_WHERE, POOL_DISHES } from 
 
 const TURN = 5; // rad/s
 const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + 2 * Math.PI : a - Math.PI; };
-const lit = (/** @type {number} */ c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+const ARCH_LIFT = 0.04, FOOT_Y = 0; // the little window's arch rests a touch above its feet (local offsets inside its group, which is placed on the ground)
+const lit = jobShapes.clay;
 const dispose = (/** @type {import('three').Group} */ group) => { group.parent?.remove(group); group.traverse((/** @type {import('three').Object3D} */ o) => { const m = /** @type {import('three').Mesh} */ (o); m.geometry?.dispose?.(); }); };
 
 // ---- a young bird (the roadrunner or the wren) ------------------------------------------------------------------------------------------------
 // The life's drawing, in a group that stands where it is put, walks where it is told (the follow mover tells it every frame), faces the way it goes and bobs a little when it calls.
 function makeBird(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts, /** @type {'roadrunner' | 'wren'} */ kind) {
-  const s = drawCritter(kind), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const s = drawCritter(kind), mat = jobShapes.clay(0xffffff); mat.vertexColors = true;
   const group = new THREE.Group(), root = new THREE.Group();
   group.name = `redrockdesert-${kind}`;
   root.scale.setScalar(s.size);
@@ -85,12 +86,12 @@ function stillPiece(name, draw) {
   };
 }
 const cairn = stillPiece('redrockdesert-cairn', (g) => {
-  for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34 - k * 0.08, 0.42 - k * 0.08, 0.2, 7), lit(0xb98862 + k * 0x050505)); m.position.y = 0.1 + k * 0.2; m.rotation.y = k; g.add(m); }
+  for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(jobShapes.stone(0.34 - k * 0.08, 0.42 - k * 0.08, 0.2, 7), lit(0xb98862 + k * 0x050505)); m.position.y = 0.1 + k * 0.2; m.rotation.y = k; g.add(m); }
 });
 const littleWindow = stillPiece('redrockdesert-window', (g) => {
   const m = lit(0xa8503a);
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.13, 6, 14, Math.PI), m); arch.position.y = 0.04; g.add(arch);
-  for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.12, 6), m); f.position.set(sx * 0.5, 0, 0); g.add(f); }
+  const arch = new THREE.Mesh(jobShapes.halfRing(0.5, 0.13), m); arch.position.y = ARCH_LIFT; g.add(arch);
+  for (const sx of [-1, 1]) { const f = new THREE.Mesh(jobShapes.stone(0.13, 0.15, 0.12, 6), m); f.position.set(sx * 0.5, FOOT_Y, 0); g.add(f); }
 });
 
 // ---- step effect: the east potholes shine (the pools job fills them: it is "after the rain") --------------------------------------------------------------------
@@ -100,7 +101,7 @@ const poolsFill = {
     const group = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x5d9fc0, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
     group.name = 'redrockdesert-pools-water';
     group.userData.noMerge = true;
-    for (const d of POOL_DISHES) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.85, 10), mat); m.rotation.x = -Math.PI / 2; m.position.set(d.x, k.groundY(d.x, d.z) + 0.09, d.z); group.add(m); }
+    for (const d of POOL_DISHES) { const m = new THREE.Mesh(jobShapes.dish(0.85, 10), mat); m.rotation.x = -Math.PI / 2; m.position.set(d.x, k.groundY(d.x, d.z) + 0.09, d.z); group.add(m); }
     k.scene.add(group);
     return { k, group, mat };
   },

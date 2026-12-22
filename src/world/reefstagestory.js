@@ -5,5 +5,8 @@ import { ST } from './reefstages.js';
 import { createReefStoryLife } from './reefstorylife.js';
 import { drawLedge } from './reefmarlo.js';
 import { createReefGuideLive } from './reefguidelive.js';
+import { dressKelp } from './reefkelp.js';
 
-Object.assign(ST, { story: Object.freeze({ createStoryLife: createReefStoryLife, drawLedge, createGuideLive: createReefGuideLive }) });
+// The walk's life first dresses the Kelp Garden's plants (reefkelp.js: holdfast, stipes and blades in place of the crossed ribbons), then is the story's as before.
+/** @param {Parameters<typeof createReefStoryLife>[0]} ctx */ const createStoryLife = (ctx) => { dressKelp(ctx); return createReefStoryLife(ctx); };
+Object.assign(ST, { story: Object.freeze({ createStoryLife, drawLedge, createGuideLive: createReefGuideLive }) });

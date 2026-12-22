@@ -58,6 +58,13 @@ const SPECIES = {
 
 /** One animal's drawing (body, head, tail and where the head and tail pivot), for the place jobs' own actors (src/jobs/places/redrockdesertacts.js): the same shapes as the life's. */
 export const drawCritter = (/** @type {Kind} */ kind) => SPECIES[kind]();
+// The little shapes the place jobs (a lazy chunk with no three.js of its own) draw with: a lit clay material, a stacked-stone cylinder, a half ring, a flat dish.
+export const jobShapes = {
+  clay: (/** @type {number} */ c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }),
+  stone: (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ seg) => new THREE.CylinderGeometry(rt, rb, h, seg),
+  halfRing: (/** @type {number} */ r, /** @type {number} */ tube) => new THREE.TorusGeometry(r, tube, 6, 14, Math.PI),
+  dish: (/** @type {number} */ r, /** @type {number} */ seg) => new THREE.CircleGeometry(r, seg),
+};
 
 export function createRedrockdesertLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null, audio?: Record<string, ((v?: number) => void) | undefined> | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
