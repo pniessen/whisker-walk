@@ -557,3 +557,56 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// ---- the water pass (src/world/seasidenature.js): the nature kit's shoreline and shallow pebbles, docs/nature-kit/water.md ------------------------------
+const { createSeasideNature, WATERS: NATURE_WATERS, clearOfThings: NATURE_CLEAR } = await import('../src/world/seasidenature.js');
+const { inWater: natureInWater } = await import('../src/world/water.js');
+describe('Seaside: the water pass (shoreline and pebbles)', () => {
+  const NAMES = ['naturewater:shoreline', 'naturewater:stones'];
+  const tris = (/** @type {THREE.Scene} */ s) => NAMES.reduce((n, k) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName(k)); return n + (m ? ((m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3) * ((/** @type {THREE.InstancedMesh} */ (m)).count ?? 1) : 0); }, 0);
+  const make = (/** @type {object} */ o = {}) => { const scene = new THREE.Scene(); const n = createSeasideNature({ scene, ...o }); return { scene, n }; };
+  const snap = (/** @type {THREE.Scene} */ s) => JSON.stringify(NAMES.map((k) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName(k)); return m ? Array.from(m.geometry.attributes.position.array) : null; }));
+  it('draws two meshes (two draw calls), the same every time, and takes them away on dispose', () => {
+    const a = make(), b = make();
+    for (const k of NAMES) expect(a.scene.getObjectByName(k), k).toBeTruthy();
+    expect(snap(a.scene)).toBe(snap(b.scene));
+    a.n.update(12, { x: 20, z: 10 });
+    expect(JSON.parse(snap(a.scene)).every((/** @type {number[]} */ v) => v.every(Number.isFinite))).toBe(true);
+    a.n.dispose();
+    for (const k of NAMES) expect(a.scene.getObjectByName(k), k).toBeUndefined();
+  });
+  it('stays under 2,500 triangles on high, at most half of that on low, and nothing on lite', () => {
+    const hi = tris(make().scene), lo = tris(make({ tier: 'low' }).scene);
+    expect(hi).toBeGreaterThan(500);
+    expect(hi).toBeLessThanOrEqual(2500);
+    expect(lo).toBeLessThanOrEqual(hi * 0.55);
+    expect(tris(make({ tier: 'lite' }).scene)).toBe(0);
+    expect(tris(make({ tier: { name: 'low', rung: 5 } }).scene)).toBe(0);
+  });
+  it('keeps the pebbles in the sea, clear of the pier, the seal rock and the bottle, inside the walk and off every collider', () => {
+    const { n } = make();
+    expect(n.spots.length).toBeGreaterThan(8);
+    const seaOnly = [NATURE_WATERS[0]];
+    const colliders = /** @type {{ x: number, z: number, r: number }[]} */ (build(new THREE.Scene()).colliders);
+    for (const s of n.spots) {
+      expect(natureInWater(seaOnly, s.x, s.z), `${s.x},${s.z} is in the sea`).toBe(true);
+      expect(NATURE_CLEAR(s), `${s.x},${s.z} clear`).toBe(true);
+      expect(s.x).toBeLessThan(28);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), 'clear of a collider').toBeGreaterThan(c.r);
+    }
+  });
+  it('holds one still frame under reduced motion', () => {
+    const { scene, n } = make({ reducedMotion: true });
+    const before = snap(scene);
+    for (const t of [0, 9, 140]) n.update(t, { x: 20, z: 0 });
+    expect(snap(scene)).toBe(before);
+  });
+  it('rides in the life, and a life made with nature: false leaves it out', () => {
+    const on = new THREE.Scene(), off = new THREE.Scene();
+    const life = build(on).life({ scene: on }), none = build(off).life({ scene: off, nature: false });
+    expect(on.getObjectByName('naturewater:shoreline')).toBeTruthy();
+    expect(off.getObjectByName('naturewater:shoreline')).toBeUndefined();
+    life.dispose(); none.dispose();
+    expect(on.getObjectByName('naturewater:shoreline')).toBeUndefined();
+  });
+});

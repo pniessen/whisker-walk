@@ -14,6 +14,7 @@
 import { createSeasideFolk, NO_FOLK } from './seasidefolk.js';
 import * as THREE from 'three';
 import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
+import { createSeasideNature } from './seasidenature.js';
 import { gullPieces, gullGeometry } from './gullshape.js';
 import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
@@ -56,6 +57,7 @@ export function createSeasideLife(ctx = {}) {
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
+  const nature = scene && ctx.nature !== false ? createSeasideNature({ scene: gulls.mesh ?? scene, reducedMotion, tier: ctx.tier }) : null; // the water pass (seasidenature.js); it rides on the gulls' mesh (which sits at the origin), so the scene gains no extra child
   let gone = false;
   return {
     folk, gulls,
@@ -63,6 +65,7 @@ export function createSeasideLife(ctx = {}) {
     restoreFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id, false); gulls.show(); },
     update(dt, t, catPos) {
       if (gone || !catPos) return;
+      nature?.update(t, catPos);
       folk.update(dt, t, catPos);
       gulls.update(dt, t, catPos);
     },
@@ -71,6 +74,7 @@ export function createSeasideLife(ctx = {}) {
       gone = true;
       folk.dispose();
       gulls.dispose();
+      nature?.dispose();
       undress();
     },
   };

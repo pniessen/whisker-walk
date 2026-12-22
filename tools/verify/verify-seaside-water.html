@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Seaside beauty pass: water and weather, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Seaside with its life (seasidelife.js: the nature kit's water pieces come with it), the walk camera and the cat, one frame per picture.
+     ?nature=0 leaves the water pass out (the "before" pictures); ?reduced=1 is the still frame; ?tier=low|lite. Driven by tools/verify/seaside-water-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { waterRig } from '/src/render/water.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/seaside.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const reduced = q.get('reduced') === '1';
+  const tierName = q.get('tier') || 'high';
+  const tier = { name: tierName, envIntensity: 0.45, rung: tierName === 'lite' ? 2 : tierName === 'low' ? 1 : 0 };
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  scene.add(sun);
+  const wind = createWind({ reducedMotion: reduced });
+  const area = build(scene, { water: { quality: tier, reducedMotion: reduced, tier }, wind });
+  scene.add(createFill(area.groundBounce));
+  scene.add(new THREE.HemisphereLight(0xcfe4ff, area.groundBounce, 0.5));
+  scene.fog = new THREE.Fog(0xbcd6ea, 60, 190);
+  scene.background = new THREE.Color(0xa9cde8);
+  const water = waterRig(area.waterFx ?? []);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, view yaw degrees, seconds the walk runs first, seconds on the clock]
+  const SPOTS = {
+    'path-south': [19, 36, N + 12, 1, 7], 'path-mid': [20, 8, E + 20, 1, 7], 'path-north': [19, -22, N - 15, 1, 7],
+    'sea-view': [23, 16, E, 1, 9], 'pier': [27, -10, E, 1, 5],
+    'close': [23.2, 20, E - 30, 1, 7], 'edge': [24.3, 26, N - 60, 1, 7], 'cat-by-water': [22.2, 4, E + 40, 1, 11],
+  };
+  const life = area.life({ scene, reducedMotion: reduced, tier, nature: q.get('nature') !== '0' }); // (the "before" pictures keep the gulls, only the water pass is left out)
+  window.__life = life;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, secs, clock] = SPOTS[name];
+    player.setAvatar(cat, name === 'close' ? 1.4 : 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < Math.round(secs * 30); i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+    const t = reduced ? 3 : clock;
+    for (let s = 0; s < t; s += 0.1) { life?.update(0.1, s, { x: cat.position.x, z: cat.position.z }, camera); water.update(0.1); wind.update(s, 1); }
+    life?.update(0.01, t, { x: cat.position.x, z: cat.position.z }, camera);
+    sun.shadow.camera.updateProjectionMatrix?.();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
