@@ -1,7 +1,7 @@
 // Kettle Quay (slice 2: life), WHERE each creature and boat is, as pure functions of the life's one clock T (no THREE, no DOM, no random number, no clock). Every spot comes from
 // istanbulcatslifeplan.js (imported as L); this file adds only how they move: a short there-and-back stroll with a long rest at each end (a few strays), staying put and turning the head
 // (the rest), a slow there-and-back drift (the boats far out on the strait) and a wide circle high up (the swifts). Under reduced motion T stays at STILL_T, so everything holds still.
-// GATE (spec section 12, D1): the six people and the plates are NOT here and the plan's PEOPLE_SPOTS stay unused until a reader from the city's culture has seen them. Animals and boats only: nothing
+// (The six people and the plates are kettlequayfolk.js; this file is animals and boats only: nothing
 // chases, hunts, frightens or is hurt; no place of worship, no costume, no word. The sound spots map to EXISTING sounds only (no call to prayer, no worship sound: C5).
 import * as L from './istanbulcatslifeplan.js';
 
