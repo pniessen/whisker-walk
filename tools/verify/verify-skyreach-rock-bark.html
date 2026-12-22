@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Skyreach rock and bark: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Skyreach beauty pass (rock and bark). The built place and its life drawn with the game's renderer settings, sun, cat and follow camera, one frame per picture.
+     Driven by tools/verify/skyreach-rock-bark-shot.mjs: window.__shot(name), window.__stats(). Query: ?tier=low|lite, ?still=1. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/skyreach.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90;
+  // [x, z, view yaw degrees, height of the cat]
+  const SPOTS = {
+    spawn: [-9, 0, E, 0], 'pad-a': [11.5, 0, E, 0], 'island-b': [34.5, 1.5, W, 0], 'arch-close': [38.2, 0.6, -60, 0],
+    'rim-west': [-11, 7, 140, 0], 'glide-mid': [22, 0, E, 2.5], 'arch-wide': [36, 3.5, -40, 0],
+  };
+  const tier = q.get('tier') ? { name: q.get('tier'), shadows: q.get('tier') !== 'low' && q.get('tier') !== 'lite' } : null;
+  const life = area.life({ scene, ground: null, tier, reducedMotion: q.get('still') === '1' });
+  if (q.get('before') === '1') for (const n of ['skyreach:rock', 'skyreach:bark']) scene.getObjectByName(n)?.removeFromParent(); // the look before this pass
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, y] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, []);
+      cat.position.y = y;
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
