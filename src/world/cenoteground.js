@@ -53,7 +53,7 @@ const inPlaza = (/** @type {number} */ x, /** @type {number} */ z, pad = 0) => x
 const inHouse = (/** @type {number} */ x, /** @type {number} */ z, pad = 0.2) => Q.HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + pad && Math.abs(z - h.z) < (h.w * 0.9) / 2 + pad);
 
 /** Is (x, z) free ground for a loose thing of radius r: in the bounds, off paths (by `gap`), off every collider, house, the water and its apron, and the paving. */
-export function groundFree(/** @type {number} */ x, /** @type {number} */ z, r, gap, /** @type {readonly Circle[]} */ colliders) {
+export function groundFree(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ gap, /** @type {readonly Circle[]} */ colliders) {
   const B = P.CENOTE_BOUNDS;
   if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1) return false;
   if (P.pathGap(x, z) < gap) return false;
@@ -134,7 +134,7 @@ function tuft(/** @type {ReturnType<typeof pile>} */ k, /** @type {number} */ x,
   const kind = rnd(), root = k.col(kind < 0.55 ? 0x66702f : 0x7a6a38), tip = k.col(kind < 0.3 ? 0xd9cc86 : kind < 0.7 ? 0xc3c26e : 0x9db05a);
   const n = 4;
   for (let i = 0; i < n; i++) {
-    const a = rnd() * 6.283 + i * 1.6, lean = 0.1 + rnd() * 0.25, hh = (0.3 + rnd() * 0.3) * s, bx = x + Math.cos(a) * 0.06 * s, bz = z + Math.sin(a) * 0.06 * s, wd = 0.06 * s;
+    const a = rnd() * 6.283 + i * 1.6, lean = 0.07 + rnd() * 0.11, hh = (0.3 + rnd() * 0.3) * s, bx = x + Math.cos(a) * 0.06 * s, bz = z + Math.sin(a) * 0.06 * s, wd = 0.06 * s;
     const tx = bx + Math.cos(a) * lean * s, tz = bz + Math.sin(a) * lean * s, px = -Math.sin(a) * wd, pz = Math.cos(a) * wd;
     k.tri([bx - px, y, bz - pz], [bx + px, y, bz + pz], [tx, y + hh, tz], root, root, tip, true);
   }
@@ -239,7 +239,7 @@ export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {{ qualit
     const near = rnd() < 0.5, side = rnd() < 0.5 ? -1 : 1;
     const x = near ? side * (1.6 + rnd() * rnd() * 3) : (rnd() - 0.5) * 64, z = near ? 31 - rnd() * 62 : (rnd() - 0.5) * 96;
     if (!groundFree(x, z, 0.2, near ? 0.12 : 0.6, colliders)) continue;
-    tuft(tf, x, gy(z), z, near ? 0.9 + rnd() * 0.6 : 0.8 + rnd() * 0.7, rnd);
+    tuft(tf, x, gy(z), z, near ? 0.9 + rnd() * 0.5 : 0.8 + rnd() * 0.5, rnd);
     placed.push({ kind: 'tuft', x, z, r: 0.2 });
     tufts++;
   }
