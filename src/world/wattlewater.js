@@ -9,7 +9,7 @@
 // This is a dry, rainless day (the plan's `evening` switch): no rain rings, no mist; the wind pass carries the drifting leaves and the sway.
 // =============================================================================
 import * as THREE from 'three';
-import { makeStones, shallowSpots, tierOf } from './naturewater.js';
+import { makeStones, shallowSpots } from './naturewaterbed.js'; import { tierOf } from './naturewatercore.js';
 import { hash01 } from './hashmath.js';
 import * as P from './wattleplan.js';
 
