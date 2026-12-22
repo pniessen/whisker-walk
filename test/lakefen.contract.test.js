@@ -830,7 +830,7 @@ describe('Lake and Fen at Dusk: the first view (tussocks beside the arrival trai
     for (const s of spots) {
       expect(inside(s.x, s.z, 1), `${s.x},${s.z}`).toBe(true);
       expect(s.x >= Z.minX && s.x <= Z.maxX && s.z >= Z.minZ && s.z <= Z.maxZ).toBe(true);
-      expect(P.pathGap(s.x, s.z), `path at ${s.x},${s.z}`).toBeGreaterThan(1);
+      expect(P.pathGap(s.x, s.z), `path at ${s.x},${s.z}`).toBeGreaterThanOrEqual(0.5); // round 2: a path gap of about 0.5 m, so the clumps show in the arrival view
       expect(waterClearance(P.lakefenWaters(), s.x, s.z), `water at ${s.x},${s.z}`).toBeGreaterThan(1);
       for (const c of P.lakefenColliders()) expect(Math.hypot(c.x - s.x, c.z - s.z) - c.r, `collider ${c.x},${c.z} at ${s.x},${s.z}`).toBeGreaterThan(1);
       for (const p of P.LAKEFEN_POIS) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(2);

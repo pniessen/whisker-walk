@@ -30,12 +30,13 @@ export function tussockSpots() {
   for (let gx = Z.minX; gx < Z.maxX; gx += 2) {
     for (let gz = Z.minZ; gz < Z.maxZ; gz += 2) {
       const x = Math.round((gx + 0.2 + hash01(gx, gz, 61) * 1.6) * 100) / 100, z = Math.round((gz + 0.2 + hash01(gx, gz, 62) * 1.6) * 100) / 100;
-      if (ok(x, z, 1.1, 4)) cand.push({ x, z, h: hash01(x, z, 63) });
+      if (ok(x, z, 0.5, 4)) cand.push({ x, z, h: hash01(x, z, 63) });
     }
   }
   cand.sort((a, b) => a.h - b.h || a.x - b.x);
-  // Anchors: the first inside the phone's arrival view (a few strides ahead of the cat, beside the trail), the others spread along it.
-  const anchors = cand.filter((c) => c.z >= 25 && c.z <= 31).sort((a, b) => P.pathGap(a.x, a.z) - P.pathGap(b.x, b.z) || a.h - b.h).slice(0, 1);
+  // Anchors: one group on each side of the trail just past the first lamps (the arrival lamp stands at z 29; "past" is north of it, nearer the lake), the third spread further along.
+  const near = (/** @type {(c: { x: number }) => boolean} */ side) => cand.filter((c) => side(c) && c.z >= 23 && c.z <= 27.5).sort((a, b) => P.pathGap(a.x, a.z) - P.pathGap(b.x, b.z) || a.h - b.h).slice(0, 1);
+  const anchors = [...near((c) => c.x < 4), ...near((c) => c.x > 4)];
   for (const c of cand) if (anchors.length < 3 && anchors.every((p) => Math.hypot(p.x - c.x, p.z - c.z) > 6)) anchors.push(c);
   const sizes = [3, 3, 2];
   /** @type {{ x: number, z: number }[]} */ const pts = [];
@@ -44,7 +45,7 @@ export function tussockSpots() {
     for (let k = 1, tries = 0; k < sizes[gi] && tries < 16; tries++) {
       const ang = (hash01(a.x, a.z, 70 + tries) + k * 0.37) * Math.PI * 2, d = 0.8 + hash01(a.x, a.z, 90 + tries) * 0.5;
       const x = Math.round((a.x + Math.cos(ang) * d) * 100) / 100, z = Math.round((a.z + Math.sin(ang) * d) * 100) / 100;
-      if (ok(x, z, 1.05, 5.5) && pts.every((p) => Math.hypot(p.x - x, p.z - z) > 0.7)) { pts.push({ x, z }); k++; }
+      if (ok(x, z, 0.5, 5.5) && pts.every((p) => Math.hypot(p.x - x, p.z - z) > 0.7)) { pts.push({ x, z }); k++; }
     }
   });
   return pts.map((c, i) => ({ x: c.x, z: c.z, scale: Math.round((1 + hash01(c.x, c.z, 64) * 0.5) * 100) / 100, set: /** @type {'green' | 'gold'} */ (i % 2 ? 'gold' : 'green') }));
