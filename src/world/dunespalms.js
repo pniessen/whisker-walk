@@ -120,7 +120,7 @@ export function drawPalmBig(kit, M, p) {
     const a = hash01(p.x, p.z, 20 + k) * TAU;
     for (let d = 0; d < 2; d++) kit.put('soft', M.paint, K.paint(K.blob(top[0] + Math.cos(a) * 0.34 + Math.cos(a + d * 2.1) * 0.08, top[1] - 0.5 - d * 0.1, top[2] + Math.sin(a) * 0.34 + Math.sin(a + d * 2.1) * 0.08, 0.1, 60 + k * 3 + d, { detail: 0, squash: 1.2 }), young ? 0xc9a23c : 0xb85a1c, d), { noCast: true });
   }
-  const n = young ? 10 : 14;
+  const n = young ? 9 : 13;
   const reach = (3.7 + 0.1 * p.h) * (young ? 0.8 : 1);
   for (let f = 0; f < n; f++) {
     const a = (f / n) * TAU + hash01(p.x, p.z, 80 + f) * 0.5;
