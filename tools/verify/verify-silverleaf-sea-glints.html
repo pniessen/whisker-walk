@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Greece: sea glints off the quay (before = ?glints=0, after = default)</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { loadSilverleafStages } from '/src/world/silverleafstages.js';
+  import { build } from '/src/world/silverleaf.js';
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  renderer.setSize(innerWidth, innerHeight);
+  await loadSilverleafStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env; scene.environmentIntensity = 0.5;
+  const sun = createSun(); scene.add(sun, createFill(area.groundBounce));
+  if (q.get('glints') !== '0') area.life({ reducedMotion: true });
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  camera.position.set(0, 2.2, 35); camera.lookAt(0, 0.3, 80);
+  renderer.render(scene, camera);
+  window.__ready = true;
+</script>

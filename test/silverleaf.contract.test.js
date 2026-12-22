@@ -84,7 +84,7 @@ describe('Greece: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(area.life).toBeUndefined(); // nothing alive: no goats, owl or gulls (slice 2)
+    expect(typeof area.life).toBe('function'); // nothing alive: no goats, owl or gulls (slice 2)
   });
   it('rises about 7 m from the quay to the court, with no slope on the open hill over 10 degrees', () => {
     expect(H.greeceY(0, 36)).toBeCloseTo(H.QUAY_Y, 1);
@@ -336,5 +336,47 @@ describe('Greece: the story (The Jar in the Thread Garden, slice 3)', () => {
       expect(line, id).not.toMatch(/[^\x20-\x7e—’]/); // (plain letters; the one dash of a prompt)
       expect(line, id).not.toMatch(/\b(god|goddess|hero|monster|zeus|athena|athens|greece|greek|parthenon)\b/i);
     }
+  });
+});
+
+// ---- beauty pass: sun glints on the sea off the quay (src/world/silverleafglints.js) -----------------------------------------------------------------------------------------
+describe('Greece: the sea glints', () => {
+  /** @type {any} */ let G;
+  beforeAll(async () => { G = await import('../src/world/silverleafglints.js'); });
+  const lifeIn = (/** @type {any} */ ctx) => { const sc = new THREE.Scene(); const life = G.createSeaGlints({ scene: sc, ...ctx }); return { sc, life }; };
+
+  it('places the glints the same way every time, inside the sea zone beyond the quay, clear of every collider', () => {
+    const a = G.glintSpots(120), b = G.glintSpots(120);
+    expect(a).toEqual(b);
+    const Z = G.GLINT_ZONE;
+    expect(Z.minZ).toBeGreaterThan(P.QUAY.z1);
+    for (const [x, z] of a) {
+      expect(x >= Z.minX && x <= Z.maxX && z >= Z.minZ && z <= Z.maxZ).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(c.x - x, c.z - z) > (c.r ?? 0)).toBe(true);
+    }
+  });
+  it('caps the count (120; LOW 60 at most half; LITE none), adds one Points draw, no light and no collider', () => {
+    const full = lifeIn({}), low = lifeIn({ tier: { name: 'low', rung: 3 } }), bare = lifeIn({ tier: { bare: true } });
+    expect(full.life.count).toBeLessThanOrEqual(120);
+    expect(low.life.count).toBeLessThanOrEqual(full.life.count / 2);
+    expect(bare.life.count).toBe(0);
+    expect(bare.sc.children.length).toBe(0);
+    expect(full.sc.children.length).toBe(1);
+    let lights = 0; full.sc.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(full.life.points.isPoints).toBe(true);
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    const viaArea = area.life({ reducedMotion: true });
+    expect(typeof viaArea.update).toBe('function');
+    viaArea.dispose();
+  });
+  it('reduced motion gives the same frame every time; moving glints twinkle within 0..1', () => {
+    const still1 = lifeIn({ reducedMotion: true }), still2 = lifeIn({ reducedMotion: true });
+    still1.life.update(5); still2.life.update(0.1);
+    expect(Array.from(still1.life.points.geometry.attributes.color.array)).toEqual(Array.from(still2.life.points.geometry.attributes.color.array));
+    const mv = lifeIn({}), before = Array.from(mv.life.points.geometry.attributes.color.array);
+    mv.life.update(0.1); mv.life.update(0.1); mv.life.update(0.1);
+    expect(Array.from(mv.life.points.geometry.attributes.color.array)).not.toEqual(before);
+    for (const v of mv.life.points.geometry.attributes.color.array) expect(v >= 0 && v <= 1).toBe(true);
   });
 });
