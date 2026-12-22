@@ -112,10 +112,10 @@ export function hillEdge() {
   /** @type {{ x: number, z: number, r: number }[]} */
   const out = [];
   const line = HILL_EDGE.line, half = HILL_EDGE.gap / 2;
-  for (let x = -34.4; x <= 34.4; x += 1.5) out.push({ x: +x.toFixed(2), z: -line, r: HILL_EDGE.t / 2 }); // north
-  for (let z = -34.4; z <= 34.4; z += 1.5) { out.push({ x: -line, z: +z.toFixed(2), r: HILL_EDGE.t / 2 }); out.push({ x: line, z: +z.toFixed(2), r: HILL_EDGE.t / 2 }); } // west and east
+  for (let x = -34.4; x <= 34.7; x += 1.5) out.push({ x: +x.toFixed(2), z: -line, r: HILL_EDGE.t / 2 }); // north (the rows run to 34.7, not 34.4, so no corner is left open: the last circle sat 0.9 m short of the SE and NE corners)
+  for (let z = -34.4; z <= 34.7; z += 1.5) { out.push({ x: -line, z: +z.toFixed(2), r: HILL_EDGE.t / 2 }); out.push({ x: line, z: +z.toFixed(2), r: HILL_EDGE.t / 2 }); } // west and east
   for (let x = -34.4; x <= -half; x += 1.5) out.push({ x: +x.toFixed(2), z: line, r: HILL_EDGE.t / 2 }); // south, west of the gate
-  for (let x = half; x <= 34.4; x += 1.5) out.push({ x: +x.toFixed(2), z: line, r: HILL_EDGE.t / 2 }); // south, east of the gate
+  for (let x = half; x <= 34.7; x += 1.5) out.push({ x: +x.toFixed(2), z: line, r: HILL_EDGE.t / 2 }); // south, east of the gate
   return out.map((c) => Object.freeze(c));
 }
 
@@ -151,7 +151,10 @@ export function hillTrees() {
 export function starobservatoryColliders() {
   return [
     ...hillTrees().map((t) => ({ x: t.x, z: t.z, r: TREES.r })),
-    { x: HUT.x, z: HUT.z, r: 4.5 }, // the hut: a circle through its walls (the corners are art, not stone)
+    { x: DOME.x, z: DOME.z, r: DOME.r - 0.85 }, // the dome's wall (the spiral ends at r 9 and its 1.6 m width reaches r 8.2, so the circle stops at 8.15: solid, and clear of the path)
+    { x: DOME.x, z: DOME.z + DOME.r - 0.4, r: 0.7 }, // the dome's door (south): fills the strip between the wall's circle and the door, so no cat stands in the door
+    { x: HUT.x, z: HUT.z, r: 4.5 }, // the hut: a circle through its walls
+    ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sz]) => ({ x: HUT.x + sx * 3.6, z: HUT.z + sz * 2.6, r: 1.3 })), // and one at each corner of the 9 x 7 m box (the circle alone left the corners, 5.7 m out, open to walk through)
     { x: CHART_TABLE.x, z: CHART_TABLE.z, r: CHART_TABLE.r },
     { x: POND_BENCH.x, z: POND_BENCH.z, r: 0.6 },
     { x: GATE.x - GATE.w / 2, z: GATE.z, r: 0.35 }, // the arch's two posts
@@ -173,9 +176,9 @@ export const LOOK = Object.freeze({
 export const STAROBSERVATORY_POIS = Object.freeze([
   [0, 33], // the gate and the start
   [-20.05, -10.17], // the lamp path, mid-way up (the twelfth stone)
-  [0, -6], // the dome
+  [0, 5], // the dome: on the ring walk at its door (the dome's middle, (0, -6), is inside its solid wall)
   [11, -6], // the ring walk, at the dome's east side
-  [-27.25, -8], // the keeper's hut
-  [21, -4], // the chart table
+  [-25.05, -2.5], // the keeper's hut: at its south wall, by the door (its middle, (-27.25, -8), is inside the hut)
+  [21, 1.5], // the chart table: at its south edge (its middle, (21, -4), is under the table)
   [-23, 11], // the mirror pond's south bank, by the bench
 ].map(([x, z]) => Object.freeze({ x, z })));

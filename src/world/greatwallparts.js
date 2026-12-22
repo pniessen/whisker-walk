@@ -5,6 +5,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './greatwallplan.js';
+import { cornerRoof, gateRoofSoup } from './greatwallroof.js';
 
 const L = P.LOOK;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
@@ -128,8 +129,7 @@ export function tower(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {
   for (const sx of [-1, 1]) for (const sz of [T.platZ0 - 0.05, T.platZ1 + 0.05]) {
     const px = cx + sx * (T.platW / 2 + 0.05);
     kit.put('stone', M.paint, paint(place(box(0.8, 2.5, 0.8), px, py + 1.25, sz), L.stone, 0.5));
-    kit.put('tile', M.paint, paint(place(new THREE.ConeGeometry(0.85, 0.9, 4).rotateY(Math.PI / 4), px, py + 2.95, sz), L.tile, 0.5));
-    kit.put('tile', M.paint, paint(place(box(0.3, 0.12, 0.3), px, py + 3.45, sz), L.roofTrim, 0));
+    kit.put('tile', M.paint, cornerRoof(px, py + 2.5, sz, 0.85, 1.1).geometry()); // a small hip roof with curled corners (greatwallroof.js)
   }
   kit.put('stone', M.paint, paint(place(new THREE.CylinderGeometry(0.28, 0.4, 0.55, 7), cx, py + 0.28, zc), L.stoneDark, 0)); // the brazier: a stand,
   kit.put('stone', M.paint, paint(place(new THREE.CylinderGeometry(0.52, 0.3, 0.38, 8), cx, py + 0.72, zc), 0x3c3a38, 0)); // a dark bowl (cold: it lights in slice 2)
@@ -142,9 +142,7 @@ export function gate(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   stairs(kit, M, G.x, G.zFoot, y0, G.zHead, P.deckY(G.x), G.w);
   for (const s of [-1, 1]) kit.put('stone', M.paint, paint(place(box(0.9, 4.2, 0.9), G.x + s * span / 2, y0 + 2.1, z), L.stone, 0.4));
   kit.put('stone', M.paint, paint(place(box(span + 1.4, 0.7, 1.1), G.x, y0 + 4.55, z), L.stoneLight, 0));
-  kit.put('tile', M.paint, paint(place(box(span + 2.4, 0.3, 1.9), G.x, y0 + 5.05, z), L.tile, 0));
-  kit.put('tile', M.paint, paint(place(box(span + 1.2, 0.4, 1.0), G.x, y0 + 5.4, z), L.tile, 1));
-  kit.put('tile', M.paint, paint(place(box(span + 2.6, 0.12, 0.3), G.x, y0 + 5.0, z + 0.95), L.roofTrim, 0));
+  kit.put('tile', M.paint, gateRoofSoup(G.x, y0, z).geometry()); // the tiled hip roof, its eaves curled (greatwallroof.js; its brackets and seams are the landmark layer's)
   for (const s of [-1, 1]) kit.put('lamp', M.paint, paint(place(new THREE.SphereGeometry(0.28, 8, 6), G.x + s * 1.3, y0 + 3.9, z + 0.35, { sy: 1.3 }), 0xe8a24a, 0));
 }
 
@@ -179,20 +177,20 @@ export function court(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   kit.put('leaf', M.paint, paint(blob(t.x - 0.9, ty + 2.5, t.z - 0.4, 1.1, 71, { detail: 1, squash: 0.8 }), L.plumLeaf, 0));
 }
 
-/** One pine of size `s` (1 is about 4.5 m): a trunk and three stacked cones. */
-export function pine(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) {
+/** One pine of size `s` (1 is about 4.5 m): a trunk and three stacked cones. `tag` puts it in its own meshes (the big-plants layer hides those when it stands a taller tree there). */
+export function pine(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, tag = '') {
   const y = P.terrainY(x, z), hue = hash01(x, z, 9) * 2 - 1;
-  kit.put('wood', M.paint, paint(place(new THREE.CylinderGeometry(0.12 * s, 0.2 * s, 1.4 * s, 5), x, y + 0.7 * s, z), L.wood, 0));
-  for (let i = 0; i < 3; i++) kit.put('pine', M.paint, paint(place(new THREE.ConeGeometry((1.35 - i * 0.32) * s, 1.7 * s, 6), x, y + (1.9 + i * 1.0) * s, z, { yaw: hash01(x, z, i) * 3 }), i === 2 ? L.pineLight : L.pine, hue));
+  kit.put('wood' + tag, M.paint, paint(place(new THREE.CylinderGeometry(0.12 * s, 0.2 * s, 1.4 * s, 5), x, y + 0.7 * s, z), L.wood, 0));
+  for (let i = 0; i < 3; i++) kit.put('pine' + tag, M.paint, paint(place(new THREE.ConeGeometry((1.35 - i * 0.32) * s, 1.7 * s, 6), x, y + (1.9 + i * 1.0) * s, z, { yaw: hash01(x, z, i) * 3 }), i === 2 ? L.pineLight : L.pine, hue));
 }
 
 /** The pines: the shoulder's own, then a backdrop of them climbing the hills past the south edge (on the hill's drawn height, so none float). */
 export function pines(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const p of [...P.PINES, ...P.FACE_PINES]) pine(kit, M, p.x, p.z, p.s);
+  for (const p of [...P.PINES, ...P.FACE_PINES]) pine(kit, M, p.x, p.z, p.s, ':big'); // all of them: the plants layer hides every old pine while it lives
   for (let gx = -58; gx <= 58; gx += 5.5) for (let gz = 27; gz <= 46; gz += 5) {
     const x = gx + (hash01(gx, gz, 1) - 0.5) * 4, z = gz + (hash01(gx, gz, 2) - 0.5) * 3;
     if (hash01(gx, gz, 3) > 0.8) continue;
-    pine(kit, M, x, z, 1 + hash01(gx, gz, 4) * 0.6);
+    pine(kit, M, x, z, 1 + hash01(gx, gz, 4) * 0.6, ':big');
   }
 }
 

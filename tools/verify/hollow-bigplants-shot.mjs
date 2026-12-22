@@ -13,6 +13,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const flag = (/** @type {string} */ name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1]; };
 const sizeArg = flag('--size') ?? '1280x800';
+const tierArg = flag('--tier');
 const layoutIdx = args.indexOf('--layout');
 if (layoutIdx >= 0) args.splice(layoutIdx, 1);
 const [out = 'tools/verify/hollow-big-plants-pics/after', only] = args;
@@ -22,7 +23,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-hollow-bigplants.html?hollow=1${layoutIdx >= 0 ? '&life=0' : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-hollow-bigplants.html?hollow=1${layoutIdx >= 0 ? '&life=0' : ''}${tierArg ? '&tier=' + tierArg : ''}`;
 const chrome = await launchChrome({ chrome: findChrome(pickChrome()), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
   const tab = await openTab(chrome.port, url);

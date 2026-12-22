@@ -115,9 +115,8 @@ export function ringTrees() {
   return out;
 }
 
-/** Trees the big-plants pass redraws with the nature kit (hollowtrees.js): indexes into ringTrees() and orchardTrees() (not the squirrel's, at -12, 3). The great oak is redrawn too. */
-export const KIT_RING = Object.freeze([32]);
-export const KIT_ORCHARD = Object.freeze([3, 4, 5, 7]);
+/** The big-plants pass (hollowtrees.js) redraws every tree with the nature kit: the full broadleaf where the path looks (the orchard, the great oak, ring trees within NEAR_PATH m of a path), the kit's cheap shape further back. */
+export const NEAR_PATH = 8;
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;

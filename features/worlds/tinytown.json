@@ -1,6 +1,6 @@
 {
-  "row": {"budget":"staged","flag":null,"gate":null,"id":"tinytown","jobs":null,"map":null,"modules":["src/world/tinytown.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"tinytown"},
-  "edition": {"id":"world-tinytown","kind":"feature","desc":"Tinytown (the toy train table, slice 1: the walkable place)","switches":["?tinytown"],"default":"off until the owner has seen the pictures; ?tinytown=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"tinytown","jobs":null,"map":null,"modules":["src/world/tinytown.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"tinytown","walksKey":"tinytown"},
+  "edition": {"id":"world-tinytown","kind":"feature","desc":"Tinytown (the toy train table: the walkable place, its toy life, and Clack's Grand Opening story)","switches":["?tinytown"],"default":"off until the owner has seen the pictures; ?tinytown=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
   "coop": false,
   "life": true,

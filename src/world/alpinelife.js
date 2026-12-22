@@ -1,6 +1,6 @@
 // =============================================================================
 // ALPINE VILLAGE (slice 2: life). THE DRAWING of the village's ambient life: three cows and two goats (the farm's own models, one look table each, a small bell at the neck), three swallows and a distant eagle,
-// a marmot sitting up by the north wall, and two cheesemakers (one at the dairy turning a cheese, one by the fountain). Where each one IS comes from alpinelifemove.js alone, a pure function of the
+// two marmots at their burrow by the north wall and a hare on the meadow (the shared nature kit, natureanimals.js), and two cheesemakers (one at the dairy turning a cheese, one by the fountain). Where each one IS comes from alpinelifemove.js alone, a pure function of the
 // life's one clock T; under reduced motion T stays at 0 and everything holds still at its spot. Nothing is solid, nothing chases, nothing is frightened: they only look up at the cat.
 // Part of the lazy stage (alpinestageb.js); nothing here runs at start-up. Draws no random number and reads no clock. The ambient sound is the existing wind and water layers (audioambient.js, 'alpine').
 // =============================================================================
@@ -12,10 +12,13 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './alpinevillagelifeplan.js';
 import * as M from './alpinelifemove.js';
-import { slopeY, flowers, slopeTrees, slopeRocks, ALPINEVILLAGE_BOUNDS as BOUNDS } from './alpinevillageplan.js';
+import { slopeY, flowers, slopeTrees, slopeRocks, pathGap, ALPINEVILLAGE_BOUNDS as BOUNDS } from './alpinevillageplan.js';
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
+import { createAlpineWings } from './alpinewings.js';
+import { createAlpineSoarers } from './alpinesoarers.js';
 import { createFountainDrips } from './alpinefountaindrips.js';
+import { ST } from './alpinestages.js'; // ST.c: the nature kit's ground animals, their own stage (alpinestagec.js)
 
 const COW_SIZE = 1.1, GOAT_SIZE = 1.25; // as the farm draws them (src/farmsimcore.js, src/farmpose.js)
 const COW_LOOKS = ['patches', 'brown', 'brown'], GOAT_LOOKS = ['white', 'tan']; // two brown-and-white cows and a tan one are the plan's order; the goats are one white, one tan
@@ -28,19 +31,6 @@ const CHOUGH = Object.freeze({ size: 1, beak: { len: 0.05, depth: 0.0125, curve:
 
 /** A little brass bell on its strap: a cone and a clapper, hung at the neck. */
 const bellGeo = () => merged([K.paint(K.place(new THREE.ConeGeometry(0.07, 0.11, 8, 1, true), 0, 0, 0), 0xd9a93a, 0), ball(0.025, 0, -0.07, 0, 0x7a5a1e), K.paint(K.place(new THREE.TorusGeometry(0.07, 0.015, 4, 10), 0, 0.06, 0, { pitch: Math.PI / 2 }), 0x6b4a2e, 0)]);
-
-/** A bird facing +z: body and tail (merged) plus one wing geometry, hinged at the shoulder, used for both wings (the right one mirrored by scale). */
-function birdGeos(/** @type {number} */ body, /** @type {number} */ belly, /** @type {number} */ span) {
-  return {
-    body: merged([
-      ball(0.1, 0, 0, 0, body, { sz: 2.1, sy: 0.8 }), ball(0.065, 0, 0.03, 0.2, body), // body and head
-      K.paint(K.place(new THREE.ConeGeometry(0.03, 0.13, 4), 0, 0, 0.29, { pitch: Math.PI / 2 }), 0xe8b04a, 0), // beak
-      K.paint(K.place(new THREE.ConeGeometry(0.07, 0.3, 4), 0, 0, -0.32, { pitch: -Math.PI / 2 }), body, 0), // forked tail, one cone
-      ball(0.08, 0, -0.04, 0.02, belly, { sz: 1.7, sy: 0.7 }),
-    ]),
-    wing: K.paint(K.place(new THREE.BoxGeometry(span, 0.015, 0.24), span / 2, 0, 0), body, 0),
-  };
-}
 
 /** A person facing +z: legs, an apron over a shirt, a round head with a cap; the arm that waves is its own piece, hinged at the shoulder. */
 function personGeos() {
@@ -57,16 +47,11 @@ function personGeos() {
   };
 }
 
-/** The marmot sitting up on its haunches facing +z: a fat brown-grey body, a round head with small ears, pale belly. */
-const marmotGeo = () => merged([
-  ball(0.22, 0, 0.26, 0, 0x8a7a64, { sy: 1.25 }), ball(0.16, 0, 0.22, 0.1, 0xd8c7a6, { sy: 1.1, sz: 0.6 }), // body and belly
-  ball(0.14, 0, 0.63, 0.04, 0x7c6c58), ball(0.05, 0, 0.6, 0.17, 0x2a1c14), // head and nose
-  ball(0.03, -0.06, 0.68, 0.14, 0x1c1410), ball(0.03, 0.06, 0.68, 0.14, 0x1c1410), // eyes
-  ball(0.045, -0.1, 0.76, 0.0, 0x6a5a48), ball(0.045, 0.1, 0.76, 0.0, 0x6a5a48), // ears
-  ball(0.07, -0.1, 0.4, 0.17, 0x6a5a48), ball(0.07, 0.1, 0.4, 0.17, 0x6a5a48), // forepaws held up
-]);
+/** Where the wild ground animals may go: inside the rim, off the paths, clear of the pines and boulders. */
+const BLOCKED = [...slopeTrees().map((t) => [t.x, t.z, 0.45 * t.s + 0.35]), ...slopeRocks().map((r) => [r.x, r.z, r.r + 0.35])];
+const wildFree = (/** @type {number} */ x, /** @type {number} */ z) => x > BOUNDS.minX + 2 && x < BOUNDS.maxX - 2 && z > BOUNDS.minZ + 2.6 && z < BOUNDS.maxZ - 2 && pathGap(x, z) > 0.4 && !BLOCKED.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]);
 
-export function createAlpineLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
+export function createAlpineLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const group = new THREE.Group();
   group.name = 'alpine:life';
@@ -91,27 +76,19 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
     return { def, root, bell: b, off: i * 5.3, pose: M.newPose() };
   });
 
-  // ---- the birds -----------------------------------------------------------------------------------------------------------------------
-  const swallowG = birdGeos(0x2f4a78, 0xf0e8d8, 0.34), eagleG = birdGeos(0x5a4632, 0x8a7458, 1.0);
-  for (const g of [swallowG.body, swallowG.wing, eagleG.body, eagleG.wing]) keep(g);
-  /** @param {string} name @param {ReturnType<typeof birdGeos>} g @param {number} scale */
-  const makeBird = (name, g, scale) => {
-    const root = mark(new THREE.Group());
-    root.name = name;
-    root.add(mark(new THREE.Mesh(g.body, mat)));
-    const wings = [1, -1].map((s) => { const w = mark(new THREE.Mesh(g.wing, mat)); w.scale.x = s; root.add(w); return w; });
-    root.scale.setScalar(scale);
-    group.add(root);
-    return { root, wings };
-  };
-  const swallows = L.SWALLOWS.map((def, i) => ({ def, off: i * 3.1, pose: /** @type {M.Pose & { y: number, bank: number }} */ ({ ...M.newPose(), y: 0, bank: 0 }), ...makeBird(`alpine:swallow:${i}`, swallowG, 1) }));
-  const eagle = { pose: /** @type {M.Pose & { y: number, bank: number }} */ ({ ...M.newPose(), y: 0, bank: 0 }), ...makeBird('alpine:eagle', eagleG, 2.4) };
+  // ---- the birds: three swallows and the eagle, the nature kit's soarers (alpinesoarers.js), their names kept ----
+  const soarers = createAlpineSoarers({ reducedMotion: still }, birdTier(ctx.tier?.bare ? 6 : ctx.tier?.rung ?? 0));
+  scene.add(...soarers.objects); // (beside the life's group, like the choughs: the group's own mesh count is another pass's to keep)
+  for (const o of soarers.objects) { const anchor = mark(new THREE.Group()); anchor.name = o.name; group.add(anchor); } // empty name anchors: tests and pictures look the birds up by these names
 
-  // ---- the marmot ----------------------------------------------------------------------------------------------------------------------
-  const marmot = mark(new THREE.Mesh(keep(marmotGeo()), mat));
-  marmot.name = 'alpine:marmot';
-  group.add(marmot);
-  const marmotP = /** @type {M.Pose & { twitch: number }} */ ({ ...M.newPose(), twitch: 0 });
+  // ---- the wild ground animals (the nature kit): the marmot and its mate at their burrow under the north wall, a mountain hare on the mid meadow ---------------------
+  const W = ST.c, tierOf = (/** @type {number} */ r) => (W ? W.animalTier(r) : 'lite'); // stage c not in (never so in the game): no wild animals
+  const wildQ = !W || ctx.tier?.bare ? 'lite' : ctx.tier?.name === 'low' && tierOf(ctx.tier?.rung ?? 0) === 'high' ? 'low' : tierOf(ctx.tier?.rung ?? 0);
+  const none = () => ({ object: new THREE.Group(), update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }), animals: /** @type {import('./natureanimalmove.js').Animal[]} */ ([]) });
+  const marmots = W ? W.makeAnimals({ animals: L.MARMOTS.map((m) => ({ kind: 'marmot', scale: 1.15, ...m })), seed: 11, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:marmot' }) : none();
+  const hare = W ? W.makeAnimals({ animals: [{ kind: 'hare', scale: 1.15, ...L.HARE, look: { coat: 0x8f7d66 } }], seed: 12, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:hare' }) : none();
+  const burrow = W ? W.makeBurrow({ homes: [L.MARMOT_BURROW], seed: 3, quality: wildQ, ground: slopeY, name: 'alpine:burrow' }) : none();
+  group.add(marmots.object, hare.object, burrow.object);
 
   // ---- the nature kit's proof: the choughs on the east meadow and the butterflies over its flowers (never in a pine or a boulder) -----------------------------
   const quality = ctx.tier?.bare ? 'lite' : birdTier(ctx.tier?.rung ?? 0);
@@ -119,7 +96,8 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
   const free = (/** @type {number} */ x, /** @type {number} */ z) => x > BOUNDS.minX + 3 && x < BOUNDS.maxX - 3 && z > BOUNDS.minZ + 6 && z < BOUNDS.maxZ - 3 && !blocked.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]);
   const choughs = makeBirds({ birds: L.CHOUGHS.map((c, i) => ({ kind: 'crow', x: c.x, z: c.z, y: slopeY(c.x, c.z), yaw: i * 1.3 })), look: CHOUGH, seed: 21, quality, reducedMotion: still, ground: slopeY, ok: free, name: 'alpine:choughs' });
   const butterflies = makeInsects({ insects: L.BUTTERFLY_HOMES.map((b) => ({ kind: 'butterfly', x: b.x, z: b.z, y: slopeY(b.x, b.z) + 0.3, scale: 1.5 })), sites: flowers().map((f) => [f.x, slopeY(f.x, f.z) + 0.3, f.z]), seed: 5, quality, reducedMotion: still, name: 'alpine:butterflies' });
-  scene.add(choughs.object, butterflies.object); // (in the scene, beside the life's group: the group's own draws are another pass's to count)
+  const wings = createAlpineWings({ tier: ctx.tier, reducedMotion: still }); // the village songbirds and two bees (alpinewings.js)
+  scene.add(choughs.object, butterflies.object, ...wings.objects); // (in the scene, beside the life's group: the group's own draws are another pass's to count)
 
   // ---- the cheesemakers ----------------------------------------------------------------------------------------------------------------
   const pg = personGeos();
@@ -153,24 +131,12 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
       h.root.rotation.x = still ? 0 : (1 - p.look) * 0.02 * (1 - p.moving) * Math.sin(t * 1.4 + h.off); // a slow, grazing nod; head up when she is near
       h.bell.rotation.z = still ? 0 : p.moving ? Math.sin(t * 6 + h.off) * 0.25 : 0;
     }
-    for (const s of swallows) {
-      M.swallowPose(s.def, t + (still ? 0 : s.off), s.pose);
-      const p = s.pose;
-      s.root.position.set(p.x, slopeY(p.x, p.z) + p.y, p.z);
-      s.root.rotation.set(0, p.yaw, p.bank, 'YXZ');
-      const flap = still ? 0.2 : Math.sin(t * 14 + s.off) * 0.7;
-      s.wings[0].rotation.z = flap; s.wings[1].rotation.z = -flap;
-    }
-    M.eaglePose(t, eagle.pose);
-    eagle.root.position.set(eagle.pose.x, slopeY(eagle.pose.x, eagle.pose.z) + eagle.pose.y, eagle.pose.z);
-    eagle.root.rotation.set(0, eagle.pose.yaw, eagle.pose.bank, 'YXZ');
-    const glide = still ? 0.12 : Math.sin(t * 0.8) * 0.08; // wings held out, rocking a little
-    eagle.wings[0].rotation.z = glide; eagle.wings[1].rotation.z = -glide;
-    M.marmotPose(t, cat, marmotP);
-    marmot.position.set(marmotP.x, slopeY(marmotP.x, marmotP.z) + (still ? 0 : marmotP.twitch * 0.2), marmotP.z);
-    marmot.rotation.y = marmotP.yaw;
+    soarers.update(t, cat);
+    marmots.update(t, cat ?? null);
+    hare.update(t, cat ?? null);
     choughs.update(t, cat);
     butterflies.update(t, cat);
+    wings.update(t, cat);
     for (const m of makers) {
       M.cheesemakerPose(m.def, t, cat, m.pose);
       const p = m.pose;
@@ -188,19 +154,23 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
     state: () => ({
       frames: drawn,
       herd: herd.map((h) => ({ x: h.pose.x, z: h.pose.z, yaw: h.pose.yaw, look: h.pose.look })),
-      swallows: swallows.map((s) => ({ x: s.pose.x, z: s.pose.z, y: s.pose.y })),
-      eagle: { x: eagle.pose.x, z: eagle.pose.z, y: eagle.pose.y },
-      marmot: { x: marmotP.x, z: marmotP.z, yaw: marmotP.yaw, look: marmotP.look },
+      swallows: soarers.swallows.flatMap((g) => g.birds.map((/** @type {import("./naturebirdmove.js").Bird} */ b) => ({ x: b.x, z: b.z, y: b.y }))),
+      eagle: soarers.eagle.birds.map((/** @type {import("./naturebirdmove.js").Bird} */ b) => ({ x: b.x, z: b.z, y: b.y }))[0] ?? null,
+      marmot: marmots.animals[0] ? { x: marmots.animals[0].x, z: marmots.animals[0].z, yaw: marmots.animals[0].yaw, look: marmots.animals[0].alert } : { x: L.MARMOT.x, z: L.MARMOT.z, yaw: 0, look: 0 },
+      wild: [...marmots.animals, ...hare.animals].map((a) => ({ x: a.x, z: a.z, yaw: a.yaw, mode: a.mode, alert: a.alert, sit: a.sit })),
       cheesemakers: makers.map((m) => ({ x: m.pose.x, z: m.pose.z, yaw: m.pose.yaw, look: m.pose.look })),
       choughs: choughs.birds.map((/** @type {import("./naturebirdmove.js").Bird} */ b) => ({ x: b.x, z: b.z, y: b.y, mode: b.mode, alert: b.alert })),
       butterflies: butterflies.insects.map((/** @type {import("./natureinsectmove.js").Insect} */ b) => ({ x: b.x, y: b.y, z: b.z })),
     }),
-    choughs, butterflies,
+    /** The nature kit's animals and burrow (a test and the picture page read them). */
+    wild: { marmots, hare, burrow },
+    choughs, butterflies, wings, soarers,
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(group);
-      choughs.dispose(); butterflies.dispose();
+      marmots.dispose(); hare.dispose(); burrow.dispose();
+      choughs.dispose(); butterflies.dispose(); wings.dispose(); soarers.dispose();
       for (const g of geos) g.dispose();
       drips.dispose();
       mat.dispose();

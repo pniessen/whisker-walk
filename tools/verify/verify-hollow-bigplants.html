@@ -37,7 +37,7 @@
   const cat = buildCat('tabby');
   scene.add(cat);
   const noLife = new URLSearchParams(location.search).get('life') === '0'; // ?life=0: the layout only (slice 1)
-  const life = noLife ? { update() {}, dispose() {} } : area.life({ reducedMotion: false });
+  const life = noLife ? { update() {}, dispose() {} } : area.life({ reducedMotion: false, tier: new URLSearchParams(location.search).get('tier') ?? undefined });
 
   const N = 0, W = 90; // view yaw in degrees (0 looks north, -z)
   // [x, z, yaw, y of the cat]
@@ -47,6 +47,9 @@
     'orchard-west': [-3.5, 1.2, W + 8, 0],
     'patch-east': [4, 0.5, -W + 5, 0],
     'orchard-close': [-9, -1.4, W + 35, 0],
+    'lane-north': [0, 12, N, 0],
+    'orchard-apples': [-14.5, 0.4, W + 2, 0],
+    'ring-east': [6, 4, -W + 40, 0],
   };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {

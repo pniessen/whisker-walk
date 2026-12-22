@@ -38,8 +38,111 @@ describe('Red Rock Desert: the plan', () => {
     expect(seen.size).toBeGreaterThan(4000);
     for (const p of P.REDROCKDESERT_POIS) { if (P.inWater(p.x, p.z)) continue; const c = hit(p.x, p.z, 0); expect(near(p.x, p.z, c ? c.r + CAT_R + 2 : 0.5)).toBe(true); }
   });
+  it('slice 1 layout: nothing stands on a path (every path centre line is clear for the cat, end to end)', () => {
+    const bad = [];
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+      for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n, c = hit(x, z); if (c) bad.push(`${x.toFixed(1)},${z.toFixed(1)} by ${c.x},${c.z} r${c.r}`); }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('slice 1 layout: every free point is reachable from the spawn (the only closed pockets are inside the crust ring)', () => {
+    const { seen, step } = flood();
+    const lost = [];
+    for (let x = B.minX; x <= B.maxX; x += step) for (let z = B.minZ; z <= B.maxZ; z += step) {
+      if (!walkable(x, z) || seen.has(Math.round(x / step) + ',' + Math.round(z / step))) continue;
+      if (Math.hypot(x - P.CRUST.x, z - P.CRUST.z) < P.CRUST.r) continue; // the living crust, walled by its cairns on purpose
+      lost.push(`${x},${z}`);
+    }
+    expect(lost.slice(0, 5)).toEqual([]);
+  });
+  it('slice 1 layout: no point of interest stands inside a collider (she can stand on every one)', () => {
+    for (const p of P.REDROCKDESERT_POIS) expect([p.x, p.z, hit(p.x, p.z)]).toEqual([p.x, p.z, undefined]);
+  });
+  it('slice 1 layout: the rock rim has the Gap as its one opening, and the Gap is wider than the cat', () => {
+    const at = (x) => !hit(x, P.RIM.z);
+    const open = [];
+    for (let x = B.minX; x <= B.maxX; x += 0.1) if (at(x)) open.push(x);
+    expect(open.length).toBeGreaterThan(0);
+    expect(Math.min(...open)).toBeGreaterThan(P.RIM.gapMinX - 0.5);
+    expect(Math.max(...open)).toBeLessThan(P.RIM.gapMaxX + 0.5);
+    expect(P.THE_GAP.x).toBeGreaterThan(P.RIM.gapMinX);
+    expect(P.THE_GAP.x).toBeLessThan(P.RIM.gapMaxX);
+  });
+  it('slice 1 layout: the world is flat ground (no steps, so nothing can drop her) and its look is read from the plan', () => {
+    expect(P.LOOK.rock).toBeTypeOf('number');
+    for (const p of P.REDROCKDESERT_POIS) expect(P.inWater(p.x, p.z)).toBe(false);
+  });
   it('never lets her walk into water that no path covers', () => {
     const { seen, step } = flood();
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if (P.inWater(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
+  });
+});
+
+// ---- Slice 2: the life (animals only, pure motion from one clock, existing sounds only, behind the world's flag) ----
+import * as THREE from 'three';
+import * as LP from '../src/world/redrockdesertlifeplan.js';
+import * as LM from '../src/world/redrockdesertlifemove.js';
+import { readSource } from './helpers/readsrc.js';
+import { stubCanvasDocument } from './helpers/canvas.js';
+
+stubCanvasDocument();
+const { loadRedrockdesertStages } = await import('../src/world/redrockdesertstages.js');
+await loadRedrockdesertStages();
+const { build } = await import('../src/world/redrockdesert.js');
+const sounds = () => { const heard = []; return { heard, audio: { peep: (v) => heard.push(['peep', v]), creak: (v) => heard.push(['creak', v]), step: (v) => heard.push(['step', v]), tick: (v) => heard.push(['tick', v]) } }; };
+
+describe('Red Rock Desert: the life (slice 2)', () => {
+  it('keeps every spot and every point a mover can stand on inside the bounds, off colliders and off water', () => {
+    const all = [...LM.MOVER_POINTS, LP.LIZARD_SPOT, LP.WREN_SPOT, ...LP.RAVEN_SPOTS];
+    for (const p of all) expect([p.x, p.z, inside(p.x, p.z), hit(p.x, p.z), P.inWater(p.x, p.z)]).toEqual([p.x, p.z, true, undefined, false]);
+  });
+  it('lets the cat reach every mover stop and sound spot on foot', () => {
+    const { near } = flood();
+    for (const p of [...LM.MOVER_POINTS, LP.LIZARD_SPOT, LP.WREN_SPOT, ...LP.RAVEN_SPOTS]) expect([p.x, p.z, near(p.x, p.z, 1.5)]).toEqual([p.x, p.z, true]);
+  });
+  it('moves every animal as a pure function of T and holds still at STILL_T under reduced motion', () => {
+    const o = { x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }, o2 = { ...o };
+    for (const l of [LM.MOSEY_LOOP, LM.SKITTER_LOOP, ...LM.RABBIT_LOOPS]) { LM.poseAt(l, 123.4, undefined, o); LM.poseAt(l, 123.4, undefined, o2); expect(o2).toEqual(o); }
+    const run = (reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion }); const first = JSON.stringify(life.state().animals); for (let i = 0; i < 80; i++) life.update(0.1, i * 0.1, { x: 0, z: 34 }); const r = [first, JSON.stringify(life.state().animals)]; life.dispose(); return r; };
+    const still = run(true), live = run(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+  });
+  it('keeps Skitter on the road, Mosey by her juniper, and every animal turns its head only within its notice radius', () => {
+    const o = { x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 };
+    for (let T = 0; T < 400; T += 3.7) { LM.poseAt(LM.SKITTER_LOOP, T, undefined, o); expect(o.x).toBe(0); expect(o.z).toBeGreaterThanOrEqual(12); expect(o.z).toBeLessThanOrEqual(30); }
+    for (let T = 0; T < 400; T += 3.7) { LM.poseAt(LM.MOSEY_LOOP, T, undefined, o); expect(Math.hypot(o.x - P.JUNIPER_SHADE.x, o.z - P.JUNIPER_SHADE.z)).toBeGreaterThan(P.JUNIPER_SHADE.r); }
+    LM.stayPose(LP.LIZARD_SPOT, 0.9, 2, 10, { x: LP.LIZARD_SPOT.x + 40, z: LP.LIZARD_SPOT.z }, o); const far = o.head;
+    LM.stayPose(LP.LIZARD_SPOT, 0.9, 2, 10, undefined, o); expect(o.head).toBe(far);
+    LM.stayPose(LP.LIZARD_SPOT, 0.9, 2, 10, { x: LP.LIZARD_SPOT.x + 2, z: LP.LIZARD_SPOT.z }, o); expect(Math.abs(o.head)).toBeGreaterThan(0.3);
+  });
+  it('places the animals the plan counts (the far bighorn, kit fox and horses wait for a later slice), nothing else', () => {
+    const life = build(new THREE.Scene()).life({}), names = life.group.children.map((c) => c.name);
+    expect(names).toEqual(['mosey', 'skitter', 'jackrabbit1', 'jackrabbit2', 'jackrabbit3', 'raven-flats', 'raven-windows', 'lizard', 'wren'].map((n) => 'redrockdesert:' + n));
+    expect(LP.LIFE_COUNTS.tortoises + LP.LIFE_COUNTS.roadrunners + LP.LIFE_COUNTS.jackrabbits + LP.LIFE_COUNTS.ravens + LP.LIFE_COUNTS.lizards + LP.LIFE_COUNTS.wrens).toBe(names.length);
+    life.dispose();
+  });
+  it('plays only the game\'s own sounds, quietly, and only within earshot of a sound spot; none in reduced motion', () => {
+    const heardAt = (reducedMotion, cat) => { const s = sounds(), life = build(new THREE.Scene()).life({ reducedMotion, audio: s.audio }); for (let i = 0; i < 1500; i++) life.update(0.1, i * 0.1, cat); life.dispose(); return s.heard; };
+    const near = heardAt(false, { x: LP.WREN_SPOT.x + 2, z: LP.WREN_SPOT.z });
+    expect(near.length).toBeGreaterThan(3);
+    for (const [name, v] of near) { expect(['peep', 'creak']).toContain(name); expect(v).toBeLessThanOrEqual(0.6); }
+    expect(heardAt(false, { x: 0, z: 34 })).toEqual([]);
+    expect(heardAt(true, { x: LP.WREN_SPOT.x + 2, z: LP.WREN_SPOT.z })).toEqual([]);
+  });
+  it('is animals only, with no coyote, owl, rock art or people, and no clock or random number', () => {
+    for (const f of ['src/world/redrockdesertlife.js', 'src/world/redrockdesertlifemove.js', 'src/world/redrockdesertlifeplan.js']) {
+      const src = readSource(f);
+      expect(src, f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+      expect(src.replace(/\/\/.*$/gm, ''), f).not.toMatch(/coyote|\bowl\b|petroglyph|pictograph|person|people|child|human/i);
+    }
+    expect(readSource('src/world/redrockdesertlifemove.js')).not.toMatch(/from 'three'/);
+  });
+  it('lives in the lazy stage, not the start-up chunk, and disposes cleanly twice', () => {
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/redrockdesertlife(move)?\.js/);
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertlife\.js/);
+    const life = build(new THREE.Scene()).life({});
+    expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });

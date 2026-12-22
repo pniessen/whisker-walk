@@ -13,14 +13,14 @@ import { ST } from './castlehillstages.js'; // the stage's slot (filled by its c
 
 export { CASTLEHILL_NAME, CASTLEHILL_BOUNDS, CASTLEHILL_SPAWN } from './castlehillplan.js';
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string } }} */ ({})) {
   return withLocalUuids('castlehill-build', () => {
     b.applySky(scene, P.LOOK.top, P.LOOK.horizon);
     const fog = /** @type {import('three').Fog} */ (scene.fog);
     fog.near = P.LOOK.fogNear;
     fog.far = P.LOOK.fogFar;
     scene.add(b.ground(320, P.LOOK.grass, { surface: 'grass' })); // the meadow (y 0); the hill and its bank are drawn over it by the stage
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water);
     return {
       name: P.CASTLEHILL_NAME,
       bounds: { ...P.CASTLEHILL_BOUNDS },
