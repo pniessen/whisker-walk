@@ -5,7 +5,7 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
-import { createBonebrookBirds } from './bonebrookbirds.js'; import { addWind } from './bonebrookwind.js';
+import { createBonebrookBirds } from './bonebrookbirds.js'; import { addWind } from './bonebrookwind.js'; import { createBonebrookUndergrowth } from './bonebrookundergrowth.js';
 import { drawTrunks, createBigPlants } from './bonebrookgreen.js';
 import { withRock, rockPlan, digFade, rockGrain } from './bonebrookrock.js';
 import { createFirstView } from './bonebrookfirstview.js';
@@ -178,10 +178,11 @@ ST.b = Object.freeze({
 /** The raven, the soarer and the dragonflies ride on the life: they move with its update and go with its dispose. */
 function withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ life, /** @type {Parameters<typeof createBonebrookBirds>[0]} */ ctx) {
   const birds = createBonebrookBirds({ ...ctx, scene: life.group }), update = life.update, done = life.dispose;
+  const ground = createBonebrookUndergrowth({ ...ctx, scene: life.group }); // the undergrowth (bonebrookundergrowth.js): meadow drifts and fern groups, rides along
   let clock = 0;
-  life.update = (dt, t, cat) => { update(dt, t, cat); clock += Math.min(dt, 0.1); birds.update(clock, cat); };
-  life.dispose = () => { birds.dispose(); done.call(life); };
-  return Object.assign(life, { birds });
+  life.update = (dt, t, cat) => { update(dt, t, cat); clock += Math.min(dt, 0.1); birds.update(clock, cat); ground.update(clock, cat); };
+  life.dispose = () => { birds.dispose(); ground.dispose(); done.call(life); };
+  return Object.assign(life, { birds, ground });
 }
 
 /** The first view's ferns and reeds (bonebrookfirstview.js) ride on the life the same way. */
