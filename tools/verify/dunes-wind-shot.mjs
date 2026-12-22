@@ -10,13 +10,13 @@ import { launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 import { pickChrome } from '../../scripts/chromepath.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/dunes-wind-and-motion-pics/after', dims = '1280x800', strip] = process.argv.slice(2);
+const [out = 'tools/verify/dunes-wind-and-motion-pics/after', dims = '1280x800', stripArg = '', query = ''] = process.argv.slice(2);
 const [w, h] = dims.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-dunes-wind.html`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-dunes-wind.html${query}`;
 const chrome = await launchChrome({ chrome: pickChrome(), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
   const tab = await openTab(chrome.port, url);
@@ -31,6 +31,7 @@ try {
     if (Date.now() > end) throw new Error(`the page never got ready\n${errors.join('\n')}`);
     await sleep(500);
   }
+  const strip = stripArg === 'strip';
   const jobs = strip ? [0, 1, 2, 3].map((k) => [`strip-${k + 1}`, 'path-pool', 20 + k]) : (await evalIn(tab, 'window.__spots')).map((n) => [n, n, 20]);
   for (const [file, spot, secs] of jobs) {
     await evalIn(tab, `window.__shot(${JSON.stringify(spot)}, ${secs})`);
