@@ -34,7 +34,8 @@ export function windAt(/** @type {number} */ t) { return clamp01(0.55 + 0.3 * Ma
 export function heightWeight(/** @type {number} */ y, /** @type {number} */ s) { return clamp01((y / s - 0.5) / 2.4) ** 1.5; }
 /** The tree a point belongs to (nearest by its own size, within a crown's reach), or null. */
 function treeOf(/** @type {number} */ x, /** @type {number} */ z) {
-  let best = null, bd = 2.5;
+  /** @type {(typeof TREES)[number] | null} */ let best = null;
+  let bd = 2.5;
   for (const t of TREES) { const d = Math.hypot(x - t.x, z - t.z) / t.s; if (d < bd) { bd = d; best = t; } }
   return best;
 }
@@ -186,15 +187,15 @@ const SHADER = `#include <begin_vertex>
 function makeUniforms() { return { uWindT: { value: 0 }, uWindAmp: { value: 0 }, uFlap: { value: 0 }, uBoat: { value: new THREE.Vector3() }, uLant: { value: new THREE.Vector2() } }; }
 /** Gives `mesh` its own copy of the material, patched to move by `aWind`; keeps whatever an earlier pass patched into it. */
 function patch(/** @type {THREE.Mesh} */ mesh, /** @type {ReturnType<typeof makeUniforms>} */ uniforms) {
-  const mat = /** @type {THREE.Material} */ (mesh.material).clone(), prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey;
+  const mat = /** @type {THREE.Material} */ (mesh.material).clone(), prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey.bind(mat), hadPrev = prev.toString() !== THREE.Material.prototype.onBeforeCompile.toString();
   mat.onBeforeCompile = (shader, renderer) => {
-    prev?.call(mat, shader, renderer);
+    if (hadPrev) prev.call(mat, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aWind;\nuniform float uWindT;\nuniform float uWindAmp;\nuniform float uFlap;\nuniform vec3 uBoat;\nuniform vec2 uLant;')
       .replace('#include <begin_vertex>', SHADER);
   };
-  mat.customProgramCacheKey = () => `windisle-wind${prev ? `+${prevKey?.call(mat) ?? ''}` : ''}`;
+  mat.customProgramCacheKey = () => `windisle-wind${hadPrev ? `+${prevKey()}` : ''}`;
   mesh.material = mat;
   return mat;
 }
