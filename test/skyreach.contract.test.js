@@ -1,5 +1,6 @@
 // Skyreach: the one contract for the place's beauty passes (a new pass adds rows here, not a new test file).
 // Row 1: "rock and bark" (src/world/skyreachrock.js): the layered rock under each island, the bell arch as weathered timber.
+// Row 3 (birds and insects, src/world/skyreachwings.js): three swallows over the islands, three butterflies and a bee on the sky-flowers.
 // Row 2 (round two): the soft cloud rim and a few low mossy stones half sunk in the grass (the spurs, the tors and the rope flaps of round one are gone).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ stubCanvasDocument({ pointerLock: true });
 
 const P = await import('../src/world/skyreachplan.js');
 const R = await import('../src/world/skyreachrock.js');
+const W = await import('../src/world/skyreachwings.js');
 const { build } = await import('../src/world/skyreach.js');
 
 const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
@@ -122,5 +124,62 @@ describe('rock and bark (skyreachrock.js)', () => {
     expect(named(scene).map((m) => m.matrixWorld.toArray().join())).toEqual(before);
     life.dispose();
     expect(named(scene)).toHaveLength(0);
+  });
+});
+
+describe('birds and insects (skyreachwings.js)', () => {
+  const wingMeshes = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:swallows:mesh' || o.name === 'skyreach:insects:mesh') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ root) => wingMeshes(root).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3, 0);
+  const frames = (/** @type {ReturnType<typeof walk>} */ w, n = 90) => { for (let i = 0; i < n; i++) w.life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined); w.scene.updateMatrixWorld(true); };
+
+  it('is capped: 2 draw calls, at most 4,000 triangles, same seed same result', () => {
+    const a = walk(), b = walk();
+    expect(wingMeshes(a.scene)).toHaveLength(2);
+    expect(W.WINGS_CAPS.drawCalls).toBe(2);
+    expect(tris(a.scene)).toBeGreaterThan(2500);
+    expect(tris(a.scene)).toBeLessThanOrEqual(W.WINGS_CAPS.triangles);
+    frames(a); frames(b);
+    expect(Array.from(wingMeshes(a.scene)[0].geometry.getAttribute('position').array)).toEqual(Array.from(wingMeshes(b.scene)[0].geometry.getAttribute('position').array));
+    expect(Array.from(wingMeshes(a.scene)[1].geometry.getAttribute('position').array)).toEqual(Array.from(wingMeshes(b.scene)[1].geometry.getAttribute('position').array));
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = tris(walk().scene), low = tris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(wingMeshes(walk({ name: 'lite' }).scene)).toHaveLength(0);
+  });
+
+  it('keeps the swallows over the islands and the insects on the sky-flowers, clear of the paths and colliders', () => {
+    for (const s of W.SWALLOWS) {
+      expect(s.y, 'high enough to clear the cat and the arch').toBeGreaterThan(2);
+      expect(s.y).toBeLessThan(8);
+      expect(s.x).toBeGreaterThan(P.SKYREACH_BOUNDS.minX);
+      expect(s.x).toBeLessThan(P.SKYREACH_BOUNDS.maxX);
+    }
+    for (const i of W.INSECTS) {
+      const near = P.FLOWER_SPOTS.some((f) => Math.hypot(f.x - i.x, f.z - i.z) < 1.2);
+      expect(near, 'starts at a sky-flower').toBe(true);
+      expect(i.y).toBeLessThan(1.4);
+      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(c.x - i.x, c.z - i.z) < c.r + 1), 'off the rim').toBe(false);
+    }
+    expect(W.INSECTS.filter((i) => i.kind === 'butterfly').length).toBeLessThanOrEqual(6);
+    expect(new Set(W.SWALLOWS.map((s) => s.x + ',' + s.z)).size).toBe(W.SWALLOWS.length);
+    const { area } = walk();
+    expect(area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // the pass adds none
+  });
+
+  it('adds no light and no shadow; reduced motion holds one steady frame; dispose takes them away', () => {
+    const w = walk(null, true);
+    let lights = 0;
+    w.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const m of wingMeshes(w.scene)) expect(m.userData.noCast).toBe(true);
+    const snap = () => wingMeshes(w.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join());
+    const before = snap();
+    frames(w, 60);
+    expect(snap()).toEqual(before);
+    w.life.dispose();
+    expect(wingMeshes(w.scene)).toHaveLength(0);
   });
 });
