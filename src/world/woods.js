@@ -17,7 +17,7 @@ import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
-import * as south from './woodssouth.js';
+import * as south from './woodssouth.js'; import { dressGreatOak, dressFallenLog } from './woodslandmark.js';
 
 // =============================================================================
 // The Woods.
@@ -826,7 +826,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // --- the fallen log -----------------------------------------------------------
   // Three colliders 1.6 m apart along it, so a cat walks round it rather than
   // through it, and a perch on top at its middle.
-  scene.add(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw));
+  scene.add(dressFallenLog(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw), FALLEN_LOG.length, { quality: water.quality }));
   for (const k of [-1, 0, 1]) {
     addC(r2(FALLEN_LOG.x + k * 1.6 * Math.sin(FALLEN_LOG.yaw)), r2(FALLEN_LOG.z + k * 1.6 * Math.cos(FALLEN_LOG.yaw)), 0.4);
   }
@@ -837,7 +837,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // the lakeshore: a low rock and a tall flat-topped one, its top at the 1.9
   // perch. Named so test/woods.test.js can find the oak and see past it.
   const oak = b.tree(GREAT_OAK.x, GREAT_OAK.z, GREAT_OAK.scale, { wind, kind: 'oak' });
-  oak.name = 'greatOak';
+  oak.name = 'greatOak'; dressGreatOak(oak, { quality: water.quality }); // the grown trunk (woodslandmark.js)
   // The low branch the golden mouse sits out on (src/goldmice.js), reaching
   // west from the trunk to just past the mouse, its top under the mouse's
   // belly. A child of the oak, in its scaled frame, so it sways with it.
