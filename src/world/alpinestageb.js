@@ -11,7 +11,7 @@ import { createAlpineLife } from './alpinelife.js';
 import { withStone, boulder } from './alpinestone.js'; import { withWalls } from './alpinewalls.js';
 import { addWoodpiles } from './alpinewoodpile.js';
 import { paintAlpineGround, withGround } from './alpineground.js';
-import { withTrees } from './alpinetrees.js';
+import { withTrees } from './alpinetrees.js'; import { withFirstView } from './alpinefirstview.js';
 import { withLight } from './alpinelight.js';
 
 /** @typedef {import('./alpinekit.js').Ctx} Ctx */
@@ -98,5 +98,5 @@ ST.b = Object.freeze({
     for (const m of c.kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => withLight(withWalls(withTrees(withGround(withStone(addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx), ctx), // the life, plus the firewood (alpinewoodpile.js), the weathering (alpinestone.js), the painted ground's tier and stones (alpineground.js) and the big plants (alpinetrees.js)
+  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => withFirstView(withLight(withWalls(withTrees(withGround(withStone(addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx), ctx), ctx), // the life, plus the firewood (alpinewoodpile.js), the weathering (alpinestone.js), the painted ground's tier and stones (alpineground.js) and the big plants (alpinetrees.js)
 });
