@@ -79,7 +79,8 @@ function swayMaterial(base, cloth) {
 }
 
 const sstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-const ROOT_VERTS = new THREE.CylinderGeometry(0.04, 0.07, 1, 5).toNonIndexed().attributes.position.count; // one hanging root, as the stage draws it
+let rootVerts = 0; // one hanging root's vertex count, as the stage draws it; counted on first use (a geometry built on import draws random numbers, test/areaimport)
+const countRootVerts = () => rootVerts || (rootVerts = new THREE.CylinderGeometry(0.04, 0.07, 1, 5).toNonIndexed().attributes.position.count);
 
 /**
  * The per-vertex sway weight (0 stays put, 1 moves most) of a mesh by its name. Crowns: from 2 m above the ground to the top. Blooms: a small nod. Roots: from their tops down. Grass: only the narrow tall
@@ -91,6 +92,7 @@ export function swayWeights(name, geo) {
   if (name === 'cenoteb:leaves') for (let i = 0; i < n; i++) out[i] = sstep(2.0, 5.5, p.getY(i) - hy(p.getZ(i)));
   else if (name === 'cenoteb:bloom') for (let i = 0; i < n; i++) out[i] = 0.4 * sstep(0.45, 1.5, p.getY(i) - hy(p.getZ(i)));
   else if (name === 'cenoteb:roots') {
+    const ROOT_VERTS = countRootVerts();
     for (let s = 0; s + ROOT_VERTS <= n; s += ROOT_VERTS) {
       let lo = 1e9, hi = -1e9;
       for (let i = s; i < s + ROOT_VERTS; i++) { lo = Math.min(lo, p.getY(i)); hi = Math.max(hi, p.getY(i)); }

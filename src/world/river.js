@@ -20,7 +20,7 @@ import {
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js'; import { addFarView } from './riverfar.js'; // the far ridges and clouds (a beauty pass)
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
-import { dropHiddenBottoms, weatherStones } from './riverbeauty.js'; import { createRiverLight } from './riverlight.js'; import { addRockAndBark } from './riverrockbark.js'; // the rock-and-bark beauty pass (bark, ledges, lichen, moss: one mesh)
+import { dropHiddenBottoms, weatherStones } from './riverbeauty.js'; import { createRiverLight } from './riverlight.js';
 import { addCloudShade } from './moorshade.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
@@ -719,7 +719,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
   // stones: two noCast meshes, looks only. Its uuids come from a local stream
   // so the build's Math.random draws stay what they were.
-  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality)); const rockBark = withLocalUuids('river-rockbark', () => addRockAndBark(scene, { quality: water.quality, trees: { willows }, oldWillow: OLD_WILLOW, rocks: CHAIN_ROCKS, log: FALLEN_LOG, paths: RIVER_PATHS })); withLocalUuids('river-light', () => createRiverLight(scene, { willows, alders, pines, oldWillow: { x: OLD_WILLOW.x, z: OLD_WILLOW.z, scale: OLD_WILLOW.scale }, rocks: [...CHAIN_ROCKS.map((c) => ({ x: c.x, z: c.z, r: 0.55 })), { x: WARM_TOP.x, z: WARM_TOP.z, r: WARM_TOP.rBottom }], log: FALLEN_LOG, waters }, water.quality)); // light and colour: soft shade at the feet of trees, rocks and the log (riverlight.js)
+  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality)); withLocalUuids('river-light', () => createRiverLight(scene, { willows, alders, pines, oldWillow: { x: OLD_WILLOW.x, z: OLD_WILLOW.z, scale: OLD_WILLOW.scale }, rocks: [...CHAIN_ROCKS.map((c) => ({ x: c.x, z: c.z, r: 0.55 })), { x: WARM_TOP.x, z: WARM_TOP.z, r: WARM_TOP.rBottom }], log: FALLEN_LOG, waters }, water.quality)); // light and colour: soft shade at the feet of trees, rocks and the log (riverlight.js)
 
   // --- the marsh's life -----------------------------------------------------------
   // A soft low mist over the water at dusk and sunset, and dragonflies darting
@@ -744,7 +744,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // nothing is built, moved or drawn differently here.
     for (const t of scatterTrees) streamTree(t);
     streamSmall(reeds, reedSpots, { layer: 'fine' });
-    streamSmall(dress.dressing, riverDressItems()); if (rockBark) streamSmall(rockBark.mesh, rockBark.items, { reach: 1.5, layer: 'fine' });
+    streamSmall(dress.dressing, riverDressItems());
     strip = west.addWestStrip(scene, { groundMesh, water, waters, waterColor: WATER_COLOR });
     waterFx.push(strip.waterFx);
     for (const c of [...west.westTreeColliders(), ...west.WEST_COLLIDERS]) addC(c.x, c.z, c.r);

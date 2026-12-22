@@ -63,7 +63,7 @@ describe('the River\'s core, tagged to stream (switch on)', () => {
     expect(trees.length).toBe(willows.length + alders.length + pines.length);
     expect(trees.map((g) => `${g.position.x},${g.position.z},${g.scale.x}`))
       .toEqual([...willows, ...alders, ...pines].map((t) => `${t.x},${t.z},${t.scale}`));
-    expect(tagged(ON.scene, 'small').map((m) => `${m.name}:${m.userData.streamLayer}`)).toEqual(['reeds:fine', 'dressing:small', 'riverRockBark:fine']); // (the rock-and-bark pass joins the fine layer: its bark and ledges draw within 20 m)
+    expect(tagged(ON.scene, 'small').map((m) => `${m.name}:${m.userData.streamLayer}`)).toEqual(['reeds:fine', 'dressing:small']);
     // the landmarks and what gameplay looks up stay whole
     for (const name of ['oldWillow', 'logBridge', 'steppingStones', 'lilyPads', 'groundPaint', 'horizonBand', 'clanCamp']) {
       const o = ON.scene.children.find((c) => c.name === name);
@@ -109,7 +109,7 @@ describe('the core, streamed in a walk', () => {
 
   it('a merged scatter mesh keeps every vertex: only its index is reordered, one run a tile, and drawn whole it is every triangle once', () => {
     const meshes = runMeshes();
-    expect(meshes.map((m) => m.name).sort()).toEqual(['dressing', 'reeds', 'riverRockBark']);
+    expect(meshes.map((m) => m.name).sort()).toEqual(['dressing', 'reeds']);
     for (const m of meshes) {
       const was = OFF.scene.children.find((c) => c.name === m.name);
       expect(w.scene.children.includes(m)).toBe(true);

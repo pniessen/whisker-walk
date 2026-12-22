@@ -402,7 +402,7 @@ describe('with nearer ranges, walking away alone brings the scene back', () => {
 // stream). test/riversouth.test.js pins the same worst spot.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the River puts on screen at once', () => {
-  const CEILING = { meshes: 222, casters: 155, triangles: 71000 }; // 2026-12-22: 70,000 -> 71,000 for the rock-and-bark pass (its bark and ledges draw within 20 m only; about 400 triangles at the worst spot)
+  const CEILING = { meshes: 222, casters: 155, triangles: 70000 };
   // the built and merged scene alone, as test/budget.test.js measures (no decals)
   const built = buildRiver(river, setGrow, true);
   mergeStaticProps(built.scene);
@@ -415,7 +415,7 @@ describe('the budget, switch on: the most the River puts on screen at once', () 
 
   it('everything there is, drawn at once, is what it is with nothing streamed: nothing lost, nothing twice', () => {
     if (process.env.BUDGET_LOG) console.log('stream budget', JSON.stringify({ fixed: m.fixed, always: m.always, all, worst }));
-    expect(m.fixed.triangles + m.always + all).toBe(86563); // 2026-12-22 the rock-and-bark pass: 84,405 -> 86,563 (+2,158, one mesh). Before: 84,405 // 84,365 -> 84,405: the thicker west reedbed (+40); 84,393 before RIV-2's bank clumps (-28); 84,017 -> 84,393: the River beauty round (foam collars, ripple slivers; the stones' hidden caps dropped), +376
+    expect(m.fixed.triangles + m.always + all).toBe(84405); // 84,365 -> 84,405: the thicker west reedbed (+40); 84,393 before RIV-2's bank clumps (-28); 84,017 -> 84,393: the River beauty round (foam collars, ripple slivers; the stones' hidden caps dropped), +376
     // and it is the whole scene's own count, every tile built, but for the stand-ins
     expect(m.fixed.triangles + m.always + all).toBe(budgetOf(built.scene.children.filter((c) => c !== tiles.standIns.mesh), rig).triangles);
   });
