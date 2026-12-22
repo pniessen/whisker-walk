@@ -200,7 +200,8 @@ describe('Granite Valley: today\'s errands', () => {
 const L = await import('../src/world/graniteliveplan.js');
 const R = await import('../src/world/graniteraft.js');
 const { createGraniteLife } = await import('../src/world/granitelive.js');
-const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife'];
+const W = await import('../src/world/granitewild.js');
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitewild', 'granitewildmodels', 'granitestagelife'];
 const lifeSrc = (f) => readSource(`src/world/${f}.js`);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
@@ -554,6 +555,111 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(still.bow.material.opacity).toBe(bowOf({ reduced: true }).bow.material.opacity);
     moving.life.dispose();
     expect(moving.scene.children.length).toBe(moving.base);
+  });
+});
+
+describe('Granite Valley life: the wild animals (ground squirrels, mountain frogs and fence lizards)', () => {
+
+  const lifeOf = (opts = {}, tier = null) => {
+    const scene = new THREE.Scene(); const a = build(scene); const base = scene.children.length;
+    const life = a.life({ scene, ground: a.ground, reducedMotion: !!opts.reduced, dusk: !!opts.dusk, tier, player: null, doc: null });
+    const meshes = ['squirrel', 'frog', 'lizard'].map((k) => scene.getObjectByName(`granite:wild-${k}`));
+    return { scene, life, base, meshes };
+  };
+  const trisOf = (meshes) => meshes.reduce((n, m) => n + (m ? (m.geometry.attributes.position.count / 3) * m.count : 0), 0);
+  const at = (m, i) => { const v = new THREE.Vector3(); const mat = new THREE.Matrix4(); m.getMatrixAt(i, mat); return v.setFromMatrixPosition(mat); };
+  const lights = (scene) => { let n = 0; scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+  const castSpots = () => [...L.PIKAS.flatMap((p) => p.spots), ...L.DEER.flatMap((d) => d.spots), ...L.JAY_PERCHES, L.MARMOT, ...Object.values(L.BEAR_SPOTS)];
+  it('has the same places every walk (seeded), the capped number of homes of each kind, three spots to a home', () => {
+    const a = W.wildSites(), b = W.wildSites();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    for (const k of ['squirrel', 'frog', 'lizard']) {
+      expect(a[k].length, k).toBe(W.WILD_COUNTS[k]);
+      for (const h of a[k]) expect(h.spots.length).toBe(3);
+    }
+    expect(W.WILD_COUNTS.squirrel + W.WILD_COUNTS.frog + W.WILD_COUNTS.lizard).toBeLessThanOrEqual(8);
+  });
+  it('puts every spot inside the bounds, off every path, out of the water and the pool, clear of every collider, the camp, the climb and the cast\'s own places', () => {
+    const B = P.GRANITE_BOUNDS;
+    for (const [k, homes] of Object.entries(W.wildSites())) {
+      for (const h of homes) for (const s of h.spots) {
+        const tag = `${k} ${s.x},${s.z}`;
+        expect(s.x > B.minX + 2 && s.x < B.maxX - 2 && s.z > B.minZ + 2 && s.z < B.maxZ - 2, tag).toBe(true);
+        expect(P.pathGap(s.x, s.z), tag).toBeGreaterThan(0.4);
+        expect(P.riverGap(s.x, s.z), tag).toBeGreaterThan(0.1);
+        expect(Math.hypot(s.x - P.POOL.x, s.z - P.POOL.z), tag).toBeGreaterThan(P.POOL.r);
+        expect(Math.hypot(s.x - P.CAMP.x, s.z - P.CAMP.z), tag).toBeGreaterThan(P.CAMP.r);
+        expect(free(s, 0.5), tag).toBe(true);
+        expect(G.y(s.x, s.z), tag).toBe(0);
+        for (const c of castSpots()) expect(Math.hypot(s.x - c.x, s.z - c.z), tag).toBeGreaterThan(2);
+      }
+    }
+  });
+  it('is three instanced meshes (3 draw calls, no collider, no light) of at most 2,500 triangles; LOW draws at most half; LITE and bare none; dusk puts the day animals to sleep', () => {
+    const day = lifeOf(), low = lifeOf({}, { name: 'low' }), rung3 = lifeOf({}, { rung: 3 });
+    expect(day.meshes.every((m) => m && m.isInstancedMesh)).toBe(true);
+    expect(trisOf(day.meshes)).toBeLessThanOrEqual(2500);
+    expect(trisOf(day.meshes)).toBeGreaterThan(1500); // rich, not a dot
+    expect(trisOf(low.meshes)).toBeLessThanOrEqual(trisOf(day.meshes) / 2);
+    expect(trisOf(rung3.meshes)).toBeLessThanOrEqual(trisOf(day.meshes) / 2);
+    expect(day.meshes.reduce((n, m) => n + m.count, 0)).toBeLessThanOrEqual(8);
+    expect(low.meshes.reduce((n, m) => n + m.count, 0)).toBeLessThanOrEqual(day.meshes.reduce((n, m) => n + m.count, 0) / 2);
+    for (const tier of [{ bare: true }, { rung: 7 }]) expect(lifeOf({}, tier).meshes.every((m) => !m), JSON.stringify(tier)).toBe(true);
+    const dusk = lifeOf({ dusk: true });
+    expect(dusk.meshes[0].count + dusk.meshes[2].count).toBe(0);
+    expect(dusk.meshes[1].count).toBeGreaterThan(0);
+    expect(day.scene.children.length).toBe(day.base + 3); // the life's group, the raft and the bow: the animals are in the group
+    expect(lights(day.scene)).toBe(lights(lifeOf({}, { bare: true }).scene));
+    expect(day.life.wild.meshes.every((m) => m.parent && m.parent.name === 'granite:life')).toBe(true);
+  });
+  it('stands each animal on the ground at its first spot, facing somewhere, the same way every time', () => {
+    const a = lifeOf(), b = lifeOf();
+    const sites = W.wildSites();
+    ['squirrel', 'frog', 'lizard'].forEach((k, ki) => {
+      for (let i = 0; i < a.meshes[ki].count; i++) {
+        const p = at(a.meshes[ki], i), s = sites[k][i].spots[0];
+        expect(p.x).toBeCloseTo(s.x, 4); expect(p.y).toBe(0); expect(p.z).toBeCloseTo(s.z, 4);
+        expect(at(b.meshes[ki], i).toArray()).toEqual(p.toArray());
+      }
+    });
+  });
+  it('meets her calmly: they turn to look, and when she comes close they move to a spot farther from her, at a walk, never toward her; they never move for nothing when she is far', () => {
+    for (const [ki, k] of ['squirrel', 'frog', 'lizard'].entries()) {
+      const { life, meshes } = lifeOf();
+      const c = life.wild.critters.find((x) => x.kind === k), home = c.spots[0], other = c.spots[1];
+      // far away: it stays where it is
+      for (let i = 0; i < 30 * 5; i++) life.update(FPS, 0, { x: home.x + 40, z: home.z + 40 }, null, null);
+      const idle = at(meshes[ki], c.i);
+      // she comes close: it goes, and each step is a walk
+      const near = { x: home.x + (home.x - other.x) / Math.hypot(home.x - other.x, home.z - other.z) * W.WILD[k].alarm * 0.6, z: home.z + (home.z - other.z) / Math.hypot(home.x - other.x, home.z - other.z) * W.WILD[k].alarm * 0.6 };
+      let prev = at(meshes[ki], c.i), maxStep = 0, moved = false;
+      for (let i = 0; i < 30 * 8; i++) {
+        life.update(FPS, 0, near, null, null);
+        const p = at(meshes[ki], c.i);
+        maxStep = Math.max(maxStep, Math.hypot(p.x - prev.x, p.z - prev.z) / FPS);
+        if (Math.hypot(p.x - idle.x, p.z - idle.z) > 0.3) moved = true;
+        prev = p;
+      }
+      expect(moved, k).toBe(true);
+      expect(maxStep, `${k} peak speed`).toBeLessThanOrEqual(W.WILD[k].speed * 1.6 + 0.01); // an eased walk or hop, never a bolt
+      expect(Math.hypot(prev.x - near.x, prev.z - near.z), `${k} ends farther from her`).toBeGreaterThan(Math.hypot(idle.x - near.x, idle.z - near.z));
+    }
+  });
+  it('REDUCED MOTION holds the first pose of every animal, however long it runs and however close she comes; with motion they do move', () => {
+    const still = lifeOf({ reduced: true }), moving = lifeOf();
+    const snap = (s) => s.meshes.map((m) => [...m.instanceMatrix.array.slice(0, m.count * 16)]);
+    const s0 = JSON.stringify(snap(still)), m0 = JSON.stringify(snap(moving));
+    const spot = W.wildSites().squirrel[0].spots[0];
+    for (let i = 0; i < 30 * 40; i++) { still.life.update(FPS, i * FPS, { x: spot.x + 1, z: spot.z }, null, null); moving.life.update(FPS, i * FPS, { x: spot.x + 1, z: spot.z }, null, null); }
+    expect(JSON.stringify(snap(still))).toBe(s0);
+    expect(JSON.stringify(snap(moving))).not.toBe(m0);
+  });
+  it('is put away on dispose (the scene goes back to the place alone) and uses no clock, no random number and no save', () => {
+    const { scene, life, base } = lifeOf();
+    for (let i = 0; i < 30; i++) life.update(FPS, i * FPS, { x: 0, z: 0 }, null, null);
+    life.dispose();
+    expect(scene.children.length).toBe(base);
+    expect(scene.getObjectByName('granite:wild-frog')).toBeUndefined();
   });
 });
 

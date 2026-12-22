@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Granite Valley beauty pass: the wild animals</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place and its life, drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture. ?before=1 takes the new wild animals away again (everything else is the same).
+     A spot is [cat x, cat z, the animal x, z the view aims at, a turn off it in degrees, seconds of life first] and, for a close view, a free camera [x, y, z, look-at x, y, z].
+     Driven by tools/verify/granite-wild-animals-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGraniteStages } from '/src/world/granitestages.js';
+  import { build } from '/src/world/granite.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGraniteStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const SPOTS = JSON.parse(await (await fetch('/tools/verify/granite-wild-animals-spots.json')).text());
+  const q = new URLSearchParams(location.search);
+  const before = q.get('before') === '1';
+  const makeLife = () => {
+    const l = area.life({ scene, ground: area.ground, dusk: q.get('dusk') === '1', reducedMotion: q.get('reduced') === '1', tier: q.get('low') === '1' ? { name: 'low' } : null, doc: null, player });
+    if (before) l.wild.dispose();
+    return l;
+  };
+  let life = makeLife();
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, ax, az, off, secs, cam] = SPOTS[name];
+    const deg = (Math.atan2(-(ax - x), -(az - z)) * 180) / Math.PI + off, up = 0.1;
+    life.dispose();
+    life = makeLife();
+    clock = 0;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    const run = (s) => { for (let i = 0; i < Math.round(s * 30); i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); clock += 1 / 30; life.update(1 / 30, clock, cat.position, camera, null); } };
+    run(secs + 0.2);
+    if (cam) { camera.position.set(cam[0], cam[1], cam[2]); camera.lookAt(cam[3], cam[4], cam[5]); }
+    else {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
