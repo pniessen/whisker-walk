@@ -1,5 +1,5 @@
 // FJORD HARBOUR: ROCK AND BARK. The texture of what stands there, as ONE merged non-casting mesh (one draw call), no collider, no light, no words, no random draw (hash01 of the place):
-//   the cliffs: pale and dark beds of the gneiss (flat bands, a hair proud of the face), a few jutting ledges, cracks, orange and grey lichen, dark moss low down and wet streaks under the ledges;
+//   the cliffs: one continuous face of rock layers (rows of grey blocks that run the whole face, ledges that slant, joints that lean, darker under each ledge, a broken top line, moss only on the lower ledges' treads), nothing hung in front of it;
 //   the same dressing on the niche's rock and Thread Fall's bluff; moss crowns on the shore's boulders; driftwood logs on the strand;
 //   the houses and the boathouse: a stone plinth, pale corner boards, lap lines in the boards, sills, slate courses on the roofs, a damp stain at the foot; board-and-batten on the barn.
 // Rock like this (grey gneiss and granite, orange Xanthoria and grey crustose lichen, Racomitrium moss where it stays wet, birch-pale driftwood) is what a Nordic fjord's walls really carry.
@@ -43,6 +43,17 @@ function createAcc() {
       for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
     },
     quad(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {V3} */ e, /** @type {number} */ hex, /** @type {V3} */ out) { this.tri(a, b, d, hex, out); this.tri(a, d, e, hex, out); },
+    /** A quad with a colour at each corner (a, b, d, e in order): the shading under a ledge. */
+    grad(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {V3} */ e, /** @type {THREE.Color} */ ca, /** @type {THREE.Color} */ cb, /** @type {THREE.Color} */ cd, /** @type {THREE.Color} */ ce, /** @type {V3} */ out) {
+      /** @type {[V3, V3, V3, THREE.Color, THREE.Color, THREE.Color][]} */ const two = [[a, b, d, ca, cb, cd], [a, d, e, ca, cd, ce]];
+      for (const [p, q, s, cp, cq, cs] of two) {
+        const n = [(q[1] - p[1]) * (s[2] - p[2]) - (q[2] - p[2]) * (s[1] - p[1]), (q[2] - p[2]) * (s[0] - p[0]) - (q[0] - p[0]) * (s[2] - p[2]), (q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0])];
+        if (n[0] * n[0] + n[1] * n[1] + n[2] * n[2] < 1e-12) continue;
+        const flip = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0;
+        pos.push(...p, ...(flip ? s : q), ...(flip ? q : s));
+        for (const k of flip ? [cp, cs, cq] : [cp, cq, cs]) col.push(k.r, k.g, k.b);
+      }
+    },
     count: () => pos.length / 9,
   };
 }
@@ -51,117 +62,82 @@ function createAcc() {
 /** A drawn rock face: `map(u, v, w)` gives the world point u along the face, v up and w out from it (into the open air); `out` is the outward direction. */
 function face(/** @type {'x' | 'z'} */ axis, /** @type {number} */ at, /** @type {number} */ dir, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, o = {}) {
   const map = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ w) => /** @type {V3} */ (axis === 'x' ? [at + dir * w, v, u] : [u, v, at + dir * w]);
-  return { axis, at, dir, map, out: /** @type {V3} */ (axis === 'x' ? [dir, 0, 0] : [0, 0, dir]), u0, u1, y0, y1, ledgeY: y0 + 2.4, pscale: 1, skip: /** @type {number[][]} */ ([]), facetStep: 6, facetRows: 3, n: { beds: 10, ledges: 6, cracks: 5, lichen: 14, moss: 5, streaks: 6 }, salt: 1, ...o };
+  return { axis, at, dir, map, out: /** @type {V3} */ (axis === 'x' ? [dir, 0, 0] : [0, 0, dir]), u0, u1, y0, y1, ledgeY: y0 + 2.4, pscale: 1, skip: /** @type {number[][]} */ ([]), rowH: [3.4, 5.2], blockL: [3, 10], salt: 1, ...o };
 }
 /** @typedef {ReturnType<typeof face>} Face */
 
-const clear = (/** @type {Face} */ f, /** @type {number} */ u, /** @type {number} */ r) => !f.skip.some(([a, b]) => u + r > a && u - r < b);
-const TONE = [0x636c7a, 0x5a6371, 0x6b707a, 0x555d6a, 0x666b72, 0x5d6672]; // the wall's own rock (0x6a7280, 0x565e6c) a few per cent either way: the eye reads beds and fracture planes, never patches
-const LICHEN = [0xb87a2a, 0xa88a34, 0x9aa592, 0xb4b8ac, 0xc08a32, 0x8f9d86]; // rust-orange and ochre (Xanthoria and its cousins), grey-green and pale crust
+const TONE = [0x636c7a, 0x5a6371, 0x6b707a, 0x555d6a, 0x666b72, 0x5d6672, 0x6f7276, 0x585f68]; // grey gneiss and granite, a few per cent either way: the eye reads beds and fracture planes, never patches
+const WARM = [0x666468, 0x6b6a6c]; // the odd rusty-grey block (iron in the rock)
 const MOSS = [0x45583f, 0x516243, 0x3d5040]; // Racomitrium and its kin: muted olive, never a lawn green
+const LICHEN = [0x9a8f55, 0x8b8f7a]; // pale ochre and grey-green crust, tinting a block's top
 
-/** An irregular flat blot (lichen, moss, a stain) lying `w` proud of the face at (u, v): a fan of `n` triangles, `r` wide and `r * asp` high. */
-function blot(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ r, /** @type {number} */ asp, /** @type {number} */ w, /** @type {number} */ hex, /** @type {number} */ seed, n = 5) {
-  const ring = Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2, q = 0.4 + 0.6 * h1(k, seed); return f.map(u + Math.cos(a) * r * q, Math.max(f.y0 + 0.02, v + Math.sin(a) * r * q * asp), w); });
-  const mid = f.map(u, v, w + 0.012);
-  for (let k = 0; k < n; k++) A.tri(mid, ring[k], ring[(k + 1) % n], hex, f.out);
-}
+const tint = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 
-/** Broad tones: big uneven patches of paler or darker rock, tilted a few degrees, a hair proud of the face (the eye reads them as the beds of the rock). Two triangles each. */
-function tones(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {(i: number) => boolean} */ keep) {
-  for (let i = 0; i < f.n.beds; i++) {
-    if (!keep(i)) continue;
-    const len = Math.min(lerp(5, 14, h1(i, f.salt + 1)), (f.u1 - f.u0) * 0.9), ua = lerp(f.u0, f.u1 - len, h1(i, f.salt + 2)), ub = ua + len;
-    if (!clear(f, (ua + ub) / 2, len / 2)) continue;
-    const hh = lerp(1.6, 5.5, h1(i, f.salt + 4)), v = lerp(f.y0 + 1, f.y1 - hh - 0.4, h1(i, f.salt + 3)), dip = (h1(i, f.salt + 5) - 0.5) * 0.12 * len, hex = pick(TONE, h1(i, f.salt + 6));
-    A.quad(f.map(ua, v, 0.03), f.map(ub, v + dip, 0.03), f.map(ub - len * 0.12 * h1(i, f.salt + 7), v + dip + hh * 0.9, 0.03), f.map(ua + len * 0.1 * h1(i, f.salt + 8), v + hh, 0.03), hex, f.out);
-  }
-}
-
-/** Leaning facets: big tilted planes of rock (one edge out of the face by up to a metre, the rest flush), in rows up the wall, so the light breaks across the cliff as it does across real fracture planes. Two triangles each. */
-function facets(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {(i: number) => boolean} */ keep) {
-  const cols = Math.floor((f.u1 - f.u0) / f.facetStep);
-  let i = 0;
-  for (let k = 0; k < cols; k++) {
-    for (let j = 0; j < f.facetRows; j++, i++) {
-      if (!keep(i)) continue;
-      const wv = Math.min(lerp(3.4, f.facetStep - 0.6, h1(i, f.salt + 61)), (f.u1 - f.u0) * 0.95), u = f.u0 + (k + 0.5) * f.facetStep + (h1(i, f.salt + 62) - 0.5) * 1.2, ua = u - wv / 2, ub = u + wv / 2;
-      if (!clear(f, u, wv / 2)) continue;
-      const rowH = (f.y1 - f.ledgeY) / f.facetRows, hh = lerp(0.55, 0.95, h1(i, f.salt + 63)) * rowH, v0 = f.ledgeY + j * rowH + (h1(i, f.salt + 64) * 0.3) * rowH, v1 = Math.min(f.y1, v0 + hh);
-      const p = lerp(0.35, 1.0, h1(i, f.salt + 65)) * f.pscale, mode = Math.floor(h1(i, f.salt + 66) * 4), q = [[1, 0, 0, 1], [0, 1, 1, 0], [1, 1, 0, 0], [0, 0, 1, 1]][mode];
-      const jit = (/** @type {number} */ k) => (h1(i, f.salt + 70 + k) - 0.5) * wv * 0.4, hex = pick(TONE, h1(i, f.salt + 67)), pw = (/** @type {number} */ c) => 0.03 + p * q[c];
-      const c0 = f.map(ua + jit(0), v0, pw(0)), c1 = f.map(ub + jit(1), Math.max(f.ledgeY, v0 + jit(2) * 0.5), pw(1)), c2 = f.map(ub + jit(3), v1, pw(2)), c3 = f.map(ua + jit(4), v1 + jit(5) * 0.5, pw(3));
-      if (h1(i, f.salt + 68) < 0.6) { A.tri(c0, f.map(ub + jit(1), v0 + hh * (0.15 + 0.4 * h1(i, f.salt + 69)), pw(1)), f.map(u + (h1(i, f.salt + 77) - 0.5) * wv * 1.1, v0 + hh * (0.5 + 0.4 * h1(i, f.salt + 78)), pw(2)), hex, f.out); continue; } // a single angular slab
-      A.tri(c0, c1, c2, hex, f.out); A.tri(c0, c2, c3, hex, f.out);
+/** One face dressed as one continuous surface of rock layers: horizontal rows of blocks that follow the face from end to end, each row's edges swelling and sinking in long slants (so the ledges slope and the layers differ in height),
+ *  cut by joints at staggered places, each block a lit front leaning back, darker under the ledge above, with a pale tread on top (mossy on a few of the lower ledges). Four triangles a block.
+ *  Rows step in and out of the face (never more than 0.65 m), the foot course (below the cat's reach) hardly at all. */
+function strata(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {(i: number) => boolean} */ keep) {
+  // the row edges: edge k is its own slow wave (period 22 to 45 m, 0.4 to 0.9 m high) laid on a base height; the foot course's top is flat (the cat walks beside it)
+  /** @type {number[]} */ const base = [f.y0 + 0.5, f.ledgeY];
+  for (let r = 0; base[base.length - 1] < f.y1 - 1.2; r++) base.push(base[base.length - 1] + lerp(f.rowH[0], f.rowH[1], h1(r, f.salt + 1)));
+  if (base[base.length - 1] > f.y1 - 0.9) base[base.length - 1] = f.y1; else base.push(f.y1);
+  const rows = base.length - 1;
+  const edge = (/** @type {number} */ k, /** @type {number} */ u) => {
+    if (k === 0) return f.y0 + 0.5; // the first half metre stays bare: nothing the cat could stand in
+    if (k === rows) return f.y1 - 0.5 * (0.5 + 0.5 * Math.sin(u / 3.1 + f.salt)) - 0.2 * h1(Math.floor(u / 2.5), f.salt + 2); // the broken top line
+    if (k === 1) return base[1];
+    return base[k] + 0.8 * Math.sin(u / lerp(3.5, 7, h1(k, f.salt + 3)) + h1(k, f.salt + 4) * 6.3) * 0.55 + 0.3 * Math.sin(u / 2.6 + k);
+  };
+  let id = 0;
+  for (let r = 0; r < rows; r++) {
+    const foot = r === 0, p0 = foot ? 0.07 : lerp(0.14, 0.62, h1(r, f.salt + 5)) * f.pscale;
+    let u = f.u0 - h1(r, f.salt + 6) * 3; // the joints are staggered row to row
+    while (u < f.u1) {
+      const len = foot ? lerp(5, 11, h1(id, f.salt + 7)) : lerp(f.blockL[0], f.blockL[1], h1(id, f.salt + 7) ** 1.3);
+      const joint = 0.07 + 0.08 * h1(id, f.salt + 8);
+      const ua = Math.max(u, f.u0), ub = Math.min(u + len - joint, f.u1);
+      let skipTo = -1;
+      for (const [a, b] of f.skip) if (ub > a && ua < b) skipTo = Math.max(skipTo, b);
+      const idx = id++;
+      u += len;
+      if (skipTo >= 0) { u = Math.max(u, skipTo); continue; }
+      if (ub - ua < 0.6 || !keep(idx)) continue;
+      const k = idx + r * 31, hexBase = h1(k, f.salt + 9) < 0.07 ? pick(WARM, h1(k, f.salt + 10)) : pick(TONE, h1(k, f.salt + 11));
+      const pr = foot ? p0 : Math.min(0.65, Math.max(0.1, p0 * (0.7 + 0.6 * h1(k, f.salt + 12)))) * f.pscale, pt = pr * (foot ? 1 : 0.5); // the front leans back going up
+      const nextP = foot ? lerp(0.14, 0.62, h1(1, f.salt + 5)) * f.pscale : pr * 0.35;
+      const lift = foot ? 0 : (h1(k, f.salt + 13) - 0.5) * 0.7; // each block's own height: some stand higher than their neighbours, some sit low
+      const sk = (/** @type {number} */ j) => (foot ? 0 : (h1(j + r * 977, f.salt + 19) - 0.5) * 1.5), ta = Math.max(f.u0, ua + sk(idx)), tb = Math.min(f.u1, ub + sk(idx + 1)); // the joints lean: a joint is slanted the same for the two blocks that meet at it
+      const topY = (/** @type {number} */ u) => edge(r + 1, u) + (r + 1 < rows ? lift : 0);
+      const tone = 0.86 + 0.28 * h1(k, f.salt + 20), under = foot ? 0.9 : 0.5 + 0.12 * h1(k, f.salt + 14);
+      const cut = ub - ua > 7 ? lerp(0.35, 0.65, h1(k, f.salt + 21)) : 1; // a long block is split by a fracture: the far part sits a little back and a little darker
+      /** @type {[number, number, number, number, number, number, number][]} */ const parts = cut < 1 ? [[0, cut, 1, 1, pr, pt, 1], [cut, 1, 1, 1, pr * 0.62, pt * 0.62, 0.9]] : [[0, 1, 1, 1, pr, pt, 1]];
+      for (const [s0, s1, , , pb, pu, shade] of parts) {
+        const u0 = lerp(ua, ub, s0), u1 = lerp(ua, ub, s1), v0 = lerp(ta, tb, s0), v1 = lerp(ta, tb, s1);
+        const lo = new THREE.Color(hexBase).multiplyScalar(tone * shade * (foot ? 0.8 : 1.0)), hi = new THREE.Color(hexBase).multiplyScalar(tone * shade * under);
+        A.grad(f.map(u0, edge(r, u0), pb), f.map(u1, edge(r, u1), pb), f.map(v1, topY(v1), pu), f.map(v0, topY(v0), pu), lo, lo, hi, hi, f.out);
+        if (foot || r + 1 >= rows) continue;
+        const tread = h1(k, f.salt + 15) < 0.2 && r <= 2 ? pick(MOSS, h1(k, f.salt + 16)) : h1(k, f.salt + 17) < 0.1 ? pick(LICHEN, h1(k, f.salt + 18)) : tint(hexBase, 1.3 * tone * shade);
+        A.quad(f.map(v0, topY(v0), pu), f.map(v1, topY(v1), pu), f.map(v1, topY(v1) + 0.22, nextP), f.map(v0, topY(v0) + 0.22, nextP), tread, f.out);
+      }
     }
-  }
-}
-
-/** A chunk of rock standing out of the face: its back in the rock, its front a smaller rectangle (`t` in from each side), the top paler, the belly darker. Ten triangles. */
-function chunk(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {number} */ ua, /** @type {number} */ ub, /** @type {number} */ va, /** @type {number} */ vb, /** @type {number} */ p, /** @type {number} */ t, /** @type {number} */ hex) {
-  const c = new THREE.Color(hex), shade = (/** @type {number} */ k) => c.clone().multiplyScalar(k).getHex();
-  const b0 = f.map(ua, va, -0.12), b1 = f.map(ub, va, -0.12), b2 = f.map(ub, vb, -0.12), b3 = f.map(ua, vb, -0.12);
-  const f0 = f.map(ua + t, va + t * 0.6, p), f1 = f.map(ub - t, va + t * 0.6, p), f2 = f.map(ub - t * 1.4, vb - t * 0.7, p), f3 = f.map(ua + t * 0.8, vb - t * 0.5, p);
-  const mid = f.map((ua + ub) / 2, (va + vb) / 2, p * 0.4), away = (/** @type {V3} */ a, /** @type {V3} */ b) => [(a[0] + b[0]) / 2 - mid[0], (a[1] + b[1]) / 2 - mid[1], (a[2] + b[2]) / 2 - mid[2]];
-  A.quad(f0, f1, f2, f3, hex, f.out);
-  A.quad(b3, b2, f2, f3, shade(1.22), away(b3, f2)); // top
-  A.quad(b0, b1, f1, f0, shade(0.6), away(b0, f1)); // belly
-  A.quad(b0, b3, f3, f0, shade(0.82), away(b0, f3));
-  A.quad(b1, b2, f2, f1, shade(0.88), away(b1, f2));
-}
-
-/** The chunks: wide ledges (even numbers) and tall buttresses (odd). */
-function ledges(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {(i: number) => boolean} */ keep) {
-  for (let i = 0; i < f.n.ledges; i++) {
-    if (!keep(i)) continue;
-    const tall = i % 2 === 1, len = Math.min(tall ? lerp(1.8, 3.4, h1(i, f.salt + 11)) : lerp(3, 6.5, h1(i, f.salt + 11)), (f.u1 - f.u0) - 1.2), ua = lerp(f.u0 + 0.5, f.u1 - len - 0.5, h1(i, f.salt + 12)), um = ua + len / 2;
-    const hh = tall ? lerp(3, 6, h1(i, f.salt + 14)) : lerp(0.7, 1.3, h1(i, f.salt + 14)), v = lerp(f.ledgeY, Math.max(f.ledgeY, f.y1 - hh - 0.5), h1(i, f.salt + 13)), p = lerp(0.45, 1.0, h1(i, f.salt + 15)) * f.pscale;
-    if (!clear(f, um, len / 2 + 0.3)) continue;
-    chunk(A, f, ua, ua + len, v, v + hh, p, Math.min(0.5, len * 0.14), pick(TONE, h1(i, f.salt + 16)));
-  }
-}
-
-/** The cracks (a dark zig-zag seam from a bed down), the lichen blots (orange, yellow, grey crust, more of them nearer the ground where the spray reaches) and the moss low down. */
-function marks(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {(i: number) => boolean} */ keep) {
-  for (let i = 0; i < f.n.cracks; i++) {
-    if (!keep(i)) continue;
-    let u = lerp(f.u0 + 1, f.u1 - 1, h1(i, f.salt + 21)), v = lerp(f.y0 + 6, f.y1 - 0.5, h1(i, f.salt + 22));
-    if (!clear(f, u, 1.5)) continue;
-    const L = lerp(4, 9, h1(i, f.salt + 23));
-    for (let k = 0; k < 3; k++) {
-      const nu = u + (h1(i * 5 + k, f.salt + 24) - 0.5) * 1.4, nv = Math.max(f.y0, v - L / 3);
-      A.quad(f.map(u - 0.1, v, 0.045), f.map(u + 0.1, v, 0.045), f.map(nu + 0.04, nv, 0.045), f.map(nu - 0.04, nv, 0.045), 0x2a2f38, f.out);
-      u = nu; v = nv;
-    }
-  }
-  for (let i = 0; i < f.n.lichen; i++) {
-    if (!keep(i)) continue;
-    const u = lerp(f.u0 + 0.5, f.u1 - 0.5, h1(i, f.salt + 31)), low = h1(i, f.salt + 32) ** 1.7, v = lerp(f.y0 + 1.5, f.y1 - 1, low);
-    const r = lerp(0.2, 0.6, h1(i, f.salt + 33)) * (low < 0.5 ? 1.2 : 0.9);
-    if (clear(f, u, r)) blot(A, f, u, v, r, lerp(0.55, 0.9, h1(i, f.salt + 34)), 0.05, pick(LICHEN, h1(i, f.salt + 35)), i, 6);
-  }
-  for (let i = 0; i < f.n.moss; i++) {
-    if (!keep(i)) continue;
-    const u = lerp(f.u0 + 0.5, f.u1 - 0.5, h1(i, f.salt + 41)), v = lerp(f.y0 + 0.4, f.y0 + 5, h1(i, f.salt + 42) ** 1.4), r = lerp(0.6, 1.5, h1(i, f.salt + 43));
-    if (clear(f, u, r)) blot(A, f, u, v, r, lerp(0.5, 0.8, h1(i, f.salt + 44)), 0.055, pick(MOSS, h1(i, f.salt + 45)), i + 9, 7);
   }
 }
 
 /** The rock faces dressed: the two long walls, the head's wall beside the Great Fall, the niche's rock, and Thread Fall's bluff. */
 function drawFaces(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {(i: number) => boolean} */ keep) {
   const B = P.FJORDHARBOUR_BOUNDS, N = P.NICHE, K = P.BLUFF;
-  const wall = { beds: 12, ledges: 8, cracks: 7, lichen: 30, moss: 5, streaks: 0 }, none = { beds: 0, ledges: 0, cracks: 0, lichen: 0, moss: 0, streaks: 0 };
   /** @type {Face[]} */ const faces = [
-    face('x', -B.maxX, 1, B.minZ - 0.5, B.maxZ - 0.2, 0, 17, { salt: 100, n: wall }),
-    face('x', B.maxX, -1, B.minZ - 0.5, B.maxZ - 0.2, 0, 17, { salt: 200, n: wall, }),
-    face('z', B.minZ - 0.3, 1, -34, 34, 0, 17, { salt: 300, skip: [[-14, 14]], n: { beds: 5, ledges: 4, cracks: 3, lichen: 10, moss: 3, streaks: 0 } }),
-    face('z', N.maxZ + 0.8, 1, -23.8, -15.7, 0, 13, { salt: 400, n: { ...none, beds: 3, cracks: 2, lichen: 8, moss: 2 }, pscale: 0.3, facetStep: 4, facetRows: 3 }),
-    face('x', N.backX, 1, N.minZ + 0.6, N.maxZ - 0.6, 5.2, 13, { salt: 500, ledgeY: 7, n: { ...none, beds: 2, cracks: 2, lichen: 6, moss: 2 }, pscale: 0.3, facetStep: 4, facetRows: 2 }),
-    face('x', K.faceX + 0.1, -1, K.minZ + 0.2, K.maxZ - 0.2, 0, 15, { salt: 600, skip: [[P.THREAD_FALL.z - 1.1, P.THREAD_FALL.z + 1.1]], pscale: 0.3, n: { ...none, beds: 2, cracks: 2, lichen: 5, moss: 2 }, facetStep: 4, facetRows: 2 }),
-    face('z', K.maxZ + 0.0, 1, K.faceX + 0.1 + 0.15, K.faceX + 3.3 + 0.1 - 0.15, 0, 15, { salt: 700, pscale: 0.35, n: { ...none, beds: 2, cracks: 3, lichen: 9, moss: 1 }, facetStep: 3, facetRows: 3 }),
+    face('x', -B.maxX, 1, B.minZ - 0.5, B.maxZ - 0.2, 0, 18, { salt: 100 }),
+    face('x', B.maxX, -1, B.minZ - 0.5, B.maxZ - 0.2, 0, 18, { salt: 200 }),
+    face('z', B.minZ - 0.3, 1, -34, 34, 0, 18, { salt: 300, skip: [[-14, 14]] }),
+    face('z', N.maxZ + 0.8, 1, -23.8, -15.7, 0, 13, { salt: 400, pscale: 0.5, rowH: [2.6, 3.6], blockL: [1.8, 4.5] }),
+    face('x', N.backX, 1, N.minZ + 0.6, N.maxZ - 0.6, 5.2, 13, { salt: 500, ledgeY: 7, pscale: 0.5, rowH: [2.2, 3.2], blockL: [1.8, 4.5] }),
+    face('x', K.faceX + 0.1, -1, K.minZ + 0.2, K.maxZ - 0.2, 0, 15, { salt: 600, skip: [[P.THREAD_FALL.z - 1.1, P.THREAD_FALL.z + 1.1]], pscale: 0.5, rowH: [2.6, 3.6], blockL: [1.8, 4.5] }),
+    face('z', K.maxZ + 0.0, 1, K.faceX + 0.1 + 0.15, K.faceX + 3.3 + 0.1 - 0.15, 0, 15, { salt: 700, pscale: 0.5, rowH: [2.6, 3.6], blockL: [1.5, 3.2] }),
   ];
-  for (const f of faces) { facets(A, f, keep); tones(A, f, keep); ledges(A, f, keep); marks(A, f, keep); }
+  for (const f of faces) strata(A, f, keep);
 }
+
 
 // ---- the buildings ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const PAINT = /** @type {Record<string, number>} */ ({ ochre: 0xd6a54a, paleblue: 0x8fb0d4, barnred: 0xa94a3c, palegreen: 0x9cc08a });
@@ -227,7 +203,7 @@ export function driftwoodPlan() {
   const cols = P.fjordHarbourColliders();
   /** @type {{ x: number, z: number, yaw: number, len: number, r: number }[]} */ const out = [];
   for (let t = 0; t < 600 && out.length < 6; t++) {
-    const side = h1(t, 51) < 0.5 ? -1 : 1, z = lerp(-60, 36, h1(t, 52)), x = side * (P.halfWidth(z) + lerp(1.8, 4.5, h1(t, 53))), len = lerp(1.6, 3.0, h1(t, 54)), r = lerp(0.12, 0.2, h1(t, 55)), yaw = h1(t, 56) * Math.PI;
+    const side = h1(t, 51) < 0.5 ? -1 : 1, z = lerp(-60, 36, h1(t, 52)), x = side * (P.halfWidth(z) + lerp(1.8, 4.5, h1(t, 53))), len = lerp(1.6, 3.0, h1(t, 54)), r = lerp(0.09, 0.15, h1(t, 55)), yaw = h1(t, 56) * Math.PI;
     const reach = len / 2 + 0.4;
     if (Math.abs(x) > 32 || P.pathGap(x, z) < reach || P.inWater(x, z)) continue;
     if (cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + reach)) continue;

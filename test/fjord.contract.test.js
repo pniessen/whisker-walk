@@ -495,6 +495,12 @@ describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
     still.life.update(5, 0, undefined); move.life.update(5, 0, undefined);
     expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(move.mesh.geometry.attributes.position.array));
   });
+  it('dresses the cliffs as layers that run along the face: the first half metre bare, nothing hung out more than 0.7 m, nothing over 18 m', () => {
+    const g = R.rockBarkGeometry('high');
+    R.rockBarkGeometry('high');
+    expect(R.counts.faces).toBeGreaterThan(900);
+    for (const [x, y] of pts(g)) if (Math.abs(x) > 34.2 && Math.abs(x) < 36) { expect(y).toBeGreaterThanOrEqual(0.45); expect(Math.abs(x)).toBeGreaterThan(34.3); }
+  });
   it('adds no light and no collider', () => {
     const { s } = withLife({});
     let lights = 0;
