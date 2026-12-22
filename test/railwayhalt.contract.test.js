@@ -43,3 +43,112 @@ describe('Railway Halt: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if (P.inWater(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---- slice 1, the layout: the built place (the walk flood over the real ground, the stairs that never drop her, nothing standing on a path) ----------------------------------------------
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+
+stubCanvasDocument({ pointerLock: true });
+
+const { loadRailwayhaltStages } = await import('../src/world/railwayhaltstages.js');
+await loadRailwayhaltStages(); // stage b (the track, platforms, buildings, fences, trees) is part of the place
+const { build } = await import('../src/world/railwayhalt.js');
+const { isWalkableAt } = await import('../src/player.js');
+const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
+const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+const { railwayhaltGroundSpec } = await import('../src/world/railwayhaltground.js');
+
+const area = build(new THREE.Scene());
+const ground = area.ground;
+const GRID = 0.5;
+const standable = (x, z) => isWalkableAt(area, x, z);
+function floodGround() {
+  const nx = Math.round((B.maxX - B.minX) / GRID) + 1, nz = Math.round((B.maxZ - B.minZ) / GRID) + 1;
+  const seen = new Uint8Array(nx * nz);
+  const at = (i, j) => [B.minX + i * GRID, B.minZ + j * GRID];
+  const si = Math.round((S.x - B.minX) / GRID), sj = Math.round((S.z - B.minZ) / GRID);
+  const stack = [[si, sj]];
+  seen[si * nz + sj] = 1;
+  while (stack.length) {
+    const [i, j] = stack.pop(), [x, z] = at(i, j);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+      const [px, pz] = at(p, q);
+      if (!standable(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+      seen[p * nz + q] = 1;
+      stack.push([p, q]);
+    }
+  }
+  const cells = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); cells.push({ x, z, free: standable(x, z), reached: seen[i * nz + j] === 1 }); }
+  const reachesWithin = (x, z, r, y) => cells.some((c) => c.reached && Math.hypot(c.x - x, c.z - z) <= r && (y === undefined || Math.abs(ground.y(c.x, c.z) - y) < 0.05));
+  return { cells, reachesWithin };
+}
+const F = floodGround();
+
+describe('Railway Halt: the layout (slice 1)', () => {
+  it('is a dev-switch place built from the plan: its colliders, points, waters, bounds and spawn, nothing alive, no weather switch of its own', () => {
+    expect(DEV_WORLD_IDS).toContain('railwayhalt');
+    expect(area.name).toBe(P.RAILWAYHALT_NAME);
+    expect(area.bounds).toEqual(B);
+    expect(area.spawn).toEqual(S);
+    expect(area.colliders).toEqual(P.railwayhaltColliders());
+    expect(area.pois).toEqual(P.RAILWAYHALT_POIS);
+    expect(area.waters).toHaveLength(1);
+    expect(area.waters[0].shallow).toBeGreaterThan(P.POND.maxX - P.POND.minX); // the whole pond is the shallow band: no swimming
+    expect(area.waterFx).toHaveLength(1);
+    expect(area.ground.flat).toBe(false);
+    for (const k of ['perches', 'collectibles', 'critterSpawns', 'scenics', 'tippables', 'boxes', 'moments', 'puddles']) expect(area[k], k).toEqual([]);
+  });
+  it('stands on a finite ground: every strip no steeper than 1 in 3, the platforms and the veranda at the plan\'s heights, the floor at 0', () => {
+    expect(validateGround(railwayhaltGroundSpec())).toEqual([]);
+    expect(ground.y(-2, -2)).toBe(P.PLATFORM.y);
+    expect(ground.y(32, -1)).toBe(P.FAR_END.y);
+    expect(ground.y(6, P.SIGNAL_BOX.veranda.z)).toBe(P.SIGNAL_BOX.verandaY);
+    for (const [x, z] of [[0, 15], [-30, -20], [22, 10], [0, 1.5]]) expect(ground.y(x, z), `${x},${z}`).toBe(0);
+    for (const r of P.RAMPS) expect(Math.abs(r[6] - r[5]) / Math.hypot(r[2] - r[0], r[3] - r[1]), `ramp ${r}`).toBeLessThanOrEqual(MAX_PATH_GRADE);
+  });
+  it('lets her reach every free point from the spawn (the walk flood over the real ground, colliders and cat width included)', () => {
+    const free = F.cells.filter((c) => c.free && !P.inWater(c.x, c.z));
+    expect(free.length).toBeGreaterThan(8000);
+    expect(free.filter((c) => !c.reached).map((c) => [c.x, c.z])).toEqual([]);
+  });
+  it('reaches every point of interest, both platforms, the veranda, the lane, the footpath and the meadow gate', () => {
+    for (const p of P.RAILWAYHALT_POIS) { const c = area.colliders.find((k) => Math.hypot(p.x - k.x, p.z - k.z) < k.r); expect(F.reachesWithin(p.x, p.z, c ? c.r + 1.2 : 0.75), `${p.x}, ${p.z}`).toBe(true); }
+    expect(F.reachesWithin(-2, -2, 0.5, P.PLATFORM.y)).toBe(true);
+    expect(F.reachesWithin(32, -1, 0.5, P.FAR_END.y)).toBe(true);
+    expect(F.reachesWithin(6, P.SIGNAL_BOX.veranda.z, 0.5, P.SIGNAL_BOX.verandaY)).toBe(true);
+    for (const [x, z] of [[30, -15], [23, 2.4], [10, 23], [14, 5], [20, -4], [-39, 2.4 + 0.0], [38, 2.4]]) expect(F.reachesWithin(x, z, 1), `${x},${z}`).toBe(true);
+  });
+  it('never drops her: the stairs rise a step at a time, and from every raised cell a step off its side is a wall', () => {
+    for (const r of P.RAMPS) {
+      const [x0, z0, x1, z1, , y0, y1] = r, len = Math.hypot(x1 - x0, z1 - z0);
+      let prev = ground.y(x0, z0);
+      expect(prev, `ramp ${r} foot`).toBe(y0);
+      for (let t = 0; t <= len + 1e-9; t += 0.05) {
+        const x = x0 + ((x1 - x0) * t) / len, z = z0 + ((z1 - z0) * t) / len, y = ground.y(x, z);
+        expect(y, `ramp ${r} at ${t}`).toBeGreaterThanOrEqual(prev - 1e-9);
+        expect(y - prev).toBeLessThanOrEqual(STEP_MAX);
+        prev = y;
+      }
+      expect(prev, `ramp ${r} top`).toBeCloseTo(y1, 9);
+    }
+    const high = F.cells.filter((c) => c.reached && ground.y(c.x, c.z) > 0.3);
+    expect(high.length).toBeGreaterThan(100);
+    for (const c of high) for (const [dx, dz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) {
+      const x = c.x + dx, z = c.z + dz;
+      expect(ground.y(x, z) < ground.y(c.x, c.z) - 0.3 && ground.canStep(c.x, c.z, x, z), `${c.x},${c.z} ${dx},${dz}`).toBe(false);
+    }
+    expect(F.reachesWithin(S.x, S.z, 0.3)).toBe(true); // and from the veranda she is walked back to the spawn: the flood is one piece
+  });
+  it('keeps the standing train, the shelter, the trees and every solid off the paths and out of the water, and never lets her through the train', () => {
+    for (const c of P.railwayhaltColliders()) {
+      expect(P.pathGap(c.x, c.z), `collider ${c.x},${c.z} on a path`).toBeGreaterThanOrEqual(0);
+      expect(P.inWater(c.x, c.z)).toBe(false);
+    }
+    expect(P.trainColliders().length).toBe(7);
+    for (const x of [-8, -4, 0, 3]) expect(standable(x, P.STOPPED_TRAIN.z), `the train at ${x}`).toBe(false);
+    expect(standable(0, 0)).toBe(true); // the platform side of the train stays open
+  });
+});
