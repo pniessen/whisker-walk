@@ -8,6 +8,7 @@ import { boardColliders } from './dunesboardplan.js';
 import { createBoardLive, createDunesPrompts } from './dunesboardlive.js';
 import { createDunesLife } from './duneslife.js';
 import { addSway } from './dunessway.js';
+import { createGrit } from './dunesgrit.js';
 import { ST } from './dunesstages.js';
 
 ST.b = Object.freeze({
@@ -23,14 +24,15 @@ ST.b = Object.freeze({
   life(/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) {
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
     const prompts = createDunesPrompts(board);
-    const life = createDunesLife(ctx); // slice 3's camels, wind and glints (nothing to press)
+    const life = createDunesLife(ctx); const grit = createGrit(ctx); // slice 3's camels, wind and glints (nothing to press); the ground's detail (dunesgrit.js, null on lite)
     return {
       board,
       life,
       promptAt: (/** @type {{ x: number, y?: number, z: number }} */ catPos) => prompts.promptAt(catPos),
       interact: () => prompts.interact(),
       update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y?: number, z: number }} */ catPos, /** @type {THREE.Camera} */ camera, /** @type {import('./dunesboardlive.js').BoardSession | null} */ session) { board.frame(dt, t, catPos, camera, session); life.update(dt, t, catPos); },
-      dispose() { life.dispose(); board.dispose(); },
+      grit,
+      dispose() { grit?.dispose(); life.dispose(); board.dispose(); },
     };
   },
 });

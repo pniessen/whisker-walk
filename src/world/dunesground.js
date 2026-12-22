@@ -58,7 +58,10 @@ export function sandColour(x, z, out) {
   // the camp floor and the arrival court are trodden flat, the tracks too
   _a.lerp(_b.setHex(P.LOOK.packed), 0.7 * (1 - smooth(P.CAMP.r - 1, P.CAMP.r + 2, Math.hypot(x - P.CAMP.x, z - P.CAMP.z))));
   _a.lerp(_b.setHex(P.LOOK.packed), 0.45 * (1 - smooth(P.COURT.r - 2, P.COURT.r + 1, Math.hypot(x - P.COURT.x, z - P.COURT.z))));
-  _a.lerp(_b.setHex(P.LOOK.packed), 0.5 * (1 - smooth(0.4, 1.7, trackDist(x, z))));
+  _a.lerp(_b.setHex(0x9a6c40), 0.8 * (1 - smooth(0.5, 1.9, trackDist(x, z)))); // (the caravan's way: trodden hard and dark, with a pale scuffed edge)
+  _a.lerp(_b.setHex(0xefd9a6), 0.3 * smooth(1.5, 2.1, trackDist(x, z)) * (1 - smooth(2.1, 3.2, trackDist(x, z))));
+  _a.lerp(_b.setHex(0x8f6d4c), 0.5 * smooth(0.5, 0.85, Math.sin(x * 0.19 + 1.3) * Math.sin(z * 0.23 + 0.4)) * (1 - lee) * (1 - slid)); // gravel lag: dark pebbly pans between the dunes
+  _a.multiplyScalar(1 + 0.05 * Math.sin(z * 1.1 + x * 0.12 + Math.sin(x * 0.3)) * (1 - slid)); // long faint wind streaks
   _a.lerp(_b.setHex(0xe9cf98), 0.3 * slid); // (slid sand: pale, polished)
   // the gate's apron of flagstones' dust
   _a.lerp(_b.setHex(0xd8bd8e), 0.4 * (1 - smooth(5, 9, Math.hypot(x - P.GATE.x, z - P.GATE.z))));

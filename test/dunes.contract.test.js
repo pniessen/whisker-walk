@@ -207,7 +207,7 @@ describe('Dune Oasis: the built place', () => {
   it('has a life of its own (the board and the dig, slice 2, and the camels, glints and blown sand in one group, slice 3; no Sahar or story yet) and disposes cleanly', () => {
     const s2 = new THREE.Scene();
     const life = area.life({ scene: s2, reducedMotion: false, tier: null });
-    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains', 'dunes:life']);
+    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains', 'dunes:grit', 'dunes:life']);
     expect(() => { life.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); life.dispose(); }).not.toThrow();
     expect(s2.children.length).toBe(0);
   });
@@ -1331,5 +1331,63 @@ describe('Dune Oasis: the switch (on for everyone; ?dunes=0 turns it off)', () =
   it('the catalog row follows the switch', () => {
     setDunes_(true); expect(areaShown(CATALOG.areas.dunes)).toBe(true);
     setDunes_(false); expect(areaShown(CATALOG.areas.dunes)).toBe(false);
+  });
+});
+
+// ---- Beauty pass: the ground (dunesgritplan.js, dunesgrit.js): ripples, hoof prints, dried mud, fallen fronds, sandstone chips ----------------------------------
+const GP = await import('../src/world/dunesgritplan.js');
+const { trackDist: gTrackDist } = await import('../src/world/dunesground.js');
+describe('Dune Oasis beauty: the ground\'s detail', () => {
+  const solids = [...P.dunesColliders(), ...BP.boardColliders()];
+  const grit = (opts = {}) => runLife(opts);
+  it('is the same every time (seeded, no random number) and the lists are capped', () => {
+    expect(JSON.stringify([GP.ridges(), GP.prints(), GP.plates(), GP.fronds(), GP.stones()])).toBe(JSON.stringify([GP.ridges(), GP.prints(), GP.plates(), GP.fronds(), GP.stones()]));
+    expect(GP.stones().length).toBeLessThanOrEqual(GP.GRIT_BUDGET.stones);
+    expect(GP.prints().length).toBeLessThanOrEqual(GP.GRIT_BUDGET.prints / 5);
+    expect(GP.ridges().length).toBeGreaterThan(30);
+    expect(GP.stones().length).toBeGreaterThan(20);
+    expect(GP.plates().length).toBeGreaterThan(20);
+  });
+  it('keeps ripples and stones inside the walk, off the tracks, the colliders, the pool, the slide and the places of interest', () => {
+    const pts = [...GP.ridges().flat(), ...GP.stones()];
+    for (const p of pts) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z} in the walk`).toBe(true);
+      expect(gTrackDist(p.x, p.z), `${p.x},${p.z} off the tracks`).toBeGreaterThan(1.2);
+      expect(P.inPool(p.x, p.z), `${p.x},${p.z} in the water`).toBe(false);
+      expect(BP.runDist(p.x, p.z), `${p.x},${p.z} on a slide run`).toBeGreaterThan(3);
+      for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z} inside a collider`).toBeGreaterThan(c.r);
+      for (const q of P.DUNES_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(2.4);
+    }
+  });
+  it('lays the prints on the tracks, the mud plates at the pool and the fronds under the palms', () => {
+    for (const p of GP.prints()) expect(gTrackDist(p.x, p.z), 'a print is beside the way').toBeLessThan(1.2);
+    for (const p of GP.plates()) expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z), 'a plate is at the pool').toBeLessThan(14);
+    for (const f of GP.fronds()) expect(P.PALMS.some((p) => Math.hypot(p.x - f.x, p.z - f.z) < 2.6), 'a frond lies under a palm').toBe(true);
+  });
+  it('high draws two meshes in one group under 2,500 triangles; low about half; lite none; no collider is added and nothing casts a shadow', () => {
+    const count = (r) => {
+      const g = r.inner ? r.life.grit : null;
+      if (!g) return null;
+      let tris = 0; let draws = 0;
+      g.group.traverse((o) => { if (o.isMesh) { draws++; const geo = o.geometry; tris += ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); expect(o.castShadow).toBe(false); } });
+      return { tris, draws };
+    };
+    const hi = grit(); const lo = grit({ tier: { name: 'low' } }); const lite = grit({ tier: { name: 'lite', shadows: false } });
+    const h = count(hi); const l = count(lo);
+    expect(h.draws).toBe(2);
+    expect(h.tris).toBeLessThanOrEqual(2500);
+    expect(h.tris).toBeGreaterThan(1500);
+    expect(l.tris).toBeLessThanOrEqual(h.tris * 0.6);
+    expect(lite.life.grit).toBeNull();
+    expect(hi.a.colliders.length).toBe(P.dunesColliders().length + BP.boardColliders().length);
+    hi.life.dispose(); lo.life.dispose(); lite.life.dispose();
+  });
+  it('holds a steady still frame: the same triangles with reduced motion, and nothing in it moves with the clock', () => {
+    const a = grit(); const b = grit({ reducedMotion: true });
+    expect(b.life.grit.triangles).toBe(a.life.grit.triangles);
+    const before = JSON.stringify(Array.from(a.life.grit.mesh.geometry.attributes.position.array.slice(0, 300)));
+    for (let i = 0; i < 20; i++) a.life.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(JSON.stringify(Array.from(a.life.grit.mesh.geometry.attributes.position.array.slice(0, 300)))).toBe(before);
+    a.life.dispose(); b.life.dispose();
   });
 });
