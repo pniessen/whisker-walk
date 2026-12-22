@@ -5,7 +5,7 @@
 //   2. a limestone outcrop (east of the lane's foot): pale weathered rock, moss in its top and hollows, kit ferns at both ends (they root where limestone stays damp), a land snail on it;
 //   3. fallen tamarind pods under the tamarind tree nearest the lane: brown curved pods, a few limestone chips, a fern;
 //   4. a second fallen branch, higher up the lane, with its fungi.
-// One merged mesh (vertex colours, no texture) and one kit fern builder: two draw calls, no light, no collider. Seeded (hash01 and fixed sites only), clear of the lane, the paths, the solids and the
+// One merged mesh (vertex colours, no texture) and one kit fern builder: two draw calls, no light. Two small circle colliders (cenoteplan.js CORNER_COLLIDERS): the outcrop and the west branch. Seeded (hash01 and fixed sites only), clear of the lane, the paths, the solids and the
 // points of interest. LOW draws about half, LITE none; nothing here moves except the kit ferns, which hold one still frame under reduced motion. No people, no offerings, nothing sacred.
 // =============================================================================
 
@@ -191,7 +191,7 @@ export function fernPlaces(/** @type {'high' | 'low'} */ rung) {
 /** Ground that is clear: off every path, solid and point of interest (the sites are fixed, and a test reads this). */
 export function siteClear(/** @type {number} */ x, /** @type {number} */ z, pad = 0.9) {
   if (Q.pathGap(x, z) < pad) return false;
-  for (const c of P.cenoteColliders()) if (Math.hypot(x - c.x, z - c.z) < c.r + 0.3) return false;
+  for (const c of P.cenoteColliders()) if (!P.CORNER_COLLIDERS.some((k) => k.x === c.x && k.z === c.z) && Math.hypot(x - c.x, z - c.z) < c.r + 0.3) return false;
   for (const p of P.CENOTE_POIS) if (Math.hypot(x - p.x, z - p.z) < 2.5) return false;
   return true;
 }

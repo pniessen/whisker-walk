@@ -60,4 +60,5 @@ export const crowned = (/** @type {Set<string>} */ done, /** @type {{ x: number,
 export function tickCrowns(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of live) p.update(t, cat); }
 
 /** Triangles the live crowns draw now (a test and the picture sheet read it). */
+export const crownKit = () => live; // the live kit crowns (clockbendwind.js sets their sway)
 export function crownTriangles() { return live.reduce((n, p) => n + (p.object.children[0] ? /** @type {import('three').InstancedMesh} */ (p.object.children[0]).count * p.stats.trianglesEach : 0), 0); }
