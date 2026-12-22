@@ -12,7 +12,7 @@ import { makeMeadow, makeFern, meadowPlacements } from './natureplant.js';
 import { hash01 } from './hashmath.js';
 
 export const UNDERGROWTH = Object.freeze({ seed: 53, ferns: 4, maxTris: 2500, keepOffPaths: 0.3, stallClear: 1.3, poiClear: 3.2 });
-const MEADOW = Object.freeze({ count: 80, flowers: 0.8, height: 1, edge: 0.3, seed: 53, colours: [0xf4f1e6, 0xf2d23c, 0xf4f1e6, 0xe8c4d8] });
+const MEADOW = Object.freeze({ count: 140, flowers: 0.8, height: 1, edge: 0.3, seed: 53, colours: [0xf4f1e6, 0xf2d23c, 0xf4f1e6, 0xe8c4d8] });
 /** The drifts: each a rectangle along a wall foot (x0, x1, z0, z1) that the margin test then trims. Chosen where the lanes' margins are widest and the stalls leave them free. */
 export const DRIFTS = Object.freeze([
   Object.freeze({ minX: -4, maxX: 4, minZ: 9.5, maxZ: 26 }), // the gate lane's margins, between the stalls (the arrival view)
@@ -41,8 +41,11 @@ export function growsAt(/** @type {number} */ x, /** @type {number} */ z) {
 
 /** True inside one of the drifts. */
 const inDrift = (/** @type {number} */ x, /** @type {number} */ z) => DRIFTS.some((d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ);
-/** Where the meadow may stand: a margin spot inside a drift. */
-const meadowOk = (/** @type {number} */ x, /** @type {number} */ z) => inDrift(x, z) && growsAt(x, z);
+/** True within 0.9 m of a wall block's face: the foot of the wall, where weeds really root. */
+export const atWallFoot = (/** @type {number} */ x, /** @type {number} */ z) => BLOCKS.some((b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)) <= 0.9);
+/** Where the meadow may stand: a margin spot inside a drift, at a wall's foot. */
+const meadowOk = (/** @type {number} */ x, /** @type {number} */ z) => inDrift(x, z) && growsAt(x, z) && atWallFoot(x, z) && wallRings.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 0.15);
+const wallRings = P.wallCircles(); // the walls' own colliders: a tuft stands clear of them
 const AREA = Object.freeze({ minX: -22, maxX: 6, minZ: -27, maxZ: 26 }); // the box round the drifts
 
 /** The wettest, most shaded spots for ferns: wall-foot cells of the drifts, ranked by hash01, in two close groups of two (a rosette never stands alone), the groups at least 9 m apart. */

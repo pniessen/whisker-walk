@@ -744,6 +744,13 @@ describe('Night Market: undergrowth (beauty pass, the nature kit)', () => {
       expect(G.y(s.x, s.z)).toBe(0); // on the floor, never on the stairs, roof or step
     }
   });
+  it('roots every meadow tuft at a wall foot: a wall block within 0.9 m', async () => {
+    const { meadowTufts } = await UG();
+    for (const s of meadowTufts()) {
+      const d = Math.min(...P.BLOCKS.filter((b) => b.h === undefined || b.h >= 2).map((b) => Math.hypot(Math.max(b.x0 - s.x, 0, s.x - b.x1), Math.max(b.z0 - s.z, 0, s.z - b.z1))));
+      expect(d, `${s.x},${s.z}`).toBeLessThanOrEqual(0.9);
+    }
+  });
   it('caps the cost: two draw calls, 2,500 triangles at most, LOW about half, LITE none', async () => {
     const full = await rig(null), low = await rig({ name: 'low' }), lowRung = await rig({ rung: 3 }), lite = await rig({ bare: true });
     const f = full.green.info(), l = low.green.info();
