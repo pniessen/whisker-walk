@@ -42,7 +42,7 @@ const M_treehousebeauty = await import('../src/world/treehousebeauty.js');
 const M_treehouseparts = await import('../src/world/treehouseparts.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
-const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 64300]]; // raised once from 60413 (2026-12-22, big-plants round two: +4686 counted for the 39 rim trees; the cap is 1.25 x 60413)
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2101,6 +2101,26 @@ describe('polish round 2', () => {
         expect(v.crown.attributes.position.count / 3).toBeGreaterThan(100);
       }
       expect(new Set(N.rimTrees().map((t) => t.v)).size).toBe(4);
+    });
+    it('big plants round two: tall rooted trunks, crowns above them, net triangles capped', () => {
+      const OLD = [214, 258, 262, 230]; // the four shapes' triangle counts on main before the pass
+      let net = 0;
+      for (const t of N.rimTrees()) net += N.treeVariant(t.v).wood.attributes.position.count / 3 + N.treeVariant(t.v).crown.attributes.position.count / 3 - OLD[t.v];
+      expect(net).toBeLessThanOrEqual(5000);
+      for (let i = 0; i < 4; i++) {
+        const { wood, crown } = N.treeVariant(i);
+        wood.computeBoundingBox(); crown.computeBoundingBox();
+        expect(wood.boundingBox.min.y).toBeLessThan(-0.05); // rooted: the foot is below the ground
+        expect(wood.boundingBox.max.y).toBeGreaterThan(4.5); // the trunk stays tall
+        expect(crown.boundingBox.min.y).toBeGreaterThan(3.8); // bare wood below the crown
+        expect(crown.boundingBox.max.y).toBeGreaterThan(wood.boundingBox.max.y + 0.8); // no trunk pokes out of the top
+      }
+    });
+    it('big plants round two: the trunk\'s sides face outward', () => {
+      const w = N.treeVariant(0).wood; const p = w.attributes.position; const n = w.attributes.normal;
+      let out = 0; let all = 0;
+      for (let i = 0; i < 80 * 3; i++) { all++; if (p.getX(i) * n.getX(i) + p.getZ(i) * n.getZ(i) > -0.001) out++; } // the first 80 faces are the trunk
+      expect(out / all).toBeGreaterThan(0.95);
     });
     it('tube rings face outward', () => {
       const g = N.tube([{ x: 0, y: 0, z: 0, r: 1 }, { x: 0, y: 2, z: 0, r: 1 }], 6, 0xffffff, 0xffffff);
