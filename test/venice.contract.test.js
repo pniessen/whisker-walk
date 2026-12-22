@@ -960,3 +960,64 @@ describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only 
     expect(readSource('src/ui/homebase.js')).toContain("e.code === 'KeyE'");
   });
 });
+
+// ---- beauty pass: big plants (venicegreen.js: two plane trees on the north bank, two tubs at the lane's mouth; the nature kit's makeTreeCrown and makeShrub) ----------------
+const GRN = await import('../src/world/venicegreen.js');
+const { createKit: greenKit } = await import('../src/world/venicekit.js');
+
+describe('Venice: beauty pass (big plants)', () => {
+  const spots = [...GRN.TREES, ...GRN.TUBS];
+  const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) n += (m.geometry.attributes.position.count / 3) * (m.count ?? 1); }); return n; };
+  const make = (/** @type {any} */ o = {}) => { const scene = new THREE.Scene(); return { scene, g: GRN.createGreenery({ scene, ...o }) }; };
+
+  it('stands every plant inside the bounds, off the paths, the colliders, the water and the story points', () => {
+    const clear = [...P.SCENICS, ...P.FINDS, P.LAMP_HOOK, P.PARCEL_PICKUP, ...P.LAMP_CALM.stones, ...P.PIGEONS, ...P.PIGEON_LANDS, ...P.CAFES];
+    for (const p of spots) {
+      expect(inside(p.x, p.z, 2), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z}) path`).toBeGreaterThan(0.5);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `(${p.x}, ${p.z}) collider`).toBeGreaterThan(0.25);
+      for (const s of clear) expect(Math.hypot(s.x - p.x, s.z - p.z), `(${p.x}, ${p.z}) near ${s.x}, ${s.z}`).toBeGreaterThan(2.5);
+      for (const w of P.WATERS) expect(p.x < w.minX || p.x > w.maxX || p.z < w.minZ || p.z > w.maxZ, `(${p.x}, ${p.z}) in ${w.id}`).toBe(true);
+    }
+  });
+  it('is plain seeded data: two builds make the same plants, and the trees differ in size and turn', () => {
+    const a = make(), b = make();
+    const key = (/** @type {{ g: ReturnType<typeof GRN.createGreenery> }} */ r) => r.g.parts.map((p) => /** @type {THREE.InstancedMesh} */ (p.object.children[0]).instanceMatrix.array.join(','));
+    expect(key(b)).toEqual(key(a));
+    expect(new Set(GRN.TREES.map((t) => t.scale)).size).toBe(GRN.TREES.length);
+    expect(new Set(GRN.TREES.map((t) => t.yaw)).size).toBe(GRN.TREES.length);
+    a.g.dispose(); b.g.dispose();
+  });
+  it('costs at most two draws and 2500 triangles in all (plants, stone rings and tubs), at most half of the plants on LOW, nothing on LITE', () => {
+    const kit = greenKit();
+    GRN.drawPlanters(kit);
+    const stone = kit.meshes().reduce((n, m) => n + trisOf(m), 0);
+    const hi = make({ tier: 'high' }), lo = make({ tier: 'low' }), lite = make({ tier: 'lite' });
+    expect(hi.g.stats.draws).toBe(2);
+    expect(stone + trisOf(hi.scene)).toBeLessThanOrEqual(2500);
+    expect(trisOf(lo.scene)).toBeLessThanOrEqual(trisOf(hi.scene) / 2);
+    expect(lo.g.stats.draws).toBeLessThanOrEqual(2);
+    expect(lite.g.stats.draws).toBe(0);
+    expect(trisOf(lite.scene)).toBe(0);
+    for (const r of [hi, lo, lite]) r.g.dispose();
+  });
+  it('holds one still frame under reduced motion and frees everything on dispose', () => {
+    const { scene, g } = make({ reducedMotion: true });
+    const u = /** @type {any} */ (/** @type {THREE.Mesh} */ (g.parts[0].object.children[0]).material).userData.plantUniforms;
+    const before = u.uTime.value;
+    g.update(1, { x: -5, z: 2 }); g.update(9, { x: -5.5, z: 2.4 });
+    expect(u.uTime.value).toBe(before);
+    expect(scene.children).toHaveLength(2);
+    g.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is part of the stage: its life makes the greens and its draw makes the stone', () => {
+    expect(readSource('src/world/venicestageb.js')).toContain('createGreenery(ctx)');
+    expect(readSource('src/world/venicestageb.js')).toContain('drawPlanters(kit)');
+    const scene = new THREE.Scene();
+    const life = build(new THREE.Scene()).life({ scene });
+    expect(scene.children.some((o) => o.name === 'venice:green')).toBe(true);
+    life.dispose();
+    expect(scene.children.some((o) => o.name === 'venice:green')).toBe(false);
+  });
+});
