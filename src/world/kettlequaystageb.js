@@ -5,6 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './kettlequayland.js';
 import * as S from './kettlequayparts.js';
 import * as P from './kettlequayplan.js';
+import { createKettlequayLife } from './kettlequaylife.js';
 
 /** The buckets of their own: the ground's pieces (paving, paths, the tops and walls of every raised level: tagged `ground`, as the dusk tint and the solid-prop test read it) and the leaves. The rest are `solid` (casts a shadow), `flat` (painted detail) and `glow` (the lamps). */
 const BUCKETS = new Set(['ground', 'levels', 'leaves']);
@@ -34,5 +35,6 @@ ST.b = Object.freeze({
       scene.add(m);
     }
   },
+  life: createKettlequayLife,
   colliders: () => [],
 });
