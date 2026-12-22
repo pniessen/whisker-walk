@@ -9,8 +9,8 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/venice-beauty-1-pics/after', only] = process.argv.slice(2);
-const size = { w: 1180, h: 820 };
+const [out = 'tools/verify/venice-beauty-1-pics/after', only, dims = '1180x820'] = process.argv.slice(2);
+const size = { w: Number(dims.split('x')[0]), h: Number(dims.split('x')[1]) };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
@@ -34,7 +34,7 @@ try {
   for (const name of only ? only.split(',') : await evalIn(tab, 'window.__spots')) {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(out, `${name}.png`), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(out, `${name}${size.w < 600 ? '-phone' : ''}.png`), Buffer.from(shot.data, 'base64'));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
