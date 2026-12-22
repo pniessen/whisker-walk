@@ -1,7 +1,7 @@
 // Gift outfits: worn like the found outfits, but never hidden on a walk and
 // never sold. A gift code gives them (src/redeemcodes.js), and an event gives
 // its own back on every load (src/giftevents.js eventWear). The first four
-// are the birthday's (2026-11-21).
+// are the birthday's.
 //
 // A RECORD is one plain, frozen object, as the found records are (head.js
 // has the full description), with no `find`:

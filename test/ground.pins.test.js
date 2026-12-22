@@ -57,6 +57,7 @@ const ALLOWED = {
   'rolequest/meshes.js': [['bud', 'bag', 'flap', 'cord', 'tip', 'ear', 'tail'], 'parts of a sprig, of the herb pouch and of the small mouse (its ears and tail): offsets inside their own group (the sprig is placed on ground.y; the pouch hangs in the head\'s frame)'],
   'trials/hoops.js': [['sprite'], 'the emoji badge floats above its hoop marker: a child offset inside the marker group (placed at the hoop)'],
   'trials/props.js': [['arm'], 'the sprinkler arm is a child of its prop group (placed on the ground by the course)'],
+  'placestory/paris/props.js': [['head'], 'Zinc\'s head: a child offset inside his own figure group (zincFigure), which the story host places on the ground'],
   'secrets.js': [['body', 'leg', 'neck', 'head', 'horn', 'tail', 'hat', 'dome', 'ufoState.group'], 'unicorn and gnome parts are local to their group (placed on ground.y); the UFO is a sky object (R14)'],
 };
 const LITERAL_SET = /position\.set\([^,()]+, *-?[0-9.]+(e-?[0-9]+)?, *[^,()]+\)/;

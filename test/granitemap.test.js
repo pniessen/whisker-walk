@@ -2,6 +2,7 @@
 // By default the place shows, opens and the cat can walk there and back; with ?granite=0 nothing about it is on either map.
 // The map tables are built when src/worldmap.js loads, so each half reloads the modules with the address set.
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 const ids = ['neighborhood', 'park', 'river', 'granite'];
 const state = (/** @type {number} */ riverWalks) => ({
@@ -23,7 +24,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Granite Valley on the maps: with ?granite=0 nothing shows', () => {
   it('is in no table, on neither map, and has no signpost', async () => {
-    const { CATALOG, wm, gw, ed, model, ui } = await load('?granite=0');
+    const { CATALOG, wm, gw, ed, model, ui } = await load(alone('?granite=0'));
     expect(CATALOG.areas.granite).toBeUndefined(); // (the row exists only when the switch is on)
     expect(Object.hasOwn(wm.LAYOUT, 'granite')).toBe(false);
     expect(wm.STREET_PLACES.some((p) => p.id === 'granite')).toBe(false);
@@ -40,7 +41,7 @@ describe('Granite Valley on the maps: with ?granite=0 nothing shows', () => {
 
 describe('Granite Valley on the maps: by default (on for everyone)', () => {
   it('has a map spot clear of every other place, inside the world, a land colour and an icon', async () => {
-    const { wm, ui } = await load('');
+    const { wm, ui } = await load(alone('', 'granite'));
     const [x, y] = wm.LAYOUT.granite;
     for (const [id, [ox, oy]] of Object.entries(wm.LAYOUT)) if (id !== 'granite') expect(Math.hypot(x - ox, y - oy), id).toBeGreaterThanOrEqual(168);
     expect(x - wm.PLACE_R).toBeGreaterThanOrEqual(-20);
@@ -51,7 +52,7 @@ describe('Granite Valley on the maps: by default (on for everyone)', () => {
   });
 
   it('shows on the 2-D map, its road is drawn, and it opens after two River walks', async () => {
-    const { CATALOG, wm, ui } = await load('');
+    const { CATALOG, wm, ui } = await load(alone('', 'granite'));
     expect(CATALOG.areas.granite.flag).toBe('granite');
     const shut = wm.worldMapModel(state(0), CATALOG);
     expect(shut.regions.find((r) => r.areaId === 'granite')).toMatchObject({ kind: 'street', name: 'Granite Valley' });
@@ -63,7 +64,7 @@ describe('Granite Valley on the maps: by default (on for everyone)', () => {
   });
 
   it('is a stop of the walkable map joined to the River, and the cat can go there and back', async () => {
-    const { CATALOG, model, graph } = await load('');
+    const { CATALOG, model, graph } = await load(alone('', 'granite'));
     const m = model.walkMapModel(state(3), CATALOG);
     expect(m.stops.some((x) => x.id === 'granite')).toBe(true);
     expect(m.links.some((l) => (l.a === 'river' && l.b === 'granite') || (l.a === 'granite' && l.b === 'river'))).toBe(true);
@@ -77,7 +78,7 @@ describe('Granite Valley on the maps: by default (on for everyone)', () => {
   });
 
   it('stands behind a gate on the map while she has not walked the River twice', async () => {
-    const { CATALOG, model } = await load('');
+    const { CATALOG, model } = await load(alone('', 'granite'));
     const s = state(0);
     s.unlocked.areas = ['neighborhood', 'park', 'river']; // (she does not own it yet)
     const m = model.walkMapModel(s, CATALOG);
@@ -86,7 +87,7 @@ describe('Granite Valley on the maps: by default (on for everyone)', () => {
   });
 
   it('has a signpost at each end that points at the other, and a name board on the River\'s', async () => {
-    const { CATALOG, gw } = await load('');
+    const { CATALOG, gw } = await load(alone('', 'granite'));
     const out = gw.liveEndsFor('river', CATALOG).filter((e) => e.to === 'granite'); // (the River's other signposts, Dune Oasis's, may show too)
     expect(out.map((e) => e.id)).toEqual(['river-granite']);
     expect(out[0]).toMatchObject({ to: 'granite', twin: 'granite-river', sign: true });
