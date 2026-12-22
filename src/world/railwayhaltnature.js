@@ -49,13 +49,13 @@ export const RAILWAYHALT_GROUND_RECIPE = Object.freeze({
   ground: /** @type {const} */ ('meadow'),
   size: 512,
   seed: 23,
-  colours: Object.freeze([0x8aab5f, 0x7fa35a, 0x96b366, 0x86a75c]), // the Halt's own warm green
+  colours: Object.freeze([0x7fa257, 0x6f9650, 0x93b064, 0x7a9d55]), // the Halt's own warm green
   paths: Object.freeze(P.PATHS.map((g) => Object.freeze({ w: g.w * 0.45, segs: g.segs.map(([a, b, c, d]) => { const l = Math.hypot(c - a, d - b), k = Math.min(0.4, 0.8 / l); return [a + (c - a) * k, b + (d - b) * k, c - (c - a) * k, d - (d - b) * k]; }) }))), // only a narrow core of each trail: the trails are drawn over the floor
   water: pondGap,
   trees: ALL_TREES().map((t) => ({ x: t.x, z: t.z, r: Math.round(0.45 * t.s * 100) / 100 })),
   zones: /** @type {Zone[]} */ ([
-    { near: 'noise', scale: 16, within: 0.62, ground: 'straw', amount: 0.22, modeAmount: 0, wobble: 3 }, // broad drifts of drier turf
-    { near: 'noise', scale: 6, within: 0.66, ground: 'turf', amount: 0.3, modeAmount: 0 }, // lusher patches
+    { near: 'noise', scale: 16, within: 0.58, ground: 'straw', amount: 0.42, modeAmount: 0, wobble: 3 }, // broad drifts of drier turf
+    { near: 'noise', scale: 6, within: 0.62, ground: 'turf', amount: 0.45, modeAmount: 0 }, // lusher patches
     { near: (x, z) => pondGap(x, z), from: 0, within: 1.1, ground: 'mud', amount: 0.6, modeAmount: 0, wobble: 0.6 }, // the wet, trodden bank
     { near: (x, z) => pondGap(x, z), from: 0, within: 5, ground: 'moss', amount: 0.3, modeAmount: 0, wobble: 2 }, // the greener grass by the water
     { near: platformGap, from: 0, within: 0.9, ground: 'straw', amount: 0.35, modeAmount: 0, wobble: 0.5 }, // the dry strip at the platform's foot
@@ -234,11 +234,10 @@ export function drawPlatformWear(/** @type {Kit} */ kit, /** @type {Mats} */ M) 
     const len = A.maxX - A.minX, slabs = Math.round(len / 0.9), sw = len / slabs;
     for (let i = 0; i < slabs; i++) box(kit, M, 'platform', i % 2 ? 0xcfc8b8 : 0xc3bba9, A.minX + sw * (i + 0.5), A.y - 0.02, A.maxZ - 0.205, sw - 0.02, 0.026, 0.53, { jit: 0.25, noCast: true });
     for (let x = A.minX + 1.2; x < A.maxX - 0.3; x += 1.2) box(kit, M, 'platform', 0x8e877b, x, A.y - 0.01, (A.minZ + A.maxZ - 0.47) / 2, 0.025, 0.012, A.maxZ - A.minZ - 0.5, { noCast: true });
-    const zMid = (A.minZ + A.maxZ - 0.5) / 2;
-    for (let x = A.minX + 0.6, k = 0; x < A.maxX - 1; k++) {
-      const l = 1 + hash01(k, A.minX, 820) * 2.2, w = 0.7 + hash01(A.minX, k, 821) * 0.4;
-      if (hash01(k, 3, 822) > 0.2) box(kit, M, 'platform', 0xa39b8d, Math.min(x + l / 2, A.maxX - 0.6), A.y - 0.01, zMid + (hash01(k, 4, 823) - 0.5) * 0.2, l, 0.013, w, { jit: 0.3, noCast: true });
-      x += l + 0.3 + hash01(k, 5, 824) * 1.2;
+    const zMid = (A.minZ + A.maxZ - 0.5) / 2, zr = A.maxZ - A.minZ - 0.9;
+    for (let x = A.minX + 0.5, k = 0; x < A.maxX - 0.5; x += 0.55 + hash01(k, 5, 824) * 0.9, k++) {
+      const t = hash01(k, A.minX, 820), c = t < 0.5 ? 0xbab2a2 : 0xc9c2b2, s = 0.42 + hash01(A.minX, k, 821) * 0.3;
+      box(kit, M, 'platform', c, x, A.y - 0.01, zMid + (hash01(k, 4, 823) - 0.5) * zr, s, 0.012, s * (0.8 + t * 0.4), { jit: 0.2, noCast: true });
     }
   }
 }
