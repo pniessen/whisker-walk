@@ -36,7 +36,7 @@ function mountLine(doc) {
 // createReefLife(ctx) -> { update(dt, t, catPos, camera, session), dispose() }; ctx is walk.js's life context.
 export function createReefLife({ scene, reducedMotion = false, tier, audio, doc = globalThis.document, now = null, season = null, night = null, force = null, sun = null, fill = null, holidayDecor = 'auto', reefWeather = null, pass6 = true }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
-  const light = createReefLight({ scene, lowTier, reducedMotion });
+  const light = createReefLight({ scene, lowTier, reducedMotion, shadeRung: tier?.bare ? 'none' : lowTier ? 'half' : 'full' });
   const critters = createReefCritters({ scene, tier, reducedMotion }); // (R4) fish, Sela, crabs and bubbles
   const beauty = createReefBeauty2({ scene, reducedMotion, rung: critters.counts.rung }); // beauty pass 2: shoals that scatter, glow, her bubble trail, the depth tint
   const react = tier?.bare ? null : createReefBeauty3({ scene, reducedMotion, rung: critters.counts.rung, audio }); // beauty pass 3: sand puffs, anemones that close, Pip, the pearl nook (nothing on the bare rung)

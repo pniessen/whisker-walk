@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import * as P from './reefplan.js';
+import { applyReefShade } from './reefshade.js';
 
 export const SHIMMER = Object.freeze({ tile: 14, scroll: 0.018, opacity: 0.5, size: 64 });
 export const SHAFT_LOOK = Object.freeze({ opacity: 0.25, height: P.SURFACE_Y + 0.5, breath: 0.08, rate: 0.45, sway: 0.07, tint: 0x9fe6e2 });
@@ -78,7 +79,7 @@ export function shaftGeometry(w, height) {
 }
 
 // createReefLight({ scene, lowTier, reducedMotion }) -> { group, shafts, shimmer, update(dt, t, camera), dispose() }
-export function createReefLight({ scene, lowTier = false, reducedMotion = false }) {
+export function createReefLight({ scene, lowTier = false, reducedMotion = false, shadeRung = lowTier ? 'half' : 'full' }) {
   scene.fog = new THREE.Fog(P.WATER_LOOK.horizon, P.WATER_LOOK.fogNear, P.WATER_LOOK.fogFar);
   const group = new THREE.Group();
   group.name = 'reefLight';
@@ -115,6 +116,7 @@ export function createReefLight({ scene, lowTier = false, reducedMotion = false 
       shafts.push(m);
     }
   }
+  applyReefShade(scene.getObjectByName('reef:ground')?.material, shadeRung); // the soft dark at the foot of the big coral, rocks and arch (reefshade.js): in the sand's own shader, no mesh
   scene.add(group);
 
   let scroll = 0;

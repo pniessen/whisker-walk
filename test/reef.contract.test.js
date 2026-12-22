@@ -888,3 +888,40 @@ describe('people pass: the reef divers', () => {
   });
 });
 }
+
+describe('light and colour pass: the soft dark at the foot of the big coral and rocks', () => {
+  const SH = () => import('../src/world/reefshade.js');
+  const fakeMat = () => ({ onBeforeCompile: null, customProgramCacheKey: () => 'base', userData: {}, needsUpdate: false });
+  it('same spots every time, inside the walk, at most the cap, each under a coral clump or a pillar of the arch', async () => {
+    const { shadeSpots, SHADE } = await SH();
+    const a = shadeSpots(); const b = shadeSpots();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(10); expect(a.length).toBeLessThanOrEqual(SHADE.max);
+    const coral = P.scatterCoral();
+    for (const s of a) {
+      expect(s.x).toBeGreaterThan(P.REEF_BOUNDS.minX); expect(s.x).toBeLessThan(P.REEF_BOUNDS.maxX); expect(s.z).toBeGreaterThan(P.REEF_BOUNDS.minZ); expect(s.z).toBeLessThan(P.REEF_BOUNDS.maxZ);
+      const onCoral = coral.some((k) => k.x === s.x && k.z === s.z); const onArch = Math.abs(s.z - P.ARCH.z) < 1e-9 && Math.abs(Math.abs(s.x - P.ARCH.x) - P.ARCH.w / 2) < 1e-9;
+      expect(onCoral || onArch).toBe(true); // (it lies under something that stands, never on open sand or a path)
+      expect(s.r).toBeGreaterThan(s.h); expect(s.r).toBeLessThan(4); // (soft and close by)
+    }
+  });
+  it('adds no mesh, draw call or triangle; LOW keeps half, LITE none; the dark is one factor for red, green and blue', async () => {
+    const { applyReefShade, spotsFor, SHADE } = await SH();
+    expect(spotsFor('none')).toHaveLength(0);
+    expect(spotsFor('half').length).toBeLessThanOrEqual(Math.ceil(spotsFor('full').length / 2));
+    const none = fakeMat(); expect(applyReefShade(none, 'none')).toBe(0); expect(none.onBeforeCompile).toBeNull(); expect(none.needsUpdate).toBe(false);
+    const full = fakeMat(); expect(applyReefShade(full, 'full')).toBe(spotsFor('full').length);
+    const half = fakeMat(); expect(applyReefShade(half, 'half')).toBe(spotsFor('half').length);
+    const sh = { uniforms: {}, vertexShader: '', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <lights_fragment_begin>' };
+    full.onBeforeCompile(sh);
+    expect(sh.uniforms.uShade.value).toHaveLength(spotsFor('full').length);
+    expect(sh.fragmentShader).toMatch(/diffuseColor\.rgb \*= 1\.0 - 0\.20 \* reefSw/); // (a scalar times all three channels: the sand keeps its colour)
+    expect(SHADE.dark).toBeLessThanOrEqual(0.2);
+    expect(full.customProgramCacheKey()).not.toBe(half.customProgramCacheKey());
+  });
+  it('reads no random number and no clock (the same still picture under reduced motion)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/world/reefshade.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});
