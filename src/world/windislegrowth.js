@@ -54,7 +54,7 @@ export function meadowOptions() {
 
 /**
  * Adds the undergrowth to a life object. Nothing at LITE.
- * @param {{ group?: THREE.Object3D, update?: Function, dispose(): void }} life
+ * @param {{ group?: import('three').Object3D, update?: Function, dispose(): void }} life
  * @param {{ tier?: Parameters<typeof rockBarkLevel>[0], reducedMotion?: boolean } | undefined} ctx
  */
 export function addUndergrowth(life, ctx) {
