@@ -29,15 +29,17 @@ export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
   box: Object.freeze({ minX: -100, maxX: 100, minZ: -140, maxZ: 60 }),
   size: 1024, // 20 cm a texel over 200 m: the zones' edges are fine; the ripples and the grit are the repeating tile's
   seed: 57,
-  colours: Object.freeze([0xda9070, 0xd08467, 0xe09b7c, 0xca7c5f]),
+  colours: Object.freeze([0xe19879, 0xd78d6f, 0xe6a487, 0xd0856a]),
   angle: 0.5,
   defaults: false, // this place's own zones, below, in its own colours
   paths: P.PATHS,
   zones: /** @type {Zone[]} */ ([
-    { near: () => 0, within: 1, colour: 0xb0704f, amount: 0, mode: 0.13, modeAmount: 1 }, // open floor stays calm: a soft base, no pattern
-    { near: 'noise', scale: 44, within: 0.5, colour: 0xc47252, amount: 0.38, modeAmount: 0, wobble: 10 }, // broad red-rock sweeps through the sand
+    { near: () => -3, within: 1, colour: 0xb0704f, amount: 0, mode: 0, modeAmount: 1 }, // open floor is calm: a soft base, no pattern (fully, not by chance)
+    { near: 'noise', scale: 46, within: 0.68, colour: 0xb0704f, amount: 0, mode: 0.5, modeAmount: 1 }, // the wind's ripples gather in a few broad drifts...
+    { near: 'noise', scale: 21, within: 0.76, colour: 0xb0704f, amount: 0, mode: 0.5, modeAmount: 1 }, // ...and a smaller scatter of them; each fades out softly into bare, calm sand
+    { near: 'noise', scale: 44, within: 0.5, colour: 0xcc7a5a, amount: 0.38, modeAmount: 0, wobble: 10 }, // broad red-rock sweeps through the sand
     { near: 'noise', scale: 27, within: 0.55, colour: 0xcf9b78, amount: 0.2, modeAmount: 0, wobble: 7 }, // broad pale, bleached sweeps
-    { near: 'noise', scale: 9, within: 0.6, colour: 0xaf634b, amount: 0.2, modeAmount: 0, wobble: 3 }, // soft darker blotches: iron-stained sand
+    { near: 'noise', scale: 9, within: 0.6, colour: 0xb56b52, amount: 0.2, modeAmount: 0, wobble: 3 }, // soft darker blotches: iron-stained sand
     { near: 'noise', scale: 5, within: 0.7, ground: 'shingle', amount: 0.1, modeAmount: 0, wobble: 1.5 }, // a faint desert pavement of small stones in a few patches
     { near: (x, z) => z + 40, from: -2, within: 7, colour: 0xc2744c, amount: 0.55, modeAmount: 0, wobble: 3 }, // the Stone Windows: pale red slickrock
     { near: (x, z) => z + 52, from: -4, within: 9, ground: 'scree', amount: 0.12, modeAmount: 0.1, wobble: 2 }, // broken sandstone grit scattered on the slickrock
@@ -52,7 +54,7 @@ export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
     { near: crustGap, from: -0.2, within: 0.9, colour: 0x4e4538, amount: 0.8, mode: 0.55, wobble: 0.5 }, // the living crust: dark, knobbly skin
     { near: crustGap, from: -1.2, within: 0.6, ground: 'moss', amount: 0.25, wobble: 0.4 }, // greenish where it is oldest
     { near: shadeGap, from: -0.4, within: 1.8, ground: 'litter', amount: 0.5, wobble: 0.6 }, // juniper litter under Mosey's tree
-    { near: 'path', from: -0.1, within: 1.1, colour: 0xe8cea0, amount: 0.9, mode: 0.1, wobble: 0.4 }, // the paths: packed, pale, calm and the clearest strip
+    { near: 'path', from: -0.1, within: 1.1, colour: 0xe2c79a, amount: 0.9, mode: 0.1, wobble: 0.4 }, // the paths: packed, pale, calm and the clearest strip
   ]),
   key: 'redrockdesert',
 });
