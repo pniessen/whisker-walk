@@ -32,7 +32,8 @@ function rgbOf(hex, k, out, tint = 0) { _c.setHex(hex); out[0] = Math.min(1, _c.
 
 /** The geometry being gathered: flat triangles with a colour at each corner. */
 function sink() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const n = [0, 0, 0];
   /** @type {number[][]} */ const rects = [];
   return {
