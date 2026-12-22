@@ -9,7 +9,6 @@ import { hash01 } from './hashmath.js';
 import * as P from './silverleafplan.js';
 import { greeceY } from './silverleafheight.js';
 
-/** @typedef {{ put: (key: string, mat: any, geo: THREE.BufferGeometry, opt?: { noCast?: boolean }) => void }} Sink */
 
 /** @type {WeakMap<object, string>} */
 const LEVELS = new WeakMap();
@@ -65,7 +64,7 @@ function limb(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {n
 const OLIVE_BARK = 0x7e705a;
 
 /** An olive's crown: three or four limbs from the top of the old trunk, a leaf clump at the tip of each, more over and between them. Fewer clumps on LOW. */
-function oliveCrown(/** @type {Sink} */ kit, /** @type {any} */ M, /** @type {{ x: number, z: number, s: number, colour: number }} */ t, /** @type {boolean} */ low) {
+function oliveCrown(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number, s: number, colour: number }} */ t, /** @type {boolean} */ low) {
   const { x, z, s } = t, y = greeceY(x, z), lean = (hash01(x, z, 7) - 0.5) * 0.4;
   const topX = x - 0.75 * s * Math.sin(lean), topY = y + 0.7 * s + 0.75 * s * Math.cos(lean), top = [topX, topY - 0.05 * s, z];
   const n = low ? 3 : s > 1.55 ? 4 : 3, a0 = hash01(x, z, 61) * 6.28, spread = 0.8 + hash01(x, z, 62) * 0.45, tall = 0.85 + hash01(x, z, 63) * 0.4;
@@ -90,7 +89,7 @@ function oliveCrown(/** @type {Sink} */ kit, /** @type {any} */ M, /** @type {{ 
 }
 
 /** An umbrella pine of the east rock face: a leaning bare trunk in three bent sections, three or four branches at the top, a flat dark pad on each. */
-export function pine(/** @type {Sink} */ kit, /** @type {any} */ M, /** @type {{ x: number, z: number, s: number, colour: number }} */ p, /** @type {boolean} */ low, /** @type {number} */ y = greeceY(p.x, p.z)) {
+export function pine(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number, s: number, colour: number }} */ p, /** @type {boolean} */ low, /** @type {number} */ y = greeceY(p.x, p.z)) {
   const { x, z, s } = p, la = hash01(x, z, 71) * 6.28, lean = 0.16 + hash01(x, z, 72) * 0.22;
   const at = (/** @type {number} */ h) => [x + Math.cos(la) * lean * h * s * (0.6 + 0.4 * h / 4), y - 0.1 + h * s, z + Math.sin(la) * lean * h * s * (0.6 + 0.4 * h / 4)];
   const bark = 0x6e5236, hs = [0, 1.3, 2.6, 3.6];
@@ -106,11 +105,11 @@ export function pine(/** @type {Sink} */ kit, /** @type {any} */ M, /** @type {{
 }
 
 /** A cypress: a narrow flame, uneven in its outline (each ring's radius and each side differ), dark at the foot and lighter at the tip; `s` about 1.4 to 2.2 (4.5 m tall at 1). Width differs by place. */
-export function flameCypress(/** @type {Sink} */ kit, /** @type {any} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ colour, /** @type {boolean} */ low) {
+export function flameCypress(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ colour, /** @type {boolean} */ low) {
   const wide = 0.62 + hash01(x, z, 41) * 0.62, sides = low ? 5 : 7;
   const prof = [[0.5, 0.0], [0.62, 0.75], [0.68, 1.5], [0.58, 2.4], [0.4, 3.2], [0.2, 4.0], [0.001, 4.8]];
   const rings = low ? [0, 2, 4, 6] : [0, 1, 2, 3, 4, 5, 6];
-  const pos = [], idx = [];
+  const /** @type {number[]} */ pos = [], /** @type {number[]} */ idx = [];
   rings.forEach((pi, ri) => {
     const [r0, h] = prof[pi];
     for (let j = 0; j < sides; j++) {
@@ -132,7 +131,7 @@ export function flameCypress(/** @type {Sink} */ kit, /** @type {any} */ M, /** 
 }
 
 /** All the trees of the grove and the east face (the in-world cypresses are drawn by silverleafparts.js' cypress(), which leads here). HIGH and LOW only (LITE keeps the plain old shapes). */
-export function drawBigPlants(/** @type {Sink} */ kit, /** @type {any} */ M, /** @type {string} */ level) {
+export function drawBigPlants(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ level) {
   const low = level === 'low';
   for (const t of P.oliveTrees()) oliveCrown(kit, M, t, low);
   for (const p of P.pines()) pine(kit, M, p, low);
