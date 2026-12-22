@@ -1,5 +1,5 @@
 // The words on a postcard (src/postcards.js), one row per place: { look, fact? }. `look` is one real thing in our own world, said in
-// a few plain words for a young reader ("Look for this"); each was checked in the world's code (the pull request names the file).
+// a few plain words for a young reader ("Look for the fountain..."); each was checked in the world's code (the pull request names the file).
 // `fact` is a true thing about the real place, with a source, supplied by the facts job: a row with no `fact` shows only the look
 // note. Nothing here is a count, a quiz or a task. The same words in both word sets.
 /** @type {Readonly<Record<string, { look: string, fact?: string }>>} */
@@ -63,7 +63,6 @@ export const POSTCARD_ROWS = Object.freeze({
 
 // The labels on the card (the same in every word set).
 export const POSTCARD_LINES = Object.freeze({
-  'postcard.look': 'Look for this',
   'postcard.fact': 'Did you know?',
   'postcard.empty': 'Your first postcard will be here.',
   'postcard.from': 'Greetings from',

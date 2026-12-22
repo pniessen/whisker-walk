@@ -25,7 +25,7 @@ function cardHtml(id, { icon, name, esc }) {
   const row = /** @type {{ look?: string, fact?: string }} */ (postcardRow(id) ?? {});
   const nm = esc(name);
   const pic = NO_THUMB.includes(id) ? '' : `<img class="postcard-pic" src="${esc(thumbUrl(id))}" alt="${nm}" width="400" height="225" loading="lazy" decoding="async">`;
-  const look = row.look ? `<p class="postcard-note"><b>${esc(phrase('postcard.look'))}</b> ${esc(row.look)}</p>` : '';
+  const look = row.look ? `<p class="postcard-note postcard-look">${esc(row.look)}</p>` : '';
   const fact = row.fact ? `<p class="postcard-note"><b>${esc(phrase('postcard.fact'))}</b> ${esc(row.fact)}</p>` : '';
   return `<div class="postcard">${pic}<div class="postcard-text"><span class="postcard-postmark" aria-hidden="true">${esc(icon)}</span>`
     + `<p class="postcard-from">${esc(phrase('postcard.from'))} <span class="postcard-place">${nm}</span></p>${look}${fact}</div></div>`;
@@ -33,8 +33,9 @@ function cardHtml(id, { icon, name, esc }) {
 
 /** A stamp that opens into its postcard. @param {string} id @param {CardKit} kit */
 export function postcardStampHtml(id, kit) {
+  const { esc } = kit;
   return `<details class="journal-card spotted passport-stamp postcard-stamp"><summary>`
-    + `<span class="journal-emoji" aria-hidden="true">${kit.esc(kit.icon)}</span><span class="journal-name">${kit.esc(kit.name)}</span></summary>`
+    + `<span class="journal-emoji" aria-hidden="true">${esc(kit.icon)}</span><span class="journal-name">${esc(kit.name)}</span></summary>`
     + `${cardHtml(id, kit)}</details>`;
 }
 

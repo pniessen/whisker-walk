@@ -80,10 +80,10 @@ describe('the card', () => {
     expect(html).toContain('&lt;b&gt;');
     expect(html).toContain('&lt;img');
   });
-  it('an id that is not a place has no row, and a place without a fact shows only "Look for this"', () => {
+  it('an id that is not a place has no row, and a place without a fact shows only its look note', () => {
     for (const bad of ['__proto__', 'constructor', 'toString', '', null, undefined, 3]) expect(cards.postcardRow(bad)).toBeNull();
     const html = cards.postcardStampHtml('park', { icon: 'x', name: 'Park', esc: escapeHtml });
-    expect(html).toContain(phrase('postcard.look'));
+    expect(html).toContain(POSTCARD_ROWS.park.look);
     expect(html).not.toContain(phrase('postcard.fact'));
   });
   it('the empty state shows the blank dotted postcard; with a stamp it is gone', () => {
