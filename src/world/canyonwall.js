@@ -15,6 +15,7 @@ export const WALL_H = 12;
 const CREAM = 0xe2c28c, ORANGE = 0xc98a4a, RUST = 0xa25f32;
 const UP = [0, 1, 0], DOWN = [0, -1, 0];
 const TAU = 6.2832;
+export const PANEL_TOP = 0.45; // the height (0..1) of a facade's cornice on the wall: the lintel stone over it starts here
 
 /** The wall's colour at (distance along it, height up it): long soft wavy bands, cream into orange into rust and back. */
 export function bandColour(/** @type {number} */ along, /** @type {number} */ t, /** @type {number} */ ph) {
@@ -45,13 +46,17 @@ export function wallSkin(/** @type {Soup} */ s, /** @type {Edge} */ e, /** @type
       if (m + len > e.len - 1.4) len = e.len - m; // the last block of a course runs to the corner
       const m0 = m, m1 = m + len;
       m = m1; k++;
-      let pieces = [[m0, m1]]; // a painted facade stands here: the low courses stop at its edges and go on beyond it
-      if (c < 3) pieces = facadeSpans.reduce((acc, [f0, f1]) => acc.flatMap(([a, b]) => (b <= f0 || a >= f1 ? [[a, b]] : [[a, Math.min(b, f0)], [Math.max(a, f1), b]])), pieces).filter(([a, b]) => b - a > 0.5);
-      for (const [m0p, m1p] of pieces) {
+      let pieces = [[m0, m1, 0]]; // a painted facade stands here: the low courses stop at its edges and go on beyond it, and over its cornice the course runs on (a lintel stone), so the front is cut into the cliff
+      if (c < 3) {
+        const cut = facadeSpans.reduce((acc, [f0, f1]) => acc.flatMap(([a, b, z]) => (b <= f0 || a >= f1 ? [[a, b, z]] : [[a, Math.min(b, f0), z], [Math.max(a, f1), b, z]])), pieces).filter(([a, b]) => b - a > 0.3);
+        const over = c === 2 ? facadeSpans.flatMap(([f0, f1]) => (m1 <= f0 || m0 >= f1 ? [] : [[Math.max(m0, f0), Math.min(m1, f1), 1]])).filter(([a, b]) => b - a > 0.3) : [];
+        pieces = [...cut, ...over];
+      }
+      for (const [m0p, m1p, raised] of pieces) {
       const m0 = m0p, m1 = m1p;
       const tag = c * 40 + k, gap = 0.035;
       const u0 = (m0 + (m0 > 0 ? gap : 0)) / e.len, u1 = (m1 - (m1 < e.len ? gap : 0)) / e.len;
-      const lo = [bound(c, m0), bound(c, m1)], hi = [bound(c + 1, m0), bound(c + 1, m1)];
+      const lo = [bound(c, m0), bound(c, m1)].map((v) => (raised ? Math.max(v, PANEL_TOP) : v)), hi = [bound(c + 1, m0), bound(c + 1, m1)];
       const pr = 0.13 + 0.14 * h(tag, 12), back = 0.02; // the bottom of the block stands proud, its top sits back: a soft ledge
       const jt = 0.94 + 0.12 * h(tag, 13), dim = c === C - 1 ? 1.04 : 1;
       const col = (/** @type {number} */ uu, /** @type {number} */ t) => shade(bandColour(world(uu * e.len), t, ph), jt * dim);
@@ -62,6 +67,14 @@ export function wallSkin(/** @type {Soup} */ s, /** @type {Edge} */ e, /** @type
       // the underside of the overhanging bottom edge, in shadow, back to the wall
       const wall = us.map((u, i) => add(at(u, lo[i]), nrm(u, lo[i]), -0.03)), dk = us.map((u, i) => shade(col(u, lo[i]), 0.7));
       s.quad([wall[0], wall[1], bottom[1], bottom[0]], [dk[0], dk[1], dk[1], dk[0]], DOWN);
+      if (!raised) { // a block that ends at a carved front shows its cut end, in shade, where it stands proud of the recess
+        const ends = [[u0, m0 > 0 && facadeSpans.some(([, f1]) => Math.abs(f1 - m0) < 1e-6), -1], [u1, facadeSpans.some(([f0]) => Math.abs(f0 - m1) < 1e-6), 1]];
+        ends.forEach(([uu, isCut, sgn], i) => {
+          if (!isCut) return;
+          const t0 = lo[i], t1 = hi[i], dk2 = shade(col(uu, (t0 + t1) / 2), 0.62), tn = e.tan;
+          s.quad([add(at(uu, t0), nrm(uu, t0), -0.03), add(at(uu, t1), nrm(uu, t1), -0.03), add(at(uu, t1), nrm(uu, t1), back), add(at(uu, t0), nrm(uu, t0), pr)], [dk2, dk2, dk2, dk2], [tn[0] * sgn, 0, tn[2] * sgn]);
+        });
+      }
       if (c === C - 1) { // the broken crest: a cap on the top block, running back over the top of the wall
         const back2 = top.map((p) => add(add(p, e.inward, -0.25), [0, 0.12, 0])), cap = mixHex(CREAM, ORANGE, 0.3 * h(tag, 14));
         s.quad([top[0], top[1], back2[1], back2[0]], [cap, cap, shade(cap, 0.9), shade(cap, 0.9)], UP);

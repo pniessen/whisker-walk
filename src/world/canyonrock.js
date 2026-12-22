@@ -65,7 +65,8 @@ export function boulderSpots(/** @type {readonly { x: number, z: number, r: numb
       const fx = e.a.x + (e.b.x - e.a.x) * u, fz = e.a.z + (e.b.z - e.a.z) * u;
       const probes = [-r, 0, r].map((d) => [fx + e.tan[0] * d - e.n[0] * 0.25, fz + e.tan[2] * d - e.n[1] * 0.25]);
       if (!probes.every(([px, pz]) => stoneClear(px, pz, colliders))) continue;
-      out.push({ x: fx + e.n[0] * (r - 0.25), z: fz + e.n[1] * (r - 0.25), y: P.canyonY(fx - e.n[0] * 0.06, fz - e.n[1] * 0.06), r, e: ei, u, k });
+      const lowest = Math.min(...probes.map(([px, pz]) => P.canyonY(px, pz)), P.canyonY(fx - e.n[0] * 0.06, fz - e.n[1] * 0.06)); // the lowest ground under the stone, so it sits in the ground and never over it
+      out.push({ x: fx + e.n[0] * (r - 0.25), z: fz + e.n[1] * (r - 0.25), y: lowest, r, e: ei, u, k });
     }
   });
   return out;
@@ -80,16 +81,16 @@ export function rockGeometry(/** @type {number} */ share, /** @type {readonly { 
   edges.forEach((e, ei) => {
     if (e.len < 1.5) return;
     const fs = spans.filter(({ f }) => Math.abs((f.x - e.a.x) * e.n[0] + (f.z - e.a.z) * e.n[1]) < 1.3 && (f.x - e.a.x) * e.tan[0] + (f.z - e.a.z) * e.tan[2] > -3 && (f.x - e.a.x) * e.tan[0] + (f.z - e.a.z) * e.tan[2] < e.len + 3)
-      .map(({ f }) => { const d = (f.x - e.a.x) * e.tan[0] + (f.z - e.a.z) * e.tan[2]; return [d - 2.8, d + 2.8]; }); // the painted facades' stretch of this wall
+      .map(({ f }) => { const d = (f.x - e.a.x) * e.tan[0] + (f.z - e.a.z) * e.tan[2]; return [d - 2.7, d + 2.7]; }); // the painted facades' stretch of this wall
     wallSkin(s, e, ei, share >= 1 ? ROCK.courses : 2, (u, t) => wallAt(e, u, t), (u, t) => wallNormal(e, u, t), fs);
   });
   const BASE = [P.LOOK.rock, 0xb98a55, 0xd2ab74, P.LOOK.rockShade], big = new THREE.IcosahedronGeometry(1, 0), small = new THREE.OctahedronGeometry(1, 0);
   boulderSpots(colliders).forEach((b, i) => {
     if (!every(share, i)) return;
     const e = edges[b.e], base = BASE[i % 4], yaw = H(e, b.k, 54) * 6.28;
-    chunk(s, big, [b.x, b.y + b.r * 0.32, b.z], b.r, [1.15, 0.72, 0.95], yaw, base, 90 + i);
+    chunk(s, big, [b.x, b.y + b.r * 0.18, b.z], b.r, [1.15, 0.72, 0.95], yaw, base, 90 + i);
     const side = H(e, b.k, 55) < 0.5 ? -1 : 1, d = b.r * (1.15 + 0.3 * H(e, b.k, 56)), sr = b.r * 0.38;
-    chunk(s, small, [b.x + e.tan[0] * d * side, b.y + sr * 0.3, b.z + e.tan[2] * d * side], sr, [1, 0.7, 1], yaw + 1, shade(base, 1.04), 120 + i);
+    chunk(s, small, [b.x + e.tan[0] * d * side, b.y + sr * 0.12, b.z + e.tan[2] * d * side], sr, [1, 0.7, 1], yaw + 1, shade(base, 1.04), 120 + i);
   });
   big.dispose(); small.dispose();
   houseDetail(s, share, colliders);

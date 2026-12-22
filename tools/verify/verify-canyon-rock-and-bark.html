@@ -43,6 +43,7 @@
   const SPOTS = {
     entrance: [-52, 0, E], wide: [-4, 0, E], 'stair-up': [19, -6.5, N], hall: [12.5, -13, N], 'facades-a': [-36, -2, S - 30],
     'wall-eye': [-34.5, 0.55, -3.5, 'eye', -36, 2.2, -8], 'hall-eye': [12.5, 2.4, -12.5, 'eye', 12.5, 3.3, -17.5], 'wall-low': [-12, 0.5, 0.5, 'eye', -14, 1.8, -8],
+    'door-close-a': [-36, 1.2, -2.5, 'eye', -36, 2.4, -8], 'door-close-b': [-22, 1.2, 3, 'eye', -22, 2.4, 8], 'door-wide-a': [-24, 1.5, 4, 'eye', -24, 3.5, -4], 'cat-door-a': [-36, -3, 0], 'cat-door-b': [-22, 3, 180],
   };
   const life = new URLSearchParams(location.search).get('life') === '0' ? null : area.life({ reducedMotion: true, tier: null }); // the weathering lives in the life (canyonrock.js); ?life=0 is the 'before'
   window.__stats2 = () => life?.rock?.tris ?? 0;

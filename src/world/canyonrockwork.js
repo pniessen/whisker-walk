@@ -43,8 +43,9 @@ export function facadeChips(/** @type {readonly { x: number, z: number, r: numbe
   P.FACADES.forEach((f, fi) => {
     const facing = P.facadeFacing(f);
     for (let k = 0; k < 2; k++) {
-      const r = 0.1 + 0.07 * hash01(f.x, f.z, 90 + k), x = f.x + (hash01(f.x, f.z, 92 + k) - 0.5) * 4.4, z = f.z + facing * (0.45 + 0.15 * hash01(f.x, f.z, 94 + k));
-      if (stoneClear(x, z, colliders)) out.push({ x, y: P.relief(x, z) + r * 0.3, z, r, f: fi });
+      const r = 0.1 + 0.07 * hash01(f.x, f.z, 90 + k), x = f.x + (hash01(f.x, f.z, 92 + k) - 0.5) * 4.4, z = f.z + facing * (0.75 + 0.3 * hash01(f.x, f.z, 94 + k)); // clear of the doorstep and the column feet
+      const low = Math.min(P.relief(x, z), P.relief(x - r, z), P.relief(x + r, z), P.relief(x, z - r), P.relief(x, z + r)); // the lowest ground under the chip: it sits in the ground
+      if (stoneClear(x, z, colliders)) out.push({ x, y: low + r * 0.12, z, r, f: fi });
     }
   });
   return out;
