@@ -1,5 +1,5 @@
 // Hazel Halt (Railway Halt) on the maps and its way in (the map step): its own Wilds slot, road, icon, land, catalog row, region, Dune Oasis's west signpost and the halt's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?railwayhalt=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?railwayhalt=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -57,12 +57,12 @@ describe('Hazel Halt on the maps: switch off (nothing changes)', () => {
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('railwayhalt');
   });
 
-  it('is off with no address bar and with no value, and on only with ?railwayhalt=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?railwayhalt=0, a forced value wins)', async () => {
     const { railwayhaltOn, setRailwayhalt } = await import('../src/railwayhaltflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return railwayhaltOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?railwayhalt=0')).toBe(false);
       expect(at('?railwayhalt=1')).toBe(true);
       setRailwayhalt(false); expect(at('?railwayhalt=1')).toBe(false);

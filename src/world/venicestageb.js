@@ -12,15 +12,16 @@ import { drawHouses, drawHouse, drawPalazzi, drawWashing } from './venicehouses.
 import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
-import { createPigeons } from './venicepigeons.js';
+import { createPigeons } from './venicepigeons.js'; import { drawPlanters, createGreenery } from './venicegreen.js'; // the big plants: trees, tubs
 import { createVeniceBirds } from './venicebirds.js';
+import { createVeniceWild } from './venicewild.js'; // the lizards and crabs (the nature kit, stage c)
 import { createVeniceWind, tagWind } from './venicewind.js';
 import { drawBunting } from './venicebunting.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
 import { addLight } from './venicelight.js'; // the soft shade at the feet of the walls and under the parasols, laid with the life
 import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
-import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { drawFirstView } from './venicefirstview.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { addUndergrowth } from './veniceundergrowth.js'; import { drawFirstView } from './venicefirstview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -147,27 +148,33 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
   const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
-  const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
+  const birds = createVeniceBirds(ctx), under = addUndergrowth(/** @type {Parameters<typeof addUndergrowth>[0]} */ (ctx)); // the gulls and the swan: venicebirds.js
+  const wild = createVeniceWild(ctx);
   const wind = createVeniceWind(ctx); // the breeze: the clock of the swaying cloth and boats (venicewind.js)
+  const green = createGreenery(ctx); // the big plants: venicegreen.js
   return {
     ...gondola,
     pigeons,
-    birds,
+    birds, under, wild,
     wind,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
-      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2])); under.update(args[0], /** @type {{ x: number, z: number } | null} */ (args[2]));
+      wild.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
       wind.update(args[0]);
+      green.update(args[1], /** @type {{ x: number, z: number } | null} */ (args[2]));
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
       birds.dispose();
+      wild.dispose();
       wind.dispose();
+      green.dispose();
       stone?.dispose();
       light?.dispose();
-      landmark?.dispose();
+      landmark?.dispose(); under.dispose();
     },
   };
 }
@@ -183,7 +190,7 @@ ST.b = Object.freeze({
     drawBunting(kit);
     drawPalazzi(kit);
     drawSquare(kit);
-    drawWorkshop(kit);
+    drawWorkshop(kit); drawPlanters(kit);
     for (const boat of P.BOATS) drawBoat(kit, boat);
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town

@@ -8,11 +8,17 @@ import { drawRockAndBark, weatherLevel } from './silverleafweather.js';
 import { setPlantLevel } from './silverleafplants.js';
 import { dressGround } from './silverleafgroundtex.js';
 import { createSilverleafLife } from './silverleaflife.js';
+import { addWind } from './silverleafwind.js';
 import { drawBuilt } from './silverleafbuilt.js';
 import { drawArrival } from './silverleafarrival.js';
+import { drawLight } from './silverleaflight.js';
+import { cornerColliders } from './silverleafcorners.js';
+
+let level = 'lite'; // the quality draw() last saw, so the corners' colliders match what is drawn
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
+  level = weatherLevel(ctx?.water?.quality);
   const M = K.hollowMaterials(), kit = K.createKit('silverleaf');
   setPlantLevel(kit, weatherLevel(ctx?.water?.quality)); // the big plants (silverleafplants.js): full, fewer clumps, or the plain old shapes
   drawHarbourAndGrove(kit, M);
@@ -21,7 +27,7 @@ function draw(scene, ctx) {
   drawBuilt(kit, M, weatherLevel(ctx?.water?.quality)); // the landmark and the walls (silverleafbuilt.js): LOW half, LITE none
   drawArrival(kit, M, weatherLevel(ctx?.water?.quality)); // the quay's slabs and kerb (silverleafarrival.js): LOW half, LITE none; joins the 'built' draw call
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
+  dressGround(scene); drawLight(scene, weatherLevel(ctx?.water?.quality)); // the ground beauty pass (silverleafgroundtex.js), then the baked light and soft decals over it (silverleaflight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [], life: createSilverleafLife });
+ST.b = Object.freeze({ draw, colliders: () => cornerColliders(level), life: (/** @type {Parameters<typeof createSilverleafLife>[0]} */ ctx) => addWind(createSilverleafLife(ctx), ctx) }); // the birds and insects, plus the wind (silverleafwind.js)

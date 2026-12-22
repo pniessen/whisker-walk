@@ -45,7 +45,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     return {
       name: P.TINYTOWN_NAME,
       bounds: { ...P.TINYTOWN_BOUNDS },
-      spawn: { ...P.TINYTOWN_SPAWN },
+      spawn: { ...P.TINYTOWN_SPAWN }, spawnFace: P.TINYTOWN_SPAWN_YAW, // a fresh walk starts looking east down the table, past Clack to the hill and the mill (walkself.js)
       ground: createTinytownGround(),
       colliders: P.tinytownColliders(),
       waters: P.WATERS.map((w) => ({ ...w, decks: [...w.decks] })),

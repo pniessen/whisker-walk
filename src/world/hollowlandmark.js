@@ -245,24 +245,16 @@ function drawPlainDoor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 /** The oak: limbs under the crown, the ragged leaf fringe, bracket fungi and the rope swing. */
 function drawOak(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ level) {
-  const O = P.GREAT_OAK, s = O.s, trunkR = (/** @type {number} */ h) => 0.8 - 0.05 * h;
+  const O = P.GREAT_OAK, trunkR = (/** @type {number} */ h) => 0.8 - 0.05 * h;
   const bark = (/** @type {number} */ seed) => (/** @type {number} */ k, /** @type {number} */ i) => col(0x5e4128).lerp(col(0x8a6a44), 0.5 * hash01(i, k, seed)).lerp(MOSS, 0.12 * hash01(k, i, seed + 1));
   const dirs = [[0.9, 0.4], [-0.3, -0.95], [0.7, -0.7], [-0.9, 0.35]];
   dirs.slice(0, LM.limbs).forEach(([dx, dz], i) => {
     if (!keep(i, level)) return;
-    const y0 = 4.2 + 0.45 * i, pts = [], rad = [];
+    const y0 = 4.2 + 0.45 * i, /** @type {number[][]} */ pts = [], /** @type {number[]} */ rad = [];
     for (let k = 0; k < 4; k++) { const d = 0.4 + k * 1.15; pts.push([O.x + dx * d, y0 + k * (0.55 - 0.1 * i) + 0.05 * k * k, O.z + dz * d]); rad.push(0.3 - k * 0.06); }
+    pts.push(pts[3].map((/** @type {number} */ v, /** @type {number} */ c) => v + (v - pts[2][c]) * 0.35)); rad.push(0.01); // closes to a point: no flat open rim
     kit.put('all', M.paint, tube(pts, rad, 6, bark(670 + i)));
   });
-  // the ragged fringe: small clusters half sunk in the underside of the crown's masses
-  const masses = [[0, 3.1, 0, 1.55], [0.85, 2.55, 0.35, 1.05], [-0.8, 2.7, -0.5, 1.15], [0.2, 2.35, -0.95, 0.95], [-0.45, 2.4, 0.85, 1.0]].slice(0, 4);
-  const tones = [0xd8782c, 0xc84c30, 0xeab640, 0xe0a830, 0xcf6a2a];
-  for (let f = 0; f < LM.fringe; f++) {
-    if (!keep(f, level)) continue;
-    const m = masses[f % masses.length], a = hash01(f, 1, 680) * Math.PI * 2, rr = m[3] * s * 0.86;
-    const cx = O.x + m[0] * s + Math.cos(a) * rr * 0.8, cy = m[1] * s - rr * (0.4 + 0.3 * hash01(f, 2, 681)), cz = O.z + m[2] * s + Math.sin(a) * rr * 0.8;
-    kit.put('all', M.paint, K.paint(K.blob(cx, cy, cz, 0.45 + 0.35 * hash01(f, 3, 682), 690 + f, { detail: 0, squash: 0.85 }), tones[f % tones.length], hash01(f, 4, 683) * 2 - 1));
-  }
   for (let b = 0; b < 3; b++) { // bracket fungi on the sunny south-east face, half sunk in the bark
     if (!keep(b, level)) continue;
     const h = 1.1 + b * 0.55, a = 0.5 + b * 0.55, R = trunkR(h) * 1.12;

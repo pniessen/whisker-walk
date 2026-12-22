@@ -94,14 +94,7 @@ function drawLawnMore(kit, M) {
     patch(F, x, P.PLATEAU_Y + 0.05, z, 0.3 + 0.12 * h01(i, 3, 661), 1100 + i, 0x5e8a47, 0x74a055, 6);
     for (let k = 0; k < 3; k++) shell(F, x + (h01(i, k, 663) - 0.5) * 0.35, P.PLATEAU_Y + 0.08, z + (h01(i, k, 665) - 0.5) * 0.35, 0.045, k, [0xee9db8, 0xe27aa0, 0xf4b8c8][(i + k) % 3]);
   }
-  // the trodden ring at the tower foot: bare earth, scuffed
-  const tx = P.TOWER.x; const tz = P.TOWER.z;
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * 6.283 + 0.3;
-    const x = tx + Math.cos(a) * 4.9; const z = tz + Math.sin(a) * 4.9;
-    if (nearCollider(x, z, 0.1)) continue;
-    patch(F, x, P.PLATEAU_Y + 0.01, z, 0.5 + 0.2 * h01(k, 1, 671), 1200 + k, 0x9a8460, 0x8c7752, 5, 1.4, 1);
-  }
+  // (the trodden ring at the tower foot is painted into the turf now: lighthousegroundkit.js)
   kit.put('flora', M.stone, [T.geometry(), F.geometry()], { noCast: true });
 }
 
@@ -109,14 +102,7 @@ function drawLawnMore(kit, M) {
 function drawSandMore(kit, M) {
   const W = new Soup();
   const D = new Soup();
-  // damp-sand patches left by the last tide, darker and soft-edged
-  let n = 0;
-  for (let i = 0; i < 160 && n < 18; i++) {
-    const x = -4 + 36 * h01(i, 1, 701); const z = 6 + 38 * h01(i, 2, 701);
-    if (!sandOk(x, z)) continue;
-    n++;
-    patch(W, x, 0.016, z, 0.35 + 0.35 * h01(i, 3, 701), 1300 + i, 0xc4af86, 0xbba67e, 7, 1.5, 0.9);
-  }
+  // (the damp patches the last tide left are painted into the sand now: lighthousegroundkit.js)
   // driftwood: grey weathered logs, one fork each, lying in the wrack zone and on the dry sand
   let logs = 0;
   for (let i = 0; i < 120 && logs < 9; i++) {

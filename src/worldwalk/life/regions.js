@@ -3,6 +3,7 @@
 // The chips are placed by the same projection as the places' names, stepping aside so they do not cover a place's dot.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { LINES } from './words.js';
+import { seam } from '../lsseam.js';
 
 addPhrases(LINES);
 
@@ -26,6 +27,7 @@ export const REGIONS = Object.freeze({
     'aurora',
     'fjord',
     'kettle',
+    'himalayantrail',
   ],
   east: [
     'greenhouse',
@@ -42,6 +44,7 @@ export const REGIONS = Object.freeze({
     'windisle',
     'paris',
     'hillpath',
+    'tinytown',
   ],
   // (clockbend is conditional; north-east of the River, the Rooftops are its nearest neighbour)
   town: [
@@ -68,7 +71,14 @@ export const REGIONS = Object.freeze({
     'silverleaf',
     'floatingmarket',
     'lavender',
+    'templegarden',
     'railwayhalt',
+    'piratecove',
+    'redrockdesert',
+    'redwoodfog',
+    'starobservatory',
+    'mangroveboardwalk',
+    'tidepoolcove',
   ],
   shore: [
     'docks',
@@ -82,17 +92,22 @@ export const REGIONS = Object.freeze({
     'kettlequay',
     'sunreed',
     'cenote',
+    'tumbleford',
+    'steppe',
+    'scottishhighlands',
   ],
   moon: [
     'moon',
   ],
 });
+const nameOf = (/** @type {string} */ id) => (seam.parts ? seam.parts.regionName(id) : NAMES[id]());
 export const NEAR_BELOW = 0.35, FAR_ABOVE = 0.7;
 /** @param {number} t camera.js's zoomT: 0 the close view, 1 the whole map */
 export const zoomName = (t) => (t < NEAR_BELOW ? 'near' : t > FAR_ABOVE ? 'far' : 'mid');
 
 /** The regions this map has places in, with their tallies. @param {{ id: string, open: boolean, x: number, z: number, h: number }[]} stops */
 export function regionList(stops) {
+  if (seam.parts) return seam.parts.regionList(stops); // (the landscape map's regions, ?landscape=1)
   return Object.entries(REGIONS).flatMap(([id, ids]) => {
     const mine = stops.filter((s) => ids.includes(s.id));
     if (!mine.length) return [];
@@ -147,7 +162,7 @@ export function createRegions(ctx) {
     b.type = 'button';
     b.className = 'wwm-region';
     b.setAttribute('data-wwm-region', id);
-    b.appendChild(doc.createElement('span')).textContent = NAMES[id]();
+    b.appendChild(doc.createElement('span')).textContent = nameOf(id);
     b.appendChild(doc.createElement('small'));
     b.addEventListener('click', () => {
       const r = list.find((x) => x.id === id);
@@ -174,7 +189,7 @@ export function createRegions(ctx) {
       for (const r of list) {
         const b = chipFor(r.id);
         /** @type {HTMLElement} */ (b.lastChild).textContent = phrase('wwm.region.tally', r.open, r.all);
-        b.setAttribute('aria-label', phrase('wwm.region.label', NAMES[r.id](), r.open, r.all));
+        b.setAttribute('aria-label', phrase('wwm.region.label', nameOf(r.id), r.open, r.all));
       }
       for (const [id, b] of chips) b.hidden = !list.some((r) => r.id === id);
     },

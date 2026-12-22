@@ -154,3 +154,23 @@ export function addRiverCorners(scene, quality, reducedMotion = false) {
   };
 }
 void shade;
+
+/**
+ * Pays for the corners: the River's reed mesh loses its fifth blade (8 triangles) on `count` clumps,
+ * spread evenly over the bed. Placement is untouched; those clumps keep four blades.
+ * @param {THREE.Mesh} reeds a mesh from reedBed (5 blades of 24 indices per clump)
+ * @param {number} count how many clumps lose a blade
+ */
+export function thinReeds(reeds, count) {
+  const idx = reeds.geometry.index;
+  if (!idx) return reeds;
+  const clumps = Math.floor(idx.count / 120);
+  /** @type {number[]} */
+  const keep = [];
+  for (let c = 0; c < clumps; c++) {
+    const drop = Math.floor(((c + 1) * count) / clumps) > Math.floor((c * count) / clumps);
+    for (let i = c * 120; i < c * 120 + (drop ? 96 : 120); i++) keep.push(idx.getX(i));
+  }
+  reeds.geometry.setIndex(keep);
+  return reeds;
+}

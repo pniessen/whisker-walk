@@ -12,7 +12,7 @@ import {
 } from './river.js';
 import { riverBeautyParts } from './riverbeauty.js';
 import { addRiverCorners } from './rivercorners.js';
-export { CORNER_COLLIDERS } from './rivercorners.js';
+export { CORNER_COLLIDERS, thinReeds } from './rivercorners.js';
 import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './riverclumps.js';
 
 // =============================================================================
@@ -582,6 +582,14 @@ function paintParts() {
 
 // The bank clumps (riverclumps.js), among what is already there.
 export const riverBankClumps = once(() => riverClumps(RIVER_WATERS, riverTussocks(), riverExtraPads()));
+
+// The plants that lean in the wind (riverwind.js), where each stands: { x, z, r reach, h height, k how freely its tip moves }. Only what stands in the dressing already.
+export const riverSwaySpots = once(() => [
+  ...riverTussocks().map((/** @type {{ x: number, z: number, h: number, s: number }} */ t) => ({ x: t.x, z: t.z, r: r2(0.5 * t.s), h: t.h, k: 0.2 })),
+  ...riverCattails().map((/** @type {{ x: number, z: number, h: number }} */ c) => ({ x: c.x, z: c.z, r: 0.2, h: c.h, k: 0.35 })),
+  ...riverShrubs().map((/** @type {{ x: number, z: number, r: number }} */ s) => ({ x: s.x, z: s.z, r: r2(s.r * 1.5), h: 0.9, k: 0.2 })),
+  ...riverBankClumps().flatMap((/** @type {{ reeds: { x: number, z: number, h: number }[] }} */ c) => c.reeds.map((/** @type {{ x: number, z: number, h: number }} */ p) => ({ x: p.x, z: p.z, r: 0.22, h: p.h, k: 0.35 }))),
+]);
 
 // Builds the two meshes and adds them to the scene. The caller wraps this in
 // withLocalUuids('river-dressing', ...): every Three object made here draws

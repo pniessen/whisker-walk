@@ -24,6 +24,7 @@ import { mulberry32 } from '../rng.js';
 export const TINYTOWN_NAME = 'Tinytown';
 export const TINYTOWN_BOUNDS = Object.freeze({ minX: -32, maxX: 32, minZ: -22, maxZ: 22 }); // the spec's 64 x 44 m table
 export const TINYTOWN_SPAWN = Object.freeze({ x: -24, z: 6 }); // on the felt spine at the Depot's platform, looking east down the table
+export const TINYTOWN_SPAWN_YAW = Math.atan2(-1, -0.36); // that look (the walk's yaw: it faces -sin, -cos): east and a little south, so the first view is Clack, the rails, the hill and the mill, with the Depot hall's painted front at its edge
 
 const freeze = Object.freeze;
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;

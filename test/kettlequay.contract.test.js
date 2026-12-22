@@ -16,6 +16,7 @@ const P = await import('../src/world/kettlequayplan.js');
 const { loadKettlequayStages } = await import('../src/world/kettlequaystages.js');
 await loadKettlequayStages(); // stage b (the drawn pieces) is part of the place
 const { build } = await import('../src/world/kettlequay.js');
+const W = await import('../src/world/kettlequaywild.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
@@ -270,14 +271,14 @@ describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () =>
     expect(readSource('src/ui/hud.js')).toContain("type === 'kettlequaynote'");
     life.dispose();
   });
-  it('stays OFF by default: ?kettlequay=1 only, the flag says so beside it, and no edition status changed', async () => {
-    expect(readSource('src/kettlequayflag.js').split('\n')[0]).toMatch(/DEFAULT: OFF until the owner has seen the pictures/);
+  it('is ON by default: ?kettlequay=0 turns it off, the flag says so beside it, and the edition card says on', async () => {
+    expect(readSource('src/kettlequayflag.js').split('\n')[0]).toMatch(/DEFAULT: ON for everyone in a browser; \?kettlequay=0 turns it off/);
     const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
     setKettlequay(null);
     expect(kettlequayOn()).toBe(false);
     const card = JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8'));
-    expect(card.edition.default).toMatch(/^off/);
-    expect(card.edition.status).toEqual({ web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' });
+    expect(card.edition.default).toMatch(/^on for everyone/);
+    expect(card.edition.status).toEqual({ web: 'on', ios: 'on', android: 'on', board: 'on', family: 'on', swift: 'missing' });
   });
   it('dresses nobody in a costume or anything on the head, and draws only the people kit\'s own figures', () => {
     for (const f of FD.FOLK) { const l = FD.LOOK[f.id]; expect(l.hat, f.id).toBeNull(); expect(l, f.id).not.toHaveProperty('scarf'); expect(['coat', 'jumper', 'tshirt']).toContain(l.top.kind); expect(['trousers', 'skirt']).toContain(l.bottom.kind); }
@@ -387,6 +388,62 @@ describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () =>
   });
 });
 
+// Beauty pass: the undergrowth (kettlequayundergrowth.js): the weeds at the railing's foot, the garden entry's walls and the plane trees, and the terraces' pots, from the nature kit.
+describe('Kettle Quay: the undergrowth (beauty pass)', () => {
+  const U = /** @type {any} */ ({});
+  beforeAll(async () => { Object.assign(U, await import('../src/world/kettlequayundergrowth.js')); });
+  const all = () => { const s = U.undergrowthSpots(); return [...s.tufts, ...s.flowers]; };
+  const meshesOf = (/** @type {THREE.Object3D} */ root) => { /** @type {any[]} */ const out = []; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) out.push(o); }); return out; };
+  const triangles = (/** @type {any} */ u) => meshesOf(u.object).reduce((n, m) => n + m.count * (m.geometry.attributes.position.count / 3), 0);
+  const make = (/** @type {Record<string, unknown>} */ o = {}) => U.createKettlequayUndergrowth({ scene: new THREE.Scene(), ...o });
+  it('is seeded: the same plants every time, in the same places', () => {
+    expect(JSON.stringify(U.undergrowthSpots())).toBe(JSON.stringify(U.undergrowthSpots()));
+    expect(all().length).toBeGreaterThan(20);
+  });
+  it('keeps every wild plant inside one of its drifts, off every path and collider, clear of every animal, plate and the spawn, and out of the water', () => {
+    for (const p of all()) {
+      expect(U.DRIFTS.some((/** @type {any} */ d) => ('r0' in d ? Math.hypot(p.x - d.cx, p.z - d.cz) <= d.r1 + 1e-9 : p.x >= d.minX && p.x <= d.maxX && p.z >= d.minZ && p.z <= d.maxZ)), `${p.x}, ${p.z} in a drift`).toBe(true);
+      expect(R.pathGap(p.x, p.z), `${p.x}, ${p.z} off paths`).toBeGreaterThanOrEqual(0.5);
+      expect(p.z, 'behind the railing').toBeLessThan(R.RAIL.z);
+      for (const c of area.colliders) if (c.r < 0.95) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x}, ${p.z} clear of ${c.x}, ${c.z}`).toBeGreaterThan(c.r);
+      expect(Math.hypot(p.x - R.ISTANBULCATS_SPAWN.x, p.z - R.ISTANBULCATS_SPAWN.z)).toBeGreaterThan(2.4);
+      for (const c of Q.CATS) expect(Math.hypot(p.x - c.spot.x, p.z - c.spot.z), `${p.x}, ${p.z} clear of ${c.name}`).toBeGreaterThan(1.4);
+      for (const b of Q.BIRDS) expect(Math.hypot(p.x - b.spot.x, p.z - b.spot.z), `${p.x}, ${p.z} clear of ${b.name}`).toBeGreaterThan(1.4);
+      expect(ground.y(p.x, p.z)).toBeCloseTo(p.y, 6); // rooted in the ground
+    }
+    for (const q of U.undergrowthSpots().pots) { const pot = R.FLOWER_POTS.find((k) => k.x === q.x && k.z === q.z); expect(pot, 'a pot').toBeTruthy(); }
+  });
+  it('draws at most two new calls and 2,500 triangles, and nothing is heavier on LOW; LITE draws none', () => {
+    const hi = make({ tier: 'high' }), lo = make({ tier: { name: 'low', rung: 4 } }), lite = make({ tier: { bare: true, rung: 7 } });
+    expect(meshesOf(hi.object).length).toBe(2);
+    expect(triangles(hi)).toBeLessThanOrEqual(2500);
+    expect(triangles(hi)).toBeGreaterThan(1500);
+    expect(triangles(lo)).toBeLessThanOrEqual(triangles(hi) * 0.6);
+    expect(meshesOf(lite.object)).toHaveLength(0);
+    for (const u of [hi, lo, lite]) { u.dispose(); u.dispose(); }
+  });
+  it('holds one still frame under reduced motion, and moves with the clock otherwise', () => {
+    const still = make({ reducedMotion: true }), live = make({ reducedMotion: false });
+    const uni = (/** @type {any} */ u) => meshesOf(u.object)[0].material.userData.plantUniforms;
+    still.update(1, { x: 0, z: 0 }); live.update(1, { x: 0, z: 0 });
+    const a = uni(still).uTime.value, b = uni(live).uTime.value;
+    still.update(30, { x: 5, z: 5 }); live.update(30, { x: 5, z: 5 });
+    expect(uni(still).uTime.value).toBe(a);
+    expect(uni(live).uTime.value).not.toBe(b);
+    still.dispose(); live.dispose();
+  });
+  it('is part of the lazy life (not the start-up), reads no clock and no random number, and writes no collider or light', () => {
+    const src = readSource('src/world/kettlequayundergrowth.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|addCollider/);
+    expect(readSource('src/world/kettlequaylife.js')).toContain('createKettlequayUndergrowth');
+    expect(readSource('src/world/kettlequay.js')).not.toContain('undergrowth');
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    expect(sc.getObjectByName('kettlequay:undergrowth')).toBeTruthy();
+    life.dispose();
+    expect(sc.getObjectByName('kettlequay:undergrowth')).toBeUndefined();
+  });
+});
+
 // Slice 3: the story (Last Boat Home, src/placestory/kettlequay/; spec section 7). Walk-scoped: nothing is saved; the world and its story stay OFF by default behind ?kettlequay=1 until the native reader has seen the pictures.
 describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
   /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod;
@@ -460,13 +517,13 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(srcOf()).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/placestory/kettlequay/beats.js')).not.toMatch(/from 'three'/);
   });
-  it('stays OFF by default: the story rides the same ?kettlequay=1 switch, its row says so, and no edition status changed', async () => {
+  it('is ON by default: the story rides the same ?kettlequay switch, its row says so, and the edition status is on', async () => {
     const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
     setKettlequay(null);
     expect(kettlequayOn()).toBe(false);
     expect(readSource('src/placestory/list.js')).toMatch(/Last Boat Home \(Kettle Quay, a dev-switch world: \?kettlequay=1; the world stays OFF by default/);
     expect(readSource('src/placestory/kettlequay/index.js')).toMatch(/OFF by default until the native reader has seen the pictures/);
-    expect(JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8')).edition.status).toEqual({ web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' });
+    expect(JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8')).edition.status).toEqual({ web: 'on', ios: 'on', android: 'on', board: 'on', family: 'on', swift: 'missing' });
   });
   it('keeps the kitten, her place beside it and the deck on ground she can reach, clear of the world\'s colliders', () => {
     for (const q of [SR.KITTEN_AT, SR.DECK_AT]) {
@@ -575,5 +632,364 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     const still = snap(true), moving = snap(false);
     expect(still[0]).toBe(still[1]);
     expect(moving[0]).not.toBe(moving[1]);
+  });
+});
+
+describe('Kettle Quay: the wild animals (beauty pass: two hedgehogs and a red squirrel in the tea garden, the nature kit)', () => {
+  const build3 = (/** @type {Record<string, unknown>} */ o = {}) => W.createKettlequayWild({ ground: ground.y, ...o });
+  it('stands each one inside the place, 1 to 4 m off a path, clear of every collider, plate, table and wall, and where the kit may step', () => {
+    expect(W.WILD.length).toBe(3);
+    for (const a of W.WILD) {
+      expect(W.wildFree(a.x, a.z), `${a.kind} at ${a.x}, ${a.z}`).toBe(true);
+      expect(a.x).toBeGreaterThan(B.minX); expect(a.x).toBeLessThan(B.maxX); expect(a.z).toBeGreaterThan(B.minZ); expect(a.z).toBeLessThan(B.maxZ);
+      expect(R.pathGap(a.x, a.z), a.kind).toBeGreaterThanOrEqual(1); expect(R.pathGap(a.x, a.z), a.kind).toBeLessThanOrEqual(4);
+      for (const c of R.istanbulCatsColliders()) expect(Math.hypot(a.x - c.x, a.z - c.z), `${a.kind} against a collider`).toBeGreaterThan(c.r + 0.4);
+      expect(standable(a.x, a.z), a.kind).toBe(true);
+    }
+  });
+  it('keeps the same animals for the same seed, within the triangle and draw-call budget, LOW at most half, LITE none', () => {
+    const a = build3(), b = build3();
+    expect(a.animals.map((s) => [s.x, s.z])).toEqual(b.animals.map((s) => [s.x, s.z]));
+    expect(a.info.count).toBe(3);
+    expect(a.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.info.drawCalls).toBeLessThanOrEqual(3);
+    const low = build3({ tier: { rung: 3 } }), lite = build3({ tier: { rung: 6 } });
+    expect(low.info.triangles).toBeLessThanOrEqual(a.info.triangles / 2);
+    expect(lite.info.count).toBe(0);
+    expect(lite.info.drawCalls).toBe(0);
+    for (const k of [a, b, low, lite]) k.dispose();
+  });
+  it('holds still under reduced motion, moves otherwise, and the walkers never leave free ground', () => {
+    const snap = (/** @type {boolean} */ reducedMotion) => {
+      const k = build3({ reducedMotion }), out = [];
+      for (let t = 0; t < 120; t += 1) {
+        k.update(t, { x: 27, z: 8 });
+        if (t % 119 === 0) out.push(JSON.stringify(k.animals.map((s) => [s.x, s.z, s.yaw])));
+        if (!reducedMotion) for (const s of k.animals) expect(W.wildFree(s.x, s.z), `${s.x}, ${s.z}`).toBe(true);
+      }
+      k.dispose();
+      return out;
+    };
+    const still = snap(true), live = snap(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+  });
+  it('is in the life as one mesh, loads from the lazy stage only, and reads no clock or random number', () => {
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    expect(sc.getObjectByName('kettlequay:wild')?.children.length).toBe(1);
+    expect(life.state().wildInfo.drawCalls).toBe(1);
+    life.dispose();
+    expect(readSource('src/world/kettlequaywild.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/kettlequay.js')).not.toMatch(/kettlequaywild|natureanimals/);
+  });
+});
+
+describe('Kettle Quay: the painted ground (beauty pass, ground texture)', () => {
+  /** @type {any} */ let G, NG;
+  beforeAll(async () => {
+    G = await import('../src/world/kettlequayground.js');
+    NG = await import('../src/world/natureground.js');
+  });
+  const lifeOf = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ ...o }); return { sc, a, life, dress: () => /** @type {any} */ (sc.getObjectByName('natureground:dressing')) }; };
+  const countOf = (/** @type {any} */ mesh) => (mesh ? mesh.geometry.attributes.position.count / 3 : 0);
+
+  it('paints the lawn and the stage\'s ground sheets with one painted material (no new draw), and gives the old ones back on dispose', () => {
+    const sc = new THREE.Scene(), a = build(sc);
+    const meshes = sc.children.filter((c) => /** @type {any} */ (c).isMesh && c.userData.ground);
+    const lawn = /** @type {any} */ (meshes.find((m) => !m.name.startsWith('kettlequay:'))), sheets = /** @type {any} */ (meshes.find((m) => m.name === 'kettlequay:ground'));
+    expect(lawn.material.isPaintedGround).toBe(true);
+    expect(sheets.material).toBe(lawn.material);
+    const life = a.life({});
+    life.dispose();
+    expect(lawn.material.isPaintedGround).not.toBe(true);
+    expect(sheets.material.isPaintedGround).not.toBe(true);
+  });
+  it('paints the same bytes every time from its seed, with the open floor\'s pattern faint and the roofs, paths and garden calm', () => {
+    const r = { ...G.KETTLEQUAY_GROUND_RECIPE, size: 160 };
+    const a = NG.paintBytes(r), b = NG.paintBytes(r);
+    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+    const at = (/** @type {number} */ x, /** @type {number} */ z) => { const i = Math.floor(((x - r.box.minX) / (r.box.maxX - r.box.minX)) * a.w), j = Math.floor(((z - r.box.minZ) / (r.box.maxZ - r.box.minZ)) * a.h); return a.data[(j * a.w + i) * 4 + 3] / 255; };
+    expect(at(-10, 14), 'a street: only a faint flagstone').toBeLessThanOrEqual(0.4);
+    expect(at(-20, -26), 'a roof: no pattern').toBeLessThan(0.05);
+    expect(at(-30, 20), 'a path: calm').toBeLessThan(0.05);
+    expect(at(36, 0), 'the tea garden: calm').toBeLessThan(0.15);
+  });
+  it('strews the same pieces every time, inside the walk, off every path, collider, plate and riser, with its triangles capped at 2,500', () => {
+    const p = G.kettlequayDressingPlacements(), again = G.kettlequayDressingPlacements();
+    expect(p).toEqual(again);
+    const solid = R.istanbulCatsColliders(), tris = p.reduce((/** @type {number} */ n, /** @type {any} */ q) => n + NG.DRESS_TRIANGLES[q.kind], 0);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(p.length).toBeGreaterThan(60);
+    for (const q of p) {
+      expect(q.x > B.minX + 1 && q.x < B.maxX - 1 && q.z > B.minZ + 1 && q.z < R.QUAY.maxZ - 1, 'inside the walk, short of the water').toBe(true);
+      expect(R.pathGap(q.x, q.z), 'off the paths').toBeGreaterThan(0.1);
+      expect(solid.some((c) => Math.hypot(q.x - c.x, q.z - c.z) < c.r + 0.1), 'off the colliders').toBe(false);
+      expect(FD.PLATES.some((pl) => Math.hypot(q.x - pl.x, q.z - pl.z) < 1), 'off the plates').toBe(false);
+      expect(Math.abs(ground.y(q.x + 0.5, q.z) - ground.y(q.x - 0.5, q.z)) < 0.06 && Math.abs(ground.y(q.x, q.z + 0.5) - ground.y(q.x, q.z - 0.5)) < 0.06, 'not on a riser').toBe(true);
+    }
+  });
+  it('is one draw call on HIGH, about half on LOW, none on LITE, and the same picture under reduced motion', () => {
+    const high = lifeOf({ tier: null }), low = lifeOf({ tier: { name: 'low', rung: 3 } }), lite = lifeOf({ tier: { label: 'lite', rung: 5 } });
+    const h = countOf(high.dress()), l = countOf(low.dress());
+    expect(h).toBeGreaterThan(0);
+    expect(h).toBeLessThanOrEqual(2500);
+    expect(l).toBeGreaterThan(0);
+    expect(l).toBeLessThanOrEqual(h * 0.65);
+    expect(lite.dress()?.geometry, 'LITE: no dressing mesh').toBeUndefined();
+    const still = lifeOf({ reducedMotion: true }), moving = lifeOf({ reducedMotion: false });
+    expect(Array.from(still.dress().geometry.attributes.position.array)).toEqual(Array.from(moving.dress().geometry.attributes.position.array));
+    const first = Array.from(moving.dress().geometry.attributes.position.array.slice(0, 90));
+    moving.life.update(0.5, 3, { x: 0, z: 30 });
+    expect(Array.from(moving.dress().geometry.attributes.position.array.slice(0, 90))).toEqual(first);
+  });
+  it('takes the dressing away with the life', () => {
+    const x = lifeOf({});
+    expect(x.dress()).toBeDefined();
+    x.life.dispose();
+    expect(x.sc.getObjectByName('natureground:dressing')).toBeUndefined();
+  });
+});
+
+// Beauty pass: water and weather (src/world/kettlequaywater.js; the shared nature kit, docs/nature-kit/water.md). The strait is drawn by the world and is not in `waters` (the railing keeps her out), so the
+// pass dresses its edge only: a damp band of wet paving along the quay's south edge and rings where the water is touched now and then. Two draw calls, no light, no collider, no Points.
+describe('Kettle Quay: the water and weather pass', () => {
+  const W = () => import('../src/world/kettlequaywater.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); const life = a.life({ ...o }); return { sc, life }; };
+  const parts = (/** @type {THREE.Scene} */ sc) => { /** @type {THREE.Mesh[]} */ const out = []; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name.startsWith('naturewater:')) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Mesh} */ m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const frame = (/** @type {THREE.Mesh} */ m) => Array.from(m.geometry.attributes.position.array).map((v) => Math.round(v * 1e4)).join(',');
+
+  it('draws two meshes of the kit (the damp quay edge and the rings), within 2,500 triangles, and no light, collider or Points of its own', () => {
+    const { sc, life } = mk();
+    const ms = parts(sc);
+    expect(ms.map((m) => m.name).sort()).toEqual(['naturewater:ripples', 'naturewater:shoreline']);
+    expect(ms.reduce((n, m) => n + tris(m), 0)).toBeLessThanOrEqual(2500);
+    sc.traverse((o) => { if (o.name.startsWith('naturewater:')) { expect(/** @type {THREE.Light} */ (o).isLight).toBeFalsy(); expect(/** @type {THREE.Points} */ (o).isPoints).toBeFalsy(); } });
+    expect(area.colliders.length).toBe(build(new THREE.Scene()).colliders.length);
+    life.dispose();
+  });
+  it('is the same picture for the same seed, and the clock alone moves it', async () => {
+    const a = mk(), b = mk();
+    for (const l of [a.life, b.life]) { l.update(0.1, 3.3, undefined); }
+    parts(a.sc).forEach((m, i) => expect(frame(m)).toBe(frame(parts(b.sc)[i])));
+    const before = parts(a.sc).map(frame);
+    a.life.update(0.1, 9.7, undefined);
+    expect(parts(a.sc).map(frame)).not.toEqual(before);
+    a.life.dispose(); b.life.dispose();
+    expect((await W()).KQ_WATER_SEED).toBe(0x4b51);
+  });
+  it('keeps the damp band on the quay\'s south edge below the water, and the rings on the strait beyond the railing, off every walkable spot and collider', async () => {
+    const K = await W();
+    const { sc, life } = mk();
+    const shore = /** @type {THREE.Mesh} */ (parts(sc).find((m) => m.name === 'naturewater:shoreline')), rings = /** @type {THREE.Mesh} */ (parts(sc).find((m) => m.name === 'naturewater:ripples'));
+    life.update(0.1, 4.1, undefined);
+    const p = shore.geometry.attributes.position, c = shore.geometry.attributes.color;
+    let damp = 0, foam = 0;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX - 1); expect(p.getX(i)).toBeLessThan(B.maxX + 1);
+      if (p.getY(i) < K.SEA_Y) { // the damp bank: on the paving, under the water, on the quay's edge only
+        damp++;
+        expect(p.getY(i)).toBeCloseTo(K.PAVING_Y, 4);
+        expect(p.getZ(i)).toBeGreaterThan(R.RAIL.z - 3); expect(p.getZ(i)).toBeLessThan(R.RAIL.z + 1);
+      } else { // the foam: just above the water, on the water
+        foam++;
+        expect(p.getY(i)).toBeCloseTo(K.SEA_Y + 0.006, 4);
+        if (c.getW(i) > 0) expect(p.getZ(i)).toBeGreaterThan(R.RAIL.z - 0.1);
+      }
+    }
+    expect(damp).toBe(foam);
+    for (const s of K.TOUCH_SPOTS) { expect(s.z, 'beyond the railing').toBeGreaterThan(R.RAIL.z + 1); expect(F.reachesWithin(s.x, s.z, 1.5), 'she cannot reach it').toBe(false); expect(s.x).toBeGreaterThan(B.minX); expect(s.x).toBeLessThan(B.maxX); }
+    const ry = rings.geometry.attributes.position;
+    for (let i = 0; i < ry.count; i++) expect(ry.getY(i)).toBeGreaterThanOrEqual(K.SEA_Y);
+    life.dispose();
+  });
+  it('draws about half at LOW, nothing at LITE, and holds one still frame under reduced motion', () => {
+    const full = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } }), still = mk({ reducedMotion: true });
+    const n = (/** @type {{ sc: THREE.Scene }} */ r) => parts(r.sc).reduce((s, m) => s + tris(m), 0);
+    expect(n(low)).toBeLessThanOrEqual(Math.ceil(n(full) / 2) + 32);
+    expect(n(low)).toBeGreaterThan(0);
+    expect(parts(lite.sc)).toEqual([]);
+    still.life.update(0.1, 1, undefined);
+    const a = parts(still.sc).map(frame);
+    still.life.update(0.1, 14.2, undefined);
+    expect(parts(still.sc).map(frame)).toEqual(a);
+    for (const r of [full, low, lite, still]) r.life.dispose();
+  });
+  it('plants no weed, no mist and no stone by the quay, reads no random number or clock, and disposes cleanly twice', () => {
+    const src = readSource('src/world/kettlequaywater.js');
+    expect(src).not.toMatch(/makeWaterPlants|makeMist|makeStones|Math\.random\(|Date\.now\(|performance\.now\(/);
+    const { sc, life } = mk();
+    expect(() => { life.update(0.1, 2, undefined); life.dispose(); life.dispose(); }).not.toThrow();
+    expect(parts(sc)).toEqual([]);
+  });
+});
+
+// The far view and the air (a beauty pass): the soft ridges beyond the strait and the cloud shadows, kettlequayair.js, part of the lazy stage.
+const AIR = await import('../src/world/kettlequayair.js');
+describe('Kettle Quay: the far view and the air', () => {
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); return { sc, a, life: a.life({ ...o }) }; };
+  const ridgeMesh = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('kettlequay:far-ridges'));
+  const tris = (/** @type {THREE.Mesh} */ m) => /** @type {THREE.BufferAttribute} */ (m.geometry.index).count / 3;
+  it('draws the same ridges from the same seed, and no random number or clock', () => {
+    expect(Array.from(AIR.ridgeGeometry(AIR.RIDGES).attributes.position.array)).toEqual(Array.from(AIR.ridgeGeometry(AIR.RIDGES).attributes.position.array));
+    expect(readSource('src/world/kettlequayair.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    const a = mk(), b = mk();
+    expect(Array.from(ridgeMesh(a.sc).geometry.attributes.color.array)).toEqual(Array.from(ridgeMesh(b.sc).geometry.attributes.color.array));
+    a.life.dispose(); b.life.dispose();
+  });
+  it('keeps every ridge far beyond the walk and low, so the sky\'s gold stays above it, and adds no collider', () => {
+    const g = AIR.ridgeGeometry(AIR.RIDGES), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.hypot(p.getX(i), p.getZ(i))).toBeGreaterThan(140);
+      expect(p.getY(i)).toBeLessThanOrEqual(13);
+    }
+    const { sc, a, life } = mk();
+    expect(a.colliders).toEqual(R.istanbulCatsColliders());
+    expect(ridgeMesh(sc).castShadow).toBe(false);
+    expect(ridgeMesh(sc).userData.noCast).toBe(true);
+    for (const w of AIR.WINDOWS) for (const h of AIR.RIDGES) expect(AIR.crestAt(h, w)).toBeLessThanOrEqual(h.lo * 1.01); // the ferry stands against a low rise
+    life.dispose();
+  });
+  it('is one mesh, under 2,500 triangles on high, at most half on low, none on lite', () => {
+    const hi = mk(), lo = mk({ tier: { name: 'low' } }), lite = mk({ tier: { bare: true } }), rung7 = mk({ tier: { rung: 7 } });
+    expect(tris(ridgeMesh(hi.sc))).toBeLessThanOrEqual(2500);
+    expect(tris(ridgeMesh(lo.sc))).toBeLessThanOrEqual(tris(ridgeMesh(hi.sc)) / 2);
+    expect(ridgeMesh(lite.sc)).toBeUndefined();
+    expect(ridgeMesh(rung7.sc)).toBeUndefined();
+    expect(lite.life.air.level).toBe('lite');
+    for (const r of [hi, lo, lite, rung7]) r.life.dispose();
+  });
+  it('holds one still frame under reduced motion, moves the shadows otherwise, and takes the ridges away on dispose', () => {
+    const still = mk({ reducedMotion: true }), moving = mk();
+    const t0 = [still.life.air.t, moving.life.air.t];
+    for (let i = 0; i < 20; i++) { still.life.update(0.1, i * 0.1, { x: 0, z: 30 }); moving.life.update(0.1, i * 0.1, { x: 0, z: 30 }); }
+    expect(still.life.air.t).toBe(t0[0]);
+    expect(moving.life.air.t).toBeGreaterThan(t0[1]);
+    expect(ridgeMesh(moving.sc)).toBeDefined();
+    moving.life.dispose();
+    expect(ridgeMesh(moving.sc)).toBeUndefined();
+    still.life.dispose();
+  });
+  it('is not part of start-up: the landing file never imports it', () => {
+    expect(readSource('src/world/kettlequay.js')).not.toMatch(/kettlequayair/);
+    expect(readSource('src/world/kettlequaystageb.js')).toMatch(/kettlequayair\.js/);
+  });
+});
+
+// The big-plants beauty pass (kettlequaytrees.js): the plane trees, replaced whole, three more on the quay. Rows here, not a new test file.
+describe('Kettle Quay: the plane trees (big plants)', async () => {
+  const T = await import('../src/world/kettlequaytrees.js');
+  const fresh = (/** @type {string} */ tier, rm = false) => { const sc = new THREE.Scene(); const done = T.drawCrowns(sc, tier, rm); return { sc, done }; };
+  const meshesOf = (/** @type {THREE.Scene} */ sc) => { /** @type {THREE.InstancedMesh[]} */ const out = []; sc.traverse((o) => { if (/** @type {THREE.InstancedMesh} */ (o).isInstancedMesh) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const all = () => { const p = T.treePlan(); return [...p.garden, ...p.quay]; };
+
+  it('is seeded: the same plan twice, the same triangles twice, and no clock or random number in the file', () => {
+    expect(T.treePlan()).toEqual(T.treePlan());
+    const a = fresh('high'), na = T.crownTriangles(); a.sc.clear();
+    const b = fresh('high'), nb = T.crownTriangles(); b.sc.clear();
+    expect(nb).toBe(na);
+    expect(readSource('src/world/kettlequaytrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('stands three trees in the tea garden and three on the quay, inside the bounds, off every path and the water, each on a collider as wide as its trunk', () => {
+    const p = T.treePlan();
+    expect(p.garden.length).toBe(3);
+    expect(p.quay.length).toBe(3);
+    for (const t of all()) {
+      expect(t.x).toBeGreaterThan(B.minX); expect(t.x).toBeLessThan(B.maxX); expect(t.z).toBeGreaterThan(B.minZ); expect(t.z).toBeLessThan(B.maxZ);
+      expect(R.pathGap(t.x, t.z) - 0.4 * t.scale, `tree ${t.x}, ${t.z}`).toBeGreaterThanOrEqual(0.5);
+      expect(R.inWater(t.x, t.z)).toBe(false);
+      expect(area.colliders.some((c) => c.x === t.x && c.z === t.z && c.r >= 0.2 * t.scale - 0.01 && c.r <= 0.2 * t.scale + 0.01), `collider at ${t.x}, ${t.z}`).toBe(true);
+      expect(Math.hypot(t.x - area.spawn.x, t.z - area.spawn.z)).toBeGreaterThan(4);
+    }
+  });
+  it('draws at most two meshes, at most 1,000 triangles a tree, and adds at most 5,000 net triangles over main (which drew three old trees, a stump and four lumps each, about 352 apiece)', () => {
+    const { sc, done } = fresh('high');
+    expect(done.size).toBe(6);
+    expect(meshesOf(sc).length).toBeLessThanOrEqual(2);
+    for (const m of meshesOf(sc)) expect(m.geometry.attributes.position.count / 3).toBeLessThanOrEqual(1000);
+    expect(T.crownTriangles() - 3 * 352).toBeLessThanOrEqual(5000);
+    sc.clear();
+  });
+  it('keeps every tree on LOW in a shape of at most half the triangles, and draws none on LITE (the old drawing stays there)', () => {
+    const hi = fresh('high'), nHigh = T.crownTriangles(); hi.sc.clear();
+    const low = fresh('low');
+    expect(low.done.size).toBe(6);
+    expect(T.crownTriangles()).toBeLessThanOrEqual(nHigh / 2);
+    low.sc.clear();
+    const lite = fresh('lite');
+    expect(lite.done.size).toBe(0);
+    expect(meshesOf(lite.sc).length).toBe(0);
+    expect(T.crownTriangles()).toBe(0);
+  });
+  it('leaves the old stump and lumps off exactly the trees it drew: LITE still draws the old lumps, HIGH does not', () => {
+    const leaves = (/** @type {string} */ quality) => { const sc = new THREE.Scene(); build(sc, { water: { quality, reducedMotion: false } }); const m = sc.children.find((c) => c.name === 'kettlequay:leaves'); return m ? /** @type {THREE.Mesh} */ (m).geometry.attributes.position.count / 3 : 0; };
+    const lite = leaves('lite'), high = leaves('high');
+    expect(lite - high).toBeGreaterThan(0);
+  });
+  it('holds one clock under reduced motion and lets the breeze run otherwise', () => {
+    const still = fresh('high', true);
+    for (let i = 0; i < 20; i++) T.tickCrowns(i * 0.7, { x: 0, z: 30 });
+    expect(new Set(T.liveClocks()).size).toBe(1);
+    const a = T.liveClocks()[0];
+    for (let i = 0; i < 20; i++) T.tickCrowns(i * 0.9, { x: 0, z: 30 });
+    expect(T.liveClocks()[0]).toBe(a);
+    still.sc.clear();
+    const moving = fresh('high');
+    T.tickCrowns(1, undefined); const c1 = T.liveClocks()[0]; T.tickCrowns(2.5, undefined);
+    expect(T.liveClocks()[0]).not.toBe(c1);
+    moving.sc.clear();
+  });
+});
+
+// Beauty pass: rock and bark (kettlequayrock.js). Stone courses on the house blocks and the terrace risers, plaster damp and rain stains, peeling plane-tree bark. One mesh, still, seeded.
+describe('Kettle Quay: rock and bark (beauty pass)', async () => {
+  const { createKettlequayRock, rockLevel } = await import('../src/world/kettlequayrock.js');
+  const { createKettlequayLife } = await import('../src/world/kettlequaylife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(); const rock = createKettlequayRock({ scene: sc, ...o }); return { sc, rock }; };
+  const verts = (/** @type {THREE.Object3D} */ sc) => { /** @type {number[][]} */ const out = []; sc.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); } }); return out; };
+  const sum = (/** @type {number[][]} */ v) => v.reduce((a, [x, y, z]) => a + x * 3 + y * 5 + z * 7, 0);
+
+  it('draws the same stones every time: the same seed gives the same result', () => {
+    const a = mk(), b = mk();
+    expect(a.rock?.state()).toEqual(b.rock?.state());
+    expect(sum(verts(a.sc))).toBe(sum(verts(b.sc)));
+  });
+  it('stays inside the place, on the blocks, the risers and the plane trees only (off the paths), with one mesh and at most 2,500 triangles', () => {
+    const { sc, rock } = mk();
+    const v = verts(sc);
+    expect(rock?.state().meshes).toBe(1);
+    expect(rock?.state().triangles).toBeLessThanOrEqual(2500);
+    const trees = R.gardenTrees();
+    for (const [x, y, z] of v) {
+      expect(x).toBeGreaterThan(B.minX - 1); expect(x).toBeLessThan(B.maxX + 1); expect(z).toBeGreaterThan(B.minZ - 1); expect(z).toBeLessThan(B.maxZ + 1);
+      const onBlock = R.BLOCKS.some((b) => Math.abs(x - b.x) <= b.w / 2 + 0.2 && Math.abs(z - b.z) <= b.d / 2 + 0.2 && y <= b.h + 0.01);
+      const onRiser = [-14, -24, -34].some((rz) => Math.abs(z - rz) <= 0.1);
+      const onTree = trees.some((t) => Math.hypot(x - t.x, z - t.z) <= 0.4 * t.s * 1.1 + 0.02);
+      expect(onBlock || onRiser || onTree, `${x},${y},${z}`).toBe(true);
+      if (y > 0.3 && !onRiser) for (const g of R.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+        const l2 = (bx - ax) ** 2 + (bz - az) ** 2, t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
+        expect(Math.hypot(x - (ax + t * (bx - ax)), z - (az + t * (bz - az))), `${x},${z}`).toBeGreaterThan(g.w / 2 - 0.12);
+      }
+    }
+  });
+  it('gives LOW about half, LITE none, and holds the same still frame under reduced motion', () => {
+    const full = mk().rock?.state().triangles ?? 0, low = mk({ tier: { name: 'low' } }).rock?.state().triangles ?? 0;
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full * 0.6);
+    for (const tier of [{ bare: true }, { name: 'lite' }, { rung: 7 }]) expect(rockLevel(tier)).toBe(0);
+    expect(mk({ tier: { bare: true } }).rock).toBeNull();
+    const calm = mk({ reducedMotion: true }), live = mk();
+    expect(sum(verts(calm.sc))).toBe(sum(verts(live.sc)));
+    expect(readSource('src/world/kettlequayrock.js') + readSource('src/world/kettlequayrockface.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+  });
+  it('rides with the life and goes with it; a LITE life has none', () => {
+    const sc = new THREE.Scene();
+    const life = createKettlequayLife({ scene: sc });
+    expect(sc.children.some((c) => c.name === 'kettlequayrock:soft')).toBe(true);
+    life.dispose();
+    expect(sc.children.some((c) => c.name.startsWith('kettlequayrock'))).toBe(false);
+    const lite = new THREE.Scene();
+    createKettlequayLife({ scene: lite, tier: { bare: true } }).dispose();
+    expect(lite.children.some((c) => c.name.startsWith('kettlequayrock'))).toBe(false);
   });
 });

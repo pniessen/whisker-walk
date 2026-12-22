@@ -69,12 +69,7 @@ export function drawGround() {
   g.name = 'treehouse:ground';
   return g;
 }
-export function drawLitter(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const k of P.scatterLitter()) {
-    const g = paint(placed(new THREE.CircleGeometry(k.s, 7), k.x, 0.022, k.z, { pitch: -Math.PI / 2 }), k.hue < 0.5 ? L.floorLeaf : 0x6f8a3c, k.hue * 6); // a flat leaf: only its top is ever seen
-    kit.put('paint', M.paint, g, { noCast: false });
-  }
-}
+// (The leaf litter that lay here as 70 flat discs is painted into the floor now: treehousegroundkit.js.)
 export function drawFerns(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const f of P.scatterFerns()) {
     for (let i = 0; i < 4; i++) {

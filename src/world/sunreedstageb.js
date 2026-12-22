@@ -7,8 +7,8 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat, markOld } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
-import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
-import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; // beauty passes: the far view and the air; light and colour
+import { drawBeanRows, drawStallCloth, swayReady } from './sunreedfirst.js'; // beauty pass: the first view
+import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; import { withUndergrowth } from './sunreedgrowth.js'; // beauty passes: the far view and the air; light and colour
 import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintSunreedGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
@@ -118,7 +118,7 @@ ST.b = Object.freeze({
     const paint = paintSunreedGround(scene);
     if (paint) painted.set(scene, paint);
     const M = K.hollowMaterials();
-    const kit = K.createKit('sunreedb');
+    const kit = swayReady(K.createKit('sunreedb'));
     drawStores(kit, M);
     drawStalls(kit, M);
     drawVillageBits(kit, M);
@@ -128,5 +128,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withSunreedGround(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withUndergrowth(withSunreedGround((ST.c?.nature ?? ((/** @type {unknown} */ l) => l))(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx),
 });

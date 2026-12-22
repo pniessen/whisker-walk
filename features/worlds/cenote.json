@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"cenote stages ","stageCeiling":65,"totalCeiling":150,"stages":[["cenoteb","b",["src/world/cenotestageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"cenote stages ","stageCeiling":67,"totalCeiling":150,"stages":[["cenoteb","b",["src/world/cenotestageb.js"],"the drawn pieces: out of the landing"],["cenotec","c",["src/world/cenotestagec.js"],"the nature kit's ground animals (iguanas, toads): out of stage b"]]}
 }

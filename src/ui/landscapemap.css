@@ -1,0 +1,59 @@
+/* The landscape map (ui/landscapemap.js, ?landscape=1 only): every rule is under .ls-map, so today's map is untouched. */
+.ls-map { background: #2a6590; }
+.ls-map .ls-shallow { fill: none; stroke-linejoin: round; }
+.ls-map .ls-shallow-0 { stroke: #3a7fae; stroke-opacity: .8; }
+.ls-map .ls-shallow-1 { stroke: #4d95c0; stroke-opacity: .8; }
+.ls-map .ls-shallow-2 { stroke: #6fb3d2; stroke-opacity: .9; }
+.ls-map .ls-beach { fill: none; stroke: #efe0b0; stroke-width: 22; stroke-linejoin: round; }
+.ls-map .ls-ground { fill: #a8c988; }
+.ls-map .ls-picture { pointer-events: none; }
+.ls-map .ls-coast { fill: none; stroke: #4d6b5c; stroke-opacity: .6; stroke-width: 9; stroke-linejoin: round; }
+.ls-map .ls-peaks, .ls-map .ls-water, .ls-map .ls-board, .ls-map .ls-roads, .ls-map .ls-clouds { pointer-events: none; }
+.ls-map .ls-peak-lit { fill: #cbc3ab; fill-opacity: .9; }
+.ls-map .ls-peak-dark { fill: #827a68; fill-opacity: .9; }
+.ls-map .ls-snowcap { fill: #fbfcfd; }
+.ls-map .ls-river-bank { fill: none; stroke: #3a77a6; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: .55; }
+.ls-map .ls-river { fill: none; stroke: #5d9fcf; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
+.ls-map .ls-her-river { stroke-width: 14; }
+.ls-map .ls-lake { fill: #5d9fcf; stroke: #3a77a6; stroke-width: 6; }
+.ls-map .ls-bridge { stroke: #8a5a2b; stroke-width: 14; stroke-linecap: round; }
+.ls-map .ls-clouds circle { fill: #f4f7fb; fill-opacity: .92; }
+.ls-map .ls-road-edge { fill: none; stroke: #8c7148; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: .75; }
+.ls-map .ls-road { fill: none; stroke: #f4e6c0; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.ls-map .ls-boat { fill: none; stroke: #f2f7fb; stroke-width: 9; stroke-dasharray: 34 26; stroke-linecap: round; }
+.ls-map .ls-path { fill: none; stroke: #f4e6c0; stroke-width: 8; stroke-dasharray: 2 18; stroke-linecap: round; }
+.ls-map .ls-secret { fill: none; stroke: #9a6fd0; stroke-width: 9; stroke-dasharray: 2 20; stroke-linecap: round; }
+.ls-map .ls-beam-glow { fill: none; stroke: #fff3b0; stroke-width: 60; stroke-linecap: round; stroke-opacity: .28; }
+.ls-map .ls-beam { fill: none; stroke: #fffbe0; stroke-width: 12; stroke-linecap: round; stroke-opacity: .85; }
+.ls-map .ls-dot { fill: #fff; stroke: #3b3226; stroke-width: 7; }
+.ls-map .sel .ls-dot { fill: #f2c14e; }
+.ls-map [data-far] .ls-dot { fill: #e9e4d6; stroke: #7d7464; }
+.ls-map .ls-home { fill: #e8692e; stroke: #fff; stroke-width: 7; }
+.ls-map .ls-home-roof { fill: #fff; }
+.ls-map .ls-open { fill: #ffe566; fill-opacity: .45; stroke: #e79a00; stroke-width: 8; }
+.ls-map .ls-plate { fill: #fbf6e8; fill-opacity: .9; stroke: #6b5a3e; stroke-opacity: .35; stroke-width: 3; }
+.ls-map .tm-label.tm-name { stroke-width: 0; fill: #2b1d10; font-weight: 700; }
+.ls-map .ls-home-place .tm-name { font-weight: 800; }
+.ls-map [data-far] .ls-plate { fill-opacity: .7; }
+.ls-map [data-far] .tm-name { fill: #5b4d3a; }
+.ls-map .ls-line { display: none; }
+.ls-map[data-lines] .ls-line { display: block; }
+.ls-map .ls-isle .tm-name { font-weight: 600; font-style: italic; }
+/* from afar: no names, the region badges carry the map (ui/mappan.js sets data-names while a name is 8 px or more) */
+.ls-map:not([data-names]) .tm-region .wm-words { display: none; }
+.ls-map[data-tier="world"][data-names] .tm-region .wm-words { display: block; }
+.ls-map.world-map[data-tier] .wm-badges { display: block; }
+.ls-map .ls-badge { cursor: pointer; }
+.ls-map .ls-badge-disc { fill: #fbf6e8; stroke: #4a3522; stroke-width: 2.5; }
+.ls-map .ls-badge-name { font-size: 13px; font-weight: 800; fill: #23180c; paint-order: stroke; stroke: #fbf6e8; stroke-width: 4px; stroke-linejoin: round; letter-spacing: .02em; }
+.ls-map .ls-full { display: none; }
+.ls-map[data-wide] .ls-full { display: block; }
+.ls-map[data-wide] .ls-short { display: none; }
+.ls-map .ls-badge .tm-hit { fill: transparent; }
+/* while the places' names show, a region's badge is its name only, in capitals (as in the approved picture) */
+.ls-map[data-names] .ls-badge:not([data-ls-tour]) .ls-badge-disc, .ls-map[data-names] .ls-badge:not([data-ls-tour]) .ls-badge-icon { display: none; }
+.ls-map[data-names] .ls-badge:not([data-ls-tour]) .ls-badge-name { text-transform: uppercase; font-size: 15px; letter-spacing: .06em; fill: #3a2a14; }
+.ls-map .ls-badge:focus { outline: none; }
+.ls-map .ls-badge:focus-visible .ls-badge-disc, .ls-map .ls-badge:focus-visible .tm-hit { stroke: #fff; stroke-width: 4; }
+/* the tour's own balloon (src/tour/ui.js) stands at today's map's spot: the landscape map has its own badge for it */
+.ls-map [data-tour-balloon] { display: none; }

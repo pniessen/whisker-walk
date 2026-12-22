@@ -49,6 +49,8 @@ export const TREAT_COST = 10;
 const DEN_CAT_PET_RANGE = 2.2;
 // v21 3b Task 10: how close a perched cat must be to something on its ledge to knock it off.
 const KNOCK_REACH = 1.0;
+// A story's label may carry its own "the" ("the gardener's ball of twine"): the prompt adds one, so take it off first.
+export const bare = (/** @type {string} */ label) => label.replace(/^(?:the|a|an)\s+/i, '');
 const _vpos = new THREE.Vector3(); // scratch for villagerPos
 const _to = new THREE.Vector3(); // scratch for scanWorld bearings
 
@@ -397,7 +399,8 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
     }
   }
   // An area life's own offer (Lighthouse Point's kitten): its promptAt(catP) says the line, or null.
-  if (!s.prompt && own) {
+  // (a job's or story's own thing to pick up, in reach, outranks it: a gadget beside the jar must not take the button)
+  if (!s.prompt && own && !(s.carry && !s.carry.mouth.held && !s.perched && s.carry.items.nearest(catP, CARRY_REACH, true))) {
     s.prompt = { kind: 'area-life' };
     setPrompt(own);
   }
@@ -496,7 +499,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
     const item = carry.items.nearest(catP, CARRY_REACH, s.stepNear);
     if (item) {
       s.prompt = { kind: 'carry', data: item };
-      setPrompt(item.job && !item.label ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${item.label ?? carryLabel(item.kind)}`);
+      setPrompt(item.job && !item.label ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${bare(item.label ?? carryLabel(item.kind))}`);
     }
   }
   // The found yarn ball (controls review, 2026-11-19): picked up through the
@@ -596,7 +599,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   const move = !s.prompt && !s.perched ? hooks.move(s, k.player) : null;
   if (move) { s.prompt = { kind: 'move' }; setPrompt(move); }
   if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
-    s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
+    s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${bare(carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind))} down`);
   }
   if (!s.prompt) setPrompt(null); s.story?.offer(s, setPrompt); // (a place story's line, by its own things: src/placestory/)
 

@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Island beauty pass: water and weather (the meeting island's damp bank, weed and lily pads), from the bridge and the shore</title>
+<style>body { margin: 0; background: #4a7a8a; }</style>
+<!-- ?nature=0 hides the pass's two meshes (the "before" pictures); ?reduced=1 holds the still frame; ?t=SECONDS the walk's clock.
+     Driven by tools/verify/island-water-weather-shot.mjs: window.__spots, window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { waterRig } from '/src/render/water.js';
+  import { createWind } from '/src/render/wind.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { ISLAND_LAND, BRIDGE_DECK } from '/src/world/island.js';
+  import { createWaterDressing } from '/src/render/waterdress.js';
+  import { build as buildPines } from '/src/world/pines.js';
+
+  const q = new URLSearchParams(location.search);
+  const nature = q.get('nature') !== '0', reduced = q.get('reduced') === '1', T = Number(q.get('t') ?? 14);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xa9c8dc);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun(); sun.castShadow = false; scene.add(sun);
+  const wind = createWind({ reducedMotion: reduced });
+  const tier = { name: 'high', envIntensity: 0.45 };
+  const pines = buildPines(scene, { water: { quality: q.get('sparkle') === '1' ? tier : { name: 'low' }, reducedMotion: reduced }, wind }); // (the lake's sparkle shader, Beauty G-1, does not compile in this page: its water is drawn at the low look)
+  scene.add(createFill(pines.groundBounce), new THREE.HemisphereLight(0xcfe0ee, 0x56603e, 0.5));
+  const water = waterRig(pines.waterFx ?? []);
+  const dress = createWaterDressing(scene, { areaId: 'pines', areaData: pines, tier, reducedMotion: reduced, keepOut: [] }); // the walk's own wet bank, foam line and stones (walkdress.js)
+  const life = pines.life?.({ scene, reducedMotion: reduced, tier });
+  const names = [];
+  scene.traverse((o) => { if (/^naturewater:/.test(o.name)) { names.push(o.name); if (!nature) o.visible = false; } });
+  const cat = buildCat('tabby'); cat.visible = false; scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.05, 300);
+
+  const D = BRIDGE_DECK, L = Math.hypot(D.x2 - D.x1, D.z2 - D.z1), dx = (D.x2 - D.x1) / L, dz = (D.z2 - D.z1) / L;
+  const on = (u) => [D.x1 + (D.x2 - D.x1) * u, D.z1 + (D.z2 - D.z1) * u]; // u 0 = the island end, 1 = the shore end
+  const C = [ISLAND_LAND.x, ISLAND_LAND.z];
+  // [camera x, y, z, look x, y, z, cat x, z, cat yaw (null: no cat)]
+  const SPOTS = {
+    'walk-1-bridge-mid': () => { const [x, z] = on(0.55); return [x + dx * 1.5, 1.25, z + dz * 1.5, x - dx * 6 - dz * 4, 0.1, z - dz * 6 + dx * 4, null]; },
+    'walk-2-bridge-near': () => { const [x, z] = on(0.3); return [x + dx * 1.5, 1.25, z + dz * 1.5, x - dx * 6 + dz * 5, 0.1, z - dz * 6 - dx * 5, null]; },
+    'walk-3-shore': () => [10, 1.2, 3.5, C[0] - 4, 0.2, C[1] - 8, null],
+    'walk-4-from-the-north': () => [30, 1.2, 8.6, C[0] - 2, 0.2, C[1] - 9, null],
+    'close-rim': () => { const [x, z] = on(0.04); return [x + dx * 1.4 - dz * 0.9, 0.5, z + dz * 1.4 + dx * 0.9, x - dx * 3 - dz * 4.5, 0.0, z - dz * 3 + dx * 4.5, null]; },
+    'cat-on-the-bridge': () => { const [x, z] = on(0.42); return [x + dx * 3.2, 1.4, z + dz * 3.2, x - dx * 5, 0.2, z - dz * 5, [x, z]]; },
+    'wide': () => [14, 3.4, 12, C[0] - 4, 0, C[1] - 8, null],
+  };
+  const tick = (t) => { water.update?.(0.016); dress.update?.(0.016); life?.update?.(0.016, t, { x: 0, z: 0 }, camera, undefined); };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [cx, cy, cz, lx, ly, lz, catAt] = SPOTS[name]();
+    tick(T);
+    camera.position.set(cx, cy, cz); camera.lookAt(lx, ly, lz);
+    cat.visible = !!catAt;
+    if (catAt) { cat.position.set(catAt[0], 0.06, catAt[1]); cat.rotation.y = Math.atan2(dx, dz); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, nature: names, natureOn: nature });
+  window.__ready = true;
+</script>

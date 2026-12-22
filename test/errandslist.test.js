@@ -142,3 +142,59 @@ describe('a world errand in the list', () => {
     errands.dispose();
   });
 });
+
+describe('a world errand waiting to be started (play-test 2026-12-22)', () => {
+  const place = Object.keys(ERRAND_SPOTS).find((p) => errandsFor(p).includes('hop'));
+  const make = (at) => {
+    const cat = new THREE.Object3D();
+    cat.position.set(at.x, 0, at.z);
+    const log = createDiscoveryLog(createProgression(memStorage()));
+    const rows = [];
+    let drawn = 0;
+    const session = { cat, critters: { list: [] }, areaData: {}, race: null, job: null, scent: null, fx: null };
+    const errands = createWalkErrands(session, { scene: new THREE.Scene(), areaId: place, ground: FLAT_GROUND, seed: 1, log, hud: { setObjective() {} }, rows, onRows: () => { drawn += 1; } });
+    return { cat, rows, errands, drawn: () => drawn };
+  };
+  it('names the start in one line when she comes near it, and says what to do', () => {
+    const flag = ERRAND_SPOTS[place].hop;
+    const { errands } = make({ x: flag.x + 2, z: flag.z });
+    const p = errands.offer({ x: flag.x + 2, z: flag.z });
+    expect(p?.line).toMatch(/chalk/i);
+    expect(p?.line).toMatch(/run onto them/i);
+    expect(errands.offer({ x: flag.x + 20, z: flag.z + 60 })).toBeNull();
+  });
+  it("lists the nearest one in Today's errands with the way to it, and drops it once she runs one", () => {
+    const flag = ERRAND_SPOTS[place].hop;
+    const { errands, rows, drawn } = make({ x: flag.x + 20, z: flag.z });
+    errands.update(0.6);
+    expect(rows.length).toBe(0); // the started rows are never mixed with it
+    const goals = createGoals(() => 0.3, null);
+    const list = goalRows(goals, rows);
+    expect(list.at(-1).text).toMatch(/^Hop course: the chalk marks, to the (east|west|north|south)/);
+    expect(drawn()).toBe(1);
+    errands.update(0.6);
+    expect(drawn(), 'drawn when it changes, not every frame').toBe(1);
+    errands.dispose();
+  });
+});
+
+describe('while a place story step is open (play-test 2026-12-22)', () => {
+  it('holds back the dig-up-a-treasure tally and the way to an errand start, so the story line comes first', () => {
+    const goals = createGoals(() => 0.3, null);
+    const world = Object.assign([], { start: { id: 'start', text: 'Hop course: the chalk marks, to the east' } });
+    goals.goals.push({ id: 'dig-treasure', type: 'treasure', text: 'Dig up a treasure' });
+    const open = goalRows(goals, world, true);
+    expect(open.some((g) => g.type === 'treasure')).toBe(false);
+    expect(open.some((g) => /^Hop course/.test(g.text ?? ''))).toBe(false);
+    const shut = goalRows(goals, world, false);
+    expect(shut.some((g) => g.type === 'treasure')).toBe(true);
+    expect(shut.some((g) => /^Hop course/.test(g.text ?? ''))).toBe(true);
+  });
+  it('asks the story host whether a step is open', async () => {
+    const { storyOpen } = await import('../src/goals.js');
+    expect(storyOpen({ story: { cueOpen: () => true } })).toBe(true);
+    expect(storyOpen({ story: { cueOpen: () => false } })).toBe(false);
+    expect(storyOpen({})).toBe(false);
+    expect(storyOpen(null)).toBe(false);
+  });
+});

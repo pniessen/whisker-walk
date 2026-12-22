@@ -23,7 +23,7 @@ import { mulberry32 } from '../rng.js';
 
 export const RAILWAYHALT_NAME = 'Hazel Halt';
 export const RAILWAYHALT_BOUNDS = Object.freeze({ minX: -40, maxX: 40, minZ: -24, maxZ: 24 }); // the spec's 80 x 48 m box
-export const RAILWAYHALT_SPAWN = Object.freeze({ x: -2, z: -2 }); // on the Halt platform, looking east down the line
+export const RAILWAYHALT_SPAWN = Object.freeze({ x: 0, z: -2 }); // on the Halt platform, looking east down the line (east of the shelter, so the camera behind her clears its roof)
 
 const freeze = Object.freeze;
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
@@ -195,7 +195,7 @@ export const LOOK = freeze({
   rail: 0x8a8f96, engine: 0x3f7a52, coach: 0xd9b13b, // the rails; the little train (made up, no real loco)
 });
 export const RAILWAYHALT_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
-  [-2, -2], // the spawn, on the Halt platform
+  [0, -2], // the spawn, on the Halt platform
   [-8, -2.6], // the shelter and its bench
   [-14, -6.8], // the stationmaster's office door (it was inside the office's walls)
   [6, -5.4], // the signal box veranda, at the top of its stair (it was inside the box's walls)

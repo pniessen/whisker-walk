@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wattle Creek: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Wattle Creek slice 1 (the layout). The built place drawn with the game's renderer settings, a clear-day sun and fill, sky, fog, cat and follow camera (src/player.js, headless).
+     Driven by tools/verify/wattle-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera (the whole stack). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWattleStages } from '/src/world/wattlestages.js';
+  import { build } from '/src/world/wattle.js';
+  const addBark = await import('/src/world/wattlebark.js').then((m) => m.addBark, () => null); // (absent on main: the "before" run)
+  import * as PL from '/src/world/wattleplan.js';
+  const withGround = await import(/* @vite-ignore */ '/src/world/wattle' + 'ground.js').then((m) => m.withWattleGround, () => null); // (absent on main: the "before" run; the page does not run the life, so it adds the stones itself)
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWattleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  addBark?.({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums()); // the life stage's bark ribbons (the page does not run the life)
+  withGround?.({ dispose() {} }, { scene }, null);
+  (await import('/src/world/wattlewalls.js').then((m) => m.addWalls, () => null))?.({ dispose() {} }, { scene }); // the life stage's stone and walls
+  if (new URLSearchParams(location.search).has('before')) for (const o of [...scene.children]) if (o.name === 'wattlecorners:flat') scene.remove(o); // main as it was
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    spawn: [-38, 4, E],
+    'arrival-30': [-36, 4, E - 12],
+    'track-east': [-22, 4, E],
+    'track-mid': [-8, 4, E],
+    'grove-path': [30, -8, N],
+    'limb-close': { eye: [-36.0, 0.5, 2.6], look: [-33.2, 0.15, 0.0] },
+    'limb-mouth': { eye: [-33.4, 0.35, 3.4], look: [-32.9, 0.12, 1.4] },
+    'stones-close': { eye: [-29.6, 0.5, 6.0], look: [-32.4, 0.12, 8.2] },
+    'snag-close': { eye: [-15.5, 0.6, 3.2], look: [-12.6, 0.12, 0.8] },
+    'grove-limb-close': { eye: [31.4, 0.6, -11.6], look: [34.0, 0.12, -14.4] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      player.setAvatar(cat, 3.5);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, 0, z);
+      }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

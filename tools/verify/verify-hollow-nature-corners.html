@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Harvest Hollow nature corners: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place and its life with the game's sun, sky, cat and follow camera. ?before=1 hides the nature corners (everything else is main's); ?tier=low|lite picks the setting.
+     Driven by hollow-nature-corners-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHollowStages } from '/src/world/hollowstages.js';
+  import { build } from '/src/world/hollow.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const q = new URLSearchParams(location.search), tierName = q.get('tier') ?? 'high';
+  const tier = tierName === 'lite' ? { bare: true, rung: 7 } : tierName === 'low' ? { name: 'low', rung: 3 } : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHollowStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, tier });
+  const corners = scene.getObjectByName('hollow:corners'); // absent on main itself (the before pictures come from a checkout of origin/main)
+  if (q.get('before') && corners) corners.visible = false;
+
+  const N = 0, W = 90;
+  // [x, z, view yaw degrees (0 looks north, -z; 90 west), y of the cat]; six numbers [x, y, z, lookX, lookY, lookZ] put the camera by hand for a close view (the cat steps away).
+  const SPOTS = {
+    arrival: [0, 26, N, 0], 'lane-a': [0, 22, N, 0], 'lane-b': [0.6, 19, N + 8, 0], 'lane-c': [-0.6, 24.6, N - 20, 0],
+    'path-orchard': [-5.5, 0.4, W, 0], 'path-orchard-b': [-7.5, 0.2, W + 14, 0],
+    'close-log': [1.5, 0.55, 19.2, 3.4, 0.25, 21.7], 'close-stump': [-1.0, 0.5, 24.0, -2.6, 0.22, 22.0], 'close-windfall': [-9.0, 0.5, -0.3, -9.6, 0.2, 3.0],
+    'cat-log': [1.6, 25, N + 12, 0], 'cat-stump': [-1.6, 24.5, N - 12, 0],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    const [x, z, deg, y] = s.length === 6 ? [s[0], s[2], 0, 0] : s;
+    player.setAvatar(cat, 3.5);
+    cat.visible = true;
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = y; }
+    for (let k = 0; k < 60; k++) life.update(0.1, 0, cat.position, camera);
+    life.update(0, 0, cat.position, camera);
+    if (s.length === 6) { cat.position.set(-300, 0, -300); camera.position.set(s[0], s[1], s[2]); camera.lookAt(s[3], s[4], s[5]); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__lum = () => { const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0, 320, 200); const d = g.getImageData(0, 0, 320, 200).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; return Math.round((t / (d.length / 4)) * 100) / 100; }; // mean brightness, as brightness.py reads it
+  window.__stats = () => ({ lum: window.__lum(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  window.__ready = true;
+</script>

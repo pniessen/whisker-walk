@@ -734,9 +734,8 @@ describe('Venice S4: things to do between jobs', () => {
 // Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3): the story's lamp answers success and the
 // cord answers take, each at the thing with its line (src/answers/index.js, the ledger). A fake host: the story's own prompt() and interact().
 describe('every press answers: the Venice story', () => {
-  // The story's rules (src/placestory/venice/rules.js) take a press only at the step before its day's (lightLamp wants step 0, pickUpCord
-  // step 1 ...), so on the days the prompt shows, the press is refused and nothing changes. Each refused press answers "not yet" (a press
-  // is never silent); the off-by-one is the owner's to decide (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3).
+  // The story's day is the step plus one (src/placestory/venice/rules.js dayOf): step 0 is the lamps, so a new save begins and every press the prompt
+  // offers is taken by the rules (it was one step behind, and the story never began: play-test 2026-12-22). A fake host: the story's own prompt() and interact().
   const host = (step) => {
     const rec = { step, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
     const audio = { trill() {}, chime() {}, tick() {}, peep() {}, findChime() {}, landThump() {} };
@@ -755,28 +754,29 @@ describe('every press answers: the Venice story', () => {
       walk: { audio },
     };
   };
-  it('a lamp press on day one is offered, refused by the rules, and answered not yet; the story does not move', async () => {
+  it('a new save: three lamps light, and the story walks on to its end with the real rules', async () => {
     const { story } = await import('../src/placestory/venice/index.js');
     const L = await import('../src/placestory/venice/layout.js');
-    const ANS = await import('../src/answers/index.js');
-    const h = host(1);
+    const { venetiaCue } = await import('../src/placestory/venice/cue.js');
+    const h = host(0);
     const s = story.start(h);
-    expect(s.prompt(L.LAMPS[0])).toMatch(/to light the lamp/);
-    s.interact();
-    expect(ANS.getLedger()?.lastKind).toBe('notyet');
-    expect(ANS.getLedger()?.lastLine).toBe('Not yet: try something else.');
+    expect(s.cue()).toMatchObject({ goal: L.LAMPS[0] }); // a new player is told where to go at once
+    for (const lamp of L.LAMPS) { expect(s.prompt(lamp), 'lamp').toMatch(/to light the lamp/); s.interact(); }
     expect(h.rec.step).toBe(1);
-  });
-  it('a cord press on day two is offered, refused by the rules, and answered not yet; the story does not move', async () => {
-    const { story } = await import('../src/placestory/venice/index.js');
-    const L = await import('../src/placestory/venice/layout.js');
-    const ANS = await import('../src/answers/index.js');
-    const h = host(2);
-    const s = story.start(h);
-    expect(s.prompt(L.WELL)).toMatch(/to pick up the cord/);
-    s.interact();
-    expect(ANS.getLedger()?.lastKind).toBe('notyet');
+    expect(s.prompt(L.WELL)).toMatch(/to pick up the cord/); s.interact();
     expect(h.rec.step).toBe(2);
+    expect(s.prompt(L.GLASS_BELL_SPOT)).toMatch(/to take the bell/); s.interact();
+    expect(h.rec.step).toBe(3);
+    expect(s.prompt(L.BELL_HOOK)).toMatch(/to hang the bell/); s.interact();
+    expect(h.rec.step).toBe(4);
+    expect(s.prompt(L.GONDOLA_START)).toMatch(/to ride the gondola/); s.interact();
+    expect(h.rec.step).toBe(5);
+    expect(venetiaCue(s.state, L.WELL)).toBeNull();
+  });
+  it('every step shows a cue, from the first lamp to the gondola', async () => {
+    const { venetiaCue } = await import('../src/placestory/venice/cue.js');
+    const { readState } = await import('../src/placestory/venice/rules.js');
+    for (const step of [0, 1, 2, 3, 4]) expect(venetiaCue(readState({ step, flags: step === 4 ? 8 : 0, slot: [step ? 7 : 0, 0, 0, 0] }), { x: 0, z: 0 }), `step ${step}`).toBeTruthy();
   });
 });
 
@@ -958,6 +958,82 @@ describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only 
     expect(readSource('src/ui/homebaseclick.js')).toContain('onStartWalk({ duskMode: false, watch:');
     expect(readSource('src/main.js')).toContain('requestReplay(place, opts.watch)');
     expect(readSource('src/ui/homebase.js')).toContain("e.code === 'KeyE'");
+  });
+});
+
+// ---- beauty pass: big plants (venicegreen.js: two plane trees on the north bank, two tubs at the lane's mouth; the nature kit's makeTreeCrown and makeShrub) ----------------
+const GRN = await import('../src/world/venicegreen.js');
+const { createKit: greenKit } = await import('../src/world/venicekit.js');
+
+describe('Venice: beauty pass (big plants)', () => {
+  const spots = [...GRN.TREES, ...GRN.TUBS];
+  const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) n += (m.geometry.attributes.position.count / 3) * (m.count ?? 1); }); return n; };
+  const make = (/** @type {any} */ o = {}) => { const scene = new THREE.Scene(); return { scene, g: GRN.createGreenery({ scene, ...o }) }; };
+
+  it('stands every plant inside the bounds, off the paths, the colliders, the water and the story points', () => {
+    const clear = [...P.SCENICS, ...P.FINDS, P.LAMP_HOOK, P.PARCEL_PICKUP, ...P.LAMP_CALM.stones, ...P.PIGEONS, ...P.PIGEON_LANDS, ...P.CAFES];
+    for (const p of spots) {
+      expect(inside(p.x, p.z, 2), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z}) path`).toBeGreaterThan(0.5);
+      for (const c of P.veniceColliders().filter((k) => Math.hypot(k.x - p.x, k.z - p.z) > 0.01)) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `(${p.x}, ${p.z}) collider`).toBeGreaterThan(0.25);
+      for (const s of clear) expect(Math.hypot(s.x - p.x, s.z - p.z), `(${p.x}, ${p.z}) near ${s.x}, ${s.z}`).toBeGreaterThan(2.5);
+      for (const w of P.WATERS) expect(p.x < w.minX || p.x > w.maxX || p.z < w.minZ || p.z > w.maxZ, `(${p.x}, ${p.z}) in ${w.id}`).toBe(true);
+    }
+  });
+  it('is plain seeded data: two builds make the same plants, and the trees differ in size and turn', () => {
+    const a = make(), b = make();
+    const key = (/** @type {{ g: ReturnType<typeof GRN.createGreenery> }} */ r) => r.g.parts.map((p) => /** @type {THREE.InstancedMesh} */ (p.object.children[0]).instanceMatrix.array.join(','));
+    expect(key(b)).toEqual(key(a));
+    expect(new Set(GRN.TREES.map((t) => t.scale)).size).toBe(GRN.TREES.length);
+    expect(new Set(GRN.TREES.map((t) => t.yaw)).size).toBe(GRN.TREES.length);
+    a.g.dispose(); b.g.dispose();
+  });
+  it('gives every trunk and tub a collider, and keeps the tubs off every door', () => {
+    const cols = P.veniceColliders();
+    for (const p of spots) expect(cols.some((c) => c.x === p.x && c.z === p.z && c.r >= 0.3), `(${p.x}, ${p.z})`).toBe(true);
+    const units = P.houseUnits().filter((u) => u.z > 15 && u.z < 21 && u.x > -16 && u.x < 16);
+    for (const t of GRN.TUBS) for (const u of units) { // a door stands a quarter of the front from the unit's middle, on one side: stay clear of both
+      for (const d of [-0.25, 0.25]) expect(Math.abs(t.x - (u.x + d * u.w)), `tub ${t.x} door of ${u.x}`).toBeGreaterThan(t.r + 0.58);
+    }
+  });
+  it('costs at most three draws and 2500 triangles in all (plants, stone rings and tubs); every plant stays on LOW and LITE, in a cheaper shape', () => {
+    const kit = greenKit();
+    GRN.drawPlanters(kit);
+    const stone = kit.meshes().reduce((n, m) => n + trisOf(m), 0);
+    const hi = make({ tier: 'high' }), lo = make({ tier: 'low' }), lite = make({ tier: 'lite' });
+    expect(hi.g.stats.draws).toBeLessThanOrEqual(3);
+    expect(stone + trisOf(hi.scene)).toBeLessThanOrEqual(2500);
+    for (const r of [hi, lo, lite]) expect(r.g.parts.reduce((n, p) => n + p.stats.count, 0), 'every tree and tub drawn').toBe(spots.length);
+    expect(trisOf(lo.scene)).toBeLessThan(trisOf(hi.scene));
+    expect(trisOf(lite.scene)).toBeLessThanOrEqual(trisOf(lo.scene));
+    for (const r of [hi, lo, lite]) r.g.dispose();
+  });
+  it('casts shade from the crowns on every setting, not from the tubs', () => {
+    for (const tier of ['high', 'low', 'lite']) {
+      const { g } = make({ tier });
+      expect(g.parts[0].stats.shadowTriangles, tier).toBeGreaterThan(0);
+      expect(g.parts[1].stats.shadowTriangles, tier).toBe(0);
+      g.dispose();
+    }
+  });
+  it('holds one still frame under reduced motion and frees everything on dispose', () => {
+    const { scene, g } = make({ reducedMotion: true });
+    const u = /** @type {any} */ (/** @type {THREE.Mesh} */ (g.parts[0].object.children[0]).material).userData.plantUniforms;
+    const before = u.uTime.value;
+    g.update(1, { x: -5, z: 2 }); g.update(9, { x: -5.5, z: 2.4 });
+    expect(u.uTime.value).toBe(before);
+    expect(scene.children).toHaveLength(2);
+    g.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is part of the stage: its life makes the greens and its draw makes the stone', () => {
+    expect(readSource('src/world/venicestageb.js')).toContain('createGreenery(ctx)');
+    expect(readSource('src/world/venicestageb.js')).toContain('drawPlanters(kit)');
+    const scene = new THREE.Scene();
+    const life = build(new THREE.Scene()).life({ scene });
+    expect(scene.children.some((o) => o.name === 'venice:green')).toBe(true);
+    life.dispose();
+    expect(scene.children.some((o) => o.name === 'venice:green')).toBe(false);
   });
 });
 
@@ -1457,5 +1533,155 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
     const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
     expect(named(scene, 'venice:landmark')).toEqual([]);
     life.dispose();
+  });
+});
+
+// ---- play-test 2026-12-22, point 8: the paw trail to the parcel's door goes along the streets and over the bridges, never into the water ----
+describe('Venice: the parcel\'s paw trail', () => {
+  it('turns between the pick-up and every door on dry ground only, over the bridges', async () => {
+    const { trailVia, trailRoute } = await import('../src/trailroute.js');
+    const { PARCEL_DOORS } = await import('../src/jobs/places/venicedata.js');
+    const from = P.PARCEL_PICKUP;
+    const inWater = (x, z) => P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ && !w.decks.some((d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ));
+    for (const door of PARCEL_DOORS) {
+      const via = trailVia('venice', from, door);
+      expect(via.length, `a bend on the way to ${door.x},${door.z}`).toBeGreaterThan(0);
+      const pts = [from, ...via, door];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const n = Math.ceil(Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z) / 0.5);
+        for (let k = 0; k <= n; k++) {
+          const x = pts[i].x + ((pts[i + 1].x - pts[i].x) * k) / n, z = pts[i].z + ((pts[i + 1].z - pts[i].z) * k) / n;
+          expect(inWater(x, z), `water at ${x.toFixed(1)},${z.toFixed(1)} on the way to ${door.x},${door.z}`).toBe(false);
+        }
+      }
+    }
+    expect(trailRoute('venice', from, PARCEL_DOORS[0]).lift(0, 6)).toBeGreaterThan(0.5); // (the prints climb the hump)
+    expect(trailRoute('venice', from, PARCEL_DOORS[0]).lift(-10, 20)).toBe(0);
+  });
+  it('runs straight when the way is clear, and other places keep their own routes', async () => {
+    const { trailVia } = await import('../src/trailroute.js');
+    expect(trailVia('venice', { x: 0, z: 20 }, { x: 0, z: 14 })).toEqual([]);
+    expect(trailVia('park', { x: -20, z: 18 }, { x: 27, z: -13 })).toEqual([]);
+  });
+});
+
+// ---- play-test 2026-12-22, point 7: the pigeons' sitting spot is at the drawn well and shows itself ----
+describe('Venice: the pigeons\' sitting spot', () => {
+  it('lies at the well in the square (not metres from it), clear of the well, and shows a pool of light and a sitting cat', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    await loadPlace('venice');
+    const last = RECIPES_BY_PLACE.venice.find((r) => r.id === 'venice-pigeons').resolve(1).steps.at(-1);
+    const gap = Math.hypot(last.where.x - P.WELL.x, last.where.z - P.WELL.z);
+    expect(gap).toBeGreaterThan(0.9); // outside the well's collider (0.8) and its rim
+    expect(gap).toBeLessThan(2.5); // and close enough that she knows it is the well
+    expect(last.fx).toEqual(expect.arrayContaining(['sitspot', 'lightpool']));
+    expect(last.beacon.pools[0]).toMatchObject({ x: last.where.x, z: last.where.z });
+    expect(last.kidSays).not.toMatch(/\{Act\}/); // (the step is done by walking in: no press is offered, so none is promised)
+  });
+});
+
+const VU = await import('../src/world/veniceundergrowth.js');
+describe('Venice: beauty pass "undergrowth" (wall-foot grass and wall flowers beside the arrival path)', () => {
+  const make = async (extra = {}) => { const scene = new THREE.Scene(); const u = VU.addUndergrowth({ scene, ...extra }); await u.ready; return { scene, u }; };
+  const tris = (u) => u.parts.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = async () => [...(await VU.tuftPlacements()), ...VU.daisyPlacements()];
+  const pos = (u) => u.parts.map((p) => { const out = []; p.object.traverse((o) => { if (o.isInstancedMesh) out.push(Array.from(o.instanceMatrix.array)); }); return out; });
+  it('is two instanced meshes (two draw calls) under 2,500 triangles, and goes away with dispose', async () => {
+    const { scene, u } = await make();
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:undergrowth-grass', 'venice:undergrowth-daisies']);
+    expect(u.parts.reduce((n, p) => n + p.stats.draws, 0)).toBe(2);
+    expect(tris(u)).toBeLessThanOrEqual(2500);
+    u.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same plants for the same seed, and a still frame under reduced motion', async () => {
+    expect(await spots()).toEqual(await spots());
+    const a = await make({ reducedMotion: true }), b = await make({ reducedMotion: true });
+    a.u.update(1, { x: 0, z: 24 }); b.u.update(50, { x: 0, z: 24 });
+    expect(pos(a.u)).toEqual(pos(b.u));
+  });
+  it('stays inside its drifts, off every path and every collider, clear of the finds, and keeps the grass at the kit\'s own size', async () => {
+    const list = await spots();
+    expect((await VU.tuftPlacements()).length).toBeGreaterThan(30);
+    expect(VU.daisyPlacements()).toHaveLength(VU.DAISIES);
+    for (const s of list) {
+      expect(VU.DRIFTS.some((d) => s.x >= d.minX && s.x <= d.maxX && s.z >= d.minZ && s.z <= d.maxZ), `(${s.x}, ${s.z}) in a drift`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `(${s.x}, ${s.z}) off paths`).toBeGreaterThanOrEqual(0.5);
+      for (const c of P.veniceColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, `(${s.x}, ${s.z}) off colliders`).toBeGreaterThan(0.3);
+      expect(VU.undergrowthOk(s.x, s.z)).toBe(true);
+      expect(VU.wallGap(s.x, s.z), `(${s.x}, ${s.z}) within 0.6 m of a wall`).toBeLessThanOrEqual(0.6);
+      for (const d of VU.doors()) expect(Math.hypot(s.x - d.x, s.z - d.z), `(${s.x}, ${s.z}) 1 m clear of a door`).toBeGreaterThanOrEqual(1);
+    }
+    for (const d of VU.DRIFTS) expect(inside(d.minX, d.minZ) && inside(d.maxX, d.maxZ)).toBe(true);
+    for (const d of VU.DRIFTS) for (const s of [...P.FINDS, ...P.SCENICS]) expect(s.x < d.minX || s.x > d.maxX || s.z < d.minZ || s.z > d.maxZ).toBe(true);
+  });
+  it('takes the grass colour from the stone: olive and straw, never a lawn green', () => {
+    const r = (c) => (c >> 16) & 255, g = (c) => (c >> 8) & 255, b = (c) => c & 255;
+    for (const c of [VU.OLIVE, ...VU.STRAW]) { expect(r(c)).toBeGreaterThan(b(c) + 40); expect(g(c) - r(c)).toBeLessThan(25); }
+  });
+  it('draws about half on LOW (the kit\'s own halving, not halved again) and nothing on LITE', async () => {
+    const high = tris((await make()).u), low = tris((await make({ tier: { rung: 3 } })).u), lite = await make({ tier: { rung: 6 } }), bare = await make({ tier: { bare: true } });
+    expect(low).toBeLessThanOrEqual(high / 2 + 1);
+    expect(lite.u.parts).toHaveLength(0);
+    expect(lite.scene.children).toHaveLength(0);
+    expect(bare.u.parts).toHaveLength(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', async () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    await life.under.ready;
+    expect(scene.getObjectByName('venice:undergrowth-grass')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:undergrowth-grass')).toBeUndefined();
+  });
+});
+
+describe('Venice: beauty pass (wild animals)', () => {
+  const make = async (extra = {}) => { const VW = await import('../src/world/venicewild.js'); const scene = new THREE.Scene(); return { VW, scene, w: VW.createVeniceWild({ scene, ...extra }) }; };
+  const state = (w) => w.wild.animals.map((a) => [a.x, a.z].map((v) => Math.round(v * 1e4) / 1e4));
+  const run = async (extra, steps = 240) => { const { w } = await make(extra); for (let i = 0; i < steps; i++) w.update(1 / 30, { x: 0, z: 24 }); const out = { s: state(w), info: w.info }; w.dispose(); return out; };
+  it('draws a crab and two lizards as one mesh, one draw call, under 2,500 triangles', async () => {
+    const { VW, scene, w } = await make();
+    expect(w.info.count).toBe(3);
+    expect(w.info.drawCalls).toBe(1);
+    expect(w.info.triangles).toBeLessThanOrEqual(2500);
+    expect(VW.WILD.map((a) => a.kind)).toEqual(['lizard', 'crab', 'lizard']);
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:wild']);
+    w.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same animals for the same seed, and a still frame under reduced motion that does not move', async () => {
+    expect(await run({})).toEqual(await run({}));
+    const a = await run({ reducedMotion: true }, 1), c = await run({ reducedMotion: true }, 300);
+    expect(a.s).toEqual(c.s);
+  });
+  it('keeps every animal inside the town, off the paths, the water and every collider, however long it walks', async () => {
+    const { VW } = await make();
+    const { s } = await run({}, 900);
+    s.forEach(([x, z], i) => {
+      expect(x).toBeGreaterThan(P.VENICE_BOUNDS.minX);
+      expect(x).toBeLessThan(P.VENICE_BOUNDS.maxX);
+      expect(P.pathGap(x, z), `animal ${i}`).toBeGreaterThan(0.3);
+      expect(P.WATERS.some((q) => x > q.minX && x < q.maxX && z > q.minZ && z < q.maxZ), `animal ${i} in water`).toBe(false);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - x, c.z - z) - c.r, `animal ${i}`).toBeGreaterThan(0.1);
+    });
+    for (const a of VW.WILD) {
+      expect(P.pathGap(a.x, a.z)).toBeGreaterThan(0.5);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - a.x, c.z - a.z) - c.r).toBeGreaterThan(0.2);
+    }
+  });
+  it('draws two lizards (a half) on LOW, nothing on LITE', async () => {
+    const high = (await make()).w.info.triangles, low = await make({ tier: { rung: 3 } }), lite = await make({ tier: { rung: 6 } }), bare = await make({ tier: { bare: true } });
+    expect(low.w.info.triangles).toBeLessThanOrEqual(high / 2);
+    expect(lite.w.info.count).toBe(0);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(bare.w.info.count).toBe(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    expect(scene.getObjectByName('venice:wild')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:wild')).toBeUndefined();
   });
 });
