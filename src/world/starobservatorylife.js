@@ -11,7 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import { paint, place } from './starobservatorykit.js';
 import { QUILL, FIREFLIES, MOTHS, SOUND_SPOTS, CLOUD, SHOOTING_STAR } from './starobservatorylifeplan.js';
 import * as Q from './starobservatorylifepose.js';
-import { thinCloud } from './starobservatorynight.js';
+import { thinCloud, softDot, points } from './starobservatorynight.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -69,10 +69,13 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
 
   // ---- the fireflies: one InstancedMesh of small round glows, white-green, never gold ----
   const nFly = bare ? Math.ceil(FIREFLIES.n / 2) : FIREFLIES.n;
-  const flyGeo = new THREE.IcosahedronGeometry(0.2, 1), flyMat = new THREE.MeshBasicMaterial({ color: 0xc4ff8a, transparent: true, opacity: 0.9, depthWrite: false });
+  const flyGeo = new THREE.IcosahedronGeometry(0.035, 0), flyMat = new THREE.MeshBasicMaterial({ color: 0xeaffb4, transparent: true, opacity: 0.95, depthWrite: false }); // a tiny pale warm core
   const flies = new THREE.InstancedMesh(flyGeo, flyMat, nFly);
   flies.name = 'starobservatory:fireflies'; flies.frustumCulled = false; mark(flies);
-  group.add(flies);
+  const flyDot = softDot(32, 0), flyGlow = points(new Array(nFly * 3).fill(0), new Array(nFly * 3).fill(0), flyDot, 0.6, true, 'starobservatory:firefly-glow'); // the soft halo round each, fading with its glow
+  mark(flyGlow); flyGlow.renderOrder = 1; flyGlow.userData.sky = false;
+  const glowPos = /** @type {THREE.BufferAttribute} */ (flyGlow.geometry.attributes.position), glowCol = /** @type {THREE.BufferAttribute} */ (flyGlow.geometry.attributes.color);
+  group.add(flies, flyGlow);
 
   // ---- the moths: two small cream wings each, flapping ----
   const wing = new THREE.BufferGeometry();
@@ -120,11 +123,12 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
     quillHeadMesh.rotation.set(0, headYaw, 0);
     for (let i = 0; i < nFly; i++) {
       Q.fireflyPose(i, T, fp);
-      const s = 0.4 + fp.glow * 0.8;
+      const s = 0.25 + fp.glow * 0.9;
       dummy.position.set(fp.x, fp.y, fp.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s, s); dummy.updateMatrix();
       flies.setMatrixAt(i, dummy.matrix);
+      glowPos.setXYZ(i, fp.x, fp.y, fp.z); glowCol.setXYZ(i, 0.62 * fp.glow, 0.72 * fp.glow, 0.34 * fp.glow);
     }
-    flies.instanceMatrix.needsUpdate = true;
+    flies.instanceMatrix.needsUpdate = true; glowPos.needsUpdate = true; glowCol.needsUpdate = true;
     for (let i = 0; i < MOTHS.stones.length; i++) {
       Q.mothPose(i, T, mp);
       dummy.position.set(mp.x, mp.y, mp.z); dummy.rotation.set(0, T * 0.9 + i, mp.flap * 0.7); dummy.scale.set(2.2, 2.2, 2.2); dummy.updateMatrix();
@@ -159,6 +163,7 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
       for (const g of [bodyGeo, headGeo, flyGeo, wing, hogGeo, lampGeo, starGeo]) g.dispose();
       for (const m of [mat, flyMat, wingMat, lampMat, starMat]) m.dispose();
       thin.dispose();
+      flyGlow.geometry.dispose(); /** @type {THREE.Material} */ (flyGlow.material).dispose(); flyDot.dispose();
       flies.dispose(); moths.dispose();
     },
   };

@@ -168,7 +168,7 @@ export const LOOK = Object.freeze({
   top: 0x3a3f8f, horizon: 0xc98aa8, // the sky: indigo above, rose at the horizon
   hill: 0x6f7fa8, path: 0x9a90b8, // moonlit hill grass; the pale stone of the lamp path and the ring walk
   dome: 0xe8e4da, hut: 0xb08a5a, stone: 0x8f86a8, // the white dome; the hut's wood; the lamp stones' grey
-  water: 0x9aa8d8, // the mirror pond, still and bright
+  water: 0x3c4880, // the mirror pond: deep night blue and still, so the stars and the dome show in it
   lamp: 0xffe9a8, slit: 0x2a3160, // the warm lamp pools (additive quads, a later slice); the slit, dark blue and the only dark shape
 });
 
