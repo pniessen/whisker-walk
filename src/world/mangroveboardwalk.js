@@ -51,7 +51,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...LIGHT },
       evening: true, // the walk's one switch for "no weather": the warm low sun is the place's own light
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} }, // the heron, the crabs and the mudskippers (lazy)
     };
   });
 }
