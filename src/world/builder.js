@@ -39,7 +39,7 @@ export { smoothstep } from './horizonmath.js';
 export { sideTint, ROOFTOP_SALT, rooftopSpots } from './horizonskyline.js';
 export { EDGE_STYLES, edgeSpots } from './horizonedge.js';
 export { horizonBand } from './horizonband.js';
-export { mergedNoCast, surfNoMap } from './meshkit.js';
+export { mergedNoCast, surfNoMap } from './meshkit.js'; export { viewClearMaterial } from './natureplantclear.js'; // the view hole (trees never hide the cat) is the world kit's: any world's own tree material, the nature kit and the walk share it, fetched once
 
 export const mat = (/** @type {THREE.ColorRepresentation} */ color) => litMaterial(color);
 
