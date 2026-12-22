@@ -775,3 +775,37 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     expect(tris).toBeLessThan(1000);
   });
 });
+
+// Rock and bark beauty pass: the weathered rock (lichen, pits, mottle, foot moss) is shader colour on the existing rock, so it adds no geometry.
+describe('weathered Gorge rock (rock and bark)', async () => {
+  const { weatherRock, ROCK_WEATHER_FRAGMENT } = await import('../src/world/gorgeweather.js');
+  const { patchRockMaterial } = await import('../src/world/rockshade.js');
+  const rockOf = () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BufferGeometry(), patchRockMaterial(new THREE.MeshStandardMaterial())));
+    return g;
+  };
+  const compiled = (/** @type {THREE.Group} */ g) => {
+    const shader = /** @type {any} */ ({ ...THREE.ShaderLib.standard, uniforms: {} });
+    /** @type {any} */ (/** @type {THREE.Mesh} */ (g.children[0]).material).onBeforeCompile(shader, null);
+    return shader.fragmentShader;
+  };
+
+  it('the high tier gets it on top of the rock patch; the low tiers draw none', () => {
+    for (const q of ['high', { name: 'high' }, undefined]) {
+      const g = rockOf(); weatherRock(g, q);
+      const s = compiled(g);
+      expect(s).toContain('wlcol'); expect(s).toContain('rockHash');
+    }
+    for (const q of ['low', { name: 'low' }]) {
+      const g = rockOf(); weatherRock(g, q);
+      expect(compiled(g)).not.toContain('wlcol');
+    }
+  });
+
+  it('is still (no clock, no branch, no texture) and keeps the rock program key', () => {
+    expect(ROCK_WEATHER_FRAGMENT).not.toMatch(/\bif\s*\(|\bfor\s*\(|\bsin\s*\(|texture|uTime|time/);
+    const mat = /** @type {THREE.Material} */ (/** @type {THREE.Mesh} */ (built.rockFaces).material);
+    expect(mat.customProgramCacheKey()).toContain('gorge-rock-v3');
+  });
+});

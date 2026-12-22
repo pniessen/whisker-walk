@@ -24,7 +24,7 @@ import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
 import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
-import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
+import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js'; import { weatherRock } from './gorgeweather.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 import {
   CAVE_COLORS, CAVE_PATH_CLEAR, CAVE_FIND_CLEAR, CRYSTAL_SIZE, caveFinds, cavePathDist, caveClear, chamberOf, chamberRockAt,
@@ -1525,7 +1525,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     mouths: /** @type {any} */ (GORGE_ROCK_MOUTHS), tint: gorgeRockTint, tintKey: GORGE_ROCK_TINT_KEY,
   });
   rock.name = 'gorgeRock';
-  wetRock(rock, water.quality); // dark seep streaks down the walls (beauty GRG-1)
+  wetRock(rock, water.quality); weatherRock(rock, water.quality); // dark seep streaks (GRG-1); lichen, pits and moss
   // Lip stones and bands warm, not grey (gorgelight; colour only: caches and tints untouched).
   warmStones(/** @type {THREE.Mesh} */ (rock.getObjectByName('lips')).geometry);
   scene.add(rock);
