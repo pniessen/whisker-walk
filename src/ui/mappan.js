@@ -22,6 +22,8 @@ import { WORLD_VIEW } from './territorymap.js';
 import { badgesHtml } from './mapbadges.js';
 import { MAPLANDS } from '../maplands.js';
 import { pagePoint } from '../touchinput.js';
+import { tourSeam } from '../tourflag.js';
+import { landscapePan } from './landscapepan.js';
 import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale, homeFloor } from './mapframe.js';
 export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
 
@@ -66,10 +68,11 @@ export function panView(view, dxPx, dyPx, box, world) {
 
 // Zoom by `factor` about the box point [px, py]: the board point under it
 // stays under it, within the scale limits.
-export function zoomView(view, factor, [px, py], box, world, minScale) {
+/** @typedef {{ world: (box: { w: number, h: number }) => number, land: (box: { w: number, h: number }) => number }} Scales the tiers of a map other than today's (the landscape map) */
+export function zoomView(view, factor, [px, py], box, world, minScale, /** @type {Scales | undefined} */ scales = undefined) {
   const scale = box.w / view.w;
-  const landFloor = homeFloor(box, minScale);
-  const worldFloor = worldTierScale(world, box);
+  const landFloor = scales ? scales.land(box) : homeFloor(box, minScale);
+  const worldFloor = scales ? scales.world(box) : worldTierScale(world, box);
   const lo = Math.min(landFloor, worldFloor);
   const next = clamp(scale * factor, lo, MAX_ZOOM * landFloor);
   const bx = view.x + px / scale;
@@ -84,13 +87,14 @@ export function zoomView(view, factor, [px, py], box, world, minScale) {
 // floor she was, so a map at its floor (an iPad's whole world) stays at the
 // new box's floor. Without it the scale is the view's width in this box.
 const shapedFor = (view, box) => Math.abs(view.w * box.h - view.h * box.w) <= 1e-6 * view.w * box.h;
-function refit(view, box, world, minScale, from = /** @type {{ w: number, h: number } | null} */ (null)) {
-  const home = homeFloor(box, minScale);
-  const lo = Math.min(home, worldTierScale(world, box));
+function refit(view, box, world, minScale, from = /** @type {{ w: number, h: number } | null} */ (null), /** @type {Scales | undefined} */ scales = undefined) {
+  const floor = (/** @type {{ w: number, h: number }} */ b) => (scales ? scales.land(b) : homeFloor(b, minScale));
+  const home = floor(box);
+  const lo = Math.min(home, scales ? scales.world(box) : worldTierScale(world, box));
   let scale = box.w / view.w;
   if (shapedFor(view, box) && scale >= lo - 1e-9 && scale <= MAX_ZOOM * home + 1e-9) return clampView(view, world);
   if (from && from.w > 0 && from.h > 0 && shapedFor(view, from)) {
-    scale = home * ((from.w / view.w) / homeFloor(from, minScale));
+    scale = home * ((from.w / view.w) / floor(from));
   }
   const s = clamp(scale, lo, MAX_ZOOM * home);
   const w = box.w / s;
@@ -111,6 +115,9 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   };
   const box0 = readBox();
   if (!box0) return null;
+  // the landscape map (?landscape=1, ui/landscapepan.js): its own drawing, spots, frame and tiers
+  const ls = landscapePan(svg, targets);
+  if (ls) ({ world, targets, focus } = ls);
   // the "where next" ring (src/nextplace.js), drawn here so the start-up download does not carry it
   const next = targets.find((t) => t.next);
   if (next && svg.ownerDocument?.createElementNS) {
@@ -120,18 +127,20 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     svg.appendChild(ring);
   }
   const minScale = minScaleFor(targets);
+  /** @type {Scales | undefined} */
+  const scales = ls ? { world: ls.world_, land: (b) => ls.land(b, minScale) } : undefined;
+  const wScale = (/** @type {{ w: number, h: number }} */ b) => (scales ? scales.world(b) : worldTierScale(world, b));
+  const lScale = (/** @type {{ w: number, h: number }} */ b) => (scales ? scales.land(b) : landTierScale(world, b));
 
   const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), tier: 'land', detach };
-  const names = keepNamesIn(svg, minScale);
+  const names = ls ? (/** @type {{ x: number, y: number, w: number, h: number }} */ v) => ls.words(v, box, minScale) : keepNamesIn(svg, minScale);
   let boxPx = box0.w; // the map's width on screen
   let box = box0; // initialize before show() uses it
 
   const show = (v) => {
     api.view = v;
     const scale = box.w / v.w;
-    const worldScale = worldTierScale(world, box);
-    const landScale = landTierScale(world, box);
-    const newTier = tierOf(scale, worldScale, landScale);
+    const newTier = tierOf(scale, wScale(box), lScale(box));
     if (newTier !== api.tier) {
       api.tier = newTier;
       svg.setAttribute?.('data-tier', newTier);
@@ -146,7 +155,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     onView(v);
   };
   const at = focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2];
-  show(finite(view) ? refit(view, box0, world, minScale) : startView(world, box0, at, minScale, targets));
+  show(finite(view) ? refit(view, box0, world, minScale, null, scales) : ls ? ls.start(box0, minScale) : startView(world, box0, at, minScale, targets));
 
   // Pointers down on the map, by id; the box is read once per gesture.
   const pointers = new Map();
@@ -177,7 +186,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
       box = readBox() ?? box;
       boxPx = box.w;
       // the box may have changed shape since the last gesture (rotation); tier scales recalculated in show()
-      change(refit(api.view, box, world, minScale, was));
+      change(refit(api.view, box, world, minScale, was, scales));
     }
     pointers.set(e.pointerId, pp(e));
     if (pointers.size === 1) start = pp(e);
@@ -198,7 +207,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
         // the board point under the old midpoint follows it to the new one,
         // then the zoom is about the new midpoint
         let v = panView(api.view, now.mid[0] - pinch.mid[0], now.mid[1] - pinch.mid[1], box, world);
-        v = zoomView(v, now.dist / pinch.dist, [now.mid[0] - box.left, now.mid[1] - box.top], box, world, minScale);
+        v = zoomView(v, now.dist / pinch.dist, [now.mid[0] - box.left, now.mid[1] - box.top], box, world, minScale, scales);
         change(v);
       }
       pinch = now;
@@ -236,7 +245,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const b = readBox();
     const dy = Number(e.deltaY);
     if (!b || !Number.isFinite(dy) || dy === 0) return;
-    change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [pp(e).x - b.left, pp(e).y - b.top], b, world, minScale));
+    change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [pp(e).x - b.left, pp(e).y - b.top], b, world, minScale, scales));
   }
 
   // One zoom step about the box centre: step one tier (world -> land -> place or vice versa).
@@ -245,8 +254,8 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const b = readBox();
     if (!b || !api.view) return;
     const scale = b.w / api.view.w;
-    const worldScale = worldTierScale(world, b);
-    const landScale = landTierScale(world, b);
+    const worldScale = wScale(b);
+    const landScale = lScale(b);
     const curTier = tierOf(scale, worldScale, landScale);
 
     let targetScale;
@@ -263,11 +272,12 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     }
 
     const factor = targetScale / scale;
-    change(zoomView(api.view, factor, [b.w / 2, b.h / 2], b, world, minScale));
+    change(zoomView(api.view, factor, [b.w / 2, b.h / 2], b, world, minScale, scales));
   }
 
   // A tap on a land's badge (world tier): the view comes in to that land at the land tier, centred on it.
   function flyToLand(/** @type {string | null | undefined} */ key) {
+    if (ls) { const b = readBox(); if (key && b) change(ls.fly(key, b, minScale)); return; }
     const land = key ? /** @type {Record<string, { bounds: { x: number, y: number, w: number, h: number } }>} */ (MAPLANDS)[key] : null;
     const b = readBox();
     if (!land || !b) return;
@@ -278,6 +288,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   }
 
   function onFrameClick(e) {
+    if (e.target?.closest?.('[data-ls-tour]')) { tourSeam.open?.(); return; }
     const badge = e.target?.closest?.('.wm-badge');
     if (badge) { flyToLand(badge.getAttribute?.('data-land')); return; }
     const btn = e.target?.closest?.('[data-wm-zoom]');
@@ -318,6 +329,14 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     change(clampView({ x: x - /** @type {NonNullable<typeof v>} */ (v).w / 2, y: y - /** @type {NonNullable<typeof v>} */ (v).h / 2, w: /** @type {NonNullable<typeof v>} */ (v).w, h: /** @type {NonNullable<typeof v>} */ (v).h }, world));
   }
 
+  // Enter or Space on a landscape badge does what a tap does (a place's own keys are the dressing room's).
+  function onBadgeKey(/** @type {KeyboardEvent} */ e) {
+    const t = /** @type {Element | null} */ (e.target);
+    if ((e.key !== 'Enter' && e.key !== ' ') || !t?.closest?.('.wm-badge')) return;
+    e.preventDefault?.();
+    onFrameClick(e);
+  }
+
   const WHEEL_OPTS = { passive: false };
   const CAPTURE = { capture: true };
   const listeners = [
@@ -329,6 +348,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     [svg, 'wheel', onWheel, WHEEL_OPTS],
     [frame, 'click', onFrameClick, undefined],
     [frame, 'focusin', onFocusIn, undefined],
+    ...(ls ? [[frame, 'keydown', onBadgeKey, undefined]] : []),
   ];
   for (const [el, type, fn, opts] of listeners) el.addEventListener?.(type, fn, opts);
 
@@ -341,7 +361,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const was = box;
     box = { ...b };
     boxPx = b.w;
-    change(refit(api.view, b, world, minScale, was));
+    change(refit(api.view, b, world, minScale, was, scales));
   }
   let observer = /** @type {ResizeObserver | null} */ (null);
   let win = /** @type {Window | null} */ (null);

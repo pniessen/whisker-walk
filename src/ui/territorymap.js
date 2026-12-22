@@ -47,6 +47,7 @@ import { parisOn } from '../parisflag.js';
 import { hillpathOn } from '../hillpathflag.js';
 import { soukOn } from '../soukflag.js';
 import { phrase } from '../clanphrases.js';
+import { landscapeOn } from '../landscapeflag.js';
 
 const n = (v) => Math.round(v * 10) / 10;
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -375,7 +376,12 @@ function skyHtml() {
 // borders), the sky, water, her paths and bridge, the gateway roads and a
 // mark at each road's end, one group per place, then the island's group. No
 // frame: the paper, the sea and the sky run on past the world's edge (BEYOND).
+// With ?landscape=1 (slice 2 of docs/superpowers/plans/2026-12-21-landscape-map.md) the map is drawn by the sheet kit (ui/landscapemap.js, lazy, so start-up
+// does not grow): this keeps the model and returns a shell of sea, which ui/mappan.js fills the moment it attaches.
+let kept = /** @type {unknown} */ (null);
+export const keptLandscapeModel = () => kept;
 export function renderWorldMapHtml(model) {
+  if (landscapeOn()) { kept = model; return '<svg viewBox="0 0 4800 3280" class="territory-map world-map ls-map" data-landscape role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg"><rect x="-6000" y="-6000" width="16800" height="15280" fill="#2a6590"/></svg>'; }
   const m = model;
   const { w, h } = m.world;
   const [c0, ...cs] = m.coast;
