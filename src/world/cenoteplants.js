@@ -15,7 +15,7 @@ import { hash01 } from './hashmath.js';
 import { paint, blob } from './hollowkit.js';
 
 /** The pass's own numbers: the cap is on NEW triangles minus the old leaf blobs they replace (the draw's real cost). */
-export const PLANTS = Object.freeze({ netTriangles: 2500, newDrawCalls: 2, nearTrees: 3 });
+export const PLANTS = Object.freeze({ netTriangles: 2500, newDrawCalls: 2, nearTrees: 2 });
 const FIG = [0x3f7a3a, 0x4f8a3e, 0x5a9444, 0x477f3c]; // dark, full, glossy leaves
 const TAMARIND = [0x7a9f56, 0x8cb062, 0x6b9250, 0x84a85c]; // paler and finer
 const MIX = [FIG[1], TAMARIND[0], FIG[2], TAMARIND[1], FIG[0]]; // the further trees: fig and tamarind tones mixed in each crown
@@ -45,9 +45,9 @@ export function palmSpots() {
   /** @type {{ x: number, z: number, y: number, s: number }[]} */
   const out = [];
   for (const h of Q.HOUSES) {
-    if (h.roof === 'terracotta' || hash01(h.x, h.z, 77) > 0.72) continue;
+    if (h.roof === 'terracotta' || hash01(h.x, h.z, 77) > 0.66) continue;
     const away = h.x < 0 ? -1 : 1, H = 3 + hash01(h.x, h.z, 5) * 0.5; // the stage's own house height
-    const x = h.x + away * (h.w / 2 - 1.3 - hash01(h.x, h.z, 78) * 0.5), z = h.z + (hash01(h.x, h.z, 79) - 0.5) * 2.2;
+    const x = h.x + away * (h.w / 2 - 1.3 - hash01(h.x, h.z, 78) * 0.5), z = h.z + (hash01(h.x, h.z, 79) - 0.5) * 1.4;
     out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, y: Math.round((P.hillY(h.z) + H - 0.9) * 100) / 100, s: Math.round((0.95 + hash01(h.x, h.z, 80) * 0.4) * 100) / 100 });
   }
   return out;
@@ -62,14 +62,14 @@ export function bougainvilleaParts(/** @type {{ x: number, z: number, s: number,
   /** @type {[string, import('three').BufferGeometry][]} */ const out = [];
   if (rung === 'lite') return [['bloom', paint(blob(b.x, y + 1.05 * s, b.z, 0.8 * s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1)]]; // LITE: the world as it was
   const j = (/** @type {number} */ k) => hash01(b.x, b.z, 60 + k) - 0.5; // a little seeded unevenness per lump
-  out.push(['leaves', paint(blob(b.x, top - 0.1 * s, b.z - 0.05, 0.62 * s, 90, { detail: 0, squash: 0.8 }), 0x4d7a3d, 0.3)]); // the green heart, seen between the flowers
-  for (let i = 0; i < 6; i++) { // the crown heap: wide lumps over the whole wall top, two heights, so the wall's own white edge is covered
-    const u = (i / 5 - 0.5) * 1.7 * s, r = (0.58 + j(i) * 0.3 + (i % 2) * 0.1) * s;
+  out.push(['bloom', paint(blob(b.x, top - 0.1 * s, b.z - 0.05, 0.62 * s, 90, { detail: 0, squash: 0.8 }), 0x4d7a3d, 0.3)]); // the green heart, seen between the flowers
+  for (let i = 0; i < 5; i++) { // the crown heap: wide lumps over the whole wall top, two heights, so the wall's own white edge is covered
+    const u = (i / 4 - 0.5) * 1.7 * s, r = (0.64 + j(i) * 0.3 + (i % 2) * 0.1) * s;
     out.push(['bloom', paint(blob(b.x + u, top + (0.05 + (i % 2) * 0.22 + j(i + 9) * 0.2) * s, b.z + j(i + 3) * 0.2, r, 71 + i, { detail: 0, squash: 0.75 }), tone[i % 5], 0.25)]);
   }
-  for (let i = 0; i < 4; i++) { // the spill down the front: lumps hanging over both faces of the wall to near the ground
-    const side = i % 2 ? 1 : -1, face = i < 2 ? 1 : -1, u = side * (0.2 + 0.45 * ((i >> 1) + j(i + 20) + 0.5)) * s;
-    out.push(['bloom', paint(blob(b.x + u, top - (0.35 + (i >> 1) * 0.3) * s, b.z + face * 0.32, (0.36 - (i >> 1) * 0.06) * s, 81 + i, { detail: 0, squash: 1.1 }), tone[(i + 2) % 5], 0.2)]);
+  for (let i = 0; i < 4; i++) { // the spill down the faces of the wall: big lumps hanging over both faces, covering most of the white
+    const side = i % 2 ? 1 : -1, face = i < 2 ? 1 : -1, u = side * (0.42 + j(i + 20) * 0.2) * s;
+    out.push(['bloom', paint(blob(b.x + u, top - 0.5 * s, b.z + face * 0.26, 0.56 * s, 81 + i, { detail: 0, squash: 1.0 }), tone[(i + 2) % 5], 0.2)]);
   }
   return out;
 }
@@ -101,10 +101,10 @@ function makeMidCrown(o) {
 function makePalms(o) {
   const hi = tierName(o.tier) === 'high', m = createMesher(), bark = rgb(0x8a7258), barkTop = rgb(0x6a5640), H = 3.3, lean = 0.4;
   const trunkAt = (/** @type {number} */ t) => /** @type {[number, number, number]} */ ([lean * t * t, H * t, 0.12 * t * t]);
-  const n = hi ? 13 : 8;
-  m.tube(Array.from({ length: n }, (_, i) => trunkAt(i / (n - 1))), (t) => (0.27 - 0.09 * t) * (Math.round(t * (n - 1)) % 2 ? 1.14 : 1) * (1 + 0.7 * Math.max(0, 1 - t * 9)), hi ? 6 : 5, bark, barkTop, 0);
+  const n = hi ? 11 : 7;
+  m.tube(Array.from({ length: n }, (_, i) => trunkAt(i / (n - 1))), (t) => (0.27 - 0.09 * t) * (Math.round(t * (n - 1)) % 2 ? 1.14 : 1) * (1 + 0.7 * Math.max(0, 1 - t * 9)), 5, bark, barkTop, 0);
   const top = trunkAt(1), bendOf = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => clamp((Math.hypot(x - top[0], z - top[2]) + (y - H + 0.6) * 0.3) / 2.2, 0, 1) * 0.9;
-  const fronds = hi ? 11 : 8, g = [0x3f7d3a, 0x52913f, 0x62a34a];
+  const fronds = hi ? 10 : 8, g = [0x3f7d3a, 0x52913f, 0x62a34a];
   for (let i = 0; i < fronds; i++) {
     const a = (i / fronds) * Math.PI * 2 + hash01(i, 3, o.seed) * 0.4, [dx, dz] = [Math.cos(a), Math.sin(a)], young = i % 4 === 3;
     const len = young ? 1.5 : 2.6 + hash01(i, 5, o.seed) * 0.7, rise = young ? 1.7 : 0.9, drop = young ? 0.2 : 1.6;
@@ -150,8 +150,8 @@ export function drawBigPlants(/** @type {import('three').Scene} */ scene, /** @t
 
 /** Ties the plants' wind to the world's life object (its update gets the walk's clock and the cat); one more call per frame, nothing allocated. */
 export function withBigPlants(/** @type {{ update: Function, dispose: Function }} */ life) {
-  const mine = handles, update = life.update.bind(life), dispose = life.dispose.bind(life);
-  life.update = (/** @type {number} */ dt, /** @type {number} */ clock, /** @type {{ x: number, z: number } | undefined} */ cat, ...rest) => { update(dt, clock, cat, ...rest); for (const h of mine) h.update(clock, cat); };
-  life.dispose = () => { dispose(); for (const h of mine) { h.object.parent?.remove(h.object); h.dispose(); } mine.length = 0; };
+  const mine = handles.slice(), update = life.update.bind(life), dispose = life.dispose.bind(life); let off = false; // the meshes belong to the build (the walk's scene teardown frees them), the life only drives their wind
+  life.update = (/** @type {number} */ dt, /** @type {number} */ clock, /** @type {{ x: number, z: number } | undefined} */ cat, ...rest) => { update(dt, clock, cat, ...rest); if (!off) for (const h of mine) h.update(clock, cat); };
+  life.dispose = () => { off = true; dispose(); };
   return life;
 }

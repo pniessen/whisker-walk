@@ -478,3 +478,74 @@ describe('Cenote Pueblo: beauty pass "rock and bark" (the weathering layer)', ()
     for (const t of Object.values(TILES)) { expect(t.x + t.w).toBeLessThanOrEqual(1024); expect(t.y + t.h).toBeLessThanOrEqual(1024); }
   });
 });
+
+const BP = await import('../src/world/cenoteplants.js');
+describe('Cenote Pueblo: beauty pass "big plants" (fig and tamarind crowns, courtyard palms, bougainvillea heaps)', () => {
+  const natureMeshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('natureplant:'));
+  const sceneAt = (/** @type {string} */ quality, reducedMotion = false) => { const s = new THREE.Scene(); build(s, { water: { quality, reducedMotion } }); return s; };
+  const tris = (/** @type {THREE.Object3D} */ o) => /** @type {THREE.InstancedMesh} */ (o).count * (/** @type {THREE.InstancedMesh} */ (o).geometry.attributes.position.count / 3);
+  const bougTris = () => Q.bougainvillea().reduce((n, b) => n + BP.bougainvilleaParts(b, 0).reduce((k, [, g]) => k + g.attributes.position.count / 3, 0), 0);
+  it('is the same every time (seeded, no clock, no random number)', () => {
+    const a = natureMeshes(sceneAt('high')), b = natureMeshes(sceneAt('high'));
+    expect(a.map((m) => m.name)).toEqual(b.map((m) => m.name));
+    for (let i = 0; i < a.length; i++) {
+      const [ma, mb] = [a[i].children[0], b[i].children[0]];
+      expect(Array.from(/** @type {THREE.InstancedMesh} */ (ma).instanceMatrix.array)).toEqual(Array.from(/** @type {THREE.InstancedMesh} */ (mb).instanceMatrix.array));
+      expect(Array.from(/** @type {THREE.Mesh} */ (ma).geometry.attributes.position.array)).toEqual(Array.from(/** @type {THREE.Mesh} */ (mb).geometry.attributes.position.array));
+    }
+    expect(JSON.stringify(BP.palmSpots())).toBe(JSON.stringify(BP.palmSpots()));
+  });
+  it('puts every crown on one of the plan trees and every palm inside a house footprint and collider, so the cat can never stand at one; heaps stay on their wall, off the paths', () => {
+    const plan = new Set(BP.treeSpots().map((t) => t.x + ',' + t.z));
+    expect(plan.size).toBe(Q.figTamarindRows().length + P.PLAZA_TREES.length);
+    for (const t of BP.treeSpots()) { expect(colliders.some((c) => c.x === t.x && c.z === t.z), 'a collider stands at the tree').toBe(true); expect(inside(t.x, t.z)).toBe(true); }
+    const palms = BP.palmSpots();
+    expect(palms.length).toBeGreaterThanOrEqual(5); expect(palms.length).toBeLessThanOrEqual(10);
+    for (const p of palms) {
+      const h = Q.HOUSES.find((k) => Math.abs(p.x - k.x) < k.w / 2 - 0.5 && Math.abs(p.z - k.z) < k.w * 0.45 - 0.3);
+      expect(h, `palm ${p.x},${p.z} inside a house`).toBeDefined();
+      expect(h?.roof).not.toBe('terracotta');
+      expect(Math.hypot(p.x - /** @type {any} */ (h).x, p.z - /** @type {any} */ (h).z), 'inside the house collider circle').toBeLessThan(/** @type {any} */ (h).w / 2 - 0.2);
+    }
+    for (const b of Q.bougainvillea()) {
+      const parts = BP.bougainvilleaParts(b, 0);
+      for (const [, g] of parts) { g.computeBoundingBox(); const box = /** @type {THREE.Box3} */ (g.boundingBox); expect(box.min.x).toBeGreaterThan(b.x - 1.6 * b.s); expect(box.max.x).toBeLessThan(b.x + 1.6 * b.s); expect(Math.abs((box.min.z + box.max.z) / 2 - b.z)).toBeLessThan(0.6 * b.s); }
+      expect(Q.pathGap(b.x, b.z), `path ${b.x},${b.z}`).toBeGreaterThan(0.8);
+    }
+  });
+  it('adds no collider, light or word; two or three instanced draws against the old leaf mesh it replaces (at most two new on the top rung); the net triangle count is capped', () => {
+    const scene = sceneAt('high'), lite = sceneAt('lite');
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+    expect(scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    const mine = natureMeshes(scene), meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('cenote:') || c.name.startsWith('natureplant:')).length;
+    expect(mine.length).toBe(3); expect(meshes(scene) - meshes(lite)).toBeLessThanOrEqual(2 + (lite.children.some((c) => c.name === 'cenoteb:leaves') ? 1 : 0) + 2 /* the weathering layer (two draws) is on the top rung only */ - 0);
+    expect(scene.children.some((c) => c.name === 'cenoteb:leaves'), 'every old leaf blob replaced on the top rung').toBe(false);
+    const added = mine.reduce((n, m) => n + tris(m.children[0]), 0) + bougTris();
+    const removed = (BP.treeSpots().length * 4 + Q.bougainvillea().length) * 80; // each old tree: four 80-face blobs; each old heap: one
+    expect(added - removed, `net ${added - removed}`).toBeLessThanOrEqual(BP.PLANTS.netTriangles);
+    expect(added).toBeGreaterThan(2000); // (a rich pass, not a dot)
+  });
+  it('LOW draws at most half of the crowns and palms, keeping the old blob on every tree it leaves bare; LITE draws none and is the world as it was', () => {
+    const high = natureMeshes(sceneAt('high')), low = natureMeshes(sceneAt('low')), lite = sceneAt('lite');
+    const sum = (/** @type {THREE.Object3D[]} */ l) => l.reduce((n, m) => n + tris(m.children[0]), 0);
+    expect(sum(low)).toBeLessThanOrEqual(sum(high) * 0.6);
+    expect(sum(low)).toBeGreaterThan(0);
+    expect(natureMeshes(lite).length).toBe(0);
+    expect(lite.children.some((c) => c.name === 'cenoteb:leaves')).toBe(true);
+    const stats = BP.drawBigPlants(new THREE.Scene(), 'low'), spots = BP.treeSpots();
+    expect(stats.covered).toBeLessThan(spots.length); expect(stats.covered).toBeGreaterThan(0);
+    expect(spots.filter((t) => BP.crownCovers(t.x, t.z)).length, 'the kit really keeps what we say it keeps').toBe(stats.crowns);
+    expect(BP.drawBigPlants(new THREE.Scene(), 'lite').covered).toBe(0);
+    BP.drawBigPlants(new THREE.Scene(), 'high');
+  });
+  it('holds one still frame under reduced motion (same geometry, the wind clock frozen however long it runs) and moves with the clock otherwise', () => {
+    const make = (/** @type {boolean} */ rm) => { const s = new THREE.Scene(), area = build(s, { water: { quality: 'high', reducedMotion: rm } }); return { s, life: area.life({ reducedMotion: rm }) }; };
+    const { s: still, life: l1 } = make(true), { s: moving, life: l2 } = make(false);
+    const t = (/** @type {THREE.Scene} */ s) => natureMeshes(s).map((m) => /** @type {any} */ (m.children[0]).material.userData.plantUniforms.uTime.value);
+    const t0 = t(still); l1.update(1, 1, { x: 0, z: 0 }); l1.update(1, 40, { x: 0, z: 0 }); expect(t(still)).toEqual(t0);
+    l2.update(1, 5, { x: 0, z: 0 }); l2.update(1, 40, { x: 0, z: 0 }); expect(t(moving).every((v) => v === 40)).toBe(true);
+    l1.dispose(); l2.dispose();
+    const a = natureMeshes(still), b = natureMeshes(moving);
+    for (let i = 0; i < a.length; i++) expect(Array.from(/** @type {THREE.Mesh} */ (a[i].children[0]).geometry.attributes.position.array)).toEqual(Array.from(/** @type {THREE.Mesh} */ (b[i].children[0]).geometry.attributes.position.array));
+  });
+});
