@@ -2,7 +2,9 @@
 // pebbles and streaming weed (seeded places from the world's own `waters`); and willow leaves come off the willow behind the camp, tumble down and are blown across the lawn. Part of the
 // lazy stage (lakefenstageb.js): the kit is only downloaded with this world. Seeded; the clock is the walk's own; nothing here makes a light, a collider or a draw call beyond four.
 import * as P from './lakefenplan.js';
-import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeDrift } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
+import { makeStones, makeWaterPlants, shallowSpots } from './naturewaterbed.js';
+import { makeDrift } from './naturedrift.js';
 /** @import * as THREE from 'three' */
 
 const SEED = 0x1a4e;

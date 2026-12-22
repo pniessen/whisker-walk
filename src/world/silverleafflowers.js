@@ -6,7 +6,7 @@
 // LOW draws every second clump (the kit halves the plants again), LITE none. The wind moves them (the kit's own, from the walk's clock); reduced motion holds one still frame.
 // =============================================================================
 import { mulberry32 } from '../rng.js';
-import { makeFlowers as makeKitFlowers } from './natureplant.js';
+import { makeFlowers as makeKitFlowers } from './natureplantflora.js';
 import * as P from './silverleafplan.js';
 import { greeceY } from './silverleafheight.js';
 import { isPaved } from './silverleafgroundtex.js';
