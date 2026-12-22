@@ -111,7 +111,7 @@ export function drawPools(kit, M, cove, scene, opts = {}) {
     if (!isOpen) return;
     for (let k = 0; k < 9; k++) { // weed and pink crust along the inside of the edge
       const a = h(k, 50) * 6.28, d = edge(a) * (0.78 + h(k, 51) * 0.17), pink = k % 4 === 3;
-      kit.put('weed', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.22 + h(k, 52) * 0.16, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), p.x + Math.cos(a) * d, WATER_Y - 0.01, p.z + Math.sin(a) * d, { sy: 0.12, sx: 1.6, yaw: a }), pink ? PINK : WEED[k % WEED.length], h(k, 53) * 2 - 1), { noCast: true });
+      kit.put('weed', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.22 + h(k, 52) * 0.16, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2), p.x + Math.cos(a) * d, WATER_Y - 0.01, p.z + Math.sin(a) * d, { sy: 0.12, sx: 1.6, yaw: a }), pink ? PINK : WEED[k % WEED.length], h(k, 53) * 2 - 1), { noCast: true });
     }
     for (let k = 0; k < 4; k++) { // small shells on the bottom near the edge
       const a = h(k, 54) * 6.28, d = edge(a) * (0.5 + h(k, 55) * 0.35);
