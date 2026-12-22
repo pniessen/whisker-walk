@@ -203,7 +203,10 @@ export function planPoints(/** @type {WallSkin[]} */ plan) {
 
 /** One flat-shaded, vertex-coloured geometry from a plan; every triangle faces outward (away from the rock). */
 export function rockGeometry(/** @type {WallSkin[]} */ plan) {
-  /** @type {number[]} */ const pos = [], nor = [], col = [], uvs = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const uvs = [];
   plan.forEach((w, wi) => {
     const at = (/** @type {Sample} */ q, /** @type {number} */ r) => [w.x1 + w.ax * q.s + w.nx * q.rows[r].t, q.rows[r].y, w.z1 + w.az * q.s + w.nz * q.rows[r].t];
     const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ d, /** @type {number[]} */ ca, /** @type {number[]} */ cb, /** @type {number[]} */ cd, /** @type {number[]} */ hint, /** @type {number[]} */ ua, /** @type {number[]} */ ub, /** @type {number[]} */ ud) => {
