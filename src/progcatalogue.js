@@ -71,6 +71,7 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettleOn } from './kettleflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
@@ -532,6 +533,8 @@ export const CATALOG = {
     ...(nightmarketOn() ? { nightmarket: { name: 'Night Market', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'nightmarket' } } : {}),
     // Fjord Harbour (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost beside Aurora's (no gate, no teleport). `flag: 'fjord'` keeps it out of every card, map, signpost and walk until ?fjord=1.
     ...(fjordOn() ? { fjord: { name: 'Fjord Harbour', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'fjord' } } : {}),
+    // Geyser Basin (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost beside Fjord Harbour's (no gate, no teleport). `flag: 'kettle'` keeps it out of every card, map, signpost and walk until ?kettle=1.
+    ...(kettleOn() ? { kettle: { name: 'Geyser Basin', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'kettle' } } : {}),
     // Sunreed (the Pyramids; map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Docks walks, entered by the Docks' west signpost beside Rock Canyon's (no gate, no teleport). `flag: 'sunreed'` keeps it out of every card, map, signpost and walk until ?sunreed=1.
     ...(sunreedOn() ? { sunreed: { name: 'Sunreed', price: 0, requires: { area: 'docks', walks: 2 }, flag: 'sunreed' } } : {}),
     // Cenote Pueblo (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Seaside walks, entered by the Seaside's south signpost (no gate, no teleport). `flag: 'cenote'` keeps it out of every card, map, signpost and walk until ?cenote=1.
