@@ -158,7 +158,7 @@ export const STAGED_AREAS = Object.freeze([
     ['snowvillestory', 'story', ['src/world/snowvillestagestory.js']], // the village's life side (wonder, living, weather, vista, reactions, alive, sound): out of the landing
     ['snowvillehill', 'hill', ['src/world/snowvillestagehill.js']], // the ski hill (cat ski area, slice 1): fetched only with ?skihill=1
   ] },
-  { id: 'jungle', label: 'jungle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+  { id: 'jungle', label: 'jungle stages ', stageCeiling: 67 /* 12-22: the undergrowth and first-view passes, the story stage 66.1 measured */, totalCeiling: 150, stages: [
     ['jungleb', 'b', ['src/world/junglestageb.js']],
     ['junglec', 'c', ['src/world/junglestagec.js']],
     ['junglestory', 'story', ['src/world/junglestagestory.js']], // the critters and Mossy's errand: the walk's life side, out of stage b

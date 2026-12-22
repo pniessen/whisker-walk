@@ -481,6 +481,54 @@ describe('pier wear (SEA-2)', () => {
   });
 });
 
+describe('the pier and boardwalk (landmark and walls pass)', async () => {
+  const { seasidePierParts, PIER_PARTS_MAX } = await import('../src/world/seasidepier.js');
+  const { PIER_DECK, SEASIDE_POSTS } = await import('../src/world/seasideplan.js');
+  const parts = seasidePierParts();
+  const tris = parts.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const box = new THREE.Box3();
+  for (const g of parts) { g.computeBoundingBox(); if (g.boundingBox.min.x > 21.9) box.union(g.boundingBox); } // the boardwalk's joints (x 18..22) are the other zone
+
+  it('is the same on every build, and stays under its triangle cap', () => {
+    const again = seasidePierParts();
+    expect(again.length).toBe(parts.length);
+    for (let i = 0; i < parts.length; i++) expect(Array.from(again[i].attributes.position.array)).toEqual(Array.from(parts[i].attributes.position.array));
+    expect(tris).toBeGreaterThan(300);
+    expect(tris).toBeLessThanOrEqual(PIER_PARTS_MAX);
+  });
+
+  it('stays in the pier\'s zone, and the pier\'s walking top is never raised (rim and piles end under it)', () => {
+    expect(box.min.x).toBeGreaterThanOrEqual(PIER_DECK.minX - 0.1);
+    expect(box.max.x).toBeLessThanOrEqual(PIER_DECK.maxX + 0.3);
+    for (const g of parts) {
+      const p = g.attributes.position;
+      const boardwalk = g.boundingBox.min.x >= 17.9 && g.boundingBox.max.x <= 22.1 && g.boundingBox.max.y < 0.1;
+      const flatSeam = g.boundingBox.max.y - g.boundingBox.min.y < 1e-6;
+      if (boardwalk) continue;
+      if (flatSeam) { expect(g.boundingBox.max.y).toBeLessThanOrEqual(0.2545); continue; }
+      expect(g.boundingBox.max.y).toBeLessThanOrEqual(0.2451);
+      expect(p.count).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps off the deck lanes\' open water edge: nothing stands in the cat\'s walkway or on the old gull posts', () => {
+    for (const g of parts) {
+      const bb = g.boundingBox;
+      if (bb.max.y - bb.min.y < 1e-6) continue;
+      const inside = bb.min.z > PIER_DECK.minZ + 0.01 && bb.max.z < PIER_DECK.maxZ - 0.01;
+      expect(inside).toBe(false);
+      for (const p of SEASIDE_POSTS) expect(bb.max.y > 0.3 && Math.hypot((bb.min.x + bb.max.x) / 2 - p.x, (bb.min.z + bb.max.z) / 2 - p.z) < 0.2).toBe(false);
+    }
+  });
+
+  it('is geometry only: folded into the sand mesh, no mesh of its own, the same under reduced motion', () => {
+    const scene = new THREE.Scene();
+    build(scene, { reducedMotion: true });
+    expect(scene.getObjectByName('seasideSandwork')).toBeTruthy();
+    expect(scene.getObjectByName('seasidePier')).toBeUndefined();
+  });
+});
+
 // The gull (owner 2026-12-10, "boxy, angular"): one smooth shared shape (src/world/gullshape.js) for every Seaside gull.
 const { gullPieces, gullGeometry } = await import('../src/world/gullshape.js');
 const { dressCritterGulls } = await import('../src/world/seasidelife.js');
@@ -726,5 +774,72 @@ describe('wind and motion (seasidewind.js)', () => {
     expect(n).toBeGreaterThanOrEqual(6);
     w.dispose();
     s.traverse((o) => { if (o.isMesh && o.userData.beachPlant) expect(before).toContain(o.material); });
+  });
+});
+
+// Beauty pass, 2026-12-22: the painted ground (src/world/seasidegroundkit.js): the nature kit's rippled sand under the beach, plus one merged mesh of marram tufts, shell-pale stones and pebbles.
+describe('Seaside: the painted ground (the nature kit\'s floor, and its tufts and stones)', async () => {
+  const GK = await import('../src/world/seasidegroundkit.js');
+  const { beachKeepOut } = await import('../src/world/beachdress.js');
+  const { seasideSpots, PIER_DECK, BOARDWALK } = await import('../src/world/seasideplan.js');
+  const { readSource: groundRead } = await import('./helpers/readsrc.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = build(scene); const life = a.life({ scene, reducedMotion: reduced, dusk: false, player: null, doc: null, tier }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same tufts and stones in the same places every time, inside the walk, off the boardwalk, the pier, the spots, the finds and every collider', () => {
+    const o = lifeOf(null);
+    const keep = [...beachKeepOut(o.a), ...o.a.colliders];
+    const a = GK.seasideDressingPlacements(keep);
+    expect(a.length).toBeGreaterThan(40);
+    expect(JSON.stringify(GK.seasideDressingPlacements(keep))).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(o.a.bounds.minX); expect(p.x).toBeLessThan(BOARDWALK.minX - 1);
+      expect(p.z).toBeGreaterThan(o.a.bounds.minZ); expect(p.z).toBeLessThan(o.a.bounds.maxZ);
+      expect(p.x > PIER_DECK.minX - 1 && p.z > PIER_DECK.minZ - 1 && p.z < PIER_DECK.maxZ + 1).toBe(false);
+      for (const s of seasideSpots()) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r);
+      for (const k of keep) expect(Math.hypot(p.x - k.x, p.z - k.z)).toBeGreaterThan(k.r);
+    }
+    o.life.dispose();
+  });
+  it('is one painted beach (no new draw, no new mesh) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    expect(o.scene.children.filter((c) => c.name === 'natureground:dressing')).toHaveLength(1);
+    expect(o.scene.children.filter((c) => c.material?.name === 'natureground:sand')).toHaveLength(1);
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the sand back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const sand = lo.scene.children.find((c) => c.material?.name === 'natureground:sand');
+    lo.life.dispose(); lite.life.dispose();
+    expect(sand.material.name).not.toBe('natureground:sand');
+    expect(dressOf(lo)).toBeUndefined();
+  });
+  it('lays the sand ripples at about half strength, in patches, and none round the arrival towels (round two)', async () => {
+    const { paintBytes } = await import('../src/world/naturegroundpaint.js');
+    const { SEASIDE_TOWELS } = await import('../src/world/seasideplan.js');
+    const o = lifeOf(null);
+    const sand = o.scene.children.find((c) => c.material?.name === 'natureground:sand');
+    expect(sand.material.ngUniforms.ngAmt.value.x).toBeCloseTo(0.42 * GK.RIPPLE_STRENGTH, 5);
+    const r = GK.SEASIDE_GROUND_RECIPE, B = r.box, n = 512, span = B.maxX - B.minX;
+    const { data, w } = paintBytes({ ...r, size: n });
+    const modeAt = (x, z) => data[((Math.floor((z - B.minZ) / span * w)) * w + Math.floor((x - B.minX) / span * w)) * 4 + 3] / 255;
+    for (const t of SEASIDE_TOWELS) expect(modeAt(t.x, t.z)).toBeLessThan(0.2);
+    let rippled = 0, total = 0;
+    for (let x = -40; x <= 10; x += 2) for (let z = -30; z <= 40; z += 2) { total++; if (modeAt(x, z) > 0.4) rippled++; }
+    expect(rippled / total).toBeGreaterThan(0.05);
+    expect(rippled / total).toBeLessThan(0.4);
+    o.life.dispose();
+  });
+  it('stays in the Seaside\'s own chunk: the kit file is imported by seaside.js alone, never by start-up, and draws no random number', () => {
+    expect(groundRead('src/world/seaside.js')).toMatch(/seasidegroundkit\.js/);
+    expect(groundRead('src/world/seasidegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

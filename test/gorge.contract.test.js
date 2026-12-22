@@ -820,3 +820,63 @@ describe('first view: the Narrows grass tufts (gorgefirstview.js)', () => {
     expect(still.tufts).toBe(spots.length);
   });
 });
+
+describe('the painted floor and its stones (beauty: ground texture, gorgegroundkit.js)', () => {
+  const dressOf = (ctx = {}) => {
+    const s = new THREE.Scene();
+    const life = area.life({ scene: s, sun: new THREE.DirectionalLight(0xffffff, 3), fill: new THREE.HemisphereLight(0xffffff, 0x5f5d52, 1), ground: area.ground, reducedMotion: false, ...ctx });
+    const mesh = s.getObjectByName('natureground:dressing');
+    const at = mesh?.geometry ? mesh.geometry.getAttribute('position') : null;
+    const out = { mesh, tris: at ? at.count / 3 : 0, pos: at ? Array.from(at.array) : [] };
+    life.dispose();
+    return out;
+  };
+  const high = dressOf();
+
+  it('lays the kit\'s painted material on the floor plane, keeping its vertex colours, and adds one merged mesh in the life', () => {
+    expect(plane.material.isPaintedGround).toBe(true);
+    expect(plane.material.vertexColors).toBe(true);
+    expect(plane.geometry.getAttribute('color')).toBeTruthy();
+    expect(high.mesh.isMesh).toBe(true);
+    expect(scene.getObjectsByProperty('name', 'natureground:dressing').length).toBe(0); // the life adds it to its own walk's scene only
+  });
+
+  it('draws the same stones every time, capped at 2,500 triangles', () => {
+    const again = dressOf();
+    expect(again.pos).toEqual(high.pos);
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(high.tris).toBeLessThanOrEqual(2500);
+  });
+
+  it('keeps every stone on the floor, off the paths, the stream and the colliders', () => {
+    const g = gorgeGround();
+    const stones = [];
+    for (let i = 0; i < high.pos.length; i += 9) stones.push([high.pos[i], high.pos[i + 1], high.pos[i + 2]]);
+    expect(stones.length).toBeGreaterThan(0);
+    for (const [x, y, z] of stones) {
+      expect(g.y(x, z)).toBe(0);
+      expect(y).toBeLessThan(0.6);
+      expect(x < -9.5 - 0.1 || x > -8 + 0.1).toBe(true);
+      for (const [x1, z1, x2, z2] of gorge.GORGE_PATHS) {
+        const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(x - x1 - dx * t, z - z1 - dz * t)).toBeGreaterThan(1.5 - 0.35);
+      }
+      for (const c of area.colliders) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r * 0.6);
+    }
+  });
+
+  it('LOW draws about half, LITE none, and reduced motion is the same picture', () => {
+    const low = dressOf({ tier: { name: 'low', rung: 3 } });
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(dressOf({ tier: { bare: true, rung: 7 } }).tris).toBe(0);
+    expect(dressOf({ reducedMotion: true }).pos).toEqual(high.pos);
+  });
+
+  it('no longer lays flat bank and talus cells over the floor (the map paints them)', () => {
+    const pos = scene.getObjectByName('gorgeMeadow').geometry.getAttribute('position');
+    let flatOnFloor = 0;
+    for (let i = 0; i + 2 < pos.count; i += 3) if ([0, 1, 2].every((k) => Math.abs(pos.getY(i + k) - 0.006) < 1e-6)) flatOnFloor++;
+    expect(flatOnFloor).toBe(0);
+  });
+});
