@@ -24,15 +24,15 @@ export const TOY_PASSENGERS = freeze(/** @type {{ x: number, z: number }[]} */ (
   { x: 0, z: 11.5 }, // the Lakeside platform, on the spur north of the hall
 ]));
 
-/** The wind-up mouse: where it starts its short loop on the open felt south of the spine. */
-export const MOUSE_SPOT = freeze({ x: 6, z: 3 });
+/** The wind-up mouse: where it starts its short loop on the open felt inside the rails, east of the Hill. */
+export const MOUSE_SPOT = freeze({ x: 8.6, z: 0.6 });
 
-/** The wind-up mouse route: a short little square loop on the felt between the spine and the pond, clear of every collider. */
+/** The wind-up mouse route: a short little square loop on the felt inside the rails east of the Hill (the first draft ran into the Hill mound and onto the rail), clear of every collider and the rails. */
 export const MOUSE_ROUTE = freeze(/** @type {{ x: number, z: number }[]} */ ([
-  { x: 6, z: 3 },
-  { x: 8, z: 3 },
-  { x: 8, z: 1 },
-  { x: 6, z: 1 },
+  { x: 8.6, z: 0.6 },
+  { x: 10.2, z: 0.6 },
+  { x: 10.2, z: -1.2 },
+  { x: 8.6, z: -1.2 },
 ]));
 
 /** The toy crossing barriers: the two spots where the felt spine crosses the train loop (the loop ellipse meets z=6 near x = -4.5 and 4.5); the barrier dips as the train passes. */

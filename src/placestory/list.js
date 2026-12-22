@@ -182,6 +182,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/wattle/index.js',
     load: () => import('./wattle/index.js'),
   },
+  // Three Hellos (Geyser Basin, a dev-switch world: ?kettle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  kettle: {
+    module: 'src/placestory/kettle/index.js',
+    load: () => import('./kettle/index.js'),
+  },
   // The Jar in the Thread Garden (Silverleaf, a dev-switch world: ?silverleaf=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   silverleaf: {
     module: 'src/placestory/silverleaf/index.js',
@@ -256,6 +261,11 @@ export const PLACE_STORIES = {
   sunreed: {
     module: 'src/placestory/sunreed/index.js',
     load: () => import('./sunreed/index.js'),
+  },
+  // The Balloon Morning (Chimney Valley, a dev-switch world: ?chimneyvale=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  chimneyvale: {
+    module: 'src/placestory/chimneyvale/index.js',
+    load: () => import('./chimneyvale/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
