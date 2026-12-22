@@ -1,20 +1,19 @@
 import * as THREE from 'three';
 import { colorParts } from './dressing.js';
 import { mulberry32, seedFromCode } from '../rng.js';
-import { PIER_DECK, SEASIDE_POSTS, BOARDWALK } from './seasideplan.js';
+import { PIER_DECK, SEASIDE_POSTS } from './seasideplan.js';
 
 // Seaside landmark-and-walls beauty pass: the PIER (the one thing this beach is known for) and the boardwalk it leaves.
 // Both were a bare textured sheet with no thickness, standing on nothing. Here the pier is built up under its own top:
 //   * a rim of weathered boards (two courses, uneven lengths, a thin gap between) hangs from the deck's edge down to just over
 //     the water, so the deck has a body; the top of every new piece stays UNDER the old deck (y 0.25), nothing is raised;
 //   * round piles stand in the water against the rim, one pair every ~3 m (uneven), dark and wet at the waterline, silvered above;
-//   * butt joints cross the boards of the pier and of the boardwalk's near stretch (4 mm over the plane, 3 cm wide, staggered).
 // Geometry only, one seeded stream (nothing from Math.random), no collider, no clock: it holds the same still frame under
 // reduced motion. seasidedecor.js merges it into the existing seasideSandwork mesh, so the area gains no mesh and no draw.
 
 export const PIER_PARTS_MAX = 1300; // the triangle ceiling this file keeps (contract test)
 
-const TONE = { rimA: 0x8a6e4c, rimB: 0x7c6244, rimC: 0x94785a, pile: 0x6a5238, pileWet: 0x2f261b, pileBar: 0x9a948a, seam: 0x6a5233, seamWalk: 0x7a603c };
+const TONE = { rimA: 0x8a6e4c, rimB: 0x7c6244, rimC: 0x94785a, pile: 0x6a5238, pileWet: 0x2f261b, pileBar: 0x9a948a };
 const WATER_Y = 0, TOP = 0.245;
 
 /** @param {number} a @param {number} b @param {() => number} r */
@@ -70,24 +69,6 @@ export function seasidePierParts() {
   }
   for (const side of [minZ, maxZ]) pile(maxX + 0.17, side + (side === minZ ? -0.1 : 0.1), 0.115);
 
-  // butt joints: flat 3 cm cross-lines, two boards wide, staggered from row to row
-  const seam = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ y, /** @type {number} */ c, across = false) => {
-    const g = new THREE.PlaneGeometry(0.03, w);
-    g.rotateX(-Math.PI / 2);
-    if (across) g.rotateY(Math.PI / 2);
-    g.translate(x, y, z);
-    add(g, c);
-  };
-  const lanes = 6, laneW = (maxZ - minZ - 0.1) / lanes;
-  for (let l = 0; l < lanes; l++) {
-    let x = minX + between(0.5, 2.4, rnd);
-    while (x < maxX - 0.4) { seam(x, minZ + 0.05 + laneW * (l + 0.5), laneW, 0.254, TONE.seam); x += between(1.9, 3.1, rnd); }
-  }
-  const wl = (BOARDWALK.maxX - BOARDWALK.minX - 0.1) / 8;
-  for (let l = 0; l < 8; l++) {
-    let z = -4 + between(0, 2.6, rnd);
-    while (z < BOARDWALK.maxZ - 1) { seam(BOARDWALK.minX + 0.05 + wl * (l + 0.5), z, wl, 0.034, TONE.seamWalk, true); z += between(2.2, 3.0, rnd); }
-  }
   for (const g of parts) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   return parts;
 }
