@@ -33,7 +33,7 @@ const { build: buildRoofs } = await import('../src/world/roofs.js');
 const { build: buildMarket } = await import('../src/world/market.js');
 const { build: buildLighthouse } = await import('../src/world/lighthouse.js');
 const { build: buildGreenhouse } = await import('../src/world/greenhouse.js');
-const grassSrc = await import('node:fs').then((fs) => readSource('src/render/grass.js'));
+const windSrc = await import('node:fs').then((fs) => readSource('src/render/winddir.js')); // grass.js's wind direction lives here
 
 const BUILDS = {
   neighborhood: buildNeighborhood, park: buildPark, seaside: buildSeaside, docks: buildDocks, woods: buildWoods, river: buildRiver, moor: buildMoor, pines: buildPines, gorge: buildGorge, den: buildDen, farm: buildFarm, fair: buildFair, roofs: buildRoofs, market: buildMarket, lighthouse: buildLighthouse, greenhouse: buildGreenhouse,
@@ -139,7 +139,7 @@ describe('cloud drift', () => {
   const cloud = layoutClouds('park', 4)[1];
 
   it('moves along the grass wind direction', () => {
-    expect(grassSrc).toContain(`WIND_DIR = Object.freeze([${WIND_DIR[0]}, ${WIND_DIR[1]}])`);
+    expect(windSrc).toContain(`WIND_DIR = Object.freeze([${WIND_DIR[0]}, ${WIND_DIR[1]}])`);
     const a = cloudPlace(cloud, 0);
     const b = cloudPlace(cloud, 1);
     // Unless this second straddles the wrap, the step is speed * WIND_DIR.

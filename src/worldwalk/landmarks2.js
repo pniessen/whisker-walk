@@ -373,6 +373,17 @@ export const BOARD_LANDMARKS = {
     k.box(x + 4.2, y + 1.1, z + 1.9, 0.12, 2.2, 0.12, 0x3a3f4a); k.box(x + 4.5, y + 1.9, z + 1.9, 0.7, 0.14, 0.06, 0xd24a3a); // (the signal post and its arm)
     k.ball(x - 4, y + 1.1, z - 2.2, 0.9, 0x6f9a52, 3, 6, 1.1); k.box(x - 4, y + 0.4, z - 2.2, 0.14, 0.8, 0.14, 0x6a5238); // (an oak)
   },
+  piratecove(k) { // Pirate Cove: a sandy islet, a wrecked ship half sunk (a stepped hull, a broken mast and a rag of sail), two sea stacks joined by a little rope bridge, a driftwood ramp and a lone palm
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xe3d29c, 20);
+    for (let i = 0; i < 4; i++) k.box(x - 1.6 + i * 0.7, y + 0.35 + i * 0.22, z - 0.6, 1.1, 0.6, 2.2 - i * 0.3, 0x8a5a3a); // (the hull, bow-up in steps)
+    k.box(x - 0.5, y + 0.95, z - 0.6, 3.4, 0.12, 1.6, 0xb98a5a); // (the plank deck)
+    k.box(x - 0.2, y + 2.2, z - 0.6, 0.14, 2.6, 0.14, 0x6a4a30); k.box(x + 0.5, y + 2.7, z - 0.6, 0.06, 1.2, 0.9, 0xf0e6cf); // (the broken mast and a rag of sail)
+    k.cone(x + 3.2, y + 1.1, z - 2, 1.0, 2.4, 0x8d8a82, 7); k.cone(x + 4.6, y + 1.5, z - 1.4, 0.9, 3.0, 0x8d8a82, 7); // (the two sea stacks)
+    k.box(x + 3.9, y + 2.5, z - 1.7, 1.6, 0.08, 0.3, 0x7a5a3a); // (the rope bridge)
+    k.box(x - 3.4, y + 0.25, z + 1.6, 2.2, 0.1, 0.6, 0x9a7a52); // (the driftwood ramp)
+    k.box(x - 3.2, y + 1.1, z + 3.0, 0.14, 2.2, 0.14, 0x6a5238); k.ball(x - 3.2, y + 2.3, z + 3.0, 0.9, 0x5f9a4a, 3, 6, 0.8); // (a lone palm)
+  },
   windisle(k) { // Gull Crater Isle: a green oval island round a crater lake, a windy hill with a pennant, a landing jetty with a boat hut and a few gulls
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0x9ccf7a, 20);

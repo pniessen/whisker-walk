@@ -14,6 +14,7 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
+import { piratecoveOn } from './piratecoveflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { tinytownOn } from './tinytownflag.js';
@@ -69,8 +70,9 @@ export const MAPLANDS = Object.freeze({
       [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
       [1650, 1250], // Chimney Valley's: a free position at the Sunlands' east end (the spares were taken), across the water from the Seaside, 300 from the red-rock slot and 450 from Cenote Pueblo, inside the bounds with the name's room
       [780, 1340], // Kettle Quay's: a free position out at sea in the middle of the Sunlands (the spares were taken), a harbour city on a strait between Sunreed's island and Cenote Pueblo's: 400 from Cenote Pueblo, 660 from Sunreed, 430 from Rock Canyon, 250 or more from the reserved slots either side, and south-east of Sunreed's causeway, so its own road from the Docks keeps east of it
+      [-560, 1100], // Pirate Cove's: a free position in the Sunlands' far-west sea (the Wilds' west is full: Temple Garden's PR #2243 holds [-640, 560], Hazel Halt [-440, 830]; inside the bounds with the name's room, 295 from Hazel Halt's slot, 677 from Sunreed's); checked origin/main and the open map-step PRs #2243 (Wilds [-640, 560]) and #2246 (East Sea [2350, 560]), neither claims it
     ],
-    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : []), ...(piratecoveOn() ? ['piratecove'] : [])], // Pirate Cove takes the far-west slot (?piratecove=1); Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',

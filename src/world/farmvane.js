@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash01, BARN } from './farmparts.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 /** @typedef {{ name?: string, rung?: number, shadows?: boolean }} Tier */
 const [WX, WZ] = WIND_DIR;

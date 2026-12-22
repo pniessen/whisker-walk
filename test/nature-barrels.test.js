@@ -6,8 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const SRC = new URL('../src/', import.meta.url);
 const BARRELS = ['natureplant', 'natureground', 'naturewater'];
-// Files not yet changed (#2260 changes them). Remove an entry when its file stops importing the barrel; the test also fails on a stale entry.
-const NOT_YET = ['src/world/alpinefirstview.js', 'src/world/granitegiantlife.js', 'src/world/greatwallplants.js'];
+// Files not yet changed. Remove an entry when its file stops importing the barrel; the test also fails on a stale entry. (#2260 has moved the last three off their barrels.)
+const NOT_YET = [];
 
 /** @param {URL} dir @returns {string[]} */
 function jsFiles(dir) {

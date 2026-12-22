@@ -10,12 +10,13 @@ import { makeFlowers as makeKitFlowers } from './natureplantflora.js';
 import * as P from './silverleafplan.js';
 import { greeceY } from './silverleafheight.js';
 import { isPaved } from './silverleafgroundtex.js';
+import { DRIFTS, inDrift } from './silverleafdrifts.js';
 import { SPOTS } from '../placestory/silverleaf/beats.js';
 
 export const LIFE_SEED = 0x51e7a1f;
-export const FLOWER_SPEC = Object.freeze({ clumps: 5, perClump: 6, triCap: 1300, draws: 1, name: 'silverleaf:flowers' });
+export const FLOWER_SPEC = Object.freeze({ clumps: 5, perClump: 3, triCap: 1700, draws: 1, name: 'silverleaf:flowers' });
 const POPPY = 0xd2342a, MARIGOLD = 0xf0b81c, CHAMOMILE = 0xf6f2e4, PALETTE = [POPPY, MARIGOLD, CHAMOMILE];
-const TULIP_H = 0.42; // the kit's tulip at scale 1
+const TULIP_H = 0.24; // the kit's low open flower at scale 1 (a wild poppy, marigold or chamomile, not a garden tulip)
 
 const SPOT_LIST = Object.values(SPOTS).flatMap((p) => (Array.isArray(p) ? p.map((q) => (Array.isArray(q) ? { x: q[0], z: q[1] } : q)) : [p])).filter((p) => p && typeof p.x === 'number');
 const OLIVES = P.oliveTrees();
@@ -36,10 +37,10 @@ export function flowerClumps(count = FLOWER_SPEC.clumps) {
   const rnd = mulberry32(LIFE_SEED);
   /** @type {{ x: number, z: number, kinds: number[] }[]} */ const out = [];
   for (let i = 0; i < 900 && out.length < count; i++) {
-    const x = -14 + rnd() * 28, z = 1 + rnd() * 29, kinds = [Math.floor(rnd() * 3), Math.floor(rnd() * 3)];
+    const d = DRIFTS[i % DRIFTS.length], x = d[0] + (rnd() * 2 - 1) * d[2], z = d[1] + (rnd() * 2 - 1) * d[3], kinds = [Math.floor(rnd() * 3), Math.floor(rnd() * 3)];
     const gap = P.pathGap(x, z);
-    if (gap < 1.4 || gap > 4.5 || isPaved(x, z) || !clearAt(x, z, 1.4)) continue;
-    if (out.some((c) => Math.hypot(x - c.x, z - c.z) < 5)) continue;
+    if (!inDrift(x, z, 0.8) || gap < 1.4 || isPaved(x, z) || !clearAt(x, z, 1.4)) continue;
+    if (out.some((c) => Math.hypot(x - c.x, z - c.z) < 2.6)) continue;
     out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, kinds });
   }
   return out;
@@ -63,7 +64,7 @@ export function flowerSites(/** @type {{ x: number, z: number, kinds: number[] }
 export function makeFlowers(/** @type {number} */ share = 1, /** @type {{ reducedMotion?: boolean, tier?: 'high' | 'low' | 'lite' }} */ ctx = {}) {
   const all = flowerClumps(), clumps = share >= 1 ? all : share > 0 ? all.filter((_, i) => i % 2 === 0) : [];
   const placements = clumps.flatMap((c, i) => clumpFlowers(c, i));
-  const kit = makeKitFlowers({ head: 'tulip', placements, colours: PALETTE, seed: 5, tier: placements.length ? 'high' : 'lite', reducedMotion: !!ctx.reducedMotion });
+  const kit = makeKitFlowers({ head: 'open', petals: 6, placements, colours: PALETTE, seed: 5, tier: placements.length ? 'high' : 'lite', reducedMotion: !!ctx.reducedMotion });
   kit.object.name = FLOWER_SPEC.name;
   kit.object.traverse((o) => { const m = /** @type {import('three').Mesh} */ (o); if (m.isMesh) { m.castShadow = false; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true }); } });
   const n = kit.stats.count;
