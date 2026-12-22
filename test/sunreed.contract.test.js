@@ -855,3 +855,70 @@ describe('Sunreed: the painted ground (the shared nature kit, src/world/naturegr
     still.life.dispose(); live.life.dispose();
   });
 });
+
+// Beauty pass: nature corners (sunreednature.js). Five small natural scenes beside the paths (a fallen palm, a snail stump, a sandstone ledge with seed grass, the flood's wrack, a lapwing's nest): ONE mesh, one draw call, still, seeded.
+describe('Sunreed: nature corners (beauty pass)', async () => {
+  const N = await import('../src/world/sunreednature.js');
+  const verts = (/** @type {THREE.Mesh} */ mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  const mk = (/** @type {Parameters<typeof N.makeSunreedNature>[0]} */ ctx) => /** @type {NonNullable<ReturnType<typeof N.makeSunreedNature>>} */ (N.makeSunreedNature(ctx));
+
+  it('draws the same corners every time: the same seed gives the same result, in a fixed list of five', () => {
+    const a = mk(null), b = mk(null);
+    expect(N.NATURE_CORNERS).toHaveLength(5);
+    expect(verts(/** @type {THREE.Mesh} */ (a.object))).toEqual(verts(/** @type {THREE.Mesh} */ (b.object)));
+    expect(a.stats.triangles).toBe(b.stats.triangles);
+    a.dispose(); b.dispose();
+  });
+  it('stays inside the place, off the paths, the solid circles, the water, the bean fields and the yard, and sits on the ground', () => {
+    const n = mk(null), solid = PP.pyramidsColliders();
+    for (const [x, y, z] of verts(/** @type {THREE.Mesh} */ (n.object))) {
+      expect(x > B.minX + 1 && x < PP.RIVER.minX && z > B.minZ + 1 && z < B.maxZ - 1, `${x.toFixed(2)},${z.toFixed(2)} inside`).toBe(true);
+      expect(PP.pathGap(x, z), `${x.toFixed(2)},${z.toFixed(2)} off the path`).toBeGreaterThan(0.3);
+      expect(solid.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 0.1), `${x.toFixed(2)},${z.toFixed(2)} off the colliders`).toBe(true);
+      expect(PP.inWater(x, z)).toBe(false);
+      expect(PP.BEAN_FIELDS.some((f) => x > f.minX - 0.2 && x < f.maxX + 0.2 && z > f.minZ - 0.2 && z < f.maxZ + 0.2)).toBe(false);
+      expect(Math.hypot(x - PP.GRAIN_YARD.x, z - PP.GRAIN_YARD.z)).toBeGreaterThan(PP.GRAIN_YARD.r);
+      expect(y - PP.sandY(x)).toBeGreaterThan(-0.2); expect(y - PP.sandY(x)).toBeLessThan(1.0);
+    }
+    for (const c of N.NATURE_CORNERS) { expect(PP.pathGap(c.x, c.z)).toBeGreaterThan(0.8); expect(PP.pathGap(c.x, c.z)).toBeLessThan(6); } // close beside a path, never on it
+    expect(PP.pathGap(PP.PYRAMIDS_SPAWN.x, PP.PYRAMIDS_SPAWN.z)).toBeLessThan(0); // (the arrival spot itself is untouched)
+    n.dispose();
+  });
+  it('gives every corner a body of its own (a big thing, middle things, tiny finds): vertices within reach of each centre', () => {
+    const n = mk(null), v = verts(/** @type {THREE.Mesh} */ (n.object));
+    for (const c of N.NATURE_CORNERS) expect(v.filter(([x, , z]) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3).length / 3, c.id).toBeGreaterThan(150);
+    expect(N.NATURE_CORNERS.filter((c) => c.arrival).length).toBeGreaterThanOrEqual(2); // two are in the arrival view
+    n.dispose();
+  });
+  it('is one draw call and at most 2,500 triangles; LOW draws at most half; LITE (and the bare rung) none', () => {
+    const hi = mk(null), lo = mk({ tier: { rung: 3 } });
+    console.log('NATURE triangles high', hi.stats.triangles, hi.stats.each.join(','), 'low', lo.stats.triangles, lo.stats.each.join(','));
+    expect(hi.stats.draws).toBe(1);
+    expect(hi.stats.triangles).toBeLessThanOrEqual(N.NATURE_MAX_TRIANGLES);
+    expect(hi.stats.triangles).toBeGreaterThan(1200); // a rich pass, not a dot
+    expect(lo.stats.triangles).toBeLessThanOrEqual(hi.stats.triangles / 2);
+    expect(lo.stats.triangles).toBeGreaterThan(0);
+    expect(N.makeSunreedNature({ tier: { rung: 5 } })).toBeNull();
+    expect(N.makeSunreedNature({ tier: { bare: true } })).toBeNull();
+    hi.dispose(); lo.dispose();
+  });
+  it('is one mesh with no collider, no light, no random number and no clock, and holds one still frame under reduced motion', () => {
+    expect(readSource('src/world/sunreednature.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|colliders|new THREE\.\w*Light\(/);
+    const scene = new THREE.Scene();
+    const life = /** @type {any} */ (build(scene).life({ reducedMotion: true, tier: null }));
+    const mesh = /** @type {THREE.Mesh} */ (scene.getObjectByName('sunreed:nature'));
+    expect(mesh).toBeTruthy();
+    expect(mesh.castShadow).toBe(false);
+    const snap = () => Array.from(mesh.geometry.attributes.position.array).join();
+    const s0 = snap();
+    for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 14, z: 21 });
+    expect(snap()).toBe(s0);
+    let lights = 0; scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    life.dispose();
+    expect(scene.getObjectByName('sunreed:nature')).toBeFalsy();
+    const s2 = new THREE.Scene(), l2 = /** @type {any} */ (build(s2).life({ tier: { rung: 7 } }));
+    expect(s2.getObjectByName('sunreed:nature')).toBeFalsy(); // LITE draws none of it
+    l2.dispose();
+  });
+});
