@@ -4,7 +4,8 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
-import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, makeMist, MIST_MAX, tierOf, inspect } from '../src/world/naturewater.js';
+import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, tierOf, inspect } from '../src/world/naturewater.js';
+import { makeMist, MIST_MAX } from '../src/world/naturedriftmist.js';
 import { FOAM_MAX } from '../src/world/naturewatershore.js';
 import { waterClearance } from '../src/world/water.js';
 

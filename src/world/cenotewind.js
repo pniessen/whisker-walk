@@ -89,7 +89,7 @@ const countRootVerts = () => rootVerts || (rootVerts = new THREE.CylinderGeometr
  */
 export function swayWeights(name, geo) {
   const p = geo.attributes.position, n = p.count, out = new Float32Array(n);
-  if (name === 'cenoteb:leaves') for (let i = 0; i < n; i++) out[i] = sstep(2.0, 5.5, p.getY(i) - hy(p.getZ(i)));
+  if (name === 'cenoteb:leaves') for (let i = 0; i < n; i++) out[i] = sstep(2.0, 3.6, p.getY(i) - hy(p.getZ(i)));
   else if (name === 'cenoteb:bloom') for (let i = 0; i < n; i++) out[i] = 0.4 * sstep(0.45, 1.5, p.getY(i) - hy(p.getZ(i)));
   else if (name === 'cenoteb:roots') {
     const ROOT_VERTS = countRootVerts();
