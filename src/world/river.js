@@ -19,6 +19,7 @@ import {
 } from './riverdress.js';
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js'; import { addFarView } from './riverfar.js'; // the far ridges and clouds (a beauty pass)
 import { phrase } from '../clanphrases.js';
+import { withUndergrowth } from './riverundergrowth.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js'; import { addRiverWind } from './riverwind.js';
 import { addRiverRocks } from './riverrocks.js';
@@ -279,7 +280,6 @@ export const RIVER_STONES = Object.freeze({ x: STONES_X, z1: -15, z2: -8, ...STO
 // Every water with its decks taken away: a deck is dry for a cat, but it is
 // still a river for a tree or a reed.
 const OPEN_WATERS = RIVER_WATERS.map((w) => ({ ...w, decks: [] }));
-
 
 // Distance from (x, z) to an axis-aligned rectangle (0 inside it).
 /** @param {Rect} d @param {number} x @param {number} z */
@@ -786,9 +786,11 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
     life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, scene?: THREE.Scene, tier?: { name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null }} */ ctx) => {
-      const marsh = addFarView(createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), ctx); const t = riverTrees(); // (the wind, riverwind.js: the crowns, reeds and cattails lean, a few leaves fall)
+      const marsh = addFarView(withUndergrowth(createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), scene, { paths: RIVER_PATHS, keep: RIVER_KEEP_CLEAR, waters: RIVER_WATERS, colliders }, ctx ?? {}), ctx); const t = riverTrees(); // (the wind, riverwind.js: the crowns, reeds and cattails lean, a few leaves fall)
       const floored = withRiverGround(Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } }), /** @type {Parameters<typeof withRiverGround>[1]} */ (ctx), paint, { ...gw, solid: colliders, keep: RIVER_KEEP_CLEAR, decks: DECKS }); // + the painted floor's tier and stones
-        return addRiverWind(floored, ctx, { trees: [...t.willows, ...t.alders], waters, colliders, spots: riverSwaySpots(), pathDist: (x, z) => Math.min(...RIVER_PATHS.map((s) => segDist(x, z, ...s))) });
+        const out = addRiverWind(floored, ctx, { trees: [...t.willows, ...t.alders], waters, colliders, spots: riverSwaySpots(), pathDist: (x, z) => Math.min(...RIVER_PATHS.map((s) => segDist(x, z, ...s))) });
+        const tick = out.update, stop = out.dispose; let wild = /** @type {{ update(t: number, c: unknown): void, dispose(): void } | null} */ (null), gone = false, clock = 0; import('./riverwild.js').then((m) => { if (!gone) wild = m.createRiverWild({ scene, colliders, reducedMotion: ctx.reducedMotion, rung: ctx.tier?.rung, bare: ctx.tier?.bare }); }).catch(() => {}); // the wild animals: their own lazy chunk (riverwild.js)
+        return Object.assign(out, { update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { tick(dt, t, cat); if (wild && dt > 0) wild.update(clock += Math.min(dt, 0.1), cat ?? null); }, dispose() { gone = true; wild?.dispose(); stop(); } });
     },
   };
 }

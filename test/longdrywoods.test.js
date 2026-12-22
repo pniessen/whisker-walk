@@ -1,6 +1,6 @@
 // The Long Dry, M2: the Woods chapter (src/placestory/longdry/woods.js), the prologue, the dry-water look (water.js), and how a
 // chapter is paid without ending the saga. docs/superpowers/plans/2026-12-05-long-dry.md.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
 import { createPlaceStory } from '../src/placestory/host.js';
@@ -14,6 +14,8 @@ import { woodsWords } from '../src/placestory/longdry/woodswords.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
+
+afterAll(async () => { await import('../src/world/natureplant.js'); }); // the Woods loads the plant kit in the background: let it arrive before the environment goes
 
 afterEach(() => { setLongDryForced(null); setGrow(null); });
 

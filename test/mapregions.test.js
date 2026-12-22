@@ -67,7 +67,7 @@ describe('the landscape map data', () => {
       expect(n, r).toBeGreaterThanOrEqual(1);
       expect(n, r).toBeLessThanOrEqual(13);
     }
-    expect(ids.length).toBe(61);
+    expect(ids.length).toBe(62);
   });
 
   it('water places are near water', () => {
