@@ -17,7 +17,8 @@ const { raceCourse } = await import('../src/race.js');
 const { seedFromCode } = await import('../src/rng.js');
 const { ISLAND_WOODS } = await import('../src/world/lake.js');
 
-const { build, SPAWN, WOODS_WATERS, WOODS_PATHS, woodsTreeSpots, woodsUndergrowth } = woods;
+const { cornerColliders } = await import('../src/world/woodscorners.js');
+const { build, SPAWN,WOODS_WATERS, WOODS_PATHS, woodsTreeSpots, woodsUndergrowth } = woods;
 
 const built = () => {
   const scene = new THREE.Scene();
@@ -702,12 +703,18 @@ describe('Woods nature corners', () => {
   const hi = withQuality('high'), lo = withQuality('low'), lite = withQuality('lite'), still = withQuality('high', true);
   const corners = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('woodsCorners'));
 
-  it('draws one merged mesh and one fern draw, at most 2,500 triangles (about 600 counted once, 750 drawn: the Woods is near its 70,000-triangle ceiling in test/budget.test.js), and adds no collider', () => {
+  it('draws one merged mesh and one fern draw, at most 2,500 triangles (about 600 counted once, 750 drawn: the Woods is near its 70,000-triangle ceiling in test/budget.test.js), and its colliders are the same on every device', () => {
     expect(corners(hi.s)).toBeTruthy();
     expect(['woodsCorners', 'woodsCornerFerns'].filter((n) => hi.s.getObjectByName(n)).length).toBe(2);
     expect(trisOf(hi.s)).toBeGreaterThan(400);
     expect(trisOf(hi.s)).toBeLessThanOrEqual(2500);
-    expect(hi.a.colliders.length).toBe(lite.a.colliders.length);
+    expect(hi.a.colliders.length).toBe(lite.a.colliders.length); // the log and the stump are solid on every device
+  });
+  it('makes the log (three circles of 0.36 m along it) and the stump (one of 0.5 m) solid', () => {
+    /** @type {{ x: number, z: number, kind: string }[]} */ const sites = corners(hi.s).userData.sites;
+    const mine = cornerColliders(sites);
+    expect(mine.map((c) => c.r)).toEqual([0.36, 0.36, 0.36, 0.5]);
+    for (const m of mine) expect(hi.a.colliders.some((c) => c.x === m.x && c.z === m.z && c.r === m.r)).toBe(true);
   });
   it('gives the same result for the same seed, and holds a steady frame under reduced motion', () => {
     const a = corners(hi.s).geometry.attributes.position.array, b = corners(still.s).geometry.attributes.position.array, c = corners(withQuality('high').s).geometry.attributes.position.array;
@@ -723,7 +730,8 @@ describe('Woods nature corners', () => {
       const near = Math.min(...WOODS_PATHS.map((p) => segDist(x, z, p)));
       expect(near).toBeGreaterThan(1.9);
       expect(near).toBeLessThan(3.4);
-      for (const c of hi.a.colliders) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.5);
+      const own = cornerColliders(sites);
+      for (const c of hi.a.colliders) if (!own.some((m) => m.x === c.x && m.z === c.z)) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.5);
       expect(inWater(WOODS_WATERS, x, z)).toBe(false);
       for (const p of [...hi.a.pois, ...hi.a.collectibles, ...hi.a.scenics, SPAWN]) expect(Math.hypot(x - p.x, z - p.z)).toBeGreaterThan(1.5);
     }

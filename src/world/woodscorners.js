@@ -25,8 +25,8 @@ const CAP = lin(0xc98a5a), STEM = lin(0xece4d2);
 
 // The first path of the arrival and its next leg, and where on it each corner stands (arc length d from its start, the side, and the offset from its centreline).
 const ANCHORS = /** @type {const} */ ([
-  { kind: 'log', seg: 0, d: 10, side: 1, off: 2.3, len: 3.8, rad: 0.45 },
-  { kind: 'stump', seg: 0, d: 12, side: -1, off: 2.5, len: 0.65, rad: 0.55 },
+  { kind: 'log', seg: 0, d: 10, side: 1, off: 2.9, len: 3.8, rad: 0.45 },
+  { kind: 'stump', seg: 0, d: 12, side: -1, off: 3.0, len: 0.65, rad: 0.55 },
 ]);
 
 /** Smooth value noise on the integer lattice. @param {number} x @param {number} y @param {number} salt */
@@ -46,7 +46,7 @@ export function cornerSites({ paths, ok, trees }) {
   for (const [k, a] of ANCHORS.entries()) {
     const [x1, z1, x2, z2] = paths[a.seg], len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
     for (let t = 0; t < 14; t++) {
-      const d = a.d + (t ? (hash01(k, t, 301) - 0.5) * 5 : 0), off = a.off + (t ? (hash01(k, t, 302) - 0.3) * 0.7 : 0);
+      const d = a.d + (t ? (hash01(k, t, 301) - 0.5) * 5 : 0), off = a.off + (t ? (hash01(k, t, 302) - 0.5) * 0.5 : 0);
       const x = Math.round((x1 + ux * d - uz * a.side * off) * 100) / 100, z = Math.round((z1 + uz * d + ux * a.side * off) * 100) / 100;
       const reach = a.len / 2 + 0.7, yaw = Math.atan2(uz, ux);
       const cells = a.kind === 'stump' ? [[0, 0]] : [[-reach, 0], [0, 0], [reach, 0]];
@@ -56,6 +56,16 @@ export function cornerSites({ paths, ok, trees }) {
       out.push({ kind: a.kind, side: a.side, x, z, yaw: a.kind === 'stump' ? hash01(k, 0, 303) * 6.28 : yaw, len: a.len, rad: a.rad, salt: 310 + k * 17 });
       break;
     }
+  }
+  return out;
+}
+
+/** The solid parts (HQ round two): three circles of 0.36 m along the log (0.9 m thick), one of 0.5 m at the stump (1.1 m wide). @param {Corner[]} sites */
+export function cornerColliders(sites) {
+  /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
+  for (const c of sites) {
+    if (c.kind === 'stump') { out.push({ x: c.x, z: c.z, r: 0.5 }); continue; }
+    for (const s of [-1, 0, 1]) out.push({ x: c.x + Math.cos(c.yaw) * c.len * 0.33 * s, z: c.z + Math.sin(c.yaw) * c.len * 0.33 * s, r: 0.36 });
   }
   return out;
 }
@@ -246,10 +256,11 @@ export function cornersGeometry(sites, detail) {
 /**
  * Adds the corners to a scene: one vertex-coloured mesh and the kit's ferns (one instanced draw). LITE adds nothing.
  * @param {import('three').Scene} scene
- * @param {{ paths: readonly (readonly number[])[], ok: (x: number, z: number) => boolean, trees: readonly { x: number, z: number, scale: number }[], quality?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} o
+ * @param {{ paths: readonly (readonly number[])[], ok: (x: number, z: number) => boolean, trees: readonly { x: number, z: number, scale: number }[], quality?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean, colliders?: { x: number, z: number, r: number }[] }} o
  */
-export function addWoodsCorners(scene, { paths, ok, trees, quality, reducedMotion = false }) {
+export function addWoodsCorners(scene, { paths, ok, trees, quality, reducedMotion = false, colliders }) {
   const tier = tierName(quality), sites = cornerSites({ paths, ok, trees });
+  if (colliders) colliders.push(...cornerColliders(sites)); // solid on every device, LITE too
   if (tier === 'lite' || !sites.length) return { sites, mesh: null, ferns: null };
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   bothSidesLit(material);

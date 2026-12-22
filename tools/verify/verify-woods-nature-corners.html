@@ -53,6 +53,6 @@
     renderer.render(scene, camera);
     return name;
   };
-  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName, sites: (scene.getObjectByName('woodsCorners')?.userData.sites ?? []).map((c) => [c.kind, c.x, c.z, c.yaw]) });
   window.__ready = true;
 </script>
