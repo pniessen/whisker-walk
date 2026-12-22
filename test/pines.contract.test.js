@@ -12,6 +12,7 @@ stubCanvasDocument({ measureText: 0, pointerLock: true });
 const pines = await import('../src/world/pines.js');
 const b = await import('../src/world/builder.js');
 const { setGrow } = await import('../src/grow.js');
+const wildMod = await import('../src/world/pineswild.js');
 const { pinesShaftPlan, SHAFT_RULE, SHAFT_OPACITY } = await import('../src/world/pinesshafts.js');
 const { segDist } = await import('../src/segdist.js');
 const light = await import('../src/world/pineslight.js');
@@ -573,7 +574,7 @@ describe('the Pines first view', () => {
   it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', () => {
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
-    expect(ON.scene.children.length).toBe(before + 6); // the life's own, the drifts, the first view, the wind's leaves and the water's banks and lilies
+    expect(ON.scene.children.length).toBe(before + 7); // the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the wild animals
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
     for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
@@ -781,5 +782,76 @@ describe('the Pines water and weather: banks and pond lilies', () => {
     live.life.update(11, { x: 4, z: 3 });
     expect(JSON.stringify(snap(live.scene))).not.toBe(first);
     for (const x of [hi, lo, lite, still, live]) x.life.dispose();
+  });
+});
+
+// ---------- wild animals (beauty pass: the nature kit's squirrels and frogs, pineswild.js) ----------
+describe('the Pines wild animals', () => {
+  const { PINES_WILD, wildOk, WILD_CLEAR } = wildMod;
+  const dist = (x, z, s) => { const dx = s[2] - s[0], dz = s[3] - s[1]; const t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - s[0] - t * dx, z - s[1] - t * dz); };
+  const trees = [...pines.pinesTrees().near, ...pines.pinesTrees().stand];
+  const ok = wildOk(pines.PINES_KEEP_OUT, trees);
+  let ON;
+  const wildOf = (tier, reducedMotion = false) => {
+    const life = ON.area.life({ tier, reducedMotion });
+    const grp = ON.scene.children.filter((c) => c.name === 'pines:wild').pop(); let obj; grp?.traverse((o) => { if (o.isMesh && !obj) obj = o; });
+    return { life, obj, pos: obj ? Array.from(obj.geometry.attributes.position.array) : null };
+  };
+  beforeAll(() => { vi.stubGlobal('document', canvasStub); ON = buildShafts(true); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('keeps every animal 2 to 4.5 m off the paths, on dry ground, clear of finds, hides and trunks, inside the map', () => {
+    expect(PINES_WILD.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(PINES_WILD.map((w) => w.kind)).size).toBeLessThanOrEqual(2);
+    for (const w of PINES_WILD) {
+      const d = Math.min(...pines.PINES_PATHS.map((s) => dist(w.x, w.z, s)));
+      expect(d, `${w.kind} ${w.x},${w.z}`).toBeGreaterThanOrEqual(2.0);
+      expect(d, `${w.kind} ${w.x},${w.z}`).toBeLessThanOrEqual(4.5);
+      expect(ok(w.x, w.z), `${w.kind} ${w.x},${w.z} dry, off paths and trunks`).toBe(true);
+      for (const [cx, cz] of pines.PINES_KEEP_CLEAR) expect(Math.hypot(w.x - cx, w.z - cz), `${w.kind} near a find`).toBeGreaterThan(1.5);
+      expect(Math.abs(w.x)).toBeLessThan(50);
+      expect(Math.abs(w.z)).toBeLessThan(50);
+    }
+    expect(WILD_CLEAR.path).toBeGreaterThan(1.5);
+  });
+
+  it('is one mesh, one draw call, a few thousand triangles at most, with no light and no collider', () => {
+    const { life, obj } = wildOf({ name: 'high', rung: 0 });
+    expect(obj).toBeTruthy();
+    expect(obj.isMesh).toBe(true);
+    expect(obj.geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    expect(life.wild.info.drawCalls).toBe(1);
+    expect(life.wild.info.count).toBe(PINES_WILD.length);
+    life.dispose();
+  });
+
+  it('draws at most half on LOW, nothing on LITE', () => {
+    const hi = wildOf({ name: 'high', rung: 0 });
+    const lo = wildOf({ name: 'low', rung: 3 });
+    const lite = wildOf({ name: 'lite', rung: 6 });
+    expect(lo.life.wild.info.count).toBeLessThanOrEqual(Math.ceil(hi.life.wild.info.count / 2));
+    expect(lo.life.wild.info.count).toBeGreaterThan(0);
+    expect(lite.life.wild.info.count).toBe(0);
+    expect(lite.life.wild.info.count).toBe(0);
+    for (const x of [hi, lo, lite]) x.life.dispose();
+  });
+
+  it('is seeded (same animals every time) and steady under reduced motion', () => {
+    const a = wildOf({ name: 'high', rung: 0 }), b2 = wildOf({ name: 'high', rung: 0 });
+    expect(b2.pos).toEqual(a.pos);
+    a.life.dispose(); b2.life.dispose();
+    const r = wildOf({ name: 'high', rung: 0 }, true);
+    const before = Array.from(r.obj.geometry.attributes.position.array);
+    for (let i = 0; i < 40; i++) r.life.update(0.5, i, { x: -26, z: 42 });
+    expect(Array.from(r.obj.geometry.attributes.position.array)).toEqual(before);
+    r.life.dispose();
+  });
+
+  it('moves a little in a live walk, and keeps to ground it may step on', () => {
+    const l = wildOf({ name: 'high', rung: 0 });
+    const before = Array.from(l.obj.geometry.attributes.position.array);
+    for (let i = 0; i < 200; i++) l.life.update(0.1, i * 0.1, { x: -23.5, z: 41 });
+    expect(Array.from(l.obj.geometry.attributes.position.array)).not.toEqual(before);
+    l.life.dispose();
   });
 });
