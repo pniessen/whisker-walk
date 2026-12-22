@@ -660,6 +660,15 @@ describe('Canal Lock: wind and motion', async () => {
     expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
     expect(readSource('src/world/canallockwind.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
+  it('an old reed head moves exactly as its stalk top does (no shearing off)', () => {
+    /** @type {Record<string, THREE.BufferGeometry>} */ const got = {};
+    const wk = WI.windKit(/** @type {any} */ ({ put: (/** @type {string} */ key, /** @type {any} */ _m, /** @type {THREE.BufferGeometry} */ geo) => { got[key] = geo; } }));
+    wk.put('reed', /** @type {any} */ (null), new THREE.BoxGeometry(0.05, 1.2, 0.05).translate(0, 0.6, 0), undefined);
+    wk.put('reedhead', /** @type {any} */ (null), new THREE.BoxGeometry(0.09, 0.28, 0.09).translate(0, 1.18, 0), undefined);
+    const w = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.uv.array).filter((_, i) => i % 2 === 0);
+    const stalkTop = Math.max(...w(got.reed));
+    for (const v of w(got.reedhead)) expect(v).toBeCloseTo(stalkTop, 6);
+  });
   it('stands inside the place, off the paths and the colliders', () => {
     const all = new Set(P.reeds().map((r) => `${r.x},${r.z}`));
     for (const r of WI.heroReeds()) { expect(all.has(`${r.x},${r.z}`)).toBe(true); expect(P.pathGap(r.x, r.z)).toBeGreaterThanOrEqual(0.5); }

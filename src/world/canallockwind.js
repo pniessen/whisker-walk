@@ -33,7 +33,7 @@ export const BOATS = Object.freeze(/** @type {BoatSpot[]} */ ([
 /** @type {Record<string, { reach: number, hang?: boolean, floor?: number }>} */
 const SWAY = {
   crown: { reach: 0.4 }, whips: { reach: 0.95, hang: true }, hedge: { reach: 0.16, floor: 0.35 },
-  flower: { reach: 0.4 }, reed: { reach: 0.9 }, reedhead: { reach: 0.9 },
+  flower: { reach: 0.4 }, reed: { reach: 0.9 }, reedhead: { reach: 0.9, floor: 1 }, // (a head moves as its stalk's top does, all of it)
 };
 const ROCKS = new Set(['boat', 'roof', 'dark', 'wood', 'rope', 'landmark']); // (the landmark pass's bands, window surrounds and hatches ride with the hulls) // the buckets that rock with a boat by place (their uv is no weight: zero)
 /** Gives a geometry's own sway weight (uv.x) from its height: 0 at its foot to 1 at its top (a hanging piece the other way round). The uv's y is the cloth's (0 here). @param {THREE.BufferGeometry} geo @param {{ reach: number, hang?: boolean, floor?: number }} r */
