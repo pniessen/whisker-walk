@@ -664,3 +664,63 @@ describe('Clockbend: light and color (beauty pass)', () => {
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawLight\(scene, quality\)/);
   });
 });
+
+describe('Clockbend: wind and motion (beauty pass)', () => {
+  const W = () => import('../src/world/clockbendwind.js');
+  const build3 = async (quality, ctx = {}) => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const s = new THREE.Scene(), a = build(s, { water: { quality } });
+    return { s, l: a.life({ scene: s, ...ctx }) };
+  };
+  it('is seeded: the same reeds and the same leaves every time, inside the bounds, off paths, out of the water and clear of every solid', async () => {
+    const { reedPlan, leafPlan, LEAVES } = await W();
+    expect(reedPlan()).toEqual(reedPlan()); expect(leafPlan()).toEqual(leafPlan());
+    const leaves = leafPlan();
+    expect(leaves.length).toBeGreaterThan(LEAVES * 0.8); expect(leaves.length).toBeLessThanOrEqual(LEAVES);
+    for (const l of leaves) { // where a leaf lands: open ground
+      expect(inside(l.x1, l.z1)).toBe(true); expect(P.pathGap(l.x1, l.z1)).toBeGreaterThan(0.4); expect(P.inWater(l.x1, l.z1)).toBe(false);
+      for (const s of solids) expect('r1' in s ? Math.hypot(l.x1 - s.x, l.z1 - s.z) > s.r1 : !(l.x1 > s.x0 && l.x1 < s.x1 && l.z1 > s.z0 && l.z1 < s.z1)).toBe(true);
+      expect(l.y0).toBeGreaterThan(1.5); expect(l.y0).toBeLessThan(12); // it lets go inside a crown
+    }
+    for (const r of reedPlan()) { // reeds stand inside the pond's rim, off every path and every collider
+      const pond = P.WATERS[1];
+      expect(r.x).toBeGreaterThan(pond.minX); expect(r.x).toBeLessThan(pond.maxX); expect(r.z).toBeGreaterThan(pond.minZ); expect(r.z).toBeLessThan(pond.maxZ);
+      expect(P.pathGap(r.x, r.z)).toBeGreaterThan(0);
+      for (const c of colliders()) expect(Math.hypot(r.x - c.x, r.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('draws two meshes and at most 500 triangles, half on low, nothing on lite, no light and no collider', async () => {
+    const { windTriangles, windParts, MAX_TRIANGLES } = await W();
+    const probe = async (q) => {
+      const x = await build3(q), n = windTriangles(), parts = windParts();
+      let lights = 0; x.s.traverse((o) => { if (o.isLight) lights++; });
+      x.l.dispose();
+      return { n, parts, lights };
+    };
+    const hi = await probe('high'), lo = await probe('low'), li = await probe('lite');
+    expect(hi.n).toBeGreaterThan(0); expect(hi.n).toBeLessThanOrEqual(MAX_TRIANGLES);
+    expect(hi.parts.reeds.stats.draws).toBe(1); expect(hi.parts.leaves.isInstancedMesh).toBe(true); // two draws in all
+    expect(hi.lights).toBe(0);
+    expect(lo.n).toBeLessThan(hi.n); expect(lo.n).toBeLessThanOrEqual(hi.n / 2 + 96); // the kit keeps about half the reeds by its own rule; the leaves are every second one
+    expect(li.n).toBe(0); expect(li.parts.reeds).toBe(null); expect(li.parts.leaves).toBe(null);
+  });
+  it('moves with the clock, no leaf hangs in the air under reduced motion, and the frame is steady', async () => {
+    const { windParts, LEAF_REST_Y } = await W();
+    const a = await build3('high'), parts = windParts(), at = () => Array.from(parts.leaves.instanceMatrix.array);
+    const m0 = at(); a.l.update(1, 0, undefined); a.l.update(1, 0, undefined);
+    expect(at()).not.toEqual(m0); // the leaves tumble down the breeze
+    a.l.dispose();
+    const b = await build3('high', { reducedMotion: true }), p2 = windParts(), first = Array.from(p2.leaves.instanceMatrix.array);
+    for (let i = 0; i < 50; i++) b.l.update(0.1, i * 0.1, undefined);
+    expect(Array.from(p2.leaves.instanceMatrix.array)).toEqual(first);
+    for (let i = 0; i < first.length; i += 16) expect(first[i + 13]).toBeCloseTo(LEAF_REST_Y, 5); // every leaf lies on the lawn
+    b.l.dispose();
+  });
+  it('keeps the pass plain: no clock, no random number, no light, no collider, and it is drawn from the stage and ticked by the life', () => {
+    expect(readSource('src/world/clockbendwind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders|requestAnimationFrame/);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawWind\(scene, quality\)/);
+    expect(readSource('src/world/clockbendlife.js')).toMatch(/tickWind\(T, cat, still\)/);
+  });
+});
