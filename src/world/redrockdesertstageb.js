@@ -9,7 +9,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import * as R from './redrockdesertrock.js'; // the layered sandstone (rock and bark)
-import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
+import { createRedrockdesertLife } from './redrockdesertlife.js'; import { withUndergrowth } from './redrockdesertundergrowth.js'; // the ambient animals (lazy, with this stage)
 import { drawRedrockWater, createRedrockWater } from './redrockdesertwater.js'; // the rock pool, the wash's cobbles, the damp bank and the rings (lazy, with this stage)
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
@@ -132,6 +132,6 @@ ST.b = Object.freeze({
   water: drawRedrockWater, // the rock pool and the wash's cobbles, painted into the place's own paint and water meshes (redrockdesert.js calls it)
   life(/** @type {Parameters<typeof createRedrockdesertLife>[0] & { water?: boolean }} */ ctx) { // the animals, and the pool's damp bank and rings (`water: false` leaves them out)
     const life = createRedrockdesertLife(ctx), water = ctx.water === false ? null : createRedrockWater(ctx);
-    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); water?.update(t, cat); }, dispose() { water?.dispose(); life.dispose(); } };
+    return withUndergrowth({ ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); water?.update(t, cat); }, dispose() { water?.dispose(); life.dispose(); } }, ctx);
   },
 });
