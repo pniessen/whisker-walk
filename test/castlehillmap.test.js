@@ -1,6 +1,7 @@
 // Castle Hill on the maps, unless ?castlehill=0 is in the address (on for everyone; src/castlehillflag.js): the 2-D map, the walkable map and Juniper's balloon.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/greatwallmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -32,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Castle Hill on the maps: ?castlehill=0 (switched off)', () => {
   it('is in no table, region, icon list, map model, stop list or tour', async () => {
-    const { wm, CATALOG, regions, icons, model, stops } = await load('?castlehill=0');
+    const { wm, CATALOG, regions, icons, model, stops } = await load(alone('?castlehill=0'));
     expect(wm.LAYOUT.castlehill).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('castlehill');
     expect(wm.STREET_LAND.castlehill).toBeUndefined();
@@ -47,7 +48,7 @@ describe('Castle Hill on the maps: ?castlehill=0 (switched off)', () => {
 
 describe('Castle Hill on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a free catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?castlehill=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?castlehill=1'));
     const [x, y] = wm.LAYOUT.castlehill;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'castlehill' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(Math.hypot(x - 100, y - 150), 'the fixture world of test/newworld.test.js').toBeGreaterThan(2 * 84);
@@ -58,7 +59,7 @@ describe('Castle Hill on the maps: on for everyone', () => {
   });
 
   it('shows on the 2-D map and in the place list, open from the start, even in a fresh save', async () => {
-    const { wm, CATALOG, icons } = await load('?castlehill=1');
+    const { wm, CATALOG, icons } = await load(alone('?castlehill=1'));
     const fresh = { ...save(CATALOG), walks: {}, unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood'] } };
     const r = wm.worldMapModel(fresh, CATALOG).regions.find((x) => x.id === 'castlehill');
     expect(r).toMatchObject({ kind: 'street', areaId: 'castlehill', name: 'Castle Hill', status: 'built', locked: false, price: 0 });
@@ -66,7 +67,7 @@ describe('Castle Hill on the maps: on for everyone', () => {
   });
 
   it('is a stop of the 3-D map joined by a road, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?castlehill=1');
+    const { CATALOG, model, graph } = await load(alone('?castlehill=1'));
     const m = model.walkMapModel(save(CATALOG), CATALOG);
     const stop = /** @type {NonNullable<ReturnType<typeof m.stops.find>>} */ (m.stops.find((s) => s.id === 'castlehill'));
     expect(stop).toMatchObject({ name: 'Castle Hill', open: true });
@@ -84,7 +85,7 @@ describe('Castle Hill on the maps: on for everyone', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?castlehill=1');
+    await load(alone('?castlehill=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

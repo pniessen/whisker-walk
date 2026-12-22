@@ -273,12 +273,11 @@ function freshBuild() {
   if (ci.passed) {
     step(`CI passed for ${commit}; tests skipped`);
   } else {
-    // Only the repo's own test/ folder: in the main checkout, a bare `npm
-    // test` would also collect the tests inside every other worktree
-    // (.worktrees/, .claude/worktrees/), whose unfinished work can fail and
-    // would block the family's refresh.
+    // vite.config.js `include` keeps this to the repo's own test/ folder, so
+    // other worktrees' tests are not collected. No `--dir test` here: the
+    // include patterns are then read from inside test/ and match no file.
     step(`Running the tests (${ci.why})`);
-    logged('tests', 'npx', ['vitest', 'run', '--dir', 'test'], { reason: 'the tests failed on main', timeout: TIMEOUT.tests });
+    logged('tests', 'npx', ['vitest', 'run'], { reason: 'the tests failed on main', timeout: TIMEOUT.tests });
   }
   step('Building the game for the app');
   logged('build-ios', 'npm', ['run', 'build:ios'], { reason: 'the game build failed', timeout: TIMEOUT.buildIos });
