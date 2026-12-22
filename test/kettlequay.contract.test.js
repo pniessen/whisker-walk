@@ -600,7 +600,7 @@ describe('Kettle Quay: the plane trees (big plants)', async () => {
       expect(t.x).toBeGreaterThan(B.minX); expect(t.x).toBeLessThan(B.maxX); expect(t.z).toBeGreaterThan(B.minZ); expect(t.z).toBeLessThan(B.maxZ);
       expect(R.pathGap(t.x, t.z) - 0.4 * t.scale, `tree ${t.x}, ${t.z}`).toBeGreaterThanOrEqual(0.5);
       expect(R.inWater(t.x, t.z)).toBe(false);
-      expect(area.colliders.some((c) => c.x === t.x && c.z === t.z && c.r >= 0.4 * t.scale - 0.01), `collider at ${t.x}, ${t.z}`).toBe(true);
+      expect(area.colliders.some((c) => c.x === t.x && c.z === t.z && c.r >= 0.2 * t.scale - 0.01 && c.r <= 0.2 * t.scale + 0.01), `collider at ${t.x}, ${t.z}`).toBe(true);
       expect(Math.hypot(t.x - area.spawn.x, t.z - area.spawn.z)).toBeGreaterThan(4);
     }
   });

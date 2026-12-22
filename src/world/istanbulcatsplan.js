@@ -243,7 +243,7 @@ export function istanbulCatsColliders() {
     ...LANE_SACKS.map((s) => ({ x: s.x, z: s.z, r: s.r })), // the sacks at the lane's walls: solid, low
     ...WATER_TANKS.map((t) => ({ x: t.x, z: t.z, r: t.r })), // the water tanks: solid
     ...CHIMNEYS.map((c) => ({ x: c.x, z: c.z, r: c.r })), // the chimneys: solid
-    ...gardenTrees().map((t) => ({ x: t.x, z: t.z, r: Math.round(0.4 * t.s * 100) / 100 })), // the plane trees' trunks: solid
+    ...gardenTrees().map((t) => ({ x: t.x, z: t.z, r: Math.round(0.2 * t.s * 100) / 100 })), // the plane trees' trunks: solid (0.2 m at scale 1: the new trunk's radius, half round one's)
     ...walls,
     { x: FERRY_FUNNEL.x, z: FERRY_FUNNEL.z, r: FERRY_FUNNEL.r }, // the ferry's funnel
     ...bollardSpots().map((b) => ({ x: b.x, z: b.z, r: 0.2 })), // the bollards: hip-high posts, solid

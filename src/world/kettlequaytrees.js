@@ -1,8 +1,8 @@
 // KETTLE QUAY beauty pass "big plants": the plane trees. The place drew each plane tree as a smooth grey stump under four faceted green lumps, three of them in the tea garden and none where the cat arrives.
 // Here every plane tree is replaced WHOLE (never a new crown on an old trunk): a stout trunk of mottled bark (patches of cream, grey-green and tan, as a plane's peeling bark is), a short fork into four limbs
-// that you can see, and a crown of many small leaf lumps with sky between them, light on top and dark underneath, with a dark mass inside. The trunk is the plan's own size (0.4 m radius at scale 1), so every
-// trunk still stands on the plan's own collider circle. Three more plane trees stand on the quay's landward side (the plan's PLANE_TREES, added with their colliders), so the arrival view has real trees in it.
-// The kit's broadleaf crown is thin-trunked (0.27 m) and these trunks are 0.6 to 0.9 m wide, so the shape is our own, built with the kit's mesher and carried by the kit's own instancing and wind (natureplantbase.js).
+// that you can see, and a crown of many small leaf lumps with sky between them, light on top and dark underneath, with a dark mass inside. The trunk is half round one's (0.2 m radius at scale 1, TRUNK_R), so every
+// trunk still stands on its collider circle, which is the same radius (istanbulcatsplan.js). Three more plane trees stand on the quay's landward side (the plan's PLANE_TREES, added with their colliders), so the arrival view has real trees in it.
+// The kit's broadleaf crown is thin-trunked (0.27 m) and these trunks are 0.4 to 0.5 m wide, so the shape is our own, built with the kit's mesher and carried by the kit's own instancing and wind (natureplantbase.js).
 // Two instanced meshes (the garden's older, broader trees; the quay's slimmer ones), no light, no new collider of its own, seeded by the plan's trees; no random number and no clock (the walk's time comes in
 // through tickCrowns). HIGH draws the full shape, LOW the cheap one on every tree (so none is ever bare), LITE leaves the old drawing in place. Reduced motion holds the kit's still frame.
 import * as P from './kettlequayplan.js';
@@ -29,11 +29,14 @@ export function treePlan() {
   return { garden: all.filter((c) => c.z < 20), quay: all.filter((c) => c.z >= 20) }; // (the garden is north of z 20, the quay south of it)
 }
 
-/** The trunk at scale 1: a faceted column (0.4 m at the foot, tapering to 0.29 at the fork), its foot sunk 0.3 m into the ground and flared, every facet a patch of bark of its own tone. @param {ReturnType<typeof createMesher>} m @param {boolean} hi @param {number} height @param {number} lean */
+/** The trunk's radius at scale 1 (half of round one's 0.4 m, so the trunk reads as a tree's, not a pillar's); the collider is this radius too (istanbulcatsplan.js). */
+export const TRUNK_R = 0.2;
+
+/** The trunk at scale 1: a faceted column (0.2 m at the foot, tapering to 0.14 at the fork), its foot sunk 0.3 m into the ground and flared, every facet a patch of bark of its own tone. @param {ReturnType<typeof createMesher>} m @param {boolean} hi @param {number} height @param {number} lean */
 function trunk(m, hi, height, lean) {
   const sides = hi ? 9 : 6, rows = hi ? 8 : 4, ys = Array.from({ length: rows + 1 }, (_, i) => -0.3 + (i / rows) * (height + 0.3));
   /** @type {V3[][]} */ const rings = ys.map((y, i) => {
-    const t = Math.max(0, y) / height, r = 0.4 * (1 - 0.3 * t) + 0.1 * Math.max(0, 1 - Math.max(0, y) / 0.35) + 0.015 * Math.sin(i * 2.1);
+    const t = Math.max(0, y) / height, r = TRUNK_R * (1 - 0.3 * t) + 0.05 * Math.max(0, 1 - Math.max(0, y) / 0.35) + 0.0075 * Math.sin(i * 2.1);
     return Array.from({ length: sides }, (_, k) => {
       const a = (k / sides) * TAU + (i % 2) * 0.17, rr = r * (0.92 + 0.16 * hash01(k, i, 81));
       return /** @type {V3} */ ([lean * t * t + Math.cos(a) * rr, y, Math.sin(a) * rr]);
@@ -62,7 +65,7 @@ function planeGeometry(variant, hi) {
   for (let i = 0; i < limbs; i++) {
     const a = a0 + (i / limbs) * TAU + (rnd() - 0.5) * 0.55, reach = (1.0 + rnd() * 0.6) * spreadK, h = fork + rise + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a);
     m.tint = 0;
-    m.tube([[lean * 0.9, fork - 0.05, 0], [dx * reach * 0.45 + lean, fork + rise * 0.55, dz * reach * 0.45], [dx * reach + lean, h, dz * reach]], (t) => 0.2 * (1 - 0.88 * t), hi ? 5 : 3, bark, barkTip, 0);
+    m.tube([[lean * 0.9, fork - 0.05, 0], [dx * reach * 0.45 + lean, fork + rise * 0.55, dz * reach * 0.45], [dx * reach + lean, h, dz * reach]], (t) => TRUNK_R * 0.5 * (1 - 0.88 * t), hi ? 5 : 3, bark, barkTip, 0); // (the limbs halved with the trunk, so the fork keeps its proportion)
     m.tint = 1; // the leaves take the instance's own colour
     for (let k = 0; k < lumpsEach; k++) {
       // lumps round the limb's end: the first on it, the rest spread outward, upward and below, so the crown has holes and a ragged edge
