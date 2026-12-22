@@ -346,7 +346,7 @@ export function handleInteract(s, d) {
       say('success', s.cat.position, { lineId: 'answer.success.nuzzle' });
     }
   } else if (s.prompt.kind === 'area-life' || s.prompt.kind === 'story') {
-    (s.prompt.data ?? s.areaLife).interact?.(); // (a story's prompt carries the story itself)
+    if ((s.prompt.data ?? s.areaLife).interact?.() === 'eat' && !s.rest) s.rest = startRest('eat'); // (a story's prompt carries the story itself; a plate's press answers 'eat': the short eat pose, Kettle Quay)
     if (s.prompt.kind !== 'story') answerWalk?.(s); // (a story answers its own press)
   } else if (s.prompt.kind === 'den-cat') {
     // A purr from a tamed colony cat. One award per cat, ever (awardOnce);
