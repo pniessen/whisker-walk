@@ -13,10 +13,10 @@ const BACK_AFTER_DONE = 6;
 /** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean, tier?: { name?: string, rung?: number, bare?: boolean } | null }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
-/** @param {{ scene: import('three').Scene, standFade: Parameters<typeof createStandFade>[1] | null | undefined, shafts: ReturnType<typeof import('./pinesshafts.js').addPinesShafts> | null | undefined, moments: { id: string }[], fits?: (x: number, z: number) => boolean }} o */
-export function pinesLife({ scene, standFade, shafts, moments, fits }, /** @type {import('./pineswind.js').LeafRules | undefined} */ leaf) {
-  const base = standFade || shafts || fits ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null].filter(Boolean)));
+/** @param {{ scene: import('three').Scene, standFade: Parameters<typeof createStandFade>[1] | null | undefined, shafts: ReturnType<typeof import('./pinesshafts.js').addPinesShafts> | null | undefined, moments: { id: string }[], fits?: (x: number, z: number) => boolean, drifts?: ((ctx: LifeCtx) => Life) | null }} o */
+export function pinesLife({ scene, standFade, shafts, moments, fits, drifts = null }, /** @type {import('./pineswind.js').LeafRules | undefined} */ leaf) {
+  const base = standFade || shafts || fits || drifts ? (/** @type {LifeCtx} */ ctx) => {
+    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null].filter(Boolean)));
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
