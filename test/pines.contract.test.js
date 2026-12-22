@@ -415,3 +415,39 @@ describe('the needle litter', () => {
     expect(tint(60, 0)).toEqual([1, 1, 1]);
   });
 });
+
+// ---------- big plants (the Pines beauty pass: every core pine is a nature-kit tree) ----------
+describe('big plants: the kit pines', () => {
+  it('stand on the plan\'s own pines (so every one keeps its collider), the same every time, scales capped', async () => {
+    const { plantPlan: plan } = await import('../src/world/pinesplants.js');
+    const trees = pines.pinesTrees();
+    const a = plan(trees), c = plan(trees);
+    expect(a).toEqual(c);
+    expect(a.conifers).toHaveLength(6);
+    expect(a.far).toHaveLength(trees.near.length + trees.stand.length - 6); // every pine is drawn once
+    const all = [...trees.near, ...trees.stand];
+    for (const p of [...a.conifers, ...a.far]) expect(all.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < 0.3)).toBe(true);
+    for (const p of [...a.conifers, ...a.far]) { expect(p.scale).toBeGreaterThan(0.8); expect(p.scale).toBeLessThanOrEqual(1.7); }
+    expect(new Set(a.far.map((p) => p.scale)).size).toBeGreaterThan(8); // several sizes, never copies
+  });
+  it('draws two kit meshes on HIGH and hides the old pines, brings them back on dispose; LOW and LITE keep every old pine; reduced motion still builds', async () => {
+    const { addPinesPlants } = await import('../src/world/pinesplants.js');
+    const trees = pines.pinesTrees();
+    const scene = new THREE.Scene();
+    for (const n of ['pinesNear', 'pineStand']) { const o = new THREE.Group(); o.name = n; scene.add(o); }
+    const old = scene.children.slice();
+    expect(addPinesPlants(scene, { name: 'low' }, trees)).toBeNull();
+    expect(addPinesPlants(scene, 'lite', trees)).toBeNull();
+    expect(old.every((o) => o.visible)).toBe(true);
+    const layer = addPinesPlants(scene, 'high', trees, true);
+    expect(old.every((o) => !o.visible)).toBe(true);
+    expect(scene.children.length).toBe(4);
+    let tris = 0;
+    scene.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count ?? 1); });
+    expect(tris).toBeLessThan(18000); // 5,000 net over the old 12,720
+    expect(() => { layer.update(0.1, 1, { x: 0, z: 0 }); layer.update(0.1, 1, null); }).not.toThrow();
+    layer.dispose(); layer.dispose();
+    expect(old.every((o) => o.visible)).toBe(true);
+    expect(scene.children.length).toBe(2);
+  });
+});
