@@ -169,7 +169,7 @@ export function buildCloth(lines) {
     for (const C of L.cloths) {
       const cols = 4, rows = 2, v = (/** @type {number} */ i, /** @type {number} */ j) => {
         const u = i / cols, r = j / rows, x = L.hookX + dir * (C.u + C.w * u), scallop = j === 0 ? -0.03 * Math.sin(u * Math.PI * 2) ** 2 : 0, droop = j === rows ? 0.05 * Math.sin(u * Math.PI * 3.0 + C.u * 9) : 0.015 * Math.sin(u * Math.PI);
-        return [x, cordY(x) - 0.015 - C.h * r + scallop + droop, z];
+        return [x, j === 0 ? cordY(x) : cordY(x) - 0.015 - C.h * r + scallop + droop, z]; // the top row lies exactly on the cord (weight 0: it never moves)
       }, wt = (/** @type {number} */ j) => (j / rows) ** 1.3;
       for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
         S.tri(v(i, j), v(i + 1, j), v(i + 1, j + 1), [0, 0, 1], C.hex, [wt(j), wt(j), wt(j + 1)]);
