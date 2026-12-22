@@ -32,7 +32,7 @@ const CREAM = 0xefd9b0, HEM = 0x5a3a20;
 const COLS = 3, ROWS = 5, CLOTH_W = 0.8, CLOTH_L = 1.4;
 /** The lane's beams cross at these z (soukstageb.js: 25.2 down in fours, 3.7 m up); the lamps on their wires hang beside the lamp shop. */
 const BEAM_ZS = Array.from({ length: 9 }, (_, k) => 25.2 - k * 4);
-const LAMP_SHOP = P.SHOPS.filter((s) => s.goods === 'brass lamps').map((s) => ({ z: s.z, x: (s.side === 'W' ? -1 : 1) * 2.75 }));
+const LAMP_SHOP = P.SHOPS.filter((s) => s.goods === 'brass lamps').map((s) => ({ z: s.z, x: (/** @type {string} */ (s.side) === "W" ? -1 : 1) * 2.75 }));
 
 /** The courtyard's north arcade: the beam on its posts (3 m apart), 3.4 m up; a length of cloth hangs between two posts. */
 const ARCADE_XS = [-7.5, -4.5, 1.5, 4.5, 7.5];
@@ -112,8 +112,9 @@ function leafGeometry(/** @type {ReturnType<typeof leafSites>} */ sites) {
   const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), org = /** @type {number[]} */ ([]), land = /** @type {number[]} */ ([]), ph = /** @type {number[]} */ ([]), c = new THREE.Color();
   for (const s of sites) {
     const L = s.len, w = L * 0.42;
-    const B = [0, 0, -L / 2], T = [0, 0.004, L / 2], M = [0, 0.014, 0], Lf = [-w / 2, 0, -L * 0.05], Rt = [w / 2, 0, -L * 0.05];
-    for (const [i, j, k, shade] of [[B, Lf, M, 1], [Lf, T, M, 0.92], [B, M, Rt, 0.9], [M, T, Rt, 0.82]]) {
+    /** @type {(a: number, b: number, c: number) => [number, number, number]} */ const v3 = (a, b, c) => [a, b, c];
+    const B = v3(0, 0, -L / 2), T = v3(0, 0.004, L / 2), M = v3(0, 0.014, 0), Lf = v3(-w / 2, 0, -L * 0.05), Rt = v3(w / 2, 0, -L * 0.05);
+    for (const [i, j, k, shade] of /** @type {[[number, number, number], [number, number, number], [number, number, number], number][]} */ ([[B, Lf, M, 1], [Lf, T, M, 0.92], [B, M, Rt, 0.9], [M, T, Rt, 0.82]])) {
       c.setHex(s.hex).multiplyScalar(/** @type {number} */ (shade));
       for (const q of [i, j, k]) { pos.push(q[0], q[1], q[2]); col.push(c.r, c.g, c.b); org.push(s.x, s.y, s.z); land.push(s.lx - s.x, s.lz - s.z, s.ph); }
     }
