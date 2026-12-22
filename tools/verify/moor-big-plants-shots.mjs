@@ -17,7 +17,8 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-moor-big-plants.html${mode === 'before' ? '?before=1' : mode === 'low' ? '?tier=low' : ''}`;
+const query = { before: '?before=1', low: '?tier=low', 'before-low': '?before=1&tier=low' }[mode] ?? '';
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-moor-big-plants.html${query}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
@@ -36,7 +37,7 @@ try {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(out, `${name}.png`), Buffer.from(shot.data, 'base64'));
-    console.log(JSON.stringify(await evalIn(tab, 'window.__trees')));
+    console.log(JSON.stringify(await evalIn(tab, 'window.__trees()')));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
