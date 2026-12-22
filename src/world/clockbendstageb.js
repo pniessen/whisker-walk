@@ -11,20 +11,18 @@ import { hash01 } from './hashmath.js';
 import { bx, flat, cyl, face, railing, STONE, WALL, IRON, RED, GLASS, WOOD } from './clockbenddraw.js';
 import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge } from './clockbendtown.js';
 import { drawRock, rockLevel } from './clockbendrock.js'; import { drawLandmark } from './clockbendlandmark.js'; import { drawLight } from './clockbendlight.js';
-import { drawCrowns, crowned } from './clockbendtrees.js';
+import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawWind } from './clockbendwind.js'; import { drawFirst } from './clockbendfirst.js';
+import { paintClockbendGround, withGround } from './clockbendground.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
-const SAND = 0xc9bb98, TARMAC = 0x575d61, DECK = 0x6c6a62;
+const DECK = 0x6c6a62;
 
-/** The pavement under the embankment and the street behind it. */
+/** The kerb and the street's dashes (the pavement, street, walk and sand are painted into the lawn: clockbendground.js). */
 function drawGround(/** @type {Ink} */ ink) {
   const B = P.CLOCKBEND_BOUNDS;
-  flat(ink, 'paving', B.minX, B.maxX, 8.25, P.ROAD.minZ, 0.02, STONE, 0.1);
-  flat(ink, 'road', P.ROAD.minX, P.ROAD.maxX, P.ROAD.minZ, P.ROAD.maxZ, 0.02, TARMAC, 0.1);
   flat(ink, 'paving', B.minX, B.maxX, P.ROAD.minZ, P.ROAD.minZ + 0.25, 0.03, 0x8e8a80, 0); // the kerb
   for (let x = B.minX + 2; x < B.maxX - 3; x += 7) flat(ink, 'lines', x, x + 3, 17.25, 17.4, 0.03, 0xd8d6c8, 0); // the dashes down the street's middle
-  flat(ink, 'paving', -42, 44, -15.2, -12.8, 0.02, STONE, 0.1); // the north riverside walk (the trail lies over it)
 }
 
 /** The river wall: a stone parapet with an iron railing on top, 1.1 m in all, in every piece the plan lists (it stops at the bridges and the ramp). */
@@ -49,11 +47,10 @@ function drawBridge(/** @type {Ink} */ ink, /** @type {typeof P.DECKS.footbridge
 
 /** The Landing steps (flat paving with the tread lines drawn on it), the foreshore strip and its ramp: sand and pebbles at the foot of the wall. */
 function drawShore(/** @type {Ink} */ ink) {
-  const L = P.LANDING, F = P.FORESHORE, r = F.ramp;
+  const L = P.LANDING, F = P.FORESHORE, r = F.ramp; // the foreshore's sand stands above the water (y 0.05; the river is at 0.03): the Low-Tide Box job needs the beach dry
+  flat(ink, 'sand', F.minX, F.maxX, F.minZ, F.maxZ, 0.05, 0xc9bb98, 0.3); flat(ink, 'sand', r.x - 1.4, r.x + 1.4, r.toZ, r.fromZ, 0.05, 0xbdb08f, 0.2); // the strip and its ramp
   flat(ink, 'steps', L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2, L.z + L.d / 2, 0.03, 0xcfcab9, 0);
   for (let i = 0; i < 4; i++) flat(ink, 'lines', L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2 + 0.2 + i * 0.6, L.z - L.d / 2 + 0.3 + i * 0.6, 0.035, 0x8e8a80, 0);
-  flat(ink, 'sand', F.minX, F.maxX, F.minZ, F.maxZ, 0.05, SAND, 0.3);
-  flat(ink, 'sand', r.x - 1.4, r.x + 1.4, r.toZ, r.fromZ, 0.05, 0xbdb08f, 0.2); // the ramp down to it, through the gap in the wall
   for (let i = 0; i < 70; i++) {
     const x = F.minX + 0.6 + hash01(i, 1, 930) * (F.maxX - F.minX - 1.2), z = F.minZ + 0.3 + hash01(i, 2, 931) * (F.maxZ - F.minZ - 0.6);
     ink.kit.put('pebbles', ink.M.paint, K.paint(K.blob(x, 0.06, z, 0.08 + hash01(i, 3, 932) * 0.1, 940 + i, { detail: 0, squash: 0.6 }), [0x8a8f8e, 0xa59f92, 0x77746d][i % 3], hash01(i, 4, 933) - 0.5));
@@ -68,8 +65,8 @@ function drawShore(/** @type {Ink} */ ink) {
 function drawStop(/** @type {Ink} */ ink) {
   const { x, z } = P.BUS_STOP;
   for (const dx of [-1.7, 1.7]) cyl(ink, 'iron', x + dx, z + 0.4, 0.07, 0.07, 0, 2.5, IRON, 6);
-  bx(ink, 'glass', x - 1.9, x + 1.9, 2.5, 2.62, z - 1.0, z + 0.7, GLASS, 0); // the roof, glass
-  face(ink, 'glass', x, 1.5, z + 0.4, 3.2, 2.0, GLASS, Math.PI);
+  bx(ink, 'glass', x - 1.9, x + 1.9, 2.5, 2.62, z - 0.3, z + 0.7, GLASS, 0); // the roof, glass
+  // (no back pane: the arriving camera stands behind the shelter and looks out through it, so the roof and posts frame the view and nothing veils it)
   bx(ink, 'wood', x - 1.1, x + 1.1, 0.47, 0.55, z + 0.05, z + 0.4, WOOD, 0); // the bench
   bx(ink, 'iron', x - 1.0, x - 0.9, 0, 0.42, z + 0.1, z + 0.35, IRON, 0);
   bx(ink, 'iron', x + 0.9, x + 1.0, 0, 0.42, z + 0.1, z + 0.35, IRON, 0);
@@ -126,8 +123,10 @@ function drawPark(/** @type {Ink} */ ink, /** @type {Set<string>} */ done) {
   for (const t of P.parkTrees()) K.autumnTree(ink.kit, ink.M, t.x, t.z, t.s, t.colour, 0.5, { leafy: crowned(done, t) ? -1 : 4 }); // the trunk always (the rock pass paints its bark); the old lumps only where no kit crown (clockbendtrees.js) stands
 }
 
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintClockbendGround>>>} */ const painted = new WeakMap();
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality) {
+    const paint = paintClockbendGround(scene); if (paint) painted.set(scene, paint);
     const M = { ...K.hollowMaterials(), glass: litMaterial(0xffffff, { vertexColors: true, transparent: true, opacity: 0.38, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false }) };
     const kit = K.createKit('clockbendb');
     const ink = { kit, M };
@@ -147,9 +146,9 @@ ST.b = Object.freeze({
     drawHall(ink);
     drawTerrace(ink);
     drawHedges(ink);
-    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality);
+    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality); drawWind(scene, quality); drawFirst(scene, quality);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createClockbendLife,
+  life: (/** @type {Parameters<typeof createClockbendLife>[0]} */ ctx) => withGround(createClockbendLife(ctx), ctx, painted.get(ctx.scene) ?? null),
 });
