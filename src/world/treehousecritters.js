@@ -9,6 +9,7 @@
 // =============================================================================
 import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { birdPieces, birdSpec } from './naturebirdshape.js';
 import { phrase } from '../clanphrases.js';
 import * as P from './treehouseplan.js';
 import { paint } from './treehouseparts.js';
@@ -109,13 +110,16 @@ export function moteAt(/** @type {number} */ k, /** @type {number} */ t, out = /
 const B = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ hex, seg = 7) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
 const COL = Object.freeze({ bird: 0x6d8fb8, wing: 0x4f6f98, breast: 0xf0c27a, beak: 0xe8a23a, dark: 0x2c2a38, owl: 0xa88460, owlLight: 0xeadcb4, tuft: 0x6e5238, leaf: 0xd8b25a, leaf2: 0x7cbc54, leaf3: 0xc9803a, fly: 0xf4f0a0 });
 
+// The rail songbird (beauty pass, birds and insects): the nature kit's songbird shape (naturebirdshape.js), not the old box-winged bird. Its head faces +z, as the old one did.
 export function birdGeometry() {
-  return mergeGeometries([
-    B(0.065, 0, 0.085, 0, 1, 1, 1.25, COL.bird, 8), B(0.052, 0, 0.075, 0.04, 1, 1, 1, COL.breast, 7), B(0.044, 0, 0.16, 0.055, 1, 1, 1, COL.bird, 7),
-    paint(new THREE.ConeGeometry(0.013, 0.05, 5).rotateX(Math.PI / 2).translate(0, 0.16, 0.11), COL.beak), B(0.009, -0.028, 0.18, 0.085, 1, 1, 1, COL.dark, 4), B(0.009, 0.028, 0.18, 0.085, 1, 1, 1, COL.dark, 4),
-    paint(new THREE.BoxGeometry(0.05, 0.014, 0.12).rotateX(0.3).translate(0, 0.095, -0.12), COL.wing),
-    paint(new THREE.BoxGeometry(0.15, 0.01, 0.07).translate(0, 0.11, -0.01), COL.wing), // the folded wings, a little proud of her back
-  ]);
+  const parts = birdPieces(birdSpec('songbird', {})).pieces.map((p) => {
+    const g = new THREE.BufferGeometry(), col = new Float32Array(p.hex.length * 3), c = new THREE.Color();
+    p.hex.forEach((/** @type {number} */ h, /** @type {number} */ i) => { c.setHex(h); col.set([c.r, c.g, c.b], i * 3); });
+    g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(Array.from(p.index));
+    return g;
+  });
+  return mergeGeometries(parts);
 }
 export function owlGeometry() {
   const parts = [

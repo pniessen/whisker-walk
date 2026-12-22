@@ -5,6 +5,7 @@ import { ST } from './treehousestages.js';
 import { createTreehouseCritters } from './treehousecritters.js';
 import { createTreehouseCats } from './treehousecats.js';
 import { createTreehouseGround } from './treehousegroundkit.js';
+import { createTreehouseBirdsInsects } from './treehousebirdsinsects.js';
 
 // The tree's cats come with the painted floor and its stones (treehousegroundkit.js): they share the walk's one life, and the floor is given back when the cats go.
 function catsAndGround(/** @type {Parameters<typeof createTreehouseCats>[0]} */ ctx) {
@@ -16,4 +17,15 @@ function catsAndGround(/** @type {Parameters<typeof createTreehouseCats>[0]} */ 
   return cats;
 }
 
-Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: catsAndGround }) });
+// The beauty pass for birds (treehousebirdsinsects.js): a loose flock on the lawn and a daisy bed, made by treehouse.js's life beside the critters.
+function birdsAndBed(/** @type {Parameters<typeof createTreehouseBirdsInsects>[0]} */ ctx) {
+  if (!ctx?.scene) return null;
+  const flock = createTreehouseBirdsInsects(ctx);
+  for (const o of flock.objects) ctx.scene.add(o);
+  return {
+    update(/** @type {number} */ t, /** @type {any} */ catPos) { flock.update(t, catPos); },
+    dispose() { for (const o of flock.objects) ctx.scene.remove(o); flock.dispose(); },
+  };
+}
+
+Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: catsAndGround, birds: birdsAndBed }) });

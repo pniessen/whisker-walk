@@ -44,7 +44,7 @@ const M_treehousegroundkit = await import('../src/world/treehousegroundkit.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
 // meshes 23 -> 24 (2026-12-22, ground texture pass): the kit's one merged dressing mesh; triangles stay far under (the pass removed the flat ground sheets)
-const CEILINGS = [['meshes', 24], ['casters', 1], ['triangles', 60413]];
+const CEILINGS = [['meshes', 26], ['casters', 1], ['triangles', 63300]]; // birds and insects pass 2026-12-22: meshes 24 -> 26 (the lawn flock and the daisy bed, two draw calls), triangles 60413 -> 63300 (the flock, the bed and the kit's rail songbirds)
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2641,7 +2641,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
       geo.dispose();
     }
   });
-  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 24 / 2 / 66,200', () => {
+  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 26 / 1 / 63,300', () => {
     const r = measureWithLife(build);
     const only = new THREE.Scene();
     // the cats' own share: the life's meshes named treehouse:cat:
@@ -2655,9 +2655,9 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
     expect(cats.meshes).toBe(3);
     expect(cats.casters).toBe(0);
     expect(cats.triangles, JSON.stringify(cats)).toBeLessThanOrEqual(3900);
-    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(24); // ground texture pass 2026-12-22: 23 -> 24, the one merged mesh of floor tufts and stones (the painted floor itself is no new mesh)
+    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(26); // birds and insects pass 2026-12-22: 24 -> 26, the lawn flock and the daisy bed (ground texture pass: 23 -> 24, the one merged mesh of floor tufts and stones)
     expect(r.whole.casters).toBeLessThanOrEqual(2);
-    expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(66200);
+    expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(63300); // birds and insects pass 2026-12-22: 66200 was the old row; the one raise to 63300 is in CEILINGS
   });
 });
 }
@@ -2788,5 +2788,46 @@ describe('ground texture (the nature kit)', () => {
     expect(readSource('src/world/treehousebeauty.js')).not.toMatch(/0x86714a|0x977f55/); // the track's ellipse colours
     expect(readSource('src/world/treehouseparts.js')).not.toMatch(/scatterLitter/);
     expect(readSource('src/world/treehousegrass.js')).not.toMatch(/plan\.patches/);
+  });
+});
+
+// birds and insects pass (2026-12-22): the lawn flock and the daisy bed, from the nature kit; seeded, off the path, two draw calls, still under reduced motion
+describe('the treehouse birds and daisy bed (birds and insects pass)', () => {
+  const make = async (reducedMotion) => {
+    const { createTreehouseBirdsInsects } = await import('../src/world/treehousebirdsinsects.js');
+    const scene = new THREE.Scene();
+    return createTreehouseBirdsInsects({ scene, tier: null, reducedMotion, roomSeed: 7 });
+  };
+  const centre = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+  it('builds two named objects with at most two meshes, the flock west of the path and the daisy bed east of it, the same every time', async () => {
+    const b = await make(false);
+    expect(b.objects.length).toBe(2);
+    expect(b.objects[0].name).toBe('treehouse:flock');
+    let meshes = 0;
+    for (const o of b.objects) o.traverse((n) => { if (n.isMesh) meshes++; });
+    expect(meshes).toBeLessThanOrEqual(2);
+    const flockX = centre(b.objects[0]).x;
+    const bedX = centre(b.objects[1]).x;
+    expect(flockX).toBeLessThan(-4.5);
+    expect(flockX).toBeGreaterThan(-7.5);
+    expect(bedX).toBeGreaterThan(6.5);
+    expect(bedX).toBeLessThan(9.5);
+    const again = await make(false);
+    expect(centre(again.objects[0]).x).toBeCloseTo(flockX, 6);
+    b.dispose();
+    again.dispose();
+  });
+  it('under reduced motion the birds and flowers hold still', async () => {
+    const b = await make(true);
+    const snap = () => b.objects.map((o) => {
+      const a = [];
+      o.traverse((n) => { if (n.isMesh) a.push(...Array.from(n.geometry.attributes.position.array).slice(0, 30)); });
+      return a.join(',');
+    });
+    const before = snap();
+    b.update(0.5, { x: 0, z: 0 });
+    b.update(9, { x: 0, z: 0 });
+    expect(snap()).toEqual(before);
+    b.dispose();
   });
 });

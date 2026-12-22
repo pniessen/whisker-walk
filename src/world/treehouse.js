@@ -80,6 +80,7 @@ export function build(scene) {
         const finds = ST.branches?.finds?.life(ctx); // the six discoveries (milestone T3)
         const critters = ST.story?.critters?.({ ...ctx, jobFlags }); // the songbirds, owl, fireflies, leaves, creak and chime (milestone T4)
         const treeCats = ST.story?.cats?.(ctx); // the tree's own cats: a cushion, a rail, a limb and a hollow
+        const birds = ST.story?.birds?.(ctx); // the lawn flock and the daisy bed (beauty pass, birds and insects)
         return {
           light,
           treeCats,
@@ -91,11 +92,11 @@ export function build(scene) {
           interact: () => prompts.interact(),
           // a step done by anyone in the room (a `th-` event): a round done by a partner is credited to ours, a supper begun by a partner starts ours, any other step is Nutmeg's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? nutmeg.credit(ev),
-          update(dt, t, catPos, camera, session) { jobHeld = jobFlags.quiet && !!session?.carry?.mouth?.held?.job; light.update(dt, t, catPos); nutmeg.update(dt, t, catPos, camera, session); wing?.update(dt, t); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos, camera, session); treeCats?.update(dt, t, catPos); },
+          update(dt, t, catPos, camera, session) { jobHeld = jobFlags.quiet && !!session?.carry?.mouth?.held?.job; light.update(dt, t, catPos); nutmeg.update(dt, t, catPos, camera, session); wing?.update(dt, t); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos, camera, session); birds?.update(t, catPos); treeCats?.update(dt, t, catPos); },
           // while a place job runs the painted kids and the rare surprise sit out (the job has its own kid and drives the owl); when it is gone the village is as before
           jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = jobFlags.kids = !!on; if (!on) jobFlags.owl.on = false; },
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: the post round is back
-          dispose() { treeCats?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); nutmeg.dispose(); light.dispose(); jobFlags.quiet = jobFlags.kids = false; jobFlags.owl.on = false; },
+          dispose() { treeCats?.dispose(); birds?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); nutmeg.dispose(); light.dispose(); jobFlags.quiet = jobFlags.kids = false; jobFlags.owl.on = false; },
         };
       },
     };
