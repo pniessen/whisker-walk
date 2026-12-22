@@ -7,12 +7,16 @@ import { createWattleLife } from './wattlelife.js';
 import { addBark } from './wattlebark.js';
 import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
+import { paintWattleGround, withWattleGround } from './wattleground.js'; // the painted red earth (the nature kit's ground) and its ironstone stones
 import { draw as drawGums, thin as thinGums } from './wattlegums.js'; // the big-plants beauty pass: the sixteen gums
 
+/** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintWattleGround>>>} */ const painted = new WeakMap(); // each build's painted plain, tiered and dressed by that scene's life
 const SOFT = new Set(['tussock', 'shrub']); // the parts that go in the soft bucket
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
+    const paint = paintWattleGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = hollowMaterials();
     const base = createKit('wattle');
     // three buckets only (the place's draw count is the scarce thing): what casts a shadow, the flat painted detail that does not, and the soft dry growth (tussocks and shrubs: drawn soft on purpose, test/solidprops.test.js)
@@ -27,5 +31,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
+  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return withWattleGround(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx, painted.get(ctx.scene) ?? null); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
 });
