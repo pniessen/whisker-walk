@@ -367,7 +367,7 @@ describe('the Cozy Neighborhood — chimney smoke', () => {
   it('puffs over the six chimneys, deterministically, above the roofs, one draw, no light', () => {
     const a = walk();
     const b = walk();
-    expect(a.smoke.count).toBe(24);
+    expect(a.smoke.count).toBe(72);
     expect(matrices(a.smoke)).toEqual(matrices(b.smoke));
     expect(a.scene.children.length).toBe(a.before + 1);
     expect(a.smoke.castShadow).toBe(false);
@@ -390,7 +390,7 @@ describe('the Cozy Neighborhood — chimney smoke', () => {
   });
 
   it('draws half on the low tier and none on lite or bare', () => {
-    expect(walk({ tier: { name: 'low' } }).smoke.count).toBe(12);
+    expect(walk({ tier: { name: 'low' } }).smoke.count).toBe(36);
     expect(walk({ tier: { name: 'lite' } }).smoke).toBeUndefined();
     expect(walk({ tier: { shadows: false } }).smoke).toBeUndefined();
   });
