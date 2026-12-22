@@ -1,11 +1,9 @@
 // =============================================================================
-// SUNREED, BEAUTY PASS "nature corners". Five small natural scenes at the cat's height, close beside the paths, each ONE composed group (a big thing, some middle things, a few tiny finds):
+// SUNREED, BEAUTY PASS "nature corners". Three natural scenes at the cat's height, close beside the paths, each ONE composed group (a big thing, some middle things, a few tiny finds):
 //   A  a fallen date-palm trunk (leaf-base scars, a splintered broken end, dry leaf stubs, bracket fungi on the side facing the path, pale lichen painted on it, sand drifted at its foot), dry sedge at both ends, fallen dates;
-//   B  a dead tamarisk snag (furrowed silver wood, a rotted hollow top, two dead forks) with desert snails climbing it and on the dry stalks beside it;
-//   C  a sandstone ledge half sunk in the sand (stacked layers, drifted sand on its windward side) with seed-headed grasses leaning over it and a few pebbles;
-//   D  the last flood's wrack on the bank: a bleached forked branch lying where the river left it, freshwater mussel shells, a sedge tuft;
-//   E  a spur-winged lapwing's ground nest on the bare bank: a scrape ringed with pebbles and lined with straw, four speckled eggs.
-// Nature is true: all of it occurs on a Nile bank where the green gives out to desert (date palms, tamarisk, sedges and Imperata grass, desert snails, Nile mussels, sandstone, the lapwing that nests on bare silt).
+//   B  a sandstone ledge half sunk in the sand (stacked layers, drifted sand on its windward side) with seed-headed grasses leaning over it and a few pebbles;
+//   C  the last flood's wrack on the bank: a bleached forked branch lying where the river left it, freshwater mussel shells, a sedge tuft;
+// Nature is true: all of it occurs on a Nile bank where the green gives out to desert (date palms, sedges and Imperata grass, Nile mussels, sandstone, driftwood left by the flood).
 // Everything is STATIC (the same still frame under reduced motion), painted into vertex colours (lichen, strata, scars, speckles are colour, not loose lumps) and merged into ONE mesh and ONE draw call: no light, no clock,
 // no random number (hash01 of each piece's own place). Nothing here is solid to the walk. Every solid-looking piece is under 30 cm high, or narrower than 40 cm, so the cat can pass over it (test/solidprops.test.js). HIGH draws all; LOW the big things and half the grass;
 // LITE nothing. Part of the lazy stage (sunreedstageb.js).
@@ -33,10 +31,8 @@ const blot = (/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
 /** The scenes: where each stands (the centre) and how far its pieces reach (r). Pure data, so the paths and the tests can see them. `arrival`: in the first view. */
 export const NATURE_CORNERS = Object.freeze([
   Object.freeze({ id: 'palm-log', x: 10.9, z: 28.4, r: 1.7, arrival: true }), // straight west of the arrival spot, just off the cat's line, so it lies broadside in the first view (phone too)
-  Object.freeze({ id: 'tamarisk-snag', x: 10.2, z: 30.6, r: 0.8, arrival: true }),
   Object.freeze({ id: 'sandstone-ledge', x: -21.0, z: -0.1, r: 1.4, arrival: false }),
   Object.freeze({ id: 'flood-wrack', x: 16.8, z: 9.2, r: 1.1, arrival: false }),
-  Object.freeze({ id: 'lapwing-nest', x: 14.7, z: 21.6, r: 0.4, arrival: true }),
 ]);
 
 // ---- the drawing soup: pieces warped, placed, coloured per vertex and flattened into one list of triangles -------------------------------------------------------------------------------------
@@ -226,62 +222,9 @@ function drawPalmLog(/** @type {Soup} */ S, /** @type {boolean} */ low) {
   date(S, C.x - 0.42, C.z + 0.85, 0.4); date(S, C.x - 0.5, C.z + 0.98, 1.6); date(S, C.x - 0.36, C.z + 1.0, 2.5);
 }
 
-// ---- B: the dead tamarisk snag with its snails ------------------------------------------------------------------------------------------------------------------------------------------------------
-const snagR = (/** @type {number} */ t) => 0.082 + 0.085 * Math.exp(-t * 7) + 0.01 * (1 - t); // the root flare, narrowing upward
-function drawStump(/** @type {Soup} */ S, /** @type {boolean} */ low) {
-  const C = NATURE_CORNERS[1], H = 0.85, rows = 9, cols = 10, y0 = gy(C.x);
-  const wood = rgb(0xa09078), pale = rgb(0xc9bda4), crack = rgb(0x4f4132), rot = rgb(0x30261b), silver = rgb(0xd6ccb4);
-  const bark = (/** @type {number} */ t, /** @type {number} */ th, /** @type {number} */ nY) => {
-    const furrow = 0.5 + 0.5 * Math.sin(th * 7 + t * 2 + 0.3); // dark crack in each furrow, silver on each ridge
-    let c = mix(crack, mix(wood, silver, 0.45), 0.3 + 0.7 * furrow);
-    c = mix(c, pale, 0.4 * clamp01(t) * hash01(Math.round(th * 5), Math.round(t * 6), 4)); // sun-bleached patches, higher up
-    return mul(c, 0.84 + 0.24 * clamp01(nY * 0.5 + 0.5));
-  };
-  S.piece(new THREE.CylinderGeometry(0.1, 0.1, H, cols, rows, false), {
-    at: [C.x, y0 + H / 2 - 0.05, C.z], warp: (v) => {
-      const t = (v[1] + H / 2) / H, th = Math.atan2(v[2], v[0]);
-      const fur = 1 + 0.09 * Math.sin(th * 3 + 0.7) + 0.06 * Math.sin(th * 7 + t * 2);
-      const k = (snagR(t) * fur) / 0.1; v[0] *= k; v[2] *= k;
-      v[0] += 0.04 * t * t; // a slight lean
-      if (t > 0.97) v[1] += 0.12 * hash01(Math.round(th * 4), 3, 9) ** 2; // a splintered top
-      if (Math.hypot(v[0], v[2]) < 0.01 && t > 0.97) v[1] -= 0.08; // rotted hollow
-    },
-    tint: (_w, n, l) => {
-      const t = (l[1] + H / 2) / H;
-      if (t > 0.985 && n[1] > 0.5) return Math.hypot(l[0], l[2]) < 0.04 ? rot : mix(crack, wood, 0.5);
-      return bark(t, Math.atan2(l[2], l[0]), n[1]);
-    },
-  });
-  // two dead forks growing out of the trunk's upper side, each from inside it, leaning apart
-  /** @type {[number, number, number, number][]} */ const forks = [[0.66, 0.2, 0.46, 0.55], [0.5, 3.0, 0.36, 0.7]];
-  forks.forEach(([t, th, len, rise], i) => {
-    const ox = Math.cos(th), oz = Math.sin(th), r = snagR(t), d = [ox, rise, oz], dl = Math.hypot(d[0], d[1], d[2]);
-    S.piece(new THREE.CylinderGeometry(0.026, 0.05, len, 5, 3), {
-      at: [C.x + ox * r * 0.4 + (d[0] / dl) * len * 0.42, y0 + t * H - 0.05 + (d[1] / dl) * len * 0.42, C.z + oz * r * 0.4 + (d[2] / dl) * len * 0.42], dir: [d[0], d[1], d[2]], small: i === 1,
-      warp: (v) => { const u = (v[1] + len / 2) / len; v[0] += 0.03 * Math.sin(u * 3 + i); },
-      tint: (_w, n, l) => (l[1] > len / 2 - 1e-3 ? pale : bark(0.6 + (l[1] + len / 2) / len * 0.4, Math.atan2(l[2], l[0]), n[1])),
-    });
-  });
-  // desert snails, white shells with a brown spiral band, climbing the east face (toward the arrival) and clinging to the stalks
-  const shell = rgb(0xf0e8d2), band = rgb(0x8d6a40), foot = rgb(0x8a7a62);
-  /** @type {number[][]} */ const snails = [[0.0, 0.3, 0.55], [0.26, 0.0, 0.25], [0.46, -0.2, 0.1], [0.12, 0.1, -0.2], [0.58, 0.35, 0.7], [0.38, 0.5, 1.2]];
-  snails.forEach(([y, dz, ph], i) => {
-    const th = Math.atan2(dz, 1), ox = Math.cos(th), oz = Math.sin(th), r = snagR((y + 0.05) / H) * 1.1;
-    const rad = 0.031 - 0.002 * (i % 2);
-    S.piece(new THREE.SphereGeometry(rad, 5, 3), {
-      at: [C.x + ox * (r + rad * 0.4), y0 + y + 0.03, C.z + oz * (r + rad * 0.4)], yaw: ph, small: i > 2,
-      tint: (_w, n, l) => { const b = Math.abs(Math.sin((l[1] / rad) * 2.3 + Math.atan2(l[2], l[0]) * 0.8)); return b > 0.75 ? band : mix(foot, shell, clamp01(0.3 + n[1] * 0.4 + (l[1] / rad) * 0.5)); },
-    });
-  });
-  tuft(S, low, C.x + 0.3, C.z + 0.34, { n: 12, h: 0.42, salt: 31, base: 0x8d7a3e, tip: 0xd0bc78, seeds: 4, lean: [-0.3, -0.2] });
-  for (const [dx, dz, y, ph] of [[0.32, 0.36, 0.3, 0], [0.27, 0.3, 0.2, 2]]) {
-    S.piece(new THREE.SphereGeometry(0.024, 5, 3), { at: [C.x + dx, y0 + y, C.z + dz], yaw: ph, small: true, tint: (_w, n) => mix(foot, shell, clamp01(0.45 + n[1] * 0.4)) });
-  }
-}
-
-// ---- C: the sandstone ledge with its seed grasses --------------------------------------------------------------------------------------------------------------------------------------------------------
+// ---- B: the sandstone ledge with its seed grasses --------------------------------------------------------------------------------------------------------------------------------------------------------
 function drawLedge(/** @type {Soup} */ S, /** @type {boolean} */ low) {
-  const C = NATURE_CORNERS[2], layers = [rgb(0xcfa86c), rgb(0xbb9358), rgb(0xdcc08a), rgb(0xae8850)], drift = rgb(0xe6cf98);
+  const C = NATURE_CORNERS[1], layers = [rgb(0xcfa86c), rgb(0xbb9358), rgb(0xdcc08a), rgb(0xae8850)], drift = rgb(0xe6cf98);
   /** @param {number} dx @param {number} dz @param {number} hx @param {number} hy @param {number} hz @param {number} y0 @param {number} yaw @param {number} salt */
   const slab = (dx, dz, hx, hy, hz, y0, yaw, salt) => {
     const x = C.x + dx, z = C.z + dz, base = gy(x);
@@ -312,9 +255,9 @@ function drawLedge(/** @type {Soup} */ S, /** @type {boolean} */ low) {
   S.piece(new THREE.SphereGeometry(0.024, 5, 4), { at: [C.x + 0.9, gy(C.x) + 0.02, C.z + 0.85], yaw: 0.8, small: true, tint: (_w, n, l) => (Math.abs(Math.sin(l[1] * 90)) > 0.8 ? rgb(0x9a7a50) : mix(rgb(0xd8ccb0), rgb(0xf3ecd8), clamp01(0.5 + n[1] * 0.5))) });
 }
 
-// ---- D: the flood's wrack -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// ---- C: the flood's wrack -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 function drawWrack(/** @type {Soup} */ S, /** @type {boolean} */ low) {
-  const C = NATURE_CORNERS[3], bleach = rgb(0xc4b79c), crack = rgb(0x6b5c45), pith = rgb(0xe3d9c0), grey = rgb(0x998c74);
+  const C = NATURE_CORNERS[2], bleach = rgb(0xc4b79c), crack = rgb(0x6b5c45), pith = rgb(0xe3d9c0), grey = rgb(0x998c74);
   // the bleached forked branch the last flood left, lying on the bank with its thick end up the slope and its forks cocked up; every limb grows out of the one before it
   /** @param {V3} from @param {V3} dir @param {number} len @param {number} r0 @param {number} r1 @param {number} salt */
   const limb = (from, dir, len, r0, r1, salt) => {
@@ -343,25 +286,11 @@ function drawWrack(/** @type {Soup} */ S, /** @type {boolean} */ low) {
   tuft(S, low, C.x - 1.0, C.z + 0.15, { n: 10, h: 0.45, salt: 81, base: 0x6f8240, tip: 0xb5b66a, seeds: 2, lean: [0.2, 0.2] }); // a living sedge starting at the thick end: green at the foot
 }
 
-// ---- E: the lapwing's nest -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-function drawNest(/** @type {Soup} */ S) {
-  const C = NATURE_CORNERS[4], y0 = gy(C.x), K = 1.4, straw = rgb(0xc7ae6a), strawDark = rgb(0x8f7b44), egg = rgb(0xd2bd88), fleck = rgb(0x4f3c28);
-  S.piece(new THREE.TorusGeometry(0.115 * K, 0.026 * K, 4, 10), { at: [C.x, y0 + 0.016, C.z], scale: [1, 0.6, 1], warp: (v) => { const y = v[1]; v[1] = -v[2]; v[2] = y; v[0] *= 1 + 0.12 * (hash01(v[0] * 30, v[2] * 30, 91) - 0.5); }, tint: (w) => mix(strawDark, straw, hash01(w[0] * 60, w[2] * 60, 92)) });
-  [[-0.035, -0.02, 0.3], [0.04, -0.03, 1.4], [0.0, 0.045, 2.6], [0.055, 0.035, 3.4]].forEach(([dx, dz, yaw], i) => {
-    S.piece(new THREE.SphereGeometry(0.026 * K, 5, 4), {
-      at: [C.x + dx * K, y0 + 0.034, C.z + dz * K], scale: [0.75, 0.8, 1.2], yaw, small: i > 1,
-      tint: (w, n) => (hash01(w[0] * 90, w[2] * 90, 93 + i) > 0.78 ? fleck : mix(mul(egg, 0.85), egg, clamp01(0.4 + n[1] * 0.6))),
-    });
-  });
-  const hues = [0xb9a27a, 0x8f7a58, 0xd0bd94];
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3, r = (0.17 + 0.03 * hash01(i, 5, 95)) * K; stone(S, C.x + Math.cos(a) * r, C.z + Math.sin(a) * r, (0.03 + 0.012 * hash01(i, 6, 95)) * K, hues, 96 + i, i % 2 === 1); }
-}
-
 /** Every corner's pieces into one soup (the tier's low flag drops the tiny finds and half the grass). */
 export function drawNatureCorners(/** @type {boolean} */ low) {
   const S = soup(low);
   /** @type {number[]} */ const each = [];
-  [drawPalmLog, drawStump, drawLedge, drawWrack, drawNest].forEach((draw, i) => { const before = S.count(); if (!(low && i > 2)) draw(S, low); each.push(S.count() - before); }); // LOW leaves out the two small corners off the arrival view
+  [drawPalmLog, drawLedge, drawWrack].forEach((draw, i) => { const before = S.count(); if (!(low && i > 1)) draw(S, low); each.push(S.count() - before); }); // LOW leaves out the flood wrack (half of what is added)
   return Object.assign(S, { each });
 }
 

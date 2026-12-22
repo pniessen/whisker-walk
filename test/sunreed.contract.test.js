@@ -856,15 +856,15 @@ describe('Sunreed: the painted ground (the shared nature kit, src/world/naturegr
   });
 });
 
-// Beauty pass: nature corners (sunreednature.js). Five small natural scenes beside the paths (a fallen palm, a snail stump, a sandstone ledge with seed grass, the flood's wrack, a lapwing's nest): ONE mesh, one draw call, still, seeded.
+// Beauty pass: nature corners (sunreednature.js). Three natural scenes beside the paths (a fallen palm, a sandstone ledge with seed grass, the flood's wrack): ONE mesh, one draw call, still, seeded.
 describe('Sunreed: nature corners (beauty pass)', async () => {
   const N = await import('../src/world/sunreednature.js');
   const verts = (/** @type {THREE.Mesh} */ mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
   const mk = (/** @type {Parameters<typeof N.makeSunreedNature>[0]} */ ctx) => /** @type {NonNullable<ReturnType<typeof N.makeSunreedNature>>} */ (N.makeSunreedNature(ctx));
 
-  it('draws the same corners every time: the same seed gives the same result, in a fixed list of five', () => {
+  it('draws the same corners every time: the same seed gives the same result, in a fixed list of three', () => {
     const a = mk(null), b = mk(null);
-    expect(N.NATURE_CORNERS).toHaveLength(5);
+    expect(N.NATURE_CORNERS).toHaveLength(3);
     expect(verts(/** @type {THREE.Mesh} */ (a.object))).toEqual(verts(/** @type {THREE.Mesh} */ (b.object)));
     expect(a.stats.triangles).toBe(b.stats.triangles);
     a.dispose(); b.dispose();
@@ -887,7 +887,7 @@ describe('Sunreed: nature corners (beauty pass)', async () => {
   it('gives every corner a body of its own (a big thing, middle things, tiny finds): vertices within reach of each centre', () => {
     const n = mk(null), v = verts(/** @type {THREE.Mesh} */ (n.object));
     for (const c of N.NATURE_CORNERS) expect(v.filter(([x, , z]) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3).length / 3, c.id).toBeGreaterThan(150);
-    expect(N.NATURE_CORNERS.filter((c) => c.arrival).length).toBeGreaterThanOrEqual(2); // two are in the arrival view
+    expect(N.NATURE_CORNERS.filter((c) => c.arrival).length).toBeGreaterThanOrEqual(1); // the palm log is in the arrival view (HQ took out the snag and the nest in round two)
     n.dispose();
   });
   it('is one draw call and at most 2,500 triangles; LOW draws at most half; LITE (and the bare rung) none', () => {
@@ -895,7 +895,7 @@ describe('Sunreed: nature corners (beauty pass)', async () => {
     console.log('NATURE triangles high', hi.stats.triangles, hi.stats.each.join(','), 'low', lo.stats.triangles, lo.stats.each.join(','));
     expect(hi.stats.draws).toBe(1);
     expect(hi.stats.triangles).toBeLessThanOrEqual(N.NATURE_MAX_TRIANGLES);
-    expect(hi.stats.triangles).toBeGreaterThan(1200); // a rich pass, not a dot
+    expect(hi.stats.triangles).toBeGreaterThan(900); // a rich pass, not a dot
     expect(lo.stats.triangles).toBeLessThanOrEqual(hi.stats.triangles / 2);
     expect(lo.stats.triangles).toBeGreaterThan(0);
     expect(N.makeSunreedNature({ tier: { rung: 5 } })).toBeNull();
