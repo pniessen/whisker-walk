@@ -188,16 +188,17 @@ function driftMaterial() {
   return { mat, uniforms };
 }
 
-/** The life wrapped: the sway on the standing things and the drifting leaves, driven by the life's own clock. `scene` is the walk's; `extra.colliders` the Gorge's (the leaves keep off them). @param {{ update: (dt: number, t: number, ...rest: any[]) => void, dispose: () => void } & Record<string, any>} life @param {{ scene?: THREE.Object3D, ground?: GroundY, tier?: Tier, reducedMotion?: boolean } | undefined} ctx @param {{ colliders?: readonly { x: number, z: number, r: number }[] }} [extra] */
-export function addWind(life, ctx, extra = {}) {
+/** The life wrapped: the sway on the standing things and the drifting leaves, driven by the life's own clock. `scene` is the walk's; `extra.colliders` the Gorge's (the leaves keep off them). @template {{ update: Function, dispose: Function }} L @param {L} lifeIn @param {{ scene?: THREE.Object3D, ground?: unknown, tier?: Tier, reducedMotion?: boolean } | undefined} ctx @param {{ colliders?: readonly { x: number, z: number, r: number }[] }} [extra] @returns {L} */
+export function addWind(lifeIn, ctx, extra = {}) {
+  const life = /** @type {{ update: Function, dispose: Function, [k: string]: unknown }} */ (/** @type {unknown} */ (lifeIn));
   const level = windLevel(ctx?.tier);
-  if (level === 'lite' || !ctx?.scene || !ctx.ground) return life;
+  if (level === 'lite' || !ctx?.scene || !ctx.ground) return lifeIn;
   const still = !!ctx.reducedMotion, scale = windScale(level);
   const winds = /** @type {{ uWindT: { value: number }, uWindAmp: { value: number } }[]} */ ([]);
-  for (const [m, w, hang] of swayTargets(ctx.scene, ctx.ground)) { const u = addMeshSway(m, w, hang); u.uWindT.value = STILL_T; u.uWindAmp.value = STILL_AMP * scale; winds.push(u); }
+  for (const [m, w, hang] of swayTargets(ctx.scene, /** @type {GroundY} */ (ctx.ground))) { const u = addMeshSway(m, w, hang); u.uWindT.value = STILL_T; u.uWindAmp.value = STILL_AMP * scale; winds.push(u); }
   let mesh = /** @type {THREE.Mesh | null} */ (null), geo = /** @type {THREE.BufferGeometry | null} */ (null), mat = /** @type {THREE.Material | null} */ (null), uniforms = /** @type {{ uDriftT: { value: number }, uDriftOn: { value: number } } | null} */ (null);
   if (!still) { // reduced motion: no leaves at all (none would hang in the air)
-    geo = driftGeometry(level, ctx.ground, extra.colliders ?? []);
+    geo = driftGeometry(level, /** @type {GroundY} */ (ctx.ground), extra.colliders ?? []);
     const dm = driftMaterial(); mat = dm.mat; uniforms = dm.uniforms;
     mesh = new THREE.Mesh(geo, mat);
     mesh.name = DRIFT_MESH;
@@ -213,7 +214,7 @@ export function addWind(life, ctx, extra = {}) {
     if (uniforms) { uniforms.uDriftT.value = clock; uniforms.uDriftOn.value = 1; }
   };
   const update = life.update, dispose = life.dispose;
-  life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {any[]} */ ...rest) => {
+  life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown[]} */ ...rest) => {
     update.call(life, dt, t, ...rest);
     if (still || done) return;
     drive(clock + Math.min(dt, 0.1));
@@ -232,5 +233,5 @@ export function addWind(life, ctx, extra = {}) {
   life.setClock = (/** @type {number} */ t) => { if (!still && !done) drive(t); };
   /** What the wind shows now (a test reads it). */
   life.sway = () => ({ t: winds[0]?.uWindT.value ?? 0, amp: winds[0]?.uWindAmp.value ?? 0, leaves: uniforms?.uDriftOn.value ?? 0 });
-  return life;
+  return lifeIn;
 }

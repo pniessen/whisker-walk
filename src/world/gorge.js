@@ -1506,7 +1506,7 @@ export function paintGorgeDay(/** @type {THREE.Object3D} */ scene) {
 
 export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const ground = gorgeGround();
-  const colliders = [];
+  /** @type {{ x: number, z: number, r: number }[]} */ const colliders = [];
   const perches = [];
   b.applySky(scene, GORGE_SKY.top, GORGE_SKY.horizon);
   /** @type {THREE.Fog} */ (scene.fog).near = GORGE_FOG.near;
