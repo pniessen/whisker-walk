@@ -15,14 +15,12 @@
 // =============================================================================
 
 import { createReefLife } from './reeflife.js';
-import { paintReefGround } from './reefgroundkit.js'; // the painted seabed (the nature kit's ground) and its few stones
 import { createMarlo } from './reefmarlo.js';
 import { createHousewarming } from './reefhouse.js';
 import { createErrandLive } from './reeferrandlive.js';
 
 // createReefStoryLife(ctx) -> the place's life, plus { marlo, promptAt, interact, credit }; ctx is walk.js's life context.
 export function createReefStoryLife(ctx) {
-  const seabed = paintReefGround(ctx); // before the life: pass 5 reads the ground's colour from the mesh
   const life = createReefLife(ctx);
   const { audio, player, progression, scene, reducedMotion = false, log = null, tier = null } = ctx;
   let house = /** @type {ReturnType<typeof createHousewarming>} */ (/** @type {unknown} */ (null)); // chapters 2 and 3's lanterns and parade (milestone R5), made just after Marlo (he needs them to start it, they need him to apply a step)
@@ -83,7 +81,6 @@ export function createReefStoryLife(ctx) {
       house.dispose();
       marlo.dispose();
       life.dispose();
-      seabed.dispose();
       if (hooks && scene.userData.reefJob === hooks) delete scene.userData.reefJob;
     },
   };
