@@ -117,7 +117,7 @@ export function drawBoulders(kit, M) {
 // ---- blocks --------------------------------------------------------------------------------------------------------------------
 /** A stone block with its own wear: every corner moved a little (a corner shared by three faces moves once), one top corner chipped off. Centred on (x, y, z), turned by `yaw`. */
 /** @param {number} w @param {number} h @param {number} d @param {number} seed @param {number} x @param {number} y @param {number} z @param {number} yaw @param {number} [chipK] @param {number} [roll] */
-function chip(w, h, d, seed, x, y, z, yaw, chipK = 1, roll = 0) {
+export function chip(w, h, d, seed, x, y, z, yaw, chipK = 1, roll = 0) {
   const g = new THREE.BoxGeometry(w, h, d);
   const p = g.attributes.position;
   const bad = [2, 3, 6, 7][Math.floor(hash01(seed, 1, 5) * 4)]; // a corner on the top (sy > 0)
@@ -135,7 +135,7 @@ function chip(w, h, d, seed, x, y, z, yaw, chipK = 1, roll = 0) {
 }
 /** Paints a piece one tone with its own wear: darker toward the sand (sand-blasted, salt-stained foot), lighter on top faces, a vertex at a time. `yb` is the sand's height under it. */
 /** @param {THREE.BufferGeometry} geo @param {number} hex @param {number} jit @param {number} yb */
-function tinted(geo, hex, jit, yb) {
+export function tinted(geo, hex, jit, yb) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   g.computeVertexNormals();

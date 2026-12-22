@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lake and Fen at Dusk landmark and walls pass: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the game's renderer settings, the place's own dusk light, the cat and the follow camera, one frame per picture.
+     Driven by tools/verify/lakefen-landmark-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadLakefenStages } from '/src/world/lakefenstages.js';
+  import { build } from '/src/world/lakefen.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadLakefenStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const D = area.duskLight;
+  scene.environment = env;
+  scene.environmentIntensity = D.envScale;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, D.fogNear, D.fogFar);
+  const sun = createSun();
+  sun.color.set(D.sunColor);
+  sun.intensity = D.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  const hemi = new THREE.HemisphereLight(D.hemiSky, area.groundBounce, D.hemiIntensity * 0.5);
+  scene.add(sun, fill, hemi);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const life = area.life({ reducedMotion: true, scene });
+  if (life) for (const o of life.group.children) if (o.name !== 'lakefen:landmark' || new URLSearchParams(location.search).get('mine') === '0') o.visible = false;
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, view yaw degrees, optional close camera [cx, cy, cz, tx, ty, tz]]
+  const SPOTS = {
+    'arrival': [4, 33, N],
+    'camp-lawn': [-2, 24, E - 30],
+    'trail-jetty': [4, 17, N],
+    'jetty-end': [4, 9, N],
+    'boardwalk': [0, -22, N],
+    'cat-camp': [9, 21.5, N],
+    'close-tent': [15, 24, E - 90, [13.2, 1.0, 26.6, 16.4, 0.8, 25.4]],
+    'close-jetty': [4, 12, N, [3.3, 0.8, 9.5, 4.3, 0.2, 5]],
+    'close-canoe': [4, 9, N, [3.4, 1.0, 5.6, 6.7, 0.35, 1.2]],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, cam] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 60; i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+    if (cam) { camera.position.set(cam[0], cam[1], cam[2]); camera.lookAt(cam[3], cam[4], cam[5]); }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

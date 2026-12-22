@@ -1,5 +1,7 @@
 // Skyreach: the one contract for the place's beauty passes (a new pass adds rows here, not a new test file).
 // Row 1: "rock and bark" (src/world/skyreachrock.js): the layered rock under each island, the bell arch as weathered timber.
+// Row 3 (birds and insects, src/world/skyreachwings.js): three swallows over the islands, three butterflies and a bee on the sky-flowers.
+// Row 3 (landmark and walls, src/world/skyreachlandmark.js): the bell arch gets a shingled roof, gable boards, braces, rope lashings, fieldstone footings and stepping stones.
 // Row 2 (round two): the soft cloud rim and a few low mossy stones half sunk in the grass (the spurs, the tors and the rope flaps of round one are gone).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
@@ -9,7 +11,10 @@ stubCanvasDocument({ pointerLock: true });
 
 const P = await import('../src/world/skyreachplan.js');
 const R = await import('../src/world/skyreachrock.js');
+const W = await import('../src/world/skyreachwings.js');
+const L = await import('../src/world/skyreachlandmark.js');
 const { build } = await import('../src/world/skyreach.js');
+const { skyreachTreeSpots, addSkyreachTrees, TREE_SPREAD } = await import('../src/world/skyreachtrees.js');
 
 const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
 const named = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:rock' || o.name === 'skyreach:bark') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
@@ -122,5 +127,259 @@ describe('rock and bark (skyreachrock.js)', () => {
     expect(named(scene).map((m) => m.matrixWorld.toArray().join())).toEqual(before);
     life.dispose();
     expect(named(scene)).toHaveLength(0);
+  });
+});
+
+describe('birds and insects (skyreachwings.js)', () => {
+  const wingMeshes = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:swallows:mesh' || o.name === 'skyreach:insects:mesh') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ root) => wingMeshes(root).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3, 0);
+  const frames = (/** @type {ReturnType<typeof walk>} */ w, n = 90) => { for (let i = 0; i < n; i++) w.life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined); w.scene.updateMatrixWorld(true); };
+
+  it('is capped: 2 draw calls, at most 4,000 triangles, same seed same result', () => {
+    const a = walk(), b = walk();
+    expect(wingMeshes(a.scene)).toHaveLength(2);
+    expect(W.WINGS_CAPS.drawCalls).toBe(2);
+    expect(tris(a.scene)).toBeGreaterThan(2500);
+    expect(tris(a.scene)).toBeLessThanOrEqual(W.WINGS_CAPS.triangles);
+    frames(a); frames(b);
+    expect(Array.from(wingMeshes(a.scene)[0].geometry.getAttribute('position').array)).toEqual(Array.from(wingMeshes(b.scene)[0].geometry.getAttribute('position').array));
+    expect(Array.from(wingMeshes(a.scene)[1].geometry.getAttribute('position').array)).toEqual(Array.from(wingMeshes(b.scene)[1].geometry.getAttribute('position').array));
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = tris(walk().scene), low = tris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(wingMeshes(walk({ name: 'lite' }).scene)).toHaveLength(0);
+  });
+
+  it('keeps the swallows over the islands and the insects on the sky-flowers, clear of the paths and colliders', () => {
+    for (const s of W.SWALLOWS) {
+      expect(s.y, 'high enough to clear the cat and the arch').toBeGreaterThan(2);
+      expect(s.y).toBeLessThan(8);
+      expect(s.x).toBeGreaterThan(P.SKYREACH_BOUNDS.minX);
+      expect(s.x).toBeLessThan(P.SKYREACH_BOUNDS.maxX);
+    }
+    for (const i of W.INSECTS) {
+      const near = P.FLOWER_SPOTS.some((f) => Math.hypot(f.x - i.x, f.z - i.z) < 1.2);
+      expect(near, 'starts at a sky-flower').toBe(true);
+      expect(i.y).toBeLessThan(1.4);
+      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(c.x - i.x, c.z - i.z) < c.r + 1), 'off the rim').toBe(false);
+    }
+    expect(W.INSECTS.filter((i) => i.kind === 'butterfly').length).toBeLessThanOrEqual(6);
+    expect(new Set(W.SWALLOWS.map((s) => s.x + ',' + s.z)).size).toBe(W.SWALLOWS.length);
+    const { area } = walk();
+    expect(area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // the pass adds none
+  });
+
+  it('adds no light and no shadow; reduced motion holds one steady frame; dispose takes them away', () => {
+    const w = walk(null, true);
+    let lights = 0;
+    w.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const m of wingMeshes(w.scene)) expect(m.userData.noCast).toBe(true);
+    const snap = () => wingMeshes(w.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join());
+    const before = snap();
+    frames(w, 60);
+    expect(snap()).toEqual(before);
+    w.life.dispose();
+    expect(wingMeshes(w.scene)).toHaveLength(0);
+  });
+});
+
+// Row 3: big plants (src/world/skyreachtrees.js): spruce and alpenrose growing out of the rim's cloud bank, built with the nature kit.
+const TRI_CAP = 2500;
+const oval = (/** @type {{ x: number, z: number }} */ s) => {
+  const isl = P.ISLANDS.reduce((best, i) => (Math.hypot(s.x - i.x, s.z - i.z) < Math.hypot(s.x - best.x, s.z - best.z) ? i : best));
+  return { isl, k: Math.hypot((s.x - isl.x) / isl.rx, (s.z - isl.z) / isl.rz) };
+};
+function makeTrees(/** @type {unknown} */ tier = undefined, reducedMotion = false) {
+  const scene = new THREE.Scene();
+  const life = { update() {}, dispose() {} };
+  const out = /** @type {any} */ (addSkyreachTrees({ scene, tier, reducedMotion }, life));
+  return { scene, life: out };
+}
+const drawn = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.InstancedMesh[]} */ const m = []; root.traverse((o) => { if (/** @type {any} */ (o).isInstancedMesh) m.push(/** @type {THREE.InstancedMesh} */ (o)); }); return m; };
+const matrices = (/** @type {THREE.Object3D} */ root) => drawn(root).map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
+const countOf = (/** @type {any} */ life) => Object.values(life.trees).reduce((n, p) => n + /** @type {any} */ (p).count, 0);
+
+describe('big plants (skyreachtrees.js)', () => {
+  it('the same seed gives the same plants', () => {
+    expect(skyreachTreeSpots()).toEqual(skyreachTreeSpots());
+    expect(matrices(makeTrees().scene)).toEqual(matrices(makeTrees().scene));
+  });
+
+  it('every plant stands on the rim, inside its zone', () => {
+    for (const s of skyreachTreeSpots()) {
+      const { k } = oval(s);
+      expect(k).toBeGreaterThanOrEqual(TREE_SPREAD.min - 1e-9);
+      expect(k).toBeLessThanOrEqual(TREE_SPREAD.max + 1e-9);
+    }
+  });
+
+  it('none is on the path, a pad, a landing, a flower, Wisp, the bell or the cushion', () => {
+    const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT, P.SKYREACH_SPAWN, P.SKYREACH_ARRIVE_B];
+    for (const s of skyreachTreeSpots()) {
+      for (const k of keep) expect(Math.hypot(s.x - k.x, s.z - k.z)).toBeGreaterThan(4);
+      expect(s.x > P.SKYREACH_SPAWN.x - 1 && s.x < P.PAD_A.x + 1 && Math.abs(s.z) < 3).toBe(false);
+    }
+  });
+
+  it('each stands in the rim of colliders (out of the cat\'s reach), not on the grass', () => {
+    for (const s of skyreachTreeSpots()) expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < 1.2)).toBe(true);
+  });
+
+  it('counts and triangles are capped: at most two draws and 2,500 triangles', () => {
+    const parts = Object.values(makeTrees().life.trees);
+    expect(parts.length).toBeLessThanOrEqual(2);
+    expect(parts.reduce((n, p) => n + /** @type {any} */ (p).draws, 0)).toBeLessThanOrEqual(2);
+    expect(parts.reduce((n, p) => n + /** @type {any} */ (p).count * /** @type {any} */ (p).trianglesEach, 0)).toBeLessThanOrEqual(TRI_CAP);
+    expect(skyreachTreeSpots().length).toBeLessThanOrEqual(10);
+  });
+
+  it('LOW draws at most about half, LITE nothing', () => {
+    const high = countOf(makeTrees().life);
+    const low = countOf(makeTrees('low').life);
+    expect(low).toBeLessThanOrEqual(Math.ceil(high * 0.6));
+    expect(low).toBeLessThan(high);
+    const lite = makeTrees('lite');
+    expect(countOf(lite.life)).toBe(0);
+    expect(drawn(lite.scene)).toHaveLength(0);
+  });
+
+  it('reduced motion holds one still frame', () => {
+    const { scene, life } = makeTrees(undefined, true);
+    const before = matrices(scene);
+    life.update(0.1, 1, { x: 0, z: 0 });
+    life.update(0.1, 9, { x: 1, z: 1 });
+    expect(matrices(scene)).toEqual(before);
+    life.dispose();
+    expect(drawn(scene)).toHaveLength(0);
+  });
+});
+
+describe('landmark and walls (skyreachlandmark.js)', () => {
+  const lmTris = (/** @type {THREE.Object3D} */ root) => { const m = /** @type {THREE.Mesh | undefined} */ (root.getObjectByName('skyreach:landmark')); return m ? (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3 : 0; };
+
+  it('draws the same thing every time: same seed, same geometry', () => {
+    expect(Array.from(L.landmarkGeometry(1).getAttribute('position').array)).toEqual(Array.from(L.landmarkGeometry(1).getAttribute('position').array));
+  });
+
+  it('is capped: at most 1,500 triangles and one draw call, and still geometry that casts no shadow', () => {
+    const { scene } = walk();
+    expect(lmTris(scene)).toBeGreaterThan(700);
+    expect(lmTris(scene)).toBeLessThanOrEqual(L.LANDMARK_CAPS.triangles);
+    expect(L.LANDMARK_CAPS.drawCalls).toBe(1);
+    let n = 0;
+    scene.traverse((o) => { if (o.name === 'skyreach:landmark') { n++; expect(o.userData.noCast).toBe(true); } });
+    expect(n).toBe(1);
+  });
+
+  it('LOW draws at most half, LITE none (the plain arch stays)', () => {
+    const full = lmTris(walk().scene);
+    const low = lmTris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    const lite = walk({ name: 'lite' }).scene;
+    expect(lite.getObjectByName('skyreach:landmark')).toBeUndefined();
+    expect(lite.getObjectByName('skyreach:arch')).toBeTruthy();
+  });
+
+  it('stays in its zone: round the arch, roof above the beam, footings level with the grass, no stone raised above the path', () => {
+    const g = L.landmarkGeometry(1);
+    g.computeBoundingBox();
+    const b = /** @type {THREE.Box3} */ (g.boundingBox);
+    expect(b.min.x).toBeGreaterThan(P.BELL_SPOT.x - 3.2);
+    expect(b.max.x).toBeLessThan(P.BELL_SPOT.x + 3.2);
+    expect(b.min.z).toBeGreaterThan(P.BELL_SPOT.z - 2.2);
+    expect(b.max.z).toBeLessThan(P.BELL_SPOT.z + 2.2);
+    expect(b.min.y).toBeGreaterThan(-0.1); // rooted in the grass, nothing hangs below
+    expect(b.max.y).toBeLessThan(3.3);
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) { // the only things under the beam are footings, braces, lashings and flat stones: never a step the cat meets
+      const d = Math.hypot(pos.getX(i) - P.BELL_SPOT.x, pos.getZ(i) - P.BELL_SPOT.z);
+      if (pos.getY(i) < 0.05 && d < 0.3) expect(pos.getY(i)).toBeLessThan(0.05);
+    }
+    expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // no collider added
+  });
+
+  it('adds no light and holds still under reduced motion', () => {
+    const { scene, life } = walk(null, true);
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    const m = /** @type {THREE.Mesh} */ (scene.getObjectByName('skyreach:landmark'));
+    const before = m.matrixWorld.toArray().join();
+    for (let i = 0; i < 40; i++) life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    scene.updateMatrixWorld(true);
+    expect(m.matrixWorld.toArray().join()).toBe(before);
+    life.dispose();
+    expect(scene.getObjectByName('skyreach:landmark')).toBeFalsy();
+  });
+});
+
+// Row 4: light and color (src/world/skyreachlight.js): soft sun swathes, contact shade under the stand, the stones and the arch, the path's worn centre, one decal mesh.
+const LT = await import('../src/world/skyreachlight.js');
+describe('light and color (skyreachlight.js)', () => {
+  const lightMesh = (/** @type {THREE.Object3D} */ root) => /** @type {THREE.Mesh | undefined} */ (root.getObjectByName('skyreach:light'));
+  const trisL = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.getAttribute('position').count / 3 : 0);
+  const SPOTS = skyreachTreeSpots();
+
+  it('same seed, same result; one draw call, at most 500 triangles, no light, no shadow', () => {
+    const a = walk(), b = walk();
+    expect(Array.from(lightMesh(a.scene)?.geometry.getAttribute('position').array ?? [])).toEqual(Array.from(lightMesh(b.scene)?.geometry.getAttribute('position').array ?? []));
+    expect(trisL(lightMesh(a.scene))).toBeGreaterThan(300);
+    expect(trisL(lightMesh(a.scene))).toBeLessThanOrEqual(LT.LIGHT_CAPS.triangles);
+    expect(LT.LIGHT_CAPS.drawCalls).toBe(1);
+    const meshes = []; a.scene.traverse((o) => { if (o.name === 'skyreach:light') meshes.push(o); });
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).userData.noCast).toBe(true);
+    let lights = 0; a.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+
+  it('stays inside the islands, a hair above the grass, and no piece is a hard-edged one (alpha is nothing at the rim of each)', () => {
+    const g = /** @type {THREE.Mesh} */ (lightMesh(walk().scene)).geometry;
+    const pos = g.getAttribute('position'), col = g.getAttribute('color');
+    expect(col.itemSize).toBe(4);
+    let soft = 0;
+    for (let i = 0; i < pos.count; i++) {
+      expect(pos.getY(i)).toBeGreaterThan(0.03);
+      expect(pos.getY(i)).toBeLessThan(0.1);
+      expect(P.ISLANDS.some((isl) => ((pos.getX(i) - isl.x) / isl.rx) ** 2 + ((pos.getZ(i) - isl.z) / isl.rz) ** 2 < 1.02) || pos.getX(i) < P.PAD_A.x + 1, 'over cloud, not open air').toBe(true);
+      if (col.getW(i) === 0) soft++;
+    }
+    expect(soft, 'most vertices are the faded edge').toBeGreaterThan(pos.count / 2);
+  });
+
+  it('shade under the stand lies inboard of the rim and off the path, pads and story spots', () => {
+    const pieces = LT.lightPieces(SPOTS);
+    expect(pieces.length).toBeGreaterThan(30);
+    const stand = pieces.filter((p) => p.a === 0.5);
+    expect(stand).toHaveLength(SPOTS.length);
+    for (const p of stand) {
+      const cx = p.pts.filter((_, i) => i % 3 === 0).reduce((s, v) => s + v, 0) / (p.pts.length / 3);
+      const cz = p.pts.filter((_, i) => i % 3 === 1).reduce((s, v) => s + v, 0) / (p.pts.length / 3);
+      expect(Math.abs(cz) < 2.5 && cx > P.SKYREACH_SPAWN.x && cx < P.PAD_A.x + 2, 'off the path').toBe(false);
+      for (const k of [...P.PADS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT]) expect(Math.hypot(cx - k.x, cz - k.z)).toBeGreaterThan(1.5);
+    }
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = trisL(lightMesh(walk().scene));
+    const low = trisL(lightMesh(walk({ name: 'low' }).scene));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(lightMesh(walk({ name: 'lite' }).scene)).toBeUndefined();
+  });
+
+  it('holds still under reduced motion, and dispose takes it away', () => {
+    const { scene, life } = walk(null, true);
+    const m = /** @type {THREE.Mesh} */ (lightMesh(scene));
+    const before = Array.from(m.geometry.getAttribute('position').array).join();
+    for (let i = 0; i < 30; i++) life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(Array.from(m.geometry.getAttribute('position').array).join()).toBe(before);
+    life.dispose();
+    expect(lightMesh(scene)).toBeUndefined();
   });
 });
