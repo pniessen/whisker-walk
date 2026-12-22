@@ -155,13 +155,13 @@ export const SEAT_STONES = Object.freeze([[4.7, 25], [6.4, 26], [6.5, 27.9], [9.
 export function addParkStone(scene, tier) {
   if (typeof tier === 'object' && tier?.name === 'low') return 0;
   let n = 0;
-  const fountain = scene.children.find((o) => o.getObjectByName?.('fountainBasin') && Math.abs(o.position.z - 20) < 1e-6);
+  const fountain = scene.children?.find((o) => o.getObjectByName?.('fountainBasin') && Math.abs(o.position.z - 20) < 1e-6);
   for (const [name, kind] of /** @type {const} */ ([['fountainBasin', 'basin'], ['fountainSpire', 'spire']])) {
     const mesh = /** @type {THREE.Mesh | undefined} */ (fountain?.getObjectByName(name));
     if (mesh) { dress(mesh, kind); n++; }
   }
   for (const [x, z] of SEAT_STONES) {
-    const mesh = /** @type {THREE.Mesh | undefined} */ (scene.children.find((o) => o.isMesh && Math.abs(o.position.x - x) < 1e-6 && Math.abs(o.position.z - z) < 1e-6));
+    const mesh = /** @type {THREE.Mesh | undefined} */ (scene.children?.find((o) => o.isMesh && Math.abs(o.position.x - x) < 1e-6 && Math.abs(o.position.z - z) < 1e-6));
     if (mesh) {
       const g = /** @type {THREE.BufferGeometry} */ (mesh.geometry);
       g.computeBoundingBox();
