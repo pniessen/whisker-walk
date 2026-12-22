@@ -1,6 +1,6 @@
 // Bamboo Mist beauty pass: light and color. Two soft decal meshes (shade, sun), about 450 triangles, no collider, no light, no shadow map, no motion (so reduced motion is the same still frame), plus a bake into the colours the
 // stage's own meshes already carry (no triangles, no draw call). What the grove lacked: its ground was one flat green, the boards and the stalks stopped with no shade where they met it, and every culm was lit alike.
-//   Shade (one mesh, dark soft discs, 12 sides, faint and round): a soft dark touch at the feet of the stalks nearest the boards and the wall, a darker lip along both edges of every board (the boards stand a hand above the damp ground),
+//   Shade (one mesh, dark soft discs, 12 sides, faint and round): the same small soft touch at the foot of every stalk nearest the boards (round two: no big discs under a few), a darker lip along both edges of every board (the boards stand a hand above the damp ground),
 //   a ring under each river boulder, the roof's shade round the tea hut, and a pool of leaf shade on the ground downwind of each arching clump (only where something above casts it).
 //   Sun (one mesh, warm pale discs): round dapples on the boards and long ones on the grass, where the light comes through the leaves, a low sun from the north-west (the game's sun, render/rig.js).
 //   Bake: the culms, the hut's walls and roof, the posts and the reeds get a warm tint on the sun side and a cool one on the shaded side, and the culms go from a deep, cool foot to a bright warm top.
@@ -12,7 +12,7 @@ import * as RB from './bamboorockbark.js';
 import * as BP from './bamboobigplants.js';
 import { hash01 } from './hashmath.js';
 
-export const LL = Object.freeze({ shade: 'bamboo-ll:shade', sun: 'bamboo-ll:sun', feet: 12, dapples: 10, sides: 12 });
+export const LL = Object.freeze({ shade: 'bamboo-ll:shade', sun: 'bamboo-ll:sun', feet: 14, dapples: 10, sides: 12 });
 
 /** Which way the sun's light runs over the ground (away from the sun at (-36, 15, -24), render/rig.js): shade falls this way. */
 const LEE = Object.freeze([0.83, 0.55]);
@@ -57,11 +57,8 @@ function lip(/** @type {Buf} */ buf, /** @type {readonly number[]} */ seg, /** @
 
 /** Where the decals go (all of it seeded): shade spots, lips and sun dapples. */
 export function lightPlan() {
-  const dist = (/** @type {{ x: number, z: number }} */ s, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(s.x - x, s.z - z); // the wall the arrival view looks along, and the stalks beside the landing
-  const wallAll = RB.allStalks().filter((s) => s.wall && s.h > 6), all = RB.allStalks(), along = wallAll.slice().sort((p, q) => dist(p, -41, 22) - dist(q, -41, 22)).slice(0, 6);
-  const wallFeet = [...along, ...wallAll.filter((s) => !along.includes(s)).sort((p, q) => dist(p, -34, 26) - dist(q, -34, 26)).slice(0, 2)];
-  const innerFeet = all.filter((s) => !s.wall).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z)).slice(0, LL.feet - 8);
-  const feet = [...wallFeet, ...innerFeet].map((s) => ({ x: s.x, z: s.z, r: s.r * 6 + 0.3, a: s.wall ? 0.5 : 0.42 }));
+  // Round two: every stalk near the paths (the nearest ones first, up to the cap) gets the SAME small, faint foot shade, so no stalk has a big dark disc and its neighbour none.
+  const feet = RB.allStalks().filter((s) => P.pathGap(s.x, s.z) < 2.6).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z) || p.x - q.x).slice(0, LL.feet).map((s) => ({ x: s.x, z: s.z, r: 0.3, a: 0.26 }));
   const glades = [[-27, 19, 0], [-23, 11, 1], [8, 18, 2], [-8, -4, 3]].map(([x, z, k]) => ({ x, z, rx: 5, rz: 3, yaw: -Math.atan2(LEE[1], LEE[0]) + (k - 1.5) * 0.15, a: 0.3 })).filter((g) => P.streamGap(g.x, g.z) > 3 && P.pathGap(g.x, g.z) > 0.5);
   const pools = BP.clumpPlan().map((c) => ({ x: c.x + LEE[0] * 1.3, z: c.z + LEE[1] * 1.3, rx: 2.3, rz: 1.5, a: 0.3 }));
   const stones = RB.stonePlan().filter((s) => s.big).map((s) => ({ x: s.x + LEE[0] * s.r * 0.25, z: s.z + LEE[1] * s.r * 0.25, r: s.r * 1.7, a: 0.4 }));
