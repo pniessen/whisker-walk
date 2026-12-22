@@ -60,6 +60,7 @@ export const POSTCARD_ROWS = Object.freeze({
   paris: { look: 'Look for the pink carousel in the garden.' },
   hillpath: { look: 'Look for the tea house at the foot of the path.' },
   kettlequay: { look: 'Look for the last ferry, tied up at the end of the quay.' },
+  railwayhalt: { look: 'Look for the train standing at the little station.' },
 });
 
 // The labels on the card (the same in every word set).

@@ -80,7 +80,7 @@ export function build(scene) {
         const finds = ST.branches?.finds?.life(ctx); // the six discoveries (milestone T3)
         const critters = ST.story?.critters?.({ ...ctx, jobFlags }); // the songbirds, owl, fireflies, leaves, creak and chime (milestone T4)
         const treeCats = ST.story?.cats?.(ctx); // the tree's own cats: a cushion, a rail, a limb and a hollow
-        const birds = ST.story?.birds?.(ctx); // the lawn flock and the daisy bed (beauty pass, birds and insects)
+        const birds = ST.story?.birds?.(ctx); // the lawn flock (beauty pass, birds and insects)
         return {
           light,
           treeCats,

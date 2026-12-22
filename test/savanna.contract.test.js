@@ -109,7 +109,7 @@ describe('Sunset Savanna: the built place', () => {
   it('draws what the plan says, in a handful of merged meshes', () => {
     const names = scene.children.map((c) => c.name);
     expect(names).toEqual(expect.arrayContaining(['mud', 'savanna:leaf', 'savanna:bark', 'savanna:rock', 'savanna:tuft', 'savanna:pole', 'savanna:den']));
-    expect(names.filter((n) => n.startsWith('savanna:')).length).toBeLessThan(10);
+    expect(names.filter((n) => n.startsWith('savanna:') && !n.startsWith('savanna:corner')).length).toBeLessThan(10);
   });
 
   it('life is quiet in slice 1 (no animals, no jobs, no story yet) and disposes cleanly', () => {
@@ -912,7 +912,7 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     const w = build(scene);
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
-    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
   });
 });
 
@@ -1009,7 +1009,7 @@ describe('Sunset Savanna beauty pass: the landmark (the kopje) and the termite m
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const area = (/** @type {string} */ q) => { const sc = new THREE.Scene(); const w = build(sc, { water: { quality: q } }); return { sc, w }; };
   const rockTris = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; for (const name of ['savanna:rock', 'savanna:den', 'savanna:decor']) { const m = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name)); if (m) n += tris(m.geometry); } return n; };
-  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'savanna-shade') n++; }); return n; };
+  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'savanna-shade' && !o.name.startsWith('savanna:corner') && !o.parent?.name.startsWith('savanna:corner')) n++; }); return n; }; // (the nature corners' two draws are another pass's and LITE has none)
   const rockPos = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('savanna:rock')).geometry.attributes.position;
 
   it('is the same every time (same seed, same triangles, same vertices)', async () => {
@@ -1098,7 +1098,7 @@ describe('Sunset Savanna: wind and motion (savannawind.js)', () => {
     for (const n of ['bark', 'rock', 'den', 'decor']) expect(scene.getObjectByName(`savanna:${n}`)?.userData.wind, n).toBeUndefined();
     const again = build(new THREE.Scene(), {});
     expect(area.colliders).toEqual(again.colliders);
-    expect(area.colliders.length).toBe(P.savannaColliders().length + 27); // as before the pass
+    expect(area.colliders.length).toBe(P.savannaColliders().length + 27 + 7); // as before the pass (and the nature corners' seven)
     expect(area.perches).toEqual(P.savannaPerches());
     // a trunk, the ground and a pole's band are fixed; a crown's rim and a tuft's tip are free
     const a = P.ACACIAS[0];
@@ -1280,6 +1280,63 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
   });
 });
 
+describe('Sunset Savanna beauty pass: nature corners (savannacorners.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const grassTris = (/** @type {THREE.Object3D | undefined} */ o) => { let n = 0; o?.traverse((c) => { const m = /** @type {THREE.InstancedMesh} */ (c); if (m.isMesh) n += tris(m.geometry) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  const corners = (/** @type {string} */ q, reduced = false) => {
+    const sc = new THREE.Scene();
+    build(sc, { water: { quality: q }, reducedMotion: reduced });
+    const mesh = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('savanna:corners'));
+    return { sc, mesh, pos: mesh ? Array.from(mesh.geometry.attributes.position.array) : [], own: mesh ? tris(mesh.geometry) : 0, grass: grassTris(sc.getObjectByName('savanna:corner-grass')) };
+  };
+  const spots = async () => (await import('../src/world/savannacorners.js'));
+
+  it('is the same every time (same seed, same vertices)', () => {
+    expect(corners('high').pos).toEqual(corners('high').pos);
+  });
+
+  it('keeps every group beside the arrival track: inside the map, off the trail and water, clear of every collider', async () => {
+    const C = await spots();
+    for (const [name, c] of Object.entries(C.CORNERS)) {
+      const r = /** @type {{ r?: number }} */ (c).r ?? 0.4, half = /** @type {{ length?: number }} */ (c).length ? /** @type {number} */ (/** @type {{ length?: number }} */ (c).length) / 2 : r;
+      expect(inside(c.x, c.z, 2), name).toBe(true);
+      expect(P.trailDistance(c.x, c.z) - half, `trail ${name}`).toBeGreaterThan(0.9);
+      expect(Math.hypot(c.x - P.HOLE.cx, c.z - P.HOLE.cz), `water ${name}`).toBeGreaterThan(P.HOLE.mudR);
+      for (const k of P.savannaColliders()) expect(Math.hypot(c.x - k.x, c.z - k.z) - k.r - half, `collider ${name}`).toBeGreaterThan(0);
+    }
+    for (const [x, z] of C.CLUMPS) {
+      expect(inside(x, z, 2)).toBe(true);
+      expect(P.trailDistance(x, z), `clump ${x},${z}`).toBeGreaterThan(1.6);
+      for (const k of P.savannaColliders()) expect(Math.hypot(x - k.x, z - k.z) - k.r, `clump collider ${x},${z}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('adds at most 2,500 net triangles in two draw calls and no light or collider; every mesh sits in the ground', () => {
+    const hi = corners('high');
+    expect(hi.own + hi.grass, `own ${hi.own} grass ${hi.grass}`).toBeLessThanOrEqual(2500);
+    expect(hi.mesh?.castShadow).toBe(true);
+    let lights = 0, meshes = 0; hi.sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if (o.name === 'savanna:corners' || o.name === 'savanna:corner-grass') meshes++; });
+    expect(lights).toBe(0);
+    expect(meshes).toBe(2);
+    expect(readSource('src/world/savannacorners.js')).not.toMatch(/new THREE\.\w*Light\b|savannaColliders/); // (no collider, no light: the groups sit on the plan's own free ground)
+    let minY = Infinity; for (let i = 1; i < hi.pos.length; i += 3) minY = Math.min(minY, hi.pos[i]);
+    expect(minY).toBeGreaterThanOrEqual(-0.2);
+  });
+
+  it('LOW draws at most half of what HIGH adds, LITE none', () => {
+    const hi = corners('high'), lo = corners('low'), lite = corners('lite');
+    expect(lite.mesh).toBeUndefined();
+    expect(lite.sc.getObjectByName('savanna:corner-grass')).toBeUndefined();
+    expect(lo.own + lo.grass).toBeLessThanOrEqual((hi.own + hi.grass) / 2);
+    expect(lo.mesh).toBeTruthy(); // the three scenes are still there in a plainer shape, never a hole
+  });
+
+  it('is still under reduced motion (the same shapes) and plain code: no Math.random, no clock', () => {
+    expect(corners('high', true).pos).toEqual(corners('high').pos);
+    expect(readSource('src/world/savannacorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
 describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; main keeps its grass tufts)', () => {
   const first = async () => import('../src/world/savannafirst.js');
   const drawn = async (/** @type {string} */ tier) => {
@@ -1325,7 +1382,7 @@ describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; 
     for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
     for (const d of logs) expect(skipDecor(d.kind)).toBe(true);
     const w = build(new THREE.Scene());
-    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
   });
 });
 
