@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import * as K from './lakefenkit.js';
 import * as L from './lakefenlifeplan.js';
+import { createLakefenBirds } from './lakefenbirds.js';
 
 /** A soft round dot for the fireflies' points (a data texture: no canvas). */
 function dotTexture() {
@@ -153,6 +154,7 @@ export function createLakefenLife(/** @type {{ scene: THREE.Scene, reducedMotion
   let headYaw = L.MARN.seatYaw;
 
   // ---- per frame ------------------------------------------------------------------------------------------------------------------------------------------------------
+  const critters = createLakefenBirds({ scene, reducedMotion: still, tier: ctx.tier }); // the drake, the heron, two dragonflies (lakefenbirds.js)
   const o = { x: 0, y: 0, z: 0 };
   let T = L.STILL_T;
   const state = { bubble: 0, hopping: 0, ripples: 0, headYaw: L.MARN.seatYaw };
@@ -206,6 +208,7 @@ export function createLakefenLife(/** @type {{ scene: THREE.Scene, reducedMotion
     state.headYaw = headYaw;
     marnHead.rotation.y = headYaw - L.MARN.seatYaw;
     marnBody.scale.set(1, still ? 1 : L.breath(T), 1);
+    critters.update(T, cat);
   }
   update(0, 0, undefined, undefined); // the first frame is already drawn
 
@@ -218,6 +221,7 @@ export function createLakefenLife(/** @type {{ scene: THREE.Scene, reducedMotion
     time: () => T,
     dispose() {
       scene.remove(group);
+      critters.dispose();
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
       flyTex.dispose();

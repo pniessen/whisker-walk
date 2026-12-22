@@ -352,6 +352,74 @@ function playAll(story, rig) {
   return beats;
 }
 
+describe('Lake and Fen at Dusk: birds and insects (beauty pass)', () => {
+  const BP = () => import('../src/world/lakefenbirdsplan.js');
+  const make = async (ctx) => {
+    const { createLakefenBirds } = await import('../src/world/lakefenbirds.js');
+    return createLakefenBirds({ scene: new THREE.Scene(), ...ctx });
+  };
+  const snap = (c) => JSON.stringify([Array.from(c.birds.object.children[0]?.geometry.attributes.position.array.slice(0, 60) ?? []), c.insects.object.children.length]);
+  it('keeps the plan pure and seeded: no THREE, no clock, no Math.random; the same plan twice', async () => {
+    expect(readSource('src/world/lakefenbirdsplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/lakefenbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    const S = await BP();
+    expect(JSON.stringify(S.dragonflyPlan())).toBe(JSON.stringify(S.dragonflyPlan()));
+  });
+  it('puts every home inside the place and its own habitat, off paths, the jetty, the canoe and every collider', async () => {
+    const S = await BP();
+    const homes = [S.DRAKE, S.HERON, ...S.dragonflyPlan()];
+    for (const h of homes) {
+      expect(inside(h.x, h.z, 1)).toBe(true);
+      expect(P.pathGap(h.x, h.z)).toBeGreaterThan(1.5);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(h.x - c.x, h.z - c.z)).toBeGreaterThan(c.r + 0.8);
+    }
+    expect(S.openWater(S.DRAKE.x, S.DRAKE.z)).toBe(true);
+    expect(S.poolWater(S.HERON.x, S.HERON.z)).toBe(true);
+    expect(S.WATER_Y).toBe(0.03);
+  });
+  it('stays inside the pass\'s budget: 2,500 triangles, two draw calls', async () => {
+    const c = await make({});
+    const i = c.info();
+    expect(i.triangles).toBeLessThanOrEqual(2500);
+    expect(i.drawCalls).toBe(2);
+    expect(c.birds.info.count).toBe(2);
+    expect(c.insects.info.count).toBe(2);
+    c.dispose();
+  });
+  it('draws half at LOW and nothing at LITE', async () => {
+    const hi = await make({ tier: { rung: 0 } }), low = await make({ tier: { rung: 4 } }), lite = await make({ tier: { rung: 7 } }), bare = await make({ tier: { bare: true } });
+    expect(low.birds.info.count).toBe(1);
+    expect(low.insects.info.count).toBeLessThanOrEqual(hi.insects.info.count / 2 + 0.5);
+    expect(low.info().triangles).toBeLessThanOrEqual(hi.info().triangles / 2 + 1);
+    expect(lite.info()).toEqual({ triangles: 0, drawCalls: 0 });
+    expect(bare.info()).toEqual({ triangles: 0, drawCalls: 0 });
+    for (const c of [hi, low, lite, bare]) c.dispose();
+  });
+  it('is the same every time, moves with the clock, and holds one still frame under reduced motion', async () => {
+    const a = await make({}), b = await make({}), s = await make({ reducedMotion: true });
+    const cat = { x: 4, z: 30 };
+    a.update(5, cat); b.update(5, cat);
+    expect(snap(a)).toBe(snap(b));
+    b.update(40, cat);
+    expect(snap(b)).not.toBe(snap(a));
+    s.update(5, cat); const one = snap(s);
+    s.update(90, cat);
+    expect(snap(s)).toBe(one);
+    for (const c of [a, b, s]) c.dispose();
+  });
+  it('lets the life carry it: it adds its two draws to the scene and removes them on dispose', () => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false });
+    const names = [];
+    scene.traverse((o) => { if (/^lakefen:(birds|insects)$/.test(o.name)) names.push(o.name); });
+    expect(names.sort()).toEqual(['lakefen:birds', 'lakefen:insects']);
+    life.dispose();
+    names.length = 0;
+    scene.traverse((o) => { if (/^lakefen:(birds|insects)$/.test(o.name)) names.push(o.name); });
+    expect(names).toEqual([]);
+  });
+});
+
 describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () => {
   it('is on for everyone (controlled by lakefenOn) and needs no new saved key: the id is already a reserved story record, and the story writes nothing', () => {
     setLakefen(false);
