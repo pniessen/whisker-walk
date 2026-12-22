@@ -5,7 +5,7 @@
 //              own data), so a step it cannot finish is a harness fault or a broken game. Its runs are never mixed with the newcomers'.
 // The two newcomers are told nothing but what the game shows.
 import { ERRAND_SPOTS } from '../../src/errands/spots.js';
-import { nextWaypoint, waypointsFor } from './walkthroughs.mjs';
+import { approachFor, nextWaypoint, waypointsFor } from './walkthroughs.mjs';
 
 export const PLAYERS = Object.freeze({
   careful: { prompt: 'player.md', giveUp: false, guide: false, skim: 0 },
@@ -44,13 +44,23 @@ const ERRAND_HOW = Object.freeze({
   brave: 'Walk onto the paw mark at the start; then go all the way out to the far mark and back.',
 });
 
+/** Where each job's trouble waits before it is noticed (the game's own troubleAnchor), by job id: filled by loadJobStarts(). */
+const JOB_STARTS = /** @type {Map<string, { x: number, z: number }>} */ (new Map());
+/** Reads a place's recipes for where their troubles wait (before a job is noticed the seam has no step, so no aim: the first control runs were told "no place", 2026-12-22). */
+export async function loadJobStarts(/** @type {string} */ place) {
+  const [{ troubleAnchor }, jobs] = await Promise.all([import('../../src/jobs/notice.js'), import('../../src/jobs/index.js')]);
+  await jobs.loadPlace(place);
+  for (const r of /** @type {any} */ (jobs.RECIPES_BY_PLACE)[place] ?? []) { const at = troubleAnchor(r); if (at) JOB_STARTS.set(r.id, at); }
+}
+
 /** The point the control player is walking to now (the step's goal, or an errand's start or end), or null. */
 export function goalFor(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw) {
   if (item.watch.type === 'story') return raw.story?.key && !raw.story.told ? raw.story.goal : null;
-  if (item.watch.type === 'job') return raw.aim ?? null;
+  if (item.watch.type === 'job') return raw.job ? raw.aim ?? null : JOB_STARTS.get(item.watch.job) ?? null;
   if (item.watch.type === 'errand') {
     const spot = /** @type {any} */ (ERRAND_SPOTS)[item.place]?.[item.watch.kind];
     const state = raw.errands?.[item.watch.kind];
+    if (state === 'running' && item.watch.kind === 'race' && raw.raceNext) return raw.raceNext; // (the race's hoops are laid out at its start: the next one)
     return (state === 'running' || state === 'carrying') ? spot?.to ?? null : spot ?? null;
   }
   return null;
@@ -103,7 +113,7 @@ export function nextMove(raw, route, via, goal) {
  * @param {import('./items.mjs').Item} item @param {any} raw the seam's state @param {{ x: number, z: number }[] | null} [route] the way to walkTarget()
  */
 export function guideFor(item, raw, route = null, via = null) {
-  const up = via ? ` The way up goes first by ${via.what} (waypoint ${via.n} of ${via.of}).` : '';
+  const up = via ? ` The way goes first by ${via.what}${via.n ? ` (waypoint ${via.n} of ${via.of})` : ''}.` : '';
   return `${nextMove(raw, route, via, goalFor(item, raw))}${guideLine(item, raw)}${up}`;
 }
 
@@ -112,7 +122,13 @@ export function walkTarget(/** @type {import('./items.mjs').Item} */ item, /** @
   const goal = goalFor(item, raw);
   const key = item.watch.type === 'story' ? raw.story?.key : item.watch.type === 'job' ? `${raw.job}.${raw.index}` : null;
   const list = goal && raw.cat ? waypointsFor(item.world ?? item.place, key) : null;
-  const via = list ? nextWaypoint(list, raw.cat, memo, String(key)) : null;
+  // a search step (three ripples) is several spots, all to be walked up to: they count as waypoints, in the recipe's own order
+  const spots = item.watch.type === 'job' && raw.job && raw.items?.length && raw.cat ? raw.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, what: `spot ${i + 1} to walk up to` })) : null;
+  // below the world's one way up (Castle Hill's winding path): a point a few metres along it, as a waypoint with no route of its own (n 0)
+  const up = goal ? approachFor(item.world ?? item.place, raw.cat) : null;
+  const along = up ? aheadOn(up.path, raw.cat, LEG_M) : null;
+  if (up && along) { const via = { ...along, what: up.what, n: 0, of: 0 }; return { goal, via, to: via }; }
+  const via = list ? nextWaypoint(list, raw.cat, memo, String(key)) : spots ? nextWaypoint(spots, raw.cat, memo, `${key}.spots`) : null;
   return { goal, via, to: via ?? goal };
 }
 function guideLine(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw) {
@@ -127,8 +143,8 @@ function guideLine(/** @type {import('./items.mjs').Item} */ item, /** @type {an
   }
   if (item.watch.type === 'job') {
     const meant = raw.job === item.watch.job ? raw.meant?.[raw.index] : null;
-    const what = meant ? meant.replace('{Act}', 'Press E') : 'Find who needs help: walk to the goal; the job starts there.';
-    return `GUIDE: ${what} Goal: ${whereWords(cat, yaw, raw.aim)}.`;
+    const what = meant ? meant.replace('{Act}', 'Press E') : 'Find who needs help: walk to the goal and stand still there a moment; the job starts there.';
+    return `GUIDE: ${what} Goal: ${whereWords(cat, yaw, goalFor(item, raw))}.`;
   }
   if (item.watch.type === 'errand') {
     const kind = item.watch.kind;
@@ -136,7 +152,7 @@ function guideLine(/** @type {import('./items.mjs').Item} */ item, /** @type {an
     const state = raw.errands?.[kind];
     const how = ERRAND_HOW[/** @type {keyof typeof ERRAND_HOW} */ (kind)] ?? '';
     if (state === 'running' || state === 'carrying') {
-      const goal = spot?.to ?? null;
+      const goal = goalFor(item, raw);
       const hoops = kind === 'hop' && spot?.course ? ` The hoops, in order: ${spot.course.map((/** @type {any} */ h) => whereWords(cat, yaw, h)).join('; ')}.` : '';
       return `GUIDE: the errand is under way. ${how}${goal ? ` Goal: ${whereWords(cat, yaw, goal)}.` : ''}${hoops}`;
     }

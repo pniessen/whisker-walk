@@ -8,7 +8,7 @@ import { describeLook, parseKeys, tally } from '../scripts/playtest/game.mjs';
 import { TOOLS, GIVE_UP, toolsFor } from '../scripts/playtest/session.mjs';
 import { parseArgs, playerArgs, playerEnv, readStream } from '../scripts/playtest/run.mjs';
 import { storyView } from '../scripts/playtest/observe.mjs';
-import { PLAYERS, aheadOn, bearing, guideFor, nextMove, skim, walkTarget } from '../scripts/playtest/players.mjs';
+import { PLAYERS, aheadOn, bearing, guideFor, loadJobStarts, nextMove, skim, walkTarget } from '../scripts/playtest/players.mjs';
 import { nextWaypoint, WALKTHROUGHS } from '../scripts/playtest/walkthroughs.mjs';
 import { unclearSteps, cell } from '../scripts/playtest/summary.mjs';
 import { report } from '../scripts/playtest/report.mjs';
@@ -162,6 +162,22 @@ describe('the control player\'s guide', () => {
     expect(text).toContain('waypoint 1 of');
     expect(text.startsWith('NEXT MOVE: turn left 90 degrees, then hold w for 2.9 seconds')).toBe(true); // to the stair's foot, 13 m west
     expect(guideFor(item, { ...raw, story: { ...raw.story, told: true } })).toContain('told');
+  });
+  it('walks a search step\'s spots in turn, and finds an unnoticed job where its trouble waits', async () => {
+    const item = { id: 'granite-fish', place: 'granite', world: 'granite', watch: { type: 'job', job: 'granite-fish' } };
+    const raw = { job: 'granite-fish', index: 1, cat: { x: 0, y: 0, z: 0 }, view: 0, aim: { x: 5, z: 0 }, items: [{ x: 1, z: 0 }, { x: 9, z: 0 }] };
+    const memo = new Map();
+    expect(walkTarget(item, raw, memo).to).toMatchObject({ x: 9, z: 0, n: 2 }); // the first spot is under her: passed
+    await loadJobStarts('granite');
+    expect(walkTarget(item, { ...raw, job: null, aim: null, items: null }, memo).to).toMatchObject({ x: 13, z: -29 });
+  });
+  it('keeps to Castle Hill\'s winding path while the cat is below the hill, and leaves it once she is up', () => {
+    const item = { id: 'castlehill-story', place: 'castlehill', world: 'castlehill', watch: { type: 'story' } };
+    const raw = { cat: { x: 0, y: 0, z: 36 }, view: 0, story: { key: '1.hello', goal: { x: 4, z: -11.6 }, level: null, words: 'Merlon', take: [] } };
+    const aim = walkTarget(item, raw, new Map());
+    expect(aim.via).toMatchObject({ n: 0 });
+    expect(aim.to.x).toBeGreaterThan(4); // along the path's first leg, east, not straight up the bank
+    expect(walkTarget(item, { ...raw, cat: { x: 0, y: 6, z: 3 } }, new Map()).to).toMatchObject({ x: 4, z: -11.6 });
   });
   it('gives a winding way one short leg at a time, and says when the cat is there', () => {
     const item = { id: 'castlehill-story', place: 'castlehill', world: 'castlehill', watch: { type: 'story' } };

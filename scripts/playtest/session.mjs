@@ -1,13 +1,13 @@
 // One play-test session: the player's tools on one side, the judge on the other. The tool results carry only what a player
 // gets (pictures, the screen's words, sound captions); what the judge learns goes to the run folder and nowhere else. The one
 // exception is the CONTROL player (players.mjs), who is told each step by its GUIDE line and whose runs are kept apart.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describeLook } from './game.mjs';
 import { createJudge } from './judge.mjs';
 import { PLACES } from './places.mjs';
 import { observe, progressOf } from './observe.mjs';
-import { PLAYERS, guideFor, skim, walkTarget } from './players.mjs';
+import { PLAYERS, guideFor, loadJobStarts, skim, walkTarget } from './players.mjs';
 
 export const MAX_ACTIONS = 150;
 // The most actions a session may take, by kind of item (a story has several steps, an errand one).
@@ -70,7 +70,7 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
   let afterDone = 0;
   let gaveUp = 0;
   const started = Date.now();
-  const save = () => writeFileSync(join(outDir, 'judge.json'), JSON.stringify({ place: what.id, player, ...judge.summary(), meant, keys, playerActions: actions, barriers, gaveUp, minutes: Math.round((Date.now() - started) / 6000) / 10, pageErrors: game?.errors ?? [], error }, null, 2));
+  const save = () => { writeFileSync(join(outDir, 'judge.json.tmp'), JSON.stringify({ place: what.id, player, ...judge.summary(), meant, keys, playerActions: actions, barriers, gaveUp, minutes: Math.round((Date.now() - started) / 6000) / 10, pageErrors: game?.errors ?? [], error }, null, 2)); renameSync(join(outDir, 'judge.json.tmp'), join(outDir, 'judge.json')); }; // (written whole, then renamed: a server stopped mid-write left an empty record, 2026-12-22)
   const log = (row) => appendFileSync(join(outDir, 'log.ndjson'), `${JSON.stringify(row)}\n`);
   const seenNow = async () => { last = await game.state(); return observe(what, last, from, keys); };
 
@@ -140,6 +140,7 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
     async call(name, args = {}) {
       if (!game) {
         game = await open(what);
+        if (who.guide && watch.type === 'job') await loadJobStarts(what.place).catch(() => {}); // (where an unnoticed job waits, for the guide)
         last = await game.state();
         if (watch.type === 'save') from = progressOf(watch, last).p;
         observe(what, last, from, keys);

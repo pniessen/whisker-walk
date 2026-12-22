@@ -5,7 +5,7 @@
 //   node scripts/playtest/run.mjs --item castlehill-story --player impatient [--out playtest-out/<round>]   (one item, one player)
 // A whole world with all three players: node scripts/playtest/batch.mjs run --world castlehill
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -79,7 +79,7 @@ async function playOne(place, { model, maxUsd, player = 'careful' }, outDir, ite
   const system = readFileSync(join(HERE, PLAYERS[/** @type {keyof typeof PLAYERS} */ (player)].prompt), 'utf8');
   const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd, player }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: playerEnv(process.env) });
   let out = '', err = '';
-  child.stdout.on('data', (d) => { out += d; writeFileSync(join(outDir, 'player.ndjson'), out); });
+  child.stdout.on('data', (d) => { out += d; appendFileSync(join(outDir, 'player.ndjson'), d); }); // (appended: rewriting a stream of many MB on every chunk slowed a loaded machine)
   child.stderr.on('data', (d) => { err += d; });
   const code = await new Promise((r) => child.on('close', r));
   rmSync(empty, { recursive: true, force: true });

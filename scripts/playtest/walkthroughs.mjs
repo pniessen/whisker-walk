@@ -1,6 +1,9 @@
 // The CONTROL player's walkthroughs (and the scripted pilot's): the way up to a goal on a higher level, which the game's flat route-finder
 // (src/pathfind.js) cannot see. Optional, one entry per world, keyed by the story's cue key (or a job's id and step); each is the waypoints
 // in order, from the world's own plan (src/world/<id>plan.js). A newcomer is never told any of this. A world without stairs needs none.
+import { CLIMB, LOOKOUT as GR_LOOKOUT } from '../../src/world/graniteplan.js';
+import { PATHS as CH_PATHS } from '../../src/world/castlehillplan.js';
+
 const pt = (/** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ what) => Object.freeze({ x, z, what });
 
 // Castle Hill (src/world/castlehillplan.js): the wall walk (y 9) is reached by the wall stairs inside the south wall, each climbing from its
@@ -16,7 +19,25 @@ const CASTLEHILL = Object.freeze({
   '3.bell': [...CH_WEST, pt(-20, 2, 'the Gate nook'), pt(-20, -4, 'the west wall'), pt(-20, -14, 'the foot of the Bell Tower\'s first flight'), pt(-20, -22, 'the landing'), pt(-20, -27, 'the Bell Tower\'s top')],
 });
 
-export const WALKTHROUGHS = Object.freeze({ castlehill: CASTLEHILL });
+// Granite Valley (src/world/graniteplan.js): the lookout is a ledge 7 m up the wall, reached only by the climb's ramps and rests, which zig-zag
+// along the wall's foot. Read from the plan's own CLIMB, so a moved ramp moves the walkthrough. (The first control run met its barrier here.)
+const GRANITE = Object.freeze({
+  '4.climb': [...CLIMB.map((k, i) => pt(k.x0, k.z0, `the start of the climb's ${k.kind} ${i + 1}`)), pt(CLIMB.at(-1)?.x1 ?? GR_LOOKOUT.x, CLIMB.at(-1)?.z1 ?? GR_LOOKOUT.z, 'the gallery\'s east end'), pt(GR_LOOKOUT.x, GR_LOOKOUT.z, 'the lookout')],
+});
+
+export const WALKTHROUGHS = Object.freeze({ castlehill: CASTLEHILL, granite: GRANITE });
+
+// A world's one way up from where the walk begins, followed (a few metres along at a time) while the cat is below `under` metres: Castle Hill's
+// winding path, from its plan's own PATHS. The route-finder's slope test let the second control run try a bank the cat cannot climb (2026-12-22).
+const line = (/** @type {readonly (readonly number[])[]} */ segs) => [{ x: segs[0][0], z: segs[0][1] }, ...segs.map((s) => ({ x: s[2], z: s[3] }))];
+export const APPROACHES = Object.freeze({
+  castlehill: Object.freeze({ under: 5.5, what: 'the winding path up the hill, over the drawbridge', path: Object.freeze(line(CH_PATHS.slice(0, 3).flatMap((g) => g.segs))) }),
+});
+/** The approach that applies now (the world has one and she is still below it), or null. */
+export const approachFor = (/** @type {string} */ world, /** @type {{ y?: number } | null} */ cat) => {
+  const a = /** @type {Record<string, { under: number, what: string, path: { x: number, z: number }[] }>} */ (APPROACHES)[world];
+  return a && cat && (cat.y ?? 0) < a.under ? a : null;
+};
 
 /** The waypoints for the step now, or null. */
 export const waypointsFor = (/** @type {string} */ world, /** @type {string | null | undefined} */ key) => (key ? /** @type {Record<string, Record<string, readonly { x: number, z: number, what: string }[]>>} */ (WALKTHROUGHS)[world]?.[key] ?? null : null);
