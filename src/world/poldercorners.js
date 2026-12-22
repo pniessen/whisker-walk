@@ -303,6 +303,7 @@ export function createPolderCorners(ctx) {
   }
   const tufts = makeGrassClump({ placements: tuftSpots().map((s) => ({ ...s, y: 0 })), blade: 0x73a24f, dry: 0.15, seed: 13, tier, reducedMotion: !!ctx.reducedMotion });
   object.add(tufts.object);
+  object.traverse((o) => { o.userData.noCast = true; }); // low ground dressing: it never casts (rig.js's sweep would cast anything wider than 1 m)
   const draws = (mesh ? 1 : 0) + tufts.stats.draws;
   return {
     object,
