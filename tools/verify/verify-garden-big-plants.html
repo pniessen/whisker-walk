@@ -43,6 +43,7 @@
   const sun = createSun();
   scene.add(sun);
   const area = buildGarden(scene, { wind, water: { quality: tierName, reducedMotion } });
+  await area.treesReady;
   scene.add(createFill(area.groundBounce));
   const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
   sun.shadow.bias = SUN_BIAS;
