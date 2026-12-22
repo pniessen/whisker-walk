@@ -23,6 +23,8 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { createGround } from '../ground.js';
+import { waterGap } from './water.js';
 
 export const TEMPLEGARDEN_NAME = 'Stillwater Garden';
 export const TEMPLEGARDEN_BOUNDS = Object.freeze({ minX: -32, maxX: 32, minZ: -26, maxZ: 26 }); // the spec's 64 x 52 m box inside the wall
@@ -44,12 +46,20 @@ export const STONES = freeze(/** @type {{ x: number, z: number, r: number }[]} *
   freeze({ x: 2.65, z: -3.5, r: 0.75 }),
   freeze({ x: 3.6, z: -5, r: 0.75 }),
 ]));
-export const WATERS = freeze(/** @type {readonly { id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number, decks: readonly { minX: number, maxX: number, minZ: number, maxZ: number }[] }[]} */ ([
-  freeze({ id: 'pond', kind: /** @type {const} */ ('rect'), minX: POND.minX, maxX: POND.maxX, minZ: POND.minZ, maxZ: POND.maxZ, decks: freeze([]) }),
+// The nine stones lie on one straight line (x moves 0.95 for each 1.5 of z), so one strip deck over the pond covers the crossing; its ends run 1.2 m past the first and last stone.
+const STONE_LINE = (() => {
+  const a = STONES[0], b = STONES[STONES.length - 1], len = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / len, uz = (b.z - a.z) / len;
+  return freeze({ x1: round2(a.x - ux * 1.2), z1: round2(a.z - uz * 1.2), x2: round2(b.x + ux * 1.2), z2: round2(b.z + uz * 1.2), halfW: 0.75 });
+})();
+// Four dry outcrops of rock cut into the rect's corners (r 2.4), so the pond reads as an irregular oval, not a box: water.js draws a rect minus its islands.
+export const POND_ISLANDS = freeze([[POND.minX, POND.minZ], [POND.maxX, POND.minZ], [POND.minX, POND.maxZ], [POND.maxX, POND.maxZ]].map(([x, z]) => freeze({ x, z, r: 2.4 })));
+export const WATERS = freeze(/** @type {readonly { id: string, kind: 'rect', shallow: number, islands: readonly { x: number, z: number, r: number }[], minX: number, maxX: number, minZ: number, maxZ: number, decks: readonly { x1: number, z1: number, x2: number, z2: number, halfW: number }[] }[]} */ ([
+  freeze({ id: 'pond', kind: /** @type {const} */ ('rect'), shallow: 1.6, islands: POND_ISLANDS, minX: POND.minX, maxX: POND.maxX, minZ: POND.minZ, maxZ: POND.maxZ, decks: freeze([STONE_LINE]) }), // a wadeable rim 1.6 m wide, a deeper middle she swims; the deck is the stones
 ]));
-/** True where the cat would be in the pond: inside the water rect. The nine stones are crossed on the stone path (below); a slip is a swim to a bank, never a fail. */
+export const STONE_TOP = 0.12; // how high the stones' tops stand over the ground (the deck's tread)
+/** True where the cat would be in the pond: inside the water rect and outside its four rock islands. The nine stones are crossed on the stone path (below); a slip is a swim to a bank, never a fail. */
 export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
-  return WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  return WATERS.some((w) => waterGap(w, x, z) < 0);
 }
 
 // ---- the landmarks (positions only; the builders draw them) ------------------------------------------------------------------------------
@@ -57,10 +67,11 @@ export const GATE = freeze({ x: 0, z: 25.8, w: 2.4 }); // the low timber gate in
 export const HERON_ROCK = freeze({ x: -10, z: -3.2, r: 0.8 }); // the flat grey rock at the pond's west bank: the heron's place (the heron is a later slice)
 export const TEA_HOUSE = freeze({ x: 17, z: -17, w: 13, d: 8.6 }); // a plain timber house, a closed shell: no room inside, nothing to build in it
 export const VERANDA = freeze({ x: 17, z: -11.2, w: 17, d: 3, y: 0.4 }); // the deep south veranda at one-step height: the cat's perch (a HIGH_TOR-style record: y 0.4, reached by a step); three floor cushions and a kettle are later-slice life
-export const LANTERNS = freeze(/** @type {{ x: number, z: number }[]} */ ([
-  freeze({ x: 7.4, z: -7.9 }), freeze({ x: 8.2, z: -9.4 }), freeze({ x: 8.1, z: -7.6 }), freeze({ x: 9.0, z: -9.1 }),
-  freeze({ x: 9.7, z: -7.3 }), freeze({ x: 10.6, z: -8.8 }), freeze({ x: 11.4, z: -7.0 }),
-])); // seven stone lanterns, about 1 m high, a lit glass box in each: the only lights in the garden; props, not colliders (see results)
+/** Seven stone lanterns, about 1 m high, a lit glass box in each: the only lights in the garden; props, not colliders. They stand in a row along the lantern path's north side, 1.35 m from its centre line and 0.8 m apart (the plan's first list had five of the seven on the path itself). */
+export const LANTERNS = freeze(/** @type {{ x: number, z: number }[]} */ (Array.from({ length: 7 }, (_, i) => {
+  const [ax, az, bx, bz] = [3.6, -7.1, 11, -10.8], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, s = 0.8 + i * 0.8;
+  return freeze({ x: round2(ax + ux * s + uz * 1.35), z: round2(az + uz * s - ux * 1.35) }); // the north side (the south side is the pond's loop path)
+})));
 export const MOSS = freeze({ minX: 18, maxX: 31, minZ: -9, maxZ: 8 }); // the moss garden: mounds of moss, soft and walkable
 export const BOULDERS = freeze(/** @type {{ x: number, z: number, r: number }[]} */ ([
   freeze({ x: 20, z: -6, r: 1.0 }), freeze({ x: 23, z: -3, r: 1.0 }), freeze({ x: 26, z: -6.5, r: 1.0 }),
@@ -80,6 +91,22 @@ export const PINES = freeze(/** @type {{ x: number, z: number, s: number }[]} */
   freeze({ x: -28.5, z: -22, s: 1.8 }), freeze({ x: 29.5, z: 3, s: 1.6 }),
 ])); // two pines: one at the grove's north end, one at the moss garden's east edge
 
+// ---- the raised ground: the veranda is one step up (0.4 m), a ramp 1.3 m long along its whole front (grade 0.31; the walk's legal step is 0.12 m) -----------------------------
+export const VERANDA_STEP = freeze({ x: VERANDA.x, w: VERANDA.w, zFoot: VERANDA.z + VERANDA.d / 2 + 1.3, zTop: VERANDA.z + VERANDA.d / 2, y: VERANDA.y }); // z grows south: the foot is the south end
+export function templegardenGroundSpec() {
+  const V = VERANDA, S = VERANDA_STEP;
+  return {
+    base: 0,
+    strips: [
+      { x0: V.x - V.w / 2, z0: V.z, y: V.y, x1: V.x + V.w / 2, z1: V.z, width: V.d },
+      { x0: S.x, z0: S.zFoot, y0: 0, x1: S.x, z1: S.zTop, y1: S.y, width: S.w },
+    ],
+    discs: [],
+    ceilings: [],
+  };
+}
+export const TEMPLEGARDEN_GROUND = createGround(templegardenGroundSpec());
+
 // ---- the zones ---------------------------------------------------------------------------------------------------------------
 const Z = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {string} */ name) => freeze({ id, x, z, r, name });
 export const ZONES = freeze(/** @type {{ id: string, x: number, z: number, r: number, name: string }[]} */ ([
@@ -97,11 +124,11 @@ export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONE
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
   group(2.5, [[0, 22, 0, 9.1]]), // the gravel spine from the gate court to the pond's south bank
-  group(2, [[0, 22, -12, 19], [-12, 19, -14, 6], [-14, 6, -19, -6], [-19, -6, -19, -17.5]]), // the grove path: it leaves the court, bends twice and ends at the bench
+  group(2, [[0, 22, -12, 19], [-12, 19, -14, 6], [-14, 6, -19, -6], [-19, -6, -19, -17]]), // the grove path: it leaves the court, bends twice and ends 2 m short of the bench (the plan's end at -17.5 ran into the bench's collider)
   group(2, [[0, 22, 12, 18], [12, 18, 14.6, 9.1]]), // the east branch, round to the pond's east bank
-  group(1.6, [[-10.6, 9.1, 14.6, 9.1], [14.6, 9.1, 14.6, -7.1], [14.6, -7.1, -10.6, -7.1], [-10.6, -7.1, -10.6, 9.1]]), // the loop path round the pond (the far bank on foot, without the stones)
+  group(1.6, [[-12.4, 9.1, 14.6, 9.1], [14.6, 9.1, 14.6, -7.1], [14.6, -7.1, -12.4, -7.1], [-12.4, -7.1, -12.4, 9.1]]), // the loop path round the pond (the far bank on foot, without the stones); its west leg is 1.8 m further west than the plan's, which ran through the heron's rock
   group(1.5, [[-4, 8.6, -4, 7], [-4, 7, -3.05, 5.5], [-3.05, 5.5, -2.1, 4], [-2.1, 4, -1.15, 2.5], [-1.15, 2.5, -0.2, 1], [-0.2, 1, 0.75, -0.5], [0.75, -0.5, 1.7, -2], [1.7, -2, 2.65, -3.5], [2.65, -3.5, 3.6, -5], [3.6, -5, 3.6, -6.6]]), // the stone path: south bank, the nine stones, north bank (a deck over water on the crossing alone)
-  group(1.8, [[5.5, -7.1, 11, -10.8]]), // the lantern path: the pond's north bank to the veranda
+  group(1.8, [[3.6, -7.1, 11, -10.8]]), // the lantern path: from the stone crossing's north landing to the veranda (it starts 1.9 m further west than the plan's, so seven lanterns fit beside it)
   group(1.5, [[13.5, 10, 30, 10]]), // the stone-edged path along the sand corner's north side
 ]);
 
@@ -128,6 +155,7 @@ function groveRoom(/** @type {number} */ x, /** @type {number} */ z) {
   if (x < g.minX + 1 || x > g.maxX - 1 || z < g.minZ + 1 || z > g.maxZ - 1) return false;
   if (pathGap(x, z) < 1.35) return false; // the 2 m gravel path stays open, with a margin
   if (Math.hypot(x - BENCH.x, z - BENCH.z) < 3) return false;
+  if (PINES.some((t) => Math.hypot(x - t.x, z - t.z) < 0.4 * t.s + 0.6)) return false; // no pole inside the grove-end pine's trunk (the plan's scatter put one there)
   return true;
 }
 export function bambooPoles() {
@@ -176,6 +204,8 @@ export function templegardenColliders() {
     { x: HERON_ROCK.x, z: HERON_ROCK.z, r: HERON_ROCK.r },
     { x: 12.2, z: -19.4, r: 2.3 }, { x: 15.6, z: -19.4, r: 2.3 }, { x: 19, z: -19.4, r: 2.3 }, { x: 22.4, z: -19.4, r: 2.3 },
     { x: 12.2, z: -14.6, r: 2.3 }, { x: 15.6, z: -14.6, r: 2.3 }, { x: 19, z: -14.6, r: 2.3 }, { x: 22.4, z: -14.6, r: 2.3 },
+    { x: 13.9, z: -17, r: 2.3 }, { x: 17.3, z: -17, r: 2.3 }, { x: 20.7, z: -17, r: 2.3 }, // a middle row: the two rows alone left three-cat-wide pockets inside the shell (found by the flood)
+    ...POND_ISLANDS.map((o) => ({ x: o.x, z: o.z, r: 1.2 })), // the heap of boulders on each of the pond's four rock islands (added to the plan)
     ...BOULDERS.map((b) => ({ x: b.x, z: b.z, r: b.r })),
     ...BASINS.map((b) => ({ x: b.x, z: b.z, r: b.r })),
     ...SAND_ROCKS.map((k) => ({ x: k.x, z: k.z, r: k.r })),
@@ -191,7 +221,9 @@ export const LOOK = freeze({
   water: 0x7f9c94, stone: 0xa8a49a, moss: 0x6e8f5e, // still water; the bank stones and lanterns; the moss mounds
   bamboo: 0x86a45e, timber: 0x8a6f52, roof: 0x6f6a60, // the poles; the tea house and veranda; its tiled roof
   hill: 0xa9b4a0, // the painted hill horizon beyond the wall
+  wall: 0xcfc3a4, // the low mud wall
 });
+export const WALL = freeze({ h: 1.8, t: 0.5, off: 6.5 }); // the low tile-capped mud wall: 1.8 m high, 0.5 m thick, standing 6.5 m outside the bounds (the camera trails 4.5 m behind her, so a wall at the bounds filled the screen); a low bamboo fence marks the bounds themselves
 export const TEMPLEGARDEN_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [0, 22], // the gate court and the spawn
   [-19, -19], // the bench in the grove
