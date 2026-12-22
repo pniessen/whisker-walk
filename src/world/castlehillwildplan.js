@@ -39,7 +39,7 @@ export function wildPlan() {
   const rabbits = [0, 1, 2].map((i) => {
     const a = i * 2.1 + hash01(i, 5, 31) * 1.2, rr = i === 0 ? 0 : 0.9 + hash01(i, 6, 33) * 0.9;
     const x = r2(heart.x + Math.cos(a) * rr), z = r2(heart.z + Math.sin(a) * rr);
-    const to = { x: r2(mound.x + Math.cos(a + 1.3) * 0.9), z: r2(mound.z + Math.sin(a + 1.3) * 0.9) };
+    const side = (i - 1) * 0.45, to = { x: r2(mound.x + Math.sin(faceMound + Math.PI) * 1.0 + Math.cos(faceMound) * side), z: r2(mound.z + Math.cos(faceMound + Math.PI) * 1.0 - Math.sin(faceMound) * side) }; // on the scraped soil in front of the hole
     return { x, z, to, yaw: r2(faceMound + Math.PI * (0.55 + 0.9 * hash01(i, 7, 35))), s: i === 2 ? 0.9 : 1.45 + (i === 1 ? 0.1 : 0), phase: r2(hash01(i, 8, 37) * 6.283) };
   });
   // the hedgehog: on the grass just below the bench's bend, a short line it shuffles along
@@ -49,5 +49,5 @@ export function wildPlan() {
   const floorY = P.HILL.y - P.DITCH.depth;
   const toadX = r2(lerp(3.6, 4.6, hash01(5, 11, 43)));
   const toad = { x: toadX, z: r2(P.DITCH.minZ + 1.4 + hash01(5, 12, 45) * 0.6), yaw: r2(-0.35 + hash01(5, 13, 47) * 0.4), s: 2.4, phase: r2(hash01(5, 14, 49) * 6.283), lo: 3.4, hi: 7.4, y: floorY };
-  return { rabbits, mound: { ...mound, yaw: r2(faceMound) }, hog, toad };
+  return { rabbits, mound: { ...mound, yaw: r2(faceMound + Math.PI) }, hog, toad };
 }

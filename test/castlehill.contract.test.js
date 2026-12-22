@@ -513,7 +513,7 @@ describe('Castle Hill: the wild animals (beauty pass)', async () => {
     const { scene, wild } = mk();
     const meshes = []; wild.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
     expect(meshes).toHaveLength(1);
-    expect(trisOf(wild)).toBeLessThanOrEqual(2500);
+    expect(trisOf(wild)).toBeLessThanOrEqual(2800); // was 2500: round two gave the burrow a real bank, rim, hole and scraped soil (about 330 triangles); under 1.25 x 2500
     expect(trisOf(wild)).toBeGreaterThan(1500);
     expect(meshes[0].castShadow).toBe(false);
     let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; });

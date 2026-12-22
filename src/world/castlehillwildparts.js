@@ -116,12 +116,22 @@ export function toadParts() {
   return [body, throat, eyes];
 }
 
-/** The burrow's mound (earth with a dark hole) and the soft ground shade under an animal (a dark-green centre fading to the grass at its rim: eight triangles). */
+/** The burrow's bank: a low grassy earth bank sunk into the meadow (no seam), a round dark hole in its front face and a fan of scraped soil in front of it. Faces +z. */
 export function moundGeo() {
-  const dome = ell(0.6, 8, 5, 0, 0, 0, { sy: 0.5, tone: (x, y, z, nx, ny) => mix(0x8a6a48, 0x80a05e, sm(0.7, 0.95, ny) * (0.6 + 0.4 * hash01(Math.round(x * 50), Math.round(z * 50), 3))) }); // an earth mound, grassed over on top
-  const hole = ell(0.17, 6, 4, 0, 0.14, 0.42, { sx: 1.1, sy: 0.75, sz: 0.55, tone: (x, y, z, nx, ny) => mix(0x120c08, 0x3a2a1c, sm(0.2, 0.9, ny)) }); // the dark mouth of the burrow
-  return merge([dome, hole]);
+  const grassy = (/** @type {number} */ k) => (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ nz) => {
+    const h = 0.55 + 0.45 * hash01(Math.round(x * 40), Math.round(z * 40), k);
+    return mix(mix(mix(0x6f9450, 0x8cac66, h), 0xa6c17f, sm(0.9, 0.2, ny) * 0.5), mix(0x7a5c3e, 0x94764f, h), sm(0.15, 0.6, nz) * sm(0.92, 0.6, ny) * sm(-0.1, 0.1, y)); // turf like the meadow all over, bare earth only on the steep front where it is dug
+  };
+  const bank = ell(0.7, 10, 5, 0, -0.07, -0.3, { sx: 1.15, sy: 0.72, sz: 0.9, tone: grassy(1) }); // the long low bank
+  const shoulder = ell(0.42, 7, 4, -0.68, -0.07, -0.25, { sx: 1.0, sy: 0.6, sz: 0.9, yaw: 0.4, tone: grassy(2) }); // its shoulder to one side, so the outline is not one ellipse
+  const back = ell(0.45, 7, 4, 0.6, -0.07, -0.5, { sx: 1.1, sy: 0.62, sz: 0.85, yaw: -0.3, tone: grassy(3) }); // and a rise behind, where it grows into the hill
+  const rim = ell(0.22, 8, 4, 0, 0.14, 0.2, { sx: 1.2, sy: 1.05, sz: 0.5, tone: () => 0x6d5236 }); // the pushed-out earth round the mouth
+  const hole = ell(0.17, 8, 5, 0, 0.14, 0.27, { sx: 1.1, sy: 0.98, sz: 0.5, tone: (x, y, z, nx, ny) => mix(0x0e0907, 0x2a1d14, sm(0.3, 0.9, ny)) }); // the round dark mouth
+  const fan = ell(0.55, 10, 3, 0, -0.035, 0.62, { sx: 1.05, sy: 0.12, sz: 0.8, tone: (x, y, z) => mix(0x866846, 0xa48762, hash01(Math.round(x * 30), Math.round(z * 30), 5)) }); // the scraped soil in front
+  const clods = [[-0.3, 0.8, 0.05], [0.28, 0.95, 0.045], [0.05, 1.05, 0.035]].slice(0, 2).map(([x, z, r]) => ell(r, 5, 3, x, -0.005, z, { sy: 0.7, tone: () => 0x7b5e40 }));
+  return merge([bank, shoulder, back, rim, hole, fan, ...clods]);
 }
+/** The soft ground shade under an animal (a dark-green centre fading to the grass at its rim: eight triangles). */
 export function shadeGeo(/** @type {number} */ r) {
   const g = new THREE.CircleGeometry(r, 8).toNonIndexed(); // (a fan: centre first in every triangle)
   g.rotateX(-Math.PI / 2); g.translate(0, 0.025, 0);

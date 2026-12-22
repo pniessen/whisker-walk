@@ -41,7 +41,7 @@ export function createCastleHillWild(/** @type {{ scene: THREE.Object3D, reduced
   for (let i = 0; i < set.rabbits; i++) make('rabbit', rabbitDef, [-1, 0, 1, 2], plan.rabbits[i], 0.34);
   if (set.hog) make('hog', hogDef, [-1, 0, 0], plan.hog, 0.32);
   if (set.toad) { const t = make('toad', toadDef, [-1, 0, 0], plan.toad, 0.16); t.y = plan.toad.y; }
-  if (set.mound) { const m = make('mound', [{ name: 'mound', geo: B.moundGeo(), pivot: [0, 0, 0] }], [-1], { ...plan.mound, s: 1, phase: 0 }, 0); m.x = plan.mound.x; m.z = plan.mound.z; }
+  if (set.mound) { const m = make('mound', [{ name: 'mound', geo: B.moundGeo(), pivot: [0, 0, 0] }], [-1], { ...plan.mound, s: 1.5, phase: 0 }, 0); m.x = plan.mound.x; m.z = plan.mound.z; }
 
   // ---- one geometry: every part's rest vertices, in order ------------------------------------------------------------------------------------
   let nv = 0;
