@@ -17,6 +17,7 @@ import { hash01 } from './hashmath.js';
 import * as P from './savannaplan.js';
 import * as K from './savannakit.js';
 import { addDecor, decorColliders } from './savannadecor.js';
+import { addKopje, kopjeRung } from './savannakopje.js';
 import { ST } from './savannastages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { SAVANNA_NAME, SAVANNA_BOUNDS, SAVANNA_SPAWN } from './savannaplan.js';
@@ -52,6 +53,7 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 export function build(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
+  const opts = /** @type {{ quality?: unknown, water?: { quality?: unknown } }} */ (water); // (a walk passes { water: { quality } }; the picture pages pass { quality })
   return withLocalUuids('savanna-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     const M = K.savannaMaterials();
@@ -70,12 +72,9 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
 
     const kit = K.createKit('savanna');
     P.ACACIAS.forEach((a) => K.acacia(kit, M, a.x, a.z, a.s));
-    // the kopje: three rock tops stepping up to the lookout, the big boulder behind them, and a few stones about its foot
-    P.KOPJE.tiers.forEach((t, i) => K.rockTop(kit, M, t.x, t.z, t.r, t.y, 11 + i * 5));
-    K.boulder(kit, M, P.KOPJE.back.x, P.KOPJE.back.z, P.KOPJE.back.r * 1.0, P.KOPJE.back.h, 31);
-    P.STONES.forEach((s, i) => K.boulder(kit, M, s.x, s.z, s.r, s.h, 33 + i, s.dark ? P.LOOK.rockDark : P.LOOK.rock));
-    // Zuri's den: a dark mouth in the rock's foot, under the lintel stone
-    K.den(kit, M, P.KOPJE_DEN.x, P.KOPJE_DEN.z);
+    // the kopje (savannakopje.js: sheeted granite tors up to the lookout, the boulder, the two big stones, Zuri's den and its frame); the loose flat stones stay plain
+    addKopje(kit, M, kopjeRung(opts.water?.quality ?? opts.quality));
+    P.STONES.forEach((s, i) => { if (i > 1) K.boulder(kit, M, s.x, s.z, s.r, s.h, 33 + i, s.dark ? P.LOOK.rockDark : P.LOOK.rock); });
     // the gazelle ribbon line: two painted poles and the ribbon between them
     const R = P.RIBBON_LINE;
     K.pole(kit, M, R.x1, R.z1, 2.2);

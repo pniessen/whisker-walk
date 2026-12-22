@@ -913,3 +913,75 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     expect(w.colliders.length - P.savannaColliders().length).toBe(27);
   });
 });
+
+describe('Sunset Savanna beauty pass: the landmark (the kopje) and the termite mounds', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const area = (/** @type {string} */ q) => { const sc = new THREE.Scene(); const w = build(sc, { water: { quality: q } }); return { sc, w }; };
+  const rockTris = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; for (const name of ['savanna:rock', 'savanna:den', 'savanna:decor']) { const m = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name)); if (m) n += tris(m.geometry); } return n; };
+  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const rockPos = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('savanna:rock')).geometry.attributes.position;
+
+  it('is the same every time (same seed, same triangles, same vertices)', async () => {
+    const K = await import('../src/world/savannakopje.js');
+    const a = K.tor(-30, -25, 1.4, 2.5, { salt: 11 }), b = K.tor(-30, -25, 1.4, 2.5, { salt: 11 });
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(rockTris('high')).toBe(rockTris('high'));
+  });
+
+  it('reads the walk quality as a name or a tier record', async () => {
+    const K = await import('../src/world/savannakopje.js');
+    expect(K.kopjeRung('low')).toBe('low');
+    expect(K.kopjeRung({ name: 'lite', shadows: false })).toBe('lite');
+    expect(K.kopjeRung({ name: 'high' })).toBe('high');
+    expect(K.kopjeRung(undefined)).toBe('high');
+  });
+
+  it('keeps every rock on its footprint: no collider or perch moves, each tier reaches its perch height, nothing sunk or towering', () => {
+    expect(JSON.stringify(area('high').w.colliders)).toBe(JSON.stringify(area('low').w.colliders));
+    const p = rockPos(area('high').sc);
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < p.count; i++) { minY = Math.min(minY, p.getY(i)); maxY = Math.max(maxY, p.getY(i)); }
+    expect(minY).toBeGreaterThanOrEqual(-0.2);
+    expect(maxY).toBeLessThan(P.KOPJE.back.h + 1.9); // the boulder and its capstone
+    for (const t of P.KOPJE.tiers) {
+      let top = -Infinity;
+      for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) < 0.35) top = Math.max(top, p.getY(i));
+      expect(top, `tier ${t.x}`).toBeGreaterThan(t.y - 0.1);
+      expect(top, `tier ${t.x}`).toBeLessThan(t.y + 0.5);
+    }
+  });
+
+  it('adds under 1,500 net triangles and no draw call; LOW adds at most half; LITE adds none and keeps every rock', () => {
+    const old = 14 * 80 + 80 + 980; // the 14 blobs and the den of the old kopje, and the old decor bucket
+    const hi = rockTris('high'), lo = rockTris('low'), lite = rockTris('lite');
+    expect(hi - old).toBeLessThan(1500);
+    expect(lo - lite).toBeLessThanOrEqual((hi - lite) / 2);
+    expect(meshCount('high')).toBe(meshCount('lite'));
+    const p = rockPos(area('lite').sc);
+    for (const t of P.KOPJE.tiers) {
+      let found = false;
+      for (let i = 0; i < p.count && !found; i++) found = Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) < t.r && p.getY(i) > t.y - 0.1;
+      expect(found, `lite tier ${t.x}`).toBe(true);
+    }
+  });
+
+  it('puts its fallen blocks paw-high, off the trail and water and clear of every collider; no clock, no random number', () => {
+    const src = readSource('src/world/savannakopje.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    const rows = /SCREE = Object\.freeze\(\[\[(.*?)\]\]\);/s.exec(src)?.[1].split('], [').map((r) => r.split(',').map(Number)) ?? [];
+    expect(rows.length).toBeGreaterThan(2);
+    for (const [x, z, , h] of rows) {
+      expect(h).toBeLessThan(0.3);
+      expect(P.trailDistance(x, z), `trail ${x},${z}`).toBeGreaterThan(4);
+      expect(Math.hypot(x - P.HOLE.cx, z - P.HOLE.cz)).toBeGreaterThan(P.HOLE.mudR);
+      for (const c of P.savannaColliders()) expect(Math.hypot(x - c.x, z - c.z) - c.r, `collider ${x},${z}`).toBeGreaterThan(0.1);
+    }
+  });
+
+  it('is still: reduced motion draws the same rocks', () => {
+    const sc2 = new THREE.Scene();
+    build(sc2, { reducedMotion: true });
+    expect(Array.from(rockPos(sc2).array.slice(0, 60))).toEqual(Array.from(rockPos(area('high').sc).array.slice(0, 60)));
+  });
+});

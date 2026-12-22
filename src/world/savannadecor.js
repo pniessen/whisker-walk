@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
+import { termiteMound } from './savannakopje.js';
 import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecor2plan.js';
 
 /** @typedef {import('./savannakit.js').Kit} Kit */
@@ -30,7 +31,7 @@ export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     } else if (d.kind === 'small-stone') {
       solid(blob(x, 0.12 * s, z, 0.4 * s, 71, { detail: 0, squash: 0.55 }), C.dustStone);
     } else if (d.kind === 'termite-mound') {
-      solid(blob(x, 0.35 * s, z, 0.6 * s, 73, { detail: 1, squash: 1.1 }), C.dustMound);
+      kit.put('decor', M.paint, termiteMound(x, z, s, C.dustMound)); // (painted per vertex: skirt, ribs and crown, savannakopje.js)
     } else if (d.kind === 'bone') {
       const g = new THREE.CylinderGeometry(0.035 * s, 0.035 * s, 0.55 * s, 5, 1);
       soft(place(g, x, 0.04, z, { roll: Math.PI / 2, yaw }), C.boneIvory);
