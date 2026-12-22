@@ -107,7 +107,7 @@ describe('Harvest Hollow: the built place', () => {
     for (const k of ['hollow:bark', 'hollow:leaves', 'hollowb:apples', 'hollowb:pumpkins', 'hollowb:mound', 'hollowb:cloth']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(34000); // 30,000 until the rock-and-bark pass added about 2,300; 32,500 until the landmark-and-walls pass added about 1,460 net (the mound skin, plank door, oak limbs and swing), a raise of 4.6%
+    expect(tris).toBeLessThan(35500); // 34,000 until the first-view pass added about 1,300 (dry-grass tufts and a leaf skirt), a raise of 4.4%; 30,000 until the rock-and-bark pass added about 2,300; 32,500 until the landmark-and-walls pass added about 1,460 net (the mound skin, plank door, oak limbs and swing), a raise of 4.6%
     expect(scene.children.length).toBeLessThan(40);
   });
   it('has life (slice 2) that disposes cleanly, twice', () => {
@@ -792,5 +792,49 @@ describe('Harvest Hollow: landmark and walls (beauty pass)', async () => {
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/hollowlandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "first view" (src/world/hollowfirstview.js): dry-grass tufts in the cart lane's verge and the near meadow, and fallen leaves round the leaf heaps' feet. One merged mesh, no collider, no motion.
+describe('Harvest Hollow: first view (beauty pass)', async () => {
+  const FVW = await import('../src/world/hollowfirstview.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('hollow-fv:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds one mesh of at most 1,500 triangles, not casting, and no collider', () => {
+    const s = new THREE.Scene(), a = build(s), ms = meshes(s);
+    expect(ms.map((m) => m.name)).toEqual([FVW.FV.name]);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `first-view triangles ${tris}`).toBeLessThanOrEqual(1500);
+    expect(tris).toBeGreaterThan(600);
+    expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
+    expect(a.colliders).toEqual(P.hollowColliders());
+  });
+  it('plans the same tufts and leaves every time, inside the place, off the paths and the colliders, in capped numbers', () => {
+    expect(JSON.stringify(FVW.tuftPlan())).toBe(JSON.stringify(FVW.tuftPlan()));
+    expect(JSON.stringify(FVW.skirtPlan())).toBe(JSON.stringify(FVW.skirtPlan()));
+    expect(FVW.tuftPlan().length).toBeGreaterThan(60);
+    expect(FVW.tuftPlan().length).toBeLessThanOrEqual(FVW.FV.tufts);
+    expect(FVW.skirtPlan().length).toBeGreaterThan(20);
+    expect(FVW.skirtPlan().length).toBeLessThanOrEqual(P.LEAF_PILES.length * FVW.FV.leavesPerHeap);
+    for (const t of [...FVW.tuftPlan(), ...FVW.skirtPlan()]) {
+      expect(inside(t.x, t.z, 1), 'inside').toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.1);
+      for (const c of P.hollowColliders()) expect(Math.hypot(t.x - c.x, t.z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+    }
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThanOrEqual(sum(full) * 0.62);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowfirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
