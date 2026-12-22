@@ -44,7 +44,8 @@ const mix = (/** @type {THREE.Color} */ a, /** @type {number} */ hex, /** @type 
 
 /** Flat triangles gathered with their colours; every triangle is turned to face `hint` (outward), so no side is ever the wrong way round. */
 function pile() {
-  /** @type {number[]} */ const pos = [], rgb = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const rgb = [];
   const tri = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {THREE.Color[]} */ k, /** @type {V3} */ hint) => {
     const n = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).cross(new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
     const flip = n.x * hint[0] + n.y * hint[1] + n.z * hint[2] < 0;
