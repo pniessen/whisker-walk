@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(30000);
+    expect(tris).toBeLessThan(32500); // was 30000: the wild small animals (the beauty pass, hillpathwild.js, at most 2,500) join the scene when the life is made above
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -494,5 +494,106 @@ describe('The Long Hill: the story (The Tea Tray, slice 3)', () => {
       const src = readSource(`src/placestory/hillpath/${f}.js`);
       expect(src, f).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|src\/people|createPeopleKit|emissive|PointLight|innerHTML/i);
     }
+  });
+});
+
+// ---- beauty pass: the wild small animals (a Japanese toad, a skink, a field mouse; hillpathwild*.js) ------------------------------------------------------------------------
+describe('Hill Path: the wild small animals (beauty pass)', () => {
+  const mk = async (opts = {}) => {
+    const { createHillpathWild } = await import('../src/world/hillpathwild.js');
+    const scene = new THREE.Scene();
+    return { scene, wild: createHillpathWild({ scene, ...opts }) };
+  };
+  const trisOf = (scene) => {
+    let n = 0, calls = 0;
+    scene.traverse((o) => {
+      const m = /** @type {THREE.InstancedMesh} */ (o);
+      if (!m.isMesh) return;
+      calls++;
+      n += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
+    });
+    return { tris: n, calls };
+  };
+  it('is the same list every time (seeded), a few of each kind, capped', async () => {
+    const W = await import('../src/world/hillpathwildplan.js');
+    expect(W.wildSpots()).toEqual(W.wildSpots());
+    for (const k of W.KINDS) expect(W.wildSpots().filter((s) => s.kind === k).length, k).toBe(W.WILD_COUNT[k]);
+    expect(W.wildSpots().length).toBeLessThanOrEqual(10);
+  });
+  it('rests inside the world, beside the path and never on it, off every collider, story point and sound spot, on the level verge', async () => {
+    const W = await import('../src/world/hillpathwildplan.js');
+    for (const s of W.wildSpots()) {
+      for (const [x, z] of [[s.ax, s.az], [s.bx, s.bz]]) {
+        expect([s.id, inside(x, z)]).toEqual([s.id, true]);
+        expect([s.id, P.onPath(x, z)]).toEqual([s.id, false]);
+        expect(P.pathGap(x, z), s.id).toBeGreaterThanOrEqual(0.45);
+        for (const c of colliders()) expect(Math.hypot(x - c.x, z - c.z), s.id).toBeGreaterThan(c.r + 0.5);
+        for (const p of [...P.HILLPATH_POIS, ...L.SOUND_SPOTS]) expect(Math.hypot(x - p.x, z - p.z), s.id).toBeGreaterThan(2);
+        expect(G.nearShape(x, z).gap, s.id).toBeLessThan(0);
+      }
+    }
+  });
+  it('is drawn as three instanced meshes (one a kind), at most 2,500 triangles, nothing casting, no light, no texture', async () => {
+    const { scene, wild } = await mk();
+    const { tris, calls } = trisOf(scene);
+    expect(calls).toBe(3);
+    expect(tris).toBeLessThanOrEqual(2500);
+    scene.traverse((o) => {
+      expect(o.isLight).toBeFalsy();
+      const m = /** @type {THREE.Mesh} */ (o);
+      if (!m.isMesh) return;
+      expect(m.castShadow, m.name).toBe(false);
+      expect(/** @type {THREE.MeshStandardMaterial} */ (m.material).map ?? null, m.name).toBeNull();
+    });
+    wild.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('keeps at most half on LOW and none on LITE', async () => {
+    const W = await import('../src/world/hillpathwildplan.js');
+    const full = await mk(), low = await mk({ tier: { name: 'low', rung: 3 } }), lite = await mk({ tier: { shadows: false } }), bare = await mk({ tier: { bare: true } });
+    const count = (w) => W.KINDS.reduce((n, k) => n + w.wild.state().kinds[k].length, 0);
+    expect(count(low)).toBeLessThanOrEqual(count(full) / 2);
+    expect(count(low)).toBeGreaterThan(0);
+    expect(trisOf(low.scene).tris).toBeLessThanOrEqual(trisOf(full.scene).tris / 2);
+    expect(count(lite)).toBe(0);
+    expect(trisOf(lite.scene)).toEqual({ tris: 0, calls: 0 });
+    expect(count(bare)).toBe(0);
+    for (const w of [full, low, lite, bare]) w.wild.dispose();
+  });
+  it('gives the same result for the same clock, holds one still frame under reduced motion, and moves otherwise', async () => {
+    const run = async (opts) => {
+      const { wild } = await mk(opts);
+      for (let i = 0; i < 400; i++) wild.update(0.1, i * 0.1, { x: 0, z: 70 });
+      return JSON.stringify(wild.state().kinds);
+    };
+    expect(await run({ reducedMotion: false })).toBe(await run({ reducedMotion: false }));
+    const still = await mk({ reducedMotion: true }), first = JSON.stringify(still.wild.state().kinds);
+    for (let i = 0; i < 300; i++) still.wild.update(0.1, i * 0.1, { x: 0, z: 40 });
+    expect(JSON.stringify(still.wild.state().kinds)).toBe(first);
+    expect(still.wild.state().frames).toBe(0);
+    const live = await mk({ reducedMotion: false });
+    for (let i = 0; i < 600; i++) live.wild.update(0.1, i * 0.1, undefined);
+    expect(JSON.stringify(live.wild.state().kinds)).not.toBe(first);
+  });
+  it('stays between its two resting places, off the path, whatever the cat does, and never moves faster than a trot', async () => {
+    const W = await import('../src/world/hillpathwildplan.js');
+    for (const s of W.wildSpots()) {
+      const a = W.wildState(s);
+      let T = 0, fastest = 0;
+      for (let i = 0; i < 1500; i++, T += 0.1) {
+        const x0 = a.x, z0 = a.z;
+        W.stepWild(a, 0.1, T, i % 400 < 200 ? { x: s.ax + 0.8, z: s.az + 0.3 } : undefined);
+        fastest = Math.max(fastest, Math.hypot(a.x - x0, a.z - z0) / 0.1);
+        expect(Math.hypot(a.x - s.ax, a.z - s.az), s.id).toBeLessThanOrEqual(Math.hypot(s.bx - s.ax, s.bz - s.az) + 0.05);
+        expect([s.id, P.onPath(a.x, a.z)]).toEqual([s.id, false]);
+      }
+      expect(fastest, s.id).toBeLessThan(0.7);
+    }
+  });
+  it('is plain: no clock, no random number, no text, no people, no light', () => {
+    for (const f of ['src/world/hillpathwildplan.js', 'src/world/hillpathwildparts.js', 'src/world/hillpathwild.js']) {
+      expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|CanvasTexture|fillText|src\/people|worship|shrine|sacred|pray|temple|statue|PointLight|emissive/i);
+    }
+    expect(readSource('src/world/hillpathwildplan.js')).not.toMatch(/from 'three'/);
   });
 });

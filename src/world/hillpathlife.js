@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './hillpathlifeplan.js';
 import * as M from './hillpathlifemove.js';
+import { createHillpathWild } from './hillpathwild.js'; // the small wild animals (a toad, a skink, a field mouse): the beauty pass
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -69,6 +70,7 @@ export function createHillpathLife(/** @type {{ scene: import('three').Scene, re
   };
   const cast = { teahouseCat: make('teahouseCat'), oldCat: make('oldCat'), fox: make('fox') };
 
+  const wild = createHillpathWild({ scene: group, reducedMotion: still, tier: ctx.tier });
   let T = M.STILL_T, drawn = 0, disposed = false;
   const lastCall = L.SOUND_SPOTS.map((_, i) => M.callIndex(i, T));
   const played = { creak: 0, step: 0, peep: 0, tick: 0 };
@@ -77,6 +79,7 @@ export function createHillpathLife(/** @type {{ scene: import('three').Scene, re
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
     drawn++;
+    wild.update(dt, T, cat);
     for (const [id, a] of Object.entries(cast)) {
       if (id === 'fox') M.foxPose(T, cat, a.pose); else M.poseAt(M.LOOPS[/** @type {'teahouseCat' | 'oldCat'} */ (id)], T, cat, a.pose);
       const p = a.pose, sit = p.watching;
@@ -103,12 +106,14 @@ export function createHillpathLife(/** @type {{ scene: import('three').Scene, re
   return {
     update,
     group,
+    wild: wild.state,
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames: drawn, T, sounds: { ...played }, animals: Object.fromEntries(Object.entries(cast).map(([id, a]) => [id, { x: a.pose.x, y: a.pose.y, z: a.pose.z, yaw: a.pose.yaw, head: a.pose.head, walking: a.pose.walking, watching: a.pose.watching }])) }),
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      wild.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },
