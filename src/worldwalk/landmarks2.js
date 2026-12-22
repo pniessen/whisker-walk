@@ -328,6 +328,17 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
+  templegarden(k) { // Stillwater Garden (Temple Garden): a low walled garden with a round koi pond and its stepping stones, a bamboo grove, a tea house with a hipped roof and a stone lantern (a garden, no shrine and no gate of meaning)
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xb9c9a0, 20);
+    k.box(x, y + 0.2, z - 4.4, 8.8, 0.4, 0.3, 0xd9cdb2); k.box(x - 4.4, y + 0.2, z, 0.3, 0.4, 8.8, 0xd9cdb2); k.box(x + 4.4, y + 0.2, z, 0.3, 0.4, 8.8, 0xd9cdb2); // (the low wall, three sides; the south is open to the path)
+    k.disc(x - 0.4, y + 0.06, z + 0.4, 2.2, 0x5f9fb4, 16); // (the koi pond)
+    for (let i = 0; i < 4; i++) k.disc(x - 1.4 + i * 0.9, y + 0.12, z + 1.4 - i * 0.9, 0.3, 0x9a9a8c, 6); // (stepping stones across it)
+    k.ball(x - 0.2, y + 0.1, z + 0.2, 0.25, 0xe9743a, 3, 6, 1.5); // (a koi)
+    for (let i = 0; i < 6; i++) k.box(x - 3.6 + (i % 2) * 0.5, y + 1.3, z - 3 + i * 0.55, 0.12, 2.6, 0.12, i % 2 ? 0x6a9a4a : 0x7fb05a); // (the bamboo grove, slim stems along the west wall)
+    k.box(x + 2.4, y + 0.9, z - 2.4, 2.4, 1.8, 1.8, 0xe9dcc2); k.cone(x + 2.4, y + 1.8, z - 2.4, 2.1, 1.0, 0x5a6a62, 4); k.box(x + 2.4, y + 0.1, z - 1.2, 2.4, 0.2, 0.6, 0x8a6a4a); // (the tea house, its roof and its veranda)
+    k.box(x + 3.2, y + 0.4, z + 2.4, 0.5, 0.8, 0.5, 0x9a9a8c); k.box(x + 3.2, y + 0.95, z + 2.4, 0.7, 0.3, 0.7, 0xb0b0a0); k.ball(x + 3.2, y + 1.3, z + 2.4, 0.22, 0xf6d98a, 3, 6); // (a stone lantern)
+  },
   lavender(k) { // Lavender Valley: terraces of purple lavender rows climbing a pale hillside, a stone farmhouse with blue shutters, a drying barn and a stone bridge over the dry stream
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0xb9c47e, 20);
