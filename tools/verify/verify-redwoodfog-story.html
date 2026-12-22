@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redwood Fog slice 3 (story): the walk from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Redwood Fog slice 3 (the story). The built place and its life drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), with the story (src/placestory/redwoodfog/) run on a small stand-in host.
+     Driven by tools/verify/redwoodfog-story-shot.mjs: window.__shot(step), window.__stats(). Each step plays the story from its start up to that step, then draws one frame. Not the whole walk: no post effects, HUD, cue marks or sound,
+     so the cue marks (camera look, Pillar, paw trail) are NOT in these pictures: the glows, the bubble and the things themselves are. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRedwoodfogStages } from '/src/world/redwoodfogstages.js';
+  import { build } from '/src/world/redwoodfog.js';
+  import { start as startStory } from '/src/placestory/redwoodfog/index.js';
+  import * as SB from '/src/placestory/redwoodfog/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRedwoodfogStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const G = area.ground;
+  const fogColour = scene.fog.color.getHex();
+  const yawTo = (from, to) => (Math.atan2(-(to.x - from.x), -(to.z - from.z)) * 180) / Math.PI; // view yaw in degrees (0 looks north, -z)
+
+  // the stand-in host: items lie in the scene, one thing in her mouth, lines kept for the stats
+  let story = null, life = null, clock = 0, t = 0;
+  const said = [], items = new Map();
+  let held = null;
+  const host = {
+    place: 'redwoodfog', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5, session: {}, walk: {}, ground: G,
+    add: (o) => { scene.add(o); return o; }, say: (s) => { said.push(s); }, addCollider() {},
+    addItem: (it) => { it.mesh.position.set(it.x, G.y(it.x, it.z), it.z); scene.add(it.mesh); items.set(it.id, it); return true; },
+    removeItem: (id) => { const it = items.get(id); it?.mesh.removeFromParent(); items.delete(id); if (held === id) held = null; },
+    holding: () => held, hold: (id) => { if (!items.has(id)) return false; held = id; return true; },
+  };
+  const frame = (dt = 1 / 30) => { clock += dt; life?.update(dt, clock, cat.position, camera, null); story?.update(dt, clock, cat.position); };
+  const put = (p, face) => { cat.position.set(p.x, G.y(p.x, p.z), p.z); cat.rotation.y = (yawTo(p, face) * Math.PI) / 180; };
+  const take = (id) => { const it = items.get(id); put(it, it); held = id; it.mesh.visible = false; frame(); }; // (the mouth: the lantern leaves the ground)
+  const stay = (secs) => { for (let i = 0; i < secs * 30; i++) frame(); };
+  const walkTo = (p, face) => { put(p, face ?? p); stay(0.2); };
+
+  // she follows the jay stop by stop (it goes on only while she is near), until it has reached waypoint `wp` (or the meadow)
+  const followJay = (wp = 99) => { for (let i = 0; i < 4000 && story.beat === 1 && story.state.wp < wp; i++) { const j = story.state.jay; put({ x: j.x + 1.5, z: j.z + 1.5 }, j); frame(); } };
+  // each step runs the story from the start to that step; `look` is where the camera turns after it
+  const R = SB.JAY_ROUTE;
+  const SLUGS = SB.SLUGS;
+  const STEPS = {
+    '1-start': () => { put(R[0], R[1]); stay(0.5); return R[1]; },
+    '1-jay-leads': () => { followJay(3); const j = story.state.jay, a = R[1], d = Math.hypot(a.x - j.x, a.z - j.z); put({ x: j.x + ((a.x - j.x) / d) * 4.5, z: j.z + ((a.z - j.z) / d) * 4.5 }, j); stay(0.3); return story.state.jay; },
+    '2-slug-first': () => { followJay(); put({ x: -8, z: -8 }, SLUGS[0]); stay(1); return SLUGS[0]; },
+    '2-slug-third': () => { followJay(); SLUGS.slice(0, 2).forEach((s) => walkTo(s)); put({ x: -9, z: -12 }, SLUGS[2]); stay(1); return SLUGS[2]; },
+    '3-lantern': () => { followJay(); SLUGS.forEach((s) => walkTo(s)); put({ x: -4, z: -15 }, SB.LANTERN_AT); stay(1); return SB.LANTERN_AT; },
+    '4-carry': () => { followJay(); SLUGS.forEach((s) => walkTo(s)); take('lantern'); put({ x: 22, z: -30 }, SB.HOOK_STAND); stay(9); return SB.HOOK_STAND; },
+    '4-hook': () => { followJay(); SLUGS.forEach((s) => walkTo(s)); take('lantern'); put(SB.HOOK_STAND, SB.HOOK_AT); stay(9); return SB.HOOK_AT; },
+    '5-hung-gold': () => { followJay(); SLUGS.forEach((s) => walkTo(s)); take('lantern'); put(SB.HOOK_STAND, SB.HOOK_AT); stay(0.3); story.prompt(cat.position); story.interact(); stay(14); return SB.HOOK_AT; },
+    '5-door-glow': () => { followJay(); SLUGS.forEach((s) => walkTo(s)); take('lantern'); put(SB.HOOK_STAND, SB.HOOK_AT); stay(0.3); story.prompt(cat.position); story.interact(); stay(2); put({ x: -4, z: -12 }, SB.DOOR_AT); stay(1); return SB.DOOR_AT; },
+    '5-door-open': () => { followJay(); SLUGS.forEach((s) => walkTo(s)); take('lantern'); put(SB.HOOK_STAND, SB.HOOK_AT); stay(0.3); story.prompt(cat.position); story.interact(); stay(2); put(SB.DOOR_STAND, SB.DOOR_AT); stay(3); put({ x: -10.4, z: -14.4 }, SB.DOOR_AT); stay(0.5); return SB.DOOR_AT; },
+  };
+  window.__spots = Object.keys(STEPS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    story?.dispose?.();
+    for (const it of items.values()) it.mesh.removeFromParent();
+    items.clear(); held = null; said.length = 0;
+    scene.traverse((o) => { if (o.name?.startsWith('redwoodfog-story:')) o.userData.stale = true; });
+    for (const o of scene.children.filter((c) => c.userData.stale)) o.removeFromParent();
+    scene.fog.color.setHex(fogColour);
+    life?.dispose();
+    life = area.life({ scene, ground: G });
+    clock = 0;
+    cat.position.set(-45, 0, 36);
+    story = startStory(host);
+    player.setAvatar(cat, 3.5);
+    player.setGround(G);
+    const look = STEPS[name]();
+    const deg = yawTo(cat.position, look);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = G.y(cat.position.x, cat.position.z);
+      frame();
+      scene.traverse((o) => o.userData.viewFade?.update(1 / 30, { cam: camera.position, look: { x: cat.position.x, y: cat.position.y + 0.4, z: cat.position.z } }));
+    }
+    render();
+    return name;
+  };
+  window.__stats = () => ({ beat: story?.beat, said: said.slice(-2), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, jay: story?.state?.jay });
+  window.__ready = true;
+</script>

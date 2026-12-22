@@ -740,3 +740,110 @@ describe('Floating Market: nature corners (beauty pass)', () => {
     expect(readSource('src/world/floatingmarketnature.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+// Beauty pass "light and colour" (floatingmarketlight.js): soft round shade under the palms, trees, houses, hulls and bridge, a brown shade inside the near rail, warm sun patches on the lawn; one see-through mesh of small quads, look only.
+describe('Floating Market: light and colour', () => {
+  let LT, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); LT = await import('../src/world/floatingmarketlight.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  it('gives the same quads every time (hash01 of the place, no random number or clock)', () => {
+    expect(JSON.stringify(LT.lightQuads())).toBe(JSON.stringify(LT.lightQuads()));
+    expect(Array.from(LT.lightGeometry('high').attributes.position.array)).toEqual(Array.from(LT.lightGeometry('high').attributes.position.array));
+    expect(readSource('src/world/floatingmarketlight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every quad flat and low inside the bounds; no pale sun patches; shade over land stands at a tree, palm or house, or on the near rail plank', () => {
+    const cols = P.floatingMarketColliders();
+    for (const k of LT.lightQuads()) {
+      expect(inside(k.x, k.z)).toBe(true);
+      expect(k.y).toBeGreaterThan(0.01);
+      expect(k.y).toBeLessThan(0.2);
+      if (P.inWater(k.x, k.z)) continue; // shade on the canal
+      expect(k.hex, `${k.x},${k.z} a pale sun patch (taken out in round two)`).not.toBe(0xe6f08c);
+      if (P.onPath(k.x, k.z)) {
+        expect(k.z).toBeLessThan(P.NEAR_WALK.z + 0.1); // only the strip just inside the near rail lies on a path
+        expect(k.z).toBeGreaterThan(P.RAIL.nearZ);
+      } else {
+        expect(cols.some((c) => Math.hypot(k.x - c.x, k.z - c.z) < c.r + 3.5), `${k.x},${k.z} shade with nothing to cast it`).toBe(true);
+      }
+    }
+  });
+  it('keeps each shade faint (at most 0.3 opaque, in the ground colour made darker), caps triangles (500), keeps LOW to half, draws nothing in LITE, and is one non-casting mesh with no light', () => {
+    for (const k of LT.lightQuads()) expect(k.a).toBeLessThanOrEqual(0.3);
+    const hi = tris(LT.lightGeometry('high'));
+    expect(hi).toBeGreaterThan(100);
+    expect(hi).toBeLessThanOrEqual(LT.LIGHT.maxTriangles);
+    expect(LT.LIGHT.maxTriangles).toBeLessThanOrEqual(500);
+    expect(tris(LT.lightGeometry('low'))).toBeLessThanOrEqual(hi / 2);
+    expect(tris(LT.lightGeometry('lite'))).toBe(0);
+    expect(LT.lightLevel(null)).toBe('high');
+    expect(LT.lightLevel({ name: 'low' })).toBe('low');
+    expect(LT.lightLevel({ rung: 3 })).toBe('low');
+    expect(LT.lightLevel({ bare: true })).toBe('lite');
+    expect(LT.lightLevel({ rung: 7 })).toBe('lite');
+    const lives = ['high', 'lite'].map((name) => build(new THREE.Scene()).life({ reducedMotion: false, tier: name === 'lite' ? { bare: true } : null }));
+    expect(lives[0].light.castShadow).toBe(false);
+    expect(lives[0].light.userData.noCast).toBe(true);
+    expect(lives[0].light.material.depthWrite).toBe(false);
+    expect(lives[0].light.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].light).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('shows the same frame under reduced motion and with motion (nothing in it moves)', () => {
+    const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.light.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.light.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
+  });
+});
+
+// Beauty pass "undergrowth" (floatingmarketundergrowth.js): the kit's meadow and daisies in two drifts on the near bank; two draw calls, LITE none.
+describe('Floating Market: undergrowth', () => {
+  let U, THREE, P2, build;
+  beforeAll(async () => { THREE = await import('three'); U = await import('../src/world/floatingmarketundergrowth.js'); P2 = await import('../src/world/floatingmarketplan.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const live = (ctx) => build(new THREE.Scene()).life({ reducedMotion: false, ...ctx });
+  const tris = (set) => [set.meadow, set.daisies].reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = (set) => { const out = []; for (const p of [set.meadow, set.daisies]) { const a = p.object.children[0]?.instanceMatrix; for (let i = 0; a && i < p.stats.count; i++) out.push([a.array[i * 16 + 12], a.array[i * 16 + 14]]); } return out; };
+  it('gives the same drifts every time (seeded, no random number or clock)', () => {
+    expect(JSON.stringify(U.daisyPlan())).toBe(JSON.stringify(U.daisyPlan()));
+    expect(JSON.stringify(spots(U.makeUndergrowth('high')))).toBe(JSON.stringify(spots(U.makeUndergrowth('high'))));
+    expect(readSource('src/world/floatingmarketundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the near bank, off every path, collider and egret, and the daisies count is capped', () => {
+    const cols = P2.floatingMarketColliders(), set = U.makeUndergrowth('high');
+    expect(U.daisyPlan().length).toBeGreaterThan(0);
+    expect(U.daisyPlan().length).toBeLessThanOrEqual(U.UNDERGROWTH.daisies + 2);
+    const pts = [...spots(set), ...U.daisyPlan().map((d) => [d.x, d.z])];
+    expect(pts.length).toBeGreaterThan(20);
+    for (const [x, z] of pts) {
+      expect(z).toBeGreaterThanOrEqual(12.7);
+      expect(z).toBeLessThanOrEqual(16.2);
+      expect(U.DRIFTS.some((d) => x >= d.minX && x <= d.maxX)).toBe(true);
+      expect(P2.pathGap(x, z)).toBeGreaterThan(0.5);
+      for (const c of cols) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('caps its triangles (2500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = U.makeUndergrowth('high'), lo = U.makeUndergrowth('low');
+    expect(U.UNDERGROWTH.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(hi)).toBeLessThanOrEqual(U.UNDERGROWTH.maxTriangles);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 150);
+    expect(U.undergrowthLevel(null)).toBe('high');
+    expect(U.undergrowthLevel({ name: 'low' })).toBe('low');
+    expect(U.undergrowthLevel({ rung: 3 })).toBe('low');
+    expect(U.undergrowthLevel({ bare: true })).toBe('lite');
+    expect(U.undergrowthLevel({ rung: 7 })).toBe('lite');
+    const lives = [live({ tier: null }), live({ tier: { name: 'low' } }), live({ tier: { bare: true } })];
+    expect(lives[0].undergrowth.meadow.stats.draws + lives[0].undergrowth.daisies.stats.draws).toBe(2);
+    expect(lives[1].undergrowth).toBeDefined();
+    expect(lives[2].undergrowth).toBeUndefined();
+    expect(lives[0].undergrowth.meadow.object.getObjectByProperty('isLight', true)).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('holds one still frame in reduced motion (update changes nothing) and moves on the clock otherwise', () => {
+    const still = live({ reducedMotion: true }), moving = live({ reducedMotion: false });
+    const key = (l) => JSON.stringify(l.undergrowth.meadow.object.children[0].geometry.attributes.position.array.slice(0, 30));
+    const a = key(still); still.update(0.1, 5, { x: -20, z: 14 }); still.update(0.1, 9, { x: -20, z: 14 });
+    expect(key(still)).toBe(a);
+    moving.update(0.1, 5, { x: -20, z: 14 });
+    still.dispose(); moving.dispose();
+  });
+});

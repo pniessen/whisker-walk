@@ -12,6 +12,7 @@ import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
 import * as P from './silverleafplan.js';
 import { greeceY } from './silverleafheight.js';
+import { makeUndergrowth } from './silverleafundergrowth.js';
 import { makeFlowers, flowerSites, flowerClumps, clearAt, LIFE_SEED } from './silverleafflowers.js';
 
 export const LIFE_SPEC = Object.freeze({ birds: 4, insects: 3, draws: 3, soarHeight: 9, triCap: 4000 });
@@ -68,19 +69,20 @@ export function createSilverleafLife(/** @type {{ scene: import('three').Scene, 
   const birds = makeBirds({ birds: spaced, seed: 31, quality: quality === 'lite' ? 'lite' : 'low', reducedMotion: still, ground: greeceY, ok, name: 'silverleaf:birds' });
   const butterfly = insectPlaces(all);
   const insects = makeInsects({ insects: quality === 'low' ? butterfly.slice(0, 1) : butterfly, sites, seed: 17, quality, reducedMotion: still, name: 'silverleaf:insects' });
-  ctx.scene.add(flowers.object, birds.object, insects.object);
+  const undergrowth = makeUndergrowth(share, { reducedMotion: still }); // the grass and wild flower drifts (silverleafundergrowth.js): LOW half, LITE none
+  ctx.scene.add(flowers.object, birds.object, insects.object, undergrowth.object);
   let T = 0, disposed = false;
   return {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       if (disposed) return;
       if (!still) T += Math.min(dt, 0.1);
-      birds.update(T, cat); insects.update(T, cat); flowers.update(T, cat);
+      birds.update(T, cat); insects.update(T, cat); flowers.update(T, cat); undergrowth.update(T, cat);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      ctx.scene.remove(flowers.object, birds.object, insects.object);
-      birds.dispose(); insects.dispose(); flowers.dispose();
+      ctx.scene.remove(flowers.object, birds.object, insects.object, undergrowth.object);
+      birds.dispose(); insects.dispose(); flowers.dispose(); undergrowth.dispose();
     },
     info: Object.freeze({ birds: birds.info, insects: insects.info, flowers: { triangles: flowers.triangles, drawCalls: flowers.drawCalls } }),
     birds, insects, flowers,

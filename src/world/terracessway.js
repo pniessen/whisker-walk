@@ -47,10 +47,11 @@ export function addTuftSway(/** @type {THREE.Mesh} */ mesh) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   float ph = uWindT * 1.1 + transformed.x * 0.23 + transformed.z * 0.31;
+  float gw = 0.55 + 0.9 * (0.5 + 0.5 * sin(uWindT * 0.45 - (transformed.x * 0.8 + transformed.z * 0.6) * 0.09));
   float rip = sin(ph) + 0.35 * sin(ph * 2.3 + transformed.x * 0.9);
-  transformed.x += rip * aSway * uWindAmp * 0.3;
-  transformed.z += sin(ph * 0.8 + 1.3) * aSway * uWindAmp * 0.18;
-  transformed.y -= abs(rip) * aSway * uWindAmp * 0.05;
+  transformed.x += rip * aSway * uWindAmp * gw * 0.3;
+  transformed.z += sin(ph * 0.8 + 1.3) * aSway * uWindAmp * gw * 0.18;
+  transformed.y -= abs(rip) * aSway * uWindAmp * gw * 0.05;
 }`);
   };
   mat.customProgramCacheKey = () => 'terraces-ichu-sway';
