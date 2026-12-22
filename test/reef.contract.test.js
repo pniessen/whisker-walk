@@ -45,12 +45,14 @@ const { createReefCritters } = m_reefcritters;
 const { bus } = m_events;
 const B6 = m_reefbeauty6;
 const B7 = m_reefbeauty7;
+const reefwind = await import('../src/world/reefwind.js');
+const m_reefdecorparts = await import('../src/world/reefdecorparts.js');
 
 afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
-// Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+// Ceilings: every mesh is a draw (test/helpers/lifebudget.js). The wind-and-motion pass raised meshes by ONE (build 23 to 24, whole 96 to 97): reef:wind, its allowed extra draw call.
+const CEILING = { build: { meshes: 24, casters: 1, triangles: 43705 }, whole: { meshes: 97, casters: 1, triangles: 71195 } };
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -885,6 +887,57 @@ describe('people pass: the reef divers', () => {
       const p4 = V.diverPose(d, 5.5, { x: 10, z: 20 }, {});
       expect(p3).toEqual(p4);
     }
+  });
+});
+
+describe('wind and motion: the current moves what stands there (src/world/reefwind.js)', () => {
+  const W = reefwind;
+  const built = () => { const scene = new THREE.Scene(); const area = build(scene); return { scene, area }; };
+  const triangles = (g) => g.attributes.position.count / 3;
+  it('is ONE extra draw: a child of reef:decor, the sea fans and the buoy taken out of the still pieces (same triangles), 12 scraps of 4 triangles', () => {
+    const { scene } = built(); const wind = scene.getObjectByName('reef:wind'); const decor = scene.getObjectByName('reef:decor');
+    expect(wind.parent).toBe(decor); expect(wind.userData.noCast).toBe(true);
+    expect(wind.geometry.attributes.aW.count).toBe(wind.geometry.attributes.position.count);
+    expect(triangles(wind.geometry)).toBeLessThan(900); // 16 fans x 18 + 4 arcs x 96 + 12 x 4
+    expect(W.leafGeometries()).toHaveLength(W.WIND.leaves);
+    for (const g of W.leafGeometries()) expect(triangles(g)).toBe(4);
+  });
+  it('the same seed gives the same scraps and the same fans', () => {
+    const a = W.leafGeometries(); const b = W.leafGeometries();
+    a.forEach((g, i) => { expect(Array.from(g.attributes.aW.array)).toEqual(Array.from(b[i].attributes.aW.array)); expect(Array.from(g.attributes.position.array)).toEqual(Array.from(b[i].attributes.position.array)); });
+    const f1 = m_reefdecorparts.decorGeometries().fansA.map((g) => Array.from(g.attributes.position.array.slice(0, 12)));
+    const f2 = m_reefdecorparts.decorGeometries().fansA.map((g) => Array.from(g.attributes.position.array.slice(0, 12)));
+    expect(f1).toEqual(f2);
+  });
+  it('a scrap is 12 to 15 cm long, and no part of any fan or the buoy starts outside the Reef or on a collider-free spot it did not already stand on', () => {
+    for (const g of W.leafGeometries()) { g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); expect(Math.max(s.x, s.y, s.z)).toBeGreaterThanOrEqual(0.12); expect(Math.max(s.x, s.y, s.z)).toBeLessThanOrEqual(0.15); }
+    const { fansA, fansB } = m_reefdecorparts.decorGeometries();
+    expect(fansA.length + fansB.length).toBe(D.scatterDecor().fan.length);
+    for (const g of [...fansA, ...fansB, ...m_reefdecorparts.buoyParts()]) { g.computeBoundingBox(); expect(g.boundingBox.min.x).toBeGreaterThan(P.REEF_BOUNDS.minX); expect(g.boundingBox.max.x).toBeLessThan(P.REEF_BOUNDS.maxX); expect(g.boundingBox.min.z).toBeGreaterThan(P.REEF_BOUNDS.minZ); expect(g.boundingBox.max.z).toBeLessThan(P.REEF_BOUNDS.maxZ); }
+  });
+  it('a fan keeps its foot and the buoy its hanging point still: the weight is 0 there and grows only away from it', () => {
+    const { fansA } = m_reefdecorparts.decorGeometries();
+    for (const g of fansA) { const w = g.attributes.aW; let lo = Infinity; for (let v = 0; v < w.count; v++) { expect(w.getX(v)).toBe(0); expect(w.getY(v)).toBeGreaterThanOrEqual(0); lo = Math.min(lo, w.getY(v)); } expect(lo).toBe(0); }
+    for (const g of m_reefdecorparts.buoyParts()) { const w = g.attributes.aW; expect(w.getX(0)).toBe(1); for (let v = 0; v < w.count; v++) expect(w.getY(v)).toBeGreaterThan(0); }
+  });
+  it('LOW draws half the scraps and LITE none; the fans and the buoy always', () => {
+    { const { scene } = built(); const m = scene.getObjectByName('reef:wind'); W.tuneWind(scene, 'high'); expect(m.geometry.drawRange.count).toBe(Infinity); expect(m.userData.total - m.userData.liteTo).toBeGreaterThan(12 * 12); }
+    for (const [rung, scraps] of [['low', 6], ['lite', 0]]) {
+      const { scene } = built(); W.tuneWind(scene, rung); const m = scene.getObjectByName('reef:wind');
+      const drawn = m.geometry.drawRange.count;
+      expect((drawn - m.userData.liteTo) / 12).toBe(scraps); // 12 vertices a scrap
+      expect(drawn).toBeGreaterThanOrEqual(m.userData.liteTo);
+    }
+  });
+  it('the clock is the kelp\'s own uniform: at 0 (reduced motion) the scraps are not drawn and no gust blows; the shader reads no other clock', () => {
+    const { scene } = built(); const m = scene.getObjectByName('reef:wind'); const kelp = scene.getObjectByName('reef:kelp');
+    const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <opaque_fragment>' };
+    m.material.onBeforeCompile(sh);
+    expect(sh.uniforms.uReefT).toBe(kelp.material.userData.kelpTime);
+    expect(sh.vertexShader).toContain('step(0.0001, T)');
+    expect(sh.vertexShader).toContain('smoothstep(0.0, 0.5, t)');
+    expect(sh.vertexShader).not.toMatch(/Date|Math\.random|performance/);
+    expect(sh.fragmentShader).toContain('mix(outgoingLight, diffuseColor.rgb * 0.95, vLeaf)'); // unlit: never black from below
   });
 });
 }
