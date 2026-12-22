@@ -107,6 +107,9 @@ export const PIGEONS = freeze([[-1.2, -4.2], [-0.4, -4.9], [0.7, -4.4], [1.4, -5
 export const PIGEON_LANDS = freeze([[-6, -3.4], [3.4, -4], [-1, -11.4], [-7.6, -11], [2.6, -17], [-2.4, -18.4], [3.6, -9.6], [-12.4, -6.2], [10.6, -6.4], [-9, -18.4], [-3.2, -6.4], [9.4, -10.4]]
   .map(([x, z]) => freeze({ x, z })));
 export const WORKSHOP = freeze({ x: 27.6, z: -13.4, w: 7, d: 6, h: 3.8 }); // the glassmaker's, a warm glow behind its door
+/** The big plants' spots (venicegreen.js draws them): two shade trees on the grand canal's north bank (`r`: the trunk collider, `ring`: the low stone guard round it) and two bay tubs flanking the lane's mouth, off every door. */
+export const TREE_SPOTS = freeze([freeze({ x: -7.6, z: 2.35, r: 0.35, ring: 0.62 }), freeze({ x: 14.4, z: 2.3, r: 0.3, ring: 0.5 })]);
+export const TUB_SPOTS = freeze([freeze({ x: -3.4, z: 21.35, r: 0.5 }), freeze({ x: 3.5, z: 21.4, r: 0.42 })]);
 
 // ---- the houses: { x, z, w, d, h, wall } (pastel walls, terracotta roofs) ----------------------------------------------------------------------
 const H = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ wall) => freeze({ x, z, w, d, h, wall });
@@ -195,6 +198,7 @@ export function veniceColliders() {
     ...MASTS.map((m) => ({ x: m.x, z: m.z, r: 0.3 })),
     ...CAFES.map((c) => ({ x: c.x, z: c.z, r: 0.85 })),
     ...LAMPS.map((l) => ({ x: l.x, z: l.z, r: 0.22 })),
+    ...[...TREE_SPOTS, ...TUB_SPOTS].map((g) => ({ x: g.x, z: g.z, r: g.r })),
     ...parapetColliders(),
   ];
 }

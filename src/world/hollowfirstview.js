@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { tierLevel } from './hollowrockbark.js';
+import { tierLevel } from './hollowrockbark.js'; import { onCorner } from './hollowcorners.js'; // the nature corners keep the grass off their ground
 
 export const FV = Object.freeze({ tufts: 120, blades: 9, leavesPerHeap: 9, name: 'hollow-fv:grass' });
 
@@ -18,7 +18,7 @@ const inBounds = (/** @type {number} */ x, /** @type {number} */ z, m = 1.5) => 
 const colliders = P.hollowColliders();
 /** A spot is free when it is in the place, off every path (by `gap` metres) and outside every collider (by `m` metres). */
 function free(/** @type {number} */ x, /** @type {number} */ z, gap = 0.3, m = 0.5) {
-  if (!inBounds(x, z) || P.pathGap(x, z) < gap) return false;
+  if (!inBounds(x, z) || P.pathGap(x, z) < gap || onCorner(x, z)) return false;
   return !colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + m);
 }
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
