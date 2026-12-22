@@ -69,14 +69,14 @@ export function putStone(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @typ
 export function courses(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {'x' | 'z'} */ axis, /** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ yTop, /** @type {number} */ n, /** @type {number} */ out) {
   const slot = 0.4, yaw = axis === 'x' ? (out > 0 ? 0 : Math.PI) : out > 0 ? Math.PI / 2 : -Math.PI / 2;
   for (let c = 0; c < n; c++) {
-    const yc = yTop - slot * (c + 0.5), batter = 0.035 * c;
+    const yc = yTop - slot * (c + 0.5), batter = 0.012 * c;
     let u = from + hash01(at, c, 11) * 0.5 - 0.25;
     for (let i = 0; u < to - 0.2; i++) {
       const len = Math.min(0.8 + hash01(u, c + at, 12) * 0.6, to - u), mid = u + len / 2;
-      const depth = 0.14 + hash01(u, yc + at, 13) * 0.1 + batter, h = slot * (0.82 + hash01(mid, yc, 16) * 0.12);
+      const depth = Math.min(0.2, 0.11 + hash01(u, yc + at, 13) * 0.07 + batter), h = slot * (0.82 + hash01(mid, yc, 16) * 0.12);
       const hex = STONES[Math.floor(hash01(u, yc, 14) * STONES.length)];
       const g = stoneGeometry(len - 0.07, h, depth, { bulge: 0.04 + hash01(mid, at, 17) * 0.05, bevel: 0.04 + hash01(u, c, 18) * 0.04, mid: hash01(mid, yc, 19) - 0.5 });
-      const o = at - out * 0.04, yy = yc + (hash01(mid, c, 20) - 0.5) * 0.02;
+      const o = at - out * 0.02, yy = yc + (hash01(mid, c, 20) - 0.5) * 0.02;
       putStone(kit, M, 'courses', g, axis === 'x' ? mid : o, yy, axis === 'x' ? o : mid, yaw + (hash01(mid, at, 15) - 0.5) * 0.04, hex, Math.floor(mid * 10 + c + at));
       u += len;
     }
