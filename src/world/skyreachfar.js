@@ -62,9 +62,9 @@ export function ridgeHeights(ring) {
 export function rangesGeometry() {
   const n = FAR.segs;
   const sunAz = Math.atan2(FAR.sun.z, FAR.sun.x);
-  const pos = [];
-  const colr = [];
-  const idx = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const colr = [];
+  /** @type {number[]} */ const idx = [];
   const haze = col(FAR.haze);
   FAR.rings.forEach((R, ring) => {
     const hs = ridgeHeights(ring);
@@ -110,9 +110,9 @@ export function rangesGeometry() {
 /** Two belts of mist, one in front of each of the two nearer ranges: a ring wall whose alpha is 0 at its foot and top and soft in between, with a billowy upper edge, warm on the sun side. Ring by ring, nearer first (LOW draws the first). */
 export function mistGeometry() {
   const n = FAR.mistSegs;
-  const pos = [];
-  const colr = [];
-  const idx = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const colr = [];
+  /** @type {number[]} */ const idx = [];
   const sunAz = Math.atan2(FAR.sun.z, FAR.sun.x);
   const cool = col(0xe9eef8);
   const warm = col(0xfff0d6);
