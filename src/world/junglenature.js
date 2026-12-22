@@ -5,8 +5,8 @@
 //   * THE MOSSY STUMP on the court's other side: flared at the foot with three buttress roots, a hollow top with a splintered rim, moss painted over its damp side, fungus shelves, a fern, windfall figs.
 //   * THE WINDFALL by the way to the mango grove: a short broken limb, moss on its back, four fallen mangoes sunk into the ground, a fern.
 // True to a lowland rainforest floor: rotting wood in the damp, bracket fungi, ferns, and fruit the wind brings down. Nothing sacred, no words.
-// ONE merged mesh (vertex colours, one material) + ONE kit fern mesh (natureplant.js): two draw calls, about 2,300 triangles on HIGH, about half on LOW, none on LITE. No light, no collider (the cat steps through; they stand
-// clear of every collider and keep-out), no random number at run time (hash01 only), no clock of its own: the ferns' sway is the kit's, driven by the walk's t; reduced motion holds the kit's still frame.
+// ONE merged mesh (vertex colours, one material) + ONE kit fern mesh (natureplant.js): two draw calls, about 2,300 triangles on HIGH, about half on LOW, none on LITE. No light, no solid here (the ferns are walked through; the log and
+// the stump's solid rounds live in junglenaturesolid.js, which draws nothing), no random number at run time (hash01 only), no clock of its own: the ferns' sway is the kit's, driven by the walk's t; reduced motion holds the kit's still frame.
 // Lives in the lazy story stage (junglestagestory.js); nothing here is in the start-up chunk.
 // =============================================================================
 import * as THREE from 'three';
