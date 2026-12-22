@@ -4,13 +4,13 @@ import { bigPlantsTier, PLANTS_STILL_T } from './nightmarketplants.js';
 export { addBigPlants } from './nightmarketplants.js';
 
 /**
- * @template {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void }} L
+ * @template {{ group: import('three').Object3D, update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void }} L
  * @param {{ scene: import('three').Scene, tier?: { name?: string, rung?: number, bare?: boolean } | null, reducedMotion?: boolean }} ctx
  * @param {L} life
  * @returns {L}
  */
 export function withBigPlants(ctx, life) {
-  const plants = bigPlantsTier(ctx.scene, ctx.tier);
+  const { live: plants, dispose: takeDown } = bigPlantsTier(ctx.scene, life.group, ctx.tier);
   const still = ctx.reducedMotion === true;
   let T = PLANTS_STILL_T, stopped = false;
   for (const p of plants) p.update(T, undefined);
@@ -22,6 +22,6 @@ export function withBigPlants(ctx, life) {
       T += Math.min(dt, 0.1);
       for (const p of plants) p.update(T, cat);
     },
-    dispose() { stopped = true; life.dispose(); },
+    dispose() { stopped = true; takeDown(); life.dispose(); },
   };
 }

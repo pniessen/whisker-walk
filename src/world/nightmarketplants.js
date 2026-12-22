@@ -32,44 +32,34 @@ export function bigPlantPlan() {
 /** The walk second the plants hold under reduced motion: a mid-breeze lean, the same every time. */
 export const PLANTS_STILL_T = 7.3;
 
-/**
- * Draws the plants into `scene` (the stage's draw): the tree and the bushes, each made twice (the kit's HIGH and its LOW shape), and only one pair is ever visible, so it is two draws whatever the tier (the life
- * picks the pair: `bigPlantsTier`). Returns nothing; the life finds them by name.
- * @param {import('three').Scene} scene
- */
-export function addBigPlants(scene) {
+/** One pair of the kit's builders at `tier`: the tree and the bushes. */
+function makePair(/** @type {'high' | 'low'} */ tier) {
   const bush = BUSHES.map((b) => ({ x: b.x, z: b.z, y: b.y, scale: b.scale, colour: b.fruit }));
-  for (const tier of /** @type {const} */ (['high', 'low'])) {
-    let tree = makeTreeCrown({ tier, kind: 'broadleaf', seed: 71, colours: LEAF, trunk: 0x4a3a2c, placements: [TREE] });
-    for (let k = 1; k < 12 && tree.stats.count === 0; k++) { // LOW keeps about half of the places by a hash of the spot: nudge the one tree (a few centimetres) until its hash keeps it, so the story's tree is never bare
-      tree.dispose();
-      tree = makeTreeCrown({ tier, kind: 'broadleaf', seed: 71, colours: LEAF, trunk: 0x4a3a2c, placements: [{ ...TREE, x: TREE.x + k * 0.013 }] });
-    }
-    const bushes = makeShrub({ tier, seed: 72, colours: TEA, blossom: true, placements: bush });
-    for (const [m, name] of /** @type {const} */ ([[tree, 'bigtree'], [bushes, 'bushes']])) {
-      m.object.name = `nightmarket:${name}:${tier}`; m.object.userData.noCast = true; m.object.userData.plants = m;
-      scene.add(m.object);
-    }
+  let tree = makeTreeCrown({ tier, kind: 'broadleaf', seed: 71, colours: LEAF, trunk: 0x4a3a2c, placements: [TREE] });
+  for (let k = 1; k < 12 && tree.stats.count === 0; k++) { // LOW keeps about half of the places by a hash of the spot: nudge the one tree (a few centimetres) until its hash keeps it, so the story's tree is never bare
+    tree.dispose();
+    tree = makeTreeCrown({ tier, kind: 'broadleaf', seed: 71, colours: LEAF, trunk: 0x4a3a2c, placements: [{ ...TREE, x: TREE.x + k * 0.013 }] });
   }
+  const bushes = makeShrub({ tier, seed: 72, colours: TEA, blossom: true, placements: bush });
+  for (const [m, name] of /** @type {const} */ ([[tree, 'bigtree'], [bushes, 'bushes']])) { m.object.name = `nightmarket:${name}:${tier}`; m.object.userData.noCast = true; m.object.userData.plants = m; }
+  return [tree, bushes];
 }
 
-/** Shows the pair that suits the tier (HIGH, LOW's lighter pair, or none for LITE) and returns the pair's updaters. @param {import('three').Scene} scene @param {{ name?: string, rung?: number, bare?: boolean } | null | undefined} tier */
-export function bigPlantsTier(scene, tier) {
+/** Draws the plants (HIGH) into `scene`: the stage's draw. The life shows them, swaps them for the kit's lighter LOW pair (`bigPlantsTier`) or hides them (LITE). @param {import('three').Scene} scene */
+export function addBigPlants(scene) {
+  for (const m of makePair('high')) scene.add(m.object);
+}
+
+/**
+ * Picks what the tier shows: HIGH as drawn, LOW the kit's lighter pair (added to `parent`, the life's group, and taken down with it), LITE nothing. Returns the updaters and a `dispose`.
+ * @param {import('three').Scene} scene @param {import('three').Object3D} parent @param {{ name?: string, rung?: number, bare?: boolean } | null | undefined} tier
+ */
+export function bigPlantsTier(scene, parent, tier) {
   const k = !tier ? 'high' : tier.bare === true || (tier.rung ?? 0) >= 7 ? 'lite' : tier.name === 'low' || (tier.rung ?? 0) >= 3 ? 'low' : 'high';
-  /** @type {{ update: (t: number, cat?: { x: number, z: number }) => void }[]} */
-  const live = [];
-  for (const t of ['high', 'low']) for (const n of ['bigtree', 'bushes']) {
-    const o = scene.getObjectByName(`nightmarket:${n}:${t}`);
-    if (!o) continue;
-    o.visible = t === k;
-    if (t === k) live.push(o.userData.plants);
-  }
-  return live;
-}
-
-/** The plan's triangles at HIGH (the kit's own count per plant, times how many). */
-export function bigPlantTriangles(/** @type {import('three').Scene} */ scene) {
-  let n = 0;
-  for (const name of ['bigtree', 'bushes']) { const p = scene.getObjectByName(`nightmarket:${name}:high`)?.userData.plants; if (p) n += p.stats.count * p.stats.trianglesEach; }
-  return n;
+  /** @type {{ update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void, object: import('three').Object3D }[]} */
+  const mine = k === 'low' ? makePair('low') : [];
+  for (const n of ['bigtree', 'bushes']) { const o = scene.getObjectByName(`nightmarket:${n}:high`); if (o) { o.visible = k === 'high'; if (k === 'high') mine.push(o.userData.plants); } }
+  const own = k === 'low' ? mine : [];
+  for (const m of own) parent.add(m.object);
+  return { live: mine, dispose() { for (const m of own) { parent.remove(m.object); m.dispose(); } } };
 }
