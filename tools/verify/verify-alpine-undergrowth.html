@@ -37,7 +37,7 @@
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
     arrival: [0, 38, 0, 0.05], westpath: [-31, 22, 90, 0.08], eastpath: [35, 2, -90, 0.08], northwest: [-37, -9, 5, 0.08],
-    closebank: [7, 36.5, 20, -0.12], closemain: [3, -2, 0, -0.1], 'lane-east': [0, 38, -35, 0.02],
+    closebank: [5.5, 29, 180, -0.12], closemain: [3, -2, 0, -0.1], 'lane-east': [0, 38, -35, 0.02],
     below: { cam: [-36, null, 29, -43, null, 29], rel: [0.4, 6] }, // from the ground beside a grove, looking up into the crowns (heights are the ground's plus rel)
     'plan-south': { cam: [0, 70, 85, 0, 4, -5] }, 'plan-west': { cam: [-20, 30, 60, -40, 5, 0] },
   };
@@ -73,5 +73,6 @@
     return name;
   };
   window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__colliders = () => area.colliders.map((c) => [c.x, c.z, c.r]);
   window.__ready = true;
 </script>

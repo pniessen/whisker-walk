@@ -32,6 +32,7 @@ try {
     if (Date.now() > end) throw new Error(`the page never got ready\n${errors.join('\n')}`);
     await sleep(500);
   }
+  if (only === 'near') { console.log(JSON.stringify((await evalIn(tab, 'window.__colliders()')).filter((/** @type {number[]} */ c) => c[0] > -6 && c[0] < 18 && c[1] > 20 && c[1] < 42))); process.exit(0); }
   for (const name of only && only !== 'all' ? only.split(',') : await evalIn(tab, 'window.__spots')) {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
