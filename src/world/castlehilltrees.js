@@ -25,12 +25,12 @@ const KIT_SEED = /** @type {Record<string, number>} */ ({ oak: OAK_SEED, poplar:
 const SCALE = /** @type {Record<string, number>} */ ({ oak: 1.15, poplar: 0.75 });
 
 
-/** Every tree the pass owns, pure: the apple oak, the meadow rim (a few an oak, the rest poplars: 228 triangles each against the oak's 832), and the groups. */
+/** Every tree the pass owns, pure: the apple oak, the meadow rim (all slim poplars, the far ones: 228 triangles each against the oak's 832), and the groups. */
 export function treePlan() {
   /** @type {Tree[]} */ const out = [];
   const A = P.APPLE_TREE;
   out.push({ x: A.x, z: A.z, y: P.HILL.y, s: A.s, kind: 'oak', group: 'apple' });
-  for (const t of P.meadowTrees()) out.push({ x: t.x, z: t.z, y: 0, s: t.s, kind: hash01(t.x, t.z, 5) < 0.08 ? 'oak' : 'poplar', group: 'rim' });
+  for (const t of P.meadowTrees()) out.push({ x: t.x, z: t.z, y: 0, s: t.s, kind: hash01(t.x, t.z, 5) < 0 ? 'oak' : 'poplar', group: 'rim' });
   for (const [x, z, s, p] of P.GROVES) out.push({ x, z, y: x > P.HILL.top.minX && x < P.HILL.top.maxX && z > P.HILL.top.minZ && z < P.HILL.top.maxZ ? P.HILL.y : 0, s, kind: p ? 'poplar' : 'oak', group: 'grove' });
   return out;
 }
