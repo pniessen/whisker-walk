@@ -6,6 +6,7 @@ import * as P from './windisleplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
+import { addGround } from './windislegroundtex.js';
 
 const WOOD = 0x9a7650, WOOD_DARK = 0x6b4a2e, PLANK = 0xb08a5a;
 const put = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, jit = 0) => kit.put(key, M.paint, K.paint(g, hex, jit));
@@ -102,5 +103,9 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: createWindisleLife,
+  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => { // the life, with the ground's texture laid beside it (and taken up with it)
+    const live = createWindisleLife(ctx), ground = addGround(ctx.scene, ctx.tier), end = live.dispose;
+    if (ground) live.dispose = () => { ground.dispose(); end(); };
+    return live;
+  },
 });
