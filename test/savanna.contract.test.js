@@ -1190,3 +1190,48 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
     expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
   });
 });
+
+// ---- beauty pass: the small wild animals (the nature kit; savannawild.js, stage c) ----------------------------------------------------------------
+describe('Sunset Savanna: the small wild animals', async () => {
+  const W = await import('../src/world/savannawild.js');
+  const wildOf = (/** @type {any} */ tier, still = false) => { const scene = new THREE.Scene(); const area = build(scene); const life = /** @type {any} */ (area.life({ reducedMotion: still, tier })); return { scene, area, life }; };
+  const state = (/** @type {any} */ life) => JSON.stringify(life.wild.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw].map((v) => +Number(v).toFixed(4))));
+
+  it('puts two hyraxes by the kopje and a frog at the hole: one draw call, at most 2,500 triangles, same every time', () => {
+    const a = wildOf({ rung: 0 }), b = wildOf({ rung: 0 });
+    expect(a.life.wild.info.count).toBe(3);
+    expect(a.life.wild.info.drawCalls).toBe(1);
+    expect(a.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.life.wild.info.triangles).toBe(b.life.wild.info.triangles);
+    expect(state(a.life)).toBe(state(b.life));
+    expect(a.scene.getObjectByName('savanna:wild')).toBeTruthy();
+    a.life.dispose(); b.life.dispose();
+  });
+
+  it('keeps every one inside the rim, off the trail, out of every solid and off the water', () => {
+    const solids = wildOf({ rung: 0 }).area.colliders;
+    for (const w of W.WILD) {
+      expect(P.trailDistance(w.x, w.z), w.kind).toBeGreaterThan(2.2);
+      expect(Math.hypot(w.x - P.HOLE.cx, w.z - P.HOLE.cz), w.kind).toBeGreaterThan(P.HOLE.r + 0.6);
+      for (const c of solids) expect(Math.hypot(w.x - c.x, w.z - c.z), `${w.kind} vs ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(W.wildFree(w.x, w.z), w.kind).toBe(true);
+    }
+  });
+
+  it('adds no light, draws about half on LOW, none on LITE, and holds one still frame under reduced motion', () => {
+    const hi = wildOf({ rung: 0 }), lo = wildOf({ name: 'low', rung: 0 }), lite = wildOf({ rung: 7 }), bare = wildOf({ bare: true });
+    expect(lo.life.wild.info.count).toBe(2);
+    expect(lo.life.wild.info.triangles).toBeLessThanOrEqual(hi.life.wild.info.triangles / 2 + 1);
+    expect(lite.life.wild.info.count).toBe(0);
+    expect(bare.life.wild.info.count).toBe(0);
+    let lights = 0; hi.scene.traverse((o) => { if (/** @type {any} */ (o).isLight && o.parent?.name === 'savanna:wild') lights++; });
+    expect(lights).toBe(0);
+    const still = wildOf({ rung: 0 }, true), first = state(still.life);
+    for (let i = 0; i < 40; i++) still.life.update(0.25, i * 0.25, { x: -27, z: -20 }, { position: { x: -27, z: -18 } });
+    expect(state(still.life)).toBe(first);
+    const live = wildOf({ rung: 0 }), before = state(live.life);
+    for (let i = 0; i < 80; i++) live.life.update(0.25, i * 0.25, { x: -27.5, z: -21 }, { position: { x: -27, z: -18 } });
+    expect(state(live.life)).not.toBe(before); // the hyraxes move a little way off the cat
+    for (const l of [hi, lo, lite, bare, still, live]) l.life.dispose();
+  });
+});
