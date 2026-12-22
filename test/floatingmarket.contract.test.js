@@ -385,3 +385,56 @@ describe('Floating Market: rock and bark', () => {
     expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
   });
 });
+
+// Beauty pass "big plants" (floatingmarketplants.js): palm crowns and banana clumps in one world-space mesh, and a hanging curtain on each far tree, two draws in the lazy stage.
+describe('Floating Market: big plants', () => {
+  let build, PL;
+  beforeAll(async () => { await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; PL = await import('../src/world/floatingmarketplants.js'); });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const same = (a, b) => expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+  const lifeOf = async (tier, reducedMotion = false) => { const THREE = await import('three'); return build(new THREE.Scene()).life({ reducedMotion, tier }); };
+  it('gives the same sites and the same shapes every time (seeded, no random number, no clock)', () => {
+    expect(PL.bananaSites()).toEqual(PL.bananaSites());
+    expect(PL.palmCrowns()).toEqual(PL.palmCrowns());
+    same(PL.bankGeometry(), PL.bankGeometry());
+    same(PL.curtainGeometry(), PL.curtainGeometry());
+    expect(readSource('src/world/floatingmarketplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every clump inside the bounds, out of the water, off the paths and the steps, clear of every collider, and every palm crown on its own trunk', () => {
+    const sites = PL.bananaSites();
+    expect(sites.length).toBeGreaterThanOrEqual(8);
+    for (const s of sites) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.5);
+      expect(inCollider(s.x, s.z, 0.9), `${s.x},${s.z} clear of a collider`).toBe(false);
+    }
+    const trunks = P.palms();
+    expect(PL.palmCrowns().length).toBe(trunks.length);
+    PL.palmCrowns().forEach((c, i) => { expect(Math.hypot(c.x - trunks[i].x, c.z - trunks[i].z)).toBeLessThan(0.5); expect(c.y).toBeLessThan(3.6 * trunks[i].s); expect(c.y).toBeGreaterThan(3 * trunks[i].s); });
+    const verts = PL.bankGeometry().attributes.position;
+    for (let i = 0; i < verts.count; i++) { expect(Math.abs(verts.getX(i)) <= B.maxX + 3 && verts.getZ(i) >= B.minZ - 3 && verts.getZ(i) <= B.maxZ + 3).toBe(true); /* (a frond may reach 3 m past a tree at the edge) */ expect(verts.getY(i)).toBeGreaterThanOrEqual(-0.07); expect(verts.getY(i)).toBeLessThan(8); }
+  });
+  it('caps its triangles (2500 for both meshes), keeps LOW to half and LITE to none, is two draws, and casts no shadow and has no light', async () => {
+    const total = (l) => [l.plants.bank, l.plants.curtains].reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+    const hi = await lifeOf(null), lo = await lifeOf({ name: 'low' }), lite = await lifeOf({ bare: true });
+    expect(total(hi)).toBeGreaterThan(1500);
+    expect(total(hi)).toBeLessThanOrEqual(PL.PLANTS.maxTriangles);
+    expect(total(lo) * 2).toBeLessThanOrEqual(total(hi));
+    expect(tris(PL.bankGeometry(true)) * 2).toBeLessThanOrEqual(tris(PL.bankGeometry(false)));
+    expect(lite.plants).toBeUndefined();
+    expect(hi.plants.bank.stats.draws + hi.plants.curtains.stats.draws).toBe(2);
+    for (const p of [hi.plants.bank, hi.plants.curtains]) { expect(p.object.children[0].castShadow).toBe(false); expect(p.object.getObjectByProperty('isLight', true)).toBeUndefined(); }
+    for (const l of [hi, lo, lite]) { l.dispose(); l.dispose(); }
+  });
+  it('holds one still frame under reduced motion, and moves with the wind otherwise; the colliders and trunks did not change', async () => {
+    const still = await lifeOf(null, true), moving = await lifeOf(null, false);
+    const t = (l) => l.plants.bank.object.children[0].material.userData.plantUniforms.uTime.value;
+    const a = t(still); for (let i = 0; i < 20; i++) still.update(0.1, i, { x: 0, z: 30 });
+    expect(t(still)).toBe(a);
+    const b = t(moving); for (let i = 1; i < 20; i++) moving.update(0.1, i, { x: 0, z: 30 });
+    expect(t(moving)).not.toBe(b);
+    expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
+    still.dispose(); moving.dispose();
+  });
+});

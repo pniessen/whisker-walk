@@ -6,7 +6,7 @@ import { ST } from './floatingmarketstages.js';
 import * as P from './floatingmarketplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; // (the worn wood and bark: one extra mesh, lazy)
+import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; import { addPlants } from './floatingmarketplants.js'; // (the worn wood and bark, and the big plants: extra meshes, lazy)
 
 const WOOD = 0x7a5c3e, DARK = 0x5a4630, STRAW = 0xe0c88a, SEAT = 0xc9694a;
 const MATS = [0xd9a441, 0xc9694a, 0xe4c04e, 0x7fae8c, 0xd98aa0]; // route pads' mats, one bright tone each
@@ -97,10 +97,7 @@ function house(/** @type {Ctx} */ c, /** @type {{ x: number, z: number, s: numbe
 function palm(/** @type {Ctx} */ c, /** @type {{ x: number, z: number, s: number, colour: number }} */ t) {
   const { x, z, s } = t, lean = (hash01(x, z, 17) - 0.5) * 0.2, h = 3.6 * s;
   c.kit.put('trunks', c.M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.13 * s, 0.2 * s, h, 6), x + Math.sin(lean) * h * 0.4, h / 2, z, { roll: -lean }), 0x8a6f4d, hash01(x, z, 19) - 0.5));
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2 + hash01(x, z, 21);
-    c.kit.put('fronds', c.M.paint, K.paint(K.blob(x + Math.sin(lean) * h * 0.8 + Math.cos(a) * 0.9 * s, h - 0.15 - (k % 2) * 0.2, z + Math.sin(a) * 0.9 * s, 0.85 * s, 60 + k, { detail: 0, squash: 0.3 }), t.colour, (k % 3) - 1));
-  }
+  // (the crown of fronds is floatingmarketplants.js's: real arching fronds, instanced and moving in the wind)
 }
 
 ST.b = Object.freeze({
@@ -123,5 +120,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; if (m.name === 'floatingmarketb:deck') m.userData.ground = true; scene.add(m); } // the deck is the walk's raised ground
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => addBark(createFloatingMarketLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => addPlants(addBark(createFloatingMarketLife(ctx), ctx), ctx),
 });
