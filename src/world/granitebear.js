@@ -32,20 +32,20 @@ export function drawBramwell() {
     fur(0.14, 0.12, 0.13, 0, 0.3, -0.64, SADDLE, LEG, {}, 6), // a stubby tail
     // a few soft tufts that break the outline: the back of the neck hump, the seat, the elbows, the belly's lower edge
     tufts([0, 1.27, -0.2], [0.46, 0.34, 0.42], [[2.5, 0.95], [3.14, 1.1], [3.8, 0.95], [3.14, 0.7], [2.7, 0.55], [3.6, 0.55]].map(([az, el]) => ({ az, el, len: 0.2, flow: [0, 0.1, -1], hex: TUFT_DARK }))),
-    tufts([0, 0.46, -0.05], [0.7, 0.46, 0.58], [[2.3, 0.45], [2.75, 0.3], [3.14, 0.4], [3.55, 0.3], [4.0, 0.45], [2.0, 0.1], [4.3, 0.1]].map(([az, el]) => ({ az, el, len: 0.2, flow: [0, -0.5, -0.8], hex: TUFT[0] }))),
-    ...[-1, 1].map((s) => tufts([s * 0.66, 0.98, 0], [0.25, 0.4, 0.24], [[s * 2.3, -0.5], [s * 2.8, -0.2], [s * 1.7, -0.7], [s * 2.0, -0.9]].map(([az, el]) => ({ az, el, len: 0.2, flow: [s * 0.3, -0.5, -0.8], hex: TUFT[1] })))), // the elbows
-    tufts([0, 0.72, 0.12], [0.56, 0.5, 0.46], [[-1.0, -0.35], [-0.5, -0.5], [0.5, -0.5], [1.0, -0.35]].map(([az, el]) => ({ az, el, len: 0.2, flow: [Math.sin(az), -0.6, 0.3], hex: BELLY }))), // the belly's edge, lighter
+    tufts([0, 0.46, -0.05], [0.7, 0.46, 0.58], [[2.6, 0.35], [3.14, 0.4], [3.7, 0.35], [2.1, 0.1], [4.2, 0.1]].map(([az, el]) => ({ az, el, len: 0.18, flow: [0, -0.5, -0.8], hex: 0x7a4a2a }))),
+    ...[-1, 1].map((s) => tufts([s * 0.66, 0.98, 0], [0.25, 0.4, 0.24], [[s * 2.6, -0.4], [s * 2.0, -0.85]].map(([az, el]) => ({ az, el, len: 0.17, flow: [s * 0.3, -0.5, -0.8], hex: ARM_LOW })))), // the elbows
+    tufts([0, 0.72, 0.12], [0.56, 0.5, 0.46], [[-1.0, -0.35], [-0.5, -0.5], [0.5, -0.5], [1.0, -0.35]].map(([az, el]) => ({ az, el, len: 0.2, flow: [Math.sin(az), -0.6, 0.3], hex: 0xa07048 }))), // the belly's edge, lighter
   ], true);
   const head = new THREE.Group();
   head.position.set(0, 1.08, 0.14);
   head.scale.setScalar(1.12); // a big head, set low between the shoulders
   head.add(mesh('granite:bear-head', [
     fur(0.4, 0.34, 0.36, 0, 0.3, 0, BACK, 0x9a6a40, {}, 11), // the big skull
-    fur(0.19, 0.14, 0.2, -0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 6), fur(0.19, 0.14, 0.2, 0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 6), // jowls
-    fur(0.12, 0.08, 0.1, -0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 6), fur(0.12, 0.08, 0.1, 0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 6), // soft cheeks under the eyes
+    fur(0.19, 0.14, 0.2, -0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 8), fur(0.19, 0.14, 0.2, 0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 8), // jowls
+    fur(0.12, 0.08, 0.1, -0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 8), fur(0.12, 0.08, 0.1, 0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 8), // soft cheeks under the eyes
     fur(0.21, 0.15, 0.3, 0, 0.14, 0.36, 0xd2ae7c, 0xe0c394, {}, 8), // the long, broad muzzle, lighter
     fur(0.12, 0.08, 0.12, 0, 0.0, 0.4, TAN, 0xe0c394, {}, 6), // a soft chin
-    plain(ell(0.105, 0.07, 0.07, 0, 0.225, 0.64, 0x3d2b25, {}, 6)), // the big nose
+    plain(ell(0.105, 0.07, 0.07, 0, 0.225, 0.64, 0x3d2b25, {}, 8)), // the big nose
     plain(ell(0.024, 0.03, 0.02, -0.045, 0.225, 0.7, INK, {}, 4)), plain(ell(0.024, 0.03, 0.02, 0.045, 0.225, 0.7, INK, {}, 4)), // its nostrils
     fur(0.115, 0.115, 0.05, -0.34, 0.58, -0.04, 0x6e4426, BACK, {}, 7), fur(0.115, 0.115, 0.05, 0.34, 0.58, -0.04, 0x6e4426, BACK, {}, 7), // small round ears, set wide
     plain(ell(0.065, 0.065, 0.03, -0.34, 0.58, -0.005, 0xb9775a, {}, 6)), plain(ell(0.065, 0.065, 0.03, 0.34, 0.58, -0.005, 0xb9775a, {}, 6)),

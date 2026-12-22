@@ -61,7 +61,7 @@ export function grade(/** @type {THREE.BufferGeometry} */ g, /** @type {number} 
 /** Soft tufts on an ellipsoid (centre c, radii r): each a three-sided, drooping lock of nine triangles, its root sunk in the body, its shading blended with the body's normal there so it melts into the surface.
  *  `az` 0 faces +z, 1.57 is +x; `el` is the elevation; `flow` is the way it leans (plus a little droop). One non-indexed geometry. */
 export function tufts(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {Tuft[]} */ list) {
-  const pos = [], nor = [], col = [], tmp = new THREE.Vector3();
+  const pos = [], nor = [], col = [], uvs = [], tmp = new THREE.Vector3();
   list.forEach((t, k) => {
     const nx = Math.cos(t.el) * Math.sin(t.az), ny = Math.sin(t.el), nz = Math.cos(t.el) * Math.cos(t.az);
     const n = new THREE.Vector3(nx / r[0], ny / r[1], nz / r[2]).normalize();
@@ -69,15 +69,15 @@ export function tufts(/** @type {number[]} */ c, /** @type {number[]} */ r, /** 
     const d = new THREE.Vector3(...t.flow).normalize().addScaledVector(n, 0.45).normalize();
     const s = new THREE.Vector3().crossVectors(n, d); if (s.lengthSq() < 1e-6) s.set(1, 0, 0); s.normalize();
     const q = new THREE.Vector3().crossVectors(d, s).normalize(); // thickness axis
-    const wid = t.len * (0.4 + hash01(k, 1, 31) * 0.12), len = t.len * (0.85 + hash01(k, 2, 32) * 0.3);
+    const wid = t.len * (0.55 + hash01(k, 1, 31) * 0.15), len = t.len * (0.75 + hash01(k, 2, 32) * 0.25);
     const mid = p.clone().addScaledVector(d, len * 0.5), tip = p.clone().addScaledVector(d, len).addScaledVector(DROOP, len * 0.3);
     const ring = (/** @type {THREE.Vector3} */ o, /** @type {number} */ w) => [0, 1, 2].map((j) => { const a = j * 2.094 + 0.5; return o.clone().addScaledVector(s, Math.cos(a) * w).addScaledVector(q, Math.sin(a) * w * 0.55); });
-    const V = [...ring(p, wid), ...ring(mid.addScaledVector(DROOP, len * 0.1), wid * 0.66)], T = tip;
+    const V = [...ring(p, wid), ...ring(mid.addScaledVector(DROOP, len * 0.1), wid * 0.85)], T = tip;
     // 3 base verts (0-2) and 3 mid verts (3-5): a tapered tube whose mid ring closes into the tip
     const faces = [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [2, 0, 3], [2, 3, 5]];
     _c.setHex(t.hex);
-    const put = (/** @type {THREE.Vector3} */ v, /** @type {number} */ shade, /** @type {THREE.Vector3} */ rad) => {
-      pos.push(v.x, v.y, v.z);
+    const put = (/** @type {THREE.Vector3} */ v, /** @type {number} */ shade, /** @type {THREE.Vector3} */ rad, /** @type {number} */ u, /** @type {number} */ along) => {
+      pos.push(v.x, v.y, v.z); uvs.push(0.3 + k * 0.013 + u * 0.05, 0.6 - along * 0.14); // strokes down the tuft, like the body next to it
       tmp.copy(rad).multiplyScalar(0.35).addScaledVector(n, 0.75).addScaledVector(d, 0.2).normalize(); nor.push(tmp.x, tmp.y, tmp.z);
       col.push(Math.min(1, _c.r * shade), Math.min(1, _c.g * shade), Math.min(1, _c.b * shade));
     };
@@ -86,18 +86,18 @@ export function tufts(/** @type {number[]} */ c, /** @type {number[]} */ r, /** 
       const a = V[f[0]], b = V[f[1]], e = V[f[2]], cn = new THREE.Vector3().crossVectors(b.clone().sub(a), e.clone().sub(a)), ctr = a.clone().add(b).add(e).multiplyScalar(1 / 3).sub(p);
       return cn.dot(ctr) < 0 ? [f[0], f[2], f[1]] : f;
     };
-    faces.forEach((f) => out(f).forEach((i) => put(V[i], i < 3 ? 0.9 : 1.04, radial[i])));
+    faces.forEach((f) => out(f).forEach((i) => put(V[i], i < 3 ? 0.9 : 1, radial[i], i % 3, i < 3 ? 0 : 0.5)));
     [[3, 4], [4, 5], [5, 3]].forEach(([a, b]) => {
       const cn = new THREE.Vector3().crossVectors(V[a].clone().sub(T), V[b].clone().sub(T)), flip = cn.dot(V[a].clone().add(V[b]).multiplyScalar(0.5).sub(mid)) < 0;
-      [flip ? b : a, flip ? a : b].forEach((i) => put(V[i], 1.04, radial[i]));
-      put(T, 1.16, d);
+      [flip ? b : a, flip ? a : b].forEach((i) => put(V[i], 1, radial[i], i % 3, 0.5));
+      put(T, 1, d, 1, 1);
     });
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
-  return plain(g);
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return g;
 }
 const DROOP = new THREE.Vector3(0, -1, 0);
