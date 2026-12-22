@@ -76,7 +76,7 @@ export function drawStation(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const y of [2, 4, 6]) kit.put('tower', M.paint, paint(place(box(1 - y * 0.06, 0.05, 1 - y * 0.06), wx, y, wz), 0x8a8e8c), { noCast: true });
   kit.put('tower', M.paint, paint(place(box(0.35, 0.35, 1.0), wx, 8.1, wz + 0.2), 0x6a6e6c));
   kit.put('tower', M.paint, paint(place(box(0.06, 0.4, 1.5), wx, 8.1, wz + 1.1), 0xb8bcb8), { noCast: true }); // the tail vane
-  for (let k = 0; k < 4; k++) kit.put('tower', M.paint, paint(place(box(0.5, 1.5, 0.04).translate(0, 1.0, 0), wx, 8.1, wz - 0.4, { roll: (k * Math.PI) / 2 + 0.4 }), 0xcfd2cc), { noCast: true });
+  // (the wheel's eight vanes are drawn, and turn with the gusts, by wattlesway.js in the life stage)
   // the tank, the trough and the drum letter box
   kit.put('tin', M.paint, ribbedTank(S.x - 10, S.z + 2, 1.4, 2.5)); // ribbed sheet, rusty at the rim and the foot (wattlebark.js)
   kit.put('tin', M.paint, paint(place(cyl(1.5, 1.4, 0.2, 14), S.x - 10, 2.55, S.z + 2), 0x7d8884));
