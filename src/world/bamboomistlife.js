@@ -13,31 +13,13 @@ import * as L from './bamboomistlifeplan.js';
 import * as M from './bamboomistlifemove.js';
 import { BOARD_Y, HERON_POST } from './bamboomistplan.js';
 import * as LV from './bamboomistleaves.js';
+import { heronBody, heronHead, frogBody, turtleBody } from './bamboomistcritters.js';
+import * as TU from './bamboomistturtle.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
 
-/** The heron's body (grey, standing, facing +z): the breast, a back, two long legs. The neck and head are their own pivot. */
-function heronBody() {
-  return merged([
-    ball(0.2, 0, 0.78, 0, 0x8d98a0, { sy: 1.1, sz: 1.5 }), ball(0.12, 0, 0.84, -0.3, 0x6f7b84, { sz: 1.6 }),
-    K.paint(K.place(new THREE.CylinderGeometry(0.018, 0.018, 0.7, 5), -0.07, 0.35, 0.02), 0x5b5648, 0), K.paint(K.place(new THREE.CylinderGeometry(0.018, 0.018, 0.7, 5), 0.07, 0.35, 0.02), 0x5b5648, 0),
-    ball(0.045, -0.07, 0.01, 0.04, 0x5b5648, { sy: 0.4, sz: 1.8 }), ball(0.045, 0.07, 0.01, 0.04, 0x5b5648, { sy: 0.4, sz: 1.8 }),
-  ]);
-}
-/** The neck and head: a pale neck rising from the breast (the pivot), a face, a yellow bill and two eyes. */
-function heronHead() {
-  return merged([
-    K.paint(K.place(new THREE.CylinderGeometry(0.035, 0.06, 0.5, 6), 0, 0.25, 0.05), 0xb9c1c7, 0),
-    ball(0.075, 0, 0.55, 0.1, 0xe8ecee, { sz: 1.2 }), K.paint(K.place(new THREE.ConeGeometry(0.03, 0.3, 5), 0, 0.54, 0.34, { pitch: Math.PI / 2 }), 0xd9b04a, 0),
-    ball(0.016, -0.05, 0.58, 0.14, 0x1c1410), ball(0.016, 0.05, 0.58, 0.14, 0x1c1410),
-  ]);
-}
-/** A frog sitting (facing +z): body, two eyes, back legs. */
-function frogBody() {
-  return merged([ball(0.1, 0, 0.08, 0, 0x6f9a48, { sy: 0.8, sz: 1.2 }), ball(0.03, -0.05, 0.16, 0.07, 0xe6dfa8), ball(0.03, 0.05, 0.16, 0.07, 0xe6dfa8), ball(0.04, -0.09, 0.04, -0.07, 0x5d8a3c, { sz: 1.6 }), ball(0.04, 0.09, 0.04, -0.07, 0x5d8a3c, { sz: 1.6 })]);
-}
 /** The tabby, curled asleep (facing +z): a loaf of a body, a tucked head, a nose, an ear, stripes on the back. The swivelling ear and the twitching tail tip are their own pieces. */
 function tabbyBody() {
   const fur = 0xb98a54, dark = 0x7a5530;
@@ -73,19 +55,23 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
   neck.position.set(0, 0.88, 0.18);
   neck.add(mesh(heronHead(), 'bamboo:heron:neck'));
   heron.add(neck);
-  heron.scale.setScalar(1.25);
+  heron.scale.setScalar(1.5); // a little larger than life so a child sees it from the boards
   group.add(heron);
 
   // ---- the frogs ----
   const frogGeo = frogBody();
   const frogs = L.FROGS.map((home, i) => {
     const m = mark(new THREE.Mesh(frogGeo, mat));
-    m.name = `bamboo:frog:${i}`;
+    m.name = `bamboo:frog:${i}`; m.scale.setScalar(1.8);
     m.position.set(home.x, 0, home.z);
     m.rotation.y = Math.atan2(M.FROG_PADS[i].x - home.x, M.FROG_PADS[i].z - home.z);
     group.add(m);
     return { m, home, pad: M.FROG_PADS[i], onPad: false, hopT0: -1, from: { x: home.x, z: home.z }, to: { x: home.x, z: home.z }, pose: { x: home.x, y: 0, z: home.z, yaw: m.rotation.y } };
   });
+
+  // ---- the pond turtles: basking on the bank, one draw each (bamboomistturtle.js); they slide into the water when she comes close ----
+  const turtleGeo = turtleBody();
+  const turtles = TU.TURTLES.slice(0, TU.turtleCount(ctx.tier)).map((_, i) => { const m = mark(new THREE.Mesh(turtleGeo, mat)); m.name = `bamboo:turtle:${i}`; m.scale.setScalar(TU.TURTLE.size); group.add(m); return { m, k: 0, pose: { x: 0, y: 0, z: 0, yaw: 0 } }; });
 
   // ---- the basket and the tabby ----
   const basket = mesh(basketBody(), 'bamboo:basket');
@@ -141,6 +127,12 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       f.m.position.set(f.pose.x, f.pose.y, f.pose.z);
       f.m.rotation.y = f.pose.yaw;
     }
+    for (let i = 0; i < turtles.length; i++) {
+      const u = turtles[i];
+      if (!still) u.k = TU.diveStep(u.k, Math.min(dt, 0.1), TU.TURTLES[i], cat);
+      TU.turtlePose(i, still ? TU.STILL_TURTLE_T : T, u.k, u.pose);
+      u.m.position.set(u.pose.x, u.pose.y, u.pose.z); u.m.rotation.y = u.pose.yaw; u.m.visible = u.k < 1 || still;
+    }
     M.tabbyPose(T, cat, tp);
     tabby.scale.set(1, 1 + tp.breathe + stretch * 0.25, 1 + tp.breathe * 0.6 + stretch * 0.35);
     tabby.position.set(tabbyAt ? tabbyAt.x : L.TABBY.x, BOARD_Y + 0.06, tabbyAt ? tabbyAt.z : L.TABBY.z);
@@ -166,12 +158,12 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       tabby(/** @type {{ x: number, z: number, yaw: number } | null} */ at, /** @type {number} */ k = 0) { tabbyAt = at; stretch = k; },
     },
     /** What the last frame shows (a test and the picture sheet read it). */
-    state: () => ({ frames: drawn, heron: { yaw: hp.yaw, neck: hp.neck }, frogs: frogs.map((f) => ({ x: f.pose.x, y: f.pose.y, z: f.pose.z, onPad: f.onPad, hopping: f.hopT0 >= 0 })), tabby: { near: tp.near, ear: tp.ear }, wisps: nW, sounds: { peeps, croaks } }),
+    state: () => ({ frames: drawn, heron: { yaw: hp.yaw, neck: hp.neck }, frogs: frogs.map((f) => ({ x: f.pose.x, y: f.pose.y, z: f.pose.z, onPad: f.onPad, hopping: f.hopT0 >= 0 })), tabby: { near: tp.near, ear: tp.ear }, turtles: turtles.map((u) => ({ x: u.pose.x, y: u.pose.y, z: u.pose.z, dive: u.k })), wisps: nW, sounds: { peeps, croaks } }),
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(group);
-      for (const g of [...geos, frogGeo, wispGeo]) g.dispose();
+      for (const g of [...geos, frogGeo, turtleGeo, wispGeo]) g.dispose();
       for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose();
     },
   };

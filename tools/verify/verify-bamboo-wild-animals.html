@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bamboo Mist: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bamboo Mist slice 1 (the layout). The built place drawn with the game's renderer settings, a clear-day sun and fill, sky, fog, cat and follow camera (src/player.js, headless).
+     Driven by tools/verify/bamboo-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera (the whole stack). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBambooStages } from '/src/world/bamboostages.js';
+  import { build } from '/src/world/bamboo.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBambooStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = new URLSearchParams(location.search).has('nolife') ? null : area.life({ reducedMotion: false });
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    spawn: [-34, 26, N + 12],
+    'landing-back': [-33, 21, S - 20],
+    'boards-north': [-30, 12, N + 25],
+    bridge: [-25, 7.5, E + 20],
+    'bridge-from-north': [-14, -3, S - 20],
+    'stream-west': [-36, 8, E],
+    'spur-foot': [-14, -7, N + 28],
+    lookout: [-5, -22, N],
+    'chime-a': [-3, -21, E],
+    'fog-bank': [8, -14, E],
+    'east-turn': [26, -8, S],
+    'chime-b': [11, 3, E - 20],
+    pond: [24, 11, W - 10],
+    'pond-south': [20, 22, N + 30],
+    'hut-approach': [8, 26.5, E],
+    'hut-veranda': [18, 28, E],
+    'chime-c': [-36, 19, N + 25],
+    heron: [-17, 8, N],
+    'heron-close': [-17, 6, N],
+    'frogs-near': [20.3, 17, W],
+    'turtle-pond': [9, 25.5, -33],
+    'turtle-stream': [-20, 5.2, -93],
+    'turtle-close': [9.5, 25.2, -25],
+    tabby: [19, 27.5, E + 20],
+    'heron-portrait': { eye: [-14.6, 3.3, 3.9], look: [-17, 3.3, 2.6] },
+    'turtle-portrait': { eye: [9.9, 0.55, 24.1], look: [11, 0.12, 22.4] },
+    'frog-portrait': { eye: [18.9, 0.35, 18.4], look: [20.6, 0.12, 17] },
+    'from-above': { eye: [-10, 60, 62], look: [0, 0, 0] },
+    'plan-view': { eye: [0, 125, 4], look: [0, 0, 0] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    if (life) { const c = Array.isArray(s) ? { x: s[0], z: s[1] } : undefined; for (let i = 0; i < 40; i++) life.update(0.1, 0, c); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
