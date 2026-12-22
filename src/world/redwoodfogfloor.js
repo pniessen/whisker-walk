@@ -218,7 +218,7 @@ export function createRedwoodfogFloorLife(/** @type {{ scene: THREE.Scene, reduc
 
 function floorLife(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: TierLike }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, tier = ctx.tier ?? undefined, name = tierName(tier);
-  const painted = PAINTED.get(scene);
+  const painted = PAINTED.get(scene) ?? paintRedwoodfogFloor(scene); // (a life made again, after a tier change or a story step, paints the lawn again: the last one's dispose gave it back)
   painted?.setTier(tier);
   const group = new THREE.Group();
   group.name = 'redwoodfog-floor:life';

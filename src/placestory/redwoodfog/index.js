@@ -25,10 +25,11 @@ export const running = { now: /** @type {ReturnType<typeof start> | null} */ (nu
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const GOLD = new THREE.Color(0xf6d890);
 const FADE_S = 4; // seconds the fog takes to turn golden, and again to come back
+const CAM_CLEAR = 3; // metres the drawn jay keeps from the walk's camera (it filled a corner of the view when the camera swung past it)
 
 /** @param {StoryHost} host */
 export function start(host) {
-  const walk = /** @type {{ audio?: { chime?: () => void, findChime?: () => void, trill?: (v?: number) => void } }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ camera?: { position: Pt }, audio?: { chime?: () => void, findChime?: () => void, trill?: (v?: number) => void } }} */ (/** @type {unknown} */ (host.walk));
   const say = storyAnswers(host, walk);
   const reduced = !!host.reducedMotion;
   const gy = (/** @type {Pt} */ p) => host.ground.y(p.x, p.z);
@@ -61,6 +62,7 @@ export function start(host) {
   let wp = 1, jayDone = false, slugs = 0, taken = false, hungOn = false, opened = false, gone = false;
   let idle = 0, clock = 0, best = Infinity, goldT = -1, openT = -1;
   const jayAt = { x: JAY_ROUTE[0].x, z: JAY_ROUTE[0].z, y: 0.9, flying: false };
+  const seen = { x: jayAt.x, y: jayAt.y, z: jayAt.z }; // where the jay is drawn: its spot, pushed out of the camera's way when the camera comes too close
   /** @type {Pt | null} */ let dest = null; // the jay flies on to wait somewhere new (not leading)
   let lastHeld = { x: LANTERN_AT.x, z: LANTERN_AT.z };
   const progress = () => { idle = 0; };
@@ -81,9 +83,11 @@ export function start(host) {
     }
     const rest = gy(jayAt) + 0.9;
     jayAt.y = rest + (jayAt.flying && !reduced ? 0.5 + 0.3 * Math.sin(clock * 9) : reduced ? 0 : Math.max(0, Math.sin(clock * 5.5)) ** 6 * 0.1);
-    jay.position.set(jayAt.x, jayAt.y, jayAt.z);
+    const eye = walk.camera?.position, ex = eye ? jayAt.x - eye.x : 0, ez = eye ? jayAt.z - eye.z : 0, near = Math.hypot(ex, ez), push = eye && near < CAM_CLEAR ? CAM_CLEAR / Math.max(near, 0.01) : 1;
+    seen.x = eye ? eye.x + ex * push : jayAt.x; seen.z = eye ? eye.z + ez * push : jayAt.z; seen.y = jayAt.y; // (drawn clear of the camera, never filling the view; where it waits in the story is unchanged)
+    jay.position.set(seen.x, seen.y, seen.z);
     const face = dest ?? (beat === BEAT.JAY && !jayDone ? JAY_ROUTE[wp] : p);
-    jay.rotation.y = Math.atan2(face.x - jayAt.x, face.z - jayAt.z);
+    jay.rotation.y = Math.atan2(face.x - seen.x, face.z - seen.z);
   }
 
   // ---- the beats ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -142,7 +146,7 @@ export function start(host) {
     /** @type {'trail' | 'slug' | 'lantern' | 'door' | null} */ let icon = null;
     if (!gone) icon = beat === BEAT.JAY ? 'trail' : beat === BEAT.SLUGS ? 'slug' : beat === BEAT.LANTERN || beat === BEAT.CARRY ? 'lantern' : beat === BEAT.DOOR ? 'door' : null;
     bub.show(icon);
-    bub.group.position.set(jayAt.x, jayAt.y + 0.95 + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), jayAt.z);
+    bub.group.position.set(seen.x, seen.y + 0.95 + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), seen.z);
   }
   /** The fog turns golden for a minute once the lantern is hung (a nudge of its colour, still bright), and comes back. */
   function goldFog(/** @type {number} */ d) {

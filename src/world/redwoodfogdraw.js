@@ -180,8 +180,9 @@ export function drawCabin(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r, r, c.w + 0.7, 3), c.x, wallTop + 0.47, c.z, { sz: 0.35, pitch: -Math.PI / 2, yaw: Math.PI / 2 }), 0x6e5a48, 0));
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.55, 1.6, 0.55), c.x + 1.3, wallTop + 0.9, c.z - 0.6), 0x8a8a80, 0)); // the chimney
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.08, 1.8, 0.95), west - 0.03, 0.9, c.porch.z), 0x4a3a28, 0)); // the door, on the porch
-  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(0.06, 0.6, 0.8), west - 0.03, 1.5, c.z - 1.15), 0xfff0c0, 0), { noCast: true }); // a lit window beside it
-  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.6, 0.06), c.x, 1.5, c.z + c.d / 2 + 0.03), 0xfff0c0, 0), { noCast: true }); // and one on the south wall
+  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(0.06, 0.6, 0.8), west - 0.03, 1.5, c.z - 1.15), 0xffcf7a, 0), { noCast: true }); // a lit window beside it: lamplight, warm
+  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.6, 0.06), c.x, 1.5, c.z + c.d / 2 + 0.03), 0xffcf7a, 0), { noCast: true }); // and one on the south wall
+  dressCabin(kit, M, c, wallTop);
   const p = c.porch;
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(p.w, 0.08, p.d), p.x, 0.04, p.z), L.deck, -0.4), { noCast: true }); // the porch boards
   for (const dz of [-1.1, 1.1]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.06, 0.07, 2.3, 6), p.x - 0.5, 1.15, p.z + dz), 0x6b4a2e, 0)); // two posts under the porch roof
@@ -189,6 +190,37 @@ export function drawCabin(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   const h = c.lanternHook; // an empty iron hook beside the door: an arm out from the wall, a hook hanging from it
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.4, 0.04, 0.04), west - 0.2, 1.95, h.z), 0x2f2f2f, 0), { noCast: true });
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.TorusGeometry(0.06, 0.012, 5, 8, Math.PI * 1.5), west - 0.38, 1.88, h.z, { yaw: Math.PI / 2 }), 0x2f2f2f, 0), { noCast: true });
+}
+
+/** The cabin's skin: plank rows on every wall, dark corner posts, framed windows, and a roof of shingle rows, moss thick on its shaded north slope and along the ridge. */
+function dressCabin(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {typeof P.CABIN} */ c, /** @type {number} */ wallTop) {
+  const west = c.x - c.w / 2, east = c.x + c.w / 2, north = c.z - c.d / 2, south = c.z + c.d / 2, plank = [0x8a6440, 0x7c5a3a, 0x94704a, 0x735234];
+  for (let i = 0; i < 8; i++) { // the planks: lapped boards, each row its own weathered shade, a hair proud of the shell
+    const y = 0.15 + i * 0.3, hex = plank[(i * 3) % 4];
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(c.w, 0.27, 0.04), c.x, y, south + 0.02, { pitch: -0.06 }), hex, hash01(i, 1, 71) - 0.5), { noCast: true });
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(c.w, 0.27, 0.04), c.x, y, north - 0.02, { pitch: 0.06 }), hex, hash01(i, 2, 71) - 0.5), { noCast: true });
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.04, 0.27, c.d), west - 0.02, y, c.z, { roll: 0.06 }), hex, hash01(i, 3, 71) - 0.5), { noCast: true });
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.04, 0.27, c.d), east + 0.02, y, c.z, { roll: -0.06 }), hex, hash01(i, 4, 71) - 0.5), { noCast: true });
+  }
+  for (const [x, z] of [[west, north], [west, south], [east, north], [east, south]]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.16, wallTop, 0.16), x, wallTop / 2, z), 0x4f3a26, 0), { noCast: true }); // corner posts
+  const frame = 0x3e2e1e; // the window frames and their crossbars: dark wood round the lamplight
+  for (const [y, h, d] of [[1.82, 0.07, 0.96], [1.18, 0.09, 1.0], [1.5, 0.6, 0.05]]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.09, h, d), west - 0.05, y, c.z - 1.15), frame, 0), { noCast: true });
+  for (const dz of [-0.45, 0.45]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.09, 0.7, 0.07), west - 0.05, 1.5, c.z - 1.15 + dz), frame, 0), { noCast: true });
+  for (const [y, h, w] of [[1.82, 0.07, 1.16], [1.18, 0.09, 1.2], [1.5, 0.05, 1.0]]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(w, h, 0.09), c.x, y, south + 0.05), frame, 0), { noCast: true });
+  for (const dx of [-0.55, 0, 0.55]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(dx ? 0.07 : 0.05, 0.7, 0.09), c.x + dx, 1.5, south + 0.05), frame, 0), { noCast: true });
+  const eave = 2.3, rise = 1.4, slope = Math.atan2(rise, eave), len = c.w + 0.8, rows = 7, moss = [0x5d7a3c, 0x4f6c34], shingle = [0x6a5440, 0x5e4a38, 0x735c46];
+  for (const s of [-1, 1]) for (let i = 0; i < rows; i++) { // the shingles: rows lapped up each slope, every row a little steeper at its foot, split into uneven runs
+    const t = (i + 0.45) / rows, z = c.z + s * eave * (1 - t), y = wallTop + rise * t + 0.05;
+    for (let k = 0; k < 4; k++) {
+      const segW = len / 4, x = c.x - len / 2 + segW * (k + 0.5), mossy = (s < 0 && hash01(i, k, 72) < 0.75) || (i === rows - 1 && hash01(i, k, 73) < 0.6);
+      const hex = mossy ? moss[(i + k) % 2] : shingle[(i * 2 + k) % 3];
+      kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(segW + 0.02, 0.06, 0.5), x, y + (hash01(i, k, 74) - 0.5) * 0.02, z, { pitch: s * (slope + 0.08), yaw: (hash01(i, k, 75) - 0.5) * 0.03 }), hex, hash01(i, k, 76) * 2 - 1), { noCast: true });
+    }
+  }
+  for (let k = 0; k < 7; k++) { // and moss cushions along the ridge and on the north slope, soft lumps
+    const x = c.x - len / 2 + 0.4 + hash01(k, 1, 77) * (len - 0.8), t = 0.55 + hash01(k, 2, 77) * 0.45, z = c.z - eave * (1 - t);
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.28 + hash01(k, 3, 77) * 0.2, 6, 3), x, wallTop + rise * t + 0.07, z, { sy: 0.3, pitch: -slope }), moss[k % 2], 0.4), { noCast: true });
+  }
 }
 
 // ---- the floor: ferns, and the plan's own tufts -------------------------------------------------------------------------------------------------------------------
