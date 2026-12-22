@@ -1031,3 +1031,71 @@ describe('Castle Hill: landmark and walls', async () => {
     }
   });
 });
+
+describe('Castle Hill: nature corners (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const C = await import('../src/world/castlehillcorners.js');
+  const W = await import('../src/world/castlehillwildplan.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  /** Every triangle the pass adds at a setting: the merged mesh plus the kit's ferns. */
+  const added = (r) => { const m = r.scene.getObjectByName('castlehill:corners'), f = r.life.corners?.ferns; return (m ? tris(m.geometry) : 0) + (f ? f.stats.count * f.stats.trianglesEach : 0); };
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(C.cornersPlan()).toEqual(C.cornersPlan());
+    expect(C.cornersBuffer('high').pos).toEqual(C.cornersBuffer('high').pos);
+    expect(readSource('src/world/castlehillcorners.js') + readSource('src/world/castlehillcornerparts.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/castlehillcorners.js')).not.toMatch(/PointLight|SpotLight|DirectionalLight/);
+  });
+  it('stands on the meadow, inside the bounds, off every path, collider, animal, the bench and the arrival spot', () => {
+    const plan = C.cornersPlan(), wild = W.wildPlan();
+    const animals = [...wild.rabbits, wild.mound, wild.hog, wild.toad];
+    for (const s of plan.spots) {
+      expect(s.x > B.minX + 2 && s.x < B.maxX - 2 && s.z > B.minZ + 2 && s.z < B.maxZ - 2).toBe(true);
+      expect(P.hillY(s.x, s.z)).toBe(0);
+      expect(P.pathGap(s.x, s.z), `path gap at ${s.x},${s.z}`).toBeGreaterThanOrEqual(s.r * 0.5 + 0.8);
+      for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, 'collider').toBeGreaterThan(0.6);
+      for (const a of animals) expect(Math.hypot(s.x - a.x, s.z - a.z)).toBeGreaterThan(2.2);
+      expect(Math.hypot(s.x - P.BENCH.x, s.z - P.BENCH.z)).toBeGreaterThan(2.5);
+      expect(Math.hypot(s.x - P.CASTLEHILL_SPAWN.x, s.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(3); // in the arrival view, but never on the spot
+    }
+    for (const f of plan.ferns) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.6); expect(f.scale).toBeLessThanOrEqual(1); }
+    expect(Math.hypot(plan.log.x - plan.stump.x, plan.log.z - plan.stump.z)).toBeGreaterThan(3);
+  });
+  it('adds at most 2,500 triangles in two draws; LOW at most half of that; LITE none', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low', rung: 3 } }), lite = live({ tier: { bare: true } });
+    expect(added(hi)).toBeLessThanOrEqual(2500);
+    expect(added(hi)).toBeGreaterThan(1000);
+    expect(added(lo)).toBeLessThanOrEqual(added(hi) / 2);
+    expect(added(lo)).toBeGreaterThan(0);
+    expect(lite.scene.getObjectByName('castlehill:corners')).toBeUndefined();
+    expect(lite.scene.getObjectByName('castlehill:corner-ferns')).toBeUndefined();
+    expect(hi.scene.getObjectByName('castlehill:corners').castShadow).toBe(false);
+    let meshes = 0;
+    hi.scene.traverse((o) => { if (o.name === 'castlehill:corners' || o.name === 'castlehill:corner-ferns') meshes++; });
+    expect(meshes).toBe(2);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName('castlehill:corners')).toBeUndefined(); }
+  });
+  it('has no broken geometry: real indices, finite points, colours in range, nothing far below the ground', () => {
+    const b = C.cornersBuffer('high');
+    expect(b.idx.length % 3).toBe(0);
+    expect(b.idx.reduce((m, v) => Math.max(m, v), 0)).toBeLessThan(b.pos.length / 3);
+    expect(b.pos.every(Number.isFinite) && b.col.every((c) => c >= 0 && c <= 1)).toBe(true);
+    expect(b.pos.filter((_, i) => i % 3 === 1).reduce((m, v) => Math.min(m, v), 9)).toBeGreaterThan(-0.3);
+  });
+  it('holds one steady picture under reduced motion', () => {
+    const { scene, life } = live({ reducedMotion: true });
+    const a = Array.from(scene.getObjectByName('castlehill:corners').geometry.attributes.position.array).join();
+    const ferns = scene.getObjectByName('castlehill:corner-ferns');
+    const before = JSON.stringify(ferns.children.map((c) => c.matrixWorld.elements));
+    for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(Array.from(scene.getObjectByName('castlehill:corners').geometry.attributes.position.array).join()).toBe(a);
+    expect(JSON.stringify(ferns.children.map((c) => c.matrixWorld.elements))).toBe(before);
+    life.dispose();
+  });
+});
