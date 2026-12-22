@@ -3,6 +3,7 @@
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the Floating Market on the maps: ?floatingmarket=0 (switched off)', () => {
   it('is in no table: not on the maps, not in the catalog, not a region member, not a signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('?floatingmarket=0');
+    const { wm, CATALOG, gw, regions, icons } = await load(alone('?floatingmarket=0&granite=1'));
     expect(wm.LAYOUT).not.toHaveProperty('floatingmarket');
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('floatingmarket');
     expect(wm.STREET_LAND).not.toHaveProperty('floatingmarket');
@@ -47,7 +48,7 @@ describe('the Floating Market on the maps: ?floatingmarket=0 (switched off)', ()
   });
 
   it('leaves the River\'s other signposts as they were (Granite Valley\'s is still there)', async () => {
-    const { gw } = await load('?floatingmarket=0');
+    const { gw } = await load(alone('?floatingmarket=0&granite=1'));
     // (the River's list has grown since: Harvest Hollow, Sunset Savanna, Dune Oasis and Bonebrook share it; what matters is Granite's is there and no Floating Market end is)
     const ids = gw.GATEWAY_ENDS.river.map((/** @type {{ id: string }} */ e) => e.id);
     expect(ids).toContain('river-granite');
@@ -56,14 +57,14 @@ describe('the Floating Market on the maps: ?floatingmarket=0 (switched off)', ()
   });
 
   it('is not on the 3-D map', async () => {
-    const { CATALOG, model } = await load('?floatingmarket=0');
+    const { CATALOG, model } = await load(alone('?floatingmarket=0&granite=1'));
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('floatingmarket');
   });
 });
 
 describe('the Floating Market on the maps: ?floatingmarket=1', () => {
   it('has a spot clear of every place, a land colour, an icon, a catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?floatingmarket=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?floatingmarket=1&granite=1'));
     const [x, y] = wm.LAYOUT.floatingmarket;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'floatingmarket' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(wm.STREET_LAND.floatingmarket).toMatch(/^#[0-9a-f]{6}$/);
@@ -73,7 +74,7 @@ describe('the Floating Market on the maps: ?floatingmarket=1', () => {
   });
 
   it('shows on the 2-D map, open after two River walks and shut before, with a road to the River', async () => {
-    const { wm, CATALOG } = await load('?floatingmarket=1');
+    const { wm, CATALOG } = await load(alone('?floatingmarket=1&granite=1'));
     const open = wm.worldMapModel(save(CATALOG, 2), CATALOG).regions.find((r) => r.id === 'floatingmarket');
     expect(open).toMatchObject({ kind: 'street', name: 'Floating Market', status: 'built' });
     expect(open?.locked).toBeFalsy();
@@ -87,7 +88,7 @@ describe('the Floating Market on the maps: ?floatingmarket=1', () => {
   });
 
   it('the River has a signpost to it (with its name board), keeps Granite Valley\'s, and the market a way back that lands inside', async () => {
-    const { gw, CATALOG } = await load('?floatingmarket=1');
+    const { gw, CATALOG } = await load(alone('?floatingmarket=1&granite=1'));
     const ends = gw.liveEndsFor('river', CATALOG);
     expect(ends.find((/** @type {{ id: string }} */ e) => e.id === 'river-floatingmarket')).toMatchObject({ to: 'floatingmarket', look: 'signpost', sign: true });
     expect(ends.map((/** @type {{ id: string }} */ e) => e.id)).toContain('river-granite');
@@ -101,7 +102,7 @@ describe('the Floating Market on the maps: ?floatingmarket=1', () => {
   });
 
   it('both signposts stand on ground she can reach, clear of the posts\' neighbours, and each way lands on reachable ground', async () => {
-    const { gw } = await load('?floatingmarket=1');
+    const { gw } = await load(alone('?floatingmarket=1&granite=1'));
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }) });
     const { floodFrom } = await import('./helpers/flood.js');
     const { isWalkableAt } = await import('../src/player.js');
@@ -131,7 +132,7 @@ describe('the Floating Market on the maps: ?floatingmarket=1', () => {
   }, 120000);
 
   it('is a stop of the 3-D map, joined to the River, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?floatingmarket=1');
+    const { CATALOG, model, graph } = await load(alone('?floatingmarket=1&granite=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = /** @type {NonNullable<ReturnType<typeof m.stops.find>>} */ (m.stops.find((s) => s.id === 'floatingmarket'));
     expect(stop).toBeTruthy();
@@ -149,7 +150,7 @@ describe('the Floating Market on the maps: ?floatingmarket=1', () => {
   });
 
   it('behind a gate on its road until the River has been walked twice', async () => {
-    const { CATALOG, model } = await load('?floatingmarket=1');
+    const { CATALOG, model } = await load(alone('?floatingmarket=1&granite=1'));
     const s = { ...save(CATALOG, 1), unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'river'] } };
     const m = model.walkMapModel(s, CATALOG);
     expect(m.blocked).toContain('floatingmarket');
