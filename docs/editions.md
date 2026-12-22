@@ -11,12 +11,12 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 32 | 0 |
-| ios | 0 | 28 | 0 |
-| android | 0 | 28 | 0 |
-| board | 0 | 28 | 0 |
-| family | 0 | 32 | 0 |
-| swift | 65 | 0 | 4 |
+| web | 0 | 33 | 0 |
+| ios | 0 | 29 | 0 |
+| android | 0 | 29 | 0 |
+| board | 0 | 29 | 0 |
+| family | 0 | 33 | 0 |
+| swift | 66 | 0 | 4 |
 
 ## All entries
 
@@ -113,6 +113,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | first-week | ?firstweek (off) | flag | flag | flag | flag | flag | missing |
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |
+| postcards | ?postcards (off; ?postcards=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | skills |  | on | on | on | on | on | missing |
 | job-roofs-long-leap |  | on | on | on | on | on | missing |
 | den-shop |  | on | on | on | on | on | on |
