@@ -367,6 +367,53 @@ describe('Night Market: the life (slice 2)', () => {
     expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
   });
+  it('light and colour (beauty pass): shade where things meet the ground, warm walls; seeded, inside the place, off the paths, capped, one draw, LOW half, LITE none, reduced motion steady', async () => {
+    const S = await import('../src/world/nightmarketshade.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const a = S.shadePieces(), b = S.shadePieces();
+    expect(a.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])).toEqual(b.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])); // same seed, same result
+    expect(S.triCount(a)).toBeLessThanOrEqual(S.SHADE_MAX_TRIS); // counts capped (500 net new triangles)
+    expect(S.triCount(a)).toBeGreaterThan(300); // rich, not one dot
+    const kinds = new Set(a.map((p) => p.kind));
+    for (const k of ['wallfoot', 'stall', 'tree', 'gate']) expect(kinds.has(k), k).toBe(true);
+    expect(a.filter((p) => p.kind === 'stall').length).toBe(P.STALLS.length); // a round shade under every stall
+    for (const p of a) {
+      expect(p.x >= B.minX - 0.5 && p.x <= B.maxX + 0.5 && p.z >= B.minZ - 0.5 && p.z <= B.maxZ + 0.5, `${p.kind} ${p.x},${p.z}`).toBe(true); // inside the place
+      if (p.kind === 'wallfoot') expect(P.onPath(p.x, p.z), `wall shade on a path ${p.x},${p.z}`).toBe(false); // never a lane's middle
+      for (let i = 3; i < p.rgba.length; i += 4) { expect(p.rgba[i]).toBeGreaterThanOrEqual(0); expect(p.rgba[i]).toBeLessThanOrEqual(0.5); } // faint everywhere
+      if (p.kind !== 'wallfoot') expect(p.pos.length / 9, p.kind).toBe(12); // every disc is round: 12 sides
+    }
+    const draw = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => {
+      const s = new THREE.Scene();
+      const area = build(s, {});
+      const life = area.life({ reducedMotion, tier });
+      const m = s.getObjectByName('nightmarket:shade');
+      const out = { visible: m.visible, range: m.geometry.drawRange.count, all: m.userData.shade.all, meshes: s.children.length, lights: 0, colliders: area.colliders.length, sig: m.geometry.attributes.position.array.join(), casts: m.castShadow, order: m.material.transparent && !m.material.depthWrite };
+      s.traverse((o) => { if (o.isLight) out.lights++; });
+      life.update(1 / 30, 1, undefined);
+      out.after = m.geometry.attributes.position.array.join() === out.sig;
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.visible).toBe(true);
+    expect(low.range).toBeLessThanOrEqual(full.all / 2 + 3 * 3 * 4); // LOW draws about half (cut at a piece's edge)
+    expect(low.range).toBeGreaterThan(full.all / 4);
+    expect(lite.visible).toBe(false); // LITE draws none
+    expect(still.sig).toBe(still2.sig); // reduced motion: the same still frame
+    expect(full.after).toBe(true); // nothing moves with the clock
+    expect(full.order).toBe(true); // see-through, writes no depth
+    expect(full.lights).toBe(0);
+    expect(full.casts).toBe(false);
+    expect(full.colliders).toBe(lite.colliders); // no collider added
+    expect(full.meshes).toBe(lite.meshes); // one merged mesh whatever the tier
+    const src = readSource('src/world/nightmarketshade.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
+  });
 });
 
 // ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------
@@ -617,6 +664,70 @@ describe('Night Market: the ground texture (beauty pass)', () => {
     expect(a.kids).toEqual([['nightmarket:paving', false, true], ['nightmarket:wet', false, true]]);
     expect(grab(false, { bare: true }).visible).toBe(false);
     expect(grab(false, { name: 'low' }).range).toBeLessThan(a.range);
+  });
+});
+
+describe('Night Market: the landmark and walls (beauty pass)', () => {
+  const LM = () => import('../src/world/nightmarketlandmark.js');
+  it('builds the same gate, tree, roofs and timber every time, inside the place, off the paths and beside the plan solids', async () => {
+    const m = await LM(), a = m.landmarkPieces(), b = m.landmarkPieces();
+    expect(a.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])).toEqual(b.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])); // same seed, same result
+    const kinds = new Set(a.map((p) => p.kind));
+    for (const k of ['foot', 'sleeve', 'voussoir', 'plank', 'boss', 'roof', 'base', 'limb', 'panel', 'beam']) expect(kinds.has(k), k).toBe(true);
+    const solids = P.nightMarketColliders();
+    for (const p of a) {
+      expect(p.x >= B.minX - 0.5 && p.x <= B.maxX + 0.5 && p.z >= B.minZ - 0.5 && p.z <= B.maxZ + 0.5, `${p.kind} ${p.x},${p.z}`).toBe(true); // inside the place
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      if (['panel', 'beam', 'pilaster'].includes(p.kind)) expect(P.onPath(p.x, p.z), `${p.kind} on a path ${p.x},${p.z}`).toBe(false); // wall timber is on the wall faces, never the lane
+    }
+    // the freestanding stone stands where the plan's own solids stand (the gate's posts, the lantern tree's pole): nothing new to walk into
+    for (const p of a.filter((q) => ['foot', 'sleeve', 'base'].includes(q.kind))) expect(solids.some((c) => Math.hypot(p.x - c.x, p.z - c.z) <= c.r + 0.5), `${p.kind} ${p.x},${p.z} beside a plan solid`).toBe(true);
+  });
+  it('caps the cost: 1,500 triangles at most, one mesh, no collider, no light, no shadow, no clock', async () => {
+    const m = await LM();
+    const tris = m.triCount(m.landmarkPieces());
+    expect(tris).toBeLessThanOrEqual(m.LANDMARK_MAX_TRIS);
+    expect(m.LANDMARK_MAX_TRIS).toBeLessThanOrEqual(1500);
+    expect(tris).toBeGreaterThan(1000); // rich, not one dot
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const s = new THREE.Scene(), area = build(s, {});
+    const meshes = s.children.filter((o) => o.name === 'nightmarket:landmark');
+    expect(meshes.length).toBe(1);
+    expect(meshes[0].castShadow).toBe(false);
+    expect(meshes[0].geometry.attributes.position.count / 3).toBe(tris);
+    let lights = 0;
+    s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(area.colliders.length).toBe(P.nightMarketColliders().length);
+    expect(readSource('src/world/nightmarketlandmark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
+  });
+  it('LOW draws whole features that fit in half, LITE none, reduced motion is the same still frame', async () => {
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const draw = (tier, reducedMotion = false) => {
+      const s = new THREE.Scene(), area = build(s, {}), life = area.life({ reducedMotion, tier }), mesh = s.getObjectByName('nightmarket:landmark');
+      const out = { visible: mesh.visible, range: mesh.geometry.drawRange.count, all: mesh.userData.landmark.all, sig: mesh.geometry.attributes.position.array.join(), meshes: s.children.length };
+      life.update(1 / 30, 1, undefined);
+      out.after = mesh.geometry.attributes.position.array.join() === out.sig; // nothing moves with the clock
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), lowRung = draw({ rung: 3 }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.visible).toBe(true);
+    expect(full.range).toBe(full.all);
+    expect(low.visible).toBe(true);
+    expect(low.range).toBeLessThanOrEqual(full.all / 2); // LOW draws at most half of what this pass adds
+    expect(low.range).toBeGreaterThan(full.all / 5); // ...and the gate at least stays whole
+    expect(lowRung.range).toBe(low.range);
+    expect(lite.visible).toBe(false); // LITE draws none
+    expect(full.meshes).toBe(lite.meshes); // no extra mesh by tier
+    expect(still.sig).toBe(still2.sig);
+    expect(full.after).toBe(true);
   });
 });
 

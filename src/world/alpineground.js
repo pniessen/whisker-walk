@@ -5,6 +5,7 @@
 // The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: one grain sample; LITE: the colours only, no dressing).
 import * as P from './alpineplan.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { LIGHT_ZONES, treeShadeZone } from './alpinelight.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const rectGap = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
@@ -27,6 +28,7 @@ export const ALPINE_GROUND_RECIPE = Object.freeze({
     { near: 'noise', scale: 5, within: 0.7, ground: 'turf', amount: 0.45, modeAmount: 0 }, // clover-fresh patches
     { near: (x, z) => rectGap(P.VILLAGE, x, z), within: 5, ground: 'turf', amount: 0.75, wobble: 2 }, // the village's mown grass
     { near: (x, z) => Math.min(...BUILDINGS.map((b) => footGap(b, x, z))), within: 1.4, ground: 'packedEarth', amount: 0.55, wobble: 0.6 }, // trodden at the buildings' feet
+    treeShadeZone(TREES), ...LIGHT_ZONES, // cool shade under the trees, warm and cool patches (alpinelight.js)
     { near: (x, z) => Math.min(...P.HAY_HUTS.map((h) => Math.hypot(x - h.x, z - h.z) - 1.6)), within: 2.2, ground: 'straw', amount: 0.75, wobble: 1 }, // hay spilled round the huts
   ]),
   key: 'alpine',
