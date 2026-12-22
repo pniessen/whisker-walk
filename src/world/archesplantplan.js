@@ -39,7 +39,7 @@ const LEE = /** @type {PlantKind[]} */ (['juniper', 'cliffrose', 'yucca']);
 export function archesPlantSpots() {
   /** @type {PlantSpot[]} */ const out = [];
   const put = (/** @type {PlantKind} */ kind, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ scale, /** @type {boolean} */ far = false) =>
-    out.push(freeze({ kind, x: round2(x), z: round2(z), y: round2(y), scale: round2(scale * (0.92 + hash01(x, z, 21) * 0.16)), yaw: round2(hash01(x, z, 22) * 6.283), seed: Math.floor(hash01(x, z, 23) * 9999) + 1, far }));
+    out.push(freeze({ kind, x: round2(x), z: round2(z), y: round2(y), scale: Math.round(scale * (0.92 + hash01(x, z, 21) * 0.16) * 1000) / 1000, yaw: round2(hash01(x, z, 22) * 6.283), seed: Math.floor(hash01(x, z, 23) * 9999) + 1, far }));
   for (const [i, z, dx, kind, s] of ON_FINS) put(kind, P.FINS[i].x + dx, z, finTop(i, Math.abs(dx)) - 0.3, s);
   const wallZ = P.ARCHES_BOUNDS.minZ - 4.4;
   WALL.forEach(([x, kind], i) => put(kind, x, wallZ - 0.5, 4 * Math.sqrt(1 - (0.5 / 3.8) ** 2) - 0.25, 1.2 + (i % 3) * 0.15, true)); // the crest, seen from the path

@@ -92,9 +92,9 @@ export function makeArchesPlants(o) {
   return { ...r, stats: { ...r.stats, count: spots.length, trianglesEach: r.stats.trianglesEach } };
 }
 
-/** Wraps the life's maker so the plants come and go with the life, on its clock. @template {{ group: THREE.Object3D, update: (...a: never[]) => void, dispose: () => void }} L @param {(ctx: LifeCtx) => L} createLife */
+/** Wraps the life's maker so the plants come and go with the life, on its clock. @template {LifeCtx} C @template {{ group: THREE.Object3D, update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void }} L @param {(ctx: C) => L} createLife */
 export function withBigPlants(createLife) {
-  return (/** @type {LifeCtx} */ ctx) => {
+  return (/** @type {C} */ ctx) => {
     const life = createLife(ctx);
     const plants = makeArchesPlants({ tier: ctx?.tier, reducedMotion: !!ctx?.reducedMotion });
     life.group.add(plants.object);
