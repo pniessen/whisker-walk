@@ -119,6 +119,9 @@ export function railColliders(/** @type {number} */ x, /** @type {number} */ zA,
   return cols;
 }
 
+/** The nature corners' small colliders (greatwallcorners.js draws the things): six circles down the fallen log, one on the stump, one on each boulder. Each edge is at least 1 m from the trail's slabs. */
+export const CORNER_COLLIDERS = Object.freeze([0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => Object.freeze({ x: r2(-45.2 + 2.6 * t), z: r2(12 + 2 * t), r: r2(0.3 - 0.1 * t) })).concat([{ x: -43.4, z: 19.15, r: 0.3 }, { x: -34.6, z: 13.4, r: 0.5 }, { x: -33.4, z: 13, r: 0.28 }].map((c) => Object.freeze(c))));
+
 export function greatwallColliders() {
   const cols = parapetColliders();
   for (const cx of TOWER_XS) {
@@ -131,6 +134,7 @@ export function greatwallColliders() {
   cols.push({ x: COURT.pond.x, z: COURT.pond.z, r: COURT.pond.r - 0.3 });
   cols.push({ x: COURT.bench.x, z: COURT.bench.z, r: 0.55 }, { x: COURT.plum.x, z: COURT.plum.z, r: 0.4 });
   for (const p of [...PINES, ...FACE_PINES]) cols.push({ x: p.x, z: p.z, r: r2(0.3 * p.s) });
+  cols.push(...CORNER_COLLIDERS.map((c) => ({ ...c })));
   return cols;
 }
 

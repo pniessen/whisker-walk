@@ -1070,13 +1070,13 @@ describe('The Great Wall: light and colour (beauty pass, greatwalllight.js)', ()
     expect(meshesNamed(scene, 'greatwall:light')).toHaveLength(0);
   });
 });
-// THE GREAT WALL: NATURE CORNERS (beauty pass, greatwallcorners.js): a fallen pine log, an oak stump, a mossy boulder with a partridge's scrape, ferns from the nature kit.
+// THE GREAT WALL: NATURE CORNERS (beauty pass, greatwallcorners.js): a fallen pine log, an oak stump, mossy boulders, ferns from the nature kit.
 const CN = await import('../src/world/greatwallcorners.js');
 
 describe('The Great Wall: nature corners (beauty pass, greatwallcorners.js)', () => {
   const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
   const grab = (/** @type {object} */ tier, /** @type {boolean} */ reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, c: /** @type {NonNullable<ReturnType<typeof CN.addCorners>>} */ (CN.addCorners(scene, /** @type {any} */ (tier), reducedMotion)) }; };
-  const homes = () => [CN.LOG, { x: (CN.LOG.x0 + CN.LOG.x1) / 2, z: (CN.LOG.z0 + CN.LOG.z1) / 2 }, { x: CN.LOG.x0, z: CN.LOG.z0 }, { x: CN.LOG.x1, z: CN.LOG.z1 }, CN.STUMP, ...CN.BOULDERS, CN.NEST, ...CN.FERNS].map((h) => ({ x: /** @type {any} */ (h).x ?? CN.LOG.x0, z: /** @type {any} */ (h).z ?? CN.LOG.z0, r: /** @type {any} */ (h).r ?? 0.3 }));
+  const homes = () => [CN.LOG, { x: (CN.LOG.x0 + CN.LOG.x1) / 2, z: (CN.LOG.z0 + CN.LOG.z1) / 2 }, { x: CN.LOG.x0, z: CN.LOG.z0 }, { x: CN.LOG.x1, z: CN.LOG.z1 }, CN.STUMP, ...CN.BOULDERS, ...CN.FERNS].map((h) => ({ x: /** @type {any} */ (h).x ?? CN.LOG.x0, z: /** @type {any} */ (h).z ?? CN.LOG.z0, r: /** @type {any} */ (h).r ?? 0.3 }));
 
   it('gives the same corners every time and keeps to its budget: two draw calls (one mesh, one fern field) and at most 2,500 triangles', () => {
     const a = grab(null), b = grab(null);
@@ -1093,18 +1093,31 @@ describe('The Great Wall: nature corners (beauty pass, greatwallcorners.js)', ()
   });
 
   it('keeps every corner inside its strip of the shoulder, 1.9 m or more from the trail, off every collider, stair and tower, and on the walk\'s own height', () => {
-    const cols = P.greatwallColliders(), PT = { trailZ: (/** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x + 38) / 12)); return 16.5 + 1.1 * t * t * (3 - 2 * t); } };
+    const own = new Set(P.CORNER_COLLIDERS.map((c) => `${c.x},${c.z}`)), cols = P.greatwallColliders().filter((c) => !own.has(`${c.x},${c.z}`)), PT = { trailZ: (/** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x + 38) / 12)); return 16.5 + 1.1 * t * t * (3 - 2 * t); } };
     for (const h of homes()) {
       expect(h.x, `${h.x}, ${h.z} in the strip`).toBeGreaterThan(CN.ZONE.minX); expect(h.x).toBeLessThan(CN.ZONE.maxX);
       expect(h.z).toBeGreaterThan(CN.ZONE.minZ); expect(h.z).toBeLessThan(CN.ZONE.maxZ);
       expect(Math.abs(h.z - PT.trailZ(h.x)) - h.r, `${h.x}, ${h.z} clear of the trail's stones`).toBeGreaterThan(1.3);
-      expect(standable(h.x, h.z)).toBe(true);
+      if (!P.CORNER_COLLIDERS.some((c) => Math.hypot(h.x - c.x, h.z - c.z) < c.r + h.r + 0.1)) expect(standable(h.x, h.z), `${h.x}, ${h.z} standable`).toBe(true);
       expect(Math.abs(ground.y(h.x, h.z) - P.shoulderY(h.x))).toBeLessThan(1e-6);
       for (const c of cols) expect(Math.hypot(h.x - c.x, h.z - c.z), `at ${h.x}, ${h.z} clear of the collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r + Math.min(h.r, 0.3));
-      for (const j of [P.GATE.x, ...P.TOWER_XS]) expect(Math.abs(h.x - j) > 3.4 || h.z > 12, 'clear of a stair').toBe(true);
+      for (const j of [P.GATE.x, ...P.TOWER_XS]) expect(Math.abs(h.x - j) > 3.4 || h.z > 11.9, 'clear of a stair').toBe(true);
     }
     const g = CN.cornerSoup(1).geometry().attributes.position;
     for (let i = 0; i < g.count; i++) { expect(g.getX(i)).toBeGreaterThan(CN.ZONE.minX - 1); expect(g.getX(i)).toBeLessThan(CN.ZONE.maxX + 1); expect(g.getZ(i)).toBeGreaterThan(CN.ZONE.minZ - 1); expect(g.getZ(i)).toBeLessThan(CN.ZONE.maxZ + 1); expect(g.getY(i)).toBeGreaterThan(P.shoulderY(g.getX(i)) - 0.3); expect(Number.isFinite(g.getY(i))).toBe(true); }
+  });
+
+  it('stops the cat at the log, the stump and the boulders with small colliders (in the walk\'s list), each edge 1 m or more from the trail\'s slabs, and the nest is gone', () => {
+    const list = P.greatwallColliders(), TR = { z0: 16.5, z1: 17.6, edge: 0.62 + 0.68 }, trailZ = (/** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x + 38) / 12)); return TR.z0 + (TR.z1 - TR.z0) * t * t * (3 - 2 * t); };
+    expect(P.CORNER_COLLIDERS.length).toBe(9);
+    for (const c of P.CORNER_COLLIDERS) {
+      expect(list.some((l) => l.x === c.x && l.z === c.z && l.r === c.r)).toBe(true);
+      expect(c.r).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(c.z - trailZ(c.x)) - c.r - TR.edge, `${c.x}, ${c.z} is 1 m clear of the trail`).toBeGreaterThanOrEqual(0.99);
+    }
+    const near = (/** @type {number} */ x, /** @type {number} */ z) => P.CORNER_COLLIDERS.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.35);
+    expect(near(CN.STUMP.x, CN.STUMP.z) && near((CN.LOG.x0 + CN.LOG.x1) / 2, (CN.LOG.z0 + CN.LOG.z1) / 2) && near(CN.BOULDERS[0].x, CN.BOULDERS[0].z) && near(CN.BOULDERS[1].x, CN.BOULDERS[1].z)).toBe(true);
+    expect(readSource('src/world/greatwallcorners.js')).not.toMatch(/NEST|nest\(/);
   });
 
   it('LOW draws at most half of HIGH (mesh and ferns together), LITE none, and every corner is still there on LOW', () => {

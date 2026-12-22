@@ -1,9 +1,10 @@
-// THE GREAT WALL: NATURE CORNERS (a beauty pass). Four small natural scenes beside the first stretch of the shoulder path, each one group a child can name, two of them in the arrival view:
+// THE GREAT WALL: NATURE CORNERS (a beauty pass). Three small natural scenes beside the first stretch of the shoulder path, each one group a child can name, two of them in the arrival view:
 //   1. a FALLEN PINE LOG north of the path (ridged bark, moss painted into its top and shaded side, a broken end, turkey-tail brackets on the path side, a fern at each end, two pine cones);
 //   2. a felled OAK STUMP south of the path (ring-faced top, moss, brackets, a banded land snail on the rim, acorns at its foot, a fern behind);
-//   3. a LIMESTONE BOULDER and a smaller one north of the path (lichen and moss painted on) with a partridge's scrape at its foot (a bowl of dry grass and five eggs) and a fern leaning over.
+//   3. a LIMESTONE BOULDER and a smaller one north of the path (lichen and moss painted on) with a fern leaning over (no nest: HQ took it out in round two).
+// Small colliders (greatwallplan.js CORNER_COLLIDERS) stop the cat walking through the log, stump and boulders; each is 1 m or more clear of the trail.
 // True to the place: a northern-China ridge of Chinese pine and Mongolian oak, where a fallen pine carries turkey-tail brackets, a snail (Bradybaena) rests on a damp stump, oak acorns drop where the oaks
-// stand, and a hill partridge scrapes its nest in the lee of a limestone boulder. The shared nature kit (docs/nature-kit/plants.md) grows the ferns (one draw); the rest is ONE merged, non-casting mesh of
+// stand. The shared nature kit (docs/nature-kit/plants.md) grows the ferns (one draw); the rest is ONE merged, non-casting mesh of
 // painted vertices (moss and lichen are colour on the surface, never separate lumps). Seeded by hash01 of the place; no collider, no light, nothing see-through. LOW draws a plainer, lighter version of
 // each corner (about half the triangles), LITE nothing. Only the ferns move (the kit's wind; reduced motion holds its still frame). Part of the lazy life stage (greatwallstagelife.js).
 import * as THREE from 'three';
@@ -18,12 +19,11 @@ import { stoneLevel } from './greatwallstone.js';
 
 /** The strip these corners keep to (the shoulder's first stretch), and what each one is: plain numbers, the same every time. Every corner is 1.9 to 3 m from the trail's middle. */
 export const ZONE = Object.freeze({ minX: -47.5, maxX: -31.5, minZ: 11.8, maxZ: 19.8 });
-export const LOG = Object.freeze({ x0: -45.2, z0: 12.3, x1: -42.6, z1: 14.3, r0: 0.3, r1: 0.22 });
-export const STUMP = Object.freeze({ x: -43.4, z: 18.75, r: 0.38, h: 0.55 });
+export const LOG = Object.freeze({ x0: -45.2, z0: 12.0, x1: -42.6, z1: 14.0, r0: 0.3, r1: 0.22 });
+export const STUMP = Object.freeze({ x: -43.4, z: 19.15, r: 0.38, h: 0.55 });
 export const BOULDERS = Object.freeze([Object.freeze({ x: -34.6, z: 13.4, r: 0.62, h: 0.8 }), Object.freeze({ x: -33.4, z: 13.0, r: 0.3, h: 0.38 })]);
-export const NEST = Object.freeze({ x: -35.5, z: 14.45, r: 0.22 });
 /** The kit's ferns (scale 1 or less, never enlarged): at the log's two ends, behind the stump, over the boulder's lee. */
-export const FERNS = Object.freeze([[-45.8, 12.6, 0.95], [-42.1, 14.45, 0.85], [-42.7, 19.4, 0.9], [-35.9, 13.3, 0.9]].map(([x, z, scale]) => Object.freeze({ x, z, scale })));
+export const FERNS = Object.freeze([[-45.8, 12.6, 0.95], [-42.1, 14.15, 0.85], [-42.7, 19.7, 0.9], [-35.9, 13.3, 0.9]].map(([x, z, scale]) => Object.freeze({ x, z, scale })));
 
 const gy = (/** @type {number} */ x) => P.shoulderY(x);
 const sm = (/** @type {number} */ t) => t * t * (3 - 2 * t);
@@ -253,7 +253,7 @@ function log(S, level) {
     bracket(S, [x + un[0] * r * 0.98, gy(x) + r * 0.74 + un[1] * r * 0.98, z + un[2] * r * 0.98], un, [d.x, 0, d.z], w, 50 + i);
   }
   // a pine cone fallen at the log's foot (Chinese pine: a long egg, scales in rings)
-  lump(S, [-43.9 + px * 0.42, gy(-43.9) + 0.035, 13.3 + pz * 0.42], [0.085, 0.036, 0.036], 0.7, (_y, n) => (n % 2 ? col(0x6a4b32) : col(0x8d6a47)), 0);
+  lump(S, [-43.9 + px * 0.42, gy(-43.9) + 0.035, 13.0 + pz * 0.42], [0.085, 0.036, 0.036], 0.7, (_y, n) => (n % 2 ? col(0x6a4b32) : col(0x8d6a47)), 0);
 }
 
 /** Acorns at the stump's foot (a pale nut under a dark scaly cup) and the felled oak's scatter. @param {ReturnType<typeof soup>} S */
@@ -265,25 +265,6 @@ function acorns(S) {
   }
 }
 
-/** The partridge's scrape at the boulder's foot: a bowl of dry grass and twigs, and five cream eggs with brown freckles. @param {ReturnType<typeof soup>} S @param {number} level */
-function nest(S, level) {
-  const { x, z, r } = NEST, base = gy(x), sides = level ? 9 : 6, straw = [col(0x8a7242), col(0x6f5a36), col(0x9c8650)], twig = col(0x45331f), lining = col(0xb4a070);
-  const prof = [[1.25, 0.0], [1.25, 0.07], [1.0, 0.105], [0.72, 0.05], [0.5, 0.012]]; // [radius factor, height]: the rim, its top, the bowl's inside, the floor
-  for (let k = 0; k < prof.length - 1; k++) for (let s = 0; s < sides; s++) {
-    const a0 = (s / sides) * Math.PI * 2, a1 = ((s + 1) / sides) * Math.PI * 2, [r0, h0] = prof[k], [r1, h1] = prof[k + 1];
-    const P0 = /** @type {V3} */ ([x + Math.cos(a0) * r * r0, base + h0 - 0.012, z + Math.sin(a0) * r * r0 * 0.9]), P1 = /** @type {V3} */ ([x + Math.cos(a1) * r * r0, base + h0 - 0.012, z + Math.sin(a1) * r * r0 * 0.9]);
-    const Q0 = /** @type {V3} */ ([x + Math.cos(a0) * r * r1, base + h1 - 0.012, z + Math.sin(a0) * r * r1 * 0.9]), Q1 = /** @type {V3} */ ([x + Math.cos(a1) * r * r1, base + h1 - 0.012, z + Math.sin(a1) * r * r1 * 0.9]);
-    const c = k >= 3 ? lining : (s + k) % 4 === 0 ? twig : straw[(s + k * 2) % 3];
-    S.tri(P0, Q1, P1, c); S.tri(P0, Q0, Q1, c);
-  }
-  S.tri([x, base + 0.0, z], [x + Math.cos(0) * r * 0.6, base + 0.0, z], [x, base + 0.0, z + r * 0.5], straw[1]);
-  const n = level ? 5 : 3;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + 0.5, rr = i === 0 && n > 3 ? 0 : r * 0.28;
-    lump(S, [x + Math.cos(a) * rr, base + 0.038, z + Math.sin(a) * rr * 0.9], [0.04, 0.032, 0.03], a * 2, (_y, f) => (hash01(i, f, 61) > 0.55 ? col(0x8a5e34) : col(0xf0e6c6)), 0);
-  }
-}
-
 /** All the corners as one soup, at a level (1 high, 0 low). Plain function of the level: the same every time. */
 export function cornerSoup(/** @type {number} */ level) {
   const S = soup();
@@ -292,7 +273,6 @@ export function cornerSoup(/** @type {number} */ level) {
   if (level) { snail(S); acorns(S); }
   boulder(S, BOULDERS[0], 71, level ? 2 : 1);
   if (level) boulder(S, BOULDERS[1], 83, 0);
-  nest(S, level);
   return S;
 }
 
