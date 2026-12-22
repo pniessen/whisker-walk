@@ -56,7 +56,7 @@ async function run(world, { w, h, tag, mobile }) {
     if (mobile) await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     const ev = (e) => evaluate(cdp, e);
     const S = 'window.__ww.session';
-    for (let i = 0; i < 240 && !(await ev("!!document.querySelector('#btn-start')")); i++) await sleep(500);
+    for (let i = 0; i < 720 && !(await ev("!!document.querySelector('#btn-start')")); i++) await sleep(500);
     await ev("document.querySelector('#btn-start').click()");
     for (let i = 0; i < 400; i++) {
       if (await ev(`!!(${S} && ${S}.started && ${S}.treeFade)`)) break;
@@ -124,8 +124,14 @@ async function run(world, { w, h, tag, mobile }) {
   }
 }
 
+// A port another checkout's dev server already holds would show THAT checkout's game: refuse it.
+if (await fetch(BASE).then(() => true, () => false)) throw new Error(`port ${PORT} is already in use: pass another --port`);
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
+let viteGone = false;
+vite.on('exit', () => { viteGone = true; });
 try {
+  await sleep(1500);
+  if (viteGone) throw new Error(`the dev server did not start on port ${PORT}`);
   for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch { await sleep(500); } }
   for (const world of WORLDS) for (const size of SIZES.filter((z) => !arg('--only', '') || z.tag.startsWith(arg('--only', '')))) await run(world, size);
 } finally {

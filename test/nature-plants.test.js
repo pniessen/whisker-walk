@@ -349,7 +349,8 @@ describe('nature kit: round 3', () => {
     for (let i = 1; i < edge.length; i++) expect(edge[i]).toBeLessThanOrEqual(edge[i - 1]);
     expect(edge.filter((v) => v > 0.05 && v < C.DOTS - 0.05).length).toBeGreaterThanOrEqual(2);
     expect(C.clearHole(cam, at(0.5), 0)).toBe(0); // a flower on the line stays
-    expect(C.clearHole(cam, { x: 0.3, y: 2.8, z: 8.2 }, 0)).toBeGreaterThan(0.8); // ...but not a leaf at the lens
+    expect(C.clearHole(cam, { x: 0.3, y: 2.8, z: 8.2 }, 0)).toBe(1); // ...but not a leaf at the lens: round the lens every dot goes (no haze over the screen)
+    expect(C.clearHole(cam, { x: 0.3, y: 2.8, z: 8.2 })).toBe(1);
     expect(C.clearHole({ x: 0, y: 30, z: 0 }, at(0.5))).toBe(0); // a map or another view's camera: untouched
     const close = { x: 0, y: 1.2, z: 1.6 }; // the camera pulled in to 2 m: its clear zone round the lens still stops before her
     C.stepClear(1, close, look);

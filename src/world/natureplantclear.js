@@ -49,7 +49,8 @@ float clearDither(vec2 p) { vec2 a = mod(floor(p), 4.0); vec2 b = floor(a * 0.5)
 // The hole: a cone from the camera through the cat (cleared within CONE[0] m of the line at the cat, soft out to CONE[1], narrowing toward the camera), ending before the cat (solid again over
 // SHY[0] to SHY[1] m short of the look point, so nothing beyond her clears), plus a sphere round the camera (what it stands inside of: cleared within NEAR[0] m, soft to NEAR[1]; the
 // same rule ends it before the cat when the camera is close to her).
-// At most DOTS of the dots go (a faint trace stays). clearHole below is the same sum in JavaScript (the tests read it).
+// On the line at most DOTS of the dots go (a faint trace stays); round the lens all of them (a trace there would be a haze over the whole screen: the tree fade
+// takes a close tree's foliage to 0 too, FOLIAGE_NEAR_OPACITY). clearHole below is the same sum in JavaScript (the tests read it).
 export const CONE = [0.7, 1.4], SHY = [0.6, 0.15], NEAR = [0.9, 1.9], NEAR_TALL = [1.4, 3.0], DOTS = 0.85; // a tree crown 2 to 3 m from the lens still fills the screen: tall plants clear wider round the camera
 const f = (/** @type {number} */ n) => n.toFixed(2);
 const CLEAR_FRAGMENT = `if (uClearLook.w > 0.0 && distance(cameraPosition, uClearCam) < ${f(CAM_MATCH)}) {
@@ -57,8 +58,8 @@ const CLEAR_FRAGMENT = `if (uClearLook.w > 0.0 && distance(cameraPosition, uClea
   vec3 toP = vClearW - cameraPosition; float s = dot(toP, dir); float k = max(s, 0.0) / dL;
   float cone = (1.0 - smoothstep(${f(CONE[0])} * k, ${f(CONE[1])} * k + 0.05, length(toP - dir * s))) * step(0.0, s) * uClearTall;
   vec2 nr = mix(vec2(${f(NEAR[0])}, ${f(NEAR[1])}), vec2(${f(NEAR_TALL[0])}, ${f(NEAR_TALL[1])}), uClearTall);
-  float hole = max(cone, 1.0 - smoothstep(nr.x, nr.y, length(toP))) * (1.0 - smoothstep(dL - ${f(SHY[0])}, dL - ${f(SHY[1])}, s)) * uClearLook.w;
-  if (hole * ${f(DOTS)} > clearDither(gl_FragCoord.xy)) discard;
+  float hole = max(cone * ${f(DOTS)}, 1.0 - smoothstep(nr.x, nr.y, length(toP))) * (1.0 - smoothstep(dL - ${f(SHY[0])}, dL - ${f(SHY[1])}, s)) * uClearLook.w;
+  if (hole > clearDither(gl_FragCoord.xy)) discard;
 }`;
 
 /** Puts the hole into a shader being compiled (an onBeforeCompile's shader): the shared uniforms, the material's own `uClearTall` ({ value: 1 } a tree, 0 a low plant).
@@ -78,7 +79,7 @@ export function viewClearMaterial(material) {
 }
 
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** The share of a point's dots that go (0..DOTS) for a camera, the uniforms as they stand, and a point of a tall (1) or low (0) plant: CLEAR_FRAGMENT's sum.
+/** The share of a point's dots that go (0..1) for a camera, the uniforms as they stand, and a point of a tall (1) or low (0) plant: CLEAR_FRAGMENT's sum.
  * @param {{ x: number, y: number, z: number }} cam @param {{ x: number, y: number, z: number }} p @param {number} [tall] */
 export function clearHole(cam, p, tall = 1) {
   const l = clearUniforms.uClearLook.value, c = clearUniforms.uClearCam.value;
@@ -87,5 +88,5 @@ export function clearHole(cam, p, tall = 1) {
   const s = (px * lx + py * ly + pz * lz) / dL, k = Math.max(s, 0) / dL, off = Math.hypot(px - (lx / dL) * s, py - (ly / dL) * s, pz - (lz / dL) * s);
   const cone = (1 - smooth(CONE[0] * k, CONE[1] * k + 0.05, off)) * (s >= 0 ? 1 : 0) * tall;
   const n0 = NEAR[0] + (NEAR_TALL[0] - NEAR[0]) * tall, n1 = NEAR[1] + (NEAR_TALL[1] - NEAR[1]) * tall;
-  return Math.max(cone, 1 - smooth(n0, n1, Math.hypot(px, py, pz))) * (1 - smooth(dL - SHY[0], dL - SHY[1], s)) * l.w * DOTS;
+  return Math.max(cone * DOTS, 1 - smooth(n0, n1, Math.hypot(px, py, pz))) * (1 - smooth(dL - SHY[0], dL - SHY[1], s)) * l.w;
 }
