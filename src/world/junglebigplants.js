@@ -62,7 +62,7 @@ function emergentGeometry() {
   const a0 = rnd() * TAU;
   for (let i = 0; i < 3; i++) { // the buttresses: each starts in the trunk and ends in the ground, widest where it leaves the trunk
     const a = a0 + (i / 3) * TAU + (rnd() - 0.5) * 0.5, dx = Math.cos(a), dz = Math.sin(a);
-    m.tube([[dx * 0.12, 2.5, dz * 0.12], [dx * 0.55, 1.35, dz * 0.55], [dx * 1.1, 0.42, dz * 1.1], [dx * 1.75, -0.12, dz * 1.75]], (t) => 0.2 * (1 - 0.72 * t) + 0.02, 4, bark, dark, 0);
+    m.tube([[dx * 0.12, 2.5, dz * 0.12], [dx * 0.55, 1.35, dz * 0.55], [dx * 1.1, 0.42, dz * 1.1], [dx * 1.75, -0.12, dz * 1.75]], (t) => 0.22 * (1 - 0.4 * t) + 0.04, 4, bark, dark, 0);
   }
   const b0 = rnd() * TAU, spots = /** @type {V3[]} */ ([]);
   for (let i = 0; i < 4; i++) {
@@ -84,7 +84,7 @@ function broadGeometry() {
   const a0 = rnd() * TAU;
   for (let i = 0; i < 3; i++) {
     const a = a0 + (i / 3) * TAU + (rnd() - 0.5) * 0.6, dx = Math.cos(a), dz = Math.sin(a);
-    m.tube([[dx * 0.1, 1.2, dz * 0.1], [dx * 0.42, 0.55, dz * 0.42], [dx * 0.85, -0.1, dz * 0.85]], (t) => 0.15 * (1 - 0.7 * t) + 0.02, 4, bark, dark, 0);
+    m.tube([[dx * 0.1, 1.2, dz * 0.1], [dx * 0.42, 0.55, dz * 0.42], [dx * 0.85, -0.1, dz * 0.85]], (t) => 0.17 * (1 - 0.4 * t) + 0.03, 4, bark, dark, 0);
   }
   const b0 = rnd() * TAU;
   for (let i = 0; i < 3; i++) {
@@ -103,7 +103,7 @@ function leanGeometry() {
   m.tube([[0, -0.1, 0], [lx * 0.08, 1.2, lz * 0.08], [lx * 0.36, 2.6, lz * 0.36], [lx * 0.72, 3.8, lz * 0.72], [lx, 4.5, lz]], (t) => 0.32 * (1 - 0.5 * t) + 0.2 * Math.max(0, 1 - t * 8), 5, bark, tip, 0);
   for (let i = 0; i < 2; i++) {
     const a = -0.6 + i * 2.4 + rnd() * 0.4, dx = Math.cos(a), dz = Math.sin(a);
-    m.tube([[dx * 0.1, 1.0, dz * 0.1], [dx * 0.45, 0.45, dz * 0.45], [dx * 0.9, -0.1, dz * 0.9]], (t) => 0.14 * (1 - 0.7 * t) + 0.02, 4, bark, dark, 0);
+    m.tube([[dx * 0.1, 1.0, dz * 0.1], [dx * 0.45, 0.45, dz * 0.45], [dx * 0.9, -0.1, dz * 0.9]], (t) => 0.16 * (1 - 0.4 * t) + 0.03, 4, bark, dark, 0);
   }
   const reach = [1.5, 1.7];
   for (let i = 0; i < 2; i++) {
@@ -121,6 +121,9 @@ const GEOMETRY = { emergent: emergentGeometry, broad: broadGeometry, lean: leanG
 const keptOnLow = (/** @type {Crown} */ c, /** @type {keyof typeof SEEDS} */ kind) => hash01(c.x, c.z, SEEDS[kind] + 91) < 0.5;
 
 /** @type {Plant[]} */ let live = [];
+/** @type {Set<string>} */ let drawn = new Set();
+/** True where the tree at (x, z) has a kit tree right now (the old loose buttress cones of junglepolish.js are left off exactly there: the new trees have their own roots). */
+export const hasBigPlant = (/** @type {number} */ x, /** @type {number} */ z) => drawn.has(`${x},${z}`);
 /**
  * Builds the trees into `scene`. Returns the set of "x,z" keys of the plan's trees that now have a new tree, so jungleparts.js leaves the old drawing off exactly those.
  * @param {import('three').Scene} scene @param {unknown} quality a tier name or quality.js's tier object
@@ -129,6 +132,7 @@ export function drawBigPlants(scene, quality, reducedMotion = false) {
   for (const p of live.splice(0)) { scene.remove(p.object); p.dispose(); }
   const done = new Set(/** @type {string[]} */ ([]));
   const tier = tierName(/** @type {never} */ (quality));
+  drawn = done;
   if (tier === 'lite') return done;
   const plan = crownPlan();
   for (const kind of /** @type {(keyof typeof SEEDS)[]} */ (['emergent', 'broad', 'lean'])) {
@@ -140,6 +144,7 @@ export function drawBigPlants(scene, quality, reducedMotion = false) {
     scene.add(plant.object); live.push(plant);
     for (const c of list) if (tier === 'high' || keptOnLow(c, kind)) done.add(`${c.x},${c.z}`);
   }
+  drawn = done;
   return done;
 }
 

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as P from './jungleplan.js';
-import { COL, paint } from './jungleparts.js';
+import { COL, paint } from './jungleparts.js'; import { hasBigPlant } from './junglebigplants.js';
 
 // Each zone's accent hue (checklist line 4): the ring sun-yellow, the lodge hibiscus pink, the grove mango orange, the river water-blue and white, the canopy orchid purple.
 export const ZONE_ACCENT = Object.freeze({
@@ -89,7 +89,7 @@ export function drawPolish(kit, M) {
   const big = P.scatterTrees().filter((k) => !k.rim && k.s > 1.15 && (k.shape === 'broad' || k.shape === 'emergent'));
   big.forEach((k, i) => {
     const acc = ZONE_ACCENT[zoneNear(k.x, k.z)];
-    for (let r = 0; r < 4; r++) {
+    for (let r = 0; r < (hasBigPlant(k.x, k.z) ? 0 : 4); r++) { // (a tree the kit draws has its own roots, junglebigplants.js)
       const a = (r / 4) * 6.28 + i;
       const root = new THREE.ConeGeometry(0.16 * k.s, 1.3 * k.s, 4, 1, true).scale(1, 1, 0.5).translate(0, 0.65 * k.s, 0).rotateZ(1.2).rotateY(a);
       put(stand(root, k.x, k.z, 0), COL.trunk, r);
