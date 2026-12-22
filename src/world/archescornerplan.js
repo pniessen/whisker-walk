@@ -57,11 +57,5 @@ export function cornerClear(/** @type {Corner} */ c) {
 
 /** The small solid circles (HQ, round two): the log (three along its length, local x -0.9, 0.3, 1.5) and the dead juniper's stump, so a child cannot walk through them. The midden leans on a fin that is solid already. */
 export function cornerColliders() {
-  const out = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
-  for (const c of CORNERS) {
-    if (c.id === 'midden') continue;
-    const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-    for (const d of c.id === 'log' ? [-0.9, 0.3, 1.5] : [0]) out.push({ x: round2(c.x + cs * d), z: round2(c.z - sn * d), r: c.id === 'log' ? 0.3 : 0.35 });
-  }
-  return out;
+  return [CORNERS[0], CORNERS[1]].flatMap((c, i) => (i ? [0] : [-0.9, 0.3, 1.5]).map((d) => ({ x: round2(c.x + Math.cos(c.yaw) * d), z: round2(c.z - Math.sin(c.yaw) * d), r: i ? 0.35 : 0.3 })));
 }
