@@ -117,7 +117,7 @@ export function cloudGeometry(/** @type {ReturnType<typeof cloudPlan>} */ plan) 
   return out;
 }
 
-/** @typedef {{ update: (dt: number, t: number, cat?: unknown) => void, dispose: () => void } & Record<string, any>} Life */
+/** @typedef {{ update: (dt: number, t: number, cat?: unknown) => void, dispose: () => void } & Record<string, unknown>} Life */
 /** Adds the far view to the marsh's life: the ridges and clouds into the scene, the clouds' slow drift into the life's update. Returns the same life, grown. */
 export function addFarView(/** @type {Life} */ life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: Tier } | undefined} */ ctx) {
   const scene = ctx?.scene, level = farLevel(ctx?.tier);
