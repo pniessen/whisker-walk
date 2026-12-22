@@ -24,6 +24,7 @@
   const area = build(scene, {});
   const tier = q.get('tier') === 'low' ? { name: 'low', rung: 3 } : undefined;
   const life = area.life({ scene, audio: null, reducedMotion: q.has('still'), tier });
+  if (before) for (const n of ['castlehill:corners', 'castlehill:corner-ferns']) scene.getObjectByName(n)?.removeFromParent(); // "before" = main's world: the same build without this pass's two objects
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
