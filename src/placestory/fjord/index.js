@@ -170,7 +170,7 @@ export function start(host) {
     },
     // (for the tests)
     get beat() { return beat; },
-    get state() { return { beat, met, hung: hungCount(), floats: foundCount(), echoed, idle }; },
+    get state() { return { beat, met, hung: hungCount(), floats: foundCount(), echoed, idle, told: beat === BEAT.TOLD }; },
   };
   running.now = live;
   return live;

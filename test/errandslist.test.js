@@ -177,3 +177,24 @@ describe('a world errand waiting to be started (play-test 2026-12-22)', () => {
     errands.dispose();
   });
 });
+
+describe('while a place story step is open (play-test 2026-12-22)', () => {
+  it('holds back the dig-up-a-treasure tally and the way to an errand start, so the story line comes first', () => {
+    const goals = createGoals(() => 0.3, null);
+    const world = Object.assign([], { start: { id: 'start', text: 'Hop course: the chalk marks, to the east' } });
+    goals.goals.push({ id: 'dig-treasure', type: 'treasure', text: 'Dig up a treasure' });
+    const open = goalRows(goals, world, true);
+    expect(open.some((g) => g.type === 'treasure')).toBe(false);
+    expect(open.some((g) => /^Hop course/.test(g.text ?? ''))).toBe(false);
+    const shut = goalRows(goals, world, false);
+    expect(shut.some((g) => g.type === 'treasure')).toBe(true);
+    expect(shut.some((g) => /^Hop course/.test(g.text ?? ''))).toBe(true);
+  });
+  it('asks the story host whether a step is open', async () => {
+    const { storyOpen } = await import('../src/goals.js');
+    expect(storyOpen({ story: { cueOpen: () => true } })).toBe(true);
+    expect(storyOpen({ story: { cueOpen: () => false } })).toBe(false);
+    expect(storyOpen({})).toBe(false);
+    expect(storyOpen(null)).toBe(false);
+  });
+});
