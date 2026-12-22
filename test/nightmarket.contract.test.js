@@ -264,7 +264,7 @@ describe('Night Market: the life (slice 2)', () => {
       return out;
     };
     const live = run(false), still = run(true);
-    expect(live.draws).toBeLessThanOrEqual(9); // 8 before the birds-and-insects pass, which adds one draw (the moths) inside the life's group
+    expect(live.draws).toBeLessThanOrEqual(11); // 8 before the undergrowth pass (two more draws: the meadow and the ferns) and the moths, 8 before the birds-and-insects pass, which adds one draw (the moths) inside the life's group
     expect(live.moved).toBe(true);
     expect(live.calls).toBeGreaterThan(0);
     for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
@@ -821,5 +821,53 @@ describe('Night Market: the first view (beauty pass: second storeys, shutters, b
     expect(still.sig).toBe(still2.sig); expect(still.after).toBe(still.sig); expect(full.after).toBe(full.sig); // reduced motion, and the clock, change nothing
     expect(readSource('src/world/nightmarketfront.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(F.FRONT_MAX_TRIS).toBeLessThanOrEqual(1500);
+  });
+});
+
+describe('Night Market: undergrowth (beauty pass, the nature kit)', () => {
+  const UG = () => import('../src/world/nightmarketundergrowth.js');
+  const rig = async (tier, reducedMotion = false) => {
+    const THREE = await import('three');
+    const { createNightmarketUndergrowth } = await UG();
+    const scene = new THREE.Scene();
+    return { scene, green: createNightmarketUndergrowth({ scene, reducedMotion, tier }) };
+  };
+  it('plants the same spots every time, inside the place, off every lane, collider, stall and story point', async () => {
+    const { meadowTufts, fernPlan, UNDERGROWTH } = await UG();
+    expect(meadowTufts()).toEqual(meadowTufts()); expect(fernPlan()).toEqual(fernPlan()); // same seed, same result
+    const spots = [...meadowTufts(), ...fernPlan()];
+    expect(spots.length).toBeGreaterThan(30);
+    const solids = P.nightMarketColliders();
+    for (const s of spots) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.x},${s.z}`).toBeGreaterThan(0.2); // nothing in a lane
+      for (const c of solids) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z}`).toBeGreaterThan(c.r);
+      for (const st of P.STALLS) expect(Math.hypot(s.x - st.x, s.z - st.z)).toBeGreaterThan(UNDERGROWTH.stallClear - 0.1);
+      expect(Math.hypot(s.x - S.x, s.z - S.z)).toBeGreaterThan(3); // nothing between the arrival and the lane ahead
+      expect(G.y(s.x, s.z)).toBe(0); // on the floor, never on the stairs, roof or step
+    }
+  });
+  it('roots every meadow tuft at a wall foot: a wall block within 0.9 m', async () => {
+    const { meadowTufts } = await UG();
+    for (const s of meadowTufts()) {
+      const d = Math.min(...P.BLOCKS.filter((b) => b.h === undefined || b.h >= 2).map((b) => Math.hypot(Math.max(b.x0 - s.x, 0, s.x - b.x1), Math.max(b.z0 - s.z, 0, s.z - b.z1))));
+      expect(d, `${s.x},${s.z}`).toBeLessThanOrEqual(0.9);
+    }
+  });
+  it('caps the cost: two draw calls, 2,500 triangles at most, LOW about half, LITE none', async () => {
+    const full = await rig(null), low = await rig({ name: 'low' }), lowRung = await rig({ rung: 3 }), lite = await rig({ bare: true });
+    const f = full.green.info(), l = low.green.info();
+    expect(f.drawCalls).toBe(2); expect(f.triangles).toBeGreaterThan(1500); expect(f.triangles).toBeLessThanOrEqual(2500);
+    expect(l.triangles).toBeLessThanOrEqual(f.triangles / 2 + 40); expect(lowRung.green.info().triangles).toBe(l.triangles);
+    expect(lite.green.info().drawCalls).toBe(0); expect(lite.scene.children.length).toBe(0);
+    for (const r of [full, low, lowRung, lite]) r.green.dispose();
+  });
+  it('holds one still frame under reduced motion, casts nothing, adds no light and disposes twice', async () => {
+    const still = await rig(null, true), live = await rig(null, false);
+    const snap = (r) => r.scene.children.map((o) => o.children.map((m) => Array.from(m.geometry.attributes.position.array).slice(0, 60).join()).join('|')).join('#');
+    const s0 = snap(still); still.green.update(3, { x: 0, z: 20 }); still.green.update(9, { x: 0, z: 20 });
+    expect(snap(still)).toBe(s0); // steady
+    for (const r of [still, live]) { let lights = 0; r.scene.traverse((o) => { if (o.isLight) lights++; if (o.isMesh) expect(o.castShadow).toBe(false); }); expect(lights).toBe(0); r.green.dispose(); expect(() => r.green.dispose()).not.toThrow(); }
+    expect(readSource('src/world/nightmarketundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
