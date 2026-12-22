@@ -119,7 +119,7 @@ export function lookoutBarrel() {
   for (const y of [2.3, 2.75]) mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.05, 10), lit(0x3f4650), 0, y, 0, g);
   mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 5), lit(0x3f4650), 0, 3.35, 0, g);
   const cat = new THREE.Group();
-  cat.position.set(0, 3.7, 0);
+  cat.position.fromArray([0, 3.7, 0]);
   const wood = lit(0xb99a6a);
   mesh(new THREE.BoxGeometry(0.1, 0.3, 0.55), wood, 0, 0, 0, cat); // the cat's body
   mesh(new THREE.SphereGeometry(0.15, 8, 6), wood, 0, 0.2, 0.3, cat); // its head
@@ -157,7 +157,7 @@ export function railGull() {
   mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), lit(0xe69a3a), -0.07, 0.06, 0.02, body);
   mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), lit(0xe69a3a), 0.07, 0.06, 0.02, body);
   const head = new THREE.Group();
-  head.position.set(0, 0.52, 0.2);
+  head.position.fromArray([0, 0.52, 0.2]);
   body.add(head);
   mesh(new THREE.SphereGeometry(0.11, 8, 6), lit(WHITE, 0.8), 0, 0, 0.02, head);
   mesh(new THREE.ConeGeometry(0.04, 0.2, 5).rotateX(Math.PI / 2), lit(BEAK, 0.6), 0, -0.01, 0.17, head);
