@@ -11,6 +11,7 @@ import { gullPieces, gullGeometry, GULL_JOINTS } from './gullshape.js';
 /** Where the head turns, in the gull's frame (feet at y 0, facing +z). */
 export const GULL_NECK = GULL_JOINTS.head;
 const HAT = 0xefe6cc, HAT_FOLD = 0xd8ccab;
+const PARTS = { BufferGeometry: THREE.BufferGeometry, BufferAttribute: THREE.BufferAttribute, Color: THREE.Color }; // (never the whole namespace: it keeps all of three.js in start-up)
 
 /** Non-indexed with a blank uv, so kit pieces and plain shapes merge. */
 function flat(/** @type {THREE.BufferGeometry} */ g) {
@@ -39,8 +40,8 @@ function paperHat() {
 export function crewGull() {
   const pieces = gullPieces();
   for (const p of pieces) if (p.shut) { p.pos = p.shut.pos; p.nor = p.shut.nor; } // the wings folded along the back (a gull at its post)
-  const body = flat(gullGeometry(THREE, pieces.filter((p) => p.name !== 'head')));
-  const headOnly = flat(gullGeometry(THREE, pieces.filter((p) => p.name === 'head'), { origin: [...GULL_NECK] }));
+  const body = flat(gullGeometry(PARTS, pieces.filter((p) => p.name !== 'head')));
+  const headOnly = flat(gullGeometry(PARTS, pieces.filter((p) => p.name === 'head'), { origin: [...GULL_NECK] }));
   headOnly.computeBoundingBox();
   const bb = /** @type {THREE.Box3} */ (headOnly.boundingBox), crown = bb.max.y - 0.012, mid = (bb.min.z + bb.max.z) / 2 - 0.02;
   const hat = paperHat().translate(0, crown, mid);
