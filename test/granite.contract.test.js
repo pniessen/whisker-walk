@@ -931,3 +931,69 @@ describe('Granite Valley story: the seams (register, card, jobs, save)', () => {
     expect(new Set([0, 1, 2, 3, 4, 5].map((sd) => JSON.stringify(recipes[1].resolve(sd).steps[1].items))).size).toBeGreaterThan(1);
   });
 });
+
+const WF = await import('../src/world/granitewallface.js');
+describe('Granite Valley beauty pass: the great wall as one rounded granite face', () => {
+  const wallMeshes = (scene) => { const out = []; scene.traverse((o) => { if (o.isMesh && o.name === 'granite:wall') out.push(o); }); return out; };
+  const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  it('is the same every time, and it joins the wall mesh that was already there (no new draw call, no light, no collider)', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    build(a); build(b);
+    const wa = wallMeshes(a), wb = wallMeshes(b);
+    expect(wa).toHaveLength(1);
+    expect(JSON.stringify([...wa[0].geometry.attributes.position.array])).toBe(JSON.stringify([...wb[0].geometry.attributes.position.array]));
+    expect(JSON.stringify(WF.taluses())).toBe(JSON.stringify(WF.taluses()));
+    let lights = 0; a.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(P.graniteColliders()).toEqual(colliders);
+    expect(a.children.length).toBe(b.children.length);
+  });
+  it('only ever steps back from the old face plane (so the climb, the gallery, the lookout and the pool stay where they were), and the tops roll above 36 m with a tall nose', () => {
+    for (let x = -80; x <= 78; x += 0.5) {
+      expect(WF.wallRecess(x), `recess ${x}`).toBeLessThanOrEqual(0);
+      for (const y of [0, 5, 12, 25, 33]) expect(WF.faceZ(x, y), `face ${x},${y}`).toBeLessThanOrEqual(P.WALL.face);
+      expect(WF.wallTop(x)).toBeGreaterThan(P.WALL.h - 1);
+    }
+    expect(Math.max(...[-80, -60, 0, 42, 70].map(WF.wallTop))).toBeGreaterThan(P.WALL.h + 8);
+    for (let x = -30; x <= 0; x += 1) expect(WF.faceZ(x, 7), `along the gallery ${x}`).toBeGreaterThan(P.WALL.face - 2.2);
+    for (let x = P.FALLS.x - 2; x <= P.FALLS.x + 2; x += 0.5) expect(WF.faceZ(x, 20)).toBeLessThan(P.FALLS.z + 0.1); // the falls hang in front of the rock
+  });
+  it('keeps its triangles capped (one skin, cracks, streaks, ledges, slabs: under 6,500 in all)', () => {
+    const scene = new THREE.Scene();
+    build(scene);
+    const w = wallMeshes(scene)[0];
+    expect(trisOf(w), `wall triangles ${trisOf(w)}`).toBeLessThan(6500);
+    expect(trisOf(w)).toBeGreaterThan(2500);
+    expect(w.castShadow).toBe(false);
+    expect(WF.faceGeometry().attributes.position.count / 3).toBeLessThan(3000);
+  });
+  it('lays the fallen slabs behind the walkable edge, clear of every collider and path, inside the zone', () => {
+    const t = WF.taluses();
+    expect(t.length).toBeGreaterThan(10);
+    expect(t.length).toBeLessThan(60);
+    for (const s of t) {
+      expect(s.z + s.r * 1.2, `slab ${s.x},${s.z}`).toBeLessThanOrEqual(P.GRANITE_BOUNDS.minZ - 0.1);
+      expect(free({ x: s.x, z: s.z }, 0), `slab ${s.x}`).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0);
+      expect(s.x).toBeGreaterThan(-82);
+      expect(s.x).toBeLessThan(80);
+    }
+  });
+  it('is drawn on every setting (it is the wall itself, not an extra: LOW and LITE see all of it), reads no tier, random number or clock, and keeps the real place names out', () => {
+    const src = readSource('src/world/granitewallface.js');
+    expect(src).not.toMatch(/tier|Math\.random|Date\.now|performance\.now/);
+    expect(src).not.toMatch(/yosemite|el capitan|half dome|national park|\bnps\b/i);
+    const scene = new THREE.Scene();
+    build(scene);
+    expect(wallMeshes(scene)).toHaveLength(1);
+  });
+  it('holds one still picture: nothing in it moves, so reduced motion has nothing to hold', () => {
+    const scene = new THREE.Scene();
+    build(scene);
+    const w = wallMeshes(scene)[0];
+    const before = JSON.stringify([...w.geometry.attributes.position.array.slice(0, 600)]);
+    for (let i = 0; i < 50; i++) scene.updateMatrixWorld(true);
+    expect(JSON.stringify([...w.geometry.attributes.position.array.slice(0, 600)])).toBe(before);
+    expect(w.position.lengthSq()).toBe(0);
+  });
+});

@@ -6,6 +6,7 @@ import * as K from './hollowkit.js';
 import * as P from './graniteplan.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
+import { ST } from './granitestages.js';
 
 const BANDS = [0, 0.2, 0.42, 0.66, 0.86, 1];
 const CRACK = 0x4d443c, STREAK_DARK = 0x4a4038, STREAK_PALE = 0xd8d2c2, LEDGE_TOP = 0xcfc6b2, PINE = 0x2f5a35;
@@ -17,6 +18,7 @@ export function tinyPine(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** 
 
 /** The wall: columns, bands, cracks, streaks, ledges, tiny pines, and the buttresses standing back behind it (taller, paler: the skyline). */
 export function drawWall(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+  if (ST.b?.wall) { /** @type {Function} */ (ST.b.wall)(kit, M); return; } // the lazy stage draws the rock (granitewallface.js); the boxes below are only the fallback
   for (const c of P.wallColumns()) {
     const cz = c.front - P.WALL.depth / 2;
     for (let k = 0; k < 5; k++) {
@@ -42,6 +44,10 @@ export function drawWall(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     }
     for (const t of c.pines) tinyPine(kit, M, 'wall', t.x, t.y, t.z, t.s, c.tone - 0.5);
   }
+  drawButtresses(kit, M);
+}
+
+function drawButtresses(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   // buttresses behind the face: fewer, paler, taller than the face itself, so the top is not a flat line
   [[-60, 45], [-34, 41], [-5, 47], [30, 43], [54, 46], [74, 42]].forEach(([x, h], i) => {
     kit.put('wall', M.paint, K.paint(K.place(new THREE.BoxGeometry(11 + (i % 3) * 3, h, 10), x, h / 2, P.WALL.face - 11), 0xb9b2a4, i * 0.2 - 0.4), { noCast: true });
