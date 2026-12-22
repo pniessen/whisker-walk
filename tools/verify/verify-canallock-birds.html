@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canal Lock birds and insects, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Canal Lock slice 2 (the life; ?nolife=1 draws the place without it, for the before pictures). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/canallock-life-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCanallockStages } from '/src/world/canallockstages.js';
+  import { build } from '/src/world/canallock.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCanallockStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = new URLSearchParams(location.search).get('nolife') ? null : area.life({ reducedMotion: false });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = { 'path-spawn': [-52, 24, N], 'tow-east': [-44, 4.6, E], 'tow-lock': [-14, 5, E], 'garden': [47, 7, S], 'cat-pond': [-36, 5, N], 'close-bank': [-30, 3.2, N, -0.12], 'close-garden': [52, 5.2, S, -0.1] };
+  const CAMS = { 'close-heron': [-47, 1.4, 5.2, -43, 1.0, 1.6], 'overview-life': [-30, 24, 24, -35, 0, 3] };
+  let clock = 0;
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [px, py, pz, tx, ty, tz] = CAMS[name];
+      camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz);
+      if (scene.fog) scene.fog.far = 2000; // the overview sees through the mist
+      cat.position.set(-100, 0, -100);
+    } else {
+      const [x, z, deg, up] = SPOTS[name];
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, area.ground.y(x, z), z);
+      cat.rotation.y = (deg * Math.PI) / 180;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+        clock += 1 / 30;
+      }
+      if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
+        const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+        camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+      }
+    }
+    if (life) { for (let i = 0; i < 90; i++) life.update(1 / 30, i / 30, { x: cat.position.x, z: cat.position.z }); }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
