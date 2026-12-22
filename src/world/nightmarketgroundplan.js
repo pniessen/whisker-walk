@@ -13,7 +13,7 @@ const B = P.NIGHTMARKET_BOUNDS;
 const G = P.NIGHTMARKET_GROUND;
 export const GROUND = Object.freeze({
   /** Mid height of a slab's top above the floor (m): over the trail ribbon (y 0.01), under the lantern pools (y 0.05). */
-  slabY: 0.033, tilt: 0.022, pillow: 0.006, joint: 0.045,
+  slabY: 0.033, tilt: 0.022, pillow: 0.006, joint: 0.06,
   /** A slab's middle must lie this far inside a lane's edge (m). */
   inset: 0.3,
   gutterW: 0.3, gutterOff: 0.22,
@@ -67,6 +67,7 @@ export function slabPlan() {
 export function puddlePlan() {
   /** @type {Puddle[]} */
   const out = [];
+  /** @type {{ x: number, z: number, k: number, front?: string, seg?: readonly number[], w?: number }[]} */
   const spots = [...P.STALLS.map((s, i) => ({ x: s.x, z: s.z, k: i, front: s.side })), ...P.PATHS.flatMap((g, gi) => g.segs.map((s, si) => ({ x: s[0], z: s[1], k: 100 + gi * 7 + si, seg: s, w: g.w })))];
   for (const s of spots) {
     const tries = s.seg ? Math.max(1, Math.floor(Math.hypot(s.seg[2] - s.seg[0], s.seg[3] - s.seg[1]) / 7)) : 1;
@@ -83,6 +84,7 @@ export function puddlePlan() {
         if (hash01(s.k, 3, 925) > 0.45) continue; // not every stall
       }
       if (!inBox(x, z, 1) || !flat(x, z) || !clearOfSolids(x, z, 0.3) || P.pathGap(x, z) > 1.4 || P.pathGap(x, z) < -0.9) continue;
+      if (out.some((q) => Math.hypot(q.x - x, q.z - z) < 1.6)) continue; // never two pools on one spot
       out.push(Object.freeze({ x: r2(x), z: r2(z), r: r2(0.35 + hash01(x, z, 926) * 0.35), stretch: r2(1 + hash01(x, z, 927) * 0.4), yaw: r2(hash01(x, z, 928) * Math.PI), wob: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => r2(0.8 + hash01(x + n, z, 929) * 0.3)) }));
     }
   }

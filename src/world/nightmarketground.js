@@ -41,7 +41,7 @@ const mark = (/** @type {THREE.Mesh} */ m, /** @type {string} */ name) => {
 function slab(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @type {number[]} */ col, /** @type {import('./nightmarketgroundplan.js').Slab} */ s) {
   const hw = s.w / 2, hd = s.d / 2, Y = G.GROUND.slabY;
   const at = (/** @type {number} */ lx, /** @type {number} */ lz, /** @type {number} */ lift = 0) => [s.x + lx, Y + s.tx * lx + s.tz * lz + lift, s.z + lz];
-  const corner = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, lz], i) => at(lx + s.j[i * 2 % 8] * 1.2, lz + s.j[(i * 2 + 1) % 8] * 1.2));
+  const corner = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, lz], i) => at(lx + s.j[i * 2 % 8] * 0.4, lz + s.j[(i * 2 + 1) % 8] * 0.4));
   const mid = at(0, 0, s.pillow);
   const body = rgb(s.colour, s.dark), rim = [0, 1, 2, 3].map((i) => rgb(s.colour, s.dark * (0.5 + 0.34 * Math.abs(s.j[(i * 2 + 1) % 8] * 11)))); // each corner takes its own grime: a stain, not a flat tone
   for (let i = 0; i < 4; i++) tri(pos, nor, col, [corner[i], corner[(i + 1) % 4], mid], [rim[i], rim[(i + 1) % 4], body]);
@@ -59,7 +59,7 @@ function leaf(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @typ
 
 /** One puddle: an uneven twelve-sided fan, dark at the rim, with a warm gleam of lantern light in the middle. */
 function puddle(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @type {number[]} */ col, /** @type {import('./nightmarketgroundplan.js').Puddle} */ p) {
-  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), Y = 0.04;
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), Y = 0.062; // over the highest stone (0.056)
   const N = p.wob.length, ring = p.wob.map((w, i) => { const a = (i / N) * Math.PI * 2, u = Math.cos(a) * p.r * w * p.stretch, v = Math.sin(a) * p.r * w; return [p.x + u * c - v * s, Y, p.z + u * s + v * c]; });
   const mid = [p.x, Y, p.z], dark = rgb(0x403a4c), gleam = rgb(0xb89272, 0.95);
   for (let i = 0; i < N; i++) tri(pos, nor, col, [mid, ring[i], ring[(i + 1) % N]], [gleam, dark, dark]);
@@ -74,7 +74,8 @@ function gutter(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @t
 }
 
 /** The items of `list` with the even ones first, then the odd ones: so the first half of what is drawn is every other item, still spread over the whole place. */
-const evensFirst = (/** @type {readonly any[]} */ list) => [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)];
+/** @template T @param {readonly T[]} list @returns {[T[], T[]]} */
+function evensFirst(list) { return [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)]; }
 
 /** The whole ground: one group of two meshes. `group.userData.half` is how many vertices of each mesh make its even half (what LOW draws). */
 export function createNightmarketGround() {

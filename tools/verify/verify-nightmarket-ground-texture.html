@@ -24,6 +24,8 @@
   const life = area.life({ reducedMotion: false, tier: null });
   if (new URLSearchParams(location.search).has('noground')) scene.getObjectByName('nightmarket:ground').visible = false; // the before pictures: the same life, without the new ground
   scene.environment = env;
+  const hide = new URLSearchParams(location.search).get('hide'); // a diagnostic: ?hide=wet or ?hide=paving
+  if (hide) scene.getObjectByName(`nightmarket:${hide}`).visible = false;
   const sun = createSun();
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -41,7 +43,7 @@
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
     'gate-lane': [0, 20, N], 'main-east': [-6, 6, E], square: [-4, 6, W], 'steam-lane': [-14, 2, N], 'tea-alley': [16, 0, N],
-    close: [6, 6, E, [7.2, 0.9, 6.4], [3.5, 0, 6]], 'close-square': [-12, 5, W, [-9.5, 0.8, 5.3], [-14, 0, 6]],
+    'shard-look': [-14, -2, N, [-14, 1.0, -5], [-14, 0, -8]], close: [6, 6, E, [7.2, 0.9, 6.4], [3.5, 0, 6]], 'close-square': [-12, 5, W, [-9.5, 0.8, 5.3], [-14, 0, 6]],
   };
 
   let clock = 0;
