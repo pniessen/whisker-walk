@@ -151,17 +151,17 @@ function wearWall(/** @type {ReturnType<typeof createOut>} */ out, /** @type {()
     if (!ok(w.u)) continue;
     out.quad('frame', f, w.u - 0.46, w.y - 0.58, w.u + 0.46, w.y + 0.58, 0.04, col(0x4a3828, 0.9 + rnd() * 0.3));
     out.quad('sill', f, w.u - 0.55, w.y - 0.69, w.u + 0.55, w.y - 0.58, 0.07, col(WOOD, 0.85 + rnd() * 0.3));
-    if (rnd() < 0.8) { const len = 0.5 + rnd() * 0.8, dx = (rnd() - 0.5) * 0.3, y = w.y - 0.67; out.tri('streak', f, [[w.u - 0.2 + dx, y], [w.u + dx * 0.5, y - len], [w.u + 0.2 + dx, y]], 0.016, wall.clone().multiplyScalar(0.76), wall.clone().multiplyScalar(0.97)); }
+    rnd(); rnd(); rnd(); // (the old rain streak below each sill is gone: on the pale lime-wash panels it showed as a hard dark mark; the stream of numbers stays as it was)
   }
-  // streaks from the eaves in the gaps, and patches where the plaster fell and the brick shows
+  // marks on the dark wall only (the pale panels of the landmark pass cover the rest, 1.25 m up to 0.45 m under the eave, and carry none): short streaks from the eaves into the timber plate's shadow, and low patches where the plaster fell and the brick shows
   for (let u = 0.8; u < L - 0.8; u += 3.2 + rnd() * 1.6) {
     if (!ok(u)) continue;
-    const len = 0.5 + rnd() * 0.9;
+    const len = 0.2 + rnd() * 0.2;
     out.tri('streak', f, [[u - 0.2, h], [u, h - len], [u + 0.2, h]], 0.016, wall.clone().multiplyScalar(0.74), wall.clone().multiplyScalar(0.95));
   }
   for (let u = 1.2; u < L - 1.2; u += 5.5 + rnd() * 3) {
     if (!ok(u)) continue;
-    const hi = rnd() < 0.5, cv = hi ? h - 0.75 - rnd() * 0.3 : 1.05 + rnd() * 0.25, ru = 0.45 + rnd() * 0.3, rv = 0.32 + rnd() * 0.2, b = mix(wall, col(BRICK[Math.floor(rnd() * 3)], 0.85 + rnd() * 0.2), 0.3);
+    const cv = 0.62 + rnd() * 0.12, ru = 0.45 + rnd() * 0.3, rv = 0.2 + rnd() * 0.08, b = mix(wall, col(BRICK[Math.floor(rnd() * 3)], 0.85 + rnd() * 0.2), 0.3);
     out.poly('patch', f, u, cv, ru, rv, 0.012, b, 8, wall); // where the plaster thinned: a faint brick warmth that fades into the wall's own colour at the rim (no hard patch)
   }
 }
