@@ -7,7 +7,8 @@ import { drawGrass } from './treehousegrass.js';
 import { drawTrim } from './treehousetrim.js';
 import { skyPatch } from './treehouseglow.js';
 import { drawTales } from './treehousetales.js';
+import { drawRock } from './treehouserock.js'; // the oak's bark, roots, moss and lichen (beauty pass: rock and bark)
 
 // Round two (2026-11-27): realistic trees, shrubs, the leaf canopy and the houses' dressing (treehousenature.js), then grass (treehousegrass.js); treehouse.js leaves its plain rim, ferns and canopy out when this is in.
-function draw(kit, M) { skyPatch(M); drawBeauty(kit, M); drawNature(kit, M); drawGrass(kit, M); drawTrim(kit, M); drawTales(kit, M); }
+function draw(kit, M) { skyPatch(M); drawBeauty(kit, M); drawNature(kit, M); drawGrass(kit, M); drawTrim(kit, M); drawTales(kit, M); drawRock(kit, M); }
 Object.assign(ST, { lift: Object.freeze({ draw }) });

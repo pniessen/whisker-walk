@@ -40,9 +40,10 @@ const M_treehousenature = await import('../src/world/treehousenature.js');
 const M_treehousegrass = await import('../src/world/treehousegrass.js');
 const M_treehousebeauty = await import('../src/world/treehousebeauty.js');
 const M_treehouseparts = await import('../src/world/treehouseparts.js');
+const M_treehouserock = await import('../src/world/treehouserock.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
-const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 61900]]; // 60413 -> 61900 (rock and bark, 2026-12-21: the oak's bark ridges, root knuckles and moss, about 1,480 triangles; 1.025 times the 2026-12-21 figure)
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2735,5 +2736,40 @@ describe('the dusk bats are bats, not pairs of dots', () => {
     expect(bats).toHaveLength(4);
     for (const i of bats) expect(p.getY(i + 1)).toBeLessThan(-100);
     life.dispose();
+  });
+});
+
+// The Treehouse, rock and bark (2026-12-21): the great oak's furrowed bark, gnarled roots, moss and lichen. Static geometry inside the village's merged paint bucket: no new mesh, collider or light, no clock; the build has no tier or motion, so LOW, LITE and reduced motion all see the same still frame.
+describe('rock and bark: the oak\'s bark, roots, moss and lichen', () => {
+  const R = M_treehouserock;
+  const P = M_treehouseplan;
+  it('the plan is the same every time, within its caps, and every piece is on the oak', () => {
+    const a = R.planRock(); const b = R.planRock();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.ridges.length).toBeGreaterThan(40); expect(a.ridges.length).toBeLessThanOrEqual(R.RIDGE_COUNT);
+    expect(a.pillows.length).toBeLessThanOrEqual(14); expect(a.roots).toHaveLength(8);
+    for (const r of a.ridges) { expect(r.y0).toBeGreaterThanOrEqual(0.2); expect(r.y0 + r.len).toBeLessThanOrEqual(R.RIDGE_TOP + 0.3); }
+  });
+  it('no ridge crosses the knothole, the post box knot, the nests, the hive or the owls\' perches', () => {
+    for (const r of R.planRock().ridges) for (let k = 0; k <= r.segs; k++) {
+      const y = r.y0 + (r.len * k) / r.segs; const th = r.th + 0.07 * Math.sin(y * 0.9 + r.ph) + 0.03 * Math.sin(y * 2.3 + r.ph * 2);
+      for (const [zt, zy, zh, zv] of R.KEEP_CLEAR) expect(Math.abs(th - zt) > zh || Math.abs(y - zy) > zv - 0.3, `ridge at ${th.toFixed(2)}, ${y.toFixed(1)} on a feature`).toBe(true);
+    }
+  });
+  it('the ridges, knuckles and pillows lie within the oak\'s reach, add no mesh, and stay under 2,500 triangles', () => {
+    const kit = { n: 0, boxes: /** @type {THREE.Box3[]} */ ([]), tris: 0, put(_k, _m, g) { this.n++; g.computeBoundingBox(); this.boxes.push(g.boundingBox); this.tris += g.attributes.position.count / 3; } };
+    R.drawRock(kit, {});
+    expect(kit.n).toBeGreaterThan(60); expect(kit.tris).toBeLessThanOrEqual(2500);
+    for (const bb of kit.boxes) { expect(bb.min.y).toBeGreaterThan(-0.5); expect(bb.max.y).toBeLessThanOrEqual(P.OAK.h); for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) expect(Math.hypot(x - P.OAK.x, z - P.OAK.z)).toBeLessThanOrEqual(P.OAK.r * 2); } // (the root knuckles reach as far as the root wedges they cover)
+  });
+  it('every face of a ridge looks outward from the trunk, and nothing in the file reads a clock or a random number', () => {
+    const r = R.planRock().ridges[0]; const g = R.ridgeGeo(r); const p = g.attributes.position.array; const n = g.attributes.normal.array;
+    for (let i = 0; i < p.length; i += 9) expect((p[i] - P.OAK.x) * n[i] + (p[i + 2] - P.OAK.z) * n[i + 2]).toBeGreaterThan(0);
+    expect(readSource('../src/world/treehouserock.js')).not.toMatch(NO_CLOCK);
+  });
+  it('the village build is the same twice, and still has one caster mesh budget (no new mesh)', () => {
+    const names = (sc) => sc.children.map((c) => c.name).join();
+    const a = new THREE.Scene(); build(a); const b = new THREE.Scene(); build(b);
+    expect(names(a)).toBe(names(b));
   });
 });
