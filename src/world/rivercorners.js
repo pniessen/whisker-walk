@@ -22,6 +22,11 @@ export const CORNERS = Object.freeze({
 });
 export const CORNER_FERNS = Object.freeze([[41.7, 35.6], [37.0, 36.5], [17.1, 40.9]].map((p) => Object.freeze(p)));
 export const MAX_CORNER_TRIANGLES = 2500;
+/** Small round colliders under the log, the stump and the boulders (0.25 to 0.5 m), so the cat walks round them. */
+export const CORNER_COLLIDERS = Object.freeze([
+  { x: 40.3, z: 36.4, r: 0.4 }, { x: 38.8, z: 36.8, r: 0.4 }, { x: 39.0, z: 43.0, r: 0.45 },
+  { x: 17.7, z: 40.2, r: 0.5 }, { x: 18.75, z: 40.9, r: 0.35 }, { x: 16.75, z: 39.65, r: 0.25 },
+].map((c) => Object.freeze(c)));
 
 /** @param {Tris} t @param {boolean} hi */
 function addLog(t, hi) {

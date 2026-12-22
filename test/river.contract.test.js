@@ -97,7 +97,7 @@ const area = build(scene);
 describe('River contract: riverdress.js marsh dressing', () => {
   it('gameplay data is byte-identical', () => {
     expect(createHash('sha256').update(GAMEPLAY(area)).digest('hex'))
-      .toBe('2e9113dcf19895e95233d2ad9cbe63492506334e47f4ab0b8bd96796b2910599');
+      .toBe('090ada53be7c1286171840a5a33b1c3daa9d86ebffc6d6809643b37a6f183a0c');
   });
 
   it('every tussock, cattail and shrub keeps off paths, finds, decks, spawn and the camp', () => {
@@ -1954,7 +1954,7 @@ describe('River contract: cloud shadows (G-2)', async () => {
 
 // ---------- the River's nature corners (2026-12-22, src/world/rivercorners.js) ----------
 describe('River nature corners: an alder log, a mossy stump with a nest, river boulders', async () => {
-  const { addRiverCorners, CORNERS, CORNER_FERNS, MAX_CORNER_TRIANGLES } = await import('../src/world/rivercorners.js');
+  const { addRiverCorners, CORNERS, CORNER_FERNS, CORNER_COLLIDERS, MAX_CORNER_TRIANGLES } = await import('../src/world/rivercorners.js');
   const river = await import('../src/world/river.js');
   const { inWater } = await import('../src/world/builder.js');
   const segD = (x, z, [x1, z1, x2, z2]) => {
@@ -2014,12 +2014,23 @@ describe('River nature corners: an alder log, a mossy stump with a nest, river b
       expect(river.RIVER_KEEP_CLEAR.some(([kx, kz]) => Math.hypot(x - kx, z - kz) < 1.2)).toBe(false);
       expect(Math.hypot(x - river.SPAWN.x, z - river.SPAWN.z)).toBeGreaterThan(3.5);
       expect(trunks.some((t) => Math.hypot(x - t.x, z - t.z) < 0.8 * t.scale)).toBe(false);
-      expect(area.colliders.some((k) => Math.hypot(x - k.x, z - k.z) < k.r)).toBe(false);
+      expect(area.colliders.filter((k) => !CORNER_COLLIDERS.includes(k) && !CORNER_COLLIDERS.some((q) => q.x === k.x && q.z === k.z)).some((k) => Math.hypot(x - k.x, z - k.z) < k.r)).toBe(false);
     }
     for (const [x, z] of [CORNERS.log.a, CORNERS.log.b, [CORNERS.stump.x, CORNERS.stump.z], [CORNERS.stones.x, CORNERS.stones.z]]) {
       const edge = Math.min(...river.RIVER_PATHS.map((s) => segD(x, z, s))) - 1.5;
       expect(edge).toBeGreaterThan(0.2);
       expect(edge).toBeLessThan(4.2);
+    }
+  });
+
+  it('gives the log, the stump and the boulders small colliders (0.25 to 0.5 m), in the area and 1 m clear of every path', () => {
+    const area = river.build(new THREE.Scene(), {});
+    expect(CORNER_COLLIDERS.length).toBe(6);
+    for (const q of CORNER_COLLIDERS) {
+      expect(q.r).toBeGreaterThanOrEqual(0.25);
+      expect(q.r).toBeLessThanOrEqual(0.5);
+      expect(area.colliders.some((k) => k.x === q.x && k.z === q.z && k.r === q.r)).toBe(true);
+      expect(Math.min(...river.RIVER_PATHS.map((s) => segD(q.x, q.z, s))) - 1.5 - q.r).toBeGreaterThan(1);
     }
   });
 

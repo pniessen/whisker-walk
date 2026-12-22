@@ -12,6 +12,7 @@ import {
 } from './river.js';
 import { riverBeautyParts } from './riverbeauty.js';
 import { addRiverCorners } from './rivercorners.js';
+export { CORNER_COLLIDERS } from './rivercorners.js';
 import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './riverclumps.js';
 
 // =============================================================================

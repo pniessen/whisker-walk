@@ -15,7 +15,7 @@ import { addCamp } from './camp.js';
 import { tintGround } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps,
+  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps, CORNER_COLLIDERS,
 } from './riverdress.js';
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
 import { phrase } from '../clanphrases.js';
@@ -713,7 +713,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // --- the camp -------------------------------------------------------------------
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
-  addCamp(scene, { colliders }, 'river');
+  addCamp(scene, { colliders }, 'river'); for (const c of CORNER_COLLIDERS) addC(c.x, c.z, c.r); // the nature corners' small colliders (rivercorners.js)
 
   // --- the marsh dressing -------------------------------------------------------
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
