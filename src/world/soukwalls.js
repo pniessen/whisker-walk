@@ -231,7 +231,7 @@ export function buildWalls(rung) {
   for (const [F, u0, u1] of /** @type {[Frame, number, number][]} */ ([[YARD_W, -29.1, -8.2], [YARD_E, -29.1, -8.2], [YARD_N, -11.7, 11.7], [YARD_SW, -12.2, -3.6], [YARD_SE, 3.6, 12.2]])) {
     plaster(s, F, u0, u1, low ? 9 : 4.8, rows);
     solid(s, mapOf(F), [u0, u1], [TOP - 0.18, TOP], [0, 0.1], STONE[F.id % STONE.length], { k: 1.05 }); // a plain stone coping line under the roof's edge
-    solid(s, mapOf(F), [u0, u1], [0, 0.3], [0, 0.07], STONE[F.id % STONE.length], { k: 0.9, g: [0.7, 1] });
+    solid(s, mapOf(F), [u0, u1], [0, 0.26], [0, 0.07], STONE[F.id % STONE.length], { k: 0.9, g: [0.7, 1] });
   }
   return { pos: s.pos, col: s.col, tris: s.pos.length / 9, marks };
 }
