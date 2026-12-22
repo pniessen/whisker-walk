@@ -6,6 +6,7 @@ import * as P from './mangroveboardwalkplan.js';
 import * as K from './hollowkit.js';
 import { drawBoardwalk } from './mangroveboardwalkdraw.js';
 import { drawNature } from './mangroveboardwalknature.js';
+import { createMangroveBoardwalkLife } from './mangroveboardwalklife.js';
 
 export const WATER_Y = 0.0; // the shallow sea and stream at low tide (the plan's WATER.low): every walkable root and the ribbon stand above it
 export const MUD_Y = -0.35; // the mud under the water
@@ -31,4 +32,5 @@ ST.b = Object.freeze({
     drawWater(scene);
   },
   colliders: () => P.mangroveColliders(),
+  life: (/** @type {Parameters<typeof createMangroveBoardwalkLife>[0]} */ ctx) => createMangroveBoardwalkLife(ctx),
 });
