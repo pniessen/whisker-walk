@@ -160,7 +160,8 @@ describe('with the switch on, the core did not move', () => {
     // today's Moor, as test/budget.test.js counts it
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
-    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 64890 });
+    // undergrowth pass (2026-12-22): +2 meshes (the kit's meadow and tormentil drifts, 'moor:undergrowth'), 64,890 -> 65,018 (one plant's geometry each; the worst-spot ceiling 70,000 -> 70,200 for it, 0.3 percent)
+    expect(off).toEqual({ meshes: 89, casters: 47, triangles: 65018 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
@@ -670,7 +671,7 @@ describe('something to find', () => {
 // territories' 70,000, the meshes and casters about 5% over the measure.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Moor puts on screen at once', () => {
-  const CEILING = { meshes: 119, casters: 55, triangles: 70000 };
+  const CEILING = { meshes: 119, casters: 55, triangles: 70200 };
   const built = buildMoor(true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);
@@ -689,13 +690,13 @@ describe('the budget, switch on: the most the Moor puts on screen at once', () =
     expect(worst.z).toBeLessThan(-50);
   });
 
-  it('nowhere a cat can stand draws more than 125 meshes, 59 casters or 70,000 triangles', () => {
+  it('nowhere a cat can stand draws more than 125 meshes, 59 casters or 70,200 triangles', () => {
     for (let x = -50; x <= 50; x += 5) {
       for (let z = -90; z <= 50; z += 5) {
         const s = m.at(x, z, LAYERS);
         expect(s.meshes, `${x},${z}`).toBeLessThanOrEqual(125);
         expect(s.casters, `${x},${z}`).toBeLessThanOrEqual(59);
-        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(70000);
+        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(70200);
       }
     }
   });

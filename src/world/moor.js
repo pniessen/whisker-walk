@@ -12,10 +12,10 @@ import { addCamp } from './camp.js';
 import { tintGround } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones,
+  addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones, fitsMoor,
 } from './moordress.js';
 import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js';
-import { growOn } from '../grow.js';
+import { growOn } from '../grow.js'; import { addUndergrowth } from './moorundergrowth.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
 
@@ -726,7 +726,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // Looks only, last: the rolling tint's sheep paths and shingle (groundPaint),
   // and the clitter, boulders, shore stones, moor grass and far tors
   // (dressing). Every Three object in it draws its uuid from a local stream.
-  const dress = withLocalUuids('moor-dressing', () => addMoorDressing(scene));
+  const dress = withLocalUuids('moor-dressing', () => addMoorDressing(scene)); withLocalUuids('moor-undergrowth', () => addUndergrowth(scene, waterFx[0], { fits: fitsMoor, heather: moorHeather(), gorse: moorGorse(), tier: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false })); // the kit's verge drifts (moorundergrowth.js)
   // MOR-2: what stands on the ground wears its shade (heather, gorse, rocks, tors, dressing), so nothing glows inside a shadow
   for (const o of [...shaded, dress.dressing]) shadeProps(o, groundMesh);
 
