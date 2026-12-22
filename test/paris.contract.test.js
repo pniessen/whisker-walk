@@ -740,7 +740,6 @@ describe('The Zinc Quays (Paris) beauty pass: wind and motion (pariswind.js)', (
   const Wm = async () => await import('../src/world/pariswind.js');
   const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
   const windMesh = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('pariswind:cloth-and-leaves'));
-  const bargeOf = (/** @type {THREE.Scene} */ sc) => { const out = /** @type {THREE.Object3D[]} */ ([]); sc.traverse((o) => { if (o.name === 'parisb:barge') out.push(o); }); return out; };
   it('gives the same leaves and cloth every time (seeded, no random number, no clock, no light, nothing emissive)', async () => {
     const W = await Wm();
     expect(W.leafPlan()).toEqual(W.leafPlan());
@@ -779,7 +778,7 @@ describe('The Zinc Quays (Paris) beauty pass: wind and motion (pariswind.js)', (
     for (const f of cloth.flags) expect(f.y).toBeGreaterThan(2.5);
     expect(cloth.flags.length).toBeGreaterThanOrEqual(40);
   });
-  it('keeps to its budget: at most 500 net triangles, one new draw call (the barge keeps its own), LOW at most half, LITE none', async () => {
+  it('keeps to its budget: at most 500 net triangles, one new draw call, LOW at most half, LITE none', async () => {
     const W = await Wm();
     const high = tris(W.windGeometry('high')), low = tris(W.windGeometry('low'));
     expect(high).toBeLessThanOrEqual(500);
@@ -790,7 +789,6 @@ describe('The Zinc Quays (Paris) beauty pass: wind and motion (pariswind.js)', (
     const life = /** @type {any} */ (area.life({ scene: s })), m = windMesh(s);
     expect(m).toBeDefined(); expect(tris(m.geometry)).toBe(high);
     expect(m.castShadow).toBe(false);
-    expect(bargeOf(s)).toHaveLength(1);
     life.dispose();
     expect(windMesh(s)).toBeUndefined();
     const lo = area.life({ scene: s, tier: { name: 'low' } });
@@ -798,25 +796,20 @@ describe('The Zinc Quays (Paris) beauty pass: wind and motion (pariswind.js)', (
     lo.dispose();
     const lite = area.life({ scene: s, tier: { bare: true } });
     expect(windMesh(s)).toBeUndefined();
-    expect(bargeOf(s).length).toBeGreaterThan(0); // (a thing rebuilt stays on every setting)
     lite.dispose();
   });
-  it('rocks the barge and moves the cloth with the life\'s clock, and holds one still frame (cloth leaning, leaves lying, barge level) under reduced motion', async () => {
-    const W = await Wm();
-    for (let t = 0; t < 60; t += 0.37) { const q = W.bargePose(t); expect(Math.abs(q.roll)).toBeLessThan(0.03); expect(Math.abs(q.pitch)).toBeLessThan(0.012); expect(Math.abs(q.bob)).toBeLessThan(0.03); }
-    const s = new THREE.Scene(), area = build(s), life = /** @type {any} */ (area.life({ scene: s, reducedMotion: true })), u = windMesh(s).material.userData.windUniforms, barge = bargeOf(s)[0];
-    const before = [u.uT.value, u.uLie.value, barge.rotation.x, barge.position.y];
+  it('moves the cloth with the life\'s clock, and holds one still frame (cloth leaning, leaves lying) under reduced motion', async () => {
+    const s = new THREE.Scene(), area = build(s), life = /** @type {any} */ (area.life({ scene: s, reducedMotion: true })), u = windMesh(s).material.userData.windUniforms;
+    const before = [u.uT.value, u.uLie.value];
     for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x: 0, z: 20 });
-    expect([u.uT.value, u.uLie.value, barge.rotation.x, barge.position.y]).toEqual(before);
-    expect(u.uLie.value).toBe(1); expect(barge.rotation.x).toBe(0);
+    expect([u.uT.value, u.uLie.value]).toEqual(before);
+    expect(u.uLie.value).toBe(1);
     life.dispose();
-    const s2 = new THREE.Scene(), live = /** @type {any} */ (build(s2).life({ scene: s2 })), u2 = windMesh(s2).material.userData.windUniforms, b2 = bargeOf(s2)[0];
+    const s2 = new THREE.Scene(), live = /** @type {any} */ (build(s2).life({ scene: s2 })), u2 = windMesh(s2).material.userData.windUniforms;
     expect(u2.uLie.value).toBe(0);
     live.update(0.1, 0.1, undefined); const t1 = u2.uT.value;
     for (let i = 0; i < 20; i++) live.update(0.1, 0.2 + i * 0.1, undefined);
     expect(u2.uT.value).toBeGreaterThan(t1);
-    expect(b2.rotation.x).not.toBe(0);
     live.dispose();
-    expect(b2.rotation.x).toBe(0);
   });
 });

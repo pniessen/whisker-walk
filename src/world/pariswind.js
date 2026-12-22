@@ -3,15 +3,11 @@
 //    and flutters in the same slow gusts that travel across the place (the shader's small vertex sway; the anchored edge never moves);
 //  - thirty-six plane leaves, 14 cm across, five-lobed, green turning to ochre, let go from the ten crowns the cat passes closest, drift down along the wind turning over, and lie a while where they
 //    land before the next one lets go (a falling leaf and a leaf on the stones are the same leaf, so a still frame under reduced motion is the leaves lying where they fell, never one hung in the air);
-//  - the moored barge, redrawn as its own mesh (it was merged into the kit's static pieces), rocks a degree or so on the river and bobs a hand's breadth, slowly.
-// The leaves and the cloth are ONE merged, non-casting mesh with one lit material and one small shader patch: no collider, no light, no texture, no words; seeded by hash01 only; the barge is one mesh
-// replacing the kit's static barge (so +1 draw call net). LOW draws half the leaves and the front valance only, LITE (bare, rung 7 or more) none of it; the barge stands on every setting, rocking on all but LITE
-// and reduced motion. The clock is the life's own; reduced motion holds the cloth at a mid-breeze lean and every leaf on the ground. Part of the lazy stage (parisstageb.js).
+// The leaves and the cloth are ONE merged, non-casting mesh with one lit material and one small shader patch: no collider, no light, no texture, no words; seeded by hash01 only. LOW draws half the leaves and the front valance only, LITE (bare, rung 7 or more) none of it.
+// The clock is the life's own; reduced motion holds the cloth at a mid-breeze lean and every leaf on the ground. Part of the lazy stage (parisstageb.js).
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import * as P from './parisplan.js';
-import * as K from './hollowkit.js';
-import { box } from './pariskit.js';
 import { airLevel } from './parisair.js';
 import { crownPlan } from './parisplants.js';
 import { litMaterial } from '../render/materials.js';
@@ -175,33 +171,12 @@ function windMaterial() {
   return m;
 }
 
-/** The moored barge as ONE mesh named `parisb:barge`, its geometry about its own middle so it can rock (it was four boxes merged into the kit's static pieces; the same four boxes, the same colours). */
-export function addBarge(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof import('./pariskit.js').parisMaterials>} */ M) {
-  const B = P.BARGE, kit = K.createKit('parisb');
-  box(kit, M, 'barge', B.x, 0.0, B.z, 9, 0.9, 2.4, 0x2f4a4a, B.yaw);
-  box(kit, M, 'barge', B.x - 0.5, 0.9, B.z, 3.4, 1.3, 1.8, 0xd9cfae, B.yaw);
-  box(kit, M, 'barge', B.x - 0.5, 2.2, B.z, 3.8, 0.1, 2.2, 0x8a3b3b, B.yaw);
-  box(kit, M, 'barge', B.x + 3, 0.9, B.z, 2.2, 0.35, 1.5, 0x6b5a3a, B.yaw); // a heap of crates
-  const [mesh] = kit.meshes();
-  mesh.geometry.translate(-B.x, 0, -B.z);
-  mesh.position.set(B.x, 0, B.z);
-  mesh.userData.noCast = !mesh.castShadow;
-  scene.add(mesh);
-  return mesh;
-}
-
-/** The barge's pose at clock T: a slow roll about its long axis, a slower pitch, a hand's breadth of bob. Pure. */
-export function bargePose(/** @type {number} */ t) {
-  return { roll: 0.02 * Math.sin(t * 0.85) + 0.006 * Math.sin(t * 2.1 + 1), pitch: 0.008 * Math.sin(t * 0.62 + 2), bob: 0.025 * Math.sin(t * 1.05 + 0.5) };
-}
-
-/** Adds the breeze to the place's life: the leaves and cloth into the scene, their clock and the barge's rocking into the life's update. Returns the same life, grown. */
+/** Adds the breeze to the place's life: the leaves and cloth into the scene, their clock into the life's update. Returns the same life, grown. */
 export function addWind(/** @type {Life} */ life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: Tier }} */ ctx) {
   const scene = ctx?.scene, level = windLevel(ctx?.tier), still = !!ctx?.reducedMotion;
   const state = { level, triangles: 0, t: 0 };
   /** @type {THREE.Mesh | null} */ let mesh = null;
   /** @type {THREE.Material | null} */ let mat = null;
-  const barge = /** @type {THREE.Mesh | undefined} */ (scene?.getObjectByName('parisb:barge'));
   if (scene && level !== 'lite') {
     const geo = windGeometry(level);
     mat = windMaterial();
@@ -215,13 +190,12 @@ export function addWind(/** @type {Life} */ life, /** @type {{ scene?: THREE.Sce
     state.triangles = geo.attributes.position.count / 3;
   }
   const base = life.update;
-  /** Moves the clock the cloth, the leaves and the barge run on; nothing moves under reduced motion or on LITE. */
+  /** Moves the clock the cloth and the leaves run on; nothing moves under reduced motion or on LITE. */
   function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     base(dt, t, cat);
     if (still || level === 'lite') return;
     state.t += Math.min(dt, 0.1);
     if (mat) mat.userData.windUniforms.uT.value = state.t;
-    if (barge) { const p = bargePose(state.t); barge.rotation.x = p.roll; barge.rotation.z = p.pitch; barge.position.y = p.bob; }
   }
   const dispose = life.dispose;
   return Object.assign(life, {
@@ -229,7 +203,6 @@ export function addWind(/** @type {Life} */ life, /** @type {{ scene?: THREE.Sce
     wind: state,
     dispose() {
       if (mesh) { scene?.remove(mesh); mesh.geometry.dispose(); mat?.dispose(); mesh = null; mat = null; }
-      if (barge) { barge.rotation.set(0, 0, 0); barge.position.y = 0; }
       dispose();
     },
   });
