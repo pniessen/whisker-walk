@@ -106,7 +106,7 @@ describe('Harvest Hollow: the built place', () => {
     for (const k of ['hollow:bark', 'hollow:leaves', 'hollowb:apples', 'hollowb:pumpkins', 'hollowb:mound', 'hollowb:cloth']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(32500); // 30,000 until the rock-and-bark pass added about 2,300 (a raise of 8%)
+    expect(tris).toBeLessThan(34000); // 30,000 until the rock-and-bark pass added about 2,300; 32,500 until the landmark-and-walls pass added about 1,460 net (the mound skin, plank door, oak limbs and swing), a raise of 4.6%
     expect(scene.children.length).toBeLessThan(40);
   });
   it('has life (slice 2) that disposes cleanly, twice', () => {
@@ -689,5 +689,57 @@ describe('Harvest Hollow: rock and bark (beauty pass)', async () => {
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/hollowrockbark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "landmark and walls" (src/world/hollowlandmark.js): the burrow's grass skin, plank door on the mound's slope, roots, toadstools and tufts; the oak's limbs, leaf fringe, brackets and rope swing; the scarecrow's patches. Two merged meshes (one with the grass map), no collider, no motion.
+describe('Harvest Hollow: landmark and walls (beauty pass)', async () => {
+  const LMK = await import('../src/world/hollowlandmark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('hollow-lm:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds two meshes of at most 1,800 triangles (net of the door it replaces, under 1,500), not casting, and no collider', () => {
+    const s = new THREE.Scene(), a = build(s), ms = meshes(s);
+    expect(ms.map((m) => m.name).sort()).toEqual([LMK.LM.name, LMK.LM.skin].sort());
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `landmark triangles ${tris}`).toBeLessThanOrEqual(1800);
+    for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
+    expect(a.colliders).toEqual(P.hollowColliders());
+  });
+  it('plans the same tufts and toadstools every time, inside the place, off the paths and the doorstep, in capped numbers', () => {
+    expect(JSON.stringify(LMK.tuftPlan())).toBe(JSON.stringify(LMK.tuftPlan()));
+    expect(JSON.stringify(LMK.toadPlan())).toBe(JSON.stringify(LMK.toadPlan()));
+    expect(LMK.tuftPlan().length).toBeGreaterThan(10);
+    expect(LMK.tuftPlan().length).toBeLessThanOrEqual(LMK.LM.tufts);
+    expect(LMK.toadPlan().length).toBeLessThanOrEqual(LMK.LM.toadstools);
+    for (const t of [...LMK.tuftPlan(), ...LMK.toadPlan()]) {
+      expect(inside(t.x, t.z, 1), 'inside').toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.4);
+      expect(Math.hypot(t.x - P.BURROW.x, t.z - (P.BURROW.z + P.BURROW.r * 0.86 + 0.55)), 'off the doorstep').toBeGreaterThan(0.9);
+    }
+  });
+  it("sets the door on the mound's slope, tilted back, at the burrow", () => {
+    const F = LMK.doorFrame();
+    expect(F.phi).toBeGreaterThan(0.2);
+    expect(F.phi).toBeLessThan(0.9);
+    expect(Math.abs(F.cx - P.BURROW.x)).toBeLessThan(0.01);
+    expect(F.cz).toBeGreaterThan(P.BURROW.z + 1.5);
+    expect(F.cz).toBeLessThan(P.BURROW.z + P.BURROW.r + 0.3);
+  });
+  it('is the same on a second build, about half on LOW, only the plain door on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThanOrEqual(sum(full) * 0.55);
+    expect(low).toBeGreaterThan(0);
+    const lite = meshes(build1({ bare: true })).map(trisOf);
+    expect(lite).toHaveLength(1); // the door is still there, as a plain disc and ring
+    expect(sum(lite)).toBeLessThan(150);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowlandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

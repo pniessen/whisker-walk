@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
-import { hash01 } from './hashmath.js';
+import { hash01 } from './hashmath.js'; import * as LM from './hollowlandmark.js';
 
 export const RB = Object.freeze({ trees: 21, rich: 6, oakAround: 16, oakRings: 8, richAround: 12, richRings: 7, plainAround: 9, plainRings: 4, fieldstones: 12, voussoirs: 8, bark: 'hollow-rb:bark', stone: 'hollow-rb:stones' });
 
@@ -136,14 +136,14 @@ function drawStones(kit, M, level) {
 
 /** The doorway: a lintel of fitted stones round the door's arch and a jamb stone at each foot (the stones reach back into the mound). */
 function drawDoorway(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const B = P.BURROW, dz = B.z + B.r * 0.86, cy = B.doorR * 0.95, R = B.doorR + 0.16;
+  const F = LM.doorFrame(), R = F.R + 0.16; // on the door's own slope (hollowlandmark.js)
   for (let k = 0; k < RB.voussoirs; k++) {
     const a = -0.2 + (k / (RB.voussoirs - 1)) * (Math.PI + 0.4), r = 0.15 + 0.03 * hash01(k, 1, 310), keystone = k === 3 || k === 4;
     const g = K.blob(0, 0, 0, keystone ? r * 1.15 : r, 320 + k, { detail: 0, squash: 1 });
-    kit.put('stones', M.paint, K.paint(K.place(g, B.x + Math.cos(a) * R, cy + Math.sin(a) * R, dz - 0.12, { sz: 2.3, yaw: 0 }), k % 2 ? 0x938a76 : 0xa59b82, hash01(k, 2, 311) - 0.5));
+    kit.put('stones', M.paint, K.paint(K.place(g, ...LM.onDoor(Math.cos(a) * R, Math.sin(a) * R, -0.12), { sz: 1.05, pitch: -F.phi }), k % 2 ? 0x938a76 : 0xa59b82, hash01(k, 2, 311) - 0.5));
   }
   for (const side of [-1, 1]) { // the jamb stones at the feet of the arch, 
-    kit.put('stones', M.paint, K.paint(K.place(K.blob(0, 0, 0, 0.17, 330 + side, { detail: 0, squash: 1 }), B.x + side * (R + 0.08), 0.1, dz - 0.05, { sx: 1.1, sy: 1.0, sz: 1.9 }), 0x8c8574, side * 0.3));
+    kit.put('stones', M.paint, K.paint(K.place(K.blob(0, 0, 0, 0.17, 330 + side, { detail: 0, squash: 1 }), ...LM.onDoor(side * (R + 0.06), -0.5, -0.1), { sx: 1.1, sy: 1.0, sz: 1.0, pitch: -F.phi }), 0x8c8574, side * 0.3));
   }
 }
 
