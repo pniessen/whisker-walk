@@ -200,7 +200,7 @@ describe('Granite Valley: today\'s errands', () => {
 const L = await import('../src/world/graniteliveplan.js');
 const R = await import('../src/world/graniteraft.js');
 const { createGraniteLife } = await import('../src/world/granitelive.js');
-const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitebear', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife'];
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitepika', 'granitebear', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife'];
 const lifeSrc = (f) => readSource(`src/world/${f}.js`);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
@@ -435,6 +435,52 @@ describe('Granite Valley life: the jar, the trout and the plate (the design\'s f
 });
 
 describe('Granite Valley life: the cast keeps to its places', () => {
+  it('draws Nib, Wick and Tuft as three small round tailless animals, each with its own coat, two meshes (body, moving ears), at most 400 triangles more than the old 1,228 together', async () => {
+    const PK = await import('../src/world/granitepika.js');
+    const tri = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += c.geometry.attributes.position.count / 3; }); return n; };
+    const coats = new Set();
+    let total = 0;
+    for (const kind of ['nib', 'wick', 'tuft']) {
+      const d = PK.drawPika(kind), meshes = [];
+      d.root.traverse((c) => { if (c.isMesh) meshes.push(c); });
+      expect(meshes.length, kind).toBe(2); // the body and the one mesh of ears, nose and whiskers
+      expect(d.ears.parent, kind).toBe(d.body); // it turns with the body (and its larger-than-life scale)
+      total += tri(d.root);
+      expect(tri(d.root), kind).toBeLessThan(560);
+      const col = d.body.geometry.attributes.color;
+      coats.add([col.getX(0), col.getY(0), col.getZ(0)].map((v) => v.toFixed(3)).join());
+      d.body.geometry.computeBoundingBox();
+      const b = d.body.geometry.boundingBox;
+      expect(b.min.y, `${kind} stands on the ground`).toBeGreaterThan(-0.005);
+      expect(b.min.z, `${kind} has no tail behind it`).toBeGreaterThan(-0.15);
+      expect(b.max.y - b.min.y, `${kind} stays small: under a third of a metre with its cap`).toBeLessThan(0.34);
+    }
+    expect(coats.size, 'three coats').toBe(3);
+    expect(total).toBeLessThanOrEqual(1228 + 400);
+  });
+  it('poses the pikas small and quick from the clock and each one\'s own number: ears flit, a stretch up for the eep, a squash as they land, a still frame when motion is reduced', async () => {
+    const PK = await import('../src/world/granitepika.js');
+    const d = PK.drawPika('wick'), e = PK.drawPika('tuft');
+    let top = 0, other = 0;
+    for (let t = 0; t < 40; t += 0.05) {
+      PK.posePika(d, 'sit', t, 1, 0, 0, false); top = Math.max(top, Math.abs(d.ears.rotation.z));
+      const z1 = d.ears.rotation.z; PK.posePika(e, 'sit', t, 2, 0, 0, false); other = Math.max(other, Math.abs(z1 - e.ears.rotation.z));
+      PK.posePika(d, 'sit', t, 1, 0, 0, true);
+      expect(d.ears.rotation.z).toBe(0);
+      expect(d.root.scale.y).toBe(1);
+    }
+    expect(top, 'the ears flit now and then').toBeGreaterThan(0.08);
+    expect(top, 'and only a little').toBeLessThan(0.2);
+    expect(other, 'each one on its own time').toBeGreaterThan(0.05);
+    PK.posePika(d, 'eep', 1, 1, 0, 0, false);
+    expect(d.root.scale.y, 'stretches up tall for the eep').toBeGreaterThan(1.2);
+    PK.posePika(d, 'sit', 1, 1, 0, 1, false);
+    expect(d.root.scale.y, 'squashes as it lands').toBeLessThan(0.9);
+    PK.posePika(d, 'hop', 1, 1, 0.1, 0, false);
+    expect(d.root.scale.y, 'is long in the air').toBeGreaterThan(1);
+    PK.posePika(d, 'eep', 1, 1, 0, 0, true);
+    expect(d.root.scale.y, 'the eep holds in reduced motion too').toBeGreaterThan(1.2);
+  });
   it('has the pikas stay on their own free spots (hop, stand tall and say eep when she is near, hop to the spot farthest from her), and Nib\'s lap clear', () => {
     expect(L.PIKAS.map((p) => p.name)).toEqual(['Nib', 'Wick', 'Tuft']);
     const { life } = makeLife();

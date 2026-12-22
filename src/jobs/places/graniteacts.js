@@ -6,7 +6,7 @@
 import { registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE } from '../tools.js';
-import { drawPika } from '../../world/granitecritters.js';
+import { drawPika } from '../../world/granitepika.js';
 import { drawBramwell } from '../../world/granitebear.js';
 import { SNACK_PATH, LOCKER_AT, HAY_BOX } from './granitedata.js';
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */

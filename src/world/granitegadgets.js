@@ -56,7 +56,8 @@ export function drawLifter() {
   const G = L.GADGETS.lifter, H = L.HAY_BOX;
   const root = new THREE.Group();
   root.name = 'granite:lifter';
-  const post = mesh('granite:lifter-post', [cyl(0.16, 0.2, 0.12, G.x, 0.06, G.z, WOOD, {}, 8), cyl(0.07, 0.09, 1.2, G.x, 0.66, G.z, WOOD_LIGHT, {}, 8), box(0.3, 0.16, 0.04, G.x, 0.85, G.z + 0.1, CREAM), ...logo(G.x, 0.85, G.z + 0.125, 0.8), box(0.12, 0.1, 0.12, G.x, 1.3, G.z, METAL)]);
+  const post = mesh('granite:lifter-post', [cyl(0.16, 0.2, 0.12, G.x, 0.06, G.z, WOOD, {}, 8), cyl(0.07, 0.09, 1.2, G.x, 0.66, G.z, WOOD_LIGHT, {}, 8), box(0.3, 0.16, 0.04, G.x, 0.85, G.z + 0.1, CREAM), ...logo(G.x, 0.85, G.z + 0.125, 0.8), box(0.12, 0.1, 0.12, G.x, 1.3, G.z, METAL),
+    box(0.9, 0.5, 0.62, H.x, 0.25, H.z, WOOD_LIGHT), box(0.94, 0.04, 0.66, H.x, 0.02, H.z, WOOD), ell(0.4, 0.1, 0.26, H.x, 0.5, H.z, HAY), ...logo(H.x, 0.28, H.z + 0.32, 0.6)]); // the post and the hay box are one still mesh
   const arm = new THREE.Group();
   arm.position.set(G.x, 1.32, G.z);
   arm.add(mesh('granite:lifter-upper', [box(0.08, 0.08, 1.7, 0, 0, 0.85, METAL), cyl(0.07, 0.07, 0.1, 0, 0, 0, BLUE, { pitch: 0 }, 8)]));
@@ -64,14 +65,13 @@ export function drawLifter() {
   fore.position.z = 1.7;
   fore.add(mesh('granite:lifter-fore', [box(0.07, 0.07, 1.7, 0, 0, 0.85, 0xcfc8b8), cyl(0.06, 0.06, 0.09, 0, 0, 0, BLUE, {}, 8), box(0.05, 0.05, 0.22, 0.06, 0, 1.76, METAL), box(0.05, 0.05, 0.22, -0.06, 0, 1.76, METAL)])); // a pair of polite fingers
   arm.add(fore);
-  const crate = mesh('granite:hay-box', [box(0.9, 0.5, 0.62, H.x, 0.25, H.z, WOOD_LIGHT), box(0.94, 0.04, 0.66, H.x, 0.02, H.z, WOOD), ell(0.4, 0.1, 0.26, H.x, 0.5, H.z, HAY), ...logo(H.x, 0.28, H.z + 0.32, 0.6)]);
   const lid = new THREE.Group();
   lid.position.set(H.x, 0.52, H.z - 0.31);
   lid.add(mesh('granite:hay-lid', [box(0.94, 0.05, 0.66, 0, 0.0, 0.33, WOOD)]));
   const pop = mesh('granite:hay-pop', [ell(0.08, 0.075, 0.08, 0, 0.0, 0, 0xb3a58c), ell(0.055, 0.06, 0.02, -0.055, 0.08, 0, 0xb3a58c), ell(0.055, 0.06, 0.02, 0.055, 0.08, 0, 0xb3a58c), ell(0.014, 0.018, 0.01, -0.035, 0.01, 0.075, 0x2a1c14), ell(0.014, 0.018, 0.01, 0.035, 0.01, 0.075, 0x2a1c14), ...[-1, 1].map((s) => box(0.008, 0.09, 0.008, s * 0.08, -0.01, 0.07, 0xe3c262, { roll: s * 1.2 }))]);
   pop.position.set(H.x, 0.45, H.z + 0.02);
   pop.scale.y = 0.001;
-  root.add(post, arm, crate, lid, pop);
+  root.add(post, arm, lid, pop);
   return { root, arm, fore, lid, pop };
 }
 
@@ -95,21 +95,21 @@ export function drawPitcher() {
   const G = L.GADGETS.pitcher, B = G.basket;
   const root = new THREE.Group();
   root.name = 'granite:pitcher';
-  const base = mesh('granite:pitcher-base', [box(0.8, 0.14, 0.5, G.x, 0.07, G.z, WOOD), box(0.1, 0.5, 0.1, G.x - 0.25, 0.35, G.z, WOOD_LIGHT), box(0.1, 0.5, 0.1, G.x + 0.25, 0.35, G.z, WOOD_LIGHT), box(0.5, 0.06, 0.14, G.x, 0.58, G.z, METAL), ...logo(G.x, 0.2, G.z + 0.27, 0.8)]);
+  const base = mesh('granite:pitcher-base', [box(0.8, 0.14, 0.5, G.x, 0.07, G.z, WOOD), box(0.1, 0.5, 0.1, G.x - 0.25, 0.35, G.z, WOOD_LIGHT), box(0.1, 0.5, 0.1, G.x + 0.25, 0.35, G.z, WOOD_LIGHT), box(0.5, 0.06, 0.14, G.x, 0.58, G.z, METAL), ...logo(G.x, 0.2, G.z + 0.27, 0.8),
+    cyl(0.3, 0.22, 0.4, B.x, 0.2, B.z, 0xb08a4a, {}, 10), K.paint(K.place(new THREE.TorusGeometry(0.3, 0.025, 4, 12), B.x, 0.4, B.z, { pitch: Math.PI / 2 }), WOOD), ...logo(B.x, 0.2, B.z + 0.3, 0.8)]); // the base and the basket across the way are one still mesh
   const arm = new THREE.Group();
   arm.position.set(G.x, 0.58, G.z);
   arm.rotation.y = Math.atan2(B.x - G.x, B.z - G.z);
   const swing = new THREE.Group();
   swing.add(mesh('granite:pitcher-arm', [box(0.06, 0.06, 0.9, 0, 0, 0.3, WOOD_LIGHT), cyl(0.1, 0.07, 0.07, 0, 0.02, 0.76, WOOD, {}, 8), box(0.07, 0.07, 0.3, 0, 0, -0.32, METAL)]));
   arm.add(swing);
-  const basket = mesh('granite:pitcher-basket', [cyl(0.3, 0.22, 0.4, B.x, 0.2, B.z, 0xb08a4a, {}, 10), K.paint(K.place(new THREE.TorusGeometry(0.3, 0.025, 4, 12), B.x, 0.4, B.z, { pitch: Math.PI / 2 }), WOOD), ...logo(B.x, 0.2, B.z + 0.3, 0.8)]);
   const cone = K.paint(new THREE.ConeGeometry(0.04, 0.1, 6).rotateX(Math.PI), 0x6e4a2a);
   const cones = new THREE.InstancedMesh(cone, critterMaterial(), L.PINECONES);
   cones.name = 'granite:pinecones';
   cones.castShadow = false;
   cones.frustumCulled = false;
   Object.assign(cones.userData, { noContactShadow: true, noMerge: true });
-  root.add(base, arm, basket, cones);
+  root.add(base, arm, cones);
   return { root, swing, cones };
 }
 

@@ -34,27 +34,7 @@ export function triangles(/** @type {THREE.Object3D} */ o) {
 
 const INK = 0x2a1c14;
 
-const FUZZ = 0xb3a58c, BELLY = 0xd9cdb4;
-/** A pika (about 0.25 m): round, grey-buff, big round ears, no tail. `kind`: 'nib' (an acorn cap), 'wick' (a red collar), 'tuft' (hay-stalk whiskers). */
-export function drawPika(/** @type {string} */ kind) {
-  const g = [
-    ell(0.12, 0.11, 0.14, 0, 0.11, 0, FUZZ), ell(0.08, 0.07, 0.1, 0, 0.085, 0.05, BELLY),
-    ell(0.085, 0.08, 0.085, 0, 0.19, 0.1, FUZZ),
-    ell(0.055, 0.06, 0.02, -0.06, 0.27, 0.08, FUZZ, { roll: 0.2 }), ell(0.055, 0.06, 0.02, 0.06, 0.27, 0.08, FUZZ, { roll: -0.2 }), // the big round ears
-    ell(0.03, 0.035, 0.012, -0.06, 0.27, 0.095, 0xe8b9aa), ell(0.03, 0.035, 0.012, 0.06, 0.27, 0.095, 0xe8b9aa),
-    ell(0.016, 0.02, 0.012, -0.045, 0.21, 0.175, INK, {}, 5), ell(0.016, 0.02, 0.012, 0.045, 0.21, 0.175, INK, {}, 5), ell(0.014, 0.012, 0.012, 0, 0.185, 0.19, INK, {}, 5),
-    ell(0.035, 0.025, 0.05, -0.05, 0.025, 0.1, FUZZ_DARKER), ell(0.035, 0.025, 0.05, 0.05, 0.025, 0.1, FUZZ_DARKER), // the small feet
-  ];
-  if (kind === 'nib') g.push(ell(0.07, 0.035, 0.07, 0, 0.265, 0.1, 0x7a4e2a), cyl(0.008, 0.012, 0.04, 0, 0.3, 0.1, 0x4f3118, {}, 4)); // an acorn cap
-  if (kind === 'wick') g.push(K.paint(K.place(new THREE.TorusGeometry(0.075, 0.015, 4, 9), 0, 0.14, 0.085, { pitch: Math.PI / 2.2 }), 0xc8372d)); // a red collar
-  if (kind === 'tuft') for (const s of [-1, 1]) for (let i = 0; i < 2; i++) g.push(box(0.008, 0.09, 0.008, s * 0.09, 0.19 + i * 0.012, 0.17, 0xe3c262, { roll: s * (1.1 + i * 0.35), pitch: 0.2 })); // hay-stalk whiskers
-  const m = mesh(`granite:pika-${kind}`, g);
-  const root = new THREE.Group();
-  root.name = `granite:pika-${kind}`;
-  root.add(m);
-  return { root, body: m };
-}
-const FUZZ_DARKER = 0x8d8068;
+// (The pikas Nib, Wick and Tuft are drawn in granitepika.js.)
 
 /** A mule deer (about 1 m at the shoulder): `root` (body and legs) and `neck` (a pivot at the shoulder: neck, head, big ears) that dips to graze. */
 export function drawDeer(/** @type {string} */ id) {

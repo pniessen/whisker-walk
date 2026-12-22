@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as L from './graniteliveplan.js';
-import { drawPika, drawDeer, drawJay, drawMarmot, drawTrout } from './granitecritters.js';
+import { drawPika, posePika } from './granitepika.js';
+import { drawDeer, drawJay, drawMarmot, drawTrout } from './granitecritters.js';
 import { drawBramwell, setSmile } from './granitebear.js';
 
 const TAU = Math.PI * 2;
@@ -22,8 +23,9 @@ export function createCast({ group, gy, reduced }) {
   const pikas = L.PIKAS.map((def, i) => {
     const m = drawPika(def.id);
     m.body.scale.setScalar(1.6); // a little larger than life, so a child can see them (about 0.4 m)
+    m.root.rotation.order = 'YXZ'; // turn to face, then lean
     group.add(m.root);
-    return { def, i, m, at: 0, to: 0, x: def.spots[0].x, z: def.spots[0].z, fx: 0, fz: 0, yaw: rnd() * TAU, state: 'sit', left: 1 + rnd() * 3, u: 0, dur: 1, cool: 0, y: 0, gagged: false };
+    return { def, i, m, at: 0, to: 0, x: def.spots[0].x, z: def.spots[0].z, fx: 0, fz: 0, yaw: rnd() * TAU, state: 'sit', left: 1 + rnd() * 3, u: 0, dur: 1, cool: 0, y: 0, land: 0, gagged: false };
   });
   const deer = L.DEER.map((def, i) => {
     const m = drawDeer(def.id);
@@ -99,8 +101,8 @@ export function createCast({ group, gy, reduced }) {
       const inGag = p.i === 0 && st.gagT !== null && st.gagT < L.LATCH_GAG.shut;
       p.cool = Math.max(0, p.cool - dt);
       const pin = pins?.[p.i];
-      if (pin) { p.x = pin.x; p.z = pin.z; p.y = pin.y ?? 0; p.state = 'sit'; p.at = 0; p.left = 2; p.yaw = pin.yaw; p.m.root.visible = true; p.m.root.position.set(p.x, gy(p.x, p.z) + p.y, p.z); p.m.root.rotation.set(0, p.yaw, 0); p.m.root.scale.set(1, 1, 1); continue; } // the story's picnic: set down where it says
-      if (inGag) { updateNib(p, st.gagT ?? 0); p.gagged = true; continue; }
+      if (pin) { p.x = pin.x; p.z = pin.z; p.y = pin.y ?? 0; p.state = 'sit'; p.at = 0; p.left = 2; p.yaw = pin.yaw; p.m.root.visible = true; p.m.root.position.set(p.x, gy(p.x, p.z) + p.y, p.z); p.m.root.rotation.set(0, p.yaw, 0); posePika(p.m, 'sit', t, p.i, 0, 0, reduced); continue; } // the story's picnic: set down where it says
+      if (inGag) { updateNib(p, st.gagT ?? 0, t); p.gagged = true; continue; }
       if (p.gagged) { p.gagged = false; p.m.root.visible = true; hopTo(p, 0, 1.4); } // the lid is shut: Nib hops home
       if (p.state === 'sit') {
         p.left -= dt;
@@ -115,19 +117,19 @@ export function createCast({ group, gy, reduced }) {
         const k = Math.min(1, p.u);
         p.x = p.fx + (a.x - p.fx) * k; p.z = p.fz + (a.z - p.fz) * k;
         p.y = reduced ? 0 : Math.abs(Math.sin(k * Math.PI * Math.max(1, Math.round(p.dur * 2.2)))) * 0.1;
-        if (p.u >= 1) { p.state = 'sit'; p.at = p.to; p.x = a.x; p.z = a.z; p.y = 0; p.left = 2 + rnd() * 4; }
+        if (p.u >= 1) { p.state = 'sit'; p.at = p.to; p.x = a.x; p.z = a.z; p.y = 0; p.left = 2 + rnd() * 4; p.land = 1; }
       }
-      const eep = p.state === 'eep';
+      p.land = Math.max(0, p.land - dt * 5);
       const bounce = !reduced && st.puff > 0.2 ? Math.abs(Math.sin(t * 9 + p.i * 2)) * 0.09 * st.puff : 0;
       p.m.root.position.set(p.x, gy(p.x, p.z) + p.y + bounce, p.z);
-      p.m.root.rotation.set(eep ? -0.3 : 0, p.yaw, 0);
-      p.m.root.scale.set(1, eep ? 1.28 : 1, 1);
+      p.m.root.rotation.y = p.yaw;
+      posePika(p.m, p.state, t, p.i, p.y, p.land, reduced);
     }
     return alarm;
   }
 
   /** Nib in the latch gag: hidden inside the locker until the door is open, then out in the doorway with the jar, a lap of the camp, and back to the locker's front. */
-  function updateNib(/** @type {(typeof pikas)[number]} */ p, /** @type {number} */ g) {
+  function updateNib(/** @type {(typeof pikas)[number]} */ p, /** @type {number} */ g, /** @type {number} */ t) {
     const G = L.LATCH_GAG, Lk = L.LOCKER_FRONT;
     p.m.root.visible = g >= G.open;
     let x = Lk.x, z = Lk.z, y = 0, yaw = 0;
@@ -137,7 +139,7 @@ export function createCast({ group, gy, reduced }) {
     p.x = x; p.z = z; p.y = y; p.yaw = yaw; p.state = 'sit'; p.u = 0; p.fx = x; p.fz = z; p.at = 0;
     p.m.root.position.set(x, gy(x, z) + y, z);
     p.m.root.rotation.set(0, yaw, 0);
-    p.m.root.scale.set(1, 1, 1);
+    posePika(p.m, y > 0.01 ? 'hop' : 'sit', t, p.i, y, 0, reduced);
     nibCarry.on = g >= G.out && g < G.shut;
     nibCarry.x = x + Math.sin(yaw) * 0.13; nibCarry.z = z + Math.cos(yaw) * 0.13; nibCarry.y = gy(x, z) + y + 0.05;
   }

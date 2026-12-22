@@ -105,6 +105,43 @@
     render();
     return name;
   };
+  // The pikas close up: pika:<kind>:<state>:<view>. kind nib|wick|tuft|all (three in a row, half a metre apart, on the lookout's level ground), state sit|flick|eep|land|crouch|air, view front|side|back|eye (the cat's own eye height)|walk (the path view, about 4 m)|walkcat (the same, the cat beside).
+  const PV = { front: { d: 1.0, h: 0.3, az: 0, ty: 0.22 }, side: { d: 1.0, h: 0.3, az: 90, ty: 0.22 }, back: { d: 1.0, h: 0.35, az: 180, ty: 0.22 }, eye: { d: 1.6, h: 0.32, az: 30, ty: 0.2 }, walk: { d: 3.2, h: 0.7, az: 8, ty: 0.15 }, walkcat: { d: 3.2, h: 0.7, az: 8, ty: 0.15 } };
+  const PIKA_STATES = { sit: ['sit', 0, 0], flick: ['sit', 0, 0], eep: ['eep', 0, 0], land: ['sit', 0, 1], crouch: ['hop', 0, 0], air: ['hop', 0.1, 0] };
+  window.__pikaSpots = ['nib', 'wick', 'tuft', 'all'].flatMap((k) => ['sit', 'eep', 'land', 'air', 'flick'].flatMap((s) => Object.keys(PV).map((v) => `pika:${k}:${s}:${v}`)));
+  window.__pikaShot = async (name) => {
+    const [, kind, state, view] = name.split(':');
+    const V = PV[view];
+    life.dispose();
+    life = makeLife();
+    window.__life = life;
+    life.cast.gather('picnic');
+    cat.visible = false;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    for (let i = 0; i < 30; i++) { clock += 1 / 30; life.update(1 / 30, clock, null, camera, null); }
+    const P = life.cast.parts.pikas;
+    const mod = await import('/src/world/granitepika.js');
+    const base = { x: -28.6, z: 13.8 }, yaw = 0.6, idx = kind === 'all' ? [0, 1, 2] : [P.findIndex((p) => p.def.id === kind)];
+    const [st, lift, land] = PIKA_STATES[state];
+    idx.forEach((i, n) => {
+      const p = P[i], off = kind === 'all' ? (n - 1) * 0.55 : 0;
+      const x = base.x + Math.cos(yaw) * off, z = base.z - Math.sin(yaw) * off;
+      let t = clock;
+      if (!p.m.ears) { p.m.root.position.set(x, area.ground.y(x, z) + lift, z); p.m.root.rotation.set(st === 'eep' ? -0.3 : 0, yaw, 0); p.m.root.scale.set(1, st === 'eep' ? 1.28 : 1, 1); return; } // the old drawing (the "before" pictures)
+      if (state === 'flick') { let best = -1; for (let s = 0; s < 40; s += 0.02) { mod.posePika(p.m, 'sit', s, i, 0, 0, false); const v = Math.abs(p.m.ears.rotation.z); if (v > best) { best = v; t = s; } } }
+      p.m.root.position.set(x, area.ground.y(x, z) + lift, z);
+      p.m.root.rotation.y = yaw;
+      mod.posePika(p.m, st, t, i, lift, land, false);
+    });
+    const cx = base.x + (kind === 'all' ? 0 : 0), cz = base.z, gy0 = area.ground.y(cx, cz), a = yaw + (V.az * Math.PI) / 180, d = V.d * (kind === 'all' && V.d < 2 ? 1.9 : 1);
+    camera.position.set(cx + Math.sin(a) * d, gy0 + V.h, cz + Math.cos(a) * d);
+    camera.lookAt(cx, gy0 + V.ty, cz);
+    if (view === 'walkcat') { cat.visible = true; const px = cx + Math.sin(a + 0.5) * d * 0.55, pz = cz + Math.cos(a + 0.5) * d * 0.55; cat.position.set(px, area.ground.y(px, pz), pz); cat.rotation.y = Math.atan2(cx - px, cz - pz); }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
   window.__life = life;
   window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
   window.__ready = true;
