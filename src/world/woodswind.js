@@ -54,13 +54,13 @@ export function leafLands(/** @type {number} */ x, /** @type {number} */ z, /** 
 
 /**
  * Where leaf `slot`'s cycle `n` begins and ends, for a camera at (cx, cz) looking along (dx, dz) (unit), or null if no crown
- * is in front. It lets go of a crown 2 to 8 m ahead of the camera and lands 2.5 to 6 m down the wind. Pure.
+ * is in front. It lets go of a crown 3 to 9 m ahead of the camera and lands 2.5 to 6 m down the wind. Pure.
  * @returns {{ x0: number, y0: number, z0: number, x1: number, z1: number, yaw: number } | null}
  */
 export function leafSpot(/** @type {number} */ slot, /** @type {number} */ n, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ dx, /** @type {number} */ dz, /** @type {Ctx} */ c) {
   for (let k = 0; k < 6; k++) {
     const seed = slot * 131 + n * 17 + k;
-    const ahead = 2 + 6 * hash01(seed, 1, SALT); const side = (hash01(seed, 2, SALT) - 0.5) * 2 * (1.8 + 0.5 * ahead);
+    const ahead = 3 + 6 * hash01(seed, 1, SALT); const side = (hash01(seed, 2, SALT) - 0.5) * 2 * (1.8 + 0.5 * ahead);
     const px = cx + dx * ahead - dz * side; const pz = cz + dz * ahead + dx * side;
     /** @type {Ctx["trees"][number] | null} */ let best = null; let bd = 6;
     for (const t of c.trees) { const d = Math.hypot(t.x - px, t.z - pz); if (d < bd) { bd = d; best = t; } }
@@ -121,7 +121,7 @@ const LEAF_BEGIN = `#include <begin_vertex>
   vec3 c;
   c.xz = mix(aP0.xz, aP1.xy, s) + vec2(-dir.y, dir.x) * sin(s * 17.0 + aP0.w * 6.0) * 0.4 * rest;
   c.y = mix(aP0.y, 0.022, pow(s, 0.85)) + 0.12 * sin(s * 13.0 + aP0.w * 3.0) * rest;
-  float sc = smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.9, 0.98, f)) * step(-50.0, aP0.y);
+  float sc = smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.9, 0.98, f)) * step(-50.0, aP0.y) * smoothstep(1.8, 3.6, distance(c, cameraPosition));
   vec3 v = transformed;
   v = spinZ(v, cos(s * 7.0 + aP0.w * 5.0) * 0.9 * rest);
   v = spinX(v, sin(s * 11.0 + aP0.w * 4.0) * 1.0 * rest);
