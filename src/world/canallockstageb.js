@@ -5,6 +5,7 @@ import * as K from './hollowkit.js';
 import { canalLockMaterials, addKit } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js'; import { drawWear } from './canallockwear.js'; // the weathering: stone, brick, slate and bark (one more draw call)
+import { bakeLight, drawShade } from './canallocklight.js';
 import { createCanalLockLife } from './canallocklife.js';
 
 ST.b = Object.freeze({
@@ -14,6 +15,7 @@ ST.b = Object.freeze({
     drawStructures(kit, M);
     drawScenery(kit, M); drawWear(kit, M, tier);
     addKit(scene, kit);
+    bakeLight(scene); drawShade(scene, tier); // the light: warm and cool colours baked in, and the soft pools of shade (canallocklight.js)
   },
   colliders: () => [],
   life: createCanalLockLife,
