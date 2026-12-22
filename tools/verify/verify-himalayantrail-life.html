@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Himalayan Trail slice 2: the animals</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}#say{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);padding:6px 14px;border-radius:14px;background:rgba(0,0,0,.6);color:#fff;font:600 16px system-ui,sans-serif;white-space:nowrap}#say:empty{display:none}</style>
+<div id="say"></div>
+<!-- The built place with its life, drawn with the game's renderer settings, sun, cat and follow camera (src/player.js). The line at the foot is the life's own prompt at the cat's spot.
+     Driven by tools/verify/himalayantrail-life-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHimalayantrailStages } from '/src/world/himalayantrailstages.js';
+  import { build } from '/src/world/himalayantrail.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHimalayantrailStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 });
+  sun.position.setLength(90);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const F = (x, z, tx, tz, opts = {}) => ({ x, z, deg: (Math.atan2(-(tx - x), -(tz - z)) * 180) / Math.PI, ...opts });
+  const SPOTS = { // the cat at (x, z) facing (tx, tz); `press` presses E there; `cam` / `at` is a free camera; `wait` is seconds of life before the picture
+    'calf-arrive': F(21.5, -8.5, 25, -11.2), 'calf-hello': F(23, -10, 25, -11.5, { press: true }), 'calf-close': F(23, -10, 25, -11.2, { cam: [22.6, 7.4, -9.4], at: [24.8, 6.6, -11.2] }),
+    'calf-walking': F(16, -8, 22, -10, { wait: 36 }), 'mother-pen': F(28.5, -4, 33, -5.5), 'mother-hello': F(31.5, -4, 33.4, -5.8, { press: true }), 'mother-grazing': F(20, -8, 33, -6, { cam: [30.5, 8, -2.5], at: [33.4, 6.6, -5.8] }),
+    'bench-cub': F(-8, -8, -5.5, -27, { wait: 6 }), 'bench-arriving': F(-9.3, -5.5, -7, -14, { wait: 6 }), 'cub-close': F(-8, -8, -5.5, -27, { wait: 6, cam: [-6.5, 7.2, -22], at: [-5.5, 6.5, -27] }),
+    'village-over': F(16, -8, 22, -14, { cam: [13, 13, 4], at: [28, 6, -9] }), 'gorge-crag': F(-8, -8, -5.5, -27, { wait: 6, cam: [-18, 10, -2], at: [-5, 3, -27] }),
+  };
+  let life;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    life?.dispose();
+    life = area.life({ reducedMotion: false });
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(s.x, area.ground.y(s.x, s.z), s.z);
+    cat.rotation.y = (s.deg * Math.PI) / 180;
+    player.setViewYaw((s.deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+    }
+    if (s.cam) { camera.position.set(...s.cam); camera.lookAt(...s.at); }
+    for (let i = 0; i < (s.wait ?? 1) * 20; i++) life.update(0.05, 0, s.wait > 30 ? undefined : cat.position, camera);
+    const line = life.promptAt(cat.position);
+    if (s.press) { life.interact(); for (let i = 0; i < 12; i++) life.update(0.05, 0, cat.position, camera); }
+    life.update(0.01, 0, cat.position, camera);
+    document.getElementById('say').textContent = s.cam ? '' : (line ?? '');
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, state: life.state() });
+  window.__ready = true;
+</script>
