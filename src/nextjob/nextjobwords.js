@@ -37,6 +37,7 @@ export const STORY_HOOKS = Object.freeze({
   alpine: 'a bell rings far up the meadow', // The Bells of the Village
   polder: 'a mill cat waits beside a mill that has stood still all winter', // The Storks Come Home
   bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // The Quiet Chimes
+  tinytown: 'a little wind-up engine has run down on a toy train table', // Clack’s Grand Opening
   canallock: 'a boat is stuck below a lock', // The Boat That Must Reach the Top
   nightmarket: 'a stall cat has lost the bell from her collar', // Kumquat’s Bell
   wattle: 'a young kangaroo on the creek bank has her ears up', // The Creek Runs

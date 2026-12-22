@@ -19,8 +19,8 @@ import { TINYTOWN_BOUNDS } from '../../world/tinytownplan.js';
 /** The story running on this walk (for the tests). */
 export const running = { now: /** @type {ReturnType<typeof start> | null} */ (null) };
 const CONFETTI = Object.freeze([0xffffff, 0xff6a5a, 0x6ab8ff, 0x7fe08a, 0xff9ad0, 0xffa94d]); // white and many colours (never gold stars)
-const COAL_LINES = Object.freeze(['tinytown.story.coal1', 'tinytown.story.coal2', 'tinytown.story.coal3']);
-const LAMP_LINES = Object.freeze(['tinytown.story.lamp1', 'tinytown.story.lamp2', 'tinytown.story.lamp3', 'tinytown.story.lamp4']);
+const coalLine = (/** @type {number} */ n) => (n === 1 ? phrase('tinytown.story.coal1') : n === 2 ? phrase('tinytown.story.coal2') : phrase('tinytown.story.coal3'));
+const lampLine = (/** @type {number} */ i) => (i === 0 ? phrase('tinytown.story.lamp1') : i === 1 ? phrase('tinytown.story.lamp2') : i === 2 ? phrase('tinytown.story.lamp3') : phrase('tinytown.story.lamp4'));
 
 /** @param {StoryHost} host */
 export function start(host) {
@@ -51,7 +51,7 @@ export function start(host) {
   host.add(bub.group);
 
   // ---- the story's state (in memory only) -------------------------------------------------------------------------------------------------------------------------------------------------------
-  let beat = BEAT.HELLO;
+  /** @type {number} */ let beat = BEAT.HELLO;
   let idle = 0, clock = 0, windT = -1, leverT = -1, toldT = -1, told = false, stop = 0, legD = 0, waitT = 0, dwellT = 0, goT = 0, tickAt = 0, creakAt = 4;
   /** @type {'wait' | 'dwell' | 'go' | 'leg'} */ let phase = 'wait';
   let keyOut = false, flagOut = false;
@@ -96,12 +96,17 @@ export function start(host) {
     bun.lit(n);
     walk.audio?.findChime?.();
     burst(BUNKER, 0xffd070, 10, 1);
-    if (n < NUGGETS) { say('give', at(BUNKER, 1), { line: phrase(COAL_LINES[n - 1]) }); return; }
+    if (n < NUGGETS) { say('give', at(BUNKER, 1), { line: coalLine(n) }); return; }
     beat = BEAT.FLAG; cl.rock = 1;
     burst(cl, 0xffffff, 14, 1.2);
     host.addItem({ id: 'flag', kind: 'ribbon', label: phrase('tinytown.item.flag'), mesh: flagMesh(), x: FLAG_AT.x, z: FLAG_AT.z });
     flagOut = true;
-    say('success', at(BUNKER, 1), { line: phrase(COAL_LINES[2]) });
+    say('success', at(BUNKER, 1), { line: coalLine(3) });
+  }
+  /** Puts the coal she holds in the bunker: the press that answers with a chime, a puff of light and a line. */
+  function deliverHeld() {
+    const i = COAL_ID.indexOf(/** @type {string} */ (held()));
+    if (i >= 0) deliver(i);
   }
   function plant() {
     if (beat !== BEAT.FLAG) return;
@@ -123,7 +128,7 @@ export function start(host) {
     lit[i] = true; lamps[i].lightUp(true); phase = 'go'; goT = 0; progress();
     walk.audio?.rideBell?.(own ? 0.8 : 1);
     burst(LAMPS[i], 0xfff0a0, 12, 1.4);
-    say('give', at(LAMPS[i], 1.4), { line: phrase(LAMP_LINES[i]) });
+    say('give', at(LAMPS[i], 1.4), { line: lampLine(i) });
   }
   const held = () => host.holding();
   /** Ninety seconds with nothing done: the story takes the next step itself, so no walk can stall. */
@@ -141,7 +146,7 @@ export function start(host) {
     const h = held();
     if (beat === BEAT.HELLO && dist(p, cl) <= REACH) return { text: phrase('tinytown.prompt.pat'), run: patClack };
     if ((beat === BEAT.KEY || beat === BEAT.WIND) && h === 'key' && windT < 0 && dist(p, cl) <= REACH) return { text: phrase('tinytown.prompt.wind'), run: wind };
-    if (beat === BEAT.COAL && h?.startsWith('coal') && dist(p, BUNKER) <= REACH) return { text: phrase('tinytown.prompt.coal'), run: () => deliver(COAL_ID.indexOf(/** @type {string} */ (held()))) };
+    if (beat === BEAT.COAL && h?.startsWith('coal') && dist(p, BUNKER) <= REACH) return { text: phrase('tinytown.prompt.coal'), run: deliverHeld };
     if (beat === BEAT.FLAG && h === 'flag' && dist(p, POST) <= REACH) return { text: phrase('tinytown.prompt.flag'), run: plant };
     if (beat === BEAT.POINTS && dist(p, LEVER) <= REACH) return { text: phrase('tinytown.prompt.lever'), run: pull };
     if (beat === BEAT.RUN && !lit[stop] && (phase === 'dwell' || phase === 'wait') && dist(p, LAMPS[stop]) <= REACH) return { text: phrase('tinytown.prompt.lamp'), run: () => lightLamp(stop, false) };

@@ -12,6 +12,7 @@ const mesh = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material
   into.add(o);
   return o;
 };
+const move = (/** @type {THREE.Object3D} */ o, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { o.position.set(x, y, z); };
 const named = (/** @type {string} */ name) => { const g = new THREE.Group(); g.name = 'tinytown-story:' + name; return g; };
 const BRASS = 0xe0b040, CREAM = 0xf2ead6, RED = 0xc8503c, COAL = 0x2a2624;
 
@@ -65,7 +66,7 @@ export function signalPost() {
   mesh(new THREE.BoxGeometry(0.7, 0.08, 0.08), lit(RED), 0.3, 1.85, 0, g);
   const f = flagMesh();
   f.rotation.z = Math.PI / 2;
-  f.position.set(0.7, 1.85, 0);
+  move(f, 0.7, 1.85, 0);
   f.scale.setScalar(1.5);
   f.visible = false;
   g.add(f);
@@ -76,7 +77,7 @@ export function lever() {
   const g = named('lever');
   mesh(new THREE.BoxGeometry(0.6, 0.35, 0.5), lit(0x7fa8c8), 0, 0.18, 0, g);
   const arm = new THREE.Group();
-  arm.position.set(0, 0.35, 0);
+  move(arm, 0, 0.35, 0);
   g.add(arm);
   mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 6), lit(0x3a3a3a), 0, 0.42, 0, arm);
   mesh(new THREE.SphereGeometry(0.12, 8, 6), lit(RED), 0, 0.88, 0, arm);
