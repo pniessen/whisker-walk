@@ -152,7 +152,7 @@ export const STAGED_AREAS = Object.freeze([
     ['treehouselift', 'lift', ['src/world/treehousestagelift.js']],
     ['treehousestory', 'story', ['src/world/treehousestagestory.js']], // the critters and the tree's cats: the walk's life side, out of the branches stage
   ] },
-  { id: 'snowville', label: 'snowville stages ', stageCeiling: 65, totalCeiling: 153, stages: [ // (150 -> 153 for the ski trails, slices 3 and 4, 2026-12-22: the hill stage grew 4.7 kB gzipped, 147.7 -> 152.4 measured; the owner's call to keep or to thin the hill)
+  { id: 'snowville', label: 'snowville stages ', stageCeiling: 65, totalCeiling: 173, stages: [ // (153 -> 173 for the big plants pass, 2026-12-22: every fir is now the nature kit conifer (natureplantwoody.js and its mesher, shared, lazy, fetched only with Snowville): measured 152.4 -> 172.9 kB gzipped, HQ's rule; start-up unchanged. Before: 150 -> 153 for the ski trails, slices 3 and 4, 2026-12-22: the hill stage grew 4.7 kB gzipped, 147.7 -> 152.4 measured; the owner's call to keep or to thin the hill)
     ['snowvilleb', 'b', ['src/world/snowvillestageb.js']],
     ['snowvillec', 'c', ['src/world/snowvillestagec.js']],
     ['snowvillestory', 'story', ['src/world/snowvillestagestory.js']], // the village's life side (wonder, living, weather, vista, reactions, alive, sound): out of the landing

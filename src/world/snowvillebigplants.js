@@ -5,7 +5,7 @@
 // every setting (keep: 'all'): no bare trunk, no invisible collider. No collider or light of its own here (the groves' trunks have theirs in the plan), no random number, no clock of its own: the walk's time comes in through update;
 // reduced motion holds the kit's still frame. Part of the lazy stage (snowvillestageb.js wraps the wing's life with withFirs); nothing runs at start-up.
 import { crownPlan } from './snowvillebigplan.js';
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js';
 
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
 
