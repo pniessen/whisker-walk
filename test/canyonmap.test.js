@@ -3,6 +3,7 @@
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   it('is in no table: not on the maps, not in the catalog, not a region member, not a signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('?canyon=0&sunreed=0&hillpath=0&lavender=0');
+    const { wm, CATALOG, gw, regions, icons } = await load(alone('?canyon=0&sunreed=0&hillpath=0'));
     expect(wm.LAYOUT).not.toHaveProperty('canyon');
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('canyon');
     expect(wm.STREET_LAND).not.toHaveProperty('canyon');
@@ -47,19 +48,19 @@ describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   });
 
   it('leaves the Docks other ends as they were', async () => {
-    const { gw } = await load('?canyon=0&sunreed=0&hillpath=0&lavender=0');
+    const { gw } = await load(alone('?canyon=0&sunreed=0&hillpath=0'));
     expect(gw.GATEWAY_ENDS.docks.map((/** @type {{ id: string }} */ e) => e.id)).toEqual(['docks-town', 'docks-seaside']);
   });
 
   it('is not on the 3-D map', async () => {
-    const { CATALOG, model } = await load('?canyon=0');
+    const { CATALOG, model } = await load(alone('?canyon=0'));
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('canyon');
   });
 });
 
 describe('Rock Canyon on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?canyon=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?canyon=1'));
     const [x, y] = wm.LAYOUT.canyon;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'canyon' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(wm.STREET_LAND.canyon).toMatch(/^#[0-9a-f]{6}$/);
@@ -69,7 +70,7 @@ describe('Rock Canyon on the maps: on for everyone', () => {
   });
 
   it('shows on the 2-D map, open after two Docks walks and shut before, with a road to the Docks', async () => {
-    const { wm, CATALOG } = await load('?canyon=1');
+    const { wm, CATALOG } = await load(alone('?canyon=1'));
     const open = wm.worldMapModel(save(CATALOG, 2), CATALOG).regions.find((r) => r.id === 'canyon');
     expect(open).toMatchObject({ kind: 'street', name: 'Rock Canyon', status: 'built' });
     expect(open?.locked).toBeFalsy();
@@ -83,7 +84,7 @@ describe('Rock Canyon on the maps: on for everyone', () => {
   });
 
   it('the Docks has a signpost to it (with its name board), keeps its other ends, and the canyon a way back that lands inside', async () => {
-    const { gw, CATALOG } = await load('?canyon=1');
+    const { gw, CATALOG } = await load(alone('?canyon=1'));
     const ends = gw.liveEndsFor('docks', CATALOG);
     expect(ends.find((/** @type {{ id: string }} */ e) => e.id === 'docks-canyon')).toMatchObject({ to: 'canyon', look: 'signpost', sign: true });
     expect(ends.map((/** @type {{ id: string }} */ e) => e.id)).toContain('docks-town');
@@ -97,7 +98,7 @@ describe('Rock Canyon on the maps: on for everyone', () => {
   });
 
   it('both signposts stand on ground she can reach, clear of the posts\' neighbours, and each way lands on reachable ground', async () => {
-    const { gw } = await load('?canyon=1');
+    const { gw } = await load(alone('?canyon=1'));
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }) });
     const { floodFrom } = await import('./helpers/flood.js');
     const { isWalkableAt } = await import('../src/player.js');
@@ -127,7 +128,7 @@ describe('Rock Canyon on the maps: on for everyone', () => {
   }, 120000);
 
   it('is a stop of the 3-D map, joined to the Docks, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?canyon=1');
+    const { CATALOG, model, graph } = await load(alone('?canyon=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = /** @type {NonNullable<ReturnType<typeof m.stops.find>>} */ (m.stops.find((s) => s.id === 'canyon'));
     expect(stop).toBeTruthy();
@@ -145,7 +146,7 @@ describe('Rock Canyon on the maps: on for everyone', () => {
   });
 
   it('behind a gate on its road until the Docks has been walked twice', async () => {
-    const { CATALOG, model } = await load('?canyon=1');
+    const { CATALOG, model } = await load(alone('?canyon=1'));
     const s = { ...save(CATALOG, 1), unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'docks'] } };
     const m = model.walkMapModel(s, CATALOG);
     expect(m.blocked).toContain('canyon');
