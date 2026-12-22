@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { cornerColliders } from '../src/world/silverleafcorners.js';
 import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ pointerLock: true });
@@ -19,6 +20,8 @@ const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
+/** the nature corners' small round colliders (silverleafcorners.js), drawn at the default (high) level */
+const CORNER_COLLIDERS = cornerColliders('high');
 const ground = area.ground;
 const STEP = 0.5;
 const B = P.SILVERLEAF_BOUNDS;
@@ -79,7 +82,7 @@ describe('Greece: the layout (slice 1)', () => {
     expect(area.spawn).toEqual(P.GREECE_SPAWN);
     expect(area.ground).toBe(H.GREECE_GROUND);
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(P.greeceColliders());
+    expect(area.colliders).toEqual([...P.greeceColliders(), ...CORNER_COLLIDERS]);
     expect(area.pois).toEqual(P.GREECE_POIS);
     expect(area.waters).toEqual([]); // the cove and the slip are shallows she wades
     expect(area.perches).toEqual([]);
@@ -145,7 +148,7 @@ describe('Greece: the layout (slice 1)', () => {
     expect(standable(T.x + 2, T.z + 4)).toBe(true); // the porch is floor
     expect(standable(T.x, T.z + 4.4)).toBe(true);
     expect(P.templeColumns().length).toBe(16);
-    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length);
   });
   it('draws the quay, boat, water, hamlet, grove, garden, yard, court, temple, edges, hill, tiers and sea in a handful of meshes under a triangle ceiling', () => {
     const names = scene.children.map((c) => c.name);
@@ -351,7 +354,7 @@ describe('Silverleaf: the ground beauty pass (tufts, stones, tile and colour)', 
     expect(t && s).toBeTruthy();
     expect(trisOf(t) + trisOf(s)).toBeLessThanOrEqual(G.GROUND_DETAIL.triCap);
     for (const m of [t, s]) { expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); expect(m?.userData.noMerge).toBe(true); }
-    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length);
     let lights = 0; scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
     expect(G.GROUND_DETAIL.draws).toBe(2);
@@ -444,7 +447,7 @@ describe('Greece: rock and bark (the weathered stone, plaster and bark)', () => 
       expect(p.z, `z ${p.z}`).toBeLessThan(B.maxZ + 1);
       if (p.x < B.maxX) expect(P.onPath(p.x, p.z), `on a path at ${p.x}, ${p.z}`).toBe(false);
     }
-    expect(area.colliders.length).toBe(P.greeceColliders().length); // (the stage adds none, and this pass moved none)
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length); // (the stage adds none, and this pass moved none)
   });
   it('keeps its triangles under 2,500 (the boulders, which replace the old ones, counted in), and LOW draws at most half of HIGH, LITE nothing', () => {
     const hi = weather.buildRockAndBark('high'), lo = weather.buildRockAndBark('low'), lite = weather.buildRockAndBark('lite');
@@ -512,7 +515,7 @@ describe('Greece: big plants (olives with limbs and clumps, flame cypresses, umb
     for (const t of P.oliveTrees()) { expect(P.onPath(t.x, t.z), `olive ${t.x}, ${t.z}`).toBe(false); expect(t.x).toBeGreaterThan(g.x0); expect(t.x).toBeLessThan(g.x1); }
     for (const p of P.pines()) { expect(P.onPath(p.x, p.z), `pine ${p.x}, ${p.z}`).toBe(false); expect(p.x).toBeGreaterThan(B.maxX - 20); }
     for (const c of P.cypressRows()) expect(P.onPath(c.x, c.z), `cypress ${c.x}, ${c.z}`).toBe(false);
-    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length);
     const names = (/** @type {THREE.Scene} */ sc) => new Set(sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => c.name));
     const lite = new THREE.Scene();
     build(lite, { water: { quality: { bare: true, rung: 8 } } });
@@ -542,7 +545,7 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     expect(life.birds.info.drawCalls + life.insects.info.drawCalls + life.flowers.drawCalls).toBe(3);
     let lights = 0; sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
     expect(lights).toBe(0);
-    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length);
     life.dispose();
   });
   it('places the same flowers and birds every time, inside the hill, off every path, collider, olive trunk and story spot, with the counts capped', () => {
@@ -619,7 +622,7 @@ describe('Silverleaf: the landmark and the walls (the temple roof and gables, th
       expect(p.z, `z ${p.z}`).toBeLessThan(B.maxZ);
       expect(P.onPath(p.x, p.z), `on a path at ${p.x}, ${p.z}`).toBe(false);
     }
-    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length);
   });
   it('adds under 1,500 triangles on HIGH, at most half of that on LOW and nothing on LITE', () => {
     const hi = trisOf(built.buildBuilt('high').geos), lo = trisOf(built.buildBuilt('low').geos);
@@ -673,7 +676,7 @@ describe('Silverleaf first view: the quay paving', async () => {
       expect(r.z + r.d / 2 < 34.9 || r.x + r.w / 2 <= P.BOAT.x - 2.49 || r.x - r.w / 2 >= P.BOAT.x + 2.49, `slab over the slip at ${r.x}, ${r.z}`).toBe(true);
     }
     for (const k of A.kerbBlocks()) expect(Math.abs(k.x) - k.w / 2, `kerb across the path at ${k.x}`).toBeGreaterThanOrEqual(A.ARRIVAL.pathGap - 0.01);
-    expect(area.colliders.length).toBe(P.greeceColliders().length); // no collider of its own
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length); // no collider of its own (the corners' small ones aside)
   });
   it('adds under 700 triangles on HIGH, at most half of that on LOW and nothing on LITE', () => {
     const hi = tris(A.buildArrival('high').geos), lo = tris(A.buildArrival('low').geos);
@@ -689,7 +692,7 @@ describe('Silverleaf first view: the quay paving', async () => {
   });
 });
 
-describe('Silverleaf: nature corners (an outcrop with snails and straw, an olive stump with fallen olives, a fallen limb with shelf fungi: small groups beside the paths)', () => {
+describe('Silverleaf: nature corners (an outcrop with snails and straw, an olive stump with fallen olives: small groups beside the paths)', () => {
   /** @type {typeof import('../src/world/silverleafcorners.js')} */ let C;
   /** @type {typeof import('../src/world/silverleafflowers.js')} */ let F;
   beforeAll(async () => { C = await import('../src/world/silverleafcorners.js'); F = await import('../src/world/silverleafflowers.js'); });
@@ -723,7 +726,7 @@ describe('Silverleaf: nature corners (an outcrop with snails and straw, an olive
     expect(meshes(lite.object)).toBe(0);
     for (const x of [hi, lo, lite]) x.dispose();
   });
-  it('is the same from the same seed, nothing in it moves (reduced motion shows the same frame), and it adds no collider, light or shadow caster and no random draw or clock', () => {
+  it('is the same from the same seed, nothing in it moves (reduced motion shows the same frame), and it adds no light or shadow caster and no random draw or clock (only the small round colliders)', () => {
     const a = C.makeCorners('high'), b = C.makeCorners('high');
     expect(coords(a.object)).toEqual(coords(b.object));
     let lights = 0; a.object.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
@@ -731,7 +734,11 @@ describe('Silverleaf: nature corners (an outcrop with snails and straw, an olive
     const before = coords(a.object);
     a.update();
     expect(coords(a.object)).toEqual(before);
-    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    expect(CORNER_COLLIDERS.length).toBe(C.CORNER_SPEC.corners);
+    expect(CORNER_COLLIDERS.every((c) => c.r <= 0.8 && c.r >= 0.5)).toBe(true);
+    expect(C.cornerColliders('lite')).toEqual([]);
+    expect(C.cornerColliders('low').length).toBe(C.CORNER_SPEC.corners - 1);
+    expect(area.colliders.length).toBe(P.greeceColliders().length + CORNER_COLLIDERS.length);
     expect(readSource('src/world/silverleafcorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
     a.dispose(); b.dispose();
   });

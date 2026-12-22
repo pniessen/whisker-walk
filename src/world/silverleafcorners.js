@@ -2,11 +2,10 @@
 // SILVERLEAF, NATURE CORNERS: four small scenes at the cat's height, close beside the paths, each one composed group (a big thing, some middle things, a few tiny ones), the way they truly occur on a dry
 // limestone hillside of olives under a Greek sun: (1) a limestone outcrop, three weathered blocks painted with orange, grey-green and yellow lichen, a drift of dry straw grass at its foot and a few
 // white-banded snail shells sealed to the stone (these snails sleep through the summer on stones and stems); (2) an old olive stump, silver-grey, furrowed, flared at the foot, with a dark hollow in its top and
-// fallen olives, black and green, round it; (3) a fallen olive limb lying in the grass, one end split pale, a few shelf fungi on its path side, lichen on the bark, olives and a snail; (4) a second outcrop at the
-// east fork. Not here, because it does not occur here: moss, ferns, mushrooms in rings, running water.
+// fallen olives, black and green, round it; (3) a second outcrop at the east fork. (Round two: the fallen limb is gone; the outcrops and the stump each carry one small round collider, `cornerColliders`.) Not here, because it does not occur here: moss, ferns, mushrooms in rings, running water.
 // Placement is seeded and checked (inside the hill, 1.5 to 3.2 m off a path, off colliders, olive trunks, story spots, flower clumps and paving). Our own shapes, merged into ONE draw call, and the dry grass
-// from the shared plants kit (one more). No collider, no light, no shadow, no see-through, no random number (hash01 and a seeded stream), no clock: nothing moves, so reduced motion shows the same frame.
-// HIGH draws all four; LOW the first three with plainer, rounder bodies and none of the tiny finds (about half the triangles); LITE none. Lazy stage only.
+// from the shared plants kit (one more). Small colliders only (cornerColliders), no light, no shadow, no see-through, no random number (hash01 and a seeded stream), no clock: nothing moves, so reduced motion shows the same frame.
+// HIGH draws all three; LOW the first two with plainer, rounder bodies and none of the tiny finds (about half the triangles); LITE none. Lazy stage only.
 // =============================================================================
 import * as THREE from 'three';
 import * as K from './hollowkit.js';
@@ -19,7 +18,7 @@ import { isPaved } from './silverleafgroundtex.js';
 import { makeGrassClump } from './natureplantflora.js';
 import { clearAt, flowerClumps } from './silverleafflowers.js';
 
-export const CORNER_SPEC = Object.freeze({ corners: 4, triCap: 2500, draws: 2, name: 'silverleaf:corners', seed: 0x5c0f13 });
+export const CORNER_SPEC = Object.freeze({ corners: 3, triCap: 2500, draws: 2, name: 'silverleaf:corners', seed: 0x5c0f13 });
 
 /** The stone, lichens, bark and olives of a dry limestone hill. */
 const STONE = [0xb9ad92, 0xa59a82, 0x948a74], LICHEN = [0xbb9a58, 0xa4a98a, 0xb9b270], BARK = 0x54443a, BARK_DARK = 0x1e1712, HEART = 0xd9c49a, HOLLOW = 0x2a221b, STRAW = 0xc2ad62;
@@ -122,7 +121,7 @@ function shelf(/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
   return finish(g, (_i, vx, _vy, vz) => col.setHex(Math.hypot(vx - x, vz - z) > r * 0.55 ? SHELF[1] : SHELF[0]).multiplyScalar(0.92 + 0.08 * hash01(seed, Math.round(vx * 50), 5)));
 }
 
-/** @typedef {{ id: string, kind: 'outcrop' | 'stump' | 'limb' | 'outcrop2', x: number, z: number, yaw: number }} Corner */
+/** @typedef {{ id: string, kind: 'outcrop' | 'stump' | 'outcrop2', x: number, z: number, yaw: number }} Corner */
 
 /** The corners' places: seeded, each in a window by its path, with a clear ring about 1.1 m wide round it. Pure. */
 export function cornerPlaces() {
@@ -130,7 +129,6 @@ export function cornerPlaces() {
   const wins = /** @type {{ id: string, kind: Corner['kind'], x0: number, x1: number, z0: number, z1: number }[]} */ ([
     { id: 'outcrop-arrival', kind: 'outcrop', x0: -4.9, x1: -3.6, z0: 25, z1: 30.4 }, // left of the spine, in the arrival view
     { id: 'stump-arrival', kind: 'stump', x0: 3.6, x1: 4.9, z0: 25, z1: 30.4 }, // right of the spine, in the arrival view
-    { id: 'limb-west', kind: 'limb', x0: -19, x1: -9.5, z0: 4.4, z1: 5.5 }, // south of the west fork's lane
     { id: 'outcrop-east', kind: 'outcrop2', x0: 2.6, x1: 5.4, z0: 2.4, z1: 4.8 }, // south of the east fork's lane, in the grove's first clearing
     { id: 'outcrop-east', kind: 'outcrop2', x0: 3.8, x1: 10.5, z0: 10.2, z1: 12 }, // or north of it
   ]);
@@ -191,36 +189,8 @@ function stumpPieces(/** @type {Corner} */ c, /** @type {boolean} */ high) {
   return { geos, grass };
 }
 
-/** The fallen limb in the corner's frame: lying along x, bent and knotted, a pale split end, shelf fungi and lichen, olives and a snail beside it. */
-function limbPieces(/** @type {Corner} */ c, /** @type {boolean} */ high) {
-  const s = Math.round(c.x * 3 + c.z * 17), R = high ? 10 : 6, M = high ? 14 : 6, L = 2.4, geos = [];
-  /** @type {THREE.Vector3[]} */ const centres = [];
-  /** @type {number[]} */ const radii = [];
-  for (let i = 0; i < R; i++) {
-    const t = i / (R - 1), knot = Math.exp(-(((t - 0.38) / 0.07) ** 2)) * 0.28 + Math.exp(-(((t - 0.72) / 0.06) ** 2)) * 0.2, r = 0.2 * (1 - 0.3 * t - 0.25 * t ** 4) * (1 + knot);
-    centres.push(new THREE.Vector3(-L / 2 + L * t, r * 0.82 + 0.03 * Math.sin(t * 6 + s), 0.14 * Math.sin(t * 3.2 + s)));
-    radii.push(r);
-  }
-  geos.push(bark(tube(centres, radii, M, s, new THREE.Vector3(0, 1, 0), 0.16), centres, radii, s + 7));
-  const a = /** @type {THREE.Vector3} */ (centres[0]), b = /** @type {THREE.Vector3} */ (centres[R - 1]);
-  geos.push(disc(a.clone().add(new THREE.Vector3(-0.004, 0, 0)), /** @type {number} */ (radii[0]) * 1.0, new THREE.Vector3(-5, a.y, a.z), HEART, M, 0.7)); // the split end, pale
-  geos.push(disc(b.clone().add(new THREE.Vector3(0.004, 0, 0)), /** @type {number} */ (radii[R - 1]) * 1.0, new THREE.Vector3(5, b.y, b.z), HEART, M, 0.6));
-  // the path side is the corner's -z (the yaw turns -z toward the path): shelf fungi stand out of the bark there
-  for (const [t, k] of [[0.3, 0], [0.34, 1], [0.58, 2]].slice(0, high ? 3 : 0)) {
-    const i = Math.round(/** @type {number} */ (t) * (R - 1)), cc = /** @type {THREE.Vector3} */ (centres[i]), r = /** @type {number} */ (radii[i]);
-    geos.push(shelf(cc.x, cc.y + r * 0.35 + /** @type {number} */ (k) * 0.07, cc.z - r * 1.02, 0.15 - /** @type {number} */ (k) * 0.012, -Math.PI / 2 + 0.2 * /** @type {number} */ (k), s + /** @type {number} */ (k)));
-  }
-  if (high) {
-    for (let k = 0; k < 5; k++) { const ax = -0.5 + 1.8 * hash01(s, k, 51), az = -0.5 - 0.35 * hash01(s, k, 52); geos.push(ball(ax, 0, az, 0.03, 0.024, 0.042, k * 1.7, OLIVE_FRUIT[(k + 1) % 4], 0)); }
-    geos.push(ball(-0.9, 0, -0.62, 0.028, 0.024, 0.028, 0.3, SHELL[0], 0, 0x8d6b44)); // a snail shell in the grass
-    geos.push(ball(1.1, 0, -0.5, 0.05, 0.03, 0.06, 0.8, STONE[1], 0));
-  }
-  const grass = /** @type {[number, number][]} */ ([[-1.3, 0.1], [1.35, 0.05]]);
-  return { geos, grass };
-}
-
 /** How much bigger than its first drawing each corner stands (an old olive stump is wide; a boulder as big as a sitting cat's two lengths), so a child sees it from the quay. */
-const GROW = Object.freeze({ outcrop: 1.5, stump: 1.45, limb: 1.25, outcrop2: 1.3 });
+const GROW = Object.freeze({ outcrop: 1.5, stump: 1.45, outcrop2: 1.3 });
 /** Turns a corner's local pieces to the world: yawed, grown, set on the lowest ground under them, sunk 3 cm so nothing floats. */
 function settle(/** @type {THREE.BufferGeometry[]} */ geos, /** @type {Corner} */ c) {
   const y = footY(c.x, c.z) - 0.03;
@@ -237,7 +207,7 @@ export function buildCorners(/** @type {string} */ level) {
   /** @type {THREE.BufferGeometry[]} */ const geos = [];
   /** @type {[number, number][]} */ const grass = [];
   for (const c of places) {
-    const made = c.kind === 'stump' ? stumpPieces(c, high) : c.kind === 'limb' ? limbPieces(c, high) : outcropPieces(c, high);
+    const made = c.kind === 'stump' ? stumpPieces(c, high) : outcropPieces(c, high);
     geos.push(...settle(made.geos, c));
     for (const [dx, dz] of made.grass) grass.push(/** @type {[number, number]} */ (worldOf(c, dx, dz)));
   }
@@ -272,4 +242,10 @@ export function makeCorners(/** @type {'high' | 'low' | 'lite'} */ quality = 'hi
     owned.push(kit);
   }
   return { object, triangles, drawCalls, places: built.places, update() {}, dispose() { for (const o of owned) o.dispose(); } };
+}
+
+/** The small round colliders of the corners drawn at a level (none on LITE; the second outcrop only on HIGH): the outcrops r 0.8, the stump 0.55, a little inside what is drawn so she can brush past. Pure. */
+export function cornerColliders(/** @type {string} */ level) {
+  if (level === 'lite') return [];
+  return cornerPlaces().filter((c) => level === 'high' || c.kind !== 'outcrop2').map((c) => ({ x: c.x, z: c.z, r: c.kind === 'stump' ? 0.55 : c.kind === 'outcrop' ? 0.8 : 0.7 }));
 }

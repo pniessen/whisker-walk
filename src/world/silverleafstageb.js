@@ -10,9 +10,13 @@ import { dressGround } from './silverleafgroundtex.js';
 import { createSilverleafLife } from './silverleaflife.js';
 import { drawBuilt } from './silverleafbuilt.js';
 import { drawArrival } from './silverleafarrival.js';
+import { cornerColliders } from './silverleafcorners.js';
+
+let level = 'lite'; // the quality draw() last saw, so the corners' colliders match what is drawn
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
+  level = weatherLevel(ctx?.water?.quality);
   const M = K.hollowMaterials(), kit = K.createKit('silverleaf');
   setPlantLevel(kit, weatherLevel(ctx?.water?.quality)); // the big plants (silverleafplants.js): full, fewer clumps, or the plain old shapes
   drawHarbourAndGrove(kit, M);
@@ -24,4 +28,4 @@ function draw(scene, ctx) {
   dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [], life: createSilverleafLife });
+ST.b = Object.freeze({ draw, colliders: () => cornerColliders(level), life: createSilverleafLife });
