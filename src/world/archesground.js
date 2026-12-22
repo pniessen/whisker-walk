@@ -17,7 +17,7 @@ const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const GROUND_TONE = P.LOOK.rock;
 
 /** The floor's own colour at world (x, z), read off the ground mesh's vertex colours (bilinear) times its material colour: every patch fades to exactly this, so no edge shows. Set by drawGroundBeauty. */
-let toneAt = (/** @type {number} */ _x, /** @type {number} */ _z, /** @type {THREE.Color} */ out) => out.setHex(GROUND_TONE).multiplyScalar(0.94);
+let toneAt = (/** @type {number} */ _x, /** @type {number} */ _z, /** @type {THREE.Color} */ out) => out.setHex(GROUND_TONE).multiplyScalar(0.96);
 function groundToneFrom(/** @type {THREE.Scene} */ scene) {
   const m = /** @type {THREE.Mesh<THREE.PlaneGeometry> | undefined} */ (scene.children.find((c) => c.userData.ground === true));
   const col = m?.geometry?.attributes?.color;
@@ -30,7 +30,7 @@ function groundToneFrom(/** @type {THREE.Scene} */ scene) {
       const g = c === 0 ? col.getX.bind(col) : c === 1 ? col.getY.bind(col) : col.getZ.bind(col);
       return (g(i00) * (1 - tx) + g(i10) * tx) * (1 - tz) + (g(i01) * (1 - tx) + g(i11) * tx) * tz;
     };
-    return out.setRGB(q(0) * base.r, q(1) * base.g, q(2) * base.b).multiplyScalar(0.95);
+    return out.setRGB(q(0) * base.r, q(1) * base.g, q(2) * base.b).multiplyScalar(0.96);
   };
 }
 /** The floor's tone at a vertex of a patch turned `yaw` and moved to (cx, cz), given the vertex's own (x, z) in the patch. */
@@ -80,13 +80,14 @@ function rippleDrift(/** @type {{ x: number, z: number, yaw: number, len: number
   const G = GROUND_BEAUTY, cols = Math.round((s.len / G.wavelength) * 3), rows = 5;
   const g = new THREE.PlaneGeometry(s.len, s.wid, cols, rows);
   g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3), live = new Uint8Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     const edge = Math.abs(pos.getX(i)) > s.len / 2 - 1e-4 || Math.abs(pos.getZ(i)) > s.wid / 2 - 1e-4; // the rim stays put; the inner points are shaken a little so the outline is not a rectangle
     const x = pos.getX(i) + (edge ? 0 : (hash01(i, salt, 5) - 0.5) * (s.len / cols) * 0.5), z = pos.getZ(i) + (edge ? 0 : (hash01(i, salt, 6) - 0.5) * (s.wid / rows) * 0.7), u = x / (s.len / 2), v = z / (s.wid / 2);
     pos.setX(i, x); pos.setZ(i, z);
     toneOfPatch(s.x, s.z, s.yaw, x, z, _d);
     const env = clamp01(1 - (u * u + v * v)) ** 0.8;
+    live[i] = env > 0 ? 1 : 0;
     const ph = (x / G.wavelength) * Math.PI * 2 + 1.5 * Math.sin(z * 1.3 + salt) + 0.8 * Math.sin(z * 0.45 - salt * 0.7);
     const crest = Math.pow(0.5 + 0.5 * Math.sin(ph), 1.4);
     pos.setY(i, env > 0 ? 0.014 + env * (0.045 + G.crest * crest) : 0.012);
@@ -96,6 +97,9 @@ function rippleDrift(/** @type {{ x: number, z: number, yaw: number, len: number
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
+  const ix = /** @type {ArrayLike<number>} */ (g.index?.array), keep = /** @type {number[]} */ ([]);
+  for (let t = 0; t < ix.length; t += 3) if (live[ix[t]] || live[ix[t + 1]] || live[ix[t + 2]]) keep.push(ix[t], ix[t + 1], ix[t + 2]); // the corners that are all rim are not drawn, so the outline is not a rectangle
+  g.setIndex(keep);
   g.rotateY(s.yaw);
   g.translate(s.x, 0, s.z);
   return g.toNonIndexed();
@@ -158,7 +162,7 @@ function edgeChips(/** @type {(g: THREE.BufferGeometry) => void} */ put) {
     for (const q of segs) { if (t <= q.len) { s = q; break; } t -= q.len; }
     const f = t / s.len, nx = -(s.bz - s.az) / s.len, nz = (s.bx - s.ax) / s.len, side = rnd() < 0.5 ? -1 : 1, off = s.w / 2 + 0.12 + rnd() * 0.5;
     const x = s.ax + (s.bx - s.ax) * f + nx * off * side, z = s.az + (s.bz - s.az) * f + nz * off * side;
-    if (!room(x, z, 0.05)) continue;
+    if (!room(x, z, 0.4)) continue;
     const h = rnd(), r = 0.13 + rnd() * 0.12;
     for (let k = 0; k < 2 && made < want; k++) put(stone(x + k * 0.22 * nz, z - k * 0.22 * nx, k ? r * 0.7 : r, 900 + i * 3 + k, h < 0.45 ? pick(DARK, h * 2.2) : h < 0.9 ? pick(BUFF, h) : PALE[0], h > 0.5 && k === 0)), made++;
   }

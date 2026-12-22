@@ -7,7 +7,7 @@ import * as P from './archesplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
-import { drawGroundBeauty, applyGroundTier } from './archesground.js'; // the ground's own beauty pass (ripples, pavements, path-edge chips, mud flakes)
+import { drawGroundBeauty } from './archesground.js'; // the ground's own beauty pass (ripples, pavements, path-edge chips, mud flakes)
 import { strata, finGeometries, archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
 
 const L = P.LOOK;
@@ -138,5 +138,5 @@ ST.b = Object.freeze({
     for (const m of [...kit.meshes(), ...drawGroundBeauty(scene)]) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createArchesLife>[0]} */ ctx) => { applyGroundTier(ctx.scene, ctx.tier); return createArchesLife(ctx); }, // the tier trims the ground detail at the walk's start
+  life: createArchesLife,
 });

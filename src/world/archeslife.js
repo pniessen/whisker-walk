@@ -10,12 +10,14 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import * as L from './archeslifeplan.js';
 import * as Q from './archeslifepose.js';
+import { applyGroundTier } from './archesground.js'; // the walk's tier trims the ground's beauty pass
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, extra?: THREE.Object3D }} Figure */
 
 export function createArchesLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
+  applyGroundTier(scene, ctx.tier);
   const group = new THREE.Group();
   group.name = 'arches:life';
   scene.add(group);

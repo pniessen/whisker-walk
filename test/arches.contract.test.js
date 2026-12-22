@@ -448,3 +448,64 @@ describe('Arches: the story (Rain on the Rocks, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+describe('Arches: the ground texture (beauty pass)', () => {
+  const G = () => import('../src/world/archesground.js');
+  const groundMeshes = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh[]} */ (sc.children.filter((c) => c.name.startsWith('archesground:')));
+  const trisOf = (/** @type {THREE.Mesh} */ m) => m.geometry.attributes.position.count / 3;
+  const drawn = (/** @type {THREE.Mesh} */ m) => Math.min(trisOf(m), m.geometry.drawRange.count / 3);
+  const built = () => { const sc = new THREE.Scene(); const area = build(sc); return { sc, area }; };
+  const head = (/** @type {THREE.Mesh} */ m, n = 300) => Array.from(m.geometry.attributes.position.array.slice(0, n)).join();
+  it('lays the same ground every time (sites and every vertex), from a seeded stream and no clock', async () => {
+    const g = await G();
+    expect(g.groundSites()).toEqual(g.groundSites());
+    const sig = () => groundMeshes(built().sc).map((m) => m.name + ':' + head(m, 600)).join('|');
+    expect(sig()).toBe(sig());
+    expect(readSource('src/world/archesground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every drift, pavement and stone inside the bounds and clear of the paths, the colliders and the points of interest', async () => {
+    const g = await G();
+    const sites = g.groundSites();
+    expect(sites.length).toBeGreaterThan(8);
+    for (const s of sites) {
+      expect(inside(s.x, s.z), `${s.kind} inside`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.kind} off the path`).toBeGreaterThan(s.r - 0.5);
+      expect(hit(s.x, s.z, s.len / 2 - 0.3), `${s.kind} off the colliders`).toBeUndefined();
+      for (const p of P.ARCHES_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z), `${s.kind} off a point of interest`).toBeGreaterThan(s.r);
+    }
+    const pos = /** @type {THREE.Mesh} */ (groundMeshes(built().sc).find((m) => m.name === 'archesground:stones')).geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      expect(inside(pos.getX(i), pos.getZ(i))).toBe(true);
+      expect(colliders().some((c) => Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z) < c.r), 'a stone vertex inside a collider').toBe(false);
+      expect(P.pathGap(pos.getX(i), pos.getZ(i)), 'a stone vertex on the path').toBeGreaterThan(-0.05);
+    }
+  });
+  it('is two meshes, no light and no collider, under 2,500 triangles, with counts capped by the plan', async () => {
+    const g = await G();
+    const { sc, area } = built();
+    const ms = groundMeshes(sc);
+    expect(ms.map((m) => m.name).sort()).toEqual(['archesground:relief', 'archesground:stones']);
+    expect(ms.reduce((a, m) => a + trisOf(m), 0)).toBeLessThanOrEqual(2500);
+    expect(g.groundSites().length).toBeLessThanOrEqual(g.GROUND_BEAUTY.ripples + g.GROUND_BEAUTY.pavements);
+    expect(sc.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(area.colliders).toEqual(P.archesColliders());
+  });
+  it('draws about half on a low tier, nothing on the lite or bare tier, all on the high one', () => {
+    const full = groundMeshes(built().sc).map(trisOf);
+    const low = built(); low.area.life({ tier: { name: 'low' } });
+    const lowMs = groundMeshes(low.sc);
+    expect(lowMs.length).toBe(2);
+    lowMs.forEach((m, i) => { expect(drawn(m)).toBeLessThanOrEqual(full[i] * 0.5 + 3); expect(drawn(m)).toBeGreaterThan(full[i] * 0.4); });
+    for (const tier of [{ name: 'lite' }, { bare: true }]) { const t = built(); t.area.life({ tier }); expect(groundMeshes(t.sc).length).toBe(0); }
+    const hi = built(); hi.area.life({ tier: { name: 'high' } });
+    groundMeshes(hi.sc).forEach((m, i) => expect(drawn(m)).toBe(full[i]));
+  });
+  it('is the same still frame under reduced motion: nothing in it moves with time', () => {
+    const { sc, area } = built();
+    const before = groundMeshes(sc).map((m) => head(m));
+    const life = area.life({ reducedMotion: true });
+    for (let i = 0; i < 20; i++) life.update(0.5);
+    expect(groundMeshes(sc).map((m) => head(m))).toEqual(before);
+    life.dispose();
+  });
+});
