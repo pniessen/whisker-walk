@@ -713,3 +713,57 @@ describe('Fjord Harbour: light and colour (beauty pass)', async () => {
     expect(readSource('src/world/fjordlight.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
 });
+
+describe('Fjord Harbour: the undergrowth (beauty pass, two meadow drifts on the banks)', () => {
+  /** @type {any} */ let U;
+  /** @type {any} */ let M;
+  beforeAll(async () => { U = await import('../src/world/fjordundergrowth.js'); M = await import('../src/world/natureplantmeadow.js'); });
+  const drawn = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const ug = U.drawFjordUndergrowth(scene, { water: { quality: tier, reducedMotion } }); return { scene, ug, meshes: ug.object.children.flatMap((c) => c.children.filter((m) => m.isInstancedMesh)) }; };
+  const tri = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
+  const spots = () => M.meadowPlacements(U.meadowOptions()).map((p) => ({ ...p, d: U.DRIFTS.find((d) => ((p.x - d.x) / d.rx) ** 2 + ((p.z - d.z) / d.rz) ** 2 <= 1) ?? U.DRIFTS[0] }));
+  it('plants the same tufts every time (seeded: same seed, same places) and the code reads no clock or random number', () => {
+    expect(JSON.stringify(spots())).toBe(JSON.stringify(spots()));
+    expect(spots().length).toBeGreaterThan(40);
+    expect(readSource('src/world/fjordundergrowth.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('keeps every tuft inside its drift and the box, off every path, the water, every collider, the houses and the story and life spots', () => {
+    for (const p of spots()) {
+      expect(((p.x - p.d.x) / p.d.rx) ** 2 + ((p.z - p.d.z) / p.d.rz) ** 2, `${p.x},${p.z} inside its drift`).toBeLessThanOrEqual(1);
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} on a path`).toBeGreaterThan(0.5);
+      expect(P.inChannel(p.x, p.z), `${p.x},${p.z} in the water`).toBe(false);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${p.x},${p.z} on collider ${c.x},${c.z}`).toBeGreaterThan(0.4);
+      for (const q of [...LP.LIFE_POINTS, ...P.FJORDHARBOUR_POIS]) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.x},${p.z} on a spot`).toBeGreaterThan(1);
+      expect(Math.hypot(p.x - P.FJORDHARBOUR_SPAWN.x, p.z - P.FJORDHARBOUR_SPAWN.z)).toBeGreaterThan(3);
+      expect(G.y(p.x, p.z), `${p.x},${p.z} on flat ground`).toBe(0);
+    }
+  });
+  it('is under its caps: one draw call and at most 2,500 triangles', () => {
+    const { ug, meshes } = drawn(undefined);
+    expect(meshes.length).toBe(1);
+    expect(meshes.reduce((n, m) => n + tri(m), 0)).toBeLessThanOrEqual(U.UNDERGROWTH_CAPS.triangles);
+    expect(meshes.reduce((n, m) => n + m.count, 0)).toBeLessThanOrEqual(U.UNDERGROWTH_CAPS.tufts);
+    expect(ug.object.name).toBe('fjord:undergrowth');
+    ug.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    const full = drawn(undefined).meshes.reduce((n, m) => n + m.count, 0);
+    const low = drawn({ name: 'low' }).meshes.reduce((n, m) => n + m.count, 0);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(Math.ceil(full * 0.6));
+    const lite = drawn({ name: 'lite', rung: 5 });
+    expect(lite.meshes.length).toBe(0);
+    expect(lite.ug.object.children.length).toBe(0);
+    expect(() => { lite.ug.update(1, { x: 0, z: 0 }); lite.ug.dispose(); }).not.toThrow();
+  });
+  it('holds one still frame under reduced motion, hangs on the village mesh in the built place, and adds no light and no collider', () => {
+    const still = drawn(undefined, true), a = still.meshes.map((m) => Array.from(m.instanceMatrix.array).join()).join('|');
+    still.ug.update(0.5, { x: -24, z: 40 }); still.ug.update(3.1, { x: -24, z: 40 });
+    expect(still.meshes.map((m) => Array.from(m.instanceMatrix.array).join()).join('|')).toBe(a);
+    const s = new THREE.Scene(); build(s);
+    expect(s.getObjectByName('fjordb:village').children.some((c) => c.name === 'fjord:undergrowth')).toBe(true);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(readSource('src/world/fjordundergrowth.js')).not.toMatch(/Light\(|addCollider|colliders\.push/);
+  });
+});
