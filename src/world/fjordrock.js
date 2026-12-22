@@ -198,10 +198,6 @@ function drawBoathouse(/** @type {ReturnType<typeof createAcc>} */ A, /** @type 
 }
 
 // ---- the shore: moss crowns on the boulders, driftwood on the strand ----------------------------------------------------------------------------------------------------------------
-/** Where the moss crowns sit: the drawn shore boulders (fjordstageb.js draws every other rock of the chain, not under the jetty), a third of them. */
-export function mossRocks() {
-  return P.shoreChain().flatMap((c, i) => (i % 2 || (Math.abs(c.x) < 2.6 && c.z > 40) || h1(i, 7) > 0.4 ? [] : [{ x: c.x, z: c.z, i }]));
-}
 /** The driftwood: where each log lies (centre, yaw, length, radius), on the dry strand, clear of the paths, the water, every collider and every drawn piece. Seeded, a fixed count. */
 export function driftwoodPlan() {
   const cols = P.fjordHarbourColliders();
@@ -219,11 +215,6 @@ export function driftwoodPlan() {
 }
 
 function drawShore(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {(i: number) => boolean} */ keep) {
-  mossRocks().forEach((c, k) => {
-    if (!keep(k)) return;
-    const hex = pick([...MOSS, ...MOSS, 0x9aa592, 0xb87a2a], h1(c.i, 61)), n = 4, ring = Array.from({ length: n }, (_, j) => { const a = (j / n) * Math.PI * 2 + c.i, q = 0.42 + 0.16 * h1(j, c.i); return [c.x + Math.cos(a) * q, 0.3, c.z + Math.sin(a) * q * 0.9]; });
-    for (let j = 0; j < n; j++) A.tri([c.x, 0.49, c.z], ring[j], ring[(j + 1) % n], hex, [ring[j][0] - c.x, 0.6, ring[j][2] - c.z]);
-  });
   driftwoodPlan().forEach((d, k) => {
     if (!keep(k)) return;
     const g = new THREE.CylinderGeometry(d.r * 0.9, d.r, d.len, 6, 1, false);

@@ -9,6 +9,8 @@ import * as P from './polderplan.js';
 import { drawRockAndBark } from './polderrock.js'; import { createPolderLight } from './polderlight.js';
 import { drawLandmark } from './polderlandmark.js';
 import { createPolderLife } from './polderlife.js';
+import { drawPolderGround } from './polderground.js';
+import { paintPolderLawn, dressPolderLawn, withPolderLawn } from './polderlawn.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
 import { createPolderWings } from './polderbirds.js'; import { createPolderVerge } from './polderverge.js'; import { createPolderCorners } from './poldercorners.js';
@@ -61,7 +63,9 @@ ST.b = Object.freeze({
     S.drawTrees(kit, M);
     drawRockAndBark(kit, M, quality);
     drawLandmark(kit, M, quality);
-    for (const m of [...kit.meshes(), createPolderLight(quality)]) if (m) scene.add(m); // (the last is the light and colour pass's one soft decal mesh)
+    for (const m of [...kit.meshes(), createPolderLight(quality), drawPolderGround(quality)]) if (m) scene.add(m); // (the light and colour pass's one soft decal mesh and the ground pass's one mesh; neither on LITE)
+    paintPolderLawn(scene, quality); // the kit's painted turf on the lawn itself (no new draw)
+    dressPolderLawn(scene, quality); // and a few flints and pebbles on it: one draw, none on LITE
     const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
     FARS.set(scene, far);
     scene.add(far.group);
@@ -71,6 +75,6 @@ ST.b = Object.freeze({
   life: (/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) => { // the life; and the scene's far view and air (polderfar.js) is set to its tier and its motion
     const life = createPolderLifeAndTulips(ctx), far = FARS.get(ctx.scene);
     far?.tune(ctx.tier, !!ctx.reducedMotion);
-    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } };
+    return withPolderLawn({ ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } }, ctx);
   },
 });

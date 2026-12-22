@@ -24,7 +24,7 @@ export function swayWeight(/** @type {number} */ x, /** @type {number} */ y, /**
     if (dh < 6 && y > t.y - 1.6 && y < t.y + 2) return 0.15 + 0.85 * clamp01(dh / 3.2); // a frond: the crown's middle holds, the tips move
   }
   const h = y - P.duneY(x, z);
-  if (Math.abs(x - PENNANTS.x) < PENNANTS.half && Math.abs(z - PENNANTS.z) < 0.4 && h > 1.4 && h < 2.6) return 0.8; // a pennant flaps
+  if (Math.abs(x - PENNANTS.x) < PENNANTS.half && Math.abs(z - PENNANTS.z) < 0.4 && h > 1.4 && h < 2.6) return 0.8 * clamp01((Math.abs(P.CAIRNS[1].x - P.CAIRNS[0].x) / 2 - Math.abs(x - PENNANTS.x)) / 0.9); // a pennant flaps; the string is held still at the poles
   if (h < 0.15 || h > 1.5) return 0;
   return 0.55 * clamp01((h - 0.1) / 1.1) ** 1.3; // tufts, reeds and flames lean more the higher the point
 }

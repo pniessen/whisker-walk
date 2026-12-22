@@ -13,9 +13,12 @@ import { drawReedBank } from './sunreedfirst.js';
 /** A box centred at (x, y, z). */
 export const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, o = {}) => K.place(new THREE.BoxGeometry(w, h, d), x, y, z, o);
 /** A solid piece (it casts a shadow) in `hex`; `j` gives it its own tone. */
-export const solid = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => kit.put('solid', M.paint, K.paint(geo, hex, j));
+export const solid = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0, old = false) => kit.put('solid', M.paint, Object.assign(K.paint(geo, hex, j), { userData: { old } }));
 /** A flat or far piece (no shadow) under its own bucket. */
-export const flat = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => kit.put(key, M.paint, K.paint(geo, hex, j), { noCast: true });
+export const flat = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0, old = false) => kit.put(key, M.paint, Object.assign(K.paint(geo, hex, j), { userData: { old } }), { noCast: true });
+
+/** The kit's `meshes` mark: remembers which vertices of a merged mesh belong to pieces drawn `old` (the plain walls, drums, stalls and monuments sunreedbuilt.js rebuilds), so the life can cut exactly those out. */
+export const markOld = (/** @type {THREE.Mesh} */ m, /** @type {THREE.BufferGeometry[]} */ pieces) => { let at = 0; /** @type {number[][]} */ const r = []; for (const p of pieces) { const n = p.attributes.position.count; if (p.userData.old) r.push([at, n]); at += n; } if (r.length) m.userData.oldRanges = r; };
 
 // ---- the ground: the grass multiplied toward sand on the sand side, damp at the river, packed in the grain yard, rowed in the bean fields -------------------------------------------
 const SAND = lin(P.LOOK.sand).map((v, i) => v / lin(P.LOOK.grass)[i]);
@@ -85,8 +88,8 @@ export function drawWall(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const y0 = P.sandY(P.WALL.x);
   for (let z = P.WALL.minZ; z < P.WALL.maxZ; z += 0.95) {
     const h = P.WALL.drawH * (0.8 + 0.2 * hash01(z, 1, 21)), dz = 0.9 + 0.1 * hash01(z, 2, 22);
-    solid(kit, M, box(0.8 + 0.1 * hash01(z, 3, 23), h, dz, P.WALL.x + (hash01(z, 4, 24) - 0.5) * 0.12, y0 + h / 2, z), P.LOOK.stone, hash01(z, 5, 25) * 2 - 1);
-    solid(kit, M, box(0.55, 0.14, dz * 0.8, P.WALL.x + (hash01(z, 6, 26) - 0.5) * 0.15, y0 + h + 0.05, z + 0.1), P.LOOK.stone, hash01(z, 7, 27) * 2 - 1);
+    solid(kit, M, box(0.8 + 0.1 * hash01(z, 3, 23), h, dz, P.WALL.x + (hash01(z, 4, 24) - 0.5) * 0.12, y0 + h / 2, z), P.LOOK.stone, hash01(z, 5, 25) * 2 - 1, true);
+    solid(kit, M, box(0.55, 0.14, dz * 0.8, P.WALL.x + (hash01(z, 6, 26) - 0.5) * 0.15, y0 + h + 0.05, z + 0.1), P.LOOK.stone, hash01(z, 7, 27) * 2 - 1, true);
   }
 }
 
