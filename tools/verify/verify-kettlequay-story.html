@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay slice 3: Last Boat Home, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Kettle Quay slice 3 (the story). The built place with its life, the walk's people kit and the REAL story module on a stand-in host, drawn at dusk; one frame per picture: the first plate, the kitten asleep on the
+     tea garden's wall, the cat beside it (awake), the kitten trotting behind her on the quay, and the two on the deck. Driven by tools/verify/kettlequay-story-shots.mjs: window.__shot(name), window.__stats().
+     Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createPeopleKit, lodNearFor } from '/src/people/index.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+  import { PLATES } from '/src/world/kettlequayfolkdata.js';
+  import { start as startStory } from '/src/placestory/kettlequay/index.js';
+  import { KITTEN_AT, DECK_AT } from '/src/placestory/kettlequay/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: false, tier: null, audio: null, people: createPeopleKit, lodNear: () => lodNearFor(0) });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  if (innerWidth < innerHeight) { camera.fov = 80; camera.updateProjectionMatrix(); }
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = area.ground;
+  const said = [];
+  const host = {
+    place: 'kettlequay', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5,
+    session: { fx: { burst() {} }, areaLife: life }, walk: { audio: {} }, ground,
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; }, say: (t) => said.push(t), addCollider() {}, addItem: () => true, removeItem() {}, holding: () => null,
+    advance() {}, finish() {}, part() {}, rank() {}, setFlags() {}, keep() {}, best() {}, time() {}, setSlot() {},
+  };
+  const story = startStory(host);
+  const at = { x: 0, z: 0 };
+  const step = (seconds) => { for (let t = 0; t < seconds; t += 0.1) { story.update(0.1, 0, at); life.update(0.1, 0, at); } };
+  const put = (x, z, yaw) => { at.x = x; at.z = z; cat.position.set(x, ground.y(x, z), z); cat.rotation.y = yaw; };
+  const walkTo = (from, to) => { // the cat walks a straight stretch in 0.3 m steps (the kitten follows her trail)
+    const n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.3);
+    for (let i = 1; i <= n; i++) { put(from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n, Math.atan2(to[0] - from[0], to[1] - from[1])); step(0.12); }
+  };
+  const eat = (id) => { const p = PLATES.find((q) => q.id === id); put(p.x, p.z, 0); step(0.2); life.promptAt(at); life.interact(); step(0.3); };
+  const cam = (eye, look) => { camera.position.set(...eye); camera.lookAt(...look); };
+  const SPOTS = ['plate', 'asleep', 'beside', 'home', 'deck', 'deck-lit'];
+  window.__spots = SPOTS;
+  window.__shot = (name) => {
+    const p3 = PLATES.find((q) => q.id === 'd3');
+    if (name === 'plate') {
+      put(p3.x - 0.4, p3.z - 2.4, 0); step(3);
+      cam([p3.x - 4.2, ground.y(p3.x, p3.z) + 2.4, p3.z - 5.8], [p3.x + 0.2, ground.y(p3.x, p3.z) + 0.3, p3.z - 0.8]);
+    } else if (name === 'asleep') {
+      for (const id of ['d3', 'd1', 'd2', 'd5']) eat(id);
+      put(KITTEN_AT.x + 1.8, KITTEN_AT.z + 2.4, Math.atan2(-1.8, -2.4)); step(3);
+      cam([KITTEN_AT.x - 3.2, ground.y(KITTEN_AT.x, KITTEN_AT.z) + 2.4, KITTEN_AT.z + 5.6], [KITTEN_AT.x + 0.5, ground.y(KITTEN_AT.x, KITTEN_AT.z) + 0.2, KITTEN_AT.z + 0.6]);
+    } else if (name === 'beside') {
+      put(KITTEN_AT.x + 1.1, KITTEN_AT.z + 0.9, Math.atan2(-1.1, -0.9)); step(0.3);
+      if (story.prompt(at)) story.interact();
+      step(3.5);
+      cam([KITTEN_AT.x - 2.6, ground.y(KITTEN_AT.x, KITTEN_AT.z) + 2.0, KITTEN_AT.z + 4.6], [KITTEN_AT.x + 0.6, ground.y(KITTEN_AT.x, KITTEN_AT.z) + 0.25, KITTEN_AT.z + 0.4]);
+    } else if (name === 'home') {
+      put(24, 31, -Math.PI / 2); step(0.2);
+      walkTo([24, 31], [4, 31]);
+      const k = story.kitten;
+      cam([at.x + 3.5, ground.y(at.x, at.z) + 2.0, at.z - 4.2], [(at.x + k.x) / 2 + 1, ground.y(at.x, at.z) + 0.4, (at.z + k.z) / 2]);
+    } else {
+      walkTo([4, 31], [-22, 33.3]);
+      walkTo([-22, 33.3], [DECK_AT.x, DECK_AT.z]);
+      step(1);
+      if (story.prompt(at)) story.interact();
+      step(3);
+      if (name === 'deck') cam([DECK_AT.x + 2.6, ground.y(DECK_AT.x, DECK_AT.z) + 1.5, DECK_AT.z - 3.2], [DECK_AT.x - 0.4, ground.y(DECK_AT.x, DECK_AT.z) + 0.3, DECK_AT.z - 0.2]);
+      else cam([DECK_AT.x + 10, ground.y(DECK_AT.x, DECK_AT.z) + 5, DECK_AT.z - 7], [DECK_AT.x - 2, ground.y(DECK_AT.x, DECK_AT.z) + 0.5, DECK_AT.z]);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: story.state.beat, taken: story.state.taken, said: said.slice(-2) });
+  window.__ready = true;
+</script>
