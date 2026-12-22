@@ -34,19 +34,19 @@ export const WATTLE_GROUND_RECIPE = Object.freeze({
   paths: PATHS,
   trees: TREES,
   zones: /** @type {Zone[]} */ ([
-    { near: () => -1, from: 0, within: 1, colour: 0x9b543d, amount: 0, mode: 0.27, wobble: 0.5 }, // the whole floor: the clods and cracks at a calm, earthy strength (not paving)
+    { near: () => -1, from: 0, within: 1, colour: 0x9b543d, amount: 0, mode: 0, wobble: 0.5 }, // the whole floor: soft clods, no crack plates (cracks only in the silt round the pools)
     { near: 'noise', scale: 12, within: 0.62, colour: 0xaa6648, amount: 0.24, modeAmount: 0, wobble: 3 }, // pale wind-drifted dust, in big soft pans
     { near: 'noise', scale: 8, within: 0.66, colour: 0x8a4a38, amount: 0.2, modeAmount: 0, wobble: 2 }, // dark clay-pan where water once stood
     { near: 'noise', scale: 9, within: 0.7, colour: 0x8a5a44, amount: 0.5, mode: 0.95, modeAmount: 1, wobble: 2 }, // gibber: stony ground, ironstone pebbles bedded in the loam
     { near: (x, z) => rectGap(BLUFF, x, z), within: 5, colour: 0x8f6a52, amount: 0.62, mode: 0.9, wobble: 1.4 }, // scree and rubble at the bluff's foot
     { near: (x, z) => creekDist(x, z) - P.CREEK.width / 2, from: -0.3, within: 1.6, ground: 'sand', amount: 0.9, modeAmount: 0.7, wobble: 0.8 }, // the dry creek's pale sand, rippled
-    { near: (x, z) => creekDist(x, z) - P.CREEK.width / 2, from: 0.4, within: 3.2, colour: 0xc88660, amount: 0.3, modeAmount: 0.3, wobble: 1.5 }, // the bank's dusty lip
+    { near: (x, z) => creekDist(x, z) - P.CREEK.width / 2, from: 0.4, within: 3.2, colour: 0xc88660, amount: 0.3, modeAmount: 0, wobble: 1.5 }, // the bank's dusty lip
     { near: (x, z) => waterGap(x, z), from: 0.5, within: 5.2, ground: 'mud', amount: 0.45, modeAmount: 0.6, wobble: 1.4 }, // silt, dark and curled, round the pools
     { near: (x, z) => waterGap(x, z), from: -0.5, within: 1.4, colour: 0x6a5240, amount: 0.8, mode: 0.2, wobble: 0.5 }, // wet at the water's edge
     { near: 'tree', from: 0, within: 2.4, ground: 'litter', amount: 0.58, wobble: 0.9 }, // bark and gum leaf under the gums
     { near: (x, z) => rectGap(YARD, x, z), within: 2.4, colour: 0x8d5a3e, amount: 0.7, mode: 0.14, wobble: 0.8 }, // the yard's trodden earth
     { near: (x, z) => Math.hypot(x - ST.x - 6, z - ST.z + 4) - 4, within: 2, ground: 'straw', amount: 0.4, modeAmount: 0.3, wobble: 1.2 }, // dry pasture grass near the homestead
-    { near: 'path', from: 0.1, within: 1.5, colour: 0xb87a56, amount: 0.22, modeAmount: 0.4, wobble: 0.7 }, // the track's dusty shoulder, close in so the track's edge stays crisp
+    { near: 'path', from: 0.1, within: 1.5, colour: 0xb87a56, amount: 0.22, modeAmount: 0, wobble: 0.7 }, // the track's dusty shoulder, close in so the track's edge stays crisp
     { near: 'path', from: -0.6, within: 0.0, colour: 0xc99a74, amount: 0.9, mode: 0.12, wobble: 0.3 }, // the track itself: packed, calm, the clearest strip (inside the drawn ribbon)
   ]),
   key: 'wattle',
