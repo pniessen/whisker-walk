@@ -450,10 +450,9 @@ describe('big plants: the kit hawthorns and pines', () => {
   const P = () => import('../src/world/moorplants.js');
   const sceneWith = async (tier, reducedMotion = false) => {
     const scene = new THREE.Scene();
-    const area = build(scene);
-    const life = area.life({ tier, reducedMotion });
+    const area = build(scene, { water: { quality: tier, reducedMotion } });
     for (let i = 0; i < 100 && !scene.children.some((o) => o.name.startsWith('natureplant:')); i++) await new Promise((r) => setTimeout(r, 20));
-    return { scene, area, life };
+    return { scene, area };
   };
   const kitTris = (scene) => {
     let n = 0;
@@ -483,8 +482,9 @@ describe('big plants: the kit hawthorns and pines', () => {
     expect(new Set([...plan.far, ...plan.pine, ...plan.thorn].map((p) => p.scale)).size).toBeGreaterThan(5);
   });
 
-  it('HIGH hides the old trees\' meshes and draws the kit; reduced motion is steady; dispose brings them back; the Old Hawthorn keeps its limb', async () => {
-    const { scene, life } = await sceneWith('high', true);
+  it('HIGH hides the old trees\' meshes and draws the kit (a still frame); the Old Hawthorn keeps its limb', async () => {
+    const { scene, area } = await sceneWith('high', true);
+    expect('life' in area).toBe(false); // the Moor has no life (test/jobsmoor.test.js)
     const old = scene.getObjectByName('oldHawthorn');
     const limb = old.getObjectByName('hawthornLimb');
     expect(limb.visible).toBe(true);
@@ -493,12 +493,6 @@ describe('big plants: the kit hawthorns and pines', () => {
     expect(kits.length).toBeGreaterThanOrEqual(3);
     expect(kits.length).toBeLessThanOrEqual(7); // draw calls: three meshes and their shade stand-ins
     expect(kitTris(scene)).toBeLessThan(14000);
-    expect(() => { life.update(0.1, 1, { x: 0, z: 0 }); life.update(0.1, 1, null); }).not.toThrow();
-    const x = limb.position.x;
-    life.dispose(); life.dispose();
-    expect(limb.position.x).toBeLessThan(x);
-    expect(old.children.every((c) => c.visible)).toBe(true);
-    expect(scene.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false);
   });
 
   it('LOW draws about half of the wall thorns and LITE none, and both keep every old tree', async () => {
@@ -508,6 +502,5 @@ describe('big plants: the kit hawthorns and pines', () => {
     expect(lowTris).toBeLessThan(3500);
     const lite = await sceneWith('lite');
     expect(kitTris(lite.scene)).toBe(0);
-    low.life.dispose(); lite.life.dispose();
   });
 });

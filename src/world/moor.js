@@ -15,7 +15,7 @@ import {
   addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones,
 } from './moordress.js';
 import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js';
-import { growOn } from '../grow.js'; import { moorPlantsLife } from './moorplants.js';
+import { growOn } from '../grow.js'; import { addMoorPlants } from './moorplants.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
 
@@ -752,8 +752,9 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     perches.push(...north.northTreePerches(), ...north.NORTH_PERCHES);
   }
 
+  addMoorPlants({ scene, tier: water.quality, reducedMotion: water.reducedMotion, groups: scatterTrees, thorns, pines }); // the big plants: the kit's thorns and pines in place of the old ones (moorplants.js)
   return {
-    name: 'The Moor', life: (/** @type {Parameters<typeof moorPlantsLife>[0]['ctx']} */ ctx) => moorPlantsLife({ scene, ctx, groups: scatterTrees, thorns, pines }),
+    name: 'The Moor',
     colliders,
     bounds: { ...bounds },
     // Bigger areas: the frozen core, for whatever must not follow the bounds

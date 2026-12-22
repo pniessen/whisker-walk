@@ -1,9 +1,9 @@
 // THE MOOR: BIG PLANTS (a beauty pass). The moor's lone hawthorns and the Pines' border pines were the old builder's stacked-ball and stacked-cone trees. Now EVERY one of them (the scatter thorns and the border pines the plan
-// already places, each with its collider and Sure Claws fork) is a tree from the nature kit, in one style: wind-bent hawthorns (a bark trunk forking into leaf clusters with sky between, in dusty olive greens, from young to old)
-// and dark Scots pines (drooping star-edged tiers on a reddish trunk). True to the place: a Dartmoor-like upland moor keeps single thorns standing alone in the heather, and a stand of pine on its sheltered edge.
-// Kit scale is never above 1 (no enlarged shared plants). No collider, no light, nothing placed anew: the plan's own trees. The old trees' meshes are hidden while this layer lives (their group stays, so the
-// bigger-areas stream and the colliders go on as before) and come back on dispose. Two kit draws plus their two shade stand-ins. Only the HIGH tier draws it: on LOW and LITE every old tree stays (the kit would
-// drop half of them on LOW, leaving bare posts). Reduced motion holds the kit's one still frame. The north strip's trees and the Old Hawthorn (the climb, the mouse's limb) keep the old drawing.
+// already places, each with its collider and Sure Claws fork, and the Old Hawthorn) is a tree from the nature kit, in one style: wind-bent hawthorns (a bark trunk forking into leaf clusters with sky between, in dusty olive greens,
+// from young to old) and dark Scots pines (drooping star-edged tiers on a reddish trunk), plus a few clumps of wall thorns in the lee of the east wall. True to the place: an upland moor keeps single thorns standing alone in the
+// heather and a stand of pine on its sheltered edge. Kit scale is never above 1. No collider, no light, nothing placed anew inside the bounds: the plan's own trees (the wall thorns stand just outside the wall, where no cat can go).
+// The old trees' meshes are hidden (their groups stay, so the bigger-areas stream, the colliders and the forks go on as before). Three kit draws and their shade stand-ins. The Moor has no life (test/jobsmoor.test.js pins that),
+// so the kit's clock never runs: every tree holds the kit's one mid-breeze frame. Only HIGH replaces the old trees; on LOW every old tree stays and the kit adds about half of the wall thorns, on LITE none. The north strip's trees keep the old drawing.
 import { hash01 } from './hashmath.js';
 import { tierName } from './natureplantbase.js';
 
@@ -35,49 +35,34 @@ export function wallThorns() {
 /** The placements of each kit mesh: the plan's own thorns and pines plus the groves, a kit size of its own (many middling, a few young and a few old, never above 1). @param {{ thorns: readonly TreeAt[], pines: readonly TreeAt[], groves?: readonly TreeAt[] }} trees */
 export function plantPlan({ thorns, pines, groves = wallThorns() }) {
   const old = thorns.map((t) => ({ x: t.x, z: t.z, scale: round2(Math.min(0.88, 0.5 + 0.42 * hash01(t.x, t.z, 61) ** 0.8)) }));
-  const near = (/** @type {TreeAt} */ t) => OPENING.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 24);
+  const near = (/** @type {TreeAt} */ t) => OPENING.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 12);
   const pine = pines.map((t) => ({ x: t.x, z: t.z, scale: round2(Math.min(1, 0.68 + 0.34 * hash01(t.x, t.z, 62))) }));
-  return { thorn: old.filter(near), far: old.filter((t) => !near(t)), pine, grove: groves.filter((t) => !t.young).map((t) => ({ x: t.x, z: t.z, scale: t.scale })), young: groves.filter((t) => t.young).map((t) => ({ x: t.x, z: t.z, scale: t.scale })) };
+  const full = (/** @type {TreeAt} */ t) => !t.young && t.z > 33; // the old wall thorns nearest the way in get the kit's full shape, the rest its cheap one (the budget)
+  const at = (/** @type {TreeAt} */ t) => ({ x: t.x, z: t.z, scale: t.scale });
+  return { thorn: old.filter(near), far: old.filter((t) => !near(t)), pine, grove: groves.filter(full).map(at), young: groves.filter((t) => !full(t)).map(at) };
 }
 
-/** Adds the layer to a walk: `{ update(dt, flag, cat), dispose() }`. On LOW and LITE every old tree stays and the kit draws half of the wall thorns (LOW) or none (LITE): they have no collider, so nothing is lost. @param {{ scene: Scene, ctx?: { tier?: unknown, reducedMotion?: boolean }, groups: readonly Object3D[], thorns: readonly TreeAt[], pines: readonly TreeAt[] }} o */
-export function moorPlantsLife({ scene, ctx, groups, thorns, pines }) {
-  const tier = /** @type {Parameters<typeof tierName>[0]} */ (ctx?.tier);
+/** Adds the layer once the kit has loaded (the kit is a lazy download; the walk's own scene teardown frees the meshes). Standing still: the Moor has no life to drive the kit's clock, so every tree holds the kit's one mid-breeze frame, as under reduced motion. On HIGH the old trees' meshes are hidden (their groups, colliders and forks stay); on LOW the kit draws about half of the wall thorns and LITE none, and every old tree stays. @param {{ scene: Scene, tier?: unknown, reducedMotion?: boolean, groups: readonly Object3D[], thorns: readonly TreeAt[], pines: readonly TreeAt[] }} o */
+export function addMoorPlants({ scene, tier: given, reducedMotion = false, groups, thorns, pines }) {
+  const tier = /** @type {Parameters<typeof tierName>[0]} */ (given);
   const high = tierName(tier) === 'high';
-  const reducedMotion = !!ctx?.reducedMotion;
-  /** @type {{ object: Object3D, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void }[]} */
-  let builds = [];
-  /** @type {Object3D[]} */ let hidden = [];
-  let done = false, clock = 0, limbShift = 0;
-  /** @type {Object3D | null} */ let limbOf = null;
-  import('./natureplant.js').then(({ makeTreeCrown }) => {
-    if (done) return;
+  return import('./natureplant.js').then(({ makeTreeCrown }) => {
     const plan = plantPlan({ thorns, pines });
     const old = high ? scene.getObjectByName('oldHawthorn') : undefined; // the Old Hawthorn too, so no old-style tree stands among the new (its collider, fork and the mouse's limb stay)
     if (old) plan.thorn.push({ x: old.position.x, z: old.position.z, scale: 1 });
-    const hawthorn = { kind: /** @type {'broadleaf'} */ ('broadleaf'), colours: [...HAWTHORN_LEAF], trunk: BARK_THORN, reducedMotion };
-    builds = [makeTreeCrown({ ...hawthorn, placements: high ? [...plan.thorn, ...plan.grove] : plan.grove, seed: 31, tier, shadow: true })]; // LOW keeps about half of the wall thorns, LITE none
+    const hawthorn = { kind: /** @type {'broadleaf'} */ ('broadleaf'), colours: [...HAWTHORN_LEAF], trunk: BARK_THORN, reducedMotion: true };
+    const builds = [makeTreeCrown({ ...hawthorn, placements: high ? [...plan.thorn, ...plan.grove] : plan.grove, seed: 34, tier, shadow: true })]; // LOW keeps about half of the wall thorns, LITE none
     if (high) {
       builds.push(
         makeTreeCrown({ ...hawthorn, placements: [...plan.far, ...plan.young], seed: 33, tier: 'low', keep: 'all' }), // the kit's LOW shape, every one kept
-        makeTreeCrown({ kind: 'conifer', placements: plan.pine, colours: [...PINE_NEEDLE], trunk: BARK_PINE, seed: 32, tier, reducedMotion, shadow: true }),
+        makeTreeCrown({ kind: 'conifer', placements: plan.pine, colours: [...PINE_NEEDLE], trunk: BARK_PINE, seed: 32, tier, reducedMotion: true, shadow: true }),
       );
     }
-    for (const g of high ? [...groups, ...(old ? [old] : [])] : []) g.traverse((o) => { if (o !== g && o.visible && o.name !== 'hawthornLimb') { o.visible = false; hidden.push(o); } });
+    for (const g of high ? [...groups, ...(old ? [old] : [])] : []) g.traverse((o) => { if (o !== g && o.visible && o.name !== 'hawthornLimb') o.visible = false; });
     const limb = old?.getObjectByName('hawthornLimb'); // the kit's trunk is slimmer than the old one: bring the limb's root in to it
-    if (limb && old) { limb.position.x += 0.1 / old.scale.x; limbShift = 0.1 / old.scale.x; limbOf = limb; }
+    if (limb && old) limb.position.x += 0.1 / old.scale.x;
     for (const b of builds) scene.add(b.object);
+    void reducedMotion; // (every tree is the still frame either way)
+    return builds;
   });
-  return {
-    update(/** @type {number} */ dt, /** @type {unknown} */ _flag, /** @type {CatSpot} */ cat) { clock += dt || 0; for (const b of builds) b.update(clock, cat ?? undefined); },
-    dispose() {
-      if (done) return;
-      done = true;
-      for (const o of hidden) o.visible = true;
-      hidden = [];
-      if (limbOf) limbOf.position.x -= limbShift;
-      for (const b of builds) { scene.remove(b.object); b.dispose(); }
-      builds = [];
-    },
-  };
 }
