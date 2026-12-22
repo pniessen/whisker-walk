@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 import { smoothField, smoothstep } from './dressing.js';
 import { POND, HUT, PATHS, BAMBOOMIST_BOUNDS as B, BAMBOOMIST_SPAWN, pathGap, streamGap, bambooStalks, bambooMistColliders } from './bamboomistplan.js';
 
-export const GROUND = Object.freeze({ drifts: 18, leavesPer: 14, strays: 90, moss: 8, stones: 18, pebbles: 6, maxTop: 0.25 });
+export const GROUND = Object.freeze({ drifts: 18, leavesPer: 26, strays: 90, moss: 8, stones: 18, pebbles: 6, maxTop: 0.25 });
 
 const rnd = (/** @type {number} */ i, /** @type {number} */ k, /** @type {number} */ salt) => hash01(i, k, salt);
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
@@ -36,10 +36,10 @@ export function groundTint2(/** @type {number} */ x, /** @type {number} */ z) {
   let brown = Math.max(0, Math.min(1, (f1 - 0.02) * 2.4)), moss = Math.max(0, Math.min(1, (-f1 - 0.08) * 2.2)), soil = Math.max(0, Math.min(1, (f2 - 0.25) * 2.5)) * (0.4 + brown);
   for (const s of STALKS) { const d = Math.hypot(x - s.x, z - s.z); if (d < 2.2) brown = Math.max(brown, 1 - d / 2.2); } // litter piles under the stalks
   const wet = 1 - smoothstep(0, 5.5, waterGap(x, z)), bank = 1 - smoothstep(0.5, 3, waterGap(x, z)), trod = (1 - smoothstep(0.9, 3.4, pathGap(x, z))) * (0.65 + 0.35 * f2); // trodden mud beside the boards, a dark wet bank: all in the lawn's own colour, no sheet
-  moss = Math.max(moss, wet * 0.55 * (0.5 + 0.5 * f2)); soil = Math.max(soil, wet * 0.5, trod * 0.8, bank * 0.9);
-  _t[0] = (1 + 0.32 * brown + 0.14 * soil - 0.1 * moss) * (1 - 0.16 * wet) * (1 - 0.1 * bank);
-  _t[1] = (1 - 0.1 * brown - 0.12 * soil + 0.08 * moss) * (1 - 0.14 * wet) * (1 - 0.12 * bank);
-  _t[2] = (1 - 0.2 * brown - 0.28 * soil - 0.1 * moss) * (1 - 0.1 * wet) * (1 - 0.1 * bank);
+  moss = Math.max(moss, wet * 0.55 * (0.5 + 0.5 * f2)); soil = Math.max(soil, wet * 0.5); const dark = Math.max(trod * 0.45, bank * 0.7); // the boards stay the clearest strip: beside them the lawn only goes deeper, not orange
+  _t[0] = (1 + 0.2 * brown + 0.1 * soil - 0.1 * moss) * (1 - 0.14 * wet) * (1 - 0.14 * dark);
+  _t[1] = (1 - 0.06 * brown - 0.1 * soil + 0.08 * moss) * (1 - 0.1 * wet) * (1 - 0.12 * dark);
+  _t[2] = (1 - 0.16 * brown - 0.22 * soil - 0.1 * moss) * (1 - 0.08 * wet) * (1 - 0.12 * dark);
   return _t;
 }
 
@@ -151,16 +151,11 @@ function leaf(/** @type {ReturnType<typeof bucket>} */ earth, /** @type {number}
   earth.up(tip, l, r, lc, lc, lc); earth.up(base, r, l, lc, lc, lc);
 }
 
-/** A drift of fallen bamboo leaves: a dark damp bed and narrow lance-shaped leaves lying every way across it. */
+/** A drift of fallen bamboo leaves: narrow lance-shaped leaves lying every way, thick in the middle (no bed under them: the lawn itself is the damp earth). */
 function drift(/** @type {ReturnType<typeof bucket>} */ earth, /** @type {{ x: number, z: number, r: number, i: number }} */ d, /** @type {number} */ leaves) {
-  const bed = new THREE.Color(pick(LITTER, rnd(d.i, 1, 461))).multiplyScalar(0.42), ring = new THREE.Color(0x5d7d4c).lerp(bed, 0.1);
-  const N = 7, pts = [];
-  for (let k = 0; k < N; k++) { const a = (k / N) * Math.PI * 2 + rnd(d.i, k, 463) * 0.5, rr = d.r * (0.65 + rnd(d.i, k + 9, 464) * 0.5); pts.push([d.x + Math.cos(a) * rr, 0.026, d.z + Math.sin(a) * rr]); }
-  const c = [d.x, 0.034, d.z];
-  for (let k = 0; k < N; k++) earth.up(c, pts[k], pts[(k + 1) % N], bed, ring, ring);
   for (let k = 0; k < leaves; k++) {
     const a = rnd(d.i, k + 20, 465) * Math.PI * 2, dist = Math.sqrt(rnd(d.i, k + 40, 466)) * d.r * 0.95, x = d.x + Math.cos(a) * dist, z = d.z + Math.sin(a) * dist;
-    const yaw = rnd(d.i, k + 60, 467) * Math.PI * 2, len = 0.2 + rnd(d.i, k + 80, 468) * 0.16, wd = len * (0.07 + rnd(d.i, k + 100, 469) * 0.04), y = 0.04 + rnd(d.i, k + 120, 470) * 0.02;
+    const yaw = rnd(d.i, k + 60, 467) * Math.PI * 2, len = 0.2 + rnd(d.i, k + 80, 468) * 0.16, wd = len * (0.07 + rnd(d.i, k + 100, 469) * 0.04), y = 0.022 + rnd(d.i, k + 120, 470) * 0.012;
     leaf(earth, x, z, y, yaw, len, wd, new THREE.Color(pick(LITTER, rnd(d.i, k + 140, 471))).multiplyScalar(0.7 + rnd(d.i, k + 160, 472) * 0.35));
   }
 }
@@ -189,7 +184,7 @@ export function createGroundDetail(/** @type {'full' | 'low' | 'none'} */ kind) 
   const low = kind === 'low', keep = (/** @type {{ i: number }} */ p) => !low || p.i % 2 === 0;
   const earth = bucket('bamboo-ground:earth', false), hard = bucket('bamboo-ground:stones', true);
   for (const p of GROUND_PLAN.strays) if (keep(p)) leaf(earth, p.x, p.z, 0.03, rnd(p.i, 1, 511) * 6.28, 0.22 + rnd(p.i, 2, 512) * 0.18, 0.022 + rnd(p.i, 3, 513) * 0.012, new THREE.Color(pick(LITTER, rnd(p.i, 4, 514))).multiplyScalar(0.8 + rnd(p.i, 5, 515) * 0.5));
-  for (const d of GROUND_PLAN.drifts) if (keep(d)) drift(earth, d, low ? 9 : GROUND.leavesPer);
+  for (const d of GROUND_PLAN.drifts) if (keep(d)) drift(earth, d, low ? 12 : GROUND.leavesPer);
   for (const m of GROUND_PLAN.moss) {
     if (!keep(m)) continue;
     for (let k = 0; k < 2; k++) { // a clump of two cushions
