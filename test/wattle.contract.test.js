@@ -203,6 +203,66 @@ describe('Wattle Creek: the life (slice 2)', () => {
   });
 });
 
+// ---- beauty pass: birds and insects (the nature kit; src/world/wattlebirds.js) ---------------------------------------------------------------------------------------------------------
+describe('Wattle Creek: beauty pass, birds and insects', () => {
+  const Bd = /** @type {Promise<any>} */ (import('../src/world/wattlebirds.js'));
+  const solid = () => P.wattleColliders();
+  const flockOf = async (/** @type {any} */ ctx) => { const sc = new THREE.Scene(), f = (await Bd).createWattleBirds({ scene: sc, ...ctx }); return { sc, f }; };
+  const run = (/** @type {any} */ f, /** @type {number} */ n) => { for (let i = 0; i < n; i++) f.update(i * 0.1, { x: -38, z: 4 }); };
+  it('places the same birds every time, inside the place, off every path, collider and pool', async () => {
+    const m = await Bd;
+    const a = m.birdPlaces(), b = m.birdPlaces();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBe(2);
+    for (const p of a) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(solid().every((/** @type {any} */ c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r + 0.5)).toBe(true);
+      expect(P.zoneAt(p.x, p.z)).not.toBe('rock');
+    }
+  });
+  it('keeps the insects at the shrubs, above the ground, and counts capped', async () => {
+    const { insects, sites } = (await Bd).insectPlaces();
+    expect(insects.length).toBeLessThanOrEqual(3);
+    const shrubs = P.shrubs();
+    for (const s of sites) { expect(shrubs.some((h) => Math.hypot(h.x - s[0], h.z - s[2]) < 0.1)).toBe(true); expect(s[1]).toBeGreaterThan(0.4); }
+  });
+  it('draws at most two meshes and 2,500 triangles on HIGH, about half on LOW, nothing on LITE', async () => {
+    const hi = await flockOf({ tier: { rung: 0 } }), lo = await flockOf({ tier: { rung: 3 } }), lite = await flockOf({ tier: { bare: true } });
+    const i = hi.f.info(), l = lo.f.info();
+    expect(i.drawCalls).toBeLessThanOrEqual(2);
+    expect(i.triangles).toBeLessThanOrEqual(2500);
+    expect(i.triangles).toBeGreaterThan(1500);
+    expect(l.triangles).toBeLessThanOrEqual(i.triangles / 2 + 10);
+    expect(lite.f.info()).toMatchObject({ triangles: 0, drawCalls: 0, birds: 0, insects: 0 });
+    for (const k of [hi, lo, lite]) k.f.dispose();
+  });
+  it('is the same every run, holds still under reduced motion, and the birds never leave the clear ground', async () => {
+    const snap = async (/** @type {boolean} */ reducedMotion) => { const { f } = await flockOf({ reducedMotion }); const first = JSON.stringify(f.positions()); run(f, 400); const out = { first, last: JSON.stringify(f.positions()), f }; return out; };
+    const a = await snap(false), b = await snap(false), still = await snap(true);
+    expect(a.last).toBe(b.last);
+    expect(still.last).toBe(still.first);
+    for (const p of /** @type {{ x: number, z: number }[]} */ (a.f.positions())) { expect(inside(p.x, p.z)).toBe(true); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.2); expect(P.inWater(p.x, p.z)).toBe(false); }
+    for (const k of [a, b, still]) k.f.dispose();
+  });
+  it('adds no light and no collider, and disposes cleanly, twice', async () => {
+    const { sc, f } = await flockOf({});
+    let lights = 0;
+    sc.traverse((/** @type {any} */ o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(area.colliders.length).toBe(P.wattleColliders().length); // the flock added none
+    expect(() => { f.dispose(); f.dispose(); f.update(0, undefined); }).not.toThrow();
+    expect(sc.children.length).toBe(0);
+  });
+  it('is part of the life, not of start-up, and uses no random number or clock', () => {
+    const src = readSource('src/world/wattlebirds.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/wattlelife.js')).toMatch(/createWattleBirds/);
+    expect(readSource('src/world/wattle.js')).not.toMatch(/wattlebirds/);
+  });
+});
+
 // ---- slice 3: the story (The Creek Runs, src/placestory/wattle/) -----------------------------------------------------------------------------------------------------------------------
 describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
   /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod, LifeMod;
