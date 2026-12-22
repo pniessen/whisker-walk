@@ -979,10 +979,10 @@ describe('Andean Terraces: the ichu sways in the mountain wind', () => {
   });
 });
 
-// ---- the birds and insects (a beauty pass: the nature kit, a caracara and a sparrow, two butterflies and a bee) ----------------------------------------------------------------------------
+// ---- the birds and insects (a beauty pass: the nature kit, three sparrows, a condor, two butterflies and a bee) ----------------------------------------------------------------------------
 describe('terraces: the birds and insects', () => {
   const make = (/** @type {any} */ tier, rm = false) => { const s = new THREE.Scene(); const w = B.createTerracesBirds({ scene: s, tier, reducedMotion: rm }); return { s, w }; };
-  const spots = (/** @type {ReturnType<typeof make>} */ r) => [...r.w.birds.birds, ...r.w.insects.insects].map((b) => `${b.x.toFixed(4)},${b.y.toFixed(4)},${b.z.toFixed(4)}`).join(';');
+  const spots = (/** @type {ReturnType<typeof make>} */ r) => [...r.w.birds.birds, ...r.w.condor.birds, ...r.w.insects.insects].map((b) => `${b.x.toFixed(4)},${b.y.toFixed(4)},${b.z.toFixed(4)}`).join(';');
   it('is the same every time (seeded, no random number or clock) and keeps every bird on its own terrace, off colliders, the pool and the stairs', () => {
     expect(JSON.stringify(B.terracesBirdPlan())).toBe(JSON.stringify(B.terracesBirdPlan()));
     const src = readSource('../src/world/terracesbirds.js');
@@ -993,18 +993,31 @@ describe('terraces: the birds and insects', () => {
       for (const c of P.terracesColliders()) expect(Math.hypot(b.x - c.x, b.z - c.z)).toBeGreaterThan(c.r + 0.5);
     }
   });
+  it('has three sparrows together at true size, and one condor flying high and slow over the back of the high terrace', () => {
+    const plan = B.terracesBirdPlan(), sp = plan.birds;
+    expect(sp.length).toBe(3);
+    for (const b of sp) { expect(b.scale).toBe(1); expect(b.kind).toBe('songbird'); }
+    for (let i = 1; i < 3; i++) expect(Math.hypot(sp[i].x - sp[0].x, sp[i].z - sp[0].z)).toBeLessThan(2);
+    expect(plan.condor.kind).toBe('soarer');
+    expect(plan.condor.y).toBeGreaterThan(10);
+    expect(Math.hypot(plan.condor.x, plan.condor.z - 26)).toBeGreaterThan(30);
+    const w = make(null).w;
+    expect(w.birds.birds.length).toBe(3);
+    expect(w.condor.birds.length).toBe(1);
+    expect(B.CONDOR.speed).toBeLessThan(3);
+  });
   it('puts the quinoa\'s visitors over the high terrace\'s rows', () => {
     const plan = B.terracesBirdPlan(), t5 = /** @type {NonNullable<ReturnType<typeof P.slabOf>>} */ (P.slabOf('t5'));
     expect(plan.insects.length).toBe(3);
     for (const p of plan.insects) { expect(p.x).toBeGreaterThan(t5.x0); expect(p.x).toBeLessThan(t5.x1); expect(p.z).toBeGreaterThan(t5.z0); expect(p.z).toBeLessThan(t5.z1); }
   });
-  it('is two draws and under 2,500 triangles, with no light, no collider and nothing that casts', () => {
+  it('is three draws and under 3,100 triangles (the one cap, raised from 2,500 with the condor and the third sparrow: under 1.25 times), with no light, no collider and nothing that casts', () => {
     const { s, w } = make(null);
-    expect(s.children.length).toBe(2);
+    expect(s.children.length).toBe(3);
     const c = w.cost();
-    expect(c.draws).toBe(2);
+    expect(c.draws).toBe(3);
     expect(c.triangles).toBeGreaterThan(1500);
-    expect(c.triangles).toBeLessThanOrEqual(2500);
+    expect(c.triangles).toBeLessThanOrEqual(3100);
     s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); expect(o.castShadow).toBeFalsy(); });
     expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
     w.dispose();

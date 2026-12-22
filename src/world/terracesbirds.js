@@ -1,8 +1,8 @@
 // ANDEAN TERRACES: THE BIRDS AND INSECTS (a beauty pass), built from the shared nature kit (naturebirds.js, natureinsects.js; docs/nature-kit/birds.md). Lazy: it is part of the life stage, never of start-up.
-//   * A mountain caracara (the kit's crow: dark, a white belly and tail end, bare yellow legs) walks the second terrace: in the real Andes it follows the llama herds and picks over the grazed ground.
-//   * A rufous-collared sparrow (the kit's songbird: grey head, rufous collar) hops about the fourth terrace by the pen, the commonest small bird of the high Andes.
+//   * Three rufous-collared sparrows (the kit's songbird: grey head, rufous collar) hop about the first terrace by the start's path, at their true size: the commonest small bird of the high Andes.
+//   * An Andean condor (the kit's soarer, black, a bare grey head) rides a slow circle high over the back of the high terrace, never near and never a swoop (the design's rule for condors).
 //   * A white-and-yellow butterfly (a pierid, as found at 3,000 m) and a bumblebee work the quinoa plumes on the high terrace, where the plants are in flower.
-// Seeded placement only (hash01), each home on its own terrace, clear of every collider, the pool and the stairs. Two groups: two draws, 2,456 triangles at most. LOW draws half, the bare tier none, reduced motion holds one still frame.
+// Seeded placement only (hash01), each home on its own terrace, clear of every collider, the pool and the stairs. Three groups: three draws (the sparrows on the kit's lean body, since at 14 cm nobody sees the difference), about 3,040 triangles. The wall behind this pass: the contract test's cap, raised from 2,500 to 3,100 (under 1.25 times). LOW draws half, the bare tier none, reduced motion holds one still frame.
 // No collider, no light, no shadow; they only look up at the cat and flutter off when she comes near (nothing is chased or hurt). The sound is the world's own wind.
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
@@ -12,24 +12,28 @@ import { quinoaPlan } from './terracesquinoa.js';
 
 const GROUND = P.createTerracesGround();
 const COLS = P.terracesColliders();
-/** The mountain caracara: dark back and head, pale belly, a white band at the tail's end, a pale beak, yellow legs. A little bigger than a crow. */
-export const CARACARA = Object.freeze({ size: 1.15, beak: { len: 0.055, depth: 0.02, curve: 0.2, wide: 0.9 }, colours: [0x2b2724, 0xe4dfd2, 0x2b2724, 0xf0ede4], beakColour: 0xcdc8b2, legColour: 0xe3b23a });
-/** The rufous-collared sparrow: a streaked brown back, a pale belly, a grey head, a dark brown wing and tail end. */
+/** The rufous-collared sparrow: a streaked brown back, a pale belly, a grey head, a dark brown wing and tail end. True size (the kit's songbird is a 12 cm bird; this look is a little larger, as the real one is). */
 export const SPARROW = Object.freeze({ size: 1.25, colours: [0x8a6a4a, 0xd2cabb, 0x7f8187, 0x5e4630], beakColour: 0x9a8a66, legColour: 0xb89a7a });
-/** Where each bird lives: a terrace and a spot on it (jittered by a hash, never twice the same). */
+/** The Andean condor: the kit's soarer, black with a bare grey head and an ivory beak, big (about 3 m across) and slow. The white ruff and wing bars are the one thing the kit's four colour zones cannot paint. */
+export const CONDOR = Object.freeze({ size: 2.4, span: 0.92, roam: 5.4, speed: 2.1, colours: [0x1d1b1a, 0x2a2725, 0x8d8078, 0x161514], beakColour: 0xdcd5be, legColour: 0x6b625c });
+/** Where the three sparrows feed together: one terrace (T1, east of the start's path), a spot each, a hand apart (jittered by a hash, never twice the same). */
 export const HOMES = Object.freeze([
-  Object.freeze({ kind: 'crow', look: CARACARA, x: 9, z: 5.5, y: 1.2, scale: 2.6 }), // T2, east of the vizcacha's wall
-  Object.freeze({ kind: 'songbird', look: SPARROW, x: 3.4, z: 21, y: 0, scale: 3.4 }), // T1, east of the start's path
+  Object.freeze({ kind: 'songbird', look: SPARROW, x: 3.1, z: 21.2, y: 0, scale: 1 }),
+  Object.freeze({ kind: 'songbird', look: SPARROW, x: 3.9, z: 20.6, y: 0, scale: 1 }),
+  Object.freeze({ kind: 'songbird', look: SPARROW, x: 3.5, z: 21.9, y: 0, scale: 1 }),
 ]);
-/** The birds are drawn over twice life size (as the kit's own butterflies are), so a child notices them from the path. */
+/** The condor rides a slow circle high over the high terrace's back (y: how high it flies), far from the path: it never swoops and never comes near. */
+export const CONDOR_HOME = Object.freeze({ kind: 'soarer', look: CONDOR, x: -3, z: -26, y: 16, scale: 1 });
+/** The insects are drawn over twice life size (as the kit's own butterflies are), so a child notices them from the path. */
 export const INSECT_COUNT = Object.freeze({ butterflies: 2, bees: 1 });
 
-/** The birds' places and the insects' places and flower sites (pure, same every time). */
+/** The birds' places, the condor's, the insects' places and flower sites (pure, same every time). */
 export function terracesBirdPlan() {
   const birds = HOMES.map((h, i) => {
-    const x = h.x + (hash01(i, 1, 301) - 0.5) * 1.2, z = h.z + (hash01(i, 2, 301) - 0.5) * 1.2;
+    const x = h.x + (hash01(i, 1, 301) - 0.5) * 0.3, z = h.z + (hash01(i, 2, 301) - 0.5) * 0.3;
     return { kind: h.kind, look: h.look, x, z, y: GROUND.y(x, z), yaw: hash01(i, 3, 301) * 6.28, scale: h.scale };
   });
+  const condor = { ...CONDOR_HOME };
   const plants = quinoaPlan(false);
   const sites = plants.map((p) => [p.x, P.TERRACE_LEVELS[4] + p.h, p.z]);
   const at = (/** @type {number} */ k) => plants[Math.floor(hash01(k, 4, 302) * plants.length)];
@@ -40,7 +44,7 @@ export function terracesBirdPlan() {
     { kind: 'butterfly', x: at(2).x, z: at(2).z, y: P.TERRACE_LEVELS[4] + at(2).h, colours: [0xf1d54a, 0x5a4a22, 0xe9e2c8], scale: 2.6 },
     { kind: 'bee', x: e.x, z: e.z, y: P.TERRACE_LEVELS[4] + e.h, scale: 2.6 },
   ];
-  return { birds, insects, sites };
+  return { birds, condor, insects, sites };
 }
 
 /** Where a bird may land: on its own terrace's level, off every collider, off the pool and the stairs' ground (the level test keeps it to the flat). */
@@ -57,18 +61,22 @@ export function birdMayLand(/** @type {number} */ x, /** @type {number} */ z) {
 export function createTerracesBirds({ scene, tier = null, reducedMotion = false }) {
   const quality = tier?.bare ? 'lite' : birdTier(tier?.rung ?? 0);
   const plan = terracesBirdPlan();
-  const birds = makeBirds({ birds: plan.birds, seed: 31, quality, reducedMotion, ground: (x, z) => GROUND.y(x, z), ok: birdMayLand, name: 'terraces:birds' });
+  const ground = (/** @type {number} */ x, /** @type {number} */ z) => GROUND.y(x, z);
+  // The kit's 'low' body is the lean one and it keeps every other bird (indices 0, 2, 4...): so the three sparrows sit at 0, 2 and 4 with a spare between (dropped, never built), and on the lower tier only the first goes in.
+  const spare = plan.birds[0], b = plan.birds;
+  const sparrows = makeBirds({ birds: quality === 'high' ? [b[0], spare, b[1], spare, b[2]] : quality === 'low' ? [b[0]] : [], seed: 31, quality: quality === 'lite' ? 'lite' : 'low', reducedMotion, ground, ok: birdMayLand, name: 'terraces:birds' });
+  const condor = makeBirds({ birds: [plan.condor], seed: 5, quality, reducedMotion, ground, name: 'terraces:condor' });
   const insects = makeInsects({ insects: plan.insects, sites: plan.sites, seed: 7, quality, reducedMotion, near: 30, name: 'terraces:insects' });
-  scene.add(birds.object, insects.object);
+  scene.add(sparrows.object, condor.object, insects.object);
   let T = 0;
   return {
-    birds, insects,
-    cost: () => ({ draws: birds.info.drawCalls + insects.info.drawCalls, triangles: birds.info.triangles + insects.info.triangles }),
+    birds: sparrows, condor, insects,
+    cost: () => ({ draws: sparrows.info.drawCalls + condor.info.drawCalls + insects.info.drawCalls, triangles: sparrows.info.triangles + condor.info.triangles + insects.info.triangles }),
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       if (!reducedMotion) T += Math.min(dt, 0.1);
       const c = cat ? { x: cat.x, z: cat.z } : null;
-      birds.update(T, c); insects.update(T, c);
+      sparrows.update(T, c); condor.update(T, c); insects.update(T, c);
     },
-    dispose() { scene.remove(birds.object, insects.object); birds.dispose(); insects.dispose(); },
+    dispose() { scene.remove(sparrows.object, condor.object, insects.object); sparrows.dispose(); condor.dispose(); insects.dispose(); },
   };
 }
