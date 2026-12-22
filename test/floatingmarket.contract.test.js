@@ -499,3 +499,43 @@ describe('Floating Market: landmark and walls', () => {
     for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
   });
 });
+
+// Beauty pass "first view" (floatingmarketfirstview.js): three clumps of the kit's flowering shrub and fern on the lawn behind the near walkway; two merged meshes, look only.
+describe('Floating Market: first view', () => {
+  let FV, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); FV = await import('../src/world/floatingmarketfirstview.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  it('gives the same clumps every time (seeded, no random number or clock)', () => {
+    expect(FV.firstViewPlan()).toEqual(FV.firstViewPlan());
+    expect(readSource('src/world/floatingmarketfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stands inside the bounds, off every path, the water and every collider; each fern shares its bush\'s root', () => {
+    const plan = FV.firstViewPlan(), cols = P.floatingMarketColliders();
+    for (const p of [...plan.shrubs, ...plan.ferns]) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(FV.firstViewOk(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+      expect(P.onPath(p.x, p.z)).toBe(false);
+      expect(cols.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.3), 'in a collider').toBe(false);
+    }
+    plan.ferns.forEach((f, i) => expect(Math.hypot(f.x - plan.shrubs[i].x, f.z - plan.shrubs[i].z)).toBeLessThan(1.6));
+  });
+  it('caps its triangles (1500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = FV.makeFirstView('high'), lo = FV.makeFirstView('low'), lite = FV.makeFirstView('lite');
+    expect(FV.FIRSTVIEW.maxTriangles).toBeLessThanOrEqual(1500);
+    expect(hi.triangles).toBeGreaterThan(0);
+    expect(hi.triangles).toBeLessThanOrEqual(FV.FIRSTVIEW.maxTriangles);
+    expect(hi.drawCalls).toBe(2);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2 + 1);
+    expect(lite.triangles).toBe(0);
+    expect(lite.drawCalls).toBe(0);
+    for (const s of [hi, lo, lite]) { expect(s.shrubs.object.getObjectByProperty('isLight', true)).toBeUndefined(); s.shrubs.dispose(); s.ferns.dispose(); }
+  });
+  it('is wired into the life: LITE has none, reduced motion holds one frame, dispose twice is safe', () => {
+    const lives = [{ tier: null }, { tier: { bare: true } }, { tier: null, reducedMotion: true }].map((c) => build(new THREE.Scene()).life({ reducedMotion: false, ...c }));
+    expect(lives[0].group.getObjectByName('floatingmarket:firstview:shrubs')).toBeTruthy();
+    expect(lives[1].group.getObjectByName('floatingmarket:firstview:shrubs')).toBeUndefined();
+    const snap = (l) => JSON.stringify(l.group.getObjectByName('floatingmarket:firstview:shrubs').matrixWorld.elements);
+    const a = snap(lives[2]); for (let i = 0; i < 50; i++) lives[2].update(0.1, i, { x: -20, z: 12 });
+    expect(snap(lives[2])).toEqual(a);
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+});
