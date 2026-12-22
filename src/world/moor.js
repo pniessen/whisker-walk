@@ -756,7 +756,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   }
 
   withLocalUuids('moor-ground-paint', () => paintMoorGround(groundMesh, scene, groundWorld, water.quality, !!G)); shadeProps(groundMesh, groundMesh); // the painted floor (moorground.js) for the tier the walk builds at; the cloud shade is patched onto it again
-  addMoorPlants({ scene, tier: water.quality, reducedMotion: water.reducedMotion, groups: scatterTrees, thorns, pines }); // the big plants: the kit's thorns and pines in place of the old ones (moorplants.js)
+  addMoorPlants({ scene, tier: water.quality, reducedMotion: water.reducedMotion, groups: scatterTrees.slice(thorns.length), pines }); // the big plants: the kit's pines and wall thorns in place of the old pines (moorplants.js); the thorns keep main's drawing
   return {
     name: 'The Moor',
     colliders,

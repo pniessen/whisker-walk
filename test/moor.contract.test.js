@@ -471,27 +471,26 @@ describe('big plants: the kit hawthorns and pines', () => {
     expect(new Set(a.map((t) => t.scale)).size).toBeGreaterThanOrEqual(a.length - 2); // never copies
   });
 
-  it('plantPlan: every plan tree once, sizes never above 1 (no enlarged kit plant), several sizes, the same every time', async () => {
+  it('plantPlan: every pine once, sizes never above 1 (no enlarged kit plant), several sizes, the same every time', async () => {
     const { plantPlan } = await P();
     const trees = moor.moorTrees();
     const plan = plantPlan(trees);
     expect(plan).toEqual(plantPlan(trees));
-    expect(plan.thorn.length + plan.far.length).toBe(trees.thorns.length);
     expect(plan.pine).toHaveLength(trees.pines.length);
-    for (const p of [...plan.thorn, ...plan.far, ...plan.pine, ...plan.grove, ...plan.young]) { expect(p.scale).toBeGreaterThan(0.4); expect(p.scale).toBeLessThanOrEqual(1); }
-    expect(new Set([...plan.far, ...plan.pine, ...plan.thorn].map((p) => p.scale)).size).toBeGreaterThan(5);
+    for (const p of [...plan.pine, ...plan.grove, ...plan.young]) { expect(p.scale).toBeGreaterThan(0.4); expect(p.scale).toBeLessThanOrEqual(1); }
+    expect(new Set(plan.pine.map((p) => p.scale)).size).toBeGreaterThan(2);
   });
 
-  it('HIGH hides the old trees\' meshes and draws the kit (a still frame); the Old Hawthorn keeps its limb', async () => {
+  it('HIGH hides the old pines and draws the kit (a still frame); the scatter thorns and the Old Hawthorn keep main\'s drawing and the limb stays carried', async () => {
     const { scene, area } = await sceneWith('high', true);
     expect('life' in area).toBe(false); // the Moor has no life (test/jobsmoor.test.js)
     const old = scene.getObjectByName('oldHawthorn');
     const limb = old.getObjectByName('hawthornLimb');
     expect(limb.visible).toBe(true);
-    expect(old.children.filter((c) => c !== limb && c.visible)).toHaveLength(0);
+    expect(old.children.filter((c) => c !== limb && c.visible).length).toBeGreaterThan(0); // the Old Hawthorn's own crown stays
     const kits = scene.children.filter((o) => o.name.startsWith('natureplant:'));
-    expect(kits.length).toBeGreaterThanOrEqual(3);
-    expect(kits.length).toBeLessThanOrEqual(7); // draw calls: three meshes and their shade stand-ins
+    expect(kits.length).toBeGreaterThanOrEqual(2);
+    expect(kits.length).toBeLessThanOrEqual(7); // draw calls: the kit's meshes and their shade stand-ins
     expect(kitTris(scene)).toBeLessThan(14000);
   });
 
@@ -513,7 +512,7 @@ describe('big plants: the kit hawthorns and pines', () => {
     expect(limb.visible).toBe(true); // the golden mouse's perch stays carried
   });
 
-  it('the hawthorn crowns are pressed flat-topped: no kit leaf rises above 3.8 m (the acacia lean)', async () => {
+  it('the wall thorns keep their natural, rounded crowns (no flattening toward an acacia)', async () => {
     const { scene } = await sceneWith('high', true);
     let top = 0;
     scene.traverse((/** @type {any} */ o) => {
@@ -521,8 +520,7 @@ describe('big plants: the kit hawthorns and pines', () => {
       const pos = o.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) top = Math.max(top, pos.getY(i));
     });
-    expect(top).toBeGreaterThan(3);
-    expect(top).toBeLessThanOrEqual(3.8); // the unflattened crown rose to about 4.4 m
+    expect(top).toBeGreaterThan(3.8); // the flattened crown topped out at 3.8 m; the natural one rises above it
   });
 });
 
