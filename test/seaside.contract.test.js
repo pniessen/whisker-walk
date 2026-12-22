@@ -557,3 +557,72 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// Light and colour (seasidelight.js): painted boulders and soft pools at the foot of what stands on the sand.
+describe('seaside light and colour', () => {
+  /** @param {number} rung */
+  const lifeScene = async (rung) => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ scene, tier: { rung } });
+    return { scene, area, life };
+  };
+  it('paints all seven boulders in vertex colours, the same factor in red, green and blue except the sand dust at the foot', async () => {
+    const { scene } = await lifeScene(0);
+    const rocks = scene.children.filter((o) => o.geometry?.type === 'DodecahedronGeometry');
+    expect(rocks.length).toBe(7);
+    expect(new Set(rocks.map((r) => r.material)).size).toBe(1); // one shared material: no new draw calls
+    for (const r of rocks) {
+      const col = r.geometry.attributes.color;
+      expect(col.count).toBe(r.geometry.attributes.position.count);
+      for (let i = 0; i < col.count; i++) {
+        expect(col.getX(i)).toBeGreaterThan(0.6); expect(col.getX(i)).toBeLessThan(1.15);
+        expect(col.getX(i)).toBeGreaterThanOrEqual(col.getZ(i) - 1e-6); // dust only warms (blue never above red)
+      }
+    }
+  });
+  it('the shade is one mesh of round, faint, soft pools under at most 500 triangles, no light and no shadow', async () => {
+    const { scene } = await lifeScene(0);
+    const shade = scene.getObjectByName('seasideShade');
+    expect(shade).toBeTruthy();
+    const tris = shade.geometry.attributes.position.count / 3;
+    expect(tris).toBeLessThanOrEqual(500);
+    expect(tris).toBe(12 * 36); // seven boulders, the billboard's two legs, three crates; 12 sides each
+    const a = shade.geometry.attributes.color;
+    let peak = 0;
+    for (let i = 0; i < a.count; i++) { expect(a.getX(i) + a.getY(i) + a.getZ(i)).toBe(0); peak = Math.max(peak, a.getW(i)); } // black: every channel is multiplied alike
+    expect(peak).toBeLessThanOrEqual(0.22 + 1e-6); expect(peak).toBeGreaterThan(0.15); // about 20%, never 10% nor a dark patch
+    expect(shade.castShadow).toBe(false);
+    expect(scene.children.some((o) => o.isLight && o.parent === scene && o.userData.shade)).toBe(false);
+  });
+  it('every pool is centred on the prop it grounds, inside the beach, and the same build gives the same pools', async () => {
+    const lightMod = await import('../src/world/seasidelight.js');
+    const { SEASIDE_ROCKS, SEASIDE_ROCKS_EXTRA, SEASIDE_BOXES, BILLBOARD } = await import('../src/world/seaside.js');
+    const rocks = SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA);
+    const a = lightMod.seasidePools(rocks, SEASIDE_BOXES, BILLBOARD);
+    expect(a).toEqual(lightMod.seasidePools(rocks, SEASIDE_BOXES, BILLBOARD));
+    expect(a.length).toBe(12);
+    for (const p of a) { expect(Math.abs(p.x)).toBeLessThan(70); expect(Math.abs(p.z)).toBeLessThan(70); expect(p.r).toBeLessThanOrEqual(1.15); }
+    for (const [x, z] of rocks) expect(a.some((p) => p.x === x && p.z === z)).toBe(true);
+    const legs = a.filter((p) => Math.hypot(p.x - BILLBOARD.x, p.z - BILLBOARD.z) > 1 && Math.hypot(p.x - BILLBOARD.x, p.z - BILLBOARD.z) < 2);
+    expect(legs.length).toBe(2);
+  });
+  it('LOW draws half the pools, LITE none, and dispose takes the mesh away', async () => {
+    const full = (await lifeScene(0));
+    const low = (await lifeScene(3));
+    const lite = (await lifeScene(5));
+    const n = (/** @type {{ scene: THREE.Scene }} */ s) => /** @type {any} */ (s.scene.getObjectByName('seasideShade')).geometry.attributes.position.count / 3;
+    expect(n(low)).toBe(6 * 36);
+    expect(lite.scene.getObjectByName('seasideShade')).toBeUndefined();
+    expect(n(full)).toBe(12 * 36);
+    full.life.dispose();
+    expect(full.scene.getObjectByName('seasideShade')).toBeUndefined();
+  });
+  it('is still: nothing in it moves, so reduced motion shows the same frame', async () => {
+    const { life, scene } = await lifeScene(0);
+    const shade = scene.getObjectByName('seasideShade');
+    const before = Array.from(shade.geometry.attributes.position.array.slice(0, 30));
+    life.update(1 / 30, 3, new THREE.Vector3(10, 0, 10));
+    expect(Array.from(shade.geometry.attributes.position.array.slice(0, 30))).toEqual(before);
+  });
+});

@@ -11,7 +11,7 @@ import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
-import { dressSeasideLife } from './seasidedecor.js';
+import { dressSeasideLife } from './seasidedecor.js'; import { seasidePools, paintSeasideRocks } from './seasidelight.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
 
 export { wetness } from './seasidewet.js';
@@ -873,8 +873,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   dressBeach(scene, area, { ground: g });
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
-  swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
-  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
+  swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); paintSeasideRocks(scene, SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA)); const shadePools = seasidePools(SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA), SEASIDE_BOXES, BILLBOARD); // SEA-2
+  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife({ ...ctx, shadePools }), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach
   const paint = scene.getObjectByName?.('beachPaint');
