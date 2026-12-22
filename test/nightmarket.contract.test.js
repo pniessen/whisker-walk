@@ -316,6 +316,57 @@ describe('Night Market: the life (slice 2)', () => {
     expect(full.meshes).toBe(lite.meshes); // no extra mesh by tier: the sway is a shader, no new draw
     expect(readSource('src/world/nightmarketwash.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('rock and bark (texture pass): seeded, inside the place, off the paths and colliders, capped, one draw, LOW half, LITE none, reduced motion steady', async () => {
+    const R = await import('../src/world/nightmarketrock.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const a = R.rockBarkPieces(), b = R.rockBarkPieces();
+    expect(a.length).toBeGreaterThan(300);
+    expect(a.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])).toEqual(b.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])); // same seed, same result
+    expect(R.triCount(a)).toBeLessThanOrEqual(R.ROCKBARK_MAX_TRIS); // counts capped
+    expect(R.triCount(a)).toBeGreaterThan(1500); // rich, not one dot
+    const kinds = new Set(a.map((p) => p.kind));
+    for (const k of ['stone', 'moss', 'chip', 'tone', 'frame', 'sill', 'streak', 'patch', 'seam', 'joint', 'crack', 'nosing']) expect(kinds.has(k), k).toBe(true);
+    const solids = P.nightMarketColliders().filter((c) => !P.BLOCKS.some((bl) => c.x > bl.x0 - 0.5 && c.x < bl.x1 + 0.5 && c.z > bl.z0 - 0.5 && c.z < bl.z1 + 0.5)); // the freestanding solids (the walls are circles beside the block faces)
+    for (const p of a) {
+      expect(p.x >= B.minX - 0.5 && p.x <= B.maxX + 0.5 && p.z >= B.minZ - 0.5 && p.z <= B.maxZ + 0.5, `${p.kind} ${p.x},${p.z}`).toBe(true); // inside the place
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThan(6);
+      const flat = ['joint', 'crack', 'nosing', 'worn', 'chip', 'lichen'].includes(p.kind) || (p.kind === 'moss' && p.y > 1);
+      if (flat && p.y > 0.5 && p.kind !== 'chip') expect(P.onPath(p.x, p.z), `${p.kind} on a path ${p.x},${p.z}`).toBe(false); // the floor's lines stay off the lanes (the temple's floor beside the alley's end)
+      if (p.kind === 'stone' || p.kind === 'moss' || p.kind === 'tone') expect(P.onPath(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBe(false); // wall wear is on the wall faces, never the lane
+      if (p.kind === "joint" || p.kind === "crack") for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.kind} under a solid`).toBeGreaterThan(c.r * 0.5);
+    }
+    const draw = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => {
+      const s = new THREE.Scene();
+      const area = build(s, {});
+      const life = area.life({ reducedMotion, tier });
+      const m = s.getObjectByName('nightmarket:rockbark');
+      const out = { visible: m.visible, range: m.geometry.drawRange.count, all: m.userData.rockBark.all, meshes: s.children.length, lights: 0, colliders: area.colliders.length, sig: m.geometry.attributes.position.array.join(), draws: 0, casts: m.castShadow };
+      s.traverse((o) => { if (o.isLight) out.lights++; });
+      life.update(1 / 30, 1, undefined);
+      out.after = m.geometry.attributes.position.array.join() === out.sig;
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.visible).toBe(true);
+    expect(low.visible).toBe(true);
+    expect(low.range).toBeLessThanOrEqual(full.all / 2 + 3 * 3 * 40); // LOW draws about half (cut at a piece's edge)
+    expect(low.range).toBeGreaterThan(full.all / 4);
+    expect(lite.visible).toBe(false); // LITE draws none
+    expect(still.sig).toBe(still2.sig); // reduced motion: the same still frame
+    expect(full.after).toBe(true); // nothing moves with the clock
+    expect(full.lights).toBe(0);
+    expect(full.casts).toBe(false);
+    expect(full.colliders).toBe(lite.colliders); // no collider added
+    expect(full.meshes).toBe(lite.meshes); // one merged mesh whatever the tier
+    const src = readSource('src/world/nightmarketrock.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
+  });
 });
 
 // ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------
