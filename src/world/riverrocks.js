@@ -164,6 +164,7 @@ export function addRiverRocks(scene) {
   const one = (spec, name) => {
     const m = new THREE.Mesh(rockGeometry(spec), material);
     m.name = name;
+    if (spec.top < 1) m.userData.noCast = true; // the low rocks cast no shadow of their own, as the boulders they replace did not
     m.position.set(spec.x, 0, spec.z);
     scene.add(m);
     return m;
