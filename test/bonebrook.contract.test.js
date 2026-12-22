@@ -983,3 +983,70 @@ describe('Bonebrook Valley: the first view', () => {
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
 });
+
+describe('Bonebrook Valley beauty pass: wind and motion (bonebrookwind.js)', async () => {
+  const W = await import('../src/world/bonebrookwind.js');
+  const mk = (ctx = {}) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion: false, ...ctx }); return { scene, life }; };
+  const tris = (m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  it('plants no new plants (the horsetail is gone) and lets sprigs fall that are seeded, off the paths and the colliders, and capped', () => {
+    expect(W.horsetailPlan).toBeUndefined();
+    expect(JSON.stringify(W.leafPlan(W.LEAVES_HIGH))).toBe(JSON.stringify(W.leafPlan(W.LEAVES_HIGH)));
+    expect(W.leafPlan(W.LEAVES_HIGH)).toHaveLength(16);
+    for (const l of W.leafPlan(W.LEAVES_HIGH)) {
+      expect(P.pathGap(l.lx, l.lz), 'a sprig lands on a path').toBeGreaterThanOrEqual(0.3);
+      for (const c of P.bonebrookColliders()) expect(Math.hypot(l.lx - c.x, l.lz - c.z)).toBeGreaterThan(c.r);
+      expect(l.size * 0.14).toBeGreaterThanOrEqual(0.12);
+      expect(l.size * 0.14).toBeLessThanOrEqual(0.15);
+    }
+  });
+  it('adds one mesh (one draw call) in at most 450 triangles, LOW at most half of it, LITE none, and takes it out on dispose', () => {
+    const full = mk(), low = mk({ tier: { rung: 3 } }), lite = mk({ tier: { rung: 6 } }), bare = mk({ tier: { bare: true } });
+    const get = (m) => m.scene.getObjectByName(W.DRIFT_MESH);
+    expect(tris(get(full))).toBe(W.LEAVES_HIGH * W.LEAF_TRIS);
+    expect(tris(get(full))).toBeLessThanOrEqual(W.TRI_CAP);
+    expect(tris(get(low))).toBeGreaterThan(0);
+    expect(tris(get(low))).toBeLessThanOrEqual(tris(get(full)) / 2 + 12);
+    expect(get(lite)).toBeUndefined();
+    expect(get(bare)).toBeUndefined();
+    expect(get(full).castShadow).toBe(false);
+    low.life.dispose();
+    expect(get(low)).toBeUndefined();
+    full.life.dispose(); lite.life.dispose(); bare.life.dispose();
+  });
+  it('sways what already stands (ground ferns, tufts, the two flags) in the vertex shader, and moves nothing solid', () => {
+    const { scene, life } = mk();
+    for (const name of W.WIND_MESHES) { const m = scene.getObjectByName(name); expect(m, name).toBeTruthy(); expect(m.userData.wind, name).toBeTruthy(); expect(m.geometry.attributes.aSway).toBeTruthy(); }
+    const sway = scene.getObjectByName('bonebrookb:ferns').geometry.attributes.aSway;
+    let top = 0; for (let i = 0; i < sway.count; i++) top = Math.max(top, sway.getX(i));
+    expect(top).toBeGreaterThan(0.05);
+    expect(top).toBeLessThanOrEqual(0.2); // a few centimetres at a tip, never a metre
+    const flap = scene.getObjectByName('bonebrookb:canvas').geometry.attributes.aFlap;
+    let flags = 0; for (let i = 0; i < flap.count; i++) if (flap.getX(i) > 0) flags++;
+    expect(flags).toBeGreaterThan(4);
+    expect(flags).toBeLessThanOrEqual(72); // two flags of one box each (36 corners), not the tent
+    life.dispose();
+  });
+  it('half strength on LOW, none on LITE (the meshes stay as they were)', () => {
+    const full = mk(), low = mk({ tier: { rung: 3 } }), lite = mk({ tier: { rung: 6 } });
+    for (const m of [full, low, lite]) m.life.update(1 / 30, 20, { x: 0, z: 25 });
+    expect(low.life.sway().amp).toBeCloseTo(full.life.sway().amp / 2, 5);
+    expect(lite.life.sway).toBeUndefined();
+    expect(lite.scene.getObjectByName('bonebrookb:ferns').userData.wind).toBeUndefined();
+    for (const m of [full, low, lite]) m.life.dispose();
+  });
+  it('holds one still frame under reduced motion (no sprig drawn), and moves with the clock otherwise; no random number', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    still.life.update(1 / 30, 3, { x: 0, z: 25 }); live.life.update(1 / 30, 3, { x: 0, z: 25 });
+    const a = still.life.sway(), b = live.life.sway();
+    still.life.update(1 / 30, 50, { x: 0, z: 25 }); live.life.update(1 / 30, 50, { x: 0, z: 25 });
+    expect(still.life.sway()).toEqual(a);
+    expect(a.leaves).toBe(0);
+    expect(live.life.sway()).not.toEqual(b);
+    expect(live.life.sway().leaves).toBe(1);
+    expect(readSource('src/world/bonebrookwind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    still.life.dispose(); live.life.dispose();
+  });
+  it('is gentle: the strength of a gust stays within a breeze', () => {
+    for (let t = 0; t < 300; t += 0.7) { expect(W.gustAt(t)).toBeLessThanOrEqual(1); expect(W.gustAt(t)).toBeGreaterThan(0.4); }
+  });
+});
