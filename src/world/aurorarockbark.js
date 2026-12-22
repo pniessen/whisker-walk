@@ -17,7 +17,7 @@ import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 
 export const RB = Object.freeze({ maxTris: 2500, lowShare: 0.55 });
-const TRIS = Object.freeze({ slab: 12, chunk: 20, sleeve: 48, ring: 16 });
+const TRIS = Object.freeze({ slab: 12, chunk: 20, sleeve: 48, ring: 16, rock: 80, drift: 20, ice: 12, shard: 20 });
 
 const ROCK = Object.freeze([0x5a6372, 0x6b7584, 0x7a7d86, 0x655e59, 0x888d94]);
 const WOOD = Object.freeze([0x8e8678, 0x7a7063, 0x9a9387, 0x6a5e50]);
@@ -25,7 +25,7 @@ const ICE = Object.freeze([0xa3d4ee, 0x8cc4e6, 0xc2e6f8]);
 const SNOW = 0xf1f6ff, IRON = 0x2c2a2a;
 const LICHEN = Object.freeze([0xc29a45, 0xa9b58a]);
 
-/** @typedef {{ t: 'slab' | 'chunk' | 'sleeve' | 'ring', g: number, x: number, y: number, z: number, a: number, b: number, c: number, yaw: number, tilt: number, hex: number, seed: number, snow?: boolean, lichen?: boolean }} Piece */
+/** @typedef {{ t: 'slab' | 'chunk' | 'sleeve' | 'ring' | 'rock' | 'drift' | 'ice' | 'shard', g: number, x: number, y: number, z: number, a: number, b: number, c: number, yaw: number, tilt: number, hex: number, seed: number, snow?: boolean, lichen?: boolean }} Piece */
 
 /** The plan: every piece, grouped (g) so that the lower rung can keep every other group. */
 export function rockBarkPlan() {
@@ -56,21 +56,22 @@ export function rockBarkPlan() {
   // ---- the ice cave: dark footings, snow on the top blocks, layered shelves of ice round the base --------------------------------------
   {
     const C = P.CAVE;
-    for (let i = 0; i < 8; i++) {
-      const side = i % 2 ? 1 : -1, n = (i >> 1) + 1;
-      const x = C.x + side * (C.r + 0.2 + n * 0.55 + hash01(i, 1, 21) * 0.5), z = C.z + 0.2 + hash01(i, 2, 22) * 1.2;
-      put({ t: 'slab', x, y: 0, z, a: 0.8 + hash01(i, 3, 23) * 0.8, b: 0.3 + hash01(i, 4, 24) * 0.35, c: 0.7 + hash01(i, 5, 25) * 0.6, yaw: hash01(i, 6, 26) * 3, tilt: (hash01(i, 7, 27) - 0.5) * 0.2, hex: pick(ROCK, hash01(i, 8, 28)), seed: 30 + i, snow: true, lichen: i % 3 === 0 }, g);
-      if (i % 2) g++;
+    // broken blue-white ice at the arch's feet: a few big tilted blocks and a shard or two each side, a snow drift against each heap (the cave's own ice, not grey stone)
+    for (let side = -1; side <= 1; side += 2) {
+      const si = side < 0 ? 0 : 1, bx = C.x + side * (C.r + 0.9), bz = C.z + 0.7;
+      const blocks = [[0, 0, 1.25, 1.0, 1.1, 0.3], [side * 1.25, 0.55, 0.85, 0.6, 0.8, -0.5], [side * 0.5, 1.0, 0.7, 0.8, 0.6, 0.9], [side * 2.3, 0.1, 0.55, 0.4, 0.5, 0.2]];
+      blocks.forEach(([dx, dz, w, h, d, lean], n) => {
+        const s = si * 8 + n;
+        put({ t: 'ice', x: bx + dx, y: -0.05, z: bz + dz, a: w, b: h, c: d, yaw: hash01(s, 1, 21) * 3, tilt: lean * 0.35, hex: pick(ICE, hash01(s, 2, 22)), seed: 30 + s }, g);
+      });
+      put({ t: 'shard', x: bx - side * 0.3, y: 0.3, z: bz + 0.35, a: 0.34, b: 1.7, c: 0.34, yaw: si, tilt: side * 0.22, hex: ICE[2], seed: 50 + si }, g);
+      put({ t: 'shard', x: bx + side * 1.7, y: 0.2, z: bz + 0.85, a: 0.26, b: 1.1, c: 0.26, yaw: si + 2, tilt: -side * 0.3, hex: ICE[0], seed: 52 + si }, g);
+      put({ t: 'drift', x: bx + side * 0.6, y: -0.05, z: bz + 1.05, a: 2.1, b: 0.5, c: 1.0, yaw: 0.2 * side, tilt: 0, hex: SNOW, seed: 54 + si }, g);
+      g++;
     }
     for (let i = 0; i < 9; i += 2) { // the arch's own blocks: snow lying on the upper ones
       const a = ((i + 1) / 10) * Math.PI, r = 1.1 + hash01(i + 1, 7, 2) * 0.35;
       put({ t: 'chunk', x: C.x - Math.cos(a) * C.r, y: 0.4 + Math.sin(a) * C.r * 0.95 + r * 0.66, z: C.z, a: r * 0.55, b: 0.17, c: r * 0.55, yaw: i * 1.7, tilt: 0, hex: SNOW, seed: 40 + i }, g);
-    }
-    g++;
-    for (let i = 0; i < 6; i++) { // stacked shelves of ice, each a little smaller and set back: the frozen spray at the foot
-      const side = i < 3 ? -1 : 1, n = i % 3;
-      const x = C.x + side * (C.r - 0.3 + n * 1.2), z = C.z + 1.6 + hash01(i, 1, 51) * 0.5 + n * 0.35;
-      put({ t: 'slab', x, y: 0, z, a: 1.3 - n * 0.2, b: 0.22 + hash01(i, 2, 52) * 0.14, c: 0.8, yaw: side * 0.3 + hash01(i, 3, 53) * 0.4, tilt: 0.04 * side, hex: pick(ICE, hash01(i, 4, 54)), seed: 60 + i, snow: i % 2 === 0 }, g);
     }
     g++;
   }
@@ -88,23 +89,28 @@ export function rockBarkPlan() {
   }
 
   // ---- the edge ridge: an exposed face of layered dark rock on the inward flank of about every second snow boulder, spread along the whole edge ------------
-  const ridge = P.ridge().map((k, i) => ({ k, i })).filter(({ k }) => hash01(k.x, k.z, 111) < 0.85);
-  for (const { k, i } of ridge) {
-    const west = k.x < -29.5, east = k.x > 29.5, ix = west ? 1 : east ? -1 : 0, iz = west || east ? 0 : -1;
-    const tx = -iz, tz = ix; // along the face
-    const squash = Math.min(1, (k.h * 0.9) / 0.95), s = k.r;
-    const ox = k.x + ix * s * 0.74, oz = k.z + iz * s * 0.74;
-    const yaw = Math.atan2(ix, iz) + (hash01(k.x, k.z, 112) - 0.5) * 0.7, tilt = (hash01(k.x, k.z, 113) - 0.5) * 0.16;
-    const cost = 3 * TRIS.slab;
-    if (!room(cost)) continue;
-    let y = -0.1;
-    for (let n = 0; n < 3; n++) {
-      const w = s * (0.95 - n * 0.2) * (0.8 + 0.4 * hash01(k.x, k.z, 120 + n)), h = (0.26 + 0.2 * hash01(k.x, k.z, 125 + n)) * squash, shift = (hash01(k.x, k.z, 130 + n) - 0.5) * s * 0.22;
-      put({ t: 'slab', x: ox + tx * shift + -ix * n * 0.12, y, z: oz + tz * shift + -iz * n * 0.12, a: w, b: h, c: s * 0.8 * (1 - n * 0.14), yaw, tilt, hex: pick(ROCK, hash01(k.x, k.z, 135 + n)), seed: 200 + i * 5 + n, snow: true, lichen: n === 1 && hash01(k.x, k.z, 140) < 0.7 }, g);
-      y += h * 0.92;
-    }
-    g++;
-  }
+  // Few and large, in uneven groups with long plain stretches between: each group is [a big outcrop, then smaller ones] on the listed boulders (indices of P.ridge()).
+  const ridge = P.ridge();
+  const GROUPS = [[8, 10], [18], [26, 28], [40], [5, 7], [17, 15], [29], [51, 53]];
+  const g0 = g;
+  GROUPS.forEach((grp, gi) => {
+    grp.forEach((i, n) => {
+      const k = ridge[i];
+      const west = k.x < -29.5, east = k.x > 29.5, ix = west ? 1 : east ? -1 : 0, iz = west || east ? 0 : -1;
+      const tx = -iz, tz = ix; // along the face
+      const big = n === 0, s = k.r, sc = big ? 1 : 0.62 - n * 0.05;
+      const cost = TRIS.rock + (big ? 2 : 1) * TRIS.drift;
+      if (!room(cost)) return;
+      const along = n * (s * 1.3) * (hash01(k.x, k.z, 150) < 0.5 ? 1 : -1);
+      const x = k.x + ix * s * 0.45 + tx * along, z = k.z + iz * s * 0.45 + tz * along, sd = 200 + i;
+      const w = s * 1.15 * sc * (0.85 + 0.3 * hash01(k.x, k.z, 120)), h = (1.5 + 0.9 * hash01(k.x, k.z, 121)) * sc * (big ? 1.15 : 1);
+      put({ t: 'rock', x, y: -0.12, z, a: w, b: h, c: w * (0.8 + 0.4 * hash01(k.x, k.z, 122)), yaw: hash01(k.x, k.z, 112) * 6, tilt: (hash01(k.x, k.z, 113) - 0.5) * 0.14, hex: pick(ROCK, hash01(k.x, k.z, 135)), seed: sd }, g0 + gi);
+      // snow drifted against the foot, on the open side, and a second lower lap along the face
+      put({ t: 'drift', x: x + ix * w * 0.6, y: -0.1, z: z + iz * w * 0.6, a: w * 0.8, b: 0.28 * sc + 0.08, c: w * 0.7, yaw: Math.atan2(ix, iz), tilt: 0, hex: SNOW, seed: sd + 1000 }, g0 + gi);
+      if (big) put({ t: 'drift', x: x + tx * w * 0.7, y: -0.1, z: z + tz * w * 0.7, a: w * 0.6, b: 0.22 * sc + 0.06, c: w * 0.5, yaw: 1 + n, tilt: 0, hex: SNOW, seed: sd + 2000 }, g0 + gi);
+    });
+    g = g0 + gi + 1;
+  });
   return Object.freeze(out.map((p) => Object.freeze(p)));
 }
 
@@ -126,6 +132,10 @@ export function rockBarkGeometry(/** @type {readonly Piece[]} */ pieces) {
     if (p.t === 'slab') geo = new THREE.BoxGeometry(p.a, p.b, p.c).translate(0, p.b / 2, 0);
     else if (p.t === 'chunk') geo = new THREE.IcosahedronGeometry(1, 0).scale(p.a, p.b, p.c);
     else if (p.t === 'sleeve') geo = new THREE.CylinderGeometry(p.a, p.b, p.c, 8, 3, true);
+    else if (p.t === 'rock') geo = new THREE.IcosahedronGeometry(1, 1);
+    else if (p.t === 'drift') geo = new THREE.IcosahedronGeometry(1, 0);
+    else if (p.t === 'ice') geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    else if (p.t === 'shard') geo = new THREE.CylinderGeometry(0.06, 1, 1, 5, 1).translate(0, 0.5, 0);
     else geo = new THREE.CylinderGeometry(p.a, p.a, p.c, 8, 1, true);
     geo = geo.index ? geo.toNonIndexed() : geo;
     const P0 = geo.attributes.position;
@@ -140,6 +150,18 @@ export function rockBarkGeometry(/** @type {readonly Piece[]} */ pieces) {
       } else if (p.t === 'sleeve') {
         const r = 0.86 + 0.28 * k(6);
         P0.setXYZ(i, x * r, y, z * r);
+      } else if (p.t === 'rock') { // a broken outcrop: uneven faceted radius, flat buried base, wide at the foot and narrowing to a ragged top
+        const yy = Math.min(y, 0.78 + 0.18 * k(7)), r = 0.6 + 0.65 * k(4), yl = yy < 0 ? yy * 0.9 : yy;
+        const taper = 1.15 - 0.7 * Math.min(1, Math.max(0, yl)) - 0.12 * k(8);
+        P0.setXYZ(i, x * r * taper * p.a, (yl * (0.82 + 0.3 * k(5)) + 0.04) * p.b, z * r * taper * p.c);
+      } else if (p.t === 'drift') { // snow heaped against a foot: low, wide, uneven, buried below
+        const r = 0.8 + 0.4 * k(4);
+        P0.setXYZ(i, x * r * p.a, Math.max(0, y * (0.7 + 0.5 * k(5))) * p.b, z * r * p.c);
+      } else if (p.t === 'ice') { // a broken block: narrower above than at the foot, corners knocked about
+        const top = y > 0.5 ? 0.62 + 0.2 * k(9) : 1;
+        P0.setXYZ(i, (x * top + (k(1) - 0.5) * 0.3) * p.a, (y + (y > 0.5 ? (k(2) - 0.5) * 0.45 : 0)) * p.b, (z * top + (k(3) - 0.5) * 0.3) * p.c);
+      } else if (p.t === 'shard') { // an ice spike, a little bent
+        P0.setXYZ(i, (x + (y > 0.5 ? (k(1) - 0.5) * 0.1 : 0)) * p.a, y * p.b, (z + (k(3) - 0.5) * 0.1) * p.c);
       }
     }
     e.set(p.tilt, p.yaw, 0);
@@ -155,7 +177,18 @@ export function rockBarkGeometry(/** @type {readonly Piece[]} */ pieces) {
       const face = p.t === 'sleeve' ? Math.floor(f / 2) % 8 : f;
       const wobble = p.t === 'sleeve' ? 0.68 + 0.5 * hash01(face, p.seed, 4) : 0.88 + 0.24 * hash01(f, p.seed, 3);
       _a.setHex(p.hex).multiplyScalar(wobble * (p.t === 'sleeve' ? 0.82 + 0.26 * up : 0.78 + 0.3 * up));
-      if (p.snow && ny > 0.5) _a.lerp(_b.setHex(SNOW), 0.62); // snow dusting every ledge
+      if (p.t === 'rock') { // strata that run round the whole face, snow lying on every upward face, the foot wet and dark
+        const band = Math.floor(my * 4.5);
+        _a.setHex(p.hex).multiplyScalar((0.4 + 0.16 * up) * (0.8 + 0.4 * hash01(band, p.seed, 6)) * (0.94 + 0.12 * hash01(f, p.seed, 3)));
+        const lie = Math.min(1, Math.max(0, (ny - 0.8) / 0.1)) * (hash01(f, p.seed, 11) < 0.12 ? 0.35 : 0.96);
+        if (lie > 0) _a.lerp(_b.setHex(SNOW), lie);
+        else if (up < 0.22) _a.multiplyScalar(0.8);
+      } else if (p.t === 'drift') _a.setHex(SNOW).multiplyScalar(0.9 + 0.1 * up).lerp(_b.setHex(0xb9cde8), 0.18 * (1 - up));
+      else if (p.t === 'ice' || p.t === 'shard') { // blue-white, brighter on the upper faces, deep blue low and on the shaded sides
+        _a.setHex(p.hex).multiplyScalar(0.86 + 0.22 * up + 0.1 * hash01(f, p.seed, 3));
+        if (ny > 0.45) _a.lerp(_b.setHex(0xf4fbff), 0.5);
+        else if (ny < 0.1) _a.lerp(_b.setHex(0x5f9fd0), 0.25);
+      } else if (p.snow && ny > 0.5) _a.lerp(_b.setHex(SNOW), 0.62); // snow dusting every ledge
       else if (p.lichen && Math.abs(ny) < 0.6 && hash01(face, p.seed, 8) < 0.22) _a.lerp(_b.setHex(LICHEN[hash01(face, p.seed, 9) < 0.5 ? 0 : 1]), 0.3); // crust lichen on the sunny faces
       else if (p.t === 'sleeve' && up < 0.12) _a.multiplyScalar(0.7); // wet and stained where the snow melts at the foot
       for (let j = 0; j < 3; j++) { pos.push(Q.getX(v + j), Q.getY(v + j), Q.getZ(v + j)); col.push(_a.r, _a.g, _a.b); }

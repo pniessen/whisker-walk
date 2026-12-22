@@ -562,7 +562,7 @@ describe('Aurora Ice Bay beauty pass: rock and bark (aurorarockbark.js)', () => 
     const M = await RB();
     const plan = M.rockBarkPlan();
     expect(JSON.stringify(M.rockBarkPlan())).toBe(JSON.stringify(plan));
-    expect(plan.length).toBeGreaterThan(100);
+    expect(plan.length).toBeGreaterThan(60); // fewer and larger: 13 outcrops in 8 uneven groups, not a brick wall
     expect(M.planTris(plan)).toBeLessThanOrEqual(M.RB.maxTris);
     for (const p of plan) expect(inside(p.x, p.z, -3), `${p.t} ${p.x},${p.z}`).toBe(true);
     expect(readSource('src/world/aurorarockbark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
@@ -570,7 +570,7 @@ describe('Aurora Ice Bay beauty pass: rock and bark (aurorarockbark.js)', () => 
   it('puts the rock on the ridge boulders and round the cave, never on a trail or in the cave mouth', async () => {
     const M = await RB();
     const rocks = M.rockBarkPlan().filter((p) => p.seed >= 30 && p.t !== 'sleeve' && p.t !== 'ring');
-    expect(rocks.length).toBeGreaterThan(60);
+    expect(rocks.length).toBeGreaterThan(40);
     for (const p of rocks) {
       if (p.seed >= 200) expect(P.ridge().some((k) => Math.hypot(k.x - p.x, k.z - p.z) < k.r * 1.5), `${p.x},${p.z} stands at a ridge boulder`).toBe(true);
       if (p.seed < 80) expect(Math.hypot(p.x - P.CAVE.x, p.z - (P.CAVE.z + 1)) > 2.4 || p.y > 0.5, `${p.x},${p.z} leaves the cave mouth open`).toBe(true);
