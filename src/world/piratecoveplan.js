@@ -45,6 +45,13 @@ export const BRIDGE = freeze({ fromX: GULL_STACK.x, fromZ: GULL_STACK.z, toX: LO
 export const TIDE_POOLS = freeze([freeze({ x: -24, z: 8, w: 5, d: 3, depth: 0.25 }), freeze({ x: -31, z: 3, w: 3, d: 2, depth: 0.2 }), freeze({ x: -18, z: 4, w: 3, d: 2, depth: 0.2 })]); // the three tide pools, west: the largest 5 x 3 m and 0.25 m deep; crabs and a starfish are a later slice
 export const BENCH = freeze({ x: 8, z: 30.6 }); // (30.6, not 30: at 30 its 0.55 m collider overlapped the spine's edge) the old sailor's bench on the beach (the hat on a post is a later slice; the sailor himself is never seen)
 export const DINGHY_DOCK = freeze({ x: 18, z: 31, w: 3, d: 2 }); // the dinghy dock: flat and low, walkable, not solid; the dinghy ride is a later slice
+export const ROWBOAT = freeze({ x: -11.6, z: 21.4, len: 3.2, w: 1.3, yaw: 0.5 }); // a beached rowing boat in view from the arrival (front left), clear of the spine and the logs: the first thing that says pirates
+export const SEA_CHEST = freeze({ x: -8, z: 23.6, r: 0.55, yaw: -0.35 }); // a sea chest half sunk in the sand beside it (a prop: the story's finds stay on the bench)
+/** The beached boat's three circles along its keel and the chest's one. */
+export function beachPropColliders() {
+  const b = ROWBOAT, s = Math.sin(b.yaw), c = Math.cos(b.yaw);
+  return [...[-1.05, 0, 1.05].map((t) => ({ x: round2(b.x + t * s), z: round2(b.z + t * c), r: 0.65 })), { x: SEA_CHEST.x, z: SEA_CHEST.z, r: SEA_CHEST.r }];
+}
 export const CLIFFS = freeze([freeze({ id: 'west', x1: -38, z1: -14, x2: -38, z2: 26 }), freeze({ id: 'southeast', x1: 33, z1: 10, x2: 38, z2: 30 })]); // the cliffs: the walls of the cove, west and south-east; scenery and the box's own edge keep the cat in, they add no colliders here
 
 // ---- the zones the spec names -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -193,6 +200,7 @@ export function pirateCoveColliders() {
     ...bridgeRails().map((r) => ({ x: r.x, z: r.z, r: r.r })),
     // the stacks are solid by their own height (the ground's rim is a wall from every side but the ramp and the bridge), so they have no circle: the plan's two circles stood ON the tops and ramp and made them unreachable
     { x: BENCH.x, z: BENCH.z, r: 0.55 }, // the old sailor's bench
+    ...beachPropColliders(), // the beached rowing boat and the half-sunk chest
     ...shoreChain(),
     ...bowChain(),
     ...stackRings(),

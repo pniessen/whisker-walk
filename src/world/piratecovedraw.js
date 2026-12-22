@@ -6,6 +6,8 @@ import { paint, place, blob, createKit, hollowMaterials } from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './piratecoveplan.js';
 import { drawHull, rigShip } from './piratecoveship.js';
+import { drawShore } from './piratecoveshore.js';
+import { drawCliffs } from './piratecovecliffs.js';
 
 /** @typedef {[number, number, number]} V3 */
 /** @typedef {ReturnType<typeof createKit>} Kit */
@@ -132,23 +134,6 @@ function drawBridge(/** @type {Kit} */ kit, /** @type {import('three').Material}
   }
 }
 
-/** The cliffs and the far rocks round the cove: a chain of lumpy boulders (hash01-jittered icospheres), so the place has walls to look at. */
-function drawRocks(/** @type {Kit} */ kit, /** @type {import('three').Material} */ M) {
-  const lump = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ sy, /** @type {number} */ salt) =>
-    kit.put('rock', M, paint(place(blob(0, 0, 0, r, salt, { detail: 1, squash: 1 }), x, r * sy * 0.35, z, { sy }), ROCK[Math.floor(hash01(x, z, salt) * 3)], hash01(z, x, salt) * 2 - 1));
-  const [w, se] = P.CLIFFS;
-  for (let z = w.z1 + 2.5; z <= w.z2 - 2.5; z += 3.2) lump(w.x1 - 1.4 - hash01(z, 1, 2) * 0.6, z, 2.6 + hash01(z, 3, 4) * 0.9, 1.9, 60 + Math.round(z));
-  const n = 7;
-  for (let i = 1; i < n; i++) {
-    const t = i / n, x = se.x1 + (se.x2 - se.x1) * t + 2.2, z = se.z1 + (se.z2 - se.z1) * t;
-    lump(x + hash01(i, 5, 6) * 0.5, z, 2.7 + hash01(i, 7, 8) * 0.8, 1.9, 80 + i);
-  }
-  const far = [];
-  for (let z = -52; z <= 40; z += 8) far.push([-47, z], [47, z]);
-  for (let x = -40; x <= 40; x += 8) far.push([x, 40]);
-  far.forEach(([x, z], i) => lump(x + (hash01(x, z, 9) - 0.5) * 3, z + (hash01(z, x, 10) - 0.5) * 3, 4 + hash01(x, z, 11) * 3, 1.5 + hash01(x, z, 12), 120 + i));
-}
-
 /** Driftwood logs (the plan's seeded scatter: short stout logs that fit inside their colliders), the bench, the dock, the tide pools, the foam line. */
 function drawBeach(/** @type {Kit} */ kit, /** @type {import('three').Material} */ M) {
   for (const d of P.driftwood()) {
@@ -176,15 +161,13 @@ function drawBeach(/** @type {Kit} */ kit, /** @type {import('three').Material} 
 /** Draws the whole cove into the scene (stage b): the sea, the foam, the ship, the boardwalk, the stacks, the bridge, the rocks and the beach props. */
 export function drawCove(/** @type {import('three').Scene} */ scene) {
   const M = hollowMaterials().paint, kit = createKit('piratecove');
-  const W = P.WATERS[0];
-  kit.put('sea', M, paint(place(new THREE.PlaneGeometry(400, W.maxZ + 220), 0, 0.04, (W.maxZ - 220) / 2, { pitch: -Math.PI / 2 }), P.LOOK.sea), { noCast: true });
-  kit.put('sea', M, paint(place(new THREE.PlaneGeometry(400, 0.7), 0, 0.055, W.maxZ + 0.2, { pitch: -Math.PI / 2 }), 0xf1efe4), { noCast: true }); // the foam at the waterline
+  drawShore(kit, M); // the deepening sea, its foam, the wet sand's ripples, the tide line, the rowing boat and the chest (piratecoveshore.js)
   drawShip(kit, M);
   drawBoardwalk(kit, M);
   drawStack(kit, M, P.GULL_STACK);
   drawStack(kit, M, P.LOOKOUT_STACK);
   drawBridge(kit, M);
-  drawRocks(kit, M);
+  drawCliffs(kit, M, scene); // layered stone, grassy ledges, wet feet, the cave mouth, the far crags and the cliff pines (piratecovecliffs.js)
   drawBeach(kit, M);
   for (const m of kit.meshes()) { if (m.name.endsWith(':props') || m.name.endsWith(':sea')) m.castShadow = false; scene.add(m); }
 }
