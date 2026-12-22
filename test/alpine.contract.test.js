@@ -741,3 +741,53 @@ describe('Alpine Village: the big plants (the slope\'s spruce and fir, src/world
     expect(readSource('src/world/alpinetrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Alpine Village: light and colour (soft shade where things meet the ground, lit and shaded sides, src/world/alpinelight.js)', async () => {
+  const LT = await import('../src/world/alpinelight.js');
+  const lit = (/** @type {Record<string, unknown>} */ ctx) => {
+    const scene = new THREE.Scene();
+    const life = /** @type {{ dispose: () => void }} */ (build(scene).life({ reducedMotion: false, ...ctx }));
+    return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:light')) };
+  };
+  const tris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const posOf = (/** @type {THREE.Mesh | undefined} */ m) => Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array);
+  it('is one transparent mesh, one draw call, at most 500 triangles, and the same every time (seeded, no clock)', () => {
+    const a = lit({}), b = lit({});
+    expect(a.scene.children.filter((c) => c.name === 'alpine:light')).toHaveLength(1);
+    expect(tris(a.mesh)).toBeGreaterThan(250);
+    expect(tris(a.mesh)).toBeLessThanOrEqual(500);
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    const mat = /** @type {THREE.MeshBasicMaterial} */ (/** @type {THREE.Mesh} */ (a.mesh).material);
+    expect(mat.transparent).toBe(true);
+    expect(mat.depthWrite).toBe(false);
+    expect(/** @type {THREE.Mesh} */ (a.mesh).castShadow).toBe(false);
+    expect(readSource('src/world/alpinelight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the place; every dark core (alpha 0.3 and over) lies clear of every path and on the ground, never in the air', () => {
+    const m = /** @type {THREE.Mesh} */ (lit({}).mesh), p = m.geometry.attributes.position, c = m.geometry.attributes.color;
+    let high = 0;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x >= B.minX - 8 && x <= B.maxX + 8 && z >= P.ROCK_WALL.z - 0.01 && z <= B.maxZ + 8, `${x}, ${z}`).toBe(true);
+      if (c.getW(i) >= 0.3 && y < P.slopeY(x, z) + 0.2) expect(P.pathGap(x, z), `dark core at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
+      if (y > P.slopeY(x, z) + 6) high++;
+    }
+    expect(high).toBe(0);
+  });
+  it('LOW draws about half, LITE none; reduced motion is the same still picture; dispose takes it away', () => {
+    const hi = tris(lit({}).mesh), low = tris(lit({ tier: { name: 'low', rung: 3 } }).mesh);
+    expect(low / hi).toBeGreaterThan(0.3);
+    expect(low / hi).toBeLessThan(0.7);
+    expect(lit({ tier: { shadows: false } }).mesh).toBeUndefined();
+    expect(posOf(lit({ reducedMotion: true }).mesh)).toEqual(posOf(lit({}).mesh));
+    const s = lit({});
+    s.life.dispose();
+    expect(s.scene.getObjectByName('alpine:light')).toBeUndefined();
+  });
+  it('shades the grass through the painted ground\'s zones (no triangles) and keeps the pools off the paths', () => {
+    expect(LT.LIGHT_ZONES.length).toBeGreaterThanOrEqual(2);
+    const z = LT.treeShadeZone([{ x: 0, z: 0, r: 1 }]);
+    expect(z.near(2.2, 2.2)).toBeLessThan(0); // inside the pool, away from the sun
+    expect(z.near(-9, -9)).toBeGreaterThan(z.within); // far off: none
+  });
+});
