@@ -307,7 +307,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 1 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the animals' group, and the far view's one hill mesh)
+    expect(s.children.length).toBe(before + 1 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('paris:first-view') ? 1 : 0)); // (the animals' group, the far view's one hill mesh, and the first view's one laid-on mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -613,5 +613,61 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     });
     expect(tris).toBeLessThanOrEqual(1400);
     expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
+});
+
+describe('The Zinc Quays: the first view (beauty pass)', () => {
+  const tris = (gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  const view = (sc) => sc.getObjectByName('paris:first-view');
+  it('lays the square, the house wall, the river wall and the boxes in ONE merged mesh of at most 1,500 triangles, unlit, uncast, textureless, the same every time', async () => {
+    const F = await import('../src/world/parisfirst.js');
+    const a = F.firstViewPieces('high'), b = F.firstViewPieces('high');
+    expect(a.length).toBe(b.length);
+    a.forEach((g, i) => expect(Array.from(g.attributes.position.array), 'piece ' + i).toEqual(Array.from(b[i].attributes.position.array)));
+    expect(tris(a)).toBeLessThanOrEqual(1500);
+    const m = make({});
+    const mesh = view(m.sc);
+    expect(mesh).toBeTruthy();
+    expect(mesh.castShadow).toBe(false); expect(mesh.userData.noCast).toBe(true); expect(mesh.material.map ?? null).toBeNull(); expect(mesh.geometry.attributes.position.count / 3).toBe(tris(a));
+    expect(m.sc.children.filter((o) => o.isLight)).toHaveLength(0);
+    expect(m.sc.children.filter((o) => o.name === 'paris:first-view')).toHaveLength(1);
+    m.life.dispose();
+    expect(view(m.sc)).toBeUndefined();
+  });
+  it('keeps every piece inside the walk and clear of the river, the flat stone inside the square, and nothing new solid', async () => {
+    const F = await import('../src/world/parisfirst.js');
+    const B = P.PARIS_BOUNDS;
+    for (const g of F.firstViewPieces('high')) {
+      g.computeBoundingBox();
+      const bb = g.boundingBox;
+      expect(bb.min.x).toBeGreaterThanOrEqual(B.minX - 0.01); expect(bb.max.x).toBeLessThanOrEqual(B.maxX); expect(bb.min.z).toBeGreaterThanOrEqual(B.minZ); expect(bb.max.z).toBeLessThanOrEqual(B.maxZ);
+      expect(bb.min.y).toBeGreaterThanOrEqual(0.01);
+    }
+    for (const g of F.squarePieces()) { // the flat laid stone: on the quay slab, inside the square's own disc, never over the river or the stairs
+      g.computeBoundingBox();
+      const c = g.boundingBox.getCenter(new THREE.Vector3());
+      expect(Math.hypot(c.x - P.SQUARE.x, c.z - P.SQUARE.z)).toBeLessThanOrEqual(8.1);
+      expect(c.z).toBeGreaterThan(P.LEVELS.quayEdgeZ + 8);
+      expect(P.inWater(c.x, c.z)).toBe(false);
+    }
+    for (const z of F.WINDOW_ZS) { const M = P.MANSARD; expect(z).toBeGreaterThan(M.z - M.d / 2 + 1); expect(z).toBeLessThan(M.z + M.d / 2 - 1); }
+    expect(P.quaysColliders().length).toBe(colliders().length); // the pieces lie on the house's own face and the stone's own top: the colliders are the plan's own
+  });
+  it('draws less on LOW, none on LITE, and nothing moves under reduced motion', async () => {
+    const F = await import('../src/world/parisfirst.js');
+    const hi = tris(F.firstViewPieces('high')), low = tris(F.firstViewPieces('low'));
+    expect(low).toBeLessThanOrEqual(hi / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(F.firstViewPieces('lite')).toEqual([]);
+    expect(view(make({ tier: { bare: true } }).sc)).toBeUndefined();
+    expect(tris([view(make({ tier: { name: 'low', shadows: false, rung: 3 } }).sc).geometry])).toBe(low);
+    const still = make({ reducedMotion: true });
+    const before = Array.from(view(still.sc).geometry.attributes.position.array.slice(0, 300)).join(',');
+    for (let i = 0; i < 40; i++) still.life.update(0.1, i * 0.1, { x: 0, z: 31 });
+    expect(Array.from(view(still.sc).geometry.attributes.position.array.slice(0, 300)).join(',')).toBe(before);
+  });
+  it('keeps the first view\'s source plain: no random number, no clock, no canvas, nothing glowing, no light, no words', () => {
+    expect(readSource('src/world/parisfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|eiffel|seine|montmartre/i);
   });
 });
