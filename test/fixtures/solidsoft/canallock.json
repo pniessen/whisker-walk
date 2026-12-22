@@ -1,4 +1,4 @@
 {
-  "names": ["canallock:meadow"],
-  "reason": "Canal Lock's hay-meadow (mesh canallock:meadow, canallockfirst.js): clumps of tall grass, daisies and buttercups, knee-high and soft, that a cat walks through by design (like tall grass; nothing hard, nothing she could stand on)"
+  "names": ["canallock:meadow", "canallock:shade"],
+  "reason": "Canal Lock's hay-meadow (mesh canallock:meadow, canallockfirst.js): clumps of tall grass, daisies and buttercups, knee-high and soft, that a cat walks through by design (like tall grass; nothing hard, nothing she could stand on). Canal Lock's soft pools of shade (canallocklight.js): flat, faint, see-through alpha fans lifted 4 cm over the ground, following its slope; there is nothing to stand in, they only darken the grass"
 }

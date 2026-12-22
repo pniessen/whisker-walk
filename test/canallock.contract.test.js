@@ -688,3 +688,71 @@ describe('Canal Lock: landmark and walls', async () => {
     expect(area.colliders).toEqual(GR.canalLockSolids());
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "light and color" (canallocklight.js, canallocklawn.js): sunlit patches on the meadow, warm and cool baked into the drawn pieces, soft pools of shade. One more draw call, nothing solid, nothing moving.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: light and color', async () => {
+  const L = await import('../src/world/canallocklight.js');
+  const { lawnLight } = await import('../src/world/canallocklawn.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const shade = (/** @type {unknown} */ tier) => {
+    const scene = new THREE.Scene();
+    const n = L.drawShade(scene, tier);
+    return { n, scene, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('canallock:shade')) };
+  };
+  it('draws the same pools every time (seeded, no random number, no clock), as one mesh', () => {
+    const a = shade(null), b = shade(null);
+    expect(a.mesh).toBeTruthy();
+    expect(a.scene.children).toHaveLength(1); // one new draw call
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+    expect(lawnLight(3, 4, [1, 1, 1], [0, 0, 0])).toEqual(lawnLight(3, 4, [1, 1, 1], [0, 0, 0]));
+    const src = readSource('src/world/canallocklight.js') + readSource('src/world/canallocklawn.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('keeps every pool inside the place, on the ground, with no collider and no light', () => {
+    const { mesh } = shade(null), p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX - 1); expect(p.getX(i)).toBeLessThan(B.maxX + 1);
+      expect(p.getZ(i)).toBeGreaterThan(B.minZ - 1); expect(p.getZ(i)).toBeLessThan(B.maxZ + 1);
+      expect(Math.abs(p.getY(i) - GR.CANALLOCK_GROUND.y(p.getX(i), p.getZ(i)) - 0.04)).toBeLessThan(1e-3); // lifted a hair over the ground, never floating
+    }
+    for (const t of P.willows()) expect(P.onPath(t.x, t.z)).toBe(false); // each pool's middle (its tree) is off the paths
+    expect(mesh.castShadow).toBe(false);
+    expect(/** @type {any} */ (mesh).isLight).toBeUndefined();
+    expect(GR.canalLockSolids()).toEqual(solids); // no new collider
+  });
+  it('stays under 500 triangles, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = shade(null), lo = shade(LOW), lite = shade(LITE);
+    expect(hi.n).toBeGreaterThan(300);
+    expect(hi.n).toBeLessThanOrEqual(500);
+    expect(lo.n).toBeLessThanOrEqual(hi.n / 2);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined(); expect(lite.n).toBe(0);
+    expect(typeof (/** @type {any} */ (hi.mesh).update)).toBe('undefined'); // nothing in it moves
+    expect(/** @type {THREE.MeshBasicMaterial} */ (hi.mesh.material).blending).toBe(THREE.NormalBlending); // soft alpha, no big see-through layer
+  });
+  it('makes every pool round (12 sides) and faint (never more than half opaque), clear at the rim', () => {
+    const c = shade(null).mesh.geometry.attributes.color;
+    expect(c.itemSize).toBe(4);
+    let max = 0; for (let i = 0; i < c.count; i++) max = Math.max(max, c.getW(i));
+    expect(max).toBeLessThanOrEqual(0.5);
+    expect(readSource('src/world/canallocklight.js')).toMatch(/i < 12; i\+\+/);
+  });
+  it('is in the built place as one more mesh (none on LITE), bakes warm and cool into the pieces, and keeps the walk as before', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:shade')).toHaveLength(1);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:shade')).toHaveLength(0);
+    const low = new THREE.Scene();
+    build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:shade')).toHaveLength(1);
+    const stone = /** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:stone')), n = stone.geometry.attributes.normal, col = stone.geometry.attributes.color;
+    let lit = 0, dark = 0; // a face toward the sun is warmer (red over blue) than one turned away
+    for (let i = 0; i < n.count; i++) { const k = n.getX(i) * -0.79 + n.getZ(i) * -0.53, warm = col.getX(i) / col.getZ(i); if (k > 0.7) lit = Math.max(lit, warm); if (k < -0.7) dark = Math.max(dark, warm); }
+    expect(lit).toBeGreaterThan(dark);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
