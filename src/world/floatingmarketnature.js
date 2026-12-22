@@ -11,7 +11,6 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import * as P from './floatingmarketplan.js';
-import { makeFern } from './natureplant.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {[number, number, number]} V3 */
@@ -278,8 +277,13 @@ export function addNature(/** @type {FmLife} */ life, /** @type {{ scene?: THREE
   mesh.name = 'floatingmarket:nature';
   mesh.castShadow = false; mesh.receiveShadow = true; Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   scene.add(mesh);
-  const ferns = makeFern({ placements: fernSpots(level), seed: 5, tier: level, keep: 'all', reducedMotion: !!ctx?.reducedMotion });
-  scene.add(ferns.object);
+  /** @type {{ object: THREE.Object3D, update(t: number, at?: { x: number, z: number }): void, dispose(): void } | null} */ let ferns = null;
+  let gone = false;
+  import('./natureplant.js').then(({ makeFern }) => { // the kit's ferns come in a lazy chunk of their own (the stage stays under its size ceiling)
+    if (gone) return;
+    ferns = makeFern({ placements: fernSpots(level), seed: 5, tier: level, keep: 'all', reducedMotion: !!ctx?.reducedMotion });
+    scene.add(ferns.object);
+  });
   const still = !!ctx?.reducedMotion;
   let done = false;
   return {
@@ -288,13 +292,14 @@ export function addNature(/** @type {FmLife} */ life, /** @type {{ scene?: THREE
     natureStats: Object.freeze({ triangles: triangles + fernSpots(level).length * FERN_TRIS[level], drawCalls: 2 }),
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ at) {
       life.update(dt, t, at);
-      if (!still) ferns.update(t, at);
+      if (!still) ferns?.update(t, at);
     },
     dispose() {
       life.dispose();
       if (done) return;
       done = true;
-      scene.remove(mesh, ferns.object); geometry.dispose(); /** @type {THREE.Material} */ (mesh.material).dispose(); ferns.dispose();
+      gone = true; scene.remove(mesh); geometry.dispose(); /** @type {THREE.Material} */ (mesh.material).dispose();
+      if (ferns) { scene.remove(ferns.object); ferns.dispose(); }
     },
   };
 }
