@@ -12,6 +12,7 @@ import { paint, place } from './hollowkit.js';
 import * as L from './pyramidslifeplan.js';
 import * as M from './sunreedlifemove.js';
 import { sandY } from './pyramidsplan.js';
+import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -37,6 +38,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   const group = new THREE.Group();
   group.name = 'sunreed:life';
   scene.add(group);
+  const rock = createSunreedRock(ctx); // the rock-and-bark beauty pass (sunreedrock.js): null on a LITE tier
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
   const geos = { mishmish: catBody(0xd98a3c, 0xf2dcb8), potter: catBody(0x7a6a5a, 0xe6d8c0), baker: catBody(0xe8dcc4, 0xfaf3e4), mouse: mouseBody(), hoopoe: hoopoeBody(), duck: duckBody() };
@@ -114,6 +116,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      rock?.dispose();
       scene.remove(palmsDrawn.object);
       palmsDrawn.dispose();
       for (const g of Object.values(geos)) g.dispose();
