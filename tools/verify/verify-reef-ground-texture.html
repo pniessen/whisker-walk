@@ -30,6 +30,7 @@
   const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
   const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
   const { createProgression } = await import('/src/progression.js');
+  if (q.get('plain') === '1') scene.getObjectByName('reef:ground').userData.painted = true; // "before": the pass's paint and stones are skipped, the world as on main
   const life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: q.get('reduced') === '1', visits: 1, doc: null, season: 'summer', night: false, tier });
   const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
   let t = 0;

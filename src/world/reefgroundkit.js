@@ -48,6 +48,12 @@ export const GAIN = 1.21; // the painted tint's own lift, so each view is as bri
 const RUBBLE = [0xc9bea2, 0xb8ae94, 0xd6cbb0, 0x9d9a88, 0xaea58e, 0x8e8e82]; // pale coral rubble and worn shell, a grey pebble or two (darker than the sand, so none shines white)
 const GRASS = [0x5f9a72, 0x72a97a, 0x4f8a6a, 0x86b684]; // eelgrass, a little blue-green in the water's tint
 
+/** Uneven ripples (second round): the lookup is bent by a slow field (the crests fork, bend and change direction in patches) and a patch mask fades them out: smooth sand on about three fifths of the floor. */
+export function ripplePatch(/** @type {string} */ src) {
+  const bend = 'vec2 ngW = vNgXZ + 3.2 * vec2( sin( vNgXZ.y * 0.23 + sin( vNgXZ.x * 0.17 ) * 1.7 ), cos( vNgXZ.x * 0.19 + sin( vNgXZ.y * 0.13 ) * 1.5 ) ); float ngM = sin( vNgXZ.x * 0.09 + 1.3 * sin( vNgXZ.y * 0.07 + 0.5 ) ) + 0.8 * sin( vNgXZ.y * 0.1 + 1.1 * sin( vNgXZ.x * 0.06 ) ); float ngSm = smoothstep( 0.2, 0.9, ngM ); ';
+  return src.replace('vec4 ngT =', bend + 'vec4 ngT =').replace('vec2( dot( vNgXZ, ngRot.xy ), dot( vNgXZ, ngRot.zw ) )', 'vec2( dot( ngW, ngRot.xy ), dot( ngW, ngRot.zw ) )').replace('ngAmt.x * ngOwn', 'ngAmt.x * ngOwn * ngSm');
+}
+
 /** Paints the seabed and strews it, on the Reef's life; returns the pieces' dispose. */
 export function paintReefGround(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx) {
   const mesh = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshStandardMaterial> | undefined} */ (ctx.scene.getObjectByName('reef:ground'));
@@ -56,14 +62,15 @@ export function paintReefGround(/** @type {{ scene: import('three').Scene, reduc
   const time = mesh.material.userData.causticTime;
   const paint = makePaintedGround({ ...REEF_GROUND_RECIPE, onto: mesh, grain: 0.55, tier, reducedMotion: !!ctx.reducedMotion });
   const mat = paint.material;
-  mat.ngUniforms.ngAmt.value.x = 0.26; // the ripples' strength: the sand's own vertex ripples already run across it, so this is the fine grain only
+  mat.ngUniforms.ngAmt.value.x = 0.13; // the ripples' strength, second round: half as strong, so the light lines read first
+  mat.ngUniforms.ngTile.value.x *= 1.6; // and 1.6 times wider
   mat.vertexColors = true; // the dunes' own colour (ripples, hollows, silt, the Deep's cooler sand) stays under the paint
   mat.userData.causticTime = time; // the walk's clock for the live caustics, the same object as before
   const own = mat.onBeforeCompile.bind(mat);
   causticGround(mat, time); // sets its own hook and cache key: chain the kit's patch in front of it
   const caustic = mat.onBeforeCompile;
-  mat.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ sh) => { own(sh); sh.fragmentShader = sh.fragmentShader.replace('diffuseColor.rgb *= ngC;', `diffuseColor.rgb *= ngC * ${GAIN.toFixed(3)};`); caustic.call(mat, sh); };
-  mat.customProgramCacheKey = () => `reef-ground-caustic+natureground-v1-${GAIN}`;
+  mat.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ sh) => { own(sh); sh.fragmentShader = ripplePatch(sh.fragmentShader).replace('diffuseColor.rgb *= ngC;', `diffuseColor.rgb *= ngC * ${GAIN.toFixed(3)};`); caustic.call(mat, sh); };
+  mat.customProgramCacheKey = () => `reef-ground-caustic+natureground-v1-${GAIN}-r2`;
   mat.needsUpdate = true;
   mesh.userData.painted = true;
   const dress = makeGroundDressing({ placements: reefDressingPlacements(), seed: 79, tier, reducedMotion: !!ctx.reducedMotion, colours: RUBBLE, tuftColours: GRASS, heightAt: P.reefY });

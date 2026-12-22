@@ -10,7 +10,7 @@ import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/ch
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const [out = 'tools/verify/reef-ground-texture-pics/after', only, dims = '1280x800', tag = 'after'] = process.argv.slice(2);
-const [w0, h0] = dims.split('x'); const query = `?tier=${process.argv[6] ?? 'high'}&w=${w0}&h=${h0}`;
+const [w0, h0] = dims.split('x'); const query = `?tier=${process.argv[6] ?? 'high'}&w=${w0}&h=${h0}&plain=${process.argv[7] ?? 0}`;
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
