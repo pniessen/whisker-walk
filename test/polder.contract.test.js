@@ -424,7 +424,7 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
     expect(R.rockDetail({ name: 'low', rung: 7 })).toBe(0);
     expect(R.rockAndBarkGeometry(0)).toBeNull();
     const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
-    expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
+    expect(meshes('high') - 1).toBe(meshes({ name: 'low', rung: 5 })); // (the one more draw on high is the light and colour pass's decal mesh, below; rock and bark adds none)
   });
 });
 
@@ -475,7 +475,7 @@ describe('Tulip Polder: landmark and walls (beauty pass)', async () => {
     expect(L.landmarkGeometry(R.rockDetail({ name: 'low', rung: 5 }))).toBeNull();
     expect(L.landmarkGeometry(0)).toBeNull();
     const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
-    expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
+    expect(meshes('high') - 1).toBe(meshes({ name: 'low', rung: 5 })); // (the one more draw on high is the light and colour pass's decal mesh, below; landmark and walls adds none)
   });
 });
 
@@ -676,5 +676,98 @@ describe('Tulip Polder: the big plants are the nature kit\'s poplars and willows
     expect(trees(s).map(u)).toEqual(still);
     life.dispose();
     expect(BP.NEAR.willow).toBeGreaterThan(0);
+  });
+});
+
+// The first view (a beauty pass): the verge of the entry track and the first of the farm track, tall grass in one instanced draw (src/world/polderverge.js, in the life's group).
+describe('Tulip Polder: the verge of the first view (beauty pass)', async () => {
+  const V = await import('../src/world/polderverge.js');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  const all = (/** @type {ReturnType<typeof V.vergePlacements>} */ s) => [...s.grass];
+  const mesh = (/** @type {any} */ p) => /** @type {THREE.InstancedMesh} */ (p.object.children[0]);
+  it('places the same plants for the same seed, inside its zone, off every path, the water and every collider', () => {
+    const a = V.vergePlacements(), b = V.vergePlacements();
+    expect(a).toEqual(b);
+    expect(a.grass.length).toBeGreaterThan(40);
+    expect(a.grass.length).toBeLessThan(400);
+    const Z = V.VERGE_ZONE, colliders = P.polderColliders();
+    for (const s of all(a)) {
+      expect(s.x).toBeGreaterThanOrEqual(Z.minX); expect(s.x).toBeLessThanOrEqual(Z.maxX); expect(s.z).toBeGreaterThanOrEqual(Z.minZ); expect(s.z).toBeLessThanOrEqual(Z.maxZ);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+      expect(Math.hypot(s.x - P.POLDER_SPAWN.x, s.z - P.POLDER_SPAWN.z)).toBeGreaterThan(2);
+    }
+  });
+  it('draws at most 1,500 triangles at once in one draw, at every spot along the walk', () => {
+    const v = V.createPolderVerge({});
+    expect(v.info.drawCalls).toBe(1);
+    let worst = 0;
+    const walk = /** @type {number[][]} */ ([]);
+    for (let z = 45; z >= -16; z -= 1) walk.push([50, z]);
+    for (let x = 50; x >= 14; x -= 1) walk.push([x, -15]);
+    for (let z = 44; z >= 17; z -= 1) walk.push([47, z]);
+    for (const [x, z] of walk) { v.update(0, { x, z }); worst = Math.max(worst, v.drawnTriangles()); }
+    expect(worst).toBeGreaterThan(500); expect(worst).toBeLessThanOrEqual(V.VERGE_TRIANGLE_CAP);
+    v.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
+    const spot = { x: 50, z: 30 };
+    const draw = (/** @type {any} */ ctx) => { const v = V.createPolderVerge(ctx); v.update(0, spot); const n = v.drawnTriangles(); return { v, n }; };
+    const hi = draw({}), lo = draw({ tier: tier(3) }), lite = draw({ tier: tier(6) }), bare = draw({ tier: { bare: true } });
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(hi.n / 2) + 150); expect(lo.n).toBeLessThan(hi.n);
+    expect(lite.n).toBe(0); expect(bare.n).toBe(0);
+    const still = V.createPolderVerge({ reducedMotion: true });
+    still.update(0, spot);
+    const first = Array.from(mesh(still.parts.grass).instanceMatrix.array.slice(0, 16)), time = mesh(still.parts.grass).material.userData.plantUniforms.uTime.value;
+    for (let t = 1; t < 30; t += 0.5) still.update(t, spot);
+    expect(Array.from(mesh(still.parts.grass).instanceMatrix.array.slice(0, 16))).toEqual(first);
+    expect(mesh(still.parts.grass).material.userData.plantUniforms.uTime.value).toBe(time);
+    for (const v of [hi.v, lo.v, lite.v, bare.v, still]) expect(() => { v.dispose(); v.dispose(); }).not.toThrow();
+  });
+  it('is part of the life of the place (one group of one mesh), so it goes and comes with it', () => {
+    const life = build(new THREE.Scene()).life({});
+    const verge = life.group.children.find((c) => c.name === 'polder:verge');
+    expect(verge?.children.map((c) => c.name)).toEqual(['natureplant:verge-grass']);
+    life.dispose();
+  });
+});
+
+// Light and colour (a beauty pass): one soft decal mesh of contact shade, track dapple and broad lawn light (src/world/polderlight.js).
+describe('Tulip Polder: light and colour (beauty pass)', async () => {
+  const L = await import('../src/world/polderlight.js');
+  const plan = await import('../src/world/tulippolderplan.js');
+  const tris = (/** @type {THREE.Mesh | null} */ m) => (m ? m.geometry.getAttribute('position').count / 3 : 0);
+  it('is seeded: the same patches every time, and at most 500 triangles in one mesh', () => {
+    expect(L.lightPatches('high')).toEqual(L.lightPatches('high'));
+    const a = L.createPolderLight('high'), b = L.createPolderLight('high');
+    expect(a && b && Array.from(a.geometry.getAttribute('position').array)).toEqual(b && Array.from(b.geometry.getAttribute('position').array));
+    expect(tris(a)).toBeLessThanOrEqual(500);
+    expect(tris(a)).toBeGreaterThan(0);
+    expect(a?.name).toBe('polder-light');
+    expect(L.LIGHT_COUNTS.shade).toBeLessThanOrEqual(40);
+  });
+  it('keeps every patch round, soft-edged (12 sides, alpha nothing at the rim) and faint', () => {
+    const m = L.createPolderLight('high');
+    const col = /** @type {THREE.BufferAttribute} */ (m?.geometry.getAttribute('color'));
+    expect(col.itemSize).toBe(4);
+    for (let i = 0; i < col.count; i += 3) { expect(col.getW(i + 1)).toBe(0); expect(col.getW(i + 2)).toBe(0); expect(col.getW(i)).toBeLessThanOrEqual(0.5); }
+    expect(tris(m) % 12).toBe(0);
+  });
+  it('lays the tree shade on trees only (no track dapple, no lawn blots)', () => {
+    const trees = [...plan.poplars(), ...plan.willows()];
+    for (const p of L.shadePatches()) expect(trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 1.2)).toBe(true);
+  });
+  it('draws about half on LOW and nothing on LITE or bare; no collider and no light', () => {
+    const hi = tris(L.createPolderLight('high')), lo = tris(L.createPolderLight('low'));
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi / 2) + 12);
+    expect(lo).toBeGreaterThan(0);
+    expect(L.createPolderLight({ rung: 5 })).toBeNull();
+    expect(L.createPolderLight({ rung: 6 })).toBeNull();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
   });
 });

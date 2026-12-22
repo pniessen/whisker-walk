@@ -6,13 +6,13 @@ import { createKit } from './hollowkit.js';
 import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
-import { drawRockAndBark } from './polderrock.js';
+import { drawRockAndBark } from './polderrock.js'; import { createPolderLight } from './polderlight.js';
 import { drawLandmark } from './polderlandmark.js';
 import { createPolderLife } from './polderlife.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
 import { makePolderTrees } from './polderbigplants.js'; // the big plants: the kit's poplars and willows, a trunk at every distance
-import { createPolderWings } from './polderbirds.js';
+import { createPolderWings } from './polderbirds.js'; import { createPolderVerge } from './polderverge.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -27,19 +27,19 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
   const trees = TREES.get(ctx.scene); // the big plants are drawn with the place (every tree on every setting); the life only moves them and shows the full ones near the cat
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
-  const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
-  life.group.add(wings.object);
+  const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's tall grass (polderverge.js): one more
+  life.group.add(wings.object, verge.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
       trees?.update(ctx.reducedMotion ? STILL_T : t, cat); // reduced motion: the trees keep one mid-breeze frame
-      wings.update(t, cat);
+      wings.update(t, cat); verge.update(t, cat);
     },
     dispose() {
       life.group.remove(tulips.object, wings.object);
-      wings.dispose();
+      wings.dispose(); verge.dispose();
       tulips.dispose();
       life.dispose();
     },
@@ -67,8 +67,8 @@ ST.b = Object.freeze({
     S.drawBarn(kit, M);
     drawRockAndBark(kit, M, quality);
     drawLandmark(kit, M, quality);
-    for (const m of kit.meshes()) scene.add(m);
-    const trees = makePolderTrees({ tier: /** @type {import('./natureplantbase.js').TierLike} */ (quality) }); // the big plants: four draws (far and full shapes of both kinds) and the shade stand-ins
+    for (const m of [...kit.meshes(), createPolderLight(quality)]) if (m) scene.add(m); // (the last is the light and colour pass's one soft decal mesh)
+    const trees = makePolderTrees({ tier: /** @type {import('./natureplantbase.js').TierLike} */ (quality) }); // the big plants: three draws (every poplar and willow, the full willows near her) and the shade stand-ins
     TREES.set(scene, trees);
     scene.add(trees.object);
     const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
