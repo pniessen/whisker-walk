@@ -13,11 +13,11 @@ export const ISLAND_ANIMALS_CAPS = Object.freeze({ triangles: 2500, newDrawCalls
 export const ISLAND_ANIMALS_SEED = 0x51e1;
 
 /** The island's walk, in Pines metres: the bridge's end, round the Meeting Ring, to the lake view. */
-export const ISLAND_WALK = Object.freeze(ISLAND_SCENICS.map((s) => Object.freeze([s.x, s.z])));
+export const ISLAND_WALK = Object.freeze(/** @type {{ x: number, z: number }[]} */ (ISLAND_SCENICS).map((s) => Object.freeze([s.x, s.z])));
 
 /** Where they live. yaw 0 faces +z (south). Both sit between 1.5 and 3 m from the walk (the rule is 1 to 4 m). */
 export const ISLAND_ANIMAL_PLACES = Object.freeze([
-  Object.freeze({ kind: 'skink', x: 25.2, z: 24.6, yaw: 0.6, scale: 3 }),
+  Object.freeze({ kind: 'skink', x: 25.2, z: 24.6, yaw: 0.6, scale: 6 }),
   Object.freeze({ kind: 'turtle', x: 32.5, z: 35.5, yaw: 2.4, scale: 2 }),
 ]);
 
@@ -33,10 +33,10 @@ export function walkDist(/** @type {number} */ x, /** @type {number} */ z) {
 
 /** Solid things an animal must not stand on: the Meeting Ring's stones and the Old Ash (with the bushes and the puddle). */
 const SOLID = [
-  ...MEETING_STONES.map((s) => [s.x, s.z, 1.2]),
+  .../** @type {{ x: number, z: number }[]} */ (MEETING_STONES).map((s) => [s.x, s.z, 1.2]),
   [ISLAND_LAND.x, ISLAND_LAND.z, 2.2],
-  ...ISLAND_BUSHES.map((b) => [b.x, b.z, 1.4]),
-  ...ISLAND_PUDDLES.map((p) => [p.x, p.z, p.r + 0.8]),
+  .../** @type {{ x: number, z: number }[]} */ (ISLAND_BUSHES).map((b) => [b.x, b.z, 1.4]),
+  .../** @type {{ x: number, z: number, r: number }[]} */ (ISLAND_PUDDLES).map((p) => [p.x, p.z, p.r + 0.8]),
 ];
 
 /** May an animal stand or step at (x, z)? On the island's dry ground, 1 to 4 m from the walk, clear of anything solid. */
