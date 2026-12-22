@@ -3,6 +3,7 @@ import { hash01 } from './hashmath.js';
 import { waterGap } from './water.js';
 import { withLocalUuids } from './localuuids.js';
 import { fireflyCount } from './woodsfireflies.js';
+import { treesOf } from './holidaytrees.js';
 
 // Woods beauty pass: WIND AND MOTION. A soft breeze from the west crosses the wood in slow gusts, and moves what already
 // stands there, in the vertex shader (each vertex carries `aSway`: 0 where it is fixed, up to 1 at a free tip; no new
@@ -170,6 +171,11 @@ export function crownWeight(/** @type {number} */ x, /** @type {number} */ y, /*
   return clamp01(t ** 1.1 * (0.3 + 0.7 * rn) * 1.15);
 }
 
+/** Whether a crown standing at (x, z) carries Winter Lights bulbs (a TREE_LIGHTS.woods tree within 1 m of its trunk). Pure. */
+export function isLitCrown(/** @type {number} */ x, /** @type {number} */ z, /** @type {readonly { x: number, z: number }[]} */ lit) {
+  return lit.some((t) => Math.hypot(t.x - x, t.z - z) < 1);
+}
+
 /**
  * Gives the oak crowns, the reeds, the ferns and the brambles their sway (called last, so the south strip's trees sway too).
  * @param {THREE.Object3D} scene
@@ -182,8 +188,10 @@ export function addWoodsSway(scene, { quality = 'high', reducedMotion = false, b
   // the wind in a frame turned about y by `yaw` (three's own turn: x' = x cos + z sin, z' = -x sin + z cos)
   const dirOf = (/** @type {number} */ yaw) => ({ value: new THREE.Vector2(WIND.x * Math.cos(yaw) - WIND.z * Math.sin(yaw), WIND.x * Math.sin(yaw) + WIND.z * Math.cos(yaw)).normalize() });
   let crowns = 0;
+  const lit = treesOf('woods'); // the Winter Lights bulbs hang on these crowns and do not move, so the crowns stay still
   scene.traverse((o) => {
     if (!o.userData?.canopy || !(o instanceof THREE.Group)) return;
+    if (isLitCrown(o.position.x, o.position.z, lit)) return;
     const crown = /** @type {THREE.Mesh | undefined} */ (o.children.find((m) => /** @type {THREE.Mesh} */ (m).isMesh && m.position.y > 1.5));
     if (!crown) return;
     const geo = crown.geometry; geo.computeBoundingBox();

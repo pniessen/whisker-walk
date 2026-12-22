@@ -6,11 +6,14 @@ stubCanvasDocument();
 
 const woods = await import('../src/world/woods.js');
 const W = await import('../src/world/woodswind.js');
+const { TREE_LIGHTS } = await import('../src/world/holidayspots.js');
 
 // Woods contract rows (one row per beauty pass; the other themes add theirs here).
 
 const built = (water = {}) => { const scene = new THREE.Scene(); const area = woods.build(scene, { water }); return { scene, area }; };
-const crowns = (scene) => { const out = []; scene.traverse((o) => { if (o.userData?.canopy) out.push(o.children.find((m) => m.isMesh && m.position.y > 1.5)); }); return out; };
+const crownsAll = (scene) => { const out = []; scene.traverse((o) => { if (o.userData?.canopy) out.push({ g: o, m: o.children.find((m) => m.isMesh && m.position.y > 1.5) }); }); return out; };
+const isLit = (g) => TREE_LIGHTS.woods.some((t) => Math.hypot(t.x - g.position.x, t.z - g.position.z) < 1);
+const crowns = (scene) => crownsAll(scene).filter((c) => !isLit(c.g)).map((c) => c.m); // the crowns that sway
 const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
 
 describe('Woods wind and motion', () => {
@@ -68,6 +71,16 @@ describe('Woods wind and motion', () => {
     const reeds = scene.children.filter((o) => o.isMesh && o.geometry.attributes.aSway);
     expect(reeds.length).toBeGreaterThanOrEqual(3);
     for (const m of reeds) { const p = m.geometry.attributes.position; const w = m.geometry.attributes.aSway.array; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.03) expect(w[i]).toBe(0); }
+  });
+
+  it('the crowns that carry Winter Lights bulbs (TREE_LIGHTS.woods) stay still: no sway weights, no patched shader', () => {
+    const { scene } = built({ quality: 'high' });
+    const all = crownsAll(scene);
+    const litCrowns = all.filter((c) => isLit(c.g));
+    expect(litCrowns.length).toBe(TREE_LIGHTS.woods.length); // each lit tree has its crown in the scene
+    for (const c of litCrowns) { expect(c.m.geometry.attributes.aSway).toBeUndefined(); expect(c.m.onBeforeRender).toBe(THREE.Mesh.prototype.onBeforeRender); }
+    expect(all.length - litCrowns.length).toBeGreaterThan(0);
+    for (const c of all.filter((x) => !isLit(x.g))) expect(c.m.geometry.attributes.aSway).toBeDefined();
   });
 
   it('the build is the same twice (same seed, same leaves, same sway weights)', () => {
