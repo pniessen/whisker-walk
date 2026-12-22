@@ -60,7 +60,7 @@ export const FREESTANDING_ARCH = freeze({ legs: freeze([freeze({ x: -47.5, z: -1
 export const FRAME_STONE = freeze({ x: -40.5, z: -97 }); // the worn stone to sit on at the east rim of the bowl
 export const LONG_SPAN = freeze({ legs: freeze([freeze({ x: -19, z: -114, r: 1.0 }), freeze({ x: 19, z: -114, r: 1.0 })]), span: 38 }); // the thin arch about 38 m wide; the path runs under it
 export const BALANCED_ROCK = freeze({ x: 33, z: -55, r: 1.2 }); // scenery to walk past, near the landing
-export const DOUBLE_ARCH = freeze({ legs: freeze([freeze({ x: 14, z: -58, r: 0.6 }), freeze({ x: 17, z: -58, r: 0.6 })]) }); // scenery near the landing
+export const DOUBLE_ARCH = freeze({ legs: freeze([freeze({ x: 14, z: -52, r: 0.6 }), freeze({ x: 17, z: -52, r: 0.6 })]) }); // scenery near the landing (the first draft stood on the fin walk's path at z=-58; moved 6 m south of it, to z=-52)
 
 // ---- the zones ---------------------------------------------------------------------------------------------------------------
 const Z = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {string} */ name) => freeze({ id, x, z, r, name });
@@ -83,7 +83,7 @@ export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONE
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
   group(3, [[0, 36, 0, -28]]), // the road: in from the south, running north to the wash and the buttes
-  group(2.4, [[0, -28, 28, -40], [28, -40, 26, -50]]), // the way through the Gap to the landing shelf
+  group(2.4, [[0, -28, 28, -33], [28, -33, 28, -40], [28, -40, 26, -50]]), // the way through the Gap to the landing shelf (it comes up to the Gap from the south, between the two buttes: the first draft ran through the western butte)
   group(2, [[0, 10, -33, 10]]), // the west path: from the road to Sunset Rock and toward the pool
   group(2, [[0, 24, 18, 26]]), // the shade path: from the road to Mosey's juniper
   group(1.8, [[26, -52, 33, -63]]), // the potholes' path: from the landing shelf out to the dishes
@@ -213,7 +213,7 @@ export const LOOK = freeze({
 });
 export const REDROCKDESERT_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [0, 34], // the spawn, on the road
-  [1.9, 20], // the mile post
+  [1.2, 20], // beside the mile post (the first draft stood on the post's own collider at 1.9, 20; 0.7 m west of it, on the road's edge)
   [-33, 10], // Sunset Rock, at the knoll's east foot
   [-22, 17], // the rock pool's east bank
   [18, 26], // Mosey's juniper shade
@@ -221,7 +221,7 @@ export const REDROCKDESERT_POIS = freeze(/** @type {{ x: number, z: number }[]} 
   [26, -50], // the landing shelf
   [34, -64], // the pothole field
   [-10.8, -64], // a slot of the fin walk
-  [-40.5, -97], // the frame stone
+  [-39.5, -96.5], // beside the frame stone (the first draft stood on the stone's own collider at -40.5, -97; 1.1 m east of it, at the path's end)
   [-44.7, -103], // the freestanding arch, between its legs
   [0, -114], // the Long Span, on the path under it
 ].map(([x, z]) => freeze({ x, z }))));
