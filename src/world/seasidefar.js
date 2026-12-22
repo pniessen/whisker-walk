@@ -35,7 +35,7 @@ export const FAR_RULE = Object.freeze({
   ]),
   /** The north-west bearing of the cliff: the downs stay lower in this sector so nothing stands right behind it. */
   cliffTheta: -Math.PI * 0.62,
-  clouds: Object.freeze({ banks: 5, puffs: 3, R: 250 }),
+  clouds: Object.freeze({ banks: 4, puffs: 3, R: 250 }),
   shade: Object.freeze({ period: 120, perTile: 2, tiles: 4, speed: 1.1, still: 40 }),
   triCap: 2500,
 });
@@ -108,7 +108,7 @@ function ridgeLayer(/** @type {ReturnType<typeof sink>} */ s, /** @type {(typeof
 function cumulus(/** @type {ReturnType<typeof sink>} */ s, /** @type {number} */ detail, /** @type {THREE.Color} */ fog) {
   const C = FAR_RULE.clouds, banks = Math.max(2, Math.round(C.banks * detail));
   const top = new THREE.Color(0xffffff), side = new THREE.Color(0xeef1f5);
-  const SEG = detail < 1 ? 10 : 14;
+  const SEG = detail < 1 ? 10 : 12;
   for (let g = 0; g < banks; g++) {
     let th = (g / banks) * TAU + (hash01(g, 1, 101) - 0.5) * 0.5;
     if (Math.abs(Math.atan2(Math.sin(th - FAR_RULE.cliffTheta), Math.cos(th - FAR_RULE.cliffTheta))) < 0.5) th += 0.7; // not right behind the cliff
