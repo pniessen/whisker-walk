@@ -20,7 +20,7 @@ export const GULL_JOINTS = Object.freeze({
 /** @typedef {{ z: number, y: number, rx: number, ry: number }} Ring */
 
 // vertex normals of an indexed mesh (area weighted)
-function normals(/** @type {number[]} */ p, /** @type {number[]} */ index) {
+export function normals(/** @type {number[]} */ p, /** @type {number[]} */ index) {
   const n = new Float32Array(p.length);
   for (let t = 0; t < index.length; t += 3) {
     const [a, b, c] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3];
@@ -36,7 +36,7 @@ function normals(/** @type {number[]} */ p, /** @type {number[]} */ index) {
   return n;
 }
 // turn the triangles round when the solid is inside out
-function outward(/** @type {Mesh0} */ m) {
+export function outward(/** @type {Mesh0} */ m) {
   const p = m.pos; let vol = 0;
   for (let t = 0; t < m.index.length; t += 3) {
     const [a, b, c] = [m.index[t] * 3, m.index[t + 1] * 3, m.index[t + 2] * 3];
@@ -45,11 +45,11 @@ function outward(/** @type {Mesh0} */ m) {
   if (vol < 0) flip(m.index);
   return m;
 }
-function flip(/** @type {number[]} */ index) {
+export function flip(/** @type {number[]} */ index) {
   for (let t = 0; t < index.length; t += 3) { const k = index[t + 1]; index[t + 1] = index[t + 2]; index[t + 2] = k; }
 }
-const empty = () => /** @type {Mesh0} */ ({ pos: [], hex: [], index: [] });
-function join(/** @type {Mesh0} */ into, /** @type {Mesh0} */ m) {
+export const empty = () => /** @type {Mesh0} */ ({ pos: [], hex: [], index: [] });
+export function join(/** @type {Mesh0} */ into, /** @type {Mesh0} */ m) {
   const base = into.pos.length / 3;
   into.pos.push(...m.pos); into.hex.push(...m.hex);
   for (const i of m.index) into.index.push(base + i);

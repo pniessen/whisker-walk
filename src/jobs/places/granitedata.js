@@ -41,5 +41,5 @@ export const NAP_HIDES = Object.freeze([{ x: P.NAP_ROCK.x, z: P.NAP_ROCK.z, r: P
 export const BEAR_YAWS = Object.freeze([L.BEAR_SPOTS.nap.yaw, L.BEAR_SPOTS.nap.yaw - 0.9]);
 export const BUNDLE_AT = pt(-30.2, 9.8);
 export const BUNDLE_R = 1.5;
-export const SNEAK_RETRY = pt(-20.5, 13.5); // a woken bear only pulls his hat down: she starts again from the campsite
+export const SNEAK_RETRY = pt(-20.5, 13.5); // a woken bear only puts a paw over his eyes: she starts again from the campsite
 export const HAY_DROP_R = 1.6;
