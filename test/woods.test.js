@@ -605,8 +605,8 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     const a = build(sc, { water: { quality, reducedMotion } });
     return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
   };
-  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !o.name.startsWith('woods-rb:')) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
-  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !o.name.startsWith('woods-rb:')) n++; }); return n; }; // the rock and bark skins (woodsrockbark.js) are another pass's
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
   const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
   const hi = buildWith('high');
   const lite = buildWith({ name: 'lite', rung: 5 });

@@ -891,7 +891,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
   addCamp(scene, { colliders }, 'woods');
-  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); addRockBark(scene, { trees: [...treeSpots.map((t, i) => ({ ...t, old: oldOaks.has(i) })), { ...GREAT_OAK, great: true }], paths: WOODS_PATHS, quality: water.quality }); // dusk fireflies (one Points, 0 triangles: woodsfireflies.js), then the rock and bark skins (woodsrockbark.js)
+  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); addRockBark(scene, { quality: water.quality }); // dusk fireflies (one Points, 0 triangles: woodsfireflies.js), then the bark painted into the oak trunks (woodsrockbark.js, 0 triangles)
   // --- the south strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
