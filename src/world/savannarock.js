@@ -1,6 +1,5 @@
-// SUNSET SAVANNA, rock and bark beauty pass: the texture of what stands there. A granite kopje is not a smooth pebble: it is rounded boulders
-// split by sheet joints (ledges that run right round the stone), cracked, streaked dark below every ledge where the rain runs, bleached on top,
-// dusty at the foot, with orange and grey-green lichen on the sunny face and a darker, cooler lee. An acacia trunk is ridged, spiral-grained and
+// SUNSET SAVANNA, rock and bark beauty pass: the texture of what stands there. A granite kopje is a rounded, weathered boulder: one colour family,
+// soft shading (shared vertices), a few uneven cracks that wander with the shape, small pale lichen on the sunny face and a slightly cooler lee. An acacia trunk is ridged, spiral-grained and
 // flared at the root; a dead log is split, grey with weather, its broken end pale. All of it is the SHAPE of the thing (the ledges and ridges move the
 // outline) and the colour that follows it (vertex colours), merged into the buckets the place already draws: no new mesh, no collider, no clock,
 // no random call (hash01 of the piece's own place). Three rungs: high (full), low (the same stones with fewer facets, about half), lite (the old plain
@@ -33,7 +32,7 @@ function vnoise(/** @type {number} */ x, /** @type {number} */ y, /** @type {num
 }
 
 const DUST = new THREE.Color(0xb89a6a), BLEACH = new THREE.Color(0xe6d2a4), COOL = new THREE.Color(0x6f6c58);
-const LICH_ORANGE = new THREE.Color(0xd09a30), LICH_GREY = new THREE.Color(0xaeb48e), LICH_DARK = new THREE.Color(0x4b4c34);
+const LICH_PALE = new THREE.Color(0xd8d6b4); // small pale lichen: one soft colour, no orange or green bands
 
 /** Pushes one triangle (positions and colours of three vertices) with the face turned outward from `c`. */
 function pushTri(/** @type {number[]} */ P, /** @type {number[]} */ C, /** @type {{ p: number[], c: THREE.Color }[]} */ v, /** @type {number[]} */ c) {
@@ -60,53 +59,74 @@ function pack(/** @type {number[]} */ P, /** @type {number[]} */ C) {
  * It stands on y0 (the ground) and is `h` tall, `r` wide; the same place and salt always give the same stone.
  */
 export function strataRock(/** @type {RockOpts} */ o) {
-  const { x, z, r, h, salt, hex, y0 = 0, ledge = 0.05, cracks = 2, lichen = 0.6, flat = 0.78, rung = 'high' } = o;
+  const { x, z, r, h, salt, hex, y0 = 0, cracks = 2, lichen = 0.6, flat = 0.78, rung = 'high' } = o;
   const k = rung === 'low' ? 0.7 : 1;
   const w = Math.max(7, Math.round((o.w ?? 14) * k)), hs = Math.max(4, Math.round((o.hs ?? 9) * k));
   const phi0 = 0.22, phi1 = Math.PI / 2 + 0.25, top = Math.cos(phi0) + 0.25;
   const yaw = hash01(x, z, salt + 1) * 6.28, sz = 0.82 + 0.32 * hash01(x, z, salt + 2), cy = Math.cos(yaw), sy = Math.sin(yaw);
   const base = new THREE.Color(hex);
-  const crack = Array.from({ length: cracks }, (_, c) => ({ i: Math.floor(hash01(salt, c, 3) * w), j0: 1 + Math.floor(hash01(salt, c, 4) * 2), j1: hs - Math.floor(hash01(salt, c, 5) * 2) }));
+  // a crack wanders: its column drifts by one now and then as it climbs, so it follows the stone and is never a straight seam
+  /** @type {Set<string>} */ const crackAt = new Set();
+  for (let c = 0; c < cracks; c++) {
+    let ci = Math.floor(hash01(salt, c, 3) * w);
+    const j0 = 1 + Math.floor(hash01(salt, c, 4) * 2), j1 = hs - 1 - Math.floor(hash01(salt, c, 5) * 2);
+    for (let j = j0; j <= j1; j++) {
+      crackAt.add(`${ci},${j}`);
+      const t = hash01(salt + c, j, 6);
+      if (t < 0.3) ci = (ci + w - 1) % w; else if (t > 0.7) ci = (ci + 1) % w;
+    }
+  }
   /** @type {{ p: number[], c: THREE.Color }[][]} */ const V = [];
   for (let j = 0; j <= hs; j++) {
     const phi = phi0 + (phi1 - phi0) * (j / hs), yN = Math.max(0, (Math.cos(phi) + 0.25) / top), yy = Math.pow(yN, flat);
     /** @type {{ p: number[], c: THREE.Color }[]} */ const row = [];
     for (let i = 0; i < w; i++) {
       const az = (i / w) * Math.PI * 2, dx = Math.sin(phi) * Math.cos(az), dz = Math.sin(phi) * Math.sin(az);
-      const cr = crack.some((q) => q.i === i && j >= q.j0 && j <= q.j1);
-      // the outline: broad lobes, chipped facets, a ledge that sticks out on even rings and sinks on odd ones (the joints), cracks as real notches
-      let m = 1 + 0.26 * (vnoise(dx * 1.7 + 9, yN * 1.7, dz * 1.7, salt) - 0.5) + 0.16 * (hash01(i + salt, j, salt + 7) - 0.5);
-      m += (j % 2 ? -1 : 1) * ledge * sm((vnoise(dx * 1.3, j * 0.8, dz * 1.3, salt + 3) - 0.38) / 0.3); // (a joint shows in patches and fades out: not a stack of plates)
-      if (cr) m -= 0.13;
+      const cr = crackAt.has(`${i},${j}`);
+      // the outline: broad soft lobes and a little chipping; no rings (ledge only sets how strongly a lobe swells), cracks as shallow notches
+      let m = 1 + 0.24 * (vnoise(dx * 1.5 + 9, yN * 1.5, dz * 1.5, salt) - 0.5) + 0.05 * (hash01(i + salt, j, salt + 7) - 0.5);
+      m += 0.06 * (vnoise(dx * 3.1, yN * 2.6, dz * 3.1, salt + 3) - 0.5);
+      if (cr) m -= 0.09;
       const px = dx * r * m, pz = dz * r * m * sz;
       const wy = y0 + h * yy * (1 + 0.04 * (vnoise(dx * 3, yN * 3, dz * 3, salt + 5) - 0.5));
       // the colour follows the shape: lip catches light, recess is dark, the crown is bleached, the foot is dusty, rain runs dark below the ledges
-      const c = base.clone().multiplyScalar((j % 2 ? 0.86 : 1.08) * (0.93 + 0.14 * hash01(salt, j, 9)));
-      c.lerp(BLEACH, 0.34 * sm((yN - 0.72) / 0.28));
-      c.lerp(DUST, 0.45 * (1 - sm(yN / 0.3)));
-      const streak = vnoise(dx * 4.2, 0, dz * 4.2, salt + 11);
-      if (streak > 0.56) c.multiplyScalar(1 - 0.26 * sm((streak - 0.56) / 0.2) * (0.45 + 0.55 * (1 - yN)));
-      const ln = vnoise(dx * 3.4 + 4, yN * 3.4, dz * 3.4, salt + 13), lit = Math.max(0, -(dx * 0.83 + dz * 0.55)); // the sun is in the north-west
-      if (ln > 0.5 && yN > 0.15) c.lerp(vnoise(dx * 2, yN * 2, dz * 2, salt + 15) > 0.48 ? LICH_ORANGE : LICH_GREY, Math.min(0.9, sm((ln - 0.5) / 0.14) * lichen * (0.5 + 0.9 * lit)));
+      // one colour family: the stone's own colour, a soft mottle, a slightly warmer top and a slightly cooler lee; pale lichen as small soft patches
+      const c = base.clone().multiplyScalar(0.94 + 0.12 * (vnoise(dx * 2.2, yN * 2.2, dz * 2.2, salt + 11) - 0.5) * 2);
+      c.lerp(BLEACH, 0.16 * sm((yN - 0.6) / 0.4));
+      c.lerp(DUST, 0.22 * (1 - sm(yN / 0.25)));
+      const ln = vnoise(dx * 5.5 + 4, yN * 5.5, dz * 5.5, salt + 13), lit = Math.max(0, -(dx * 0.83 + dz * 0.55)); // the sun is in the north-west
+      if (ln > 0.62 && yN > 0.2) c.lerp(LICH_PALE, Math.min(0.7, sm((ln - 0.6) / 0.12) * lichen * (0.5 + 0.7 * lit)));
       const lee = Math.max(0, dx * 0.83 + dz * 0.55);
-      c.lerp(COOL, 0.32 * sm(lee * 1.2));
-      if (lee > 0.4 && ln > 0.5) c.lerp(LICH_DARK, 0.3 * sm((ln - 0.5) / 0.2) * lichen);
-      if (cr) c.multiplyScalar(0.55);
+      c.lerp(COOL, 0.16 * sm(lee * 1.2));
+      if (cr) c.multiplyScalar(0.58);
       row.push({ p: [x + px * cy - pz * sy, wy, z + px * sy + pz * cy], c });
     }
     V.push(row);
   }
-  /** @type {number[]} */ const P = [];
-  /** @type {number[]} */ const C = [];
+  // shared vertices and averaged normals: the stone shades softly, like a rounded rock, not as flat facets
+  const ctr = { p: [x, y0 + h * 1.03, z], c: base.clone().lerp(BLEACH, 0.2) };
+  const all = [...V.flat(), ctr], ci = all.length - 1, id = (/** @type {number} */ j, /** @type {number} */ i) => j * w + (i % w);
   const mid = [x, y0 + h * 0.45, z];
+  /** @type {number[]} */ const idx = [];
+  /** @type {(a: number, b: number, c: number) => void} */
+  const tri = (a, b, c) => {
+    const A = all[a].p, B = all[b].p, D = all[c].p;
+    const nx = (B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), ny = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]), nz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]);
+    const out = nx * ((A[0] + B[0] + D[0]) / 3 - mid[0]) + ny * ((A[1] + B[1] + D[1]) / 3 - mid[1]) + nz * ((A[2] + B[2] + D[2]) / 3 - mid[2]);
+    if (out < 0) idx.push(a, c, b); else idx.push(a, b, c);
+  };
   for (let j = 0; j < hs; j++) for (let i = 0; i < w; i++) {
-    const a = V[j][i], b = V[j][(i + 1) % w], c = V[j + 1][i], d = V[j + 1][(i + 1) % w];
-    pushTri(P, C, [a, c, b], mid);
-    pushTri(P, C, [b, c, d], mid);
+    tri(id(j, i), id(j + 1, i), id(j, i + 1));
+    tri(id(j, i + 1), id(j + 1, i), id(j + 1, i + 1));
   }
-  const ctr = { p: [x, y0 + h * 1.03, z], c: base.clone().lerp(BLEACH, 0.4) };
-  for (let i = 0; i < w; i++) pushTri(P, C, [ctr, V[0][i], V[0][(i + 1) % w]], mid);
-  return pack(P, C);
+  for (let i = 0; i < w; i++) tri(ci, id(0, i), id(0, i + 1));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(all.flatMap((q) => q.p), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(all.flatMap((q) => [q.c.r, q.c.g, q.c.b]), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(all.length * 2), 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g.toNonIndexed();
 }
 
 /** @typedef {object} TubeOpts
