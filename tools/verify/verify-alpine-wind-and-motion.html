@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Alpine Village wind and motion: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Alpine Village, beauty pass "wind and motion". The built place drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture.
+     ?wind=0 is the "before": the new mesh hidden and the breeze held at 0 (every swayed thing at rest), so it is the old look.
+     Driven by tools/verify/alpine-wind-and-motion-shot.mjs: window.__shot(name), window.__strip(name) (four frames, one second apart), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadAlpineStages } from '/src/world/alpinestages.js';
+  import { build } from '/src/world/alpine.js';
+  import { alpineDressingPlacements } from '/src/world/alpineground.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAlpineStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 260 });
+  sun.position.setLength(100);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const before = q.get('wind') === '0';
+  const grass = alpineDressingPlacements({ seed: 53, tufts: 48, stones: 0, pebbles: 0 }).filter((p) => p.kind === 'tuft');
+  const g0 = grass[3];
+  const SPOTS = {
+    arrival: [0, 38, 0, 0.05], westpath: [-31, 22, 90, 0.08], eastpath: [35, 2, -90, 0.08], northwest: [-37, -9, 5, 0.08],
+    'close-cloth': { cam: [-1.5, null, 29, -3, null, 18.6], rel: [0.9, 3.0] },
+    'close-grass': { cam: [g0.x + 1.0, null, g0.z + 1.2, g0.x, null, g0.z], rel: [0.7, 0.35] },
+    'close-grove': { cam: [-36, null, 33, -38, null, 29], rel: [0.9, 4] },
+  };
+  const life = area.life({ scene, ground: area.ground, reducedMotion: q.get('still') === '1', tier: null });
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  const step = (n) => { for (let i = 0; i < n; i++) { clock += 1 / 30; life.update(1 / 30, clock, cat.position, camera, null); if (before && life.wind) { life.wind.uniforms.uWindAmp.value = 0; life.wind.mesh.visible = false; } } };
+  const frame = (name) => {
+    const spot = SPOTS[name];
+    if (!Array.isArray(spot)) { const [px, py0, pz, lx, ly0, lz] = spot.cam; const py = py0 ?? area.ground.y(px, pz) + spot.rel[0], ly = ly0 ?? area.ground.y(lx, lz) + spot.rel[1]; camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz); cat.position.set(0, -50, 0); render(); return; }
+    const [x, z, deg, up] = spot;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+    }
+    if (up !== undefined) { const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10); }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+  };
+  window.__shot = (name) => { step(150); frame(name); return name; };
+  window.__strip = (name) => { step(150); const out = []; for (let k = 0; k < 4; k++) { frame(name); out.push(renderer.domElement.toDataURL('image/png')); step(30); } return out; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

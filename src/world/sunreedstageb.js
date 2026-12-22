@@ -7,7 +7,7 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat, markOld } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
-import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
+import { drawBeanRows, drawStallCloth, swayReady } from './sunreedfirst.js'; // beauty pass: the first view
 import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; // beauty passes: the far view and the air; light and colour
 import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
 
@@ -118,7 +118,7 @@ ST.b = Object.freeze({
     const paint = paintSunreedGround(scene);
     if (paint) painted.set(scene, paint);
     const M = K.hollowMaterials();
-    const kit = K.createKit('sunreedb');
+    const kit = swayReady(K.createKit('sunreedb'));
     drawStores(kit, M);
     drawStalls(kit, M);
     drawVillageBits(kit, M);
