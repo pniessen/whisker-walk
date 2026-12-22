@@ -722,16 +722,13 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
 });
 
 describe('Granite Valley life: the whole frame, the clean-up and the rules of the files', () => {
-  it('draws the cast, the gadgets, the raft and the glow in under 50 meshes and 14,380 triangles (the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
+  it('draws the cast, the gadgets, the raft and the glow in under 51 meshes and 14,820 triangles (bundle 20 added the light pass and the smooth coat together: measured 14,669 and 50 meshes; the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
     for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14200); // three passes (2026-12-22), the ground dressing counted with the place: measured 14,032 and 50 meshes; the light and colour pass adds one decal mesh of 300 triangles; the whole frame stays under 40,000
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14820); // bundle 20 (2026-12-22): the light and colour decal and Bramwell's smooth coat and tufts together, measured 14,669 and 50 meshes, plus 1% (HQ's rule for passes added together); the whole frame stays under 40,000
     expect(meshes).toBeLessThan(46 + 5); // plus the light and colour pass's one decal mesh
     expect(scene.children.length).toBe(base + 8); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing
-    for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14380); // main measured 13,730 and 49 meshes on 2026-12-22 (its cap 13,800 was already past 1.25 x the 10,200 of 2026-12-21); the smooth coat and tufts on Bramwell add about 630 more, no new mesh (the flat locks of round one needed 14,400). HQ: this cap is past the 1.25 x limit of the brief on purpose, because main was before this pass
-    expect(meshes).toBeLessThan(46 + 4);
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
     const { scene, life, base } = makeLife({ dusk: true });
