@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Night Market birds and insects pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Night Market slice 1 (the layout). The built place drawn with the game's renderer settings, the always-evening grade (render/dusk.js with the area's own duskLight), cat and follow camera (src/player.js),
+     one frame per picture. Driven by tools/verify/nightmarket-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadNightmarketStages } from '/src/world/nightmarketstages.js';
+  import { build } from '/src/world/nightmarket.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadNightmarketStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: false, tier: null });
+  if (new URLSearchParams(location.search).has('before')) for (const n of ['sparrows', 'moths']) scene.getObjectByName('nightmarket:' + n).visible = false; // the before pictures: the same place without the new birds
+  scene.environment = env;
+  
+  
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'main-east': [-4, 6, E], square: [-6, 6, W], 'square-south': [-13, 6.2, 180], 'steam-lane': [-14, 2, N],
+    'close-sparrow': [-14, 8.2, 180, 'bird0', [0.9, 0.5, 1.4]], 'close-moth': [-3, 6, E, 'moth1', [-1.4, -0.7, 1.3]], 'cat-sparrow': [-12.2, 9.8, 180, 'bird1', [-1.4, 0.9, -2.8]],
+  };
+
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, camAt, lookAt] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life?.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z });
+    }
+    if (camAt === 'bird0' || camAt === 'bird1') { const b = life.wings.birds.birds[+camAt.slice(4)]; camera.position.set(b.x + lookAt[0], b.y + lookAt[1], b.z + lookAt[2]); camera.lookAt(b.x, b.y + 0.1, b.z); }
+    else if (camAt === 'moth1') { const m = life.wings.moths.insects[1]; camera.position.set(m.x + lookAt[0], m.y + lookAt[1], m.z + lookAt[2]); camera.lookAt(m.x, m.y, m.z); }
+    else if (camAt) { camera.position.set(...camAt); camera.lookAt(...lookAt); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  const box = (n) => { const g = scene.getObjectByName('nightmarket:' + n); const out = []; g.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; out.push([o.visible, g.visible, +b.min.x.toFixed(1), +b.min.y.toFixed(1), +b.min.z.toFixed(1), +b.max.x.toFixed(1), +b.max.y.toFixed(1), +b.max.z.toFixed(1)]); } }); return out; };
+  window.__stats = () => ({ at: life.wings.birds.birds.map((b) => [+b.x.toFixed(1), +b.z.toFixed(1)]), moth: life.wings.moths.insects.map((m) => [+m.x.toFixed(1), +m.y.toFixed(1), +m.z.toFixed(1)]), sparrows: box('sparrows'), moths: box('moths'), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes: scene.children.length });
+  window.__ready = true;
+</script>
