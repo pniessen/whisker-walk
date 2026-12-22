@@ -1361,7 +1361,7 @@ describe('Dune Oasis beauty pass: rock and bark (src/world/dunesrock.js)', () =>
       for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
       for (const v of g.attributes.color.array) expect(v).toBeLessThanOrEqual(1.11);
     }
-    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the same five as before this pass
+    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the five as before this pass, and main's camel prints
   });
   it('keeps each boulder inside its own old footprint, the buttes as tall as before and beyond the walk, and the gate on its platform', async () => {
     const R = await import('../src/world/dunesrock.js');
@@ -1385,5 +1385,59 @@ describe('Dune Oasis beauty pass: rock and bark (src/world/dunesrock.js)', () =>
     const src = readSource('src/world/dunesrock.js');
     expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
     expect(src).not.toMatch(/Light\(|colliders|InstancedMesh|Points\(/);
+  });
+});
+
+describe('Dune Oasis: the camels\' round prints (beauty pass)', async () => {
+  const PR = await import('../src/world/dunesprints.js');
+  const CMs = await import('../src/world/dunescamel.js');
+  const meshOf = (sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('dunes:prints'));
+  it('are placed the same every time, capped at 90, and the geometry of two builds is identical', () => {
+    const a = PR.printSpots(); const b = PR.printSpots();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(20);
+    expect(a.length).toBeLessThanOrEqual(PR.PRINT.max);
+    const s2 = new THREE.Scene(); build(s2);
+    expect(Array.from(meshOf(s2).geometry.attributes.position.array)).toEqual(Array.from(meshOf(scene).geometry.attributes.position.array));
+  });
+  it('lie on each camel\'s own line (beside it, short of both ends), in sand, clear of every collider and the water', () => {
+    for (const s of PR.printSpots()) {
+      const near = CMs.CAMELS.some((c) => {
+        const dx = (c.shade.x - c.home.x) / c.len; const dz = (c.shade.z - c.home.z) / c.len;
+        const along = (s.x - c.home.x) * dx + (s.z - c.home.z) * dz; const lat = Math.abs(-(s.x - c.home.x) * dz + (s.z - c.home.z) * dx);
+        return along >= 0.9 && along <= c.len - 0.9 && lat <= 0.45;
+      });
+      expect(near, `${s.x},${s.z}`).toBe(true);
+      expect(P.inPool(s.x, s.z, 0.5)).toBe(false);
+      expect(inside(s.x, s.z, 1)).toBe(true);
+      expect(solidsNear(s.x, s.z) - PR.PRINT.rz, `${s.x},${s.z} touches a solid`).toBeGreaterThan(0.2);
+    }
+  });
+  it('are one flat, non-casting piece of under 600 triangles in its own single draw, with no light and no collider added', () => {
+    const m = meshOf(scene);
+    expect(m.castShadow).toBe(false);
+    const tris = m.geometry.attributes.position.count / 3;
+    expect(tris).toBe(PR.printSpots().length * PR.PRINT_TRIS);
+    expect(tris).toBeLessThan(600);
+    expect(scene.children.filter((c) => c.name === 'dunes:prints')).toHaveLength(1);
+    let lights = 0; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    const pos = m.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 7) { const g = G.meshY ? G.meshY(pos.getX(i), pos.getZ(i)) : pos.getY(i) - PR.PRINT.lift; expect(pos.getY(i) - g).toBeLessThan(0.5); }
+  });
+  it('LOW shows half (every other step), LITE none, HIGH and reduced motion all; nothing in them moves', () => {
+    const total = PR.printSpots().length;
+    const draws = (tier, reducedMotion = false) => { const sc = new THREE.Scene(); const a = build(sc); const l = a.life({ scene: sc, reducedMotion, tier }); const m = meshOf(sc); const o = { n: m.geometry.drawRange.count / (PR.PRINT_TRIS * 3), vis: m.visible, pos: Array.from(m.geometry.attributes.position.array.slice(0, 30)) }; l.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); l.dispose(); return { ...o, after: Array.from(m.geometry.attributes.position.array.slice(0, 30)) }; };
+    const hi = draws(null);
+    expect(hi.vis).toBe(true); expect(hi.n).toBeGreaterThanOrEqual(total); // (no draw range set: all of them)
+    const lo = draws({ name: 'low' });
+    expect(lo.n).toBe(Math.ceil(total / 2));
+    expect(lo.n).toBeLessThanOrEqual(PR.PRINT.max / 2);
+    const lite = draws({ name: 'lite', shadows: false });
+    expect(lite.vis).toBe(false);
+    expect(PR.printsShown(total, 'lite')).toBe(0);
+    const rm = draws(null, true);
+    expect(rm.pos).toEqual(hi.pos); expect(rm.after).toEqual(rm.pos); expect(hi.after).toEqual(hi.pos);
   });
 });
