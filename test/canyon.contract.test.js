@@ -445,6 +445,43 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonbirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
+  it('nature corners: a mossy log with bracket fungi and ferns, a snag with a nest and eggs, a boulder with flood wrack; seeded, off paths, water and colliders, capped, LOW about half, LITE none, steady, two draws, no light', async () => {
+    const N = await import('../src/world/canyoncorners.js');
+    const { channelGap } = await import('../src/world/canyonsoil.js');
+    expect(N.fernPlacements()).toEqual(N.fernPlacements());
+    const spots = N.cornerSpots();
+    expect(spots.length).toBe(6);
+    for (const s of spots) {
+      expect(P.onFloor(s.x, s.z), `corner at ${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `corner on a path at ${s.x},${s.z}`).toBeGreaterThan(0.8);
+      expect(channelGap(s.x, s.z)).toBeGreaterThan(0.6);
+      expect(inCollider(s.x, s.z), `corner in a collider at ${s.x},${s.z}`).toBe(false);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `collider ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.1);
+    }
+    for (const k of [N.CORNERS.log, N.CORNERS.snag, N.CORNERS.rocks]) expect(P.pathGap(k.x, k.z)).toBeLessThan(3.5); // close beside the walk, not far away
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    const mesh = (m) => m.life.corners.mesh.geometry.attributes.position.count / 3;
+    expect(full.life.corners.triangles()).toBeLessThanOrEqual(N.CORNERS.maxTris);
+    expect(mesh(full)).toBeGreaterThan(1200); // a rich pass, not one dot
+    expect(full.life.corners.drawCalls).toBe(2);
+    expect(low.life.corners.triangles()).toBeLessThanOrEqual(full.life.corners.triangles() * 0.6);
+    expect(low.life.corners.triangles()).toBeGreaterThan(full.life.corners.triangles() * 0.3);
+    expect(lite.life.corners).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:nature-corners')).toBeUndefined();
+    expect(lite.life.group.getObjectByName('canyon:corner-ferns')).toBeUndefined();
+    const pos = (m) => [...m.life.corners.mesh.geometry.attributes.position.array];
+    const a = pos(still);
+    expect(pos(full)).toEqual(a);
+    still.life.update(0.1, 3, { x: -50, z: -1 }); still.life.update(0.1, 90, { x: -50, z: -1 });
+    expect(pos(still)).toEqual(a);
+    for (const v of a) expect(Number.isFinite(v)).toBe(true);
+    let lights = 0, meshes = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.isMesh && o.name === 'canyon:nature-corners') { meshes++; expect(o.castShadow).toBe(false); } });
+    expect(lights).toBe(0); expect(meshes).toBe(1);
+    expect(readSource('src/world/canyoncorners.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
   it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
     for (const f of ['src/world/canyonlifepose.js', 'src/world/canyonlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/canyonlifepose.js')).not.toMatch(/from 'three'/);
