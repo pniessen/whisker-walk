@@ -311,6 +311,48 @@ describe('Rock Canyon: the life (slice 2)', () => {
     for (const f of ['src/world/canyonsoil.js', 'src/world/canyonstones.js']) expect(readSource(f), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
+  it('big plants: two trees and the four oleanders from the nature kit, seeded, trees rooted at the wall foot, a bush on every oleander collider on every tier, off paths and water, capped, LOW about half, LITE plain bushes, steady, two draws', async () => {
+    const C = await import('../src/world/canyonplants.js');
+    const { channelGap } = await import('../src/world/canyonsoil.js');
+    expect(C.plantPlacements()).toEqual(C.plantPlacements());
+    const { trees, shrubs } = C.plantPlacements();
+    expect(trees.length).toBe(2); expect(shrubs.length).toBe(4);
+    for (const t of trees) {
+      expect(P.onFloor(t.x, t.z), `tree at ${t.x},${t.z} is past the floor's edge`).toBe(false); // no walkable ground under a trunk
+      expect(P.onFloor(t.x, t.z + (t.z > 0 ? -0.6 : 0.6)) || P.onFloor(t.x + (t.x > 0 ? -0.6 : 0.6), t.z), 'half a metre from the floor').toBe(true);
+      expect(P.pathGap(t.x, t.z)).toBeGreaterThan(1.5);
+      expect(channelGap(t.x, t.z)).toBeGreaterThan(0.5);
+      expect(inCollider(t.x, t.z)).toBe(false);
+      for (const f of P.FACADES) expect(Math.hypot(t.x - f.x, t.z - f.z), `tree near facade ${f.x},${f.z}`).toBeGreaterThan(6);
+    }
+    const ole = P.oleanders();
+    shrubs.forEach((s, i) => {
+      expect([s.x, s.z]).toEqual([ole[i].x, ole[i].z]); // one bush on each of the plan's own spots, so each collider has a plant on it
+      expect(P.onFloor(s.x, s.z)).toBe(true);
+      expect(s.scale).toBeLessThan(ole[i].s); // separate and small: a thicket is what hid the fox and the tomb front
+      for (const o of shrubs) if (o !== s) expect(Math.hypot(o.x - s.x, o.z - s.z), 'bushes stand apart').toBeGreaterThan(1.5);
+      expect(Math.hypot(s.x - P.SPRING.x, s.z - P.SPRING.z)).toBeGreaterThan(P.SPRING.r + 1);
+    });
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(full.life.plants.triangles()).toBeLessThanOrEqual(C.PLANTS.maxTris);
+    expect(full.life.plants.triangles()).toBeGreaterThan(1500);
+    expect(low.life.plants.triangles()).toBeLessThanOrEqual(full.life.plants.triangles() * 0.75);
+    const count = (m) => m.parts[1].stats.count;
+    expect(count(low.life.plants)).toBe(4); // LOW keeps every oleander (their colliders stay), so no collider is left without a bush
+    expect(lite.life.plants.parts.length).toBe(0); // the kit draws nothing on LITE: only the plain bushes stand on the colliders
+    expect(lite.life.group.getObjectByName('canyon:trees')).toBeUndefined();
+    expect(lite.life.group.getObjectByName('canyon:oleanders')).toBeUndefined();
+    expect(lite.life.group.getObjectByName('canyon:plain-bushes')).toBeTruthy();
+    const names = []; full.s.traverse((o) => { if (o.name === 'canyon:trees' || o.name === 'canyon:oleanders') { names.push(o.name); expect(o.children.length).toBe(1); expect(o.children[0].castShadow).toBe(false); } if (o.isLight) throw new Error('a light'); });
+    expect(names.sort()).toEqual(['canyon:oleanders', 'canyon:trees']);
+    const pos = (l) => [...l.life.plants.parts[0].object.children[0].geometry.attributes.position.array];
+    still.life.update(0.1, 3, { x: -40, z: 6 }); still.life.update(0.1, 90, { x: -41, z: 5 });
+    expect(pos(still)).toEqual(pos(full)); // the geometry never changes; the wind lives in the shader, and reduced motion holds the kit's one still frame
+    expect(still.life.plants.parts[0].object.children[0].material.userData.plantUniforms).toBeTruthy();
+    expect(readSource('src/world/canyonplants.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
   it('rock and bark: the walls\' layered rock skin (courses of blocks end to end, no loose shelves or cracks), the fallen stone and the facades\' and hall\'s weathering are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
     const R = await import('../src/world/canyonrock.js'), W = await import('../src/world/canyonrockwork.js');
     const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
@@ -375,6 +417,33 @@ describe('Rock Canyon: the life (slice 2)', () => {
     full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:light') { meshes++; expect(o.castShadow).toBe(false); expect(o.material.transparent).toBe(true); } });
     expect(lights).toBe(0); expect(meshes).toBe(1);
     expect(readSource('src/world/canyonlight.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, again, low, lite]) m.life.dispose();
+  });
+  it('landmark and walls: the facades\' capitals, doorways and pediments, and the hall\'s front are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
+    const L = await import('../src/world/canyonlandmark.js');
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), again = mk(null, true), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const arr = (m) => [...m.life.landmark.mesh.geometry.attributes.position.array, ...m.life.landmark.mesh.geometry.attributes.color.array];
+    expect(arr(again)).toEqual(arr(full));
+    again.life.update(0.1, 50, undefined);
+    expect(arr(again)).toEqual(arr(full));
+    const tris = (m) => m.life.landmark.mesh.geometry.attributes.position.count / 3;
+    expect(tris(full)).toBeGreaterThan(900); // a rich pass, not one dot
+    expect(tris(full)).toBeLessThanOrEqual(L.LANDMARK.cap);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.55);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.4);
+    expect(lite.life.landmark).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:landmark-detail')).toBeUndefined();
+    const B = P.CANYON_BOUNDS, m = P.WALL_LEAN + 1, pos = full.life.landmark.mesh.geometry.attributes.position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+      if (!Number.isFinite(pos[i] + pos[i + 1] + pos[i + 2])) throw new Error('landmark detail has a NaN');
+      if (pos[i] < B.minX - m || pos[i] > B.maxX + m || pos[i + 2] < B.minZ - m || pos[i + 2] > B.maxZ + m) throw new Error(`landmark detail leaves the canyon at ${pos[i]},${pos[i + 2]}`);
+    }
+    let n = 0, lights = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:landmark-detail') { n++; expect(o.castShadow).toBe(false); } });
+    expect(n).toBe(1);
+    expect(lights).toBe(0);
+    expect(readSource('src/world/canyonlandmark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, again, low, lite]) m.life.dispose();
   });
   it('birds and insects: a starling and a chat on the floor, a bee and two butterflies at the oleanders, seeded, off paths and colliders, capped, LOW half, LITE none, still under reduced motion, two draws, no light', async () => {

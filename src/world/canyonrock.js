@@ -29,7 +29,7 @@ export function rockShare(/** @type {{ bare?: boolean, rung?: number, name?: str
 
 /** @typedef {{ a: { x: number, z: number }, b: { x: number, z: number }, n: number[], ma: number[], mb: number[], len: number, tan: V3, inward: V3 }} Edge */
 /** The walkable outline's edges with what the wall needs (the same corner miters as canyonland.js drawWalls). */
-function wallEdges() {
+export function wallEdges() {
   const loop = P.outline();
   return /** @type {Edge[]} */ (loop.map((a, i) => {
     const b = loop[(i + 1) % loop.length], p = loop[(i + loop.length - 1) % loop.length], n = [a.nx, a.nz];
@@ -38,14 +38,14 @@ function wallEdges() {
   }));
 }
 /** The drawn wall's point at u along the edge and t up it (the very formula of canyonland.js: foot, miter, lean). */
-function wallAt(/** @type {Edge} */ e, /** @type {number} */ u, /** @type {number} */ t) {
+export function wallAt(/** @type {Edge} */ e, /** @type {number} */ u, /** @type {number} */ t) {
   const x = e.a.x + (e.b.x - e.a.x) * u, z = e.a.z + (e.b.z - e.a.z) * u;
   const fy = P.canyonY(x - e.n[0] * 0.06, z - e.n[1] * 0.06), y0 = (fy >= P.WALL_Y ? 0 : fy) - 0.5;
   const mx = e.ma[0] + (e.mb[0] - e.ma[0]) * u, mz = e.ma[1] + (e.mb[1] - e.ma[1]) * u, lean = P.WALL_LEAN * t * (0.85 + 0.15 * t);
   return [x + mx * lean, y0 + (P.WALL_TOP - y0) * t, z + mz * lean];
 }
 /** The wall's face direction at (u, t), toward the floor. */
-function wallNormal(/** @type {Edge} */ e, /** @type {number} */ u, /** @type {number} */ t) {
+export function wallNormal(/** @type {Edge} */ e, /** @type {number} */ u, /** @type {number} */ t) {
   const du = sub(wallAt(e, Math.min(1, u + 0.02), t), wallAt(e, Math.max(0, u - 0.02), t)), dt = sub(wallAt(e, u, Math.min(1, t + 0.02)), wallAt(e, u, Math.max(0, t - 0.02)));
   const k = unit(cross(du, dt));
   return k[0] * e.inward[0] + k[2] * e.inward[2] < 0 ? [-k[0], -k[1], -k[2]] : k;
