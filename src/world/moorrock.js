@@ -5,7 +5,7 @@ import { Tris, lin } from './dressing.js';
 
 // =============================================================================
 // The Moor beauty pass: rock and bark (the TEXTURE of what stands there).
-// The four tors and the High Tor were smooth grey lumps (three dodecahedra, and
+// The High Tor (round two: the four tors keep their old boulder stacks) was smooth grey lumps (three dodecahedra, and
 // a seven-sided cylinder). Real moorland granite tors are stacks of thick,
 // level-bedded slabs, split by vertical joints, with a worn, rounded top edge
 // to every slab, a damp dark foot, grey-green moss on the shaded side, and the
@@ -40,7 +40,7 @@ function noise(/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
   return l(l(l(h(0, 0, 0), h(1, 0, 0), fx), l(h(0, 0, 1), h(1, 0, 1), fx), fz), l(l(h(0, 1, 0), h(1, 1, 0), fx), l(h(0, 1, 1), h(1, 1, 1), fx), fz), fy);
 }
 
-const GRANITE = lin(0x66665f), GRANITE_PALE = lin(0x82807a), GRANITE_WARM = lin(0x786a58), DARK = lin(0x2a2926);
+const GRANITE = lin(0x7c7c78), GRANITE_PALE = lin(0x9a9893), GRANITE_WARM = lin(0x8a7e6f), DARK = lin(0x2a2926);
 const MOSS = lin(0x4d6330), MOSS_GREY = lin(0x6f7c55);
 const LICHEN = [lin(0x8c9042), lin(0x9ea68c), lin(0xaeb49f), lin(0xa87a30)];
 /** @type {(a: number[], b: number[], t: number) => number[]} */
@@ -109,7 +109,8 @@ function slabs(T, L, { id, cx, cz, h, env, sides, patches, capOver, layers }) {
       c = c.map((v) => v * (0.76 + 0.46 * ftone) * (0.9 + 0.2 * noise(x * 3.1, y * 2.6, z * 3.1)));
       const foot = clamp01(1 - (y + 0.07) / 0.7);
       const n = noise(x * 1.5 + 5, y * 1.3, z * 1.5);
-      const m = clamp01((foot * 1.1 + shade * 0.5 + n * 0.8 + mossy * 0.3 + (1 - f) * (1 - f) * 0.7 * ftone) - 0.8) * 1.9; // and a green creep up from every joint
+      const ledge = clamp01((f - 0.8) / 0.2) * clamp01(n * 1.6 + shade * 0.4 + mossy * 0.3 - 0.5); // faces stay grey: green only at the foot and along the top of each ledge
+      const m = Math.max(clamp01((foot * 1.3 + n * 0.3 - 0.4) * 1.6) * (foot > 0 ? 1 : 0), ledge * 0.8);
       return mix(c, mix(MOSS, MOSS_GREY, n), clamp01(m) * 0.9);
     };
     let ftone = 0.5;
@@ -156,7 +157,7 @@ function slabs(T, L, { id, cx, cz, h, env, sides, patches, capOver, layers }) {
         const kind = hash01(id * 3 + q, i, 24);
         patch(L, [dx, yTop + 0.012, dz], [0, 1, 0], rr, 1, kind < 0.55 ? (kind < 0.3 ? MOSS : MOSS_GREY) : LICHEN[kind < 0.75 ? 1 : kind < 0.9 ? 0 : 2], id * 100 + i * 10 + q);
       }
-      const faces = last ? 2 : 1;
+      const faces = 0; // round two: the faces stay grey, no crusts on them
       for (let q = 0; q < faces; q++) {
         const k = Math.floor(hash01(id * 7 + q, i, 25) * sides), k2 = (k + 1) % sides;
         const ax = px(k, 1), az = pz(k, 1), bx = px(k2, 1), bz = pz(k2, 1);
@@ -231,7 +232,7 @@ export function addMoorRock(scene, quality) {
   const sides = level >= 1 ? 10 : 5;
   /** @type {THREE.Mesh[]} */
   const rocks = [];
-  for (let i = 0; i < 8; i++) { const m = scene.getObjectByName(`tor-${i}`); if (m && /** @type {THREE.Mesh} */ (m).isMesh) rocks.push(/** @type {THREE.Mesh} */ (m)); }
+  // round two: the four tors keep their old boulder stacks; only the High Tor is skinned
   const high = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('highTor'));
   const box = new THREE.Box3();
   /** @type {{ mesh: THREE.Mesh, id: number, high: boolean }[]} */

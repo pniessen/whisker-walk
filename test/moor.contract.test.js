@@ -464,7 +464,7 @@ describe('Moor beauty: rock and bark', () => {
     expect(high?.isMesh).toBe(true);
     expect(high.castShadow).toBe(true);
     expect(triCount(high.geometry)).toBeLessThanOrEqual(2500);
-    expect(triCount(high.geometry)).toBeGreaterThan(1200);
+    expect(triCount(high.geometry)).toBeGreaterThan(300);
     expect(high.userData.noContactShadow).toBe(true);
     expect(high.geometry.attributes.color).toBeTruthy();
     let lights = 0;
@@ -481,7 +481,7 @@ describe('Moor beauty: rock and bark', () => {
 
   it('stays at the rocks it dresses: every vertex within 0.9 m of a tor or the High Tor, none more than 0.1 m under the ground', () => {
     const p = high.geometry.attributes.position;
-    const rocks = [...TORS, HIGH_TOR];
+    const rocks = [HIGH_TOR]; // round two: the four tors are left as they were
     for (let i = 0; i < p.count; i += 3) {
       const near = rocks.some((t) => Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) <= t.r + 0.9);
       expect(near, `${p.getX(i)},${p.getZ(i)}`).toBe(true);
@@ -491,7 +491,7 @@ describe('Moor beauty: rock and bark', () => {
 
   it('keeps the perches where they were: no slab rises above a rock\'s top', () => {
     const p = high.geometry.attributes.position;
-    for (const t of [...TORS.map((r) => ({ ...r, top: r.h })), { ...HIGH_TOR, top: HIGH_TOR.y }]) {
+    for (const t of [{ ...HIGH_TOR, top: HIGH_TOR.y }]) {
       let top = 0;
       for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) <= t.r + 0.9) top = Math.max(top, p.getY(i));
       expect(top, `tor ${t.x},${t.z}`).toBeLessThanOrEqual(t.top + 0.03);
