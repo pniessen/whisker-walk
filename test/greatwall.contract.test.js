@@ -526,3 +526,80 @@ describe('The Great Wall: the ground pass (stones, tussocks, drifts, paving)', a
     expect(readSource('src/world/greatwallground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|requestAnimationFrame/);
   });
 });
+
+const M = await import('../src/world/greatwallstone.js');
+
+describe('The Great Wall: rock and bark (beauty pass, greatwallstone.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same stone every time (a plan of plain numbers, no random draw, no clock) and the same geometry', () => {
+    const a = M.stonePlan('high'), b = M.stonePlan('high');
+    expect(a.polys.length).toBeGreaterThan(900);
+    expect(b).toEqual(a);
+    expect(Array.from(M.stoneGeometry(a).attributes.position.array)).toEqual(Array.from(M.stoneGeometry(b).attributes.position.array));
+    expect(M.boulderPlan()).toEqual(M.boulderPlan());
+    const src = readSource('src/world/greatwallstone.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+  });
+
+  it('stays inside the place, flat on the faces it dresses (a hair proud, never a new shape to bump into), and the boulders stand off the walk', () => {
+    const plan = M.stonePlan('high'), B = P.GREATWALL_BOUNDS;
+    for (const q of plan.polys) for (const [x, y, z] of q.pts) {
+      expect(x).toBeGreaterThanOrEqual(B.minX - 4); expect(x).toBeLessThanOrEqual(B.maxX + 4);
+      expect(z).toBeGreaterThanOrEqual(-6.6); expect(z).toBeLessThanOrEqual(B.maxZ);
+      expect(y).toBeGreaterThan(-4);
+      if (q.kind === 'deck') expect(y - P.deckY(x), 'paving lies on the slab').toBeLessThan(0.03);
+      if (q.kind === 'wall') expect(Math.abs(z + 1.3), 'wall courses lie on the face').toBeLessThan(0.03);
+    }
+    for (const r of plan.boulders) {
+      expect(r.z + r.r * 1.1, 'north of the shoulder\'s edge (z 0)').toBeLessThanOrEqual(0.05);
+      expect(ground.y(r.x, r.z), 'over the pit, not the walk').toBeLessThanOrEqual(P.PIT + 0.5);
+      for (const j of [P.GATE.x, ...P.TOWER_XS]) expect(Math.abs(r.x - j), 'clear of a stair').toBeGreaterThan(3.4);
+      for (const c of area.colliders) if (c.z > 0) expect(Math.hypot(r.x - c.x, r.z - c.z), 'clear of every collider on the walk').toBeGreaterThan(r.r);
+    }
+    for (const q of plan.polys.filter((p) => p.kind === 'bark')) for (const [x, , z] of q.pts) {
+      expect(area.colliders.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r), 'bark lies inside its pine\'s own collider').toBe(true);
+    }
+  });
+
+  it('keeps counts capped (under 2,500 triangles, one mesh, one draw), LOW at most half, LITE none', () => {
+    const high = M.stoneGeometry(M.stonePlan('high')), low = M.stoneGeometry(M.stonePlan('low'));
+    expect(tris(high)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(tris(low)).toBeLessThanOrEqual(tris(high) / 2);
+    expect(M.stonePlan('lite').polys).toEqual([]);
+    expect(M.stonePlan('lite').boulders).toEqual([]);
+    expect(M.stoneLevel(null)).toBe('high');
+    expect(M.stoneLevel({ name: 'low' })).toBe('low');
+    expect(M.stoneLevel({ shadows: false })).toBe('low');
+    expect(M.stoneLevel({ rung: 3 })).toBe('low');
+    expect(M.stoneLevel({ bare: true })).toBe('lite');
+    expect(M.stoneLevel({ rung: 7 })).toBe('lite');
+  });
+
+  it('is laid by the life stage as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame), and goes when the walk does; LITE lays none', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    for (const reducedMotion of [false, true]) {
+      const scene = new THREE.Scene(), a = build(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null, audio: null }));
+      const mesh = /** @type {THREE.Mesh} */ (meshesNamed(scene, 'greatwall:rockbark')[0]);
+      expect(mesh).toBeTruthy();
+      expect(mesh.castShadow).toBe(false);
+      expect(meshesNamed(scene, 'greatwall:rockbark')).toHaveLength(1);
+      const snap = Array.from(mesh.geometry.attributes.position.array.slice(0, 600));
+      life.update(1 / 30, 3, { x: -48, z: 15 }, null, undefined);
+      life.update(1 / 30, 9, { x: -48, z: 15 }, null, undefined);
+      expect(Array.from(mesh.geometry.attributes.position.array.slice(0, 600))).toEqual(snap);
+      expect(mesh.matrixAutoUpdate && mesh.position.length()).toBe(0);
+      expect(meshesNamed(scene, 'greatwall:rockbark')[0].children.length, 'no light hangs on the layer').toBe(0);
+      life.dispose();
+      expect(meshesNamed(scene, 'greatwall:rockbark')).toHaveLength(0);
+    }
+    const scene = new THREE.Scene(), a = build(scene);
+    a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: { bare: true }, audio: null })).dispose();
+    expect(meshesNamed(scene, 'greatwall:rockbark')).toHaveLength(0);
+  });
+});
