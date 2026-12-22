@@ -114,19 +114,54 @@ export function bluffGeo(/** @type {{ x: number, z: number, w: number, d: number
     rec: 0.06, shear: 4.5, jit: 0.08, brk: 2.6, dip: 0.9, wob: 0.07, ledge: 0.9, moss: 0.34, lichen: 0.3, cleft: { a: Math.PI / 2 + 0.5, w: 0.3, depth: 0.42 },
   });
 }
-/** A boulder of the ring (or the low boulder): two layers and a rounded top, the same stone as the bluff. */
+/**
+ * One single rounded, lumpy, uneven mass sitting in the ground (a boulder or a termite mound): a lat-long dome whose radius is pushed in and out by smooth lumps, so the outline is never a cone or a stack.
+ * The stone's colour bands wash softly through the one skin (no ledge, no collar); moss on the shaded side, lichen on the lit shoulder, damp at the foot where it sits in the soil.
+ */
+function lumpBody(/** @type {{ x: number, z: number, rx: number, rz: number, h: number, seed: number, pal: number[], lumps: number, lump: number, lean?: number, moss?: number, lichen?: number, spire?: number, seg?: number, rows?: number }} */ o) {
+  const { x, z, rx, rz, h: H, seed, pal, lumps, lump, lean = 0, moss = 0.3, lichen = 0.25, spire = 0 } = o;
+  const { seg = 12, rows = 5 } = o, pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
+  const ph = [h(seed, 1, 5) * TAU, h(seed, 2, 5) * TAU, h(seed, 3, 5) * TAU];
+  for (let j = 0; j <= rows; j++) {
+    const f = j / rows, phi = -0.28 + f * (Math.PI / 2 + 0.28), cp = Math.cos(phi), sp = Math.sin(phi); // phi: just under the ground to the crown
+    for (let c = 0; c < seg; c++) {
+      const a = (TAU * c) / seg;
+      // lumps: a few broad swellings that change with height, plus a small per-vertex unevenness
+      const lp = lump * (0.55 * Math.sin(lumps * a + ph[0] + 2.2 * sp) + 0.3 * Math.sin((lumps + 2) * a + ph[1] - 1.7 * sp) + 0.3 * Math.sin(2 * a + ph[2]) + (0.35 + 0.5 * lump) * (h(c, j, seed + 2) - 0.5));
+      const crown = j === rows ? 1 : 0; // the pole: one point
+      const k = (1 + lp) * (spire ? 1 - spire * sp * sp : 1);
+      const r = cp * k;
+      const px = x + Math.cos(a) * rx * r + lean * sp * sp * rx, pz = z + Math.sin(a) * rz * r, py = sp * H * (1 + 0.1 * lp) - 0.0;
+      pos.push(crown ? x + lean * rx : px, py, crown ? z : pz);
+      let p = mix(pal[0], pal[1], 0.5 + 0.5 * Math.sin(sp * 5.5 + ph[0] + 2 * vn(a * 1.3, sp * 3, seed + 4))); // soft bands that wander across the one skin
+      p = mix(rgbHex(p), pal[2], clamp01(0.55 * sp * sp * 0.8 + 0.2 * vn(a * 2, sp * 4, seed + 6))); // paler, dustier toward the crown
+      const sh = clamp01(0.6 * Math.sin(a) + 0.4 * Math.cos(a)); // the shaded side: sun is north-west
+      if (vn(a * 1.1, sp * 2, seed + 5) > 0.6) p = shade(p, 0.8); // a stain, running down
+      if (sh > 0.2 && sp < 0.75) p = lerp3(p, 0x5d6948, moss * sh * (1 - sp)); // moss low on the shaded side
+      if (sh < 0.65 && sp > 0.35) p = lerp3(p, h(c, j, seed + 7) > 0.5 ? 0x9aa282 : 0xcf9a3e, lichen * vn(a * 2.4, sp * 6, seed + 9) * 0.9); // lichen on the lit shoulder
+      if (sp < 0.15) p = lerp3(p, 0x6a3c2e, 0.45 * (1 - sp / 0.15)); // damp at the foot
+      p = shade(p, 0.78 + 0.22 * clamp01(sp + 0.3)); // darker low down, lit at the top
+      const jt = 1 + (h(c, j, seed + 8) - 0.5) * 0.07;
+      col.push(p[0] * jt, p[1] * jt, p[2] * jt);
+    }
+  }
+  for (let j = 0; j < rows; j++) for (let c = 0; c < seg; c++) {
+    const a = j * seg + c, b = j * seg + ((c + 1) % seg), d = a + seg, e = b + seg;
+    idx.push(a, d, b, b, d, e);
+  }
+  return finish(pos, col, idx, false); // smooth: it reads as one round stone
+}
+const rgbHex = (/** @type {number[]} */ c) => { _a.setRGB(c[0], c[1], c[2]); return _a.getHex(); };
+/** A boulder of the ring (or the low boulder): one rounded, lumpy stone, partly sunk in the ground, the bluff's colours washed through it. */
 export function boulderGeo(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ seed, squash = 1) {
-  return strataBody({
-    x, z, rx: 0.95 * s, rz: 0.95 * s * (0.85 + 0.3 * h(x, z, seed)), h: 1.15 * s * squash, y0: -0.12 * s, seg: 12, tb: [0, 0.62, 1], prof: (t) => 1 - 0.2 * t - 0.45 * t * t * t, seed,
-    pal: [0x93503a, 0xb86a45, 0xc27c52], rec: 0.02, jit: 0.07, brk: 1.5, wob: 0.17, ledge: 0.05, moss: 0.4, lichen: 0.35,
+  return lumpBody({
+    x, z, rx: 0.9 * s, rz: 0.9 * s * (0.85 + 0.3 * h(x, z, seed)), h: 1.05 * s * squash, seed, pal: [0x93503a, 0xb86a45, 0xd19a6a], lumps: 3, lump: 0.16, lean: 0.05, moss: 0.4, lichen: 0.35, seg: 12, rows: 5,
   });
 }
-/** A termite mound: fluted, with two shelves, a blunt top. */
+/** A termite mound: one lumpy, uneven, rounded heap of baked earth, wider at the foot, leaning a little, with a blunt rounded crown. */
 export function moundGeo(/** @type {{ x: number, z: number, s: number, colour: number }} */ m) {
-  return strataBody({
-    x: m.x, z: m.z, rx: 0.55 * m.s, rz: 0.55 * m.s, h: 1.5 * m.s, y0: -0.05, seg: 8, tb: [0, 0.5, 1], prof: (t) => (t < 0.8 ? 1 - 0.55 * t : 0.56 - 1.5 * (t - 0.8)), seed: Math.round(m.x * 7 + m.z * 3) & 255,
-    pal: [m.colour, 0xc27c52, m.colour], rec: 0.12, jit: 0.05, wob: 0.07, flute: 0.09, ledge: 0.2, moss: 0, lichen: 0, capColour: m.colour,
-  });
+  const seed = Math.round(m.x * 7 + m.z * 3) & 255;
+  return lumpBody({ x: m.x, z: m.z, rx: 0.43 * m.s, rz: 0.43 * m.s, h: 1.3 * m.s, seed, pal: [m.colour, 0xb06a44, 0xd9a878], lumps: 3, lump: 0.3, lean: 0.2 * (h(seed, 0, 3) - 0.5) * 2, moss: 0, lichen: 0, spire: 0.28, seg: 10, rows: 6 });
 }
 
 // ---- the trunks ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

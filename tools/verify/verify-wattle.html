@@ -13,7 +13,7 @@
   import { buildCat } from '/src/cat/model.js';
   import { loadWattleStages } from '/src/world/wattlestages.js';
   import { build } from '/src/world/wattle.js';
-  import { addBark } from '/src/world/wattlebark.js';
+  const addBark = await import('/src/world/wattlebark.js').then((m) => m.addBark, () => null); // (absent on main: the "before" run)
   import * as PL from '/src/world/wattleplan.js';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -23,7 +23,7 @@
   await loadWattleStages();
   const scene = new THREE.Scene();
   const area = build(scene);
-  addBark({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums()); // the life stage's bark ribbons (the page does not run the life)
+  addBark?.({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums()); // the life stage's bark ribbons (the page does not run the life)
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
@@ -55,6 +55,10 @@
     'rock-close': { eye: [-21, 1.2, -13], look: [-22, 2.6, -21] },
     'trunk-close': { eye: [24, 1.0, -14], look: [26.5, 1.5, -18] },
     'house-close': { eye: [26, 1.0, 14], look: [32, 2.0, 19] },
+    'mound-walk': [-26, 2, S],
+    'mound-plain': [8, 2, S],
+    'mound-close': { eye: [-24.8, 1.0, 6.6], look: [-24.8, 0.9, 9.9] },
+    'boulder-close': { eye: [-27, 1.1, -13], look: [-24.2, 0.8, -19] },
     'from-above': { eye: [55, 62, 75], look: [-5, 0, 0] },
     'rock-vs-dome': { eye: [-25, 4, 14], look: [-23, 8, -28] },
     'plan-view': { eye: [0, 150, 8], look: [0, 0, 0] },
