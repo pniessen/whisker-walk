@@ -58,7 +58,7 @@ export function createSeasideLife(ctx = {}) {
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
   let gone = false;
   /** @type {{ update: (dt: number, cat?: { x: number, z: number } | null) => void, dispose: () => void } | null} */ let wild = null;
-  if (scene) import('./seasidewild.js').then((m) => { if (gone) return; const w = m.createSeasideWild({ reducedMotion, tier: ctx.tier }); if (w.object) scene.add(w.object); wild = w; }, () => {}); // the nature kit's crabs and rabbit (a lazy file)
+  if (scene) import('./seasidewild.js').then((/** @type {typeof import('./seasidewild.js')} */ m) => { if (gone) return; const w = m.createSeasideWild({ reducedMotion, tier: { rung } }); if (w.object) scene.add(w.object); wild = w; }, () => {}); // the nature kit's crabs (a lazy file)
   return {
     folk, gulls,
     borrowFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id); gulls.hide(JOB_BORROWS.gulls); },
