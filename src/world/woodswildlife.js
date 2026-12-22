@@ -14,7 +14,7 @@ import { makeAnimals, animalTier } from './natureanimals.js';
 // carries it; the cat's spot is taken from the camera (she stands about 3.5 m in front of it). Reduced motion: one still frame.
 
 const SALT = 0x5a11;
-const SIZE = 1.5;
+const SIZE = 2.2;
 // One squirrel at the kit's low detail (490 triangles): the Woods has only about 620 triangles of room under its 70,000 ceiling.
 /** The slots: kind, the path segment it sits by (index into WOODS_PATHS), and the stretch of it (0..1) a seeded spot is drawn from. */
 const SLOTS = Object.freeze([
@@ -98,6 +98,6 @@ export function addWildAnimals(scene, o) {
   };
   if (still) wild.update(0, null);
   else wild.object.traverse((/** @type {import('three').Object3D} */ m) => { if (m.type === 'Mesh') m.onBeforeRender = (/** @type {unknown} */ _r, /** @type {unknown} */ _s, /** @type {import('three').Camera} */ cam) => tick(cam); });
-  wild.object.userData.wildlife = { info: wild.info, update: wild.update };
+  wild.object.userData.wildlife = { info: wild.info, update: wild.update, animals: wild.animals };
   return wild;
 }
