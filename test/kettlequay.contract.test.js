@@ -693,3 +693,77 @@ describe('Kettle Quay: the painted ground (beauty pass, ground texture)', () => 
     expect(x.sc.getObjectByName('natureground:dressing')).toBeUndefined();
   });
 });
+
+// Beauty pass: water and weather (src/world/kettlequaywater.js; the shared nature kit, docs/nature-kit/water.md). The strait is drawn by the world and is not in `waters` (the railing keeps her out), so the
+// pass dresses its edge only: a damp band of wet paving along the quay's south edge and rings where the water is touched now and then. Two draw calls, no light, no collider, no Points.
+describe('Kettle Quay: the water and weather pass', () => {
+  const W = () => import('../src/world/kettlequaywater.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); const life = a.life({ ...o }); return { sc, life }; };
+  const parts = (/** @type {THREE.Scene} */ sc) => { /** @type {THREE.Mesh[]} */ const out = []; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name.startsWith('naturewater:')) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Mesh} */ m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const frame = (/** @type {THREE.Mesh} */ m) => Array.from(m.geometry.attributes.position.array).map((v) => Math.round(v * 1e4)).join(',');
+
+  it('draws two meshes of the kit (the damp quay edge and the rings), within 2,500 triangles, and no light, collider or Points of its own', () => {
+    const { sc, life } = mk();
+    const ms = parts(sc);
+    expect(ms.map((m) => m.name).sort()).toEqual(['naturewater:ripples', 'naturewater:shoreline']);
+    expect(ms.reduce((n, m) => n + tris(m), 0)).toBeLessThanOrEqual(2500);
+    sc.traverse((o) => { if (o.name.startsWith('naturewater:')) { expect(/** @type {THREE.Light} */ (o).isLight).toBeFalsy(); expect(/** @type {THREE.Points} */ (o).isPoints).toBeFalsy(); } });
+    expect(area.colliders.length).toBe(build(new THREE.Scene()).colliders.length);
+    life.dispose();
+  });
+  it('is the same picture for the same seed, and the clock alone moves it', async () => {
+    const a = mk(), b = mk();
+    for (const l of [a.life, b.life]) { l.update(0.1, 3.3, undefined); }
+    parts(a.sc).forEach((m, i) => expect(frame(m)).toBe(frame(parts(b.sc)[i])));
+    const before = parts(a.sc).map(frame);
+    a.life.update(0.1, 9.7, undefined);
+    expect(parts(a.sc).map(frame)).not.toEqual(before);
+    a.life.dispose(); b.life.dispose();
+    expect((await W()).KQ_WATER_SEED).toBe(0x4b51);
+  });
+  it('keeps the damp band on the quay\'s south edge below the water, and the rings on the strait beyond the railing, off every walkable spot and collider', async () => {
+    const K = await W();
+    const { sc, life } = mk();
+    const shore = /** @type {THREE.Mesh} */ (parts(sc).find((m) => m.name === 'naturewater:shoreline')), rings = /** @type {THREE.Mesh} */ (parts(sc).find((m) => m.name === 'naturewater:ripples'));
+    life.update(0.1, 4.1, undefined);
+    const p = shore.geometry.attributes.position, c = shore.geometry.attributes.color;
+    let damp = 0, foam = 0;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX - 1); expect(p.getX(i)).toBeLessThan(B.maxX + 1);
+      if (p.getY(i) < K.SEA_Y) { // the damp bank: on the paving, under the water, on the quay's edge only
+        damp++;
+        expect(p.getY(i)).toBeCloseTo(K.PAVING_Y, 4);
+        expect(p.getZ(i)).toBeGreaterThan(R.RAIL.z - 3); expect(p.getZ(i)).toBeLessThan(R.RAIL.z + 1);
+      } else { // the foam: just above the water, on the water
+        foam++;
+        expect(p.getY(i)).toBeCloseTo(K.SEA_Y + 0.006, 4);
+        if (c.getW(i) > 0) expect(p.getZ(i)).toBeGreaterThan(R.RAIL.z - 0.1);
+      }
+    }
+    expect(damp).toBe(foam);
+    for (const s of K.TOUCH_SPOTS) { expect(s.z, 'beyond the railing').toBeGreaterThan(R.RAIL.z + 1); expect(F.reachesWithin(s.x, s.z, 1.5), 'she cannot reach it').toBe(false); expect(s.x).toBeGreaterThan(B.minX); expect(s.x).toBeLessThan(B.maxX); }
+    const ry = rings.geometry.attributes.position;
+    for (let i = 0; i < ry.count; i++) expect(ry.getY(i)).toBeGreaterThanOrEqual(K.SEA_Y);
+    life.dispose();
+  });
+  it('draws about half at LOW, nothing at LITE, and holds one still frame under reduced motion', () => {
+    const full = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } }), still = mk({ reducedMotion: true });
+    const n = (/** @type {{ sc: THREE.Scene }} */ r) => parts(r.sc).reduce((s, m) => s + tris(m), 0);
+    expect(n(low)).toBeLessThanOrEqual(Math.ceil(n(full) / 2) + 32);
+    expect(n(low)).toBeGreaterThan(0);
+    expect(parts(lite.sc)).toEqual([]);
+    still.life.update(0.1, 1, undefined);
+    const a = parts(still.sc).map(frame);
+    still.life.update(0.1, 14.2, undefined);
+    expect(parts(still.sc).map(frame)).toEqual(a);
+    for (const r of [full, low, lite, still]) r.life.dispose();
+  });
+  it('plants no weed, no mist and no stone by the quay, reads no random number or clock, and disposes cleanly twice', () => {
+    const src = readSource('src/world/kettlequaywater.js');
+    expect(src).not.toMatch(/makeWaterPlants|makeMist|makeStones|Math\.random\(|Date\.now\(|performance\.now\(/);
+    const { sc, life } = mk();
+    expect(() => { life.update(0.1, 2, undefined); life.dispose(); life.dispose(); }).not.toThrow();
+    expect(parts(sc)).toEqual([]);
+  });
+});
