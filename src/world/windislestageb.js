@@ -14,7 +14,7 @@ import { addLight } from './windislelight.js';
 
 /** The life, with the island's big plants (the nature kit's pines and thorn scrub) beside it: they come and go with it, and move on its clock. */
 function createLifeAndPlants(/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) {
-  const life = addLight(addWorks(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ctx), plants = createWindislePlants(ctx);
+  const life = /** @type {ReturnType<typeof createWindisleLife>} */ (addLight(addWorks(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ctx)), plants = createWindislePlants(ctx);
   ctx.scene.add(plants.object); // beside the life, not in its group (that holds the animals only)
   return {
     ...life,
