@@ -62,7 +62,7 @@ export function paintReefGround(/** @type {{ scene: import('three').Scene, reduc
   const time = mesh.material.userData.causticTime;
   const paint = makePaintedGround({ ...REEF_GROUND_RECIPE, onto: mesh, grain: 0.55, tier, reducedMotion: !!ctx.reducedMotion });
   const mat = paint.material;
-  mat.ngUniforms.ngAmt.value.x = 0.13; // the ripples' strength, second round: half as strong, so the light lines read first
+  mat.ngUniforms.ngAmt.value.x = 0; // no ripples at all (HQ, second round, again); grain, silt colours, rubble, stones and tufts stay
   mat.ngUniforms.ngTile.value.x *= 1.6; // and 1.6 times wider
   mat.vertexColors = true; // the dunes' own colour (ripples, hollows, silt, the Deep's cooler sand) stays under the paint
   mat.userData.causticTime = time; // the walk's clock for the live caustics, the same object as before
