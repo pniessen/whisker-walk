@@ -12,7 +12,7 @@ export const GRASS_AREA = Object.freeze({ minX: 9.5, maxX: 13.2, minZ: 30, maxZ:
 /** Seed (fixed, so the same clumps stand in every run). */
 export const FIRST_SEED = 5203;
 /** The clumps: a few, never a crowd. */
-export const GRASS_COUNT = 6;
+export const GRASS_COUNT = 14;
 /** Marram: grey-green blades with straw tips (the kit's colour words, not a brand). */
 export const GRASS_COLOURS = Object.freeze({ blade: 0x7e9b5c, dry: 0.5 });
 

@@ -719,7 +719,7 @@ describe('first view: dune grass on the open sand (seasidefirstview.js)', () => 
   it('places a few seeded clumps, all on the open sand and clear of the corner stump', () => {
     const a = FV.grassPlaces(), b = FV.grassPlaces();
     expect(a).toEqual(b);
-    expect(a.length).toBeGreaterThanOrEqual(3);
+    expect(a.length).toBeGreaterThanOrEqual(8);
     expect(a.length).toBeLessThanOrEqual(FV.GRASS_COUNT);
     for (const p of a) {
       expect(p.x).toBeGreaterThanOrEqual(FV.GRASS_AREA.minX);
