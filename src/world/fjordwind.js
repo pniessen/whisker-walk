@@ -52,7 +52,7 @@ function accumulator() {
   const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), piv = /** @type {number[]} */ ([]), mov = /** @type {number[]} */ ([]);
   const c = new THREE.Color();
   /** One triangle: three points, three colours, one pivot, and per point the bend weight; `kind` and `amp` (or a random 0..1 for a leaf) are the piece's. */
-  function tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {number[]} */ hex, /** @type {V3} */ pivot, /** @type {number[]} */ w, kind, /** @type {number} */ amp) {
+  function tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {number[]} */ hex, /** @type {V3} */ pivot, /** @type {number[]} */ w, /** @type {number} */ kind, /** @type {number} */ amp) {
     [a, b, d].forEach((p, k) => {
       pos.push(p[0], p[1], p[2]);
       c.setHex(hex[k]); col.push(c.r, c.g, c.b);
