@@ -116,58 +116,8 @@ export function lump(b, cx, cy, cz, r, yaw, lon, lat, bump, salt, tint) {
 export function mix(a, c, t) { _c.setHex(a); const r = _c.r; const g = _c.g; const bl = _c.b; _c.setHex(c); _c.setRGB(r + (_c.r - r) * t, g + (_c.g - g) * t, bl + (_c.b - bl) * t); return _c.getHex(); }
 
 // ---- the colours -----------------------------------------------------------------------------------------------------------
-const BARK = Object.freeze({ body: 0x8c6c42, scar: 0x4a331f, sun: 0xa88350, fibre: 0xc7a874, pith: 0xe2cfa0, butt: 0x48351f });
 const SAND = 0xdcb274;
 const STUMP = Object.freeze({ silver: 0xa08c6e, crack: 0x4d3a26, pale: 0xcdb990 });
-
-/**
- * The fallen date palm: a trunk from its butt to its broken top along `from` -> `to` (x, z) lying on the sand (`ground(x, z)` is the drawn sand's height), a sand drift banked on its lee (east) side,
- * dates spilled near the top and white snail shells on the bark. Returns the trunk's ring centres' count (for the tests) and where the finds are.
- * @param {MeshBuilder} b @param {{ from: [number, number], to: [number, number], ground: (x: number, z: number) => number, salt: number }} o
- */
-export function fallenPalm(b, o) {
-  const len = Math.hypot(o.to[0] - o.from[0], o.to[1] - o.from[1]); const dx = (o.to[0] - o.from[0]) / len; const dz = (o.to[1] - o.from[1]) / len;
-  const rings = 25; const R0 = 0.25; const R1 = 0.2;
-  /** @param {number} t */
-  const radiusAt = (t) => { const flare = t < 0.1 ? 1 + 0.6 * (1 - t / 0.1) ** 2 : 1; return (R0 + (R1 - R0) * t) * flare; };
-  /** @type {V3[]} */ const raw = [];
-  for (let i = 0; i < rings; i++) { const t = i / (rings - 1); const x = o.from[0] + dx * len * t; const z = o.from[1] + dz * len * t; raw.push([x, o.ground(x, z) + radiusAt(t) * 0.62, z]); }
-  const pts = /** @type {V3[]} */ (raw.map((p, i) => { const a = raw[Math.max(0, i - 1)]; const c = raw[Math.min(rings - 1, i + 1)]; return [p[0], (a[1] + p[1] * 2 + c[1]) / 4, p[2]]; })); // (the spine follows the dunes, smoothed)
-  const sides = 9;
-  tube(b, pts, (i, a) => {
-    const t = i / (rings - 1); const j = Math.round((a / TAU) * sides) % sides; const scar = (i + (j % 2) + (hash01(o.salt, j, 12) > 0.7 ? 1 : 0)) % 3 === 0; // leaf-base scars: staggered and uneven, never a clean thread
-    const ragged = i === rings - 1 ? 0.45 + 0.45 * hash01(o.salt, j, 3) : i === rings - 2 ? 0.88 + 0.12 * hash01(o.salt, j, 4) : 1;
-    return radiusAt(t) * (scar ? 1.045 : 0.985) * ragged * (1 + 0.04 * (hash01(o.salt, i, j + 30) - 0.5));
-  }, sides, (i, j, d) => {
-    const scar = (i + (j % 2) + (hash01(o.salt, j, 12) > 0.7 ? 1 : 0)) % 3 === 0; const t = i / (rings - 1);
-    if (i === rings - 1) return [j % 2 ? BARK.pith : BARK.fibre, 0.95 + 0.1 * hash01(o.salt, j, 5)];
-    if (t < 0.1) return [mix(BARK.butt, SAND, 0.15 + 0.3 * hash01(o.salt, i * 3 + j, 6)), 0.85 + 0.3 * hash01(o.salt, i * 3 + j, 7)];
-    const sunny = Math.max(0, d[1]); // the sun-bleached top is paler, the underside darker
-    const base = scar ? mix(BARK.body, BARK.scar, 0.55) : mix(BARK.body, BARK.sun, sunny);
-    return [base, (0.88 + 0.22 * hash01(o.salt, i * 7 + j, 8)) * (0.78 + 0.3 * (d[1] * 0.5 + 0.5))];
-  });
-  // the butt: a knot of wiry root fibre and sand-caked soil under the flare, rounded
-  const bx = pts[0][0] - dx * 0.12; const bz = pts[0][2] - dz * 0.12;
-  lump(b, bx, pts[0][1] - 0.02, bz, [0.26, 0.2, 0.24], Math.atan2(dx, dz), 8, 5, 0.22, o.salt + 20, (t, s) => [t > 0.55 ? mix(BARK.butt, SAND, 0.6) : BARK.butt, 0.8 + 0.4 * hash01(o.salt + 21, Math.round(s * 8), Math.round(t * 5))]);
-  // the sand banked on the lee side (east): a long low ridge hugging the trunk, higher by the middle
-  const mx = (o.from[0] + o.to[0]) / 2; const mz = (o.from[1] + o.to[1]) / 2;
-  const px = dz > 0 ? dz : -dz; const pz = dz > 0 ? -dx : dx; // (the sideways direction that points east, +x)
-  lump(b, mx + px * 0.2, o.ground(mx + px * 0.2, mz + pz * 0.2) + 0.01, mz + pz * 0.2, [len * 0.36, 0.15, 0.2], Math.atan2(-dz, dx), 10, 5, 0.06, o.salt + 30, (t) => [mix(SAND, 0xe8c78c, 1 - t), 0.97]);
-  // dates spilled round the broken top: ripe, brown and wrinkled, each one resting on the sand (its middle just above it)
-  /** @type {[number, number][]} */ const dates = [];
-  for (let k = 0; k < 6; k++) {
-    const a = hash01(o.salt, k, 40) * TAU; const d = 0.28 + hash01(o.salt, k, 41) * 0.55; const x = o.to[0] + dx * 0.15 + Math.cos(a) * d; const z = o.to[1] + dz * 0.15 + Math.sin(a) * d;
-    lump(b, x, o.ground(x, z) + 0.016, z, [0.04, 0.026, 0.026], hash01(o.salt, k, 42) * TAU, 5, 3, 0.1, o.salt + 50 + k, () => [k % 3 === 0 ? 0x7a4220 : 0x4a2414, 0.9 + 0.2 * hash01(o.salt, k, 43)]);
-    dates.push([x, z]);
-  }
-  // white desert snail shells glued to the bark, on the sunny side (each sits in the bark's surface at its ring)
-  for (let k = 0; k < 4; k++) {
-    const i = 6 + k * 4 + (k % 2); const p = pts[i]; const t = i / (rings - 1); const a = 0.5 + 0.2 * k; // (angles from the top toward the sunny side)
-    const x = p[0] + -dz * Math.sin(a) * radiusAt(t) * 0.97; const y = p[1] + Math.cos(a) * radiusAt(t) * 0.97; const z = p[2] + dx * Math.sin(a) * radiusAt(t) * 0.97;
-    lump(b, x, y + 0.012, z, [0.026, 0.024, 0.026], hash01(o.salt, k, 60) * TAU, 5, 3, 0.08, o.salt + 70 + k, (tt) => [tt > 0.5 ? 0xe9e1d0 : 0xcfc4ad, 1]);
-  }
-  return { pts, dates };
-}
 
 /**
  * The sandstone slab with the nest: a big low layered slab and a smaller one leaning on it, a bare scrape in the slab's shade (south-east) ringed with pebbles, and three speckled eggs in it.

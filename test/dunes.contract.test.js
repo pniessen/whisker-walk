@@ -1702,16 +1702,16 @@ describe('Dune Oasis beauty pass: big plants (src/world/dunespalms.js)', () => {
 });
 
 describe('Dune Oasis beauty pass: nature corners', () => {
-  it('draws the same three corners every time, inside the walk, clear of the water, every collider and the places of interest, 1.5 to 3 m off a track', async () => {
+  it('draws the same two corners every time, inside the walk, clear of the water, every collider and the places of interest, 1.5 to 3 m off a track', async () => {
     const C = await import('../src/world/dunescorners.js');
     const a = C.buildCornerGeometry(); const b = C.buildCornerGeometry();
     expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
-    expect(a.groups.length).toBe(3);
+    expect(a.groups.length).toBe(2);
     for (const f of C.cornerFootprints()) { expect(inside(f.x, f.z, 3), JSON.stringify(f)).toBe(true); expect(P.inPool(f.x, f.z, 2)).toBe(false); }
     expect(C.cornerClear()).toBe(true);
     for (const d of C.cornerTrackDist()) { expect(d).toBeGreaterThan(1.4); expect(d).toBeLessThan(3.1); }
   });
-  it('stays under 2,500 triangles in two draw calls, with no light and no collider added', async () => {
+  it('stays under 2,500 triangles in two draw calls, with no light', async () => {
     const C = await import('../src/world/dunescorners.js');
     const c = C.createCorners({ tier: 'high' });
     expect(c.triangles).toBeLessThanOrEqual(2500);
@@ -1719,6 +1719,7 @@ describe('Dune Oasis beauty pass: nature corners', () => {
     let meshes = 0; let lights = 0; c.object.traverse((o) => { if (o.isMesh) meshes++; if (o.isLight) lights++; });
     expect(meshes).toBeLessThanOrEqual(2); expect(lights).toBe(0);
     expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    for (const s of [C.CORNER_PLAN.slab, C.CORNER_PLAN.stump]) expect(BP.boardColliders().some((k) => k.x === s.x && k.z === s.z && k.r >= 0.4 && k.r <= 0.8), `small collider at ${s.x},${s.z}`).toBe(true); // round two: the slab and the stump are solid, the palm is gone
     c.dispose();
   });
   it('LOW draws at most half, LITE none, and reduced motion holds one steady frame', async () => {

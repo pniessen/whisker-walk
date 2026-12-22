@@ -78,6 +78,8 @@ export const MOUNDS = f(RUNS.map((r, i) => f({ id: r.id, x: r.end.x, z: r.end.z,
 export const boardColliders = () => [
   ...MOUNDS.map((m) => f({ x: m.x, z: m.z, r: DIG.moundR })),
   f({ x: SIGN.x, z: SIGN.z, r: 0.35 }),
+  f({ x: 1.9, z: 27.3, r: 0.7 }), // the nature corners' sandstone slab (CORNER_PLAN.slab in dunescorners.js)
+  f({ x: 9.0, z: 27.6, r: 0.45 }), // and the dead tamarisk stump (CORNER_PLAN.stump)
 ];
 const solids = () => [...dunesColliders(), ...boardColliders()];
 const clear = (/** @type {number} */ x, /** @type {number} */ z) => solids().every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + 1.2);
