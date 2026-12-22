@@ -673,3 +673,62 @@ describe('Sunreed: rock and bark (beauty pass)', async () => {
     expect(lite.children.some((c) => c.name.startsWith('sunreedrock'))).toBe(false);
   });
 });
+
+// Beauty pass: wind and motion (sunreedwind.js). Striped, rippling awnings and shade cloth with swinging hems, and tall plume reeds along the bank. Two draws, seeded, clock-driven.
+describe('Sunreed: wind and motion (beauty pass)', async () => {
+  const { createSunreedWind, reedPlaces, clothGeometry } = await import('../src/world/sunreedwind.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const w = createSunreedWind({ scene, ...o }); return { scene, w }; };
+  const sum = (/** @type {THREE.Object3D} */ root) => { let s = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) s += p.getX(i) * 3 + p.getY(i) * 5 + p.getZ(i) * 7; } }); return s; };
+
+  it('draws the same breeze for the same seed, in two draw calls and at most 1,150 triangles (about 500 net of the old reed cones it thins)', () => {
+    const a = mk(), b = mk();
+    expect(a.w.info()).toEqual(b.w.info());
+    expect(sum(a.scene)).toBe(sum(b.scene));
+    expect(a.w.info().drawCalls).toBeLessThanOrEqual(2);
+    expect(a.w.info().triangles).toBeLessThanOrEqual(1150);
+    expect(a.w.info().triangles).toBeGreaterThan(300);
+    expect(reedPlaces()).toEqual(reedPlaces());
+  });
+  it('puts the reeds on the bank behind the rail, clear of the jetties, paths and solid circles, and the cloth over the stalls and the shade', () => {
+    for (const r of reedPlaces()) {
+      expect(r.x).toBeGreaterThan(PP.REED_BANK.minX); expect(r.x).toBeLessThan(PP.REED_BANK.maxX);
+      expect(r.z).toBeGreaterThan(PP.REED_BANK.minZ); expect(r.z).toBeLessThan(PP.REED_BANK.maxZ);
+      expect(PP.pathGap(r.x, r.z), 'off the paths (the rail stands between)').toBeGreaterThan(0.3);
+      expect(PP.pyramidsColliders().some((c) => c.x !== PP.RAIL.x && Math.hypot(c.x - r.x, c.z - r.z) < c.r + 0.3), 'off every solid circle (the rail posts stand on the bank\'s inner edge)').toBe(false);
+      expect(PP.inWater(r.x, r.z)).toBe(false);
+    }
+    const p = clothGeometry(false).attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(y).toBeGreaterThan(1.5); expect(y).toBeLessThan(3.3);
+      const near = PP.STALLS.some((s) => Math.abs(x - s.x) < 1.1 && Math.abs(z - s.z) < 1.1) || (Math.abs(x - PP.SHADE.x) < 2 && Math.abs(z - PP.SHADE.z) < 3);
+      expect(near, `${x},${y},${z}`).toBe(true);
+    }
+  });
+  it('gives LOW under half the cloth and reeds, LITE nothing, and holds one still frame under reduced motion', () => {
+    const hi = mk().w.info(), lo = mk({ tier: { name: 'low' } }).w.info();
+    expect(lo.triangles).toBeGreaterThan(0);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2);
+    for (const tier of [{ bare: true }, { rung: 5 }, { rung: 7 }]) { const l = mk({ tier }); expect(l.w.info()).toEqual({ triangles: 0, drawCalls: 0, reeds: 0 }); expect(l.scene.getObjectByName('sunreed:wind')?.children.length).toBe(0); }
+    const uni = (/** @type {THREE.Object3D} */ root) => { /** @type {number[]} */ const v = []; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const u = (/** @type {any} */ (m.material)).userData.plantUniforms; if (u) v.push(u.uTime.value); } }); return v; };
+    const calm = mk({ reducedMotion: true }), live = mk();
+    const before = uni(calm.scene);
+    calm.w.update(3, { x: 1, z: 1 }); calm.w.update(9, null);
+    expect(uni(calm.scene)).toEqual(before);
+    live.w.update(3.5);
+    expect(uni(live.scene)).toEqual([3.5]);
+    expect(readSource('src/world/sunreedwind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+  });
+  it('rides with the life and goes with it; a LITE life has none', () => {
+    const scene = new THREE.Scene();
+    const life = createSunreedLife({ scene });
+    expect(scene.getObjectByName('sunreed:wind')).toBeTruthy();
+    life.dispose();
+    expect(scene.getObjectByName('sunreed:wind')).toBeFalsy();
+    const lite = new THREE.Scene();
+    const l = createSunreedLife({ scene: lite, tier: { bare: true } });
+    expect(lite.getObjectByName('sunreed:wind')?.children.length).toBe(0);
+    l.dispose();
+  });
+});

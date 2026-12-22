@@ -94,6 +94,7 @@ export function drawReeds(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (let z = P.REED_BANK.minZ + 0.5; z < P.REED_BANK.maxZ; z += 0.7) {
     if (clear(z)) continue;
     for (let k = 0; k < 2; k++) {
+      if (k && hash01(z, 9, 96) < 0.9) continue; // thinned: the tall reeds (sunreedwind.js) stand above the low ones
       const x = 21.55 + hash01(z, k, 91) * 0.8, zz = z + (hash01(z, k, 92) - 0.5) * 0.6, h = 1.1 + hash01(z, k, 93) * 0.9;
       solid(kit, M, K.place(new THREE.ConeGeometry(0.07, h, 4, 1), x, h / 2, zz, { roll: (hash01(z, k, 94) - 0.5) * 0.3 }), k ? 0x8aa14e : 0x6f8c3e, hash01(z, k, 95));
     }
