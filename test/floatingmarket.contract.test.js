@@ -499,3 +499,109 @@ describe('Floating Market: landmark and walls', () => {
     for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
   });
 });
+
+// Beauty pass "wind and motion" (floatingmarketwind.js): the crowns, the roofs' cloth and the scenery boats move in the vertex shader; one new merged mesh of tall grass and six drifting leaves.
+describe('Floating Market: wind and motion', () => {
+  let W, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); W = await import('../src/world/floatingmarketwind.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const live = (ctx) => build(new THREE.Scene()).life({ reducedMotion: false, ...ctx });
+  it('gives the same plan and geometry every time (hash01 of the place, no random number or clock)', () => {
+    expect(JSON.stringify(W.tuftPlan())).toBe(JSON.stringify(W.tuftPlan()));
+    expect(Array.from(W.windGeometry('high').geometry.attributes.position.array)).toEqual(Array.from(W.windGeometry('high').geometry.attributes.position.array));
+    expect(readSource('src/world/floatingmarketwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(W.windAt(5)).toBe(W.windAt(5));
+    for (let t = 0; t < 200; t += 0.7) { expect(W.windAt(t)).toBeGreaterThan(0.1); expect(W.windAt(t)).toBeLessThanOrEqual(1); }
+  });
+  it('stands the grass on the lawns, inside the bounds, off every path and collider; no reed', () => {
+    const cols = P.floatingMarketColliders();
+    for (const t of W.tuftPlan()) {
+      expect(inside(t.x, t.z)).toBe(true);
+      expect(Math.abs(t.z)).toBeGreaterThan(12.8); // behind the near walk or the far walk, on the lawn
+      expect(P.onPath(t.x, t.z), `tuft on a path at ${t.x},${t.z}`).toBe(false);
+      expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.7);
+      expect(P.inWater(t.x, t.z)).toBe(false);
+      expect(cols.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < c.r + 1), `tuft in a collider at ${t.x},${t.z}`).toBe(false);
+    }
+    expect(W.reedPlan).toBeUndefined(); // no loose straws standing on the water (HQ, round two)
+    const p = W.windGeometry('high').geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { expect(inside(p.getX(i), p.getZ(i))).toBe(true); expect(p.getY(i)).toBeLessThan(4.5); expect(p.getY(i)).toBeGreaterThanOrEqual(0); }
+  });
+  it('sends each leaf from a palm crown the cat can see from the walk, a leaf 14 cm long', () => {
+    const leaves = W.leafPlan(), crowns = P.palms();
+    expect(leaves.length).toBe(6);
+    for (const l of leaves) { expect(crowns.some((c) => Math.hypot(l.x - c.x, l.z - c.z) < 2)).toBe(true); expect(l.y).toBeGreaterThan(2.5); expect(l.z).toBeLessThan(18); }
+    const g = W.windGeometry('high').geometry, w = g.attributes.aWind, p = g.attributes.position;
+    let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < p.count; i++) if (w.getW(i) > 0.5) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); }
+    expect(hi - lo).toBeGreaterThan(0.12);
+    expect(hi - lo).toBeLessThan(0.16);
+  });
+  it('caps its triangles (500, one draw call), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = W.windGeometry('high').triangles, lo = W.windGeometry('low').triangles;
+    expect(W.WIND.maxTriangles).toBeLessThanOrEqual(500);
+    expect(hi).toBeGreaterThan(300);
+    expect(hi).toBeLessThanOrEqual(W.WIND.maxTriangles);
+    expect(lo).toBeLessThanOrEqual(hi / 2);
+    expect(W.windGeometry('lite').triangles).toBe(0);
+    expect(W.windLevel(null)).toBe('high');
+    expect(W.windLevel({ name: 'low' })).toBe('low');
+    expect(W.windLevel({ rung: 3 })).toBe('low');
+    expect(W.windLevel({ bare: true })).toBe('lite');
+    expect(W.windLevel({ rung: 7 })).toBe('lite');
+    const lives = [live({ tier: null }), live({ tier: { name: 'low' } }), live({ tier: { bare: true } })];
+    expect(lives[0].windStats.drawCalls).toBe(1);
+    expect(lives[0].windStats.triangles).toBe(hi);
+    expect(lives[1].windStats.triangles).toBe(lo);
+    expect(lives[2].wind).toBeUndefined();
+    expect(lives[0].wind.castShadow).toBe(false);
+    expect(lives[0].wind.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('moves only what is drawn and not walked on: crown tips over middles, cloth hems, scenery boats; never a route pad, the walks, the bridge or the rails', () => {
+    const c = P.palms()[0], top = 3.6 * c.s;
+    expect(W.frondWeight(c.x, top, c.z)).toBeLessThan(0.2); // the crown's middle holds
+    expect(W.frondWeight(c.x + 1.6 * c.s, top - 0.2, c.z)).toBeGreaterThan(0.7); // a tip moves
+    expect(W.boatWeight(P.BRIDGE.x, 1, 0)).toBe(0);
+    for (const b of P.routeBoats().concat(P.SIDE_BOATS)) expect(W.boatWeight(b.x, 0.4, b.z), `pad at ${b.x},${b.z}`).toBe(0);
+    for (const b of P.sceneryBoats()) expect(W.boatWeight(b.x, 0.4, b.z)).toBe(1);
+    for (const x of [-30, 0, 30]) { expect(W.boatWeight(x, 0.06, P.NEAR_WALK.z)).toBe(0); expect(W.boatWeight(x, 0.06, P.FAR_WALK.z)).toBe(0); }
+    const t = P.farTrees()[0];
+    expect(W.crownWeight(t.x, 0.5, t.z)).toBe(0);
+    expect(W.crownWeight(t.x, 4.5 * t.s * 1.5, t.z)).toBeGreaterThan(0.3);
+  });
+  it('is wired into the life: the crowns, the cloth and the scenery boats get a patched copy of their material and wind uniforms that follow the clock; dispose twice puts them back', () => {
+    const scene = new THREE.Scene(), life = build(scene).life({ reducedMotion: false });
+    const fronds = scene.getObjectByName('floatingmarketb:fronds'), hulls = scene.getObjectByName('floatingmarketb:hulls'), planks = scene.getObjectByName('floatingmarketb:planks'), rails = scene.getObjectByName('floatingmarketb:rails');
+    expect(fronds.geometry.attributes.aWind).toBeDefined();
+    expect(hulls.geometry.attributes.aWind).toBeDefined();
+    expect(planks.geometry.attributes.aWind).toBeUndefined(); // the walks never move
+    expect(rails.geometry.attributes.aWind).toBeUndefined(); // nor the rails
+    expect(life.landmark.geometry.attributes.aWind).toBeDefined();
+    const cloth = Array.from({ length: life.landmark.geometry.attributes.aWind.count }, (_, i) => life.landmark.geometry.attributes.aWind.getY(i)).filter((v) => v > 0);
+    expect(cloth.length).toBeGreaterThan(20);
+    const u = life.wind.userData.wind;
+    for (let i = 0; i < 30; i++) life.update(0.1, i, { x: 0, z: 10.5 });
+    expect(u.uWindT.value).toBeGreaterThan(2.5);
+    expect(u.uWindAmp.value).toBeGreaterThan(0.3);
+    expect(u.uWindAmp.value).toBeLessThanOrEqual(1);
+    const before = fronds.material;
+    life.dispose(); life.dispose();
+    expect(fronds.material).not.toBe(before);
+    expect(fronds.material.onBeforeCompile).not.toBe(before.onBeforeCompile);
+  });
+  it('holds a pleasant still frame under reduced motion (the grass stands, nothing leans, no leaf hangs in the air) and changes nothing in LITE', () => {
+    const scene = new THREE.Scene(), life = build(scene).life({ reducedMotion: true });
+    expect(life.wind).toBeDefined();
+    expect(life.wind.userData.wind).toBeUndefined();
+    expect(scene.getObjectByName('floatingmarketb:fronds').geometry.attributes.aWind).toBeUndefined();
+    const g = life.wind.geometry.attributes, a = Array.from(g.position.array).join();
+    for (let i = 0; i < 50; i++) life.update(0.1, i, { x: 0, z: 10.5 });
+    expect(Array.from(g.position.array).join()).toBe(a);
+    for (let i = 0; i < g.aWind.count; i++) expect(g.aWind.getW(i)).toBe(0); // no leaf at all
+    expect(W.windGeometry('high', true).triangles).toBeLessThan(W.windGeometry('high').triangles);
+    life.dispose();
+    const s2 = new THREE.Scene(), l2 = build(s2).life({ reducedMotion: false, tier: { bare: true } });
+    expect(s2.getObjectByName('floatingmarketb:fronds').geometry.attributes.aWind).toBeUndefined();
+    l2.dispose();
+  });
+});
