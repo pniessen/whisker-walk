@@ -317,6 +317,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/redwoodfog/index.js',
     load: () => import('./redwoodfog/index.js'),
   },
+  // The Jammed Windmill (Tumbleford, a dev-switch world: ?tumbleford=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard.
+  tumbleford: {
+    module: 'src/placestory/tumbleford/index.js',
+    load: () => import('./tumbleford/index.js'),
+  },
   // Tufty at the Bridge (the Himalayan Trail, a dev-switch world: ?himalayantrail=1). Five steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   himalayantrail: {
     module: 'src/placestory/himalayantrail/index.js',

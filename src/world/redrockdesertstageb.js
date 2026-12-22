@@ -7,6 +7,7 @@ import { ST } from './redrockdesertstages.js';
 import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { drawStone } from './redrockdesertstone.js';
 import { litMaterial } from '../render/materials.js';
 import * as R from './redrockdesertrock.js'; // the layered sandstone (rock and bark)
 import { createRedrockdesertLife } from './redrockdesertlife.js'; import { withUndergrowth } from './redrockdesertundergrowth.js'; // the ambient animals (lazy, with this stage)
@@ -15,23 +16,6 @@ import { paintRedrockdesertGround, withRedrockdesertGround } from './redrockdese
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
 const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
-
-/** A stack of tapering bands (a butte, a pedestal): `bands` painted drums from the foot up, the last a wider flat cap. */
-function drum(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ bands, /** @type {number} */ salt, { noCast = false, sides = 9, cap = 1.0 } = {}) {
-  for (let k = 0; k < bands; k++) {
-    const y0 = (h * k) / bands, y1 = (h * (k + 1)) / bands, last = k === bands - 1;
-    const rb = r * (1.1 - 0.1 * (y0 / h)), rt = last ? r * cap : r * (1.1 - 0.1 * (y1 / h));
-    kit.put(key, M.paint, K.paint(K.place(new THREE.CylinderGeometry(rt, rb, y1 - y0, sides), x, (y0 + y1) / 2, z, { yaw: salt + k * 0.4 }), STRATA[(k + salt) % STRATA.length], hash01(x, z, salt + k) - 0.5), { noCast });
-  }
-}
-
-/** A half ring of rock: two pillars `gap` apart and a squashed torus arch over them. */
-function arch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {{ x: number, z: number, r: number }[]} */ legs, /** @type {number} */ legH, /** @type {number} */ rise, /** @type {number} */ salt, hex = STRATA[3], { noCast = false, legs: withLegs = true } = {}) {
-  const [a, c] = legs, mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, half = Math.abs(c.x - a.x) / 2;
-  if (withLegs) for (const [i, l] of legs.entries()) kit.put(key, M.paint, K.paint(K.place(new THREE.CylinderGeometry(l.r * 0.92, l.r * 1.12, legH, 8), l.x, legH / 2, l.z), STRATA[(i + salt) % 3], i * 0.4), { noCast });
-  const tube = a.r * 0.8; // thinner than the leg tops, so the arch and its legs share no vertex (they are two pieces to the eye and to test/solidprops.test.js)
-  kit.put(key, M.paint, K.paint(K.place(new THREE.TorusGeometry(half, tube, 6, 22, Math.PI), mx, legH, mz, { sy: rise / half }), hex, 0.3), { noCast });
-}
 
 function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.rimRocks().forEach((c, i) => {
@@ -43,27 +27,14 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
 }
 
-function drawButtes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.BUTTES.forEach((t, i) => kit.put('buttes', M.paint, R.mass(t.x, 0, t.z, t.r * 0.86, t.h, R.butteSteps(10 + i), R.BEDS.cap, { n: 8, salt: 10 + i, ax: 1.08, az: 0.94, yaw: 0.5 + i * 1.3, lump: 0.1 })));
-}
 
 function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const F = P.FINS, len = Math.abs(F.maxZ - F.minZ) + F.w, cz = (F.minZ + F.maxZ) / 2;
   F.cols.forEach((x, i) => kit.put('fins', M.paint, R.fin(x, cz, F.w, len, F.h + 0.02, 30 + i))); // courses of sandstone, flat on top (the hop gaps are a later slice)
 }
 
-function drawArches(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  arch(kit, M, 'arches', [...P.FREESTANDING_ARCH.legs], 3.2, P.FREESTANDING_ARCH.span / 2 + 0.1, 1, P.LOOK.arch);
-  arch(kit, M, 'arches', [...P.LONG_SPAN.legs], 5.5, 6.5, 2, P.LOOK.span); // the thin arch: 38 m wide and low, the path runs under it
-  const [a, c] = P.DOUBLE_ARCH.legs;
-  arch(kit, M, 'arches', [a, c], 2.2, 1.6, 0, P.LOOK.arch);
-  arch(kit, M, 'arches', [{ ...a, z: a.z - 0.7 }, { ...c, z: c.z - 0.7 }], 2.2, 2.3, 1, STRATA[4], { legs: false }); // its twin, a little behind and taller, on the same two legs
-}
-
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const B = P.BALANCED_ROCK;
-  kit.put('rocks', M.paint, R.mass(B.x, 0, B.z, B.r * 0.72, 2.6, R.PEDESTAL, R.BEDS.cap, { n: 10, salt: 3, lump: 0.07 })); // the pedestal
-  kit.put('rocks', M.paint, R.mass(B.x, 2.6, B.z, 1.55, 2.0, R.BOULDER, R.BEDS.cap, { n: 12, salt: 4, ax: 1.1, az: 0.92, lump: 0.1 })); // the boulder balanced on it
+  drawStone(kit, M); // the buttes, arches and Balanced Rock (redrockdesertstone.js)
   const S = P.SUNSET_ROCK; // the knoll to sit beside and look from
   kit.put('rocks', M.paint, R.mass(S.x, 0, S.z, S.r * 0.95, S.h, R.KNOLL, R.BEDS.cap, { n: 12, salt: 5, ax: 1.1, az: 0.9, lump: 0.1 }));
   const F = P.FRAME_STONE; // the worn stone to sit on (its top is only seat-high; it is not a perch for the plan)
@@ -119,9 +90,7 @@ ST.b = Object.freeze({
     const M = K.hollowMaterials();
     const kit = K.createKit('redrockdesertb');
     drawRim(kit, M);
-    drawButtes(kit, M);
     drawFins(kit, M);
-    drawArches(kit, M);
     drawStones(kit, M);
     drawCairns(kit, M);
     drawPlants(kit, M);

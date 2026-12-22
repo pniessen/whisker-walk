@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Moor, rock and bark beauty pass: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built Moor drawn with the game's renderer settings, rig, cat and follow camera (src/player.js), one frame per picture; the "air-" and "close-" spots are a free camera.
+     Driven by tools/verify/moor-rock-and-bark-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill, assignShadowCasters } from '/src/render/rig.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/moor.js';
+  import { FLAT_GROUND } from '/src/ground.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const wind = createWind({ reducedMotion: true });
+  const area = build(scene, { water: { quality: { name: 'high', envIntensity: 0.45 }, reducedMotion: true }, wind });
+  if (new URLSearchParams(location.search).has('off')) scene.getObjectByName('moor-rb:rock')?.removeFromParent(); // ?off=1: the Moor without the rock pass (for the before pictures)
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  assignShadowCasters(scene);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = FLAT_GROUND;
+
+  const W = 90, E = -90, N = 0, S = 180; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'path-tor-east': [33, -8, E], 'path-high-tor': [-7, -33, W], 'path-tor-south': [10, 7, S], 'path-tor-north': [14, -26, -38],
+    'cat-tor-east': [36.5, -8.5, E], 'cat-high-tor': [-11, -34, W],
+    'close-tor-east': { eye: [38.6, 1.2, -5.2], at: [42, 0.8, -6] },
+    'close-high-tor': { eye: [-15.6, 1.4, -33], at: [-19, 1.3, -35] },
+    'close-tor-south': { eye: [9.2, 1.2, 14.8], at: [12, 0.7, 18] },
+    'air-tor-east': { eye: [30, 9, 8], at: [42, 0, -6] }, 'air-high-tor': { eye: [-6, 8, -22], at: [-19, 0.5, -35] },
+  };
+
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    if (!Array.isArray(s)) {
+      cat.visible = false;
+      camera.position.set(...s.eye); camera.lookAt(...s.at);
+      renderer.render(scene, camera);
+      return name;
+    }
+    cat.visible = name.startsWith('cat-');
+    const [x, z, deg] = s;
+    player.setAvatar(cat, 3.5);
+    player.setGround(ground);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, [], area.bounds, []); cat.position.y = 0; }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

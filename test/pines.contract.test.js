@@ -572,10 +572,11 @@ describe('the Pines first view', () => {
   });
 
   it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', async () => {
+    for (let n = 0; n < 200 && !ON.scene.getObjectByName('island:ground'); n++) await new Promise((r) => setTimeout(r, 20)); // the island's ground (islandground.js) is the place's, not the life's: let it land first
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
     expect(ON.scene.children.length).toBe(before + 8); // the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the island bank's weed, lilies and rings (islandnature.js)
-    await new Promise((r) => setTimeout(r, 30)); // the birds are their own lazy file
+    for (let n = 0; n < 200 && ON.scene.children.length < before + 10; n++) await new Promise((r) => setTimeout(r, 20)); // the birds are their own lazy file
     expect(ON.scene.children.length).toBe(before + 10); // the life's own, the birds and the insects, the drifts, the first view, the wind's leaves, the water's banks and lilies and the island bank's weed, lilies and rings
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
