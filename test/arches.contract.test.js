@@ -7,7 +7,7 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
-import { layeredFin, layeredColumn, weather } from '../src/world/archesrock.js';
+import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
 
 stubCanvasDocument();
 const { loadArchesStages } = await import('../src/world/archesstages.js');
@@ -469,7 +469,7 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     });
   });
   it('keeps Balanced Rock\'s pedestal inside its collider and its boulder on top', () => {
-    const R = P.BALANCED_ROCK, ped = box(layeredColumn(R.x, R.z, 1.55, 1.15, R.pedestal, 4, { band: 0.9, amp: 0.1, sides: 16, ctrl: 0.45 }));
+    const R = P.BALANCED_ROCK, ped = box(pedestalColumn(R.x, R.z, 1.5, 0.82, R.pedestal, 4, { band: 0.55 }));
     expect(Math.max(R.x - ped.min.x, ped.max.x - R.x, R.z - ped.min.z, ped.max.z - R.z)).toBeLessThanOrEqual(1.6 * 1.25);
     expect(ped.max.y).toBeLessThanOrEqual(R.pedestal + 0.2);
   });

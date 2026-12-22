@@ -8,7 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
 import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
-import { weather, layeredFin, layeredColumn, chipRock, roughArch } from './archesrock.js';
+import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
 const L = P.LOOK;
 const STONE = 0xc4764c; // the fallen blocks and cairns: a little lighter than the fins
@@ -23,8 +23,8 @@ function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawBalancedRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const { x, z, boulder, pedestal } = P.BALANCED_ROCK;
-  const neck = layeredColumn(x, z, 1.55, 1.15, pedestal, 4, { band: 0.9, amp: 0.1, sides: 16, ctrl: 0.45 }); // a pedestal in beds: wide foot, slim neck, a flare under the boulder
-  kit.put('balance', M.paint, weather(neck, L.rock, L.rockShade, 4, { band: 0.6 }));
+  const neck = pedestalColumn(x, z, 1.5, 0.82, pedestal, 4, { band: 0.55 }); // one uneven column, narrowing to the top, the rock beds cut into its surface
+  kit.put('balance', M.paint, weather(neck, L.rock, L.rockShade, 4, { band: 0.4 }));
   kit.put('balance', M.paint, weather(layeredColumn(x + 0.1, z, 0.8, 0.7, boulder * 0.92, 9, { band: 0.6, amp: 0.1, sides: 12, y0: pedestal - 0.15, rx: 1.05, ctrl: 0.9, bulge: 0.78 }), 0xc26a44, L.rockShade, 9, { band: 0.45 })); // the 3 m boulder, in beds
 }
 

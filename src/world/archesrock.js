@@ -135,6 +135,39 @@ export function layeredColumn(/** @type {number} */ x, /** @type {number} */ z, 
   return g.toNonIndexed();
 }
 
+/** One uneven stone column that narrows toward its top (Balanced Rock's pedestal): no collars. The outline is a smooth, wandering profile (leaning a little, lumpy round the girth, a soft bulge or two),
+ *  and the rock beds are cut INTO that surface as shallow grooves (soft beds worn back a few centimetres, hard beds proud), so the whole thing reads as one eroded stem. Never wider than `rmax`. */
+export function pedestalColumn(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ h, /** @type {number} */ salt, { band = 0.55, sides = 20, rmax = 1.58, rings = 30 } = {}) {
+  const e = beds(h, band, salt), sinkIn = 0.5; // the foot is buried: the ground hides its lowest ring
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const tri = [];
+  for (let yi = 0; yi <= rings; yi++) {
+    const t = yi / rings, y = t * h, taper = r1 + (r0 - r1) * Math.pow(1 - t, 1.35); // narrows toward the top, fastest low down, then a slim neck
+    const neck = 1 - 0.1 * Math.exp(-(((t - 0.62) / 0.14) ** 2)) + 0.07 * Math.exp(-(((t - 0.3) / 0.12) ** 2)); // a waist high up and a bulge low down: not a straight cone
+    let bk = 0; while (bk < e.length - 2 && y > e[bk + 1]) bk++;
+    const f = (y - e[bk]) / Math.max(0.05, e[bk + 1] - e[bk]), soft = hash01(bk, salt, 2), groove = 0.1 * soft * (Math.sin(Math.PI * Math.min(1, Math.max(0, f))) ** 0.6) + (f > 0.92 ? 0.03 : 0); // each bed worn back in the middle, a lip under the next
+    const lean = 0.18 * Math.sin(t * 2.3 + salt) * t, lx = x + lean, lz = z + 0.12 * Math.sin(t * 1.7 + salt * 2) * t;
+    for (let a = 0; a < sides; a++) {
+      const ang = (a / sides) * Math.PI * 2, c = Math.cos(ang), s = Math.sin(ang);
+      const lump = 1 + 0.16 * (n1(ang * 1.1 + t * 3.1 + salt, salt + 40) - 0.5) * 2 + 0.07 * (n1(ang * 3.3 - t * 7, salt + 41) - 0.5) * 2; // uneven round the girth, differently at each height
+      const rad = Math.min(rmax, taper * neck * lump * (1 - groove) * (yi === 0 ? 1.04 : 1));
+      pos.push(lx + c * rad, y - (yi === 0 ? sinkIn : 0), lz + s * rad);
+    }
+  }
+  for (let yi = 0; yi < rings; yi++) for (let a = 0; a < sides; a++) {
+    const p = yi * sides + a, q = yi * sides + ((a + 1) % sides), s = (yi + 1) * sides + a, u = (yi + 1) * sides + ((a + 1) % sides);
+    tri.push(p, s, q, q, s, u);
+  }
+  const top = pos.length / 3; // a closed, slightly domed seat: the boulder rests on it
+  pos.push(x, h + 0.05, z);
+  const last = rings * sides;
+  for (let a = 0; a < sides; a++) tri.push(last + a, top, last + ((a + 1) % sides));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(tri);
+  return g.toNonIndexed();
+}
+
 /** A broken boulder: its top cut flat and tipped, its sides stepped in beds, its corners chipped. Moves vertices of `geo` (a blob on the ground at (cx, cz)); no new triangles. */
 export function chipRock(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ salt, { band = 0.32, amp = 0.11 } = {}) {
   const p = geo.attributes.position;
