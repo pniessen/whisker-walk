@@ -89,7 +89,7 @@ export function addSway(/** @type {THREE.Mesh} */ mesh, /** @type {ReturnType<ty
   ${cloth ? `transformed.xz += wd * lean * 0.12 * flut;
   transformed.y += sin(ph * 1.3 + transformed.x * 0.5) * aSway * uWindAmp * 0.07;
   transformed.z += sin(ph * 0.8 + 1.1) * aSway * uWindAmp * 0.1;` : crown ? `transformed.xz += wd * lean * 0.8 * flut;
-  transformed.y += sin(ph * 0.7 + transformed.z * 0.4) * aSway * uWindAmp * 0.14;` : `transformed.xz += wd * lean * 0.9 * flut;
+  transformed.y += sin(ph * 0.7 + transformed.z * 0.4) * aSway * uWindAmp * 0.14;` : `transformed.xz += wd * lean * 0.5 * flut;
   transformed.xz += vec2(-wd.y, wd.x) * sin(ph * 1.4 + 2.0) * aSway * uWindAmp * 0.07;
   transformed.y -= lean * lean * 0.2;`}
 }`);
@@ -121,10 +121,10 @@ export function driftClear(/** @type {number} */ x, /** @type {number} */ z) {
   return true;
 }
 
-/** One dry leaf: a folded diamond (4 triangles) about 0.22 m long. */
+/** One dry leaf: a folded diamond (4 triangles) about 0.135 m long (12 to 15 cm with the instance scale). */
 function leafGeometry() {
   const g = new THREE.BufferGeometry();
-  const F = [0, 0.015, -0.11], K = [0, 0.015, 0.11], Rr = [0.04, 0, 0.01], L = [-0.04, 0, 0.01], C = [0, -0.008, 0.02]; // the two tips, the two edges and the fold
+  const F = [0, 0.01, -0.0675], K = [0, 0.01, 0.0675], Rr = [0.025, 0, 0.006], L = [-0.025, 0, 0.006], C = [0, -0.008, 0.02]; // the two tips, the two edges and the fold
   const v2 = [...F, ...Rr, ...C, ...C, ...Rr, ...K, ...F, ...C, ...L, ...C, ...K, ...L];
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v2), 3));
   g.computeVertexNormals();
@@ -152,7 +152,7 @@ export function createSavannaWind(/** @type {{ scene: THREE.Scene, reducedMotion
       driftPos(i, t, cx, cz, pos);
       dummy.position.set(pos.x, pos.y, pos.z);
       dummy.rotation.set(Math.sin(pos.spin * 0.7) * 0.8, pos.spin, Math.cos(pos.spin * 0.9) * 0.8);
-      dummy.scale.setScalar(!driftClear(pos.x, pos.z) ? 0 : (0.75 + hash01(i, 7, 91) * 0.5) * clamp01((Math.min(Math.hypot(pos.x - camX, pos.z - camZ), Math.hypot(pos.x - cx, pos.z - cz) + 1) - 3.5) / 3)); // (a bit within 3.5 m of the camera shrinks away: never a big shard across the picture)
+      dummy.scale.setScalar(!driftClear(pos.x, pos.z) ? 0 : (0.9 + hash01(i, 7, 91) * 0.2) * clamp01((Math.min(Math.hypot(pos.x - camX, pos.z - camZ), Math.hypot(pos.x - cx, pos.z - cz) + 1) - 3.5) / 3)); // (a bit within 3.5 m of the camera shrinks away: never a big shard across the picture)
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
