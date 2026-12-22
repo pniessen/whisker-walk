@@ -628,3 +628,58 @@ describe('Fjord Harbour: the big plants (beauty pass, spruce groves beside the p
     expect(still.scene.children).toHaveLength(2); // the trees' two groups stay, as the place's own pieces do
   });
 });
+
+// ---- beauty pass: the first view (src/world/fjordfirst.js) ---------------------------------------------------------------------------------------------------------------------
+import * as FV from '../src/world/fjordfirst.js';
+
+describe('Fjord Harbour: the first view (beauty pass)', () => {
+  const built = (/** @type {object | undefined} */ opts) => { const s = new THREE.Scene(); build(s, opts); return s; };
+  const ground = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('fjordb:tufts'));
+  const tris = (/** @type {THREE.Scene} */ s) => ground(s).geometry.attributes.position.count / 3; // (the meadow tufts' one mesh: the tufts plus the first view)
+  const plan = FV.firstPlan();
+  it('is the same every walk: the plan and the geometry are seeded, nothing reads a clock or a random number', () => {
+    expect(JSON.stringify(FV.firstPlan())).toBe(JSON.stringify(plan));
+    expect(Array.from(ground(built(undefined)).geometry.attributes.position.array)).toEqual(Array.from(ground(built(undefined)).geometry.attributes.position.array));
+    expect(readSource('src/world/fjordfirst.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stands inside the place, off every path, out of the water and clear of every collider', () => {
+    expect(plan.reeds.length).toBeGreaterThanOrEqual(4);
+    expect(plan.reeds.length).toBeLessThanOrEqual(FV.FIRST_CAPS.reeds);
+    expect(plan.patches.length).toBeGreaterThanOrEqual(2);
+    expect(plan.patches.length).toBeLessThanOrEqual(FV.FIRST_CAPS.patches);
+    for (const p of [...plan.reeds, ...plan.patches]) {
+      expect(Math.abs(p.x)).toBeLessThan(B.maxX - 1);
+      expect(p.z).toBeGreaterThan(B.minZ);
+      expect(p.z).toBeLessThan(B.maxZ - 1);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.5);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + 0.6);
+    }
+  });
+  it('adds no draw call: it rides in the meadow tufts one non-casting mesh, under its own triangle cap, every vertex finite and inside the place', () => {
+    const s = built(undefined), m = ground(s);
+    expect(m).toBeTruthy();
+    expect(s.children.filter((c) => c.name === 'fjordb:tufts')).toHaveLength(1);
+    expect(s.getObjectByName('fjord:firstview')).toBeUndefined();
+    expect(m.castShadow).toBe(false);
+    expect(m.userData.noCast).toBe(true);
+    expect(FV.firstTriangles(1)).toBeGreaterThan(300);
+    expect(FV.firstTriangles(1)).toBeLessThanOrEqual(FV.FIRST_CAPS.triangles);
+    const a = m.geometry.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) {
+      expect([a[i], a[i + 1], a[i + 2]].every(Number.isFinite)).toBe(true);
+      expect(Math.abs(a[i])).toBeLessThanOrEqual(B.maxX);
+      expect(a[i + 1]).toBeGreaterThanOrEqual(-0.05);
+      expect(a[i + 1]).toBeLessThanOrEqual(2.5);
+    }
+  });
+  it('draws half on LOW, none on LITE, and the same still frame under reduced motion', () => {
+    const full = tris(built(undefined)), add = FV.firstTriangles(1);
+    expect(FV.firstTriangles(0.5)).toBeLessThanOrEqual(Math.ceil(add * 0.6));
+    expect(FV.firstTriangles(0.5)).toBeGreaterThan(0);
+    expect(tris(built({ water: { quality: { name: 'low' } } }))).toBe(full - add + FV.firstTriangles(0.5));
+    expect(tris(built({ water: { quality: { name: 'lite' } } }))).toBe(full - add); // LITE: none of it, the tufts stay
+    expect(tris(built({ water: { reducedMotion: true } }))).toBe(full);
+    expect(readSource('src/world/fjordfirst.js')).not.toMatch(/requestAnimationFrame|\.update\s*=|uTime|clock/i);
+  });
+});

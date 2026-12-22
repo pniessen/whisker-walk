@@ -9,7 +9,7 @@ import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js';
 import { drawGround } from './fjordground.js';
-import { drawFjordTrees, withFjordTrees } from './fjordtrees.js';
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { firstGeometry } from './fjordfirst.js';
 
 /** The trees of the world now standing (drawn with the place, moved by its life). */
 let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
@@ -104,7 +104,7 @@ function drawEast(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 function drawScatter(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   P.shoreChain().forEach((c, i) => {
     if (i % 2 || Math.abs(c.x) < 2.6 && c.z > 40) return; // none under the jetty's deck
-    kit.put('shore', M.paint, K.paint(K.blob(c.x, 0.05, c.z, 0.85, 301 + (i % 7), { detail: 0, squash: 0.55 }), i % 4 ? 0x6f7784 : 0x7b8390, hash01(c.x, c.z, 302) - 0.5));
+    kit.put('shore', M.paint, K.paint(K.blob(c.x, 0.02, c.z, 0.6 + 0.7 * hash01(c.z, c.x, 303), 301 + (i % 7), { detail: 0, squash: 0.4 + 0.3 * hash01(c.x, c.z, 304) }), i % 4 ? 0x6f7784 : 0x7b8390, hash01(c.x, c.z, 302) - 0.5));
   });
   for (const s of P.shoreStones()) kit.put('shore', M.paint, K.paint(K.blob(s.x, 0.15, s.z, 0.5 * s.s, 311, { detail: 1, squash: 0.7 }), 0x8a8a82, s.s));
   for (const t of P.grassTufts()) {
@@ -120,7 +120,7 @@ ST.b = Object.freeze({
     drawJetty(kit, M);
     drawShelf(kit, M);
     drawEast(kit, M);
-    drawScatter(kit, M);
+    drawScatter(kit, M); const reeds = firstGeometry(tier); if (reeds) kit.put('tufts', M.paint, reeds, { noCast: true }); // the first view's reeds and flowers: the meadow's tufts bucket, no new draw (fjordfirst.js)
     addKit(scene, kit);
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
     drawRockBark(scene);
