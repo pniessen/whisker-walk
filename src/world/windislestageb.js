@@ -103,5 +103,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: (/** @type {any} */ ctx) => addRockBark(createWindisleLife(ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js)
+  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addRockBark(createWindisleLife(ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js)
 });

@@ -27,7 +27,8 @@ export function rockBarkLevel(/** @type {Tier} */ tier) {
 
 /** A growing list of triangles with a colour at every corner; `quad` turns itself to face the `up` hint so every piece is lit from the outside. */
 function soup() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const tri = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {number[]} */ ca, /** @type {number[]} */ cb, /** @type {number[]} */ cc, /** @type {V3} */ out) => {
     const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const flip = nx * out[0] + ny * out[1] + nz * out[2] < 0;
@@ -241,7 +242,7 @@ export function rockBarkGeometry(/** @type {string} */ level) {
 }
 
 /** Adds the rock and bark to a life object (windislelife.js's) by chaining dispose onto it and keeping every other member. LITE adds nothing. */
-export function addRockBark(/** @type {any} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx) {
+export function addRockBark(/** @type {{ group?: THREE.Object3D, dispose(): void }} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx) {
   const level = rockBarkLevel(ctx?.tier);
   const scene = life?.group?.parent;
   if (level === 'lite' || !scene) return life; // it joins the scene beside the life's group (not inside it: the life holds animals only)
