@@ -7,12 +7,14 @@
 
 import * as P from './snowvilleplan.js';
 import { mulberry32 } from '../rng.js';
+import { skihillOn } from '../skihillflag.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const fall = (d, r) => clamp01(1 - d / r);
 
 let _firs = /** @type {ReturnType<typeof P.scatterFirs> | null} */ (null);
-const firs = () => (_firs ??= P.scatterFirs().filter((k) => !k.rim));
+let _firsHill = false; // (the list depends on the ski hill's switch, which a test may flip between builds)
+const firs = () => { if (!_firs || _firsHill !== skihillOn()) { _firsHill = skihillOn(); _firs = P.scatterFirs().filter((k) => !k.rim); } return _firs; };
 
 // A cottage's own frame: where (x, z) lies by its door (lx across, lz out from the door side), as a distance outside the footprint.
 function cottageFrame(c, x, z) {
