@@ -75,7 +75,7 @@ describe('the landscape map data', () => {
       const [, x, y] = PLACES[id];
       expect(distToLine([x, y], coastLine), id).toBeLessThanOrEqual(260);
     }
-    for (const id of ['river', 'bamboo', 'floatingmarket', 'mangrove']) {
+    for (const id of ['river', 'bamboo', 'floatingmarket', 'mangroveboardwalk']) {
       const [, x, y] = PLACES[id];
       const d = Math.min(distToLine([x, y], coastLine), ...RIVERS.map((r) => distToLine([x, y], r)));
       expect(d, id).toBeLessThanOrEqual(420);
