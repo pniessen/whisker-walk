@@ -571,9 +571,10 @@ describe('the Pines first view', () => {
     still.fv.dispose(); live.fv.dispose();
   });
 
-  it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', () => {
+  it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', async () => {
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
+    await new Promise((r) => setTimeout(r, 30)); // the birds are their own lazy file
     expect(ON.scene.children.length).toBe(before + 8); // the life's own, the birds and the insects, the drifts, the first view, the wind's leaves and the water's banks and lilies
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
@@ -712,7 +713,7 @@ describe('the Pines undergrowth drifts', () => {
 describe('the Pines birds and insects', () => {
   let ON;
   const { birdPlacements, birdOk, BIRDS, HOMES } = pinesbirds;
-  const life = (tier, reducedMotion = false) => ON.area.life({ tier: tier === 'lite' ? { name: 'low', rung: 5, bare: true } : tier === 'low' ? { name: 'low', rung: 3 } : { name: 'high', rung: 0 }, reducedMotion });
+  const life = async (tier, reducedMotion = false) => { const l = ON.area.life({ tier: tier === 'lite' ? { name: 'low', rung: 5, bare: true } : tier === 'low' ? { name: 'low', rung: 3 } : { name: 'high', rung: 0 }, reducedMotion }); await new Promise((r) => setTimeout(r, 30)); return l; }; // the birds are their own lazy file
   const groups = (scene) => scene.children.filter((c) => c.name === 'pines:birds' || c.name === 'pines:insects');
   const trisOf = (scene) => groups(scene).reduce((n, g) => { g.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count ?? 1); }); return n; }, 0);
   const drawsOf = (scene) => groups(scene).reduce((n, g) => { g.traverse((o) => { if (o.isMesh) n++; }); return n; }, 0);
@@ -735,8 +736,8 @@ describe('the Pines birds and insects', () => {
     }
   });
 
-  it('HIGH is two draws within 4,000 triangles; LOW draws fewer; LITE none', () => {
-    const hi = life('high');
+  it('HIGH is two draws within 4,000 triangles; LOW draws fewer; LITE none', async () => {
+    const hi = await life('high');
     expect(groups(ON.scene)).toHaveLength(2);
     expect(drawsOf(ON.scene)).toBe(2);
     const t = trisOf(ON.scene);
@@ -744,24 +745,24 @@ describe('the Pines birds and insects', () => {
     expect(t).toBeLessThanOrEqual(4000);
     hi.dispose();
     expect(groups(ON.scene)).toHaveLength(0);
-    const lo = life('low');
+    const lo = await life('low');
     expect(trisOf(ON.scene)).toBeGreaterThan(0);
     expect(trisOf(ON.scene)).toBeLessThan(t);
     lo.dispose();
-    const lite = life('lite');
+    const lite = await life('lite');
     expect(groups(ON.scene)).toHaveLength(0);
     expect(() => { lite.update(0.016, 3, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
   });
 
-  it('reduced motion holds one still frame; the clock moves the birds otherwise', () => {
+  it('reduced motion holds one still frame; the clock moves the birds otherwise', async () => {
     const pos = (scene) => groups(scene).map((g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o.matrixWorld.elements.join()); else out.push(o.position.toArray().join()); }); return out.join('|'); }).join('#');
-    const still = life('high', true);
+    const still = await life('high', true);
     still.update(0.1, 1, { x: -26, z: 40 });
     const a = pos(ON.scene);
     still.update(0.1, 9, { x: -26, z: 40 });
     expect(pos(ON.scene)).toBe(a);
     still.dispose();
-    const live = life('high');
+    const live = await life('high');
     expect(() => { live.update(0.1, 2.5, { x: -26, z: 40 }); live.update(0.1, 7, { x: -26, z: 40 }); }).not.toThrow();
     live.dispose();
   });

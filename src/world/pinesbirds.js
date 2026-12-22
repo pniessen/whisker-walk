@@ -32,15 +32,15 @@ export const birdOk = (trees, paths, fits) => (/** @type {number} */ x, /** @typ
 
 /**
  * Where the five birds start: siskins spread over a loose group (a body's length or more apart), the jay alone; each moved to the nearest allowed spot on a seeded ring if its first choice is refused.
- * @param {(x: number, z: number) => boolean} ok @returns {{ kind: 'songbird' | 'crow', x: number, z: number, yaw: number, look: typeof SISKIN }[]}
+ * @param {(x: number, z: number) => boolean} ok @returns {{ kind: 'songbird' | 'crow', x: number, z: number, yaw: number, look: { size: number, colours: number[], beakColour: number, legColour: number } }[]}
  */
 export function birdPlacements(ok) {
-  /** @type {{ kind: 'songbird' | 'crow', x: number, z: number, yaw: number, look: typeof SISKIN }[]} */ const out = [];
-  const put = (/** @type {'songbird' | 'crow'} */ kind, /** @type {readonly number[]} */ home, /** @type {number} */ n, /** @type {typeof SISKIN} */ look, /** @type {number} */ salt) => {
+  /** @type {{ kind: 'songbird' | 'crow', x: number, z: number, yaw: number, look: { size: number, colours: number[], beakColour: number, legColour: number } }[]} */ const out = [];
+  const put = (/** @type {'songbird' | 'crow'} */ kind, /** @type {readonly number[]} */ home, /** @type {number} */ n, /** @type {{ size: number, colours: number[], beakColour: number, legColour: number }} */ look, /** @type {number} */ salt) => {
     for (let k = 0; k < 40 && out.filter((b) => b.look === look).length < n; k++) {
       const a = hash01(home[0] + k, home[1], salt) * Math.PI * 2, r = (0.6 + hash01(home[1], home[0] + k, salt + 1)) * home[2] * 0.5;
-      const x = Math.round((home[0] + Math.cos(a) * r) * 100) / 100, z = Math.round((home[1] + Math.sin(a) * r) * 100) / 100;
-      if (ok(x, z) && out.every((b) => Math.hypot(b.x - x, b.z - z) >= 0.9)) out.push({ kind, x, z, yaw: Math.round(hash01(x, z, salt + 2) * 628) / 100, look });
+      const x = home[0] + Math.cos(a) * r, z = home[1] + Math.sin(a) * r;
+      if (ok(x, z) && out.every((b) => Math.hypot(b.x - x, b.z - z) >= 0.9)) out.push({ kind, x, z, yaw: hash01(x, z, salt + 2) * 6.28, look });
     }
   };
   put('songbird', HOMES.siskins, 2, SISKIN, 71);
@@ -73,7 +73,6 @@ export function createPinesBirds({ scene, trees, paths, fits, anemones, tier, re
   for (const p of parts) { p.object.userData.noCast = true; scene.add(p.object); }
   return {
     parts,
-    info: { triangles: parts.reduce((s, p) => s + p.info.triangles, 0), drawCalls: parts.reduce((s, p) => s + p.info.drawCalls, 0) },
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of parts) p.update(t, cat ?? null); },
     dispose() { for (const p of parts) { scene.remove(p.object); p.dispose(); } parts.length = 0; },
   };
