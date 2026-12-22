@@ -37,7 +37,7 @@ export function growsAt(/** @type {number} */ x, /** @type {number} */ z) {
 const AREA = Object.freeze({ minX: -4.6, maxX: 4.6, minZ: -16, maxZ: 25 });
 /** The kit's own options for the meadow, as data (a test and the pictures read the same spots through `meadowPlacements`). */
 export function meadowOptions() {
-  return { area: AREA, ok: growsAt, count: UG.tufts, edge: 0.8, flowers: 0.75, colours: [...COLOURS], grass: GRASS, seedColours: [...SEEDS], height: 1.15, seed: 29 };
+  return { area: AREA, ok: growsAt, count: UG.tufts, edge: 0.8, flowers: 0.75, colours: [...COLOURS], grass: GRASS, seedColours: [...SEEDS], height: 1, seed: 29 };
 }
 
 /** The undergrowth: `{ objects, update, dispose, info }`. `tier`: the world's tier (LITE draws nothing). */
