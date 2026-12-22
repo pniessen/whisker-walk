@@ -1,7 +1,7 @@
 // =============================================================================
 // TINYTOWN (slice 1: the place). The cat has shrunk to a toy and stands on a giant train table: 64 x 44 m of green felt with a wooden rim and a toy picket, four stations on a loop railway, two hills,
 // a toy forest with its hollow log, a pond with a plank bridge and fourteen painted houses, under a cream ceiling with one big round lamp. Behind ?tinytown=1 only: no catalog row, no map place, no gate,
-// no walk count. Walkable and nothing alive: the train, the wind-up engine, the story and the jobs are later slices (docs/superpowers/specs/2026-12-08-tinytown-design.md). Every number is the plan's
+// no walk count. Walkable, with a little toy life (slice 2: tinytownlife.js, lazy); the train, the story and the jobs are later slices (docs/superpowers/specs/2026-12-08-tinytown-design.md). Every number is the plan's
 // (tinytownplan.js) or the ground's (tinytownground.js); the drawn table is the lazy stage (tinytownstageb.js). Always the same bright room light (the walk's "evening" switch: no weather).
 // Draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
@@ -66,7 +66,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...TINYTOWN_LIGHT },
       evening: true, // the walk's one switch for "no weather": the room's lamp is the place's own light
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
