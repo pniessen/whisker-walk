@@ -7,7 +7,7 @@ import * as P from './graniteplan.js';
 import * as K from './hollowkit.js';
 import { graniteMaterials, addKit } from './granitewall.js';
 import { hash01 } from './hashmath.js';
-import { graniteBoulder, graniteRockMaterial } from './graniterock.js';
+import { graniteBoulder, graniteRockMaterial } from './graniterock.js'; import { litShade } from './granitelight.js';
 
 const SAND = 0xb09f84, WOOD = 0x7a5430;
 const PINE = [0x2f6b3b, 0x3a7a43, 0x2a5e36, 0x44854b];
@@ -99,10 +99,10 @@ function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {
 function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.GROVE.forEach((g, i) => {
     const mid = g.h * 0.5;
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.0, g.r * 1.28, mid, 9, 1, true), g.x, mid / 2, g.z), 0x8c4a30, hash01(g.x, g.z, 3) - 0.5));
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 0.62, g.r * 1.0, g.h - mid, 9, 1, true), g.x, mid + (g.h - mid) / 2, g.z), 0x9a5a3a, hash01(g.x, g.z, 4) - 0.5));
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.28, g.r * 1.45, 1.4, 9, 1, true), g.x, 0.7, g.z), 0x7a3f2a, 0)); // the root flare
-    [[g.h - 1.5, 4.4, 8], [g.h + 3.2, 3.3, 7], [g.h + 7, 2.1, 6]].forEach(([y, r, h], k) => kit.put('trees', M.paint, K.paint(K.place(new THREE.ConeGeometry(r, h, 8, 1, true), g.x, y, g.z), 0x2d5a36, i * 0.2 + k * 0.15)));
+    kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.0, g.r * 1.28, mid, 9, 1, true), g.x, mid / 2, g.z), 0x8c4a30, hash01(g.x, g.z, 3) - 0.5), 0.5, 1.08, 0.34));
+    kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.CylinderGeometry(g.r * 0.62, g.r * 1.0, g.h - mid, 9, 1, true), g.x, mid + (g.h - mid) / 2, g.z), 0x9a5a3a, hash01(g.x, g.z, 4) - 0.5), 0.72, 1.2, 0.34));
+    kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.28, g.r * 1.45, 1.4, 9, 1, true), g.x, 0.7, g.z), 0x7a3f2a, 0), 0.45, 0.85, 0.3)); // the root flare
+    [[g.h - 1.5, 4.4, 8], [g.h + 3.2, 3.3, 7], [g.h + 7, 2.1, 6]].forEach(([y, r, h], k) => kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.ConeGeometry(r, h, 8, 1, true), g.x, y, g.z), 0x2d5a36, i * 0.2 + k * 0.15), 0.55, 1.25, 0.2)));
   });
 }
 
@@ -110,7 +110,7 @@ function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 function pine(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ tone) {
   const col = PINE[Math.floor(tone * PINE.length) % PINE.length];
   kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.4 * s, 6, 1, true), x, 1.2 * s, z), 0x5a3f28, 0));
-  [[2.6, 1.8, 3.8], [4.5, 1.45, 3.4], [6.2, 1.0, 3]].forEach(([y, r, h], k) => kit.put('trees', M.paint, K.paint(K.place(new THREE.ConeGeometry(r * s, h * s, 7, 1, true), x, (y + h / 2 - 0.4) * s, z), col, (tone - 0.5) * 0.5 + k * 0.1)));
+  [[2.6, 1.8, 3.8], [4.5, 1.45, 3.4], [6.2, 1.0, 3]].forEach(([y, r, h], k) => kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.ConeGeometry(r * s, h * s, 7, 1, true), x, (y + h / 2 - 0.4) * s, z), col, (tone - 0.5) * 0.5 + k * 0.1), 0.52, 1.28, 0.22)));
 }
 
 function drawTrees(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {

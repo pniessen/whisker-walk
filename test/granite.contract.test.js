@@ -11,6 +11,7 @@ const { loadGraniteStages } = await import('../src/world/granitestages.js');
 await loadGraniteStages();
 const { build } = await import('../src/world/granite.js');
 const W = await import('../src/world/granitewings.js');
+const LT = await import('../src/world/granitelight.js');
 const rockMod = await import('../src/world/graniterock.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
@@ -684,7 +685,7 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
     expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
     expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
-    expect(a.scene.children.length).toBe(a.base + 5); // the life's group, the raft, the bow (one extra draw, no collider) and the birds and insects (two groups: granitewings.js)
+    expect(a.scene.children.length).toBe(a.base + 6); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js) and the light and colour pass's decal mesh
     expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
   });
   it('is hidden at dusk, and LITE or bare draws none', () => {
@@ -712,7 +713,7 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
     expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(12500); // 1.225 x the old 10,200, under the 1.25 x limit
     expect(meshes).toBeLessThan(46 + 4); // the birds and insects: two more meshes
-    expect(scene.children.length).toBe(base + 5); // the life's group, the raft, the glow's streaks, and the birds and insects (two groups)
+    expect(scene.children.length).toBe(base + 6); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), and the light and colour pass's one decal mesh
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
     const { scene, life, base } = makeLife({ dusk: true });
@@ -1063,5 +1064,78 @@ describe('Granite Valley beauty pass: birds and insects (the nature kit: an eagl
     life.dispose();
     expect(scene.children.length).toBe(base);
     expect(readSource('src/world/granitewings.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Granite Valley beauty pass: light and colour (baked tree light, one soft decal mesh of shade, sun and dapple)', () => {
+  const gy = (x, z) => G.y(x, z);
+  const make = (tier = null, reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, l: LT.createGraniteLight({ scene, reducedMotion, tier, ground: gy }) }; };
+  const bytes = (l) => [...l.mesh.geometry.attributes.position.array.slice(0, 900), ...l.mesh.geometry.attributes.color.array.slice(0, 600)].map((v) => Math.round(v * 1e4));
+  it('is one draw call and at most 500 triangles on the full rung, in one non-casting, non-merged mesh with no light of its own', () => {
+    const { scene, l } = make();
+    expect(l.info.draws).toBe(1);
+    expect(l.info.triangles).toBeLessThanOrEqual(500);
+    expect(l.info.decals).toBeLessThanOrEqual(LT.MAX_DECALS);
+    expect(l.info.decals).toBeGreaterThan(100);
+    expect(scene.children).toHaveLength(1);
+    scene.traverse((o) => { expect(o.isLight).not.toBe(true); if (o.isMesh) { expect(o.castShadow).toBe(false); expect(o.userData.noMerge).toBe(true); expect(o.geometry.index.count / 3).toBe(l.info.triangles); } });
+    l.dispose();
+  });
+  it('is the same every time: the same seed gives the same decals in the same places', () => {
+    const a = make(), b = make();
+    expect(bytes(a.l)).toEqual(bytes(b.l));
+    expect(LT.planGraniteLight(gy)).toEqual(LT.planGraniteLight(gy));
+    a.l.dispose(); b.l.dispose();
+  });
+  it('keeps every decal inside the valley, on level ground, and every sun, hollow and dapple patch off the river, the pool and every collider (shade may lie on a path; light may too)', () => {
+    const solids = P.graniteColliders();
+    const plan = LT.planGraniteLight(gy);
+    expect(plan.length).toBeGreaterThan(100);
+    for (const d of plan) {
+      expect(inside(d.x, d.z, 0.4), `${d.kind} ${d.x},${d.z}`).toBe(true);
+      expect(G.y(d.x, d.z), `${d.kind} ${d.x},${d.z} on level ground`).toBeLessThan(0.02);
+      if (['sun', 'hollow', 'dapple', 'pathsun'].includes(d.kind)) {
+        expect(P.riverGap(d.x, d.z), `${d.kind} off the river`).toBeGreaterThan(0.5);
+        expect(Math.hypot(d.x - P.POOL.x, d.z - P.POOL.z), `${d.kind} off the pool`).toBeGreaterThan(P.POOL.r);
+        if (d.kind !== 'pathsun') for (const c of solids) expect(Math.hypot(d.x - c.x, d.z - c.z) - c.r, `${d.kind} ${d.x},${d.z} off collider ${c.x},${c.z}`).toBeGreaterThan(0);
+      }
+    }
+    expect(plan.some((d) => d.kind === 'pathsun')).toBe(true);
+  });
+  it('draws about half on LOW (at most half the triangles), nothing on LITE or bare, and puts everything away on dispose', () => {
+    const full = make().l.info.triangles;
+    const low = make({ rung: 3 }), lite = make({ rung: 7 }), bare = make({ bare: true });
+    expect(low.l.info.triangles).toBeGreaterThan(0);
+    expect(low.l.info.triangles).toBeLessThanOrEqual(full / 2);
+    expect(lite.l.info.triangles).toBe(0);
+    expect(bare.l.info.triangles).toBe(0);
+    expect(lite.scene.children).toHaveLength(0);
+    low.l.dispose();
+    expect(low.scene.children).toHaveLength(0);
+  });
+  it('is a still frame: reduced motion and the clock change nothing, and the file draws no random number or clock', () => {
+    const { l } = make(null, true), a = bytes(l);
+    l.update(25, { x: -20, z: 8 });
+    expect(bytes(l)).toEqual(a);
+    expect(readSource('src/world/granitelight.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('bakes light into the trees without a new triangle: brighter at the top, deeper below, warm towards the sun and cool away from it', () => {
+    const geo = new THREE.ConeGeometry(1, 4, 8, 1, true).toNonIndexed();
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(0.4), 3));
+    const n = geo.attributes.position.count;
+    LT.litShade(geo, 0.6, 1.2, 0.2);
+    expect(geo.attributes.position.count).toBe(n);
+    const c = geo.attributes.color, p = geo.attributes.position, nor = geo.attributes.normal;
+    let top = 0, foot = 0, warm = 0, cool = 0;
+    for (let i = 0; i < n; i++) { const g = c.getY(i); if (p.getY(i) > 1.9) top = Math.max(top, g); if (p.getY(i) < -1.9) foot = Math.max(foot, g); if (nor.getX(i) < -0.5) warm = Math.max(warm, c.getX(i) / c.getZ(i)); if (nor.getX(i) > 0.5) cool = Math.max(cool, c.getX(i) / c.getZ(i)); }
+    expect(top).toBeGreaterThan(foot);
+    expect(warm).toBeGreaterThan(cool);
+  });
+  it('is part of the life, behind the same flag: the life\'s scene gets the decal mesh and gives it back', () => {
+    const { scene, life, base } = makeLife();
+    expect(scene.getObjectByName('granite:light')).toBeTruthy();
+    life.dispose();
+    expect(scene.getObjectByName('granite:light')).toBeFalsy();
+    expect(scene.children.length).toBe(base);
   });
 });
