@@ -35,7 +35,8 @@ function bank(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
 
 /** Every spot the undergrowth uses: `tufts` for the meadow and `flowers` (groups of two and three buttercups and saxifrage). Pure. */
 export function undergrowthPlan() {
-  /** @type {Spot[]} */ const tufts = [], flowers = [];
+  /** @type {Spot[]} */ const tufts = [];
+  /** @type {Spot[]} */ const flowers = [];
   DRIFTS.forEach((d, i) => {
     const ok = (/** @type {number} */ x, /** @type {number} */ z) => bank(x, z, 0.3);
     for (const p of meadowPlacements({ area: d.area, ok, count: d.tufts, edge: 0.9, flowers: 0.8, colours: COLOURS, height: 0.9, back: [0, -1], seed: 11 + i })) tufts.push({ x: p.x, z: p.z, y: slopeY(p.x, p.z), scale: p.scale, colour: p.colour });
