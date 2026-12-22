@@ -8,8 +8,19 @@ import { CAMELS } from './dunescamel.js';
 import { meshY } from './dunesground.js';
 import { litMaterial } from '../render/materials.js';
 
-export const PRINT = Object.freeze({ stride: 0.8, half: 0.4, margin: 1.0, rx: 0.2, rz: 0.27, sides: 6, lift: 0.05, color: 0xa87e4a, max: 90 });
+export const PRINT = Object.freeze({ stride: 0.8, half: 0.4, margin: 1.0, rx: 0.2, rz: 0.27, sides: 6, lift: 0.05, crest: 0.29, color: 0xa87e4a, max: 90 });
 export const PRINT_TRIS = PRINT.sides; // a fan: one triangle a side
+
+/** The highest corner of a print at `s`, above the world's floor. */
+function topY(/** @type {{ x: number, z: number, yaw: number }} */ s) {
+  const cs = Math.cos(s.yaw); const sn = Math.sin(s.yaw);
+  let top = meshY(s.x, s.z);
+  for (let k = 0; k < PRINT.sides; k++) {
+    const a = (k / PRINT.sides) * Math.PI * 2; const lx = Math.cos(a) * PRINT.rx; const lz = Math.sin(a) * PRINT.rz;
+    top = Math.max(top, meshY(s.x + lx * cs + lz * sn, s.z - lx * sn + lz * cs));
+  }
+  return top + PRINT.lift;
+}
 
 /** Where the prints are: {x, z, yaw, step}. Each camel's line is walked from `margin` m past home to `margin` m short of the shade, one pair (left foot, right foot, offset half a stride) a step.
  * Ordered the even steps first, then the odd, so the first half of the list is every second step of every line. Pure. */
@@ -27,7 +38,8 @@ export function printSpots() {
       }
     }
   }
-  const spots = [...out.filter((s) => s.step % 2 === 0), ...out.filter((s) => s.step % 2 === 1)];
+  const low = out.filter((s) => topY(s) < PRINT.crest); // (a print on a high crest would read as a 0.3 m-tall piece to the solid-prop scan: the wind keeps the crests bare)
+  const spots = [...low.filter((s) => s.step % 2 === 0), ...low.filter((s) => s.step % 2 === 1)];
   return spots.slice(0, PRINT.max);
 }
 

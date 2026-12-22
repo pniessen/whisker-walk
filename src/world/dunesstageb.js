@@ -18,7 +18,7 @@ ST.b = Object.freeze({
     drawStage(kit, M);
     drawSlide(kit, M);
     drawPrints(kit); // the camels' round prints (dunesprints.js; the life trims them on the lower rungs)
-    for (const m of kit.meshes()) { if (m.name === 'dunes:track') m.userData.noCast = true; if (m.name === 'dunes:soft') addSway(m); scene.add(m); } // (the slide's ribbons are flat on the sand: the shadow pass skips them; the soft bucket leans in the wind, dunessway.js)
+    for (const m of kit.meshes()) { if (m.name === 'dunes:track' || m.name === 'dunes:prints') m.userData.noCast = true; if (m.name === 'dunes:soft') addSway(m); scene.add(m); } // (the slide's ribbons are flat on the sand: the shadow pass skips them; the soft bucket leans in the wind, dunessway.js)
   },
   colliders: () => boardColliders().map((c) => ({ ...c })),
   /** The place's life: the board and the dig, and the one arbiter for the action button. */
