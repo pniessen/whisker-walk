@@ -5,6 +5,7 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
+import { drawTrunks } from './bonebrookgreen.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
 /** @typedef {(key: string, geo: THREE.BufferGeometry, hex: number, tone?: number) => void} Put */
@@ -152,15 +153,7 @@ function drawGreen(/** @type {Put} */ put) {
   for (const f of P.ferns()) {
     for (let k = 0; k < 6; k++) put('ferns', frond(f.x, 0.05, f.z, f.hue * 6.3 + k * 1.05, (0.65 + (k % 3) * 0.12) * f.s, 0.75 - (k % 2) * 0.25, 0.13 * f.s), 0x4f9440, f.hue * 2 - 1 + (k % 2) * 0.4);
   }
-  for (const t of P.treeFerns()) {
-    const top = 3 * t.s;
-    put('trunks', K.place(new THREE.CylinderGeometry(0.16 * t.s, 0.28 * t.s, top, 7), t.x, top / 2, t.z), 0x8c6a44, t.hue);
-    for (let k = 0; k < 8; k++) {
-      const ang = t.hue * 6.3 + k * 0.785;
-      put('fronds', frond(t.x, top, t.z, ang, 1.5 * t.s, 0.45, 0.3 * t.s), 0x3f8a48, t.hue * 2 - 1);
-      put('fronds', frond(t.x + Math.sin(ang) * 1.3 * t.s, top + 0.62 * t.s, t.z + Math.cos(ang) * 1.3 * t.s, ang, 1 * t.s, -0.5, 0.22 * t.s), 0x58a04c, t.hue * 2 - 1);
-    }
-  }
+  drawTrunks(put); // the tree ferns' trunks (their crowns and the edge conifers are the life's: bonebrookgreen.js)
 }
 
 ST.b = Object.freeze({
