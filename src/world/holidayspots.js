@@ -382,7 +382,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   crystal: 'a cave: crystal formations, no trees',
   roofs: 'rooftops over a street: no tree anywhere',
   garden: 'a walled garden: its fruit trees carry apples, not lights (the walls are strung instead: WINTER_STRINGS)',
-  skyreach: 'two cloud islands of grass and a cloud rim: no trees (the prototype, ?skyreach=1)',
+  skyreach: 'two cloud islands of grass and a cloud rim with a few spruce and alpenrose (?skyreach=1)',
   den: 'a room: its two oaks stand outside the walk (z -18, the room is 16 m square)',
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',

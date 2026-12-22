@@ -5,7 +5,7 @@ import { ST } from './hollowstages.js';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; // the rock-and-bark beauty pass
+import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; // the rock-and-bark and landmark beauty passes
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
@@ -35,7 +35,7 @@ function drawPatch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawScarecrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const { x, z, yaw } = P.SCARECROW;
-  const at = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ dx, /** @type {number} */ y, /** @type {number} */ dz, o = {}) => K.place(g, x + dx, y, z + dz, { yaw, ...o });
+  const at = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ dx, /** @type {number} */ y, /** @type {number} */ dz, o = {}) => K.place(g, x + dx * Math.cos(yaw) + dz * Math.sin(yaw), y, z - dx * Math.sin(yaw) + dz * Math.cos(yaw), { yaw, ...o }); // offsets turn with the figure
   kit.put('wood', M.paint, K.paint(at(new THREE.CylinderGeometry(0.05, 0.06, 2.3, 6), 0, 1.15, 0), 0x6b4a2e, 0));
   kit.put('wood', M.paint, K.paint(at(new THREE.CylinderGeometry(0.04, 0.04, 1.9, 6), 0, 1.7, 0, { roll: Math.PI / 2 }), 0x6b4a2e, 0)); // the crossbar
   kit.put('cloth', M.paint, K.paint(at(new THREE.BoxGeometry(0.55, 0.85, 0.3), 0, 1.45, 0), 0x3f6a8c, 0)); // a blue coat
@@ -55,8 +55,8 @@ function drawBurrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('mound', M.paint, K.paint(K.place(new THREE.SphereGeometry(B.r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), B.x, 0, B.z, { sy: 0.72 }), 0x8a9a3e, 0));
   kit.put('mound', M.paint, K.paint(K.blob(B.x + 1.1, 0.5, B.z - 0.6, 1.0, 11), 0x9aa648, 0.5)); // grass tufts and roots over it
   const dz = B.z + B.r * 0.86; // the door's centre on the mound's south face
-  kit.put('dark', M.paint, K.paint(K.place(new THREE.CircleGeometry(B.doorR, 14), B.x, B.doorR * 0.95, dz + 0.02), 0x1f140d, 0));
-  kit.put('wood', M.paint, K.paint(K.place(new THREE.TorusGeometry(B.doorR + 0.05, 0.07, 6, 14), B.x, B.doorR * 0.95, dz + 0.04), 0x7a5430, 0));
+  // the round door itself (a plank door on the mound's slope, in its timber lining) is hollowlandmark.js, on every setting
+  // (the old flat disc and ring were half buried in the mound)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.5, 0.08, 0.5), B.x, 0.04, dz + 0.55), 0x7a5430, 0)); // a doorstep plank
   for (let i = 0; i < 5; i++) kit.put('acorns', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.08, 6, 4), B.x + 0.95 + (i % 3) * 0.17, 0.08, dz + 0.6 + Math.floor(i / 3) * 0.18), 0x9a6a30, 0)); // acorns on the step
   // the great oak: gold, tall and broad, a trunk too wide to see round
@@ -93,8 +93,8 @@ ST.b = Object.freeze({
     drawBurrow(kit, M);
     drawLeafPiles(kit, M);
     drawLeafLitter(kit, M);
-    for (const m of kit.meshes()) scene.add(m); RB.draw(scene);
+    for (const m of kit.meshes()) scene.add(m); RB.draw(scene); LM.draw(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return createHollowLife(ctx); },
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); return createHollowLife(ctx); },
 });
