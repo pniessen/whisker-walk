@@ -70,14 +70,14 @@ export function backStands() {
     if (!sapling && !tree) continue;
     if (x > 44 && Math.abs(Math.atan2(z, x - 20)) < 0.5) continue; // the open east: the sunset over the water
     if (treeBlocked(x, z, sapling ? 1.2 : 2.2) || [...walk, ...out].some((t) => Math.hypot(t.x - x, t.z - z) < (sapling ? 2.6 : 3.6))) continue;
-    out.push({ x, z, s: sapling ? 0.38 + s0 * 0.6 : 0.7 + s0 * 0.45, lx: Math.cos(a), lz: Math.sin(a), lean: rnd() * 0.5, near: false, seed, back: true });
+    out.push({ x, z, s: sapling ? 0.38 + s0 * 0.6 : 0.7 + s0 * 0.45, lx: Math.cos(a), lz: Math.sin(a), lean: rnd() * 0.5, near: false, seed, back: true, tight: sapling }); // a sapling the cat can wade to keeps its roots tight round its foot (no prop to walk through)
   }
   for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) { // the saplings: young mangroves in the shallows beside the walk, under the big ones
     const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
     for (let d = 2 + rnd() * 3; d < L; d += 5 + rnd() * 4) {
       const side = rnd() < 0.5 ? -1 : 1, off = g.w / 2 + 2.4 + rnd() * 2.6, x = ax + ux * d - uz * side * off, z = az + uz * d + ux * side * off, s = 0.36 + rnd() * 0.22, seed = Math.floor(rnd() * 1e6);
       if (x > 46 || treeBlocked(x, z, 1) || [...walk, ...out].some((t) => Math.hypot(t.x - x, t.z - z) < 2.3)) continue;
-      out.push({ x, z, s, lx: -uz * side, lz: ux * side, lean: 0.15, near: false, seed, back: true });
+      out.push({ x, z, s, lx: -uz * side, lz: ux * side, lean: 0.15, near: false, seed, back: true, tight: true });
     }
   }
   return out;
@@ -103,7 +103,7 @@ function standShape(t) {
 /** The prop roots are solid: one collider in the middle of each root that stands off the walk (the trunks stand over her head; a tight stand's roots are inside its thicket's collider). Never on the planks, the ribbon or the stairs. */
 export function rootColliders() {
   const out = [];
-  for (const t of mangroveStands()) if (!t.tight) for (const { ca, sa, R } of standShape(t).roots) {
+  for (const t of [...mangroveStands(), ...backStands()]) if (!t.tight) for (const { ca, sa, R } of standShape(t).roots) { // the back wood stands in water she can wade, so its roots are solid too
     const x = t.x + ca * R * 0.55, z = t.z + sa * R * 0.55, r = Math.round(Math.max(0.2, 0.3 * R - 0.2) * 100) / 100;
     if (!treeBlocked(x, z, r + 0.4)) out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r });
   }
