@@ -18,8 +18,7 @@ import { makeInsects } from './natureinsects.js';
 import { createAlpineWings } from './alpinewings.js';
 import { createAlpineSoarers } from './alpinesoarers.js';
 import { createFountainDrips } from './alpinefountaindrips.js';
-import { makeAnimals, animalTier } from './natureanimals.js';
-import { makeBurrow } from './natureanimalhome.js';
+import { ST } from './alpinestages.js'; // ST.c: the nature kit's ground animals, their own stage (alpinestagec.js)
 
 const COW_SIZE = 1.1, GOAT_SIZE = 1.25; // as the farm draws them (src/farmsimcore.js, src/farmpose.js)
 const COW_LOOKS = ['patches', 'brown', 'brown'], GOAT_LOOKS = ['white', 'tan']; // two brown-and-white cows and a tan one are the plan's order; the goats are one white, one tan
@@ -83,10 +82,12 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
   for (const o of soarers.objects) { const anchor = mark(new THREE.Group()); anchor.name = o.name; group.add(anchor); } // empty name anchors: tests and pictures look the birds up by these names
 
   // ---- the wild ground animals (the nature kit): the marmot and its mate at their burrow under the north wall, a mountain hare on the mid meadow ---------------------
-  const wildQ = ctx.tier?.bare ? 'lite' : ctx.tier?.name === 'low' && animalTier(ctx.tier?.rung ?? 0) === 'high' ? 'low' : animalTier(ctx.tier?.rung ?? 0);
-  const marmots = makeAnimals({ animals: L.MARMOTS.map((m) => ({ kind: 'marmot', scale: 1.15, ...m })), seed: 11, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:marmot' });
-  const hare = makeAnimals({ animals: [{ kind: 'hare', scale: 1.15, ...L.HARE, look: { coat: 0x8f7d66 } }], seed: 12, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:hare' });
-  const burrow = makeBurrow({ homes: [L.MARMOT_BURROW], seed: 3, quality: wildQ, ground: slopeY, name: 'alpine:burrow' });
+  const W = ST.c, tierOf = (/** @type {number} */ r) => (W ? W.animalTier(r) : 'lite'); // stage c not in (never so in the game): no wild animals
+  const wildQ = !W || ctx.tier?.bare ? 'lite' : ctx.tier?.name === 'low' && tierOf(ctx.tier?.rung ?? 0) === 'high' ? 'low' : tierOf(ctx.tier?.rung ?? 0);
+  const none = () => ({ object: new THREE.Group(), update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }), animals: /** @type {import('./natureanimalmove.js').Animal[]} */ ([]) });
+  const marmots = W ? W.makeAnimals({ animals: L.MARMOTS.map((m) => ({ kind: 'marmot', scale: 1.15, ...m })), seed: 11, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:marmot' }) : none();
+  const hare = W ? W.makeAnimals({ animals: [{ kind: 'hare', scale: 1.15, ...L.HARE, look: { coat: 0x8f7d66 } }], seed: 12, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:hare' }) : none();
+  const burrow = W ? W.makeBurrow({ homes: [L.MARMOT_BURROW], seed: 3, quality: wildQ, ground: slopeY, name: 'alpine:burrow' }) : none();
   group.add(marmots.object, hare.object, burrow.object);
 
   // ---- the nature kit's proof: the choughs on the east meadow and the butterflies over its flowers (never in a pine or a boulder) -----------------------------

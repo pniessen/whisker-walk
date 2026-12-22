@@ -71,4 +71,4 @@ Turtles and hedgehogs (`shy: 'hide'`) tuck in instead: head in, curled. Crabs wa
 | `makeBurrow` | 684 / 330 per home | a dug heap with a dark mouth | with marmots, rabbits, foxes |
 
 Near the cat a group of six costs about 4,800 triangles and one draw call. No light, no collider, nothing see-through, no glowing points. Not at start-up:
-the kit belongs in a world's lazy stage (Alpine's: `alpinestageb.js`).
+the kit belongs in a world's lazy stage. Alpine gives it its own, stage c (`alpinestagec.js`, about 18 kB gzipped), which fills `ST.c` for `alpinelife.js`.
