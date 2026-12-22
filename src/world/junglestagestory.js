@@ -8,6 +8,7 @@ import { drawBeauty2, createJungleBeauty2 } from './junglebeauty2.js';
 import { drawBeauty4 } from './junglebeauty4.js';
 import { drawBeauty12, createJungleAfterRain } from './junglebeauty12.js';
 import { createJungleVisitors } from './junglebeauty13.js';
+import { createJungleWind } from './junglewind.js'; // wind and motion: crowns, clumps, ferns and vines sway in travelling gusts, a few leaves drift down
 import { createStoneLife } from './junglebeauty24.js'; // pass 24: the stepping stones' wet rims, ripples and a drifting leaf
 import { createRoomBeds } from './junglebeauty15.js';
 import { createSmallSounds } from './junglebeauty16.js';
@@ -27,7 +28,8 @@ Object.assign(ST, {
       const six = createSmallSounds(ctx.audio ?? null, { voice: two.voice, beds: five, seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 16: the macaws' call and the dragonfly's wing-buzz, under pass 15's one ceiling (the drawing is pass 13's Points)
       const seven = createSmallSounds17(ctx.audio ?? null, { voice: two.voice, beds: five, seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 17: the gecko's chirp and the fish's plip, under the same ceiling (the drawing is pass 13's Points)
       const eight = createStoneLife({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // pass 24: the stepping stones sit in the water (its own small Points)
-      return { one, two, three, four, five, six, seven, eight, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); seven.update(dt, t, catPos, rain, dayAt(t)); eight.update(dt, t, camera); }, dispose() { eight.dispose(); seven.dispose(); six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
+      const nine = createJungleWind({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // wind and motion (junglewind.js): the shaders of the meshes that already stand, and a few drifting leaves
+      return { one, two, three, four, five, six, seven, eight, nine, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); seven.update(dt, t, catPos, rain, dayAt(t)); eight.update(dt, t, camera); nine.update(dt, t); }, dispose() { nine.dispose(); eight.dispose(); seven.dispose(); six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
     },
   }),
 });

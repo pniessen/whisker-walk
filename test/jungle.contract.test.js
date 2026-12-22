@@ -2287,3 +2287,75 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// ---- wind and motion (junglewind.js): the breeze in the crowns, clumps, ferns and vines, and a few drifting leaves ----
+describe('wind and motion: the breeze over what already stands', () => {
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const MESHES = ['jungle:tree', 'jungle:treeBackSoft', 'jungle:paintSoft', 'jungle:paint'];
+  const load = async () => import('../src/world/junglewind.js');
+  const built = () => { const scene = new __s0.Scene(); __d5.build(scene); return scene; };
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = built(); return { M, scene, w: M.createJungleWind({ scene, tier, reducedMotion }) }; };
+  it('plans the same leaves every time, inside the walk and clear of every collider, the river and the story places', async () => {
+    const M = await load(); const P = __d3;
+    expect(M.leafSites('high')).toEqual(M.leafSites('high'));
+    const sites = M.leafSites('high'); expect(sites.length).toBeGreaterThan(5); expect(sites.length).toBeLessThanOrEqual(14);
+    for (const s of sites) {
+      expect(s.lx).toBeGreaterThan(P.JUNGLE_BOUNDS.minX); expect(s.lx).toBeLessThan(P.JUNGLE_BOUNDS.maxX); expect(s.lz).toBeGreaterThan(P.JUNGLE_BOUNDS.minZ); expect(s.lz).toBeLessThan(P.JUNGLE_BOUNDS.maxZ);
+      expect(P.clearOf(s.lx, s.lz, 0.5)).toBe(true); expect(P.riverDist(s.lx, s.lz)).toBeGreaterThan(P.RIVER_W);
+      for (const c of P.jungleColliders()) expect(Math.hypot(s.lx - c.x, s.lz - c.z)).toBeGreaterThan(c.r + 0.5);
+      for (const k of M.STILL_PLACES) expect(Math.hypot(s.lx - k[0], s.lz - k[1])).toBeGreaterThan(k[2]);
+      expect(s.ly).toBeCloseTo(P.jungleY(s.lx, s.lz) + 0.035, 6); expect(s.y).toBeGreaterThan(s.ly + 2); // it lands on the ground, from a crown
+    }
+  });
+  it('keeps the counts capped: a leaf is 15 cm and four triangles, under 500 triangles and one draw call; LOW at most half, LITE none', async () => {
+    const M = await load(); expect(M.LEAF_LEN).toBeGreaterThanOrEqual(0.12); expect(M.LEAF_LEN).toBeLessThanOrEqual(0.15);
+    const hi = await make(HIGH); expect(hi.w.info.triangles).toBe(hi.w.info.leaves * 4); expect(hi.w.info.triangles).toBeLessThanOrEqual(M.TRI_CAP); expect(hi.w.info.drawCalls).toBe(1);
+    const lo = await make(LOW); expect(lo.w.info.leaves).toBeLessThanOrEqual(Math.ceil(hi.w.info.leaves / 2)); expect(lo.w.info.leaves).toBeGreaterThan(0);
+    const lite = await make(LITE); expect(lite.w.info).toEqual({ triangles: 0, drawCalls: 0, leaves: 0, swayed: 0 }); expect(M.leafSites('lite')).toEqual([]);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('moves what stands there and nothing else: the four meshes get a weight, the foot of a trunk and the stills do not move, the new mesh is the leaves', async () => {
+    const { M, scene, w } = await make(HIGH);
+    for (const n of MESHES) { const a = scene.getObjectByName(n).geometry.attributes.aSway; expect(a, n).toBeTruthy(); expect(Math.max(...a.array)).toBeGreaterThan(0.1); expect(Math.max(...a.array)).toBeLessThanOrEqual(1.1001); expect(Math.min(...a.array)).toBe(0); }
+    expect(scene.getObjectByName('jungle:wind:leaves').isMesh).toBe(true); expect(w.info.swayed).toBeGreaterThan(20000);
+    const P = __d3; const tree = P.scatterTrees().find((k) => !k.rim && k.top > 9 && !M.STILL_PLACES.some((s) => Math.hypot(k.x - s[0], k.z - s[1]) < s[2]));
+    const gy = P.jungleY(tree.x, tree.z);
+    expect(M.swayWeight('jungle:tree', tree.x + 0.3, gy + 1, tree.z)).toBe(0); expect(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z)).toBeGreaterThan(0.4);
+    expect(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z)).toEqual(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z));
+    for (const k of M.STILL_PLACES) for (const m of MESHES) expect(M.swayWeight(m, k[0], 1, k[1])).toBe(0);
+    expect(M.swayWeight('jungle:ground', tree.x, gy + 9, tree.z)).toBe(0); expect(M.swayWeight('jungle:glow', tree.x, gy + 9, tree.z)).toBe(0);
+    w.dispose();
+  });
+  it('patches the existing materials in place and puts everything back on dispose', async () => {
+    const scene = built(); const M = await load(); const mat = scene.getObjectByName('jungle:tree').material; const before = mat.onBeforeCompile; const key = mat.customProgramCacheKey();
+    const w = M.createJungleWind({ scene, tier: HIGH, reducedMotion: false });
+    expect(scene.getObjectByName('jungle:tree').material).toBe(mat); expect(mat.onBeforeCompile).not.toBe(before); expect(mat.customProgramCacheKey()).toContain('jungle-sway');
+    w.dispose(); expect(mat.onBeforeCompile).toBe(before); expect(mat.customProgramCacheKey()).toBe(key); expect(scene.getObjectByName('jungle:wind:leaves')).toBeUndefined(); expect(scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined();
+  });
+  it('runs on the walk clock, and the gusts come and go', async () => {
+    const { M, w } = await make(HIGH); const u = w.uniforms; w.update(0.016, 100); expect(u.uWindT.value).toBe(100); const a = u.uWindAmp.value; w.update(0.016, 109); expect(u.uWindT.value).toBe(109);
+    expect(a).toBeGreaterThan(0.2); expect(a).toBeLessThanOrEqual(1);
+    const g = []; for (let t = 0; t < 120; t += 1) g.push(M.gust(t)); expect(Math.min(...g)).toBeGreaterThan(0.2); expect(Math.max(...g)).toBeLessThanOrEqual(1.0001); expect(Math.max(...g) - Math.min(...g)).toBeGreaterThan(0.3);
+    w.dispose();
+  });
+  it('LOW sways at half strength; LITE touches nothing', async () => {
+    const hi = await make(HIGH); hi.w.update(0.016, 50); const lo = await make(LOW); lo.w.update(0.016, 50); expect(lo.w.uniforms.uWindAmp.value).toBeCloseTo(hi.w.uniforms.uWindAmp.value / 2, 6);
+    const lite = await make(LITE); expect(lite.scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined(); expect(lite.scene.getObjectByName('jungle:wind:leaves')).toBeUndefined(); lite.w.update(0.016, 50);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('reduced motion holds one still, gentle lean: the clock never moves and the leaves lie on the ground', async () => {
+    const { M, w } = await make(HIGH, true); const u = w.uniforms;
+    for (const t of [0, 7.5, 300, 4000]) { w.update(0.016, t); expect(u.uWindT.value).toBe(M.STILL_T); expect(u.uWindAmp.value).toBe(M.STILL_AMP); expect(u.uStill.value).toBe(1); }
+    expect(M.STILL_AMP).toBeLessThanOrEqual(0.6); w.dispose();
+  });
+  it('can be switched off for a picture (enable false) and back', async () => {
+    const { w } = await make(HIGH); w.update(0.016, 60); expect(w.uniforms.uWindAmp.value).toBeGreaterThan(0); w.enable(false); expect(w.uniforms.uWindAmp.value).toBe(0); expect(w.leafMesh.visible).toBe(false); w.enable(true); expect(w.leafMesh.visible).toBe(true); w.dispose();
+  });
+  it('adds no collider, light or sound, reads no clock or random number, and uses none of the banned words', async () => {
+    const src = __s19.readFileSync('src/world/junglewind.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune|audio|createOscillator|PointLight|SpotLight|keepClear/);
+    for (const w of ['moonflow', 'great oak', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
+    expect(__s19.readFileSync('src/world/junglestagestory.js', 'utf8')).toContain('createJungleWind');
+  });
+});
