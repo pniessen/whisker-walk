@@ -39,7 +39,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: L.path }, 'railwayhalt', { edge: P.RAILWAYHALT_BOUNDS.maxZ, extend: 4 });
     const pond = createWater(RAILWAYHALT_WATERS[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: RAILWAYHALT_WATERS, ...PARK_POND_LOOK, color: L.water, y: 0.04 });
     scene.add(pond.mesh);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.RAILWAYHALT_NAME,
       bounds: { ...P.RAILWAYHALT_BOUNDS },
