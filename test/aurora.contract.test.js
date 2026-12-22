@@ -820,3 +820,41 @@ describe('Aurora Ice Bay beauty pass: birds', () => {
     expect(readSource('src/world/aurorabirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
+
+// ---- beauty pass: light and colour (aurorashade.js) --------------------------------------------------------------------------------------
+describe('Aurora Ice Bay beauty pass: light and colour (aurorashade.js)', () => {
+  const SHM = async () => await import('../src/world/aurorashade.js');
+  it('is the same every time, inside the place, off the trails, with a capped count', async () => {
+    const M = await SHM();
+    const plan = M.shadePlan();
+    expect(JSON.stringify(M.shadePlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(30);
+    expect(M.shadeTris(plan)).toBeLessThanOrEqual(M.SH.maxTris);
+    for (const d of plan) expect(inside(d.x, d.z, -3), `${d.x},${d.z}`).toBe(true);
+    for (const d of plan) expect(P.pathGap(d.x, d.z), `${d.x},${d.z} is off the trails`).toBeGreaterThan(0);
+    for (const d of plan) expect(P.auroraColliders().every((c) => Math.hypot(c.x - d.x, c.z - d.z) > 0.05), `${d.x},${d.z} is not at a collider's middle`).toBe(true);
+    expect(readSource('src/world/aurorashade.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('draws one soft round mesh, half on LOW, none on LITE, and the colliders are untouched', async () => {
+    const M = await SHM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createShade({ scene: full }), b = M.createShade({ scene: low, tier: { name: 'low' } }), c = M.createShade({ scene: bare, tier: { bare: true } });
+    const t = (/** @type {THREE.Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {THREE.Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    expect(full.children).toHaveLength(1);
+    expect(t(full)).toBeLessThanOrEqual(500);
+    expect(t(low)).toBeLessThanOrEqual(t(full) / 2 + 12);
+    expect(t(low)).toBeGreaterThan(0);
+    expect(bare.children).toHaveLength(0);
+    const alpha = a.mesh.geometry.attributes.color;
+    expect(alpha.itemSize).toBe(4);
+    for (let i = 0; i < alpha.count; i += 3) { expect(alpha.getW(i)).toBeGreaterThan(0); expect(alpha.getW(i)).toBeLessThanOrEqual(0.7); expect(alpha.getW(i + 1)).toBe(0); } // soft: opaque only in the middle, clear at the rim
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('holds one still picture: the same geometry twice, no clock', async () => {
+    const M = await SHM();
+    const pos = () => Array.from(M.shadeGeometry(M.shadePlan()).attributes.position.array);
+    expect(pos()).toEqual(pos());
+  });
+});
