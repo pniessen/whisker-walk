@@ -1,7 +1,7 @@
 // =============================================================================
 // THE REEF: THE FIRST VIEW (a finishing pass on what a child sees in the first ten seconds: the spawn, the return arch and the way north). ONE merged,
 // vertex-coloured mesh 'reef:firstview' (one draw, no caster, no collider, no light, no motion: nothing of it ever moves, so reduced motion shows the same).
-//   * THE ARCH: bare stone with a little rubble at each foot (round two took away the moss, the coral domes, the lintel crown and the fringe).
+//   * THE ARCH: left bare (round two took away the moss, the coral domes, the lintel crown, the fringe and the rubble).
 //   * THE WAY IS FRAMED: low reef outcrops (a rock sunk in the sand, coral lumps on it, a tuft of eelgrass from ONE root) stand to the sides of the way,
 //     never on it; an anemone and a rock pile sit at the ladder's foot, so the ladder stands in something.
 // Nature is true: a warm shallow sand-and-rock reef: brain and bubble corals, eelgrass and sea anemones all live together on a sunlit rocky sand rim.
@@ -19,7 +19,7 @@ const SALT = 0x66697673;
 export const FIRSTVIEW = Object.freeze({ maxTriangles: 1500, wayClear: 2.6 });
 /** The outcrops beside the way: [x, z, scale]. Every one is well off the middle line of the way (|x| >= 3.6) and away from the spawn, the ladder foot's landing and the arch's pillars. */
 export const OUTCROPS = Object.freeze([
-  [-4.4, 33.4, 1.25], [-4.2, 26.6, 1.45], [4.3, 27.0, 1.5], [-8.4, 20.2, 1.5], [7.6, 21.0, 1.4],
+  [-4.2, 26.6, 1.45], [4.3, 27.0, 1.5], [-8.4, 20.2, 1.5], [7.6, 21.0, 1.4],
 ].map((k) => Object.freeze(k)));
 export const ANEMONES = Object.freeze([[4.15, 33.0]].map((k) => Object.freeze(k)));
 export const LADDER_ROCKS = Object.freeze([[4.3, 32.0, 0.34], [4.95, 32.5, 0.28]].map((k) => Object.freeze(k)));
@@ -96,17 +96,7 @@ function anemone(x, z, k) {
 /** Every piece of the first view, as a list of geometry lists (each piece stands on its own; the low rung keeps every second one). */
 export function firstViewPieces() {
   /** @type {THREE.BufferGeometry[][]} */ const pieces = [];
-  const A = P.ARCH; const px = A.w / 2 - 0.35;
-  // ---- rubble at each pillar's foot (the arch itself stays bare: no moss, domes, crown or fringe)
-  for (const sx of [-1, 1]) {
-    const cx = A.x + sx * px;
-    // the pillar's collider is r 0.5: these are small, and lie just outside it
-    for (let j = 0; j < 2; j++) {
-      const a = 0.3 + j * 0.9;
-      const x = cx + Math.sin(a * sx) * 0.8; const z = A.z + Math.cos(a) * 0.8;
-      pieces.push([rock(x, z, 0.2 + 0.1 * hash01(j + sx * 5, SALT + 10), j + (sx > 0 ? 4 : 0))]);
-    }
-  }
+  // ---- the arch itself stays bare: no moss, domes, crown, fringe or rubble (the landmark pass brings its own rubble at the pillars)
   // ---- the outcrops beside the way
   OUTCROPS.forEach(([x, z, s], k) => {
     pieces.push([rock(x, z, 0.36 * s, k)]);

@@ -929,7 +929,7 @@ describe('first-view pass: the arch grown over, the way framed', () => {
   });
   it('every piece stands on the arch or the sand: heads touch their pillar, weeds hang from the lintel', () => {
     const pieces = F.firstViewPieces();
-    expect(pieces.length).toBeGreaterThan(30);
+    expect(pieces.length).toBeGreaterThan(20);
     const arch = PL.ARCH; const box = new THREE.Box3();
     for (const g of pieces.flat()) {
       box.setFromBufferAttribute(g.attributes.position);
