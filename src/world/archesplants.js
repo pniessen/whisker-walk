@@ -88,7 +88,7 @@ export function makeArchesPlants(o) {
   const m = createMesher();
   for (const s of spots) drawPlant(m, s);
   // One placement at the origin: the trees are already where they stand (the tier was cut above, so the kit gets 'high').
-  const r = assemble({ placements: [{ x: 0, z: 0, yaw: 0 }], seed: 5, tier: 'high', reducedMotion: !!o.reducedMotion, geometry: m.build(), kind: 'arches-plants', amp: 0.16, push: 0, reach: 0 });
+  const r = assemble({ placements: [{ x: 0, z: 0, yaw: 0 }], seed: 5, tier: 'high', reducedMotion: !!o.reducedMotion, geometry: m.build(), kind: 'arches-plants', amp: 0.34, push: 0, reach: 0 });
   return { ...r, stats: { ...r.stats, count: spots.length, trianglesEach: r.stats.trianglesEach } };
 }
 
