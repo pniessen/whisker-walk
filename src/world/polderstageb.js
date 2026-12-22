@@ -12,6 +12,7 @@ import { createPolderLife } from './polderlife.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
 import { createPolderWings } from './polderbirds.js';
+import { createPolderWater } from './polderwater.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -23,14 +24,18 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
   const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
   life.group.add(wings.object);
+  const water = createPolderWater(ctx); // the canal's damp banks and the weed, pads and lilies (polderwater.js): two more draws, in the scene (not the life's group: its own ceilings are the creatures')
+  ctx.scene.add(water.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
       wings.update(t, cat);
+      water.update(t, cat);
     },
     dispose() {
+      water.dispose();
       life.group.remove(tulips.object, wings.object);
       wings.dispose();
       tulips.dispose();
