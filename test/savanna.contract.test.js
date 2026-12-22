@@ -1417,3 +1417,63 @@ describe('Sunset Savanna: the small wild animals', async () => {
     for (const l of [hi, lo, lite, bare, still, live]) l.life.dispose();
   });
 });
+
+describe('Sunset Savanna beauty pass: water and weather (savannawater.js, the shared nature kit)', async () => {
+  const { createSavannaWater, WATER_Y } = await import('../src/world/savannawater.js');
+  const make = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const w = createSavannaWater({ scene, ...o }); return { scene, w }; };
+  const tris = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * ((/** @type {THREE.InstancedMesh} */ (o).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (o).count : 1)); }); return n; };
+  const drawsOf = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const sum = (/** @type {THREE.Scene} */ scene) => { let s = 0; scene.traverse((o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; if (g) s += g.attributes.position.array.reduce((a, v) => a + v, 0); const im = /** @type {THREE.InstancedMesh} */ (o); if (im.isInstancedMesh) s += im.instanceMatrix.array.reduce((a, v) => a + v, 0); }); return s; };
+
+  it('is the same every time (same seed, same picture)', () => {
+    const a = make({ tier: 'high' }), b = make({ tier: 'high' });
+    expect(sum(a.scene)).toBe(sum(b.scene));
+    expect(tris(a.scene)).toBe(tris(b.scene));
+  });
+
+  it('adds at most 2,500 triangles in at most 2 draws on the full setting; LOW at most half; LITE nothing', () => {
+    const high = make({ tier: 'high' }), low = make({ tier: 'low' }), lite = make({ tier: 'lite' });
+    expect(drawsOf(high.scene)).toBeLessThanOrEqual(2);
+    expect(tris(high.scene)).toBeGreaterThan(0);
+    expect(tris(high.scene)).toBeLessThanOrEqual(2500);
+    expect(tris(low.scene)).toBeLessThanOrEqual(tris(high.scene) / 2 + 8);
+    expect(drawsOf(lite.scene)).toBe(0);
+    expect(tris(lite.scene)).toBe(0);
+  });
+
+  it('keeps the stones in the hole\'s shallows, clear of the trail and every collider; the file draws no light, point or random number', () => {
+    const { w } = make({ tier: 'high' });
+    const stones = /** @type {THREE.InstancedMesh} */ (w.pieces[1].object), m = new THREE.Matrix4(), p = new THREE.Vector3();
+    expect(stones.count).toBeGreaterThan(0);
+    for (let i = 0; i < stones.count; i++) {
+      stones.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+      const d = Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz);
+      expect(d, `stone ${i}`).toBeGreaterThan(P.HOLE.r - 2.2);
+      expect(d, `stone ${i}`).toBeLessThan(P.HOLE.r + 0.2);
+      expect(p.y).toBeLessThan(WATER_Y + 0.4);
+      expect(P.trailDistance(p.x, p.z), `stone ${i}`).toBeGreaterThan(3);
+      for (const c of P.savannaColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `stone ${i} on a collider`).toBeGreaterThan(c.r ?? 0);
+    }
+    expect(readSource('src/world/savannawater.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|new THREE\.(Point|Light)/);
+  });
+
+  it('moves with the walk\'s clock and holds one still frame under reduced motion', () => {
+    const calm = make({ reducedMotion: true, tier: 'high' }), live = make({ tier: 'high' });
+    const still = sum(calm.scene);
+    for (const t of [2, 9, 30]) calm.w.update(t, { x: 0, z: 12 });
+    expect(sum(calm.scene)).toBe(still);
+    const a = sum(live.scene);
+    live.w.update(3.3, { x: 0, z: 12 });
+    const b = sum(live.scene);
+    live.w.update(3.3, { x: 0, z: 12 });
+    expect(sum(live.scene)).toBe(b); // the same second, the same frame
+    expect(b).not.toBe(a);
+  });
+
+  it('is wired into the stage\'s life and left out with nature: false', () => {
+    const withIt = new THREE.Scene(), without = new THREE.Scene();
+    build(withIt).life({ scene: withIt, tier: { name: 'high' } });
+    build(without).life({ scene: without, tier: { name: 'high' }, nature: false });
+    expect(tris(withIt)).toBeGreaterThan(tris(without));
+  });
+});
