@@ -271,6 +271,51 @@ describe('Night Market: the life (slice 2)', () => {
     expect(still.moved).toBe(false);
     expect(still.calls).toBe(0);
   });
+  it('the roof washing sways from its tops: pieces only, deterministic, LOW half, LITE none, reduced motion one frame, no new draw, light or collider', async () => {
+    const W = await import('../src/world/nightmarketwash.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const up = P.ROOF.up, pieces = P.washingLines();
+    expect(pieces.length).toBe(6);
+    expect(P.washingLines()).toEqual(pieces); // same seed, same result
+    for (const p of pieces) { // inside the roof, clear of the colliders, and weighted 0 at the top edge and more below
+      expect(p.x >= P.ROOF.xMin && p.x <= P.ROOF.xMax && p.z >= P.ROOF.zMin && p.z <= P.ROOF.zMax).toBe(true);
+      expect(clear(p.x, p.z, P.nightMarketColliders()), `${p.x},${p.z}`).toBeUndefined();
+      const hh = (0.45 + p.s) / 2, top = up + 1.65 + hh, hem = up + 1.65 - hh;
+      expect(W.washWeight(p.x, top, p.z)).toBe(0);
+      expect(W.washWeight(p.x, hem, p.z)).toBeGreaterThan(0.5);
+      expect(W.washWeight(p.x, hem, p.z)).toBeLessThanOrEqual(1);
+    }
+    for (const l of P.WASH_LINES) { // posts and cords hold still
+      expect(W.washWeight(l.x, up + 1.1, l.z0)).toBe(0);
+      expect(W.washWeight(l.x, up + 2.1, (l.z0 + l.z1) / 2)).toBe(0);
+    }
+    expect(W.WASH_REACH).toBeLessThanOrEqual(0.15); // small
+    expect([W.washStrength(null), W.washStrength({ rung: 0 }), W.washStrength({ name: 'low' }), W.washStrength({ rung: 3 }), W.washStrength({ bare: true }), W.washStrength({ rung: 7 })]).toEqual([1, 1, 0.5, 0.5, 0, 0]);
+    expect(W.washPose(5, true, 1)).toEqual(W.washPose(99, true, 1)); // reduced motion: one frame
+    const amp = (/** @type {object} */ opts) => {
+      const s = new THREE.Scene(), area = build(s);
+      const wash = s.getObjectByName('nightmarket:wash');
+      expect(wash.geometry.attributes.aSway).toBeDefined();
+      const life = area.life(opts);
+      for (let i = 0; i < 5; i++) life.update(0.1, i * 0.1, undefined);
+      const u = wash.userData.wash, out = [u.uWashT.value, u.uWashAmp.value];
+      let lights = 0; s.traverse((o) => { if (o.isLight) lights++; });
+      life.dispose();
+      return { out, lights, colliders: area.colliders.length, meshes: s.children.length };
+    };
+    const full = amp({}), low = amp({ tier: { rung: 3 } }), lite = amp({ tier: { bare: true } }), still = amp({ reducedMotion: true }), still2 = amp({ reducedMotion: true });
+    expect(low.out[1]).toBeCloseTo(full.out[1] / 2, 6);
+    expect(lite.out[1]).toBe(0);
+    expect(still.out).toEqual(still2.out);
+    expect(full.out[1]).toBeGreaterThan(0);
+    expect(full.lights).toBe(0);
+    expect(full.colliders).toBe(amp({ tier: { bare: true } }).colliders);
+    expect(full.meshes).toBe(lite.meshes); // no extra mesh by tier: the sway is a shader, no new draw
+    expect(readSource('src/world/nightmarketwash.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
 });
 
 // ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------
