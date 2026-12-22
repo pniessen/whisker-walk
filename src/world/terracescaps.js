@@ -23,7 +23,7 @@ export function capPlan(low = false) {
     const yaw = axis === 'x' ? (outSign > 0 ? 0 : Math.PI) : outSign > 0 ? Math.PI / 2 : -Math.PI / 2;
     let u = from;
     for (let i = 0; u < to - 0.3; i++) {
-      const len = Math.min((low ? 2 : 1) * (0.95 + hash01(u, at, 301) * 0.55), to - u), mid = u + len / 2;
+      const len = Math.min((low ? 2.2 : 1) * (0.95 + hash01(u, at, 301) * 0.55), to - u), mid = u + len / 2;
       if (!skip(mid)) out.push({ x: axis === 'x' ? mid : at, z: axis === 'x' ? at : mid, y, yaw: yaw + (hash01(mid, at, 302) - 0.5) * 0.05, len: len - 0.05, hex: STONES[Math.floor(hash01(mid, at, 303) * STONES.length)] });
       u += len;
     }
