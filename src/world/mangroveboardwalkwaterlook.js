@@ -24,7 +24,7 @@ export function waterMap(crowns, roots) {
     const x = toX(i), z = toX(j), o = (j * MAP_N + i) * 4, gap = Math.min(P.pathGap(x, z), lineGap(x, z, P.MUD_FLAT.ribbon));
     const ring = Math.hypot(x / 80, z / 60), east = x > 0 && Math.abs(Math.atan2(z, x)) < 0.42;
     data[o] = ring > 1 && !east ? 255 : 0;
-    data[o + 1] = Math.round(255 * Math.max(0, 1 - gap / 7));
+    data[o + 1] = Math.round(255 * Math.min(1, Math.max(0, 1 - gap / 7))); // clamped: a Uint8 would wrap past 255
     data[o + 3] = 255;
   }
   const disc = (/** @type {Spot[]} */ spots, /** @type {number} */ ch) => {

@@ -132,7 +132,7 @@ function crown(wood, leaf, t, trunk, r) {
     const top = i === ring, ang = a0 + (i / Math.max(1, ring)) * TAU + r() * 0.5, off = top ? 0.2 * s : (1.15 + r() * 0.5) * s, rad = (top ? 1.55 : 1.15 + r() * 0.3) * s, ry = (top ? 0.85 : 0.75) * s, rz = rad * (0.8 + r() * 0.3);
     const at = /** @type {[number, number, number]} */ ([tip[0] + Math.cos(ang) * off, tip[1] + (top ? 0.6 : -0.45 + r() * 0.4) * s, tip[2] + Math.sin(ang) * off]);
     if (!top) wood.tube([trunk[3], at], (u) => (0.08 - 0.04 * u) * s, 3, BARK[0], BARK[1], 0);
-    leaf.blob(at, [rad * 0.8, ry * 0.8, rz * 0.8], t.seed + i, LEAF_CORE, LEAF_UNDER, 0, { detail: 0, jitter: 0.3, lowest: 0.35 });
+    leaf.blob(at, [rad * 0.62, ry * 0.55, rz * 0.62], t.seed + i, LEAF_TOP[(i + t.seed) % 3], LEAF_CORE, 0, { detail: 0, jitter: 0.3, lowest: 0.35 });
     for (let k = 0; k < per; k++) {
       const a = k * 2.39996 + r() * 0.6, up = 1 - (2 * (k + 0.5)) / per * 0.8 - 0.15, ring2 = Math.sqrt(Math.max(0, 1 - up * up)), dx = Math.cos(a) * ring2, dz = Math.sin(a) * ring2;
       const p = /** @type {[number, number, number]} */ ([at[0] + dx * rad * 0.82, at[1] + up * ry * 0.82, at[2] + dz * rz * 0.82]);
