@@ -31,13 +31,13 @@ function objectAround(text, at) {
   return null;
 }
 
-/** every object literal in the file with a `key` property, and whether it has cueText */
+/** every object literal in the file with a `key` and a `goal` or `take` (a step), and whether it has cueText */
 function steps(file) {
-  const text = readSource(file);
+  const text = readSource(file).replace(/\/\*[\s\S]*?\*\//g, ' '); // (a step named in a comment is not a step)
   const out = [];
   for (const m of text.matchAll(/[{,]\s*key\s*[:,}]/g)) {
     const obj = objectAround(text, m.index);
-    if (obj) out.push({ obj, words: /\bcueText\b/.test(obj) });
+    if (obj && /\b(goal|take)\b/.test(obj)) out.push({ obj, words: /\bcueText\b/.test(obj) }); // (a step marks a place; an event with a key is not one)
   }
   return out;
 }

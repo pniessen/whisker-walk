@@ -24,7 +24,7 @@ const LINE = Object.freeze({
 });
 
 /**
- * What the open step wants, before Tilly's call and line are added: { key, icon, goal, take? }, or null when no step is open. Pure.
+ * What the open step wants, before Tilly's call and line are added: { key, cueText, icon, goal, take? }, or null when no step is open. Pure.
  * @param {unknown} record state.snowville
  * @param {number | null} carrying the candle in her mouth
  * @param {{ x: number, z: number }} tilly where Tilly is
@@ -32,17 +32,17 @@ const LINE = Object.freeze({
 export function snowvilleStep(record, carrying, tilly) {
   const g = M.nextGoal(record, carrying);
   const i = g.candle ?? 0;
-  if (g.kind === 'tilly') return { key: 'meet', icon: g.icon, goal: { x: tilly.x, z: tilly.z } };
+  if (g.kind === 'tilly') return { key: 'meet', cueText: LINE.meet(), icon: g.icon, goal: { x: tilly.x, z: tilly.z } };
   if (g.kind === 'candle') {
     const c = /** @type {{ x: number, z: number, up?: number } | undefined} */ (S.allCandles()[i]);
-    return c ? { key: 'candle' + i, icon: g.icon, goal: { x: c.x, z: c.z }, take: [{ x: c.x, z: c.z, up: c.up ?? 0 }] } : null;
+    return c ? { key: 'candle' + i, cueText: LINE[/** @type {'candle0'} */ ('candle' + i)](), icon: g.icon, goal: { x: c.x, z: c.z }, take: [{ x: c.x, z: c.z, up: c.up ?? 0 }] } : null;
   }
   if (g.kind === 'deliver') {
     const l = S.allLanterns()[i];
-    return l ? { key: 'deliver' + i, icon: g.icon, goal: { x: l.x + 0.5, z: l.z } } : null;
+    return l ? { key: 'deliver' + i, cueText: LINE[/** @type {'deliver0'} */ ('deliver' + i)](), icon: g.icon, goal: { x: l.x + 0.5, z: l.z } } : null;
   }
   const spot = g.kind === 'warm' || g.kind === 'glow' ? ST.b?.story?.spots?.[g.kind] : null;
-  return spot ? { key: g.kind, icon: g.icon, goal: { x: spot.x, z: spot.z } } : null;
+  return spot ? { key: g.kind, cueText: LINE[/** @type {'warm'} */ (g.kind)](), icon: g.icon, goal: { x: spot.x, z: spot.z } } : null;
 }
 
 /**
@@ -60,7 +60,7 @@ export function createSnowvilleCues(ctx, tilly, wing) {
     tilly.show(icon);
     bus.emit('discovery', { type: 'greenhousenote', key: 'snowville-cue-' + key, label: LINE[/** @type {keyof typeof LINE} */ (key)](), points: 0, repeat: false });
   };
-  const held = /** @type {import('../placestory/areacues.js').Cue} */ ({ key: '', goal: null, take: null, caller: null, paused: false, line });
+  const held = /** @type {import('../placestory/areacues.js').Cue} */ ({ key: '', cueText: null, goal: null, take: null, caller: null, paused: false, line });
   function cue(/** @type {number} */ dt, /** @type {unknown} */ session) {
     const want = wing?.showOn() ? null : snowvilleStep(ctx.progression?.state?.snowville, tilly.carrying, tilly.tilly);
     const next = want?.key ?? null;
@@ -71,7 +71,7 @@ export function createSnowvilleCues(ctx, tilly, wing) {
     if (!want) return null;
     icon = want.icon;
     caller.x = tilly.tilly.x; caller.z = tilly.tilly.z;
-    held.key = want.key; held.goal = want.goal; held.take = want.take;
+    held.key = want.key; held.cueText = want.cueText; held.goal = want.goal; held.take = want.take; // (the step's own existing words stay up while it is open)
     held.caller = WAITING.has(want.key) || age < CALL_SECS ? caller : null;
     held.paused = !!(/** @type {{ fair?: { riding?: unknown } } | null} */ (session)?.fair?.riding);
     return held;
