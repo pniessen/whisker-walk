@@ -243,6 +243,13 @@ function smoothFieldNormals(/** @type {THREE.BufferGeometry} */ g, /** @type {nu
   }
 }
 
+/** Vertices `from`..`to` share one smooth normal wherever they share a place (the ridges' flat facets showed as straight edges and points). */
+function smoothRangeNormals(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ from, /** @type {number} */ to) {
+  const p = g.attributes.position, nrm = g.attributes.normal, sum = new Map(), key = (/** @type {number} */ k) => `${Math.round(p.getX(k) * 200)},${Math.round(p.getY(k) * 200)},${Math.round(p.getZ(k) * 200)}`;
+  for (let k = from; k < to; k++) { const a = sum.get(key(k)) ?? [0, 0, 0]; a[0] += nrm.getX(k); a[1] += nrm.getY(k); a[2] += nrm.getZ(k); sum.set(key(k), a); }
+  for (let k = from; k < to; k++) { const a = sum.get(key(k)), l = Math.hypot(a[0], a[1], a[2]) || 1; nrm.setXYZ(k, a[0] / l, a[1] / l, a[2] / l); }
+}
+
 /** One merged mesh from a bucket. */
 function toMesh(/** @type {Bucket} */ b, /** @type {string} */ name) {
   const g = new THREE.BufferGeometry();
@@ -272,12 +279,14 @@ export function createGround(/** @type {{ scene: THREE.Scene, tier?: Ctx['tier']
     const top = [0x9cc8e6, 0x6aaad4, 0xb4d6ee][i % 3];
     dome(snow, s, { segs: 6, rad: [0, 0.6, 0.86, 1], prof: [0.7, 0.75, 1, 0], cols: [hex(top), hex(top), hex(0xd4eaf8), hex(0x3d7cae)], y0: y0(s), tone: 0.03 });
   });
-  S.sastrugi.filter(keep).forEach((s) => { // the wind's own ridges, steep and bright on the lee side, hollow blue between
-    dome(snow, s, { segs: 7, rad: [0, 0.5, 1], prof: [1, 0.7, 0], cols: [hex(0xf6faff), hex(0xe2ecf8), hex(0x9db8da)], y0: y0(s), tone: 0.025 });
-  });
+  const ridgeFrom = snow.pos.length / 3;
+  const rim = SNOW.clone().multiplyScalar(0.95); // the wind's ridges: low, round-ended and smooth-lit, and every ring is nearer the snow's own colour, the rim exactly it (no blue edge, no hard point, no white slab)
+  S.sastrugi.filter(keep).forEach((s) => dome(snow, s, { segs: 10, rad: [0, 0.55, 1], prof: [1, 0.6, 0], cols: [hex(0xeef4fb), hex(0xe2ebf6), rim], y0: s.ice ? y0(s) : fieldY(nodes, s.x, s.z) - 0.004, tone: 0.02 }));
+  const ridgeTo = snow.pos.length / 3;
   S.stones.filter(keep).forEach((s, i) => stone(rock, s, i));
   const meshes = [toMesh(snow, 'aurorag:snow'), toMesh(rock, 'aurorag:stones')];
   smoothFieldNormals(meshes[0].geometry, fieldVerts);
+  smoothRangeNormals(meshes[0].geometry, ridgeFrom, ridgeTo);
   for (const m of meshes) ctx.scene.add(m);
   return {
     meshes,
