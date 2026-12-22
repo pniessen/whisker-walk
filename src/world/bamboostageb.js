@@ -7,6 +7,9 @@ import * as P from './bambooplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createBambooLife } from './bamboomistlife.js';
+import { groundTint2 } from './bamboomistground.js';
+import { tintGround } from './dressing.js';
+import { dressLawn } from './bamboomistsoil.js';
 import * as RB from './bamboorockbark.js'; // the rock-and-bark beauty pass (texture of the culms, boards, hut and stones)
 import * as BP from './bamboobigplants.js'; // the big-plants beauty pass (leaf sprays, arching clumps, young shoots)
 import * as LW from './bamboolandmark.js'; // the landmark-and-walls beauty pass (board seams, the hut's build, the bridge logs)
@@ -134,6 +137,7 @@ function draw(scene) {
   drawPosts(kit, M);
   drawBamboo(kit, M);
   drawWet(kit, M);
+  const lawn = /** @type {THREE.Mesh | undefined} */ (scene.children.find((c) => c.userData.ground)); if (lawn) { tintGround(lawn, groundTint2); dressLawn(lawn); } // the lawn's richer tint and painted soil (bamboomistground.js, bamboomistsoil.js)
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   RB.draw(scene); BP.draw(scene); LW.draw(scene); LL.draw(scene);
 }
