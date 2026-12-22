@@ -60,7 +60,7 @@ export function drawBramwell() {
     ell(0.065, 0.065, 0.03, -0.34, 0.58, -0.005, 0xb9775a, {}, 5), ell(0.065, 0.065, 0.03, 0.34, 0.58, -0.005, 0xb9775a, {}, 5),
     ...coat([0, 0.3, 0], [0.4, 0.34, 0.36], { rows: [-0.35, 1.15], az: [0.75, 5.5], len: 0.35, wid: 0.30, lift: 0.025, drift: [0, 0, -0.9], cols: COAT, seed: 20 }), // the skull: locks lie back from the brow
     ...coat([0, 0.3, 0], [0.4, 0.34, 0.36], { rows: [0.8, 1.2], az: [-0.8, 0.8], len: 0.30, wid: 0.29, lift: 0.02, drift: [0, 0, -1.2], cols: BACK, seed: 21 }), // the forehead and crown
-    ...[-1, 1].flatMap((s, i) => coat([s * 0.27, 0.1, 0.1], [0.19, 0.14, 0.2], { rows: [-0.3, 0.8], az: [s * 0.4, s * 2.7].sort((a, b) => a - b), len: 0.30, wid: 0.26, lift: 0.06, liftTop: -0.02, dir: [s * 0.5, -0.8, -0.5], cols: CHEEK, seed: 22 + i })), // cheek ruffs: tips free
+    ...[-1, 1].flatMap((s, i) => coat([s * 0.27, 0.1, 0.1], [0.19, 0.14, 0.2], { rows: [-0.3, 0.8], az: s > 0 ? [0.4, 2.7] : [-2.7, -0.4], len: 0.30, wid: 0.26, lift: 0.06, liftTop: -0.02, dir: [s * 0.5, -0.8, -0.5], cols: CHEEK, seed: 22 + i })), // cheek ruffs: tips free
   ]));
   const eyes = mesh('granite:bear-eyes', [ // drawn round their own centre (y 0.31), so scaling y shuts them in place: a line, not a vanishing
     ell(0.056, 0.06, 0.03, -0.16, 0, 0.335, AMBER, {}, 5), ell(0.056, 0.06, 0.03, 0.16, 0, 0.335, AMBER, {}, 5),
@@ -81,9 +81,9 @@ export function drawBramwell() {
   brow.castShadow = false;
   head.add(brow);
   const paw = mesh('granite:bear-paw', [
-    ell(0.25, 0.17, 0.1, 0, 0.31, 0.6, FUR, { roll: 0.12 }, 5), // the big paw, drawn over his eyes
-    ...[-0.15, 0, 0.15].map((x) => ell(0.06, 0.07, 0.05, x, 0.46 - x * 0.12, 0.6, LEG, {}, 4)), // its toes
-    ell(0.13, 0.36, 0.13, 0.33, -0.02, 0.6, FUR, { pitch: -0.1, roll: 0.55 }, 5), // the forearm, up from his chest on the right
+    ell(0.25, 0.17, 0.1, 0, 0.31, 0.6, SADDLE, { roll: 0.12 }, 5), // the big paw, drawn over his eyes
+    ...[-0.15, 0, 0.15].map((x) => ell(0.065, 0.05, 0.05, x, 0.4 - Math.abs(x) * 0.25, 0.64, PAD, {}, 4)), // its toes, along its top edge
+    ell(0.13, 0.36, 0.13, 0.33, -0.02, 0.6, SADDLE, { pitch: -0.1, roll: 0.55 }, 5), // the forearm, up from his chest on the right
   ]);
   paw.visible = false;
   head.add(paw);

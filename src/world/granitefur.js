@@ -10,7 +10,7 @@ const DOWN = [0, -1, 0], SINK = 0.025; // a lock's root is sunk this far, so the
 /** @typedef {{ rows: [number, number], az?: [number, number], len: number, wid: number, lift: number, dir?: number[], drift?: number[], cols: number[], seed: number, gap?: number, liftTop?: number }} Coat */
 
 /** One lock: root at p (sunk), lying along `flow` on a surface with normal n. Returns a non-indexed geometry with position, normal, uv and colour. */
-function lock(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n, /** @type {THREE.Vector3} */ flow, len, wid, lift, hex, shade) {
+function lock(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n, /** @type {THREE.Vector3} */ flow, /** @type {number} */ len, /** @type {number} */ wid, /** @type {number} */ lift, /** @type {number} */ hex, /** @type {number} */ shade) {
   _t.copy(flow).addScaledVector(n, -flow.dot(n));
   if (_t.lengthSq() < 1e-6) _t.set(0, -1, 0).addScaledVector(n, n.y);
   _t.normalize();
@@ -24,32 +24,21 @@ function lock(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {T
     _b.set(_b.x / r[0], _b.y / r[1], _b.z / r[2]).normalize();
     return _a.addScaledVector(_b, h - SINK).toArray();
   };
-  // root pair, widest pair, the blunt end pair: a six-cornered shingle
+  // root pair, widest pair, the blunt end pair: a six-cornered shingle, four triangles fanned from the first corner (wound to face outward, shaded by the surface normal there)
   const P = [at(0, -0.3, 0), at(0, 0.3, 0), at(0.45, 0.5, lift * 0.55), at(0.95, 0.24, lift), at(0.95, -0.24, lift), at(0.45, -0.5, lift * 0.55)];
-  const shadeAt = [0.78, 0.78, 0.92, 1, 1, 0.92];
-  const T = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]];
-  const pos = new Float32Array(T.length * 9), nor = new Float32Array(T.length * 9), col = new Float32Array(T.length * 9);
+  const shadeAt = [0.78, 0.78, 0.92, 1, 1, 0.92], T = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]];
+  _a.fromArray(P[0]); _b.fromArray(P[1]); _f.fromArray(P[2]);
+  const flip = _b.sub(_a).cross(_f.sub(_a)).dot(n) < 0, pos = new Float32Array(36), nor = new Float32Array(36), col = new Float32Array(36);
   _c.setHex(hex);
-  T.forEach((tri, i) => {
-    _a.fromArray(P[tri[0]]); _b.fromArray(P[tri[1]]); _f.fromArray(P[tri[2]]);
-    const fn = new THREE.Vector3().subVectors(_b, _a).cross(_f.clone().sub(_a)).normalize();
-    if (fn.dot(n) < 0) fn.negate();
-    const vn = fn.multiplyScalar(0.1).addScaledVector(n, 0.9).normalize();
-    tri.forEach((k, j) => {
-      const o = i * 9 + j * 3, w = shadeAt[k] * shade;
-      pos.set(P[k], o); nor.set(vn.toArray(), o);
-      col[o] = Math.min(1, _c.r * w); col[o + 1] = Math.min(1, _c.g * w); col[o + 2] = Math.min(1, _c.b * w);
-    });
-  });
-  // the winding must face outward: flip any triangle whose geometric normal opposes n
-  for (let i = 0; i < T.length; i++) {
-    _a.fromArray(pos, i * 9); _b.fromArray(pos, i * 9 + 3); _f.fromArray(pos, i * 9 + 6);
-    if (new THREE.Vector3().subVectors(_b, _a).cross(_f.sub(_a)).dot(n) < 0) { for (let k = 0; k < 3; k++) { const x = pos[i * 9 + 3 + k]; pos[i * 9 + 3 + k] = pos[i * 9 + 6 + k]; pos[i * 9 + 6 + k] = x; } }
-  }
+  T.forEach((tri, i) => (flip ? [tri[0], tri[2], tri[1]] : tri).forEach((k, j) => {
+    const o = i * 9 + j * 3, w = shadeAt[k] * shade;
+    pos.set(P[k], o); nor.set(n.toArray(), o);
+    col[o] = Math.min(1, _c.r * w); col[o + 1] = Math.min(1, _c.g * w); col[o + 2] = Math.min(1, _c.b * w);
+  }));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(T.length * 6), 2));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(24), 2));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
