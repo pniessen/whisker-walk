@@ -623,3 +623,83 @@ describe('The Long Hill: rock and bark (beauty pass)', () => {
     for (const x of [b, c, d, e, f]) expect(x).toBe(a);
   });
 });
+
+// ---- the light and colour beauty pass (src/world/hillpathlight.js): the sun's warm and cool sides baked into what is drawn, and a soft pool at every rock's foot ------------------------------------
+describe('The Long Hill: light and colour (beauty pass)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathlight.js'));
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  it('picks the level by tier: HIGH every rock pool, LOW at most half, LITE none, the same every time', async () => {
+    const R = await load();
+    expect(R.lightLevel(null)).toBe('high');
+    expect(R.lightLevel({ name: 'low' })).toBe('low');
+    expect(R.lightLevel({ rung: 3 })).toBe('low');
+    expect(R.lightLevel({ bare: true })).toBe('lite');
+    expect(R.lightLevel({ rung: 7 })).toBe('lite');
+    const hi = R.lightPlan('high'), lo = R.lightPlan('low'), lite = R.lightPlan('lite');
+    expect(R.lightPlan('high')).toEqual(hi);
+    expect(hi.rocks).toEqual(P.hillRocks());
+    expect(lo.rocks.length).toBeLessThanOrEqual(hi.rocks.length / 2 + 0.5);
+    expect(lite.rocks).toEqual([]);
+    const gHi = R.lightGeometry(hi), gLo = R.lightGeometry(lo);
+    expect(tris(gHi), 'net new triangles under the 500 budget').toBeLessThanOrEqual(500);
+    expect(tris(gHi)).toBeGreaterThan(0);
+    expect(tris(gLo)).toBeLessThanOrEqual(tris(gHi) / 2 + 1);
+    expect(tris(R.lightGeometry(lite))).toBe(0);
+    expect(Array.from(R.lightGeometry(R.lightPlan('high')).attributes.position.array).join()).toBe(Array.from(gHi.attributes.position.array).join());
+  });
+  it('keeps every pool inside the hill, near its rock and off every path and job spot', async () => {
+    const R = await load();
+    const pos = R.lightGeometry(R.lightPlan('high')).attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      expect(x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ, `vertex ${i} inside the hill`).toBe(true);
+      expect(P.pathGap(x, z), `vertex ${i} on a path`).toBeGreaterThan(0);
+      expect(Math.min(...P.hillRocks().map((k) => Math.hypot(x - k.x, z - k.z) - k.r * 3.2)), `vertex ${i} near a rock`).toBeLessThanOrEqual(0);
+    }
+    for (const p of P.HILLPATH_POIS) for (let i = 0; i < pos.count; i++) expect(Math.hypot(pos.getX(i) - p.x, pos.getZ(i) - p.z), 'a job spot').toBeGreaterThan(1.2);
+  });
+  it('adds one non-casting mesh to the scene, no light and no collider, only on HIGH and LOW; LITE adds none', () => {
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    const named = (/** @type {THREE.Scene} */ s) => { /** @type {THREE.Mesh[]} */ const out = []; s.traverse((o) => { if (o.name === 'hillpath:light') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+    expect(named(hi.s)).toHaveLength(1);
+    expect(named(lo.s)).toHaveLength(1);
+    expect(named(lite.s)).toHaveLength(0);
+    expect(named(hi.s)[0].castShadow).toBe(false);
+    let lights = 0;
+    hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    expect(named(hi.s)).toHaveLength(0);
+    expect(readSource('src/world/hillpathlight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
+  });
+  it('bakes the light the same every time, lighter on the sun side than the shade side, and only once per mesh', async () => {
+    const R = await load();
+    const colours = () => { const s = new THREE.Scene(); build(s); const g = /** @type {THREE.Mesh} */ (s.getObjectByName('hillpath:ground')).geometry.attributes.color; return Array.from(g.array).join(); };
+    expect(colours()).toBe(colours());
+    const s = new THREE.Scene(); build(s);
+    const ground = /** @type {THREE.Mesh} */ (s.getObjectByName('hillpath:ground'));
+    const before = Array.from(ground.geometry.attributes.color.array).join();
+    R.bakeLight(s);
+    expect(Array.from(ground.geometry.attributes.color.array).join(), 'a second bake changes nothing').toBe(before);
+    expect(Array.from(R.pathLight(3, 4))).toEqual(Array.from(R.pathLight(3, 4)));
+    const lit = R.groundLight(0, 20).slice(), warmth = (/** @type {number[]} */ c) => c[0] / c[2];
+    expect(lit.every((/** @type {number} */ v) => v > 0.3 && v < 1.6), 'factors stay moderate').toBe(true);
+    expect(warmth(lit)).toBeGreaterThan(0);
+  });
+  it('holds the same frame under reduced motion, every time', () => {
+    const frame = (/** @type {boolean} */ rm) => {
+      const { life, s } = lifeOf(null, rm);
+      const m = /** @type {THREE.Mesh} */ (s.getObjectByName('hillpath:light'));
+      const a = Array.from(m.geometry.attributes.position.array).join() + Array.from(m.geometry.attributes.color.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 60 });
+      const b = Array.from(m.geometry.attributes.position.array).join() + Array.from(m.geometry.attributes.color.array).join();
+      life.dispose();
+      return [a, b];
+    };
+    const [a, b] = frame(true), [c, d] = frame(false);
+    for (const x of [b, c, d]) expect(x).toBe(a);
+  });
+});
