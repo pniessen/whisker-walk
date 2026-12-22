@@ -4,6 +4,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import * as K from '../src/world/natureplant.js';
 import { readSource } from './helpers/readsrc.js';
+import * as C from '../src/world/natureplantclear.js';
+import { createTreeFade } from '../src/treefade.js';
 
 const spots = Array.from({ length: 24 }, (_, i) => ({ x: (i % 6) * 1.3 - 3, z: Math.floor(i / 6) * 1.3 - 2, scale: 0.9 + (i % 3) * 0.1 }));
 const BUILDERS = /** @type {[string, (o: any) => any, number][]} */ ([
@@ -84,9 +86,11 @@ describe.each(BUILDERS)('nature kit: %s', (_name, make, cap) => {
   it('allocates nothing in update', () => {
     const r = make(opts({ near: 6 })), cat = { x: 0, z: 0 };
     for (let i = 0; i < 50; i++) { cat.x += 0.05; r.update(i * 0.016, cat); } // warm up (the first calls build the near ring)
-    const before = process.memoryUsage().heapUsed;
-    for (let i = 50; i < 20050; i++) { cat.x += 0.0001; r.update(i * 0.016, cat); }
-    expect(process.memoryUsage().heapUsed - before).toBeLessThan(3_000_000); // a new object every frame would be megabytes more than this
+    // 41 short rounds of 500 frames, judged by a calm one (the lower quarter): other work in the process only adds to a round; a new object every frame shows in all.
+    const grown = [];
+    for (let k = 0, i = 50; k < 41; k++) { const before = process.memoryUsage().heapUsed; for (const end = i + 500; i < end; i++) { cat.x += 0.0001; r.update(i * 0.016, cat); } grown.push(process.memoryUsage().heapUsed - before); }
+    const real = grown.filter((g) => g >= 0).sort((a, b) => a - b); // below zero: a clean-up ran, the round says nothing
+    expect(real[real.length >> 2] * 40).toBeLessThan(3_000_000); // over 20,000 frames; a new object every frame would be megabytes more than this
     r.dispose();
   });
 });
@@ -283,6 +287,111 @@ describe('nature kit: round 3', () => {
     }
     expect(nearTop.size).toBeGreaterThanOrEqual(50); // forty fronds' top ends meet over the crown
     r.dispose();
+  });
+  it('clears the view: every kit plant material takes the shared hole uniforms and cuts its screen-door hole; trees on the line, low plants only round the camera', async () => {
+    const fake = () => ({ uniforms: {}, vertexShader: '#include <common>\n#include <color_vertex>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\nvoid main() {\n#include <clipping_planes_fragment>\n}' });
+    for (const [name, make] of BUILDERS) {
+      for (const tier of ['high', 'low']) {
+        const r = make({ placements: spots, seed: 4, tier, keep: 'all' }), m = /** @type {any} */ (meshes(r.object)[0].material), sh = /** @type {any} */ (fake());
+        m.onBeforeCompile(sh);
+        expect(sh.uniforms.uClearLook, name).toBe(C.clearUniforms.uClearLook);
+        expect(sh.uniforms.uClearCam, name).toBe(C.clearUniforms.uClearCam);
+        expect(sh.fragmentShader.indexOf('discard'), name).toBeGreaterThan(sh.fragmentShader.indexOf('void main'));
+        expect(sh.fragmentShader, name).toMatch(/gl_FragCoord/); expect(sh.fragmentShader, name).not.toMatch(/gl_FragColor\.a|transparent/);
+        expect(sh.vertexShader, name).toMatch(/vClearW = /);
+        expect(m.transparent, name).toBe(false); expect(m.depthWrite, name).toBe(true); // alpha-tested, never blended or sorted
+        const tall = /tree|crown|shrub|reeds|vine/.test(name) ? 1 : 0;
+        expect(m.userData.plantUniforms.uClearTall.value, `${name} ${tier}`).toBe(tall);
+        r.dispose();
+      }
+    }
+    const own = new THREE.MeshStandardMaterial(); let ran = 0; own.onBeforeCompile = () => { ran++; }; // a world's own tree material, one line: viewClearMaterial(material)
+    const key = own.customProgramCacheKey(), sh = /** @type {any} */ (fake());
+    C.viewClearMaterial(own).onBeforeCompile(sh, /** @type {any} */ (null));
+    expect(ran).toBe(1); expect(sh.uniforms.uClearLook).toBe(C.clearUniforms.uClearLook); expect(sh.fragmentShader).toMatch(/discard/);
+    expect(own.customProgramCacheKey()).not.toBe(key);
+    const { makeStandInSpruce } = await import('../src/world/fjordtreelow.js'), fjord = makeStandInSpruce([{ x: 0, z: 0, scale: 1, yaw: 0 }]), fs = /** @type {any} */ (fake()); // the Fjord's LOW/LITE stand-in spruce
+    /** @type {any} */ (meshes(fjord.object)[0].material).onBeforeCompile(fs, null);
+    expect(fs.uniforms.uClearCam).toBe(C.clearUniforms.uClearCam);
+    fjord.dispose();
+    const meadow = K.makeMeadow({ area: { minX: 0, maxX: 10, minZ: 0, maxZ: 4 }, ok: () => true, count: 20 });
+    expect(/** @type {any} */ (meshes(meadow.object)[0].material).userData.plantUniforms.uClearTall.value).toBe(0);
+    meadow.dispose();
+  });
+  it('clears the view on the walk frame\'s line: written each walk frame (no trees needed), easing in over 0.2 s, back to 0 on dispose; 0 with no walking cat', () => {
+    C.resetClear();
+    expect(C.clearUniforms.uClearLook.value.w).toBe(0); // no walk: title, map and thumbnail pictures are untouched
+    const cam = new THREE.PerspectiveCamera(), fade = createTreeFade([], {});
+    cam.position.set(0, 3, 8);
+    fade.update(0.1, cam, { x: 0, y: 0.4, z: 0 });
+    expect(C.clearUniforms.uClearCam.value.toArray()).toEqual([0, 3, 8]);
+    expect(C.clearUniforms.uClearLook.value.toArray()).toEqual([0, 0.4, 0, 0.5]);
+    cam.position.set(1, 3, 8);
+    fade.update(0.1, cam, { x: 2, y: 0.4, z: 0 });
+    expect(C.clearUniforms.uClearLook.value.toArray()).toEqual([2, 0.4, 0, 1]);
+    expect(C.clearUniforms.uClearCam.value.x).toBe(1);
+    fade.dispose();
+    expect(C.clearUniforms.uClearLook.value.w).toBe(0);
+    fade.update(0.1, cam, { x: 2, y: 0.4, z: 0 }); // a disposed fade writes nothing
+    expect(C.clearUniforms.uClearLook.value.w).toBe(0);
+    const still = createTreeFade([], { reducedMotion: true });
+    still.update(0.016, cam, { x: 0, y: 0.4, z: 0 });
+    expect(C.clearUniforms.uClearLook.value.w).toBe(1); // reduced motion: no easing
+    still.dispose();
+    expect(C.clearUniforms.uClearLook.value.w).toBe(0);
+  });
+  it('clears the view between camera and cat only: what lies beyond the cat stays solid, a trace stays, another camera cuts nothing, low plants stay unless the camera stands in them', () => {
+    const cam = { x: 0, y: 3, z: 8 }, look = { x: 0, y: 0.4, z: 0 };
+    C.resetClear();
+    expect(C.clearHole(cam, { x: 0, y: 1.7, z: 4 })).toBe(0);
+    C.stepClear(1, cam, look);
+    const at = (/** @type {number} */ t, /** @type {number} */ side = 0) => ({ x: side, y: cam.y + (look.y - cam.y) * t, z: cam.z + (look.z - cam.z) * t });
+    expect(C.clearHole(cam, at(0.5))).toBeCloseTo(C.DOTS, 5); // a trunk halfway: cleared, but never every dot
+    expect(C.DOTS).toBeLessThan(1);
+    expect(C.clearHole(cam, at(0.85))).toBeGreaterThan(0.8);
+    for (const t of [1.0, 1.05, 1.2, 1.6, 3]) expect(C.clearHole(cam, at(t)), `beyond ${t}`).toBe(0); // at and beyond the cat: solid
+    expect(C.clearHole(cam, at(0.5, 3))).toBe(0); // well off the line: solid
+    const edge = [0.2, 0.35, 0.5, 0.65, 0.8].map((d) => C.clearHole(cam, at(0.5, d))); // the soft edge: thinning step by step, not a hard circle
+    for (let i = 1; i < edge.length; i++) expect(edge[i]).toBeLessThanOrEqual(edge[i - 1]);
+    expect(edge.filter((v) => v > 0.05 && v < C.DOTS - 0.05).length).toBeGreaterThanOrEqual(2);
+    expect(C.clearHole(cam, at(0.5), 0)).toBe(0); // a flower on the line stays
+    expect(C.clearHole(cam, { x: 0.3, y: 2.8, z: 8.2 }, 0)).toBe(1); // ...but not a leaf at the lens: round the lens every dot goes (no haze over the screen)
+    expect(C.clearHole(cam, { x: 0.3, y: 2.8, z: 8.2 })).toBe(1);
+    expect(C.clearHole({ x: 0, y: 30, z: 0 }, at(0.5))).toBe(0); // a map or another view's camera: untouched
+    const close = { x: 0, y: 1.2, z: 1.6 }; // the camera pulled in to 2 m: its clear zone round the lens still stops before her
+    C.stepClear(1, close, look);
+    expect(C.clearHole(close, { x: 0, y: 0.3, z: -0.5 })).toBe(0);
+    expect(C.clearHole(close, { x: 0, y: 0.9, z: 1.1 })).toBeGreaterThan(0.8);
+    C.resetClear();
+  });
+  it('clears the view for each screen\'s own cat on a split screen, and is back on cat one after the last view', async () => {
+    const { createSplitSys } = await import('../src/coop/splitsys.js');
+    const { CAT_LOOK_Y } = await import('../src/cat/model.js');
+    const sys = createSplitSys({ renderer: /** @type {any} */ ({ shadowMap: { enabled: false, autoUpdate: true } }) });
+    const c0 = new THREE.PerspectiveCamera(), c1 = new THREE.PerspectiveCamera(), cats = [new THREE.Vector3(0, 0, -4), new THREE.Vector3(40, 0, 6)];
+    c0.position.set(0, 3, 4); c1.position.set(40, 3, 14);
+    const session = /** @type {any} */ ({ scene: new THREE.Scene() });
+    sys.beginFrame(session, [c0, c1], cats);
+    sys.beforeView(0, c0, cats[0], session);
+    expect(C.clearUniforms.uClearCam.value.toArray()).toEqual([0, 3, 4]);
+    sys.afterView();
+    sys.beforeView(1, c1, cats[1], session);
+    expect(C.clearUniforms.uClearCam.value.toArray()).toEqual([40, 3, 14]);
+    expect(C.clearUniforms.uClearLook.value.x).toBe(40); expect(C.clearUniforms.uClearLook.value.y).toBeCloseTo(CAT_LOOK_Y, 6);
+    sys.afterView();
+    expect(C.clearUniforms.uClearCam.value.toArray()).toEqual([0, 3, 4]);
+    expect(C.clearUniforms.uClearLook.value.z).toBe(-4);
+    C.resetClear();
+  });
+  it('clears the view with nothing allocated in a walk frame', () => {
+    const cam = { x: 0, y: 3, z: 8 }, look = { x: 0, y: 0.4, z: 0 };
+    for (let i = 0; i < 100; i++) C.stepClear(0.016, cam, look);
+    const before = process.memoryUsage().heapUsed;
+    for (let i = 0; i < 200000; i++) { cam.x = i * 1e-6; C.stepClear(0.016, cam, look); }
+    expect(process.memoryUsage().heapUsed - before).toBeLessThan(3_000_000);
+    const src = readSource('src/world/natureplantclear.js'), body = src.slice(src.indexOf('export function aimClear('), src.indexOf('export function resetClear('));
+    expect(body).not.toMatch(/\bnew\b|=>|\[\.\.\.|\.map\(|\.clone\(|[=(,] *\{/); // no object literal either
+    C.resetClear();
   });
   it('gives the shrub soft leaves: each a blunt rounded oval (a wide tip), not a thorn', async () => {
     const { softLeaf } = await import('../src/world/natureplantwoody.js');

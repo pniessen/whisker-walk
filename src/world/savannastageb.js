@@ -8,6 +8,7 @@ import { drawLight } from './savannalight.js';
 import { addGround } from './savannaground.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
 import * as First from './savannafirst.js'; // the first-view pass: grass clumps along the arrival track and rebuilt logs (drawn into the landing's own buckets)
+import { createSavannaWater } from './savannawater.js';
 
 ST.b = Object.freeze({
   first: First,
@@ -17,13 +18,14 @@ ST.b = Object.freeze({
     for (const n of ['savanna:leaf', 'savanna:tuft', 'savanna:decorsoft', 'savanna:pole']) { const m = scene.getObjectByName(n); if (m instanceof THREE.Mesh && addSway(m, u) && n === 'savanna:pole') m.receiveShadow = false; } // (the cloth is thin and double-faced: no shadow acne on it)
     drawLight(scene);
   },
-  life(/** @type {Parameters<typeof createSavannaLife>[0]} */ ctx) {
-    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);
+  life(/** @type {Parameters<typeof createSavannaLife>[0] & { nature?: boolean }} */ ctx) {
+    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx), wild = ST.c?.createSavannaWild(ctx), water = ctx.nature === false ? null : createSavannaWater(ctx); // (stage c: the small wild animals; absent in a landing-only test)
+    let clock = 0;
     const life = {
       ...herds,
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); },
-      wind,
-      dispose() { wind.dispose(); herds.dispose(); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); if (wild) { clock += ctx.reducedMotion ? 0 : Math.min(dt, 0.1); wild.update(clock, cat); } water?.update(t, cat); },
+      wind, wild,
+      dispose() { water?.dispose(); wild?.dispose(); wind.dispose(); herds.dispose(); },
     };
     return addGround(life, ctx);
   },

@@ -24,6 +24,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { createGround } from '../ground.js';
 
 export const HIMALAYANTRAIL_NAME = 'The Himalayan Trail';
 export const HIMALAYANTRAIL_BOUNDS = Object.freeze({ minX: -42, maxX: 42, minZ: -36, maxZ: 36 }); // the spec's about 84 x 72 m
@@ -39,7 +40,7 @@ export const LEGS = freeze(/** @type {{ id: string, y: number, note: string }[]}
   freeze({ id: 'leg2', y: 3, note: 'the second leg, the same rule' }),
   freeze({ id: 'leg3', y: 5, note: 'the third leg, with the marked gap (GAP 2.4 m) and a ground path around it for anyone who would rather not' }),
 ]));
-export const GAP = freeze({ x: -20, z: 8, len: 2.4, note: 'the washed-out step on leg 3: a marked gap between GAP_MIN and GAP_MAX, with a ground path around it (no leap required)' });
+export const GAP = freeze({ x: -20, z: 2, len: 2.4, note: 'the washed-out step on leg 3: a marked gap between GAP_MIN and GAP_MAX, with a ground path around it (no leap required)' });
 export const PLANK_LOG = freeze({ x: -14, z: 14, len: 4, note: 'one optional balance crossing: a plank log over the side stream near leg 3 (a traversal plank; the ground under it stays what it is)' });
 export const WEST_RIM = freeze({ y: 5, bench: freeze({ x: -8, z: -8 }) }); // the bridge's start: a lookout bench with the view
 export const BRIDGE = freeze({ fromX: 0, toX: 14, z: -8, deck: 1.2, sag: 0.7 }); // the rope bridge: a walked deck, planks on ropes; the sway is drawn, the floor stays put
@@ -77,11 +78,12 @@ export const PATHS = freeze([
   group(2, [[-34, 28, -30, 22], [-30, 22, -30, 20]]), // leg 1, the first ramped switchback from the shelf
   group(2, [[-30, 20, -8, 16], [-8, 16, -8, 12]]), // leg 1 on east to the hairpin landing
   group(2, [[-8, 12, -28, 8], [-28, 8, -28, 6]]), // leg 2, ramped back west
-  group(2, [[-28, 6, -22, 8], [-22, 8, -18, 8], [-18, 8, -10, 2], [-10, 2, -10, -2]]), // leg 3 east, around the marked gap (its ground path keeps the crossing on dry ground)
+  group(2, [[-28, 6, -26, 2], [-26, 2, -20, 2], [-20, 2, -10, 2], [-10, 2, -10, -2]]), // leg 3 east along z 2 over the marked gap (the build's fix: the first draft ran it 1.2 m from leg 2, so its landing cut leg 2 in two)
   group(1.8, [[-10, -2, -8, -8], [-8, -8, 0, -8]]), // up to the west rim and onto the bridge's west end
   group(1.8, [[0, -8, 14, -8]]), // the rope bridge itself: a walked deck from rim to rim
-  group(2, [[14, -8, 20, -8], [20, -8, 20, -18], [20, -18, 27, -12], [27, -12, 32, -4], [32, -4, 36, 4]]), // the village spread: tea house, shed, pen and far lookout
-  group(2, [[-16, 14, -12, 14]]), // the way to the plank log's crossing at the side stream (optional; the ground path around it stays open)
+  // The village (the build's fix of the plan's first draft: its paths ran through the middle of the tea house and the yak shed, and a spur at z 14 led to nothing, so the trunk now passes the shed, the tea house has a spur to its door, and the plank log is a drawn prop):
+  group(2, [[14, -8, 20, -8], [20, -8, 25, -8], [25, -8, 28, -4], [28, -4, 32, -4], [32, -4, 36, 4]]), // the village trunk: the bridge's east end, past the shed, in at the pen's open west side, out by its south gate, to the far lookout
+  group(2, [[20, -8, 20, -15.1]]), // the spur to the tea house door (it ends 2.9 m from the house's middle)
 ]);
 
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -109,6 +111,9 @@ function juniperRoom(/** @type {number} */ x, /** @type {number} */ z) {
   if (x > STREAM.minX - 1.5 && x < STREAM.maxX + 1.5 && z > STREAM.minZ - 1.5 && z < STREAM.maxZ + 1.5) return false;
   if (x > -2 && z > -14) return false; // the bridge and the village stay bare
   if (Math.hypot(x - HIMALAYANTRAIL_SPAWN.x, z - HIMALAYANTRAIL_SPAWN.z) < 3) return false;
+  // the build's fix: the first draft let a juniper stand on the drying line (0.4 m from it), so every landmark keeps a clear ring
+  for (const k of [TEA_HOUSE, YAK_SHED, FIREWOOD, DRYING_LINE, FAR_LOOKOUT, WEST_RIM.bench]) if (Math.hypot(x - k.x, z - k.z) < ('r' in k ? k.r : 0) + 3) return false;
+  if (x > PEN.x - PEN.w / 2 - 1.5 && x < PEN.x + PEN.w / 2 + 1.5 && z > PEN.z - PEN.d / 2 - 1.5 && z < PEN.z + PEN.d / 2 + 1.5) return false;
   return true;
 }
 export function junipersScatter() {
@@ -146,10 +151,116 @@ export const LOOK = freeze({
 });
 export const HIMALAYANTRAIL_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [-34, 28], // the spawn, at the gateway
-  [-20, 8], // the marked gap on leg 3, with its ground path around it
+  [-20, 2], // the marked gap on leg 3, with its ground path around it
   [-8, -8], // the west rim and the lookout bench
   [7, -8], // the rope bridge, mid-span (a walked deck)
-  [20, -18], // the tea house
+  [20, -14.6], // the tea house door (the plan's first draft put it at the house's middle, inside its collider)
   [32, -4], // the grazing pen
   [36, 4], // the far lookout
 ].map(([x, z]) => freeze({ x, z }))));
+
+// ---- the ground: strips and discs the walk reads (src/ground.js) ---------------------------------------------------------------------------------
+// The plan gives every spot one height; every edge is a rim (a step of 0.3 m or more is a wall, both ways), so nothing here can drop her. PIT is the ground nobody stands on: the gorge floor
+// far below the trail (a painted floor in fog, never reachable), the stream bed and the air beside the bridge. The legs climb the plan's LEGS heights by their own length (0 to 1, 1 to 3, 3 to 5 m,
+// never steeper than 1 in 3), the west rim and the village are level, the bridge climbs 5 to 6 m along its deck.
+export const PIT = -3;
+export const SHELF = freeze({ x: -34, z: 28, r: 7, y: 0 }); // the foot shelf: the flat the walk starts on
+export const WEST_RIM_LANDING = freeze({ x: -6, z: -8, r: 3.4, y: 5 }); // the west rim: the bench's landing at the bridge's start
+export const VILLAGE_FLAT = freeze({ x0: 15, z0: -12, x1: 38, z1: -12, width: 22, y: 6 }); // the village shelf: tea house, shed, drying line, firewood and the pen's west half
+export const FAR_LOOKOUT_DISC = freeze({ x: FAR_LOOKOUT.x, z: FAR_LOOKOUT.z, r: 2.5, y: 6 });
+const RUNS = freeze([
+  freeze({ groups: [0, 1], y0: 0, y1: LEGS[0].y }), freeze({ groups: [2], y0: LEGS[0].y, y1: LEGS[1].y }), freeze({ groups: [3], y0: LEGS[1].y, y1: LEGS[2].y }),
+  freeze({ groups: [4], y0: LEGS[2].y, y1: WEST_RIM.y }), freeze({ groups: [5], y0: WEST_RIM.y, y1: 6 }), freeze({ groups: [6, 7], y0: 6, y1: 6 }),
+]);
+/** Every path segment as a strip of ground, { x0, z0, y0, x1, z1, y1, width }: a run's height climbs evenly with the length walked along it. */
+export function trailStrips() {
+  /** @type {{ x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, width: number }[]} */
+  const out = [];
+  for (const run of RUNS) {
+    const segs = run.groups.flatMap((gi) => PATHS[gi].segs.map((s) => ({ s, w: PATHS[gi].w })));
+    const total = segs.reduce((m, { s }) => m + Math.hypot(s[2] - s[0], s[3] - s[1]), 0);
+    let at = 0;
+    for (const { s, w } of segs) {
+      const len = Math.hypot(s[2] - s[0], s[3] - s[1]);
+      const ya = run.y0 + ((run.y1 - run.y0) * at) / total, yb = run.y0 + ((run.y1 - run.y0) * (at + len)) / total;
+      out.push({ x0: s[0], z0: s[1], y0: round2(ya), x1: s[2], z1: s[3], y1: round2(yb), width: w });
+      at += len;
+    }
+  }
+  return out;
+}
+/** The hairpin landings: a round flat wider than the trail at every bend and junction (at least 1.5 m wide each side of the middle), at the height the strips meet there. */
+export function landings() {
+  const strips = trailStrips();
+  /** @type {Map<string, { x: number, z: number, y: number, w: number, dirs: number[] }>} */
+  const at = new Map();
+  for (const k of strips) {
+    const ang = Math.atan2(k.z1 - k.z0, k.x1 - k.x0);
+    for (const [x, z, y, a] of [[k.x0, k.z0, k.y0, ang], [k.x1, k.z1, k.y1, ang + Math.PI]]) {
+      const key = x + ',' + z, e = at.get(key) ?? { x, z, y, w: 0, dirs: [] };
+      e.w = Math.max(e.w, k.width); e.dirs.push(a); at.set(key, e);
+    }
+  }
+  const turn = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  return [...at.values()].filter((e) => e.dirs.length > 1 && e.dirs.some((a) => e.dirs.some((b) => turn(a, b) < Math.PI - 0.17 && turn(a, b) > 0.17))).map((e) => freeze({ x: e.x, z: e.z, r: round2(e.w / 2 + 0.5), y: e.y }));
+}
+export function himalayantrailGroundSpec() {
+  const V = VILLAGE_FLAT;
+  return {
+    base: PIT,
+    strips: [...trailStrips().map((k) => ({ ...k })), { x0: V.x0, z0: V.z0, x1: V.x1, z1: V.z1, width: V.width, y: V.y }],
+    discs: [{ ...SHELF }, { ...WEST_RIM_LANDING }, { ...FAR_LOOKOUT_DISC }, ...landings().map((d) => ({ ...d }))],
+  };
+}
+export const createHimalayantrailGround = () => createGround(himalayantrailGroundSpec());
+export const HIMALAYANTRAIL_GROUND = createHimalayantrailGround(); // the one the walk and the stage read
+
+// ---- the pen's fence: posts round three sides (the west side is the open gate, where the trunk comes in; the south has the trunk's gap) -----------------------------------------------
+/** Fence posts as { x, z }: 1 m apart along the north, east and south sides of the pen, none within 1.4 m of where the trunk crosses the south side. */
+export function penPosts() {
+  const x0 = PEN.x - PEN.w / 2, x1 = PEN.x + PEN.w / 2, z0 = PEN.z - PEN.d / 2, z1 = PEN.z + PEN.d / 2;
+  const gateX = 32 + ((z1 + 4) / 8) * 4; // where the trunk's last segment (32,-4 to 36,4) crosses the south side
+  /** @type {{ x: number, z: number }[]} */
+  const out = [];
+  for (let x = x0; x <= x1 + 1e-9; x += 1) { out.push({ x, z: z0 }); if (Math.abs(x - gateX) >= 1.4) out.push({ x, z: z1 }); }
+  for (let z = z0 + 1; z < z1 - 0.5; z += 1) out.push({ x: x1, z });
+  return out.map((p) => freeze({ x: round2(p.x), z: round2(p.z) }));
+}
+export const BENCH = freeze({ x: -8, z: -9.7, r: 0.7 }); // the lookout bench, a step north of the plan's spot at the path's turn, so the rim's view has a seat that is not on the trail
+
+export const DRYING_POSTS = freeze([freeze({ x: DRYING_LINE.x - 1.6, z: DRYING_LINE.z }), freeze({ x: DRYING_LINE.x + 1.6, z: DRYING_LINE.z })]); // the line's two posts
+/** What the builder draws that she cannot walk through: the pen's fence posts, the lookout bench and the drying line's posts, as { x, z, r } circles (on top of himalayantrailColliders()). */
+export function propColliders() {
+  return [...penPosts().map((p) => ({ x: p.x, z: p.z, r: 0.2 })), { x: BENCH.x, z: BENCH.z, r: BENCH.r }, ...DRYING_POSTS.map((p) => ({ x: p.x, z: p.z, r: 0.15 }))];
+}
+
+// ---- the proof: where can she walk? ------------------------------------------------------------------------------------------------------------
+const CAT_R = 0.35; // src/player.js CAT_RADIUS (copied: this file imports no player code)
+/** @typedef {{ x: number, z: number, r: number }} Circle */
+/** The cells a cat WALKING can stand on from `spawn`: 0.25 m grid, eight neighbours, each step asked of the ground's own canStep and of the colliders. [{ x, z, y }]. */
+export function walkFlood({ colliders = /** @type {Circle[]} */ ([...himalayantrailColliders(), ...propColliders()]), ground = HIMALAYANTRAIL_GROUND, step = 0.25 } = {}) {
+  const B = HIMALAYANTRAIL_BOUNDS;
+  const nx = Math.round((B.maxX - B.minX) / step) + 1, nz = Math.round((B.maxZ - B.minZ) / step) + 1;
+  const seen = new Uint8Array(nx * nz);
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => [B.minX + i * step, B.minZ + j * step];
+  const ok = (/** @type {number} */ i, /** @type {number} */ j) => { const [x, z] = at(i, j); return colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R); };
+  const si = Math.round((HIMALAYANTRAIL_SPAWN.x - B.minX) / step), sj = Math.round((HIMALAYANTRAIL_SPAWN.z - B.minZ) / step);
+  if (!ok(si, sj)) return [];
+  const stack = [[si, sj]];
+  seen[si * nz + sj] = 1;
+  /** @type {{ x: number, z: number, y: number }[]} */ const out = [];
+  while (stack.length) {
+    const [i, j] = /** @type {number[]} */ (stack.pop());
+    const [x, z] = at(i, j);
+    out.push({ x, z, y: ground.y(x, z) });
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q] || !ok(p, q)) continue;
+      const [x2, z2] = at(p, q);
+      if (!ground.canStep(x, z, x2, z2)) continue;
+      seen[p * nz + q] = 1;
+      stack.push([p, q]);
+    }
+  }
+  return out;
+}

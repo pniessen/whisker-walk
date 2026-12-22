@@ -485,6 +485,81 @@ describe('Bamboo Mist: birds and insects (beauty pass)', async () => {
   });
 });
 
+// Beauty pass "nature corners" (src/world/bamboocorners.js, bamboocornergeo.js): a fallen log, old cut culms, a grebe's nest, close beside the boards. One painted mesh plus the kit's ferns (two draws), no collider, no light.
+describe('Bamboo Mist: nature corners (beauty pass)', async () => {
+  const NCM = await import('../src/world/bamboocorners.js');
+  const FVW = await import('../src/world/bamboofirstview.js');
+  const RBK = await import('../src/world/bamboorockbark.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const withLife = (/** @type {Record<string, unknown>} */ ctx = {}) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life)(ctx); return { s, life, g: /** @type {THREE.Object3D} */ (s.getObjectByName(NCM.NC.name)) }; };
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const total = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) n += trisOf(m) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  const solid = () => [...P.bambooMistColliders(), ...RBK.stoneColliders()];
+  const fernOf = (/** @type {THREE.Object3D} */ g) => { /** @type {THREE.InstancedMesh | null} */ let m = null; g.traverse((o) => { if (/** @type {THREE.InstancedMesh} */ (o).isInstancedMesh) m = /** @type {THREE.InstancedMesh} */ (o); }); return /** @type {THREE.InstancedMesh} */ (m); };
+  it('adds one painted mesh and one fern draw: at most 2,500 triangles, not casting, no collider, no light', () => {
+    const { s, life, g } = withLife();
+    expect(g, 'the corners are in the scene').toBeTruthy();
+    let meshes = 0, lights = 0;
+    g.traverse((/** @type {any} */ o) => { if (o.isMesh) { meshes++; expect(o.castShadow).toBe(false); } if (o.isLight) lights++; });
+    expect(meshes).toBe(2); expect(lights).toBe(0);
+    const tris = total(g);
+    expect(tris, `corner triangles ${tris}: painted ${trisOf(/** @type {THREE.Object3D} */ (g.getObjectByName("bamboo-nc:mesh")))}, ferns ${tris - trisOf(/** @type {THREE.Object3D} */ (g.getObjectByName("bamboo-nc:mesh")))}`).toBeLessThanOrEqual(2500);
+    expect(tris).toBeGreaterThan(1500);
+    expect(g.getObjectByName('bamboo-nc:mesh')).toBeTruthy();
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    life.dispose();
+    expect(s.getObjectByName(NCM.NC.name), 'gone with the life').toBeUndefined();
+  });
+  it('stands every corner inside the place, off the boards, the posts, the hut, the boulders and the water, with its ferns beside it', () => {
+    expect(NCM.CORNERS.length).toBe(3);
+    const places = [...NCM.CORNERS.map((c) => ({ x: c.x, z: c.z, r: c.reach, id: c.id })), ...NCM.fernPlan().map((f) => ({ x: f.x, z: f.z, r: 0.5, id: 'fern' }))];
+    for (const c of places) {
+      expect(c.x > B.minX + 2 && c.x < B.maxX - 2 && c.z > B.minZ + 2 && c.z < B.maxZ - 2, `${c.id} inside`).toBe(true);
+      expect(P.pathGap(c.x, c.z), `${c.id} off the boards`).toBeGreaterThan(Math.min(c.r, 1.2) * 0.8);
+      expect(Math.hypot(c.x - P.HUT.x, c.z - P.HUT.z), `${c.id} off the hut`).toBeGreaterThan(5);
+      for (const p of P.CHIME_POSTS) expect(Math.hypot(c.x - p.x, c.z - p.z), `${c.id} off the chime posts`).toBeGreaterThan(1.2);
+      for (const k of solid()) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} off the colliders`).toBeGreaterThan(k.r + 0.5);
+    }
+    for (const c of NCM.CORNERS) if (c.id !== 'nest') expect(P.inWater(c.x, c.z), `${c.id} on dry ground`).toBe(false);
+    const nest = NCM.CORNERS.find((c) => c.id === 'nest');
+    expect(P.pathGap(/** @type {any} */ (nest).x, /** @type {any} */ (nest).z), 'the nest is a stride from the boards').toBeLessThan(3);
+    expect(JSON.stringify(NCM.fernPlan())).toBe(JSON.stringify(NCM.fernPlan()));
+    expect(NCM.fernPlan().length, 'ferns at the log and the stumps').toBeGreaterThanOrEqual(2);
+    for (const k of FVW.clumpPlan()) { // the first-view pass's fern clumps: no corner stands in one, and our ferns keep clear of them
+      for (const c of NCM.CORNERS) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} off a first-view fern`).toBeGreaterThan(1.6);
+      for (const f of NCM.fernPlan()) expect(Math.hypot(f.x - k.x, f.z - k.z), 'fern off a first-view fern').toBeGreaterThan(1.4);
+    }
+  });
+  it('keeps every vertex near its own corner, above the ground and below knee-and-a-half height, none on the boards', () => {
+    const { g, life } = withLife();
+    const pos = /** @type {THREE.Mesh} */ (g.getObjectByName('bamboo-nc:mesh')).geometry.attributes.position;
+    let tallest = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      expect(NCM.CORNERS.some((c) => Math.hypot(x - c.x, z - c.z) <= c.reach + 0.2), `a vertex strays (${x.toFixed(2)}, ${z.toFixed(2)})`).toBe(true);
+      expect(y).toBeGreaterThan(-0.3); // the half-sunk log's belly is under the ground, its under-ground triangles are dropped
+      tallest = Math.max(tallest, y);
+      expect(P.pathGap(x, z), 'off the boards').toBeGreaterThan(0.3);
+    }
+    expect(tallest, 'tallest').toBeLessThan(1.5);
+    life.dispose();
+  });
+  it('is the same on a second build, at most half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const a = withLife(), b = withLife();
+    expect(total(b.g)).toBe(total(a.g));
+    const low = withLife({ tier: { name: 'low', rung: 3 } });
+    expect(total(low.g)).toBeGreaterThan(0); expect(total(low.g)).toBeLessThanOrEqual(total(a.g) * 0.5);
+    const lite = withLife({ tier: { bare: true } });
+    expect(total(lite.g), 'LITE draws none').toBe(0);
+    const frameOf = (/** @type {number} */ steps) => { const w = withLife({ reducedMotion: true }); for (let i = 0; i < steps; i++) w.life.update(0.1, 0, { x: -34, z: 22 }); return Array.from(/** @type {THREE.Mesh} */ (w.g.getObjectByName('bamboo-nc:mesh')).geometry.attributes.position.array).concat(Array.from(fernOf(w.g).instanceMatrix.array)); };
+    expect(frameOf(0)).toEqual(frameOf(120));
+    for (const w of [a, b, low, lite]) w.life.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    for (const f of ['bamboocorners', 'bamboocornergeo']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
 // ---- slice 3: the story (The Quiet Chimes, src/placestory/bamboo/) --------------------------------------------------------------------------------------------------------------------------------
 const { readSource } = await import('./helpers/readsrc.js');
 const { storyRow } = await import('../src/placestory/hook.js');
@@ -835,5 +910,63 @@ describe('Bamboo Mist: first view (beauty pass)', async () => {
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/bamboofirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "undergrowth" (src/world/bamboounderstory.js): the kit's meadow (woodland grass with a few pale flowers) in two drifts at the arrival, and a few ferns. Two instanced meshes (two draws), no collider, no light, no shadow.
+describe('Bamboo Mist: undergrowth (beauty pass)', async () => {
+  const UG = await import('../src/world/bamboounderstory.js');
+  const RBK = await import('../src/world/bamboorockbark.js');
+  const { meadowPlacements } = await import('../src/world/natureplant.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const kinds = [UG.UG.meadow, UG.UG.ferns];
+  const mine = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => kinds.includes(c.name));
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { let t = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (/** @type {THREE.Mesh} */ (m).isMesh) t += ((g.index ? g.index.count : g.attributes.position.count) / 3) * ((/** @type {THREE.InstancedMesh} */ (m).count ?? 1)); }); return t; };
+  const withLife = (/** @type {Record<string, unknown>} */ ctx = {}) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life)(ctx); return { s, life }; };
+  const spots = () => meadowPlacements({ area: UG.AREA, ok: UG.ugOk, count: UG.UG.tufts, back: [-1, 0], edge: 1.6, flowers: UG.UG.flowers, colours: [...UG.PALETTE], seed: UG.UG.seed });
+  it('adds two instanced meshes of at most 2,500 triangles, none casting, no light, and no collider', () => {
+    const { s, life } = withLife();
+    expect(mine(s).map((m) => m.name).sort()).toEqual(['bamboo-ug:ferns', 'bamboo-ug:meadow']);
+    const tris = mine(s).reduce((n, m) => n + trisOf(m), 0);
+    expect(tris, `undergrowth triangles ${tris}`).toBeLessThanOrEqual(2500);
+    expect(tris).toBeGreaterThan(1500);
+    for (const m of mine(s)) m.traverse((/** @type {any} */ o) => { expect(o.isLight).toBeFalsy(); if (o.isMesh) expect(o.castShadow).toBe(false); });
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    life.dispose();
+  });
+  it('places the same tufts and ferns every time, inside the place, off the boards, the water, the posts, the hut, the spawn and every collider', () => {
+    expect(JSON.stringify(spots())).toBe(JSON.stringify(spots()));
+    expect(JSON.stringify(UG.fernPlan())).toBe(JSON.stringify(UG.fernPlan()));
+    const all = [...spots(), ...UG.fernPlan()];
+    expect(spots().length).toBeLessThanOrEqual(UG.UG.tufts);
+    expect(spots().length).toBeGreaterThan(30);
+    expect(UG.fernPlan().length).toBeGreaterThanOrEqual(2);
+    for (const k of all) {
+      expect(k.x > B.minX + 2 && k.x < B.maxX - 2 && k.z > B.minZ + 2 && k.z < B.maxZ - 2, 'inside').toBe(true);
+      expect(P.pathGap(k.x, k.z), 'off the boards').toBeGreaterThan(1);
+      expect(P.streamGap(k.x, k.z), 'off the water').toBeGreaterThan(0.5);
+      expect(Math.hypot(k.x - P.BAMBOO_SPAWN.x, k.z - P.BAMBOO_SPAWN.z), 'off the spawn').toBeGreaterThan(2);
+      expect(Math.hypot(k.x - P.HUT.x, k.z - P.HUT.z), 'off the hut').toBeGreaterThan(5);
+      for (const p of P.CHIME_POSTS) expect(Math.hypot(k.x - p.x, k.z - p.z), 'off the chime posts').toBeGreaterThan(1);
+      for (const q of [...P.bambooMistColliders(), ...RBK.stoneColliders()]) expect(Math.hypot(k.x - q.x, k.z - q.z), 'off the colliders').toBeGreaterThan(q.r);
+    }
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const sum = (/** @type {THREE.Scene} */ s) => mine(s).reduce((n, m) => n + trisOf(m), 0);
+    const full = sum(withLife().s), again = sum(withLife().s);
+    expect(again).toBe(full);
+    const low = sum(withLife({ tier: { name: 'low', rung: 3 } }).s);
+    expect(low).toBeLessThan(full * 0.6);
+    expect(low).toBeGreaterThan(0);
+    const lite = withLife({ tier: { bare: true } }).s;
+    expect(mine(lite).length, "LITE draws none").toBe(0);
+    const still = withLife({ reducedMotion: true });
+    expect(sum(still.s)).toBe(full);
+    const pos = (/** @type {THREE.Scene} */ s) => { const m = /** @type {THREE.InstancedMesh} */ (s.getObjectByName(UG.UG.meadow)?.children[0] ?? s.getObjectByName(UG.UG.meadow)); return Array.from(m.instanceMatrix.array.slice(0, 48)); };
+    const a = pos(still.s); for (let i = 0; i < 20; i++) still.life.update(0.1, 0, { x: -34, z: 20 });
+    expect(pos(still.s)).toEqual(a);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/bamboounderstory.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canal Lock wind and motion, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Canal Lock beauty pass "wind and motion". The built place drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture at a given clock second (window.__shot(name, t)).
+     Driven by tools/verify/canallock-wind-shot.mjs. The same page runs on main (before) and on the branch (after). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCanallockStages } from '/src/world/canallockstages.js';
+  import { build } from '/src/world/canallock.js';
+  import * as P from '/src/world/canallockplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCanallockStages();
+  const scene = new THREE.Scene();
+  const q = new URLSearchParams(location.search);
+  const area = build(scene, { water: { quality: q.get('tier') || 'high', reducedMotion: !!q.get('still') } });
+  const life = area.life({ reducedMotion: !!q.get('still'), tier: q.get('tier') || undefined });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const E = -90, W = 90;
+  const SPOTS = { 'path-lock': [-12, 4, E], 'path-boatyard': [22, 4, E], 'path-meadow': [-52, 28, E], 'path-west': [10, 4, W], 'path-garden': [50.5, 5, -125], 'path-arrival': [-52, 28, -45] };
+  const reed = P.reeds().map((r) => ({ r, g: P.pathGap(r.x, r.z) })).sort((a, b) => a.g - b.g || a.r.x - b.r.x)[0].r;
+  const CAMS = {
+    'close-reeds': [reed.x - 0.4, 0.9, 4.4, reed.x + 0.6, 0.8, reed.z + 1.5],
+    'close-cloth': [55.5, 1.1, 6.4, 56.4, 1.2, 10.7],
+    'close-boat': [-30, 1.1, 1.6, -33, 0.9, -3],
+    'close-willow': [26.5, 0.9, 5.2, 31.8, 2.2, 7.7],
+    'overview': [10, 22, 36, 24, 0, 10],
+  };
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  const cats = Object.keys(SPOTS);
+  window.__shot = (name, t = 14) => {
+    if (CAMS[name]) {
+      const [px, py, pz, tx, ty, tz] = CAMS[name];
+      camera.position.set(px, area.ground.y(px, pz) + py, pz); camera.lookAt(tx, area.ground.y(tx, tz) + ty, tz);
+      if (scene.fog) scene.fog.far = name === 'overview' ? 2000 : scene.fog.far;
+      cat.position.set(px + 0.7, area.ground.y(px + 0.7, pz - 1.6), pz - 1.6); // the cat beside the close view, for the size
+    } else {
+      const [x, z, deg] = SPOTS[name];
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, area.ground.y(x, z), z);
+      cat.rotation.y = (deg * Math.PI) / 180;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); }
+    }
+    life.update(1 / 30, t, { x: cat.position.x, z: cat.position.z });
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__cams = CAMS; window.__life = life; window.__scene = scene;
+  window.__ready = true;
+</script>

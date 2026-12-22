@@ -170,7 +170,7 @@ export const PLACE_STORIES = {
   granite: {
     module: 'src/placestory/granite/index.js',
     load: () => import('./granite/index.js'),
-    quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
+    quiet: ['granite-snack', 'granite-hay'], // (Snack Safe starts at the locker, where the story's latch is; Hay Day borrows stage 2's hay and the sleeping bear: both wait until the story is told)
   },
   // The Lantern Walk (Mangrove Boardwalk, a dev-switch world: ?mangroveboardwalk=1). Four stages, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard, no job yet.
   mangroveboardwalk: {
@@ -306,6 +306,16 @@ export const PLACE_STORIES = {
   railwayhalt: {
     module: 'src/placestory/railwayhalt/index.js',
     load: () => import('./railwayhalt/index.js'),
+  },
+  // The First Water (Red Rock Desert, a dev-switch world: ?redrockdesert=1). Three chapters in one walk, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  redrockdesert: {
+    module: 'src/placestory/redrockdesert/index.js',
+    load: () => import('./redrockdesert/index.js'),
+  },
+  // The Ranger's Lantern (Redwood Fog, a dev-switch world: ?redwoodfog=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard (a later slice).
+  redwoodfog: {
+    module: 'src/placestory/redwoodfog/index.js',
+    load: () => import('./redwoodfog/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

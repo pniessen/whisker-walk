@@ -57,6 +57,7 @@ import { archesOn } from './archesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { landscapeOn } from './landscapeflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
@@ -68,7 +69,9 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { tinytownOn } from './tinytownflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
+import { piratecoveOn } from './piratecoveflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
@@ -265,6 +268,8 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(lakefenOn() ? { lakefen: [
     end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' }),
     ...(nightmarketOn() ? [end({ id: 'lakefen-nightmarket', gateway: 'lakefen-nightmarket', x: 33, z: -4, faces: 'east', to: 'nightmarket', twin: 'nightmarket-lakefen', look: 'signpost', sign: true })] : []),
+    // Tiny Town (the map step; only with ?tinytown=1): Lake and Fen's east edge (bounds x 38) too, between Night Market's signpost (z -4) and Gull Crater Isle's (z 18), 11 m from each, a signpost with its painted name board; the causeway runs out east over the East Sea to the toy table.
+    ...(tinytownOn() ? [end({ id: 'lakefen-tinytown', gateway: 'lakefen-tinytown', x: 35.5, z: 7, faces: 'east', to: 'tinytown', twin: 'tinytown-lakefen', look: 'signpost', sign: true })] : []),
     ...(windisleOn() ? [end({ id: 'lakefen-windisle', gateway: 'lakefen-windisle', x: 36, z: 18, faces: 'east', to: 'windisle', twin: 'windisle-lakefen', look: 'signpost', sign: true })] : []),
   ] } : {}),
   ...(windisleOn() && lakefenOn() ? { windisle: [end({ id: 'windisle-lakefen', gateway: 'lakefen-windisle', x: 2, z: 31.1, faces: 'south', to: 'lakefen', twin: 'lakefen-windisle', look: 'signpost' })] } : {}),
@@ -274,10 +279,14 @@ export const GATEWAY_ENDS = Object.freeze({
       end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' }),
       // Hazel Halt, Railway Halt (the map step; only with ?railwayhalt=1): the dunes' west edge (bounds x -48), on open sand clear of the camp, a signpost with its painted name board; she lands 3.6 m in at (-41.9, 0), facing east.
       ...(railwayhaltOn() ? [end({ id: 'dunes-railwayhalt', gateway: 'dunes-railwayhalt', x: -45.5, z: 0, faces: 'west', to: 'railwayhalt', twin: 'railwayhalt-dunes', look: 'signpost', sign: true })] : []),
+      // Pirate Cove (the map step; only with ?piratecove=1): the dunes' west edge too (bounds x -48), 14 m south of Hazel Halt's, on open sand clear of the camp, a signpost with its painted name board; she lands 3.6 m in at (-41.9, 14), facing east.
+      ...(piratecoveOn() ? [end({ id: 'dunes-piratecove', gateway: 'dunes-piratecove', x: -45.5, z: 14, faces: 'west', to: 'piratecove', twin: 'piratecove-dunes', look: 'signpost', sign: true })] : []),
     ],
   } : {}),
   // Hazel Halt's own way back (the map step): the line's west end (bounds x -40), on open ground north of the fence and clear of the office; she lands 3.6 m in at (-35.4, -12), facing east, the platform ahead (the spawn is (-2, -2)).
   ...(railwayhaltOn() && dunesOn() ? { railwayhalt: [end({ id: 'railwayhalt-dunes', gateway: 'dunes-railwayhalt', x: -39, z: -12, faces: 'west', to: 'dunes', twin: 'dunes-railwayhalt', look: 'signpost' })] } : {}),
+  // Pirate Cove's own way back (the map step): the beach's south edge (bounds z 32), 16 m west of the spawn and clear of the spine's tide pools; she lands 3.6 m in at (-20, 26.9), facing north, the cove ahead (the spawn is (-4, 28)).
+  ...(piratecoveOn() && dunesOn() ? { piratecove: [end({ id: 'piratecove-dunes', gateway: 'dunes-piratecove', x: -20, z: 30.5, faces: 'south', to: 'dunes', twin: 'dunes-piratecove', look: 'signpost' })] } : {}),
   // Alpine Village (the map step; on for everyone, ?alpine=0 turns it off): Snowville's west edge (bounds x -40), on open ground 6 m from anything between the pond and the court, a signpost with its painted name board;
   // the village's own way back is on its east edge (bounds x 48), on open ground 8 m from anything: she lands 3.6 m in at (40.9, 20), facing west, the village ahead.
   // Aurora Ice Bay (the map step; only with ?aurora=1): Snowville's north edge (bounds z -36), a signpost with its painted name board, in Snowville's one list with Alpine's; the bay's own way back is on its south edge (bounds z 34),
@@ -305,6 +314,8 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(cenoteOn() ? { cenote: [end({ id: 'cenote-seaside', gateway: 'seaside-cenote', x: -4, z: 27, faces: 'south', to: 'seaside', twin: 'seaside-cenote', look: 'signpost' })] } : {}),
   // Lavender Valley's own way back (the map step): the valley floor's east edge (bounds x 50), on open grass 7 m from the cart track, facing east; she lands 3.6 m in at (43.9, 30), facing west, the valley ahead (the spawn is (44, 40)).
   ...(lavenderOn() ? { lavender: [end({ id: 'lavender-granite', gateway: 'granite-lavender', x: 47.5, z: 30, faces: 'east', to: 'granite', twin: 'granite-lavender', look: 'signpost' })] } : {}),
+  // Tiny Town's own way back (the map step): the table's west edge (bounds x -32) 6 m north of the Depot's spine, a signpost on the felt; she lands 3.6 m in, facing east down the table.
+  ...(tinytownOn() ? { tinytown: [end({ id: 'tinytown-lakefen', gateway: 'lakefen-tinytown', x: -29.5, z: 0, faces: 'west', to: 'lakefen', twin: 'lakefen-tinytown', look: 'signpost' })] } : {}),
   ...(auroraOn() ? { aurora: [end({ id: 'aurora-snowville', gateway: 'snowville-aurora', x: -5, z: 29.5, faces: 'south', to: 'snowville', twin: 'snowville-aurora', look: 'signpost' })] } : {}),
   // Night Market (the map step; only with ?nightmarket=1): Lake and Fen's east edge (bounds x 38), on open ground, a signpost with its painted name board; the market's own way back is on its south edge beside the gate lane
   // (bounds z 30): she lands 3.6 m in at (8, 25.4), facing north, the lane ahead.
@@ -325,11 +336,26 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
-export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+/** @type {typeof import('./landscapegates.js') | null} */
+let landscape = null;
+/** The landscape signposts are a lazy chunk (start-up must not grow): fetched once, and only when ?landscape=1. */
+export const loadLandscapeGates = () => import('./landscapegates.js').then((m) => { landscape = m; merged = null; return m; });
+if (landscapeOn()) loadLandscapeGates().catch(() => {});
+/** @type {Record<string, readonly ReturnType<typeof gatewayEnd>[]> | null} */
+let merged = null;
+/** The table the readers use: GATEWAY_ENDS itself, unless the switch is on and the chunk has loaded. */
+export function gateTable() {
+  /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */
+  const base = GATEWAY_ENDS;
+  if (!landscapeOn() || !landscape) return base;
+  return merged ?? (merged = landscape.mergeLandscape(base, (r) => end(r)));
+}
+
+export function endsFor(/** @type {unknown} */ areaId, table = gateTable()) {
   return typeof areaId === 'string' && own(table, areaId) ? table[areaId] : [];
 }
 
-export function endById(/** @type {string} */ id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endById(/** @type {string} */ id, table = gateTable()) {
   for (const areaId of Object.keys(table)) {
     for (const e of table[areaId]) if (e.id === id) return { areaId, end: e };
   }
@@ -337,14 +363,14 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 }
 
 /** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
-export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = gateTable()) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (hillpathOn() || (areas[e.to].flag !== 'hillpath' && areaId !== 'hillpath')) && (lavenderOn() || (areas[e.to].flag !== 'lavender' && areaId !== 'lavender')) && (railwayhaltOn() || (areas[e.to].flag !== 'railwayhalt' && areaId !== 'railwayhalt')) && (kettleOn() || (areas[e.to].flag !== 'kettle' && areaId !== 'kettle')) && (kettlequayOn() || (areas[e.to].flag !== 'kettlequay' && areaId !== 'kettlequay')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (hillpathOn() || (areas[e.to].flag !== 'hillpath' && areaId !== 'hillpath')) && (lavenderOn() || (areas[e.to].flag !== 'lavender' && areaId !== 'lavender')) && (railwayhaltOn() || (areas[e.to].flag !== 'railwayhalt' && areaId !== 'railwayhalt')) && (piratecoveOn() || (areas[e.to].flag !== 'piratecove' && areaId !== 'piratecove')) && (kettleOn() || (areas[e.to].flag !== 'kettle' && areaId !== 'kettle')) && (kettlequayOn() || (areas[e.to].flag !== 'kettlequay' && areaId !== 'kettlequay')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
 }
 
-export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
+export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = gateTable() } = /** @type {{ reach?: number, table?: ReturnType<typeof gateTable> }} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = /** @type {ReturnType<typeof liveEndsFor>[number] | null} */ (null);
   let bestD = Infinity;
@@ -355,7 +381,7 @@ export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ 
   return best;
 }
 
-export function arrivalFor(/** @type {string} */ viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function arrivalFor(/** @type {string} */ viaId, table = gateTable()) {
   const via = endById(viaId, table);
   if (!via) return null;
   const hit = endById(via.end.twin, table);

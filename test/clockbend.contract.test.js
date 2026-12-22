@@ -776,6 +776,63 @@ describe('Clockbend: light and color (beauty pass)', () => {
   });
 });
 
+describe('Clockbend: nature corners (beauty pass)', () => {
+  const C = () => import('../src/world/clockbendcorners.js');
+  const verts = (m) => { const a = m.geometry.getAttribute('position'); return Array.from({ length: a.count }, (_, i) => [a.getX(i), a.getY(i), a.getZ(i)]); };
+  const drawn = async (quality) => { const { drawCorners, cornersDrawn } = await C(); const scene = new THREE.Scene(); drawCorners(scene, quality); return { scene, n: cornersDrawn() }; };
+  it('is seeded: the same corners twice give the same triangles, and the plan names three', async () => {
+    const { cornerTriangles, CORNERS, buildCorners, cornersFor } = await C();
+    expect(CORNERS).toHaveLength(3);
+    expect(cornerTriangles()).toEqual(cornerTriangles());
+    const a = buildCorners(cornersFor(1)).geometry.getAttribute('position').array, b = buildCorners(cornersFor(1)).geometry.getAttribute('position').array;
+    expect(Array.from(a)).toEqual(Array.from(b));
+    expect(readSource('src/world/clockbendcorners.js') + readSource('src/world/clockbendcornersgeo.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders|requestAnimationFrame/);
+  });
+  it('stands inside the place, off every path, out of the river and the pond, clear of the trunks, the keep and the drawn solids', async () => {
+    const { buildCorners, cornersFor, GRASS_SPOTS } = await C();
+    const m = buildCorners(cornersFor(1));
+    const circles = P.clockbendColliders().filter((c) => c.r > 0.3); // the trunks, the tower, the keep, the boxes, the bus (the wall's little circles are the solids' boxes below)
+    const boxes = P.clockbendSolids().filter((s) => 'x0' in s);
+    const onShore = (x, z) => x >= P.FORESHORE.minX && x <= P.FORESHORE.maxX && z >= P.FORESHORE.minZ && z <= P.FORESHORE.maxZ;
+    for (const [x, y, z] of [...verts(m), ...GRASS_SPOTS.map((g) => [g.x, 0, g.z])]) {
+      expect(inside(x, z)).toBe(true);
+      expect(y).toBeGreaterThan(-0.2);
+      expect(y).toBeLessThan(0.9); // everything is at a cat's height
+      expect(P.pathGap(x, z)).toBeGreaterThan(0.5);
+      expect(P.inWater(x, z) && !onShore(x, z)).toBe(false);
+      for (const c of circles) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+      for (const s of boxes) expect(x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1).toBe(false);
+    }
+  });
+  it('keeps to its budget: two draws, at most 2,500 triangles in all (own and kit grass), LOW at most half of the own shapes, LITE none', async () => {
+    const full = await drawn(1), low = await drawn('low'), lite = await drawn('lite');
+    expect(full.n.draws).toBe(2);
+    expect(full.n.own + full.n.grass).toBeLessThanOrEqual(2500);
+    expect(full.n.own).toBeGreaterThan(600); // was 1000 with five corners; HQ took out two (round 2)
+    expect(low.n.own).toBeLessThanOrEqual(full.n.own / 2);
+    expect(low.n.own).toBeGreaterThan(0);
+    expect(low.n.grass).toBeLessThanOrEqual(full.n.grass / 2 + 108); // the kit halves its own tufts (and thins the blades): nothing is halved again here
+    expect(lite.n).toMatchObject({ own: 0, grass: 0, draws: 0 });
+    expect(lite.scene.children).toHaveLength(0);
+  });
+  it('is one painted mesh and one kit call: no light, no collider, no clock of its own, the grass held still under reduced motion', async () => {
+    const { drawCorners, tickCorners, CORNERS } = await C();
+    const scene = new THREE.Scene();
+    drawCorners(scene, 1, true);
+    const grass = scene.children.find((o) => o.name.startsWith('natureplant'));
+    expect(grass).toBeTruthy();
+    const mesh = scene.children.find((o) => o.name === 'clockbend-corners');
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.geometry.getAttribute('color')).toBeTruthy();
+    const before = JSON.stringify(Array.from(grass.children[0].instanceMatrix.array.slice(0, 16)));
+    tickCorners(0, { x: 2, z: 12 }); tickCorners(9.7, { x: -13, z: 6 });
+    expect(JSON.stringify(Array.from(grass.children[0].instanceMatrix.array.slice(0, 16)))).toBe(before);
+    expect(CORNERS.map((c) => c.id)).toEqual(['nest', 'stump', 'wrack']);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawCorners\(scene, quality\)/);
+    expect(readSource('src/world/clockbendlife.js')).toMatch(/tickCorners\(T, cat\)/);
+  });
+});
+
 describe('Clockbend: wind and motion (beauty pass)', () => {
   const W = () => import('../src/world/clockbendwind.js');
   const build3 = async (quality, ctx = {}) => {
@@ -878,5 +935,58 @@ describe('Clockbend: first view (beauty pass)', () => {
   });
   it('leaves the arriving camera a clear view: the bus shelter has no back pane', () => {
     expect(readSource('src/world/clockbendstageb.js')).not.toMatch(/face\(ink, 'glass', x, 1\.5, z \+ 0\.4/);
+  });
+});
+
+describe('Clockbend: undergrowth (beauty pass)', () => {
+  const U = () => import('../src/world/clockbendundergrowth.js');
+  const NK = () => import('../src/world/natureplant.js');
+  const draw = async (tier, still = false) => { const u = await U(), scene = new THREE.Scene(); u.drawUndergrowth(scene, tier, still); return { u, scene, tris: u.undergrowthTriangles() }; };
+  it('is seeded and keeps to its zone: the same spots every time, on the north bank, off paths, kerbs, trunks, lamps, benches and the keep', async () => {
+    const u = await U(), { meadowPlacements } = await NK();
+    const a = meadowPlacements(u.meadowOptions()), b = meadowPlacements(u.meadowOptions());
+    expect(a).toEqual(b);
+    expect(u.buttercupPlan()).toEqual(u.buttercupPlan());
+    expect(a.length).toBeGreaterThan(30);
+    expect(u.buttercupPlan().length).toBeGreaterThanOrEqual(5);
+    for (const p of [...a, ...u.buttercupPlan()]) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.5);
+      expect(p.z).toBeLessThan(-10.3); // the north bank only, never the arrival's paving or the river
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of colliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z}`).toBeGreaterThan(c.r);
+      for (const s of solids) {
+        if ('r1' in s) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r1);
+        else expect(p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1).toBe(false);
+      }
+    }
+  });
+  it('keeps to its budget: two draws, at most 2,500 triangles, LOW at most half, LITE none', async () => {
+    const full = await draw('high'), low = await draw('low'), lite = await draw('lite');
+    expect(full.scene.children).toHaveLength(2);
+    expect(full.tris).toBeLessThanOrEqual(2500);
+    expect(full.tris).toBeGreaterThan(1500);
+    expect(low.tris).toBeLessThanOrEqual(full.tris / 2);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.scene.children).toHaveLength(0); expect(lite.tris).toBe(0);
+  });
+  it('is the nature kit: instanced, no light, no collider, no shadow, no random number and no clock of its own', async () => {
+    const { scene } = await draw('high');
+    for (const m of scene.children.flatMap((g) => g.children)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
+    scene.traverse((o) => expect(o.isLight).toBeFalsy());
+    const src = readSource('src/world/clockbendundergrowth.js');
+    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawUndergrowth\(scene, /);
+    expect(readSource('src/world/clockbendlife.js')).toMatch(/tickUndergrowth\(T, cat\)/);
+  });
+  it('sways with the walk clock, and holds one still frame under reduced motion', async () => {
+    const uTime = (scene) => scene.children.flatMap((g) => g.children).map((m) => m.material.userData.plantUniforms.uTime.value);
+    const moving = await draw('high', false);
+    moving.u.tickUndergrowth(3, undefined); moving.u.tickUndergrowth(9.5, undefined);
+    expect(uTime(moving.scene).every((v) => v === 9.5)).toBe(true);
+    const still = await draw('high', true), held = uTime(still.scene);
+    still.u.tickUndergrowth(3, undefined); still.u.tickUndergrowth(9.5, { x: 0, z: 0 });
+    expect(uTime(still.scene)).toEqual(held);
   });
 });

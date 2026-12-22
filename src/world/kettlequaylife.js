@@ -13,6 +13,7 @@ import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
 import { createKettlequayFolk } from './kettlequayfolk.js';
+import { createKettlequayWild } from './kettlequaywild.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
@@ -94,6 +95,8 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
 
   // the six shopkeepers and the round of doors (kettlequayfolk.js): the people only when the walk hands the people kit
   const folk = createKettlequayFolk({ scene, people: ctx.people, lodNear: ctx.lodNear, reducedMotion: still, audio, ground });
+  const wild = createKettlequayWild({ ground: ground.y, reducedMotion: still, tier: ctx.tier }); // the hedgehogs and the lizard (the nature kit; kettlequaywild.js)
+  group.add(wild.object);
   const pose = { x: 0, z: 0, yaw: 0, go: false }, bp = { x: 0, z: 0, yaw: 0 }, sp = { x: 0, y: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -135,6 +138,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       (r.children[1]?.children ?? []).forEach((w, k) => { w.rotation.z = flap * (k ? -1 : 1); });
     });
     folk.update(dt, _t, catAt);
+    wild.update(still ? 0 : S, catAt ?? null);
     const near = new Set(Q.soundsNear(catAt));
     L.SOUND_SPOTS.forEach((_s, i) => {
       const k = Math.floor(S / Q.SOUND_PERIOD + i * 0.37);
@@ -154,12 +158,13 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     /** What the last frame shows (a test and the picture sheet read it): each stray's place, how much each noticed the cat, the counts and the frame count. */
     state: () => ({
       frames, noticed: { ...noticed }, cats: cats.map(({ c, f }) => ({ name: c.name, x: f.root.position.x, y: f.root.position.y, z: f.root.position.z, yaw: f.root.rotation.y })),
-      birds: birds.length, boats: boats.length, swifts: swifts.length,
+      wild: wild.animals.map((/** @type {{ x: number, z: number, yaw: number }} */ a) => ({ x: a.x, z: a.z, yaw: a.yaw })), wildInfo: wild.info, birds: birds.length, boats: boats.length, swifts: swifts.length,
     }),
     dispose() {
       if (disposed) return;
       disposed = true;
       folk.dispose();
+      wild.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

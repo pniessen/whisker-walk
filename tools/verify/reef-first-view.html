@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef first view picture page</title>
+<!-- The Reef, real build and real life: the first ten seconds. Shots (window.__spots): arrive p1 p2 close cat. Params: size=WxH. NOT in the game's page. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const area = build(scene, { water: { quality: { name: params.get('tier') || 'high', shadows: true } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const cat = new THREE.Group(); cat.position.set(0, 0, 36);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: params.get('reduced') === '1', visits: 1, doc: null, season: 'summer', night: false, sun, fill, holidayDecor: 'off' }); } catch (e) { console.warn('no life', e); }
+  if (params.get('before') === '1') scene.getObjectByName('reef:firstview')?.removeFromParent(); // the BEFORE pictures: this pass's one mesh taken away (the rest is main's)
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); } };
+  const Y = (x, z) => P.reefY(x, z);
+  const put = (x, z, swim = 0) => cat.position.set(x, Y(x, z) + swim, z);
+  const play = (dist = 4.6, up = 2.4, ahead = 3, fov = 58) => {
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(cat.position.x, cat.position.y + up, cat.position.z + dist);
+    camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - ahead); renderer.render(scene, camera);
+  };
+  const look = (c, tg, fov = 58) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...c); camera.lookAt(...tg); renderer.render(scene, camera); };
+  const shots = {
+    arrive: () => { put(0, 36); step(90); play(); },
+    p1: () => { put(0, 27); step(90); play(); },
+    p2: () => { put(-5, 20); step(90); play(); },
+    p3: () => { put(5, 24); step(90); play(); },
+    close: () => { put(0, 33); step(60); look([2.2, Y(0, 33) + 1.0, 36], [0, Y(0, 31) + 0.9, 31], 62); },
+    cat: () => { put(0, 34); step(60); look([1.4, Y(0, 34) + 1.1, 37.5], [0, Y(0, 34) + 0.5, 34], 55); },
+    wide: () => { put(0, 36); step(60); look([0, Y(0, 36) + 5, 44], [0, Y(0, 28) + 1, 26], 70); },
+  };
+  window.__spots = Object.keys(shots);
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>

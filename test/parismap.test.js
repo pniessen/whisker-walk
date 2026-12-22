@@ -46,7 +46,7 @@ describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
     expect(terrain.PAN_LAND).toBe(terrain.COAST);
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('paris');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('paris');
-    expect(stops.openStops({ paris: () => null }, '').map((s) => s.id)).not.toContain('paris');
+    expect(stops.openStops({ paris: () => null }, '?paris=0').map((s) => s.id)).not.toContain('paris');
   });
 });
 
@@ -116,7 +116,7 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
   it('shares the East Sea with Night Market and Gull Crater Isle (all three switches): three slots, three islands', async () => {
     const { wm, lands, terrain } = await load(alone('?nightmarket=1&windisle=1&paris=1'));
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket', 'windisle', 'paris']);
-    expect(lands.MAPLANDS.eastSea.slots).toHaveLength(3);
+    expect(lands.MAPLANDS.eastSea.slots).toHaveLength(4); // (three claimed here, and Tiny Town's own sea slot, 4th, which is unclaimed with its switch off)
     for (const id of ['nightmarket', 'windisle', 'paris']) expect(terrain.groundH(wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10), id).toBeGreaterThan(terrain.SEA_Y);
   });
 

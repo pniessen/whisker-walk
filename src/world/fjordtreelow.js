@@ -2,6 +2,7 @@
 // (each has a collider in the plan) still carries a crown on every setting. One instanced draw, no wind, nothing at start-up (the fjord's lazy stage loads it). Triangles wind outward (sides: apex, next, this; undersides: centre, this, next).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
+import { viewClearMaterial } from './natureplantclear.js'; // it clears the view like the kit's own trees
 
 const SIDES = 7, TIERS = /** @type {const} */ ([[0.9, 1.25, 2.1], [1.9, 0.98, 2.1], [2.95, 0.66, 2.05]]); // [base height, base radius, cone height] at scale 1 (a 5 m tree)
 
@@ -37,7 +38,7 @@ export function makeStandInSpruce(/** @type {{ x: number, z: number, scale: numb
   const group = new THREE.Group();
   group.name = 'fjord:spruce-standin';
   if (!spots.length) return { object: group, dispose() {} };
-  const material = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), geometry = standInSpruceGeometry();
+  const material = viewClearMaterial(litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })), geometry = standInSpruceGeometry();
   const mesh = new THREE.InstancedMesh(geometry, material, spots.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), p = new THREE.Vector3();
   spots.forEach((o, i) => { q.setFromAxisAngle(up, o.yaw); m.compose(p.set(o.x, 0, o.z), q, s.setScalar(o.scale)); mesh.setMatrixAt(i, m); });
   mesh.name = 'fjord:spruce-standin';

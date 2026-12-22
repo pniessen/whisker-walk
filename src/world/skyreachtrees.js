@@ -7,6 +7,7 @@ import * as P from './skyreachplan.js';
 import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
 import { hash01 } from './hashmath.js';
 import { createSkyLight } from './skyreachlight.js';
+import { addSkyreachUndergrowth } from './skyreachundergrowth.js';
 
 const RAD = Math.PI / 180;
 const SEED = 41;
@@ -64,5 +65,6 @@ export function addSkyreachTrees(ctx, life) {
     light.dispose();
     dispose.call(life);
   };
+  addSkyreachUndergrowth(ctx, life); // the alpine meadow on the banks by the path (skyreachundergrowth.js): rides the same update and dispose
   return Object.assign(life, { trees: { spruce: spruce.stats, rose: rose.stats } });
 }
