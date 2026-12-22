@@ -8,6 +8,9 @@ import { onDeck, waterGap } from '../src/world/water.js';
 import { STEP_MAX, MAX_GRADE, SUBSTEP } from '../src/ground.js';
 import { loadTemplegardenStages } from '../src/world/templegardenstages.js';
 import { build } from '../src/world/templegarden.js';
+import * as M from '../src/world/templegardenmove.js';
+import * as LP from '../src/world/templegardenlifeplan.js';
+import { readSource } from './helpers/readsrc.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.TEMPLEGARDEN_BOUNDS;
@@ -143,5 +146,82 @@ describe('Temple Garden: the layout (slice 1)', () => {
     expect(area.waterFx.length).toBe(1);
     expect(area.collectibles).toEqual([]);
     expect(area.perches).toEqual([]);
+  });
+});
+
+// Slice 2 (the life): Moss, the heron, the koi and the dragonfly as pure functions of one clock, and the drawing of them.
+describe('Temple Garden: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  const free = (x, z) => !P.templegardenColliders().some((k) => Math.hypot(x - k.x, z - k.z) < k.r + 0.2);
+  it('puts Moss on her route and the heron on its spots: the same T gives the same place, and Moss is off every collider', () => {
+    for (const T of [0, 3.3, 17, 41.5, 99, 311]) { const a = M.mossPose(T, undefined, M.newPose()), b = M.mossPose(T, undefined, M.newPose()); expect(a).toEqual(b); expect(free(a.x, a.z)).toBe(true); }
+    for (let T = 0; T < M.HERON_PERIOD * 2; T += 0.7) { const h = M.heronPose(T, undefined, M.newPose()); expect(h.x).toBeGreaterThanOrEqual(B.minX); expect(h.z).toBeLessThanOrEqual(B.maxZ); }
+    expect(M.mossPose(0, undefined, M.newPose())).toMatchObject({ x: LP.MOSS_SPOT.x, z: LP.MOSS_SPOT.z });
+    expect(M.mossPose(M.MOSS_PERIOD, undefined, M.newPose()).x).toBeCloseTo(LP.MOSS_SPOT.x, 5);
+    expect(M.heronPose(1, undefined, M.newPose())).toMatchObject({ x: P.HERON_ROCK.x, z: P.HERON_ROCK.z });
+  });
+  it('lets Moss and the heron look at a near cat, and the heron step aside (never fly, never far) and come back', () => {
+    const rock = P.HERON_ROCK, far = at(rock.x + 30, rock.z);
+    expect(M.heronPose(1, at(rock.x + 2, rock.z), M.newPose()).head).not.toBe(M.heronPose(1, far, M.newPose()).head);
+    const aside = M.heronPose(1, at(rock.x + 1.4, rock.z), M.newPose()), back = M.heronPose(1, far, M.newPose());
+    expect(Math.hypot(aside.x - LP.HERON_SPOTS[1].x, aside.z - LP.HERON_SPOTS[1].z)).toBeLessThan(0.01);
+    expect(back).toMatchObject({ x: rock.x, z: rock.z });
+    const p = M.mossPose(0, at(LP.MOSS_SPOT.x + 2, LP.MOSS_SPOT.z), M.newPose());
+    expect([p.x, p.z]).toEqual([LP.MOSS_SPOT.x, LP.MOSS_SPOT.z]); // her place never depends on the cat
+  });
+  it('draws a school from the plan: three colours, every fish inside the pond and off the islands, at any T and any gathering', () => {
+    expect(M.KOI_PLAN).toHaveLength(LP.LIFE_COUNTS.koi);
+    expect(new Set(M.KOI_PLAN.map((f) => f.colour)).size).toBe(3);
+    const o = { x: 0, z: 0, yaw: 0 };
+    for (const g of [0, 0.5, 1]) for (let T = 0; T < 200; T += 7) for (let i = 0; i < M.KOI_PLAN.length; i++) {
+      M.koiPose(i, T, g, at(0, 8), o);
+      expect(o.x).toBeGreaterThanOrEqual(P.POND.minX); expect(o.x).toBeLessThanOrEqual(P.POND.maxX); expect(o.z).toBeGreaterThanOrEqual(P.POND.minZ); expect(o.z).toBeLessThanOrEqual(P.POND.maxZ);
+      for (const isl of P.POND_ISLANDS) expect(Math.hypot(o.x - isl.x, o.z - isl.z)).toBeGreaterThan(isl.r);
+    }
+  });
+  it('gathers the school only for a low or still cat within 3 m of the water, and never to a point outside the pond', () => {
+    const out = { x: 0, z: 0 };
+    expect(M.koiTarget(at(-4, 8.6), true, out)).not.toBeNull();
+    expect(out.z).toBeLessThanOrEqual(P.POND.maxZ);
+    expect(M.koiTarget(at(-4, 8.6), false, out)).toBeNull(); // standing
+    expect(M.koiTarget(at(-4, 20), true, out)).toBeNull(); // too far from the bank
+    expect(M.koiTarget(undefined, true, out)).toBeNull();
+    for (const c of [at(0, 0), at(-9.5, -6), at(14, 8), at(2, -8)]) { const t = M.koiTarget(c, true, out); if (t) { expect(t.x).toBeGreaterThanOrEqual(P.POND.minX); expect(t.x).toBeLessThanOrEqual(P.POND.maxX); } }
+  });
+  it('keeps the life to pure functions: no clock, no random number, no THREE in the moves, no bell, the three sound spots', () => {
+    for (const f of ['src/world/templegardenmove.js', 'src/world/templegardenlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/templegardenmove.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/templegardenlife.js')).not.toMatch(/audio\.(bell|chime|rideBell|crowdMurmur|calliope)/);
+    expect(LP.SOUND_SPOTS.map((s) => s.id)).toEqual(['kettle', 'grove-breeze', 'pond-bank']);
+  });
+  it('builds a life behind the stage that disposes cleanly, twice, and draws in a few meshes', async () => {
+    await loadTemplegardenStages();
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = a.life({});
+    expect(s.children.length).toBe(before + 1);
+    let draws = 0; life.group.traverse((o) => { if (o.isMesh || o.isPoints) draws++; });
+    expect(draws).toBeLessThanOrEqual(8);
+    expect(life.state().koi).toBe(9);
+    expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('holds still under reduced motion and gathers the koi for a sitting cat otherwise; plays only existing sounds, never when muted', async () => {
+    await loadTemplegardenStages();
+    const run = (reducedMotion, muted) => {
+      const calls = [], audio = { isMuted: () => muted, tick: () => calls.push('tick'), creak: () => calls.push('creak') };
+      const life = build(new THREE.Scene()).life({ reducedMotion, audio });
+      const snap = () => JSON.stringify(life.group.children.map((c) => (c.isInstancedMesh ? Array.from(c.instanceMatrix.array) : c.position.toArray())));
+      const first = snap(), cat = at(LP.SOUND_SPOTS[2].x, LP.SOUND_SPOTS[2].z);
+      for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, cat);
+      const out = { still: snap() === first, gather: life.state().gather, calls: calls.length };
+      life.dispose();
+      return out;
+    };
+    expect(run(true, false)).toMatchObject({ still: true, gather: 0 });
+    const live = run(false, false);
+    expect(live.still).toBe(false);
+    expect(live.gather).toBe(1);
+    expect(live.calls).toBeGreaterThan(0);
+    expect(run(false, true).calls).toBe(0);
   });
 });
