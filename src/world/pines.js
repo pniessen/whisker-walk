@@ -21,7 +21,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { addPinesShafts, pinesShaftPlan } from './pinesshafts.js';
-import { pinesBeauty } from './pinesbeauty.js';
+import { pinesBeauty } from './pinesbeauty.js'; import { addPinesCorners } from './pinescorners.js';
 import { forestFloorMesh, pinesFloorTint, pinesMossField, canopyShade } from './forestfloor.js';
 import { standingStoneData, lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js';
 import { growOn } from '../grow.js';
@@ -1040,7 +1040,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // The clan's den and the leader's rock, in the camp disc between the two camp
   // pines (camp.js), well off the truce path. Every device draws it, whatever
   // the picks, and Legacy draws it too.
-  addCamp(scene, { colliders }, 'pines');
+  addCamp(scene, { colliders }, 'pines'); withLocalUuids('pines-corners', () => addPinesCorners(scene, { quality: water.quality, reducedMotion: water.reducedMotion })); // nature corners (pinescorners.js)
 
   // --- the strips (bigger areas) ----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
