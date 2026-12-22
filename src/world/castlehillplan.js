@@ -133,7 +133,7 @@ export const CORNER_LOG = freeze({ x: -1.91, z: 31.79, yaw: 0.4, L: 2.4 });
 const cornerLogColliders = () => [-0.8, 0, 0.8].map((lx) => ({ x: round2(CORNER_LOG.x + lx * Math.cos(CORNER_LOG.yaw)), z: round2(CORNER_LOG.z - lx * Math.sin(CORNER_LOG.yaw)), r: 0.3 }));
 
 /** Tree trunks, the apple tree,the well, the gatehouse's two stubby pillars, the bench, the hop-downs' soft things, as { x, z, r } circles. The hill's edge and the wall's parapets are drawn ground, not colliders here; the hop-down spots are chosen presses, never walked into. */
-export function castleHillColliders() {
+export function castleHillColliders(lite = false) {
   return [
     ...meadowTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     { x: APPLE_TREE.x, z: APPLE_TREE.z, r: round2(0.5 * APPLE_TREE.s) },
@@ -141,7 +141,7 @@ export function castleHillColliders() {
     { x: WELL.x, z: WELL.z, r: WELL.r },
     ...GATEHOUSE.pillars.map((p) => ({ x: p.x, z: p.z, r: p.r })),
     { x: BENCH.x, z: BENCH.z, r: 0.6 },
-    ...cornerLogColliders(),
+    ...(lite ? [] : cornerLogColliders()), // LITE draws no log, so nothing solid stands there
     ...HOP_DOWNS.map((h) => ({ x: h.x, z: h.z, r: h.onto === 'hay' ? 1.1 : 0.8 })),
   ];
 }

@@ -535,6 +535,14 @@ describe('Castle Hill: the ground beauty pass', async () => {
     build(lite, { water: { quality: 'lite' } });
     expect(lite.getObjectByName('castlehill:verge')).toBeUndefined();
   });
+
+  it('the fallen log has its three colliders everywhere but on LITE, which draws no log', async () => {
+    const { build } = await import('../src/world/castlehill.js');
+    const near = (/** @type {{ x: number, z: number }[]} */ cs) => cs.filter((c) => Math.hypot(c.x - P.CORNER_LOG.x, c.z - P.CORNER_LOG.z) < 1);
+    expect(near(build(new THREE.Scene(), { water: { quality: 'high' } }).colliders)).toHaveLength(3);
+    expect(near(build(new THREE.Scene(), { water: { quality: 'lite' } }).colliders)).toHaveLength(0);
+    expect(P.castleHillColliders(true).length).toBe(P.castleHillColliders().length - 3);
+  });
 });
 
 // ---- the light and colour pass (castlehilllight.js: the drawn pieces re-lit once from their normals, plus ONE soft decal mesh) ------------------------------------------------------------------
