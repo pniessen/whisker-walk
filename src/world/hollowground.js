@@ -20,13 +20,14 @@ export const HOLLOW_GROUND_RECIPE = Object.freeze({
   seed: 41,
   paths: P.PATHS,
   trees: TREES,
+  colours: Object.freeze([0xd4c76a, 0xddcf72, 0xc8c266, 0xe0d282]), // the old lawn's dry gold-green (0xa6a04a), a little lifted so the painted floor reads as bright as before
   zones: /** @type {Zone[]} */ ([
     { near: 'noise', scale: 7, within: 0.62, ground: 'straw', amount: 0.55, modeAmount: 0, wobble: 3 }, // dry gold drifts of late-season grass
-    { near: 'noise', scale: 4.5, within: 0.7, ground: 'turf', amount: 0.4, modeAmount: 0 }, // fresher green patches
-    { near: (x, z) => (P.RING.half - 9) - Math.max(Math.abs(x), Math.abs(z)), from: 0, within: 7, ground: 'litter', amount: 0.8, wobble: 3 }, // the ring's drift of fallen leaves
-    { near: (x, z) => rectGap(ORCHARD_BOX, x, z), within: 4, ground: 'litter', amount: 0.5, wobble: 2.5 }, // under the orchard
+    { near: 'noise', scale: 4.5, within: 0.7, ground: 'turf', amount: 0.3, modeAmount: 0 }, // fresher green patches
+    { near: (x, z) => (P.RING.half - 9) - Math.max(Math.abs(x), Math.abs(z)), from: 0, within: 7, ground: 'litter', amount: 0.36, wobble: 3 }, // the ring's drift of fallen leaves
+    { near: (x, z) => rectGap(ORCHARD_BOX, x, z), within: 4, ground: 'litter', amount: 0.26, wobble: 2.5 }, // under the orchard
     { near: (x, z) => Math.min(...P.LEAF_PILES.map((p) => Math.hypot(x - p.x, z - p.z) - p.r)), within: 2.2, ground: 'litter', amount: 0.85, wobble: 0.8 }, // spilled from each pile
-    { near: (x, z) => rectGap(P.PATCH, x, z), within: 1.3, ground: 'redEarth', amount: 0.9, wobble: 0.7 }, // the patch's turned earth
+    { near: (x, z) => rectGap(P.PATCH, x, z), within: 1.3, ground: 'mud', amount: 0.85, wobble: 0.7 }, // the patch's turned earth
     { near: (x, z) => Math.hypot(x - P.GREAT_OAK.x, z - P.GREAT_OAK.z) - 1.5, within: 3.5, ground: 'moss', amount: 0.6, wobble: 1.2 }, // damp under the great oak
     { near: (x, z) => Math.hypot(x - P.BURROW.x, z - P.BURROW.z) - P.BURROW.r, within: 2.4, ground: 'packedEarth', amount: 0.6, wobble: 0.8 }, // trodden round the burrow's mound
   ]),

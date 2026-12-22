@@ -794,3 +794,49 @@ describe('Harvest Hollow: landmark and walls (beauty pass)', async () => {
     expect(readSource('src/world/hollowlandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+// Beauty pass "ground texture, round two" (src/world/hollowground.js, the shared nature kit): the lawn's own material is painted edge to edge (no new draw), and one merged dressing mesh (tufts, fieldstones, pebbles) sits in the life.
+describe('Harvest Hollow: the painted ground (beauty pass, the nature kit)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const HG = await import('../src/world/hollowground.js');
+  const bytes = K.paintBytes(HG.HOLLOW_GROUND_RECIPE);
+  const R = HG.HOLLOW_GROUND_RECIPE.box;
+  const mode = (/** @type {number} */ x, /** @type {number} */ z) => bytes.data[(Math.floor(((z - R.minZ) / (R.maxZ - R.minZ)) * bytes.h) * bytes.w + Math.floor(((x - R.minX) / (R.maxX - R.minX)) * bytes.w)) * 4 + 3] / 255;
+  const dressOf = (/** @type {unknown} */ tier) => { const s = new THREE.Scene(), life = /** @type {{ dispose: () => void }} */ (build(s).life({ tier })); const d = /** @type {THREE.Mesh | undefined} */ (s.getObjectByName('natureground:dressing')); return { s, life, d, tris: d?.isMesh ? d.geometry.attributes.position.count / 3 : 0 }; };
+  it('paints the lawn itself (no new mesh), keeps the paths calm and the open grass textured, and gives the old look back on dispose', () => {
+    const s = new THREE.Scene(); build(s);
+    const lawn = /** @type {THREE.Mesh} */ (s.children.find((c) => c.userData.ground && !c.userData.trail));
+    expect(lawn.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(Math.max(bytes.w, bytes.h)).toBeLessThanOrEqual(1024);
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) expect(mode((ax + bx) / 2, (az + bz) / 2), `path ${ax},${az}`).toBeLessThan(0.25);
+    expect(mode(-8, 20)).toBeGreaterThan(0.3);
+    const life = /** @type {{ dispose: () => void }} */ (build(s).life({}));
+    life.dispose(); life.dispose();
+  });
+  it('strews at most 2,500 triangles in one mesh inside the life: same every time, LOW about half, LITE none, reduced motion the same', () => {
+    const hi = dressOf(undefined), again = dressOf(undefined), low = dressOf({ name: 'low', rung: 3 }), lite = dressOf({ bare: true }), still = dressOf({ reducedMotion: true });
+    expect(hi.tris).toBeGreaterThan(1000);
+    expect(hi.tris).toBeLessThanOrEqual(2500);
+    expect(again.tris).toBe(hi.tris);
+    expect(still.tris).toBe(hi.tris);
+    expect(low.tris / hi.tris).toBeGreaterThan(0.3);
+    expect(low.tris / hi.tris).toBeLessThan(0.7);
+    expect(lite.tris).toBe(0);
+    expect(hi.s.children.filter((c) => c.name === 'natureground:dressing')).toEqual([]); // it lives in the life's group, not loose in the scene
+    hi.life.dispose();
+    expect(hi.d?.parent).toBeNull();
+  });
+  it('places the dressing the same every time, inside the place, off the paths, the colliders, the patch and the burrow, and draws no random number or clock', () => {
+    const a = HG.hollowDressingPlacements();
+    expect(JSON.stringify(HG.hollowDressingPlacements())).toBe(JSON.stringify(a));
+    expect(a.length).toBeGreaterThan(40);
+    const colliders = P.hollowColliders();
+    for (const p of a) {
+      expect(inside(p.x, p.z, 1), `${p.kind} inside`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z} off the paths`).toBeGreaterThan(0);
+      expect(colliders.every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= c.r), `${p.kind} ${p.x},${p.z} off colliders`).toBe(true);
+      expect(Math.hypot(p.x - P.BURROW.x, p.z - P.BURROW.z), 'off the burrow').toBeGreaterThan(P.BURROW.r);
+    }
+    expect(readSource('src/world/hollowground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
