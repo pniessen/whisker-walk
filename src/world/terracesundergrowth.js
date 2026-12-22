@@ -8,15 +8,16 @@ import { meadowPlacements } from './natureplantmeadow.js';
 import * as P from './terracesplan.js';
 import { blocked, firstViewPlan } from './terracesfirstview.js';
 
-export const UNDERGROWTH = Object.freeze({ seed: 61, maxTriangles: 2500 });
+export const UNDERGROWTH = Object.freeze({ seed: 63, maxTriangles: 2500 });
 /** The drifts: a rectangle each, how many tufts, and which side grows tall (away from the path). Puna colours: paper-daisy white, buttercup yellow, a violet lupin. */
 export const DRIFTS = Object.freeze([
-  Object.freeze({ id: 'east', area: Object.freeze({ minX: 1.8, maxX: 10, minZ: 16.8, maxZ: 28.6 }), count: 26, daisies: 2 }),
+  Object.freeze({ id: 'east', area: Object.freeze({ minX: 5.6, maxX: 9.6, minZ: 19.2, maxZ: 24.8 }), count: 23, daisies: 2 }),
   Object.freeze({ id: 'south', area: Object.freeze({ minX: -14, maxX: -1.5, minZ: 23.4, maxZ: 29.4 }), count: 11, daisies: 1 }),
   Object.freeze({ id: 'north', area: Object.freeze({ minX: -12.5, maxX: -2, minZ: 14, maxZ: 19.2 }), count: 9, daisies: 1 }),
   Object.freeze({ id: 'upper', area: Object.freeze({ minX: -21, maxX: -12.5, minZ: 4, maxZ: 9.4 }), count: 3, daisies: 0 }),
 ]);
 const MEADOW_COLOURS = Object.freeze([0xf0c53a, 0xf6f2e4, 0xf0c53a, 0xa27cc4]);
+const GRASS_OLIVE_GOLD = 0x9a9442; // the blade colour: olive-gold, taken from the ochre ground it stands on (never the kit's lawn green)
 const DAISY_COLOURS = Object.freeze([0xf6f2e4, 0xf3d04a, 0xf6f2e4]);
 const GROUND = P.createTerracesGround();
 const TUSSOCKS = firstViewPlan().clumps;
@@ -31,7 +32,7 @@ const inDrift = (/** @type {number} */ x, /** @type {number} */ z) => DRIFTS.som
 const BOX = Object.freeze({ minX: -21, maxX: 10, minZ: 4, maxZ: 29.4 });
 const TUFTS = DRIFTS.reduce((n, d) => n + d.count, 0), DAISIES = DRIFTS.reduce((n, d) => n + d.daisies, 0);
 /** The meadow's options: one patch over the four drifts (the kit thins it toward each drift's edge), taller toward the bank's back (north). */
-const meadowOptions = (/** @type {number} */ count, /** @type {number} */ seed, /** @type {number} */ flowers) => ({ area: BOX, ok: inDrift, count, back: /** @type {[number, number]} */ ([0, -1]), y: GROUND.y, edge: 1.2, flowers, colours: [...MEADOW_COLOURS], seed });
+const meadowOptions = (/** @type {number} */ count, /** @type {number} */ seed, /** @type {number} */ flowers) => ({ area: BOX, ok: inDrift, count, back: /** @type {[number, number]} */ ([0, -1]), y: GROUND.y, edge: 1.2, flowers, colours: [...MEADOW_COLOURS], grass: GRASS_OLIVE_GOLD, seed });
 
 /** The spots (pure, same every time): tufts for the meadow, placements for the daisies. */
 export function undergrowthPlan() {
