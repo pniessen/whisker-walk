@@ -1,0 +1,225 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nature kit, animals: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The nature kit's animals (src/world/natureanimals.js, natureanimalhome.js), drawn with the game's renderer settings, sun, sky and cat. Driven by
+     tools/verify/nature-animals-shot.mjs: window.__spots, window.__shot(name), window.__stats().
+       lineup-<small|mid|large>-<near|12m> : every kind in a row beside the cat, near and from 12 m
+       closeups-a / closeups-b              : each kind alone, three quarters on, at its held frame (a grid)
+       silhouettes                          : each kind as a black shape, side on, fitted to its cell (a grid)
+       strip-<name>                         : six frames of one motion (a 3 x 2 sheet)
+       <spot>-after / <spot>-before         : Alpine Village from the cat's eye and wide. On a copy of main (no kit), "-before" is main's own world.
+     Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import '/src/world/alpinestageb.js';
+  import { build } from '/src/world/alpine.js';
+
+  let kit = null;
+  const load = (/** @type {string} */ n) => import(/* @vite-ignore */ `/src/world/${n}.js`); // a variable path, so a copy of main (no kit) still loads
+  try { kit = { ...(await load('natureanimals')), ...(await load('natureanimalkinds')), ...(await load('natureanimalhome')) }; } catch { kit = null; }
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const sunFor = (scene, groundBounce) => {
+    scene.environment = env; scene.environmentIntensity = 0.45;
+    const sun = createSun(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
+    sun.position.setLength(60);
+    scene.add(sun, createFill(groundBounce));
+  };
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 400);
+  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+
+  // ---- the stage: a lawn, the cat, and whatever each picture puts on it ----------------------------------------------------------------------------------------------
+  const stage = new THREE.Scene();
+  stage.background = new THREE.Color(0xa9cfea);
+  stage.fog = new THREE.Fog(0xcfe3ee, 40, 160);
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x7a9f55, roughness: 1 }));
+  lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true; stage.add(lawn);
+  sunFor(stage, 0x7a9f55);
+  const stageCat = buildCat('tabby');
+  stage.add(stageCat);
+  /** @type {{ dispose(): void }[]} */ let live = [];
+  const clear = () => { for (const l of live) l.dispose(); live = []; };
+  const look = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+  const boxOf = (obj) => { const b = new THREE.Box3(); obj.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox); } }); return b; };
+
+  /** Aim the camera at an object so it fills the view: side on, three quarters from the front, from behind, or from above. */
+  function fit(obj, view, yaw = 0) {
+    const b = boxOf(obj), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), t = Math.tan((camera.fov * Math.PI) / 360);
+    const across = view === 'side' ? Math.max(sz.x, sz.z) : Math.hypot(sz.x, sz.z) * 0.8, d = Math.max((sz.y * 0.5) / t, (across * 0.5) / (t * camera.aspect)) * 1.18 + 0.02;
+    const d0 = { side: [1, 0, 0], three: [0.72, 0.3, 0.72], back: [-0.7, 0.35, -0.7], top: [0.3, 0.9, 0.4] }[view];
+    const dir = [d0[0] * Math.cos(yaw) + d0[2] * Math.sin(yaw), d0[1], -d0[0] * Math.sin(yaw) + d0[2] * Math.cos(yaw)], l = Math.hypot(...dir);
+    look(c.x + (dir[0] / l) * d * (view === 'side' ? 1 : 1.15), c.y + (dir[1] / l) * d, c.z + (dir[2] / l) * d * (view === 'side' ? 1 : 1.15), c.x, c.y, c.z);
+  }
+  /** One kind in four panels: three quarters at its held frame, side on, from behind, and side on walking (or hopping). */
+  function close4(kind) {
+    const w = innerWidth, h = innerHeight, cw = w / 2, ch = h / 2;
+    renderer.setScissorTest(true); renderer.setClearColor(0xa9cfea); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.clear();
+    stageCat.visible = false; camera.aspect = cw / ch; camera.updateProjectionMatrix();
+    const panels = [['three', true], ['side', true], ['back', true], ['side', false]];
+    panels.forEach(([view, still], i) => {
+      clear();
+      const a = kit.makeAnimals({ animals: [{ kind, x: 0, z: 0, yaw: 0 }, ...(still ? [] : [])], seed: 4, reducedMotion: still });
+      stage.add(a.object); live.push(a);
+      if (!still) { const s = a.animals[0]; let t = 0; for (let k = 0; k < 30 * 40 && !(t > 1 && s.mode === 3 && s.moving > 0.7 && (s.act.gait !== 'hop' || s.hop > 0.5)); k++) { a.update(t, null); t += 1 / 30; } }
+      fit(a.object, view, still ? 0 : a.animals[0].yaw);
+      renderer.setViewport((i % 2) * cw, (1 - Math.floor(i / 2)) * ch, cw, ch); renderer.setScissor((i % 2) * cw, (1 - Math.floor(i / 2)) * ch, cw, ch);
+      renderer.render(stage, camera);
+    });
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); stageCat.visible = true;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  const GROUPS = { small: ['mouse', 'frog', 'toad', 'lizard', 'gecko', 'skink', 'crab', 'turtle', 'hedgehog', 'squirrel'], mid: ['marmot', 'hyrax', 'rabbit', 'hare', 'otter', 'fox'], large: ['deer', 'goat', 'heron', 'stork', 'llama'] };
+  const SCALE = { mouse: 1.4, frog: 1.4, toad: 1.3, lizard: 1.5, gecko: 1.5, skink: 1.5, crab: 1.6 }; // as a world would place the smallest: a little bigger than life
+  function lineup(group) {
+    clear(); lawn.visible = true; stage.background = new THREE.Color(0xa9cfea); stage.overrideMaterial = null;
+    const kinds = GROUPS[group];
+    let x = 0.0; const animals = [];
+    for (const k of kinds) {
+      const s = kit.animalSpec(k).body, w = Math.max((s.len + s.headLen + s.tailLen * 0.5) * 0.62, 0.12) * (SCALE[k] ?? 1);
+      x += w * 0.6; animals.push({ kind: k, x, z: 0, yaw: Math.PI / 2 - 0.5, scale: SCALE[k] ?? 1 }); x += w * 0.6 + 0.08;
+    }
+    stageCat.visible = true; stageCat.position.set(-0.55, 0, 0.1); stageCat.rotation.y = Math.PI / 2 - 0.4;
+    const a = kit.makeAnimals({ animals, seed: 4, reducedMotion: true });
+    stage.add(a.object); live.push(a);
+    return { a, width: x + 0.6 };
+  }
+  // one kind at a time into a grid of cells, each fitted to its own camera: three quarters on (closeups) or side on, black on white (silhouettes)
+  function grid(kinds, sil) {
+    const w = innerWidth, h = innerHeight, cols = sil ? 7 : 4, rows = Math.ceil(kinds.length / cols), cw = Math.floor(w / cols), ch = Math.floor(h / rows);
+    renderer.setScissorTest(true);
+    renderer.setClearColor(sil ? 0xffffff : 0xa9cfea); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.clear();
+    stageCat.visible = false; lawn.visible = !sil;
+    stage.background = sil ? new THREE.Color(0xffffff) : new THREE.Color(0xa9cfea);
+    stage.overrideMaterial = sil ? new THREE.MeshBasicMaterial({ color: 0x000000 }) : null;
+    camera.aspect = cw / ch; camera.updateProjectionMatrix();
+    kinds.forEach((k, i) => {
+      clear();
+      const a = kit.makeAnimals({ animals: [{ kind: k, x: 0, z: 0, yaw: 0 }], seed: 4, reducedMotion: true });
+      stage.add(a.object); live.push(a);
+      fit(a.object, sil ? 'side' : 'three');
+      const col = i % cols, row = rows - 1 - Math.floor(i / cols);
+      renderer.setViewport(col * cw, row * ch, cw, ch); renderer.setScissor(col * cw, row * ch, cw, ch);
+      renderer.render(stage, camera);
+    });
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+    stage.overrideMaterial = null; lawn.visible = true; stageCat.visible = true; stage.background = new THREE.Color(0xa9cfea);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+
+  // ---- motion strips: six frames of one motion --------------------------------------------------------------------------------------------------------------------
+  // each: the animals, the cat's path (or none), when the strip starts, the step between frames, the camera distance and height, and a fixed camera or one that follows
+  const STRIPS = {
+    'marmot-sit-look': { kind: 'marmot', cat: (t) => ({ x: 0.6, z: t < 3 ? 30 : 4.5 }), trig: (s) => s.catD < 6 && s.sit > 0.05, dt: 0.3, dist: 1.6, h: 0.25, fixed: true },
+    'marmot-to-burrow': { kind: 'marmot', home: true, cam: [3.6, 1.2, 1.6, 0, 0.12, 0.35], cat: (t) => ({ x: 0, z: Math.max(2.2, 9 - (t - 2) * 1.6) }), trig: (s) => s.mode === 5, dt: 0.35, dist: 2.6, h: 0.6, fixed: true },
+    'hare-hop': { kind: 'hare', trig: (s) => s.mode === 3 && s.hop > 0.05, dt: 0.12, dist: 1.8, h: 0.25 },
+    'hare-flee': { kind: 'hare', cat: (t) => ({ x: 0.3, z: Math.max(2.5, 10 - (t - 2) * 2) }), trig: (s) => s.mode === 5, dt: 0.3, dist: 3.4, h: 0.6, fixed: true },
+    'fox-walk': { kind: 'fox', trig: (s) => s.mode === 3 && s.moving > 0.8, dt: 0.2, dist: 2.2, h: 0.35 },
+    'squirrel-hop-sit': { kind: 'squirrel', trig: (s) => s.mode === 3 && s.hop > 0.05, dt: 0.2, dist: 1.0, h: 0.12 },
+    'lizard-scurry-bob': { kind: 'lizard', scale: 1.5, trig: (s) => s.mode === 3 && s.moving > 0.6, dt: 0.15, dist: 0.6, h: 0.06 },
+    'heron-stalk': { kind: 'heron', trig: (s) => s.mode === 3 && s.moving > 0.6, dt: 0.4, dist: 3.2, h: 0.6 },
+    'crab-side': { kind: 'crab', scale: 1.6, trig: (s) => s.mode === 3 && s.moving > 0.6, dt: 0.2, dist: 0.6, h: 0.08 },
+    'turtle-hide': { kind: 'turtle', cat: (t) => ({ x: 0.2, z: Math.max(1, 6 - (t - 2) * 1.5) }), cam: [0.75, 0.32, 0.75, 0, 0.06, 0], trig: (s) => s.catD < 2.2, dt: 0.3, dist: 0.9, h: 0.15, fixed: true },
+    'deer-graze-look': { kind: 'deer', cat: (t) => ({ x: 0.5, z: t < 8 ? 30 : 8 }), trig: (s) => s.nib > 0.6, dt: 0.6, dist: 2.6, h: 0.5 },
+    'frog-hop': { kind: 'frog', scale: 1.4, cat: (t) => ({ x: 0.1, z: Math.max(1.0, 5 - (t - 2) * 1.5) }), trig: (s) => s.mode === 5 && s.hop > 0.05, dt: 0.1, dist: 0.9, h: 0.1, fixed: true },
+  };
+  function strip(name) {
+    const S = STRIPS[name];
+    clear(); lawn.visible = true;
+    stageCat.position.set(-40, 0, 0);
+    let burrow = null;
+    if (S.home) { burrow = kit.makeBurrow({ homes: [{ x: 0, z: -0.9, yaw: 0 }], seed: 2 }); stage.add(burrow.object); live.push(burrow); }
+    const a = kit.makeAnimals({ animals: [{ kind: S.kind, x: S.home ? 0.5 : 0, z: S.home ? 1.6 : 0, yaw: 0.3, scale: S.scale ?? 1, den: S.home ? [0, -0.35] : undefined }], seed: 5 });
+    stage.add(a.object); live.push(a);
+    const s = a.animals[0];
+    let t = 0;
+    const catAt = S.cat ?? (() => null);
+    const step = () => { a.update(t, catAt(t)); t += 1 / 30; };
+    for (let i = 0; i < 30 * 60 && !(t > 1 && S.trig(s)); i++) step();
+    const w = innerWidth, h = innerHeight, cw = w / 3, ch = h / 2;
+    camera.aspect = cw / ch; camera.updateProjectionMatrix();
+    renderer.setScissorTest(true);
+    renderer.setClearColor(0xa9cfea); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.clear();
+    const fx = { x: s.x, z: s.z, yaw: s.yaw };
+    for (let f = 0; f < 6; f++) {
+      if (f) { const until = t + S.dt; while (t < until) step(); }
+      const c = S.fixed ? fx : { x: s.x, z: s.z, yaw: s.yaw }, side = c.yaw + Math.PI / 2;
+      if (S.cam) look(...S.cam); else if (S.fixed) look(c.x + Math.sin(side) * S.dist - 0.3 * S.dist, S.h + S.dist * 0.15, c.z + Math.cos(side) * S.dist + 0.5 * S.dist, c.x, S.h * 0.4, c.z + 0.2 * S.dist);
+      else look(c.x + Math.sin(side) * S.dist, S.h + S.dist * 0.12, c.z + Math.cos(side) * S.dist, c.x, S.h * 0.6, c.z);
+      const cp = catAt(t); if (cp) stageCat.position.set(cp.x, 0, cp.z), stageCat.rotation.y = Math.PI; else stageCat.position.set(-40, 0, 0);
+      const col = f % 3, row = 1 - Math.floor(f / 3);
+      renderer.setViewport(col * cw, row * ch, cw, ch); renderer.setScissor(col * cw, row * ch, cw, ch);
+      renderer.render(stage, camera);
+    }
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+
+  // ---- Alpine Village, with the kit and without it -----------------------------------------------------------------------------------------------------------------
+  const alpine = new THREE.Scene();
+  const area = build(alpine);
+  sunFor(alpine, area.groundBounce);
+  const life = area.life({ reducedMotion: false, tier: { rung: 0 } });
+  const aCat = buildCat('tabby');
+  alpine.add(aCat);
+  const player = createPlayer(camera, null, { headless: true });
+  let clock = 0;
+  // [cat x, z, view yaw in degrees (0 looks north, -z), look up (rad), optional approach: [from x, from z, steps to walk, steps to hold]]
+  const SPOTS = { 'burrow-eye': [10, -33.2, 0, 0.02], 'burrow-near': [10.6, -35.6, 0, -0.02, [10.6, -30, 60, 40]], 'hare-eye': [-7.5, -29.5, 0, 0.0], 'hare-near': [-7.6, -31.8, 0, 0.0, [-7.6, -26, 60, 40]] };
+  // [camera x, height above the ground, z, look x, height above the ground, z]
+  const CAMS = { 'wide-burrow': [16, 3.2, -30, 10, 0.3, -38], 'wide-hare': [-1, 3.6, -26, -8, 0.2, -34] };
+  const wild = () => life.wild ?? null;
+  const kitOn = (on) => { const w = wild(); if (w) for (const o of [w.marmots.object, w.hare.object, w.burrow.object]) o.visible = on; };
+  const stageNames = kit ? ['lineup-small-near', 'lineup-small-12m', 'lineup-mid-near', 'lineup-mid-12m', 'lineup-large-near', 'lineup-large-12m', 'closeups-a', 'closeups-b', 'silhouettes', ...Object.keys(STRIPS).map((k) => `strip-${k}`), ...kit.KINDS.map((k) => `close-${k}`)] : [];
+  window.__spots = [...stageNames, ...[...Object.keys(SPOTS), ...Object.keys(CAMS)].flatMap((k) => [`${k}-after`, `${k}-before`])];
+  window.__shot = (name) => {
+    size();
+    const lm = /^lineup-(small|mid|large)-(near|12m)$/.exec(name);
+    if (lm) {
+      const { width } = lineup(lm[1]), cx = width / 2 - 0.4, big = lm[1] === 'large', small = lm[1] === 'small';
+      const d = lm[2] === 'near' ? Math.max(1.4, width * 1.0) : 12, hgt = big ? 0.7 : small ? 0.12 : 0.3;
+      look(cx, hgt + (lm[2] === 'near' ? d * 0.22 : 1.1), d, cx, hgt, 0);
+      renderer.render(stage, camera); return name;
+    }
+    if (name === 'closeups-a') { grid(kit.KINDS.slice(0, 12), false); return name; }
+    if (name === 'closeups-b') { grid(kit.KINDS.slice(12), false); return name; }
+    if (name === 'silhouettes') { grid(kit.KINDS, true); return name; }
+    if (name.startsWith('strip-')) { strip(name.slice(6)); return name; }
+    if (name.startsWith('close-')) { close4(name.slice(6)); return name; }
+    const m = /^(.+)-(after|before)$/.exec(name), spot = m[1], on = m[2] === 'after';
+    kitOn(on);
+    if (CAMS[spot]) {
+      const [cx, cy, cz, lx, ly, lz] = CAMS[spot];
+      aCat.position.set(cx, area.ground.y(cx, cz), cz + 60);
+      for (let i = 0; i < 90; i++) { clock += 1 / 30; life.update(1 / 30, clock, { x: cx, z: cz + 60 }); }
+      camera.position.set(cx, area.ground.y(cx, cz) + cy, cz); camera.lookAt(lx, area.ground.y(lx, lz) + ly, lz);
+      renderer.render(alpine, camera); return name;
+    }
+    const [x, z, deg, up, walk] = SPOTS[spot];
+    player.setAvatar(aCat, 3.5); player.setGround(area.ground);
+    aCat.position.set(walk ? walk[0] : x, 0, walk ? walk[1] : z); aCat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180); player.enable();
+    const total = walk ? walk[2] + walk[3] : 90;
+    for (let i = 0; i < 90 + total; i++) {
+      if (walk && i >= 90) { const k = Math.min(1, (i - 90) / walk[2]); aCat.position.x = walk[0] + (x - walk[0]) * k; aCat.position.z = walk[1] + (z - walk[1]) * k; }
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      aCat.position.y = area.ground.y(aCat.position.x, aCat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, aCat.position);
+    }
+    const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+    camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    renderer.render(alpine, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, kit: !!kit });
+  window.__ready = true;
+</script>

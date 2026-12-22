@@ -50,6 +50,13 @@ export const SWALLOWS = freeze([
 export const EAGLE = freeze({ x: 0, z: -10 }); // the centre of a wide high circle over the whole village
 /** The marmot: sits up near the north rock wall, never within 3 m of a path, never chased. { x, z } metres. */
 export const MARMOT = freeze({ x: 10, z: -38 });
+// ---- The nature kit's proof (src/world/natureanimals.js, natureanimalhome.js): the marmot and its mate at their burrow under the north wall, and a mountain hare on the mid meadow. LIFE_COUNTS stays the spec's own count. ----
+/** The marmots' burrow: its heap against the wall, its mouth facing south (yaw 0) over the slope. { x, z, yaw }. */
+export const MARMOT_BURROW = freeze({ x: MARMOT.x, z: MARMOT.z - 0.9, yaw: 0 });
+/** The two marmots' home spots, either side of the burrow's mouth (they wander about 2 m from them), and `den`, the spot at the mouth they go to when she comes near. { x, z, yaw, den: [x, z] }. */
+export const MARMOTS = freeze([freeze({ x: MARMOT.x - 0.7, z: MARMOT.z + 0.45, yaw: 0.5, den: freeze([MARMOT.x - 0.32, MARMOT.z - 0.02]) }), freeze({ x: MARMOT.x + 0.85, z: MARMOT.z + 0.75, yaw: -0.4, den: freeze([MARMOT.x + 0.36, MARMOT.z + 0.02]) })]);
+/** The mountain hare on the mid meadow's open grass, west of the path's end. { x, z, yaw }. */
+export const HARE = freeze({ x: -8, z: -34, yaw: 0.8 });
 // ---- Cheesemakers: two people, the villagers' pattern from the Market and Fair; one at the dairy turning a cheese, one at the fountain. They greet her; neither gives orders. (In Series-on mode the greeting is one of PLACE_WORDS entries.) ----
 /** The cheesemaker at the dairy: a spot beside it plus a short turning-about route. { x, z } metres. */
 export const CHEESEMAKER_DAIRY = freeze({

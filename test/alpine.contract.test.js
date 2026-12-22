@@ -324,8 +324,9 @@ describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => 
     g.dispose();
     const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
     const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ bare: true }, false);
-    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group), 'one new draw').toBe(1);
-    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
+    const own = (/** @type {any} */ l) => meshesIn(l.group) - ['marmots', 'hare', 'burrow'].reduce((n, k) => n + meshesIn(l.wild[k].object), 0); // the nature kit's animals drop out on LITE too: they have their own row
+    expect(own(hi.life) - own(lite.life), 'one new draw').toBe(1);
+    expect(own(lo.life) - own(lite.life)).toBe(1);
     expect(lights(hi.s)).toBe(0);
     expect(hi.life.woodpiles.castShadow).toBe(false);
     expect(lite.life.woodpiles).toBeUndefined();
@@ -547,5 +548,49 @@ describe('Alpine Village: the rock and bark pass (weathering laid on the rock wa
     S.weatherWall(acc);
     expect(acc.triangles()).toBeGreaterThan(300);
     expect(acc.triangles()).toBeLessThan(1000);
+  });
+});
+
+describe('Alpine Village: the nature kit\'s marmots, hare and burrow', () => {
+  const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => build(new THREE.Scene()).life({ reducedMotion, tier });
+  const meshes = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+  it('puts two marmots at the burrow under the north wall and one hare on the meadow, one draw call each, off the paths, feet on the slope', async () => {
+    const L = await import('../src/world/alpinevillagelifeplan.js'), V = await import('../src/world/alpinevillageplan.js');
+    const life = mk({ rung: 0 }), { marmots, hare, burrow } = life.wild;
+    expect([marmots.info.count, hare.info.count, burrow.info.count]).toEqual([2, 1, 1]);
+    for (const r of [marmots, hare, burrow]) { expect(r.info.drawCalls).toBe(1); expect(meshes(r.object)).toBe(1); }
+    expect(marmots.info.triangles / 2).toBeLessThanOrEqual(900);
+    expect(hare.info.triangles).toBeLessThanOrEqual(900);
+    for (const p of [...L.MARMOTS, L.HARE, L.MARMOT_BURROW]) expect(V.pathGap(p.x, p.z), `${p.x},${p.z}`).toBeGreaterThan(1);
+    for (const m of L.MARMOTS) expect(Math.hypot(/** @type {number[]} */ (m.den)[0] - L.MARMOT_BURROW.x, /** @type {number[]} */ (m.den)[1] - L.MARMOT_BURROW.z)).toBeLessThan(1.2);
+    const arr = /** @type {THREE.Mesh} */ (hare.object.children[0]).geometry.attributes.position.array;
+    let low = Infinity;
+    for (let i = 0; i < arr.length; i += 3) low = Math.min(low, arr[i + 1] - V.slopeY(arr[i], arr[i + 2]));
+    expect(Math.abs(low)).toBeLessThan(0.06);
+    life.dispose();
+  });
+  it('draws about half on LOW (one marmot and the hare, leaner), none on LITE, and holds still under reduced motion', () => {
+    const hi = mk({ rung: 0 }), lo = mk({ rung: 4 }), lite = mk({ rung: 7 }), bare = mk({ rung: 0, bare: true });
+    expect(lo.wild.marmots.info.count).toBe(1);
+    expect(lo.wild.marmots.info.triangles).toBeLessThan(hi.wild.marmots.info.triangles / 2);
+    expect(lo.wild.burrow.info.triangles).toBeLessThan(hi.wild.burrow.info.triangles);
+    for (const l of [lite, bare]) for (const k of ['marmots', 'hare', 'burrow']) expect(l.wild[k].info.count, k).toBe(0);
+    const held = mk({ rung: 0 }, true), first = JSON.stringify(held.state().wild);
+    for (let i = 0; i < 40; i++) held.update(0.1, i * 0.1, { x: 10, z: -36 });
+    expect(JSON.stringify(held.state().wild)).toBe(first);
+    for (const l of [hi, lo, lite, bare, held]) { l.dispose(); l.dispose(); }
+  });
+  it('meets the cat calmly: the marmots sit up, then trot home to the burrow and turn to watch her; the hare stays on its meadow', async () => {
+    const L = await import('../src/world/alpinevillagelifeplan.js');
+    const life = mk({ rung: 0 }), w = () => life.state().wild;
+    for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x: L.MARMOT.x, z: L.MARMOT.z + 30 });
+    for (let i = 0; i < 40; i++) life.update(0.1, 4 + i * 0.1, { x: L.MARMOT.x, z: L.MARMOT.z + 6 });
+    expect(w()[0].alert).toBeGreaterThan(0.8);
+    expect(w()[0].sit).toBeGreaterThan(0.5);
+    for (let i = 0; i < 120; i++) life.update(0.1, 8 + i * 0.1, { x: L.MARMOT.x + 0.2, z: L.MARMOT.z + 1.6 });
+    for (const [k, m] of L.MARMOTS.entries()) expect(Math.hypot(w()[k].x - /** @type {number[]} */ (m.den)[0], w()[k].z - /** @type {number[]} */ (m.den)[1]), `marmot ${k}`).toBeLessThan(0.6);
+    const hareAt = w()[2];
+    expect(Math.hypot(hareAt.x - L.HARE.x, hareAt.z - L.HARE.z)).toBeLessThan(8);
+    life.dispose();
   });
 });

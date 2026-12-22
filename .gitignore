@@ -130,3 +130,5 @@ playtest-out/
 !verify-terraces-story.html
 !verify-greatwall-story.html
 !verify-bonebrook-story.html
+# The shared nature kit's animals: lineups, strips, silhouettes and Alpine before/after (tools/verify/nature-animals-shot.mjs).
+!verify-nature-animals.html
