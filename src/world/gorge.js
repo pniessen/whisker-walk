@@ -24,7 +24,7 @@ import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
 import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
-import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
+import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js'; import { addWind } from './gorgewind.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 import {
   CAVE_COLORS, CAVE_PATH_CLEAR, CAVE_FIND_CLEAR, CRYSTAL_SIZE, caveFinds, cavePathDist, caveClear, chamberOf, chamberRockAt,
@@ -1692,7 +1692,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx);
+      return addWind(bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx), ctx, { colliders });
     },
     skyBirdY: GORGE_BIRD_Y,
   };
