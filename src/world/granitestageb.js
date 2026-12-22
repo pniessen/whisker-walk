@@ -78,8 +78,8 @@ function drawBridge(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.Material} */ rock) {
   const N = P.NAP_ROCK, Lk = P.LOCKER;
-  kit.put('stone', rock, graniteBoulder(N.x, 0.1, N.z, N.r, 301, { hex: 0x9a8f80, tone: 0.2, detail: 5, squash: 0.62, cracks: 2 })); // his nap rock: a warm flat boulder
-  kit.put('stone', rock, graniteBoulder(N.x + 0.2, N.h * 0.7, N.z - 0.1, N.r * 0.55, 302, { hex: 0xa89d8c, tone: 0.3, detail: 4, squash: 0.4, cracks: 2 }));
+  kit.put('stone', rock, graniteBoulder(N.x, 0.1, N.z, N.r, 301, { hex: 0x9a8f80, tone: 0.2, detail: 2, squash: 0.62, cracks: 2 }), { noCast: true }); // his nap rock: a warm flat boulder
+  kit.put('stone', rock, graniteBoulder(N.x + 0.2, N.h * 0.7, N.z - 0.1, N.r * 0.55, 302, { hex: 0xa89d8c, tone: 0.3, detail: 1, squash: 0.4, cracks: 1 }), { noCast: true });
   kit.put('camp', M.paint, K.paint(K.place(new THREE.BoxGeometry(Lk.w, Lk.h, Lk.d), Lk.x, Lk.h / 2, Lk.z, { yaw: 0.25 }), 0x6e4a2c, 0)); // the food locker
   kit.put('camp', M.paint, K.paint(K.place(new THREE.BoxGeometry(Lk.w + 0.12, 0.14, Lk.d + 0.12), Lk.x, Lk.h + 0.07, Lk.z, { yaw: 0.25 }), 0x4a3320, 0));
   kit.put('camp', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.22, 0.3, 0.06), Lk.x + 0.05, Lk.h * 0.62, Lk.z + 0.5, { yaw: 0.25 }), 0xb8b2a4, 0)); // the latch
@@ -123,7 +123,7 @@ function drawTrees(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.Material} */ rock) {
-  P.boulders().forEach((b, i) => b.r >= 0.3 ? kit.put('stone', rock, graniteBoulder(b.x, b.r * 0.3, b.z, b.r, 400 + i, { hex: P.LOOK.rock[1 + (i % 3)], tone: b.tone - 0.5, detail: b.r >= 1 ? 5 : 4, cracks: b.r >= 1 ? 2 : 1 })) : kit.put('rocks', M.paint, K.paint(K.blob(b.x, b.r * 0.3, b.z, b.r, 400 + i, { detail: 0, squash: 0.78 }), P.LOOK.rock[1 + (i % 3)], b.tone - 0.5)));
+  P.boulders().forEach((b, i) => b.r >= 0.3 ? kit.put('stone', rock, graniteBoulder(b.x, b.r * 0.3, b.z, b.r, 400 + i, { hex: P.LOOK.rock[1 + (i % 3)], tone: b.tone - 0.5, detail: b.r >= 1.3 ? 2 : 1, cracks: b.r >= 1 ? 2 : 1 }), { noCast: true }) : kit.put('rocks', M.paint, K.paint(K.blob(b.x, b.r * 0.3, b.z, b.r, 400 + i, { detail: 0, squash: 0.78 }), P.LOOK.rock[1 + (i % 3)], b.tone - 0.5)));
 }
 
 /** Slice 2's solid rocks: the three hop stones at the wall's foot (a flat pale cap to hop onto, a crack across it) and the marmot's warm rock. Each is a perch, so each is drawn where the perch stands. */

@@ -74,15 +74,15 @@ const sstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {numb
  */
 export function graniteBoulder(x, y, z, r, salt, o) {
   const { detail = 4, squash = 0.78, cracks = 3, lichen = 1, tone = 0 } = o;
-  let g = new THREE.IcosahedronGeometry(1, detail);
+  /** @type {THREE.BufferGeometry} */ let g = new THREE.IcosahedronGeometry(1, detail);
   g.deleteAttribute('normal'); g.deleteAttribute('uv');
   g = mergeVertices(g, 1e-4);
   const pos = g.attributes.position, n = pos.count;
-  const sx = 0.85 + hash01(x, z, salt + 1) * 0.4, sz = 0.85 + hash01(x, z, salt + 2) * 0.4, ox = hash01(x, z, salt + 3) * 40, oz = hash01(x, z, salt + 4) * 40;
+  const sx = 0.84 + hash01(x, z, salt + 1) * 0.16, sz = 0.84 + hash01(x, z, salt + 2) * 0.16, ox = hash01(x, z, salt + 3) * 40, oz = hash01(x, z, salt + 4) * 40;
   const cuts = Array.from({ length: 3 }, (_, k) => { // flat-cut faces: the rock is blocky under its rounding
     const a = hash01(x, z, salt + 10 + k) * 6.283, b = (hash01(x, z, salt + 20 + k) - 0.3) * 1.5;
     const L = Math.hypot(Math.cos(a), b, Math.sin(a));
-    return { nx: Math.cos(a) / L, ny: b / L, nz: Math.sin(a) / L, c: 0.8 + hash01(x, z, salt + 30 + k) * 0.12 };
+    return { nx: Math.cos(a) / L, ny: b / L, nz: Math.sin(a) / L, c: 0.62 + hash01(x, z, salt + 30 + k) * 0.12 };
   });
   const seams = Array.from({ length: cracks }, (_, k) => {
     const a = hash01(x, z, salt + 40 + k) * 6.283, b = (hash01(x, z, salt + 50 + k) - 0.5) * 1.6;
@@ -95,7 +95,7 @@ export function graniteBoulder(x, y, z, r, salt, o) {
   for (let i = 0; i < n; i++) {
     const dx = pos.getX(i), dy = pos.getY(i), dz = pos.getZ(i);
     dirs.push([dx, dy, dz]);
-    let rad = 1 + 0.26 * (vn(dx * 1.2 + ox, dy * 1.2, dz * 1.2 + oz, salt) - 0.5) * 2 + 0.1 * (vn(dx * 3 + ox, dy * 3, dz * 3 + oz, salt + 1) - 0.5) * 2 + 0.035 * (vn(dx * 8 + ox, dy * 8, dz * 8 + oz, salt + 2) - 0.5) * 2;
+    let rad = 0.88 + 0.2 * (vn(dx * 1.2 + ox, dy * 1.2, dz * 1.2 + oz, salt) - 0.5) * 2 + 0.07 * (vn(dx * 3 + ox, dy * 3, dz * 3 + oz, salt + 1) - 0.5) * 2 + 0.02 * (vn(dx * 8 + ox, dy * 8, dz * 8 + oz, salt + 2) - 0.5) * 2;
     for (const c of cuts) { // a smooth minimum with each flat face
       const d = dx * c.nx + dy * c.ny + dz * c.nz;
       if (d > 0.05) { const lim = c.c / d, h = Math.max(0.12 - Math.abs(lim - rad), 0) / 0.12; rad = Math.min(rad, lim) - h * h * 0.03; }

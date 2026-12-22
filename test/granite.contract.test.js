@@ -170,11 +170,12 @@ describe('Granite Valley: granite boulders with cracks, grain and lichen in the 
   build(scene);
   const stone = /** @type {THREE.Mesh} */ (scene.getObjectByName('graniteb:stone'));
   const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
-  it('draws the boulders and the nap rock as ONE new merged mesh (one draw), casting like the rocks before, under 14,000 triangles', () => {
+  it('draws the boulders and the nap rock as ONE new merged mesh (one draw) that casts no shadow (the area keeps its 3 casters), under 2,800 triangles', () => {
     expect(stone).toBeTruthy();
     expect(stone.material.vertexColors).toBe(true);
-    expect(tris(stone.geometry)).toBeLessThan(14000);
-    expect(tris(stone.geometry)).toBeGreaterThan(5000); // real shapes, not the old 20-triangle blobs
+    expect(stone.castShadow).toBe(false);
+    expect(tris(stone.geometry)).toBeLessThan(2800);
+    expect(tris(stone.geometry)).toBeGreaterThan(1200); // real shapes, not the old 20-triangle blobs
     let lights = 0, meshes = 0;
     scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh) meshes++; });
     expect(lights).toBe(0);
