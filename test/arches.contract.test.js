@@ -204,7 +204,7 @@ describe('Arches: the life (slice 2)', () => {
     life.dispose();
   });
   it('is behind the stage: the life ships in archesstageb, base arches.js has none of it; no people, no rock art, no clock, no random number, no new words', () => {
-    expect(readSource('src/world/archesstageb.js')).toMatch(/life: createArchesLife/);
+    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withBigPlants\()?createArchesLife/);
     expect(readSource('src/world/arches.js')).not.toMatch(/from '\.\/archeslife/);
     for (const f of ['archeslife', 'archeslifepose', 'archeslifeplan']) {
       const src = readSource(`src/world/${f}.js`);
@@ -450,6 +450,79 @@ describe('Arches: the story (Rain on the Rocks, slice 3)', () => {
   });
 });
 
+// ---- Beauty pass: the big plants (junipers, pinyons, a snag, cliffrose and yucca; archesplants.js, one draw in the life's group) ----
+describe('Arches: the big plants', () => {
+  /** @type {typeof import('../src/world/archesplantplan.js')} */ let PP;
+  /** @type {typeof import('../src/world/archesplants.js')} */ let PL;
+  beforeAll(async () => { PP = await import('../src/world/archesplantplan.js'); PL = await import('../src/world/archesplants.js'); });
+  const trisOf = (r) => { const g = r.object.children[0]?.geometry; return g ? g.attributes.position.count / 3 : 0; };
+
+  it('plants the same spots every time, a few kinds and sizes, never in a row', () => {
+    const a = PP.archesPlantSpots(), b = PP.archesPlantSpots();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThanOrEqual(15);
+    expect(a.length).toBeLessThanOrEqual(30);
+    expect(new Set(a.map((s) => s.kind)).size).toBeGreaterThanOrEqual(5);
+    expect(new Set(a.map((s) => s.scale)).size).toBeGreaterThan(a.length * 0.8); // no two alike
+    expect(new Set(a.map((s) => s.seed)).size).toBe(a.length);
+  });
+  it('keeps every plant in its zone, off the paths and the spawn, and inside a collider that is already there', () => {
+    for (const s of PP.archesPlantSpots()) {
+      expect(s.x, JSON.stringify(s)).toBeGreaterThan(B.minX - 12);
+      expect(s.x, JSON.stringify(s)).toBeLessThan(B.maxX + 12);
+      expect(s.z, JSON.stringify(s)).toBeGreaterThan(B.minZ - 12);
+      expect(s.z, JSON.stringify(s)).toBeLessThan(B.maxZ + 12);
+      if (!inside(s.x, s.z)) { expect(s.far, JSON.stringify(s)).toBe(true); continue; } // beyond the bounds nobody walks
+      expect(P.pathGap(s.x, s.z), JSON.stringify(s)).toBeGreaterThan(0.8);
+      expect(Math.hypot(s.x - S.x, s.z - S.z)).toBeGreaterThan(4);
+      expect(PP.insideSolid(s), `a trunk in open ground: ${JSON.stringify(s)}`).toBe(true); // the plants add no collider: each stands inside one the plan already has
+      for (const p of P.ARCHES_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z), JSON.stringify(s)).toBeGreaterThan(2);
+      for (const g of P.CRUST_GARDENS) expect(Math.hypot(s.x - g.x, s.z - g.z), JSON.stringify(s)).toBeGreaterThan(g.r + 1);
+    }
+  });
+  it('stands on the fins at their real height, and builds into one draw under 2,500 triangles', () => {
+    for (const s of PP.archesPlantSpots()) if (inside(s.x, s.z)) expect(s.y, JSON.stringify(s)).toBeGreaterThanOrEqual(0 - 1e-6);
+    const high = PL.makeArchesPlants({ tier: 'high' });
+    expect(high.object.children.length).toBe(1);
+    expect(high.stats.draws).toBe(1);
+    expect(high.stats.count).toBe(PP.archesPlantSpots().length);
+    expect(trisOf(high)).toBeGreaterThan(1500);
+    expect(trisOf(high)).toBeLessThanOrEqual(2500);
+    high.dispose();
+  });
+  it('draws about half on LOW, nothing on LITE, and the same twice', () => {
+    const n = PP.archesPlantSpots().length;
+    const low = PL.makeArchesPlants({ tier: 'low' }), low2 = PL.makeArchesPlants({ tier: 'low' }), lite = PL.makeArchesPlants({ tier: 'lite' }), high = PL.makeArchesPlants({ tier: 'high' });
+    expect(low.stats.count).toBeLessThanOrEqual(Math.ceil(n / 2));
+    expect(low.stats.count).toBeGreaterThan(0);
+    expect(trisOf(low)).toBeLessThanOrEqual(trisOf(high) * 0.6);
+    expect(trisOf(low2)).toBe(trisOf(low));
+    expect(lite.object.children.length).toBe(0);
+    expect(() => { lite.update(1, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+    for (const r of [low, low2, high]) r.dispose();
+  });
+  it('holds one still frame under reduced motion and moves with the clock otherwise', () => {
+    const still = PL.makeArchesPlants({ tier: 'high', reducedMotion: true }), live = PL.makeArchesPlants({ tier: 'high' });
+    const u = (r) => r.object.children[0].material.userData.plantUniforms.uTime.value;
+    still.update(1, { x: 0, z: 0 }); const a = u(still); still.update(9, { x: 3, z: 3 });
+    expect(u(still)).toBe(a);
+    live.update(1, { x: 0, z: 0 }); const b = u(live); live.update(9, { x: 0, z: 0 });
+    expect(u(live)).not.toBe(b);
+    still.dispose(); live.dispose();
+  });
+  it('rides in the life group, adds no collider and no random number, and goes with the life', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const before = area.colliders.length;
+    expect(before).toBe(P.archesColliders().length);
+    const life = area.life({ reducedMotion: false, tier: 'high' });
+    expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-plants'))).toBe(true);
+    life.update(0.1, 1, { x: 0, z: 0 });
+    life.dispose();
+    for (const f of ['archesplants', 'archesplantplan']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
 describe('Arches beauty pass: rock and bark (layered stone, worn colour; static, so reduced motion, LOW and LITE all see the same still stone)', () => {
   const triOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const box = (g) => new THREE.Box3().setFromBufferAttribute(g.attributes.position);
@@ -493,7 +566,60 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32100);
+    expect(tris).toBeLessThan(32100); // the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
+  });
+});
+
+describe('Arches: birds and insects (beauty pass)', () => {
+  /** @type {any} */ let W;
+  beforeAll(async () => { W = await import('../src/world/archesbirds.js'); });
+  const mkW = (o = {}) => { const scene = new THREE.Scene(); const w = W.createArchesWings({ parent: scene, reducedMotion: false, ...o }); return { scene, w }; };
+  const meshes = (/** @type {THREE.Scene} */ scene) => { /** @type {any[]} */ const out = []; scene.traverse((o) => { if (/** @type {any} */ (o).isMesh) out.push(o); }); return out; };
+  const pts = (/** @type {THREE.Scene} */ scene) => meshes(scene).map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60), (v) => Math.round(/** @type {number} */ (v) * 1000)).join(','));
+  it('puts the mounds (and so the butterflies) off paths, colliders, crust and rain dishes, apart, the same every time', () => {
+    const a = W.bloomSites(), b = W.bloomSites();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(1);
+    expect(a.length).toBeLessThanOrEqual(4);
+    for (const s of a) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.2);
+      expect(hit(s.x, s.z, 0.9)).toBeUndefined();
+      for (const g of P.crustGardens()) expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeGreaterThan(g.r + 1);
+    }
+  });
+  it('puts the ravens on the ground beside a path, clear of colliders and crust, the same every time, and the plants at the mounds\' places', () => {
+    const r = W.ravenSpot();
+    expect(r).toEqual(W.ravenSpot());
+    expect(inside(r.x, r.z)).toBe(true);
+    expect(P.pathGap(r.x, r.z)).toBeGreaterThan(1.5);
+    expect(P.pathGap(r.x, r.z)).toBeLessThan(5);
+    expect(hit(r.x, r.z, 1.5)).toBeUndefined();
+    for (const g of P.crustGardens()) expect(Math.hypot(r.x - g.x, r.z - g.z)).toBeGreaterThan(g.r + 2);
+    const { w, scene } = mkW();
+    expect(meshes(scene).length).toBe(4); // birds, butterflies, grass tufts, spikes
+    w.dispose();
+  });
+  it('keeps to its triangle and draw-call budget, and LOW draws about half, LITE none', () => {
+    const hi = mkW(), lo = mkW({ tier: { rung: 3 } }), lite = mkW({ tier: { bare: true } });
+    expect(hi.w.info.triangles).toBeLessThanOrEqual(4500); // wren and two ravens (kit birds), two butterflies, five open grass tufts and two globemallow spikes (kit plants): HQ asked for kit plants and ground ravens in round 2, over the nominal 2,500
+    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(4); // birds, butterflies, grass tufts, spikes
+    expect(lo.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 1);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('is the same with the same seed, holds one frame under reduced motion, and moves otherwise', () => {
+    const one = mkW(), two = mkW();
+    expect(pts(one.scene)).toEqual(pts(two.scene));
+    const cat = { x: LP.WREN_SPOTS[0].x - 12, z: LP.WREN_SPOTS[0].z + 6 };
+    const still = mkW({ reducedMotion: true }), snap = pts(still.scene);
+    for (let t = 0; t < 40; t += 0.5) still.w.update(t, cat);
+    expect(pts(still.scene)).toEqual(snap);
+    const before = pts(one.scene);
+    for (let t = 0; t < 40; t += 0.5) one.w.update(t, cat);
+    expect(pts(one.scene)).not.toEqual(before);
+    for (const x of [one, two, still]) x.w.dispose();
   });
 });

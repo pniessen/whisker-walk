@@ -10,6 +10,8 @@ stubCanvasDocument();
 const { loadSavannaStages } = await import('../src/world/savannastages.js');
 await loadSavannaStages();
 const { build } = await import('../src/world/savanna.js');
+const K = await import('../src/world/savannakit.js');
+const T = await import('../src/world/savannatrees.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { GOAL_POOL, goalFits } = await import('../src/goals.js');
@@ -911,5 +913,153 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
     expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+  });
+});
+
+describe('Sunset Savanna beauty pass: the landmark (the kopje) and the termite mounds', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const area = (/** @type {string} */ q) => { const sc = new THREE.Scene(); const w = build(sc, { water: { quality: q } }); return { sc, w }; };
+  const rockTris = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; for (const name of ['savanna:rock', 'savanna:den', 'savanna:decor']) { const m = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name)); if (m) n += tris(m.geometry); } return n; };
+  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const rockPos = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('savanna:rock')).geometry.attributes.position;
+
+  it('is the same every time (same seed, same triangles, same vertices)', async () => {
+    const K = await import('../src/world/savannakopje.js');
+    const a = K.tor(-30, -25, 1.4, 2.5, { salt: 11 }), b = K.tor(-30, -25, 1.4, 2.5, { salt: 11 });
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(rockTris('high')).toBe(rockTris('high'));
+  });
+
+  it('reads the walk quality as a name or a tier record', async () => {
+    const K = await import('../src/world/savannakopje.js');
+    expect(K.kopjeRung('low')).toBe('low');
+    expect(K.kopjeRung({ name: 'lite', shadows: false })).toBe('lite');
+    expect(K.kopjeRung({ name: 'high' })).toBe('high');
+    expect(K.kopjeRung(undefined)).toBe('high');
+  });
+
+  it('keeps every rock on its footprint: no collider or perch moves, each tier reaches its perch height, nothing sunk or towering', () => {
+    expect(JSON.stringify(area('high').w.colliders)).toBe(JSON.stringify(area('low').w.colliders));
+    const p = rockPos(area('high').sc);
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < p.count; i++) { minY = Math.min(minY, p.getY(i)); maxY = Math.max(maxY, p.getY(i)); }
+    expect(minY).toBeGreaterThanOrEqual(-0.2);
+    expect(maxY).toBeLessThan(P.KOPJE.back.h + 1.9); // the boulder and its capstone
+    for (const t of P.KOPJE.tiers) {
+      let top = -Infinity;
+      for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) < 0.35) top = Math.max(top, p.getY(i));
+      expect(top, `tier ${t.x}`).toBeGreaterThan(t.y - 0.1);
+      expect(top, `tier ${t.x}`).toBeLessThan(t.y + 0.5);
+    }
+  });
+
+  it('adds under 1,500 net triangles and no draw call; LOW adds at most half; LITE adds none and keeps every rock', () => {
+    const old = 14 * 80 + 80 + 980; // the 14 blobs and the den of the old kopje, and the old decor bucket
+    const hi = rockTris('high'), lo = rockTris('low'), lite = rockTris('lite');
+    expect(hi - old).toBeLessThan(1500);
+    expect(lo - lite).toBeLessThanOrEqual((hi - lite) / 2);
+    expect(meshCount('high')).toBe(meshCount('lite'));
+    const p = rockPos(area('lite').sc);
+    for (const t of P.KOPJE.tiers) {
+      let found = false;
+      for (let i = 0; i < p.count && !found; i++) found = Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) < t.r && p.getY(i) > t.y - 0.1;
+      expect(found, `lite tier ${t.x}`).toBe(true);
+    }
+  });
+
+  it('puts its fallen blocks paw-high, off the trail and water and clear of every collider; no clock, no random number', () => {
+    const src = readSource('src/world/savannakopje.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    const rows = /SCREE = Object\.freeze\(\[\[(.*?)\]\]\);/s.exec(src)?.[1].split('], [').map((r) => r.split(',').map(Number)) ?? [];
+    expect(rows.length).toBeGreaterThan(2);
+    for (const [x, z, , h] of rows) {
+      expect(h).toBeLessThan(0.3);
+      expect(P.trailDistance(x, z), `trail ${x},${z}`).toBeGreaterThan(4);
+      expect(Math.hypot(x - P.HOLE.cx, z - P.HOLE.cz)).toBeGreaterThan(P.HOLE.mudR);
+      for (const c of P.savannaColliders()) expect(Math.hypot(x - c.x, z - c.z) - c.r, `collider ${x},${z}`).toBeGreaterThan(0.1);
+    }
+  });
+
+  it('is still: reduced motion draws the same rocks', () => {
+    const sc2 = new THREE.Scene();
+    build(sc2, { reducedMotion: true });
+    expect(Array.from(rockPos(sc2).array.slice(0, 60))).toEqual(Array.from(rockPos(area('high').sc).array.slice(0, 60)));
+  });
+});
+
+describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatrees.js)', () => {
+  const M = K.savannaMaterials();
+  const sized = (/** @type {(kit: any) => void} */ draw) => {
+    const kit = K.createKit('t');
+    draw(kit);
+    return Object.fromEntries(kit.meshes().map((m) => [m.name.slice(2), m.geometry]));
+  };
+  const tris = (/** @type {Record<string, any>} */ parts) => Object.values(parts).reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const all = (/** @type {boolean} */ low) => P.ACACIAS.map((a) => sized((kit) => T.drawAcacia(kit, M, a.x, a.z, a.s, low)));
+  const oldOnes = P.ACACIAS.map((a) => sized((kit) => K.acacia(kit, M, a.x, a.z, a.s)));
+  const high = all(false), low = all(true);
+
+  it('draws the same tree every time (same place, same triangles)', () => {
+    const a = P.ACACIAS[3];
+    const two = sized((kit) => T.drawAcacia(kit, M, a.x, a.z, a.s));
+    expect(Array.from(high[3].leaf.attributes.position.array)).toEqual(Array.from(two.leaf.attributes.position.array));
+    expect(Array.from(high[3].bark.attributes.position.array)).toEqual(Array.from(two.bark.attributes.position.array));
+  });
+
+  it('adds at most 5,000 triangles net over the old acacias', () => {
+    const hi = high.reduce((n, p) => n + tris(p), 0), old = oldOnes.reduce((n, p) => n + tris(p), 0);
+    expect(hi - old).toBeLessThanOrEqual(5000);
+  });
+
+  it('LOW draws about half (a lighter tree on every one, never a bare post) and LITE keeps the old acacia', () => {
+    const hi = high.reduce((n, p) => n + tris(p), 0);
+    expect(low.reduce((n, p) => n + tris(p), 0)).toBeLessThanOrEqual(hi * 0.56);
+    for (const p of low) { expect(p.leaf.attributes.position.count).toBeGreaterThan(0); expect(p.bark.attributes.position.count).toBeGreaterThan(0); }
+    const kit = K.createKit('t'), olds = /** @type {unknown[]} */ ([]);
+    T.drawAcacias(kit, M, 'lite', (a) => olds.push(a));
+    expect(olds).toHaveLength(P.ACACIAS.length);
+    expect(kit.meshes()).toHaveLength(0);
+  });
+
+  it('keeps every crown inside its zone (within 4.6 m of the trunk, its underside above the cat, over ground) and the trunk foot inside its collider', () => {
+    P.ACACIAS.forEach((a, i) => {
+      for (const parts of [high[i], low[i]]) {
+        for (const [name, g] of Object.entries(parts)) {
+          const p = g.attributes.position;
+          let minY = Infinity;
+          for (let j = 0; j < p.count; j++) {
+            expect(Math.hypot(p.getX(j) - a.x, p.getZ(j) - a.z), `${name} reach`).toBeLessThan(4.6 * a.s);
+            expect(p.getY(j)).toBeGreaterThan(-0.4);
+            if (name === 'leaf') minY = Math.min(minY, p.getY(j));
+          }
+          if (name === 'leaf') expect(minY, 'leaf underside clears the cat').toBeGreaterThan(1.5);
+        }
+      }
+      const foot = P.savannaColliders().find((c) => c.x === a.x && c.z === a.z);
+      expect(foot).toBeTruthy();
+      expect(0.36 * a.s * 1.06, 'trunk foot vs collider').toBeLessThan(/** @type {{ r: number }} */ (foot).r + 0.06 * a.s + 0.05);
+    });
+  });
+
+  it('puts the trunk top inside the crown (every fork ends in a leaf pad, nothing pokes up through it) and no triangle is turned inside out', () => {
+    for (const a of P.ACACIAS) {
+      const plan = T.acaciaPlan(a.x, a.z, a.s);
+      for (const arm of plan.arms) {
+        const owner = plan.pads.find((p) => Math.hypot(p.c[0] - arm.tip[0], p.c[2] - arm.tip[2]) < p.R * 0.5 && arm.tip[1] > p.c[1] - p.h && arm.tip[1] < p.c[1] + p.h);
+        expect(owner, 'fork tip in a pad').toBeTruthy();
+      }
+      expect(plan.fork[1]).toBeLessThan(plan.pads[0].c[1]);
+    }
+    const parts = sized((kit) => T.drawAcacia(kit, M, 10, 10, 1)), p = parts.leaf.attributes.position, n = parts.leaf.attributes.normal;
+    let up = 0, down = 0;
+    for (let j = 0; j < p.count; j++) { if (n.getY(j) > 0.2) up++; if (n.getY(j) < -0.2) down++; }
+    expect(up).toBeGreaterThan(p.count * 0.3); // domes face up and undersides face down: both are there, neither flipped to the inside
+    expect(down).toBeGreaterThan(p.count * 0.15);
+  });
+
+  it('is plain code: no Math.random, no clock, no new collider (the plan\'s trunk circle stays)', () => {
+    expect(readSource('src/world/savannatrees.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+    expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
   });
 });

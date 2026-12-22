@@ -140,7 +140,7 @@ describe('Clockbend: the life (slice 2)', () => {
   it('draws Tuppence, five ravens, two swans, two ducks and the two passengers, in a handful of meshes, and disposes twice cleanly', async () => {
     const build = await mk();
     const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group, and the kit birds' one mesh beside it (clockbendbirds.js)
     expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1); // (+1: the terrace smoke's one mesh)
     let meshes = 0;
     life.group.traverse((o) => { if (o.isMesh) meshes++; });
@@ -498,6 +498,62 @@ describe('Clockbend: rock and bark (beauty pass)', () => {
     const low = drawRock(new THREE.Scene(), 'low');
     expect(low.geometry.attributes.position.count).toBeLessThan(m.geometry.attributes.position.count / 2 + 1);
   });
+  it('birds: two swans on the pond water and three ravens off the paths, trees and keep, seeded, capped, half on LOW, none on LITE, steady under reduced motion, one draw, no light or collider', async () => {
+    stubCanvasDocument();
+    const B = await import('../src/world/clockbendbirds.js');
+    const run = (tier, reducedMotion = false, cat = null, seconds = 240) => {
+      const scene = new THREE.Scene(), b = B.createClockbendBirds({ scene, tier, reducedMotion });
+      const seen = [];
+      for (let t = 0; t <= seconds; t += 0.5) { b.update(t, cat); if (t % 10 === 0) for (const k of b.birds) seen.push([k.x, k.z, k.y]); }
+      return { scene, b, seen };
+    };
+    // where they start: inside the bounds, swans in the water (dry-land rules do not apply to them), ravens on the keep lawn off every path, tree and collider
+    for (const h of B.HOMES) {
+      expect(inside(h.x, h.z)).toBe(true);
+      if (h.kind === 'duck') expect(P.inWater(h.x, h.z)).toBe(true);
+      else { expect(P.inWater(h.x, h.z)).toBe(false); expect(P.pathGap(h.x, h.z)).toBeGreaterThan(0.6); for (const c of colliders()) expect(Math.hypot(h.x - c.x, h.z - c.z)).toBeGreaterThan(c.r + 0.8); }
+      expect(B.birdOk(h.x, h.z)).toBe(true);
+    }
+    // wherever they wander (alone, and with the cat walking the lawn path among them), they stay where birdOk says
+    for (const cat of [null, { x: 3, z: -20 }]) {
+      const { seen, b } = run(undefined, false, cat);
+      for (const [x, z] of seen) expect([x, z, B.birdOk(x, z)]).toEqual([x, z, true]);
+      b.dispose();
+    }
+    // the same seed gives the same flock
+    const a1 = run(), a2 = run();
+    expect(a2.seen).toEqual(a1.seen);
+    // counts and triangles: five on full (one mesh, one draw, at most 2,500 triangles), a swan and a raven on LOW (at most half), none on LITE
+    const hi = a1.b.info, lo = run({ rung: 4 }).b.info, lite = run({ bare: true }).b.info;
+    expect(hi).toMatchObject({ count: 5, drawCalls: 1 });
+    expect(hi.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.count).toBe(2);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2);
+    expect(lite).toMatchObject({ count: 0, triangles: 0, drawCalls: 0 });
+    expect(a1.scene.children).toHaveLength(1);
+    a1.scene.traverse((o) => { expect(o.isLight || o.isPointLight).toBeFalsy(); });
+    expect([...a1.b.replaces].sort()).toEqual(['raven2', 'raven3', 'raven4', 'swan0', 'swan1']);
+    expect([...run({ rung: 4 }).b.replaces].sort()).toEqual(['raven4', 'swan0']);
+    expect(run({ bare: true }).b.replaces.size).toBe(0);
+    // reduced motion: one steady frame
+    const still = run(undefined, true, { x: 3, z: -20 }, 60);
+    expect(new Set(still.seen.map((p) => p.join())).size).toBe(5);
+    expect(run(undefined, true, null, 5).seen).toEqual(run(undefined, true, { x: 3, z: -20 }, 5).seen);
+    const mesh = a1.scene.children[0].children[0];
+    expect(mesh.isMesh).toBe(true);
+    for (const r of [a1, a2, still]) r.b.dispose();
+    expect(a1.scene.children).toHaveLength(0);
+  });
+  it('birds: the life hides exactly the plain figures a kit bird stands in for, and nothing else', async () => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const shown = (ctx) => { const sc = new THREE.Scene(), life = build(sc).life(ctx); const out = life.group.children.filter((c) => c.visible).length; life.dispose(); return out; };
+    const all = 1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1; // (+1: the terrace smoke)
+    expect(shown({})).toBe(all - 5); // two swans and three ravens are the kit's
+    expect(shown({ tier: { rung: 4 } })).toBe(all - 2);
+    expect(shown({ tier: { bare: true } })).toBe(all - 1); // every plain figure shows (LITE has no terrace smoke)
+  });
   it('is drawn by the world when its stage loads, and left out by the world on a LITE tier', async () => {
     stubCanvasDocument();
     await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
@@ -571,5 +627,91 @@ describe('Clockbend: big plants (beauty pass)', () => {
     const bare = P.parkTrees().filter((t) => !crowned(done, t));
     expect(bare.length).toBeGreaterThan(0);
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/leafy: crowned\(done, t\) \? -1 : 4/);
+  });
+});
+
+// Beauty pass "landmark and walls" (clockbendlandmark.js, clockbendroof.js): the clock tower built like a real one, pitched slate roofs on the terrace. One mesh, seeded, no collider, no clock.
+describe('Clockbend: landmark and walls (beauty pass)', () => {
+  const L = () => import('../src/world/clockbendlandmark.js');
+  const verts = (s) => Array.from({ length: s.pos.length / 3 }, (_, i) => [s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]]);
+  it('is seeded: the same sheet every time', async () => {
+    const { landmarkSheet } = await L();
+    const a = landmarkSheet(1), b = landmarkSheet(1);
+    expect(a.pos).toEqual(b.pos);
+    expect(a.col).toEqual(b.col);
+  });
+  it('keeps to its budget: under 1,500 triangles more than the slabs it replaces, LOW at most half, LITE none', async () => {
+    const { landmarkSheet, landmarkLevel, landmarkTriangles } = await L();
+    const full = landmarkTriangles(1), low = landmarkTriangles(0.5), saved = 12 * 12 - 12 * 8;
+    expect(full).toBeGreaterThan(1000);
+    expect(full - saved).toBeLessThanOrEqual(1500);
+    expect(low - saved).toBeLessThanOrEqual((full - saved) / 2 + 1);
+    expect(low).toBeGreaterThan(0);
+    expect(landmarkSheet(0).pos).toHaveLength(0);
+    expect([landmarkLevel('high'), landmarkLevel('low'), landmarkLevel('lite'), landmarkLevel({ bare: true })]).toEqual([1, 0.5, 0, 0]);
+  });
+  it('lies on the tower and the terrace roofs only, above the cat\'s reach, so it is off every path and collider', async () => {
+    const { landmarkSheet } = await L();
+    const { x, z, side } = P.TOWER, reach = side / 2 + 0.7;
+    for (const [vx, vy, vz] of verts(landmarkSheet(1))) {
+      const onTower = Math.abs(vx - x) <= reach && Math.abs(vz - z) <= reach;
+      const onRoof = vz >= P.TERRACE.minZ - 0.1 && vz <= P.TERRACE.maxZ + 0.5 && vx >= P.TERRACE.minX - 0.2 && vx <= P.TERRACE.maxX + 0.2;
+      expect(onTower || onRoof).toBe(true);
+      if (onTower) expect(vy).toBeGreaterThanOrEqual(0.9 - 0.001);
+      else expect(vy).toBeGreaterThan(6);
+    }
+  });
+  it('is one mesh (none on LITE), casts no shadow, moves nothing, and reads no clock or random number', async () => {
+    const { drawLandmark } = await L();
+    const scene = new THREE.Scene();
+    expect(drawLandmark(scene, 'lite')).toBeNull();
+    expect(scene.children).toHaveLength(0);
+    const m = drawLandmark(scene, 'high');
+    expect(m.name).toBe('clockbendlandmark');
+    expect(m.castShadow).toBe(false);
+    expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender); // nothing animates, so reduced motion holds the same still frame
+    for (const f of ['clockbendlandmark', 'clockbendroof']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+    const low = drawLandmark(new THREE.Scene(), 'low');
+    expect(low.geometry.attributes.position.count).toBeLessThan(m.geometry.attributes.position.count / 2 + 1);
+  });
+  it('gives every terrace house a pitched roof on every tier (a rebuilt thing is never a hole)', async () => {
+    const { roofShape } = await import('../src/world/clockbendroof.js');
+    for (let i = 0; i < P.TERRACE.houses; i++) { const g = roofShape(i); expect(g.rise).toBeGreaterThan(1); expect(g.zm).toBeGreaterThan(P.TERRACE.minZ); expect(g.zm).toBeLessThan(g.zf); }
+    expect(readSource('src/world/clockbendtown.js')).toMatch(/terraceRoof\(ink, i,/);
+  });
+});
+
+describe('Clockbend: light and color (beauty pass)', () => {
+  const Lt = () => import('../src/world/clockbendlight.js');
+  const tris = (m) => (m ? m.geometry.index.count / 3 : 0);
+  it('is seeded, and every fan stands inside the bounds and off the water', async () => {
+    const { lightPlan } = await Lt();
+    expect(lightPlan()).toEqual(lightPlan());
+    for (const f of lightPlan()) {
+      expect(inside(f.x, f.z)).toBe(true);
+      expect(P.inWater(f.x, f.z)).toBe(false);
+    }
+  });
+  it('keeps to its budget: one draw, at most 500 triangles, LOW at most half, LITE none', async () => {
+    const { fansFor, buildLight, MAX_TRIANGLES } = await Lt();
+    const full = buildLight(fansFor(1)), low = buildLight(fansFor(0.5)), lite = buildLight(fansFor(0));
+    expect(full.isMesh).toBe(true);
+    expect(tris(full)).toBeLessThanOrEqual(MAX_TRIANGLES);
+    expect(tris(full)).toBeGreaterThan(300);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) / 2 + 12);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(lite).toBeNull();
+  });
+  it('is one soft, unlit, shadowless mesh: no light, no collider, no random number, no clock, nothing that moves', async () => {
+    const { fansFor, buildLight } = await Lt();
+    const m = buildLight(fansFor(1));
+    expect(m.castShadow).toBe(false); expect(m.receiveShadow).toBe(false);
+    expect(m.material.transparent).toBe(true); expect(m.material.depthWrite).toBe(false);
+    const a = m.geometry.getAttribute('color');
+    expect(a.itemSize).toBe(4);
+    for (let i = 0; i < a.count; i++) expect(a.getW(i)).toBeLessThanOrEqual(0.65); // a soft touch, never a solid patch
+    const src = readSource('src/world/clockbendlight.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders|requestAnimationFrame/);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawLight\(scene, quality\)/);
   });
 });

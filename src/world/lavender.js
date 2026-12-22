@@ -32,7 +32,7 @@ function lavenderGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   return _g;
 }
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, { water = /** @type {{ quality?: unknown, reducedMotion?: boolean }} */ ({}) } = {}) {
   return withLocalUuids('lavender-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     const fog = /** @type {import('three').Fog} */ (scene.fog);
@@ -43,7 +43,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     tintGround(lawn, lavenderGroundTint);
     scene.add(lawn);
     scene.add(b.horizonBand(HORIZON));
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water);
     return {
       name: P.LAVENDER_NAME,
       bounds: { ...P.LAVENDER_BOUNDS },

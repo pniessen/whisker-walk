@@ -12,6 +12,8 @@ import { paint, place } from './hollowkit.js';
 import * as L from './pyramidslifeplan.js';
 import * as M from './sunreedlifemove.js';
 import { sandY } from './pyramidsplan.js';
+import { createSunreedWing } from './sunreedwing.js';
+import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -37,6 +39,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   const group = new THREE.Group();
   group.name = 'sunreed:life';
   scene.add(group);
+  const rock = createSunreedRock(ctx); // the rock-and-bark beauty pass (sunreedrock.js): null on a LITE tier
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
   const geos = { mishmish: catBody(0xd98a3c, 0xf2dcb8), potter: catBody(0x7a6a5a, 0xe6d8c0), baker: catBody(0xe8dcc4, 0xfaf3e4), mouse: mouseBody(), hoopoe: hoopoeBody(), duck: duckBody() };
@@ -56,6 +59,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   add('potter', 'potters-cat', 'village', L.VILLAGE_CATS[0], 0);
   add('baker', 'bakers-cat', 'village', L.VILLAGE_CATS[1], 0, 0, 1, 2);
 
+  const wings = createSunreedWing({ scene, reducedMotion: still, tier: ctx.tier }); // the egret, the kite and the butterflies (sunreedwing.js): their own two draws, beside the group
+
   const pose = { x: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -66,6 +71,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
     frames++;
+    wings.update(T, cat);
     palmsDrawn.update(_t, cat);
     for (const k of Object.keys(noticed)) noticed[k] = 0;
     for (const f of folk) {
@@ -106,6 +112,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   return {
     update,
     group,
+    wings,
     /** The story's call: the three mice (mother first) stand where it says, or null gives them back to their rounds. */
     setFamily(/** @type {readonly { x: number, z: number, yaw: number }[] | null} */ spots) { family = spots; },
     /** What the last frame shows (a test and the picture sheet read it): how strongly each kind has noticed the cat, and the frame count. */
@@ -113,7 +120,9 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     dispose() {
       if (disposed) return;
       disposed = true;
+      wings.dispose();
       scene.remove(group);
+      rock?.dispose();
       scene.remove(palmsDrawn.object);
       palmsDrawn.dispose();
       for (const g of Object.values(geos)) g.dispose();

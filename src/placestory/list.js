@@ -192,6 +192,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/kettle/index.js',
     load: () => import('./kettle/index.js'),
   },
+  // Moss Sees the Koi (Temple Garden, a dev-switch world: ?templegarden=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  templegarden: {
+    module: 'src/placestory/templegarden/index.js',
+    load: () => import('./templegarden/index.js'),
+  },
   // The Jar in the Thread Garden (Silverleaf, a dev-switch world: ?silverleaf=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   silverleaf: {
     module: 'src/placestory/silverleaf/index.js',

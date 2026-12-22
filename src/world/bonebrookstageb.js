@@ -5,7 +5,9 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
-import { withRock } from './bonebrookrock.js';
+import { createBonebrookBirds } from './bonebrookbirds.js';
+import { drawTrunks, createBigPlants } from './bonebrookgreen.js';
+import { withRock, rockPlan, digFade, rockGrain } from './bonebrookrock.js';
 import { dressLawn, findLawn } from './bonebrooksoil.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
@@ -154,15 +156,7 @@ function drawGreen(/** @type {Put} */ put) {
   for (const f of P.ferns()) {
     for (let k = 0; k < 6; k++) put('ferns', frond(f.x, 0.05, f.z, f.hue * 6.3 + k * 1.05, (0.65 + (k % 3) * 0.12) * f.s, 0.75 - (k % 2) * 0.25, 0.13 * f.s), 0x4f9440, f.hue * 2 - 1 + (k % 2) * 0.4);
   }
-  for (const t of P.treeFerns()) {
-    const top = 3 * t.s;
-    put('trunks', K.place(new THREE.CylinderGeometry(0.16 * t.s, 0.28 * t.s, top, 7), t.x, top / 2, t.z), 0x8c6a44, t.hue);
-    for (let k = 0; k < 8; k++) {
-      const ang = t.hue * 6.3 + k * 0.785;
-      put('fronds', frond(t.x, top, t.z, ang, 1.5 * t.s, 0.45, 0.3 * t.s), 0x3f8a48, t.hue * 2 - 1);
-      put('fronds', frond(t.x + Math.sin(ang) * 1.3 * t.s, top + 0.62 * t.s, t.z + Math.cos(ang) * 1.3 * t.s, ang, 1 * t.s, -0.5, 0.22 * t.s), 0x58a04c, t.hue * 2 - 1);
-    }
-  }
+  drawTrunks(put); // the tree ferns' trunks (their crowns and the edge conifers are the life's: bonebrookgreen.js)
 }
 
 ST.b = Object.freeze({
@@ -176,5 +170,14 @@ ST.b = Object.freeze({
     if (lawn) dressLawn(lawn); // the grain map, bump and patch map on the lawn's own material (bonebrooksoil.js)
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withRock(createBonebrookLife(ctx), ctx), // slice 2: the herd and Digby (bonebrooklife.js); the rock pass (bonebrookrock.js)
+  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withRock(createBonebrookLife({ ...ctx, plants: createBigPlants, rock: { rockPlan, digFade, rockGrain } }), ctx)), ctx), // slice 2: the herd and Digby (bonebrooklife.js), the big plants (bonebrookgreen.js), the rock pass (bonebrookrock.js), then the birds and insects (bonebrookbirds.js)
 });
+
+/** The raven, the soarer and the dragonflies ride on the life: they move with its update and go with its dispose. */
+function withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ life, /** @type {Parameters<typeof createBonebrookBirds>[0]} */ ctx) {
+  const birds = createBonebrookBirds({ ...ctx, scene: life.group }), update = life.update, done = life.dispose;
+  let clock = 0;
+  life.update = (dt, t, cat) => { update(dt, t, cat); clock += Math.min(dt, 0.1); birds.update(clock, cat); };
+  life.dispose = () => { birds.dispose(); done.call(life); };
+  return Object.assign(life, { birds });
+}
