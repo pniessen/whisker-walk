@@ -10,7 +10,9 @@ const _a = new THREE.Color(), _b = new THREE.Color();
 
 /** A growing triangle soup with a colour at each corner. */
 export class Soup {
-  constructor() { /** @type {number[]} */ this.p = []; /** @type {number[]} */ this.n = []; /** @type {number[]} */ this.c = []; }
+  /** @type {number[]} */ p = [];
+  /** @type {number[]} */ n = [];
+  /** @type {number[]} */ c = [];
   /** One triangle facing (nx, 0, nz) or up when `up`; wound to face that way whatever order it is given in. */
   tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {THREE.Color} */ ca, /** @type {THREE.Color} */ cb, /** @type {THREE.Color} */ cc, /** @type {V3} */ n) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
