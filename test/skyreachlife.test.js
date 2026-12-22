@@ -222,3 +222,63 @@ describe('sound and words', () => {
     for (const id of Object.keys(SKYREACH_LINES)) expect(phrase(id, 1)).not.toMatch(/clan|warrior|apprentice|medicine/i);
   });
 });
+
+describe('the wild animals (skyreachfauna.js): marmot, mountain hare, pika', () => {
+  const F = () => import('../src/world/skyreachfauna.js');
+  const pathSegment = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(z) < 1.6 && x > P.SKYREACH_SPAWN.x - 1 && x < P.PAD_A.x + 2.5; // the earth path and the pad
+  it('the same every time, inside the meadow, off the path, flowers, pad and Wisp, and clear of every collider', async () => {
+    const { animalSpots, inMeadow } = await F();
+    expect(animalSpots()).toEqual(animalSpots());
+    const keep = [...P.FLOWER_SPOTS, P.WISP_SPOT, P.SKYREACH_SPAWN];
+    for (const s of animalSpots()) {
+      for (const [x, z] of [[s.x, s.z], [s.ax, s.az]]) {
+        expect(inMeadow(x, z)).toBe(true);
+        expect(pathSegment(x, z)).toBe(false);
+        for (const k of keep) expect(Math.hypot(x - k.x, z - k.z)).toBeGreaterThan(2.2);
+        for (const c of P.SKYREACH_COLLIDERS) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 1);
+      }
+    }
+  });
+  it('three animals, one draw call each, under the triangle cap, and no light or collider added', async () => {
+    const { createSkyFauna, triangles, FAUNA_MAX_TRIANGLES } = await F();
+    const scene = new THREE.Scene();
+    const fauna = createSkyFauna({ scene });
+    let meshes = 0;
+    let lights = 0;
+    fauna.root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) meshes++; if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(meshes).toBe(3);
+    expect(lights).toBe(0);
+    expect(triangles(fauna.root)).toBeLessThanOrEqual(FAUNA_MAX_TRIANGLES);
+    expect(makeWalk().area.colliders.length).toBe(P.SKYREACH_COLLIDERS.length);
+  });
+  it('LOW draws one of three (at most half), LITE none', async () => {
+    const { createSkyFauna } = await F();
+    const count = (/** @type {any} */ tier) => createSkyFauna({ scene: new THREE.Scene(), tier }).actors.length;
+    expect(count({ name: 'high', shadows: true })).toBe(3);
+    expect(count({ name: 'low', shadows: true })).toBeLessThanOrEqual(1.5);
+    expect(count({ name: 'low', shadows: true })).toBeGreaterThan(0);
+    expect(count({ name: 'lite', shadows: false })).toBe(0);
+  });
+  it('reduced motion holds the same still frame for ever; with motion the shy ones leave a cat who walks up and come home after', async () => {
+    const { createSkyFauna, animalSpots } = await F();
+    const pose = (/** @type {any} */ f) => f.actors.map((/** @type {any} */ a) => [a.holder.position.x, a.holder.position.z, a.holder.rotation.y, a.body.rotation.x]);
+    const calm = createSkyFauna({ scene: new THREE.Scene(), reducedMotion: true });
+    const before = pose(calm);
+    for (let i = 0; i < 600; i++) calm.update(DT, i * DT, { x: animalSpots()[1].x, z: animalSpots()[1].z });
+    expect(pose(calm)).toEqual(before);
+    const live = createSkyFauna({ scene: new THREE.Scene() });
+    const hare = animalSpots()[1];
+    let clock = 0;
+    for (let i = 0; i < 300; i++) live.update(DT, (clock += DT), { x: hare.x + 1, z: hare.z });
+    expect(Math.hypot(live.actors[1].x - hare.ax, live.actors[1].z - hare.az)).toBeLessThan(0.3);
+    for (let i = 0; i < 1500; i++) live.update(DT, (clock += DT), { x: -9, z: 0 });
+    expect(Math.hypot(live.actors[1].x - hare.x, live.actors[1].z - hare.z)).toBeLessThan(0.3);
+  });
+  it('the life makes them, moves them and takes them away again', () => {
+    const w = makeWalk();
+    expect(w.scene.getObjectByName('skyreach:marmot')).toBeTruthy();
+    w.run(1);
+    w.life.dispose();
+    expect(w.scene.getObjectByName('skyreach:marmot')).toBeFalsy();
+  });
+});
