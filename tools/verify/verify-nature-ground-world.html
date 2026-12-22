@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nature kit, ground: the proving worlds before and after</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Alpine Village (?world=alpine) or Dune Oasis (?world=dunes) with the ground kit's painted floor and dressing (src/world/natureground*.js), from the cat's eye (the walk camera) and wide.
+     The page imports nothing of the kit, so the same page runs on origin/main for the 'before' pictures (tools/verify/nature-ground-shot.mjs --page alpine --tag before).
+     A spot is [x, z, yaw degrees] (the cat's eye) or { eye, look, cat } for a free camera with the cat standing at `cat`. ?tier=low|lite gives the life that tier. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+
+  const q = new URLSearchParams(location.search);
+  const world = q.get('world') === 'dunes' ? 'dunes' : 'alpine';
+  const tier = q.get('tier') ?? 'high';
+  const mod = world === 'dunes'
+    ? { stages: () => import('/src/world/dunesstages.js').then((m) => m.loadDunesStages()), build: () => import('/src/world/dunes.js') }
+    : { stages: () => import('/src/world/alpinestages.js').then((m) => m.loadAlpineStages()), build: () => import('/src/world/alpine.js') };
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await mod.stages();
+  const { build } = await mod.build();
+  const scene = new THREE.Scene();
+  const t0 = performance.now();
+  const area = build(scene);
+  const buildMs = Math.round(performance.now() - t0);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const tiers = { high: { name: 'high', rung: 0 }, low: { name: 'low', rung: 3 }, lite: { name: 'low', label: 'lite', rung: 5 } };
+  const life = area.life({ scene, reducedMotion: false, tier: tiers[tier] ?? tiers.high, camera });
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = world === 'dunes' ? {
+    'eye-court': [0, 34, N],
+    'eye-track': [-4, 27, N + 35],
+    'eye-pool': [13.5, 19, E + 10],
+    'eye-camp': [-15, 21, W],
+    'eye-crest': [-14, -8, N + 40],
+    'eye-ripples': [8, 4, N - 20],
+    'wide-oasis': { eye: [0, 24, 72], look: [0, 0, 12], cat: [0, 34] },
+    'wide-dunes': { eye: [-46, 28, 24], look: [-12, 2, -12], cat: [-14, -8] },
+  } : {
+    'eye-lane': [0, 37, N],
+    'eye-village': [8, 27, W - 30],
+    'eye-fountain': [3.5, 27.5, W + 30],
+    'eye-meadow': [-31, 4, N + 25],
+    'eye-hut': [33, 12, N + 50],
+    'eye-wall': [12, -34, N - 10],
+    'wide-village': { eye: [0, 16, 62], look: [0, 2, 18], cat: [0, 37] },
+    'wide-slope': { eye: [44, 26, 34], look: [0, 5, -10], cat: [-31, 4] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    let cx, cz;
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+      cx = x; cz = z;
+    } else {
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+      cx = s.cat[0]; cz = s.cat[1];
+      cat.position.set(cx, area.ground.y(cx, cz), cz); cat.rotation.y = Math.PI;
+    }
+    cat.visible = true;
+    const at = { x: cx, y: cat.position.y, z: cz };
+    try { life.update(0, 5, at, camera, null); life.update(0.5, 5.5, at, camera, null); } catch (e) { console.warn(e); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs, tier });
+  window.__ready = true;
+</script>
