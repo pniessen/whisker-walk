@@ -1237,6 +1237,49 @@ describe('FRM-4: smoke curls from the farmhouse chimney (world/farmsmoke.js)', (
   });
 });
 
+describe('FRM look pass: the wheat has ears (world/farmwheatears.js)', () => {
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const ears = scene.getObjectByName('wheatEars');
+  const FIELD = { minX: -16, maxX: 22, minZ: -41, maxZ: -23.5 };
+  it('is one static, shadowless, unlit-by-lights mesh of cut-out cards, two triangles an ear', () => {
+    expect(ears).toBeTruthy();
+    expect(ears.userData.noCast).toBe(true);
+    expect(ears.castShadow).toBe(false);
+    expect(ears.geometry.attributes.position.count % 6).toBe(0);
+    expect(ears.material.alphaTest).toBeGreaterThan(0);
+    expect(ears.material.map).toBeTruthy();
+    expect(ears.children).toHaveLength(0);
+  });
+  it('keeps every ear inside the field, off the scarecrow, and no taller than the cat is long', () => {
+    const p = ears.geometry.attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.count; i++) {
+      top = Math.max(top, p.getY(i));
+      expect(p.getX(i)).toBeGreaterThan(FIELD.minX - 0.6);
+      expect(p.getX(i)).toBeLessThan(FIELD.maxX + 0.6);
+      expect(p.getZ(i)).toBeGreaterThan(FIELD.minZ - 0.6);
+      expect(p.getZ(i)).toBeLessThan(FIELD.maxZ + 0.6);
+      expect(Math.hypot(p.getX(i) - 6, p.getZ(i) + 31)).toBeGreaterThan(1.8);
+    }
+    expect(top).toBeLessThan(0.95);
+    expect(top).toBeGreaterThan(0.55); // they stand above the blades: that is the look
+  });
+  it('is as many ears as tufts times the pass, and adds no collider', () => {
+    const wheat = scene.getObjectByName('wheat');
+    const tufts = wheat.geometry.attributes.position.count / 3; // a blade is a triangle: 4 per tuft since the pass
+    expect(ears.geometry.attributes.position.count / 6).toBe((tufts / 4) * 2);
+    expect(area.colliders.length).toBe(build(new THREE.Scene(), {}).colliders.length);
+  });
+  it('is the same on every build and has no random draw', () => {
+    const again = build(new THREE.Scene(), {});
+    expect(again).toBeTruthy();
+    const e2 = (() => { const s = new THREE.Scene(); build(s, {}); return s.getObjectByName('wheatEars'); })();
+    expect(Array.from(e2.geometry.attributes.position.array.slice(0, 200))).toEqual(Array.from(ears.geometry.attributes.position.array.slice(0, 200)));
+    expect(neutralise(readFileSync('src/world/farmwheatears.js', 'utf8'))).not.toMatch(/Math\.random/);
+  });
+});
+
 describe('FRM: seed fluff drifts over the wheat field (world/farmseedfluff.js)', () => {
   const FIELD = { minX: -16, maxX: 22, minZ: -41, maxZ: -23.5 };
   const AVOID = [{ x: 6, z: -31, r: 1.5 }];

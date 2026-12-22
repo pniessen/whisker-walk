@@ -36,6 +36,7 @@
   import * as gorge from '/src/world/gorge.js';
   import * as farm from '/src/world/farm.js';
   import { createFarmVane } from '/src/world/farmvane.js';
+  import { createSeedFluff } from '/src/world/farmseedfluff.js';
   import * as fair from '/src/world/fair.js';
   import * as roofs from '/src/world/roofs.js';
   import * as market from '/src/world/market.js';
@@ -104,6 +105,8 @@
   const query = new URLSearchParams(location.search);
   if (id === 'farm' && !query.has('nosmoke')) createFarmSmoke(scene, farm.FARMHOUSE_SMOKE_AT, { reducedMotion: true, dusk: query.has('dusk') });
   if (id === 'farm' && !query.has('novane')) createFarmVane(scene, farm.BARN_AT, { reducedMotion: true }); // ?novane: the picture without it
+  if (id === 'farm' && !query.has('nofluff')) createSeedFluff(scene, farm.WHEAT_FIELD, { reducedMotion: true, avoid: [{ x: farm.SCARECROW_AT.x, z: farm.SCARECROW_AT.z, r: 1.5 }] }); // ?nofluff: without the seed fluff
+  if (id === 'farm' && query.has('nofluff')) { const e = scene.getObjectByName('wheatEars'); if (e) e.visible = false; } // ?nofluff: the picture before the pass (no fluff, no ears)
   let farmT = 0;
   window.__farmStep = (seconds = 0, spec = {}) => {
     const cow = spec.on ? farmAnimals.sim.cows.find((c) => c.id === spec.on) : null;

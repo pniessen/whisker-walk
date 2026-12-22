@@ -15,6 +15,7 @@ import { addSteps, addNest } from './trialsteps.js';
 import { addDadShow } from './dadshow.js';
 import { createFarmSmoke } from './farmsmoke.js';
 import { createSeedFluff } from './farmseedfluff.js';
+import { wheatEars } from './farmwheatears.js';
 import { createFarmVane } from './farmvane.js';
 
 // =============================================================================
@@ -365,6 +366,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       shed: TRACTOR_SHED_AT, bales: BARN_BALES, barnFront: BARN_FRONT,
     })),
     wheat: parts.wheat(parts.wheatSpots(WHEAT_FIELD, (x, z) => !wheatGrowsAt(x, z))),
+    wheatEars: wheatEars(parts.wheatSpots(WHEAT_FIELD, (x, z) => !wheatGrowsAt(x, z))),
   }));
   for (const m of Object.values(made)) scene.add(m);
 
