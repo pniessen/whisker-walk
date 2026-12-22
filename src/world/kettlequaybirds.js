@@ -12,8 +12,8 @@ import { makeInsects } from './natureinsects.js';
 import * as R from './istanbulcatsplan.js';
 
 export const BIRDS_SEED = 0x4b62;
-const GULL = Object.freeze({ size: 1.15, belly: 1.15, colours: Object.freeze([0x9aa2ae, 0xf0eeea, 0xf4f2ee, 0x34363e]), beakColour: 0xe8b830, legColour: 0xe89a50 });
-const PIGEON = Object.freeze({ size: 0.72, belly: 1.45, head: 0.8, tail: Object.freeze({ len: 0.7 }), colours: Object.freeze([0x7d8594, 0xa2a8b6, 0x4f5870, 0x30343e]), beakColour: 0xcfc2ae, legColour: 0xc8788a });
+const GULL = Object.freeze({ size: 0.8, belly: 1.15, colours: Object.freeze([0x9aa2ae, 0xf0eeea, 0xf4f2ee, 0x34363e]), beakColour: 0xe8b830, legColour: 0xe89a50 });
+const PIGEON = Object.freeze({ size: 1.5, belly: 1.25, head: 0.036, neck: 0.03, legLen: 0.06, tail: Object.freeze({ len: 0.14, width: 0.06 }), colours: Object.freeze([0x8a8e98, 0xa9a6a4, 0x4e5a72, 0x2a2c34]), beakColour: 0x3a3430, legColour: 0xd06070 });
 const look = (/** @type {typeof GULL | typeof PIGEON} */ l) => ({ ...l, colours: [...l.colours], ...(("tail" in l) ? { tail: { ...l.tail } } : {}) });
 
 /** The ground birds' placements, in the order they matter (LOW keeps the first, third, fifth): a gull, a pigeon of the flock, a gull, a pigeon, the terrace pigeon, the last of the flock. Metres. */

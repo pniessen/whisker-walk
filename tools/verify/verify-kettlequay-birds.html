@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay beauty pass: birds and insects, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with its life at dusk (the game's renderer settings); one frame per picture. ?before=1 hides the new birds and insects and shows the old box ones (the same view as main), so before and after are the same page.
+     Driven by tools/verify/kettlequay-birds-shots.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: false, tier: null, audio: null });
+  const before = new URLSearchParams(location.search).get('before') === '1';
+  if (before) { scene.getObjectByName('kettlequay:birds').visible = false; scene.getObjectByName('kettlequay:insects').visible = false; for (const n of ['gull0', 'gull1', 'pigeon0', 'pigeon1']) scene.getObjectByName('kettlequay:' + n).visible = true; }
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  if (innerWidth < innerHeight) { camera.fov = 88; camera.updateProjectionMatrix(); }
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = area.ground;
+
+  // the walk camera: a little behind and above the cat, looking along her way
+  const walk = (cx, cz, yaw) => ({ cat: [cx, cz, yaw], cam: [cx - Math.sin(yaw) * 2.6, 1.5, cz - Math.cos(yaw) * 2.6], at: [cx + Math.sin(yaw) * 3, 0.3, cz + Math.cos(yaw) * 3] });
+  const close = (cat, cam, at) => ({ cat, cam, at });
+  const SPOTS = {
+    'walk-quay-west': walk(18, 33, -Math.PI / 2),
+    'walk-promenade': walk(14, 29.5, -Math.PI / 2),
+    'walk-quay-east': walk(-8, 33.2, Math.PI / 2),
+    'walk-terrace-pots': walk(-6, -18, Math.PI / 2),
+    'close-pigeons': close([13.2, 29.6, -2.2], [11.2, 0.55, 29.2], [8.8, 0.2, 27]),
+    'close-gull': close([8.2, 33.6, 1.2], [10.4, 0.7, 34.0], [12, 0.45, 35.5]),
+    'close-pot-insects': close([8.4, -17.2, 0], [5.2, 1.0, -14.2], [4, 0.75, -15.5]),
+    'cat-with-pigeons': close([11.8, 30.6, -2.6], [13.6, 1.3, 33.4], [9, 0.3, 27.2]),
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    let s = SPOTS[name];
+    let catAt = s.cat ? { x: s.cat[0], z: s.cat[1] } : null;
+    if (false) { // a close view: settle the animals first, then stand beside the one asked for
+      for (let t = 0; t < 8; t += 0.1) life.update(0.1, 0, { x: 30, z: 20 });
+      const a = life.state().wild[s.animal];
+      const c = s.cat ? [a.x + s.cat[0], a.z + s.cat[1]] : [a.x + s.off[0] + 0.8, a.z + s.off[1] + 0.8];
+      catAt = { x: c[0], z: c[1] };
+      s = { cat: [c[0], c[1], Math.atan2(a.x - c[0], a.z - c[1])], cam: [a.x + s.off[0], 0.5, a.z + s.off[1]], at: [a.x, 0.15, a.z] };
+    }
+    for (let t = 0; t < 4; t += 0.1) life.update(0.1, 0, catAt);
+    cat.visible = true; cat.position.set(catAt.x, ground.y(catAt.x, catAt.z), catAt.z); cat.rotation.y = s.cat[2] + Math.PI;
+    const gy = ground.y(...s.at.filter((_, i) => i !== 1));
+    camera.position.set(s.cam[0], gy + s.cam[1], s.cam[2]);
+    camera.lookAt(s.at[0], gy + s.at[1], s.at[2]);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, birds: life.state().birds });
+  window.__ready = true;
+</script>
