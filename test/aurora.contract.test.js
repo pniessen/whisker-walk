@@ -687,3 +687,62 @@ describe('Aurora Ice Bay beauty pass: the icicles drip', () => {
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
+
+// ---- beauty pass: big plants (aurorabigplants.js) ---------------------------------------------------------------------------------------
+describe('Aurora Ice Bay beauty pass: big plants (aurorabigplants.js)', () => {
+  const BPM = async () => await import('../src/world/aurorabigplants.js');
+  it('is the same every time, in its zone, off the trails, with the triangles capped', async () => {
+    const M = await BPM();
+    const plan = M.bigPlantsPlan();
+    expect(JSON.stringify(M.bigPlantsPlan())).toBe(JSON.stringify(plan));
+    expect(plan.trees.length).toBeGreaterThanOrEqual(6);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.BP.maxTris);
+    for (const p of plan.trees) {
+      expect(inside(p.x, p.z, -8), `${p.x},${p.z} is near the place`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(1.5);
+      expect(p.scale).toBeGreaterThan(0.5);
+    }
+    expect(new Set(plan.trees.map((t) => t.scale.toFixed(2))).size, 'sizes differ').toBe(plan.trees.length);
+    expect(readSource('src/world/aurorabigplants.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('keeps the cat out of every trunk: the trees stand beyond the walk', async () => {
+    const M = await BPM();
+    const plan = M.bigPlantsPlan();
+    for (const p of plan.trees) expect(inside(p.x, p.z, 0), `${p.x},${p.z} is beyond the edge`).toBe(false);
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+  });
+  it('draws one mesh, about half on the low rung, none on the bare one, and disposes them', async () => {
+    const M = await BPM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createBigPlants({ scene: full }), b = M.createBigPlants({ scene: low, tier: { name: 'low' } }), c = M.createBigPlants({ scene: bare, tier: { bare: true } });
+    const parts = (/** @type {THREE.Scene} */ s) => s.children.flatMap((g) => g.children);
+    const count = (/** @type {THREE.Scene} */ s) => parts(s).reduce((n, o) => n + /** @type {THREE.InstancedMesh} */ (o).count, 0);
+    expect(parts(full)).toHaveLength(1);
+    expect(count(low)).toBeLessThanOrEqual(Math.ceil(count(full) * 0.7));
+    expect(count(low)).toBeGreaterThan(0);
+    expect(parts(bare)).toHaveLength(0);
+    expect(parts(full).every((o) => !o.castShadow && o.children.length === 0)).toBe(true);
+    a.update(3, { x: 0, z: 29 }); c.update(3, null); // safe on every rung
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('holds one still frame under reduced motion, and the life adds and removes the plants', async () => {
+    const M = await BPM();
+    const s = new THREE.Scene();
+    const p = M.createBigPlants({ scene: s, reducedMotion: true });
+    const uni = /** @type {THREE.InstancedMesh} */ (s.children[0].children[0]).material.userData.plantUniforms;
+    p.update(1, { x: 0, z: 29 });
+    const first = uni.uTime.value;
+    p.update(40, { x: 0, z: 29 });
+    expect(uni.uTime.value).toBe(first);
+    p.dispose();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const before = scene.children.length;
+    const life = area.life({ reducedMotion: false });
+    expect(scene.getObjectByName('natureplant:crown-conifer')).toBeTruthy();
+    life.dispose();
+    expect(scene.getObjectByName('natureplant:crown-conifer')).toBeFalsy();
+    expect(scene.children.length).toBe(before);
+  });
+});
