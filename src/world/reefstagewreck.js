@@ -5,6 +5,5 @@ import { installWreckGround, wreckColliders, WRECK_CLUES } from './reefwreckplan
 import { drawWreck } from './reefwreckparts.js';
 import { createReefWreckLife } from './reefwrecklife.js';
 import { drawBoat, drawAnchor } from './reefwreckdeep.js';
-import { drawReefRockBark } from './reefrockbark.js';
 
-Object.assign(ST, { wreck: Object.freeze({ install: installWreckGround, draw: drawWreck, colliders: wreckColliders, life: createReefWreckLife, clues: WRECK_CLUES, drawBoat, drawAnchor, rockBark: drawReefRockBark }) });
+Object.assign(ST, { wreck: Object.freeze({ install: installWreckGround, draw: drawWreck, colliders: wreckColliders, life: createReefWreckLife, clues: WRECK_CLUES, drawBoat, drawAnchor }) });

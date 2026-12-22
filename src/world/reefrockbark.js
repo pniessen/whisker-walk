@@ -1,5 +1,5 @@
 // =============================================================================
-// THE REEF, beauty pass "rock and bark": the texture of what stands there. One lazy-stage file (reefstagewreck.js hands it to reef.js), poured into the Reef's own lit "paint" mesh (NO new draw call),
+// THE REEF, beauty pass "rock and bark": the texture of what stands there. One lazy-stage file (reefstagestory.js hands it to reef.js), poured into the Reef's own lit "paint" mesh (NO new draw call),
 // no collider, no light, nothing that moves (so reduced motion has nothing to hold: it is the same still frame). Biggest first, what fills the picture from the path:
 //   * the Glow Cave's walls, tall rock pillars, gain bedded rock: layers of tilted strata with ledges between them, pale limestone and darker bands, and a dark crevice under every ledge;
 //   * the thirteen rock clumps of the seabed get the same layered rock, a green algae film on the ledges and the top, and pink coralline crust on some;
@@ -190,7 +190,8 @@ function pushStrake(/** @type {Piece} */ p, /** @type {number[]} */ pos, /** @ty
 
 /** Turns pieces into one flat-shaded, vertex-coloured geometry (non-indexed). */
 export function rockBarkGeometry(/** @type {readonly Piece[]} */ pieces) {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   for (const p of pieces) {
     if (p.t === 'mass') pushMass(p, pos, col, 3, 0);
     else if (p.t === 'spire') pushMass(p, pos, col, 3, 1);
