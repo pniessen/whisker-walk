@@ -480,6 +480,27 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonbirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
+  it('wind and motion: the crowns lean further in a gust, nothing added, LITE none, held under reduced motion; the reed and wormwood sway by their height, off the ground not at all', async () => {
+    const W = await import('../src/world/canyonwind.js');
+    const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), life = build(sc).life({ reducedMotion, tier }); return { sc, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(full.life.wind.triangles).toBe(0); expect(full.life.wind.drawCalls).toBe(0);
+    expect(lite.life.wind).toBeNull();
+    for (const n of ['canyon:dry-grass', 'canyon:drift-leaves', 'natureplant:dry-grass']) expect(full.life.group.getObjectByName(n), n).toBeUndefined();
+    const amps = (m) => { const out = []; m.life.plants.parts.forEach((p) => p.object.traverse((o) => { const u = o.material?.userData?.plantUniforms; if (u) out.push(u.uAmp.value); })); return out; };
+    const a = amps(full), b = amps(still), c = amps(low);
+    expect(a.length).toBeGreaterThan(0);
+    a.forEach((v, i) => { expect(v).toBeGreaterThan(b[i] * 1.3); expect(c[i]).toBeLessThan(v); expect(c[i]).toBeGreaterThan(b[i]); }); // LOW leans less than HIGH; both more than the still frame
+    expect(W.CANYON_WIND.crownBoost).toBeLessThan(2.5);
+    const g = full.life.green.mesh.geometry, sw = g.attributes.aSway, pos = g.attributes.position, rt = g.attributes.aRoot;
+    let tip = 0;
+    for (let i = 0; i < sw.count; i++) {
+      expect(sw.getX(i)).toBeGreaterThanOrEqual(0); tip = Math.max(tip, sw.getX(i));
+      if (pos.getY(i) - P.relief(rt.getX(i), rt.getY(i)) < 1e-6) expect(sw.getX(i), 'a root never moves').toBe(0);
+    }
+    expect(tip).toBeGreaterThan(0.25); expect(tip).toBeLessThan(0.7); // seen from the path, never a storm
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
   it('first view: reed at the spring and wormwood on the verges are seeded, on the floor, off paths, water and colliders, capped, LOW about half, LITE none, steady, one draw, no light', async () => {
     const G = await import('../src/world/canyongreen.js');
     expect(G.greenPlan()).toEqual(G.greenPlan());
