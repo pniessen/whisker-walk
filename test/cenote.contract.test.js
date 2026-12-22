@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
+    expect(s.children.length).toBe(before + 1 + 2 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village), plus the shoreline and the water plants (cenotewater.js: two draw calls)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -642,5 +642,48 @@ describe('Cenote Pueblo beauty pass: light and colour (cenotelight.js)', () => {
     build(a, { water: { quality: 'high', reducedMotion: false } }); build(b, { water: { quality: 'high', reducedMotion: true } });
     const get = (/** @type {THREE.Scene} */ s) => Array.from(/** @type {THREE.Mesh} */ (s.getObjectByName('cenote:light')).geometry.attributes.position.array).join();
     expect(get(a)).toBe(get(b));
+  });
+});
+
+const WW = await import('../src/world/cenotewater.js');
+describe('Cenote Pueblo beauty pass: water and weather (cenotewater.js, the nature kit)', () => {
+  /** @param {{ reducedMotion?: boolean, tier?: any }} o */
+  const make = (o = {}) => { const scene = new THREE.Scene(); const layer = WW.createCenoteWater({ scene, reducedMotion: !!o.reducedMotion, tier: o.tier ?? { rung: 0 } }); return { scene, layer }; };
+  const tris = (/** @type {any} */ l) => l.pieces.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + (p.object.geometry?.index ? p.object.geometry.index.count / 3 : 0), 0);
+  const sig = (/** @type {any} */ l) => l.pieces.map((/** @type {any} */ p) => Array.from(p.object.geometry.attributes.position.array).join()).join('|');
+  it('is seeded: the same pads and weed every time, inside the pool, off the north apron where the lane arrives, counts capped', () => {
+    expect(WW.waterSpots()).toEqual(WW.waterSpots());
+    const { pads, weed } = WW.waterSpots();
+    expect(pads.length).toBeGreaterThan(5); expect(pads.length).toBeLessThanOrEqual(WW.WATERWEATHER.pads); expect(weed.length).toBeLessThanOrEqual(WW.WATERWEATHER.weed);
+    for (const s of [...pads, ...weed]) {
+      expect(Math.hypot(s.x - Q.CENOTE.x, s.z - Q.CENOTE.z)).toBeLessThan(Q.CENOTE.r); // in the water, never on the apron or the rim
+      expect(inside(s.x, s.z)).toBe(true); expect(hit(s.x, s.z, 0)).toBeUndefined(); expect(Q.pathGap(s.x, s.z)).toBeGreaterThan(0);
+    }
+    for (const p of pads) expect(p.z).toBeGreaterThan(Q.CENOTE.z - 1); // the lane's side stays clear
+  });
+  it('draws at most 2,500 triangles in two draw calls; LOW at most half; LITE none; no light, no collider, no Points', () => {
+    const hi = make(), lo = make({ tier: { name: 'low', rung: 3 } }), lite = make({ tier: { bare: true, rung: 5 } });
+    expect(tris(hi.layer)).toBeLessThanOrEqual(WW.WATERWEATHER.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1500);
+    expect(hi.scene.children.length).toBeLessThanOrEqual(WW.WATERWEATHER.drawCalls);
+    expect(tris(lo.layer)).toBeLessThanOrEqual(tris(hi.layer) / 2 + 40);
+    expect(lite.scene.children.length).toBe(0); expect(tris(lite.layer)).toBe(0);
+    expect(hi.scene.children.some((c) => /** @type {any} */ (c).isLight || /** @type {any} */ (c).isPoints)).toBe(false);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('holds one still frame under reduced motion and moves otherwise; the same seed gives the same picture', () => {
+    const a = make({ reducedMotion: true }), s0 = sig(a.layer);
+    for (let i = 0; i < 100; i++) a.layer.update(0.1, { x: 0, z: 30 });
+    expect(sig(a.layer)).toBe(s0);
+    expect(sig(make({ reducedMotion: true }).layer)).toBe(s0);
+    const m = make(), m0 = sig(m.layer);
+    for (let i = 0; i < 100; i++) m.layer.update(0.1, { x: 0, z: 30 });
+    expect(sig(m.layer)).not.toBe(m0);
+  });
+  it('is part of the life (one update, one dispose), leaves out cleanly, and reads no random number and no clock', () => {
+    expect(readSource('src/world/cenotewater.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withWater\(withWings\(createCenoteLife\)\)/);
+    const s = new THREE.Scene(), off = WW.createCenoteWater({ scene: s, water: false, tier: { rung: 0 } });
+    expect(s.children.length).toBe(0); off.dispose();
+    const on = make(); on.layer.dispose(); expect(on.scene.children.length).toBe(0);
   });
 });

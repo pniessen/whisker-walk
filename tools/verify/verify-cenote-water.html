@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cenote Pueblo water and weather: pictures from the cat's walk view</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with its life (and, unless ?water=0, the water layer) drawn with the game's renderer settings, sun, sky, cat and follow camera. ?tier=low|lite, ?reduced=1.
+     Driven by tools/verify/cenote-water-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCenoteStages, ST } from '/src/world/cenotestages.js';
+  import { build } from '/src/world/cenote.js';
+
+  const q = new URLSearchParams(location.search);
+  const tierName = q.get('tier') ?? 'high', reduced = q.get('reduced') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCenoteStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, { water: { quality: tierName, reducedMotion: reduced } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const tier = tierName === 'high' ? { rung: 0 } : tierName === 'low' ? { name: 'low', rung: 3 } : { name: 'lite', bare: true, rung: 5 };
+  const life = ST.b.life({ scene, reducedMotion: reduced, audio: null, tier, water: q.get('water') !== '0' });
+
+  // [x, z, yaw degrees, optional camera tilt, optional extra: 'close' (camera low and near the rim)]. yaw 0 looks up the lane (north, -z); 180 looks south to the cenote.
+  const SPOTS = {
+    'path-south': [0, 27, 0], 'path-mid': [0, 6, 0], 'path-lane': [0, 18, 180],
+    'apron-north': [0, 29, 180], 'apron-east': [8, 33, 180 + 40], 'apron-west': [-8, 33, 180 - 40],
+    'cat-at-pool': [-3, 30.2, 180], 'cat-wade': [0, 33.5, 150],
+    'close-edge': [4, 31.2, 180 + 70, 0],
+  };
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z });
+    }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.position.y = 0.45;
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10 - 0.25, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(clock);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
