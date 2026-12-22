@@ -607,6 +607,85 @@ describe('Castle Hill: rock and bark', async () => {
   });
 });
 
+// ---- the wind and motion pass: crowns, hedge and grass lean in gusts that travel (vertex shader), a banner on the tower, a few leaves come off the trees; one extra mesh the life stage adds -----------------------
+describe('Castle Hill: wind and motion', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const W = await import('../src/world/castlehillwind.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const pos = (g) => Array.from(g.attributes.position.array).join();
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(pos(W.driftGeometry('high'))).toBe(pos(W.driftGeometry('high')));
+    expect(W.leafPlan(52)).toEqual(W.leafPlan(52));
+    expect(readSource('src/world/castlehillwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('starts each leaf on a crown, off the trunks and every collider, and lands it on the ground', () => {
+    for (const l of W.leafPlan(52)) {
+      for (const c of colliders()) expect(Math.hypot(l.cx - c.x, l.cz - c.z), `leaf ${l.cx},${l.cz} against ${c.x},${c.z}`).toBeGreaterThan(c.r);
+      expect(l.cy).toBeGreaterThan(l.y + 2);
+      expect(l.gy).toBeGreaterThanOrEqual(l.y);
+    }
+    const b = W.bannerPlan();
+    expect(Math.hypot(b.x - P.BELL_TOWER.x, b.z - P.BELL_TOWER.z)).toBeLessThan(0.1); // on the tower's own roof tip: no collider, no path
+    expect(b.y0).toBeGreaterThan(P.BELL_TOWER.floorY);
+  });
+  it('is a few hundred triangles in one mesh: 300 at most, LOW fewer leaves, LITE none', () => {
+    const hi = tris(W.driftGeometry('high')), lo = tris(W.driftGeometry('low'));
+    expect(hi).toBeGreaterThan(100);
+    expect(hi).toBeLessThanOrEqual(300);
+    expect(lo - 24).toBeLessThanOrEqual((hi - 24) / 2 + 1); // 24: the pole and the banner stay
+    expect(tris(W.driftGeometry('lite'))).toBe(0);
+    expect(W.windLevel(null)).toBe('high');
+    expect(W.windLevel({ name: 'low' })).toBe('low');
+    expect(W.windLevel({ shadows: false })).toBe('low');
+    expect(W.windLevel({ bare: true })).toBe('lite');
+    expect(W.windLevel({ rung: 7 })).toBe('lite');
+  });
+  it('weights the sway 0 at the roots and the trunks and never moves what is solid', () => {
+    const A = P.APPLE_TREE;
+    expect(W.swayWeight('castlehill:leaves', A.x, P.HILL.y + 1.2, A.z)).toBeCloseTo(0, 6);
+    expect(W.swayWeight('castlehill:leaves', A.x, P.HILL.y + 6, A.z)).toBeGreaterThan(0.5);
+    expect(W.swayWeight('castlehill:tufts', 3, P.hillY(3, 30), 30)).toBe(0);
+    expect(W.swayWeight('castlehill:tufts', 3, P.hillY(3, 30) + 0.9, 30)).toBeGreaterThan(0.3);
+    expect(W.swayWeight('castlehill:stone', 0, 5, 0)).toBe(0); // walls, towers, the ground: not in the list at all
+    expect(W.WIND_MESHES.every((n) => /leaves|hedge|tuft|cloth/.test(n))).toBe(true);
+  });
+  it('sways the standing meshes in place, none on LITE, half on LOW, and takes the extra mesh away twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    const leaves = (r) => r.scene.getObjectByName('castlehill:leaves');
+    expect(leaves(hi).geometry.attributes.aSway).toBeTruthy();
+    expect(leaves(lite).geometry.attributes.aSway).toBeUndefined();
+    expect(hi.scene.getObjectByName('castlehill:breeze')).toBeTruthy();
+    expect(hi.scene.getObjectByName('castlehill:breeze').castShadow).toBe(false);
+    expect(lite.scene.getObjectByName('castlehill:breeze')).toBeUndefined();
+    hi.life.update(0.1, 1); lo.life.update(0.1, 1);
+    expect(hi.life.sway().amp).toBeGreaterThan(0);
+    expect(lo.life.sway().amp).toBeCloseTo(hi.life.sway().amp / 2, 5);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName('castlehill:breeze')).toBeUndefined(); }
+  });
+  it('keeps a falling leaf the size of a real one: 12 to 15 cm long (the folded leaf is 0.2 m at size 1)', () => {
+    for (const L of W.leafPlan(W.LEAVES_HIGH)) { expect(0.2 * L.size).toBeGreaterThanOrEqual(0.12); expect(0.2 * L.size).toBeLessThanOrEqual(0.15); }
+  });
+  it('moves with the clock, and holds one steady lean (no leaves) under reduced motion', () => {
+    const run = live({}), still = live({ reducedMotion: true });
+    const a = { ...run.life.sway() }, s = { ...still.life.sway() };
+    for (let i = 0; i < 40; i++) { run.life.update(0.1, i * 0.1, { x: 0, z: 30 }); still.life.update(0.1, i * 0.1, { x: 0, z: 30 }); }
+    expect(run.life.sway().t).toBeGreaterThan(3);
+    expect(run.life.sway().leaves).toBe(1);
+    expect(run.life.sway().t).not.toBe(a.t);
+    expect({ ...still.life.sway() }).toEqual(s);
+    expect(s.leaves).toBe(0);
+    expect(s.amp).toBeGreaterThan(0);
+    run.life.dispose(); still.life.dispose();
+  });
+});
+
 // ---- beauty pass: the wild animals (three rabbits at their mound, a hedgehog, a toad in the ditch): ONE mesh, moved on the CPU, seeded, calm, nothing solid ---------------------------------------------------------
 describe('Castle Hill: the wild animals (beauty pass)', async () => {
   const THREE = await import('three');
