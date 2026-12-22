@@ -277,6 +277,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/chimneyvale/index.js',
     load: () => import('./chimneyvale/index.js'),
   },
+  // The Ticket Cat (Hazel Halt, a dev-switch world: ?railwayhalt=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  railwayhalt: {
+    module: 'src/placestory/railwayhalt/index.js',
+    load: () => import('./railwayhalt/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
