@@ -74,7 +74,7 @@ export function withBigTrees(ctx, inner) {
   const apple = makeTreeCrown({ ...near, kind: 'broadleaf', placements: plan.apple, colours: [...ORCHARD_GREEN], trunk: BARK, seed: APPLE_SEED });
   const distant = makeTreeCrown({ ...back, kind: 'broadleaf', placements: plan.far, colours: [...BROADLEAF], trunk: BARK, seed: 11 });
   const spares = /** @type {import('three').Object3D[]} */ ([]), hanging = /** @type {import('three').Object3D[]} */ ([]);
-  ctx.scene.traverse((m) => { if (m.name.startsWith('hollowspare') || m.name.startsWith('hollowbspare')) spares.push(m); else if (m.name.startsWith('hollowhang')) hanging.push(m); });
+  ctx.scene.traverse((m) => { if (m.userData.spare) spares.push(m); else if (m.userData.hang) hanging.push(m); });
   for (const m of spares) m.visible = false; // the kit draws every tree on every setting
   for (const m of hanging) m.visible = tier === 'high'; // the apples sit on the full crown only
   const group = new THREE.Group();

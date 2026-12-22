@@ -5,7 +5,7 @@
 // a hand's width proud at most. Blocks that would meet a painted facade are left out. No collider, no light, no random number, no clock; nothing moves.
 import * as P from './canyonplan.js';
 import { hash01 } from './hashmath.js';
-import { add, shade, mixHex } from './canyonsoup.js';
+import { add, shade, mixHex } from './canyonsoup.js'; import { wallLight } from './canyonlight.js';
 
 /** @typedef {import('./canyonsoup.js').V3} V3 */
 /** @typedef {import('./canyonsoup.js').Soup} Soup */
@@ -59,7 +59,7 @@ export function wallSkin(/** @type {Soup} */ s, /** @type {Edge} */ e, /** @type
       const lo = [bound(c, m0), bound(c, m1)].map((v) => (raised ? Math.max(v, PANEL_TOP) : v)), hi = [bound(c + 1, m0), bound(c + 1, m1)];
       const pr = 0.13 + 0.14 * h(tag, 12), back = 0.02; // the bottom of the block stands proud, its top sits back: a soft ledge
       const jt = 0.94 + 0.12 * h(tag, 13), dim = c === C - 1 ? 1.04 : 1;
-      const col = (/** @type {number} */ uu, /** @type {number} */ t) => shade(bandColour(world(uu * e.len), t, ph), jt * dim);
+      const col = (/** @type {number} */ uu, /** @type {number} */ t) => wallLight(shade(bandColour(world(uu * e.len), t, ph), jt * dim), e.inward, t);
       const us = [u0, u1];
       const bottom = us.map((u, i) => add(at(u, lo[i]), nrm(u, lo[i]), pr)), top = us.map((u, i) => add(at(u, hi[i]), nrm(u, hi[i]), back));
       const cb = us.map((u, i) => shade(col(u, lo[i]), 1.02)), ct = us.map((u, i) => shade(col(u, hi[i]), c === C - 1 ? 1.1 : 0.9)); // darker at the top of a course (in the shade of the ledge above)

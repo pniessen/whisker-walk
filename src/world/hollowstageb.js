@@ -5,7 +5,7 @@ import { ST } from './hollowstages.js';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; import * as FV from './hollowfirstview.js'; import * as HG from './hollowground.js'; import { withBigTrees, appleSpots } from './hollowtrees.js'; // the rock-and-bark, landmark, first-view, ground and big-plants passes
+import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; import * as FV from './hollowfirstview.js'; import * as HG from './hollowground.js'; import * as W from './hollowwind.js'; import * as LC from './hollowlight.js'; import { withBigTrees, appleSpots } from './hollowtrees.js'; // the rock-and-bark, landmark, first-view, ground and big-plants passes
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
@@ -85,15 +85,16 @@ ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ spare) {
     const M = K.hollowMaterials();
     const kit = K.createKit('hollowb');
-    const hang = K.createKit('hollowhang'); // the apples hanging in the kit crowns: HIGH only
-    drawOrchard(kit, M, spare, hang);
+    const hang = K.createKit('hollowb'), spareB = K.createKit('hollowb'); // spareB holds only the orchard's and the oak's plain leaves (hollowb:leaves, for the wind and light passes); their bark joins the ring's spare // the apples hanging in the kit crowns: HIGH only
+    const split = /** @type {K.Kit} */ ({ put: (/** @type {string} */ key, /** @type {Parameters<K.Kit['put']>[1]} */ mat, /** @type {Parameters<K.Kit['put']>[2]} */ geo) => (key === 'leaves' ? spareB : spare).put(key, mat, geo) }); // leaves to hollowb:leaves, bark to the ring's spare: one mesh fewer
+    drawOrchard(kit, M, split, hang);
     drawPatch(kit, M);
     drawScarecrow(kit, M);
-    drawBurrow(kit, M, spare);
+    drawBurrow(kit, M, split);
     drawLeafPiles(kit, M);
     drawLeafLitter(kit, M);
-    for (const m of kit.meshes()) scene.add(m); for (const m of [...spare.meshes(), ...hang.meshes()]) { m.castShadow = false; scene.add(m); } RB.draw(scene); LM.draw(scene); FV.draw(scene); { const p = HG.paintHollowGround(scene); if (p) painted.set(scene, p); } // the spare: never drawn on HIGH or LOW (hollowtrees.js)
+    for (const m of hang.meshes()) { m.castShadow = false; m.userData.hang = true; scene.add(m); } for (const m of kit.meshes()) scene.add(m); for (const m of [...spare.meshes(), ...spareB.meshes()]) { m.castShadow = false; m.userData.spare = true; scene.add(m); } RB.draw(scene); LM.draw(scene); FV.draw(scene); LC.draw(scene); W.draw(scene); { const p = HG.paintHollowGround(scene); if (p) painted.set(scene, p); } // the spare: never drawn on HIGH or LOW (hollowtrees.js)
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); FV.thin(ctx.scene, ctx.tier); return HG.withGround(withBigTrees(ctx, createHollowLife(ctx)), ctx, painted.get(ctx.scene) ?? null); },
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); FV.thin(ctx.scene, ctx.tier); LC.thin(ctx.scene, ctx.tier); W.thin(ctx.scene, ctx.tier); return HG.withGround(withBigTrees(ctx, createHollowLife(ctx)), ctx, painted.get(ctx.scene) ?? null); },
 });
