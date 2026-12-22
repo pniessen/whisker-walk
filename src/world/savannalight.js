@@ -25,7 +25,7 @@ export function lightPads(/** @type {string} */ quality = 'high') {
   P.ACACIAS.forEach((t, i) => {
     if (quality === 'low' && i % 2) return;
     const R = 3.4 * t.s;
-    pads.push({ x: t.x + DOWN_SUN.x * 0.6 * t.s, z: t.z + DOWN_SUN.z * 0.6 * t.s, rx: R * 1.1, rz: R, yaw: Math.atan2(DOWN_SUN.z, DOWN_SUN.x), a: 0.55 });
+    pads.push({ x: t.x + DOWN_SUN.x * 0.6 * t.s, z: t.z + DOWN_SUN.z * 0.6 * t.s, rx: R * 1.1, rz: R, yaw: Math.atan2(DOWN_SUN.z, DOWN_SUN.x), a: 0.42 });
   });
   const touches = /** @type {Pad[]} */ ([]);
   for (const s of P.STONES) if (s.h > 0.3) touches.push({ x: s.x, z: s.z, rx: s.r * 1.55, rz: s.r * 1.55, yaw: 0, a: 0.65 });
