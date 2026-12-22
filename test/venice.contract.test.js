@@ -1208,6 +1208,199 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
   });
 });
 
+describe('Venice: first view pass (lemon trees at the lane\'s mouth)', async () => {
+  const V = await import('../src/world/venicefirstview.js');
+  const { createKit } = await import('../src/world/venicekit.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const drawn = (detail) => { const kit = createKit(); V.drawFirstView(kit, detail); return kit.meshes(); };
+  const total = (detail) => drawn(detail).reduce((n, m) => n + tris(m.geometry), 0);
+  const free = [...P.veniceColliders()];
+
+  it('is the same every time (plain numbers, no random draw, no clock)', () => {
+    expect(V.firstViewPlan(1)).toEqual(V.firstViewPlan(1));
+    expect(drawn(1).map((m) => Array.from(m.geometry.attributes.position.array))).toEqual(drawn(1).map((m) => Array.from(m.geometry.attributes.position.array)));
+    expect(readSource('src/world/venicefirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+  });
+  it('keeps every tree inside the bounds, off the paths and the colliders, with no pots and no creeper', () => {
+    const plan = V.firstViewPlan(1);
+    expect(plan.trees).toHaveLength(2);
+    expect(plan).not.toHaveProperty('pots'); // the promenade pots read as green boulders with loose gems in front of doors
+    for (const p of plan.trees) {
+      expect(inside(p.x, p.z, 1), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `on a path at (${p.x}, ${p.z})`).toBeGreaterThan(0.4);
+      for (const c of free) expect(Math.hypot(c.x - p.x, c.z - p.z), `inside a collider at (${p.x}, ${p.z})`).toBeGreaterThan(c.r * 0.5);
+    }
+    expect(plan).not.toHaveProperty('vines'); // no hand-modelled creeper: it read as loose diamonds across the windows
+  });
+  it('adds at most 1,500 triangles and no new draw call (it joins the walls and trim meshes)', () => {
+    expect(total(1)).toBeLessThanOrEqual(1500);
+    const s0 = new THREE.Scene(), s1 = new THREE.Scene();
+    build(s0);
+    build(s1);
+    expect(s1.children.length).toBe(s0.children.length);
+    expect(drawn(1).map((m) => m.name).sort().every((n) => ['venice:walls', 'venice:trim'].includes(n))).toBe(true);
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    expect(total(0.5)).toBeLessThanOrEqual(total(1) * 0.6);
+    expect(total(0.5)).toBeGreaterThan(0);
+    expect(total(0)).toBe(0);
+    expect(V.firstViewPlan(0)).toEqual({ trees: [] });
+  });
+  it('stands still: nothing in it moves, so reduced motion is the same frame', () => {
+    expect(readSource('src/world/venicefirstview.js')).not.toMatch(/onBeforeRender|update\(|clock/);
+  });
+});
+
+// ---- beauty pass: light and color (venicelight.js) ---------------------------------------------------------------------------------------------------------
+describe('Venice: light and color pass (warm and cool sides, soft shade at the feet of the walls and under the parasols)', async () => {
+  const L = await import('../src/world/venicelight.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const lum = (/** @type {number} */ hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+
+  it('is the same every time (plain numbers, no random draw, no clock)', () => {
+    const a = L.lightPlan('high'), b = L.lightPlan('high');
+    expect(a.pieces.length).toBeGreaterThan(60);
+    expect(b).toEqual(a);
+    expect(Array.from(L.lightGeometry(a).attributes.position.array)).toEqual(Array.from(L.lightGeometry(b).attributes.position.array));
+    expect(L.bakeLight(0xdda452, 0, 1.2, 6)).toBe(L.bakeLight(0xdda452, 0, 1.2, 6));
+    expect(readSource('src/world/venicelight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+  });
+
+  it('stays inside the place, flat on the ground, clear of the water, a faint shade that fades out at its far side', () => {
+    const plan = L.lightPlan('high');
+    for (const q of plan.pieces) {
+      expect(q.pts.length === 3 || q.pts.length === 4).toBe(true);
+      for (const [x, y, z] of q.pts) {
+        expect(inside(x, z, -2), `${x},${z}`).toBe(true);
+        expect(y).toBe(L.SHADE_Y);
+        for (const w of P.WATERS) expect(x > w.minX + 0.05 && x < w.maxX - 0.05 && z > w.minZ + 0.05 && z < w.maxZ - 0.05, `shade over the water at ${x},${z}`).toBe(false);
+      }
+      expect(Math.max(...q.rgba.map((a) => a[3])), 'a faint shade, never a dark band').toBeLessThanOrEqual(0.6);
+      expect(Math.min(...q.rgba.map((a) => a[3])), 'every piece falls off somewhere').toBeLessThan(Math.max(...q.rgba.map((a) => a[3])));
+    }
+    for (const f of L.openFaces()) expect(inside(f.x + Math.sin(f.yaw) * 1.5, f.z + Math.cos(f.yaw) * 1.5, 0.5)).toBe(true);
+  });
+
+  it('keeps counts capped (at most 500 triangles, one mesh), LOW at most half, LITE none', () => {
+    const high = tris(L.lightGeometry(L.lightPlan('high'))), low = tris(L.lightGeometry(L.lightPlan('low')));
+    expect(high).toBeLessThanOrEqual(500);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(L.lightPlan('lite').pieces).toEqual([]);
+    expect(L.lightLevel(null)).toBe('high');
+    expect(L.lightLevel({ name: 'low' })).toBe('low');
+    expect(L.lightLevel({ shadows: false })).toBe('low');
+    expect(L.lightLevel({ rung: 3 })).toBe('low');
+    expect(L.lightLevel({ bare: true })).toBe('lite');
+    expect(L.lightLevel({ rung: 7 })).toBe('lite');
+  });
+
+  it('paints the sun side warm and bright and the far side cool, about even on the whole, a little deeper at the foot', () => {
+    const hex = 0xdda452, toward = -Math.PI / 2, away = Math.PI / 2; // the sun is north-west: a face looking west meets it, one looking east turns from it
+    expect(L.sunFacing(toward)).toBeGreaterThan(0.5);
+    expect(L.sunFacing(away)).toBeLessThan(-0.5);
+    const lit = new THREE.Color(L.bakeLight(hex, toward, 4, 6)), shaded = new THREE.Color(L.bakeLight(hex, away, 4, 6));
+    expect(lit.r - lit.b, 'warm on the lit side').toBeGreaterThan(shaded.r - shaded.b);
+    expect(shaded.b / shaded.r, 'a shaded wall keeps its own colour (no lilac mix, round two)').toBeCloseTo(new THREE.Color(hex).b / new THREE.Color(hex).r, 1);
+    expect(lum(L.bakeLight(hex, toward, 4, 6))).toBeGreaterThan(lum(L.bakeLight(hex, away, 4, 6)));
+    expect(lum(L.bakeLight(hex, toward, 0, 6))).toBeLessThan(lum(L.bakeLight(hex, toward, 4, 6)));
+    const mean = (lum(L.bakeLight(hex, toward, 3, 6)) + lum(L.bakeLight(hex, away, 3, 6))) / 2;
+    expect(Math.abs(mean / lum(hex) - 1)).toBeLessThan(0.12);
+    expect(lum(L.bakeLight(hex, away, 3, 6)) / lum(hex), 'the shaded side is not murky').toBeGreaterThan(0.9);
+  });
+
+  it('is laid by the life as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame), goes with the walk, and LITE lays none', () => {
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const frames = [false, true].map((reducedMotion) => {
+      const scene = new THREE.Scene(), a = build(scene), before = lights(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null }));
+      const mesh = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ (named(scene, 'venice:lightcolor')[0]);
+      expect(mesh).toBeTruthy();
+      expect(named(scene, 'venice:lightcolor')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      expect(mesh.material.transparent && !mesh.material.depthWrite).toBe(true);
+      expect(lights(scene)).toBe(before);
+      const first = Array.from(mesh.geometry.attributes.position.array);
+      life.update(1 / 30, 5, null, null, null);
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(first);
+      life.dispose();
+      expect(named(scene, 'venice:lightcolor')).toEqual([]);
+      return first;
+    });
+    expect(frames[0]).toEqual(frames[1]);
+    const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
+    expect(named(scene, 'venice:lightcolor')).toEqual([]);
+    life.dispose();
+  });
+});
+
+// ---- beauty pass: wind and motion (venicewind.js, venicebunting.js) ------------------------------------------------------------------------------
+const W = await import('../src/world/venicewind.js');
+const BUNT = await import('../src/world/venicebunting.js');
+const windScene = () => { const s = new THREE.Scene(); build(s); return s; };
+
+describe('Venice: beauty pass (wind and motion)', () => {
+  it('is the same every time (the cloth tags)', () => {
+    const sway = (s) => Array.from(s.getObjectByName('venice:boats').geometry.attributes.aSway.array);
+    expect(sway(windScene())).toEqual(sway(windScene()));
+  });
+  it('draws no leaves at all (round two): no leaf mesh, no leaf count, on any setting', () => {
+    expect(W.leafPose).toBeUndefined();
+    expect(W.LEAF_COUNT).toBeUndefined();
+    const count = (ctx) => { const s = windScene(), live = W.createVeniceWind({ scene: s, ...ctx }); const n = [live.leaves, live.triangles, s.getObjectByName('venice:leaves')]; live.dispose(); return n; };
+    for (const ctx of [{ tier: { rung: 0 } }, { tier: { rung: 3 } }, { tier: { rung: 6 } }, { tier: { bare: true } }, { reducedMotion: true }]) expect(count(ctx)).toEqual([0, 0, undefined]);
+  });
+  it('keeps the cloth and boats in the one wind mesh, its shadow swaying with it, the bunting between the washing lines', () => {
+    const s = windScene(), wind = s.getObjectByName('venice:boats');
+    expect(s.children.filter((c) => c.name === 'venice:boats')).toHaveLength(1);
+    expect(wind.userData.windTime).toBeTruthy();
+    expect(wind.castShadow && wind.customDepthMaterial?.onBeforeCompile).toBeTruthy();
+    expect(P.WASHING.some((w) => w[2] < BUNT.BUNTING[2]) && P.WASHING.some((w) => w[2] > BUNT.BUNTING[2])).toBe(true);
+  });
+  it('hangs the cloth from its peg and moves no collider, perch, job or hint', () => {
+    const g = W.tagWind(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0.3, -0.8), new THREE.Vector2(-0.3, -0.8)])), { sway: W.clothHang(1) });
+    const p = g.attributes.position, w = g.attributes.aSway;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) === 0) expect(w.getX(i)).toBe(0);
+    expect(Math.max(...Array.from(w.array).filter((_, i) => i % 2 === 0))).toBeGreaterThan(0.8);
+    expect(W.flagHang(0)).toBe(0);
+    expect(W.flagHang(1.9)).toBe(1);
+    const a = build(new THREE.Scene());
+    expect(a.colliders).toEqual(P.veniceColliders());
+    expect(a.perches).toEqual([]);
+  });
+  it('runs on the clock and holds one pleasant still frame under reduced motion', () => {
+    const s = windScene(), time = s.getObjectByName('venice:boats').userData.windTime;
+    const live = W.createVeniceWind({ scene: s });
+    for (let i = 0; i < 30; i++) live.update(1 / 30);
+    expect(time.value).toBeGreaterThan(W.STILL_AT);
+    live.dispose();
+    const r = windScene(), still = W.createVeniceWind({ scene: r, reducedMotion: true });
+    for (let i = 0; i < 30; i++) still.update(1 / 30);
+    expect(r.getObjectByName('venice:boats').userData.windTime.value).toBe(W.STILL_AT);
+    still.dispose();
+  });
+  it('tilts every bunting pennon\'s top edge onto the slanting string, both corners touching it, on both faces', () => {
+    const [x1, x2, , y] = BUNT.BUNTING, sag = (t) => y - Math.sin(Math.PI * t) * 0.45;
+    const string = (x) => { const u = Math.min(6 - 1e-9, Math.max(0, ((x - x1) / (x2 - x1)) * 6)), k = Math.floor(u); return sag(k / 6) + (sag((k + 1) / 6) - sag(k / 6)) * (u - k); };
+    const cloth = [];
+    BUNT.drawBunting({ put: (bucket, g, _hex, at, o = {}) => { if (bucket === 'wind') cloth.push({ g, at, yaw: o.yaw ?? 0 }); } });
+    expect(cloth).toHaveLength(30);
+    let slanted = 0;
+    for (const { g, at, yaw } of cloth) {
+      const p = g.attributes.position, corners = [];
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > -0.2) corners.push([p.getX(i), p.getY(i)]);
+      expect(corners).toHaveLength(2);
+      for (const [lx, ly] of corners) {
+        const wx = at[0] + lx * Math.cos(yaw), wy = at[1] + ly;
+        expect(Math.abs(wy - string(wx))).toBeLessThan(1e-6);
+      }
+      if (Math.abs(corners[0][1] - corners[1][1]) > 0.01) slanted++;
+    }
+    expect(slanted).toBeGreaterThan(20);
+  });
+});
+
 const LM = await import('../src/world/venicelandmark.js');
 
 describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
