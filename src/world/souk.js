@@ -43,7 +43,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: PAVING,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: /** @type {Record<string, ((...a: number[]) => void) | undefined> | null | undefined} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {{ bare?: boolean, rung?: number } | undefined} */ (ctx?.tier), audio: /** @type {Record<string, ((...a: number[]) => void) | undefined> | null | undefined} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
     };
   });
 }

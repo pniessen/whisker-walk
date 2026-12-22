@@ -433,3 +433,93 @@ describe('Marrakech Souk: the story (The Blue Skein, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+// Big plants (beauty pass): four orange trees in their pots, date palms behind the walls, bougainvillea over the arcade beams (src/world/soukplants.js).
+describe('Marrakech Souk: the big plants (beauty pass)', () => {
+  const load = () => import('../src/world/soukplants.js');
+  const tris = (g) => g.attributes.position.count / 3;
+  const sum = (g) => tris(g.oranges) + tris(g.garden);
+  it('is seeded: the same plants every time, and no random number or clock in the file', async () => {
+    const S = await load();
+    const a = S.soukPlantGeometry(false), b = S.soukPlantGeometry(false);
+    expect(Array.from(a.garden.attributes.position.array)).toEqual(Array.from(b.garden.attributes.position.array));
+    expect(Array.from(a.oranges.attributes.color.array)).toEqual(Array.from(b.oranges.attributes.color.array));
+    expect(S.vineLumps()).toEqual(S.vineLumps());
+    for (const f of ['src/world/soukplants.js', 'src/world/soukplantlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps the palms behind the walls, off every path and collider, and the vines overhead in the courtyard arcade', async () => {
+    const S = await load();
+    const cols = P.marrakechSoukColliders();
+    expect(S.PALMS.length).toBeGreaterThanOrEqual(3);
+    for (const p of S.PALMS) {
+      const behind = p.z < B.minZ - 0.5 || p.x > 12.5; // north of the courtyard's north wall, or east of its east arcade wall
+      expect(behind, `palm ${p.x},${p.z}`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `palm ${p.x},${p.z} off paths`).toBeGreaterThan(0.9);
+      expect(cols.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r + 0.8), `palm ${p.x},${p.z} off colliders`).toBe(true);
+      expect(P.FAR_ROOFS.every((f) => !inRect(p.x, p.z, f.x - 5.5, f.x + 5.5, f.z - 4, f.z + 4)), 'not inside a far roof').toBe(true);
+    }
+    const lumps = S.vineLumps();
+    expect(lumps.length).toBeGreaterThan(10);
+    for (const v of lumps) {
+      expect(v.y - v.r * 0.6, 'overhead: above the cat and a grown-up').toBeGreaterThan(2.6);
+      expect(inRect(v.x, v.z, -12, 12, -30, -9.5), `vine ${v.x},${v.z} in the courtyard`).toBe(true);
+    }
+  });
+  it('stands the orange trees on the plan pots (each pot already has its collider)', async () => {
+    const S = await load();
+    const g = S.soukPlantGeometry(false).oranges;
+    g.computeBoundingBox();
+    const bb = g.boundingBox;
+    for (const t of P.orangeTrees()) {
+      expect(P.marrakechSoukColliders().some((c) => c.x === t.x && c.z === t.z), 'pot collider').toBe(true);
+      expect(bb.min.x).toBeLessThan(t.x);
+      expect(bb.max.x).toBeGreaterThan(t.x);
+    }
+    expect(bb.max.y).toBeLessThan(5);
+  });
+  it('caps the cost: up to 2,500 triangles on HIGH, at most half on LOW, two draw calls', async () => {
+    const S = await load();
+    const hi = S.soukPlantGeometry(false), lo = S.soukPlantGeometry(true);
+    expect(sum(hi)).toBeLessThanOrEqual(2500);
+    expect(sum(lo)).toBeLessThanOrEqual(sum(hi) / 2);
+    const THREE = await import('three');
+    const scene = new THREE.Scene();
+    const plants = S.createSoukPlants({ scene, tier: 'high' });
+    expect(plants.stats.draws).toBe(2);
+    expect(scene.children.filter((o) => o.name.startsWith('natureplant:')).length).toBe(2);
+    plants.dispose();
+    plants.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('draws none of the new plants on LITE, about half on LOW', async () => {
+    const S = await load();
+    const THREE = await import('three');
+    const lite = new THREE.Scene(), low = new THREE.Scene();
+    const a = S.createSoukPlants({ scene: lite, tier: 'lite' }), b = S.createSoukPlants({ scene: low, tier: { name: 'low', rung: 3 } });
+    expect(a.stats).toEqual({ triangles: 0, draws: 0 });
+    expect(lite.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false);
+    expect(b.stats.triangles).toBeLessThanOrEqual(1250);
+    a.update(1, { x: 0, z: 0 });
+    a.dispose();
+    b.dispose();
+  });
+  it('holds one still frame under reduced motion, and moves with the walk clock otherwise', async () => {
+    const S = await load();
+    const THREE = await import('three');
+    const time = (opts, t) => { const scene = new THREE.Scene(), p = S.createSoukPlants({ scene, ...opts }); p.update(t, { x: 0, z: 0 }); const v = scene.children[0].children[0].material.userData.plantUniforms.uTime.value; p.dispose(); return v; };
+    expect(time({ reducedMotion: true }, 3)).toBe(time({ reducedMotion: true }, 90));
+    expect(time({}, 3)).not.toBe(time({}, 90));
+  });
+  it('rides on the life of the world: updates and disposes with it', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false });
+    expect(scene.children.filter((o) => o.name.startsWith('natureplant:')).length).toBe(2);
+    expect(() => life.update(0.1, 5, { x: 0, z: -12 })).not.toThrow();
+    life.dispose();
+    expect(scene.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false);
+  });
+});
