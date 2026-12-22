@@ -280,6 +280,41 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     expect(frame(false, 0)).not.toEqual(frame(false, 80));
     expect(readSource('src/world/bamboomistleaves.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('lays the ground detail (litter, moss, mud, stones) from a seeded plan: same every time, inside the rim, off the boards, clear of the hut, capped, paw-high', async () => {
+    const GR = await import('../src/world/bamboomistground.js');
+    const plan = JSON.parse(JSON.stringify(GR.GROUND_PLAN));
+    expect(JSON.parse(JSON.stringify({ strays: GR.strayPlan(), drifts: GR.driftPlan(), moss: GR.mossPlan(), stones: GR.stonePlan(), pebbles: GR.pebblePlan() }))).toEqual(plan);
+    expect(plan.drifts.length).toBeGreaterThan(8); expect(plan.moss.length).toBeGreaterThan(3); expect(plan.stones.length).toBeGreaterThan(8); expect(plan.pebbles.length).toBeGreaterThan(1); expect(plan.strays.length).toBeGreaterThan(40);
+    for (const [k, cap] of [['drifts', GR.GROUND.drifts], ['moss', GR.GROUND.moss], ['stones', GR.GROUND.stones], ['pebbles', GR.GROUND.pebbles], ['strays', GR.GROUND.strays]]) expect(plan[k].length, k).toBeLessThanOrEqual(cap);
+    const cols = P.bambooMistColliders();
+    for (const k of Object.keys(plan)) for (const p of plan[k]) {
+      expect(p.x, `${k} x`).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${k} off the boards`).toBeGreaterThan(0.3);
+      expect(Math.hypot(p.x - P.BAMBOO_SPAWN.x, p.z - P.BAMBOO_SPAWN.z), `${k} clear of the spawn`).toBeGreaterThan(3);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `${k} clear of a collider`).toBeGreaterThan(c.r + p.r);
+    }
+    for (const p of [...plan.stones, ...plan.pebbles]) expect(P.pathGap(p.x, p.z), 'stones lie near enough to be seen').toBeLessThan(11);
+    // the lawn is richer and a multiplier near 1: never black, never blown out
+    for (let x = -40; x <= 40; x += 4) for (let z = -30; z <= 30; z += 4) { const t = GR.groundTint2(x, z); for (const v of t) { expect(v).toBeGreaterThan(0.4); expect(v).toBeLessThan(1.6); } }
+  });
+  it('draws the ground detail as two merged meshes under 2,500 triangles, paw-high, half on the low rung and none on the bare one; the lawn carries a painted soil map', () => {
+    const own = (/** @type {Record<string, unknown>} */ ctx) => { const { s, life } = mk(ctx); const ms = s.children.filter((c) => c.name.startsWith('bamboo-ground:')); const tris = ms.reduce((n, m) => n + /** @type {any} */ (m).geometry.attributes.position.count / 3, 0); let top = 0, lights = 0; for (const m of ms) { const g = /** @type {any} */ (m).geometry; for (let i = 0; i < g.attributes.position.count; i++) top = Math.max(top, g.attributes.position.getY(i)); } s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; }); life.dispose(); return { n: ms.length, tris, top, lights, left: s.children.filter((c) => c.name.startsWith('bamboo-ground:')).length }; };
+    const full = own({}), low = own({ tier: { name: 'low', rung: 3 } }), lite = own({ tier: { bare: true } });
+    expect(full.n).toBe(2); expect(full.lights).toBe(0); expect(full.tris).toBeGreaterThan(1200); expect(full.tris).toBeLessThanOrEqual(2500);
+    expect(full.top, 'nothing stands above paw height (test/solidprops.test.js)').toBeLessThan(0.3);
+    expect(low.tris).toBeLessThanOrEqual(full.tris / 2); expect(low.tris).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(lite.tris).toBe(0);
+    expect(full.left, 'dispose takes the meshes out of the scene').toBe(0);
+    const lawn = /** @type {any} */ (scene.children.find((c) => c.userData.ground));
+    expect(lawn.material.map, 'the lawn has the painted soil map').toBeTruthy();
+    expect(lawn.material.map.repeat.x).toBeGreaterThan(1);
+  });
+  it('holds the ground still under reduced motion (it never moves) and reads no clock or random number', () => {
+    const snap = (/** @type {boolean} */ rm, /** @type {number} */ steps) => { const { s, life } = mk({ reducedMotion: rm }); for (let i = 0; i < steps; i++) life.update(0.1, 0, at(0, 0)); const out = s.children.filter((c) => c.name.startsWith('bamboo-ground:')).map((m) => Array.from(/** @type {any} */ (m).geometry.attributes.position.array)); life.dispose(); return out; };
+    expect(snap(true, 0)).toEqual(snap(true, 60));
+    expect(snap(false, 0)).toEqual(snap(false, 60));
+    for (const f of ['src/world/bamboomistground.js', 'src/world/bamboomistsoil.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
 });
 
 // ---- slice 3: the story (The Quiet Chimes, src/placestory/bamboo/) --------------------------------------------------------------------------------------------------------------------------------

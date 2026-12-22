@@ -7,6 +7,9 @@ import * as P from './bambooplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createBambooLife } from './bamboomistlife.js';
+import { groundTint2 } from './bamboomistground.js';
+import { tintGround } from './dressing.js';
+import { dressLawn } from './bamboomistsoil.js';
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -128,6 +131,7 @@ function draw(scene) {
   drawPosts(kit, M);
   drawBamboo(kit, M);
   drawWet(kit, M);
+  const lawn = /** @type {THREE.Mesh | undefined} */ (scene.children.find((c) => c.userData.ground)); if (lawn) { tintGround(lawn, groundTint2); dressLawn(lawn); } // the lawn's richer tint and painted soil (bamboomistground.js, bamboomistsoil.js)
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
 }
 

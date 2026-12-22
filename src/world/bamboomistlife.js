@@ -13,6 +13,7 @@ import * as L from './bamboomistlifeplan.js';
 import * as M from './bamboomistlifemove.js';
 import { BOARD_Y, HERON_POST } from './bamboomistplan.js';
 import * as LV from './bamboomistleaves.js';
+import * as GR from './bamboomistground.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -112,6 +113,8 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
 
   const nLeaves = LV.leafCount(ctx.tier), leaves = nLeaves ? LV.createLeaves(nLeaves, still) : null; // falling bamboo leaves (bamboomistleaves.js): one merged mesh, none on the bare rung
   if (leaves) group.add(leaves.mesh);
+  const ground = GR.createGroundDetail(GR.groundKind(ctx.tier)); // the ground's litter, moss, mud and stones (bamboomistground.js): two still meshes, none on the bare rung
+  for (const m of ground.meshes) scene.add(m);
   // ---- per frame ----
   const hp = { x: 0, y: 0, z: 0, yaw: 0, neck: 0, head: 0, near: false }, tp = { breathe: 0, ear: 0, tail: 0, near: false }, wp = { x: 0, y: 0, z: 0 };
   // the story's hooks (src/placestory/bamboo/): where it has put the heron and the tabby (null: their own spots), and the tabby's stretch 0..1
@@ -172,7 +175,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of [...geos, frogGeo, wispGeo]) g.dispose();
-      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose();
+      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); for (const m of ground.meshes) scene.remove(m); ground.dispose();
     },
   };
 }
