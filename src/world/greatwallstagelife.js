@@ -10,12 +10,13 @@ import { addLandmark } from './greatwalllandmark.js';
 import { paintWallGround } from './greatwallgroundkit.js';
 import { addPath } from './greatwallpath.js';
 import { addLight } from './greatwalllight.js';
+import { addUndergrowth } from './greatwallundergrowth.js';
 
 ST.life = Object.freeze({
   create(/** @type {Parameters<typeof createGreatwallLive>[0]} */ ctx, /** @type {Parameters<typeof createGreatwallLive>[1]} */ area) {
-    const live = createGreatwallLive(ctx, area), stone = addStone(ctx.scene, ctx.tier), landmark = addLandmark(ctx.scene, ctx.tier), far = addFar(ctx.scene, ctx.tier, !!ctx.reducedMotion), wings = addWings(ctx.scene, ctx.tier, !!ctx.reducedMotion), plants = addPlants(ctx.scene, ctx.tier, !!ctx.reducedMotion), floor = paintWallGround(ctx.scene, ctx.tier), trail = addPath(ctx.scene, ctx.tier, !!ctx.reducedMotion), light = addLight(ctx.scene, ctx.tier), end = live.dispose, step = live.update;
-    live.update = /** @type {typeof step} */ ((dt, t, cat, camera, session) => { far?.update(dt); plants?.update(t, cat); step(dt, t, cat, camera, session); wings.update(dt, cat); });
-    live.dispose = () => { floor?.dispose(); wings.dispose(); trail?.dispose(); plants?.dispose(); light?.dispose(); stone?.dispose(); landmark?.dispose(); far?.dispose(); end(); };
+    const live = createGreatwallLive(ctx, area), stone = addStone(ctx.scene, ctx.tier), landmark = addLandmark(ctx.scene, ctx.tier), far = addFar(ctx.scene, ctx.tier, !!ctx.reducedMotion), wings = addWings(ctx.scene, ctx.tier, !!ctx.reducedMotion), plants = addPlants(ctx.scene, ctx.tier, !!ctx.reducedMotion), floor = paintWallGround(ctx.scene, ctx.tier), trail = addPath(ctx.scene, ctx.tier, !!ctx.reducedMotion), light = addLight(ctx.scene, ctx.tier), under = addUndergrowth(ctx.scene, ctx.tier, !!ctx.reducedMotion), end = live.dispose, step = live.update;
+    live.update = /** @type {typeof step} */ ((dt, t, cat, camera, session) => { far?.update(dt); plants?.update(t, cat); under?.update(t, cat); step(dt, t, cat, camera, session); wings.update(dt, cat); });
+    live.dispose = () => { floor?.dispose(); wings.dispose(); under?.dispose(); trail?.dispose(); plants?.dispose(); light?.dispose(); stone?.dispose(); landmark?.dispose(); far?.dispose(); end(); };
     return live;
   },
 });

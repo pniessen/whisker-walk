@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import * as P from './dunesplan.js';
 
+/** @typedef {{ uWindT: { value: number }, uWindAmp: { value: number } }} Wind */
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const topOf = (/** @type {typeof P.PALMS[number]} */ p) => {
   const off = p.lean * p.h * P.LEAN_K;
@@ -32,13 +33,13 @@ export function swayWeight(/** @type {number} */ x, /** @type {number} */ y, /**
 /** The gust, 0..1, at walk second t: a slow swell and a quicker flutter on it. Pure. */
 export function windAt(/** @type {number} */ t) { return clamp01(0.55 + 0.3 * Math.sin(t * 0.21) + 0.15 * Math.sin(t * 0.73 + 1.1)); }
 
-/** Gives `mesh` (the soft bucket) its sway: the `aSway` attribute and its own copy of the material, patched. Returns the uniforms the live drives (`userData.wind`). */
-export function addSway(/** @type {THREE.Mesh} */ mesh) {
+/** Gives `mesh` (the soft bucket) its sway: the `aSway` attribute and its own copy of the material, patched. Returns the uniforms the live drives (`userData.wind`). Given `weights` (and the soft bucket's `uniforms`) it patches another mesh the same way, the cloth in the solid bucket. */
+export function addSway(/** @type {THREE.Mesh} */ mesh, /** @type {Float32Array | null} */ weights = null, /** @type {{ uWindT: { value: number }, uWindAmp: { value: number } } | null} */ shared = null) {
   const pos = mesh.geometry.attributes.position;
-  const w = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) w[i] = swayWeight(pos.getX(i), pos.getY(i), pos.getZ(i));
+  const w = weights ?? new Float32Array(pos.count);
+  if (!weights) for (let i = 0; i < pos.count; i++) w[i] = swayWeight(pos.getX(i), pos.getY(i), pos.getZ(i));
   mesh.geometry.setAttribute('aSway', new THREE.BufferAttribute(w, 1));
-  const uniforms = { uWindT: { value: 0 }, uWindAmp: { value: 0 } };
+  const uniforms = shared ?? { uWindT: { value: 0 }, uWindAmp: { value: 0 } };
   const mat = /** @type {THREE.Material} */ (mesh.material).clone();
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -46,10 +47,12 @@ export function addSway(/** @type {THREE.Mesh} */ mesh) {
       .replace('#include <common>', '#include <common>\nattribute float aSway;\nuniform float uWindT;\nuniform float uWindAmp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
+  float gust = 0.55 + 0.45 * sin(uWindT * 0.5 - transformed.x * 0.12 - transformed.z * 0.02); // a gust front that travels east across the place, about 50 m between swells
   float ph = uWindT * 1.6 + transformed.x * 0.31 + transformed.z * 0.23;
-  transformed.x += sin(ph) * aSway * uWindAmp * 0.5;
-  transformed.z += sin(ph * 0.8 + 1.3) * aSway * uWindAmp * 0.3;
-  transformed.y -= abs(sin(ph)) * aSway * uWindAmp * 0.06;
+  float a = aSway * uWindAmp * gust;
+  transformed.x += (sin(ph) * 0.5 + 0.3) * a; // (it leans a little downwind, then nods about the lean)
+  transformed.z += sin(ph * 0.8 + 1.3) * a * 0.3;
+  transformed.y -= (abs(sin(ph)) * 0.06 + 0.04) * a;
 }`);
   };
   mat.customProgramCacheKey = () => 'dunes-sway';
