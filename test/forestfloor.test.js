@@ -188,8 +188,9 @@ describe('the Woods floor', () => {
     // polish-bushes: and the Woods brambles' 74 lobes wear 14 shingle cards
     // instead of 7 leaves (+1,036)
     // beauty round (woodsbeauty.js): twigs, roots, fairy rings and path tufts
-    // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned
-    expect(tris).toBeLessThanOrEqual(69_480);
+    // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned;
+    // nature corners (woodscorners.js): a log and a stump, one mesh, and two ferns (+594), 69,973; cap re-pinned to the budget's 70,000
+    expect(tris).toBeLessThanOrEqual(70_000);
 
     const places = keep(area);
     expect(places.some((p) => p.x === SPAWN.x && p.z === SPAWN.z)).toBe(true);

@@ -317,8 +317,8 @@ describe('the budget, switch on: the most the Woods puts on screen at once', () 
     expect(worst.casters, `worst spot casters: measured ${worst.casters}, ceiling ${CEILING.casters}`).toBeLessThanOrEqual(CEILING.casters);
     expect(worst.triangles, `worst spot triangles: measured ${worst.triangles}, ceiling ${CEILING.triangles}`).toBeLessThanOrEqual(CEILING.triangles);
     // (ceilings are upper bounds only: the measured value is in the failure message)
-    // no more than 35 meshes over today's Woods
-    expect(worst.meshes - 182).toBeLessThanOrEqual(35);
+    // no more than 35 meshes over today's Woods (182, and the two meshes of the nature corners, woodscorners.js: 184)
+    expect(worst.meshes - 184).toBeLessThanOrEqual(35);
     expect(worst.casters - 152).toBeLessThanOrEqual(35);
   });
 
