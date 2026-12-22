@@ -1,0 +1,16 @@
+{
+  "note": "Recorded from main (66f5aee6e) before the leafy-crowns pass: what tree()/willow()/pine()/pineStand() cost in each world's build (test/helpers/treecensus.js). treeTris/treeMeshes count the tree groups only, worldTris/worldMeshes are the build totals.",
+  "before": {
+    "park": { "treeCount": 17, "treeTris": 3212, "treeMeshes": 35, "worldTris": 35465, "worldMeshes": 188 },
+    "woods": { "treeCount": 71, "treeTris": 14048, "treeMeshes": 143, "worldTris": 69379, "worldMeshes": 184 },
+    "pines": { "treeCount": 107, "treeTris": 12924, "treeMeshes": 53, "worldTris": 68316, "worldMeshes": 126 },
+    "river": { "treeCount": 49, "treeTris": 12864, "treeMeshes": 124, "worldTris": 64166, "worldMeshes": 172 },
+    "neighborhood": { "treeCount": 12, "treeTris": 2464, "treeMeshes": 24, "worldTris": 43114, "worldMeshes": 325 },
+    "farm": { "treeCount": 22, "treeTris": 7848, "treeMeshes": 60, "worldTris": 59778, "worldMeshes": 259 },
+    "seaside": { "treeCount": 0, "treeTris": 0, "treeMeshes": 0, "worldTris": 34207, "worldMeshes": 73 },
+    "castlehill": { "treeCount": 0, "treeTris": 0, "treeMeshes": 0, "worldTris": 39270, "worldMeshes": 24 }
+  },
+  "perTree": {
+    "oak": 226, "birch": 172, "round": 180, "old": 280, "willow": 357, "pine": 120
+  }
+}

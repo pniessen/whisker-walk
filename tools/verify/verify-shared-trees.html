@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shared trees: a world from the walk camera and from the cat's eye, or every kind in a line</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- A world's own build() on a plain sun, sky and fog (not the walk: no post effects, HUD or sound), looked at from where the trees are busiest:
+     ?world=park|woods|pines|river|farm|neighborhood|seaside|castlehill|lineup, ?trees=old for the old trees, ?tier=low for the LOW tier.
+     window.__shot('walk' | 'eye' | 'wide'), window.__stats() (draw calls, triangles and trees at that view). Driven by tools/verify/shared-trees-shot.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { createWind } from '/src/render/wind.js';
+
+  const q = new URLSearchParams(location.search), world = q.get('world') ?? 'park', tier = q.get('tier') ?? 'high';
+  setTextureTier(tier);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xbfdcef);
+  scene.fog = new THREE.Fog(0xbfdcef, 40, 130);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  scene.add(sun, createFill(0x6cb058));
+  const cat = buildCat('tabby');
+  const wind = createWind({});
+  const b = await import('/src/world/builder.js');
+
+  const LOAD = {
+    park: () => import('/src/world/park.js'), woods: () => import('/src/world/woods.js'), pines: () => import('/src/world/pines.js'), river: () => import('/src/world/river.js'),
+    farm: () => import('/src/world/farm.js'), neighborhood: () => import('/src/world/neighborhood.js'), seaside: () => import('/src/world/seaside.js'),
+    castlehill: () => import('/test/budgetworlds/castlehill.js'),
+  };
+  /** @type {{ x: number, z: number }[]} */ let spots = [];
+  let ground = null;
+  if (world === 'lineup') {
+    ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6cb058, roughness: 0.95 }));
+    ground.receiveShadow = true;
+    scene.add(ground);
+    const row = [['oak', (x) => b.tree(x, 0, 1, { wind, kind: 'oak' })], ['birch', (x) => b.tree(x, 0, 1, { wind, kind: 'birch' })], ['round', (x) => b.tree(x, 0, 1, { wind, kind: 'round' })], ['old', (x) => b.tree(x, 0, 1, { wind, kind: 'old' })], ['willow', (x) => b.willow(x, 0, 1, { wind })], ['pine', (x) => b.pine(x, 0, 1, { wind })], ['bush', (x) => b.bush(x, 0, { wind })], ['pinestand', (x) => b.pineStand([{ x, z: 0, scale: 1 }, { x: x + 3, z: 1, scale: 0.9 }], 3)]];
+    // more than one of each, so neighbours can be compared: the second row is the same kinds at other spots
+    row.forEach(([, make], i) => { const g = make(i * 6.5 - 20); g.traverse((o) => { if (o.isMesh) { o.castShadow = true; } }); scene.add(g); spots.push({ x: i * 6.5 - 20, z: 0 }); });
+    row.forEach(([, make], i) => { const g = make(i * 6.5 - 20 + 2.3 + (i % 3) * 0.7); g.position.z += 6; g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(g); });
+  } else {
+    const { build } = await LOAD[world]();
+    build(scene, { wind });
+    mergeStaticProps(scene);
+    scene.traverse((o) => {
+      const u = o.userData;
+      if (o.type === 'Group' && (u.canopyKind || u.mapCrown)) spots.push({ x: o.position.x, z: o.position.z });
+      if (u.occluderStand) for (const t of u.occluderStand.trees) spots.push({ x: t.x, z: t.z });
+    });
+  }
+  scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 400);
+  const sizeIt = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+
+  // the busiest view: for the best few spots among the trees, look towards the most trees within 24 m, and keep the view that draws most triangles
+  const fwd = (a) => [Math.sin(a), Math.cos(a)];
+  const score = (cx, cz, a) => { const [fx, fz] = fwd(a); return spots.filter((s) => { const dx = s.x - cx, dz = s.z - cz, d = Math.hypot(dx, dz); return d > 1.5 && d < 24 && (dx * fx + dz * fz) / d > 0.82; }).length; };
+  let best = { cx: 0, cz: 0, yaw: 0 };
+  if (world === 'lineup') best = { cx: -24, cz: 4.5, yaw: Math.PI / 2 };
+  else {
+    const cands = [];
+    for (const s of spots) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, cx = s.x + Math.sin(a) * 3.2, cz = s.z + Math.cos(a) * 3.2; for (let j = 0; j < 8; j++) { const yaw = (j / 8) * Math.PI * 2; cands.push({ cx, cz, yaw, n: score(cx, cz, yaw) }); } }
+    cands.sort((u, v) => v.n - u.n);
+    best = cands[0] ?? best;
+  }
+  const place = (v) => { cat.position.set(v.cx, 0, v.cz); cat.rotation.y = v.yaw; };
+  const view = (name) => {
+    const [fx, fz] = fwd(best.yaw);
+    if (world === 'lineup') {
+      if (name === 'eye') return { from: [-23, 0.45, 9], at: [-6, 1.2, 0] };
+      if (name === 'wide') return { from: [-6, 9, 24], at: [-6, 2.5, 3] }; // all of them from 12 m or so
+      return { from: [-6, 2.4, 14], at: [-6, 1.9, 3] };
+    }
+    if (name === 'eye') return { from: [best.cx - fx * 1.2, 0.45, best.cz - fz * 1.2], at: [best.cx + fx * 6, 1.6, best.cz + fz * 6] };
+    if (name === 'wide') return { from: [best.cx - fx * 7, 5.5, best.cz - fz * 7], at: [best.cx + fx * 9, 2.2, best.cz + fz * 9] };
+    return { from: [best.cx - fx * 4, 2.1, best.cz - fz * 4], at: [best.cx + fx * 3, 1.3, best.cz + fz * 3] }; // the walk camera, behind the cat
+  };
+  window.__shot = (name) => {
+    sizeIt(); place(best);
+    for (let k = 0; k < 20; k++) wind.update(20 + k * 0.05);
+    const v = view(name);
+    camera.position.set(...v.from); camera.lookAt(...v.at); camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, trees: spots.length, at: [Math.round(best.cx), Math.round(best.cz)], yaw: Math.round(best.yaw * 100) / 100 });
+  window.__ready = true;
+</script>

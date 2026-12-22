@@ -13,7 +13,8 @@ const { mergeStaticProps } = await import('../src/render/mergeprops.js');
 
 const KINDS = ['oak', 'birch', 'round', 'old'];
 const SPOTS = [[0, 0], [5, 5], [-8, 13], [22, -17], [-30, 30], [41.3, -7.7]];
-const TRI_CAP = { round: 160, birch: 100, oak: 340, old: 420 };
+// the leafy crowns (treecrowns.js), measured on HIGH: oak 260-320, birch 140, round 210, old 360 (the old crowns were 200 / 100 / 160 / 260); LOW is thinner, about the old cost
+const TRI_CAP = { round: 240, birch: 170, oak: 340, old: 420 };
 
 const canopyOf = (g) => g.children[1];
 const trunkOf = (g) => g.children[0];
@@ -157,16 +158,19 @@ describe('canopy kinds', () => {
       darkest = Math.min(darkest, c);
     }
     const lum = (c) => (c.r + c.g + c.b) / 3;
-    expect(lum(birch.material.color) * (sum / col.count)).toBeGreaterThan(lum(oak.material.color));
+    expect(lum(birch.material.color) * (sum / col.count)).toBeGreaterThan(lum(oak.material.color) * 0.75); // the oak's bark is vertex-coloured too now (furrows)
     expect(darkest).toBeLessThan(0.5); // it has dark marks
-    expect(oak.geometry.attributes.color).toBeUndefined();
+    expect(oak.geometry.attributes.color).toBeTruthy(); // furrows and a darker foot, by kind
     for (const kind of KINDS) {
       const t = trunkOf(b.tree(5, 5, 1, { kind }));
       t.geometry.computeBoundingBox();
-      expect(t.geometry.boundingBox.min.y).toBeCloseTo(-1, 5);
+      expect(t.geometry.boundingBox.min.y).toBeCloseTo(-1, 5); // the foot is at the ground, never under it
       expect(t.geometry.boundingBox.max.y).toBeCloseTo(1, 5);
       expect(t.position.y).toBe(1);
-      expect(t.geometry.parameters.radiusBottom).toBeLessThanOrEqual(0.35);
+      const p = t.geometry.attributes.position;
+      let wide = 0;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.99) wide = Math.max(wide, Math.hypot(p.getX(i), p.getZ(i)));
+      expect(wide, kind).toBeLessThanOrEqual(0.35); // the foot, root ridges and all, is inside the 0.5 collider
     }
   });
 
@@ -244,7 +248,9 @@ describe('soft foliage (polish-foliage)', () => {
           expect(Math.hypot(nrm.getX(v), nrm.getY(v), nrm.getZ(v))).toBeCloseTo(1, 5);
           // outward: along the direction from the crown centre (the main lobe's origin)
           const out = nrm.getX(v) * pos.getX(v) + nrm.getY(v) * pos.getY(v) + nrm.getZ(v) * pos.getZ(v);
-          if (kind === 'round' || kind === 'birch') expect(out, kind).toBeGreaterThan(-0.5);
+          if (kind === 'round') expect(out, kind).toBeGreaterThan(-0.5);
+          // the birch is a column of lumps, so the up-facing top of a low lump looks 'inward' (towards the crown's middle): only an inverted normal (about -1 x the distance) fails
+          if (kind === 'birch') expect(out / (Math.hypot(pos.getX(v), pos.getY(v), pos.getZ(v)) || 1), kind).toBeGreaterThan(-0.9);
         }
         const same = [1, 2].every((k) => Math.abs(nrm.getX(f) - nrm.getX(f + k)) + Math.abs(nrm.getY(f) - nrm.getY(f + k)) + Math.abs(nrm.getZ(f) - nrm.getZ(f + k)) < 1e-6);
         if (!same) split++;
@@ -253,11 +259,14 @@ describe('soft foliage (polish-foliage)', () => {
     }
   });
 
-  it('a bark trunk is open-ended: no flat cap at its top inside the crown', () => {
-    for (const kind of ['oak', 'round', 'old']) {
-      const p = trunkOf(b.tree(3, 4, 1, { kind })).geometry.parameters;
-      expect(p.openEnded, kind).toBe(true);
-      expect(p.height).toBe(2);
+  it('a bark trunk has no flat cap at its top inside the crown or its foot', () => {
+    for (const kind of ['oak', 'round', 'old', 'birch']) {
+      const p = trunkOf(b.tree(3, 4, 1, { kind })).geometry.attributes.position;
+      for (let f = 0; f < p.count; f += 3) {
+        const ys = [0, 1, 2].map((k) => p.getY(f + k));
+        const flat = ys.every((y) => Math.abs(y - ys[0]) < 1e-6) && (Math.abs(ys[0] - 1) < 1e-6 || Math.abs(ys[0] + 1) < 1e-6);
+        expect(flat, kind).toBe(false);
+      }
     }
   });
 

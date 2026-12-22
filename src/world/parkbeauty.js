@@ -4,6 +4,7 @@ import { colorParts, dressMesh } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
 import { mulberry32, seedFromCode } from '../rng.js';
 import { PARK } from './holidayspots.js';
+import { treesOld } from '../treesflag.js';
 
 // City Park beauty round (docs/beauty-backlog.md, PRK-1 plus the furniture):
 // ONE vertex-coloured, non-casting mesh (named parkBeauty) that adds the small
@@ -180,7 +181,8 @@ function treeFeet(k, rnd) {
     for (let i = 0; i < 4; i++) {
       const a = a0 + (i * Math.PI) / 2 + (rnd() - 0.5) * 0.5;
       const len = 0.7 + 0.2 * scale;
-      k.add(new THREE.ConeGeometry(0.14 * scale, len, 4, 1, true), TONES.bark, x + Math.cos(a) * (len * 0.5 + 0.28 * scale), 0.07, z + Math.sin(a) * (len * 0.5 + 0.28 * scale),
+      // the flat brown star (four cones lying out from the foot) goes with the new trees, whose trunks grow real roots (treetrunks.js); the draws above are still made, so nothing after them moves
+      if (treesOld()) k.add(new THREE.ConeGeometry(0.14 * scale, len, 4, 1, true), TONES.bark, x + Math.cos(a) * (len * 0.5 + 0.28 * scale), 0.07, z + Math.sin(a) * (len * 0.5 + 0.28 * scale),
         { rz: -Math.PI / 2, yaw: -a, sx: 0.6 });
     }
   }
