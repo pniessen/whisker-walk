@@ -685,3 +685,88 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
   });
 });
+
+describe('Woods light shafts and dust motes (WDS-2): one additive noCast mesh, one pooled Points', async () => {
+  const S = await import('../src/world/woodsshafts.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const buildWith = (quality = 'high', reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    const a = build(sc, { water: { quality, reducedMotion } });
+    return { sc, a, mesh: sc.children.find((o) => o.name === 'woods:shafts'), pts: sc.children.find((o) => o.name === 'woods:motes') };
+  };
+  const hi = buildWith('high');
+  const plan = S.woodsShaftPlan(hi.a.colliders, WOODS_WATERS);
+  const trisOf = (m) => m.geometry.attributes.position.count / 3;
+  const arr = (p) => Array.from(p.geometry.attributes.position.array);
+
+  it('places the same shafts and motes on every build, from its own seeded stream', () => {
+    const again = buildWith('high');
+    expect(S.woodsShaftPlan(again.a.colliders, WOODS_WATERS)).toEqual(plan);
+    expect(arr(again.mesh)).toEqual(arr(hi.mesh));
+    expect(again.pts.userData.motes.homes).toEqual(hi.pts.userData.motes.homes);
+    expect(plan.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps every shaft in a gap: its whole slanted axis clears every collider and the water', () => {
+    for (const s of plan) {
+      for (const y of [0.05, 1, 2, 3, 4, 5, 6, 7, S.TOP_Y]) {
+        const a = S.axisAt(s, y);
+        for (const c of hi.a.colliders) expect(Math.hypot(a.x - c.x, a.z - c.z), `shaft ${s.x},${s.z} at ${y} m near ${c.x},${c.z}`).toBeGreaterThan(c.r + a.r);
+      }
+      for (const w of WOODS_WATERS) expect(waterGap(w, s.x, s.z)).toBeGreaterThan(0);
+    }
+  });
+
+  it('caps the shafts and the motes, with fewer on LOW and none on LITE', () => {
+    expect(plan.length).toBeLessThanOrEqual(S.SHAFT_RULE.cap);
+    expect(hi.pts.geometry.attributes.position.count).toBe(S.MOTES);
+    expect(buildWith('low').pts.geometry.attributes.position.count).toBe(S.MOTES_LOW);
+    expect(buildWith({ name: 'low', rung: 3 }).pts.geometry.attributes.position.count).toBe(S.MOTES_LOW);
+    expect(buildWith({ name: 'lite', rung: 5 }).pts).toBeUndefined();
+    expect(S.MOTES_LOW).toBeLessThan(S.MOTES);
+    for (const h of hi.pts.userData.motes.homes) { expect(h.y).toBeGreaterThanOrEqual(0.8); expect(h.y).toBeLessThanOrEqual(5); }
+  });
+
+  it('hides the shafts on LOW and LITE, shows them on HIGH', () => {
+    expect(hi.mesh.visible).toBe(true);
+    expect(buildWith('low').mesh.visible).toBe(false);
+    expect(buildWith({ name: 'lite', rung: 5 }).mesh.visible).toBe(false);
+  });
+
+  it('draws the shafts additive, noCast, unlit and unmerged, and the motes the same', () => {
+    expect(hi.mesh.material.blending).toBe(THREE.AdditiveBlending);
+    expect(hi.mesh.material.depthWrite).toBe(false);
+    expect(hi.pts.material.blending).toBe(THREE.AdditiveBlending);
+    for (const o of [hi.mesh, hi.pts]) expect(o.userData).toMatchObject({ noCast: true, noContactShadow: true, noMerge: true, dayOnly: true });
+    expect(hi.mesh.castShadow).toBe(false);
+  });
+
+  it('weighs 0 by dusk and night: the dusk look hides both', () => {
+    const d = buildWith('high');
+    expect(d.mesh.visible && d.pts.visible).toBe(true);
+    applyDusk({ scene: d.sc, sun: new THREE.DirectionalLight(), fill: new THREE.HemisphereLight(), areaData: d.a });
+    expect(d.mesh.visible).toBe(false);
+    expect(d.pts.visible).toBe(false);
+  });
+
+  it('freezes the motes under reduced motion, and drifts them otherwise', () => {
+    const r = buildWith('high', true).pts;
+    const before = arr(r);
+    r.userData.motes.update(7);
+    r.onBeforeRender();
+    expect(arr(r)).toEqual(before);
+    const m = hi.pts; const a0 = arr(m); m.userData.motes.update(40);
+    expect(arr(m)).not.toEqual(a0);
+  });
+
+  it('adds a few hundred triangles, one mesh and one Points, and leaves the Woods row (70,000) alone', () => {
+    const lite = buildWith({ name: 'lite', rung: 5 });
+    expect(trisOf(hi.mesh)).toBe(plan.length * 16);
+    expect(trisOf(hi.mesh)).toBeLessThanOrEqual(100);
+    let meshes = 0; hi.sc.traverse((o) => { if (o.isMesh) meshes++; });
+    let lm = 0; lite.sc.traverse((o) => { if (o.isMesh) lm++; });
+    expect(meshes).toBe(lm);
+    const src = readFileSync(fileURLToPath(new URL('./budget.test.js', import.meta.url)), 'utf8');
+    expect(src).toContain('.toBeLessThanOrEqual(70000)');
+  });
+});
