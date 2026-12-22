@@ -5,8 +5,8 @@ import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
-import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; // the far ridges, clouds and cloud shadows
-import { drawCrowns, crownTier } from './lavendertrees.js'; import { drawWind, swayRows } from './lavenderwind.js'; // the big plants: cypresses and the spreading trees; the wind: swaying flower stalks, drifting leaves
+import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; import { addLight } from './lavenderlight.js'; import { addFirstView } from './lavenderfirst.js'; // the far ridges, clouds and cloud shadows; the light and colour of the near world; the first view's verge
+import { drawCrowns, crownTier } from './lavendertrees.js'; import { drawWind, swayRows } from './lavenderwind.js'; // the big plants: cypresses and the spreading trees; the wind: swaying rows, drifting leaves
 
 /** The bucket a drawn part goes in (the others: 'flat' when it casts no shadow, else 'solid'). */
 const BUCKET = /** @type {Record<string, string>} */ ({ top: 'earthflat', ramp: 'earthflat', bed: 'earthflat', path: 'earthflat', stone: 'earth', bloom: 'rows', leaf: 'rows' });
@@ -36,5 +36,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx),
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => addFirstView(addLight(addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx), ctx), ctx),
 });
