@@ -36,8 +36,8 @@ export function driftAt(/** @type {number} */ i, /** @type {number} */ t) {
   const { x, z } = at(u);
   const ground = P.inPool(x, z) ? 0.08 : P.duneY(x, z) + 0.05; // (on the pool it floats on the water, whose top is 0.062)
   const y = ground + Math.max(0, from.y - ground) * (1 - u) ** 1.6 + 0.12 * Math.sin(u * 17 + i * 1.7) * (1 - u); // a slow fall with a little lift in the puffs
-  SOLIDS ??= [...P.dunesColliders(), ...boardColliders()];
-  const lands = [0.7, 0.8, 0.9, 1].every((k) => { const e = at(k); return SOLIDS.every((c) => Math.hypot(e.x - c.x, e.z - c.z) > c.r + 0.25) && Math.abs(e.x) < 46 && Math.abs(e.z) < 40; }); // (a round whose last stretch would cross a rock, a tent or the edge is not shown)
+  const solids = SOLIDS ??= [...P.dunesColliders(), ...boardColliders()];
+  const lands = [0.7, 0.8, 0.9, 1].every((k) => { const e = at(k); return solids.every((c) => Math.hypot(e.x - c.x, e.z - c.z) > c.r + 0.25) && Math.abs(e.x) < 46 && Math.abs(e.z) < 40; }); // (a round whose last stretch would cross a rock, a tent or the edge is not shown)
   const grow = lands ? Math.min(1, u / 0.06, (1 - u) / 0.1) : 0;
   const size = (0.12 + 0.03 * hash01(i, 3, 61)) * grow;
   return { x, y, z, size, yaw: u * (4 + 5 * hash01(i, 4, 67)) + hash01(i, 5, 71) * 6.28, roll: 1.1 * Math.sin(u * 9 + i * 2.3), pitch: 0.7 * Math.sin(u * 7.3 + i) };

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import * as P from './dunesplan.js';
 
+/** @typedef {{ uWindT: { value: number }, uWindAmp: { value: number } }} Wind */
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const topOf = (/** @type {typeof P.PALMS[number]} */ p) => {
   const off = p.lean * p.h * P.LEAN_K;
