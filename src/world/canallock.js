@@ -11,7 +11,7 @@ import { withLocalUuids } from './localuuids.js';
 import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep, lerp3, lin } from './dressing.js';
 import * as P from './canallockplan.js';
-import * as G from './canallockground.js';
+import * as G from './canallockground.js'; import { lawnLight } from './canallocklawn.js';
 import { ST } from './canallockstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { CANALLOCK_NAME, CANALLOCK_BOUNDS, CANALLOCK_SPAWN } from './canallockplan.js';
@@ -27,8 +27,7 @@ export function canalLockGroundTint(/** @type {number} */ x, /** @type {number} 
   const m = 0.94 + 0.06 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2) * Math.cos(z * 0.19 - x * 0.1) + 0.03 * Math.sin(x * 0.7 + z * 0.6);
   const bank = 1 - smoothstep(0, 5, Math.abs(z + 3) - 5);
   const c = bank > 0 ? lerp3([m, m, m], [m * DAMP[0], m * DAMP[1], m * DAMP[2]], bank * 0.6) : [m, m, m];
-  _g[0] = c[0]; _g[1] = c[1]; _g[2] = c[2];
-  return _g;
+  return lawnLight(x, z, c, _g); // the sunlit patches and the cooler hollows (canallocklight.js)
 }
 
 export function build(/** @type {import('three').Scene} */ scene, { water = /** @type {{ quality?: string, reducedMotion?: boolean }} */ ({}) } = {}) {
