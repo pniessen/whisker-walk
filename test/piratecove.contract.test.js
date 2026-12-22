@@ -93,6 +93,16 @@ describe('Pirate Cove: the layout (the built ground, slice 1)', () => {
     const props = [...P.driftwood(), P.SHIP.hatch, ...P.SHIP.masts.map((m) => ({ ...m, r: 0.35 })), ...P.SHIP.barrels, P.BENCH && { ...P.BENCH, r: 0.55 }, ...P.deckRails(), ...P.bridgeRails()];
     for (const c of props) expect(P.pathGap(c.x, c.z), `${c.x},${c.z}`).toBeGreaterThanOrEqual(c.r - 1e-9);
   });
+  it('beaches the rowing boat and the sea chest in view of the arrival, solid, off every path and clear of the logs and the spawn', () => {
+    const solid = P.beachPropColliders(), all = P.pirateCoveColliders();
+    expect(solid.length).toBe(4);
+    for (const c of solid) {
+      expect(all).toContainEqual(c);
+      expect(P.pathGap(c.x, c.z), `${c.x},${c.z}`).toBeGreaterThanOrEqual(c.r + 0.5);
+      for (const d of P.driftwood()) expect(Math.hypot(c.x - d.x, c.z - d.z), `${c.x},${c.z}`).toBeGreaterThan(c.r + d.r);
+      expect(Math.hypot(c.x - P.PIRATECOVE_SPAWN.x, c.z - P.PIRATECOVE_SPAWN.z)).toBeLessThan(14);
+    }
+  });
   it('closes the sea and the cliffs with a wall of circles the cat cannot slip between (0.8 m apart, 1.8 m across)', () => {
     for (const run of [P.shoreChain(), P.cliffChains()]) expect(run.length).toBeGreaterThan(20);
     for (let x = -39; x <= 39; x += 0.25) {
