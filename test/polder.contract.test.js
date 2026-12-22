@@ -720,3 +720,45 @@ describe('Tulip Polder: light and colour (beauty pass)', async () => {
     expect(lights).toBe(0);
   });
 });
+
+// Nature corners (a beauty pass): a fallen limb, molehills and a lapwing's scrape beside the entry track (src/world/poldercorners.js, in the life's group).
+describe('Tulip Polder: nature corners (beauty pass)', async () => {
+  const C = await import('../src/world/poldercorners.js');
+  const tris = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? (g.index ? g.index.count : g.attributes.position.count) / 3 : 0);
+  const made = (/** @type {any} */ ctx) => { const c = C.createPolderCorners(ctx); return { c, n: c.info.triangles }; };
+  it('is seeded: the same geometry twice, and the places sit in the zone, off every path, off water, colliders and the spawn', () => {
+    expect(Array.from(C.cornersGeometry('high')?.attributes.position.array ?? [])).toEqual(Array.from(C.cornersGeometry('high')?.attributes.position.array ?? []));
+    expect(C.tuftSpots()).toEqual(C.tuftSpots());
+    const L = C.CORNERS.limb, ax = Math.sin(L.yaw), az = -Math.cos(L.yaw), h = L.length / 2;
+    const spots = [{ x: L.x, z: L.z }, { x: L.x + ax * h, z: L.z + az * h }, { x: L.x - ax * h, z: L.z - az * h }, ...C.CORNERS.moles, C.CORNERS.nest, ...C.tuftSpots()];
+    for (const s of spots) {
+      expect(s.x).toBeGreaterThanOrEqual(C.CORNER_ZONE.minX); expect(s.x).toBeLessThanOrEqual(C.CORNER_ZONE.maxX);
+      expect(s.z).toBeGreaterThanOrEqual(C.CORNER_ZONE.minZ); expect(s.z).toBeLessThanOrEqual(C.CORNER_ZONE.maxZ);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0.6);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      for (const c of P.polderColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.2);
+      expect(Math.hypot(s.x - P.POLDER_SPAWN.x, s.z - P.POLDER_SPAWN.z)).toBeGreaterThan(2.2);
+    }
+    expect(L.radius * 2).toBeLessThan(0.45); // low enough to walk over: no collider
+  });
+  it('adds at most 2,500 triangles in at most 2 draws on HIGH, about half on LOW, nothing on LITE', () => {
+    const hi = made({}), lo = made({ tier: { rung: 3 } }), lite = made({ tier: { rung: 6 } }), bare = made({ tier: { bare: true } });
+    expect(hi.n).toBeGreaterThan(1500); expect(hi.n).toBeLessThanOrEqual(C.CORNER_TRIANGLE_CAP);
+    expect(hi.c.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(hi.n / 2)); expect(lo.n).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(bare.n).toBe(0); expect(lite.c.info.drawCalls).toBe(0);
+    expect(tris(C.cornersGeometry('lite'))).toBe(0);
+    for (const x of [hi, lo, lite, bare]) expect(() => { x.c.dispose(); x.c.dispose(); }).not.toThrow();
+  });
+  it('holds one still frame under reduced motion and is part of the place (drawn into the scene with it)', () => {
+    const still = C.createPolderCorners({ reducedMotion: true }), mesh = /** @type {THREE.InstancedMesh} */ (still.parts.tufts.object.children[0]);
+    still.update(0, { x: 50, z: 40 });
+    const first = Array.from(mesh.instanceMatrix.array.slice(0, 16));
+    for (let t = 1; t < 30; t += 0.5) still.update(t, { x: 50, z: 40 });
+    expect(Array.from(mesh.instanceMatrix.array.slice(0, 16))).toEqual(first);
+    still.dispose();
+    const sc = new THREE.Scene();
+    build(sc);
+    expect(sc.children.map((c) => c.name)).toContain('polder:corners');
+  });
+});
