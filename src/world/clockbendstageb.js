@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 import { bx, flat, cyl, face, railing, STONE, WALL, IRON, RED, GLASS, WOOD } from './clockbenddraw.js';
 import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge } from './clockbendtown.js';
 import { drawRock, rockLevel } from './clockbendrock.js'; import { drawLandmark } from './clockbendlandmark.js'; import { drawLight } from './clockbendlight.js';
-import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawWind } from './clockbendwind.js'; import { drawFirst } from './clockbendfirst.js'; import { drawUndergrowth } from './clockbendundergrowth.js';
+import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawCorners } from './clockbendcorners.js'; import { drawWind } from './clockbendwind.js'; import { drawFirst } from './clockbendfirst.js'; import { drawUndergrowth } from './clockbendundergrowth.js';
 import { paintClockbendGround, withGround } from './clockbendground.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
@@ -146,7 +146,7 @@ ST.b = Object.freeze({
     drawHall(ink);
     drawTerrace(ink);
     drawHedges(ink);
-    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality); drawWind(scene, quality); drawFirst(scene, quality); drawUndergrowth(scene, lvl >= 1 ? 'high' : lvl > 0 ? 'low' : 'lite', reducedMotion === true);
+    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality); drawCorners(scene, quality); drawWind(scene, quality); drawFirst(scene, quality); drawUndergrowth(scene, lvl >= 1 ? 'high' : lvl > 0 ? 'low' : 'lite', reducedMotion === true);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
