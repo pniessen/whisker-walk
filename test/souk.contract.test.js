@@ -493,3 +493,74 @@ describe('Marrakech Souk: the ground texture (beauty pass)', () => {
     }
   });
 });
+
+describe('Marrakech Souk: birds and insects (beauty pass)', () => {
+  const mk = async (tier, reducedMotion = false) => { const S = await import('../src/world/soukbirds.js'); return { S, b: S.createSoukBirds({ tier, reducedMotion }) }; };
+  const snap = (b) => JSON.stringify([b.birds.birds.map((q) => [q.x, q.y, q.z, q.mode]), b.insects.insects.map((q) => [q.x, q.y, q.z])]);
+  it('is seeded: the same flock and the same paths, run twice; no clock and no random number in the file', async () => {
+    const { b: a } = await mk(), { b } = await mk();
+    for (let i = 0; i < 300; i++) { a.update(i * 0.2, { x: 0, z: 20 }); b.update(i * 0.2, { x: 0, z: 20 }); }
+    expect(snap(a)).toBe(snap(b));
+    expect(readSource('src/world/soukbirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    a.dispose(); b.dispose();
+  });
+  it('keeps the stork on its nest on the north wall top and the dove on the open paving: inside the bounds, off every path and every solid, all along their rounds', async () => {
+    const { S, b } = await mk();
+    expect(S.NEST.x > B.minX && S.NEST.x < B.maxX && S.NEST.z >= B.minZ && S.NEST.z < -29).toBe(true);
+    expect(S.NEST.top).toBe(4); // (the wall's top: the plan's north wall is 4 m high)
+    const solid = P.marrakechSoukColliders().filter((c) => c.r < 3 && c.z < -9 && c.z > -29 && Math.abs(c.x) < 10 && Math.hypot(c.x - P.FOUNTAIN.x, c.z - P.FOUNTAIN.z) > 2.5);
+    for (let i = 0; i < 1500; i++) {
+      b.update(i * 0.2, undefined);
+      const [stork, dove] = b.birds.birds;
+      expect(Math.hypot(stork.x - S.NEST.x, stork.z - S.NEST.z), `stork ${i}`).toBeLessThan(0.95);
+      expect(dove.x > S.DOVE_ZONE.x0 && dove.x < S.DOVE_ZONE.x1 && dove.z > S.DOVE_ZONE.z0 && dove.z < S.DOVE_ZONE.z1, `dove ${i}`).toBe(true);
+      expect(P.pathGap(dove.x, dove.z), `dove path ${i}`).toBeGreaterThan(0);
+      expect(solid.find((c) => Math.hypot(dove.x - c.x, dove.z - c.z) < c.r), `dove solid ${i}`).toBeUndefined();
+    }
+    expect(S.birdOk(S.NEST.x, S.NEST.z)).toBe(true);
+    expect(S.birdOk(0, -19)).toBe(false); // (the fountain)
+    expect(S.birdOk(0, -9)).toBe(false); // (the courtyard's walk)
+    b.dispose();
+  });
+  it('puts the blossoms on the four orange trees and keeps the bee and the butterfly among them', async () => {
+    const { S, b } = await mk();
+    const bl = S.blossoms();
+    expect(bl.length).toBe(8);
+    for (const q of bl) { const t = P.orangeTrees()[q[6]]; expect(Math.hypot(q[0] - t.x, q[1] - 2.1 * t.s, q[2] - t.z)).toBeLessThan(0.96 * t.s); expect(q[1]).toBeGreaterThan(1.2); }
+    for (let i = 0; i < 400; i++) b.update(i * 0.25, { x: 0, z: -12 });
+    for (const q of b.insects.insects) { expect(q.y).toBeGreaterThan(0.5); expect(q.y).toBeLessThan(4.5); expect(Math.abs(q.x)).toBeLessThan(10); expect(q.z).toBeLessThan(-9); expect(q.z).toBeGreaterThan(-29); }
+    b.dispose();
+  });
+  it('stays within 2,500 triangles and three draw calls, LOW draws about half, LITE none, and adds no collider or light', async () => {
+    const h = (await mk(undefined)).b, l = (await mk({ rung: 3 })).b, z = (await mk({ rung: 6 })).b, bare = (await mk({ bare: true })).b;
+    expect(h.info.triangles).toBeLessThanOrEqual(2500);
+    expect(h.info.triangles).toBeGreaterThan(2000);
+    expect(h.info.drawCalls).toBeLessThanOrEqual(3);
+    expect(h.info.count).toBeLessThanOrEqual(4);
+    expect(l.info.triangles).toBeLessThanOrEqual(h.info.triangles * 0.5);
+    expect(l.info.triangles).toBeGreaterThan(0);
+    expect(z.info.triangles + z.info.drawCalls + bare.info.triangles + bare.info.drawCalls).toBe(0);
+    for (const x of [h, l, z, bare]) x.dispose();
+    expect(readSource('src/world/soukbirds.js')).not.toMatch(/addCollider|colliders\.push|PointLight|SpotLight|castShadow = true/);
+  });
+  it('holds one pleasant frame under reduced motion, and moves otherwise', async () => {
+    const run = async (reducedMotion) => { const { b } = await mk(undefined, reducedMotion); b.update(0, { x: 0, z: 0 }); const first = snap(b); for (let i = 1; i < 300; i++) b.update(i * 0.3, { x: 0, z: 0 }); const out = [first, snap(b)]; b.dispose(); return out; };
+    const [r0, r1] = await run(true);
+    expect(r1).toBe(r0);
+    const [m0, m1] = await run(false);
+    expect(m1).not.toBe(m0);
+  });
+  it('is drawn by the built place\'s life: the kit\'s two meshes and the nest, none on LITE', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const [tier, n] of [[undefined, 3], [{ rung: 3 }, 3], [{ rung: 7 }, 0]]) {
+      const life = build(new THREE.Scene()).life({ reducedMotion: false, tier });
+      const names = [];
+      life.group.traverse((o) => names.push(o.name));
+      expect(['souk:birds:mesh', 'souk:insects:mesh', 'souk:nest'].filter((k) => names.includes(k)).length, JSON.stringify(tier)).toBe(n);
+      life.dispose();
+    }
+  });
+});
