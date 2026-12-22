@@ -31,8 +31,9 @@ function finish(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @t
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   if (idx) g.setIndex(idx);
-  if (idx) { const ni = g.toNonIndexed(); g.dispose(); g = ni; }
-  if (idx && !flat) { g.dispose(); g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const ni = g.toNonIndexed(); g.dispose(); g = ni; } else g.computeVertexNormals();
+  if (idx && flat) { const ni = g.toNonIndexed(); g.dispose(); g = ni; } // flat: every triangle its own normal, so every joint is a crisp facet
+  g.computeVertexNormals();
+  if (idx && !flat) { const ni = g.toNonIndexed(); g.dispose(); g = ni; } // smooth round the ring, then split so it merges with the rest
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   return g;
 }
@@ -109,7 +110,7 @@ const BLUFF_PAL = [0x8f4e3a, 0xb86a45, 0xc88a60, 0xa65a3c, 0xb86a45, 0xcf9467, 0
 /** Leaning Rock: nine layers of stone, sheared east at the top, the cleft in the south face. Its crags stay inside the collider wall (the footprint the plan gave it). */
 export function bluffGeo(/** @type {{ x: number, z: number, w: number, d: number, h: number }} */ R) {
   return strataBody({
-    x: R.x, z: R.z, rx: R.w / 2 - 1.2, rz: R.d / 2 - 0.8, h: R.h, y0: -0.2, seg: 36, tb: [0, 0.1, 0.2, 0.31, 0.41, 0.53, 0.64, 0.76, 0.87, 1], prof: (t) => 1 - 0.38 * t, seed: 31, pal: BLUFF_PAL,
+    x: R.x, z: R.z, rx: R.w / 2 - 1.4, rz: R.d / 2 - 1.0, h: R.h, y0: -0.2, seg: 36, tb: [0, 0.1, 0.2, 0.31, 0.41, 0.53, 0.64, 0.76, 0.87, 1], prof: (t) => 1 - 0.38 * t, seed: 31, pal: BLUFF_PAL,
     rec: 0.06, shear: 4.5, jit: 0.08, brk: 2.6, dip: 0.9, wob: 0.07, ledge: 0.9, moss: 0.34, lichen: 0.3, cleft: { a: Math.PI / 2 + 0.5, w: 0.3, depth: 0.42 },
   });
 }
@@ -257,7 +258,7 @@ export function barkLevel(/** @type {Tier} */ tier) {
 export function barkPlan(/** @type {Tree[]} */ ghost, /** @type {Tree[]} */ grove, level = 'high') {
   if (level === 'lite') return [];
   return [...grove.map((t) => ({ t, tall: true, n: 5 })), ...ghost.map((t) => ({ t, tall: false, n: 3 }))].flatMap(({ t, tall, n }, ti) => {
-    const count = level === 'low' ? Math.ceil(n / 2) : n, th = (tall ? 4.4 : 2.9) * t.s;
+    const count = level === 'low' ? Math.floor(n / 2) : n, th = (tall ? 4.4 : 2.9) * t.s;
     return Array.from({ length: count }, (_, i) => ({ t, tall, y: th * (0.32 + 0.6 * h(t.x + i, t.z, 71 + ti)), ang: h(t.x, t.z + i, 72) * TAU, len: (1.0 + 1.0 * h(t.x, t.z, 73 + i)) * (tall ? 1 : 0.7), wid: 0.16 + 0.12 * h(i, ti, 74) }));
   });
 }
