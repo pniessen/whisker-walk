@@ -26,6 +26,8 @@ export const ALPINE_GROUND_RECIPE = Object.freeze({
     { near: (x, z) => z + 22, from: -8, within: 30, ground: 'straw', amount: 0.42, modeAmount: 0, wobble: 6 }, // gold grass up the slope
     { near: 'noise', scale: 5, within: 0.7, ground: 'turf', amount: 0.45, modeAmount: 0 }, // clover-fresh patches
     { near: (x, z) => rectGap(P.VILLAGE, x, z), within: 5, ground: 'turf', amount: 0.75, wobble: 2 }, // the village's mown grass
+    { near: 'noise', scale: 11, within: 0.6, ground: 'straw', amount: 0.3, modeAmount: 0 }, // broad dry swells, so the open meadow is not one green
+    { near: 'noise', scale: 3.2, within: 0.82, ground: 'moss', amount: 0.3, modeAmount: 0 }, // small damp hollows, soft-edged
     { near: (x, z) => Math.min(...BUILDINGS.map((b) => footGap(b, x, z))), within: 1.4, ground: 'packedEarth', amount: 0.55, wobble: 0.6 }, // trodden at the buildings' feet
     { near: (x, z) => Math.min(...P.HAY_HUTS.map((h) => Math.hypot(x - h.x, z - h.z) - 1.6)), within: 2.2, ground: 'straw', amount: 0.75, wobble: 1 }, // hay spilled round the huts
   ]),
@@ -44,7 +46,7 @@ export function alpineDressingPlacements() {
   const B = P.ALPINE_BOUNDS;
   return dressingPlacements({
     box: { minX: B.minX + 1.5, maxX: B.maxX - 1.5, minZ: B.minZ + 1, maxZ: B.maxZ - 1.5 },
-    seed: 29, tufts: 220, stones: 50, pebbles: 110,
+    seed: 29, tufts: 255, stones: 50, pebbles: 110,
     paths: P.PATHS, walls: ALPINE_GROUND_RECIPE.walls, trees: TREES, heightAt: P.slopeY,
     avoid: (x, z, r) => SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) || rectGap(P.VILLAGE, x, z) < 0.5 || BUILDINGS.some((b) => footGap(b, x, z) < r + 0.6),
   });
