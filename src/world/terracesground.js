@@ -25,8 +25,11 @@ function vnoise(/** @type {number} */ x, /** @type {number} */ z, /** @type {num
 // ---- the paths (the same lines the plan's flights and bridge join): spawn to the first flight, flight to flight, the bridge to its east flight --------------------------------------
 const [F1, F2, F3, F4] = P.STAIRS;
 export const PATHS = Object.freeze([
-  { x0: P.TERRACES_SPAWN.x, z0: P.TERRACES_SPAWN.z, x1: -8, z1: 15.3, y: 0 }, // (bent south of the pool: the straight line ran into its edge)
-  { x0: -8, z0: 15.3, x1: F1.x0, z1: F1.z0, y: 0 },
+  // (a gentle curve south of the pool in four short legs: the straight line ran into the pool's edge)
+  { x0: P.TERRACES_SPAWN.x, z0: P.TERRACES_SPAWN.z, x1: -5.5, z1: 20.3, y: 0 },
+  { x0: -5.5, z0: 20.3, x1: -10, z1: 16.9, y: 0 },
+  { x0: -10, z0: 16.9, x1: -13.5, z1: 15.6, y: 0 },
+  { x0: -13.5, z0: 15.6, x1: F1.x0, z1: F1.z0, y: 0 },
   { x0: F1.x1, z0: F1.z1 - 0.2, x1: F2.x0, z1: F2.z0, y: 1.2 },
   { x0: F2.x1, z0: F2.z1 - 0.2, x1: P.BRIDGE.x0, z1: P.BRIDGE.z, y: 2.4 },
   { x0: P.BRIDGE.x1, z0: P.BRIDGE.z, x1: F3.x0, z1: F3.z0, y: 2.4 },

@@ -52,7 +52,7 @@ export function facadeChips(/** @type {readonly { x: number, z: number, r: numbe
 }
 
 /** Facade f's frame (the very one canyonprops.js wallFrame stands the facade in): a local point (x along the wall, y up its slope, z out of it) to the world. */
-function frameOf(/** @type {{ row: string, x: number, z: number }} */ f) {
+export function frameOf(/** @type {{ row: string, x: number, z: number }} */ f) {
   const nz = f.row === 'A' ? -1 : 1, X = [-nz, 0, 0], Y = unit([0, 1, nz * 0.3]), Z = cross(X, Y), o = [f.x, P.relief(f.x, f.z) - 0.2, f.z - nz * 0.15];
   return { at: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => add(add(add(o, X, x), Y, y), Z, z), out: Z };
 }
