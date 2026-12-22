@@ -43,6 +43,7 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { tinytownOn } from './tinytownflag.js';
+import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
 import { parisOn } from './parisflag.js';
@@ -116,6 +117,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'hillpath' && !hillpathOn()) return false; // The Long Hill: behind ?hillpath=1 (src/hillpathflag.js)
   if (entry && entry.flag === 'lavender' && !lavenderOn()) return false; // Lavender Valley: behind ?lavender=1 (src/lavenderflag.js)
   if (entry && entry.flag === 'tinytown' && !tinytownOn()) return false; // Tiny Town: behind ?tinytown=1 (src/tinytownflag.js)
+  if (entry && entry.flag === 'templegarden' && !templegardenOn()) return false; // Stillwater Garden (Temple Garden): behind ?templegarden=1 (src/templegardenflag.js)
   if (entry && entry.flag === 'railwayhalt' && !railwayhaltOn()) return false; // Hazel Halt (Railway Halt): behind ?railwayhalt=1 (src/railwayhaltflag.js)
   if (entry && entry.flag === 'piratecove' && !piratecoveOn()) return false; // Pirate Cove: behind ?piratecove=1 (src/piratecoveflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)

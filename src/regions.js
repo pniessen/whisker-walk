@@ -36,6 +36,7 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { tinytownOn } from './tinytownflag.js';
+import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
 import { parisOn } from './parisflag.js';
@@ -94,6 +95,7 @@ export const REGIONS = Object.freeze([
     ...(windisleOn() ? ['windisle'] : []),
     ...(lavenderOn() ? ['lavender'] : []),
     ...(tinytownOn() ? ['tinytown'] : []),
+    ...(templegardenOn() ? ['templegarden'] : []),
     ...(railwayhaltOn() ? ['railwayhalt'] : []),
     ...(piratecoveOn() ? ['piratecove'] : []),
     ...(parisOn() ? ['paris'] : []),
