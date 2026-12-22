@@ -198,10 +198,12 @@ describe('the garden undergrowth (the nature kit, gardenundergrowth.js)', () => 
     expect(a.triangles).toBeLessThanOrEqual(UNDERGROWTH_SPEC.triCap);
     a.dispose(); b.dispose();
   });
-  it('grows only in the drifts, off the paths, the fountain, the beds and the round things', () => {
+  it('grows only in the two clumps by the arrival walk (wall foot, bed west edge), off the paths, the fountain, the beds and the round things', () => {
     const tufts = undergrowthPlacements();
     expect(tufts.length).toBeGreaterThan(10);
     for (const p of tufts) expect(okAt(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+    // the tufts gather at the west wall foot (x about -9.5) and at the bed's west edge (x about -6.3), between the flap and the bed, not in open lawn
+    for (const p of tufts) expect(p.x < -5.9 && p.z > 2 && p.z < 4.3, `${p.x},${p.z}`).toBe(true);
     for (const p of bluebellPlacements()) {
       expect(Math.abs(p.x) >= 1.9 && Math.abs(p.z) >= 1.9, 'off the paths').toBe(true);
       expect(Math.hypot(p.x, p.z) >= 3.8, 'off the fountain').toBe(true);

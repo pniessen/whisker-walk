@@ -1,6 +1,6 @@
 // =============================================================================
 // GARDEN UNDERGROWTH: the walled garden's grass and wild flowers. Lazy stage only (made by createGardenLife in garden.js); nothing here runs at start-up.
-// Grass tufts (olive green, with buttercups, white and soft pink) thicken in three drifts: the wall foot on the west, the north-west bank under the apple tree, and the south-east corner. Under the
+// Grass tufts (olive green, with buttercups, white and soft pink) gather in two tight drifts of three clumps each, beside the arrival walk: one at the west wall foot, one at the west edge of the bed. Under the
 // north-west apple tree a nodding stand of bluebells. Built from the shared plants kit (natureplantmeadow.js, natureplantflora.js): the kit's tuft and bell, never a plant of our own.
 // Two instanced meshes (two draw calls): no collider, no light, no shadow. Seeded placement only; the walk's own clock moves it (the kit's wind); reduced motion holds the kit's still frame.
 // LOW draws about half the tufts and three of the five bluebells; LITE none.
@@ -13,12 +13,17 @@ import { makeFlowers } from './natureplantflora.js';
 export const UNDERGROWTH_SPEC = Object.freeze({ tufts: 36, bells: 5, trianglesEach: 38, draws: 2, triCap: 2500, seed: 0x7e21 });
 const BUTTERCUP = 0xf2c230, CREAM = 0xf4f0e0, PINK = 0xe8a0b8, BLUEBELL = [0x6a6fd6, 0x8a7fe0];
 const GRASS = 0x5f9446; // an olive green, a shade deeper than the lawn under it
-const AREA = Object.freeze({ minX: -9, maxX: 9, minZ: -9, maxZ: 9 });
+// the scatter's box: only the two clump groups lie inside it (okAt keeps the tufts to the clumps)
+const AREA = Object.freeze({ minX: -9.8, maxX: -5.9, minZ: 1.9, maxZ: 4.3 });
 const PATH_CLEAR = 1.9; // the paths are 0.7 m half-width: 1.2 m more
 const FOUNTAIN_CLEAR = 3.8;
 const APPLE = Object.freeze({ x: -7, z: -6.6 });
-// the drifts: ellipses where the tufts may stand
-const DRIFTS = Object.freeze([{ cx: -7.9, cz: 2.0, rx: 1.3, rz: 3.2 }, { cx: -5.5, cz: -7.5, rx: 2.6, rz: 1.5 }, { cx: 6.5, cz: 7.5, rx: 1.8, rz: 1.3 }]);
+// the two drifts: three clumps each (a clump is a disk of CLUMP_R metres where the tufts may stand): at the west wall foot, and at the bed's west edge
+const CLUMP_R = 0.3;
+const CLUMPS = Object.freeze([
+  { x: -9.45, z: 2.4 }, { x: -9.4, z: 3.2 }, { x: -9.5, z: 3.95 },
+  { x: -6.25, z: 2.3 }, { x: -6.3, z: 3.1 }, { x: -6.25, z: 3.9 },
+]);
 // the round things the tufts keep off (centre, radius): trees, arches, giant flowers, bench, bushes, toadstool ring, the flap and the spawn
 const CIRCLES = Object.freeze([
   { x: -7, z: -6.6, r: 1.6 }, { x: 7.6, z: 6.4, r: 1.6 }, { x: 7.5, z: -3.2, r: 1.6 },
@@ -29,13 +34,13 @@ const CIRCLES = Object.freeze([
 ]);
 const BEDS = Object.freeze([{ x: -4.2, z: -2.8 }, { x: -4.2, z: 3.0 }, { x: 4.2, z: -2.8 }, { x: 4.2, z: 3.0 }]);
 
-/** Is (x, z) inside one of the drifts? Pure. @param {number} x @param {number} z */
-const inDrifts = (x, z) => DRIFTS.some((d) => ((x - d.cx) / d.rx) ** 2 + ((z - d.cz) / d.rz) ** 2 <= 1);
+/** Is (x, z) inside one of the clumps? Pure. @param {number} x @param {number} z */
+const inClumps = (x, z) => CLUMPS.some((c) => Math.hypot(x - c.x, z - c.z) <= CLUMP_R);
 
-/** May a tuft stand at (x, z)? Inside a drift, clear of the paths, the fountain, the beds and every round thing above. Pure.
+/** May a tuft stand at (x, z)? Inside a clump, clear of the paths, the fountain, the beds and every round thing above. Pure.
  * @param {number} x @param {number} z */
 export function okAt(x, z) {
-  if (!inDrifts(x, z)) return false;
+  if (!inClumps(x, z)) return false;
   if (Math.abs(x) < PATH_CLEAR || Math.abs(z) < PATH_CLEAR) return false;
   if (Math.hypot(x, z) < FOUNTAIN_CLEAR) return false;
   for (const b of BEDS) if (Math.abs(x - b.x) < 1.7 && Math.abs(z - b.z) < 1.15) return false;
