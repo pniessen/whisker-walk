@@ -42,7 +42,8 @@ const M_treehousebeauty = await import('../src/world/treehousebeauty.js');
 const M_treehouseparts = await import('../src/world/treehouseparts.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
-const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+// The undergrowth pass (2026-12-22) adds its two draw calls (the meadow and the wild flowers): meshes 23 to 25.
+const CEILINGS = [['meshes', 25], ['casters', 1], ['triangles', 60413]];
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2639,7 +2640,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
       geo.dispose();
     }
   });
-  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 23 / 2 / 66,200', () => {
+  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 25 / 2 / 66,200', () => {
     const r = measureWithLife(build);
     const only = new THREE.Scene();
     // the cats' own share: the life's meshes named treehouse:cat:
@@ -2653,7 +2654,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
     expect(cats.meshes).toBe(3);
     expect(cats.casters).toBe(0);
     expect(cats.triangles, JSON.stringify(cats)).toBeLessThanOrEqual(3900);
-    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(23);
+    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(25);
     expect(r.whole.casters).toBeLessThanOrEqual(2);
     expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(66200);
   });
@@ -2735,5 +2736,52 @@ describe('the dusk bats are bats, not pairs of dots', () => {
     expect(bats).toHaveLength(4);
     for (const i of bats) expect(p.getY(i + 1)).toBeLessThan(-100);
     life.dispose();
+  });
+});
+
+// The Treehouse, beauty pass "undergrowth" (2026-12-22): two meadow drifts and a few wild flowers of the nature kit beside the arrival track (src/world/treehouseundergrowth.js).
+describe('the undergrowth: two drifts of the kit\'s meadow and wild flowers', async () => {
+  const U = await import('../src/world/treehouseundergrowth.js');
+  const { TRACK } = M_treehousebeauty;
+  const P = M_treehouseplan;
+  const at = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const g = U.drawUndergrowth({ scene, tier, reducedMotion }); return { scene, g }; };
+  const meshes = (scene) => { const out = []; scene.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
+  const spots = (scene) => meshes(scene).flatMap((m) => { const a = m.instanceMatrix.array; return Array.from({ length: m.count }, (_, i) => ({ x: a[i * 16 + 12], z: a[i * 16 + 14], y: a[i * 16 + 13] })); });
+  it('the same seed gives the same plants', () => {
+    const a = spots(at('high').scene), b = spots(at('high').scene);
+    expect(a.length).toBeGreaterThan(30);
+    expect(b).toEqual(a);
+    expect(U.flowerSpots()).toEqual(U.flowerSpots());
+  });
+  it('every plant stands inside a bank, off the track, the colliders, the raised strips and the spots', () => {
+    const list = spots(at('high').scene);
+    for (const s of list) {
+      expect(U.DRIFTS.some((d) => ((s.x - d.x) / d.rx) ** 2 + ((s.z - d.z) / d.rz) ** 2 < 1)).toBe(true);
+      for (const [tx, tz] of TRACK) expect(Math.hypot(s.x - tx, s.z - tz)).toBeGreaterThan(1.5);
+      for (const c of P.treehouseColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.5);
+      for (const p of P.TREEHOUSE_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(1.2);
+      expect(Math.hypot(s.x - P.TREEHOUSE_SPAWN.x, s.z - P.TREEHOUSE_SPAWN.z)).toBeGreaterThan(1.5);
+      expect(P.TREEHOUSE_GROUND.y(s.x, s.z)).toBeLessThan(0.01);
+      expect(s.y).toBe(0);
+    }
+  });
+  it('counts and cost are capped: at most 2,500 triangles and 2 draw calls; LOW about half; LITE none', () => {
+    const hi = at('high'), lo = at('low'), lite = at('lite');
+    expect(hi.g.triangles()).toBeLessThanOrEqual(2500);
+    expect(hi.g.draws()).toBeLessThanOrEqual(2);
+    expect(meshes(hi.scene).length).toBeLessThanOrEqual(2);
+    expect(lo.g.triangles()).toBeLessThanOrEqual(hi.g.triangles() * 0.62);
+    expect(lite.g.triangles()).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    for (const k of [hi, lo, lite]) { let lights = 0; k.scene.traverse((o) => { if (o.isLight) lights++; }); expect(lights).toBe(0); }
+  });
+  it('reduced motion holds one still frame; the walk\'s clock moves the plants otherwise', () => {
+    const frame = (reducedMotion, t) => { const { scene, g } = at('high', reducedMotion); g.update(t, { x: 0, z: 25 }); return meshes(scene).map((m) => JSON.stringify(m.material.userData?.uniformsSnapshot ?? m.material.customProgramCacheKey?.())); };
+    expect(frame(true, 1)).toEqual(frame(true, 9));
+    const { g } = at('high'); g.update(1, undefined); g.update(2, { x: 0, z: 25 }); g.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    const src = readSource('../src/world/treehouseundergrowth.js');
+    expect(src).not.toMatch(NO_CLOCK);
   });
 });

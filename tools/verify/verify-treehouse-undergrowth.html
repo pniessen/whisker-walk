@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Treehouse undergrowth, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Treehouse beauty pass "undergrowth". The built village drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     ?grow=0 draws it without the new undergrowth (the before pictures), ?tier=low|lite as the lower settings, ?still=1 reduced motion.
+     Driven by tools/verify/treehouse-undergrowth-shot.mjs: window.__shot(name), window.__stats(). No post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTreehouseStages, ST } from '/src/world/treehousestages.js';
+  import { build } from '/src/world/treehouse.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTreehouseStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const tier = q.get('tier') || 'high';
+  const grow = q.get('grow') !== '0' && ST.lift?.undergrowth ? ST.lift.undergrowth({ scene, tier, reducedMotion: q.has('still') }) : null;
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw] the cat stands there and the follow camera is behind her
+  const SPOTS = { arrival: [0, 25, N], 'path-a': [-1, 20, N], 'path-b': [-3, 17.5, N], 'path-c': [-1.2, 11, N], 'roots-west': [-5, 18, W], 'bank-east': [3, 21, E] };
+  const CAMS = { 'close-east': [0.6, 0.55, 24.4, 3.0, 0.15, 20.9], 'close-west': [-1.2, 0.55, 26.2, -4.3, 0.15, 23.4], 'overview': [0, 7, 33, 0, 0, 18] };
+  let clock = 0;
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [px, py, pz, tx, ty, tz] = CAMS[name];
+      camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz);
+      cat.position.set(-100, 0, -100);
+    } else {
+      const [x, z, deg] = SPOTS[name];
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, area.ground.y(x, z), z);
+      cat.rotation.y = (deg * Math.PI) / 180;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); clock += 1 / 30; }
+    }
+    for (let i = 0; i < 30; i++) { clock += 1 / 30; grow?.update?.(clock, { x: cat.position.x, z: cat.position.z }); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

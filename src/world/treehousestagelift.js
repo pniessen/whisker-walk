@@ -7,7 +7,8 @@ import { drawGrass } from './treehousegrass.js';
 import { drawTrim } from './treehousetrim.js';
 import { skyPatch } from './treehouseglow.js';
 import { drawTales } from './treehousetales.js';
+import { drawUndergrowth } from './treehouseundergrowth.js';
 
 // Round two (2026-11-27): realistic trees, shrubs, the leaf canopy and the houses' dressing (treehousenature.js), then grass (treehousegrass.js); treehouse.js leaves its plain rim, ferns and canopy out when this is in.
 function draw(kit, M) { skyPatch(M); drawBeauty(kit, M); drawNature(kit, M); drawGrass(kit, M); drawTrim(kit, M); drawTales(kit, M); }
-Object.assign(ST, { lift: Object.freeze({ draw }) });
+Object.assign(ST, { lift: Object.freeze({ draw, undergrowth: drawUndergrowth }) }); // (undergrowth: the kit's meadow drifts and wildflowers, made by the life, treehouseundergrowth.js)
