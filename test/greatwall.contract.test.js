@@ -639,6 +639,7 @@ describe('The Great Wall: rock and bark (beauty pass, greatwallstone.js)', () =>
 });
 
 const F = await import('../src/world/greatwallfar.js');
+const LT = await import('../src/world/greatwalllight.js');
 
 describe('The Great Wall: the far view and the air (beauty pass, greatwallfar.js)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -992,5 +993,80 @@ describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved
     lf2.dispose();
     expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallpath/);
     expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallpath/);
+  });
+});
+
+describe('The Great Wall: light and colour (beauty pass, greatwalllight.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same shade every time (plain numbers, no random draw, no clock)', () => {
+    expect(LT.treePools('high')).toEqual(LT.treePools('high'));
+    expect(LT.wallRuns('high')).toEqual(LT.wallRuns('high'));
+    expect(Array.from(LT.lightGeometry('high').attributes.color.array)).toEqual(Array.from(LT.lightGeometry('high').attributes.color.array));
+    expect(readSource('src/world/greatwalllight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+  });
+
+  it('puts a round pool under a tree that is really there, stays on the shoulder, and keeps clear of the stairs and the walk\'s job spots', () => {
+    const B = P.GREATWALL_BOUNDS, trees = [...P.PINES, ...P.FACE_PINES];
+    const pools = LT.treePools('high');
+    expect(pools.length).toBeGreaterThan(20);
+    expect(LT.LIGHT.sides).toBeGreaterThanOrEqual(12);
+    for (const p of pools) {
+      expect(trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < p.r * 0.3), 'a tree stands over it').toBe(true);
+      expect(p.x - p.r).toBeGreaterThanOrEqual(B.minX - 4); expect(p.x + p.r).toBeLessThanOrEqual(B.maxX + 4);
+      expect(p.z - p.r, 'south of the wall').toBeGreaterThan(-1.5);
+      expect(p.a).toBeLessThanOrEqual(0.6);
+    }
+    for (const run of LT.wallRuns('high')) for (const { x, a } of run) {
+      for (const sx of [P.GATE.x, ...P.TOWER_XS]) expect(Math.abs(x - sx), 'the wall strip stops short of a stair').toBeGreaterThan(P.TOWER.stairW / 2);
+      expect(a).toBeLessThanOrEqual(0.3);
+    }
+    const g = LT.lightGeometry('high').attributes;
+    for (let i = 0; i < g.position.count; i++) { expect(Number.isFinite(g.position.getY(i))).toBe(true); expect(g.color.getW(i)).toBeLessThanOrEqual(0.6); }
+    for (const j of P.GREATWALL_POIS) expect(pools.some((p) => Math.hypot(p.x - j.x, p.z - j.z) < 0.5), 'no pool sits on a job spot').toBe(false);
+  });
+
+  it('lays the shade exactly on the drawn hill, in the hill\'s own colour and at most 25% deeper at its heart (never grey), with no straight cut at a tower corner', () => {
+    for (const [x, z] of [[-30, 12], [7.3, 31.9], [20.5, 40.2], [-47, 30.1]]) expect(LT.hill(x, z).y).toBeCloseTo(P.terrainY(x, z), 1);
+    const g = LT.lightGeometry('high').attributes;
+    for (let i = 0; i < LT.treePools("high").length * LT.LIGHT.sides * 3; i++) { // (the tree pools; the stone strips are the stone's own colour)
+      const a = g.color.getW(i), x = g.position.getX(i), z = g.position.getZ(i);
+      if (a === 0 || Math.abs(g.position.getY(i) - LT.hill(x, z).y - LT.LIGHT.lift) > 0.01) continue; // (a stone-face vertex is not on the ground)
+      const h = LT.hill(x, z).col;
+      expect(g.color.getX(i) / h.r, 'the hill\'s own hue, only scaled').toBeCloseTo(LT.LIGHT.groundKeep, 2);
+      expect(g.color.getY(i) / h.g).toBeCloseTo(LT.LIGHT.groundKeep, 2);
+      expect(1 - a * (1 - LT.LIGHT.groundKeep), 'at most 25% darker than the hill, fading to nothing at the rim').toBeGreaterThanOrEqual(0.75);
+    }
+  });
+
+  it('keeps counts capped (500 triangles), LOW at most half, LITE none', () => {
+    const high = tris(LT.lightGeometry('high')), low = tris(LT.lightGeometry('low'));
+    expect(high).toBeLessThanOrEqual(500);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(high / 2);
+  });
+
+  it('is laid by the life stage as one non-casting, see-through-edged mesh with no light, steady under reduced motion, gone with the walk; LITE lays none', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    for (const reducedMotion of [false, true]) {
+      const scene = new THREE.Scene(), a = build(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null, audio: null }));
+      const mesh = /** @type {THREE.Mesh} */ (meshesNamed(scene, 'greatwall:light')[0]);
+      expect(mesh).toBeTruthy();
+      expect(meshesNamed(scene, 'greatwall:light')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      expect(mesh.children).toHaveLength(0);
+      const snap = Array.from(mesh.geometry.attributes.position.array.slice(0, 300));
+      life.update(1 / 30, 3, { x: -48, z: 15 }, null, undefined);
+      life.update(1 / 30, 9, { x: -48, z: 15 }, null, undefined);
+      expect(Array.from(mesh.geometry.attributes.position.array.slice(0, 300))).toEqual(snap);
+      life.dispose();
+      expect(meshesNamed(scene, 'greatwall:light')).toHaveLength(0);
+    }
+    const scene = new THREE.Scene(), a = build(scene);
+    a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: { bare: true }, audio: null })).dispose();
+    expect(meshesNamed(scene, 'greatwall:light')).toHaveLength(0);
   });
 });

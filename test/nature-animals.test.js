@@ -7,7 +7,7 @@ import { makeAnimals, ANIMAL_CAPS, animalTier } from '../src/world/natureanimals
 import { makeBurrow } from '../src/world/natureanimalhome.js';
 import { KINDS, animalSpec } from '../src/world/natureanimalkinds.js';
 import { buildBody } from '../src/world/natureanimalbody.js';
-import { MODE } from '../src/world/natureanimalmove.js';
+import { MODE, MAX_STEPS } from '../src/world/natureanimalmove.js';
 import { readSource } from './helpers/readsrc.js';
 
 /** @typedef {import('../src/world/natureanimals.js').AnimalPlace} Place */
@@ -102,6 +102,34 @@ describe('nature kit: animals', () => {
     const toCat = Math.atan2(cat.x - s.x, cat.z - s.z), off = Math.abs(Math.atan2(Math.sin(toCat - s.yaw), Math.cos(toCat - s.yaw)));
     expect(off).toBeLessThan(0.6); // turned round to face her
     a.dispose();
+  });
+  it('steps at a pace its legs can keep: no small leg flickers, walking or going off, and the feet do not slide', () => {
+    for (const kind of KINDS) {
+      const { act } = animalSpec(kind), cat = { x: 0, z: 0.7 }, dt = 1 / 60;
+      if (act.gait === 'hop' || act.shy === 'hide') continue;
+      const a = makeAnimals({ animals: [{ kind, x: 0, z: 0, den: [0, -2] }], seed: 5 }), s = a.animals[0];
+      let most = 0, went = 0, ph = s.phase, px = s.x, pz = s.z;
+      for (let i = 1; i <= 240; i++) { a.update(i * dt, cat); most = Math.max(most, (s.phase - ph) / dt); went += Math.hypot(s.x - px, s.z - pz); ph = s.phase; px = s.x; pz = s.z; }
+      expect(most, kind).toBeGreaterThan(0.2);
+      expect(most, kind).toBeLessThanOrEqual(MAX_STEPS + 1e-6);
+      expect(went, kind).toBeGreaterThan(0.1); // it does get out of her way
+      a.dispose();
+    }
+  });
+  it("keeps a turtle's neck under its shell", () => {
+    const { body } = animalSpec('turtle'), all = buildBody(body).pos, bare = buildBody({ ...body, extra: { ...body.extra, shell: undefined } }).pos;
+    const crest = /** @type {Map<number, number>} */ (new Map()); // the shell's ridge: the top of each of its rings, back to front (its points follow the body's own)
+    for (let i = bare.length; i < all.length; i += 3) { const z = Math.round(all[i + 2] * 1e4) / 1e4; crest.set(z, Math.max(crest.get(z) ?? 0, all[i + 1])); }
+    const ridge = [...crest].sort((a, b) => a[0] - b[0]), front = ridge[ridge.length - 1][0];
+    let seen = 0;
+    for (let i = 0; i < bare.length; i += 3) {
+      const z = bare[i + 2], k = ridge.findIndex((r) => r[0] >= z);
+      if (z < 0 || z > front * 0.85 || k < 1) continue;
+      const [z0, y0] = ridge[k - 1], [z1, y1] = ridge[k], top = y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
+      expect(bare[i + 1], `the body at ${z.toFixed(3)} m`).toBeLessThan(top);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(20);
   });
   it('tucks in instead of moving off when the kind hides (turtle, hedgehog)', () => {
     for (const kind of ['turtle', 'hedgehog']) {
