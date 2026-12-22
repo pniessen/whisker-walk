@@ -13,7 +13,7 @@ import { waterGap } from './water.js';
 
 /** The unit vector pointing away from the sun on the ground: shade falls this way (rig.js SUN_POSITION is at -36, -24). */
 const AWAY = Object.freeze({ x: 36 / Math.hypot(36, 24), z: 24 / Math.hypot(36, 24) });
-const LIFT = 0.1; // above the path ribbon's crown, so a decal never sinks into the path
+const LIFT = 0.015; // 1.5 cm over the flat marsh (the shade lies at the feet of trees and rocks, off the path ribbon); polygonOffset below stops flicker
 /** The most decals one build draws (a cap the contract pins): 2 triangles each. */
 export const MAX_DECALS = 200;
 
