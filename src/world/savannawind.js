@@ -2,7 +2,7 @@
 // SUNSET SAVANNA: WIND AND MOTION. A breeze crosses the plain from the south-west, and what stands there answers it, each in its own time: the flat acacia crowns heave and settle, the grass tufts and reed
 // clumps lean and spring back (a pale swell runs over their tips as a gust passes), the gazelle ribbon ripples between its poles and the two pole pennants stream. All of it is a small vertex sway in the
 // shader of meshes that already exist (each vertex carries `aSway`, 0 where it is fixed, 1 at a free tip), so no collider, perch or job spot moves and it costs no draw and no triangle. Extra: a few dry
-// acacia leaves and grass seeds drift past the cat on the breeze (one instanced draw, at most 400 triangles). Everything is a pure function of the walk's second; reduced motion holds one pleasant, gently
+// acacia leaves and grass seeds drift past the cat on the breeze (one instanced draw, at most 400 triangles). Everything is a pure function of the walk's second; reduced motion hides the drift and holds one pleasant, gently
 // leaning frame. LOW halves the sway and the drift, LITE has neither. Draws no random number and reads no clock.
 // =============================================================================
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ export const WIND_DIR = Object.freeze({ x: 0.9, z: -0.436 });
 export const STILL_T = 9;
 export const STILL_AMP = 0.55;
 /** The pennants and the ribbon: the pole at `x1`/`x2`, `len` a pennant's length, `y` its middle; the ribbon hangs `hang` below the line at `RIBBON_Y`. */
-export const CLOTH = Object.freeze({ len: 1.5, tall: 0.5, y: 2.0, ribbonY: 1.7, hang: 0.3, segs: 40, pennantSegs: 4 });
+export const CLOTH = Object.freeze({ len: 1.5, tall: 0.5, y: 2.0, ribbonY: 1.7, hang: 0.15, segs: 40, pennantSegs: 4 });
 /** How many drifting bits at each setting, and the box (metres) round the cat they live in. */
 export const DRIFT = Object.freeze({ high: 64, low: 32, lite: 0, box: 26, top: 2.6 });
 
@@ -171,6 +171,7 @@ export function createSavannaWind(/** @type {{ scene: THREE.Scene, reducedMotion
     }
     ctx.scene.add(mesh);
     paintBits(STILL_T, B.minX + 12, B.maxZ - 10);
+    if (still) mesh.visible = false; // (reduced motion: nothing hangs in mid-air; the sway, pennants and ground leaves stay)
   }
   const bounds = { x: 0, z: 0 };
   return {

@@ -94,9 +94,20 @@ function backOf(/** @type {THREE.BufferGeometry} */ g) {
 
 /** The gazelle ribbon: a cloth strip hung from the line between the two poles' tops, cut in 40 so the wind can ripple it (seen from both sides). */
 export function ribbon(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x1, /** @type {number} */ x2, /** @type {number} */ z, /** @type {number} */ y) {
-  const g = new THREE.PlaneGeometry(x2 - x1 - 0.24, 0.3, 40, 1);
-  g.translate(0, -0.15, 0);
-  for (const piece of [g, backOf(g)]) kit.put('pole', M.paint, paint(place(piece, (x1 + x2) / 2, y, z), 0xe6603c), { noCast: true });
+  const g = new THREE.PlaneGeometry(x2 - x1 - 0.24, 0.15, 40, 1); // 15 cm deep, pleated: each metre folds in or out a little, a light fold then a dark one
+  g.translate(0, -0.075, 0);
+  const p = g.attributes.position, c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) p.setZ(i, (i % 41) % 2 ? 0.045 : -0.045); // (a row of 41 points along the top, then 41 along the hem)
+  g.computeVertexNormals();
+  for (const piece of [g, backOf(g)]) {
+    const q = paint(place(piece, (x1 + x2) / 2, y, z), 0xe6603c), pq = q.attributes.position, cq = q.attributes.color, w = x2 - x1 - 0.24;
+    for (let i = 0; i < pq.count; i++) { // a light fold, then a dark one, each its own tint
+      const k = Math.round(((pq.getX(i) - (x1 + x2) / 2) / w + 0.5) * 40);
+      c.setHex(k % 2 ? 0xf27a50 : 0xb8402a).offsetHSL(0, 0, (hash01(k, 3, 17) - 0.5) * 0.04);
+      cq.setXYZ(i, c.r, c.g, c.b);
+    }
+    kit.put('pole', M.paint, q, { noCast: true });
+  }
 }
 
 /** A pennant streaming east from a pole's side at height `h`: a flag cut in four that narrows to its tip, seen from both sides. */

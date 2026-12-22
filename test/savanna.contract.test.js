@@ -1024,6 +1024,23 @@ describe('Sunset Savanna: wind and motion (savannawind.js)', () => {
     for (let t = 0; t < 200; t += 3.1) { const g = W.windAt(t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
     expect(live.life.wind.state().amp).toBeLessThanOrEqual(1); // a breeze, never a storm
   });
+
+  it('reduced motion hides the drifting leaves (nothing hangs in mid-air); the ribbon is a shallow pleated cloth in light and dark folds', async () => {
+    const calm = await lifeFor({ reducedMotion: true }), live = await lifeFor();
+    expect(calm.life.wind.mesh.visible).toBe(false);
+    expect(live.life.wind.mesh.visible).toBe(true);
+    expect(calm.life.wind.state().meshes).toBeGreaterThan(0); // the sway itself stays
+    const pole = /** @type {import('three').Mesh} */ (calm.scene.getObjectByName('savanna:pole'));
+    const P = pole.geometry.attributes.position, C = pole.geometry.attributes.color, R = (await import('../src/world/savannaplan.js')).RIBBON_LINE;
+    let top = -9, bottom = 9, lum = new Set(), n = 0;
+    for (let i = 0; i < P.count; i++) {
+      if (Math.abs(P.getZ(i) - R.z1) > 0.1 || P.getX(i) < R.x1 + 1 || P.getX(i) > R.x2 - 1 || P.getY(i) < 1.4 || P.getY(i) > 1.8) continue;
+      top = Math.max(top, P.getY(i)); bottom = Math.min(bottom, P.getY(i)); lum.add(Math.round(C.getX(i) * 20)); n++;
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(top - bottom).toBeLessThan(0.17); // half the old 30 cm
+    expect(lum.size).toBeGreaterThan(2); // light and dark folds
+  });
 });
 
 describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatrees.js)', () => {
