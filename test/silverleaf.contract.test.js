@@ -152,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(42000); // (was 40000: the rock-and-bark pass, 2,500 at most, is the reason; 1.25 x 40000 is the ceiling)
+    expect(tris, `triangles ${tris}`).toBeLessThan(46000); // (was 40000, then 42000 for the rock-and-bark pass; now 46000 for the big-plants pass, about 3,800 net new triangles; 1.25 x 40000 = 50000 is the ceiling)
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -396,5 +396,58 @@ describe('Greece: rock and bark (the weathered stone, plaster and bark)', () => 
     expect(count(lowScene)).toBeGreaterThan(0);
     expect(count(lowScene)).toBeLessThanOrEqual(count(scene) / 2);
     expect(liteScene.children.length).toBeLessThan(scene.children.length);
+  });
+});
+
+// ---- the beauty pass: big plants (src/world/silverleafplants.js) --------------------------------------------------------------------------------------------------------------------
+describe('Greece: big plants (olives with limbs and clumps, flame cypresses, umbrella pines)', () => {
+  const trisOf = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  /** The four buckets the big plants draw into (olive, pine, cypress, bark), for one tier: triangles, and a fingerprint of every vertex. */
+  async function drawn(/** @type {string} */ level) {
+    const K = await import('../src/world/hollowkit.js');
+    const plants = await import('../src/world/silverleafplants.js');
+    const parts = await import('../src/world/silverleafparts.js');
+    const parts2 = await import('../src/world/silverleafparts2.js');
+    const kit = K.createKit('t');
+    plants.setPlantLevel(kit, level);
+    parts.drawHarbourAndGrove(kit, K.hollowMaterials());
+    parts2.drawGardenCourtAndEdges(kit, K.hollowMaterials());
+    const out = { tris: 0, olive: 0, sig: '', box: new THREE.Box3() };
+    for (const m of kit.meshes()) {
+      if (!['t:olive', 't:pine', 't:cypress', 't:bark'].includes(m.name)) continue;
+      out.tris += trisOf(m.geometry);
+      if (m.name === 't:olive') { out.olive = trisOf(m.geometry); m.geometry.computeBoundingBox(); out.box.copy(/** @type {THREE.Box3} */ (m.geometry.boundingBox)); }
+      out.sig += `${m.name}:${m.geometry.attributes.position.count}:${Array.from(m.geometry.attributes.position.array.slice(0, 600)).map((v) => v.toFixed(3)).join(',')}|`;
+    }
+    return out;
+  }
+
+  it('is the same every time (hash01 of the place, no random draw, no clock), and reduced motion shows the same still frame', async () => {
+    expect((await drawn('high')).sig).toBe((await drawn('high')).sig);
+    const calm = new THREE.Scene(), loud = new THREE.Scene();
+    build(calm, { water: { quality: null, reducedMotion: true } }); build(loud);
+    const sig = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => `${c.name}:${/** @type {THREE.Mesh} */ (c).geometry.attributes.position.count}`).join();
+    expect(sig(calm)).toBe(sig(loud));
+    expect(readSource('src/world/silverleafplants.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('stands only on the plan own olive, cypress and pine places (inside the place, off every path), adding no collider and no draw call', async () => {
+    const hi = await drawn('high');
+    const g = P.GROVE;
+    expect(hi.box.min.x, 'olive x').toBeGreaterThan(g.x0 - 4);
+    expect(hi.box.max.x, 'olive x').toBeLessThan(P.GREECE_BOUNDS.maxX + 8);
+    for (const t of P.oliveTrees()) { expect(P.onPath(t.x, t.z), `olive ${t.x}, ${t.z}`).toBe(false); expect(t.x).toBeGreaterThan(g.x0); expect(t.x).toBeLessThan(g.x1); }
+    for (const p of P.pines()) { expect(P.onPath(p.x, p.z), `pine ${p.x}, ${p.z}`).toBe(false); expect(p.x).toBeGreaterThan(B.maxX - 20); }
+    for (const c of P.cypressRows()) expect(P.onPath(c.x, c.z), `cypress ${c.x}, ${c.z}`).toBe(false);
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    const names = (/** @type {THREE.Scene} */ sc) => new Set(sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => c.name));
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: { bare: true, rung: 8 } } });
+    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather', n).toBe(true); // (the same meshes: the big plants add none)
+  });
+  it('keeps its added triangles under 5,000 against the plain old shapes, LOW draws at most half of the added, LITE none', async () => {
+    const hi = await drawn('high'), lo = await drawn('low'), lite = await drawn('lite');
+    expect(hi.tris - lite.tris, `added ${hi.tris - lite.tris}`).toBeLessThanOrEqual(5000);
+    expect(hi.tris - lite.tris).toBeGreaterThan(1000);
+    expect(lo.tris - lite.tris, `low ${lo.tris} lite ${lite.tris} high ${hi.tris}`).toBeLessThanOrEqual((hi.tris - lite.tris) / 2);
   });
 });
