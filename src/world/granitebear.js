@@ -9,16 +9,13 @@ import { ell, mesh } from './granitecritters.js';
 
 const FUR = 0x84502e, FUR_LIGHT = 0x91603a, SADDLE = 0x5a361f, LEG = 0x4a2b1a, TAN = 0xc79c6a, TAN_DARK = 0xa47a4e, PAD = 0x7a5238, BROW = 0x3f2415, LID = 0x5d3822, INK = 0x24160f, CREAM = 0xf0e2c4, TAN_LIGHT = 0xd9b384, AMBER = 0xc98a3a;
 
-/** @param {number[][]} list rows [elevation, count, azimuth from, azimuth to, length, colour, tip] mirrored left to right (the chest's middle stays free for the tummy) */
-const sides = (list) => list.flatMap(([ph, n, a0, a1, ...rest]) => [[ph, n, a0, a1, ...rest], [ph, n, -a1, -a0, ...rest]]);
 const T = { fur: 0xa8703f, light: 0xbd8a55, saddle: 0x77492a, leg: 0x69402c, belly: 0xe2c898 }; // the lighter tips of each coat colour
-/** The body's fur: rows of layered shingles that follow the chest, tummy, hips, legs and arms, lighter at the tip. */
+/** The body's fur: soft lumps down the bib, at the shoulders and elbows, and two rows of layered shingles for the ruff under his chin. */
 const bodyFur = () => [
-  ...rows([0, 0.92, 0.02], [0.52, 0.5, 0.42], [[0.38, 8, -1.6, 1.6, 0.17, FUR, T.fur], ...sides([[0.08, 4, 0.6, 1.7, 0.18, FUR_LIGHT, T.light], [-0.22, 4, 0.6, 1.5, 0.17, FUR, T.fur]])], [0, -1, 0.15], 1),
-  ...rows([0, 0.78, 0.4], [0.34, 0.38, 0.1], [[0.62, 5, -1.1, 1.1, 0.12, TAN, T.belly], [0.22, 6, -1.2, 1.2, 0.12, TAN, T.belly]], [0, -1, 0.2], 2), // the tummy's soft pale fuzz
-  ...rows([0, 0.44, -0.02], [0.66, 0.44, 0.56], sides([[0.35, 5, 0.9, 2.1, 0.19, FUR, T.fur], [0.05, 5, 0.9, 2.1, 0.19, FUR_LIGHT, T.light]]), [0, -1, -0.2], 3), // the hips
-  ...[-1, 1].flatMap((s) => rows([s * 0.37, 0.22, 0.42], [0.27, 0.21, 0.46], [[0.5, 4, -1.2, 1.2, 0.13, LEG, T.leg]], [0, -0.3, 1], 4 + s)), // the legs: fur lies toward the feet
-  ...[-1, 1].flatMap((s) => rows([s * 0.67, 0.62, 0.17], [0.19, 0.3, 0.19], [[0.35, 4, s * 1.2 - 1, s * 1.2 + 1, 0.14, LEG, T.leg], [-0.1, 4, s * 1.2 - 1, s * 1.2 + 1, 0.13, LEG, T.leg]], [0, -1, 0.2], 7 + s)), // thick forearms
+  ...[-1, 1].flatMap((s) => [
+    ell(0.15, 0.12, 0.1, s * 0.2, 0.99, 0.36, FUR_LIGHT, { roll: s * 0.5 }, 4), ell(0.13, 0.11, 0.09, s * 0.34, 0.82, 0.32, FUR, { roll: s * 0.7 }, 4), // soft lumps of fur down each side of the bib
+    ell(0.14, 0.12, 0.13, s * 0.5, 1.2, 0.1, FUR_LIGHT, {}, 4), ell(0.11, 0.1, 0.11, s * 0.8, 0.72, 0.12, FUR, {}, 4), // shoulder and elbow fluff, breaking the outline
+  ]),
   ...rows([0, 1.12, 0.06], [0.4, 0.2, 0.34], [[0.1, 9, -1.8, 1.8, 0.14, FUR_LIGHT, T.light]], [0, -1, 0.3], 14), // the ruff under his chin, in two overlapping rows
 ];
 /** The head's fur: cheek ruffs sweeping back along the jaw, and the crown lying back. */
@@ -68,7 +65,7 @@ export function drawBramwell() {
     ...headFur(),
   ]));
   const eyes = mesh('granite:bear-eyes', [ // drawn round their own centre (y 0.31), so scaling y shuts them in place: a line, not a vanishing
-    ell(0.068, 0.07, 0.025, -0.16, 0, 0.325, AMBER, {}, 6), ell(0.068, 0.07, 0.025, 0.16, 0, 0.325, AMBER, {}, 6), // amber, so his looks read from across the camp
+    ell(0.056, 0.058, 0.025, -0.16, 0, 0.325, AMBER, {}, 6), ell(0.056, 0.058, 0.025, 0.16, 0, 0.325, AMBER, {}, 6), // amber, so his looks read from across the camp
     ell(0.04, 0.045, 0.03, -0.16, 0, 0.338, INK, {}, 4), ell(0.04, 0.045, 0.03, 0.16, 0, 0.338, INK, {}, 4),
     ell(0.014, 0.014, 0.01, -0.148, 0.018, 0.364, CREAM, {}, 4), ell(0.014, 0.014, 0.01, 0.172, 0.018, 0.364, CREAM, {}, 4), // a glint: soft-hearted
   ]);

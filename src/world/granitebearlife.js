@@ -28,6 +28,7 @@ export function createBearPoser(B, reduced) {
     let tx = 0, thx = 0, thy = 0, thz = 0, ey = 1, br = 0, lift = 0, smile = false;
     B.hat.visible = false; // the paw over his eyes: only for the gag
     B.eyes.visible = true;
+    B.brow.visible = p !== 'hat'; // under the paw, his brows are hidden
     B.nose.scale.setScalar(1);
     r.rotation.z = 0;
     let mw = 1, mh = 1; // the mouth's width and height

@@ -9,13 +9,12 @@ const hash = (/** @type {number} */ i) => { const s = Math.sin(i * 127.1 + 311.7
 
 /** One shingle: its root sunk into the coat at (x, y, z), lying along (dx, dy, dz) with its flat side to the surface normal (nx, ny, nz); `len` long, dark at the root and `tip` at the end. */
 export function shingle(/** @type {number[]} */ at, /** @type {number[]} */ dir, /** @type {number[]} */ nrm, /** @type {number} */ len, /** @type {number} */ hex, /** @type {number} */ tip, /** @type {number} */ spin = 0) {
-  const g = new THREE.ConeGeometry(len * 0.6, len, 4, 1, true);
+  const g = new THREE.ConeGeometry(len * 0.8, len * 0.8, 4, 1, true);
   g.rotateY(spin);
   g.translate(0, len * 0.3, 0); // root a little below the surface
-  g.scale(1, 1, 0.5); // flat: a leaf of fur, not a spike
+  g.scale(1, 1, 0.3); // flat: a leaf of fur lying on the coat, not a spike
   const p = K.paint(g, hex), pos = p.attributes.position, col = p.attributes.color;
-  _c.setHex(hex).multiplyScalar(0.82);
-  _t.setHex(tip);
+  _t.setHex(tip).lerp(_c.setHex(hex), 0.45); _c.setHex(hex).multiplyScalar(0.9); // the tip is only a little lighter than the root
   for (let i = 0; i < pos.count; i++) { const k = Math.min(1, Math.max(0, pos.getY(i) / (len * 0.8))); col.setXYZ(i, _c.r + (_t.r - _c.r) * k, _c.g + (_t.g - _c.g) * k, _c.b + (_t.b - _c.b) * k); }
   _y.set(dir[0], dir[1], dir[2]).normalize();
   _z.set(nrm[0], nrm[1], nrm[2]);
@@ -33,11 +32,11 @@ export function rows(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @
   const out = [];
   list.forEach(([ph, n, a0, a1, len, hex, tip], ri) => {
     for (let i = 0; i < n; i++) {
-      const j = hash(seed * 31 + ri * 17 + i * 3.7), th = a0 + (a1 - a0) * ((i + (ri % 2 ? 0.5 : 0.1) + (j - 0.5) * 0.3) / Math.max(1, n - (n > 1 ? 0 : 0))), el = ph + (hash(seed + ri * 5 + i) - 0.5) * 0.12;
+      const j = hash(seed * 31 + ri * 17 + i * 3.7), th = a0 + (a1 - a0) * ((i + (ri % 2 ? 0.5 : 0.1) + (j - 0.5) * 0.3) / n), el = ph + (hash(seed + ri * 5 + i) - 0.5) * 0.12;
       const nx = Math.cos(el) * Math.sin(th), ny = Math.sin(el), nz = Math.cos(el) * Math.cos(th);
       _n.set(nx / r[0], ny / r[1], nz / r[2]).normalize();
-      const sink = 0.012;
-      out.push(shingle([c[0] + r[0] * nx - _n.x * sink, c[1] + r[1] * ny - _n.y * sink, c[2] + r[2] * nz - _n.z * sink], [flow[0] + _n.x * 0.3, flow[1] + _n.y * 0.3, flow[2] + _n.z * 0.3], [_n.x, _n.y, _n.z], len * (0.88 + j * 0.24), hex, tip, j * 3));
+      const sink = 0.02;
+      out.push(shingle([c[0] + r[0] * nx - _n.x * sink, c[1] + r[1] * ny - _n.y * sink, c[2] + r[2] * nz - _n.z * sink], [flow[0] + _n.x * 0.12, flow[1] + _n.y * 0.12, flow[2] + _n.z * 0.12], [_n.x, _n.y, _n.z], len * (0.88 + j * 0.24), hex, tip, j * 3));
     }
   });
   return out;

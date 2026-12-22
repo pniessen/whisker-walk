@@ -348,6 +348,28 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     expect(pb.min.y).toBeLessThan(0.27); expect(pb.max.y).toBeGreaterThan(0.4); // from below the eyes to above them
     expect(pb.max.z, 'in front of the eyes (their front is 0.36)').toBeGreaterThan(0.45);
   });
+  it('Bramwell beauty pass 2 (2026-12-22): drawn the same twice, a nose that sniffs, a layered coat and lighter muzzle, one new mesh and at most 800 new triangles', () => {
+    const sum = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) { const a = c.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 7) n += a[i]; } }); return n; };
+    const one = bearIn('sit').B, two = bearIn('sit').B;
+    expect(sum(one.root)).toBe(sum(two.root)); // same seed, same bear
+    expect(one.nose.name).toBe('granite:bear-nose'); expect(one.nose.parent).toBe(one.head);
+    expect(tris(one.root)).toBeLessThanOrEqual(1860 + 800);
+    const col = one.body.geometry.attributes.color; let light = 0;
+    for (let i = 0; i < col.count; i++) if (0.3 * col.getX(i) + 0.59 * col.getY(i) + 0.11 * col.getZ(i) > 0.3) light++; // (linear colour)
+    expect(light, 'a lighter tummy and tips: the coat is not one brown').toBeGreaterThan(30);
+    const hc = one.head.getObjectByName('granite:bear-head').geometry.attributes.color, lum = (a, i) => 0.3 * a.getX(i) + 0.59 * a.getY(i) + 0.11 * a.getZ(i);
+    let lo = 9, hi = 0; for (let i = 0; i < hc.count; i++) { lo = Math.min(lo, lum(hc, i)); hi = Math.max(hi, lum(hc, i)); }
+    expect(hi - lo, 'a light muzzle against a darker coat').toBeGreaterThan(0.2);
+  });
+  it('Bramwell moves by the clock, never a random number: a sniff, a breath and an itch change him over time; reduced motion holds one still frame; the paw pose hides the brows', () => {
+    const sig = (B) => [B.nose.scale.x, B.body.scale.y, B.head.rotation.x, B.head.rotation.z, B.eyes.scale.y].join(',');
+    const run = (reduced, ts) => { const { scene, life } = makeLife({ reduced }); life.cast.bear.pin({ x: -24, z: 13.6, yaw: 0 }, 'sit'); return ts.map((t) => { life.update(FPS, t, null, null, null); scene.updateMatrixWorld(true); return sig(life.cast.parts.bear); }); };
+    const ts = [0.5, 1.7, 2.9, 4.3, 7.7, 11.1, 13.9];
+    expect(run(false, ts)).toEqual(run(false, ts)); // the same clock, the same bear
+    expect(new Set(run(false, ts)).size, 'he breathes and fidgets').toBeGreaterThan(3);
+    expect(new Set(run(true, ts)).size, 'reduced motion: a still frame').toBe(1);
+    expect(bearIn('hat').B.brow.visible).toBe(false); expect(bearIn('sit').B.brow.visible).toBe(true);
+  });
   it('seats the three pikas on the napping bear at the picnic, not inside him: each one\'s feet within a hand of his top there', () => {
     const { scene, life } = makeLife();
     life.cast.gather('nap');
