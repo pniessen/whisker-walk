@@ -635,9 +635,9 @@ describe('the Pines first view', () => {
     for (let n = 0; n < 200 && !ON.scene.getObjectByName('island:ground'); n++) await new Promise((r) => setTimeout(r, 20)); // the island's ground (islandground.js) is the place's, not the life's: let it land first
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
-    expect(ON.scene.children.length).toBe(before + 9); // the nature corners (pinescorners.js), the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the island bank's weed, lilies and rings (islandnature.js)
-    for (let n = 0; n < 200 && ON.scene.children.length < before + 11; n++) await new Promise((r) => setTimeout(r, 20)); // the birds are their own lazy file
-    expect(ON.scene.children.length).toBe(before + 11); // the nature corners, the life's own, the birds and the insects, the drifts, the first view, the wind's leaves, the water's banks and lilies and the island bank's weed, lilies and rings
+    expect(ON.scene.children.length).toBe(before + 8); // the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the island bank's weed, lilies and rings (islandnature.js)
+    for (let n = 0; n < 200 && ON.scene.children.length < before + 10; n++) await new Promise((r) => setTimeout(r, 20)); // the birds are their own lazy file
+    expect(ON.scene.children.length).toBe(before + 10); // the life's own, the birds and the insects, the drifts, the first view, the wind's leaves, the water's banks and lilies and the island bank's weed, lilies and rings
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
     for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
