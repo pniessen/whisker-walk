@@ -125,21 +125,34 @@ export function makeReeds(o) {
   return assemble({ ...o, kind: `reeds-${head}`, geometry: m.build(), amp: 0.3, push: 0.2, reach: 0.9 });
 }
 
-/** A fern: a rosette of arching fronds, each a stalk with paired leaflets that shorten to the tip. Scale 1 is about 0.5 m tall and 0.9 m across. @param {PlantOptions & { frond?: number }} o */
+/**
+ * A fern: a rosette of arching fronds and a few young curled ones (fiddleheads). Each frond is a rib that rises steeply and arches over, with joined leaflets on both sides that grow to the middle and taper to
+ * the tip (a saw-toothed blade that reads from the path). Scale 1 is about 0.5 m tall and 0.9 m across. @param {PlantOptions & { frond?: number }} o
+ */
 export function makeFern(o) {
   const hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 17 + 7), m = createMesher();
-  const green = rgb(o.frond ?? 0x4a8a3c), fronds = hi ? 9 : 6, pairs = hi ? 6 : 4;
+  const green = rgb(o.frond ?? 0x4a8a3c), fronds = hi ? 9 : 5, segs = hi ? 10 : 7, dark = lerp3(green, rgb(0x000000), 0.5), light = lerp3(green, rgb(0xc4e27a), 0.3);
+  const bend = (/** @type {number} */ x, /** @type {number} */ _y, /** @type {number} */ z) => Math.min(1, Math.hypot(x, z) / 0.5);
   for (let i = 0; i < fronds; i++) {
-    const a = (i / fronds) * TAU + rnd() * 0.4, [dx, dz] = dir(a), h = 0.4 + rnd() * 0.16, lean = 0.26 + rnd() * 0.2, pts = arc(h, lean, dx, dz, pairs + 1, dx * 0.03, dz * 0.03, 0.02);
-    m.ribbon(pts, (t) => 0.018 * (1 - t * 0.7), across(a), lerp3(green, rgb(0x000000), 0.35), green, byHeight(0.6));
-    const [sx, sz] = across(a);
-    for (let k = 1; k <= pairs; k++) {
-      const t = k / (pairs + 1), p = pts[k], len = 0.21 * Math.sin(Math.PI * (0.1 + t * 0.85)) + 0.04, wid = 0.08 * (1 - t * 0.4), c = lerp3(lerp3(green, rgb(0x000000), 0.25), green, t), edge = lerp3(c, rgb(0xa8d070), 0.3);
+    const a = (i / fronds) * TAU + rnd() * 0.5, [dx, dz] = dir(a), [sx, sz] = across(a), L = 0.78 + rnd() * 0.2, e0 = 1.42 + rnd() * 0.1, e1 = -0.35 - rnd() * 0.3;
+    /** @type {V3[]} */ const rib = [[dx * 0.03, 0.02, dz * 0.03]];
+    for (let k = 1; k <= segs; k++) { // the rib: steep at the root, arching over to a drooping tip
+      const e = e0 + (e1 - e0) * ((k - 0.5) / segs), p = rib[k - 1], st = L / segs;
+      rib.push([p[0] + dx * Math.cos(e) * st, p[1] + Math.sin(e) * st, p[2] + dz * Math.cos(e) * st]);
+    }
+    for (let k = 1; k < segs; k++) { // joined leaflets: each spans one stretch of rib, the next starts where it ends (no gaps), longest near the middle
+      const t = (k + 0.5) / segs, u = (t - 0.1) / 0.9, len = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.7) * (1 - 0.25 * t) + 0.015, p = rib[k], q = rib[k + 1];
+      const fx = q[0] - p[0], fy = q[1] - p[1], fz = q[2] - p[2], fl = Math.hypot(fx, fy, fz) || 1, base = lerp3(dark, green, Math.min(1, t * 1.4)), tip = lerp3(green, light, t);
       for (const side of [-1, 1]) {
-        const tip = /** @type {V3} */ ([p[0] + sx * side * len + dx * len * 0.45, p[1] + len * 0.05, p[2] + sz * side * len + dz * len * 0.55]);
-        m.tri([p[0] - dx * wid * 0.5, p[1], p[2] - dz * wid * 0.5], [p[0] + dx * wid, p[1], p[2] + dz * wid], tip, c, c, edge, byHeight(0.6));
+        m.tri(p, q, [(p[0] + q[0]) / 2 + sx * side * len + (fx / fl) * len * 0.5, (p[1] + q[1]) / 2 - len * 0.32, (p[2] + q[2]) / 2 + sz * side * len + (fz / fl) * len * 0.5], base, base, tip, bend);
       }
     }
+  }
+  for (let i = 0; i < (hi ? 3 : 1); i++) { // fiddleheads: a short stalk rolled into a crozier at the top
+    const a = i * 2.2 + rnd(), [dx, dz] = dir(a), h = 0.2 + rnd() * 0.1, rc = 0.06, cx = dx * (0.05 + rc), cz = dz * (0.05 + rc), cyy = h;
+    /** @type {V3[]} */ const pts = [[dx * 0.02, 0.01, dz * 0.02], [dx * 0.04, h * 0.55, dz * 0.04]];
+    for (let k = 0; k <= 6; k++) { const th = (k / 6) * TAU * 0.85, r = rc * (1 - 0.6 * k / 6); pts.push([cx - dx * Math.cos(th) * r, cyy + Math.sin(th) * r, cz - dz * Math.cos(th) * r]); }
+    m.ribbon(pts, (t) => 0.034 - 0.014 * t, across(a), lerp3(dark, green, 0.5), light, bend);
   }
   return assemble({ ...o, kind: 'fern', geometry: m.build(), amp: 0.1, push: 0.12, reach: 0.7 });
 }
