@@ -5,6 +5,7 @@ import { ST } from './railwayhaltstages.js';
 import * as P from './railwayhaltplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { createRailwayhaltLife } from './railwayhaltlife.js';
 import { box, benchAt, drawPlatforms, drawShelter, drawOffice, drawSignalBox, drawBoard, drawCrossing, drawTrain } from './railwayhaltparts.js';
 
 const L = P.LOOK;
@@ -78,4 +79,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => P.railwayhaltColliders(),
+  life: createRailwayhaltLife,
 });
