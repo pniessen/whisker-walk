@@ -70,7 +70,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     part(head, ball(0.07), 0x1c1a22, 0, 0, 0);
     part(head, new THREE.ConeGeometry(0.03, 0.12, 4), 0x2a2830, 0, -0.01, 0.1).rotation.x = Math.PI / 2;
     root.add(wings);
-    for (const sx of [-1, 1]) { const w = part(wings, new THREE.BoxGeometry(0.3, 0.02, 0.2), 0x24222c, sx * 0.14, 0.12, -0.02); w.userData.side = sx; }
+    for (const sx of [-1, 1]) { const w = part(wings, new THREE.BoxGeometry(0.03, 0.12, 0.3), 0x24222c, sx * 0.1, 0.12, -0.04); w.userData.side = sx; }
     root.scale.setScalar(1.5);
     return /** @type {Figure} */ ({ root, head, extra: wings });
   }

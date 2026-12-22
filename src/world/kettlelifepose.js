@@ -54,12 +54,12 @@ export function smallBirdPose(/** @type {number} */ i, /** @type {number} */ T, 
   out.yaw = run >= 0 ? Math.PI / 2 : -Math.PI / 2;
   return out;
 }
-/** A raven on its rail corner at T with the cat `w` (0..1) noticed: it faces the geyser (the plan's side), preens, and when the cat comes close it lifts a little and settles again on the same spot. Fills { y, lift, yaw }. */
+/** A raven on its rail corner at T with the cat `w` (0..1) noticed: it faces the geyser (south, over the rail), preens, and when the cat comes close it lifts a little and settles again on the same spot. Fills { y, lift, yaw }. */
 export function ravenPose(/** @type {number} */ i, /** @type {number} */ T, /** @type {number} */ w, /** @type {{ y: number, lift: number, yaw: number }} */ out) {
   const hop = w > 0.2 ? Math.max(0, Math.sin(T * 2.2 + i * 1.3)) : 0; // lift-and-settle: a small hop up, never away
   out.lift = hop * w;
   out.y = RAIL_Y + 0.28 * hop * w;
-  out.yaw = Math.PI; // facing north, the geyser (-z)
+  out.yaw = 0; // facing south (+z): the big geyser is south of the deck, across the rail
   return out;
 }
 /** The ground birds' head: down pecking in short bursts, up when the cat is noticed. 0 is level, positive is down. */
