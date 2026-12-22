@@ -96,7 +96,9 @@ export function strataRock(/** @type {RockOpts} */ o) {
     }
     V.push(row);
   }
-  /** @type {number[]} */ const P = [], C = [], mid = [x, y0 + h * 0.45, z];
+  /** @type {number[]} */ const P = [];
+  /** @type {number[]} */ const C = [];
+  const mid = [x, y0 + h * 0.45, z];
   for (let j = 0; j < hs; j++) for (let i = 0; i < w; i++) {
     const a = V[j][i], b = V[j][(i + 1) % w], c = V[j + 1][i], d = V[j + 1][(i + 1) % w];
     pushTri(P, C, [a, c, b], mid);
@@ -132,7 +134,8 @@ export function barkTube(/** @type {TubeOpts} */ o) {
     }
     V.push(row);
   });
-  /** @type {number[]} */ const P = [], C = [];
+  /** @type {number[]} */ const P = [];
+  /** @type {number[]} */ const C = [];
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n; i++) {
     const a = V[j][i], b = V[j][(i + 1) % n], c = V[j + 1][i], d = V[j + 1][(i + 1) % n];
     const m = [0, (a.p[1] + c.p[1]) / 2, 0];
