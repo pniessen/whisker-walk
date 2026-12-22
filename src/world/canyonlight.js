@@ -29,15 +29,15 @@ export function lightShare(/** @type {{ bare?: boolean, rung?: number, name?: st
 export function wallLight(/** @type {number} */ hex, /** @type {readonly number[]} */ inward, /** @type {number} */ t) {
   const lit = inward[0] * SUN[0] + inward[2] * SUN[1]; // +1 facing the sun, -1 turned away
   const toward = lit > 0 ? mixHex(hex, 0xffd49a, 0.14 * lit) : mixHex(hex, 0x8a4a30, 0.1 * -lit); // away: the same red-brown, a little deeper (never grey or blue)
-  return shade(toward, (lit > 0 ? 1 + 0.04 * lit : 1 + 0.06 * lit) * (0.96 + 0.07 * Math.min(1, Math.max(0, t * 1.5 - 0.1))));
+  return shade(toward, (lit > 0 ? 1 + 0.04 * lit : 1 + 0.06 * lit) * (1 + 0.03 * Math.min(1, Math.max(0, t * 1.5 - 0.1))));
 }
 
 /** The pass as plain data: pools (round shade under a thing) and runs (the wall foot), the same every time. */
 export function lightPlan() {
   const pools = /** @type {{ x: number, z: number, r: number, a: number, hole: number }[]} */ ([]);
-  for (const k of P.canyonRocks()) pools.push({ x: k.x, z: k.z, r: 0.55 * k.s * 3.6, a: 0.78, hole: 0 });
-  for (const o of P.oleanders()) pools.push({ x: o.x, z: o.z, r: 0.5 * o.s * 3.8, a: 0.85, hole: 0 });
-  pools.push({ x: P.CISTERN.x, z: P.CISTERN.z, r: P.CISTERN.r + 1.4, a: 0.5, hole: P.CISTERN.r });
+  for (const k of P.canyonRocks()) pools.push({ x: k.x, z: k.z, r: 0.55 * k.s * 3.6, a: 0.4, hole: 0 });
+  for (const o of P.oleanders()) pools.push({ x: o.x, z: o.z, r: 0.5 * o.s * 3.8, a: 0.42, hole: 0 });
+  pools.push({ x: P.CISTERN.x, z: P.CISTERN.z, r: P.CISTERN.r + 1.4, a: 0.25, hole: P.CISTERN.r });
   const runs = /** @type {{ ax: number, az: number, bx: number, bz: number, nx: number, nz: number, n: number }[]} */ ([]);
   const loop = P.outline();
   loop.forEach((a, i) => {
