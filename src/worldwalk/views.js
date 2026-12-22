@@ -5,6 +5,9 @@ import { addPhrases, phrase } from '../clanphrases.js';
 import { LINES } from './words.js';
 import { landsOn } from '../landsflag.js';
 import { LAND_LINES } from '../maplandwords.js';
+import { landscapeOn } from '../landscapeflag.js';
+import { listRowHtml, lastPlaceHtml } from './listrow.js';
+import { groupedListHtml } from './regionlist.js';
 
 addPhrases(LINES);
 addPhrases(LAND_LINES);
@@ -48,16 +51,10 @@ export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasSce
  * place she stands at is the first row and a big button above the rows goes straight back to it (the same data-dr-place button).
  */
 export function listHtml(/** @type {import('./model.js').WalkModel} */ model, { first = false } = {}) {
+  if (landscapeOn()) return groupedListHtml(model, { first });
   const hereStop = first ? model.stops.find((s) => s.selected && s.open) : undefined;
   const stops = hereStop ? [hereStop, ...model.stops.filter((s) => s !== hereStop)] : model.stops;
-  const rows = stops.map((s) => {
-    const sid = escapeHtml(s.id);
-    const here = s.selected && s.open;
-    const line = s.open ? (here ? phrase('wwm.today') : '') : (s.mapLine || s.line || phrase('wwm.locked'));
-    return `<li><button type="button" class="wwm-row${s.open ? '' : ' shut'}${here ? ' here' : ''}" ${s.open ? 'data-dr-place' : 'data-wwm-show'}="${sid}"><span class="wwm-row-pin" aria-hidden="true">${s.open ? (here ? '🐾' : '▸') : '🔒'}</span>`
-      + `<span class="wwm-row-name">${escapeHtml(s.name)}</span>${line ? `<small>${escapeHtml(line)}</small>` : ''}</button></li>`;
-  });
-  const last = hereStop ? `<button type="button" class="wwm-lastplace" data-dr-place="${escapeHtml(hereStop.id)}">🐾 ${escapeHtml(phrase('wwm.lastplace'))}: ${escapeHtml(hereStop.name)}</button>` : '';
+  const last = lastPlaceHtml(hereStop);
   return `<div class="wwm-list" role="dialog" aria-labelledby="wwm-list-title"><div class="wwm-list-head"><h3 id="wwm-list-title">${escapeHtml(phrase('wwm.list.title'))}</h3>`
-    + `<button type="button" class="wwm-x" data-wwm-list-close aria-label="${escapeHtml(phrase('wwm.list.back'))}">✕</button></div>${last}<ul>${rows.join('')}</ul></div>`;
+    + `<button type="button" class="wwm-x" data-wwm-list-close aria-label="${escapeHtml(phrase('wwm.list.back'))}">✕</button></div>${last}<ul>${stops.map(listRowHtml).join('')}</ul></div>`;
 }

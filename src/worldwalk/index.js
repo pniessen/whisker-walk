@@ -18,6 +18,7 @@ import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
 import { note } from '../diagnostics.js';
+import { tourSeam } from '../tourflag.js';
 import './worldwalk.css';
 
 /** @typedef {import('../types/save.js').State} State */
@@ -250,6 +251,7 @@ export function createWalkMap(deps) {
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
+    if (t.hasAttribute('data-wwm-tour')) { setList(false); tourSeam.open?.(); return; }
     if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
   /** The Lands list and a land's card (lands.js, a lazy chunk; src/landsflag.js): drawn into the list and card slots. */
