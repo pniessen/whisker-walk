@@ -7,10 +7,14 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
 import { createWindislePlants } from './windisleplants.js';
+import { addRockBark } from './windislerock.js'; import { addWorks } from './windisleworks.js';
+import { addBirdsAndInsects as addBirds } from './windislebirds.js';
+import { addLight } from './windislelight.js';
+
 
 /** The life, with the island's big plants (the nature kit's pines and thorn scrub) beside it: they come and go with it, and move on its clock. */
 function createLifeAndPlants(/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) {
-  const life = createWindisleLife(ctx), plants = createWindislePlants(ctx);
+  const life = addLight(addWorks(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ctx), plants = createWindislePlants(ctx);
   ctx.scene.add(plants.object); // beside the life, not in its group (that holds the animals only)
   return {
     ...life,
@@ -104,5 +108,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: createLifeAndPlants,
+  life: createLifeAndPlants, // the life, plus the layered rock and weathered wood (windislerock.js), the kit's birds and insects (windislebirds.js), the works (windisleworks.js), and the sun's side and soft shade (windislelight.js)
 });

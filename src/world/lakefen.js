@@ -57,15 +57,16 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       { edge: P.LAKEFEN_BOUNDS.maxZ, extend: 14, decks: P.LAKE.decks, waters: [P.LAKE] });
     const waters = P.lakefenWaters();
     const opts = { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters };
-    const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
+    const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water, foamStrength: 0.18 } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
     for (const f of waterFx) scene.add(f.mesh);
-    const M = K.lakefenMaterials();
+    const M = K.lakefenMaterials(water.quality);
     const kit = K.createKit('lakefen');
-    for (const t of P.ringTrees()) (t.kind === 'pine' ? K.pine : K.willow)(kit, M, t.x, t.z, t.s, t.hue);
+    const kitTrees = new Set(ST.b ? P.kitSpruces(water.quality).map((k) => `${k.t.x},${k.t.z}`) : []); // the spruces the nature kit draws (stage b); the others, and every one on LITE, stay cone-and-ball
+    for (const t of P.ringTrees()) if (!kitTrees.has(`${t.x},${t.z}`)) (t.kind === 'pine' ? K.pine : K.willow)(kit, M, t.x, t.z, t.s, t.hue);
     K.jetty(kit, M, P.JETTY);
     K.boardwalk(kit, M, P.BOARDWALK);
     for (const m of kit.meshes()) scene.add(m);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality, water.reducedMotion ?? false);
     return {
       name: P.LAKEFEN_NAME,
       bounds: { ...P.LAKEFEN_BOUNDS },
@@ -89,7 +90,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...LIGHT },
       evening: true, // the walk's one switch for "no weather": dusk is the place's own light
       strayCap: 0,
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
   });
 }

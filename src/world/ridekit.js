@@ -15,7 +15,7 @@ import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 /** @typedef {(...a: unknown[]) => unknown} Hook */
 /** @typedef {{ update?: Hook, late?: Hook, jump?: Hook, pawKind?: Hook, canBoard?: Hook, groundSpot?: Hook, setDown?: () => XZ | null, riding?: { id: string } | null }} Fair */
 /** @typedef {{ perched?: unknown, perchHold?: unknown, leaping?: boolean, idleTime?: number, fair?: Fair | null }} Session */
-/** @typedef {{ perchY?: number, inputActive?: boolean, inputDirection: () => XZ }} Rider */
+/** @typedef {{ perchY?: number, inputActive?: boolean, inputDirection: () => XZ, halt?: () => void }} Rider */
 /** The seat frame: pulled out and up from the walk's own camera (camOut, camUp, lead, lookY, floor), or, when `view` is given, a view of the ride's own (eye and target).
  * @typedef {{ camOut?: number, camUp?: number, camEase: number, lead?: number, lookY?: number, floor?: number | null, view?: ((eye: Pt, look: Pt) => void) | null }} RideFrame */
 
@@ -220,6 +220,21 @@ export function createPathRider(ctx, def) {
       else if (w.kind === 'offer') w.act?.();
       else { wantOff = true; const line = def.hopWait?.(ride); if (line) def.say?.(line); } // never a press met with nothing
       return w.kind;
+    },
+    /** Set her down on `spot` at once, with no jump (a ride that hides it behind its own fade: "Back to the lodge"). false when she was not riding. */
+    setHome(/** @type {XZ} */ spot) {
+      if (!riding || !session || !lastCat || !lastPlayer) return false;
+      riding = false;
+      wantOff = false;
+      setDownAt = spot;
+      session.perched = null;
+      session.perchHold = null;
+      if (session.fair) session.fair.riding = null;
+      lastCat.position.set(spot.x, ground(spot.x, spot.z), spot.z);
+      lastPlayer.perchY = 0;
+      lastPlayer.halt?.();
+      def.onOff?.(false);
+      return true;
     },
     /** The area life's own frame; installs the hooks the first time. */
     frame(/** @type {number} */ dt, /** @type {Camera | null | undefined} */ view, /** @type {Session | null | undefined} */ s) {

@@ -1,6 +1,6 @@
 // Gull Crater Isle, the big plants (beauty pass): the island's 22 trees as the nature kit's windswept sea-pines (makeTreeCrown, conifer) and blossoming thorn scrub (makeShrub), in two instanced draws.
 // They stand exactly where the plan's trees() are (the colliders in islandColliders() are those same spots), so nothing new is solid. Real company: salt-wind pines and blackthorn/hawthorn scrub are what
-// grows on a cool, gull-nested island. Seeded only (hash01 of the place). Made with the life (which knows the quality tier and reduced motion); LOW draws about half, LITE draws the old plain trees
+// grows on a cool, gull-nested island. Seeded only (hash01 of the place). Made with the life (which knows the quality tier and reduced motion); every tree is drawn on every setting (kit keep: all; LOW in the kit's cheap shape), crowns shade through the kit's stand-in (shadow), LITE draws the old plain trees
 // (merged, one mesh) so no trunk's collider is left bare. Part of the lazy stage (windislestageb.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -49,8 +49,8 @@ export function createWindislePlants(/** @type {{ tier?: import('./natureplantba
     return { object: group, update() {}, dispose() { plain.geometry.dispose(); }, stats: { draws: 1, triangles: 0 } };
   }
   const plan = plantPlan();
-  const pines = makeTreeCrown({ kind: 'conifer', placements: plan.pines, colours: PINES, trunk: BARK, seed: 5, tier, reducedMotion });
-  const scrub = makeShrub({ blossom: true, placements: plan.scrub, colours: SCRUB, seed: 6, tier, reducedMotion });
+  const pines = makeTreeCrown({ kind: 'conifer', placements: plan.pines, colours: PINES, trunk: BARK, seed: 5, tier, reducedMotion, keep: 'all', shadow: true });
+  const scrub = makeShrub({ blossom: true, placements: plan.scrub, colours: SCRUB, seed: 6, tier, reducedMotion, keep: 'all', shadow: true });
   group.add(pines.object, scrub.object);
   return {
     object: group,
