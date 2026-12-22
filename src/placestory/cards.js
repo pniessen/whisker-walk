@@ -225,16 +225,40 @@ export const STORY_CARDS = {
     preview: 'The tea-house cat points up the long hill. A young fox sits on the path, shy of the way up, and a tea tray waits in the yard.',
     done: ['The tea has reached the top, the hidden grove is found, and the young fox is no longer shy.'],
   },
+  // Three Hellos (Geyser Basin, ?kettle=1): walk-scoped, so the card is the same at every start.
+  kettle: {
+    title: 'Three Hellos',
+    preview: 'Ranger Ivy waves from the hut door. The big geyser goes when three small vents have all said hello.',
+    done: ['The three vents said hello, and the big one went up, warm and puffy.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
+  },
+  // The Slow Afternoon (Lavender Valley, ?lavender=1): walk-scoped, so the card is the same at every start.
+  lavender: {
+    title: 'The Slow Afternoon',
+    preview: 'The lavender picker waves from the rows. The hive is empty, and the bees have wandered off.',
+    done: ['The bees are back in the rows, and the bell rings from the village.'],
   },  // The Bell Has No Rope (Cenote Pueblo, ?cenote=1): walk-scoped, so the card is the same at every start.
   cenote: {
     title: 'The Bell Has No Rope',
     preview: 'Miel, the old village cat, sits by the bell on its post. The bell has lost its rope.',
     done: ['The bell has its cord, and it rings.'],
+  },
+  // The Balloon Morning (Chimney Valley, ?chimneyvale=1): walk-scoped, so the card is the same at every start.
+  chimneyvale: {
+    title: 'The Balloon Morning',
+    preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
+    done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
+  },
+  // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
+  paris: {
+    title: 'Zinc\'s Postcards',
+    preview: 'Zinc, the booksellers\' cat, wakes by the last green box. The wind has blown the day\'s postcards away.',
+    done: ['The postcards are home, the lamps are lit, and Zinc has stamped your card.'],
   },
   // Four Floats (Gull Crater Isle, ?windisle=1): walk-scoped, so the card is the same at every start.
   windisle: {

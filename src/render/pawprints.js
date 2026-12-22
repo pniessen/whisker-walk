@@ -129,7 +129,7 @@ export const AREA_RULES = Object.freeze({
   snowville: Object.freeze({ ground: 'snow', path: 'snow', strip: null, stride: 1.3 }),
 });
 
-// THE BIRTHDAY'S GLITTER (2026-11-21; src/ui/party.js birthdayPartyOn). While
+// THE BIRTHDAY'S GLITTER (src/ui/party.js birthdayPartyOn). While
 // the party is on, the same ring lays glittering prints on any dry ground in
 // any place, the den too, in place of the ordinary ones: party colours that
 // glow a little, with twinkling specks, fading after a few seconds. Still the

@@ -172,10 +172,20 @@ export const PLACE_STORIES = {
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
+  // The Slow Afternoon (Lavender Valley, a dev-switch world: ?lavender=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  lavender: {
+    module: 'src/placestory/lavender/index.js',
+    load: () => import('./lavender/index.js'),
+  },
   // The Creek Runs (Wattle Creek, a dev-switch world: ?wattle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card.
   wattle: {
     module: 'src/placestory/wattle/index.js',
     load: () => import('./wattle/index.js'),
+  },
+  // Three Hellos (Geyser Basin, a dev-switch world: ?kettle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  kettle: {
+    module: 'src/placestory/kettle/index.js',
+    load: () => import('./kettle/index.js'),
   },
   // The Jar in the Thread Garden (Silverleaf, a dev-switch world: ?silverleaf=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   silverleaf: {
@@ -186,6 +196,11 @@ export const PLACE_STORIES = {
   cenote: {
     module: 'src/placestory/cenote/index.js',
     load: () => import('./cenote/index.js'),
+  },
+  // Zinc's Postcards (The Zinc Quays, a dev-switch world: ?paris=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  paris: {
+    module: 'src/placestory/paris/index.js',
+    load: () => import('./paris/index.js'),
   },
   // The Drying Day (Fjord Harbour, a dev-switch world: ?fjord=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   fjord: {
@@ -246,6 +261,11 @@ export const PLACE_STORIES = {
   sunreed: {
     module: 'src/placestory/sunreed/index.js',
     load: () => import('./sunreed/index.js'),
+  },
+  // The Balloon Morning (Chimney Valley, a dev-switch world: ?chimneyvale=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  chimneyvale: {
+    module: 'src/placestory/chimneyvale/index.js',
+    load: () => import('./chimneyvale/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

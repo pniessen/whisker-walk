@@ -1,4 +1,4 @@
-// The home-screen party while a gift event is on (the birthday, 2026-11-21;
+// The home-screen party while a gift event is on (the birthday;
 // src/giftevents.js): a banner over her cat, balloons floating round it, and
 // confetti bursts. Plain DOM and CSS (style.css, "The birthday party"),
 // nothing drawn in WebGL. Pink stays Start's alone: the banner is navy and

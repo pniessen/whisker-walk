@@ -2,6 +2,7 @@
 // the signposts at both ends, the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?chimneyvale=1 in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0'); // (Cenote Pueblo and Sunreed are on for everyone: off here so the Sunlands hold no island)
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load(alone('?cenote=0&sunreed=0&hillpath=0')); // (Cenote Pueblo and Sunreed are on for everyone: off here so the Sunlands hold no island)
     expect(gw.GATEWAY_ENDS.chimneyvale).toBeUndefined();
     expect((gw.GATEWAY_ENDS.seaside ?? []).map((e) => e.id)).not.toContain('seaside-chimneyvale');
     expect(wm.LAYOUT.chimneyvale).toBeUndefined();
@@ -49,7 +50,7 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
   });
 
   it('the 3-D map keeps today\'s land: the same grid and pan outline as without the island', async () => {
-    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone since main; off here so the pan outline is the coast's alone)
+    await load(alone('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0')); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone since main; off here so the pan outline is the coast's alone)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });
@@ -57,7 +58,7 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
 
 describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   it('takes the Sunlands\' extra slot, clear of every place, with a land colour, an icon, a region and a road from the Seaside; open after two Seaside walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?chimneyvale=1&cenote=0&sunreed=0'); // (Cenote Pueblo and Sunreed are on for everyone: off here so the Sunlands hold Chimney Valley alone)
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?chimneyvale=1&cenote=0&sunreed=0&hillpath=0')); // (Cenote Pueblo and Sunreed are on for everyone: off here so the Sunlands hold Chimney Valley alone)
     const [x, y] = wm.LAYOUT.chimneyvale;
     expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[6]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['chimneyvale']);
@@ -83,7 +84,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('the road keeps clear of the places it passes (the Reef, the Lighthouse, the Docks, Cenote Pueblo)', async () => {
-    const { wm } = await load('?chimneyvale=1&cenote=1');
+    const { wm } = await load(alone('?chimneyvale=1&cenote=1'));
     const road = wm.GATEWAYS.find((g) => g.id === 'seaside-chimneyvale')?.road ?? [];
     const bez = (/** @type {number} */ t) => { const u = 1 - t; return [0, 1].map((i) => u ** 3 * road[0][i] + 3 * u * u * t * road[1][i] + 3 * u * t * t * road[2][i] + t ** 3 * road[3][i]); };
     for (let t = 0.1; t < 0.9; t += 0.05) {
@@ -95,7 +96,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('the Seaside has a named signpost to it (beside Cenote Pueblo\'s, in one list), the valley a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?chimneyvale=1&cenote=1');
+    const { gw, CATALOG } = await load(alone('?chimneyvale=1&cenote=1'));
     const ends = gw.liveEndsFor('seaside', CATALOG);
     expect(ends.find((e) => e.id === 'seaside-chimneyvale')).toMatchObject({ to: 'chimneyvale', look: 'signpost', sign: true, x: -14, z: 45, faces: 'south' });
     expect(ends.map((e) => e.id).sort()).toEqual(['seaside-cenote', 'seaside-chimneyvale', 'seaside-docks', 'seaside-lighthouse']);
@@ -112,12 +113,12 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('is gone with the switch: no signpost, no way back', async () => {
-    const { gw, CATALOG } = await load('?cenote=1');
+    const { gw, CATALOG } = await load(alone('?cenote=1'));
     expect(gw.liveEndsFor('seaside', CATALOG).map((e) => e.id).sort()).toEqual(['seaside-cenote', 'seaside-docks', 'seaside-lighthouse']);
   });
 
   it('is a stop of the 3-D map joined to the Seaside; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?chimneyvale=1');
+    const { CATALOG, model, graph } = await load(alone('?chimneyvale=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'chimneyvale');
     const sav = m.stops.find((s) => s.id === 'seaside');
@@ -139,7 +140,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('the 3-D land reaches the island: the grid is longer, the pan outline has a spur south, the island stands above the sea and so does the causeway', async () => {
-    const { wm } = await load('?chimneyvale=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here so the spur is Chimney Valley's alone)
+    const { wm } = await load(alone('?chimneyvale=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0')); // (Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here so the spur is Chimney Valley's alone)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND.length).toBe(t.COAST.length + 4);
     const [cx, cz] = [wm.LAYOUT.chimneyvale[0] * 0.1, wm.LAYOUT.chimneyvale[1] * 0.1];
@@ -152,7 +153,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?chimneyvale=1');
+    await load(alone('?chimneyvale=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

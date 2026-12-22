@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Zinc Quays slice 3: the story (Zinc's Postcards), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Zinc Quays slice 3 (the story). The built place with its life and the layout page's clear-day light, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Zinc and his postcard picture, the postcards by the towpath and the bridge, the box with its cards, the loaf, the pigeon on the zinc roof, the four lamps, Zinc at the carousel and the stamp.
+     Driven by tools/verify/paris-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadParisStages } from '/src/world/parisstages.js';
+  import { build } from '/src/world/paris.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/paris/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadParisStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+  const life = area.life({ scene, ground: area.ground });
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { paris: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0 };
+  await loadPlaceStory('paris', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'paris', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for paris');
+  const { running } = await import('/src/placestory/paris/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    story.update(dt, (clock += dt), cat.position);
+    life.update(dt, clock, cat.position, camera, null);
+    for (const w of area.waterFx) w.update?.(clock);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const carryTo = (name, p) => { const id = `story-paris-${name}`, it = things.get(id); put(it.mesh.position); mouth.held = { id }; toward(p); wait(0.3); };
+  const zinc = SR.ZINC_AT, box = SR.BOX, foot = SR.FOOT, ride = SR.RIDE_AT;
+  const nearBox = { x: zinc.x - 0.6, z: zinc.z + 0.5 };
+  const SHOTS = {
+    'arrival': () => { // Zinc asleep by the last box, the postcard picture over his head
+      fixed = null;
+      catAt({ x: zinc.x - 4.2, z: zinc.z + 1.6 }, zinc, 0.5);
+      cam([zinc.x - 2.2, gy(zinc.x, zinc.z) + 1.7, zinc.z + 3.6], [zinc.x + 0.2, gy(zinc.x, zinc.z) + 1.0, zinc.z - 0.6], false);
+    },
+    'hello': () => { // she says hello: Zinc wakes, the first postcard lies out on the towpath
+      fixed = null;
+      catAt({ x: zinc.x - 1.1, z: zinc.z + 1.0 }, zinc, 0.3);
+      press(); wait(0.8);
+      cam([zinc.x - 2.0, gy(zinc.x, zinc.z) + 1.5, zinc.z + 3.0], [zinc.x - 0.2, gy(zinc.x, zinc.z) + 0.9, zinc.z - 0.4], false);
+    },
+    'card-towpath': () => { // the first postcard on the towpath, its picture over it
+      fixed = null;
+      const c = SR.CARD_AT[0];
+      catAt({ x: c.x + 1.8, z: c.z + 1.2 }, c, 0.6);
+      cam([c.x + 2.6, gy(c.x, c.z) + 1.5, c.z + 2.2], [c.x - 0.2, gy(c.x, c.z) + 0.7, c.z - 0.4], false);
+    },
+    'card-in': () => { // the postcard put in the box
+      fixed = null;
+      carryTo('card0', box);
+      catAt(nearBox, box, 0.3); press(); wait(1.2);
+      cam([zinc.x - 2.4, gy(zinc.x, zinc.z) + 1.6, zinc.z + 3.0], [box.x - 0.2, gy(box.x, box.z) + 1.0, box.z + 0.6], false);
+    },
+    'card-cafe': () => { // the second postcard by a cafe table
+      fixed = null;
+      const c = SR.CARD_AT[1];
+      catAt({ x: c.x - 2.8, z: c.z + 2.4 }, c, 0.6);
+      cam([c.x - 5.4, gy(c.x, c.z) + 2.4, c.z + 5.4], [c.x - 0.4, gy(c.x, c.z) + 0.6, c.z - 0.2]);
+    },
+    'cards-home': () => { // all three postcards in the box
+      fixed = null;
+      for (const n of ['card1', 'card2']) { carryTo(n, box); catAt(nearBox, box, 0.3); press(); wait(0.6); }
+      cam([zinc.x - 2.4, gy(zinc.x, zinc.z) + 1.6, zinc.z + 3.0], [box.x - 0.2, gy(box.x, box.z) + 1.0, box.z + 0.6], false);
+    },
+    'loaf': () => { // the long loaf by the bakery door, its picture over it
+      fixed = null;
+      const l = SR.LOAF_AT;
+      catAt({ x: l.x + 2.2, z: l.z - 3.2 }, l, 0.6);
+      cam([l.x + 3.4, gy(l.x, l.z) + 2.4, l.z - 6.2], [l.x - 0.4, gy(l.x, l.z) + 0.9, l.z + 0.4]);
+    },
+    'pigeon-waits': () => { // the foot of the zinc roof, the pigeon high on the terrace
+      fixed = null;
+      catAt({ x: foot.x - 3, z: foot.z - 4 }, foot, 0.6);
+      cam([foot.x - 3.6, gy(foot.x, foot.z) + 1.4, foot.z - 6.6], [foot.x, gy(foot.x, foot.z) + 3.6, foot.z + 3.2], false);
+    },
+    'pigeon-fed': () => { // the loaf set down, the pigeon fluttered down to it
+      fixed = null;
+      carryTo('loaf', foot);
+      catAt({ x: foot.x - 1.6, z: foot.z - 0.6 }, foot, 0.3); press(); wait(2.4);
+      cam([foot.x - 3.8, gy(foot.x, foot.z) + 1.9, foot.z - 4.2], [foot.x + 0.6, gy(foot.x, foot.z) + 0.6, foot.z + 0.6]);
+    },
+    'lamps': () => { // on the bridge, the lamps lighting one after another
+      fixed = null;
+      for (const l of SR.LAMPS.slice(0, 2)) { catAt({ x: l.x + 0.4, z: l.z }, { x: l.x, z: l.z - 5 }, 0.2); }
+      wait(2.8);
+      cam([SR.LAMPS[0].x - 4.6, 3.4, SR.LAMPS[0].z + 6], [SR.LAMPS[1].x, 2.2, SR.LAMPS[1].z - 6]);
+    },
+    'bridge-lit': () => { // all four lamps lit, the bridge from the garden end, Zinc already across
+      fixed = null;
+      for (const l of SR.LAMPS) catAt({ x: l.x + 0.4, z: l.z }, { x: l.x, z: l.z - 5 }, 0.2);
+      wait(3);
+      cam([13.2, 2.4, -20], [10, 2.4, 2]);
+    },
+    'ride': () => { // Zinc waits by the carousel; she sits with him and the stamp floats up
+      fixed = null;
+      catAt({ x: ride.x + 1.9, z: ride.z + 0.9 }, ride, 0.5);
+      press(); wait(2);
+      cam([ride.x - 0.4, gy(ride.x, ride.z) + 1.8, ride.z + 4.6], [ride.x + 0.6, gy(ride.x, ride.z) + 1.3, ride.z - 0.4], false);
+    },
+    'told': () => { // afterwards: Zinc beside the carousel, the stamp over him
+      fixed = null; wait(3);
+      cam([ride.x + 6.4, gy(ride.x, ride.z) + 3, ride.z + 6.4], [ride.x - 2.2, gy(ride.x, ride.z) + 1.1, ride.z - 1.2]);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'paris', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>

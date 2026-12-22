@@ -22,7 +22,7 @@ vi.stubGlobal('document', {
 const { createPawPrints, GLITTER_PRINTS, GLITTER_LIFE } = await import('../src/render/pawprints.js');
 const { createPartyBalloons, BALLOON_COUNT, STRING_LEN } = await import('../src/render/partyballoons.js');
 const { birthdayPartyOn } = await import('../src/ui/party.js');
-const { BIRTHDAY_EVENT } = await import('../src/giftevents.js');
+const { BIRTHDAY_EVENT, setEventWindow } = await import('../src/giftevents.js');
 const { build: buildNeighborhood } = await import('../src/world/neighborhood.js');
 const { build: buildRiver } = await import('../src/world/river.js');
 const { createContactShadows } = await import('../src/render/contactshadows.js');
@@ -40,9 +40,10 @@ function walkScene(build) {
   return { scene, areaData };
 }
 
+setEventWindow(BIRTHDAY_EVENT, [2000, 1, 2]);
 const withEvent = (on) => ({ hasEvent: (id) => on && id === BIRTHDAY_EVENT });
-const BIRTHDAY = new Date(2026, 10, 21, 16, 0);
-const AFTER = new Date(2026, 10, 23, 9, 0);
+const BIRTHDAY = new Date(2000, 0, 1, 16, 0);
+const AFTER = new Date(2000, 0, 3, 9, 0);
 
 // The drawables a module added to a scene.
 function added(scene, before) {

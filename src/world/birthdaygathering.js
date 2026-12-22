@@ -1,4 +1,4 @@
-// The birthday Gathering on the island (2026-11-21): cats of all five clans in
+// The birthday Gathering on the island: cats of all five clans in
 // a ring facing the Watch Rock, a leader on the rock announcing her birthday,
 // a very big cake with 11 candles below the rock, and the candles blown out
 // once a day. src/birthday.js decides when; this file is what she sees. Only
