@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import * as P from './graniteplan.js';
 import { hash01 } from './hashmath.js';
+import * as K from './hollowkit.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const SIDES = 16; // flutes: every second one is a groove
 const RIDGE = 0x9c5436, GROOVE = 0x47231a, CHAR = 0x3a2218, SUN = 0xae6642;
@@ -40,6 +42,22 @@ export function giantTrunk(/** @type {{ x: number, z: number, r: number, h: numb
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   geo.computeVertexNormals();
   return geo;
+}
+
+/** The kit's seed for the crowns, and which giants it leaves out on this setting (LOW keeps about half by the kit's own rule: hash01 of the place with seed + 91; LITE keeps none). Those keep the old three cones, so every giant has a crown everywhere. */
+export const KIT_SEED = 2;
+export function giantsWithoutKitCrown(/** @type {'high' | 'low' | 'lite'} */ tier) {
+  if (tier === 'high') return [];
+  return P.GROVE.filter((g) => tier === 'lite' || !(hash01(g.x, g.z, KIT_SEED + 91) < 0.5));
+}
+
+/** The old crown (three stacked cones, painted) for the given giants, as one non-indexed painted piece; null when there are none. */
+export function oldCrownGeometry(/** @type {{ x: number, z: number, h: number }[]} */ list) {
+  /** @type {THREE.BufferGeometry[]} */ const parts = [];
+  list.forEach((g, i) => {
+    [[g.h - 1.5, 4.4, 8], [g.h + 3.2, 3.3, 7], [g.h + 7, 2.1, 6]].forEach(([y, r, h], k) => parts.push(K.paint(K.place(new THREE.ConeGeometry(r, h, 8, 1, true), g.x, y, g.z), 0x2d5a36, i * 0.2 + k * 0.15)));
+  });
+  return parts.length ? mergeGeometries(parts) : null;
 }
 
 /** One crown per giant, on the trunk's top half: { x, z, y, scale, yaw }. A crown is 5 m at scale 1, tiers from 0.9 m up, so the top lands a little above the trunk's. */

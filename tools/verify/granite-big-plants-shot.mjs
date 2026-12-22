@@ -10,7 +10,7 @@ import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/ch
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const [out = 'tools/verify/granite-big-plants-pics/after', only, dims = '1280x800', tag = 'after'] = process.argv.slice(2);
-const query = tag === 'before' ? '?before=1' : '';
+const query = process.argv[6] ? `?tier=${process.argv[6]}` : '';
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));

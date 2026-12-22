@@ -973,8 +973,8 @@ describe('Granite Valley: the big plants (beauty pass, 2026-12-21): fluted giant
     const hi = crownOf('high'), lo = crownOf('low'), lite = crownOf('lite');
     expect(hi.stats.count).toBe(6);
     expect(lo.stats.count).toBeLessThanOrEqual(3);
-    expect(lo.stats.trianglesEach * lo.stats.count).toBeLessThanOrEqual((hi.stats.trianglesEach * hi.stats.count) / 2); // drawn triangles: fewer per crown and fewer crowns
-    expect(tris(lite.object)).toBe(0);
+    expect(lo.stats.trianglesEach * lo.stats.count).toBeLessThanOrEqual((hi.stats.trianglesEach * hi.stats.count) / 2); // the kit's own drawn triangles: fewer per crown and fewer crowns
+    expect(lite.stats.count).toBe(0); // the kit draws none on LITE; the old crowns stand in (next row)
     lite.update(5, { x: 0, z: 0 }); lite.dispose(); // safe to call
     const still = crownOf('high', true), uni = still.object.children[0].material.userData.plantUniforms;
     still.update(1, { x: 30, z: 20 }); const t1 = uni.uTime.value;
@@ -982,6 +982,28 @@ describe('Granite Valley: the big plants (beauty pass, 2026-12-21): fluted giant
     const live = crownOf('high', false), u2 = live.object.children[0].material.userData.plantUniforms;
     live.update(1); live.update(9); expect(u2.uTime.value).toBe(9); // moving: driven by the walk's clock
     for (const c of [hi, lo, still, live]) c.dispose();
+  });
+  it('counts six crowns on HIGH, LOW and LITE: the kit\'s where it draws, the old three cones for every giant it leaves out', () => {
+    const crowned = (tier) => {
+      const c = crownOf(tier), left = GI.giantsWithoutKitCrown(tier).length;
+      const old = c.object.children.find((m) => m.name === 'granite:oldcrowns');
+      if (old) expect(old.geometry.attributes.position.count / 3).toBe(left * 3 * 8); // three open 8-sided cones per giant the kit left out
+      else expect(left).toBe(0);
+      const total = c.stats.count + left;
+      c.dispose();
+      return total;
+    };
+    expect(crowned('high')).toBe(6);
+    expect(crowned('low')).toBe(6);
+    expect(crowned('lite')).toBe(6);
+    expect(GI.giantsWithoutKitCrown('high')).toHaveLength(0);
+    expect(GI.giantsWithoutKitCrown('lite')).toHaveLength(6);
+    const lo = crownOf('low'), lite = crownOf('lite');
+    expect(lo.object.children.filter((m) => m.name === 'granite:oldcrowns')).toHaveLength(GI.giantsWithoutKitCrown('low').length ? 1 : 0);
+    expect(lite.object.children.filter((m) => m.name === 'granite:oldcrowns')).toHaveLength(1);
+    expect(tris(lite.object)).toBeGreaterThan(0);
+    expect(tris(lite.object)).toBeLessThanOrEqual(6 * 3 * 8); // six old crowns, three open 8-sided cones each
+    lo.dispose(); lite.dispose();
   });
   it('stays out of the start-up code: the crown file is only imported by the life stage, the trunk by the place\'s stage', () => {
     expect(readSource('src/world/granitelive.js')).toMatch(/granitegiantlife\.js/);
