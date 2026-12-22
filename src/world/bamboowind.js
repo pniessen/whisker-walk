@@ -8,12 +8,12 @@ import * as THREE from 'three';
 /** Which meshes sway and how: `amp` metres at 10 m up (grows with the square of height), `from` the height the sway starts, `flutter` the extra shiver of hanging leaves, `speed` a multiplier on the gust's pace. */
 export const WIND = Object.freeze({
   meshes: Object.freeze({
-    'bamboo:culms': { amp: 0.3, from: 1.0, flutter: 0, speed: 1, crown: false },
-    'bamboo-rb:bark': { amp: 0.3, from: 1.0, flutter: 0, speed: 1, crown: false },
-    'bamboo-bp:culms': { amp: 0.3, from: 1.0, flutter: 0, speed: 1, crown: false },
-    'bamboo-bp:leaves': { amp: 0.3, from: 1.0, flutter: 0.05, speed: 1, crown: true },
-    'bamboo:leaves': { amp: 0.3, from: 1.0, flutter: 0.04, speed: 1, crown: true },
-    'bamboo:reeds': { amp: 0.09, from: 0.15, flutter: 0, speed: 1.6, crown: false },
+    'bamboo:culms': { amp: 0.3, from: 1.0, flutter: 0, speed: 1, crown: false, lin: true },
+    'bamboo-rb:bark': { amp: 0.3, from: 1.0, flutter: 0, speed: 1, crown: false, lin: true },
+    'bamboo-bp:culms': { amp: 0.3, from: 1.0, flutter: 0, speed: 1, crown: false, lin: true },
+    'bamboo-bp:leaves': { amp: 0.3, from: 1.0, flutter: 0.05, speed: 1, crown: true, lin: true },
+    'bamboo:leaves': { amp: 0.3, from: 1.0, flutter: 0.04, speed: 1, crown: true, lin: true },
+    'bamboo:reeds': { amp: 0.09, from: 0.15, flutter: 0, speed: 1.6, crown: false, lin: false },
   }),
   /** Meshes the LOW rung leaves still. */
   lowStill: Object.freeze(['bamboo:reeds']),
@@ -24,8 +24,8 @@ export const WIND = Object.freeze({
 });
 
 /** The sway's offset, in metres, for a point at height `y` at (x, z) at time `T` (the shader does the same sums; a test reads this one). */
-export function swayAt(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ T, /** @type {{ amp: number, from: number, speed: number }} */ o) {
-  const k = Math.max(0, y - o.from) / 10, bend = k * k * o.amp, ph = (x * WIND.dir[0] + z * WIND.dir[1]) * 0.1, t = T * o.speed;
+export function swayAt(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ T, /** @type {{ amp: number, from: number, speed: number, lin: boolean }} */ o) {
+  const k = Math.max(0, y - o.from) / 10, bend = (o.lin ? k : k * k) * o.amp, ph = (x * WIND.dir[0] + z * WIND.dir[1]) * 0.1, t = T * o.speed;
   const g = 0.45 + 0.55 * Math.sin(t * 0.6 - ph) * Math.sin(t * 0.23 - ph * 0.4 + 1) + 0.2 * Math.sin(t * 1.7 - ph * 2.5);
   return { dx: WIND.dir[0] * bend * g, dz: WIND.dir[1] * bend * g };
 }
@@ -42,7 +42,7 @@ uniform float uWindT;`)
 {
   float t = uWindT * ${o.speed.toFixed(2)};
   float k = max(transformed.y - ${o.from.toFixed(2)}, 0.0) / 10.0;
-  float bend = k * k * ${o.amp.toFixed(3)};
+  float bend = ${o.lin ? 'k' : 'k * k'} * ${o.amp.toFixed(3)};
   float ph = (transformed.x * ${WIND.dir[0].toFixed(2)} + transformed.z * ${WIND.dir[1].toFixed(2)}) * 0.1;
   float g = 0.45 + 0.55 * sin(t * 0.6 - ph) * sin(t * 0.23 - ph * 0.4 + 1.0) + 0.2 * sin(t * 1.7 - ph * 2.5);
   transformed.x += ${WIND.dir[0].toFixed(2)} * bend * g;
@@ -53,7 +53,7 @@ uniform float uWindT;`)
   transformed.y += fl * 0.5 * sin(uWindT * 2.7 + transformed.x * 2.1 + transformed.y * 1.7);` : ''}
 }`);
   };
-  m.customProgramCacheKey = () => `bamboo-wind-${o.amp}-${o.from}-${o.flutter}-${o.speed}`;
+  m.customProgramCacheKey = () => `bamboo-wind-${o.lin ? 'l' : 'q'}${o.amp}-${o.from}-${o.flutter}-${o.speed}`;
   return m;
 }
 
