@@ -552,3 +552,48 @@ describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () =
     expect(rig.scene.getObjectByName('lakefen-story')).toBeUndefined();
   });
 });
+
+// ---- the shared nature kit (water and drift), first proof: docs/nature-kit/water.md -------------------------------------------------------------------
+describe('Lake and Fen at Dusk: the shared nature kit (shore, shallows, willow leaves)', () => {
+  const NAMES = ['naturewater:shoreline', 'naturewater:stones', 'naturewater:plants', 'naturewater:drift'];
+  const snap = (/** @type {THREE.Scene} */ scene) => NAMES.map((n) => { const m = /** @type {THREE.Mesh} */ (scene.getObjectByName(n)); return m ? Array.from(m.geometry.attributes.position.array) : null; });
+  it('dresses the lake and the pools with four meshes (shore, stones, weed and pads, leaves), all seeded, and takes them away on dispose', () => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false });
+    for (const n of NAMES) expect(scene.getObjectByName(n), n).toBeTruthy();
+    expect(JSON.stringify(snap(scene))).toBe(JSON.stringify(snap((() => { const s = new THREE.Scene(); build(s).life({}); return s; })()))); // the same every time
+    life.update(0.05, 30, { x: 0, z: 25 }, undefined);
+    expect(snap(scene).every((a) => a && a.every(Number.isFinite))).toBe(true);
+    life.dispose();
+    for (const n of NAMES) expect(scene.getObjectByName(n), n).toBeUndefined();
+    expect(() => life.dispose()).not.toThrow();
+  });
+  it('draws nothing at the lite rung, half at the low one, and holds still under reduced motion', () => {
+    const lite = new THREE.Scene();
+    build(lite).life({ tier: { name: 'low', rung: 5 } });
+    for (const n of NAMES) expect(lite.getObjectByName(n), n).toBeUndefined();
+    const hi = new THREE.Scene(), lo = new THREE.Scene();
+    build(hi).life({});
+    build(lo).life({ tier: { name: 'low', rung: 3 } });
+    const tris = (/** @type {THREE.Scene} */ s) => NAMES.reduce((n, k) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName(k)); return n + (m ? (m.geometry.index?.count ?? 0) / 3 * ((/** @type {THREE.InstancedMesh} */ (m)).count ?? 1) : 0); }, 0);
+    expect(tris(lo)).toBeLessThan(tris(hi) * 0.75);
+    const still = new THREE.Scene(), life = build(still).life({ reducedMotion: true });
+    const before = JSON.stringify(snap(still));
+    for (const t of [0, 7, 90]) life.update(0.05, t, { x: 4, z: 20 }, undefined);
+    expect(JSON.stringify(snap(still))).toBe(before);
+    life.dispose();
+  });
+  it('keeps the stones and weed off the jetty and the canoe, in the water, and the leaves on the willow behind the camp', () => {
+    const scene = new THREE.Scene();
+    build(scene).life({});
+    const stones = /** @type {THREE.InstancedMesh} */ (scene.getObjectByName('naturewater:stones'));
+    const m = new THREE.Matrix4(), at = new THREE.Vector3();
+    for (let i = 0; i < stones.count; i++) {
+      stones.getMatrixAt(i, m); at.setFromMatrixPosition(m);
+      expect(inWater(P.lakefenWaters(), at.x, at.z), `stone ${i}`).toBe(true);
+      expect(Math.hypot(at.x - P.CANOE.x, at.z - P.CANOE.z), `stone ${i} by the canoe`).toBeGreaterThan(1.9);
+    }
+    const near = (/** @type {{ x: number, z: number }} */ w) => P.ringTrees().some((t) => t.kind === 'willow' && Math.hypot(t.x - w.x, t.z - w.z) < 0.1);
+    expect(near({ x: -12.06, z: 32.61 })).toBe(true); // the drift's source is a willow of the plan
+  });
+});

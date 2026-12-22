@@ -6,6 +6,7 @@ import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
+import { createLakefenNature } from './lakefennature.js';
 
 const WOOD = 0x6a4c36, STONE = 0x8c8a94, LIT = 0xffd488, DARK_PAPER = 0xb9b0c4, REED = 0x8fa064, HEAD = 0x6b432c, PAD = 0x4e8a55;
 const PATCHES = [0xb45a64, 0x5f7fb4, 0xd2a85a, 0x6c9a6a, 0x8a6ab0, 0xd8d0bc];
@@ -105,5 +106,19 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: createLakefenLife,
+  life: createLakefenLifeWithNature,
 });
+
+/** The life (slice 2) and the shared nature kit's dressing (lakefennature.js: shore foam, pebbles and weed, willow leaves) as one thing to update and dispose. `nature: false` leaves the kit out (the "before" pictures). */
+function createLakefenLifeWithNature(/** @type {Parameters<typeof createLakefenLife>[0] & { nature?: boolean }} */ ctx) {
+  const life = createLakefenLife(ctx);
+  const nature = ctx.nature === false ? null : createLakefenNature(ctx);
+  return {
+    ...life,
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) {
+      life.update(dt, t, cat, camera);
+      nature?.update(t, cat);
+    },
+    dispose() { nature?.dispose(); life.dispose(); },
+  };
+}

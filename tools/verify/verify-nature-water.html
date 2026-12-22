@@ -1,0 +1,183 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shared nature kit, water and drift: every builder beside the cat, near and at 12 m, a strip of 6 frames, and the proving world (Lake and Fen)</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Shared nature kit (water and drift): src/world/naturewater*.js, naturedrift*.js. Two pages in one:
+     (default)      a row of plots, one per builder, each a pond (the game's own water, createWater) with the builder on it, the cat beside it; spots "<builder>-near", "<builder>-far" (12 m),
+                    "<builder>-strip" (6 frames of motion in one picture), "row-near", "row-far".
+     ?world=lakefen the proving world (Lake and Fen at Dusk) from the cat's eye height and wide; add &nature=0 for the "before" pictures; &reduced=1 holds the still frame.
+     Driven by tools/verify/nature-water-shot.mjs: window.__spots, window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createWater } from '/src/render/water.js';
+  import { buildCat } from '/src/cat/model.js';
+  import * as K from '/src/world/naturewater.js';
+
+  const q = new URLSearchParams(location.search);
+  const world = q.get('world');
+  const reduced = q.get('reduced') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  renderer.autoClear = false;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(world ? 70 : 55, innerWidth / innerHeight, 0.05, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  /** @type {{ update: (t: number, cat?: any) => void }[]} */ let live = [];
+  /** @type {Record<string, any>} */ let SPOTS = {};
+  let waterFx = [];
+  let lifeRef = null;
+  let T = 0;
+
+  function lights(D, bounce) {
+    scene.environment = env;
+    scene.environmentIntensity = D.envScale;
+    const sun = createSun();
+    sun.color.set(D.sunColor); sun.intensity = D.sunIntensity; sun.castShadow = false;
+    sun.position.setLength(60);
+    scene.add(sun, createFill(bounce), new THREE.HemisphereLight(D.hemiSky, bounce, D.hemiIntensity * 0.5));
+  }
+
+  if (world === 'lakefen') {
+    const { loadLakefenStages } = await import('/src/world/lakefenstages.js');
+    const { build } = await import('/src/world/lakefen.js');
+    await loadLakefenStages();
+    const area = build(scene, {});
+    const D = area.duskLight;
+    scene.fog = new THREE.Fog(area.skyDusk.horizon, D.fogNear, D.fogFar);
+    lights(D, area.groundBounce);
+    waterFx = area.waterFx;
+    lifeRef = area.life({ reducedMotion: reduced, nature: q.get('nature') !== '0', tier: q.get('tier') ? { name: q.get('tier') } : null });
+    // [x, z, view yaw degrees, camera: 'eye' (the cat's eye, low) | 'wide' (a high view), seconds the walk's clock runs first]
+    const N = 0, E = -90, S = 180, W = 90;
+    SPOTS = {
+      'shore-eye': [-5, 10.9, N, 'eye', 8], 'shore-eye2': [-17, 10.9, N + 25, 'eye', 8], 'shore-close': [-6.5, 11.0, N + 40, 'close', 8], 'shore-wide': [-2, 17.5, N, 'wide', 8], 'shore-wide-west': [-24, 14, N - 35, 'wide', 8],
+      'fen-eye': [-16, -21.2, N, 'eye', 8], 'fen-close': [-15.2, -21.4, N + 20, 'close', 8], 'fen-wide': [-4, -17, N + 20, 'wide', 8],
+      'island-eye': [-9, 0.2, S, 'eye', 8], 'weed-eye': [7.2, 10.9, N + 30, 'eye', 8],
+      'leaves-eye': [-8, 28.5, W + 20, 'eye', 12], 'leaves-wide': [-5, 35.5, N + 5, 'wide', 12],
+    };
+    window.__spots = Object.keys(SPOTS);
+    window.__shot = (name) => {
+      const [x, z, deg, mode, secs] = SPOTS[name];
+      const yaw = (deg * Math.PI) / 180, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      cat.position.set(x, 0, z); cat.rotation.y = yaw;
+      for (let i = 0; i < Math.round(secs * 30); i++) { T += 1 / 30; lifeRef.update(1 / 30, T, { x, z }, camera); }
+      const lx = -fz, lz = fx; // to her left
+      if (mode === 'eye') { camera.position.set(x - fx * 2.8 + lx * 1.3, 0.55, z - fz * 2.8 + lz * 1.3); camera.lookAt(x + fx * 5 + lx * 1.0, 0.1, z + fz * 5 + lz * 1.0); }
+      else if (mode === 'close') { camera.position.set(x - fx * 1.6 + lx * 1.5, 0.3, z - fz * 1.6 + lz * 1.5); camera.lookAt(x + fx * 3 + lx * 0.9, 0.03, z + fz * 3 + lz * 0.9); }
+      else { camera.position.set(x - fx * 5, 5.5, z - fz * 5); camera.lookAt(x + fx * 7, 0, z + fz * 7); }
+      for (const w of waterFx) w.update?.(T);
+      renderer.clear(); renderer.render(scene, camera);
+      return name;
+    };
+    window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  } else {
+    // ---- the row of plots -------------------------------------------------------------------------------------------------------------------------------------------------
+    const D = { sunColor: 0xffe2c0, sunIntensity: 1.5, hemiSky: 0xbfd4f0, hemiIntensity: 1.1, envScale: 0.6 };
+    scene.background = new THREE.Color(0xa9c7e8);
+    scene.fog = new THREE.Fog(0xa9c7e8, 30, 120);
+    lights(D, 0x5f8a52);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshStandardMaterial({ color: 0x5f8a52, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(100, 0, 0);
+    scene.add(ground);
+    const kinds = ['shoreline', 'stones', 'plants', 'ripples', 'fall', 'drift', 'petals', 'seeds', 'mist'];
+    const SP = 8;
+    const stamp = (px, withPond = true) => {
+      if (!withPond) return null;
+      const w = { id: `pond-${px}`, kind: 'rect', minX: px - 3.5, maxX: px + 3.5, minZ: -2.5, maxZ: 2.5, islands: [{ x: px + 0.4, z: -0.2, r: 0.9 }] };
+      const fx = createWater(w, { quality: 'high', reducedMotion: reduced, waters: [w], y: 0.03, color: 0x6a94cc });
+      scene.add(fx.mesh); waterFx.push(fx);
+      return w;
+    };
+    const tree = (px, pz, crown) => {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, 2, 7), new THREE.MeshStandardMaterial({ color: 0x5a4636 })), top = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1), new THREE.MeshStandardMaterial({ color: crown, roughness: 1 }));
+      trunk.position.y = 1; top.position.y = 3.2;
+      g.add(trunk, top);
+      g.position.set(px, 0, pz); scene.add(g);
+    };
+    const base = { seed: 11, reducedMotion: reduced };
+    const t0 = new Map();
+    kinds.forEach((kind, i) => {
+      const px = i * SP;
+      t0.set(kind, px);
+      const wet = !['drift', 'petals', 'seeds'].includes(kind);
+      const w = stamp(px, wet);
+      let b;
+      if (kind === 'shoreline') b = K.makeShoreline({ ...base, waters: [w], y: 0.03, foam: 0xf1f6f3, strength: 0.9 });
+      else if (kind === 'stones') b = K.makeStones({ ...base, spots: K.shallowSpots({ waters: [w], count: 40, seed: 3, near: 0.3, far: 1.4 }), y: 0.03, size: 0.14 });
+      else if (kind === 'plants') b = K.makeWaterPlants({ ...base, weed: K.shallowSpots({ waters: [w], count: 14, seed: 4, near: 0.3, far: 1.3 }), pads: K.shallowSpots({ waters: [w], count: 7, seed: 9, near: 0.9, far: 1.7, clump: 1 }).map((p, k) => ({ x: p.x, z: p.z, r: 0.28 + (k % 3) * 0.05, flower: k % 3 === 0 })), y: 0.03, bed: 0 });
+      else if (kind === 'ripples') { b = K.makeRipples({ ...base, ambient: [{ x: px - 1.5, z: 0.6 }, { x: px + 1.8, z: 0.9 }, { x: px - 0.3, z: 1.4 }], every: 1.3, max: 8 }); }
+      else if (kind === 'fall') {
+        const ledge = new THREE.Mesh(new THREE.BoxGeometry(3, 2.3, 1.6), new THREE.MeshStandardMaterial({ color: 0x7a746c, roughness: 1 }));
+        ledge.position.set(px, 1.15, -3.3); scene.add(ledge);
+        b = K.makeFall({ ...base, x: px, z: -2.45, y: 0.03, height: 2.2, width: 1.5, yaw: 0 });
+      } else if (kind === 'mist') b = K.makeMist({ ...base, patches: [{ x: px - 1.6, z: 0.4, r: 1.7 }, { x: px + 1.5, z: -0.6, r: 1.5 }, { x: px, z: 1.6, r: 1.3 }], y: 0.03, height: 0.5 });
+      else {
+        tree(px, 0, kind === 'petals' ? 0xe8a8c0 : kind === 'seeds' ? 0x6f8a3a : 0x6a8a3a);
+        b = K.makeDrift({ ...base, kind: kind === 'drift' ? 'leaf' : kind === 'petals' ? 'petal' : 'seed', sources: [{ x: px, z: 0, r: 1.6, height: 3.1 }], count: 28, wind: { x: 0.5, z: 0.45 } });
+      }
+      scene.add(b.object);
+      live.push(b);
+      if (kind === 'ripples') b.touch(px + 0.2, 0.2, 0, 1);
+    });
+    const STRIP = { shoreline: 1.1, stones: 1, plants: 0.55, ripples: 0.5, fall: 0.18, drift: 1.6, petals: 1.6, seeds: 1.3, mist: 7 };
+    const STRIP_AT = { shoreline: [0.8, 0.7, 3.2, -1.2, 0, 1.0], stones: [1.4, 0.8, 2.9, 1.3, 0, 0.9], plants: [1.6, 0.7, 2.9, 1.5, 0, 0.9], ripples: [0.6, 0.7, 2.8, 0, 0, 0.7], fall: [0.4, 1.1, 1.8, 0, 1.0, -2.4], drift: [1.6, 1.1, 4.2, 0, 0.5, 0.2], petals: [1.6, 1.1, 4.2, 0, 0.5, 0.2], seeds: [1.6, 1.1, 4.2, 0, 0.5, 0.2], mist: [0.5, 0.8, 4.0, 0, 0.2, 0] };
+    const FRAME = (kind, far) => {
+      const px = t0.get(kind), d = far ? 12 : 4.6;
+      return { cam: [px + 1.0, far ? 2.4 : 1.1, 3.2 + d], look: [px - 0.1, far ? 0.5 : 0.05, -0.4], cat: [px - 1.5, 3.0] };
+    };
+    SPOTS = {};
+    for (const k of kinds) for (const s of ['near', 'far', 'strip']) SPOTS[`${k}-${s}`] = [k, s];
+    for (const k of kinds) SPOTS[`${k}-top`] = [k, 'top'];
+    SPOTS['row-1'] = ['row', 0]; SPOTS['row-2'] = ['row', 1];
+    window.__spots = Object.keys(SPOTS);
+    const tick = (t) => { for (const b of live) b.update(t, { x: cat.position.x, z: cat.position.z }); for (const w of waterFx) w.update?.(t); };
+    const draw = () => { renderer.clear(); renderer.render(scene, camera); };
+    window.__shot = (name) => {
+      const [kind, kindOf] = SPOTS[name];
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+      const startT = kind === 'row' || kind === 'drift' || kind === 'petals' || kind === 'seeds' ? 12 : 6;
+      if (kind === 'row') {
+        tick(startT);
+        const cx = kindOf ? 6.5 * SP : 2 * SP;
+        cat.position.set(cx - SP * 1.5 - 1.5, 0, 3.0); cat.rotation.y = 0;
+        camera.position.set(cx, 5, 25); camera.lookAt(cx, 0.4, 0);
+        draw();
+        return name;
+      }
+      const f = FRAME(kind, kindOf === 'far');
+      cat.position.set(f.cat[0], 0, f.cat[1]); cat.rotation.y = 0;
+      if (kindOf === 'top') { tick(startT); camera.position.set(t0.get(kind) + 0.1, 5.2, 1.2); camera.lookAt(t0.get(kind), 0, 0.1); draw(); return name; }
+      if (kindOf !== 'strip') {
+        tick(startT);
+        camera.position.set(...f.cam); camera.lookAt(...f.look);
+        draw();
+        return name;
+      }
+      // the strip: 6 frames of the motion, 3 x 2 tiles in one picture
+      const g = FRAME(kind, false), tw = Math.floor(innerWidth / 3), th = Math.floor(innerHeight / 2), dt = STRIP[kind];
+      cat.position.set(g.cat[0], 0, g.cat[1]);
+      const fp = STRIP_AT[kind]; camera.position.set(t0.get(kind) + fp[0], fp[1], fp[2]); camera.lookAt(t0.get(kind) + fp[3], fp[4], fp[5]);
+      renderer.setClearColor(0x000000, 1); renderer.clear();
+      renderer.setScissorTest(true);
+      for (let k = 0; k < 6; k++) {
+        tick(startT + k * dt);
+        const x = (k % 3) * tw, y = (1 - Math.floor(k / 3)) * th;
+        renderer.setViewport(x, y, tw, th); renderer.setScissor(x, y, tw, th);
+        camera.aspect = tw / th; camera.updateProjectionMatrix();
+        renderer.clearDepth(); renderer.render(scene, camera);
+      }
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      return name;
+    };
+    window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, builders: kinds.map((k, i) => [k, live[i] && K.inspect(live[i].object)]) });
+  }
+  window.__ready = true;
+</script>
