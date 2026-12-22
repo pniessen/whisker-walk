@@ -9,6 +9,10 @@ import { starobservatoryOn } from '../starobservatoryflag.js';
 import { redwoodfogOn } from '../redwoodfogflag.js';
 import { redrockdesertOn } from '../redrockdesertflag.js';
 import { hillpathOn } from '../hillpathflag.js';
+import { tumblefordOn } from '../tumblefordflag.js';
+import { steppeOn } from '../steppeflag.js';
+import { scottishhighlandsOn } from '../scottishhighlandsflag.js';
+import { himalayantrailOn } from '../himalayantrailflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 /** @typedef {{ id: string, at: [number, number], spur: number[][] }} Isle */
@@ -26,6 +30,14 @@ if (redrockdesertOn() && LAYOUT.redrockdesert) BATCH.push({ id: 'redrockdesert',
 if (tidepoolcoveOn() && LAYOUT.tidepoolcove) BATCH.push({ id: 'tidepoolcove', at: where('tidepoolcove'), spur: [[161, 150], [161, 176], [190, 176], [190, 150]] });
 // Mangrove Boardwalk (?mangroveboardwalk=1): the Sunlands' south edge, below Kettle Quay's and Sunreed's spurs (which end at z 150).
 if (mangroveboardwalkOn() && LAYOUT.mangroveboardwalk) BATCH.push({ id: 'mangroveboardwalk', at: where('mangroveboardwalk'), spur: [[60, 150], [60, 176], [101, 176], [101, 150]] });
+// Tumbleford (?tumbleford=1): the Sunlands' south edge, south-west of Cenote Pueblo; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
+if (tumblefordOn() && LAYOUT.tumbleford) BATCH.push({ id: 'tumbleford', at: where('tumbleford'), spur: [[126, 152.01], [126, 170], [103, 170], [103, 152.01]] });
+// The Steppe (?steppe=1): the Sunlands' south edge, south-east of Sunreed; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
+if (steppeOn() && LAYOUT.steppe) BATCH.push({ id: 'steppe', at: where('steppe'), spur: [[16, 150.01], [16, 172], [50, 172], [50, 150.01]] });
+// Scottish Highlands (?scottishhighlands=1): the Sunlands' south-west sea, south-west of Sunreed; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
+if (scottishhighlandsOn() && LAYOUT.scottishhighlands) BATCH.push({ id: 'scottishhighlands', at: where('scottishhighlands'), spur: [[-6.01, 140.01], [-6.01, 164], [-36, 164], [-36, 140.01]] });
+// Himalayan Trail (?himalayantrail=1): the Cold North, west of Aurora Ice Bay; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
+if (himalayantrailOn() && LAYOUT.himalayantrail) BATCH.push({ id: 'himalayantrail', at: where('himalayantrail'), spur: [[18, 2], [18, -52], [47.99, -52], [47.99, -34], [36, -34], [36, 2]] });
 
 const R = 18; // an island's land reaches this far from its centre
 /** How far the land grid must reach for these islands (infinities when none is on, so the grid's own edges win). */

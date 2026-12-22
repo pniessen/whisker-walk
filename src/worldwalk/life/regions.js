@@ -26,6 +26,7 @@ export const REGIONS = Object.freeze({
     'aurora',
     'fjord',
     'kettle',
+    'himalayantrail',
   ],
   east: [
     'greenhouse',
@@ -90,6 +91,9 @@ export const REGIONS = Object.freeze({
     'kettlequay',
     'sunreed',
     'cenote',
+    'tumbleford',
+    'steppe',
+    'scottishhighlands',
   ],
   moon: [
     'moon',

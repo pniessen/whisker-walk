@@ -44,6 +44,10 @@ import { redwoodfogOn } from './redwoodfogflag.js';
 import { starobservatoryOn } from './starobservatoryflag.js';
 import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
 import { tidepoolcoveOn } from './tidepoolcoveflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+import { steppeOn } from './steppeflag.js';
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+import { himalayantrailOn } from './himalayantrailflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -108,6 +112,10 @@ export const REGIONS = Object.freeze([
     ...(starobservatoryOn() ? ['starobservatory'] : []),
     ...(mangroveboardwalkOn() ? ['mangroveboardwalk'] : []),
     ...(tidepoolcoveOn() ? ['tidepoolcove'] : []),
+    ...(tumblefordOn() ? ['tumbleford'] : []),
+    ...(steppeOn() ? ['steppe'] : []),
+    ...(scottishhighlandsOn() ? ['scottishhighlands'] : []),
+    ...(himalayantrailOn() ? ['himalayantrail'] : []),
     ...(parisOn() ? ['paris'] : []),
     ...(hillpathOn() ? ['hillpath'] : []),
   ] },

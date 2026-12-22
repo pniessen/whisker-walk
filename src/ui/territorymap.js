@@ -49,6 +49,10 @@ import { redwoodfogOn } from '../redwoodfogflag.js';
 import { starobservatoryOn } from '../starobservatoryflag.js';
 import { mangroveboardwalkOn } from '../mangroveboardwalkflag.js';
 import { tidepoolcoveOn } from '../tidepoolcoveflag.js';
+import { tumblefordOn } from '../tumblefordflag.js';
+import { steppeOn } from '../steppeflag.js';
+import { scottishhighlandsOn } from '../scottishhighlandsflag.js';
+import { himalayantrailOn } from '../himalayantrailflag.js';
 import { parisOn } from '../parisflag.js';
 import { hillpathOn } from '../hillpathflag.js';
 import { soukOn } from '../soukflag.js';
@@ -153,6 +157,10 @@ export const STREET_ICON = {
   ...(starobservatoryOn() ? { starobservatory: '🔭' } : {}),
   ...(mangroveboardwalkOn() ? { mangroveboardwalk: '🌿' } : {}),
   ...(tidepoolcoveOn() ? { tidepoolcove: '🦀' } : {}),
+  ...(tumblefordOn() ? { tumbleford: '🏚️' } : {}),
+  ...(steppeOn() ? { steppe: '🐎' } : {}),
+  ...(scottishhighlandsOn() ? { scottishhighlands: '🦌' } : {}),
+  ...(himalayantrailOn() ? { himalayantrail: '🏔️' } : {}),
   ...(parisOn() ? { paris: '🥐' } : {}),
   ...(hillpathOn() ? { hillpath: '🍵' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
@@ -402,7 +410,7 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'cenote' || r.id === 'windisle' || r.id === 'sunreed' || r.id === 'chimneyvale' || r.id === 'paris' || r.id === 'hillpath' || r.id === 'lavender' || r.id === 'tinytown' || r.id === 'kettle' || r.id === 'kettlequay' || r.id === 'railwayhalt' || r.id === 'templegarden' || r.id === 'piratecove' || r.id === 'tidepoolcove' || r.id === 'mangroveboardwalk' || r.id === 'starobservatory' || r.id === 'redwoodfog' || r.id === 'redrockdesert'); // (Chimney Valley's and Night Market's own islands stand out in the East Sea, beyond the east coast, drawn as a blob too, as are Gull Crater Isle's further east, the Zinc Quays' to the south and Lavender Valley's out west, as is Cenote Pueblo's in the Sunlands, as is The Long Hill's out west in the Wilds; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast, and Geyser Basin's own island beside it: their patches are drawn as blobs, as the sky and sea places are)
+  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'cenote' || r.id === 'windisle' || r.id === 'sunreed' || r.id === 'chimneyvale' || r.id === 'paris' || r.id === 'hillpath' || r.id === 'lavender' || r.id === 'tinytown' || r.id === 'kettle' || r.id === 'kettlequay' || r.id === 'railwayhalt' || r.id === 'templegarden' || r.id === 'piratecove' || r.id === 'tidepoolcove' || r.id === 'mangroveboardwalk' || r.id === 'starobservatory' || r.id === 'redwoodfog' || r.id === 'redrockdesert' || r.id === 'tumbleford' || r.id === 'steppe' || r.id === 'scottishhighlands' || r.id === 'himalayantrail'); // (Chimney Valley's and Night Market's own islands stand out in the East Sea, beyond the east coast, drawn as a blob too, as are Gull Crater Isle's further east, the Zinc Quays' to the south and Lavender Valley's out west, as is Cenote Pueblo's in the Sunlands, as is The Long Hill's out west in the Wilds; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast, and Geyser Basin's own island beside it: their patches are drawn as blobs, as the sky and sea places are)
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';

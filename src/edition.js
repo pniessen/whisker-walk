@@ -51,6 +51,10 @@ import { redwoodfogOn } from './redwoodfogflag.js';
 import { starobservatoryOn } from './starobservatoryflag.js';
 import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
 import { tidepoolcoveOn } from './tidepoolcoveflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+import { steppeOn } from './steppeflag.js';
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+import { himalayantrailOn } from './himalayantrailflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -130,6 +134,10 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'starobservatory' && !starobservatoryOn()) return false; // The Star Observatory: behind ?starobservatory=1 (src/starobservatoryflag.js)
   if (entry && entry.flag === 'mangroveboardwalk' && !mangroveboardwalkOn()) return false; // Mangrove Boardwalk: behind ?mangroveboardwalk=1 (src/mangroveboardwalkflag.js)
   if (entry && entry.flag === 'tidepoolcove' && !tidepoolcoveOn()) return false; // Tidepool Cove: behind ?tidepoolcove=1 (src/tidepoolcoveflag.js)
+  if (entry && entry.flag === 'tumbleford' && !tumblefordOn()) return false; // Tumbleford: behind ?tumbleford=1 (src/tumblefordflag.js)
+  if (entry && entry.flag === 'steppe' && !steppeOn()) return false; // The Steppe: behind ?steppe=1 (src/steppeflag.js)
+  if (entry && entry.flag === 'scottishhighlands' && !scottishhighlandsOn()) return false; // Scottish Highlands: behind ?scottishhighlands=1 (src/scottishhighlandsflag.js)
+  if (entry && entry.flag === 'himalayantrail' && !himalayantrailOn()) return false; // Himalayan Trail: behind ?himalayantrail=1 (src/himalayantrailflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

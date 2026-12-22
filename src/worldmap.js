@@ -91,6 +91,14 @@ const STAROBSERVATORY = starobservatoryOn(); // The Star Observatory's map step:
 import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
 const MANGROVEBOARDWALK = mangroveboardwalkOn(); // Mangrove Boardwalk's map step: its spot, place, land and road exist only while ?mangroveboardwalk=1 is in the address (the Sunlands' south sea, south of Kettle Quay, src/maplands.js)
 import { tidepoolcoveOn } from './tidepoolcoveflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+const TUMBLEFORD = tumblefordOn(); // Tumbleford's map step: its spot, place, land and road exist only while ?tumbleford=1 is in the address (the Sunlands' south edge, south-west of Cenote Pueblo, src/maplands.js)
+import { steppeOn } from './steppeflag.js';
+const STEPPE = steppeOn(); // The Steppe's map step: its spot, place, land and road exist only while ?steppe=1 is in the address (the Sunlands' south edge, south-east of Sunreed, src/maplands.js)
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+const SCOTTISHHIGHLANDS = scottishhighlandsOn(); // Scottish Highlands's map step: its spot, place, land and road exist only while ?scottishhighlands=1 is in the address (the Sunlands' south-west sea, south-west of Sunreed, src/maplands.js)
+import { himalayantrailOn } from './himalayantrailflag.js';
+const HIMALAYANTRAIL = himalayantrailOn(); // Himalayan Trail's map step: its spot, place, land and road exist only while ?himalayantrail=1 is in the address (the Cold North, west of Aurora Ice Bay, src/maplands.js)
 const TIDEPOOLCOVE = tidepoolcoveOn(); // Tidepool Cove's map step: its spot, place, land and road exist only while ?tidepoolcove=1 is in the address (the Sunlands' south-east sea, south of Chimney Valley, src/maplands.js)
 const PIRATECOVE = piratecoveOn(); // Pirate Cove's map step: its spot, place, land and road exist only while ?piratecove=1 is in the address (its own free position in the Sunlands' far-west sea, src/maplands.js)
 import { hillpathOn } from './hillpathflag.js';
@@ -158,6 +166,10 @@ export const LAYOUT = Object.freeze({
   ...(STAROBSERVATORY ? { starobservatory: [1760, -260] } : {}), // The Star Observatory (?starobservatory=1 at load: the map step), The Sky's north-east, north of Bamboo Mist (src/maplands.js)
   ...(MANGROVEBOARDWALK ? { mangroveboardwalk: [820, 1610] } : {}), // Mangrove Boardwalk (?mangroveboardwalk=1 at load: the map step), the Sunlands' south sea, south of Kettle Quay (src/maplands.js)
   ...(TIDEPOOLCOVE ? { tidepoolcove: [1700, 1600] } : {}), // Tidepool Cove (?tidepoolcove=1 at load: the map step), the Sunlands' south-east sea, south of Chimney Valley (src/maplands.js)
+  ...(TUMBLEFORD ? { tumbleford: [1110, 1600] } : {}), // Tumbleford (?tumbleford=1 at load: the map step), the Sunlands' south edge, south-west of Cenote Pueblo (src/maplands.js)
+  ...(STEPPE ? { steppe: [330, 1610] } : {}), // The Steppe (?steppe=1 at load: the map step), the Sunlands' south edge, south-east of Sunreed (src/maplands.js)
+  ...(SCOTTISHHIGHLANDS ? { scottishhighlands: [-230, 1500] } : {}), // Scottish Highlands (?scottishhighlands=1 at load: the map step), the Sunlands' south-west sea, south-west of Sunreed (src/maplands.js)
+  ...(HIMALAYANTRAIL ? { himalayantrail: [270, -440] } : {}), // Himalayan Trail (?himalayantrail=1 at load: the map step), the Cold North, west of Aurora Ice Bay (src/maplands.js)
   ...(TEMPLEGARDEN ? { templegarden: [-640, 560] } : {}), // Stillwater Garden (?templegarden=1 at load: the map step), on a free position in the Wilds' west, south of The Long Hill over the water (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(PARIS ? { paris: [2150, 760] } : {}), // The Zinc Quays, Paris (?paris=1 at load: the map step), on a free island position in the East Sea south of Night Market's slot (nobody claimed it), out over the water east of the Reef; Juniper's balloon is its way in (src/maplands.js)
   ...(HILLPATH ? { hillpath: [-640, 250] } : {}), // The Long Hill (?hillpath=1 at load: the map step), in the Wilds' reserved Hill Path slot, out west over the water past Harvest Hollow (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -258,6 +270,14 @@ export const STREET_PLACES = freezeAll([
   ...(MANGROVEBOARDWALK ? [{ id: 'mangroveboardwalk', areaId: 'mangroveboardwalk', ...at('mangroveboardwalk') }] : []),
   // Tidepool Cove (the map step): only with ?tidepoolcove=1 (the row's `flag: 'tidepoolcove'`), reached by Chimney Valley's signpost.
   ...(TIDEPOOLCOVE ? [{ id: 'tidepoolcove', areaId: 'tidepoolcove', ...at('tidepoolcove') }] : []),
+  // Tumbleford (the map step): only with ?tumbleford=1 (the row's `flag: 'tumbleford'`), reached by Cenote Pueblo's signpost.
+  ...(TUMBLEFORD ? [{ id: 'tumbleford', areaId: 'tumbleford', ...at('tumbleford') }] : []),
+  // The Steppe (the map step): only with ?steppe=1 (the row's `flag: 'steppe'`), reached by Sunreed's signpost.
+  ...(STEPPE ? [{ id: 'steppe', areaId: 'steppe', ...at('steppe') }] : []),
+  // Scottish Highlands (the map step): only with ?scottishhighlands=1 (the row's `flag: 'scottishhighlands'`), reached by Sunreed's signpost.
+  ...(SCOTTISHHIGHLANDS ? [{ id: 'scottishhighlands', areaId: 'scottishhighlands', ...at('scottishhighlands') }] : []),
+  // Himalayan Trail (the map step): only with ?himalayantrail=1 (the row's `flag: 'himalayantrail'`), reached by Aurora Ice Bay's signpost.
+  ...(HIMALAYANTRAIL ? [{ id: 'himalayantrail', areaId: 'himalayantrail', ...at('himalayantrail') }] : []),
   // Stillwater Garden (the map step): only with ?templegarden=1 (the row's `flag: 'templegarden'`), in the Wilds, reached by The Long Hill's south signpost.
   ...(TEMPLEGARDEN ? [{ id: 'templegarden', areaId: 'templegarden', ...at('templegarden') }] : []),
   // The Zinc Quays, Paris (the map step): only with ?paris=1 (the row's `flag: 'paris'`), in the East Sea; Juniper's balloon is its way in, so no road of its own.
@@ -306,6 +326,10 @@ export const STREET_LAND = Object.freeze({
   ...(STAROBSERVATORY ? { starobservatory: '#bdbde6' } : {}),
   ...(MANGROVEBOARDWALK ? { mangroveboardwalk: '#a9cf9c' } : {}),
   ...(TIDEPOOLCOVE ? { tidepoolcove: '#bcd9d3' } : {}),
+  ...(TUMBLEFORD ? { tumbleford: '#e4cba3' } : {}),
+  ...(STEPPE ? { steppe: '#d9cf90' } : {}),
+  ...(SCOTTISHHIGHLANDS ? { scottishhighlands: '#b7c4a6' } : {}),
+  ...(HIMALAYANTRAIL ? { himalayantrail: '#dfe8ef' } : {}),
   ...(TEMPLEGARDEN ? { templegarden: '#bcd3b0' } : {}),
   ...(PARIS ? { paris: '#d3c9d9' } : {}),
   ...(HILLPATH ? { hillpath: '#b7cf9a' } : {}),
@@ -430,6 +454,14 @@ export const GATEWAYS = Object.freeze([
   ...(MANGROVEBOARDWALK && KETTLEQUAY ? [{ id: 'kettlequay-mangroveboardwalk', from: 'kettlequay', to: 'mangroveboardwalk', road: [[792, 1424], [798, 1460], [802, 1495], [807, 1526]] }] : []),
   // Chimney Valley to Tidepool Cove (behind ?tidepoolcove=1): over the water from the host's rim to the island.
   ...(TIDEPOOLCOVE && CHIMNEYVALE ? [{ id: 'chimneyvale-tidepoolcove', from: 'chimneyvale', to: 'tidepoolcove', road: [[1662, 1334], [1670, 1390], [1680, 1450], [1688, 1516]] }] : []),
+  // Cenote Pueblo to Tumbleford (behind ?tumbleford=1): over the water from the host's rim to the island.
+  ...(TUMBLEFORD && CENOTE ? [{ id: 'cenote-tumbleford', from: 'cenote', to: 'tumbleford', road: [[1190, 1366], [1170, 1420], [1135, 1470], [1115, 1515]] }] : []),
+  // Sunreed to The Steppe (behind ?steppe=1): over the water from the host's rim to the island.
+  ...(STEPPE && SUNREED ? [{ id: 'sunreed-steppe', from: 'sunreed', to: 'steppe', road: [[120, 1335], [150, 1430], [250, 1500], [318, 1527]] }] : []),
+  // Sunreed to Scottish Highlands (behind ?scottishhighlands=1): over the water from the host's rim to the island.
+  ...(SCOTTISHHIGHLANDS && SUNREED ? [{ id: 'sunreed-scottishhighlands', from: 'sunreed', to: 'scottishhighlands', road: [[38, 1322], [-20, 1380], [-100, 1440], [-158, 1470]] }] : []),
+  // Aurora Ice Bay to Himalayan Trail (behind ?himalayantrail=1): over the water from the host's rim to the island.
+  ...(HIMALAYANTRAIL && AURORA ? [{ id: 'aurora-himalayantrail', from: 'aurora', to: 'himalayantrail', road: [[566, -406], [500, -415], [430, -425], [354, -433]] }] : []),
   // The Long Hill to Stillwater Garden (behind ?templegarden=1): south from the hill's foot along the Wilds' west water to the garden's island.
   ...(TEMPLEGARDEN && HILLPATH ? [{ id: 'hillpath-templegarden', from: 'hillpath', to: 'templegarden', road: [[-612, 296], [-604, 380], [-616, 470], [-628, 522]] }] : []),
   // Harvest Hollow to The Long Hill (behind ?hillpath=1): west from the Hollow's edge over the water to the Wilds' island.

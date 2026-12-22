@@ -20,6 +20,10 @@ import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { tinytownOn } from './tinytownflag.js';
 import { tidepoolcoveOn } from './tidepoolcoveflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+import { steppeOn } from './steppeflag.js';
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+import { himalayantrailOn } from './himalayantrailflag.js';
 import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
 import { starobservatoryOn } from './starobservatoryflag.js';
 import { redwoodfogOn } from './redwoodfogflag.js';
@@ -55,8 +59,9 @@ export const MAPLANDS = Object.freeze({
       [650, -400], // Aurora Ice Bay slot
       [1100, -350], // Fjord Harbour slot (was spare 1)
       [1500, -450], // Geyser Basin slot (was spare 2)
+      [270, -440], // Himalayan Trail's: a free position in the Cold North's west, 380 west of Aurora Ice Bay's slot (386 from the nearest Home Land place, Arches; x 270 and y -440 keep the name's room inside the bounds); checked origin/main and every open map-step PR (#2243 Wilds, #2297 the first batch, both already in this branch's base), none claims it
     ],
-    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : []), ...(kettleOn() ? ['kettle'] : [])], // Geyser Basin takes the third (?kettle=1: geysers are a northern volcanic-plateau place, so the Cold North, and the atlas is virtual);  Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
+    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : []), ...(kettleOn() ? ['kettle'] : []), ...(himalayantrailOn() ? ['himalayantrail'] : [])], // Geyser Basin takes the third (?kettle=1: geysers are a northern volcanic-plateau place, so the Cold North, and the atlas is virtual);  Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
   }),
   sky: Object.freeze({
     name: 'The Sky',
@@ -82,8 +87,11 @@ export const MAPLANDS = Object.freeze({
       [-560, 1100], // Pirate Cove's: a free position in the Sunlands' far-west sea (the Wilds' west is full: Temple Garden's PR #2243 holds [-640, 560], Hazel Halt [-440, 830]; inside the bounds with the name's room, 295 from Hazel Halt's slot, 677 from Sunreed's); checked origin/main and the open map-step PRs #2243 (Wilds [-640, 560]) and #2246 (East Sea [2350, 560]), neither claims it
       [1700, 1600], // Tidepool Cove's: a free position in the Sunlands' south-east corner, 350 south of Chimney Valley (286 from the red-rock slot, 440 from Cenote Pueblo, clear of every claimed slot; y 1600 keeps the name's room inside the bounds); checked origin/main and every open map-step PR, none claims it
       [820, 1610], // Mangrove Boardwalk's: a free position at the Sunlands' south edge, 270 south of Kettle Quay's slot (273 from it, 262 from Rock Canyon's slot, 282 from Dune Oasis's; the name's room inside the bounds); checked origin/main and every open map-step PR, none claims it
+      [-230, 1500], // Scottish Highlands': a free position in the Sunlands' south-west sea, 414 from Sunreed's slot, 520 from Pirate Cove's and 380 from the Savanna slot; checked origin/main and every open map-step PR, none claims it
+      [330, 1610], // The Steppe's: a free position at the Sunlands' south edge between the Savanna and Dune Oasis slots (248 and 255 from them, 490 from Mangrove Boardwalk's); checked origin/main and every open map-step PR, none claims it
+      [1110, 1600], // Tumbleford's: a free position at the Sunlands' south edge, south-west of Cenote Pueblo (290 from Mangrove Boardwalk's, 351 from Long Shadow Flats', 197 from the Rock Canyon slot); checked origin/main and every open map-step PR, none claims it
     ],
-    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : []), ...(piratecoveOn() ? ['piratecove'] : []), ...(redrockdesertOn() ? ['redrockdesert'] : []), ...(tidepoolcoveOn() ? ['tidepoolcove'] : []), ...(mangroveboardwalkOn() ? ['mangroveboardwalk'] : [])], // Long Shadow Flats takes the red-rock slot, Tidepool Cove and Mangrove Boardwalk the two south ones (?redrockdesert=1, ?tidepoolcove=1, ?mangroveboardwalk=1); Pirate Cove takes the far-west slot (?piratecove=1); Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : []), ...(piratecoveOn() ? ['piratecove'] : []), ...(redrockdesertOn() ? ['redrockdesert'] : []), ...(tidepoolcoveOn() ? ['tidepoolcove'] : []), ...(mangroveboardwalkOn() ? ['mangroveboardwalk'] : []), ...(scottishhighlandsOn() ? ['scottishhighlands'] : []), ...(steppeOn() ? ['steppe'] : []), ...(tumblefordOn() ? ['tumbleford'] : [])], // Scottish Highlands, The Steppe and Tumbleford take the three south-edge slots (?scottishhighlands=1, ?steppe=1, ?tumbleford=1); Himalayan Trail takes the Cold North's fourth (?himalayantrail=1); Long Shadow Flats takes the red-rock slot, Tidepool Cove and Mangrove Boardwalk the two south ones (?redrockdesert=1, ?tidepoolcove=1, ?mangroveboardwalk=1); Pirate Cove takes the far-west slot (?piratecove=1); Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',

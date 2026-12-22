@@ -1,4 +1,4 @@
-// The five batch map steps and Stillwater Garden (Temple Garden) all on at once: no two places closer than 168 (a label needs the room), each island above the sea and inside the pan outline,
+// The five batch map steps, the second batch (Himalayan Trail, Scottish Highlands, The Steppe, Tumbleford) and Stillwater Garden (Temple Garden) all on at once: no two places closer than 168 (a label needs the room), each island above the sea and inside the pan outline,
 // every road over land and inside the outline too.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -8,8 +8,8 @@ vi.stubGlobal('document', {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-const NEW = ['tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert'];
-const HOSTS = { tidepoolcove: 'chimneyvale', mangroveboardwalk: 'kettlequay', starobservatory: 'bamboo', redwoodfog: 'hollow', redrockdesert: 'cenote' };
+const NEW = ['tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'steppe', 'tumbleford'];
+const HOSTS = { tidepoolcove: 'chimneyvale', mangroveboardwalk: 'kettlequay', starobservatory: 'bamboo', redwoodfog: 'hollow', redrockdesert: 'cenote', himalayantrail: 'aurora', scottishhighlands: 'sunreed', steppe: 'sunreed', tumbleford: 'cenote' };
 const along = (/** @type {number[][]} */ road) => Array.from({ length: 37 }, (_v, k) => {
   const t = (k + 4) / 40, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
   return [w.reduce((a, wk, q) => a + wk * road[q][0], 0) / 10, w.reduce((a, wk, q) => a + wk * road[q][1], 0) / 10];
@@ -25,9 +25,9 @@ async function load(search) {
   const lands = await import('../src/maplands.js');
   return { wm, terrain, inside, lands };
 }
-const ALL = `?${NEW.map((i) => `${i}=1`).join('&')}&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1&hillpath=1&templegarden=1&hollow=1`;
+const ALL = `?${NEW.map((i) => `${i}=1`).join('&')}&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1&hillpath=1&templegarden=1&hollow=1&aurora=1&sunreed=1`;
 
-describe('the five batch map steps together', () => {
+describe('the nine batch map steps together', () => {
   it('every place is 168 or more from every other (no label overlaps), and from every slot of every land', async () => {
     const { wm, lands } = await load(alone(ALL));
     const entries = Object.entries(wm.LAYOUT).filter(([id]) => id !== 'moon');
