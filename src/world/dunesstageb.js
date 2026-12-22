@@ -10,9 +10,13 @@ import { createDunesLife, lifeRung } from './duneslife.js';
 import { drawPrints, trimPrints } from './dunesprints.js';
 import { addSway } from './dunessway.js';
 import { ST } from './dunesstages.js';
+import { paintDunesGround, withDunesGround } from './dunesgroundkit.js';
+
+/** @type {ReturnType<typeof paintDunesGround>} */ let painted = null; // the sand's painted ground (dunesgroundkit.js), made with the build, tiered and dressed by the life
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    painted = paintDunesGround(scene);
     const M = K.hollowMaterials();
     const kit = K.createKit('dunes');
     drawStage(kit, M);
@@ -26,13 +30,13 @@ ST.b = Object.freeze({
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
     const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier));
     const life = createDunesLife(ctx); // slice 3's camels, wind and glints (nothing to press)
-    return {
+    return withDunesGround({
       board,
       life,
       promptAt: (/** @type {{ x: number, y?: number, z: number }} */ catPos) => prompts.promptAt(catPos),
       interact: () => prompts.interact(),
       update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y?: number, z: number }} */ catPos, /** @type {THREE.Camera} */ camera, /** @type {import('./dunesboardlive.js').BoardSession | null} */ session) { board.frame(dt, t, catPos, camera, session); life.update(dt, t, catPos); },
       dispose() { life.dispose(); board.dispose(); },
-    };
+    }, ctx, painted); // (plus the painted ground's tier and its stones and tufts, dunesgroundkit.js)
   },
 });

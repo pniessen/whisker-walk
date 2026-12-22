@@ -74,7 +74,7 @@ export function sandColour(x, z, out) {
 }
 /** Distance from the pool's water edge (negative inside it), the cheap way: the ellipse's own scale. */
 /** @param {number} x @param {number} z */
-function poolEdgeDist(x, z) {
+export function poolEdgeDist(x, z) {
   const c = Math.cos(P.POOL.yaw); const s = Math.sin(P.POOL.yaw);
   const u = ((x - P.POOL.x) * c + (z - P.POOL.z) * s) / P.POOL.rx;
   const v = (-(x - P.POOL.x) * s + (z - P.POOL.z) * c) / P.POOL.rz;
