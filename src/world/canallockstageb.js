@@ -5,7 +5,8 @@ import * as K from './hollowkit.js';
 import { canalLockMaterials } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js'; import { drawWear } from './canallockwear.js'; import { drawLandmark } from './canallocklandmark.js'; // the weathering: stone, brick, slate and bark (one more draw call)
-import { createCanalLockLife } from './canallocklife.js';
+import { createCanalLockLife } from './canallocklife.js'; import { drawFirstView } from './canallockfirst.js'; // the first view's meadow (its own mesh: one new draw call)
+import { bakeLight, drawShade } from './canallocklight.js';
 import { windKit, addWindKit, drawCloth, drawReeds, holdReedsStill, drawLeaves, disposeLeaves, tickWind } from './canallockwind.js'; // beauty pass: wind and motion
 import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; // the nature kit's willows and alders (beauty pass: big plants)
 
@@ -23,8 +24,9 @@ ST.b = Object.freeze({
     const base = K.createKit('canallock'), kit = windKit(base), done = drawTrees(scene, tier);
     drawReeds(scene, tier, done);
     drawStructures(kit, M);
-    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier); drawCloth(base, M);
+    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier); drawFirstView(kit, M, tier); drawCloth(base, M);
     addWindKit(scene, base);
+    bakeLight(scene); drawShade(scene, tier); // the light: warm and cool colours baked in, and the soft pools of shade (canallocklight.js)
   },
   colliders: () => [],
   life: createLifeAndTrees,
