@@ -106,7 +106,7 @@ describe('Harvest Hollow: the built place', () => {
     for (const k of ['hollow:bark', 'hollow:leaves', 'hollowb:apples', 'hollowb:pumpkins', 'hollowb:mound', 'hollowb:cloth']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(30000);
+    expect(tris).toBeLessThan(32500); // 30,000 until the rock-and-bark pass added about 2,300 (a raise of 8%)
     expect(scene.children.length).toBeLessThan(40);
   });
   it('has life (slice 2) that disposes cleanly, twice', () => {
@@ -641,4 +641,53 @@ describe('Harvest Hollow: the signposts stand on ground she can reach (the River
       expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
     }
   }, 120000);
+});
+
+// Beauty pass "rock and bark" (src/world/hollowrockbark.js): fluted bark, buttress roots, moss and lichen on the trunks; fitted stones round the burrow's door and fieldstones at the mound's and the oak's foot. Two merged meshes, no collider, no motion.
+describe('Harvest Hollow: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/hollowrockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('hollow-rb:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds two meshes of at most 2,500 triangles, not casting, and no collider', () => {
+    const s = new THREE.Scene(), a = build(s), ms = meshes(s);
+    expect(ms.map((m) => m.name).sort()).toEqual(['hollow-rb:bark', 'hollow-rb:stones']);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
+    for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
+    expect(a.colliders).toEqual(P.hollowColliders());
+  });
+  it('draws the same stones every time, inside the place, off the paths and the doorstep, against the mound or the oak', () => {
+    expect(JSON.stringify(RBK.stonePlan())).toBe(JSON.stringify(RBK.stonePlan()));
+    const stones = RBK.stonePlan();
+    expect(stones.length).toBeGreaterThanOrEqual(8);
+    expect(stones.length).toBeLessThanOrEqual(RBK.RB.fieldstones + 2);
+    for (const s of stones) {
+      expect(inside(s.x, s.z, 1), 'inside').toBe(true);
+      expect(P.pathGap(s.x, s.z), 'off the paths').toBeGreaterThan(s.r);
+      expect(Math.hypot(s.x - P.BURROW.x, s.z - (P.BURROW.z + P.BURROW.r * 0.86 + 0.55)), 'off the doorstep').toBeGreaterThan(0.9 + s.r);
+      const near = Math.min(Math.hypot(s.x - P.BURROW.x, s.z - P.BURROW.z) - P.BURROW.r, Math.hypot(s.x - P.GREAT_OAK.x, s.z - P.GREAT_OAK.z) - P.GREAT_OAK.s * 0.5);
+      expect(near, 'lies against the mound or the oak').toBeLessThan(1.2);
+    }
+  });
+  it('textures only trunks that stand in the place, in a capped number', () => {
+    const ch = RBK.chosenTrunks();
+    expect(ch.length).toBeLessThanOrEqual(RBK.RB.trees);
+    expect(ch.length).toBeGreaterThan(10);
+    for (const t of ch) expect(inside(t.x, t.z), 'inside').toBe(true);
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThan(sum(full) * 0.62);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowrockbark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
 });

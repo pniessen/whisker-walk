@@ -655,6 +655,17 @@ describe('Bonebrook Valley: the big plants (tree ferns and edge conifers, bonebr
     for (const r of [hi, lo]) { r.g.update(3, { x: 0, z: 25 }); r.g.dispose(); expect(meshesOf(r.scene)).toHaveLength(0); }
   });
 
+  it('leaves no tree without a crown on any setting: what the kit drops keeps an old-style crown (LOW about half, LITE all)', () => {
+    const total = G.bigPlants().length;
+    const crowned = (/** @type {ReturnType<typeof make>} */ r) => { const s = r.g.stats(); return s.ferns.count / 2 + s.conifers.count + r.g.oldCrowns(); };
+    for (const tier of ['high', 'low', 'lite']) { const r = make({ tier }); expect(crowned(r), tier).toBe(total); r.g.dispose(); }
+    const lite = make({ tier: 'lite' }), low = make({ tier: 'low' });
+    expect(lite.g.oldCrowns()).toBe(total);
+    expect(low.g.oldCrowns()).toBeGreaterThan(0);
+    expect(make({ tier: 'high' }).g.oldCrowns()).toBe(0);
+    for (const r of [lite, low]) { const named = []; r.scene.traverse((o) => { if (o.name === 'bonebrook:big-plants-old') named.push(o); }); expect(named).toHaveLength(1); r.g.dispose(); expect(r.scene.children).toHaveLength(0); }
+  });
+
   it('holds one still frame under reduced motion, and moves with the clock otherwise', () => {
     const time = (/** @type {boolean} */ reducedMotion, /** @type {number} */ t) => { const r = make({ reducedMotion }); r.g.update(t, { x: 0, z: 25 }); const v = /** @type {any} */ (meshesOf(r.scene)[0].material).userData.plantUniforms.uTime.value; r.g.dispose(); return v; };
     expect(time(true, 1)).toBe(time(true, 40));
@@ -670,5 +681,166 @@ describe('Bonebrook Valley: the big plants (tree ferns and edge conifers, bonebr
     const full = a.life({ reducedMotion: false });
     expect(full.group.children.filter((c) => c.name === 'bonebrook:big-plants')).toHaveLength(2);
     full.dispose();
+  });
+});
+
+describe('Bonebrook Valley beauty pass: rock and bark (bonebrookrock.js)', () => {
+  const RK = async () => await import('../src/world/bonebrookrock.js');
+  /** How far (x, z) is out from the wall's face line (negative: inside the rock). */
+  const faceDistance = (w, x, z) => (x - w.x1) * w.nx + (z - w.z1) * w.nz;
+  it('is the same every time, with a capped count, and draws no random number and reads no clock', async () => {
+    const M = await RK();
+    const plan = M.rockPlan();
+    expect(JSON.stringify(M.rockPlan())).toBe(JSON.stringify(plan));
+    expect(M.planTris(plan)).toBeGreaterThan(1500);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.RB.maxTris);
+    expect(plan.map((w) => w.id)).toEqual(P.WALLS.map((w) => w.id));
+    expect(readSource('src/world/bonebrookrock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('lies on the valley walls: inside the place, never further out than the walls own colliders, off every path and clear of the tent, the frame, the nest, the lookout, the ribs and the tree ferns', async () => {
+    const M = await RK();
+    const plan = M.rockPlan(), others = [
+      ...P.treeFerns().map((t) => ({ x: t.x, z: t.z, r: 0.3 * t.s })), { x: P.TENT.x, z: P.TENT.z, r: 2.5 }, { x: P.FRAME.x, z: P.FRAME.z, r: 2.5 }, { x: P.NEST.x, z: P.NEST.z, r: P.NEST.r }, { x: P.LOOKOUT.x, z: P.LOOKOUT.z, r: P.LOOKOUT.r },
+      ...P.ribArches().map((a) => ({ x: a.x, z: a.z, r: 0.3 })),
+    ];
+    plan.forEach((w, i) => {
+      const wall = P.WALLS[i];
+      for (const q of w.samples) for (const r of q.rows) {
+        const x = w.x1 + w.ax * q.s + w.nx * r.t, z = w.z1 + w.az * q.s + w.nz * r.t;
+        expect(faceDistance(wall, x, z), `${w.id} ${q.s}`).toBeLessThanOrEqual(0.6); // the collider line reaches 0.3 out and the cat 0.3 more
+        expect(x >= P.BONEBROOK_BOUNDS.minX && x <= P.BONEBROOK_BOUNDS.maxX && z >= P.BONEBROOK_BOUNDS.minZ && z <= P.BONEBROOK_BOUNDS.maxZ, `${w.id} ${x},${z} inside`).toBe(true);
+        expect(P.pathGap(x, z), `${w.id} ${x},${z} off the paths`).toBeGreaterThan(0.3);
+        for (const c of others) expect(Math.hypot(x - c.x, z - c.z), `${w.id} ${x},${z} clear of ${c.x},${c.z}`).toBeGreaterThan(c.r);
+        expect(r.y).toBeGreaterThan(-0.2);
+        expect(r.y).toBeLessThan(wall.h * 1.2 + 0.2);
+      }
+    });
+  });
+  it('is real layered rock: six or more layers that run level along the wall, one continuous profile (no loose slabs), a spread of tones, the dug face left flat', async () => {
+    const M = await RK(), plan = M.rockPlan(), dig = plan[0];
+    expect(dig.samples.every((q) => q.rows.length === dig.samples[0].rows.length)).toBe(true);
+    expect(dig.samples[0].rows.length).toBeGreaterThanOrEqual(11);
+    const lay = dig.samples.map((q) => q.rows[2].y); // the first layer's top, along the whole wall: level to a hand's width or two
+    expect(Math.max(...lay) - Math.min(...lay)).toBeLessThan(0.7);
+    const geo = M.rockGeometry(plan);
+    expect(geo.attributes.color.count).toBe(geo.attributes.position.count);
+    expect(geo.attributes.uv.count).toBe(geo.attributes.position.count);
+    const col = geo.attributes.color;
+    let lo = 9, hi = 0;
+    for (let i = 0; i < col.count; i++) { const l = col.getX(i) + col.getY(i) + col.getZ(i); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+    expect(hi / lo).toBeGreaterThan(1.8); // pale cream to dark varnish and red mudstone: not one tint
+    const S = P.SKELETON, flat = dig.samples.filter((q) => { const x = dig.x1 + dig.ax * q.s; return x > S.x - 1 && x < S.x + 10; });
+    expect(flat.length).toBeGreaterThan(4);
+    for (const q of flat) for (const r of q.rows) expect(r.t, `x ${dig.x1 + dig.ax * q.s}`).toBeLessThan(0.45); // the bones and their patches stand clear of it
+  });
+  it('draws one mesh, about half on the low rung, none on the lite one, comes and goes with the life, and the colliders are untouched', async () => {
+    const M = await RK();
+    const tris = (/** @type {THREE.Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {THREE.Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    const full = new THREE.Scene(), low = new THREE.Scene(), lite = new THREE.Scene();
+    const a = M.createRock({ scene: full }), b = M.createRock({ scene: low, tier: { name: 'low' } }), c = M.createRock({ scene: lite, tier: { shadows: false } });
+    expect(full.children).toHaveLength(1);
+    expect(tris(full)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.55);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.3);
+    expect(lite.children).toHaveLength(0);
+    const colliders = JSON.stringify(P.bonebrookColliders());
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(JSON.stringify(area.colliders)).toBe(colliders);
+    const before = scene.children.length, life = area.life({ reducedMotion: false });
+    expect(scene.getObjectByName('bonebrook:rock')).toBeDefined();
+    expect(scene.children.length).toBe(before + 1); // inside the life's own group: the scene gains the one group, as before
+    expect(scene.getObjectByName('bonebrook:life').children).toContain(scene.getObjectByName('bonebrook:rock'));
+    life.dispose();
+    expect(scene.getObjectByName('bonebrook:rock')).toBeUndefined();
+    const liteScene = new THREE.Scene(), liteLife = build(liteScene).life({ tier: { shadows: false } });
+    expect(liteScene.getObjectByName('bonebrook:rock')).toBeUndefined();
+    liteLife.dispose();
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('carries the layers round the two wall ends that face each other across the ribs gap: same every time, level with the wall layers, inside the colliders, off the path, within the budget', async () => {
+    const M = await RK(), ends = M.rockEnds(), plan = M.rockPlan();
+    expect(JSON.stringify(M.rockEnds())).toBe(JSON.stringify(ends));
+    expect(ends.map((e) => e.id)).toEqual(['dig-end', 'north-end']);
+    expect(M.planTris([...plan, ...ends])).toBeLessThanOrEqual(M.RB.maxTris);
+    const colliders = P.bonebrookColliders();
+    ends.forEach((e, k) => {
+      const wall = plan[k]; // (dig, north)
+      const mine = wall.samples[k ? 0 : wall.samples.length - 1].rows.map((r) => r.y), here = e.samples[1].rows.map((r) => r.y);
+      expect(here.length).toBe(mine.length);
+      mine.forEach((y, i) => { if (i > 0 && i < mine.length - 1) expect(Math.abs(y - here[i]), `layer ${i}`).toBeLessThan(0.45); }); // the same strata, level round the corner
+      for (const q of e.samples) for (const r of q.rows) {
+        const x = e.x1 + e.ax * q.s + e.nx * r.t, z = e.z1 + e.az * q.s + e.nz * r.t;
+        expect(P.pathGap(x, z), `${e.id} ${x},${z}`).toBeGreaterThan(1.5);
+        expect(x >= P.BONEBROOK_BOUNDS.minX && x <= P.BONEBROOK_BOUNDS.maxX && z >= P.BONEBROOK_BOUNDS.minZ && z <= P.BONEBROOK_BOUNDS.maxZ).toBe(true);
+        expect(colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.35), `${e.id} ${x},${z} within a collider`).toBe(true); // the cat cannot stand inside it
+      }
+    });
+    expect(M.planTris(M.rockEnds(true))).toBeLessThanOrEqual(M.planTris(ends) * 0.6);
+  });
+  it('holds one still picture: nothing moves, so reduced motion and full motion are the same geometry', async () => {
+    const M = await RK();
+    const pos = () => Array.from(M.rockGeometry(M.rockPlan()).attributes.position.array.slice(0, 900));
+    expect(pos()).toEqual(pos());
+    const scene = new THREE.Scene(), a = M.createRock({ scene }), before = Array.from(a.mesh.geometry.attributes.position.array.slice(0, 300));
+    a.update(1 / 30, 10);
+    expect(Array.from(a.mesh.geometry.attributes.position.array.slice(0, 300))).toEqual(before);
+    a.dispose();
+  });
+});
+
+describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
+  it('dresses the lawn with a grain map, a bump and a patch map (the lawn\'s own material, no extra draw call), the same every time', async () => {
+    const S = await import('../src/world/bonebrooksoil.js');
+    const scene = new THREE.Scene(); build(scene);
+    const lawn = S.findLawn(scene);
+    expect(lawn).toBeTruthy();
+    expect(lawn.material.map).toBeTruthy(); expect(lawn.material.bumpMap).toBeTruthy(); expect(typeof lawn.material.onBeforeCompile).toBe('function');
+    expect(lawn.material.vertexColors).toBe(true);
+    const a = S.createSoilTextures(), b = S.createSoilTextures();
+    expect(Buffer.from(a.map.image.data).equals(Buffer.from(b.map.image.data))).toBe(true);
+    expect(Buffer.from(S.createPatchTexture().image.data).equals(Buffer.from(S.createPatchTexture().image.data))).toBe(true);
+    for (const [x, z] of [[0, 20], [-20, 10], [6, -9], [12, -26]]) expect([...S.patchAt(x, z)]).toEqual([...S.patchAt(x, z)]);
+    // not one flat colour: the brook's bank, the verge of the lake trail and open turf are told apart
+    const bank = [...S.patchAt(-6, 12.6)], verge = [...S.patchAt(2.4, 22)], open = [...S.patchAt(-20, 20)];
+    expect(bank.join()).not.toBe(open.join()); expect(verge[3]).toBeGreaterThan(0.3);
+    // the lawn is still one mesh on the same plane
+    const meshes = []; scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(meshes.filter((m) => m.userData.ground && m.geometry.type === 'PlaneGeometry')).toHaveLength(1);
+    for (const f of ['src/world/bonebrooksoil.js', 'src/world/bonebrookstones.js']) expect(readSource(f), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('lays stones and tufts that are seeded, inside the walls, off the paths, the brook, the colliders, the prints and the story spots, low, and capped', async () => {
+    const T = await import('../src/world/bonebrookstones.js');
+    const SP = await import('../src/placestory/bonebrook/spots.js');
+    const plan = T.groundPlan();
+    expect(T.groundPlan()).toEqual(plan);
+    expect(plan.stones.length).toBeGreaterThan(60); expect(plan.tufts.length).toBeGreaterThan(30);
+    const colliders = P.bonebrookColliders();
+    for (const s of [...plan.stones, ...plan.tufts]) {
+      expect(inside(s.x, s.z, 3), `inside at ${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `on a path at ${s.x},${s.z}`).toBeGreaterThan(0.2);
+      expect(P.brookGap(s.x, s.z), `in the brook at ${s.x},${s.z}`).toBeGreaterThan(0.1);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `in a collider at ${s.x},${s.z}`).toBeGreaterThan(c.r);
+      for (const p of [SP.DIG_SPOT, SP.BONE_SPOT, SP.HIDE, SP.OUT, SP.TREE]) expect(Math.hypot(s.x - p.x, s.z - p.z), `on a story spot at ${s.x},${s.z}`).toBeGreaterThan(1.5);
+      for (const f of P.FOOTPRINTS) expect(Math.hypot(s.x - f.x, s.z - f.z), `on a print at ${s.x},${s.z}`).toBeGreaterThan(0.8);
+      if (s.r) expect(s.r * s.sy * 1.75, 'low enough to walk over').toBeLessThanOrEqual(T.STONES.maxHeight);
+      else expect(s.h).toBeLessThanOrEqual(T.STONES.maxHeight * 2);
+    }
+  });
+  it('draws them as two meshes in at most 2500 triangles, LOW about half, LITE none, one steady still frame, no light', () => {
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), a = build(s), life = a.life({ reducedMotion, tier }); return { s, life }; };
+    const tris = (life) => (life.stones.mesh.geometry.attributes.position.count + life.stones.blades.geometry.attributes.position.count) / 3;
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(tris(full.life)).toBeLessThanOrEqual(2500);
+    expect(tris(low.life)).toBeLessThanOrEqual(tris(full.life) * 0.6);
+    expect(tris(low.life)).toBeGreaterThan(0);
+    expect(lite.life.stones).toBeNull();
+    expect(lite.s.getObjectByName('bonebrook:ground-stones')).toBeUndefined();
+    still.life.update(0.1, 3, { x: 0, z: 25 }); still.life.update(0.1, 90, { x: 0, z: 25 });
+    expect([...still.life.stones.mesh.geometry.attributes.position.array]).toEqual([...full.life.stones.mesh.geometry.attributes.position.array]);
+    const lights = [], names = [];
+    full.s.traverse((o) => { if (o.isLight) lights.push(o); if (o.name === 'bonebrook:ground-stones' || o.name === 'bonebrook:ground-tufts') { names.push(o.name); expect(o.castShadow).toBe(false); } });
+    expect(lights).toHaveLength(0); expect(names.sort()).toEqual(['bonebrook:ground-stones', 'bonebrook:ground-tufts']);
+    for (const m of [full, low, lite, still]) m.life.dispose();
   });
 });

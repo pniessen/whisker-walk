@@ -400,3 +400,65 @@ describe('Gull Crater Isle: the story (Four floats, slice 3)', () => {
     expect(windisleCue({ beat: BEAT.TOLD, pumice: pu, holding: null, lying: [], floats: 4 })).toBeNull();
   });
 });
+
+describe('Gull Crater Isle: rock and bark (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const rockOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const lights = (root) => { let n = 0; root.traverse((o) => { if (o.isLight) n++; }); return n; };
+  it('is the same every time, and holds the same frame under reduced motion', async () => {
+    const R = await import('../src/world/windislerock.js');
+    const a = R.rockBarkGeometry('high'), b = R.rockBarkGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    const x = await rockOf(null, true), y = await rockOf(null, false);
+    const before = Array.from(x.life.rockbark.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) x.life.update(0.1, i, { x: 0, z: 30 }, null, null);
+    expect(Array.from(x.life.rockbark.geometry.attributes.position.array).join()).toBe(before);
+    expect(Array.from(y.life.rockbark.geometry.attributes.position.array).join()).toBe(before);
+    for (const r of [x, y]) r.life.dispose();
+  });
+  it('stays inside its zone: the rim mantle within 1.7 m of the crest ring, the rest at the hut and the trees; and off the paths', async () => {
+    const R = await import('../src/world/windislerock.js');
+    const g = R.rockBarkGeometry('high'), p = g.attributes.position;
+    const trees = P.trees();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(y).toBeGreaterThanOrEqual(-0.06);
+      const rim = Math.abs(Math.hypot(x - P.LAKE.x, z - P.LAKE.z) - P.LAKE.rimR) <= 1.7;
+      const hut = Math.abs(x - P.HUT.x) <= 3.4 && Math.abs(z - P.HUT.z) <= 3.2;
+      const tree = trees.some((t) => Math.hypot(x - t.x, z - t.z) <= 0.75 * t.s + 0.1);
+      expect(rim || hut || tree, `${x},${z}`).toBe(true);
+      if (rim) expect(y).toBeLessThanOrEqual(3.05); // the turf lip reaches 3.02, the wall is 3 m
+    }
+    for (const t of trees) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0);
+  });
+  it('is one mesh, capped at 2,500 triangles, LOW at most half, LITE none, with no light and no new collider', async () => {
+    const R = await import('../src/world/windislerock.js');
+    expect(R.rockBarkLevel(null)).toBe('high');
+    expect(R.rockBarkLevel({ name: 'low' })).toBe('low');
+    expect(R.rockBarkLevel({ shadows: false })).toBe('low');
+    expect(R.rockBarkLevel({ rung: 3 })).toBe('low');
+    expect(R.rockBarkLevel({ bare: true })).toBe('lite');
+    expect(R.rockBarkLevel({ rung: 7 })).toBe('lite');
+    const hi = R.rockBarkGeometry('high'), lo = R.rockBarkGeometry('low');
+    expect(tris(hi)).toBeLessThanOrEqual(2500);
+    expect(tris(hi)).toBeGreaterThan(1000);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(tris(R.rockBarkGeometry('lite'))).toBe(0);
+    const H = await rockOf(null), L = await rockOf({ name: 'low' }), N = await rockOf({ bare: true });
+    const named = (root) => { let n = 0; root.traverse((o) => { if (o.name === 'windisle:rockbark') n++; }); return n; };
+    expect(named(H.s), 'one new draw').toBe(1);
+    expect(named(L.s)).toBe(1);
+    expect(named(N.s)).toBe(0);
+    expect(N.life.rockbark).toBeUndefined();
+    expect(lights(H.s)).toBe(0);
+    expect(H.life.rockbark.castShadow).toBe(false);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislerock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});

@@ -104,7 +104,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: /** @type {{ landThump?: () => void } | null} */ (ctx?.audio ?? null), tier: /** @type {import('./natureplantbase.js').TierLike} */ (ctx?.tier) }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: /** @type {{ landThump?: () => void } | null} */ (ctx?.audio ?? null) }) ?? { update() {}, dispose() {} },
     };
   });
 }
