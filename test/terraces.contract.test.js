@@ -1281,7 +1281,7 @@ describe('Andean Terraces beauty pass: the first view', () => {
   });
 });
 
-// Nature corners (beauty pass): a fallen queñua log, a bog spring, a lichened rock with a lizard, a nest, a tumbled-wall heap beside the first two paths (terracescorners.js).
+// Nature corners (beauty pass, second round): a lichened rock, a nest, a bare tumbled-wall heap beside the first two paths (terracescorners.js).
 // ================================================================================================================================
 const NC = await import('../src/world/terracescorners.js');
 describe('Andean Terraces beauty pass: nature corners', () => {
@@ -1294,10 +1294,10 @@ describe('Andean Terraces beauty pass: nature corners', () => {
   const mesh = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh | undefined} */ (s.getObjectByName('terraces:corners'));
   const tri = (/** @type {THREE.Scene} */ s) => { const m = mesh(s); return m ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0; };
   const grassOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Object3D | undefined} */ (s.getObjectByName('terraces:corners-grass'));
-  it('places the same five corners every time, 1.5 to 3.2 m off the paths, clear of every collider, flight, the pool, the spawn and the tussocks', () => {
+  it('places the same three corners every time, 1.5 to 3.2 m off the paths, clear of every collider, flight, the pool, the spawn and the tussocks', () => {
     const a = NC.cornerPlan();
     expect(JSON.stringify(a)).toBe(JSON.stringify(NC.cornerPlan()));
-    expect(a.map((c) => c.kind).sort()).toEqual(['heap', 'log', 'nest', 'rock', 'spring']);
+    expect(a.map((c) => c.kind).sort()).toEqual(['heap', 'nest', 'rock']);
     const cols = P.terracesColliders(), tufts = FVM.firstViewPlan().clumps;
     for (const c of a) {
       expect(Math.abs(ground.y(c.x, c.z) - c.y), 'on the ground').toBeLessThan(0.05);
@@ -1317,7 +1317,7 @@ describe('Andean Terraces beauty pass: nature corners', () => {
     expect(m.isMesh).toBe(true);
     expect(m.castShadow).toBe(false);
     expect(m.geometry.attributes.color).toBeTruthy();
-    expect(tri(s)).toBeGreaterThan(1200);
+    expect(tri(s)).toBeGreaterThan(500);
     expect(tri(s)).toBeLessThanOrEqual(NC.CORNERS.maxTriangles);
     const g = /** @type {THREE.Object3D} */ (grassOf(s));
     let kitTris = 0;
