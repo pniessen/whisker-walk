@@ -433,3 +433,43 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     expect(readSource('src/placestory/fjord/words.js')).not.toMatch(/innerHTML/);
   });
 });
+
+describe('Fjord Harbour: the big plants (beauty pass, spruce at the wall foot)', () => {
+  /** @type {any} */ let T;
+  /** @type {any} */ let createFjordLife;
+  beforeAll(async () => { T = await import('../src/world/fjordtrees.js'); ({ createFjordLife } = await import('../src/world/fjordlife.js')); });
+  const lifeOf = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const trees = T.drawFjordTrees(scene, { water: { quality: tier, reducedMotion } }), life = T.withFjordTrees(createFjordLife({ scene, tier, reducedMotion }), trees);
+    return { scene, life, trees: trees.object.children.filter((c) => c.isInstancedMesh) };
+  };
+  it('plans the same trees every time, a capped number, each inside the wall-foot band, off every path, the water and the colliders', () => {
+    const a = T.fjordTreePlan();
+    expect(JSON.stringify(T.fjordTreePlan())).toBe(JSON.stringify(a));
+    expect(a.spruce.length).toBeGreaterThanOrEqual(6);
+    expect(a.spruce.length).toBeLessThanOrEqual(9);
+    expect(new Set(a.spruce.map((s) => s.scale)).size).toBeGreaterThan(4); // several sizes and ages, not copies
+    for (const s of a.spruce) {
+      expect(Math.abs(s.x), `${s.x},${s.z}`).toBeGreaterThanOrEqual(29.5);
+      expect(inside(s.x, s.z, 0.5), `${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(6);
+      expect(P.inChannel(s.x, s.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z}`).toBeGreaterThan(c.r + 0.5);
+      for (const p of P.FJORDHARBOUR_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(5);
+    }
+  });
+  it('is one draw under the triangle budget; LOW draws at most half, LITE none, reduced motion holds still', () => {
+    const tri = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
+    const high = lifeOf('high'), low = lifeOf('low'), lite = lifeOf('lite');
+    expect(high.trees).toHaveLength(1);
+    expect(tri(high.trees[0])).toBeLessThanOrEqual(2500);
+    expect(low.trees[0]?.count ?? 0).toBeLessThanOrEqual(Math.ceil(high.trees[0].count / 2));
+    expect(lite.trees.reduce((n, m) => n + m.count, 0)).toBe(0);
+    const still = lifeOf('high', true), cat = { x: 0, z: 46 };
+    const before = Array.from(still.trees[0].instanceMatrix.array).join();
+    still.life.update(1 / 30, 1, cat); still.life.update(1 / 30, 9, cat);
+    expect(Array.from(still.trees[0].instanceMatrix.array).join()).toBe(before);
+    for (const x of [high, low, lite, still]) x.life.dispose();
+    expect(still.scene.children).toHaveLength(1); // the trees' one group stays, as the place's own pieces do
+  });
+});

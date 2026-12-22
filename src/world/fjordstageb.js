@@ -8,6 +8,10 @@ import * as K from './hollowkit.js';
 import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js';
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js';
+
+/** The trees of the world now standing (drawn with the place, moved by its life). */
+let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
 
 const WOOD = 0x7a5a3a, DECK = 0x8a6a48, SLATE = 0x3d4452, WARM = 0xffd27a, ROCK = P.LOOK.rock, SHADE = P.LOOK.rockShade;
 const PAINT = /** @type {Record<string, number>} */ ({ ochre: 0xd6a54a, paleblue: 0x8fb0d4, barnred: 0xa94a3c, palegreen: 0x9cc08a });
@@ -108,7 +112,7 @@ function drawScatter(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {Parameters<typeof drawFjordTrees>[1]} */ ctx) {
     const M = fjordMaterials();
     const kit = K.createKit('fjordb');
     drawVillage(kit, M);
@@ -117,7 +121,8 @@ ST.b = Object.freeze({
     drawEast(kit, M);
     drawScatter(kit, M);
     addKit(scene, kit);
+    trees = drawFjordTrees(scene, ctx);
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: createFjordLife,
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordTrees(createFjordLife(ctx), trees),
 });
