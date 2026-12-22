@@ -1,5 +1,5 @@
 // GRANITE VALLEY, BIG PLANTS: the six giants of the grove (big, red-barked conifers of the Sierra's mid slopes, in the way of a giant sequoia: a thick fluted trunk, bare for half its height, a dark crown on top).
-// The trunk (giantTrunk, drawn by granitestageb.js with the rest of the place) is a fluted, furrowed shaft that flares at the foot; the crown is the shared nature kit's conifer (natureplantwoody.js), placed and
+// The trunk (giantTrunk, drawn by granitestageb.js with the rest of the place) is a fluted, furrowed shaft that flares at the foot; the crown is the shared nature kit's conifer, placed and
 // coloured and placed in granitegiantlife.js (loaded with the life stage, so the kit never joins the place alone). Seeded only (hash01), no collider and no light of its own: the trunks keep the grove's colliders (graniteplan.js).
 import * as THREE from 'three';
 import * as P from './graniteplan.js';
@@ -9,9 +9,9 @@ const SIDES = 16; // flutes: every second one is a groove
 const RIDGE = 0x9c5436, GROOVE = 0x47231a, CHAR = 0x3a2218, SUN = 0xae6642;
 const _a = new THREE.Color(), _b = new THREE.Color();
 
-/** The giant's trunk as one painted, non-indexed piece (position, normal, uv, colour: it merges with the kit's other painted geometry). Radius never passes 1.3 r: the grove's collider is 1.3 r. */
+/** The giant's trunk as one painted, non-indexed piece (position, normal, uv, colour: it merges with the kit's other painted geometry). Radius never passes 1.3 r (the foot is 1.24 r, plus a little jitter): the grove's collider is 1.3 r. */
 export function giantTrunk(/** @type {{ x: number, z: number, r: number, h: number }} */ g) {
-  const ys = [0, 3.2, g.h * 0.5, g.h * 0.78, g.h], ks = [1.3, 1.08, 1.0, 0.8, 0.62];
+  const ys = [0, 3.2, g.h * 0.5, g.h * 0.78, g.h], ks = [1.24, 1.08, 1.0, 0.8, 0.62];
   const pos = [], col = [];
   const vert = (/** @type {number} */ ring, /** @type {number} */ jj) => {
     const j = jj % SIDES; // the last side closes on the first: same vertex, no seam

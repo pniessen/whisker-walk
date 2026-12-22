@@ -619,7 +619,7 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
     expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
     expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
-    expect(a.scene.children.length).toBe(a.base + 3); // the life's group, the raft and the bow: one extra draw, no collider
+    expect(a.scene.children.length).toBe(a.base + 4); // the life's group, the raft, the grove crowns (one instanced mesh) and the bow: one extra draw, no collider
     expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
   });
   it('is hidden at dusk, and LITE or bare draws none', () => {
@@ -645,9 +645,9 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
     for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(10200);
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(11500); // 11,500: the grove crowns (1,632 triangles, the nature kit conifer, 2026-12-21) took the old 10,200 (under 1.25 times it)
     expect(meshes).toBeLessThan(46 + 2);
-    expect(scene.children.length).toBe(base + 3); // the life's group, the raft and the glow's streaks
+    expect(scene.children.length).toBe(base + 4); // the life's group, the raft, the grove crowns and the glow's streaks
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
     const { scene, life, base } = makeLife({ dusk: true });
@@ -929,5 +929,63 @@ describe('Granite Valley story: the seams (register, card, jobs, save)', () => {
     expect(recipes[1].steps.map((s) => s.kind)).toEqual(['listen', 'search', 'carry', 'carry']);
     expect(recipes[2].steps.map((s) => s.kind)).toEqual(['listen', 'sneak', 'carry', 'carry']);
     expect(new Set([0, 1, 2, 3, 4, 5].map((sd) => JSON.stringify(recipes[1].resolve(sd).steps[1].items))).size).toBeGreaterThan(1);
+  });
+});
+
+describe('Granite Valley: the big plants (beauty pass, 2026-12-21): fluted giants under the nature kit\'s conifer crowns', async () => {
+  const GI = await import('../src/world/granitegiants.js');
+  const GL = await import('../src/world/granitegiantlife.js');
+  const tris = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; }); return n; };
+  const crownOf = (tier, reduced = false) => GL.createGiantCrowns({ tier, reducedMotion: reduced });
+  it('puts one crown on each of the six giants, the same every time, inside the bounds, off every path, river and the camp', () => {
+    const a = GI.giantPlacements();
+    expect(a).toHaveLength(6);
+    expect(JSON.stringify(GI.giantPlacements())).toBe(JSON.stringify(a));
+    a.forEach((p, i) => {
+      expect(p.x).toBe(P.GROVE[i].x); expect(p.z).toBe(P.GROVE[i].z); // on the trunk's own spot: the trunk's collider stands under it
+      expect(inside(p.x, p.z, 2)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(P.GROVE[i].r + 1);
+      expect(P.riverGap(p.x, p.z)).toBeGreaterThan(5);
+      expect(Math.hypot(p.x - P.CAMP.x, p.z - P.CAMP.z)).toBeGreaterThan(P.CAMP.r + 5);
+    });
+  });
+  it('draws the trunk within its collider (1.3 r) and the whole pass in 2,500 triangles and one new draw call', () => {
+    for (const g of P.GROVE) {
+      const pos = GI.giantTrunk(g).attributes.position;
+      let far = 0, lo = 9e9, hi = -9e9;
+      for (let i = 0; i < pos.count; i++) { far = Math.max(far, Math.hypot(pos.getX(i) - g.x, pos.getZ(i) - g.z)); lo = Math.min(lo, pos.getY(i)); hi = Math.max(hi, pos.getY(i)); }
+      expect(far).toBeLessThanOrEqual(g.r * 1.3 + 1e-6);
+      expect(far).toBeGreaterThan(g.r * 1.15); // it really flares at the foot
+      expect(lo).toBe(0); expect(hi).toBeCloseTo(g.h, 6);
+    }
+    const trunks = P.GROVE.reduce((n, g) => n + GI.giantTrunk(g).attributes.position.count / 3, 0), c = crownOf('high');
+    expect(c.object.children).toHaveLength(1); // one instanced mesh: one draw call
+    expect(trunks + c.stats.trianglesEach * c.stats.count).toBeLessThanOrEqual(2500);
+    expect(GI.giantTrunk(P.GROVE[0]).attributes.position.array.every(Number.isFinite)).toBe(true);
+    c.dispose();
+  });
+  it('gives the same trunk twice, and different trunks for different giants', () => {
+    const a = GI.giantTrunk(P.GROVE[0]).attributes.position.array, b = GI.giantTrunk(P.GROVE[0]).attributes.position.array, c = GI.giantTrunk(P.GROVE[1]).attributes.position.array;
+    expect([...a]).toEqual([...b]);
+    expect([...a].slice(0, 9)).not.toEqual([...c].slice(0, 9));
+  });
+  it('draws the crowns on HIGH, about half on LOW (never more), none on LITE; reduced motion holds one still frame', () => {
+    const hi = crownOf('high'), lo = crownOf('low'), lite = crownOf('lite');
+    expect(hi.stats.count).toBe(6);
+    expect(lo.stats.count).toBeLessThanOrEqual(3);
+    expect(lo.stats.trianglesEach * lo.stats.count).toBeLessThanOrEqual((hi.stats.trianglesEach * hi.stats.count) / 2); // drawn triangles: fewer per crown and fewer crowns
+    expect(tris(lite.object)).toBe(0);
+    lite.update(5, { x: 0, z: 0 }); lite.dispose(); // safe to call
+    const still = crownOf('high', true), uni = still.object.children[0].material.userData.plantUniforms;
+    still.update(1, { x: 30, z: 20 }); const t1 = uni.uTime.value;
+    still.update(77, { x: 31, z: 20 }); expect(uni.uTime.value).toBe(t1);
+    const live = crownOf('high', false), u2 = live.object.children[0].material.userData.plantUniforms;
+    live.update(1); live.update(9); expect(u2.uTime.value).toBe(9); // moving: driven by the walk's clock
+    for (const c of [hi, lo, still, live]) c.dispose();
+  });
+  it('stays out of the start-up code: the crown file is only imported by the life stage, the trunk by the place\'s stage', () => {
+    expect(readSource('src/world/granitelive.js')).toMatch(/granitegiantlife\.js/);
+    expect(readSource('src/world/granitestageb.js')).toMatch(/granitegiants\.js/);
+    expect(readSource('src/world/granitegiants.js')).not.toMatch(/natureplant|Math\.random|Date\.now|performance\.now/);
   });
 });

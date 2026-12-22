@@ -7,5 +7,5 @@ const CROWN = [0x2f5f3f, 0x3d7048, 0x356a4a];
 
 /** The crowns, as the nature kit's one instanced mesh. `tier` is 'high' | 'low' | 'lite' (lite draws nothing). Returns { object, update(t, cat), dispose(), stats }. */
 export function createGiantCrowns(/** @type {{ tier?: 'high' | 'low' | 'lite', reducedMotion?: boolean }} */ o) {
-  return makeTreeCrown({ kind: 'conifer', placements: giantPlacements(), colours: CROWN, trunk: 0x8a4e32, seed: 3, tier: o.tier, reducedMotion: !!o.reducedMotion });
+  return makeTreeCrown({ kind: 'conifer', placements: giantPlacements(), colours: CROWN, trunk: 0x8a4e32, seed: 2, tier: o.tier, reducedMotion: !!o.reducedMotion });
 }
