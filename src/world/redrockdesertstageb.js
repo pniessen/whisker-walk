@@ -8,6 +8,7 @@ import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
+import { addButtes, addFins, addMesas, addPedestal } from './redrockdesertrock.js'; // the layered sandstone (rock and bark pass)
 import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
@@ -41,15 +42,11 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawButtes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.BUTTES.forEach((t, i) => drum(kit, M, 'buttes', t.x, t.z, t.r, t.h, 5, 10 + i, { sides: 10 }));
+  addButtes(kit, M, [...P.BUTTES]);
 }
 
 function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const F = P.FINS, len = Math.abs(F.maxZ - F.minZ) + F.w, cz = (F.minZ + F.maxZ) / 2;
-  F.cols.forEach((x, i) => {
-    for (let k = 0; k < 3; k++) kit.put('fins', M.paint, K.paint(K.place(new THREE.BoxGeometry(F.w, F.h / 3, len), x, (F.h / 3) * (k + 0.5), cz), STRATA[(k + i) % STRATA.length], (hash01(x, k, 7) - 0.5) * 0.8));
-    kit.put('fins', M.paint, K.paint(K.place(new THREE.BoxGeometry(F.w + 0.12, 0.14, len + 0.1), x, F.h + 0.02, cz), 0xc9835a, 0.2)); // the fin's pale top: cat-sized ground (the hop gaps are a later slice)
-  });
+  addFins(kit, M, P.FINS);
 }
 
 function drawArches(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -62,7 +59,7 @@ function drawArches(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const B = P.BALANCED_ROCK;
-  drum(kit, M, 'rocks', B.x, B.z, B.r * 0.72, 2.6, 2, 3, { sides: 8, cap: 1.0 }); // the pedestal
+  addPedestal(kit, M, B); // the pedestal
   kit.put('rocks', M.paint, K.paint(K.blob(B.x, 3.7, B.z, 1.7, 610, { detail: 1, squash: 0.62 }), STRATA[2], 0.2)); // the boulder balanced on it
   const S = P.SUNSET_ROCK; // the knoll to sit beside and look from
   kit.put('rocks', M.paint, K.paint(K.blob(S.x, S.h * 0.25, S.z, S.r * 1.05, 620, { detail: 1, squash: S.h / (S.r * 1.05) * 0.8 }), STRATA[2], 0.1));
@@ -108,12 +105,7 @@ function drawFar(/** @type {K.Kit} */ kit) {
   // [x, z, radius at the foot, height] east and west of the Flats, to the north behind the Long Span, and far to the south
   const mesas = [[-96, 20, 22, 20], [-88, -30, 28, 26], [-100, -85, 24, 22], [-70, -150, 30, 24], [-20, -165, 36, 28], [40, -160, 30, 22], [90, -140, 32, 26], [100, -80, 26, 20], [96, -25, 30, 24], [92, 30, 22, 18], [30, 85, 30, 18], [-50, 90, 34, 22], [-110, 70, 26, 16]];
   const M = { paint: far };
-  mesas.forEach(([x, z, r, h], i) => {
-    for (let k = 0; k < 3; k++) {
-      const y0 = (h * k) / 3, y1 = (h * (k + 1)) / 3, f = (/** @type {number} */ v) => r * (1 - 0.28 * (v / h));
-      kit.put('far', M.paint, K.paint(K.place(new THREE.CylinderGeometry(k === 2 ? r * 0.74 : f(y1), f(y0), y1 - y0, 8), x, (y0 + y1) / 2, z, { yaw: i }), MESA[(i + k) % MESA.length], 0), { noCast: true });
-    }
-  });
+  addMesas(kit, M, mesas);
 }
 
 ST.b = Object.freeze({
