@@ -17,6 +17,7 @@ import { hash01 } from './hashmath.js';
 import * as P from './savannaplan.js';
 import * as K from './savannakit.js';
 import { addDecor, decorColliders } from './savannadecor.js';
+import { addKopje, kopjeRung } from './savannakopje.js';
 import { drawAcacias } from './savannatrees.js';
 import { ST } from './savannastages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
@@ -53,7 +54,9 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 export function build(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
+  const opts = /** @type {{ quality?: unknown, water?: { quality?: unknown } }} */ (water); // (a walk passes { water: { quality } }; the picture pages pass { quality })
   return withLocalUuids('savanna-build', () => {
+    const tier = kopjeRung(opts.water?.quality ?? opts.quality); // 'high' | 'low' | 'lite', the same rule as the kopje's
     b.applySky(scene, SKY.top, SKY.horizon);
     const M = K.savannaMaterials();
     const lawn = b.ground(120, P.LOOK.grass, { surface: 'grass' });
@@ -67,31 +70,30 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     const hole = createWater(HOLE_WATER, { y: 0.03, color: WATER_COLOR, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.2 });
     scene.add(hole.mesh);
 
-    addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xd9b98a }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
+    addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xe4c99c }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
 
     const kit = K.createKit('savanna');
     drawAcacias(kit, M, water.quality ?? 'high', (a) => K.acacia(kit, M, a.x, a.z, a.s)); // big plants: whole trees (LITE keeps the old ones)
-    // the kopje: three rock tops stepping up to the lookout, the big boulder behind them, and a few stones about its foot
-    P.KOPJE.tiers.forEach((t, i) => K.rockTop(kit, M, t.x, t.z, t.r, t.y, 11 + i * 5));
-    K.boulder(kit, M, P.KOPJE.back.x, P.KOPJE.back.z, P.KOPJE.back.r * 1.0, P.KOPJE.back.h, 31);
-    P.STONES.forEach((s, i) => K.boulder(kit, M, s.x, s.z, s.r, s.h, 33 + i, s.dark ? P.LOOK.rockDark : P.LOOK.rock));
-    // Zuri's den: a dark mouth in the rock's foot, under the lintel stone
-    K.den(kit, M, P.KOPJE_DEN.x, P.KOPJE_DEN.z);
+    // the kopje (savannakopje.js: sheeted granite tors up to the lookout, the boulder, the two big stones, Zuri's den and its frame); the loose flat stones stay plain
+    addKopje(kit, M, kopjeRung(opts.water?.quality ?? opts.quality));
+    P.STONES.forEach((s, i) => { if (i > 1) K.boulder(kit, M, s.x, s.z, s.r, s.h, 33 + i, s.dark ? P.LOOK.rockDark : P.LOOK.rock); });
     // the gazelle ribbon line: two painted poles and the ribbon between them
     const R = P.RIBBON_LINE;
     K.pole(kit, M, R.x1, R.z1, 2.2);
     K.pole(kit, M, R.x2, R.z2, 2.2);
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
+    const FV = tier === 'lite' ? undefined : ST.b?.first; // first-view pass (savannafirst.js): rebuilt logs; LITE keeps main's tufts and logs
     addTufts(kit, M);
-    addDecor(kit, M);
+    addDecor(kit, M, FV?.skipDecor);
+    FV?.drawFirstView(kit, M, tier);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, kopjeRung(opts.water?.quality ?? opts.quality), !!water.reducedMotion); // (the stage: sway on the meshes above, the soft ground shade (savannalight.js) and the nature corners)
 
     return {
       name: P.SAVANNA_NAME,
       bounds: { ...P.SAVANNA_BOUNDS },
       spawn: { ...P.SAVANNA_SPAWN },
-      colliders: [...P.savannaColliders(), ...decorColliders()],
+      colliders: [...P.savannaColliders(), ...decorColliders(), ...(ST.b?.cornerColliders?.(tier) ?? [])],
       waters: [HOLE_WATER],
       waterFx: [hole],
       perches: P.savannaPerches(),
@@ -111,7 +113,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       evening: true, // the walk's one switch for "no weather": the low warm sun is the place's own light
       strayCap: 0,
       // the herds (stage b: three species in three levels of detail, the drinkers, the butterflies); a walk with no stage loaded (a test of the landing) is quiet
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
   });
 }

@@ -10,7 +10,7 @@ import { litMaterial } from '../render/materials.js';
 import { MARRAKECHSOUK_GROUND } from './marrakechsoukplan.js';
 import * as L from './marrakechsouklifeplan.js';
 import * as Z from './soukpose.js';
-import { createSoukFolk } from './soukfolk.js'; import { createSoukBirds } from './soukbirds.js';
+import { createSoukFolk } from './soukfolk.js'; import { createSoukBirds } from './soukbirds.js'; import { createSoukWild } from './soukwild.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -66,7 +66,7 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
     return { root, wings };
   });
   const folk = createSoukFolk({ scene: group, reducedMotion: still }), wild = createSoukBirds({ tier: ctx.tier, reducedMotion: still }); // the stork on its nest, the dove, the butterfly and the bee (soukbirds.js)
-  group.add(...wild.objects);
+  const beasts = createSoukWild({ tier: ctx.tier, reducedMotion: still }); group.add(...wild.objects, beasts.object); // the tortoises and the hedgehog (soukwild.js)
 
   const G = MARRAKECHSOUK_GROUND;
   const cp = { x: 0, z: 0, yaw: 0, awake: 0, moving: false }, rp = { x: 0, z: 0, yaw: 0, breath: 0 }, dp = { x: 0, y: 0, z: 0, yaw: 0, flap: 0 };
@@ -111,7 +111,7 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
       d.root.rotation.y = dp.yaw;
       d.wings.forEach((w, k) => { w.rotation.z = (k ? -1 : 1) * (still ? 0.2 : dp.flap * 0.6); });
     });
-    folk.update(step, cat); wild.update(S, cat);
+    folk.update(step, cat); wild.update(S, cat); beasts.update(S, cat ?? null);
     L.SOUND_SPOTS.forEach((spot, i) => {
       const k = Z.soundBeat(i, S);
       if (k === beat[i]) return;
@@ -125,13 +125,13 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
   return {
     update,
     group,
-    folk, wild,
+    folk, wild, beasts,
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames, cumin: { x: cumin.root.position.x, z: cumin.root.position.z, yaw: cumin.root.rotation.y, awake: cp.awake, noticed: noticed[0] }, roofCats: roof.map((c, i) => ({ x: c.root.position.x, y: c.root.position.y, z: c.root.position.z, noticed: noticed[i + 1] })), doves: doves.map((d) => ({ x: d.root.position.x, y: d.root.position.y, z: d.root.position.z })) }),
     dispose() {
       if (disposed) return;
       disposed = true;
-      folk.dispose(); wild.dispose();
+      folk.dispose(); wild.dispose(); beasts.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

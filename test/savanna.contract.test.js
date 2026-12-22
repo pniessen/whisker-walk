@@ -109,7 +109,7 @@ describe('Sunset Savanna: the built place', () => {
   it('draws what the plan says, in a handful of merged meshes', () => {
     const names = scene.children.map((c) => c.name);
     expect(names).toEqual(expect.arrayContaining(['mud', 'savanna:leaf', 'savanna:bark', 'savanna:rock', 'savanna:tuft', 'savanna:pole', 'savanna:den']));
-    expect(names.filter((n) => n.startsWith('savanna:')).length).toBeLessThan(10);
+    expect(names.filter((n) => n.startsWith('savanna:') && !n.startsWith('savanna:corner')).length).toBeLessThan(10);
   });
 
   it('life is quiet in slice 1 (no animals, no jobs, no story yet) and disposes cleanly', () => {
@@ -912,7 +912,295 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     const w = build(scene);
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
-    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
+  });
+});
+
+// ---- beauty pass: ground texture (savannaground.js: cracked mud, trail-edge gravel, soft patches) -------------------------------------------------
+const G = await import('../src/world/savannaground.js');
+const { decorColliders: decorCols } = await import('../src/world/savannadecor.js');
+
+describe('Sunset Savanna: the ground skin (beauty pass: ground texture)', () => {
+  const solids = [...P.savannaColliders(), ...decorCols()];
+  const tris = (/** @type {{ plates: any[], pebbles: any[], patches: any[] }} */ p) => (G.solidGeometry(p.plates, p.pebbles).attributes.position.count + G.softGeometry(p.patches).attributes.position.count) / 3;
+  const all = G.groundPlan('high');
+
+  it('is the same every time (seeded: the same plan twice, the same triangles)', () => {
+    expect(JSON.stringify(G.groundPlan('high'))).toBe(JSON.stringify(all));
+    expect(tris(G.groundPlan('high'))).toBe(tris(all));
+  });
+
+  it('keeps every piece inside the bounds, off the trail, off every collider and out of the pool', () => {
+    const pieces = [...all.plates, ...all.pebbles, ...all.patches];
+    expect(pieces.length).toBeGreaterThan(150);
+    for (const p of pieces) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+      expect(G.offTrail(p.x, p.z), `trail ${p.x},${p.z}`).toBeGreaterThan(0);
+      const litter = P.ACACIAS.some((t) => t.x === p.x && t.z === p.z); // (the dark pool of litter is centred on its acacia's trunk, a flat soft patch)
+      if (!litter) for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z), `collider ${p.x},${p.z}`).toBeGreaterThan(c.r);
+    }
+    for (const p of [...all.pebbles, ...all.patches]) expect(Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz), `pool ${p.x},${p.z}`).toBeGreaterThan(P.HOLE.r);
+    for (const p of all.plates) expect(Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz), `bank ${p.x},${p.z}`).toBeGreaterThan(P.HOLE.r + 0.5); // (the mud plates start on the bank, dry of the water)
+    for (const p of [...all.plates, ...all.pebbles]) expect(P.trailDistance(p.x, p.z)).toBeGreaterThan(1.6); // (plates and stones never lie on the trail itself)
+  });
+
+  it('keeps its counts capped and its cost inside the budget: at most 2,500 triangles and two draws, one see-through layer', () => {
+    expect(all.plates.length).toBeLessThanOrEqual(130);
+    expect(all.pebbles.length).toBeLessThanOrEqual(48);
+    expect(all.patches.length).toBeLessThanOrEqual(96);
+    expect(tris(all)).toBeLessThanOrEqual(2500);
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false, tier: { name: 'high' } });
+    const ground = scene.getObjectByName('savanna:ground');
+    expect(ground?.children.length).toBe(2);
+    expect(ground?.children.filter((m) => /** @type {any} */ (m).material.transparent).length).toBe(1);
+    for (const m of ground?.children ?? []) expect(m.castShadow).toBe(false);
+    life.dispose();
+    expect(scene.getObjectByName('savanna:ground')).toBeFalsy();
+  });
+
+  it('draws at most half on LOW and nothing on LITE', () => {
+    expect(tris(G.groundPlan('low'))).toBeLessThanOrEqual(tris(all) / 2);
+    expect(tris(G.groundPlan('low'))).toBeGreaterThan(0);
+    expect(G.groundPlan('lite')).toEqual({ plates: [], pebbles: [], patches: [] });
+    expect([G.groundLevel(null), G.groundLevel({ name: 'low' }), G.groundLevel({ rung: 3 }), G.groundLevel({ bare: true }), G.groundLevel({ rung: 7 })]).toEqual(['high', 'low', 'low', 'lite', 'lite']);
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false, tier: { bare: true } });
+    expect(scene.getObjectByName('savanna:ground')).toBeFalsy();
+    life.dispose();
+  });
+
+  it('holds still: reduced motion and full motion draw the same ground, and the geometry never changes with time', () => {
+    const grab = (/** @type {boolean} */ reducedMotion) => {
+      const scene = new THREE.Scene();
+      const life = build(scene).life({ reducedMotion, tier: { name: 'high' } });
+      const m = /** @type {import('three').Mesh} */ (scene.getObjectByName('savanna:ground-solid'));
+      const before = Array.from(m.geometry.attributes.position.array.slice(0, 60));
+      life.update(1.5, 0, { x: 0, y: 0, z: 20 }, undefined);
+      expect(Array.from(m.geometry.attributes.position.array.slice(0, 60))).toEqual(before);
+      life.dispose();
+      return before;
+    };
+    expect(grab(true)).toEqual(grab(false));
+  });
+
+  it('is plain look: no random draw, no clock, no light in the ground file', () => {
+    const src = readSource('src/world/savannaground.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(src).not.toMatch(/PointLight|SpotLight|DirectionalLight/);
+  });
+
+  it('round two: the lawn gets the shared kit\'s painted grass (no new triangle, no new draw), on every tier, and dispose gives the old lawn back', () => {
+    for (const tier of [{ name: 'high' }, { bare: true }]) {
+      const scene = new THREE.Scene();
+      const area = build(scene);
+      const lawn = /** @type {import('three').Mesh} */ (scene.children.find((c) => c.userData.ground && !c.userData.trail));
+      const old = lawn.material, before = scene.children.length;
+      const life = area.life({ reducedMotion: false, tier });
+      expect(lawn.material).not.toBe(old);
+      life.dispose();
+      expect(scene.children.length).toBe(before); // (nothing added to the scene by the kit; the ground skin is in the life group)
+      expect(lawn.material).toBe(old);
+    }
+  });
+});
+
+describe('Sunset Savanna beauty pass: the landmark (the kopje) and the termite mounds', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const area = (/** @type {string} */ q) => { const sc = new THREE.Scene(); const w = build(sc, { water: { quality: q } }); return { sc, w }; };
+  const rockTris = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; for (const name of ['savanna:rock', 'savanna:den', 'savanna:decor']) { const m = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name)); if (m) n += tris(m.geometry); } return n; };
+  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'savanna-shade' && !o.name.startsWith('savanna:corner') && !o.parent?.name.startsWith('savanna:corner')) n++; }); return n; }; // (the nature corners' two draws are another pass's and LITE has none)
+  const rockPos = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('savanna:rock')).geometry.attributes.position;
+
+  it('is the same every time (same seed, same triangles, same vertices)', async () => {
+    const K = await import('../src/world/savannakopje.js');
+    const a = K.tor(-30, -25, 1.4, 2.5, { salt: 11 }), b = K.tor(-30, -25, 1.4, 2.5, { salt: 11 });
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(rockTris('high')).toBe(rockTris('high'));
+  });
+
+  it('reads the walk quality as a name or a tier record', async () => {
+    const K = await import('../src/world/savannakopje.js');
+    expect(K.kopjeRung('low')).toBe('low');
+    expect(K.kopjeRung({ name: 'lite', shadows: false })).toBe('lite');
+    expect(K.kopjeRung({ name: 'high' })).toBe('high');
+    expect(K.kopjeRung(undefined)).toBe('high');
+  });
+
+  it('keeps every rock on its footprint: no collider or perch moves, each tier reaches its perch height, nothing sunk or towering', () => {
+    expect(JSON.stringify(area('high').w.colliders)).toBe(JSON.stringify(area('low').w.colliders));
+    const p = rockPos(area('high').sc);
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < p.count; i++) { minY = Math.min(minY, p.getY(i)); maxY = Math.max(maxY, p.getY(i)); }
+    expect(minY).toBeGreaterThanOrEqual(-0.2);
+    expect(maxY).toBeLessThan(P.KOPJE.back.h + 1.9); // the boulder and its capstone
+    for (const t of P.KOPJE.tiers) {
+      let top = -Infinity;
+      for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) < 0.35) top = Math.max(top, p.getY(i));
+      expect(top, `tier ${t.x}`).toBeGreaterThan(t.y - 0.1);
+      expect(top, `tier ${t.x}`).toBeLessThan(t.y + 0.5);
+    }
+  });
+
+  it('adds under 1,500 net triangles and no draw call; LOW adds at most half; LITE adds none and keeps every rock', () => {
+    const old = 14 * 80 + 80 + 980; // the 14 blobs and the den of the old kopje, and the old decor bucket
+    const hi = rockTris('high'), lo = rockTris('low'), lite = rockTris('lite');
+    expect(hi - old).toBeLessThan(1500);
+    expect(lo - lite).toBeLessThanOrEqual((hi - lite) / 2);
+    expect(meshCount('high')).toBe(meshCount('lite'));
+    const p = rockPos(area('lite').sc);
+    for (const t of P.KOPJE.tiers) {
+      let found = false;
+      for (let i = 0; i < p.count && !found; i++) found = Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z) < t.r && p.getY(i) > t.y - 0.1;
+      expect(found, `lite tier ${t.x}`).toBe(true);
+    }
+  });
+
+  it('puts its fallen blocks paw-high, off the trail and water and clear of every collider; no clock, no random number', () => {
+    const src = readSource('src/world/savannakopje.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    const rows = /SCREE = Object\.freeze\(\[\[(.*?)\]\]\);/s.exec(src)?.[1].split('], [').map((r) => r.split(',').map(Number)) ?? [];
+    expect(rows.length).toBeGreaterThan(2);
+    for (const [x, z, , h] of rows) {
+      expect(h).toBeLessThan(0.3);
+      expect(P.trailDistance(x, z), `trail ${x},${z}`).toBeGreaterThan(4);
+      expect(Math.hypot(x - P.HOLE.cx, z - P.HOLE.cz)).toBeGreaterThan(P.HOLE.mudR);
+      for (const c of P.savannaColliders()) expect(Math.hypot(x - c.x, z - c.z) - c.r, `collider ${x},${z}`).toBeGreaterThan(0.1);
+    }
+  });
+
+  it('is still: reduced motion draws the same rocks', () => {
+    const sc2 = new THREE.Scene();
+    build(sc2, { reducedMotion: true });
+    expect(Array.from(rockPos(sc2).array.slice(0, 60))).toEqual(Array.from(rockPos(area('high').sc).array.slice(0, 60)));
+  });
+});
+
+describe('Sunset Savanna: wind and motion (savannawind.js)', () => {
+  const lifeFor = async (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const life = area.life({ reducedMotion: false, ...opts });
+    return { scene, area, life };
+  };
+  const matrixSum = (/** @type {any} */ m) => m.instanceMatrix.array.reduce((/** @type {number} */ a, /** @type {number} */ v) => a + v, 0);
+
+  it('gives the crowns, tufts, reeds and cloth a vertex sway and nothing else (no collider, perch or point moves)', async () => {
+    const W = await import('../src/world/savannawind.js');
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    for (const n of ['leaf', 'tuft', 'decorsoft', 'pole']) {
+      const m = /** @type {import('three').Mesh} */ (scene.getObjectByName(`savanna:${n}`));
+      expect(m.geometry.attributes.aSway, n).toBeTruthy();
+      expect(m.userData.wind, n).toBeTruthy();
+    }
+    for (const n of ['bark', 'rock', 'den', 'decor']) expect(scene.getObjectByName(`savanna:${n}`)?.userData.wind, n).toBeUndefined();
+    const again = build(new THREE.Scene(), {});
+    expect(area.colliders).toEqual(again.colliders);
+    expect(area.colliders.length).toBe(P.savannaColliders().length + 27 + 7); // as before the pass (and the nature corners' seven)
+    expect(area.perches).toEqual(P.savannaPerches());
+    // a trunk, the ground and a pole's band are fixed; a crown's rim and a tuft's tip are free
+    const a = P.ACACIAS[0];
+    expect(W.swayWeight('savanna:bark', a.x, 1, a.z)).toBe(0);
+    expect(W.swayWeight('savanna:tuft', 3, 0.05, 3)).toBe(0);
+    expect(W.swayWeight('savanna:pole', P.RIBBON_LINE.x1, 1, P.RIBBON_LINE.z1)).toBe(0);
+    expect(W.swayWeight('savanna:leaf', a.x + 2.4 * a.s, 4, a.z)).toBeGreaterThan(0.7);
+    expect(W.swayWeight('savanna:leaf', a.x, 4, a.z)).toBeLessThan(0.4);
+    expect(W.swayWeight('savanna:tuft', 3, 0.9, 3)).toBeGreaterThan(0.5);
+    expect(W.swayWeight('savanna:pole', (P.RIBBON_LINE.x1 + P.RIBBON_LINE.x2) / 2, 1.6, P.RIBBON_LINE.z1)).toBeGreaterThan(0.3);
+    expect(W.swayWeight('savanna:pole', P.RIBBON_LINE.x1 + 1.5, 2, P.RIBBON_LINE.z1)).toBeGreaterThan(0.8); // the pennant's tip
+  });
+
+  it('draws the cloth cut finely enough to ripple: a 40-piece ribbon seen from both sides', () => {
+    const scene = new THREE.Scene();
+    build(scene, {});
+    const pole = /** @type {import('three').Mesh} */ (scene.getObjectByName('savanna:pole'));
+    const p = pole.geometry.attributes.position;
+    let ribbonVerts = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - 1.7) < 0.01 && p.getX(i) > P.RIBBON_LINE.x1 + 0.5 && p.getX(i) < P.RIBBON_LINE.x2 - 0.5) ribbonVerts++;
+    expect(ribbonVerts).toBeGreaterThanOrEqual(2 * 2 * 39 - 4); // two faces, each a line of top points per cut (two triangles' corners each)
+  });
+
+  it('is the same place from the same seed (same drift, same weights)', async () => {
+    const W = await import('../src/world/savannawind.js');
+    const o = { x: 0, y: 0, z: 0, spin: 0 }, q = { x: 0, y: 0, z: 0, spin: 0 };
+    for (const t of [0, 3.7, 41]) for (let i = 0; i < W.DRIFT.high; i++) { W.driftPos(i, t, 10, -4, o); W.driftPos(i, t, 10, -4, q); expect(q).toEqual(o); }
+    const a = /** @type {any} */ ((await lifeFor()).scene.getObjectByName('savanna:leaf'));
+    const b = /** @type {any} */ ((await lifeFor()).scene.getObjectByName('savanna:leaf'));
+    expect(Array.from(a.geometry.attributes.aSway.array)).toEqual(Array.from(b.geometry.attributes.aSway.array));
+  });
+
+  it('keeps every drifting bit inside the box round the cat and in the air, and out of every collider', async () => {
+    const W = await import('../src/world/savannawind.js');
+    const o = { x: 0, y: 0, z: 0, spin: 0 };
+    let clear = 0;
+    for (const t of [0, 5, 19.3, 120]) for (let i = 0; i < W.DRIFT.high; i++) {
+      W.driftPos(i, t, -12, 20, o);
+      expect(Math.abs(o.x + 12)).toBeLessThanOrEqual(W.DRIFT.box / 2 + 1e-6);
+      expect(Math.abs(o.z - 20)).toBeLessThanOrEqual(W.DRIFT.box / 2 + 1e-6);
+      expect(o.y).toBeGreaterThan(0.4);
+      expect(o.y).toBeLessThan(3.2);
+      if (W.driftClear(o.x, o.z)) clear++;
+    }
+    expect(clear).toBeGreaterThan(0);
+    for (const c of P.savannaColliders()) expect(W.driftClear(c.x, c.z), `collider ${c.x},${c.z}`).toBe(false);
+  });
+
+  it('counts: at most 64 bits in one extra draw on the full setting, half on LOW, none on LITE; under 500 new triangles in all', async () => {
+    const W = await import('../src/world/savannawind.js');
+    expect(W.DRIFT.high).toBeLessThanOrEqual(64);
+    expect(W.DRIFT.low * 2).toBeLessThanOrEqual(W.DRIFT.high);
+    expect(W.DRIFT.lite).toBe(0);
+    const high = await lifeFor({ tier: { name: 'high' } }), low = await lifeFor({ tier: { name: 'low' } }), lite = await lifeFor({ tier: { name: 'lite' } });
+    expect(high.life.wind.state().drift).toBe(64);
+    expect(low.life.wind.state().drift).toBe(32);
+    expect(lite.life.wind.state().drift).toBe(0);
+    expect(lite.scene.getObjectByName('savanna:drift')).toBeUndefined();
+    expect(high.scene.getObjectByName('savanna:drift')).toBeTruthy();
+    expect(high.life.wind.triangles()).toBeLessThanOrEqual(256);
+    const cloth = 2 * (40 * 2) + 2 * (2 * 6 * 2); // the ribbon's two faces, then two pennants' two faces
+    expect(high.life.wind.triangles() + cloth - 2).toBeLessThanOrEqual(500);
+    lite.life.update(0.016, 7, { x: 0, z: 0 }, { position: { x: 0, z: 3 } });
+    expect(lite.life.wind.state().amp).toBe(0); // LITE: no sway either
+    high.life.dispose();
+    expect(high.scene.getObjectByName('savanna:drift')).toBeUndefined();
+  });
+
+  it('moves with the walk\'s clock (the gust, the drift) and holds one still frame under reduced motion', async () => {
+    const W = await import('../src/world/savannawind.js');
+    const calm = await lifeFor({ reducedMotion: true }), live = await lifeFor();
+    const catPos = { x: -12, z: 20 }, camera = { position: { x: -12, z: 23 } };
+    const still0 = matrixSum(calm.life.wind.mesh), amp0 = calm.life.wind.state();
+    for (const t of [2, 9, 30]) calm.life.update(0.016, t, catPos, camera);
+    expect(matrixSum(calm.life.wind.mesh)).toBe(still0);
+    expect(calm.life.wind.state()).toEqual(amp0);
+    expect(amp0.amp).toBeGreaterThan(0); // a gentle lean is held, not a rigid plain
+    const a = matrixSum(live.life.wind.mesh);
+    live.life.update(0.016, 4, catPos, camera);
+    const b = matrixSum(live.life.wind.mesh);
+    live.life.update(0.016, 4, catPos, camera);
+    expect(matrixSum(live.life.wind.mesh)).toBe(b); // the same second gives the same frame
+    expect(b).not.toBe(a);
+    for (let t = 0; t < 200; t += 3.1) { const g = W.windAt(t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+    expect(live.life.wind.state().amp).toBeLessThanOrEqual(1); // a breeze, never a storm
+  });
+
+  it('reduced motion hides the drifting leaves (nothing hangs in mid-air); the ribbon is a shallow pleated cloth in light and dark folds', async () => {
+    const calm = await lifeFor({ reducedMotion: true }), live = await lifeFor();
+    expect(calm.life.wind.mesh.visible).toBe(false);
+    expect(live.life.wind.mesh.visible).toBe(true);
+    expect(calm.life.wind.state().meshes).toBeGreaterThan(0); // the sway itself stays
+    const pole = /** @type {import('three').Mesh} */ (calm.scene.getObjectByName('savanna:pole'));
+    const P = pole.geometry.attributes.position, C = pole.geometry.attributes.color, R = (await import('../src/world/savannaplan.js')).RIBBON_LINE;
+    let top = -9, bottom = 9, lum = new Set(), n = 0;
+    for (let i = 0; i < P.count; i++) {
+      if (Math.abs(P.getZ(i) - R.z1) > 0.1 || P.getX(i) < R.x1 + 1 || P.getX(i) > R.x2 - 1 || P.getY(i) < 1.4 || P.getY(i) > 1.8) continue;
+      top = Math.max(top, P.getY(i)); bottom = Math.min(bottom, P.getY(i)); lum.add(Math.round(C.getX(i) * 20)); n++;
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(top - bottom).toBeLessThan(0.17); // half the old 30 cm
+    expect(lum.size).toBeGreaterThan(2); // light and dark folds
   });
 });
 
@@ -989,5 +1277,260 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
   it('is plain code: no Math.random, no clock, no new collider (the plan\'s trunk circle stays)', () => {
     expect(readSource('src/world/savannatrees.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
     expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
+  });
+});
+
+describe('Sunset Savanna beauty pass: nature corners (savannacorners.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const grassTris = (/** @type {THREE.Object3D | undefined} */ o) => { let n = 0; o?.traverse((c) => { const m = /** @type {THREE.InstancedMesh} */ (c); if (m.isMesh) n += tris(m.geometry) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  const corners = (/** @type {string} */ q, reduced = false) => {
+    const sc = new THREE.Scene();
+    build(sc, { water: { quality: q }, reducedMotion: reduced });
+    const mesh = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('savanna:corners'));
+    return { sc, mesh, pos: mesh ? Array.from(mesh.geometry.attributes.position.array) : [], own: mesh ? tris(mesh.geometry) : 0, grass: grassTris(sc.getObjectByName('savanna:corner-grass')) };
+  };
+  const spots = async () => (await import('../src/world/savannacorners.js'));
+
+  it('is the same every time (same seed, same vertices)', () => {
+    expect(corners('high').pos).toEqual(corners('high').pos);
+  });
+
+  it('keeps every group beside the arrival track: inside the map, off the trail and water, clear of every collider', async () => {
+    const C = await spots();
+    for (const [name, c] of Object.entries(C.CORNERS)) {
+      const r = /** @type {{ r?: number }} */ (c).r ?? 0.4, half = /** @type {{ length?: number }} */ (c).length ? /** @type {number} */ (/** @type {{ length?: number }} */ (c).length) / 2 : r;
+      expect(inside(c.x, c.z, 2), name).toBe(true);
+      expect(P.trailDistance(c.x, c.z) - half, `trail ${name}`).toBeGreaterThan(0.9);
+      expect(Math.hypot(c.x - P.HOLE.cx, c.z - P.HOLE.cz), `water ${name}`).toBeGreaterThan(P.HOLE.mudR);
+      for (const k of P.savannaColliders()) expect(Math.hypot(c.x - k.x, c.z - k.z) - k.r - half, `collider ${name}`).toBeGreaterThan(0);
+    }
+    for (const [x, z] of C.CLUMPS) {
+      expect(inside(x, z, 2)).toBe(true);
+      expect(P.trailDistance(x, z), `clump ${x},${z}`).toBeGreaterThan(1.6);
+      for (const k of P.savannaColliders()) expect(Math.hypot(x - k.x, z - k.z) - k.r, `clump collider ${x},${z}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('adds at most 2,500 net triangles in two draw calls and no light or collider; every mesh sits in the ground', () => {
+    const hi = corners('high');
+    expect(hi.own + hi.grass, `own ${hi.own} grass ${hi.grass}`).toBeLessThanOrEqual(2500);
+    expect(hi.mesh?.castShadow).toBe(true);
+    let lights = 0, meshes = 0; hi.sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if (o.name === 'savanna:corners' || o.name === 'savanna:corner-grass') meshes++; });
+    expect(lights).toBe(0);
+    expect(meshes).toBe(2);
+    expect(readSource('src/world/savannacorners.js')).not.toMatch(/new THREE\.\w*Light\b|savannaColliders/); // (no collider, no light: the groups sit on the plan's own free ground)
+    let minY = Infinity; for (let i = 1; i < hi.pos.length; i += 3) minY = Math.min(minY, hi.pos[i]);
+    expect(minY).toBeGreaterThanOrEqual(-0.2);
+  });
+
+  it('LOW draws at most half of what HIGH adds, LITE none', () => {
+    const hi = corners('high'), lo = corners('low'), lite = corners('lite');
+    expect(lite.mesh).toBeUndefined();
+    expect(lite.sc.getObjectByName('savanna:corner-grass')).toBeUndefined();
+    expect(lo.own + lo.grass).toBeLessThanOrEqual((hi.own + hi.grass) / 2);
+    expect(lo.mesh).toBeTruthy(); // the three scenes are still there in a plainer shape, never a hole
+  });
+
+  it('is still under reduced motion (the same shapes) and plain code: no Math.random, no clock', () => {
+    expect(corners('high', true).pos).toEqual(corners('high').pos);
+    expect(readSource('src/world/savannacorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; main keeps its grass tufts)', () => {
+  const first = async () => import('../src/world/savannafirst.js');
+  const drawn = async (/** @type {string} */ tier) => {
+    const { drawFirstView } = await first();
+    const kit = K.createKit('f');
+    const tris = drawFirstView(kit, K.savannaMaterials(), tier);
+    return { tris, meshes: kit.meshes() };
+  };
+
+  it('draws the same logs every time, only into the kit\'s own decor bucket (no new draw call), each sunk no more than a hand into the ground', async () => {
+    const a = await drawn('high'), b = await drawn('high');
+    expect(a.tris).toBe(b.tris);
+    expect(a.tris).toBeGreaterThan(0);
+    expect(a.tris).toBeLessThan(1500);
+    expect(a.meshes.map((m) => m.name)).toEqual(['f:decor']);
+    expect(a.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60)))).toEqual(b.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60))));
+    for (const m of a.meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { expect(p.getY(i)).toBeLessThan(1.15); expect(p.getY(i)).toBeGreaterThan(-0.25); }
+    }
+  });
+
+  it('LOW draws plainer logs (at most 0.6 of HIGH), LITE none and leaves main\'s logs', async () => {
+    const hi = await drawn('high'), low = await drawn('low'), lite = await drawn('lite');
+    const { skipDecor } = await first();
+    expect(low.tris).toBeLessThanOrEqual(hi.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0);
+    expect(lite.meshes).toHaveLength(0);
+    expect(skipDecor('small-stone')).toBe(false);
+    expect(skipDecor('grass-tuft')).toBe(false); // main's tufts stay
+  });
+
+  it('is plain code with nothing moving: no random number, no clock, no animation hook', () => {
+    expect(readSource('src/world/savannafirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+
+  it('rebuilds every log (never a hole) and leaves the collider list as it was', async () => {
+    const { skipDecor } = await first();
+    const { SAVANNA_DECOR } = await import('../src/world/savannadecor2plan.js');
+    const logs = SAVANNA_DECOR.filter((d) => d.kind === 'dry-log');
+    expect(logs.length).toBeGreaterThan(0);
+    for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
+    for (const d of logs) expect(skipDecor(d.kind)).toBe(true);
+    const w = build(new THREE.Scene());
+    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
+  });
+});
+
+describe('Sunset Savanna: light and color (soft ground shade, savannalight.js)', async () => {
+  const L = await import('../src/world/savannalight.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const high = L.lightPads('high'), low = L.lightPads('low');
+
+  it('is seeded: the same pads and the same geometry every time', () => {
+    expect(L.lightPads('high')).toEqual(high);
+    expect(Array.from(L.lightGeometry(high).attributes.position.array)).toEqual(Array.from(L.lightGeometry(L.lightPads('high')).attributes.position.array));
+  });
+
+  it('adds at most 500 triangles, round (12 sides), as one mesh that casts nothing, and adds no collider', () => {
+    expect(high.length).toBeLessThanOrEqual(L.MAX_PADS);
+    expect(tris(L.lightGeometry(high))).toBeLessThanOrEqual(500);
+    expect(tris(L.lightGeometry(high))).toBe(high.length * 12);
+    const scene = new THREE.Scene();
+    L.drawLight(scene, 'high');
+    expect(scene.children).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (scene.children[0]).castShadow).toBe(false);
+    expect(readSource('src/world/savannalight.js')).not.toMatch(/new THREE\.\w*Light|colliders:/);
+  });
+
+  it('keeps every pad inside the bounds and off the trail and the water (shade under trees and things, never a path mark)', () => {
+    for (const p of high) {
+      expect(inside(p.x, p.z, 1), `pad ${p.x},${p.z}`).toBe(true);
+      expect(P.trailDistance(p.x, p.z), `pad ${p.x},${p.z} off the trail`).toBeGreaterThan(1.6);
+      expect(Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz), 'off the water').toBeGreaterThan(P.HOLE.r);
+      expect(p.a).toBeLessThanOrEqual(0.65);
+    }
+  });
+
+  it('LOW draws at most about half of the pads and LITE none', () => {
+    expect(low.length).toBeGreaterThan(0);
+    expect(low.length).toBeLessThanOrEqual(Math.ceil(high.length * 0.6));
+    expect(L.lightPads('lite')).toHaveLength(0);
+    const scene = new THREE.Scene();
+    expect(L.drawLight(scene, 'lite')).toBeNull();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('is plain code: no Math.random, no clock, nothing moves (reduced motion is the same still frame)', () => {
+    expect(readSource('src/world/savannalight.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+});
+
+// ---- beauty pass: the small wild animals (the nature kit; savannawild.js, stage c) ----------------------------------------------------------------
+describe('Sunset Savanna: the small wild animals', async () => {
+  const W = await import('../src/world/savannawild.js');
+  const wildOf = (/** @type {any} */ tier, still = false) => { const scene = new THREE.Scene(); const area = build(scene); const life = /** @type {any} */ (area.life({ reducedMotion: still, tier })); return { scene, area, life }; };
+  const state = (/** @type {any} */ life) => JSON.stringify(life.wild.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw].map((v) => +Number(v).toFixed(4))));
+
+  it('puts two hyraxes by the kopje and a frog at the hole: one draw call, at most 2,500 triangles, same every time', () => {
+    const a = wildOf({ rung: 0 }), b = wildOf({ rung: 0 });
+    expect(a.life.wild.info.count).toBe(3);
+    expect(a.life.wild.info.drawCalls).toBe(1);
+    expect(a.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.life.wild.info.triangles).toBe(b.life.wild.info.triangles);
+    expect(state(a.life)).toBe(state(b.life));
+    expect(a.scene.getObjectByName('savanna:wild')).toBeTruthy();
+    a.life.dispose(); b.life.dispose();
+  });
+
+  it('keeps every one inside the rim, off the trail, out of every solid and off the water', () => {
+    const solids = wildOf({ rung: 0 }).area.colliders;
+    for (const w of W.WILD) {
+      expect(P.trailDistance(w.x, w.z), w.kind).toBeGreaterThan(2.2);
+      expect(Math.hypot(w.x - P.HOLE.cx, w.z - P.HOLE.cz), w.kind).toBeGreaterThan(P.HOLE.r + 0.6);
+      for (const c of solids) expect(Math.hypot(w.x - c.x, w.z - c.z), `${w.kind} vs ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(W.wildFree(w.x, w.z), w.kind).toBe(true);
+    }
+  });
+
+  it('adds no light, draws about half on LOW, none on LITE, and holds one still frame under reduced motion', () => {
+    const hi = wildOf({ rung: 0 }), lo = wildOf({ name: 'low', rung: 0 }), lite = wildOf({ rung: 7 }), bare = wildOf({ bare: true });
+    expect(lo.life.wild.info.count).toBe(2);
+    expect(lo.life.wild.info.triangles).toBeLessThanOrEqual(hi.life.wild.info.triangles / 2 + 1);
+    expect(lite.life.wild.info.count).toBe(0);
+    expect(bare.life.wild.info.count).toBe(0);
+    let lights = 0; hi.scene.traverse((o) => { if (/** @type {any} */ (o).isLight && o.parent?.name === 'savanna:wild') lights++; });
+    expect(lights).toBe(0);
+    const still = wildOf({ rung: 0 }, true), first = state(still.life);
+    for (let i = 0; i < 40; i++) still.life.update(0.25, i * 0.25, { x: -27, z: -20 }, { position: { x: -27, z: -18 } });
+    expect(state(still.life)).toBe(first);
+    const live = wildOf({ rung: 0 }), before = state(live.life);
+    for (let i = 0; i < 80; i++) live.life.update(0.25, i * 0.25, { x: -27.5, z: -21 }, { position: { x: -27, z: -18 } });
+    expect(state(live.life)).not.toBe(before); // the hyraxes move a little way off the cat
+    for (const l of [hi, lo, lite, bare, still, live]) l.life.dispose();
+  });
+});
+
+describe('Sunset Savanna beauty pass: water and weather (savannawater.js, the shared nature kit)', async () => {
+  const { createSavannaWater, WATER_Y } = await import('../src/world/savannawater.js');
+  const make = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const w = createSavannaWater({ scene, ...o }); return { scene, w }; };
+  const tris = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * ((/** @type {THREE.InstancedMesh} */ (o).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (o).count : 1)); }); return n; };
+  const drawsOf = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const sum = (/** @type {THREE.Scene} */ scene) => { let s = 0; scene.traverse((o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; if (g) s += g.attributes.position.array.reduce((a, v) => a + v, 0); const im = /** @type {THREE.InstancedMesh} */ (o); if (im.isInstancedMesh) s += im.instanceMatrix.array.reduce((a, v) => a + v, 0); }); return s; };
+
+  it('is the same every time (same seed, same picture)', () => {
+    const a = make({ tier: 'high' }), b = make({ tier: 'high' });
+    expect(sum(a.scene)).toBe(sum(b.scene));
+    expect(tris(a.scene)).toBe(tris(b.scene));
+  });
+
+  it('adds at most 2,500 triangles in at most 2 draws on the full setting; LOW at most half; LITE nothing', () => {
+    const high = make({ tier: 'high' }), low = make({ tier: 'low' }), lite = make({ tier: 'lite' });
+    expect(drawsOf(high.scene)).toBeLessThanOrEqual(2);
+    expect(tris(high.scene)).toBeGreaterThan(0);
+    expect(tris(high.scene)).toBeLessThanOrEqual(2500);
+    expect(tris(low.scene)).toBeLessThanOrEqual(tris(high.scene) / 2 + 8);
+    expect(drawsOf(lite.scene)).toBe(0);
+    expect(tris(lite.scene)).toBe(0);
+  });
+
+  it('keeps the stones in the hole\'s shallows, clear of the trail and every collider; the file draws no light, point or random number', () => {
+    const { w } = make({ tier: 'high' });
+    const stones = /** @type {THREE.InstancedMesh} */ (w.pieces[1].object), m = new THREE.Matrix4(), p = new THREE.Vector3();
+    expect(stones.count).toBeGreaterThan(0);
+    for (let i = 0; i < stones.count; i++) {
+      stones.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+      const d = Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz);
+      expect(d, `stone ${i}`).toBeGreaterThan(P.HOLE.r - 2.2);
+      expect(d, `stone ${i}`).toBeLessThan(P.HOLE.r + 0.2);
+      expect(p.y).toBeLessThan(WATER_Y + 0.4);
+      expect(P.trailDistance(p.x, p.z), `stone ${i}`).toBeGreaterThan(3);
+      for (const c of P.savannaColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `stone ${i} on a collider`).toBeGreaterThan(c.r ?? 0);
+    }
+    expect(readSource('src/world/savannawater.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|new THREE\.(Point|Light)/);
+  });
+
+  it('moves with the walk\'s clock and holds one still frame under reduced motion', () => {
+    const calm = make({ reducedMotion: true, tier: 'high' }), live = make({ tier: 'high' });
+    const still = sum(calm.scene);
+    for (const t of [2, 9, 30]) calm.w.update(t, { x: 0, z: 12 });
+    expect(sum(calm.scene)).toBe(still);
+    const a = sum(live.scene);
+    live.w.update(3.3, { x: 0, z: 12 });
+    const b = sum(live.scene);
+    live.w.update(3.3, { x: 0, z: 12 });
+    expect(sum(live.scene)).toBe(b); // the same second, the same frame
+    expect(b).not.toBe(a);
+  });
+
+  it('is wired into the stage\'s life and left out with nature: false', () => {
+    const withIt = new THREE.Scene(), without = new THREE.Scene();
+    build(withIt).life({ scene: withIt, tier: { name: 'high' } });
+    build(without).life({ scene: without, tier: { name: 'high' }, nature: false });
+    expect(tris(withIt)).toBeGreaterThan(tris(without));
   });
 });

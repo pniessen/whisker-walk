@@ -189,8 +189,8 @@ describe('the Woods floor', () => {
     // instead of 7 leaves (+1,036)
     // beauty round (woodsbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned
-    // 2026-12-22, shared trees (leafy crowns, real trunks): the Woods' 71 trees are 60 percent richer (+8,000) and the flat ribs round their feet are gone; 69,379 -> 77,355, cap 69,480 -> 77,400
-    expect(tris).toBeLessThanOrEqual(78_100); // 2026-12-22, shared trees: 69,480 -> 78,100 (measured 78,065)
+    // landmark pass (woodslandmark.js): the Great Oak and the fallen log rebuilt as grown shapes, +605 on top of the ground pass
+    expect(tris).toBeLessThanOrEqual(79_400); // 2026-12-22, merging main into the shared trees: + the shared trees' leafy crowns and real trunks (+8,594), measured 79,372; // 12-22, HQ (Woods up to 74,500 for all its passes): ground-texture and landmark, 70,578 measured +1%
 
     const places = keep(area);
     expect(places.some((p) => p.x === SPAWN.x && p.z === SPAWN.z)).toBe(true);
@@ -294,7 +294,7 @@ describe('the Pines floor', () => {
     }
   });
 
-  it('builds one forestFloor mesh out of the shadow pass, inside the 73,950 triangle budget', () => {
+  it('builds one forestFloor mesh out of the shadow pass, inside the 74,400 triangle budget', () => {
     const scene = new THREE.Scene();
     const area = P.build(scene);
     const meshes = [];
@@ -319,8 +319,8 @@ describe('the Pines floor', () => {
     // beauty round (pinesbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+910, no new mesh), 67,403 -> 68,313; cap re-pinned
     // ISL-1: the island's bridge leaves are one more mesh (+3 triangles), 68,313 -> 68,316
-    // 2026-12-22, shared trees: the Pines' 107 trees are richer (the pine 120 -> 176 triangles, the oaks and willow more) and the flat ribs round their feet are gone; 68,316 -> 73,900, cap 68,400 -> 73,950 (+8.2 percent)
-    expect(tris).toBeLessThanOrEqual(74_000); // 2026-12-22, shared trees: 68,400 -> 74,000 (pines at 73,910)
+    // light and colour (pineslight.js): one mesh of 40 soft shade fans (+480, one draw), 68,316 -> 68,796; cap 68,400 -> 68,900, under 1.25 times the 2026-12-21 cap
+    expect(tris).toBeLessThanOrEqual(74_400); // 2026-12-22, merging main into the shared trees: + the shared trees (the pine 120 -> 176 triangles, the oaks and willow more; +5,594), measured 74,297
 
     // the ground carries pinesGroundTint: its colours over an untinted twin's
     const ground = scene.children.find((o) => o.userData?.ground && o.isMesh);

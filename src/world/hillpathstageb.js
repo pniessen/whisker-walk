@@ -10,11 +10,17 @@ import { hash01 } from './hashmath.js';
 import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
 import { createHillpathLife } from './hillpathlife.js';
+import { drawGroundTexture, groundTexLife } from './hillpathgroundtex.js';
 import { addBirdsAndInsects } from './hillpathbirds.js'; // the birds and insects (the nature kit's two meshes, in the scene beside the life)
 import { addRockAndBark } from './hillpathrock.js'; // the weathering painted on the posts, cedars, rocks and tea house (one mesh, in the life slot so the tier reaches it)
 import { gateGeometry } from './hillpathgate.js'; // the gate: sagging black-capped top beam, tie beam through the posts, strut
 import { addWalls } from './hillpathwalls.js'; // the tea house's timber frame, lattice, deck boards and stone courses (one mesh, same slot)
 import { addFarView } from './hillpathfar.js'; // the far hills, clouds and cloud shadows
+import { addWind } from './hillpathwind.js'; // the breeze: bamboo and cedars sway, a few drifting leaves, the first view's silver grass leans
+import { addFirstView } from './hillpathfirst.js'; // the first view: hydrangeas, silver grass and stepping stones
+import { addUndergrowth } from './hillpathundergrowth.js'; // the grass-and-wildflower drifts on the banks (the nature kit's meadow and asters, two draws)
+import { addWeather } from './hillpathweather.js'; // bamboo leaves on the hill wind and low morning mist (the nature kit's drift and mist, two meshes)
+import { bakeLight, addLight } from './hillpathlight.js'; // the sun's warm and cool sides baked into the colours, and a soft pool at every rock's foot
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -124,7 +130,7 @@ function drawBench(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality) {
     const M = K.hollowMaterials();
     const kit = K.createKit('hillpathb');
     drawCedars(kit, M);
@@ -135,7 +141,9 @@ ST.b = Object.freeze({
     for (const mesh of kit.meshes()) scene.add(mesh);
     drawGates(scene);
     drawBamboo(scene);
+    drawGroundTexture(scene, quality); // the soil, turf and path surface (hillpathgroundtex.js)
+    bakeLight(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx)), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addWind(/** @type {Parameters<typeof addWind>[0]} */ (groundTexLife(addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addUndergrowth(addFirstView(addWeather(addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx), ctx), ctx), ctx)), ctx), ctx)), ctx),
 });

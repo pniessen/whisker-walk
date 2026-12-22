@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Secret Garden ground: before and after</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Secret Garden (src/world/garden.js) from a walk-style camera behind the cat, and wide. Imports nothing of the ground kit, so the same page runs on origin/main for the 'before'
+     pictures (node tools/verify/garden-ground-shot.mjs OUT --tag before). A spot is [x, z, yaw degrees (0 looks north, -z)] or { eye, look, cat }. ?tier=low|lite gives the life that tier. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/garden.js';
+
+  const q = new URLSearchParams(location.search);
+  const tier = q.get('tier') ?? 'high';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const t0 = performance.now();
+  const area = build(scene);
+  const buildMs = Math.round(performance.now() - t0);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const tiers = { high: { name: 'high', rung: 0 }, low: { name: 'low', rung: 3 }, lite: { name: 'low', label: 'lite', rung: 5 } };
+  const life = area.life({ scene, reducedMotion: false, tier: tiers[tier] ?? tiers.high });
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 120 });
+  scene.add(sun, createFill(area.groundBounce));
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const R = Math.PI / 180;
+  const SPOTS = {
+    'eye-start': [-7, 5.5, 0],
+    'eye-path-north': [0, 6.5, 0],
+    'eye-path-east': [1.8, 0, 90 * -1],
+    'eye-wall': [-4.5, -7.6, 0],
+    'eye-beds': [-1.8, 3.2, 270 * -1 + 180],
+    'eye-ring': [2.4, 3.6, 0],
+    'wide-long': { eye: [-8.6, 1.5, 8.6], look: [5, 0.2, -5], cat: [-7, 5.5] },
+    'wide-garden': { eye: [-2, 7.5, 16], look: [0, 0.4, -2], cat: [-7, 5.5] },
+    'close-path': { eye: [0.9, 0.55, 5.2], look: [0, 0.1, 2.4], cat: [-0.3, 3.3], catYaw: 0 },
+    'close-edge': { eye: [-1.6, 0.5, -3], look: [0.2, 0.0, -5.4], cat: [0, -6.4], catYaw: 0 },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    let cx, cz;
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const fx = -Math.sin(deg * R), fz = -Math.cos(deg * R);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = deg * R;
+      camera.position.set(x - fx * 4.2, 1.9, z - fz * 4.2);
+      camera.lookAt(x + fx * 2.5, 0.35, z + fz * 2.5);
+      cx = x; cz = z;
+    } else {
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+      cx = s.cat[0]; cz = s.cat[1];
+      cat.position.set(cx, 0, cz); cat.rotation.y = s.catYaw ?? 0;
+    }
+    cat.visible = true;
+    const at = { x: cx, y: 0, z: cz };
+    try { life.update(0, 5, at, camera, null); life.update(0.5, 5.5, at, camera, null); } catch (e) { console.warn(e); }
+    sun.target.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs, tier });
+  window.__ready = true;
+</script>

@@ -45,12 +45,14 @@ const { createReefCritters } = m_reefcritters;
 const { bus } = m_events;
 const B6 = m_reefbeauty6;
 const B7 = m_reefbeauty7;
+const reefwind = await import('../src/world/reefwind.js');
+const m_reefdecorparts = await import('../src/world/reefdecorparts.js');
 
 afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
-// Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+// Ceilings: every mesh is a draw (test/helpers/lifebudget.js). The wind-and-motion pass raised meshes by ONE (build 23 to 24, whole 96 to 97): reef:wind, its allowed extra draw call.
+const CEILING = { build: { meshes: 24, casters: 1, triangles: 44900 /* the arch pass, 44,557 measured with the wind pass */ }, whole: { meshes: 98, casters: 1, triangles: 73700 /* and its arch */ } }; // wind: reef:wind, +1 build mesh; first-view pass: meshes +1 again (98 together) (its one still mesh) and triangles 71195 -> 72510 (+1,311, under 1,500; far under 1.25 x 71195)
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -887,4 +889,187 @@ describe('people pass: the reef divers', () => {
     }
   });
 });
+
+describe('wind and motion: the current moves what stands there (src/world/reefwind.js)', () => {
+  const W = reefwind;
+  const built = () => { const scene = new THREE.Scene(); const area = build(scene); return { scene, area }; };
+  const triangles = (g) => g.attributes.position.count / 3;
+  it('is ONE extra draw: a child of reef:decor, the sea fans and the buoy taken out of the still pieces (same triangles), 12 scraps of 4 triangles', () => {
+    const { scene } = built(); const wind = scene.getObjectByName('reef:wind'); const decor = scene.getObjectByName('reef:decor');
+    expect(wind.parent).toBe(decor); expect(wind.userData.noCast).toBe(true);
+    expect(wind.geometry.attributes.aW.count).toBe(wind.geometry.attributes.position.count);
+    expect(triangles(wind.geometry)).toBeLessThan(900); // 16 fans x 18 + 4 arcs x 96 + 12 x 4
+    expect(W.leafGeometries()).toHaveLength(W.WIND.leaves);
+    for (const g of W.leafGeometries()) expect(triangles(g)).toBe(4);
+  });
+  it('the same seed gives the same scraps and the same fans', () => {
+    const a = W.leafGeometries(); const b = W.leafGeometries();
+    a.forEach((g, i) => { expect(Array.from(g.attributes.aW.array)).toEqual(Array.from(b[i].attributes.aW.array)); expect(Array.from(g.attributes.position.array)).toEqual(Array.from(b[i].attributes.position.array)); });
+    const f1 = m_reefdecorparts.decorGeometries().fansA.map((g) => Array.from(g.attributes.position.array.slice(0, 12)));
+    const f2 = m_reefdecorparts.decorGeometries().fansA.map((g) => Array.from(g.attributes.position.array.slice(0, 12)));
+    expect(f1).toEqual(f2);
+  });
+  it('a scrap is 12 to 15 cm long, and no part of any fan or the buoy starts outside the Reef or on a collider-free spot it did not already stand on', () => {
+    for (const g of W.leafGeometries()) { g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); expect(Math.max(s.x, s.y, s.z)).toBeGreaterThanOrEqual(0.12); expect(Math.max(s.x, s.y, s.z)).toBeLessThanOrEqual(0.15); }
+    const { fansA, fansB } = m_reefdecorparts.decorGeometries();
+    expect(fansA.length + fansB.length).toBe(D.scatterDecor().fan.length);
+    for (const g of [...fansA, ...fansB, ...m_reefdecorparts.buoyParts()]) { g.computeBoundingBox(); expect(g.boundingBox.min.x).toBeGreaterThan(P.REEF_BOUNDS.minX); expect(g.boundingBox.max.x).toBeLessThan(P.REEF_BOUNDS.maxX); expect(g.boundingBox.min.z).toBeGreaterThan(P.REEF_BOUNDS.minZ); expect(g.boundingBox.max.z).toBeLessThan(P.REEF_BOUNDS.maxZ); }
+  });
+  it('a fan keeps its foot and the buoy its hanging point still: the weight is 0 there and grows only away from it', () => {
+    const { fansA } = m_reefdecorparts.decorGeometries();
+    for (const g of fansA) { const w = g.attributes.aW; let lo = Infinity; for (let v = 0; v < w.count; v++) { expect(w.getX(v)).toBe(0); expect(w.getY(v)).toBeGreaterThanOrEqual(0); lo = Math.min(lo, w.getY(v)); } expect(lo).toBe(0); }
+    for (const g of m_reefdecorparts.buoyParts()) { const w = g.attributes.aW; expect(w.getX(0)).toBe(1); for (let v = 0; v < w.count; v++) expect(w.getY(v)).toBeGreaterThan(0); }
+  });
+  it('LOW draws half the scraps and LITE none; the fans and the buoy always', () => {
+    { const { scene } = built(); const m = scene.getObjectByName('reef:wind'); W.tuneWind(scene, 'high'); expect(m.geometry.drawRange.count).toBe(Infinity); expect(m.userData.total - m.userData.liteTo).toBeGreaterThan(12 * 12); }
+    for (const [rung, scraps] of [['low', 6], ['lite', 0]]) {
+      const { scene } = built(); W.tuneWind(scene, rung); const m = scene.getObjectByName('reef:wind');
+      const drawn = m.geometry.drawRange.count;
+      expect((drawn - m.userData.liteTo) / 12).toBe(scraps); // 12 vertices a scrap
+      expect(drawn).toBeGreaterThanOrEqual(m.userData.liteTo);
+    }
+  });
+  it('the clock is the kelp\'s own uniform: at 0 (reduced motion) the scraps are not drawn and no gust blows; the shader reads no other clock', () => {
+    const { scene } = built(); const m = scene.getObjectByName('reef:wind'); const kelp = scene.getObjectByName('reef:kelp');
+    const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <opaque_fragment>' };
+    m.material.onBeforeCompile(sh);
+    expect(sh.uniforms.uReefT).toBe(kelp.material.userData.kelpTime);
+    expect(sh.vertexShader).toContain('step(0.0001, T)');
+    expect(sh.vertexShader).toContain('smoothstep(0.0, 0.5, t)');
+    expect(sh.vertexShader).not.toMatch(/Date|Math\.random|performance/);
+    expect(sh.fragmentShader).toContain('mix(outgoingLight, diffuseColor.rgb * 0.95, vLeaf)'); // unlit: never black from below
+  });
+});
 }
+
+// ---------- beauty pass 8: big plants (the Kelp Garden's kelp as plants; src/world/reefkelp.js) ----------
+
+describe('pass 8: the kelp plants', () => {
+  const KP = () => import('../src/world/reefkelp.js');
+  const dressed = async (tier) => { const scene = new THREE.Scene(); build(scene, {}); const kelp = scene.getObjectByName('reef:kelp'); const was = kelp.geometry.attributes.position.count / 3; const m0 = Array.from(kelp.instanceMatrix.array); const { dressKelp } = await KP(); const look = dressKelp({ scene, tier }); return { kelp, was, look, m0, tris: kelp.geometry.attributes.position.count / 3 }; };
+  it('HIGH: every plant is 66 triangles, the garden gains under 5,000 net, same mesh, same instances (so nothing near a path or collider moves)', async () => {
+    const { kelp, was, look, m0, tris } = await dressed({ name: 'high', shadows: true, rung: 0 });
+    expect(look).toBe('high'); expect(kelp.userData.kelpPlants).toBe('high');
+    expect(was).toBe(24); expect(tris).toBe(66);
+    expect((tris - was) * kelp.count).toBeLessThanOrEqual(5000);
+    expect(Array.from(kelp.instanceMatrix.array)).toEqual(m0); // no instance moved
+    expect(kelp.count).toBe(P.scatterKelp().length);
+    for (let i = 0; i < kelp.count; i++) for (const [kx, kz, kr] of P.KEEP_OUT) expect(Math.hypot(kelp.instanceMatrix.array[i * 16 + 12] - kx, kelp.instanceMatrix.array[i * 16 + 14] - kz)).toBeGreaterThanOrEqual(kr); // off the spawn, the ladder and the story's places
+  });
+  it('LOW draws about half (at most 34 of 66), LITE and the bare rung keep the old ribbons', async () => {
+    const low = await dressed({ name: 'low', shadows: false, rung: 3 });
+    expect(low.look).toBe('low'); expect(low.tris).toBeLessThanOrEqual(34); expect(low.tris * 2).toBeLessThanOrEqual(66 + 2);
+    for (const tier of [{ name: 'lite', shadows: false, rung: 5 }, { name: 'lite', shadows: false, rung: 7, bare: true }]) {
+      const lite = await dressed(tier);
+      expect(lite.look).toBeNull(); expect(lite.tris).toBe(24); expect(lite.kelp.userData.kelpPlants).toBeUndefined();
+    }
+  });
+  it('is the same every time, and a plant is one root: a holdfast under 0.2 m wide at the foot, stalks that keep 6 cm to the top, nothing loose', async () => {
+    const { kelpPlantGeometry } = await KP();
+    const a = kelpPlantGeometry('high'); const b = kelpPlantGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    const p = a.attributes.position; let footW = 0; let top = 0; let outX = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < 0.02) footW = Math.max(footW, Math.hypot(p.getX(i), p.getZ(i)) * 2);
+      if (p.getY(i) > 0.99) top = Math.max(top, Math.hypot(p.getX(i) - 0.04, p.getZ(i) - 0.03) * 2);
+      outX = Math.max(outX, Math.hypot(p.getX(i), p.getZ(i)));
+      expect(p.getY(i)).toBeGreaterThanOrEqual(-0.02); expect(p.getY(i)).toBeLessThanOrEqual(1.12); // (a blade may stand a little above the stalk tip)
+    }
+    expect(footW).toBeLessThanOrEqual(0.2); expect(footW).toBeGreaterThan(0.1); expect(top).toBeGreaterThanOrEqual(0.06); expect(outX).toBeLessThan(0.7);
+    for (let t = 0; t < p.count / 3; t++) { // no collapsed triangle
+      const v = [0, 1, 2].map((k) => [p.getX(t * 3 + k), p.getY(t * 3 + k), p.getZ(t * 3 + k)]);
+      const cross = [(v[1][1] - v[0][1]) * (v[2][2] - v[0][2]) - (v[1][2] - v[0][2]) * (v[2][1] - v[0][1]), (v[1][2] - v[0][2]) * (v[2][0] - v[0][0]) - (v[1][0] - v[0][0]) * (v[2][2] - v[0][2]), (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[1][1] - v[0][1]) * (v[2][0] - v[0][0])];
+      expect(Math.hypot(...cross)).toBeGreaterThan(1e-7);
+    }
+  });
+  it('dressing twice changes nothing more, and the sway stays the shader\'s (time 0 is the still frame reduced motion holds)', async () => {
+    const { kelp } = await dressed({ name: 'high', shadows: true, rung: 0 });
+    const geo = kelp.geometry; const scene = new THREE.Group(); scene.add(kelp); const { dressKelp } = await KP();
+    expect(dressKelp({ scene, tier: null })).toBeNull(); expect(kelp.geometry).toBe(geo);
+    expect(kelp.material.userData.kelpTime.value).toBe(0);
+  });
+});
+
+// ---- first-view beauty pass: the arch grown over and the way framed (src/world/reeffirstview.js) ----
+{
+const F = await import('../src/world/reeffirstview.js');
+const PL = await import('../src/world/reefplan.js');
+const tris = (/** @type {{ triangles: number }} */ f) => f.triangles;
+
+describe('first-view pass: the arch grown over, the way framed', () => {
+  it('is the same every time, and within 1500 triangles and one mesh', () => {
+    const a = F.createReefFirstView({ scene: new THREE.Scene(), rung: 'high' });
+    const b = F.createReefFirstView({ scene: new THREE.Scene(), rung: 'high' });
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+    expect(tris(a)).toBeGreaterThan(400); expect(tris(a)).toBeLessThanOrEqual(1500);
+    expect(a.mesh.userData.noCast).toBe(true);
+    a.dispose(); b.dispose();
+  });
+  it('low draws about half, lite nothing, and it never moves (reduced motion is the same still frame)', () => {
+    const hi = F.createReefFirstView({ scene: new THREE.Scene(), rung: 'high' });
+    const lo = F.createReefFirstView({ scene: new THREE.Scene(), rung: 'low' });
+    const lite = F.createReefFirstView({ scene: new THREE.Scene(), rung: 'lite' });
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) * 0.6); expect(tris(lo)).toBeGreaterThan(tris(hi) * 0.3);
+    expect(lite.mesh).toBeNull(); expect(tris(lite)).toBe(0);
+    const still = F.createReefFirstView({ scene: new THREE.Scene(), rung: 'high', reducedMotion: true });
+    expect(still.mesh.matrixAutoUpdate).toBe(false);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(hi.mesh.geometry.attributes.position.array));
+    for (const f of [hi, lo, still]) f.dispose();
+  });
+  it('the outcrops, the ladder rocks and the anemone stand inside the bounds, off the way, the spawn, the landing and every collider', () => {
+    const spots = [...F.OUTCROPS.map(([x, z, s]) => [x, z, 0.5 * s + 0.3]), ...F.LADDER_ROCKS.map(([x, z, r]) => [x, z, r]), ...F.ANEMONES.map(([x, z]) => [x, z, 0.3])];
+    for (const [x, z, r] of spots) {
+      expect(x).toBeGreaterThan(PL.REEF_BOUNDS.minX); expect(x).toBeLessThan(PL.REEF_BOUNDS.maxX);
+      expect(z).toBeGreaterThan(PL.REEF_BOUNDS.minZ); expect(z).toBeLessThan(PL.REEF_BOUNDS.maxZ);
+      expect(Math.hypot(x - PL.REEF_SPAWN.x, z - PL.REEF_SPAWN.z)).toBeGreaterThan(r + 2.5);
+      expect(Math.hypot(x - PL.LADDER_FOOT.x, z - PL.LADDER_FOOT.z)).toBeGreaterThan(r + 1.0);
+    }
+    for (const [x, z, s] of F.OUTCROPS) expect(Math.abs(x - PL.ARCH.x)).toBeGreaterThanOrEqual(3.6 + 0 * s); // (never in the strip the way runs along)
+    const area = m_reef.build(new THREE.Scene(), { water: { quality: { name: 'high', shadows: true } } });
+    for (const [x, z, r] of spots) for (const c of area.colliders) expect(Math.hypot(x - c.x, z - c.z), `a collider at ${c.x},${c.z}`).toBeGreaterThan(Math.min(r, 0.6) + (c.r ?? 0) * 0.5);
+  });
+  it('every piece stands on the arch or the sand: heads touch their pillar, weeds hang from the lintel', () => {
+    const pieces = F.firstViewPieces();
+    expect(pieces.length).toBeGreaterThan(20);
+    const arch = PL.ARCH; const box = new THREE.Box3();
+    for (const g of pieces.flat()) {
+      box.setFromBufferAttribute(g.attributes.position);
+      expect(box.min.y).toBeGreaterThan(PL.reefY(box.min.x, box.min.z) - 1.0); // none sunk far below the seabed
+      expect(box.max.y).toBeLessThan(arch.h + 0.9 + PL.reefY(arch.x, arch.z) + 0.4); // none higher than the crown on the lintel
+    }
+  });
+});
+}
+
+describe('landmark and walls: the return arch (reefarch.js)', () => {
+  const A = P.ARCH;
+  /** @param {THREE.BufferGeometry} g */ const verts = (g) => { const p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  it('is the same every time (seeded, no random number, no clock)', async () => {
+    const { archGeometry } = await import('../src/world/reefarch.js');
+    const a = archGeometry(); const b = archGeometry();
+    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
+    expect(Array.from(a.geometry.attributes.color.array)).toEqual(Array.from(b.geometry.attributes.color.array));
+  });
+  it('stays inside the arch\'s own footprint, and the doorway and the sand stay clear', async () => {
+    const { archGeometry } = await import('../src/world/reefarch.js');
+    for (const low of [false, true]) {
+      for (const [x, y, z] of verts(archGeometry({ low }).geometry)) {
+        expect(Math.abs(x - A.x), 'x').toBeLessThanOrEqual(A.w / 2 + 0.9);
+        expect(Math.abs(z - A.z), 'z').toBeLessThanOrEqual(A.depth / 2 + 1.4);
+        expect(y - P.reefY(x, z), 'rises from the sand and tops out near the old height').toBeLessThanOrEqual(A.h + 2.2);
+        if (y - P.reefY(x, z) < 1.2) expect(Math.abs(x - A.x), 'nothing low in the doorway').toBeGreaterThanOrEqual(A.w / 2 - 1.25);
+      }
+    }
+  });
+  it('counts are capped: 1,500 net over the old arch (about 300), and the low rung draws about half', async () => {
+    const { archGeometry } = await import('../src/world/reefarch.js');
+    const hi = archGeometry().triangles; const lo = archGeometry({ low: true }).triangles;
+    expect(hi).toBeLessThanOrEqual(1800);
+    expect(lo).toBeLessThanOrEqual(hi * 0.6);
+  });
+  it('is drawn into the existing paint bucket: the arch adds no mesh of its own, no light and no collider', () => {
+    const scene = new THREE.Scene(); const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+    expect(scene.children.filter((o) => o.name === 'reef:paint')).toHaveLength(1);
+    expect(area.colliders.filter((c) => Math.hypot(c.x - A.x, c.z - A.z) < 3)).toHaveLength(2);
+  });
+});

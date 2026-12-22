@@ -225,6 +225,12 @@ export const STORY_CARDS = {
     preview: 'Tangle, the otter by the boathouse, points at the empty drying racks. The morning boat has come in.',
     done: ['The racks are full, the floats shine on the rail, and the fjord answers.'],
   },
+  // Old Marrow's Map (Pirate Cove, ?piratecove=1): walk-scoped, so the card is the same at every start.
+  piratecove: {
+    title: 'Old Marrow\'s Map',
+    preview: 'The gulls in their paper hats all look up at the old ship. An old map is waiting on its deck.',
+    done: ['Three red crosses found, three little treasures on the old bench, and a wooden cat turning on the lookout mast.'],
+  },
   // The Tea Tray (The Long Hill, ?hillpath=1): walk-scoped, so the card is the same at every start.
   hillpath: {
     title: 'The Tea Tray',
@@ -242,6 +248,12 @@ export const STORY_CARDS = {
     title: 'Last Boat Home',
     preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
     done: ['The kitten is home on the deck, and the lamps are lit.'],
+  },
+  // Light the Hill (the Star Observatory, ?starobservatory=1): walk-scoped, so the card is the same at every start.
+  starobservatory: {
+    title: 'Light the Hill',
+    preview: 'An owl keeps the old star house on the hill, and the path up to it is dark. He nods at the first lamp stone.',
+    done: ['The lamps are lit, three stars shine, and the Moon blinks back.'],
   },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
@@ -272,11 +284,29 @@ export const STORY_CARDS = {
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
+  // The Lantern Walk (Mangrove Boardwalk, ?mangroveboardwalk=1): walk-scoped, so the card is the same at every start.
+  mangroveboardwalk: {
+    title: 'The Lantern Walk',
+    preview: 'Brine, the lantern cat, hums beside a dark lantern on the boardwalk. The lanterns have all gone out.',
+    done: ['Every lantern glows, the fireflies fill the roots, and Brine is curled up in her hammock.'],
+  },
   // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
   railwayhalt: {
     title: 'The Ticket Cat',
     preview: 'The stationmaster has dropped a little paper ticket. It blew under the shelter bench.',
     done: ['The ticket is stamped and posted, the hen has seen the pond, and the flag is green.'],
+  },
+  // The Ranger's Lantern (Redwood Fog, ?redwoodfog=1): walk-scoped, so the card is the same at every start.
+  redwoodfog: {
+    title: 'The Ranger\'s Lantern',
+    preview: 'A little blue jay waits by the creek landing. The hook by the cabin door is empty, and the jay wants to show you something.',
+    done: ['The lantern hangs on its hook, the fog glows gold, and the tree has a little green door.'],
+  },
+  // The First Water (Red Rock Desert, ?redrockdesert=1): walk-scoped, so the card is the same at every start.
+  redrockdesert: {
+    title: 'The First Water',
+    preview: 'Mosey the old tortoise sits by a rock pool that has gone dry, and the sky far away looks full of rain.',
+    done: ['The first water has come, the pools are full, and the desert is glad.'],
   },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
@@ -289,6 +319,12 @@ export const STORY_CARDS = {
     title: 'Four Floats',
     preview: 'Pumice, an old grey cat, waits on the jetty. A windy night blew four cork floats off her boat.',
     done: ['The net is out, the floats bob in the cove, and the supper boat can sail.'],
+  },
+  // Button's New House (Tidepool Cove, ?tidepoolcove=1): walk-scoped, so the card is the same at every start.
+  tidepoolcove: {
+    title: 'Button’s New House',
+    preview: 'Button, a hermit crab, waits by his rock pool. His shell has got too tight.',
+    done: ['Button has a new house, and a tiny crab has his old one.'],
   },
 };
 

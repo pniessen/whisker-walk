@@ -10,9 +10,11 @@ import * as THREE from 'three';
 import * as P from './graniteplan.js';
 import * as L from './graniteliveplan.js';
 import { createCast } from './granitecast.js';
+import { createFirstView } from './granitefirstview.js';
 import { drawLockerDoor, drawLifter, drawPuffer, drawPitcher, drawPulley, drawDrone } from './granitegadgets.js';
 import { createFallsLife } from './granitefalls.js';
 import { createRaftLive } from './graniteraft.js';
+import { createGraniteLight } from './granitelight.js';
 import { createGraniteWings } from './granitewings.js'; // the beauty pass: an eagle, a nutcracker, butterflies and a bee (the nature kit)
 import { createGiantCrowns } from './granitegiantlife.js';
 
@@ -51,9 +53,11 @@ export function createGraniteLife(ctx, area) {
   const say = createSay(ctx.doc ?? globalThis.document);
   const falls = createFallsLife({ scene, reducedMotion: reduced, dusk: !!ctx.dusk, low, bare: !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7) });
   const cast = createCast({ group, gy, reduced });
-  const wings = createGraniteWings({ scene, reducedMotion: reduced, tier: ctx.tier, ground: gy });
+  const wings = createGraniteWings({ scene, reducedMotion: reduced, tier: ctx.tier, ground: gy });  const light = createGraniteLight({ scene, reducedMotion: reduced, tier: ctx.tier, ground: gy });
   const crowns = createGiantCrowns({ tier: ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 5) ? 'lite' : low ? 'low' : 'high', reducedMotion: reduced }); // the grove giants' crowns (the nature kit's conifer)
   scene.add(crowns.object);
+  const firstView = createFirstView({ tier: ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 5) ? 'lite' : low ? 'low' : 'high', gy }); // the first view's meadow plants and the slab's moss (granitefirstview.js)
+  group.add(firstView.object);
   const locker = drawLockerDoor();
   const lifter = drawLifter(), puffer = drawPuffer(), pitcher = drawPitcher(), pulley = drawPulley(), drone = drawDrone();
   group.add(locker.root, lifter.root, puffer.root, pitcher.root, pulley.root, drone.root);
@@ -111,7 +115,7 @@ export function createGraniteLife(ctx, area) {
   /** Candidates for the action button: the nearest one in reach wins. */
   function pick(/** @type {{ x: number, z: number } | null} */ c) {
     /** @type {{ kind: string, line: string, d: number }[]} */ const out = [];
-    const add = (/** @type {string} */ kind, /** @type {string} */ line, /** @type {{ x: number, z: number }} */ p, /** @type {number} */ reach) => { const d = near(c, p); if (d <= reach) out.push({ kind, line, d: d / reach }); };
+    const add = (/** @type {string} */ kind, /** @type {string} */ line, /** @type {{ x: number, z: number }} */ p, /** @type {number} */ reach) => { const d = near(c, p); if (d <= reach) out.push({ kind, line: `E — ${line}`, d: d / reach }); };
     if (gagT === null) add('latch', LINES.latch, L.LATCH, L.LATCH.reach);
     add('plate', LINES.plate, PLATE, PLATE.reach);
     for (const id of /** @type {const} */ (['lifter', 'puffer', 'pitcher', 'pulley'])) {
@@ -172,10 +176,11 @@ export function createGraniteLife(ctx, area) {
     },
     dispose() {
       raft.dispose();
-      wings.dispose();
+      wings.dispose(); light.dispose();
       falls.dispose();
       scene.remove(crowns.object);
       crowns.dispose();
+      firstView.dispose();
       say.dispose();
       cast.dispose();
       scene.remove(group);

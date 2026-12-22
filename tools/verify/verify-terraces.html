@@ -53,14 +53,28 @@
     'high-edge': [8, -19.2, S],
     'edge-t3': [-14, 0.3, S],
     'face-close': { eye: [-6, 1.6, 9.5], look: [-8, 0.6, 12.5] }, // rock-and-bark pass: a dry-stone face, close
+    'first-close': { eye: [-3, 0.7, 23], look: [-7, 0.1, 20] }, // first-view pass: tussocks and the path's flagstones, close
     'store-close': { eye: [14.5, 2.2, 10.5], look: [19, 1.8, 6] }, // the store's wall and thatch
     'stone-close': { eye: [-14.5, 3.4, -1], look: [-17, 3.2, -4] }, // the standing stone
     'store-path': [11.5, 8, E + 15], // the cat in front of the store
     'store-round': { eye: [22, 3.2, 11], look: [19, 2.4, 6] }, // the far side of the store house
+    'path-mid': [-6, 23, W + 25], // undergrowth pass: the main path, with the south drift beside it
+    'ug-cat': [5, 24.5, N - 25], // undergrowth pass: the cat beside the east drift
+    'ug-close': { eye: [4.4, 0.55, 20.2], look: [7.6, 0.2, 22.2] }, // undergrowth pass: a drift, close
     'stack-from-below': { eye: [0, 7.5, 40], look: [0, 2, -12] },
     'stack-from-side': { eye: [-44, 9, 12], look: [0, 2, -6] },
   };
-  window.__spots = Object.keys(SPOTS);
+  if (location.search.includes('nofv')) scene.getObjectByName('terraces:firstview')?.removeFromParent(); // the "before" pictures of the first-view pass
+  const { cornerPlan } = await import('/src/world/terracescorners.js'); // nature-corners pass: a close view of each corner, from the path side and a little to one side (and a wider one)
+  for (const c of cornerPlan()) {
+    const dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
+    SPOTS[`corner-${c.kind}`] = { eye: [c.x + dx * 1.7 - dz * 0.35, c.y + 0.5, c.z + dz * 1.7 + dx * 0.35], look: [c.x, c.y + 0.07, c.z] };
+    SPOTS[`corner-${c.kind}-wide`] = { eye: [c.x + dx * 3.2 - dz * 0.6, c.y + 0.6, c.z + dz * 3.2 + dx * 0.6], look: [c.x, c.y + 0.1, c.z] };
+  }
+  console.log('corners', JSON.stringify(cornerPlan().map((c) => [c.kind, +c.x.toFixed(2), +c.z.toFixed(2)])));
+  if (location.search.includes('nonc')) for (const n of ['terraces:corners', 'terraces:corners-grass']) scene.getObjectByName(n)?.removeFromParent(); // the "before" pictures of the nature-corners pass
+  if (location.search.includes('noug')) for (const o of [...scene.children]) if (o.name.startsWith('terraces:undergrowth')) o.removeFromParent(); // the "before" pictures of the undergrowth pass
+  window.__spots =Object.keys(SPOTS);
   window.__shot = (name) => {
     const s = SPOTS[name];
     camera.aspect = innerWidth / innerHeight;

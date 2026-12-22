@@ -69,13 +69,13 @@ function drawCoast(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.holl
 
 /** The windy hill: a vertex-coloured mound (rings of points out from its centre) that follows the plan's rings a hand's breadth above them, worn to earth where a path crosses it. */
 function drawHill(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.hollowMaterials>} */ M) {
-  const H = P.HILL, rings = 34, sectors = 128;
+  const H = P.HILL, rings = 28, sectors = 100;
   const grass = new THREE.Color(P.LOOK.grass), earth = new THREE.Color(P.LOOK.path), c = new THREE.Color();
   const count = 1 + rings * sectors, pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
   const put = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ z) => {
     const h = P.hillHeight(Math.hypot(x - H.x, z - H.z));
     pos[k * 3] = x; pos[k * 3 + 1] = h + 0.05 * Math.min(1, h / 0.3) + 0.004; pos[k * 3 + 2] = z;
-    c.copy(grass).offsetHSL(0, 0.02, -0.03 + (hash01(x * 3, z * 3, 9) - 0.5) * 0.05); // a shade deeper than the lawn it sits on, so the mound reads as grass and not as a pale disc
+    c.copy(grass).offsetHSL(0, 0.02, -0.03 + (hash01(x * 3, z * 3, 9) - 0.5) * 0.05 + Math.sin(x * 0.9 + Math.sin(z * 0.6) * 1.7) * Math.sin(z * 0.8 - x * 0.35) * 0.05 + (h / H.h) * 0.045); // wind-cured, paler patches that grow toward the crown; a shade deeper than the lawn it sits on, so the mound reads as grass and not as a pale disc
     c.lerp(earth, 1 - smoothstep(-0.25, 0.45, P.pathGap(x, z)));
     col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
   };
@@ -110,7 +110,7 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof K.hollow
     for (const [s, colour, jit] of /** @type {[THREE.Shape, number, number][]} */ ([[side, 0x6c9250, hash01(mx, mz, 3) * 0.5 - 0.25], [foot, 0x6f675d, hash01(mx, mz, 7) * 2 - 1], [top, 0x80a85c, hash01(mx, mz, 4) * 2 - 1]])) {
       const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
       g.translate(0, 0, -len / 2);
-      kit.put(colour === 0x6f675d ? 'rimrock' : colour === 0x6c9250 ? 'rimside' : 'rimtop', M.paint, K.paint(K.place(g, mx, 0, mz, { yaw: -am }), colour, jit));
+      kit.put('rim', M.paint, K.paint(K.place(g, mx, 0, mz, { yaw: -am }), colour, jit));
     }
   }
 }

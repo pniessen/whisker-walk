@@ -88,8 +88,8 @@ export const LIFE_COUNTS = freeze({
   wiekTris: 450, // Wiek: about 450 triangles (the spec's budget, section 7)
   lambEweMax: 8, // lambs and ewes: 8 at most, from the goat rig with a woolly look (the spec's budget)
   storks: 2, // the storks: a pair, about 250 triangles each (the spec's budget)
-  lifeTris: 5000, // life: 4,000 triangles and 6-10 meshes in the spec; raised to 5,000 (1.25 times) by the birds and insects pass: the lapwings, a butterfly and the storks redrawn
-  lifeMeshes: 10, // the life mesh ceiling (the spec's budget, "6-10 meshes")
+  lifeTris: 7500, // wild animals pass (2026-12-22): +2,442 triangles of kit hares and an otter, one draw: 5,000 to 7,500; before: 5,000; life: 4,000 triangles and 6-10 meshes in the spec; raised to 5,000 (1.25 times) by the birds and insects pass: the lapwings, a butterfly and the storks redrawn
+  lifeMeshes: 12, // the life mesh ceiling (the spec's budget, "6-10 meshes", plus the first-view pass's two verge draws, 2026-12-22)
 });
 /** The dyke and canal facts the life plan leans on: the two ramps and the bank steps. */
 export const POLDER_FACTS = freeze({

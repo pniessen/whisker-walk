@@ -5,6 +5,9 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './greatwallplan.js';
+import { cornerRoof, gateRoofSoup } from './greatwallroof.js';
+import { shoulderTint } from './greatwallground.js';
+import { pond } from './greatwallpond.js';
 
 const L = P.LOOK;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
@@ -27,11 +30,7 @@ export function terrainMesh(/** @type {Mats} */ M) {
     const wob = hash01(x, z, 3) - 0.5;
     if (z < -8) c.set(L.rock).offsetHSL(0, 0, wob * 0.05);
     else if (z > 28) c.set(L.pine).lerp(tmp.set(L.pineLight), 0.4 + wob).offsetHSL(0, 0, -0.02);
-    else {
-      c.set(L.grass).lerp(tmp.set(L.grassDry), 0.5 + wob);
-      const pathT = Math.max(0, 1 - Math.abs(z - 16.5) / 2.6); // the worn path along the shoulder
-      c.lerp(tmp.set(L.path), pathT * 0.85);
-    }
+    else shoulderTint(c, x, z, tmp); // greatwallground.js: lush hollows, bare loess, the worn path, scree under the wall, needles under the pines
     col.set([c.r, c.g, c.b], k * 3);
   }));
   const idx = [];
@@ -128,8 +127,7 @@ export function tower(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {
   for (const sx of [-1, 1]) for (const sz of [T.platZ0 - 0.05, T.platZ1 + 0.05]) {
     const px = cx + sx * (T.platW / 2 + 0.05);
     kit.put('stone', M.paint, paint(place(box(0.8, 2.5, 0.8), px, py + 1.25, sz), L.stone, 0.5));
-    kit.put('tile', M.paint, paint(place(new THREE.ConeGeometry(0.85, 0.9, 4).rotateY(Math.PI / 4), px, py + 2.95, sz), L.tile, 0.5));
-    kit.put('tile', M.paint, paint(place(box(0.3, 0.12, 0.3), px, py + 3.45, sz), L.roofTrim, 0));
+    kit.put('tile', M.paint, cornerRoof(px, py + 2.5, sz, 0.85, 1.1).geometry()); // a small hip roof with curled corners (greatwallroof.js)
   }
   kit.put('stone', M.paint, paint(place(new THREE.CylinderGeometry(0.28, 0.4, 0.55, 7), cx, py + 0.28, zc), L.stoneDark, 0)); // the brazier: a stand,
   kit.put('stone', M.paint, paint(place(new THREE.CylinderGeometry(0.52, 0.3, 0.38, 8), cx, py + 0.72, zc), 0x3c3a38, 0)); // a dark bowl (cold: it lights in slice 2)
@@ -142,9 +140,7 @@ export function gate(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   stairs(kit, M, G.x, G.zFoot, y0, G.zHead, P.deckY(G.x), G.w);
   for (const s of [-1, 1]) kit.put('stone', M.paint, paint(place(box(0.9, 4.2, 0.9), G.x + s * span / 2, y0 + 2.1, z), L.stone, 0.4));
   kit.put('stone', M.paint, paint(place(box(span + 1.4, 0.7, 1.1), G.x, y0 + 4.55, z), L.stoneLight, 0));
-  kit.put('tile', M.paint, paint(place(box(span + 2.4, 0.3, 1.9), G.x, y0 + 5.05, z), L.tile, 0));
-  kit.put('tile', M.paint, paint(place(box(span + 1.2, 0.4, 1.0), G.x, y0 + 5.4, z), L.tile, 1));
-  kit.put('tile', M.paint, paint(place(box(span + 2.6, 0.12, 0.3), G.x, y0 + 5.0, z + 0.95), L.roofTrim, 0));
+  kit.put('tile', M.paint, gateRoofSoup(G.x, y0, z).geometry()); // the tiled hip roof, its eaves curled (greatwallroof.js; its brackets and seams are the landmark layer's)
   for (const s of [-1, 1]) kit.put('lamp', M.paint, paint(place(new THREE.SphereGeometry(0.28, 8, 6), G.x + s * 1.3, y0 + 3.9, z + 0.35, { sy: 1.3 }), 0xe8a24a, 0));
 }
 
@@ -161,13 +157,8 @@ export function court(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v.flatMap(([x, z]) => [x, y(x), z])), 3));
   g.setIndex([0, 2, 1, 1, 2, 3]);
   g.computeVertexNormals();
-  kit.put('court', M.paint, paint(g, L.stoneLight, 0), { noCast: true });
-  const pondY = y(C.pond.x) + 0.02;
-  kit.put('water', M.paint, paint(place(new THREE.CylinderGeometry(C.pond.r, C.pond.r, 0.05, 20), C.pond.x, pondY, C.pond.z), L.water, 0), { noCast: true });
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2, r = C.pond.r + 0.15;
-    kit.put('stone', M.paint, paint(place(box(0.7, 0.22, 0.5), C.pond.x + Math.cos(a) * r, pondY + 0.05, C.pond.z + Math.sin(a) * r, { yaw: -a }), L.stoneDark, i));
-  }
+  kit.put('court', M.paint, paint(g, L.stone, 0), { noCast: true });
+  pond(kit, M); // a level pond in a coursed stone rim (greatwallpond.js)
   const b = C.bench;
   kit.put('wood', M.paint, paint(place(box(1.8, 0.12, 0.55), b.x, y(b.x) + 0.5, b.z), L.wood, 0));
   kit.put('wood', M.paint, paint(place(box(1.8, 0.5, 0.1), b.x, y(b.x) + 0.85, b.z - 0.25), L.wood, 1));

@@ -125,7 +125,7 @@ describe('Snowville with the ski hill: the ground', () => {
     const scene = new THREE.Scene(); build(scene);
     const grounds = scene.children.filter((m) => m.userData?.ground);
     expect(grounds.length).toBe(1);
-    expect(grounds[0].material.map).toBeTruthy();
+    expect(grounds[0].material.name).toBe('natureground:snow'); // the grain is the kit's painted snow (snowvilleground.js), which keeps its picture in its own uniforms, not in material.map
     expect(grounds[0].geometry.attributes.uv.count).toBe(grounds[0].geometry.attributes.position.count);
     const meshes = scene.children.filter((m) => m.isMesh);
     const off = (() => { setSkihill(false); const s = new THREE.Scene(); build(s); return s.children.filter((m) => m.isMesh); })();
@@ -254,5 +254,531 @@ describe('Snowville with the ski hill: what to press', () => {
       expect(/dark|lost|trapped|stuck|collapse|scary|fall|crash/i.test(on), id).toBe(false);
     }
     expect(HILL_LINES).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Slice 2: the chairlift (snowvilleliftplan.js, snowvilleliftlive.js; the ride is the kit's, ridekit.js). The ride is bounded and every way it can end is here.
+// ---------------------------------------------------------------------------------------------------------------------------------
+const LF = await import('../src/world/snowvilleliftplan.js');
+const LV = await import('../src/world/snowvilleliftlive.js');
+const { createSeat, PILLION, PILLION_RIDES } = await import('../src/coop/seatpillion.js');
+const { SEATS } = await import('../src/coop/seats.js');
+const { createSnowvillePrompts } = await import('../src/world/snowvillelife.js');
+const { bus } = await import('../src/events.js');
+const LIFT_LINE_IDS = ['snowville.lift.board', 'snowville.lift.coming', 'snowville.lift.coming.said', 'snowville.lift.off', 'snowville.lift.top', 'snowville.lift.home'];
+const snow = (x, z) => HP.hillY(x, z);
+
+function liftRig(reducedMotion = false, near = true) {
+  const scene = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  if (near) cat.position.set(LF.MAT.x, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z + 0.5); else cat.position.set(-20, snow(-20, -40), -40);
+  const player = { perchY: 0, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+  const live = LV.createLiftLive({ scene, reducedMotion, player });
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 5, -30);
+  const orig = { update: () => {}, late: () => {}, jump: () => false, pawKind: () => null, canBoard: () => true, groundSpot: () => null, riding: null };
+  const session = { cat, perched: null, perchHold: null, leaping: false, fair: orig, remotes: { list: [] } };
+  let t = 0;
+  const tick = (dt = 1 / 30) => { t += dt; live.frame(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session }); };
+  const land = () => { for (let i = 0; i < 90 && session.leaping; i++) tick(); expect(session.leaping).toBe(false); };
+  const waitForChair = () => { let n = 0; while (!live.state.waiting && n < 1200) { tick(); n++; } return n / 30; };
+  const press = () => { const line = live.promptAt(cat.position); live.interact(); tick(); land(); return line; };
+  const ride = (max = 1500) => { let n = 0; while (live.rider.riding && n < max) { tick(); n++; } return n / 30; };
+  tick();
+  return { scene, live, cat, camera, player, session, orig, tick, land, press, ride, waitForChair, chairMatrix: (i) => { const m = new THREE.Matrix4(); live.chairs.getMatrixAt(i, m); return m.elements.slice(); } };
+}
+const standOn = (p, spots) => spots.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
+
+describe('Snowville with the ski hill: the chairlift plan', () => {
+  it('is one closed loop of eight chairs: the up line follows the path, the loop has no jump, the seat is always clear of the snow', () => {
+    expect(LF.CHAIRS).toBe(8);
+    expect(LF.LIFT_LEN).toBeGreaterThan(40); expect(LF.LIFT_LEN).toBeLessThan(50);
+    let prev = LF.loopPoint(0);
+    for (let u = 0.25; u <= LF.LOOP_LEN + 0.25; u += 0.25) {
+      const p = LF.loopPoint(u);
+      expect(Math.hypot(p.x - prev.x, p.z - prev.z), `u ${u}`).toBeLessThan(0.3);
+      let dh = Math.abs(p.heading - prev.heading); dh = Math.min(dh, 2 * Math.PI - dh);
+      expect(dh, `heading ${u}`).toBeLessThan(0.3);
+      prev = p;
+      const seat = snow(p.x, p.z) + p.above - LF.HANG - snow(p.x, p.z);
+      expect(seat, `seat ${u}`).toBeGreaterThan(0.45); expect(seat).toBeLessThan(2.4);
+    }
+    for (const s of [0, 10, LF.LIFT_LEN]) { const p = LF.loopPoint(s); expect(p.x).toBeCloseTo(LF.UP_PATH[0].x, 6); expect(p.z).toBeCloseTo(LF.UP_PATH[0].z - s, 6); }
+    expect(LF.UP_PATH[1].z).toBe(LF.LIFT.zTop);
+  });
+  it('rides steadily, with no steering, in about 27 seconds; its towers stand where the plan says and keep off the firs', () => {
+    expect(LF.SPEC.laneHalf).toBe(0); expect(LF.SPEC.accel).toBe(0); expect(LF.SPEC.vMax).toBeLessThanOrEqual(1.8);
+    const secs = (LF.LIFT_LEN - LF.SLOW_ZONE) / LF.SPEED + LF.SLOW_ZONE / ((LF.SPEED + LF.ARRIVE_SPEED) / 2) + 0.6;
+    expect(secs).toBeGreaterThan(24); expect(secs).toBeLessThan(30);
+    const firs = HP.hillColliders().filter((c) => c.r === 0.5 && !LF.liftColliders().some((l) => l.x === c.x && l.z === c.z));
+    for (const c of LF.liftColliders()) for (const f of firs) expect(Math.hypot(c.x - f.x, c.z - f.z), `fir ${f.x},${f.z}`).toBeGreaterThan(c.r + f.r + 0.3);
+  });
+  it('is in the walk\'s colliders, and every spot she can be set down on is dry, clear, level-ish and reached on foot from the spawn', () => {
+    const a = buildBoth(true);
+    const walk = (x, z) => isWalkableAt(a, x, z);
+    const { reaches, reachesWithin } = floodFrom(a, SV.SNOWVILLE_SPAWN, walk);
+    for (const c of LF.liftColliders()) expect(a.colliders.some((k) => k.x === c.x && k.z === c.z && k.r === c.r)).toBe(true);
+    for (const p of [...LF.TOP_SPOTS, ...LF.HOME_SPOTS, LF.MAT, { x: LF.LIFT.xUp, z: LF.LIFT.zBot + 1.6 }]) {
+      expect(walk(p.x, p.z), `walkable ${p.x},${p.z}`).toBe(true);
+      expect(reaches(p.x, p.z), `reached ${p.x},${p.z}`).toBe(true);
+      for (const c of a.colliders) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `clear ${p.x},${p.z}`).toBeGreaterThan(0.3);
+    }
+    expect(reachesWithin(LF.LIFT.hubX, LF.LIFT.zTop, 2.5)).toBe(true); // the top station can be walked to as well: the lift is a treat, not the only way up
+    expect(a.pois.length).toBe(SV.SNOWVILLE_POIS.length + HP.hillPois().length);
+  });
+  it('draws its still parts into the village\'s own merged buckets: no new mesh, and with the switch off nothing of it is built', () => {
+    const on = buildBoth(true), off = buildBoth(false);
+    expect(on.colliders.length).toBeGreaterThan(off.colliders.length);
+    expect(off.colliders.some((c) => LF.liftColliders().some((l) => l.x === c.x && l.z === c.z))).toBe(false);
+    expect(typeof on.life).toBe('function');
+  });
+});
+
+describe('Snowville with the ski hill: the chairlift on a walk', () => {
+  afterEach(() => setSkihill(null));
+  it('near the mat the lift slows and a chair WAITS (within seconds); "Ride the lift" is then offered from a generous reach, and her press hops her on and sits her', () => {
+    const r = liftRig(false, false);
+    r.cat.position.set(-20, snow(-20, -40), -40);
+    expect(r.live.promptAt(r.cat.position)).toBeNull(); // far away: nothing, and the lift goes round
+    for (let i = 0; i < 90; i++) r.tick();
+    expect(r.live.state.speed).toBeGreaterThan(1.5);
+    r.cat.position.set(LF.MAT.x + 3.0, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z + 2.5);
+    const secs = r.waitForChair();
+    expect(r.live.state.waiting).toBe(true); expect(secs).toBeLessThan(14);
+    expect(LF.toStation(r.live.state.u, r.live.state.waitIdx)).toBeLessThan(0.01); // the chair is at the station
+    expect(r.live.promptAt(r.cat.position)).toBe(phrase('snowville.lift.board'));
+    r.cat.position.set(LF.MAT.x + LF.BOARD_REACH - 0.4, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z);
+    expect(r.live.promptAt(r.cat.position)).toBe(phrase('snowville.lift.board'));
+    r.cat.position.set(LF.MAT.x + LF.BOARD_REACH + 2, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z);
+    expect(r.live.promptAt(r.cat.position)).toBeNull();
+    r.cat.position.set(LF.MAT.x, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z + 0.4);
+    expect(r.press()).toBe(phrase('snowville.lift.board'));
+    expect(r.live.rider.riding).toBe(true);
+    expect(r.session.fair.riding).toEqual({ id: 'snow-chair' });
+    expect(r.session.perched.pose).toBe('requestPet'); // she SITS
+    expect(r.player.perchY).toBeCloseTo(LF.seatAbove(0), 3);
+    expect(r.cat.position.x).toBeCloseTo(LF.LIFT.xUp - LF.SEAT_SIDE, 3);
+    r.live.dispose();
+  });
+  it('a press while the chair is still on its way gets a visible answer (a line and a glow), and says so on the prompt', () => {
+    const r = liftRig();
+    r.press(); r.ride(); r.land(); // (she has gone up: the empty chairs go round)
+    r.cat.position.set(LF.MAT.x + 4.5, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z + 3);
+    r.tick();
+    expect(r.live.state.waiting).toBe(false);
+    const said = []; const off = bus.on('discovery', (e) => said.push(e.label));
+    expect(r.live.promptAt(r.cat.position)).toBe(phrase('snowville.lift.coming'));
+    expect(r.live.interact()).toBe('offer');
+    expect(r.live.state.glowing).toBe(true);
+    expect(said).toContain(phrase('snowville.lift.coming.said'));
+    for (let i = 0; i < 60; i++) r.tick();
+    expect(r.live.state.glowing).toBe(false);
+    r.cat.position.set(LF.MAT.x + 30, snow(LF.MAT.x + 30, LF.MAT.z), LF.MAT.z + 3);
+    r.tick();
+    expect(r.live.promptAt(r.cat.position)).toBeNull(); // too far to be told
+    off(); r.live.dispose();
+  });
+  it('the ride is bounded: she is carried up in about 27 seconds, sits above the snow the whole way, and is set down on the summit flat by herself', () => {
+    const r = liftRig();
+    const said = []; const off = bus.on('discovery', (e) => said.push(e.label));
+    r.press();
+    let sampled = 0, lowest = 99, highest = 0;
+    const t0 = performance.now();
+    let frames = 0;
+    while (r.live.rider.riding && frames < 1500) {
+      r.tick(); frames++;
+      if (!r.live.rider.riding) break;
+      const clear = r.cat.position.y - snow(r.cat.position.x, r.cat.position.z);
+      lowest = Math.min(lowest, clear); highest = Math.max(highest, clear); sampled++;
+      expect(r.cat.position.x).toBeCloseTo(LF.LIFT.xUp - LF.SEAT_SIDE, 3);
+      expect(r.session.perched.pose).toBe('requestPet');
+      expect(Math.hypot(r.camera.position.x - r.cat.position.x, r.camera.position.y - r.cat.position.y, r.camera.position.z - r.cat.position.z)).toBeLessThan(40);
+    }
+    r.land();
+    expect(performance.now() - t0).toBeLessThan(20000);
+    expect(frames / 30).toBeGreaterThan(24); expect(frames / 30).toBeLessThan(31);
+    expect(lowest).toBeGreaterThan(0.45); expect(highest).toBeGreaterThan(1.8); expect(sampled).toBeGreaterThan(600);
+    expect(standOn(r.cat.position, LF.TOP_SPOTS)).toBe(true);
+    expect(r.cat.position.y).toBeCloseTo(snow(r.cat.position.x, r.cat.position.z), 3);
+    expect(r.session.perched).toBeNull(); expect(r.session.fair.riding).toBeNull(); expect(r.player.perchY).toBe(0);
+    expect(said).toContain(phrase('snowville.lift.top'));
+    expect(r.live.promptAt(r.cat.position)).toBeNull(); // up top there is nothing to press at the chair
+    off(); r.live.dispose();
+  });
+  it('the stick does nothing on the chair: the same ride, the same seconds (no steering)', () => {
+    const times = [false, true].map((push) => { const r = liftRig(); r.press(); if (push) { r.player.inputActive = true; r.player.dir = { x: 1, z: -1 }; } const s = r.ride(); r.land(); r.live.dispose(); return s; });
+    expect(Math.abs(times[0] - times[1])).toBeLessThan(0.1);
+  });
+  it('on the chair the action button is "Back to the lodge": a fade, then she is on the base path by the porch (never a jump down from height), at any moment of the ride', () => {
+    for (const frames of [2, 20, 120, 300, 560, 700]) {
+      const r = liftRig();
+      r.press();
+      for (let i = 0; i < frames && r.live.rider.riding; i++) r.tick();
+      if (!r.live.rider.riding) { r.live.dispose(); continue; }
+      const said = []; const off = bus.on('discovery', (e) => said.push(e.label));
+      expect(r.live.promptAt(r.cat.position), `at ${frames}`).toBe(phrase('snowville.lift.off'));
+      expect(r.live.interact()).toBe('home');
+      expect(r.live.state.fading).toBe(true);
+      expect(r.live.promptAt(r.cat.position)).toBeNull(); // (the fade is the answer: no second press)
+      for (let i = 0; i < 4 && r.live.rider.riding; i++) r.tick();
+      expect(r.live.rider.riding).toBe(true); // not yet: the picture is still going dark
+      for (let i = 0; i < 40 && r.live.rider.riding; i++) r.tick();
+      expect(r.live.rider.riding).toBe(false);
+      expect(r.session.leaping).toBe(false); // no jump
+      expect(standOn(r.cat.position, LF.HOME_SPOTS)).toBe(true);
+      expect(r.cat.position.y).toBeCloseTo(snow(r.cat.position.x, r.cat.position.z), 3);
+      expect(r.session.perched).toBeNull(); expect(r.session.fair.riding).toBeNull(); expect(r.player.perchY).toBe(0);
+      expect(said).toContain(phrase('snowville.lift.home'));
+      for (let i = 0; i < 30; i++) r.tick();
+      expect(r.live.state.fading).toBe(false);
+      for (let i = 0; i < 900; i++) r.tick(); // the empty chair goes on round: the lift never jams
+      expect(Number.isFinite(r.live.state.u)).toBe(true);
+      off(); r.live.dispose();
+    }
+  });
+  it('a walk that ends mid-ride puts her down at the base, and a walk saved mid-ride names the base', () => {
+    const r = liftRig();
+    r.press();
+    for (let i = 0; i < 200; i++) r.tick();
+    expect(r.live.rider.riding).toBe(true);
+    expect(r.session.fair.groundSpot()).toEqual({ x: LF.HOME_SPOTS[0].x, z: LF.HOME_SPOTS[0].z });
+    r.live.dispose();
+    expect(r.session.perched).toBeNull(); expect(r.player.perchY).toBe(0);
+    expect(r.session.fair).toBe(r.orig);
+    expect(standOn(r.cat.position, LF.HOME_SPOTS)).toBe(true);
+    expect(r.session.fair.riding).toBeNull();
+  });
+  it('after she has gone up the chairs go round and a new chair waits for her again; she can ride twice', () => {
+    const r = liftRig();
+    r.press(); r.ride(); r.land();
+    r.cat.position.set(LF.MAT.x, snow(LF.MAT.x, LF.MAT.z), LF.MAT.z + 0.4);
+    expect(r.waitForChair()).toBeLessThan(40);
+    expect(r.press()).toBe(phrase('snowville.lift.board'));
+    expect(r.live.rider.riding).toBe(true);
+    r.ride(); r.land();
+    expect(standOn(r.cat.position, LF.TOP_SPOTS)).toBe(true);
+    r.live.dispose();
+  });
+  it('under reduced motion the lift stands still until a chair is wanted: a waiting chair does not move, nothing sways, and the ride still carries her', () => {
+    const r = liftRig(true, true);
+    expect(r.live.state.waiting).toBe(true);
+    const a = r.chairMatrix(3);
+    for (let i = 0; i < 300; i++) r.tick();
+    expect(r.chairMatrix(3)).toEqual(a);
+    expect(r.live.state.waiting).toBe(true);
+    expect(r.press()).toBe(phrase('snowville.lift.board'));
+    const cam = r.camera.position.clone();
+    const secs = r.ride(); r.land();
+    expect(secs).toBeGreaterThan(24); expect(secs).toBeLessThan(31);
+    expect(standOn(r.cat.position, LF.TOP_SPOTS)).toBe(true);
+    expect(cam.y).toBeGreaterThan(0);
+    r.cat.position.set(-30, snow(-30, -40), -40);
+    for (let i = 0; i < 300; i++) r.tick();
+    const b = r.chairMatrix(5); for (let i = 0; i < 100; i++) r.tick();
+    expect(r.chairMatrix(5)).toEqual(b); // away from it, the lift is still
+    r.live.dispose();
+  });
+  it('a partner who rides on her own device has a chair drawn under her, and it goes when she hops off', () => {
+    const r = liftRig();
+    const g = new THREE.Object3D(); g.position.set(20, 6, -60); g.rotation.y = 0.4;
+    r.session.remotes.list = [{ seatId: 'snow-chair', group: g }];
+    r.tick();
+    const partner = r.live.chairs.parent.children.find((m) => m.name === 'snowville:lift-chair-partner');
+    expect(partner.visible).toBe(true);
+    expect(partner.position.y).toBe(6);
+    expect(Math.hypot(partner.position.x - 20, partner.position.z + 60)).toBeCloseTo(LF.SEAT_SIDE, 3);
+    r.session.remotes.list = [{ seatId: 'snow-skis', group: g }];
+    r.tick();
+    expect(partner.visible).toBe(false);
+    r.live.dispose();
+  });
+  it('the second cat on the same screen has a seat row, sits beside her on the wide chair, and is set down beside her at the top and at the lodge', () => {
+    expect(PILLION_RIDES).toContain('snow-chair');
+    expect(SEATS.snowville.length).toBeGreaterThan(0);
+    for (const ending of ['top', 'home']) {
+      const r = liftRig();
+      r.session.ground = { y: snow }; r.session.reducedMotion = false;
+      const body = new THREE.Object3D(); const p2 = { perchY: 0, halts: 0, halt() { this.halts++; }, inputDirection: () => ({ x: 0, z: 0 }) };
+      const said = [];
+      const seat = createSeat({ session: () => r.session, say: (t) => said.push(t) });
+      r.press();
+      body.position.set(r.cat.position.x + 1.2, r.cat.position.y, r.cat.position.z + 1);
+      expect(seat.sources[0].promptAt(body.position)).toBe(phrase('coop.seat.pillion.on'));
+      seat.sources[0].interact();
+      for (let i = 0; i < 60; i++) { r.tick(); seat.carry(1 / 30, body, p2); }
+      expect(seat.riding()).toBe(true);
+      for (let i = 0; i < 90; i++) { r.tick(); seat.carry(1 / 30, body, p2); }
+      expect(Math.hypot(body.position.x - r.cat.position.x, body.position.z - r.cat.position.z)).toBeCloseTo(PILLION.side, 2);
+      expect(body.position.y).toBeCloseTo(r.cat.position.y, 2);
+      expect(Math.hypot(body.position.x - LF.LIFT.xUp, body.position.z - r.cat.position.z)).toBeLessThan(0.55); // on the chair (it is 1.04 m wide)
+      if (ending === 'home') { r.live.promptAt(r.cat.position); r.live.interact(); for (let i = 0; i < 60; i++) { r.tick(); seat.carry(1 / 30, body, p2); } } else { for (let i = 0; i < 1500 && r.live.rider.riding; i++) { r.tick(); seat.carry(1 / 30, body, p2); } }
+      for (let i = 0; i < 90; i++) { r.tick(); seat.carry(1 / 30, body, p2); }
+      expect(r.live.rider.riding).toBe(false);
+      expect(seat.riding()).toBe(false);
+      const spots = ending === 'top' ? LF.TOP_SPOTS : LF.HOME_SPOTS;
+      expect(standOn(r.cat.position, spots)).toBe(true);
+      expect(standOn(body.position, spots)).toBe(true); // a spot of its own, beside hers
+      expect(Math.hypot(body.position.x - r.cat.position.x, body.position.z - r.cat.position.z)).toBeGreaterThan(0.8);
+      expect(p2.perchY).toBe(0);
+      r.live.dispose();
+    }
+  });
+  it('the action button reaches the chairlift from the walk\'s one arbiter (keyboard E, the pad and the touch button all end in it), and a rider\'s button is "Back to the lodge" before anything else', () => {
+    const r = liftRig();
+    const tilly = { promptAt: () => 'Hello', interact: () => 'tilly' };
+    const prompts = createSnowvillePrompts(tilly, null, null, null, null, null, null, r.live);
+    expect(prompts.promptAt(r.cat.position)).toBe('Hello'); // (Tilly's own offer is first when she is by it)
+    const plain = createSnowvillePrompts({ promptAt: () => null, interact: () => null }, null, null, null, null, null, null, r.live);
+    expect(plain.promptAt(r.cat.position)).toBe(phrase('snowville.lift.board'));
+    expect(plain.interact()).toBe('on'); r.tick(); r.land();
+    expect(r.live.rider.riding).toBe(true);
+    const aloft = createSnowvillePrompts(tilly, null, null, null, null, null, null, r.live);
+    expect(aloft.promptAt(r.cat.position)).toBe(phrase('snowville.lift.off')); // (even with Tilly's offer on)
+    expect(aloft.interact()).toBe('home');
+    r.live.dispose();
+  });
+  it('every lift line reads the same in both word sets and has no banned word', () => {
+    for (const id of LIFT_LINE_IDS) {
+      const on = phrase(id);
+      expect(on).not.toBe(id);
+      expect(withOffWords(() => phrase(id))).toBe(on);
+      expect(withOffWords(() => bannedIn(on))).toBeNull();
+      expect(/dark|lost|trapped|stuck|collapse|scary|fall|crash/i.test(on), id).toBe(false);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Slices 3 and 4: the ski trails (the Meadow Way, the Fir Twist, Hop Hill), three signs at the top, gates, bumps, the tiny jump and the soft tumble.
+// ---------------------------------------------------------------------------------------------------------------------------------
+const TP = await import('../src/world/snowvilletrailsplan.js');
+const TH = await import('../src/world/snowvilletrailhops.js');
+const TL = await import('../src/world/snowvilletrailslive.js');
+const { stepPath, createPathRide } = await import('../src/world/pathride.js');
+const KS = await import('../src/world/snowvilleskisplan.js');
+const TRAIL_LINE_IDS = ['snowville.trail.meadow', 'snowville.trail.fir', 'snowville.trail.hop', 'snowville.trail.land', 'snowville.trail.soft'];
+
+/** The seconds a whole run takes with the stick held `fwd` (and never steering), and the speeds on the way. */
+function simulate(t, fwd) {
+  let r = createPathRide(t.path, t.spec, 0); let secs = 0; let lo = Infinity, hi = 0;
+  while (r.s < t.len - TP.FINISH && secs < 200) { r = stepPath(r, { fwd, side: 0 }, 1 / 30, t.spec, t.path); secs += 1 / 30; if (r.s < t.len - 0.5) lo = Math.min(lo, r.v); hi = Math.max(hi, r.v); }
+  return { secs, lo, hi };
+}
+
+describe('Snowville ski trails: the trail table', () => {
+  it('has three trails, easiest first, each a colour and a shape and a name; nothing goes faster than the Bunny Run, which keeps its own numbers', () => {
+    expect(TP.TRAILS.map((t) => [t.id, t.kind, t.shape])).toEqual([['meadow', 'green', 'circle'], ['fir', 'blue', 'square'], ['hop', 'red', 'diamond']]);
+    for (const t of TP.TRAILS) { expect(t.spec.vMax).toBeLessThanOrEqual(KS.SKI_SPEC.vMax); expect(t.gates.length).toBe(6); expect(t.spec.loop).toBe(false); }
+    expect([KS.SKI_SPEC.vMin, KS.SKI_SPEC.vMax, KS.SKI_SPEC.laneHalf]).toEqual([2.0, 5.0, 2.0]);
+    expect([TP.MEADOW.spec.vMin, TP.MEADOW.spec.vMax, TP.FIR.spec.vMin, TP.FIR.spec.vMax, TP.HOP.spec.vMin, TP.HOP.spec.vMax]).toEqual([1.5, 3.5, 2.0, 4.5, 2.0, 5.0]);
+    expect(TP.MEADOW.len).toBeGreaterThan(90); expect(TP.MEADOW.len).toBeLessThan(105);
+    expect(TP.FIR.len).toBeGreaterThan(60); expect(TP.HOP.len).toBeGreaterThan(50);
+    expect(TP.HOP.bumps.length).toBe(3); expect(TP.HOP.jumpS).not.toBeNull();
+    expect(TP.MEADOW.bumps.length + TP.FIR.bumps.length).toBe(0);
+  });
+  it('keeps every lane inside the strip, off the lift, the hut, the lodge and the firs, and off every other lane', () => {
+    const cols = HP.hillColliders();
+    for (const t of TP.TRAILS) {
+      for (let s = 0; s <= t.len; s += 0.5) {
+        const p = t.at(s);
+        expect(p.x - t.spec.laneHalf, `${t.id} ${s}`).toBeGreaterThan(HP.HILL_BOUNDS.minX + 1); expect(p.x + t.spec.laneHalf).toBeLessThan(HP.HILL_BOUNDS.maxX - 1);
+        expect(p.z).toBeGreaterThan(HP.HILL_BOUNDS.minZ + 4); expect(p.z).toBeLessThan(-36);
+        for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `${t.id} ${s} vs ${c.x},${c.z}`).toBeGreaterThan(c.r + t.spec.laneHalf + 0.3);
+        for (const o of TP.TRAILS) if (o !== t) expect(Math.min(...o.path.map((q) => Math.hypot(q.x - p.x, q.z - p.z))), `${t.id} vs ${o.id}`).toBeGreaterThan(t.spec.laneHalf + o.spec.laneHalf);
+      }
+      expect(t.sign.z).toBeLessThan(t.start.z); // the sign stands up the hill from the head, facing the way she climbs from
+    }
+  });
+  it('speed caps hold and every run ends: with the stick held back, forward or left alone, the speed stays inside the limits and the end comes in time', () => {
+    for (const t of TP.TRAILS) {
+      for (const fwd of [-1, 0, 1]) {
+        const { secs, lo, hi } = simulate(t, fwd);
+        expect(lo, `${t.id} ${fwd}`).toBeGreaterThanOrEqual(t.spec.vMin - 1e-9); expect(hi).toBeLessThanOrEqual(t.spec.vMax + 1e-9);
+        expect(secs).toBeGreaterThanOrEqual(t.len / t.spec.vMax - 0.1); expect(secs).toBeLessThanOrEqual(t.len / t.spec.vMin + 0.5);
+      }
+      expect(simulate(t, 0).secs, `${t.id} at its own pace`).toBeLessThan(45);
+      expect(simulate(t, -1).secs).toBeLessThan(70); // the slowest the stick allows still finishes inside a minute and ten
+    }
+    expect(simulate(TP.MEADOW, 0).secs).toBeGreaterThan(27); // the Meadow Way is the long gentle one
+  });
+  it('lifts her over Hop Hill\'s bumps and its kicker smoothly, the hop is 0.4 m, and the green and blue trails are flat to the ground', () => {
+    for (const t of [TP.MEADOW, TP.FIR]) for (let s = 0; s <= t.len; s += 0.25) expect(TP.liftAt(t, s, 0)).toBe(0);
+    let top = 0, prev = 0;
+    for (let s = 0; s <= TP.HOP.len; s += 0.1) { const y = TP.liftAt(TP.HOP, s, 0); expect(Math.abs(y - prev), `s ${s}`).toBeLessThan(0.1); prev = y; top = Math.max(top, y); }
+    expect(top).toBeGreaterThan(TP.HOP_HEIGHT * 0.9); expect(top).toBeLessThan(TP.HOP_HEIGHT + 0.5);
+    expect(TP.liftAt(TP.HOP, TP.HOP.jumpS + 0.7, 0)).toBeGreaterThan(0.38); // (the arch's top, over the same line)
+    expect(TP.liftAt(TP.HOP, 0, 0)).toBe(0); expect(TP.liftAt(TP.HOP, TP.HOP.len, 0)).toBe(0); // (never left in the air at either end)
+  });
+  it('a tumble is only a bump or the jump taken well off the middle, only on Hop Hill; a gate\'s width keeps clear of it enough to ski through them all', () => {
+    const b = TP.HOP.bumps[0].s;
+    expect(TP.tumbleAt(TP.HOP, b - 0.1, { s: b + 0.1, lat: 0 })).toBeNull();
+    expect(TP.tumbleAt(TP.HOP, b - 0.1, { s: b + 0.1, lat: TP.TUMBLE_LAT - 0.05 })).toBeNull();
+    expect(TP.tumbleAt(TP.HOP, b - 0.1, { s: b + 0.1, lat: -1.9 })).toBe(0);
+    expect(TP.tumbleAt(TP.HOP, TP.HOP.jumpS - 0.1, { s: TP.HOP.jumpS + 0.1, lat: 1.9 })).toBe(3);
+    expect(TP.tumbleAt(TP.HOP, 0, { s: TP.HOP.bumps[0].s - 1, lat: 2 })).toBeNull(); // (nothing to meet)
+    for (const t of [TP.MEADOW, TP.FIR]) expect(TP.tumbleAt(t, 0, { s: t.len, lat: 2 })).toBeNull();
+    for (const g of TP.HOP.gates) for (const k of TP.HOP.bumps) expect(Math.abs(g.s - k.s), 'a bump is not on a gate').toBeGreaterThan(2.5);
+  });
+});
+
+describe('Snowville ski trails: free spots, flood tested', () => {
+  it('every hop-off spot is clear of everything solid, inside the strip, dry, and reached on foot from the spawn; a spot is always near, anywhere on a trail', () => {
+    const a = buildBoth(true);
+    const walk = (x, z) => isWalkableAt(a, x, z);
+    const { reaches, reachesWithin } = floodFrom(a, SV.SNOWVILLE_SPAWN, walk);
+    for (const t of TP.TRAILS) {
+      const hops = TH.trailHops(t);
+      expect(hops.length, t.id).toBeGreaterThanOrEqual(12);
+      for (const h of hops) {
+        expect(walk(h.x, h.z), `walkable ${t.id} ${h.x},${h.z}`).toBe(true); expect(reaches(h.x, h.z), `reached ${t.id} ${h.x},${h.z}`).toBe(true);
+        for (const c of a.colliders) expect(Math.hypot(c.x - h.x, c.z - h.z) - c.r).toBeGreaterThan(0.6);
+      }
+      for (const at of [t.start, t.end]) expect(Math.min(...hops.map((h) => Math.hypot(h.x - at.x, h.z - at.z))), `${t.id} head and foot`).toBeLessThan(4.5);
+      for (let s = 0; s <= t.len; s += 1) { const p = t.at(s); expect(Math.min(...hops.map((h) => Math.hypot(h.x - p.x, h.z - p.z))), `${t.id} s ${s}`).toBeLessThan(7.5); }
+      expect(reachesWithin(t.sign.x, t.sign.z, 2.5), `${t.id} sign`).toBe(true);
+      expect(reachesWithin(t.end.x, t.end.z, 3), `${t.id} foot`).toBe(true);
+    }
+    for (const c of TP.trailColliders()) expect(a.colliders.some((k) => k.x === c.x && k.z === c.z)).toBe(true);
+    let open = 0, got = 0;
+    for (let x = -39.5; x <= 39.5; x += 0.5) for (let z = -95.5; z <= -36; z += 0.5) if (walk(x, z)) { open++; if (reaches(x, z)) got++; }
+    expect(got / open).toBeGreaterThan(0.995); // the signs and the firs leave no pocket she cannot get out of
+  });
+  it('with the switch off there is nothing of the trails: no sign collider, no live', () => {
+    const off = buildBoth(false);
+    expect(TP.trailColliders().some((c) => off.colliders.some((k) => k.x === c.x && k.z === c.z && k.r === c.r))).toBe(false);
+  });
+});
+
+// A walk with the trails' live on the real hill ground; the cat steers by a bang-bang stick towards `want.lat` (or holds the stick right/left).
+function trailRig(reducedMotion = false, progression = null) {
+  const scene = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  const player = { perchY: 0, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+  const audio = { chimes: 0, chime() { this.chimes++; }, fanfare() { this.fan = true; } };
+  const live = TL.createTrailsLive({ scene, reducedMotion, audio, progression });
+  const camera = new THREE.PerspectiveCamera(); camera.position.set(0, 30, -30);
+  const orig = { update: () => {}, late: () => {}, jump: () => false, pawKind: () => null, canBoard: () => true, groundSpot: () => null, riding: null };
+  const bursts = [];
+  const session = { cat, perched: null, perchHold: null, leaping: false, fair: orig, remotes: { list: [] }, ground: HP.createHillGround(), fx: { burst: (p, c, n) => bursts.push(n) } };
+  let t = 0; let steer = null; let rollSeen = false; let topY = 0;
+  const tick = (dt = 1 / 30) => {
+    if (steer !== null && live.riding) { const h = live.ride.heading; const side = typeof steer === 'number' ? (live.ride.lat < steer ? 1 : -1) : steer.hold; player.inputActive = true; player.dir = { x: -Math.cos(h) * side, z: Math.sin(h) * side }; } else player.inputActive = false;
+    t += dt; live.frame(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session });
+    if (Math.abs(cat.rotation.z) > 0.2) rollSeen = true;
+    if (live.riding) topY = Math.max(topY, cat.position.y - session.ground.y(cat.position.x, cat.position.z));
+  };
+  const land = () => { for (let i = 0; i < 90 && session.leaping; i++) tick(); expect(session.leaping).toBe(false); };
+  const stand = (p) => cat.position.set(p.x, session.ground.y(p.x, p.z), p.z);
+  const press = () => { const line = live.promptAt(cat.position); live.interact(); tick(); land(); return line; };
+  const finish = (max = 3000) => { let n = 0; while ((live.riding || session.leaping) && n++ < max) tick(); return n / 30; };
+  tick();
+  return { scene, live, cat, player, session, audio, bursts, tick, land, press, finish, stand, steer: (v) => { steer = v; }, seen: () => ({ rollSeen, topY }) };
+}
+
+describe('Snowville ski trails: skiing them on a walk', () => {
+  const said = []; let off;
+  afterEach(() => { off?.(); said.length = 0; });
+  const listen = () => { off = bus.on('discovery', (e) => said.push(e.label)); };
+  it('a sign says what to press from a generous reach, any side, nothing far away; the press answers in the world (she leaps onto skis and glides); every trail ends at its foot with a cheer', () => {
+    listen();
+    for (const t of TP.TRAILS) {
+      const r = trailRig();
+      r.stand({ x: t.sign.x + TP.TRAIL_REACH + 0.5, z: t.sign.z }); expect(r.live.promptAt(r.cat.position)).toBeNull();
+      r.stand({ x: t.sign.x - TP.TRAIL_REACH + 0.3, z: t.sign.z }); expect(r.live.promptAt(r.cat.position)).toBe(phrase(`snowville.trail.${t.id}`));
+      r.stand({ x: t.sign.x, z: t.sign.z + 1.0 });
+      expect(r.press()).toBe(phrase(`snowville.trail.${t.id}`));
+      expect(r.live.riding).toBe(true); expect(r.live.course.id).toBe(t.id);
+      expect(r.session.fair.riding).toEqual({ id: 'snow-skis' }); expect(r.session.perched).not.toBeNull(); expect(r.live.skis.visible).toBe(true);
+      expect(r.live.promptAt(r.cat.position)).toBe(phrase('snowville.skis.off')); // on a run, one press takes the skis off, wherever she is
+      const secs = r.finish();
+      expect(r.live.riding).toBe(false); expect(r.live.runs).toBe(1); expect(r.session.perched).toBeNull(); expect(r.session.fair.riding).toBeNull(); expect(r.live.skis.visible).toBe(false);
+      expect(secs).toBeLessThan(t.len / t.spec.vMin + 4);
+      expect(TH.trailHops(t).some((h) => Math.hypot(h.x - r.cat.position.x, h.z - r.cat.position.z) < 0.05), `${t.id} set down on a free spot`).toBe(true);
+      expect(said).toContain(phrase('snowville.trail.land'));
+      expect(r.live.promptAt(r.cat.position)).toBeNull(); // (somewhere on the foot's side: nothing to press until she is back at a sign)
+      r.live.dispose();
+    }
+  });
+  it('she can take the skis off anywhere on any trail and is never stuck: set down on a free spot, able to walk, and the sign offers the trail again', () => {
+    for (const t of TP.TRAILS) for (const frac of [0.05, 0.3, 0.55, 0.8, 0.97]) {
+      const r = trailRig();
+      r.stand({ x: t.sign.x, z: t.sign.z + 1 }); r.press();
+      while (r.live.state.s < frac * t.len) r.tick();
+      expect(r.live.promptAt(r.cat.position)).toBe(phrase('snowville.skis.off')); r.live.interact(); r.tick(); r.land();
+      expect(r.live.riding).toBe(false); expect(r.session.perched).toBeNull();
+      const spot = TH.trailHops(t).find((h) => Math.hypot(h.x - r.cat.position.x, h.z - r.cat.position.z) < 0.05);
+      expect(spot, `${t.id} ${frac}`).toBeTruthy(); expect(isWalkableAt(buildBoth(true), spot.x, spot.z)).toBe(true);
+      r.stand({ x: t.sign.x, z: t.sign.z + 1 }); expect(r.live.promptAt(r.cat.position)).toBe(phrase(`snowville.trail.${t.id}`));
+      r.live.dispose();
+    }
+  });
+  it('a walk that ends while she skis sets her down on a free spot, never in the air', () => {
+    const r = trailRig(); const t = TP.FIR;
+    r.stand({ x: t.sign.x, z: t.sign.z + 1 }); r.press(); for (let i = 0; i < 120; i++) r.tick();
+    const spot = r.session.fair.groundSpot();
+    expect(TH.trailHops(t).some((h) => h.x === spot.x && h.z === spot.z)).toBe(true);
+    r.live.dispose(); expect(r.session.perched).toBeNull();
+  });
+  it('praise only: steering through the gates clears all six (a chime each, the Ski Goggles once, paws once); the middle line clears none and is still a lovely run', () => {
+    listen();
+    let wore = 0; let paws = 0; const accessories = [];
+    const prog = { state: { unlocked: { accessories } }, recordFoundWear: (id) => { if (accessories.includes(id)) return false; wore++; accessories.push(id); return true; }, addPoints: (n) => { paws += n; } };
+    const r = trailRig(false, prog);
+    for (const t of TP.TRAILS) {
+      r.stand({ x: t.sign.x, z: t.sign.z + 1 }); r.press();
+      const g = () => t.gates.find((x) => x.s > r.live.state.s)?.lat ?? 0;
+      const before = r.audio.chimes;
+      let n = 0; while (r.live.riding && n++ < 4000) { r.steer(g()); r.tick(); }
+      r.steer(null); r.land();
+      expect(said).toContain(phrase('snowville.skis.all')); expect(r.audio.chimes - before).toBe(6);
+    }
+    expect(wore).toBe(1); expect(paws).toBe(3); expect(r.live.runs).toBe(3); r.live.dispose();
+    const lone = trailRig(); lone.stand({ x: TP.MEADOW.sign.x, z: TP.MEADOW.sign.z + 1 }); lone.press(); lone.finish();
+    expect(lone.live.runs).toBe(1); expect(lone.live.tumbles).toBe(0);
+    expect(lone.audio.chimes).toBe(0); // (a missed gate does nothing)
+  });
+  it('Hop Hill: the hop lifts her 0.4 m and more; the green and blue trails never lift her; the middle line never tumbles', () => {
+    const hop = trailRig(); hop.stand({ x: TP.HOP.sign.x, z: TP.HOP.sign.z + 1 }); hop.press(); hop.finish();
+    expect(hop.seen().topY).toBeGreaterThan(TP.HOP_HEIGHT + TP.SKIS.lift - 0.02); expect(hop.live.tumbles).toBe(0);
+    for (const t of [TP.MEADOW, TP.FIR]) { const r = trailRig(); r.stand({ x: t.sign.x, z: t.sign.z + 1 }); r.press(); r.finish(); expect(r.seen().topY, t.id).toBeLessThan(TP.SKIS.lift + 0.03); }
+  });
+  it('the soft tumble: a bump taken wide rolls her once in a puff of snow, drops her to the slowest speed and she carries on; it costs nothing and the run still ends with a cheer', () => {
+    listen();
+    const r = trailRig(); r.stand({ x: TP.HOP.sign.x, z: TP.HOP.sign.z + 1 }); r.press();
+    r.steer({ hold: 1 }); // the stick held to one side: the lane's edge
+    let slow = false; let n = 0;
+    while (r.live.riding && n++ < 4000) { const before = r.live.state.tumbles; r.tick(); if (r.live.state.tumbles > before) { slow = r.live.state.v <= TP.HOP.spec.vMin + 0.2; expect(r.live.state.rolling).toBe(true); } }
+    expect(r.live.tumbles).toBe(4); expect(slow).toBe(true); expect(r.seen().rollSeen).toBe(true);
+    expect(r.bursts.some((b) => b === 12)).toBe(true); expect(said).toContain(phrase('snowville.trail.soft')); expect(said).toContain(phrase('snowville.trail.land'));
+    expect(r.live.runs).toBe(1);
+    for (const t of [TP.MEADOW, TP.FIR]) { const q = trailRig(); q.stand({ x: t.sign.x, z: t.sign.z + 1 }); q.press(); q.steer({ hold: 1 }); q.finish(); expect(q.live.tumbles, t.id).toBe(0); }
+  });
+  it('reduced motion: no roll and no puff, only the slow-down and the line; the same run ends the same', () => {
+    listen();
+    const r = trailRig(true); r.stand({ x: TP.HOP.sign.x, z: TP.HOP.sign.z + 1 }); r.press(); r.steer({ hold: -1 });
+    r.finish();
+    expect(r.live.tumbles).toBe(4); expect(r.seen().rollSeen).toBe(false); expect(r.bursts.length).toBe(0); expect(said).toContain(phrase('snowville.trail.soft')); expect(r.live.runs).toBe(1);
+  });
+  it('sits beside the Bunny Run without fighting it: while she skis a trail the rack offers nothing, and the arbiter says "Take the skis off"', async () => {
+    const { createSkisLive } = await import('../src/world/snowvilleskislive.js');
+    const r = trailRig();
+    const bunny = createSkisLive({ scene: r.scene, reducedMotion: false });
+    bunny.frame(1 / 30, 0, r.cat.position, null, r.session); // (the Bunny Run's live installs its hooks first, ours go over them)
+    r.stand({ x: TP.FIR.sign.x, z: TP.FIR.sign.z + 1 }); r.tick();
+    const prompts = createSnowvillePrompts({ promptAt: () => null, interact: () => null }, null, null, null, bunny, null, null, null, r.live);
+    expect(prompts.promptAt(r.cat.position)).toBe(phrase('snowville.trail.fir'));
+    prompts.interact(); r.tick(); r.land(); expect(r.live.riding).toBe(true);
+    expect(bunny.promptAt({ ...KS.START, y: 0 })).toBeNull();
+    expect(prompts.promptAt(r.cat.position)).toBe(phrase('snowville.skis.off'));
+    prompts.interact(); r.tick(); r.land(); expect(r.live.riding).toBe(false);
+    bunny.dispose(); r.live.dispose();
+  });
+  it('every trail line reads the same in both word sets and has no banned word', () => {
+    for (const id of TRAIL_LINE_IDS) {
+      const on = phrase(id);
+      expect(on).not.toBe(id); expect(withOffWords(() => phrase(id))).toBe(on);
+      expect(withOffWords(() => bannedIn(on))).toBeNull(); expect(/dark|lost|trapped|stuck|collapse|scary|fall|crash/i.test(on), id).toBe(false);
+    }
   });
 });

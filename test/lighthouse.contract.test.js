@@ -2670,3 +2670,195 @@ describe('cut scenes: the Lighthouse', () => {
     }
   });
 });
+
+// Lighthouse Point, beauty pass (2026-12-22): the painted ground. The nature kit's sand under the cove, a painted turf on the plateau, one merged mesh of stones and tufts.
+describe('Lighthouse Point: the painted ground (lighthousegroundkit.js)', async () => {
+  const GK = await import('../src/world/lighthousegroundkit.js');
+  const { seasonData } = await import('../src/world/lighthouseseason.js');
+  const P11 = __s11, T = __s0;
+  const G = P11.lighthouseGround();
+  const rigOf = (tier, rm = false) => { const scene = new T.Scene(); const placed = __s38.build(scene); const life = placed.life({ scene, ground: placed.ground, reducedMotion: rm, tier, roomSeed: 1, wx: 'off' }); return { scene, life, placed }; };
+  const named = (scene, n) => scene.children.find((c) => c.name === n);
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, off every path, pool, collider and spot, on level ground', () => {
+    const sd = seasonData('summer'), a = GK.lighthouseDressingPlacements(G, sd);
+    expect(a.length).toBeGreaterThan(100);
+    expect(JSON.stringify(GK.lighthouseDressingPlacements(P11.lighthouseGround(), sd))).toBe(JSON.stringify(a));
+    const gap = (paths, x, z) => paths.reduce((m, g) => g.segs.reduce((mm, s) => { const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz))); return Math.min(mm, Math.hypot(x - s[0] - t * dx, z - s[1] - t * dz) - g.w / 2); }, m), 99);
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(P11.LIGHTHOUSE_BOUNDS.minX); expect(p.x).toBeLessThan(P11.LIGHTHOUSE_BOUNDS.maxX);
+      expect(p.z).toBeGreaterThan(P11.LIGHTHOUSE_BOUNDS.minZ); expect(p.z).toBeLessThan(P11.LIGHTHOUSE_BOUNDS.maxZ);
+      expect(Math.min(gap(GK.SAND_PATHS, p.x, p.z), gap(GK.TURF_PATHS, p.x, p.z))).toBeGreaterThan(0);
+      expect([0, P11.PLATEAU_Y]).toContain(G.y(p.x, p.z));
+      for (const q of P11.POOLS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r + 0.5);
+      for (const c of P11.LIGHTHOUSE_COLLIDERS) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is one painted sand sheet (no new draw), one flat turf and one merged dressing mesh, at most 2,500 triangles together, none casting, on HIGH', () => {
+    const o = rigOf(null);
+    const turf = named(o.scene, 'natureground:floor'), dress = named(o.scene, 'natureground:dressing');
+    expect(turf && dress).toBeTruthy();
+    expect(trisOf(turf) + trisOf(dress)).toBeLessThanOrEqual(2500);
+    expect(turf.castShadow || dress.castShadow).toBeFalsy();
+    const sheet = o.scene.children.find((c) => c.isMesh && c.userData.ground);
+    expect(sheet.material.name).toBe('natureground:sand');
+    o.life.dispose();
+    expect(sheet.material.name).not.toBe('natureground:sand'); // the old sheet's material comes back
+  });
+  it('draws about half the dressing on LOW and none on LITE; reduced motion is the same picture; dispose takes both meshes away', () => {
+    const hi = trisOf(named(rigOf(null).scene, 'natureground:dressing')), lo = rigOf({ name: 'low', rung: 3 }), lite = rigOf({ bare: true, rung: 7 });
+    expect(trisOf(named(lo.scene, 'natureground:dressing'))).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(named(lite.scene, 'natureground:dressing') ? trisOf(named(lite.scene, 'natureground:dressing')) : 0).toBe(0);
+    expect(trisOf(named(rigOf(null, true).scene, 'natureground:dressing'))).toBe(hi);
+    lo.life.dispose();
+    expect(named(lo.scene, 'natureground:floor')).toBeUndefined(); expect(named(lo.scene, 'natureground:dressing')).toBeUndefined();
+  });
+  it('paints the paths, the wet sand and the pool shelves wide halos into the floors: no flat strips or patches are laid on them any more', () => {
+    const parts = CUTS_LIGHTHOUSE_read('src/world/lighthouseparts.js'), det = CUTS_LIGHTHOUSE_read('src/world/lighthousedetail.js');
+    expect(parts).not.toMatch(/drawPlateauPaths|kit\.put\('path'|kit\.put\('wet'/);
+    expect(det).not.toMatch(/the trodden ring at the tower foot: bare earth|damp-sand patches left by the last tide, darker/);
+    expect(parts).toMatch(/CylinderGeometry\(p\.r \+ 0\.42/); // (the shelf under the rim stones is small now; its soft halo is painted)
+    expect(GK.TURF_PATHS.length).toBe(3);
+  });
+  it('is only in its own stage: the kit file is imported by it, never by the start-up place, and draws no random number', () => {
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousestageground.js')).toMatch(/lighthousegroundkit\.js/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouse.js')).not.toMatch(/lighthousegroundkit/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// ---- undergrowth pass (2026-12-22): dune grass and sea holly drifts from the nature kit (src/world/lighthouseundergrowth.js). Rows, not a new file. ----
+import * as UNDER from '../src/world/lighthouseundergrowth.js';
+describe('undergrowth: the drifts', () => {
+  const ground = __s11.lighthouseGround();
+  const tris = (/** @type {any} */ u) => u.parts.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const make = (/** @type {object} */ o = {}) => UNDER.createLighthouseUndergrowth({ ground, tier: 'high', ...o });
+  it('the same seed grows the same drifts', () => {
+    expect(UNDER.grassSpots(ground)).toEqual(UNDER.grassSpots(ground));
+    expect(UNDER.hollySpots(ground)).toEqual(UNDER.hollySpots(ground));
+    expect(UNDER.grassSpots(ground).length).toBeGreaterThan(30);
+  });
+  it('every plant stands inside a drift, on the sand, off every path, collider, perch, pool, job spot and animal', () => {
+    const all = [...UNDER.grassSpots(ground), ...UNDER.hollySpots(ground)];
+    expect(all.length).toBeGreaterThan(30);
+    const f1 = __s11.CLIFF_PATH.f1;
+    for (const p of all) {
+      expect(UNDER.inDrift(p.x, p.z)).toBe(true);
+      expect(UNDER.undergrowthOk(ground, p.x, p.z)).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z))).toBeLessThan(0.02);
+      for (const k of __s11.LIGHTHOUSE_COLLIDERS) expect(Math.hypot(p.x - k.x, p.z - k.z)).toBeGreaterThan(k.r);
+      for (const w of __s11.POOLS) expect(Math.hypot(p.x - w.x, p.z - w.z)).toBeGreaterThan(w.shallow);
+      expect(Math.abs(p.z - f1.z0) > __s11.CLIFF_PATH.width / 2 || p.x > f1.x0 + 1 || p.x < f1.x1 - 2).toBe(true);
+      expect(Math.hypot(p.x - __s11.LIGHTHOUSE_SPAWN.x, p.z - __s11.LIGHTHOUSE_SPAWN.z)).toBeGreaterThan(3);
+      for (const a of [...__s11.LIGHTHOUSE_CRITTERS, ...__s11.KITTEN_SPOTS]) expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeGreaterThan(2);
+    }
+  });
+  it('is capped: 2 draws, at most 2,500 triangles, tufts at the kit size (never enlarged), sea holly under its natural size', () => {
+    const u = make();
+    expect(u.stats.draws).toBe(2);
+    expect(tris(u)).toBeLessThanOrEqual(2500);
+    expect(Math.max(...UNDER.hollySpots(ground).map((p) => p.scale ?? 1))).toBeLessThanOrEqual(1);
+    expect(UNDER.meadowOptions(ground).height).toBe(1);
+    u.dispose();
+  });
+  it('LOW draws at most half the triangles and LITE draws nothing', () => {
+    const hi = make(), lo = make({ tier: 'low' }), lite = make({ tier: { rung: 5 } });
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(lite.stats.draws).toBe(0);
+    expect(lite.parts.length).toBe(0);
+    for (const u of [hi, lo, lite]) u.dispose();
+  });
+  it('reduced motion holds a steady frame, and update never throws, with or without the cat', () => {
+    const scene = new __s0.Scene();
+    const u = make({ scene, reducedMotion: true });
+    const meshes = [];
+    u.parts[0].object.traverse((/** @type {any} */ c) => { if (c.isInstancedMesh) meshes.push(c); });
+    const snap = () => JSON.stringify(Array.from(/** @type {any} */ (meshes[0]).instanceMatrix.array).slice(0, 64));
+    const before = snap();
+    u.update(1, { x: 9, z: 26 }); u.update(40, null); u.update(77.7);
+    expect(snap()).toBe(before);
+    u.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('is part of the lazy story stage, never the start-up, and uses no random number or clock of its own', () => {
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouseundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousestageundergrowth.js')).toMatch(/lighthouseundergrowth\.js/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouse.js')).not.toMatch(/from '\.\/lighthouseundergrowth\.js'|natureplant/);
+  });
+});
+
+// ---------- big plants (the Lighthouse beauty pass: a windbreak of nature-kit conifers and sycamores, each with a trunk collider) ----------
+describe('big plants: the kit windbreak', () => {
+  const PL = () => import('../src/world/lighthouseplants.js');
+  const plateau = () => __s11;
+  const triCount = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const withKit = async (tier, reducedMotion = false) => {
+    const { createLighthousePlants } = await PL();
+    const scene = new __s0.Scene();
+    const plants = createLighthousePlants({ scene, tier, reducedMotion });
+    for (let i = 0; i < 200 && scene.children.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+    return { scene, plants };
+  };
+  const kitTris = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh && o.parent?.name.startsWith('natureplant:') && o.material.colorWrite !== false) n += triCount(o.geometry) * (o.count ?? 1); }); return n; };
+
+  it('the trees are seeded (the same every time), never above kit size, of several sizes, in groups with gaps', async () => {
+    const { lighthouseTrees } = await PL();
+    const a = lighthouseTrees();
+    expect(a).toEqual(lighthouseTrees());
+    const all = [...a.conifers, ...a.sycamores];
+    expect(all.length).toBeGreaterThanOrEqual(8);
+    expect(all.length).toBeLessThanOrEqual(16);
+    for (const t of all) { expect(t.scale).toBeGreaterThan(0.4); expect(t.scale).toBeLessThanOrEqual(1); expect(t.y).toBe(plateau().PLATEAU_Y); }
+    expect(new Set(all.map((t) => t.scale)).size).toBeGreaterThanOrEqual(all.length - 2); // never copies
+    expect(a.conifers.length).toBeGreaterThan(0);
+    expect(a.sycamores.length).toBeGreaterThan(0);
+  });
+
+  it('every tree stands on the plateau, off the paths, the cottage and its door, the bell, the bench, the flagpole, the cave roof, every collider and every spot a walk uses', async () => {
+    const { lighthouseTrees, TRUNK_R } = await PL();
+    const P = plateau();
+    const { PLATEAU_PATH_LINES } = await import('../src/world/lighthouseparts.js');
+    const segDist = (x, z, [x0, z0], [x1, z1]) => { const dx = x1 - x0, dz = z1 - z0; const k = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - (x0 + k * dx), z - (z0 + k * dz)); };
+    const t = lighthouseTrees();
+    for (const o of [...t.conifers, ...t.sycamores]) {
+      expect(o.x).toBeGreaterThan(P.PLATEAU.minX + 2); expect(o.x).toBeLessThan(P.PLATEAU.maxX - 0.5); // inside the plateau
+      expect(o.z).toBeGreaterThan(P.PLATEAU.minZ + 2); expect(o.z).toBeLessThan(P.PLATEAU.maxZ - 1);
+      expect(o.x > P.CAVE.minX - 1 && o.x < P.CAVE.maxX + 1 && o.z > P.CAVE.minZ - 1 && o.z < P.CAVE.maxZ + 1).toBe(false);
+      for (const [pts, w] of PLATEAU_PATH_LINES) for (let i = 0; i + 1 < pts.length; i++) expect(segDist(o.x, o.z, pts[i], pts[i + 1])).toBeGreaterThan(w / 2 + TRUNK_R + 1.5);
+      for (const k of P.LIGHTHOUSE_COLLIDERS) expect(Math.hypot(o.x - k.x, o.z - k.z)).toBeGreaterThan(k.r + TRUNK_R + 0.6);
+      for (const s of [P.BELL, P.BELL_ROPE, P.BENCH, P.FLAGPOLE, P.KEEPER_DOOR, P.COTTAGE]) expect(Math.hypot(o.x - s.x, o.z - s.z)).toBeGreaterThan(4);
+      for (const g of P.LIGHTHOUSE_CRITTERS) expect(Math.hypot(o.x - g.x, o.z - g.z)).toBeGreaterThan(3);
+      for (const g of P.LIGHTHOUSE_COLLECTIBLES) expect(Math.hypot(o.x - g.x, o.z - g.z)).toBeGreaterThan(3);
+      expect(Math.hypot(o.x - P.TOWER.x, o.z - P.TOWER.z)).toBeGreaterThan(P.STAIR.r + 2.5);
+    }
+  });
+
+  it('each trunk has a collider in the area\'s own list', async () => {
+    const { lighthouseTrees, lighthouseTreeColliders, TRUNK_R } = await PL();
+    const t = lighthouseTrees();
+    const k = lighthouseTreeColliders();
+    expect(k).toHaveLength(t.conifers.length + t.sycamores.length);
+    for (const c of k) expect(c.r).toBe(TRUNK_R);
+    const { build } = await import('../src/world/lighthouse.js');
+    const area = build(new __s0.Scene());
+    for (const c of k) expect(area.colliders.some((a) => a.x === c.x && a.z === c.z && a.r === c.r)).toBe(true);
+  });
+
+  it('HIGH draws every tree in two draws and under 5000 triangles, LOW and LITE keep every tree (cheaper), reduced motion holds still, dispose takes it all away', async () => {
+    const high = await withKit({ name: 'high' }, true);
+    const { lighthouseTrees } = await PL();
+    const n = lighthouseTrees().conifers.length + lighthouseTrees().sycamores.length;
+    const kits = high.scene.children.filter((o) => o.name.startsWith('natureplant:'));
+    expect(kits).toHaveLength(2);
+    expect(kitTris(high.scene)).toBeLessThanOrEqual(5000);
+    expect(kitTris(high.scene)).toBeGreaterThan(1000);
+    expect(() => { high.plants.update(0.1, { x: 0, z: 0 }); high.plants.update(0.1, null); }).not.toThrow();
+    const low = await withKit({ name: 'low' });
+    const lite = await withKit({ name: 'low', bare: true }); // quality.js's lite tier
+    expect(kitTris(low.scene)).toBeLessThanOrEqual(n * 160);
+    expect(kitTris(low.scene)).toBeLessThan(kitTris(high.scene) / 2);
+    expect(kitTris(lite.scene)).toBeGreaterThan(0); // keep: 'all': every tree has a crown on every setting
+    expect(kitTris(lite.scene)).toBeLessThanOrEqual(n * 60); // the far shape
+    for (const s of [high, low, lite]) { s.plants.dispose(); s.plants.dispose(); expect(s.scene.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false); }
+  });
+});

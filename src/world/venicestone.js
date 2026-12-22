@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import * as P from './veniceplan.js';
+import * as P from './veniceplan.js'; import { bakeLight } from './venicelight.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {[number, number, number]} V3 */
@@ -25,22 +25,22 @@ export function stoneLevel(/** @type {Tier} */ tier) {
 }
 
 const _a = new THREE.Color(), _b = new THREE.Color();
-const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => _a.setHex(a).lerp(_b.setHex(b), Math.max(0, Math.min(1, t))).getHex();
-const shade = (/** @type {number} */ hex, /** @type {number} */ k) => _a.setHex(hex).multiplyScalar(k).getHex();
-const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const pick = (/** @type {number[]} */ list, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ s) => list[Math.floor(hash01(a, b, s) * list.length)];
+export const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => _a.setHex(a).lerp(_b.setHex(b), Math.max(0, Math.min(1, t))).getHex();
+export const shade = (/** @type {number} */ hex, /** @type {number} */ k) => _a.setHex(hex).multiplyScalar(k).getHex();
+export const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const pick = (/** @type {number[]} */ list, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ s) => list[Math.floor(hash01(a, b, s) * list.length)];
 
 /** One face of a house or wall: a point `out` metres out from (x, z) the way `yaw` looks, `u` along it, `y` up. (venicekit.js `on`, with the height in the right place.) */
-const spot = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ out) =>
+export const spot = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ out) =>
   /** @type {V3} */ ([x + Math.sin(yaw) * out + Math.cos(yaw) * u, y, z + Math.cos(yaw) * out - Math.sin(yaw) * u]);
-const normal = (/** @type {number} */ yaw) => /** @type {V3} */ ([Math.sin(yaw), 0, Math.cos(yaw)]);
+export const normal = (/** @type {number} */ yaw) => /** @type {V3} */ ([Math.sin(yaw), 0, Math.cos(yaw)]);
 
 /** @param {Poly[]} out @param {string} kind @param {V3} n @param {V3[]} pts @param {number[]} cols */
-function put(out, kind, n, pts, cols) { out.push({ pts, cols, n, kind }); }
+export function put(out, kind, n, pts, cols) { out.push({ pts, cols, n, kind }); }
 
 /** Running-bond blocks over a strip. `at(s, t)` maps a point of the strip (s along 0..1 of its length, t up 0..1) to the world; `rows` is how many courses, `len` the block length as a fraction of the strip,
  *  `cuts` places where a block must end (a kink in the strip). Each block is inset by the joint, has its own tone, lighter at its top edge and darker at its bottom, and a few lose a corner. */
-function bond(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(s: number, t: number) => V3} */ at, /** @type {number} */ rows, /** @type {number} */ len, /** @type {number} */ seed,
+export function bond(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(s: number, t: number) => V3} */ at, /** @type {number} */ rows, /** @type {number} */ len, /** @type {number} */ seed,
   /** @type {number[]} */ pal, /** @type {(s: number, t: number) => number} */ stain, joint = 0.012, cuts = /** @type {number[]} */ ([])) {
   for (let r = 0; r < rows; r++) {
     const stops = [0], t0 = r / rows, t1 = (r + 1) / rows;
@@ -76,7 +76,7 @@ function plaster(/** @type {{ x: number, z: number, wall: number, h: number }} *
   hex = mix(hex, DAMP, damp * (0.3 + 0.5 * n4)); // rising damp: greyer, greener, darker, patchy
   hex = mix(hex, SALT, smooth(1.8, 3.2, y) * damp * 0.25 * n2); // and the pale salt line above it
   hex = mix(hex, SOOT, smooth(unit.h - 1.4, unit.h, y) * (0.12 + 0.18 * n3)); // soot and rain under the cornice
-  return hex;
+  return bakeLight(hex, yaw, y, unit.h); // the evening's warm and cool sides (venicelight.js)
 }
 
 /** The faces of the lane's houses worth dressing: the ones in the lane quarter (z over SKIN.laneZ) and not turned toward a party wall. */
@@ -98,7 +98,7 @@ function houseFaces() {
 }
 
 /** A skin of coarse cells over a plane, its corner colours from `colour(u, y)`; `rows` are the heights where a row ends, `cell` the widest a cell may be. */
-function skin(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(u: number, y: number) => V3} */ at, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number[]} */ rows, /** @type {number} */ cell,
+export function skin(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(u: number, y: number) => V3} */ at, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number[]} */ rows, /** @type {number} */ cell,
   /** @type {(u: number, y: number) => number} */ colour) {
   const cols = Math.max(1, Math.ceil((u1 - u0) / cell));
   for (let i = 0; i < cols; i++) for (let j = 0; j + 1 < rows.length; j++) {
@@ -164,7 +164,7 @@ function arcadePlan(/** @type {Poly[]} */ out) {
     const k = u * 3.3, n1 = hash01(k, y, 71), n2 = hash01(k, y, 72), c = new THREE.Color(WALL), hsl = { h: 0, s: 0, l: 0 };
     c.getHSL(hsl);
     c.setHSL(hsl.h + (n2 - 0.5) * 0.025, Math.max(0, hsl.s + (n2 - 0.5) * 0.24), Math.max(0, hsl.l + (n1 - 0.5) * 0.24));
-    return mix(mix(mix(c.getHex(), DAMP, (1 - smooth(0.5, 2.6, y)) * (0.25 + 0.45 * n1)), SALT, smooth(1.5, 2.8, y) * (1 - smooth(2.8, 3.6, y)) * 0.18 * n2), SOOT, smooth(2.9, 3.98, y) * 0.3);
+    return bakeLight(mix(mix(mix(c.getHex(), DAMP, (1 - smooth(0.5, 2.6, y)) * (0.25 + 0.45 * n1)), SALT, smooth(1.5, 2.8, y) * (1 - smooth(2.8, 3.6, y)) * 0.18 * n2), SOOT, smooth(2.9, 3.98, y) * 0.3), yaw, y, 3.98);
   };
   skin(out, 'plaster', n, (u, y) => spot(x, mid, yaw, -u, y, SKIN.lift), -len / 2, len / 2, [0, 0.9, 2.0, 3.0, 3.98], 1.9, colour);
 }

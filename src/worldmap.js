@@ -74,7 +74,33 @@ import { parisOn } from './parisflag.js';
 const PARIS = parisOn(); // The Zinc Quays (Paris) map step: its spot, place and land exist only while ?paris=1 is in the address (its own island slot in the East Sea, src/maplands.js; a World Tour stop: no road)
 const WINDISLE = windisleOn(); // Gull Crater Isle's map step: its spot, place, land and road exist only while ?windisle=1 is in the address (its own sea slot in the East Sea, src/maplands.js)
 import { lavenderOn } from './lavenderflag.js';
+import { tinytownOn } from './tinytownflag.js';
+const TINYTOWN = tinytownOn(); // Tiny Town's map step: its spot, place, land and road exist only while ?tinytown=1 is in the address (its own sea slot in the East Sea, src/maplands.js)
+import { templegardenOn } from './templegardenflag.js';
 const LAVENDER = lavenderOn(); // Lavender Valley's map step: its spot, place, land and road exist only while ?lavender=1 is in the address (its spare Wilds slot, src/maplands.js)
+const TEMPLEGARDEN = templegardenOn(); // Stillwater Garden's (Temple Garden) map step: its spot, place, land and road exist only while ?templegarden=1 is in the address (its own free position in the Wilds, src/maplands.js)
+import { railwayhaltOn } from './railwayhaltflag.js';
+const RAILWAYHALT = railwayhaltOn(); // Hazel Halt's (Railway Halt) map step: its spot, place, land and road exist only while ?railwayhalt=1 is in the address (its own free position in the Wilds' south-west sea, src/maplands.js)
+import { piratecoveOn } from './piratecoveflag.js';
+import { redrockdesertOn } from './redrockdesertflag.js';
+const REDROCKDESERT = redrockdesertOn(); // Long Shadow Flats's map step: its spot, place, land and road exist only while ?redrockdesert=1 is in the address (the Sunlands' south-east, across the water from Cenote Pueblo, src/maplands.js)
+import { redwoodfogOn } from './redwoodfogflag.js';
+const REDWOODFOG = redwoodfogOn(); // The Redwood Hollow's map step: its spot, place, land and road exist only while ?redwoodfog=1 is in the address (the Wilds' north-west sea, west of Harvest Hollow, src/maplands.js)
+import { starobservatoryOn } from './starobservatoryflag.js';
+const STAROBSERVATORY = starobservatoryOn(); // The Star Observatory's map step: its spot, place, land and road exist only while ?starobservatory=1 is in the address (The Sky's north-east, north of Bamboo Mist, src/maplands.js)
+import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
+const MANGROVEBOARDWALK = mangroveboardwalkOn(); // Mangrove Boardwalk's map step: its spot, place, land and road exist only while ?mangroveboardwalk=1 is in the address (the Sunlands' south sea, south of Kettle Quay, src/maplands.js)
+import { tidepoolcoveOn } from './tidepoolcoveflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+const TUMBLEFORD = tumblefordOn(); // Tumbleford's map step: its spot, place, land and road exist only while ?tumbleford=1 is in the address (the Sunlands' south edge, south-west of Cenote Pueblo, src/maplands.js)
+import { steppeOn } from './steppeflag.js';
+const STEPPE = steppeOn(); // The Steppe's map step: its spot, place, land and road exist only while ?steppe=1 is in the address (the Sunlands' south edge, south-east of Sunreed, src/maplands.js)
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+const SCOTTISHHIGHLANDS = scottishhighlandsOn(); // Scottish Highlands's map step: its spot, place, land and road exist only while ?scottishhighlands=1 is in the address (the Sunlands' south-west sea, south-west of Sunreed, src/maplands.js)
+import { himalayantrailOn } from './himalayantrailflag.js';
+const HIMALAYANTRAIL = himalayantrailOn(); // Himalayan Trail's map step: its spot, place, land and road exist only while ?himalayantrail=1 is in the address (the Cold North, west of Aurora Ice Bay, src/maplands.js)
+const TIDEPOOLCOVE = tidepoolcoveOn(); // Tidepool Cove's map step: its spot, place, land and road exist only while ?tidepoolcove=1 is in the address (the Sunlands' south-east sea, south of Chimney Valley, src/maplands.js)
+const PIRATECOVE = piratecoveOn(); // Pirate Cove's map step: its spot, place, land and road exist only while ?piratecove=1 is in the address (its own free position in the Sunlands' far-west sea, src/maplands.js)
 import { hillpathOn } from './hillpathflag.js';
 const HILLPATH = hillpathOn(); // The Long Hill's map step: its spot, place, land and road exist only while ?hillpath=1 is in the address (its reserved Wilds slot, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
@@ -131,7 +157,20 @@ export const LAYOUT = Object.freeze({
   ...(SUNREED ? { sunreed: [100, 1250] } : {}), // Sunreed (?sunreed=1 at load: the map step), in the Sunlands' first spare slot out at sea south-west of the Docks, clear of Cenote Pueblo's slot (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(CENOTE ? { cenote: [1200, 1280] } : {}), // Cenote Pueblo (?cenote=1 at load: the map step), in the last Sunlands slot across the water south of the Seaside (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(WINDISLE ? { windisle: [2500, 300] } : {}), // Gull Crater Isle (?windisle=1 at load: the map step), in the East Sea's second island slot, out over the water past Night Market's island (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(TINYTOWN ? { tinytown: [2350, 560] } : {}), // Tiny Town (?tinytown=1 at load: the map step), on its own free sea slot in the East Sea (the spares were taken), south-west of Gull Crater Isle and north-east of the Zinc Quays, reached by a causeway from Lake and Fen (src/maplands.js)
   ...(LAVENDER ? { lavender: [-280, 500] } : {}), // Lavender Valley (?lavender=1 at load: the map step), in the Wilds' first spare slot out west over the water past Granite Valley (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(RAILWAYHALT ? { railwayhalt: [-440, 830] } : {}), // Hazel Halt, Railway Halt (?railwayhalt=1 at load: the map step), on a free position in the Wilds' south-west sea (the spares were taken or too near The Long Hill's), a causeway west from Dune Oasis (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(PIRATECOVE ? { piratecove: [-560, 1100] } : {}), // Pirate Cove (?piratecove=1 at load: the map step), on a free position in the Sunlands' far-west sea (the Wilds' west is taken), south-west of Hazel Halt's island, a causeway south-west from Dune Oasis (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(REDROCKDESERT ? { redrockdesert: [1440, 1480] } : {}), // Long Shadow Flats (?redrockdesert=1 at load: the map step), the Sunlands' south-east, across the water from Cenote Pueblo (src/maplands.js)
+  ...(REDWOODFOG ? { redwoodfog: [-300, 30] } : {}), // The Redwood Hollow (?redwoodfog=1 at load: the map step), the Wilds' north-west sea, west of Harvest Hollow (src/maplands.js)
+  ...(STAROBSERVATORY ? { starobservatory: [1760, -260] } : {}), // The Star Observatory (?starobservatory=1 at load: the map step), The Sky's north-east, north of Bamboo Mist (src/maplands.js)
+  ...(MANGROVEBOARDWALK ? { mangroveboardwalk: [820, 1610] } : {}), // Mangrove Boardwalk (?mangroveboardwalk=1 at load: the map step), the Sunlands' south sea, south of Kettle Quay (src/maplands.js)
+  ...(TIDEPOOLCOVE ? { tidepoolcove: [1700, 1600] } : {}), // Tidepool Cove (?tidepoolcove=1 at load: the map step), the Sunlands' south-east sea, south of Chimney Valley (src/maplands.js)
+  ...(TUMBLEFORD ? { tumbleford: [1110, 1600] } : {}), // Tumbleford (?tumbleford=1 at load: the map step), the Sunlands' south edge, south-west of Cenote Pueblo (src/maplands.js)
+  ...(STEPPE ? { steppe: [330, 1610] } : {}), // The Steppe (?steppe=1 at load: the map step), the Sunlands' south edge, south-east of Sunreed (src/maplands.js)
+  ...(SCOTTISHHIGHLANDS ? { scottishhighlands: [-230, 1500] } : {}), // Scottish Highlands (?scottishhighlands=1 at load: the map step), the Sunlands' south-west sea, south-west of Sunreed (src/maplands.js)
+  ...(HIMALAYANTRAIL ? { himalayantrail: [270, -440] } : {}), // Himalayan Trail (?himalayantrail=1 at load: the map step), the Cold North, west of Aurora Ice Bay (src/maplands.js)
+  ...(TEMPLEGARDEN ? { templegarden: [-640, 560] } : {}), // Stillwater Garden (?templegarden=1 at load: the map step), on a free position in the Wilds' west, south of The Long Hill over the water (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(PARIS ? { paris: [2150, 760] } : {}), // The Zinc Quays, Paris (?paris=1 at load: the map step), on a free island position in the East Sea south of Night Market's slot (nobody claimed it), out over the water east of the Reef; Juniper's balloon is its way in (src/maplands.js)
   ...(HILLPATH ? { hillpath: [-640, 250] } : {}), // The Long Hill (?hillpath=1 at load: the map step), in the Wilds' reserved Hill Path slot, out west over the water past Harvest Hollow (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
@@ -214,7 +253,33 @@ export const STREET_PLACES = freezeAll([
   // Gull Crater Isle (the map step): only with ?windisle=1 (the row's `flag: 'windisle'`), in the East Sea, reached by Lake and Fen's east signpost.
   ...(WINDISLE ? [{ id: 'windisle', areaId: 'windisle', ...at('windisle') }] : []),
   // Lavender Valley (the map step): only with ?lavender=1 (the row's `flag: 'lavender'`), in the Wilds, reached by Granite Valley's west signpost.
+  // Tiny Town (the map step): only with ?tinytown=1 (the row's `flag: 'tinytown'`), in the East Sea, reached by Lake and Fen's east signpost.
+  ...(TINYTOWN ? [{ id: 'tinytown', areaId: 'tinytown', ...at('tinytown') }] : []),
   ...(LAVENDER ? [{ id: 'lavender', areaId: 'lavender', ...at('lavender') }] : []),
+  // Hazel Halt (the map step): only with ?railwayhalt=1 (the row's `flag: 'railwayhalt'`), in the Wilds, reached by Dune Oasis's west signpost.
+  ...(RAILWAYHALT ? [{ id: 'railwayhalt', areaId: 'railwayhalt', ...at('railwayhalt') }] : []),
+  // Pirate Cove (the map step): only with ?piratecove=1 (the row's `flag: 'piratecove'`), in the Sunlands' far west, reached by Dune Oasis's west signpost.
+  ...(PIRATECOVE ? [{ id: 'piratecove', areaId: 'piratecove', ...at('piratecove') }] : []),
+  // Long Shadow Flats (the map step): only with ?redrockdesert=1 (the row's `flag: 'redrockdesert'`), reached by Cenote Pueblo's signpost.
+  ...(REDROCKDESERT ? [{ id: 'redrockdesert', areaId: 'redrockdesert', ...at('redrockdesert') }] : []),
+  // The Redwood Hollow (the map step): only with ?redwoodfog=1 (the row's `flag: 'redwoodfog'`), reached by Harvest Hollow's signpost.
+  ...(REDWOODFOG ? [{ id: 'redwoodfog', areaId: 'redwoodfog', ...at('redwoodfog') }] : []),
+  // The Star Observatory (the map step): only with ?starobservatory=1 (the row's `flag: 'starobservatory'`), reached by Bamboo Mist's signpost.
+  ...(STAROBSERVATORY ? [{ id: 'starobservatory', areaId: 'starobservatory', ...at('starobservatory') }] : []),
+  // Mangrove Boardwalk (the map step): only with ?mangroveboardwalk=1 (the row's `flag: 'mangroveboardwalk'`), reached by Kettle Quay's signpost.
+  ...(MANGROVEBOARDWALK ? [{ id: 'mangroveboardwalk', areaId: 'mangroveboardwalk', ...at('mangroveboardwalk') }] : []),
+  // Tidepool Cove (the map step): only with ?tidepoolcove=1 (the row's `flag: 'tidepoolcove'`), reached by Chimney Valley's signpost.
+  ...(TIDEPOOLCOVE ? [{ id: 'tidepoolcove', areaId: 'tidepoolcove', ...at('tidepoolcove') }] : []),
+  // Tumbleford (the map step): only with ?tumbleford=1 (the row's `flag: 'tumbleford'`), reached by Cenote Pueblo's signpost.
+  ...(TUMBLEFORD ? [{ id: 'tumbleford', areaId: 'tumbleford', ...at('tumbleford') }] : []),
+  // The Steppe (the map step): only with ?steppe=1 (the row's `flag: 'steppe'`), reached by Sunreed's signpost.
+  ...(STEPPE ? [{ id: 'steppe', areaId: 'steppe', ...at('steppe') }] : []),
+  // Scottish Highlands (the map step): only with ?scottishhighlands=1 (the row's `flag: 'scottishhighlands'`), reached by Sunreed's signpost.
+  ...(SCOTTISHHIGHLANDS ? [{ id: 'scottishhighlands', areaId: 'scottishhighlands', ...at('scottishhighlands') }] : []),
+  // Himalayan Trail (the map step): only with ?himalayantrail=1 (the row's `flag: 'himalayantrail'`), reached by Aurora Ice Bay's signpost.
+  ...(HIMALAYANTRAIL ? [{ id: 'himalayantrail', areaId: 'himalayantrail', ...at('himalayantrail') }] : []),
+  // Stillwater Garden (the map step): only with ?templegarden=1 (the row's `flag: 'templegarden'`), in the Wilds, reached by The Long Hill's south signpost.
+  ...(TEMPLEGARDEN ? [{ id: 'templegarden', areaId: 'templegarden', ...at('templegarden') }] : []),
   // The Zinc Quays, Paris (the map step): only with ?paris=1 (the row's `flag: 'paris'`), in the East Sea; Juniper's balloon is its way in, so no road of its own.
   ...(PARIS ? [{ id: 'paris', areaId: 'paris', ...at('paris') }] : []),
   // The Long Hill (the map step): only with ?hillpath=1 (the row's `flag: 'hillpath'`), in the Wilds, reached by Harvest Hollow's west signpost.
@@ -253,6 +318,19 @@ export const STREET_LAND = Object.freeze({
   ...(CENOTE ? { cenote: '#e8c9a0' } : {}),
   ...(WINDISLE ? { windisle: '#bcd9a6' } : {}),
   ...(LAVENDER ? { lavender: '#cdbfe0' } : {}),
+  ...(TINYTOWN ? { tinytown: '#e9b9a8' } : {}),
+  ...(RAILWAYHALT ? { railwayhalt: '#c9d6a8' } : {}),
+  ...(PIRATECOVE ? { piratecove: '#e6d5a3' } : {}),
+  ...(REDROCKDESERT ? { redrockdesert: '#e0b08e' } : {}),
+  ...(REDWOODFOG ? { redwoodfog: '#a7c79c' } : {}),
+  ...(STAROBSERVATORY ? { starobservatory: '#bdbde6' } : {}),
+  ...(MANGROVEBOARDWALK ? { mangroveboardwalk: '#a9cf9c' } : {}),
+  ...(TIDEPOOLCOVE ? { tidepoolcove: '#bcd9d3' } : {}),
+  ...(TUMBLEFORD ? { tumbleford: '#e4cba3' } : {}),
+  ...(STEPPE ? { steppe: '#d9cf90' } : {}),
+  ...(SCOTTISHHIGHLANDS ? { scottishhighlands: '#b7c4a6' } : {}),
+  ...(HIMALAYANTRAIL ? { himalayantrail: '#dfe8ef' } : {}),
+  ...(TEMPLEGARDEN ? { templegarden: '#bcd3b0' } : {}),
   ...(PARIS ? { paris: '#d3c9d9' } : {}),
   ...(HILLPATH ? { hillpath: '#b7cf9a' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
@@ -359,7 +437,33 @@ export const GATEWAYS = Object.freeze([
   // Lake and Fen to Gull Crater Isle (behind ?windisle=1): east over the water by a causeway round the north of Night Market's island.
   ...(WINDISLE ? [{ id: 'lakefen-windisle', from: 'lakefen', to: 'windisle', road: [[1730, 372], [1780, 120], [2150, 40], [2460, 295]] }] : []),
   // Granite Valley to Lavender Valley (behind ?lavender=1): west from the valley's edge over the water to the Wilds' island.
+  // Lake and Fen to Tiny Town (behind ?tinytown=1): east off the lake's shore, south of Night Market's island, over a causeway to the toy table in the East Sea.
+  ...(TINYTOWN ? [{ id: 'lakefen-tinytown', from: 'lakefen', to: 'tinytown', road: [[1724, 380], [1880, 560], [2080, 640], [2266, 570]] }] : []),
   ...(LAVENDER ? [{ id: 'granite-lavender', from: 'granite', to: 'lavender', road: [[-10, 491], [-90, 488], [-170, 505], [-244, 500]] }] : []),
+  // Dune Oasis to Hazel Halt (behind ?railwayhalt=1): west from the dunes' edge over the water to the Wilds' south-west island.
+  ...(RAILWAYHALT ? [{ id: 'dunes-railwayhalt', from: 'dunes', to: 'railwayhalt', road: [[46, 662], [-60, 720], [-190, 790], [-356, 828]] }] : []),
+  // Dune Oasis to Pirate Cove (behind ?piratecove=1): south-west from the dunes' edge over the water to the far-west island.
+  ...(PIRATECOVE ? [{ id: 'dunes-piratecove', from: 'dunes', to: 'piratecove', road: [[60, 705], [-90, 880], [-300, 1040], [-476, 1090]] }] : []),
+  // Cenote Pueblo to Long Shadow Flats (behind ?redrockdesert=1): over the water from the host's rim to the island.
+  ...(REDROCKDESERT && CENOTE ? [{ id: 'cenote-redrockdesert', from: 'cenote', to: 'redrockdesert', road: [[1265, 1334], [1310, 1372], [1340, 1400], [1375, 1426]] }] : []),
+  // Harvest Hollow to The Redwood Hollow (behind ?redwoodfog=1): over the water from the host's rim to the island.
+  ...(REDWOODFOG ? [{ id: 'hollow-redwoodfog', from: 'hollow', to: 'redwoodfog', road: [[6, 74], [-60, 65], [-150, 55], [-216, 42]] }] : []),
+  // Bamboo Mist to The Star Observatory (behind ?starobservatory=1): over the water from the host's rim to the island.
+  ...(STAROBSERVATORY && BAMBOO ? [{ id: 'bamboo-starobservatory', from: 'bamboo', to: 'starobservatory', road: [[1760, -125], [1763, -145], [1760, -160], [1760, -176]] }] : []),
+  // Kettle Quay to Mangrove Boardwalk (behind ?mangroveboardwalk=1): over the water from the host's rim to the island.
+  ...(MANGROVEBOARDWALK && KETTLEQUAY ? [{ id: 'kettlequay-mangroveboardwalk', from: 'kettlequay', to: 'mangroveboardwalk', road: [[792, 1424], [798, 1460], [802, 1495], [807, 1526]] }] : []),
+  // Chimney Valley to Tidepool Cove (behind ?tidepoolcove=1): over the water from the host's rim to the island.
+  ...(TIDEPOOLCOVE && CHIMNEYVALE ? [{ id: 'chimneyvale-tidepoolcove', from: 'chimneyvale', to: 'tidepoolcove', road: [[1662, 1334], [1670, 1390], [1680, 1450], [1688, 1516]] }] : []),
+  // Cenote Pueblo to Tumbleford (behind ?tumbleford=1): over the water from the host's rim to the island.
+  ...(TUMBLEFORD && CENOTE ? [{ id: 'cenote-tumbleford', from: 'cenote', to: 'tumbleford', road: [[1190, 1366], [1170, 1420], [1135, 1470], [1115, 1515]] }] : []),
+  // Sunreed to The Steppe (behind ?steppe=1): over the water from the host's rim to the island.
+  ...(STEPPE && SUNREED ? [{ id: 'sunreed-steppe', from: 'sunreed', to: 'steppe', road: [[120, 1335], [150, 1430], [250, 1500], [318, 1527]] }] : []),
+  // Sunreed to Scottish Highlands (behind ?scottishhighlands=1): over the water from the host's rim to the island.
+  ...(SCOTTISHHIGHLANDS && SUNREED ? [{ id: 'sunreed-scottishhighlands', from: 'sunreed', to: 'scottishhighlands', road: [[38, 1322], [-20, 1380], [-100, 1440], [-158, 1470]] }] : []),
+  // Aurora Ice Bay to Himalayan Trail (behind ?himalayantrail=1): over the water from the host's rim to the island.
+  ...(HIMALAYANTRAIL && AURORA ? [{ id: 'aurora-himalayantrail', from: 'aurora', to: 'himalayantrail', road: [[566, -406], [500, -415], [430, -425], [354, -433]] }] : []),
+  // The Long Hill to Stillwater Garden (behind ?templegarden=1): south from the hill's foot along the Wilds' west water to the garden's island.
+  ...(TEMPLEGARDEN && HILLPATH ? [{ id: 'hillpath-templegarden', from: 'hillpath', to: 'templegarden', road: [[-612, 296], [-604, 380], [-616, 470], [-628, 522]] }] : []),
   // Harvest Hollow to The Long Hill (behind ?hillpath=1): west from the Hollow's edge over the water to the Wilds' island.
   ...(HILLPATH ? [{ id: 'hollow-hillpath', from: 'hollow', to: 'hillpath', road: [[40, 100], [-120, 150], [-400, 215], [-600, 245]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).

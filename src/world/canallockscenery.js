@@ -6,6 +6,8 @@ import * as P from './canallockplan.js';
 import * as G from './canallockground.js';
 import { box, flat } from './canallockkit.js';
 import { hash01 } from './hashmath.js';
+import { isCrowned } from './canallockplants.js'; // the willows the nature kit crowns (on this quality) lose their old crown (canallockplants.js)
+import { isReeded } from './canallockwind.js';
 
 /** @typedef {import('./canallockkit.js').Mats} Mats */
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => G.CANALLOCK_GROUND.y(x, z);
@@ -79,10 +81,11 @@ function drawBoatyard(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 /** The pollard willows: a thick short trunk, a knotted crown and a curtain of drooping whips. */
-function drawWillows(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
+function drawWillows(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) {
   for (const t of P.willows()) {
     const y = gy(t.x, t.z), s = t.s, tone = (hash01(t.x, t.z, 101) - 0.5) * 1.4;
     kit.put('bark', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 2.0 * s, 7), t.x, y + 1.0 * s, t.z), 0x6b5a46, tone));
+    if (isCrowned(done, t)) continue; // the trunk stays (the bark wear is on it); the crown and fronds are the kit's
     for (let i = 0; i < 3; i++) kit.put('crown', M.paint, K.paint(K.blob(t.x + (i - 1) * 0.5 * s, y + (2.3 + (i % 2) * 0.25) * s, t.z + ((i * 7) % 3 - 1) * 0.3 * s, 0.85 * s, 120 + i, { detail: 1, squash: 0.75 }), t.colour, tone));
     for (let i = 0; i < 9; i++) { // the whips
       const a = (i / 9) * Math.PI * 2, r = (0.85 + 0.2 * hash01(i, t.x, 103)) * s, h = (1.5 + hash01(i, t.z, 104) * 0.6) * s;
@@ -91,8 +94,8 @@ function drawWillows(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   }
 }
 
-function drawReeds(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  for (const r of P.reeds()) {
+function drawReeds(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) {
+  for (const r of P.reeds()) { if (isReeded(done, r)) continue; // the nearest clumps are the nature kit's (canallockwind.js)
     const y = gy(r.x, r.z) + 0.04;
     for (let i = 0; i < 5; i++) {
       const h = 1.0 + hash01(r.x + i, r.z, 111) * 0.7, dx = (hash01(i, r.x, 112) - 0.5) * 0.5, dz = (hash01(i, r.z, 113) - 0.5) * 0.5;
@@ -112,7 +115,7 @@ function drawEdges(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = horiz ? x0 + (x1 - x0) * t : x0 + sg * out, z = horiz ? z0 + sg * out : z0 + (z1 - z0) * t, y = gy(x, z);
       kit.put('hedge', M.paint, K.paint(K.blob(x, y + 0.55, z, 1.2, 130 + i, { detail: 0, squash: 0.6 }), [0x4f6e3f, 0x5a7a46, 0x45633a][i % 3], hash01(x, z, 131) - 0.5));
-      if (i % 3 === 1) kit.put('blossom', M.paint, K.paint(K.blob(x, y + 1.05, z, 0.3, 140 + i, { detail: 0 }), 0xf1ede2, 0), { noCast: true }); // a white thorn bloom
+      if (i % 3 === 1) kit.put('hedge', M.paint, K.paint(K.blob(x, y + 1.05, z, 0.3, 140 + i, { detail: 0 }), 0xf1ede2, 0), { noCast: true }); // a white thorn bloom
     }
     const dx = horiz ? (x1 - x0) + 4 : 1.6, dz = horiz ? 1.6 : (z1 - z0) + 4;
     const cx = horiz ? (x0 + x1) / 2 : x0 + sg * dit, cz = horiz ? z0 + sg * dit : (z0 + z1) / 2;
@@ -133,12 +136,12 @@ function drawHorizon(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 /** Everything that stands about the lock, into `kit`. */
-export function drawScenery(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
+export function drawScenery(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done = new Set()) {
   drawBoats(kit, M);
   drawCottage(kit, M);
   drawBoatyard(kit, M);
-  drawWillows(kit, M);
-  drawReeds(kit, M);
+  drawWillows(kit, M, done);
+  drawReeds(kit, M, done);
   drawEdges(kit, M);
   drawHorizon(kit, M);
 }

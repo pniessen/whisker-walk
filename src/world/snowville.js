@@ -35,13 +35,13 @@ const SNOW_LIGHT = Object.freeze({
 });
 
 export function build(scene, opts = {}) {
-  const low = isLowTier(opts?.water?.quality ?? null);
+  const tier = opts?.water?.quality ?? null; const low = isLowTier(tier); // (tier: the rock-and-bark pass reads it)
   const hill = skihillOn() ? ST.hill ?? null : null; // the ski hill (?skihill=1, stage snowvillehill): the village grows north; with the switch off nothing below differs from before
   // PLACE JOBS (src/jobs/places/snowville.js): on a job walk Tilly's errand and the strays' first-meeting lines sit out; the job draws the world's robin and fox where it says (jobFlags.robin: on, x, y, z, yaw, flying, scale; jobFlags.fox: on, look, yaw).
   const jobFlags = { robin: { on: false, x: 0, y: 0, z: 0, yaw: 0, flying: false, scale: 1 }, fox: { on: false, look: 0, yaw: 0 }, glow: 0 }; // glow 0..1: the job brightens the brazier (the follow's end)
   return withLocalUuids('snowville-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
-    scene.add(hill ? hill.drawGround() : K.drawGround());
+    scene.add(hill ? hill.drawGround() : K.drawGround()); ST.story?.ground?.paint(scene); // (the painted snow, snowvilleground.js)
     const M = K.snowvilleMaterials();
     const kit = K.createKit('snowville');
     K.drawSpawn(kit, M);
@@ -50,10 +50,10 @@ export function build(scene, opts = {}) {
     K.drawSquare(kit, M);
     K.drawFirs(kit, M);
     K.drawDrifts(kit, M);
-    K.drawRocks(kit, M);
+    K.drawRocks(kit, M, ST.c?.rockSkip?.(tier));
     drawBeauty(kit, M, { low }); // V8: shrubs, woodpiles, crates, icicles, wreaths, pennants and the far ridge
     ST.b?.draw?.(kit, M, { low }); // the pond and its ice, the sled hill, the hearth, the Great Fir and the burrow (milestone V5, in the merged buckets)
-    ST.c?.draw?.(kit, M, { low }); // the snowmobile's ring, marks, garage and bench (round four, stage c, in the merged buckets)
+    ST.c?.draw?.(kit, M, { low, tier }); // the snowmobile's ring, marks, garage and bench (round four, stage c, in the merged buckets)
     hill?.draw(kit, M, { low }); // the ski hill: lodge, trail board, summit hut, firs and the ridge behind (the same merged buckets)
     const fade = createSnowvilleFade(); // a cottage between the camera and the cat steps out of the way (viewfade.js)
     for (const m of kit.meshes(fade.mark)) scene.add(m);
@@ -90,7 +90,7 @@ export function build(scene, opts = {}) {
       jobFlags,
       // the flakes, the glints, the brazier's glow and her cheeks, with Tilly and chapter one (milestone V2) on top
       life: (ctx) => {
-        const light = createSnowvilleLight({ ...ctx, jobFlags }); // (ctx.season: a picture page or a test may pin the season; the game reads the date)
+        const light = createSnowvilleLight({ ...ctx, jobFlags }); const groundDone = ST.story.ground.attach({ ...ctx, ground: area.ground }); // (ctx.season: a picture page or a test may pin the season; the game reads the date)
         let marksLost = false; // the chunk with the marks did not come
         const lost = () => marksLost;
         const tilly = createTilly({ marksLost: lost, scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
@@ -99,9 +99,9 @@ export function build(scene, opts = {}) {
         let errand = ctx.jobActive && !ctx.jobSet ? null : makeErrand(); // (a dealt job's walk has no errand of the day; on a job set walk it waits its turn, jobgate.js)
         const sled = ST.b?.sled?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier }); // the sled run down the hill (round two, stage b)
         const skis = ST.b?.skis?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the ski slope on the hill's west flank (round three, stage b)
-        const mobile = ST.c?.mobile?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the snowmobile by the garage (round four, stage c)
-        const hillLive = hill?.live({ scene: ctx.scene, reducedMotion: ctx.reducedMotion }); // the trail board, the lodge door and the summit hut answer a press
-        const prompts = createSnowvillePrompts(tilly, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, sled, skis, mobile, hillLive);
+        const mobile = ST.c?.mobile?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); const wild = ST.c?.wild?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier }); // the snowmobile by the garage (round four, stage c)
+        const hillLive = hill?.live({ scene: ctx.scene, reducedMotion: ctx.reducedMotion }); const liftLive = hill?.lift?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion }); const trailsLive = hill?.trails?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, audio: ctx.audio, progression: ctx.progression }); // (and the three ski trails, slices 3 and 4) // the trail board, the lodge door and the summit hut answer a press; the chairlift (slice 2)
+        const prompts = createSnowvillePrompts(tilly, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, sled, skis, mobile, hillLive, liftLive, trailsLive);
         const finds = ST.b?.finds?.life({ ...ctx, marksLost: lost }); // the six discoveries (milestone V3)
         const strayNotes = ST.b?.strayNotes?.(); // a line the first time she meets each of the four friendly strays (round two); not said while a place job runs
         let hush = false;
@@ -118,14 +118,14 @@ export function build(scene, opts = {}) {
           jobOffers: () => (errand?.state?.eligible && !errand.state.done ? [errand.state.kind] : []), // today's errand while it can still be done (the welcome card, game/walkjobs.js)
           promptAt: (catPos) => prompts.promptAt(catPos),
           interact: () => prompts.interact(),
-          wing,
+          wing, lift: liftLive, trails: trailsLive, // (the chairlift and the ski trails: only with ?skihill=1)
           // a step done by anyone in the room (an `sv-` event): an errand done by a partner is credited to ours, a show begun by a partner starts ours, any other step is Tilly's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? tilly.credit(ev),
-          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos, camera, session); bed.update(t); if (!ctx.reducedMotion) zones.update(t, catPos?.x ?? 0, catPos?.z ?? 30); tilly.update(dt, t, catPos, camera, session); wing?.update(dt, t, catPos); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos); if (!hush) strayNotes?.update(catPos, session); sled?.frame(dt, t, catPos, camera, session); skis?.frame(dt, t, catPos, camera, session); mobile?.frame(dt, t, catPos, camera, session); hillLive?.update(dt); cues?.update(dt, catPos, camera, session, hush || coop.two); }, // (the cues last: their camera beat writes the camera)
+          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos, camera, session); bed.update(t); if (!ctx.reducedMotion) zones.update(t, catPos?.x ?? 0, catPos?.z ?? 30); tilly.update(dt, t, catPos, camera, session); wing?.update(dt, t, catPos); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos); if (!hush) strayNotes?.update(catPos, session); sled?.frame(dt, t, catPos, camera, session); skis?.frame(dt, t, catPos, camera, session); mobile?.frame(dt, t, catPos, camera, session); wild?.update(dt, catPos); hillLive?.update(dt); liftLive?.frame(dt, t, catPos, camera, session); trailsLive?.frame(dt, t, catPos, camera, session); cues?.update(dt, catPos, camera, session, hush || coop.two); }, // (the cues last: their camera beat writes the camera)
           // while a place job runs the strays' lines are not said; when it is gone the robin and the fox are the world's again
           jobQuiet(/** @type {boolean} */ on) { hush = !!on; if (!on) { jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; } },
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: Tilly's errand is back
-          dispose() { gone = true; hillLive?.dispose(); cues?.dispose(); door.dispose();jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; zones.dispose(); mobile?.dispose(); skis?.dispose(); sled?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); tilly.dispose(); light.dispose(); },
+          dispose() { groundDone(); gone = true; trailsLive?.dispose(); liftLive?.dispose(); hillLive?.dispose(); cues?.dispose(); door.dispose();jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; zones.dispose(); wild?.dispose(); mobile?.dispose(); skis?.dispose(); sled?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); tilly.dispose(); light.dispose(); },
         };
       },
     };

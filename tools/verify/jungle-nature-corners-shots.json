@@ -1,0 +1,7 @@
+[{"name":"arrival","x":0,"z":31.6,"toward":[0,20]},
+{"name":"court","x":3,"z":24,"toward":[-6,17]},
+{"name":"grove-path","x":-16,"z":8,"toward":[-26,2]},
+{"name":"river-path","x":3,"z":2,"toward":[10,-5]},
+{"name":"close-log","x":-0.4,"z":32.6,"toward":[-4,26]},
+{"name":"close-stump","x":1.6,"z":32.2,"toward":[5.6,26]},
+{"name":"close-windfall","x":-17.6,"z":4.4,"toward":[-21.5,3.4]}]

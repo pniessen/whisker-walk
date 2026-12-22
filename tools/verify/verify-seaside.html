@@ -16,8 +16,9 @@
   import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
   import { createShadowFit } from '/src/render/shadowfit.js';
   import { build } from '/src/world/seaside.js';
+  import { makeSeasideCorners } from '/src/world/seasidecorners.js';
 
-  const W = 1000, H = 580;
+  const W = window.innerWidth || 1000, H = window.innerHeight || 580;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(W, H);
   renderer.setPixelRatio(1);
@@ -44,6 +45,7 @@
   const wind = createWind({ reducedMotion: false });
   const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
   scene.add(createFill(area.groundBounce));
+  const corners = new URLSearchParams(location.search).get('corners') === 'off' ? null : makeSeasideCorners({ scene, tier: { rung: 0 }, reducedMotion: false });
   const water = waterRig(area.waterFx ?? []);
 
   const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);

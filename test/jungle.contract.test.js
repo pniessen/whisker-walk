@@ -2238,6 +2238,37 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
   });
 });
 
+// The Jungle lodge, beauty pass: the undergrowth (kit meadow drifts and wildflowers beside the arrival). Two draw calls, no collider, no light.
+describe('Jungle undergrowth', () => {
+  const tris = (/** @type {any} */ o) => { let n = 0; o.traverse((/** @type {any} */ m) => { if (m.isMesh) n += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  const make = async (/** @type {any} */ tier, reducedMotion = false) => { const M = await import('../src/world/jungleundergrowth.js'); const scene = new __s0.Scene(); const u = M.createUndergrowth({ scene, tier, reducedMotion }); await u.ready; return { M, scene, u }; };
+  it('makes the same plants for the same seed, and exactly three draw calls on high (two meadows, one flowers)', async () => {
+    const a = await make('high'); const b = await make('high');
+    expect(a.M.flowerSpots()).toEqual(a.M.flowerSpots()); expect(tris(a.u.meadow.object)).toBe(tris(b.u.meadow.object));
+    const ma = a.u.meadow.object.children[0]; const mb = b.u.meadow.object.children[0]; expect(ma.count).toBe(mb.count); expect([...ma.instanceMatrix.array]).toEqual([...mb.instanceMatrix.array]);
+    expect(a.scene.children).toHaveLength(3); a.u.dispose(); b.u.dispose();
+  });
+  it('stays inside its drifts, off the path lane, the ring, the pool, the signpost and every collider', async () => {
+    const { M } = await make('high'); const P = await import('../src/world/jungleplan.js'); const solid = P.jungleColliders();
+    const spots = M.flowerSpots(); expect(spots.length).toBeGreaterThanOrEqual(10); expect(spots.length).toBeLessThanOrEqual(M.UNDER.flowers);
+    for (const s of spots) { expect(M.undergrowthOk(s.x, s.z)).toBe(true); expect(Math.hypot(s.x - P.JUNGLE_SPAWN.x, s.z - P.JUNGLE_SPAWN.z)).toBeGreaterThan(3); expect(Math.hypot(s.x - P.MOSS_POOL.x, s.z - P.MOSS_POOL.z)).toBeGreaterThan(P.MOSS_POOL.r); for (const o of solid) expect(Math.hypot(s.x - o.x, s.z - o.z)).toBeGreaterThan(o.r + 0.3); }
+    expect(M.undergrowthOk(0, 31)).toBe(false); expect(M.undergrowthOk(P.RING.x, P.RING.z)).toBe(false);
+  });
+  it('costs at most 2,500 triangles on high, LOW draws about half, LITE none', async () => {
+    const h = await make('high'); const l = await make('low'); const t = await make('lite');
+    const th = tris(h.u.meadow.object) + tris(h.u.pool.object) + tris(h.u.flowers.object); expect(th).toBeGreaterThan(1500); expect(th).toBeLessThanOrEqual(2500);
+    const tl = tris(l.u.meadow.object) + tris(l.u.pool.object) + tris(l.u.flowers.object); expect(tl).toBeLessThan(th * 0.65); expect(tl).toBeGreaterThan(th * 0.25);
+    expect(t.u.meadow).toBeNull(); expect(t.scene.children).toHaveLength(0); expect(() => { t.u.update(1, { x: 0, z: 30 }); t.u.dispose(); }).not.toThrow();
+  });
+  it('reduced motion holds one steady frame', async () => {
+    const { u } = await make('high', true); const m = u.meadow.object.children[0]; const read = () => [...m.geometry.attributes.position.array.slice(0, 60)];
+    const first = read(); u.update(10, { x: 0, z: 30 }); u.update(20, { x: -7, z: 29 }); expect(read()).toEqual(first); u.dispose();
+  });
+  it('draws no collider, light or random number, and keeps the tufts at the kit size', () => {
+    const src = __s19.readFileSync('src/world/jungleundergrowth.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|PointLight|colliders\.push|height: (?!1\b)/);
+  });
+});
+
 // Jungle Lodge beauty pass 24: the stepping stones sit in the water (wet rims, ripples, a drifting leaf). Its own tiny Points; no mesh, no triangle, no collider; the stones and the paths are untouched.
 describe('pass 24', () => {
   const { readFileSync } = __s19;
@@ -2285,5 +2316,282 @@ describe('pass 24', () => {
   it('reads no clock or random number, makes no sound and uses none of the banned words', async () => {
     const src = readFileSync('src/world/junglebeauty24.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune|audio|createOscillator/);
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
+  });
+});
+
+// Jungle Lodge beauty pass 25: three nature corners (a mossy fallen log with fungus shelves and ferns, a mossy stump with figs, a windfall limb with mangoes). One merged mesh plus the kit's ferns: two draw calls.
+describe('pass 25', () => {
+  const { readFileSync } = __s19;
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const load = async () => import('../src/world/junglenature.js');
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); const s = M.createNatureCorners({ scene, tier, reducedMotion }); await s.ready; return { M, scene, s }; };
+  /** triangles of everything the pass put in the scene */
+  const trisOf = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); }); return n; };
+  const drawsOf = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  it('same seed, same corners: two builds give the same vertices', async () => {
+    const a = await make(HIGH); const b = await make(HIGH);
+    expect(Array.from(a.s.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.s.mesh.geometry.attributes.position.array)); expect(a.s.tris).toBeGreaterThan(600);
+    a.s.dispose(); b.s.dispose();
+  });
+  it('every corner is inside the walk, off the river, clear of every collider and of the story places', async () => {
+    const { SPOTS } = await load(); const P = await import('../src/world/jungleplan.js'); const cols = P.jungleColliders();
+    const arrival = [[P.JUNGLE_SPAWN.x, P.JUNGLE_SPAWN.z], [P.RING.x, P.RING.z], [P.SIGNPOST.x, P.SIGNPOST.z], [P.MOSS_POOL.x, P.MOSS_POOL.z]]; // the arrival court itself: the corners stand by the cat's way, not on it
+    for (const s of SPOTS) {
+      expect(s.x).toBeGreaterThan(P.JUNGLE_BOUNDS.minX + 3); expect(s.x).toBeLessThan(P.JUNGLE_BOUNDS.maxX - 3); expect(s.z).toBeGreaterThan(P.JUNGLE_BOUNDS.minZ + 3); expect(s.z).toBeLessThan(P.JUNGLE_BOUNDS.maxZ - 3);
+      expect(P.riverDist(s.x, s.z)).toBeGreaterThan(P.RIVER_W + 2);
+      for (const c of cols) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, `collider at ${c.x},${c.z}`).toBeGreaterThan(0.6);
+      for (const [kx, kz, kr] of P.KEEP_OUT) { if (arrival.some(([ax, az]) => ax === kx && az === kz)) continue; expect(Math.hypot(s.x - kx, s.z - kz), `keep-out ${kx},${kz}`).toBeGreaterThan(kr); }
+      expect(Math.abs(s.x)).toBeGreaterThan(1.8); // the line from the spawn to the gate stays open
+    }
+  });
+  it('two draw calls and at most 2,500 triangles on HIGH; LOW draws at most half; LITE draws nothing', async () => {
+    const h = await make(HIGH); expect(drawsOf(h.scene)).toBe(2); expect(trisOf(h.scene)).toBeLessThanOrEqual(2500); const ht = trisOf(h.scene); h.s.dispose(); expect(h.scene.children).toHaveLength(0);
+    const l = await make(LOW); expect(drawsOf(l.scene)).toBe(2); expect(trisOf(l.scene)).toBeLessThanOrEqual(ht / 2); l.s.dispose();
+    const t = await make(LITE); expect(t.scene.children).toHaveLength(0); t.s.update(1, null); t.s.dispose();
+  });
+  it('sits on the ground: every low vertex of a corner is at or under the ground, and nothing hangs in the air', async () => {
+    const { s } = await make(HIGH); const P = await import('../src/world/jungleplan.js'); const a = s.mesh.geometry.attributes.position.array; let hang = 0;
+    s.mesh.geometry.computeBoundingBox(); const bb = s.mesh.geometry.boundingBox; expect(bb.max.y - P.jungleY(0, 30)).toBeLessThan(1.6); // a stump's height, not a tree
+    for (let i = 0; i < a.length; i += 3) { if (a[i + 1] < P.jungleY(a[i], a[i + 2]) - 0.6 || a[i + 1] > P.jungleY(a[i], a[i + 2]) + 1.6) hang++; } expect(hang).toBe(0); s.dispose();
+  });
+  it('reduced motion holds a steady frame; the sway is the kit`s and nothing here reads a clock', async () => {
+    const { s } = await make(HIGH, true); const before = Array.from(s.mesh.geometry.attributes.position.array.slice(0, 300)); for (const t of [0, 3, 40]) s.update(t, { x: -3, z: 30 });
+    expect(Array.from(s.mesh.geometry.attributes.position.array.slice(0, 300))).toEqual(before); s.dispose();
+    const src = readFileSync('src/world/junglenature.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|collider|PointLight|audio/);
+  });
+  it('round two: the log (three rounds on its axis) and the stump (one round) are solid; the windfall stays soft; all clear of the way', async () => {
+    const S = await import('../src/world/junglenaturesolid.js'); const P = await import('../src/world/jungleplan.js'); const { CORNERS } = S;
+    const sol = S.cornerSolids(); expect(sol).toHaveLength(4); expect(S.cornerSolids()).toEqual(sol);
+    const L = CORNERS.log; const ax = Math.cos(L.yaw), az = Math.sin(L.yaw);
+    for (const c of sol.slice(0, 3)) { const along = (c.x - L.x) * ax + (c.z - L.z) * az; const across = -(c.x - L.x) * az + (c.z - L.z) * ax; expect(Math.abs(across)).toBeLessThan(1e-9); expect(Math.abs(along)).toBeLessThanOrEqual(L.len / 2); }
+    expect(sol[3]).toEqual({ x: CORNERS.stump.x, z: CORNERS.stump.z, r: CORNERS.stump.r });
+    for (const c of sol) { expect(P.riverDist(c.x, c.z)).toBeGreaterThan(P.RIVER_W + 2); expect(Math.abs(c.x) - c.r, `solid at ${c.x},${c.z} near the way`).toBeGreaterThan(1.8); }
+    expect(sol.some((c) => Math.hypot(c.x - CORNERS.windfall.x, c.z - CORNERS.windfall.z) < 1)).toBe(false);
+  });
+});
+// The Jungle lodge, beauty pass: the painted ground (junglegroundkit.js, the shared nature kit). Rows only.
+describe('pass: the painted ground', () => {
+  const THREE = __s0; const P = __d3; const { build } = __d5; const { readFileSync } = __s19; const solid = P.jungleColliders();
+  const load =() => import('../src/world/junglegroundkit.js');
+  const nat = () => import('../src/world/natureground.js');
+  it('is seeded: the same places every time, inside the walk, capped, and never on a path, the river, a collider or a place the story keeps clear', async () => {
+    const G = await load(); const a = G.jungleDressingPlacements(); expect(G.jungleDressingPlacements()).toEqual(a);
+    const { DRESS_CAPS, pathGap } = await nat();
+    for (const k of ['tuft', 'stone', 'pebble']) expect(a.filter((p) => p.kind === k).length, k).toBeLessThanOrEqual(DRESS_CAPS[k]);
+    expect(a.length).toBeGreaterThan(60);
+    const B = P.JUNGLE_BOUNDS;
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(pathGap(G.JUNGLE_PATHS, p.x, p.z), `${p.x},${p.z} on the path`).toBeGreaterThan(0.1);
+      expect(P.riverDist(p.x, p.z), `${p.x},${p.z} in the river`).toBeGreaterThan(P.RIVER_W);
+      expect(P.clearOf(p.x, p.z), `${p.x},${p.z} on a kept-clear place`).toBe(true);
+      for (const o of solid) expect(Math.hypot(p.x - o.x, p.z - o.z), `${p.x},${p.z} in a collider`).toBeGreaterThan(o.r);
+    }
+  });
+  it('paints the ground mesh itself (no new mesh, no new collider): the painted material is on it, and the loose leaf and moss pads are gone from the carpet', () => {
+    const scene = new THREE.Scene(); build(scene);
+    const floor = scene.children.find((c) => c.userData.ground); expect(floor.material.name).toBe('natureground:meadow');
+    expect(scene.children.filter((c) => c.name === 'natureground:floor')).toHaveLength(0);
+    const src = readFileSync('src/world/junglecarpet.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/plan\.leaves|plan\.patches|pad\(/);
+  });
+  it('the life adds one merged mesh of at most 2,500 triangles on HIGH, about half on LOW and none on LITE; reduced motion gives the same still frame', async () => {
+    const { groundLife } = await load(); const count = (tier, reducedMotion = false) => {
+      const scene = new THREE.Scene(); build(scene); const before = scene.children.length; const g = groundLife({ scene, tier, reducedMotion });
+      const draws = scene.children.length - before; const t = g.dress.stats.triangles; g.dispose(); return { t, draws };
+    };
+    const hi = count(null); const lo = count({ name: 'low', rung: 3 }); const lite = count({ bare: true, rung: 7 });
+    expect(hi.draws).toBe(1); expect(hi.t).toBeLessThanOrEqual(2500); expect(hi.t).toBeGreaterThan(1200);
+    expect(lo.t).toBeLessThanOrEqual(hi.t * 0.62); expect(lo.t).toBeGreaterThan(0); expect(lite.t).toBe(0);
+    expect(count(null, true)).toEqual(hi);
+  });
+  it('keeps to the kit: no loose sheets, no clock or random number in the kit file', () => {
+    const src = readFileSync('src/world/junglegroundkit.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new THREE\.Mesh|PointLight|PlaneGeometry/);
+  });
+});
+
+// The Jungle lodge, beauty pass 25 (2026-12-22): the landmark's walls and roof (lap siding, frames, ridge cap; the eave fringe was taken out in round two). Static, soft pieces: no collider, light, clock or random number; reduced motion is the same still frame.
+describe('Jungle beauty pass 25: the lodge walls and roof', () => {
+  const triCount = (/** @type {import('three').BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const load = () => import('../src/world/junglelodgewalls.js');
+  it('is the same every time, with no bad number, and costs under 1,500 triangles in the two buckets', async () => {
+    const { lodgeWallParts } = await load(); const a = lodgeWallParts(); const b = lodgeWallParts();
+    expect(a.length).toBe(b.length);
+    a.forEach((p, i) => { expect(Array.from(p.geo.attributes.position.array)).toEqual(Array.from(b[i].geo.attributes.position.array)); expect(Array.from(p.geo.attributes.position.array).every(Number.isFinite)).toBe(true); expect(p.geo.attributes.color.count).toBe(p.geo.attributes.position.count); });
+    const total = a.reduce((n, p) => n + triCount(p.geo), 0); expect(total).toBeGreaterThan(900); expect(total).toBeLessThan(1500);
+    expect(new Set(a.map((p) => p.key))).toEqual(new Set(['paint', 'glow']));
+  });
+  it('stays on the lodge: inside the walls and the roof, over the deck, and no wall piece comes out past the front wall into the veranda', async () => {
+    const P = await import('../src/world/jungleplan.js'); const { lodgeWallParts } = await load(); const bb = new __s0.Box3();
+    for (const { geo } of lodgeWallParts()) {
+      geo.computeBoundingBox(); bb.copy(/** @type {import('three').Box3} */ (geo.boundingBox));
+      expect(bb.min.x).toBeGreaterThanOrEqual(P.LODGE_ROOF.x0 - 0.2); expect(bb.max.x).toBeLessThanOrEqual(P.LODGE_ROOF.x1 + 0.2);
+      expect(bb.min.z).toBeGreaterThanOrEqual(P.LODGE_ROOF.z0 - 0.2); expect(bb.max.z).toBeLessThanOrEqual(P.LODGE_ROOF.z1 + 0.2);
+      expect(bb.min.y).toBeGreaterThanOrEqual(P.LODGE_WALL.base - 0.01); expect(bb.max.y).toBeLessThanOrEqual(P.LODGE_ROOF.base + P.LODGE_ROOF.rise + 0.6);
+      if (bb.min.y < P.LODGE_WALL.top - 1) expect(bb.max.z).toBeLessThanOrEqual(P.LODGE_WALL.z1 + 0.3);
+    }
+  });
+  it('the siding faces outward on all four walls and stands proud of the wall by under 8 cm', async () => {
+    const P = await import('../src/world/jungleplan.js'); const { sidingGeometry } = await load(); const g = sidingGeometry(); const p = g.attributes.position; const n = g.attributes.normal; const W = P.LODGE_WALL;
+    let out = 0; let into = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      if (n.getY(i) < -0.9) continue; // the shadowed undersides
+      const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3; const cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+      const side = Math.abs(cz - W.z1) < 0.1 ? [0, 1] : Math.abs(cz - W.z0) < 0.1 ? [0, -1] : Math.abs(cx - W.x1) < 0.1 ? [1, 0] : Math.abs(cx - W.x0) < 0.1 ? [-1, 0] : null;
+      if (!side) { into++; continue; }
+      if (n.getX(i) * side[0] + n.getZ(i) * side[1] > 0.5) out++; else into++;
+      const dist = side[0] ? Math.abs(cx - (side[0] > 0 ? W.x1 : W.x0)) : Math.abs(cz - (side[1] > 0 ? W.z1 : W.z0)); expect(dist).toBeLessThan(0.08);
+    }
+    expect(into).toBe(0); expect(out).toBeGreaterThan(80);
+  });
+  it('leaves the door clear: no board crosses it', async () => {
+    const P = await import('../src/world/jungleplan.js'); const { sidingGeometry } = await load(); const p = sidingGeometry().attributes.position; const W = P.LODGE_WALL; const cx = (W.x0 + W.x1) / 2;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - W.z1) < 0.08 && Math.abs(p.getX(i) - cx) < 1.1 && p.getY(i) < P.LODGE.deck + 2.2) throw new Error('a board crosses the door');
+  });
+  it('adds no collider, light, clock, random number or word; the rungs and reduced motion change nothing (it is built once, still)', async () => {
+    const src = __s19.readFileSync('src/world/junglelodgewalls.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/collider|PointLight|SpotLight|InstancedMesh|new THREE\.Mesh|Date\.now|new Date|Math\.random|performance\.now|requestAnimationFrame|createOscillator|reducedMotion/);
+    expect(__s19.readFileSync('src/world/junglestagestory.js', 'utf8')).toContain('drawLodgeWalls(kit, M)');
+  });
+});
+
+// ---- the first view (the kit's ferns and grass on the arrival lawn; src/world/junglefirstview.js) -------------------------------------------------
+describe('Jungle beauty: the first view', () => {
+  const T = { high: { name: 'high', shadows: true }, low: { name: 'low', rung: 3, shadows: true }, lite: { name: 'low', rung: 5, shadows: false } };
+  const mk = async (/** @type {'high' | 'low' | 'lite'} */ tier, reducedMotion = false) => {
+    const { createFirstView } = await import('../src/world/junglefirstview.js'); const scene = new __s0.Scene();
+    const v = createFirstView({ scene, tier: T[tier], reducedMotion }); await new Promise((r) => setTimeout(r, 400)); return { v, scene };
+  };
+  it('the same plan every time, inside the arrival lawn, off the paths, the flagstones, the ring, the signpost, the pool and every collider', async () => {
+    const F = await import('../src/world/junglefirstview.js'); const P = await import('../src/world/jungleplan.js');
+    const a = F.firstViewPlan(); expect(a).toEqual(F.firstViewPlan()); expect(a.length).toBe(F.FV_CAPS.ferns + F.FV_CAPS.grass);
+    for (const p of a) {
+      expect(F.fvClear(p.x, p.z)).toBe(true); expect(Math.hypot(p.x - 0, p.z - 30)).toBeLessThan(8); expect(p.y).toBeCloseTo(P.jungleY(p.x, p.z), 6);
+      for (const c of P.jungleColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan((c.r ?? 0.5) + 0.5);
+      expect(Math.hypot(p.x - P.JUNGLE_SPAWN.x, p.z - P.JUNGLE_SPAWN.z)).toBeGreaterThan(2.4);
+    }
+  });
+  it('draws at most 1,500 triangles in two draws on high, about half on low, nothing on lite', async () => {
+    const { FV_MAX_TRIANGLES } = await import('../src/world/junglefirstview.js'); const sum = (/** @type {any} */ v) => v.parts.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + p.stats.count * p.stats.trianglesEach, 0);
+    const h = await mk('high'); expect(h.v.parts).toHaveLength(2); expect(sum(h.v)).toBeLessThanOrEqual(FV_MAX_TRIANGLES); expect(h.v.parts.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + p.stats.draws, 0)).toBeLessThanOrEqual(2); expect(h.scene.children.length).toBe(2);
+    const l = await mk('low'); expect(sum(l.v)).toBeLessThan(sum(h.v) * 0.75); const t = await mk('lite'); expect(sum(t.v)).toBe(0);
+    for (const x of [h, l, t]) x.v.dispose();
+  });
+  it('casts no shadow, holds still under reduced motion, and cleans up after itself', async () => {
+    const h = await mk('high', true); h.scene.traverse((o) => { expect(o.castShadow).toBe(false); });
+    const before = JSON.stringify(h.scene.children.map((c) => c.children.map((m) => /** @type {any} */ (m).matrixWorld?.elements)));
+    h.v.update(0.1, 50, { x: 1, z: 30 }); h.v.update(0.1, 90, { x: -1, z: 30 }); expect(JSON.stringify(h.scene.children.map((c) => c.children.map((m) => /** @type {any} */ (m).matrixWorld?.elements)))).toBe(before);
+    h.v.dispose(); expect(h.scene.children.length).toBe(0);
+  });
+  it('is its own small file: no clock, no random number, no collider, no light, no word', () => {
+    const src = __s19.readFileSync('src/world/junglefirstview.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|collider:|PointLight|SpotLight|DirectionalLight|new THREE\.Mesh/);
+  });
+});
+
+// ---- wind and motion (junglewind.js): the breeze in the crowns, clumps, ferns and vines, and a few drifting leaves ----
+describe('wind and motion: the breeze over what already stands', () => {
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const MESHES = ['jungle:paintSoft', 'jungle:paint'];
+  const load = async () => import('../src/world/junglewind.js');
+  const built = () => { const scene = new __s0.Scene(); __d5.build(scene); return scene; };
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = built(); const w = M.createJungleWind({ scene, tier, reducedMotion }); await w.ready; return { M, scene, w }; };
+  it('plans the same leaves every time, inside the walk and clear of every collider, the river and the story places', async () => {
+    const M = await load(); const P = __d3;
+    expect(M.leafSites('high')).toEqual(M.leafSites('high'));
+    const sites = M.leafSites('high'); expect(sites.length).toBeGreaterThan(5); expect(sites.length).toBeLessThanOrEqual(14);
+    for (const s of sites) {
+      expect(s.lx).toBeGreaterThan(P.JUNGLE_BOUNDS.minX); expect(s.lx).toBeLessThan(P.JUNGLE_BOUNDS.maxX); expect(s.lz).toBeGreaterThan(P.JUNGLE_BOUNDS.minZ); expect(s.lz).toBeLessThan(P.JUNGLE_BOUNDS.maxZ);
+      expect(P.clearOf(s.lx, s.lz, 0.5)).toBe(true); expect(P.riverDist(s.lx, s.lz)).toBeGreaterThan(P.RIVER_W);
+      for (const c of P.jungleColliders()) expect(Math.hypot(s.lx - c.x, s.lz - c.z)).toBeGreaterThan(c.r + 0.5);
+      for (const k of M.STILL_PLACES) expect(Math.hypot(s.lx - k[0], s.lz - k[1])).toBeGreaterThan(k[2]);
+      expect(s.ly).toBeCloseTo(P.jungleY(s.lx, s.lz) + 0.035, 6); expect(s.y).toBeGreaterThan(s.ly + 2); // it lands on the ground, from a crown
+    }
+  });
+  it('keeps the counts capped: a leaf is 15 cm and four triangles, under 500 triangles and one draw call; LOW at most half, LITE none', async () => {
+    const M = await load(); expect(M.LEAF_LEN).toBeGreaterThanOrEqual(0.12); expect(M.LEAF_LEN).toBeLessThanOrEqual(0.15);
+    const hi = await make(HIGH); expect(hi.w.info.triangles).toBe(hi.w.info.leaves * 4); expect(hi.w.info.triangles).toBeLessThanOrEqual(M.TRI_CAP); expect(hi.w.info.drawCalls).toBe(1);
+    const lo = await make(LOW); expect(lo.w.info.leaves).toBeLessThanOrEqual(Math.ceil(hi.w.info.leaves / 2)); expect(lo.w.info.leaves).toBeGreaterThan(0);
+    const lite = await make(LITE); expect(lite.w.info).toEqual({ triangles: 0, drawCalls: 0, leaves: 0, swayed: 0 }); expect(M.leafSites('lite')).toEqual([]);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('moves what stands there and nothing else: the clump, fern and leaf meshes get a weight, the crowns none, the foot of a trunk and the stills do not move, the new mesh is the leaves', async () => {
+    const { M, scene, w } = await make(HIGH);
+    for (const n of MESHES) { const a = scene.getObjectByName(n).geometry.attributes.aSway; expect(a, n).toBeTruthy(); expect(Math.max(...a.array)).toBeGreaterThan(0.1); expect(Math.max(...a.array)).toBeLessThanOrEqual(1.1001); expect(Math.min(...a.array)).toBe(0); }
+    expect(scene.getObjectByName('jungle:wind:leaves').isMesh).toBe(true); expect(w.info.swayed).toBeGreaterThan(20000);
+    const P = __d3; const tree = P.scatterTrees().find((k) => !k.rim && k.top > 9 && !M.STILL_PLACES.some((s) => Math.hypot(k.x - s[0], k.z - s[1]) < s[2])); const gy = P.jungleY(tree.x, tree.z);
+    expect(scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined(); expect(scene.getObjectByName('jungle:treeBackSoft').geometry.attributes.aSway).toBeUndefined(); // crowns stand still
+    expect(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z)).toBe(0);
+    for (const k of M.STILL_PLACES) for (const m of MESHES) expect(M.swayWeight(m, k[0], 1, k[1])).toBe(0);
+    expect(M.swayWeight('jungle:ground', tree.x, gy + 9, tree.z)).toBe(0); expect(M.swayWeight('jungle:glow', tree.x, gy + 9, tree.z)).toBe(0);
+    w.dispose();
+  });
+  it('patches the existing materials in place and puts everything back on dispose', async () => {
+    const scene = built(); const M = await load(); const mat = scene.getObjectByName('jungle:tree').material; const before = mat.onBeforeCompile; const key = mat.customProgramCacheKey();
+    const w = M.createJungleWind({ scene, tier: HIGH, reducedMotion: false }); await w.ready;
+    expect(scene.getObjectByName('jungle:tree').material).toBe(mat); expect(mat.onBeforeCompile).not.toBe(before); expect(mat.customProgramCacheKey()).toContain('jungle-sway');
+    w.dispose(); expect(mat.onBeforeCompile).toBe(before); expect(mat.customProgramCacheKey()).toBe(key); expect(scene.getObjectByName('jungle:wind:leaves')).toBeUndefined(); expect(scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined();
+  });
+  it('runs on the walk clock, and the gusts come and go', async () => {
+    const { M, w } = await make(HIGH); const u = w.uniforms; w.update(0.016, 100); expect(u.uWindT.value).toBe(100); const a = u.uWindAmp.value; w.update(0.016, 109); expect(u.uWindT.value).toBe(109);
+    expect(a).toBeGreaterThan(0.2); expect(a).toBeLessThanOrEqual(1);
+    const g = []; for (let t = 0; t < 120; t += 1) g.push(M.gust(t)); expect(Math.min(...g)).toBeGreaterThan(0.2); expect(Math.max(...g)).toBeLessThanOrEqual(1.0001); expect(Math.max(...g) - Math.min(...g)).toBeGreaterThan(0.3);
+    w.dispose();
+  });
+  it('LOW sways at half strength; LITE touches nothing', async () => {
+    const hi = await make(HIGH); hi.w.update(0.016, 50); const lo = await make(LOW); lo.w.update(0.016, 50); expect(lo.w.uniforms.uWindAmp.value).toBeCloseTo(hi.w.uniforms.uWindAmp.value / 2, 6);
+    const lite = await make(LITE); expect(lite.scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined(); expect(lite.scene.getObjectByName('jungle:wind:leaves')).toBeUndefined(); lite.w.update(0.016, 50);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('reduced motion holds one still, gentle lean: the clock never moves and the leaves lie on the ground', async () => {
+    const { M, w } = await make(HIGH, true); const u = w.uniforms;
+    for (const t of [0, 7.5, 300, 4000]) { w.update(0.016, t); expect(u.uWindT.value).toBe(M.STILL_T); expect(u.uWindAmp.value).toBe(M.STILL_AMP); expect(u.uStill.value).toBe(1); }
+    expect(M.STILL_AMP).toBeLessThanOrEqual(0.6); w.dispose();
+  });
+  it('can be switched off for a picture (enable false) and back', async () => {
+    const { w } = await make(HIGH); w.update(0.016, 60); expect(w.uniforms.uWindAmp.value).toBeGreaterThan(0); w.enable(false); expect(w.uniforms.uWindAmp.value).toBe(0); expect(w.leafMesh.visible).toBe(false); w.enable(true); expect(w.leafMesh.visible).toBe(true); w.dispose();
+  });
+  it('adds no collider, light or sound, reads no clock or random number, and uses none of the banned words', async () => {
+    const src = __s19.readFileSync('src/world/junglewind.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune|audio|createOscillator|PointLight|SpotLight|keepClear/);
+    for (const w of ['moonflow', 'great oak', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
+    expect(__s19.readFileSync('src/world/junglestagestory.js', 'utf8')).toContain('createJungleWind');
+  });
+});
+
+// The Jungle lodge, beauty pass: birds and insects (junglewings.js, from the shared nature kit). Two draw calls, at most 4,000 triangles, no collider, no light.
+describe('Jungle birds and insects', () => {
+  const tris = (/** @type {any} */ o) => { let n = 0; o.traverse((/** @type {any} */ m) => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const make = async (/** @type {any} */ tier, reducedMotion = false) => { const M = await import('../src/world/junglewings.js'); const scene = new __s0.Scene(); const w = M.createJungleWings({ scene, tier, reducedMotion }); await w.ready; return { M, scene, w }; };
+  it('places the same birds and insects for the same seed, in one kind for the loose group of three', async () => {
+    const { M, w } = await make('high'); expect(M.birdPlaces()).toEqual(M.birdPlaces()); expect(M.insectPlaces()).toEqual(M.insectPlaces());
+    expect(M.birdPlaces().filter((/** @type {any} */ b) => b.kind === 'songbird')).toHaveLength(3); w.dispose();
+  });
+  it('keeps every bird in the walk, off the lane, the ring, the pool and every collider, 5 to 10 m from the path', async () => {
+    const { M, w } = await make('high'); const P = await import('../src/world/jungleplan.js'); const solid = P.jungleColliders();
+    for (const b of M.birdPlaces().filter((/** @type {any} */ p) => p.kind !== 'soarer')) { expect(M.birdOk(b.x, b.z, solid), `${b.x},${b.z}`).toBe(true); expect(Math.abs(b.x)).toBeLessThanOrEqual(44); expect(Math.abs(b.z)).toBeLessThanOrEqual(38); }
+    for (const b of M.birdPlaces().filter((/** @type {any} */ p) => p.kind === 'songbird')) expect(b.x).toBeGreaterThan(5);
+    expect(M.birdOk(0, 31, solid)).toBe(false); expect(M.birdOk(P.RING.x, P.RING.z, solid)).toBe(false); expect(M.birdOk(P.MOSS_POOL.x, P.MOSS_POOL.z, solid)).toBe(false); w.dispose();
+  });
+  it('sits every insect on a wildflower head of the undergrowth, big enough to see', async () => {
+    const { M, w } = await make('high'); const sites = M.flowerSites(); const ins = M.insectPlaces(sites); expect(ins.length).toBeGreaterThanOrEqual(3);
+    for (const i of ins) { expect(sites.some((/** @type {number[]} */ s) => s[0] === i.x && s[1] === i.y && s[2] === i.z)).toBe(true); expect(i.scale).toBeGreaterThanOrEqual(2.5); } w.dispose();
+  });
+  it('costs at most 4,000 triangles and two draw calls on high, LOW draws about half, LITE none', async () => {
+    const h = await make('high'); const l = await make('low'); const t = await make('lite');
+    const th = tris(h.w.birds.object) + tris(h.w.insects.object); expect(th).toBeGreaterThan(2000); expect(th).toBeLessThanOrEqual(4000); expect(h.scene.children).toHaveLength(2);
+    const tl = tris(l.w.birds.object) + tris(l.w.insects.object); expect(tl).toBeLessThanOrEqual(th * 0.6);
+    expect(t.w.birds).toBeNull(); expect(t.scene.children).toHaveLength(0); expect(() => { t.w.update(1, { x: 0, z: 30 }); t.w.dispose(); }).not.toThrow(); h.w.dispose(); l.w.dispose();
+  });
+  it('reduced motion holds one steady frame', async () => {
+    const { w } = await make('high', true); const read = () => [...w.birds.object.children[0].geometry.attributes.position.array.slice(0, 90)];
+    const first = read(); w.update(10, { x: 0, z: 30 }); w.update(20, { x: 6, z: 29 }); expect(read()).toEqual(first); w.dispose();
+  });
+  it('draws no collider, light or random number, and the story stage hooks it in', () => {
+    const src = __s19.readFileSync('src/world/junglewings.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|PointLight|colliders\.push/);
+    expect(__s19.readFileSync('src/world/junglestagestory.js', 'utf8')).toContain('createJungleWings');
   });
 });

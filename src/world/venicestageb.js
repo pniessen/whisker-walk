@@ -12,11 +12,16 @@ import { drawHouses, drawHouse, drawPalazzi, drawWashing } from './venicehouses.
 import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
-import { createPigeons } from './venicepigeons.js';
+import { createPigeons } from './venicepigeons.js'; import { drawPlanters, createGreenery } from './venicegreen.js'; // the big plants: trees, tubs
 import { createVeniceBirds } from './venicebirds.js';
+import { createVeniceWild } from './venicewild.js'; // the lizards and crabs (the nature kit, stage c)
+import { createVeniceWind, tagWind } from './venicewind.js';
+import { drawBunting } from './venicebunting.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
-import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
-import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
+import { addLight } from './venicelight.js'; // the soft shade at the feet of the walls and under the parasols, laid with the life
+import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
+import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { addUndergrowth } from './veniceundergrowth.js'; import { drawFirstView } from './venicefirstview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -115,24 +120,25 @@ function drawWaterside(/** @type {Kit} */ kit) {
 function drawBoat(/** @type {Kit} */ kit, /** @type {{ x: number, z: number, yaw: number }} */ boat) {
   const { yaw } = boat;
   const at = (/** @type {number} */ u, /** @type {number} */ y) => [boat.x + Math.cos(yaw) * u, y, boat.z - Math.sin(yaw) * u];
+  const rock = (/** @type {THREE.BufferGeometry} */ g) => tagWind(g, { boat: { x: boat.x, z: boat.z, yaw, amount: 1 } }); // the boat rocks about its own centre (venicewind.js)
   const hull = new THREE.Shape([[-2.6, 0.95], [-2.2, 0.42], [-1.5, 0.08], [1.5, 0.08], [2.2, 0.45], [2.55, 1.15], [2.05, 0.7], [1.4, 0.46], [-1.4, 0.44], [-2, 0.6]].map(([u, v]) => new THREE.Vector2(u, v)));
   const body = new THREE.ExtrudeGeometry(hull, { depth: 0.84, bevelEnabled: false }).translate(0, 0, -0.42), p = body.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (1 - 0.86 * Math.min(1, Math.abs(p.getX(i)) / 2.6) ** 3)); // slim to a point at both ends, so it is no black slab end-on
   body.computeVertexNormals();
-  kit.put('boats', body, BLACK, at(0, 0), { yaw });
-  kit.put('boats', new THREE.PlaneGeometry(2.5, 0.6).rotateX(-Math.PI / 2), WOOD, at(0, 0.47), { yaw });
-  kit.put('boats', new THREE.TorusGeometry(0.15, 0.04, 3, 6, Math.PI * 1.4), LEAD, at(2.55, 1.28), { yaw });
-  kit.put('boats', box(0.55, 0.22, 0.5), RED, at(-0.5, 0.56), { yaw });
+  kit.put('wind', rock(body), BLACK, at(0, 0), { yaw });
+  kit.put('wind', rock(new THREE.PlaneGeometry(2.5, 0.6).rotateX(-Math.PI / 2)), WOOD, at(0, 0.47), { yaw });
+  kit.put('wind', rock(new THREE.TorusGeometry(0.15, 0.04, 3, 6, Math.PI * 1.4)), LEAD, at(2.55, 1.28), { yaw });
+  kit.put('wind', rock(box(0.55, 0.22, 0.5)), RED, at(-0.5, 0.56), { yaw });
 }
 
 /** The water bus at the jetty: a broad white and green boat with a windowed cabin and a pointed bow. */
 function drawWaterBus(/** @type {Kit} */ kit) {
   const { x, z } = P.WATERBUS;
-  kit.put('boats', box(5.4, 0.6, 2.1), WHITE, [x, 0.4, z]);
-  kit.put('boats', box(5.5, 0.18, 2.2), GREEN, [x, 0.2, z]);
-  kit.put('boats', new THREE.CylinderGeometry(1.2, 1.2, 0.6, 3), WHITE, [x + 3.3, 0.4, z], { yaw: Math.PI / 2 });
-  kit.put('boats', box(3, 1.2, 1.7), WHITE, [x - 0.4, 1.3, z]);
-  kit.put('boats', box(3.4, 0.14, 2), GREEN, [x - 0.4, 1.97, z]);
+  kit.put('wind', box(5.4, 0.6, 2.1), WHITE, [x, 0.4, z]);
+  kit.put('wind', box(5.5, 0.18, 2.2), GREEN, [x, 0.2, z]);
+  kit.put('wind', new THREE.CylinderGeometry(1.2, 1.2, 0.6, 3), WHITE, [x + 3.3, 0.4, z], { yaw: Math.PI / 2 });
+  kit.put('wind', box(3, 1.2, 1.7), WHITE, [x - 0.4, 1.3, z]);
+  kit.put('wind', box(3.4, 0.14, 2), GREEN, [x - 0.4, 1.97, z]);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) kit.put('trim', new THREE.PlaneGeometry(0.5, 0.55), GLASS, [x - 1.45 + i * 0.7, 1.4, z + s * 0.87], { yaw: s > 0 ? 0 : Math.PI });
   }
@@ -140,22 +146,35 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
-  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
-  const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
+  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
+  const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
+  const birds = createVeniceBirds(ctx), under = addUndergrowth(/** @type {Parameters<typeof addUndergrowth>[0]} */ (ctx)); // the gulls and the swan: venicebirds.js
+  const wild = createVeniceWild(ctx);
+  const wind = createVeniceWind(ctx); // the breeze: the clock of the swaying cloth and boats (venicewind.js)
+  const green = createGreenery(ctx); // the big plants: venicegreen.js
   return {
     ...gondola,
     pigeons,
-    birds,
+    birds, under, wild,
+    wind,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
-      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2])); under.update(args[0], /** @type {{ x: number, z: number } | null} */ (args[2]));
+      wild.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      wind.update(args[0]);
+      green.update(args[1], /** @type {{ x: number, z: number } | null} */ (args[2]));
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
       birds.dispose();
+      wild.dispose();
+      wind.dispose();
+      green.dispose();
       stone?.dispose();
+      light?.dispose();
+      landmark?.dispose(); under.dispose();
     },
   };
 }
@@ -168,19 +187,20 @@ ST.b = Object.freeze({
     drawWaterside(kit);
     drawHouses(kit);
     drawWashing(kit);
+    drawBunting(kit);
     drawPalazzi(kit);
     drawSquare(kit);
-    drawWorkshop(kit);
+    drawWorkshop(kit); drawPlanters(kit);
     for (const boat of P.BOATS) drawBoat(kit, boat);
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
     drawDistance(kit);
-    drawFarSolids(kit, detail);
+    drawFarSolids(kit, detail); drawFirstView(kit, detail);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
     drawFarHaze(scene, reducedMotion, detail);
-    drawLampGlow(scene);
+    drawLampGlow(scene); addGroundTexture(scene, quality);
   },
   colliders: () => [],
 });

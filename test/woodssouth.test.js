@@ -176,8 +176,8 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Woods, as test/budget.test.js counts it
-    expect(built.triangles).toBe(78065); // 2026-12-22, shared trees: 69,379 -> 78,065 (+12.5 percent: the Woods' 71 trees are leafier) // 68,810 before the Woods beauty round (+569, woodsbeauty.js)
-    expect(off).toEqual({ meshes: 182, casters: 152, triangles: 78065 });
+    expect(built.triangles).toBe(79372); // 2026-12-22, merging main into the shared trees: 70,778 -> 79,372 (+8,594: the Woods' 71 trees are leafier) // +200 the wind pass's falling leaves (woodswind.js), one mesh; 68,810 before the Woods beauty round (+569, woodsbeauty.js), +594 for the ground's stones and pebbles (woodsgroundkit.js), +605 for the landmark pass (woodslandmark.js: the Great Oak and the fallen log rebuilt)
+    expect(off).toEqual({ meshes: 184, casters: 152, triangles: 79372 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const band = (scene) => trianglesOf(scene.children.find((c) => c.name === 'horizonBand'));

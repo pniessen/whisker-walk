@@ -7,12 +7,13 @@ import * as P from './fjordharbourplan.js';
 import * as K from './hollowkit.js';
 import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
-import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js';
+import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js'; import { drawLandmark, settleLandmark } from './fjordlandmark.js'; import { createFjordWater, addWater } from './fjordwater.js';
 import { drawGround } from './fjordground.js';
-import { drawFjordTrees, withFjordTrees } from './fjordtrees.js';
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { withFjordWild } from './fjordwild.js'; import { drawCorners, withCorners } from './fjordcorners.js'; import { drawFjordUndergrowth, withFjordUndergrowth } from './fjordundergrowth.js';
 
 /** The trees of the world now standing (drawn with the place, moved by its life). */
-let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
+let ug = /** @type {ReturnType<typeof drawFjordUndergrowth> | null} */ (null); let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null); let corners = /** @type {ReturnType<typeof drawCorners> | null} */ (null);
+let fjordWater = /** @type {ReturnType<typeof createFjordWater> | null} */ (null); // (and the water's dressing)
 
 const WOOD = 0x7a5a3a, DECK = 0x8a6a48, SLATE = 0x3d4452, WARM = 0xffd27a, ROCK = P.LOOK.rock, SHADE = P.LOOK.rockShade;
 const PAINT = /** @type {Record<string, number>} */ ({ ochre: 0xd6a54a, paleblue: 0x8fb0d4, barnred: 0xa94a3c, palegreen: 0x9cc08a });
@@ -104,7 +105,7 @@ function drawEast(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 function drawScatter(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   P.shoreChain().forEach((c, i) => {
     if (i % 2 || Math.abs(c.x) < 2.6 && c.z > 40) return; // none under the jetty's deck
-    kit.put('shore', M.paint, K.paint(K.blob(c.x, 0.05, c.z, 0.85, 301 + (i % 7), { detail: 0, squash: 0.55 }), i % 4 ? 0x6f7784 : 0x7b8390, hash01(c.x, c.z, 302) - 0.5));
+    kit.put('shore', M.paint, K.paint(K.blob(c.x, 0.02, c.z, 0.6 + 0.7 * hash01(c.z, c.x, 303), 301 + (i % 7), { detail: 0, squash: 0.4 + 0.3 * hash01(c.x, c.z, 304) }), i % 4 ? 0x6f7784 : 0x7b8390, hash01(c.x, c.z, 302) - 0.5));
   });
   for (const s of P.shoreStones()) kit.put('shore', M.paint, K.paint(K.blob(s.x, 0.15, s.z, 0.5 * s.s, 311, { detail: 1, squash: 0.7 }), 0x8a8a82, s.s));
   for (const t of P.grassTufts()) {
@@ -120,12 +121,11 @@ ST.b = Object.freeze({
     drawJetty(kit, M);
     drawShelf(kit, M);
     drawEast(kit, M);
-    drawScatter(kit, M);
-    addKit(scene, kit);
+    drawScatter(kit, M);    addKit(scene, kit);
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
-    drawRockBark(scene);
-    trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } });
+    drawRockBark(scene); drawLandmark(scene);
+    trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); ug = drawFjordUndergrowth(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); fjordWater = createFjordWater({ scene, tier, reducedMotion: !!water?.reducedMotion }); corners = drawCorners(scene, tier, water);
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordTrees(settleRockBark(createFjordLife(ctx), ctx), trees),
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordWild(withCorners(withFjordUndergrowth(withFjordTrees(addWater(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), fjordWater), trees), ug), corners), ctx),
 });

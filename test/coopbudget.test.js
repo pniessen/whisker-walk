@@ -124,13 +124,14 @@ const SIMPLE = heaviestCat({ simple: true });
 // name, builder, then the ceilings for place + both cats: triangles, meshes, casters
 const SCENES = [
   // 2026-12-22, shared trees (leafy crowns, real trunks): triangle ceilings below raised to the measured value plus about 100 (each under 1.05x), meshes and casters unchanged: neighborhood 70,350 -> 71,500, fair 99,950 -> 100,100, woods 100,270 -> 104,900, river 94,990 -> 99,200, pines 98,800 -> 100,700, den 45,400 -> 45,500, farm 86,470 -> 89,700, gorge 97,900 -> 99,300, park 62,200 -> 64,100
+  // 2026-12-22, merging main into the shared trees (main's beauty passes + the leafier trees, each measured + about 100 and under main's row + the trees' own growth): woods 104,900 -> 106,200 (106,056), river 99,200 -> 99,400 (99,325), moor 95,350 -> 96,200 (96,110), pines 100,700 -> 101,100 (100,981), park 66,260 -> 66,500 (66,363)
   ['neighborhood', buildNeighborhood, 71500, 534, 454],
   ['docks', buildDocks, 108750, 665, 559],
   ['fair', buildFair, 100100, 296, 226],
-  ['woods', buildWoods, 104900, 308, 273],
-  ['river', buildRiver, 99200, 296, 254],
-  ['moor', buildMoor, 95350, 207, 162],
-  ['pines', buildPines, 100700, 244, 186],
+  ['woods', buildWoods, 106200, 308, 273],
+  ['river', buildRiver, 99400, 296, 254],
+  ['moor', buildMoor, 96200, 207, 162],
+  ['pines', buildPines, 101100, 244, 186],
   ['den', buildDen, 45500, 420, 297], // the hidden cat flap (world/denflap.js) added about 230 triangles and a few meshes
   ['farm', buildFarm, 89700, 371, 297], // 84850 -> 86470: the Farm look pass wheat ears (+1,625 net; measured 86,462); 84300 -> 84850: the FRM-3 ground wear (flat sheets in farmCrops, 0 meshes), measured 84,815; 84,281 with the hayloft door run's three more posts, hay stack and door ledge (skill trials slice 2 keyed rewards); 84,061 with the paddock fence run's five posts and the egg's nest (skill trials slice 2); 83,940 before
   ['market', buildMarket, 77940, 267, 148],
@@ -138,8 +139,8 @@ const SCENES = [
   ['roofs', buildRoofs, 67900, 238, 183], // ceiling 67,250 -> 67,900 for ROF-4's string lights (+616 triangles, +1 mesh, 67,773 measured now; still under the place's own 70,000); 64,019 / 226 / 174 measured earlier: the whole scene (no zone culling) with both dressed cats, under the 70,000 of the place alone,
   ['house', buildHouse, 102100, 514, 382], // the whole scene, every level's detail and stand-in at once: the worst spot (drawn set) is test/coopm5house.test.js's,
   ['lighthouse', buildLighthouse, 81500, 172, 125], // 80,912 / 168 / 121 measured: the whole scene with both dressed cats
-  ['park', buildPark, 64100, 297, 247], // 296 -> 297 meshes on purpose for the PRK-3 water glints (parkglint.js: one merged additive noCast mesh of 50 two-triangle diamonds, +100 triangles, no caster; no honest fold: the dapple mesh is still and absent on the low tier, both pinned by tests, while the glints twinkle on every tier); before that raised on purpose from 60,560 / 295 for the PRK-2 leaf-light dapples (parkdapple.js: one flat noCast mesh of ~120 small fans of eight, ~1,000 triangles, no caster): about 62,100 / 296 measured; 60,553 / 295 with the Sure Claws drey (trials-rewards: one merged mesh, +48 triangles over main's 60,505); 60,505 / 294 / 247 with the squirrels' drey in the oak (skill trials slice 2: its bowl and glint are two more meshes); 60,450 / 293 / 246 before; 60,387 since the Sure Claws seat wall (skill trials slice 1); 60,211 (54,898 before the Park beauty round) / 288 / 241 measured: the whole scene with both dressed cats
-  ['seaside', buildSeaside, 60900, 185, 141], // 60,841 (57,777 before the Seaside beauty round) / 181 / 137 measured: the whole scene with both dressed cats
+  ['park', buildPark, 66500, 299, 247], // 12-22: 66,260 with the rock-and-bark trunks on top (65,607 measured +1%). 299 meshes: +2 for the Park's new passes. 12-22: 64,950 for the Park's stone, ground and water passes (64,307 measured +1%). 296 -> 297 meshes on purpose for the PRK-3 water glints (parkglint.js: one merged additive noCast mesh of 50 two-triangle diamonds, +100 triangles, no caster; no honest fold: the dapple mesh is still and absent on the low tier, both pinned by tests, while the glints twinkle on every tier); before that raised on purpose from 60,560 / 295 for the PRK-2 leaf-light dapples (parkdapple.js: one flat noCast mesh of ~120 small fans of eight, ~1,000 triangles, no caster): about 62,100 / 296 measured; 60,553 / 295 with the Sure Claws drey (trials-rewards: one merged mesh, +48 triangles over main's 60,505); 60,505 / 294 / 247 with the squirrels' drey in the oak (skill trials slice 2: its bowl and glint are two more meshes); 60,450 / 293 / 246 before; 60,387 since the Sure Claws seat wall (skill trials slice 1); 60,211 (54,898 before the Park beauty round) / 288 / 241 measured: the whole scene with both dressed cats
+  ['seaside', buildSeaside, 62300, 185, 141], // 12-22: 62,300 for the Seaside's ground-texture and landmark passes (61,683 measured +1%). 60,841 (57,777 before the Seaside beauty round) / 181 / 137 measured: the whole scene with both dressed cats
   ['greenhouse', buildGreenhouse, 86600, 187, 117], // 86,538 / 183 / 113 measured: the whole scene with both dressed cats; beauty pass 2 (2026-11-28) raised the row on purpose from 85,350 (was 85,267 measured): +1,271 for flower beds on both paths, big blooms in the pots, kitchen bed, hedge borders and hall, motes in the shafts, drip rings and lamp halos, paid in part by dropping the unseen end faces of the glass house's ribs (-1,740)
   ['treehouse', buildTreehouse, 85110, 119, 111], // 85,063 / 115 / 107 measured: the whole scene with both dressed cats (beauty round four 2026-11-28: +1,778 for hoods, boxes, bridge wear, rugs, cushions, plates, chimes, moss; was 83,450 / 83,285 measured)
   ['jungle', buildJungle, 78700, 121, 113], // beauty pass 2 (2026-11-28): 76,650 -> 78,700 on purpose (78,604 measured, +2,026 over pass 1; meshes and casters unchanged); was 76,578 / 117 / 109 measured: the whole scene with both dressed cats
@@ -147,7 +148,7 @@ const SCENES = [
   ['crystal', buildCrystal, 46850, 126, 111], // 46,782 / 122 / 107 measured: the whole scene with both dressed cats
   ['reef', buildReef, 72557, 136, 111], // 72,507 / 132 / 107 measured: the whole scene (all three lazy stages loaded) with both dressed cats; over the 70,000 soft couch line by 2,507 (place alone 45,823)
   ['moon', buildMoon, 66700, 141, 118], // 63,500 / 134 / 112 measured: the whole scene (all stages loaded) with both dressed cats, under the 70,000 of the place alone
-  ['venice', buildVenice, 84000, 142, 123], // 82,512 / 141 / 119 measured (far-view pass: +2,070 triangles, +1 mesh (the haze, a see-through one); caps raised 81000 to 84000 and 140 to 142): the whole scene with both dressed cats (the gondola is the place's life, not counted here)
+  ['venice', buildVenice, 85500, 143, 123], // 84,659 / 143 measured (2026-12-22, far view and ground texture together, each approved: +1%, inside 1.25 x the 81,000 / 140 of 12-21): the whole scene with both dressed cats (the gondola is the place's life, not counted here)
 ];
 
 const markScene = (withPuff = false) => {

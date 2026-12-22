@@ -17,7 +17,11 @@
 import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
-import { createGrowLife } from './gardengrow.js';
+import { createGrowLife } from './gardengrow.js'; import { addFarView } from './gardenfar.js'; // the far ridges, clouds and cloud shadows
+import { buildFountain } from './gardenfountain.js';
+import { makeGardenWater } from './gardenwater.js';
+import { paintGardenGround, withGardenGround } from './gardenground.js';
+import { addRockAndBark } from './gardenrockbark.js'; // the weathering painted on the walls, trees, gate and fountain (one mesh, in the life so the tier reaches it)
 
 // ---------------------------------------------------------------------------
 // THE PLAN: the garden's facts as data (the den's flap, its twin, lives in denflap.js). Pure, so the tests read them.
@@ -105,7 +109,6 @@ const WALL = GARDEN_WALL;
 const WALL_H = 2.8;
 const KERB_H = 0.45;
 const BRICK = 0xa8745c;
-const MOSS = 0x6f8f4e;
 
 // Where the toadstools ring (north-east corner), and the garden's fixed solid things, as data so the tests and
 // the cats read the same circles the meshes are drawn from.
@@ -158,11 +161,7 @@ function walls(/** @type {THREE.Scene} */ scene) {
     cap.position.set(x, WALL_H + 0.06, z);
     scene.add(cap);
   }
-  for (let i = 0; i < 7; i++) {
-    const m = box(1.2 + (i % 3) * 0.5, 0.5, 0.05, MOSS);
-    m.position.set(-8 + i * 2.6, 0.5 + (i % 2) * 0.9, -WALL + 0.23);
-    scene.add(m);
-  }
+  // (the moss and weathering are painted by gardenrockbark.js, added by the life)
   // the low south kerb: stone, knee-high, nothing the camera can mind
   const kerb = box(WALL * 2, KERB_H, 0.4, 0xa8a090);
   kerb.position.set(0, KERB_H / 2, WALL);
@@ -230,27 +229,7 @@ function roseArch(/** @type {{ x: number, z: number, rot: number }} */ a) {
   return g;
 }
 
-function fountain() {
-  const g = new THREE.Group();
-  const basin = cyl(FOUNTAIN.r, FOUNTAIN.r + 0.1, 0.5, 0xa8a8a0, 12);
-  basin.position.y = 0.25;
-  g.add(basin);
-  // the water: a flat disc (no water surface, no `waters` record)
-  const water = cyl(FOUNTAIN.r - 0.18, FOUNTAIN.r - 0.18, 0.02, 0x7fc4d8, 12, { emissive: 0x2a5a6a, transparent: true, opacity: 0.85 });
-  water.position.y = 0.46;
-  g.add(water);
-  const pillar = cyl(0.16, 0.24, 0.9, 0xb8b4a8, 8);
-  pillar.position.y = 0.9;
-  g.add(pillar);
-  const bowl = cyl(0.5, 0.2, 0.18, 0xb8b4a8, 10);
-  bowl.position.y = 1.35;
-  g.add(bowl);
-  const jet = cyl(0.03, 0.05, 0.4, 0xcfeef6, 5, { transparent: true, opacity: 0.7, emissive: 0x4a7a8a });
-  jet.position.y = 1.62;
-  g.add(jet);
-  g.position.set(FOUNTAIN.x, 0, FOUNTAIN.z);
-  return g;
-}
+const fountain = () => { const g = buildFountain(FOUNTAIN.r); g.position.set(FOUNTAIN.x, 0, FOUNTAIN.z); return g; }; // the rebuilt fountain (gardenfountain.js); its playing water is the life's (gardenwater.js)
 
 function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @type {object | null | undefined} */ wind) {
   const tree = b.tree(t.x, t.z, t.s, { wind });
@@ -331,16 +310,10 @@ function toadstools() {
   return g;
 }
 
-function paths(/** @type {THREE.Scene} */ scene) {
-  const stone = 0xcdbf9e;
-  const strip = (/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ z) => { const m = box(w, 0.03, d, stone); m.position.set(x, 0.015, z); scene.add(m); };
-  strip(1.4, WALL * 2 - 0.2, 0, 0);          // north-south, gate to kerb
-  strip(WALL * 2 - 0.2, 1.4, 0, 0);          // east-west
-  const ringPath = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.6, 18), mat(stone));
-  ringPath.rotation.x = -Math.PI / 2;
-  ringPath.position.y = 0.025;
-  scene.add(ringPath);
-}
+// The gravel paths (north-south, east-west, and the ring round the fountain) are painted into the lawn itself (gardenground.js), not laid on it as flat sheets.
+/** The plan the painted ground reads (its own data stays here). */
+const GROUND_PLAN = Object.freeze({ colliders: GARDEN_COLLIDERS, beds: BEDS, trees: TREES, ring: RING, fountain: FOUNTAIN, bench: BENCH, wall: WALL, half: GARDEN_BOUND });
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintGardenGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
 
 // A flat bit of the garden's own flap, low in the west wall under a curtain of ivy, so there is a way back
 // to see: a small round-topped door and a lantern-glow above it.
@@ -377,16 +350,20 @@ function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type
   return pts;
 }
 
-/** @param {{ scene: THREE.Scene, progression?: Parameters<typeof createGrowLife>[0]['progression'], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
   const dusk = !!ctx.dusk;
-  const sparkles = pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
-  scene.add(sparkles);
+  // the fountain plays (veils, jet, rings, a damp band on the paving): the walk gives its tier. The little square sparkles stay only where no tier is given (they were the old fountain's water)
+  const water = ctx.tier === undefined ? null : makeGardenWater({ seed: 0x6a2d, x: FOUNTAIN.x, z: FOUNTAIN.z, r: FOUNTAIN.r, tier: ctx.tier, reducedMotion: still });
+  if (water) scene.add(water.object);
+  const sparkles = water ? null : pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
+  if (sparkles) scene.add(sparkles);
   const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
+  const rockbark = addRockAndBark(sparkles ?? water?.object ?? scene, /** @type {Parameters<typeof addRockAndBark>[1]} */ (ctx.tier)); // a child of the sparkles (or of the water that replaced them), so the scene still holds one child for them (and a second at dusk)
   // the beds she plants (gardengrow.js): only on a real walk, where the walk hands the life its progression
   const grow = ctx.progression ? createGrowLife({ scene, progression: ctx.progression, beds: BEDS, bowl: { x: FOUNTAIN.x, y: 1.45, z: FOUNTAIN.z }, dusk, reducedMotion: still }) : null;
   const place = (/** @type {THREE.Points} */ pts, /** @type {number} */ n, /** @type {(i: number, a: Float32Array) => void} */ fn) => {
@@ -395,7 +372,7 @@ export function createGardenLife(ctx) {
     pts.geometry.attributes.position.needsUpdate = true;
   };
   const move = (/** @type {number} */ t) => {
-    place(sparkles, 14, (/** @type {number} */ i, /** @type {Float32Array} */ a) => {
+    if (sparkles) place(sparkles, 14, (/** @type {number} */ i, /** @type {Float32Array} */ a) => {
       const ph = i * 0.9 + (still ? 0 : t * 0.7);
       a[i * 3] = FOUNTAIN.x + Math.cos(i * 2.4) * (0.5 + 0.5 * Math.sin(ph) ** 2) * 1.2;
       a[i * 3 + 1] = 0.7 + ((ph * 0.35) % 1) * 1.1;
@@ -419,6 +396,7 @@ export function createGardenLife(ctx) {
   return {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ pos) {
       move(t);
+      water?.update(t);
       grow?.update(dt, t, pos);
       if (!hopped && pos && inFlap(GARDEN_FLAP, pos.x, pos.z)) {
         hopped = true;
@@ -429,6 +407,8 @@ export function createGardenLife(ctx) {
     interact: () => grow?.interact(),
     dispose() {
       grow?.dispose();
+      if (water) { scene.remove(water.object); water.dispose(); }
+      rockbark.dispose();
       for (const p of [sparkles, flies]) {
         if (!p) continue;
         scene.remove(p);
@@ -443,10 +423,12 @@ export function createGardenLife(ctx) {
 export function build(scene, { wind } = {}) {
   b.applySky(scene, SKY.top, SKY.horizon);
   const lawn = b.ground(WALL * 2 + 2, 0x6fa052, { surface: 'grass' });
+  lawn.name = 'garden:ground';
   scene.add(lawn);
+  const paint = paintGardenGround(scene, GROUND_PLAN); // the lawn's painted floor, paths and all (gardenground.js)
+  if (paint) painted.set(scene, paint);
   walls(scene);
   gate(scene);
-  paths(scene);
   flapBack(scene);
   outside(scene, wind);
   scene.add(fountain());
@@ -480,6 +462,6 @@ export function build(scene, { wind } = {}) {
     skyDusk: SKY_DUSK,
     // her other cats, resting here today: game/walkprops.js builds them with dencats.js
     hideaway: (/** @type {Parameters<typeof hideawayCats>[0]} */ state, /** @type {Parameters<typeof hideawayCats>[1]} */ catalog, ymd = ymdOf()) => hideawayPlan(hideawayCats(state, catalog), ymd),
-    life: (/** @type {Parameters<typeof createGardenLife>[0]} */ ctx) => createGardenLife({ ...ctx, scene: ctx?.scene ?? scene }),
+    life: (/** @type {Parameters<typeof createGardenLife>[0] & { tier?: unknown }} */ ctx) => { const s = ctx?.scene ?? scene; return addFarView(withGardenGround(createGardenLife({ ...ctx, scene: s }), { scene: s, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }, painted.get(s) ?? null, GROUND_PLAN), { ...ctx, scene: s, tier: /** @type {Parameters<typeof addFarView>[1]['tier']} */ (ctx?.tier) }); },
   };
 }

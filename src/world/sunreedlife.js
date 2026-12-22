@@ -13,7 +13,11 @@ import * as L from './pyramidslifeplan.js';
 import * as M from './sunreedlifemove.js';
 import { sandY } from './pyramidsplan.js';
 import { createSunreedWing } from './sunreedwing.js';
+import { createSunreedWater } from './sunreedwater.js';
+import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
+import { addSunreedBuilt } from './sunreedbuilt.js';
+import { createSunreedWind } from './sunreedwind.js'; // the wind-and-motion pass: cloth and tall reeds
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -38,6 +42,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   const group = new THREE.Group();
   group.name = 'sunreed:life';
   scene.add(group);
+  const rock = createSunreedRock(ctx); // the rock-and-bark beauty pass (sunreedrock.js): null on a LITE tier
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
   const geos = { mishmish: catBody(0xd98a3c, 0xf2dcb8), potter: catBody(0x7a6a5a, 0xe6d8c0), baker: catBody(0xe8dcc4, 0xfaf3e4), mouse: mouseBody(), hoopoe: hoopoeBody(), duck: duckBody() };
@@ -58,6 +63,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   add('baker', 'bakers-cat', 'village', L.VILLAGE_CATS[1], 0, 0, 1, 2);
 
   const wings = createSunreedWing({ scene, reducedMotion: still, tier: ctx.tier }); // the egret, the kite and the butterflies (sunreedwing.js): their own two draws, beside the group
+  const water = createSunreedWater({ scene, reducedMotion: still, tier: ctx.tier }); // the river's ruffles and the bank's damp (sunreedwater.js): two draws
 
   const pose = { x: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
@@ -69,8 +75,9 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
     frames++;
-    wings.update(T, cat);
+    wings.update(T, cat); water.update(T, cat);
     palmsDrawn.update(_t, cat);
+    breeze.update(_t, cat);
     for (const k of Object.keys(noticed)) noticed[k] = 0;
     for (const f of folk) {
       const led = f.kind === 'mouse' ? family?.[f.phase] : undefined;
@@ -105,12 +112,14 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (cones) { scene.remove(cones); /** @type {THREE.Mesh} */ (cones).geometry.dispose(); }
     scene.add(palmsDrawn.object);
   }
+  const builtDrawn = addSunreedBuilt(scene, ctx.tier); // the wall, granaries, stalls and monuments (sunreedbuilt.js): they replace the plain ones
+  const breeze = createSunreedWind({ scene, reducedMotion: still, tier: ctx.tier });
   update(0, 0, undefined); // the first frame is already drawn
 
   return {
     update,
     group,
-    wings,
+    wings, water,
     /** The story's call: the three mice (mother first) stand where it says, or null gives them back to their rounds. */
     setFamily(/** @type {readonly { x: number, z: number, yaw: number }[] | null} */ spots) { family = spots; },
     /** What the last frame shows (a test and the picture sheet read it): how strongly each kind has noticed the cat, and the frame count. */
@@ -118,10 +127,13 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     dispose() {
       if (disposed) return;
       disposed = true;
-      wings.dispose();
+      wings.dispose(); water.dispose();
       scene.remove(group);
+      rock?.dispose();
+      breeze.dispose();
       scene.remove(palmsDrawn.object);
       palmsDrawn.dispose();
+      builtDrawn.dispose();
       for (const g of Object.values(geos)) g.dispose();
       mat.dispose();
     },

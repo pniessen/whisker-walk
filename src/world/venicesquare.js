@@ -3,6 +3,7 @@
 // emblems are cats, and no real building, artwork or brand is copied. No canvas, no Math.random.
 import * as THREE from 'three';
 import * as P from './veniceplan.js';
+import { pennant, flagHang, tagWind } from './venicewind.js';
 import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, BLUE, LAMPLIT, SIDES, box, cyl, on, arch, peak } from './venicekit.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
@@ -66,7 +67,7 @@ function drawTower(/** @type {Kit} */ kit) {
   kit.put('tower', box(s + 0.6, 0.7, s + 0.6), STONE, [x, 0.35, z]);
   kit.put('tower', box(s, shaft, s), BRICK, [x, shaft / 2, z]);
   for (const yaw of SIDES) {
-    for (const u of [-h + 0.14, -0.6, 0.6, h - 0.14]) kit.put('tower', box(0.28, shaft - 0.7, 0.14), BRICK, on(x, shaft / 2 + 0.35, z, yaw, h + 0.05, u), { yaw, tone: 1.4 });
+    for (const u of [-0.6, 0.6]) kit.put('tower', box(0.28, shaft - 0.7, 0.14), BRICK, on(x, shaft / 2 + 0.35, z, yaw, h + 0.05, u), { yaw, tone: 1.4 });
     for (const u of [-1.08, 0, 1.08]) ring(kit, 'tower', 0xc87a5c, on(x, shaft - 1.1, z, yaw, h + 0.07, u), yaw, 0.38, 0.5, 0.09);
     for (const y of [5.4, 8, 10.4]) arch(kit, GLASS, on(x, y, z, yaw, h + 0.02), yaw, 0.28, 0.75);
     // the belfry: dark inside, three arches on slim columns
@@ -287,12 +288,10 @@ function drawMasts(/** @type {Kit} */ kit) {
     kit.put('column', cyl(0.24, 0.34, 0.55, 8), LEAD, [m.x, 0.27, m.z]);
     kit.put('poles', cyl(0.04, 0.07, 5.2, 6), DARKSTONE, [m.x, 3.1, m.z]);
     kit.put('poles', new THREE.SphereGeometry(0.13, 6, 4), GOLD, [m.x, 5.78, m.z]);
-    const flag = new THREE.Shape([[0, 0], [1.9, -0.12], [1.35, -0.4], [1.9, -0.7], [0, -0.9]].map(([u, v]) => new THREE.Vector2(u, v)));
     const hex = [RED, GOLD, BLUE][i % 3];
     for (const yaw of [0, Math.PI]) {
-      const g = new THREE.ShapeGeometry(flag);
-      if (yaw) g.rotateY(Math.PI).translate(1.9, 0, 0); // the back of the same cloth
-      kit.put('trim', g, hex, [m.x + 0.05, 5.6, m.z]);
+      const g = tagWind(pennant(!!yaw), { sway: flagHang, flag: true }); // ripples in the breeze (venicewind.js)
+      kit.put('wind', g, hex, [m.x + 0.05, 5.6, m.z]);
     }
   }
 }

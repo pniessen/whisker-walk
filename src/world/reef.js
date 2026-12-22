@@ -59,7 +59,7 @@ export function build(scene, opts) {
     scene.add(K.drawGround());
     const M = K.reefMaterials();
     const kit = K.createKit('reef');
-    K.drawSpawn(kit, M);
+    K.drawSpawn(kit, M); ST.story.drawArch(kit, M, { low: opts?.water?.quality?.name === 'low' });
     K.drawCoral(kit, M);
     K.drawPebbles(kit, M);
     K.drawSeabedLife(kit, M); // round 6: seagrass, starfish and sea urchins
@@ -77,7 +77,7 @@ export function build(scene, opts) {
     const kelp = K.drawKelp();
     scene.add(kelp);
     scene.add(drawTufts(kelp.material.userData.kelpTime)); // seabed decor: seagrass and anemone tufts, one InstancedMesh on the kelp's own sway
-    scene.add(drawDecor(M)); // seabed decor: fans, heads, sponges, arches, urchins, stars, shells, pebbles, rock piles, driftwood and ripples, one merged mesh
+    scene.add(drawDecor(M, kelp.material.userData.kelpTime)); // seabed decor: fans, heads, sponges, arches, urchins, stars, shells, pebbles, rock piles, driftwood and ripples, one merged mesh
     scene.add(drawSpires()); // the tall coral spires: one InstancedMesh (R5)
     for (const m of drawFindMarks()) scene.add(m); // the oyster, the seahorse and the chest (milestone R3)
     scene.add(drawBubbleColumns()); // the two floating golden mice's columns

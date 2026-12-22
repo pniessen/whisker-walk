@@ -1,0 +1,138 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Red Rock Desert slice 4: the story, from the cat's eye</title>
+<style>
+  html,body{margin:0;overflow:hidden;background:#000}
+  #line{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);width:88%;max-width:640px;box-sizing:border-box;padding:10px 14px;border-radius:14px;background:rgba(255,248,232,.92);font:600 15px/1.35 system-ui,sans-serif;color:#3a2a1c;text-align:center;display:none}
+  #press{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:#f6c04a;font:700 15px system-ui,sans-serif;color:#3a2a1c;display:none}
+</style>
+<div id="line"></div><div id="press"></div>
+<!-- Red Rock Desert slice 4 (the story): the REAL story module (src/placestory/redrockdesert/) run on the built place with its life, drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js),
+     one frame per picture. The page plays the cat through the story the way a young reader would (follow the guide, walk to the goal, press where the prompt says) up to each picture's step. The words on the screen are the
+     lines the story really says, and the yellow chip is the press prompt it really offers. Driven by tools/verify/redrockdesert-story-shot.mjs: window.__shot(name), window.__stats(). No post effects or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRedrockdesertStages } from '/src/world/redrockdesertstages.js';
+  import { build } from '/src/world/redrockdesert.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { LOOK } from '/src/world/redrockdesertplan.js';
+  import { start } from '/src/placestory/redrockdesert/index.js';
+  import * as SP from '/src/placestory/redrockdesert/spots.js';
+  import { BEAT, routeLength, routePoint } from '/src/placestory/redrockdesert/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRedrockdesertStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ scene, reducedMotion: false });
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: { ...area, skyDusk: { top: LOOK.top, horizon: LOOK.horizon } } });
+  scene.fog.near = 70; scene.fog.far = 240;
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const lineEl = document.getElementById('line'), pressEl = document.getElementById('press');
+  let lastLine = '';
+  const host = {
+    place: 'redrockdesert', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5,
+    session: { fx: { burst() {} }, areaLife: life }, walk: { audio: { chime() {}, trill() {}, findChime() {}, peep() {} }, camera }, ground: { y: () => 0 },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; }, say: (t) => { lastLine = t; }, addCollider() {}, addItem: () => true, removeItem() {}, holding: () => null,
+    advance: () => false, finish: () => false, part: () => false, rank: () => false, setFlags: () => false, keep: () => false, best: () => false, time: () => false, setSlot: () => false,
+  };
+  const story = start(host);
+  lastLine = lastLine || '';
+  const at = (p) => cat.position.set(p.x, 0, p.z);
+  const tick = (dt = 0.1) => { life.update(dt, 0, { x: cat.position.x, z: cat.position.z }); story.update(dt, 0, cat.position); };
+  const frames = (secs) => { for (let i = 0; i < secs / 0.1; i++) tick(); };
+  const press = () => { const t = story.prompt(cat.position); if (t) story.interact(); return t; };
+  const yawOf = (from, to) => (Math.atan2(-(to.x - from.x), -(to.z - from.z)) * 180) / Math.PI;
+  const follow = (who, end, until) => { for (let i = 0; i < 6000 && story.state.guideDone !== true && story.beat === until; i++) { const p = story.state[who]; at({ x: p.x + 0.8, z: p.z }); tick(); } at(end); tick(); };
+  /** the cat does what the current step asks, once, and the story goes on to the next */
+  const doStep = () => {
+    const b = story.beat;
+    if (b === BEAT.MEET) { at({ x: SP.MOSEY_HOME.x - 1.5, z: SP.MOSEY_HOME.z }); tick(); press(); }
+    else if (b === BEAT.TO_POOL) follow('mosey', SP.POOL_SPOT, b);
+    else if (b === BEAT.EMPTY) { at(SP.POOL_SPOT); tick(); press(); frames(5); }
+    else if (b === BEAT.SKITTER) follow('skitter', SP.HEAD_SPOT, b);
+    else if (b === BEAT.SHELTER) { at(SP.SHADE); tick(); press(); }
+    else if (b === BEAT.RAIN) { at(SP.SHADE); for (let i = 0; i < 400 && story.beat === BEAT.RAIN; i++) tick(); }
+    else if (b === BEAT.BOW) { at(SP.SHADE); frames(SP.BOW_S + 2); }
+    else if (b === BEAT.RUN) { at(SP.HEAD_SPOT); tick(); const len = routeLength(SP.BANK); for (let i = 0; i < 4000 && story.beat === BEAT.RUN; i++) { const k = story.state.frontS / story.state.frontTotal; at(routePoint(SP.BANK, Math.min(1, k + 0.02) * len)); tick(); } }
+    else if (b === BEAT.SPLASH) { at(SP.POOL_SPOT); tick(); press(); }
+    else if (b === BEAT.GAP) follow('skitter', SP.LANDING, b);
+    else if (b === BEAT.RUSK) { const p = story.state.rusk; at({ x: p.x - 1.2, z: p.z }); tick(); press(); }
+    else if (b === BEAT.WREN) { follow('rusk', SP.WREN, b); press(); }
+    else if (b === BEAT.PEEK) { follow('rusk', SP.PEEK_SPOT, b); press(); frames(5); }
+    else if (b === BEAT.POTHOLE) { follow('rusk', SP.POTHOLE_SPOT, b); press(); frames(SP.SIT_POTHOLE_S + 2); }
+    else if (b === BEAT.FRAME) { at(SP.FRAME_SPOT); tick(); press(); }
+    else if (b === BEAT.SUN) { at(SP.FRAME_SPOT); frames(SP.SUNSET_S + 4); }
+    else tick();
+  };
+  const advanceTo = (beat) => { for (let i = 0; i < 40 && story.beat < beat; i++) doStep(); };
+
+  // [the step it opens at, then what to do: cat spot (or null: where the cat is), view yaw (a point to look at, or degrees), seconds to run, press first]
+  const N = 0;
+  const SHOTS = {
+    '01-meet': [BEAT.MEET, { x: 16.9, z: 28.2 }, SP.MOSEY_HOME, 1, false],
+    '02-walk-with-mosey': [BEAT.TO_POOL, 'follow', 90, 10, false],
+    '03-dry-pool': [BEAT.EMPTY, SP.POOL_SPOT, { x: -27, z: 17.5 }, 1, false],
+    '04-skitter': [BEAT.SKITTER, { x: 2.5, z: 18 }, { x: 0, z: 8 }, 1, false],
+    '05-shade-prompt': [BEAT.SHELTER, SP.SHADE, N - 10, 1, false],
+    '06-far-shower': [BEAT.RAIN, SP.SHADE, N - 10, 8, false],
+    '07-rainbow': [BEAT.BOW, SP.SHADE, N - 10, 1, false],
+    '08-run-starts': [BEAT.RUN, SP.HEAD_SPOT, { x: 20, z: -14 }, 3, false],
+    '09-run-the-bank': [BEAT.RUN, 'bank', { x: -5, z: 6 }, 10, false],
+    '10-full-pool': [BEAT.SPLASH, SP.POOL_SPOT, { x: -27, z: 17.5 }, 4, false],
+    '11-long-shadows': [BEAT.GAP, { x: 28.4, z: -33 }, { x: 28, z: -46 }, 4, false],
+    '12-rusk': [BEAT.RUSK, { x: 22.3, z: -51.2 }, SP.RUSK_AT, 1, false],
+    '13-wren-and-rusk': [BEAT.WREN, SP.WREN, { x: -12, z: -72 }, 1, false],
+    '14-little-window': [BEAT.PEEK, { x: SP.PEEK_SPOT.x, z: SP.PEEK_SPOT.z + 3 }, { x: -10.8, z: -98 }, 5, true],
+    '15-full-potholes': [BEAT.POTHOLE, SP.POTHOLE_SPOT, { x: 38, z: -66 }, 4, true],
+    '16-the-worn-stone': [BEAT.FRAME, SP.FRAME_SPOT, SP.ARCH_MID, 1, false],
+    '17-sun-in-the-arch': [BEAT.SUN, SP.FRAME_SPOT, SP.ARCH_MID, 9, false],
+    '18-stars': [BEAT.TOLD, SP.FRAME_SPOT, { x: -44, z: -120 }, 14, false],
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    const [beat, spot, view, secs, pressFirst] = SHOTS[name];
+    advanceTo(beat);
+    if (spot === 'follow') { for (let i = 0; i < secs * 10; i++) { const p = story.state.mosey; at({ x: p.x + 2.4, z: p.z + 0.4 }); tick(); } }
+    else if (spot === 'bank') { const len = routeLength(SP.BANK); for (let i = 0; i < secs * 10 && story.beat === beat; i++) { const k = story.state.frontS / story.state.frontTotal; at(routePoint(SP.BANK, Math.min(1, k + 0.03) * len)); tick(); } }
+    else { at(spot); tick(); if (pressFirst) { press(); } frames(secs); }
+    const deg = typeof view === 'number' ? view : yawOf(cat.position, view);
+    cat.visible = true;
+    camera.fov = 70; camera.updateProjectionMatrix();
+    player.setAvatar(cat, 3.5);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    const keep = { x: cat.position.x, z: cat.position.z };
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.set(keep.x, 0, keep.z); }
+    const prompt = story.prompt(cat.position);
+    lineEl.textContent = lastLine; lineEl.style.display = lastLine ? 'block' : 'none';
+    pressEl.textContent = prompt ?? ''; pressEl.style.display = prompt ? 'block' : 'none';
+    if (name === '18-stars') camera.lookAt(camera.position.x - 6, camera.position.y + 9, camera.position.z - 14); // the picture tips up to the sky
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ beat: story.beat, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cue: story.cue()?.cueText ?? null, line: lastLine.slice(0, 60) });
+  window.__ready = true;
+</script>

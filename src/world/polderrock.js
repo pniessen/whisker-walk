@@ -1,6 +1,6 @@
 // TULIP POLDER, ROCK AND BARK (beauty pass). The texture of what stands there, on the biggest things first: the bulb barn (brick courses that run the whole wall, a stone plinth of uneven blocks, light corner quoins,
 // a ridged pantile roof, a brick gable with bargeboards), the windmill (a brick foot of courses with ragged plaster over it, a block plinth, rising damp, rain streaks under the windows, casings that join each window to its wall, a
-// plank-lined gallery underside, a stone door frame) and the tree trunks (bark fissures and a moss side on the north, buttress roots on the willows). One merged geometry of flat-shaded, vertex-coloured faces put into the stage's own
+// plank-lined gallery underside, a stone door frame) (the tree trunks are the nature kit's now: polderbigplants.js). One merged geometry of flat-shaded, vertex-coloured faces put into the stage's own
 // flat bucket (so no new draw call, no new light, no collider moves): every face sits a hand's width proud of what it dresses. No random number, no clock: hash01 of each piece's own place. Static (reduced motion changes nothing).
 // Detail steps with the quality rung: full on high, about half on the low rungs (rung 3 and up), nothing on lite and bare (rung 5 and up).
 import * as THREE from 'three';
@@ -18,11 +18,11 @@ export function rockDetail(/** @type {unknown} */ quality) {
   return rung >= 5 ? 0 : rung >= 3 ? 2 : 1;
 }
 
-const C = (/** @type {number} */ hex, /** @type {number} */ l = 0, /** @type {number} */ h = 0) => new THREE.Color(hex).offsetHSL(h, 0, l);
-const mix = (/** @type {THREE.Color} */ a, /** @type {THREE.Color} */ b, /** @type {number} */ t) => a.clone().lerp(b, t);
+export const C = (/** @type {number} */ hex, /** @type {number} */ l = 0, /** @type {number} */ h = 0) => new THREE.Color(hex).offsetHSL(h, 0, l);
+export const mix = (/** @type {THREE.Color} */ a, /** @type {THREE.Color} */ b, /** @type {number} */ t) => a.clone().lerp(b, t);
 
 /** Flat-shaded triangles with a colour per face corner; the winding is turned to face the `out` hint. */
-class Soup {
+export class Soup {
   constructor() {
     /** @type {number[]} */ this.pos = [];
     /** @type {number[]} */ this.nrm = [];
@@ -94,7 +94,7 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
     const out = /** @type {V3} */ ([f.n[0], 0, f.n[1]]);
     const door = f.id === 'w' ? 1.75 : 0; // the big door stands in the west wall
     // the brick courses: long strips that run the whole face, a tone and a weather to each stretch
-    const rows = Math.round(9 / k), pitch = (wall - plinthH - 0.1) / rows;
+    const rows = k === 1 ? 9 : 4, pitch = (wall - plinthH - 0.1) / rows;
     for (let j = 0; j < rows; j++) {
       const y0 = plinthH + 0.05 + j * pitch, y1 = y0 + pitch - 0.045;
       const cuts = [-f.L / 2]; // each course breaks in its own places, so no seam runs up the wall
@@ -159,7 +159,7 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
   }
   // the brick gables over the dark roof ends, with white bargeboards and a loft round
   for (const e of [-1, 1]) {
-    const gx = x + e * (w / 2 + 0.5 + 0.012), halfB = d / 2 + 0.6, hh = ridge - wall, rowsG = Math.round(8 / k);
+    const gx = x + e * (w / 2 + 0.5 + 0.012), halfB = d / 2 + 0.6, hh = ridge - wall, rowsG = k === 1 ? 8 : 3;
     const out = /** @type {V3} */ ([e, 0, 0]);
     for (let j = 0; j < rowsG; j++) {
       const t0 = j / rowsG, t1 = (j + 1) / rowsG - 0.012;
@@ -280,44 +280,6 @@ function millSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
   }
 }
 
-/** Bark: fissures that run up each trunk, a moss side on the north that fades up into the bark, and on the willows the pollard's swollen head. */
-function trunkSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
-  /** @type {(t: { x: number, z: number, s: number }, i: number, kind: 'poplar' | 'willow') => void} */
-  const one = (t, i, kind) => {
-    const sides = kind === 'poplar' ? 6 : 7, rTop = (kind === 'poplar' ? 0.2 : 0.27) * t.s, rBot = (kind === 'poplar' ? 0.3 : 0.34) * t.s, hgt = (kind === 'poplar' ? 2.6 : 1.7) * t.s;
-    const bark = C(kind === 'poplar' ? 0x6a5a48 : 0x7a6a56);
-    const R = (/** @type {number} */ y) => rBot + ((rTop - rBot) * y) / hgt;
-    const face = (/** @type {number} */ f, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ off) => {
-      const phi = ((f + 0.5) * Math.PI * 2) / sides, hw = R(y) * Math.sin(Math.PI / sides), a = R(y) * Math.cos(Math.PI / sides) + off;
-      return /** @type {V3} */ ([t.x + Math.sin(phi) * a + Math.cos(phi) * u * hw, y, t.z + Math.cos(phi) * a - Math.sin(phi) * u * hw]);
-    };
-    for (let f = 0; f < sides; f++) {
-      const phi = ((f + 0.5) * Math.PI * 2) / sides, out = /** @type {V3} */ ([Math.sin(phi), 0, Math.cos(phi)]), north = Math.max(0, -Math.cos(phi));
-      const jitter = hash01(t.x * 3 + f, t.z, 330);
-      if (north > 0.3 && (kind === 'willow' || f === 2)) { // the moss side: a green foot that fades up into the bark
-        const mh = hgt * (0.35 + 0.3 * jitter);
-        S.quad(face(f, -1, 0, 0.012), face(f, 1, 0, 0.012), face(f, 1, mh, 0.012), face(f, -1, mh, 0.012), mix(C(MOSS, -0.03), bark, 0.15), bark, out);
-      }
-      if (kind === 'poplar' ? f !== 0 : f % 2) continue;
-      // a fissure that wanders up the facet (two pieces, a dark foot), with a pale ridge of bark beside it on the willows
-      const dark = mix(bark, C(0x1f1812), 0.55), wd = 0.1 + jitter * 0.1, u0 = -0.55 + jitter * 0.9, u1 = u0 + (hash01(f, t.z, 336) - 0.5) * 0.5, u2 = u1 + (hash01(t.x, f, 337) - 0.5) * 0.5;
-      S.quad(face(f, u0 - wd, 0, 0.02), face(f, u0 + wd, 0, 0.02), face(f, u1 + wd * 0.7, hgt * 0.5, 0.02), face(f, u1 - wd * 0.7, hgt * 0.5, 0.02), dark, mix(dark, bark, 0.35), out);
-      S.quad(face(f, u1 - wd * 0.7, hgt * 0.5, 0.02), face(f, u1 + wd * 0.7, hgt * 0.5, 0.02), face(f, u2 + wd * 0.4, hgt, 0.02), face(f, u2 - wd * 0.4, hgt, 0.02), mix(dark, bark, 0.35), mix(bark, dark, 0.2), out);
-      if (kind === 'willow') S.quad(face(f, u0 + 0.4, 0, 0.02), face(f, u0 + 0.62, 0, 0.02), face(f, u1 + 0.62, hgt * 0.8, 0.02), face(f, u1 + 0.4, hgt * 0.8, 0.02), mix(bark, C(0x2e241c), 0.15), mix(bark, C(0xb4a88c), 0.18), out);
-    }
-    if (kind === 'willow') {
-      for (let b = 0; b < Math.round(3 / k); b++) { // the pollard's head: swollen burls round the top, with their pale cut ends
-        const a = (b / Math.round(3 / k)) * Math.PI * 2 + hash01(t.x, i, 332), cx = t.x + Math.sin(a) * rTop * 1.0, cz = t.z + Math.cos(a) * rTop * 1.0, by = hgt + 0.02, rb = 0.22 * t.s;
-        const apex = /** @type {V3} */ ([cx + Math.sin(a) * 0.05, by + rb * 0.7, cz + Math.cos(a) * 0.05]);
-        const ring = [0, 1, 2, 3, 4].map((q) => /** @type {V3} */ ([cx + Math.sin(a + (q / 5) * Math.PI * 2) * rb, by - rb * 0.3, cz + Math.cos(a + (q / 5) * Math.PI * 2) * rb]));
-        for (let q = 0; q < 5; q++) S.tri(ring[q], ring[(q + 1) % 5], apex, mix(bark, C(0x2e241c), 0.25), mix(bark, C(0x2e241c), 0.25), mix(bark, C(0xb4a88c), 0.35), [Math.sin(a), 0.4, Math.cos(a)]);
-      }
-    }
-  };
-  P.poplars().forEach((t, i) => { if (k === 1 || i % 2 === 0) one(t, i, 'poplar'); });
-  P.willows().forEach((t, i) => { if (k === 1 || i % 2 === 0) one(t, i, 'willow'); });
-}
-
 /** Everything of the pass, as one geometry; null on the rung that has none. */
 export function rockAndBarkGeometry(/** @type {number} */ detail, /** @type {Record<string, number>} */ parts = {}) {
   if (!detail) return null;
@@ -326,7 +288,6 @@ export function rockAndBarkGeometry(/** @type {number} */ detail, /** @type {Rec
   parts.barn = S.triangles;
   millSkin(S, detail);
   parts.mill = S.triangles - parts.barn;
-  trunkSkin(S, detail);
   parts.trees = S.triangles - parts.barn - parts.mill;
   return S.geometry();
 }
