@@ -11,6 +11,8 @@
 import { hash01 } from './hashmath.js';
 
 const TAU = Math.PI * 2;
+/** Step cycles a second, at most: faster legs flicker at 60 frames a second and look like a bolt. */
+export const MAX_STEPS = 8;
 export const MODE = Object.freeze({ idle: 0, nibble: 1, groom: 2, move: 3, sit: 4, away: 5, watch: 6, bask: 7 });
 /** How a kind behaves. `gait`: walk, hop, scurry (a lizard's wriggle), stalk (a heron's slow wade), side (a crab), waddle. `sitter` how often it sits up. `shy`: move (goes a little way off) or hide (head in). */
 /** @typedef {{ gait: 'walk' | 'hop' | 'scurry' | 'stalk' | 'side' | 'waddle', speed: number, flee: number, roam: number, notice: number, near: number, sitter: number, nibble: number, groom: number, bask: number, shy: 'move' | 'hide', step: number, tail: 'sway' | 'flick' | 'still', bob: boolean, den: boolean }} Act */
@@ -95,7 +97,9 @@ export function stepAnimals(all, t, dt, cat, env) {
     const going = a.mode === MODE.move || a.mode === MODE.away;
     if (a.mode === MODE.move && Math.hypot(a.tx - a.x, a.tz - a.z) < 0.08) choose(a, t, env);
     // moving: turn toward the target, then step, hop or scuttle (a crab keeps its side to the way it goes)
-    const spd = a.mode === MODE.away ? A.flee : A.speed;
+    // the way one full step cycle covers: twice the swing of the leg, there and back (a splayed leg swings its whole reach); small legs never go faster than MAX_STEPS
+    const stride = A.gait === 'hop' ? a.size.len * 1.6 : Math.max(0.02, 4 * Math.max((a.size.legLen + a.size.hindLen) * 0.5, a.size.splay) * Math.sin(A.step) * (A.gait === 'scurry' ? 2.2 : 1)); // a scurrier's wriggling back and bound lengthen its step
+    const wish = a.mode === MODE.away ? A.flee : A.speed, spd = A.gait === 'hop' ? wish : Math.min(wish, stride * MAX_STEPS);
     let want = 0;
     if (going) {
       const dx = a.tx - a.x, dz = a.tz - a.z, dist = Math.hypot(dx, dz), head = Math.atan2(dx, dz);
@@ -106,7 +110,6 @@ export function stepAnimals(all, t, dt, cat, env) {
     }
     a.moving = toward(a.moving, want, dt * 4);
     if (a.mode === MODE.watch && cat && a.moving < 0.1 && A.gait !== 'side') a.yaw += wrap(a.catYaw - a.yaw) * Math.min(1, dt * 1.2); // settled: turn round to face her
-    const stride = A.gait === 'hop' ? a.size.len * 1.6 : Math.max(0.02, (a.size.legLen + a.size.hindLen) * 0.5 * Math.sin(A.step) * 2.2);
     const freq = A.gait === 'hop' ? Math.max(0.9, spd / stride) : spd / stride;
     if (going || a.moving > 0.02 || (A.gait === 'hop' && a.hop > 0)) a.phase += dt * freq * (A.gait === 'hop' ? 1 : a.moving);
     let v = spd * a.moving;
