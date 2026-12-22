@@ -43,3 +43,75 @@ describe('Mangrove Boardwalk: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if (P.inWater(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---- slice 1b: the layout as the walk's ground sees it (src/world/mangroveboardwalkground.js) ------------------------------------------------------------
+describe('Mangrove Boardwalk: the layout she walks', () => {
+  const gflood = async () => {
+    const { MANGROVE_GROUND: G } = await import('../src/world/mangroveboardwalkground.js');
+    const step = 0.25, seen = new Set(), q = [[Math.round(S.x / step), Math.round(S.z / step)]];
+    while (q.length) {
+      const [i, j] = q.pop(), key = i + ',' + j;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        const x = a * step, z = b * step;
+        if (!seen.has(a + ',' + b) && inside(x, z) && G.y(x, z) > -1 && G.canStep(i * step, j * step, x, z) && !hit(x, z)) q.push([a, b]);
+      }
+    }
+    return { G, seen, step, at: (x, z, d) => { for (let a = -d; a <= d; a += step) for (let b = -d; b <= d; b += step) if (Math.hypot(a, b) <= d && seen.has(Math.round((x + a) / step) + ',' + Math.round((z + b) / step))) return true; return false; } };
+  };
+  it('lets her walk from the spawn to every point of interest on the ground (over the ramp, the planks and the root tops)', async () => {
+    const { seen, at } = await gflood();
+    expect(seen.size).toBeGreaterThan(1500);
+    for (const p of P.MANGROVEBOARDWALK_POIS) { const c = hit(p.x, p.z, 0); expect(at(p.x, p.z, c ? c.r + CAT_R + 2 : 0.5), `${p.x},${p.z}`).toBe(true); }
+  });
+  it('reaches the Stilt Hut, both ends of the mud-flat ribbon and the far end of each plank path from the spawn', async () => {
+    const { seen, at } = await gflood();
+    for (const [x, z] of [[48, -8], ...P.MUD_FLAT.ribbon, ...P.PATHS.flatMap((g) => g.segs.flatMap(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]))]) expect(at(x, z, 0.5), `${x},${z}`).toBe(true);
+    expect(seen.size).toBeGreaterThan(0);
+  });
+  it('never stands her anywhere it is not floor: every walked cell is on the sand (0), the planks or root tops (1.55 to 1.6), the stairs or the ribbon', async () => {
+    const { G, seen, step } = await gflood();
+    for (const key of seen) { const [i, j] = key.split(',').map(Number), y = G.y(i * step, j * step); expect(y > -1 && y <= 1.6 + 1e-9).toBe(true); }
+  });
+  it('makes the stairs a ramp she can walk both ways: every stair falls evenly from the planks to the ribbon, never dropping her', async () => {
+    const { MANGROVE_GROUND: G, stairRuns } = await import('../src/world/mangroveboardwalkground.js');
+    expect(stairRuns().length).toBe(2);
+    for (const s of stairRuns()) {
+      expect(G.y(s.x, s.z0)).toBeCloseTo(P.DECK_Y, 5);
+      let prev = P.DECK_Y;
+      for (let z = s.z0; z <= s.z1; z += 0.1) {
+        const y = G.y(s.x, z);
+        expect(y).toBeLessThanOrEqual(prev + 1e-9);
+        expect(prev - y).toBeLessThan(0.1); // no step of a hand or more
+        expect(G.canStep(s.x, z, s.x, z + 0.1)).toBe(true);
+        prev = y;
+      }
+      expect(G.y(s.x, s.z1)).toBeCloseTo(P.MUD_FLAT.y, 5);
+      expect(Math.abs(P.DECK_Y - P.MUD_FLAT.y) / (s.z1 - s.z0)).toBeLessThan(1 / 3); // under the walk's 1 in 3
+    }
+  });
+  it('makes the plank paths end exactly where each gap does, so a gap is the only break', () => {
+    const ends = P.PATHS.flatMap((g) => g.segs.flatMap(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]));
+    for (const sp of P.SPANS) for (const e of [-1, 1]) expect(ends.some(([x, z]) => Math.abs(x - (sp.x + e * sp.gap / 2)) < 1e-9 && Math.abs(z - sp.z) < 1e-9), `${sp.id} ${e}`).toBe(true);
+  });
+  it('keeps every root in a gap inside its span and within one footing of the next, so each chain reaches both plank ends', () => {
+    for (const sp of P.SPANS) for (const chain of [sp.lowRoots, sp.highRoots]) {
+      const a = [[sp.x - sp.gap / 2, sp.z], ...chain, [sp.x + sp.gap / 2, sp.z]];
+      for (let i = 0; i + 1 < a.length; i++) expect(Math.hypot(a[i][0] - a[i + 1][0], a[i][1] - a[i + 1][1]), `${sp.id} ${i}`).toBeLessThan(2 * P.ROOT_R);
+    }
+  });
+  it('stands nothing solid on the plank paths: a collider sits beside the walk, or on a platform that is wider than it', () => {
+    for (const c of colliders()) {
+      const onPlatform = (Math.abs(c.x - P.HERON_BEND.x) < P.HERON_BEND.platform.w / 2 && Math.abs(c.z - P.HERON_BEND.z) < P.HERON_BEND.platform.d / 2) || Math.hypot(c.x - P.STILT_HUT.x, c.z - P.STILT_HUT.z) < 5.5 || Math.hypot(c.x - P.LANDING.x, c.z - P.LANDING.z) < 8;
+      if (!onPlatform) expect(P.pathGap(c.x, c.z), `${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+  it('leaves each end of the walk open: nothing solid within the cat\'s width of the spawn, the Fork or the story\'s end', () => {
+    for (const [x, z] of [[S.x, S.z], [P.FORK.x, P.FORK.z], [P.STILT_HUT.x, P.STILT_HUT.z]]) expect(hit(x, z)).toBeUndefined();
+  });
+  it('keeps the water under the planks: the water plane tops out at 0.85 and the planks stand at 1.6', () => {
+    expect(P.WATER.high).toBeLessThan(P.WATER.plankY);
+    expect(P.DECK_Y).toBe(P.WATER.plankY);
+  });
+});
