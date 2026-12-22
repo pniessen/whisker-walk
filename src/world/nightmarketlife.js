@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as P from './nightmarketplan.js';
 import * as L from './nightmarketlifeplan.js';
+import { washStrength, washPose } from './nightmarketwash.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -119,11 +120,13 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
 
   // ---- per frame ----------------------------------------------------------------------------------------------------------------------------
   let T = L.STILL_T, drawn = 0, disposed = false;
+  const wash = scene.getObjectByName('nightmarket:wash')?.userData.wash, washK = washStrength(ctx.tier); // the roof's washing: the stage's own mesh, driven here
   const nSound = L.SOUND_SPOTS.length, last = L.SOUND_SPOTS.map((_, i) => L.soundIndex(i, T)), heard = L.SOUND_SPOTS.map(() => 0);
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
+    if (wash) { const w = washPose(T, still, washK); wash.uWashT.value = w.t; wash.uWashAmp.value = w.amp; }
     stalls.forEach((st, si) => {
       sc.setHex(st.colour);
       for (let k = 0; k < per; k++) {

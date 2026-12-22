@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { createNightmarketLife } from './nightmarketlife.js';
+import { addWashSway } from './nightmarketwash.js';
 
 const WALL = [0x54464e, 0x4a4256, 0x56463e, 0x424c56], TRIM = 0x2e2830, WOOD = 0x5a3e2c, IRON = 0x34383e, TANK = 0x6a7c84, RED = 0xa8402e, CLOTH = [0xc46a3a, 0x3a7a8a, 0xd0a040, 0x7a9a4a, 0xb85a7a];
 const WINDOW = [0xffb040, 0xff9a30, 0xffc860]; // lit windows, painted: glow without a light
@@ -37,7 +38,7 @@ function windowRow(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {n
 
 /** Adds the kit's merged meshes; the ones that cast nothing are tagged noCast, so the walk's shadow sweep (render/rig.js) leaves them out too. */
 function addKit(/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) {
-  for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; if (m.name === 'nightmarket:wash') addWashSway(m); scene.add(m); }
 }
 
 function drawBlocks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {

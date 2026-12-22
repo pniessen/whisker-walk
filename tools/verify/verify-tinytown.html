@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tiny Town: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Tiny Town slice 1 (the place): the built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/tinytown-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTinytownStages } from '/src/world/tinytownstages.js';
+  import { build } from '/src/world/tinytown.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTinytownStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = 270; // view yaw in degrees (0 looks north, -z; 90 west, 180 south, 270 east)
+  // [x, z, yaw, y of the cat]
+  const SPOTS = {
+    'depot-spawn': [-24, 6, E, 0.5], // the arrival: on the Depot's platform, looking east down the felt spine
+    'town-station': [0, -11.5, N, 0], // north up the spur to the Town station, the hill behind her
+    'hill-tunnel': [0, 8.5, N, 0], // from the spine, north into the Hill's tunnel
+    'forest-path': [12, 3, E + 20, 0], // east into the toy forest
+    'pond-bridge': [14, 7, 180, 0], // south onto the plank bridge over the pond
+    'mill-hill': [19.5, 19, E, 0], // the Mill Hill and its windmill from the pond's south bank
+    'lakeside': [0, 9, 180, 0], // south to the Lakeside station
+    'overview': [-24, 6, E, 0.5], // the whole table from above the south rim (the camera is placed by hand)
+    'houses': [-6, -9, 330, 0], // the north-west cluster of painted houses
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, y] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180; // her nose along the view, so the camera sees her back
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = y;
+    }
+    if (name === 'overview') { camera.position.set(0, 52, 46); camera.lookAt(0, 0, 2); camera.updateMatrixWorld(); } // the whole table from above the south rim
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
