@@ -652,3 +652,51 @@ describe('Bamboo Mist: big plants (beauty pass)', async () => {
     expect(readSource('src/world/bamboobigplants.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+// Beauty pass "first view" (src/world/bamboofirstview.js): fern clumps either side of the landing and the first two legs of the boards, and fallen bamboo leaves on the ground and the planks. Two merged meshes, no collider, no motion.
+describe('Bamboo Mist: first view (beauty pass)', async () => {
+  const FVW = await import('../src/world/bamboofirstview.js');
+  const RBF = await import('../src/world/bamboorockbark.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('bamboofv:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  it('adds two meshes of at most 900 triangles, not casting', () => {
+    const ms = meshes(build1(undefined));
+    expect(ms.map((m) => m.name).sort()).toEqual(['bamboofv:ferns', 'bamboofv:litter']);
+    expect(ms.reduce((n, m) => n + trisOf(m), 0)).toBeLessThanOrEqual(900);
+    for (const m of ms) expect(m.castShadow).toBe(false);
+  });
+  it('plans the same clumps and leaves every time, inside the world, off the boards, water, stones and posts', () => {
+    expect(FVW.clumpPlan()).toEqual(FVW.clumpPlan());
+    expect(FVW.litterPlan()).toEqual(FVW.litterPlan());
+    const clumps = FVW.clumpPlan(), litter = FVW.litterPlan();
+    expect(clumps.length).toBeGreaterThan(8);
+    expect(clumps.length).toBeLessThanOrEqual(FVW.FV.clumps);
+    expect(litter.length).toBeLessThanOrEqual(FVW.FV.litter);
+    const B = P.BAMBOO_BOUNDS;
+    for (const k of clumps) {
+      expect(k.x).toBeGreaterThan(B.minX); expect(k.x).toBeLessThan(B.maxX); expect(k.z).toBeGreaterThan(B.minZ); expect(k.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(k.x, k.z), 'off the boards').toBeGreaterThan(0.8);
+      expect(P.inWater(k.x, k.z), 'off the water').toBe(false);
+      for (const p of P.CHIME_POSTS) expect(Math.hypot(k.x - p.x, k.z - p.z), 'off the chime posts').toBeGreaterThan(1);
+      for (const q of P.bambooMistColliders()) expect(Math.hypot(k.x - q.x, k.z - q.z), 'off the colliders').toBeGreaterThan(q.r + 0.5);
+      for (const q of RBF.stoneColliders()) expect(Math.hypot(k.x - q.x, k.z - q.z), 'off the boulders').toBeGreaterThan(q.r);
+    }
+    for (const l of litter) if (l.y < 0.05) expect(P.pathGap(l.x, l.z)).toBeGreaterThan(0.5); else expect(P.pathGap(l.x, l.z), 'on the planks').toBeLessThanOrEqual(0);
+  });
+  it('is the same on a second build, half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThanOrEqual(sum(full) * 0.6);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/bamboofirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
