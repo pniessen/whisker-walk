@@ -69,6 +69,9 @@ describe('Star Observatory: the layout', () => {
     for (const k of Object.keys(P)) expect(k).not.toMatch(/^(STAIR|RAMP|HEIGHT|GROUND_Y)/i);
     for (const s of P.LAMP_STONES) expect(P.pathGap(s.x, s.z)).toBeLessThan(-0.6); // every stone sits in the middle of the 1.6 m path (within 0.2 m of its line)
   });
+  it('puts every point of interest on ground she can stand on (none inside a solid, none in the water)', () => {
+    for (const p of P.STAROBSERVATORY_POIS) { expect(hit(p.x, p.z), `(${p.x}, ${p.z})`).toBeUndefined(); expect(P.inWater(p.x, p.z)).toBe(false); }
+  });
   it('stands nothing on a path: every solid is clear of every path surface', () => {
     for (const c of colliders()) expect(P.pathGap(c.x, c.z) - c.r).toBeGreaterThanOrEqual(0);
   });

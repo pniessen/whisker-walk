@@ -18,7 +18,7 @@ function drawDome(/** @type {Kit} */ kit) {
   const half = P.DOME.slit / 2 / r;
   kit.add('slit', place(new THREE.SphereGeometry(r + 0.04, 3, 10, Math.PI / 2 - half, half * 2, 0.04, 1.0), x, BASE, z, { sy }), L.slit, { glow: true });
   kit.add('brass', place(new THREE.TorusGeometry(r - 0.05, 0.17, 6, 48), x, BASE + 0.9, z, { pitch: Math.PI / 2 }), BRASS); // the brass ring that turns
-  kit.add('wood', place(new THREE.BoxGeometry(1.8, 2.6, 0.7), x, BASE + 1.3, z + r - 0.15), WOOD_DARK); // the door, facing south
+  kit.add('wood', place(new THREE.BoxGeometry(1.8, 1.9, 0.06), x, BASE + 0.95, z + r - 0.04), WOOD_DARK); // the door, facing south: a thin slab on the skin (a thicker one stood in the cat's way, outside the wall's collider)
 }
 
 function drawStones(/** @type {Kit} */ kit) {

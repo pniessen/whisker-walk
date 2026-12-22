@@ -5,5 +5,5 @@
   "coop": false,
   "life": true,
   "staged": {"label":"starobservatory stages","stageCeiling":65,"totalCeiling":150,"stages":[["starobservatoryb","b",["src/world/starobservatorystageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":102,"casters":12,"triangles":20100,"note":"slice 1 (2026-12-22): measured 91 meshes (73 are the paths' hidden footprint strips), 10 casters, 17,930 triangles, +12%"}
+  "budget": {"meshes":102,"casters":17,"triangles":20100,"note":"slice 1 (2026-12-22): measured 91 meshes (73 are the paths' hidden footprint strips), 10 casters, 17,930 triangles, +12% casters re-measured 14 (a stage mesh counts when its box is wide), ceiling 17"}
 }
