@@ -1,0 +1,128 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Park far view</title>
+<style>
+  body { margin: 0; background: #6cb058; font: 12px Avenir, sans-serif; }
+  #hud { position: fixed; bottom: 8px; left: 8px; color: #fff; background: rgba(0,0,0,.6);
+         padding: 6px 10px; border-radius: 8px; z-index: 5; }
+</style>
+<div id="hud">loading…</div>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { waterRig } from '/src/render/water.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { build } from '/src/world/park.js';
+  import { buildCat } from '/src/cat/model.js';
+
+  // ?dapple=0 hides the PRK-2 leaf-light (the before picture), ?dusk=1 lights the dusk look, ?view=oak|cluster|... picks the first view
+  const Q = new URLSearchParams(location.search);
+  const W = window.innerWidth || 1000, H = window.innerHeight || 580;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;             // main.js:97
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+
+  // The game's rig, from render/rig.js, in walk.js's order: the sun before the
+  // build, the fill after it (it takes the area's own groundBounce), then the
+  // shadow fit, the bias and the caster sweep once the scene is complete.
+  const sun = createSun();
+  scene.add(sun);
+  { // set the sun's height before the shadow fit reads its direction
+    const deg = { noon: 62, low: 8 }[Q.get('sun')];
+    if (deg) { const h = Math.hypot(sun.position.x, sun.position.z), a = (deg * Math.PI) / 180; sun.position.set(sun.position.x / h * 60 * Math.cos(a), 60 * Math.sin(a), sun.position.z / h * 60 * Math.cos(a)); }
+  }
+
+  const wind = createWind({ reducedMotion: false });
+  const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
+  scene.add(createFill(area.groundBounce));
+  const water = waterRig(area.waterFx ?? []);
+
+  // The pond EXACTLY as it shipped before this pass: CircleGeometry(7, 20) with
+  // litMaterial(0x7ab0d8), 1cm above the new surface so it hides it completely.
+  // Toggled by __old(true/false) so the same camera, the same lights and the
+  // same tone mapping can measure both.
+  const oldPond = new THREE.Mesh(new THREE.CircleGeometry(7, 20), litMaterial(0x7ab0d8));
+  oldPond.rotation.x = -Math.PI / 2;
+  oldPond.position.set(-14, 0.03, 2);
+  oldPond.visible = false;
+  scene.add(oldPond);
+
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  // The shadow fit as the game runs it on the high tier; shadows.update()
+  // runs before every render, as main.js does each frame.
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  const casters = assignShadowCasters(scene);
+  const VIEWS = {
+    // ordinary path views from the cat's eye, along the gravel walks and across the pond
+    pathS:  { pos: [0, 0.5, 44],  look: [0, 2.5, 0] },
+    pathE:  { pos: [-4, 0.5, 14], look: [30, 3, 6] },
+    pathN:  { pos: [0, 0.5, -10], look: [-4, 3, -50] },
+    pond:   { pos: [-14, 0.6, 12], look: [-14, 3.5, -30] },
+    across: { pos: [-30, 0.6, 2],  look: [30, 4, 2] },
+    wide:   { pos: [0, 1.5, 30],   look: [0, 8, -40] },
+    cat:    { pos: [1.5, 0.9, 30], look: [-1, 1.5, 20] },
+    close:  { pos: [10.5, 1.6, 36.5], look: [9, 0, 31] },
+  };
+  let t = 0;
+  const render = () => { shadows.update(); renderer.render(scene, camera); };
+  const catModel = buildCat('tabby', [], { simple: true }); catModel.position.set(-1, 0, 23); catModel.rotation.y = Math.PI; catModel.visible = false; scene.add(catModel);
+  window.__view = (name) => {
+    catModel.visible = name === 'cat';
+    const v = VIEWS[name] || VIEWS.pond;
+    camera.position.set(...v.pos);
+    camera.lookAt(...v.look);
+    render();
+    document.getElementById('hud').textContent =
+      `${name} · high tier · old pond ${oldPond.visible ? 'ON' : 'off'} · waterFx ${(area.waterFx ?? []).length} · casters ${casters.casters}/${casters.meshes}`;
+    return name;
+  };
+  window.__old = (on) => { oldPond.visible = !!on; render(); return oldPond.visible; };
+  // Reads back the sRGB pixel the user actually sees at canvas (x, y).
+  window.__probe = (x, y) => {
+    render();
+    const gl = renderer.getContext();
+    const px = new Uint8Array(4);
+    gl.readPixels(x, H - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return [px[0], px[1], px[2]];
+  };
+  // the far view (parkfar.js) is part of the area's life: ?before=1 leaves it out
+  const life = Q.get('before') === '1' ? null : area.life({ scene, tier, reducedMotion: Q.get('rm') !== '0' });
+  if (life) { life.update(0.016, 0, undefined); }
+  window.__life = life;
+  window.__scene = scene; window.__water = water; window.__area = area; window.__wind = wind;
+  window.__cam = (px,py,pz, lx,ly,lz, label='free') => { camera.position.set(px,py,pz); camera.lookAt(lx,ly,lz); render(); document.getElementById('hud').textContent = `${label} · pos ${px},${py},${pz} -> ${lx},${ly},${lz} · casters ${casters.casters}/${casters.meshes}`; return label; };
+  window.__step = (n = 60) => { for (let i = 0; i < n; i++) { t += 1 / 60; water.update(1 / 60); wind.update(t, 1); } render(); return t.toFixed(2); };
+  if (Q.get('dusk') === '1') applyDusk({ scene, sun, fill: scene.children.find((o) => o.isHemisphereLight), areaData: area });
+  const dapple = scene.children.find((o) => o.name === 'parkDapple');
+  if (dapple && Q.get('dapple') === '0') dapple.visible = false;
+  // PRK-3: ?glint=0 hides the water glints (the before picture); ?gt=N holds their clock at N seconds so a picture is repeatable
+  // (the game runs it from performance.now); ?sun=noon raises the sun to a midday height, ?sun=low drops it to a late-afternoon one (same bearing; the game's own is about 19 degrees)
+  const glint = scene.children.find((o) => o.name === 'parkGlint');
+  if (glint && Q.get('glint') === '0') glint.visible = false;
+  if (glint && Q.get('gt')) { glint.onBeforeRender = () => {}; glint.userData.glint.uGlintTime.value = Number(Q.get('gt')); }
+  // scripts/record-page.mjs: window.__ready, then window.__shot(name) per picture
+  window.__spots = Object.keys(VIEWS);
+  window.__mean = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0); const d = x.getImageData(0, 0, W, H).data; let t = 0, n = 0; for (let i = 0; i < d.length; i += 4) { t += d[i] + d[i + 1] + d[i + 2]; n += 3; } return +(t / n).toFixed(2); };
+  window.__stats = () => ({ mean: window.__mean(), tris: renderer.info.render.triangles, calls: renderer.info.render.calls, far: window.__life?.far ?? null });
+  window.__shot = (name) => __view(name);
+  window.__ready = true;
+  __view(Q.get('view') || 'pond');
+</script>

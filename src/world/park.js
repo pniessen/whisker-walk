@@ -500,7 +500,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     moments,
     // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so WHILE a job runs the picnic-thief moment sits out
     // (jobQuiet: the walk says when, and the moment is back after).
-    life: (/** @type {any} */ ctx) => addParkFar({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }, ctx),
+    life: (/** @type {Parameters<typeof addParkFar>[1]} */ ctx) => addParkFar({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }, ctx),
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is
