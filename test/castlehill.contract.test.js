@@ -1114,6 +1114,8 @@ describe('Castle Hill: plain words and no doubled article (play-test 2026-12-22)
     const { bare } = await import('../src/game/interactprompts.js');
     expect(`E — pick up the ${bare('the gardener’s ball of string')}`).toBe('E — pick up the gardener’s ball of string');
     expect(bare('sock')).toBe('sock');
+  });
+});
 
 describe('Castle Hill: the first view (beauty pass)', async () => {
   const F = await import('../src/world/castlehillfirst.js');
