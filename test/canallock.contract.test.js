@@ -495,3 +495,66 @@ describe('Canal Lock: rock and bark (weathering)', async () => {
     expect(area.colliders).toEqual(GR.canalLockSolids());
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "landmark and walls" (canallocklandmark.js): the cottage's joinery and eaves, the lock gates, coping and pilasters, the boats' bands, the footbridge planks, the shed's battens.
+// One more draw call, flat quads and plain boxes, nothing solid, nothing moving.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: landmark and walls', async () => {
+  const LM = await import('../src/world/canallocklandmark.js');
+  const K = await import('../src/world/hollowkit.js');
+  const { canalLockMaterials } = await import('../src/world/canallockkit.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const mk = (/** @type {unknown} */ tier) => {
+    const kit = K.createKit('canallock');
+    const n = LM.drawLandmark(kit, canalLockMaterials(), tier);
+    const all = kit.meshes();
+    return { n, count: all.length, mesh: all.find((m) => m.name === 'canallock:landmark') };
+  };
+  const tris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  it('draws the same pieces every time (seeded, no random number, no clock), as one mesh', () => {
+    const a = mk(null), b = mk(null);
+    expect(a.mesh).toBeTruthy();
+    expect(a.count).toBe(1); // one new draw call
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+    expect(Array.from(a.mesh.geometry.attributes.color.array)).toEqual(Array.from(b.mesh.geometry.attributes.color.array));
+    expect(readSource('src/world/canallocklandmark.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('stays inside the place, off the towpath and the meadow path, nothing lit or casting, no new collider', () => {
+    const { mesh } = mk(null), p = mesh.geometry.attributes.position;
+    const onPath = (/** @type {number} */ x, /** @type {number} */ z) => P.PATHS.slice(0, 2).some((g) => g.segs.some(([ax, az, bx, bz]) => {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < g.w / 2;
+    }));
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX); expect(p.getX(i)).toBeLessThan(B.maxX);
+      expect(p.getZ(i)).toBeGreaterThan(B.minZ); expect(p.getZ(i)).toBeLessThan(B.maxZ);
+      expect(p.getY(i)).toBeGreaterThan(-0.7); expect(p.getY(i)).toBeLessThan(12); // the cottage stands on the terrace
+      if (p.getY(i) > 0.05 && p.getY(i) < 0.5) expect(onPath(p.getX(i), p.getZ(i))).toBe(false);
+    }
+    expect(mesh.castShadow).toBe(false);
+    expect(/** @type {any} */ (mesh).isLight).toBeUndefined();
+    expect(STAGE.b.colliders()).toEqual([]);
+  });
+  it('keeps to its 1,500 net triangles, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = mk(null), lo = mk(LOW), lite = mk(LITE);
+    expect(tris(hi.mesh)).toBeGreaterThan(1000);
+    expect(tris(hi.mesh)).toBeLessThanOrEqual(1500);
+    expect(tris(lo.mesh)).toBeLessThanOrEqual(tris(hi.mesh) / 2);
+    expect(tris(lo.mesh)).toBeGreaterThan(0);
+    expect(LM.landmarkTriangles(null)).toBe(tris(hi.mesh));
+    expect(lite.mesh).toBeUndefined(); expect(lite.n).toBe(0);
+    expect(typeof (/** @type {any} */ (hi.mesh).update)).toBe('undefined'); // nothing moves
+  });
+  it('is in the built place as one more mesh on HIGH and LOW, none on LITE, and the walk is as before', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(1);
+    const low = new THREE.Scene(); build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(1);
+    const lite = new THREE.Scene(); build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(0);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
