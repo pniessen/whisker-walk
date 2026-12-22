@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import * as P from './redwoodfogplan.js';
 import { hash01 } from './hashmath.js';
-import { mulberry32 } from '../rng.js';
-import { ribbon, smoothstep } from './dressing.js';
+import { smoothstep } from './dressing.js';
+import * as T from './redwoodfogtrees.js';
 
 const L = P.LOOK;
 const TAU = Math.PI * 2;
@@ -30,26 +30,11 @@ function tone(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, 
   }
 }
 
-/** A trunk of the grove: a tall column grooved like bark, easing into the fog above head height, a root flare and a few root lumps. Returns nothing; `lumps` off for the far trunks. */
-function trunk(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, lumps = true) {
-  const h = 36;
-  const shaft = K.paint(K.place(new THREE.CylinderGeometry(r * 0.8, r, h, SIDES, 6, true), x, h / 2, z), L.trunk, hash01(x, z, 5) * 2 - 1);
-  tone(shaft, x, z, salt, 4, 24);
-  kit.put('trunks', M.paint, shaft);
-  const flare = K.paint(K.place(new THREE.CylinderGeometry(r * 0.98, r * 1.1, 1.8, SIDES, 1, true), x, 0.9, z), 0x7d5036, hash01(x, z, 6) * 2 - 1);
-  tone(flare, x, z, salt + 1, 100, 101);
-  kit.put('trunks', M.paint, flare);
-  if (!lumps) return;
-  for (let k = 0; k < 5; k++) { // buttress roots: low lumps hugging the foot, inside the trunk's collider so none is walkable
-    const a = hash01(x, z, 20 + k) * TAU;
-    kit.put('trunks', M.paint, K.paint(K.blob(x + Math.cos(a) * r * 0.85, 0.1, z + Math.sin(a) * r * 0.85, 0.4, salt + k, { detail: 0 }), 0x74482e, k - 2));
-  }
-}
-
-/** The five Big Trees, the door tree, the two stumps, and a ring of far trunks past every edge (the grove goes on; none is inside the bounds, so none needs a collider). */
+/** The five Big Trees (two with a burnt hollow facing the middle of the grove), the door tree, the two stumps, a ring of far trunks past every edge and the family rings (the grove goes on; none of those is inside the bounds, so none needs a collider). The trunks themselves are redwoodfogtrees.js's. */
 export function drawTrunks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  P.BIG_TREES.spots.forEach((t, i) => trunk(kit, M, t.x, t.z, t.s, 100 + i * 7));
-  trunk(kit, M, P.DOOR_TREE.x, P.DOOR_TREE.z, P.DOOR_TREE.s, 160);
+  P.BIG_TREES.spots.forEach((t, i) => T.nearTrunk(kit, M, t.x, t.z, t.s, 100 + i * 7, i === 1 || i === 3 ? Math.atan2(-t.z, -t.x) : null));
+  T.nearTrunk(kit, M, P.DOOR_TREE.x, P.DOOR_TREE.z, P.DOOR_TREE.s, 160);
+  T.familyRings(kit, M);
   for (const s of P.STUMPS) {
     kit.put('trunks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(s.r * 0.92, s.r, 0.75, 9, 1), s.x, 0.375, s.z), 0x7b5236, hash01(s.x, s.z, 4)));
     kit.put('trunks', M.paint, K.paint(K.blob(s.x, 0.78, s.z, s.r * 0.62, 61, { detail: 0, squash: 0.35 }), L.moss, 0.5)); // a moss cap
@@ -59,7 +44,7 @@ export function drawTrunks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
     const side = i % 4, u = hash01(i, 3, 91), v = hash01(i, 5, 92);
     const x = side < 2 ? B.minX - 4 + (B.maxX - B.minX + 8) * u : (side === 2 ? B.minX - 5 - v * 9 : B.maxX + 5 + v * 9);
     const z = side === 0 ? B.minZ - 5 - v * 9 : side === 1 ? B.maxZ + 5 + v * 9 : B.minZ + (B.maxZ - B.minZ) * u;
-    trunk(kit, M, K_round(x), K_round(z), 1.8 + hash01(i, 7, 93) * 1.6, 200 + i, false);
+    T.farTrunk(kit, M, K_round(x), K_round(z), 1.8 + hash01(i, 7, 93) * 1.6, 200 + i);
   }
 }
 const K_round = (/** @type {number} */ v) => Math.round(v * 10) / 10;
@@ -75,10 +60,7 @@ export function drawFarCards(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 
 // ---- the creek, its ford and the footbridge ------------------------------------------------------------------------------------------------------------
 export function drawCreek(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  const pts = P.CREEK.pts.map((p) => [...p]);
-  kit.put('water', M.paint, K.paint(K.place(ribbon(pts, P.CREEK.w / 2 + 0.7, { salt: 3, wobble: 0.15 }), 0, 0.012, 0), L.moss, -0.6), { noCast: true }); // the damp, mossy bank
-  kit.put('water', M.paint, K.paint(K.place(ribbon(pts, P.CREEK.w / 2, { salt: 5, wobble: 0.08 }), 0, 0.04, 0), 0x6f9a96), { noCast: true }); // (the plan's creek colour, one step deeper: the pale one read as ice)
-  kit.put('water', M.paint, K.paint(K.place(ribbon(pts, P.CREEK.w / 5, { salt: 9, wobble: 0.35 }), 0, 0.046, 0), 0x9cc4bf), { noCast: true }); // a pale glint down the middle
+  // (the bank and the bed are painted into the ground, the water is a soft-edged clear strip: redwoodfogfloor.js)
   for (const g of P.PATHS) { // the ford: where a path crosses the shallows, a bed of earth and flat stepping stones
     for (const [ax, az, bx, bz] of g.segs) {
       const len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / 0.5);
@@ -221,20 +203,7 @@ function tuft(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {number
 }
 
 export function drawFerns(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.fernTufts()) tuft(kit, M, t.x, t.z, 0.6 * t.s, 0.5, t.colour, t.yaw, 7); // the plan's tufts: the ones that have a collider
-  const cols = P.redwoodfogColliders(), B = P.REDWOODFOG_BOUNDS, rnd = mulberry32(0x7f31);
-  const logs = P.LOGS.filter((l) => !l.hollow);
-  const nearLog = (/** @type {number} */ x, /** @type {number} */ z) => logs.some((l) => { // the walk-along logs have no collider: keep the low ferns off them and their ramps
-    const [ax, az] = l.from, [bx, bz] = l.to, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax)) / (bx - ax) ** 2));
-    return Math.hypot(x - (ax + (bx - ax) * t), z - az) < 1.8;
-  }) || P.LOG_RAMPS.some((k) => Math.hypot(x - k.from.x, z - (k.from.z + k.to.z) / 2) < 3);
-  let placed = 0;
-  for (let tries = 0; placed < 420 && tries < 4200; tries++) { // low ground ferns: under paw height, soft, no collider (the floor's carpet)
-    const x = B.minX + 1 + rnd() * (B.maxX - B.minX - 2), z = B.minZ + 1 + rnd() * (B.maxZ - B.minZ - 2), pick = rnd(), yaw = rnd() * TAU;
-    if (P.pathGap(x, z) < 0.7 || P.creekDist(x, z) < 1.3 || cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3) || nearLog(x, z)) continue;
-    tuft(kit, M, x, z, 0.34, 0.95, pick < 0.4 ? 0x5f7a4a : pick < 0.75 ? 0x6a8a52 : 0x7f9a5a, yaw, 6);
-    placed += 1;
-  }
+  for (const t of P.fernTufts()) tuft(kit, M, t.x, t.z, 0.6 * t.s, 0.5, t.colour, t.yaw, 7); // the plan's tufts: the ones that have a collider (the heart of each sword fern; the arching fronds are the life's, redwoodfogfloor.js)
 }
 
 // ---- the landing: the picture-map post -----------------------------------------------------------------------------------------------------------------------------
