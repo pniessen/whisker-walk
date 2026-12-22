@@ -40,6 +40,7 @@
 
   const tierName = new URLSearchParams(location.search).get('tier');
   const life = area.life({ scene, ground: area.ground, tier: tierName === 'lite' ? { shadows: false } : tierName === 'low' ? { name: 'low' } : null });
+  if (new URLSearchParams(location.search).has('before')) for (const p of life.firstView ?? []) p.object.visible = false; // the world as main has it: the first-view plants hidden
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };

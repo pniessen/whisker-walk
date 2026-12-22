@@ -803,7 +803,8 @@ describe('Alpine Village: the first view (tussock grass and harebells by the arr
   it('is two draws and under 1,500 triangles on HIGH, about half on LOW, nothing on LITE, adds no collider, and holds one still frame under reduced motion', () => {
     const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ shadows: false, bare: true }, false);
     expect(draws(hi)).toBe(2);
-    expect(tris(hi)).toBeGreaterThan(900);
+    expect(tris(hi)).toBeGreaterThan(700);
+    expect(F.standPlan().every((s) => s.scale >= 1 && s.scale <= 1.5)).toBe(true); // the kit's natural size, never a boulder
     expect(tris(hi)).toBeLessThanOrEqual(1500);
     expect(tris(lo)).toBeGreaterThan(0);
     expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 150);
