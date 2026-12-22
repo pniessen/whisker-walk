@@ -557,3 +557,54 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// ---- Seaside beauty pass: rock and bark (src/world/seasiderock.js). The bluff and the overlook wear weathered beds, joints and pits; the boulders are worn stone. Rows, not a new file. ----
+describe('Seaside rock and bark', () => {
+  const rockScene = () => { const s = new THREE.Scene(); build(s); return s; };
+  const boxes = (s) => s.children.filter((c) => c.isMesh && c.geometry.type === 'BoxGeometry' && c.geometry.parameters.height === 8);
+  const trisOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+
+  it('is the same every build (seeded by position only)', () => {
+    const a = rockScene(); const c = rockScene();
+    const stones = (s) => s.children.filter((c) => c.isMesh && c.geometry.attributes.color && c.geometry.attributes.position.count === 240 && Math.abs(c.position.y - 0.3) < 1e-9);
+    const arr = (s) => [...boxes(s), ...stones(s)].flatMap((m) => [Array.from(m.geometry.attributes.position.array), Array.from(m.geometry.attributes.color.array)]);
+    expect(arr(a).length).toBe(18);
+    expect(arr(a)).toEqual(arr(c));
+  });
+
+  it('the faces nobody sees are not drawn, and the two rock boxes together draw fewer triangles than before the pass (7056 + 2320)', () => {
+    const [cliff, overlook] = boxes(rockScene());
+    for (const m of [cliff, overlook]) { expect(m.geometry.groups[3].count).toBe(0); expect(m.geometry.groups[5].count).toBe(0); expect(m.geometry.groups[4].count).toBeGreaterThan(0); }
+    expect(trisOf(cliff.geometry) + trisOf(overlook.geometry)).toBeLessThanOrEqual(7056 + 2320);
+  });
+
+  it('the face has soft beds cut back, joints and pits: many distinct depths, and some stone left at the old face line', () => {
+    const [cliff] = boxes(rockScene());
+    const pos = cliff.geometry.attributes.position;
+    const g = cliff.geometry.groups[4];
+    const idx = cliff.geometry.index.array;
+    const depths = new Set(); let flat = 0; let deep = 0; let seen = 0;
+    for (let k = g.start; k < g.start + g.count; k++) { const v = idx[k]; const d = 9 - pos.getZ(v); depths.add(Math.round(d * 20)); seen++; if (d < 1e-6) flat++; if (d > 0.5) deep++; }
+    expect(depths.size).toBeGreaterThan(25);
+    expect(flat).toBeGreaterThan(seen * 0.03);
+    expect(deep).toBeGreaterThan(0);
+  });
+
+  it('never leaves its box: every push is into the rock (the collider line stays on the face)', () => {
+    for (const m of boxes(rockScene())) {
+      const { width, depth } = m.geometry.parameters; const pos = m.geometry.attributes.position;
+      for (let v = 0; v < pos.count; v++) { expect(Math.abs(pos.getX(v))).toBeLessThanOrEqual(width / 2 + 1e-5); expect(Math.abs(pos.getZ(v))).toBeLessThanOrEqual(depth / 2 + 1e-5); }
+    }
+  });
+
+  it('the seven beach boulders are worn vertex-coloured stone, still at their places, no taller than the old ones (top 0.8) so the perches stand on them', () => {
+    const s = rockScene();
+    const rocks = s.children.filter((c) => c.isMesh && c.geometry.attributes.color && c.geometry.attributes.position.count === 240 && Math.abs(c.position.y - 0.3) < 1e-9);
+    expect(rocks).toHaveLength(7);
+    for (const r of rocks) {
+      r.geometry.computeBoundingBox();
+      expect(r.position.y + r.geometry.boundingBox.max.y).toBeLessThanOrEqual(0.8 + 0.06);
+      expect(r.material.vertexColors).toBe(true);
+    }
+  });
+});
