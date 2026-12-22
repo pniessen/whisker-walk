@@ -18,6 +18,7 @@ const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 const { createTerracesMist, layerHeights } = await import('../src/world/terracesmist.js');
 
 const Q = await import('../src/world/terracesquinoa.js');
+const BPmod = await import('../src/world/terracesbigplants.js');
 const B = await import('../src/world/terracesbirds.js');
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -915,6 +916,72 @@ describe('Andean Terraces beauty pass: the quinoa rows on the high terrace', () 
     expect(s.children.filter((o) => o.name === 'terraces:quinoa').length).toBe(1);
     life.dispose();
     expect(s.children.filter((o) => o.name === 'terraces:quinoa' || o.name === 'terraces:mist').length).toBe(0);
+  });
+});
+
+describe('Andean Terraces beauty pass: the big plants (groves of queñua and eucalyptus behind the walls)', () => {
+  const BP = /** @type {typeof import('../src/world/terracesbigplants.js')} */ (BPmod);
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const b = BP.createTerracesBigPlants({ scene: s, tier, reducedMotion });
+    return { s, b };
+  };
+  const tris = (/** @type {THREE.Scene} */ s) => { let n = 0; s.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) n += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  it('places them the same way every time, in soil behind a wall (never on its stones), in groves, off every path, flight, perch and the spots of the jobs', () => {
+    const a = BP.bigPlantPlan(), b = BP.bigPlantPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThanOrEqual(8);
+    expect(a.length).toBeLessThanOrEqual(12);
+    expect(new Set(a.map((p) => p.kind))).toEqual(new Set(['quenua', 'gum']));
+    const cope = P.copingColliders();
+    const keep = [...P.TERRACES_PERCHES, ...Object.values(P.ANCHORS), ...P.TERRACES_POIS];
+    for (const p of a) {
+      expect(p.scale, 'never enlarged beyond the kit size').toBeLessThanOrEqual(1);
+      for (const c of cope) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z} stands clear of the wall`).toBeGreaterThan(2);
+      expect(Math.abs(ground.y(p.x, p.z) - p.y), 'on its terrace').toBeLessThan(0.05);
+      for (const f of P.STAIRS) if (p.z > Math.min(f.z0, f.z1) - 1.5 && p.z < Math.max(f.z0, f.z1) + 1.5) expect(Math.abs(p.x - f.x0), 'off the flights').toBeGreaterThan(f.w / 2 + 0.8);
+      for (const k of keep) expect(Math.hypot(p.x - k.x, p.z - k.z), 'off the spots').toBeGreaterThan(1.5);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z), 'off the pool').toBeGreaterThan(P.POOL.r + 1);
+      expect(P.terracesColliders().some((c) => c.x === p.x && c.z === p.z), 'its trunk is a collider').toBe(true);
+    }
+    for (const p of a) for (const q of a) if (p !== q) expect(Math.hypot(p.x - q.x, p.z - q.z), 'trunks apart').toBeGreaterThan(1.5);
+    const grp = a.map((_, k) => k);
+    for (let k = 0; k < a.length; k++) for (let m = 0; m < k; m++) if (Math.hypot(a[k].x - a[m].x, a[k].z - a[m].z) < 5) { const from = grp[k], to = grp[m]; for (let q = 0; q < grp.length; q++) if (grp[q] === from) grp[q] = to; }
+    expect(new Set(grp).size, 'three groves').toBe(3);
+  });
+  it('is two kit draws and their two shade stand-ins, at most 5,000 triangles, no light, no collider of its own, nothing that casts but the stand-ins', () => {
+    const { s, b } = make(null);
+    expect(s.children.length).toBe(2);
+    let n = 0, casters = 0;
+    s.traverse((o) => { const m = /** @type {any} */ (o); if (m.isMesh) n++; if (m.isLight) throw new Error('a light'); if (m.castShadow) casters++; });
+    expect(n).toBe(4);
+    expect(casters).toBe(2);
+    expect(tris(s)).toBeGreaterThan(2500);
+    expect(tris(s)).toBeLessThanOrEqual(BP.BIG.maxTriangles);
+    b.dispose();
+    expect(s.children.length).toBe(0);
+    b.dispose();
+  });
+  it('draws every tree on every setting (a trunk is a collider), the cheap shape on LOW and the far one on LITE, and holds one still frame under reduced motion', () => {
+    const full = tris(make(null).s);
+    const n = BP.bigPlantPlan().length;
+    for (const tier of [{ name: 'low' }, { rung: 3 }, { bare: true }, { rung: 5 }]) {
+      const { s } = make(tier);
+      let count = 0;
+      s.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh && !m.castShadow) count += m.count; });
+      expect(count, JSON.stringify(tier)).toBe(n);
+      expect(tris(s), JSON.stringify(tier)).toBeLessThan(full / 2);
+    }
+    const frame = (/** @type {boolean} */ rm, /** @type {number} */ t) => { const { s, b } = make(null, rm); b.update(t, { x: 0, z: 26 }); let out = ''; s.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) out += `${m.instanceMatrix.array.join(',')}|${m.count}|`; }); return out; };
+    expect(frame(true, 1)).toBe(frame(true, 9));
+  });
+  it('joins the life and goes with it', () => {
+    const s = new THREE.Scene();
+    const life = /** @type {any} */ (build(s).life({ scene: s, reducedMotion: false, tier: null }));
+    life.update(1 / 30, 1, { x: 0, z: 26 });
+    expect(s.children.filter((o) => o.name === 'terraces:bigplants').length).toBe(2);
+    life.dispose();
+    expect(s.children.filter((o) => o.name === 'terraces:bigplants').length).toBe(0);
   });
 });
 
