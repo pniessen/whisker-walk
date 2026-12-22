@@ -38,10 +38,11 @@
   const SPOTS = {
     arrival: [0, 24, 0], 'lane-up': [0, 14, 0, 0.3], 'lane-shops': [0, 9, 0], 'lane-back': [0, 2, 180], 'lane-mouth': [0, -6, 0],
     courtyard: [0, -10, 0], fountain: [0, -14.2, 0], 'courtyard-corner': [-6, -24, 120], alley: [-5, 11, 90],
-    'stair-foot': [-15.5, 10, 0], 'stair-mid': [-15.5, 3, 0], roof: [-15.5, -6, 0], 'roof-far': [-15.5, -22, 0], plank: [-8, -2, -90], 'plank-end': [-1.5, -2, -90, -0.15],
+    'stair-foot': [-15.5, 10, 0], 'stair-mid': [-15.5, 3, 0], roof: [-15.5, -6, 0], 'roof-far': [-15.5, -22, 0], plank: [-8, -2, -90], 'wall-close': [-2.3, 18, 90, -0.12], 'wall-close-e': [2.3, 4, -90, 0.05], 'plank-end': [-1.5, -2, -90, -0.15], 'mouth-back': [0, -14, 180], 'mouth-close': [5.5, -11, 180, 0.12], 'north-close': [3, -26, 0, 0.08], 'door-close': [-8.5, -17, 90, 0.05],
   };
 
   const life = area.life({ scene, ground: area.ground });
+  if (location.search.includes('before') && life.rock) life.rock.visible = false; // the world as origin/main draws it
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
