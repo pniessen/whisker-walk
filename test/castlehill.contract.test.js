@@ -1142,3 +1142,57 @@ describe('Castle Hill: the first view (beauty pass)', async () => {
     expect(lights).toBe(0);
   });
 });
+
+// ---- the undergrowth pass: three drifts of the kit's meadow beside the arrival and the winding path; one extra draw call the life stage adds -----------------------------------------------------------------
+describe('Castle Hill: the undergrowth (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const U = await import('../src/world/castlehillundergrowth.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.count ?? 1); }); return n; };
+  const mesh = (scene) => scene.getObjectByName('castlehill:undergrowth');
+
+  it('is seeded: the same spots every time, and no clock and no Math.random in the file', () => {
+    expect(U.undergrowthPlacements()).toEqual(U.undergrowthPlacements());
+    expect(U.undergrowthPlacements().length).toBeGreaterThan(30);
+    expect(readSource('src/world/castlehillundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every tuft inside a drift, inside the bounds, off every path, collider, the bench, the hop-downs, the spawn and the animals', () => {
+    for (const p of U.undergrowthPlacements()) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(U.DRIFTS.some(([cx, cz, rx, rz]) => ((p.x - cx) / rx) ** 2 + ((p.z - cz) / rz) ** 2 <= 1.0001), `tuft ${p.x},${p.z} in a drift`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `tuft ${p.x},${p.z}`).toBeGreaterThan(0.8);
+      for (const c of colliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + 0.7);
+      expect(Math.hypot(p.x - P.BENCH.x, p.z - P.BENCH.z)).toBeGreaterThan(2);
+      expect(Math.hypot(p.x - P.CASTLEHILL_SPAWN.x, p.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(2.9);
+      for (const h of P.HOP_DOWNS) expect(Math.hypot(p.x - h.x, p.z - h.z)).toBeGreaterThan(2);
+    }
+  });
+  it('is capped: at most 2,500 triangles and one draw call on HIGH, about half on LOW, nothing on LITE', () => {
+    const hi = live({}), lo = live({ tier: { rung: 3 } }), lite = live({ tier: { bare: true } });
+    expect(tris(mesh(hi.scene))).toBeGreaterThan(1500);
+    expect(tris(mesh(hi.scene))).toBeLessThanOrEqual(U.UNDERGROWTH_TRI_CAP);
+    let draws = 0; mesh(hi.scene).traverse((o) => { if (o.isMesh) draws++; });
+    expect(draws).toBe(1);
+    expect(tris(mesh(lo.scene))).toBeLessThanOrEqual(tris(mesh(hi.scene)) / 2 + 40);
+    expect(mesh(lite.scene)).toBeUndefined();
+    expect(U.undergrowthLevel(null)).toBe('high');
+    expect(U.undergrowthLevel({ rung: 3 })).toBe('low');
+    expect(U.undergrowthLevel({ rung: 6 })).toBe('lite');
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(mesh(r.scene)).toBeUndefined(); }
+  });
+  it('holds one steady picture under reduced motion, and adds no collider or light', () => {
+    const a = live({ reducedMotion: true });
+    const before = JSON.stringify(mesh(a.scene).children.map((c) => Array.from(c.instanceMatrix?.array ?? [])));
+    for (let i = 0; i < 20; i++) a.life.update(0.1, i * 0.1, { x: 0, z: 31 });
+    expect(JSON.stringify(mesh(a.scene).children.map((c) => Array.from(c.instanceMatrix?.array ?? [])))).toBe(before);
+    let lights = 0; mesh(a.scene).traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.castleHillColliders());
+    a.life.dispose();
+  });
+});
