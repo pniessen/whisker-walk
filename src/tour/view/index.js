@@ -30,7 +30,7 @@ const makeRenderer = () => new WebGLRenderer({ antialias: true, alpha: true, pow
 
 /** The landscape map's chunk, whole (its land, and the Soup and noise it draws with), and the places' miniatures, both fetched through
  * the world map's own chunk (so neither is cut loose from it, and the map's download stays as it is); null: no 3-D view. */
-const parts = () => import('../../worldwalk/index.js').then((m) => m.balloonViewParts(), () => null);
+const parts = () => import('../../worldwalk/index.js').then((m) => m.balloonViewParts()).then((k) => Promise.all([k, k.balloonViewPlaces().catch(() => null)]), () => null);
 /** The places' miniatures; without them the plazas are bare. */
 export const loadLandmarks = () => parts().then((p) => p?.[1]?.drawLandmark ?? null, () => null);
 /** The landscape kit, or null (today's drawing). @returns {Promise<Kit | null>} */

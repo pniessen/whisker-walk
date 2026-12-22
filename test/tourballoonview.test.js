@@ -102,7 +102,8 @@ describe('the switch', () => {
     // the landscape map's chunk is fetched whole, never its modules one by one (that would re-cut the world map's own chunks)
     expect(view).not.toMatch(/from '\.\.\/\.\.\/worldwalk\//);
     expect(readSource('src/tour/view/index.js')).toContain("import('../../worldwalk/index.js')"); // (through the map's own chunk)
-    expect(readSource('src/worldwalk/index.js')).toContain("balloonViewParts = () => Promise.all([import('./landscape/index.js'), import('./places.js')");
+    expect(readSource('src/worldwalk/index.js')).toContain("balloonViewParts = () => import('./landscape/index.js');");
+    expect(readSource('src/worldwalk/landscape/index.js')).toContain("balloonViewPlaces = () => import('../places.js');");
   });
 });
 
