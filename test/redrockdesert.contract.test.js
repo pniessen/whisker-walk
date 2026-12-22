@@ -146,3 +146,27 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+const RK = await import('../src/world/redrockdesertrock.js');
+const reach = (g, cx, cz) => { const p = g.attributes.position.array; let m = 0; for (let i = 0; i < p.length; i += 3) m = Math.max(m, Math.hypot(p[i] - cx, p[i + 2] - cz)); return m; };
+const same = (a, b) => a.attributes.position.array.every((v, i) => v === b.attributes.position.array[i]);
+
+describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
+  it('is deterministic and keeps each butte within 1.1 x its collider radius', () => {
+    for (const t of P.BUTTES) {
+      const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.86, t.h, RK.butteSteps(10), RK.BEDS.cap, { n: 8, salt: 10, ax: 1.08, az: 0.94, yaw: 0.5, lump: 0.1 });
+      expect(same(mk(), mk())).toBe(true);
+      expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
+    }
+  });
+  it('keeps each fin within 0.68 m of its middle line, with a capped triangle count', () => {
+    for (const x of [-12, -7.2, 0]) {
+      const g = RK.fin(x, -71, 1.2, 18, 2.42, 30);
+      expect(same(g, RK.fin(x, -71, 1.2, 18, 2.42, 30))).toBe(true);
+      const p = g.attributes.position.array; let m = 0;
+      for (let i = 0; i < p.length; i += 3) m = Math.max(m, Math.abs(p[i] - x));
+      expect(m).toBeLessThanOrEqual(0.68);
+      expect(p.length / 9).toBeLessThanOrEqual(400);
+    }
+  });
+});
