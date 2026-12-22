@@ -52,10 +52,8 @@
     'east-lane-down': [1.2, 6.5, E + 45],
     'close-outcrop': { eye: [-1.2, 0.5, 28.3], look: [-3.75, 0.35, 25.9] },
     'close-stump': { eye: [1.6, 0.5, 31], look: [4.15, 0.35, 29.1] },
-    'close-limb': { eye: [-17.4, 0.45, 7], look: [-18.86, 0.3, 4.84] },
-    'limb-top': { eye: [-16.5, 1.3, 6.2], look: [-18.86, 0.15, 4.84] },
-    'close-east': { eye: [1.6, 0.55, 6.2], look: [3.7, 0.25, 4.3] },
   };
+  { const e = life.corners.places.find((p) => p.kind === 'outcrop2'); if (e) { const a = e.yaw; SPOTS['close-east'] = { eye: [e.x - Math.sin(a) * 2.6, 0.5, e.z - Math.cos(a) * 2.6], look: [e.x, 0.3, e.z] }; console.log('east', JSON.stringify(e)); } }
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
     const s = SPOTS[name];
