@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(33000); // raised from 30000 (x1.1, under the 1.25 limit) for the far view: its hills and clouds are 2,400 triangles (hillpathfar.js)
+    expect(tris).toBeLessThan(34700); // 30000 until the rock-and-bark pass and the far view (2026-12-22), which together measure 34,410 (limit 1.25 x 30000)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -551,5 +551,75 @@ describe('The Long Hill: the far view and the air (beauty pass)', () => {
     expect(readSource('src/world/hillpathfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|shrine|sacred/i);
     const { sc } = mkFar();
     sc.traverse((o) => expect(o.isLight, o.name).toBeFalsy());
+  });
+});
+
+// ---- the rock and bark beauty pass (src/world/hillpathrock.js): weathering painted on the posts, cedars, rocks and tea house -----------------------------------------------------------------
+describe('The Long Hill: rock and bark (beauty pass)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathrock.js'));
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  it('draws HIGH at every gate, tree and rock, LOW at half of each, LITE at none, the same every time', async () => {
+    const R = await load();
+    expect(R.rockBarkLevel(null)).toBe('high');
+    expect(R.rockBarkLevel({ name: 'low' })).toBe('low');
+    expect(R.rockBarkLevel({ shadows: false })).toBe('low');
+    expect(R.rockBarkLevel({ rung: 3 })).toBe('low');
+    expect(R.rockBarkLevel({ bare: true })).toBe('lite');
+    expect(R.rockBarkLevel({ rung: 7 })).toBe('lite');
+    const hi = R.rockBarkPlan('high'), lo = R.rockBarkPlan('low'), lite = R.rockBarkPlan('lite');
+    expect(R.rockBarkPlan('high')).toEqual(hi);
+    expect(hi.gates).toEqual(P.gates());
+    expect(hi.trees).toEqual(P.hillTrees());
+    expect(hi.rocks).toEqual(P.hillRocks());
+    for (const k of ['gates', 'trees', 'rocks']) expect(lo[k].length, k).toBeLessThanOrEqual(hi[k].length / 2 + 0.5);
+    expect([lite.gates, lite.trees, lite.rocks, lite.tea].every((a) => a.length === 0)).toBe(true);
+    const gHi = R.rockBarkGeometry(hi), gLo = R.rockBarkGeometry(lo), gLite = R.rockBarkGeometry(lite);
+    expect(tris(gHi)).toBeGreaterThan(1500);
+    expect(tris(gHi), 'under the 2,500 triangle budget').toBeLessThanOrEqual(2500);
+    expect(tris(gLo)).toBeLessThanOrEqual(tris(gHi) / 2 + 1);
+    expect(tris(gLite)).toBe(0);
+    expect(Array.from(R.rockBarkGeometry(R.rockBarkPlan('high')).attributes.position.array).join()).toBe(Array.from(gHi.attributes.position.array).join());
+  });
+  it('keeps inside the hill and off the paths: nothing low on the ground lies on a path, and the bark sleeve stays inside its trunk\'s collider ring', async () => {
+    const R = await load();
+    const g = R.rockBarkGeometry(R.rockBarkPlan('high'));
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      expect(x >= B.minX - 0.5 && x <= B.maxX + 0.5 && z >= B.minZ - 0.5 && z <= B.maxZ + 0.5, `vertex ${i} inside the hill`).toBe(true);
+      if (y - G.terrainY(x, z) < 0.6) expect(P.pathGap(x, z), `vertex ${i} low on a path`).toBeGreaterThan(-0.35); // the foot stones' own radius (0.3 m) reaches over the path's edge
+    }
+    const one = P.hillTrees()[0], sleeve = R.rockBarkGeometry({ level: 'high', gates: [], trees: [one], rocks: [], tea: [] }).attributes.position;
+    for (let i = 0; i < sleeve.count; i++) expect(Math.hypot(sleeve.getX(i) - one.x, sleeve.getZ(i) - one.z)).toBeLessThanOrEqual(0.4 * one.s);
+  });
+  it('is one non-casting mesh with no light, no collider and no random draw, in the life slot', async () => {
+    const R = await load();
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group), 'one new draw').toBe(1);
+    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
+    expect(lite.life.rockbark).toBeUndefined();
+    expect(hi.life.rockbark.castShadow).toBe(false);
+    expect(lights(hi.s)).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    for (const k of ['update', 'state', 'dispose', 'group']) expect(hi.life, k).toHaveProperty(k);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    expect(readSource('src/world/hillpathrock.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
+    expect(typeof R.addRockAndBark).toBe('function');
+  });
+  it('holds the same frame under reduced motion, every time, and frees what it made', () => {
+    const frame = (/** @type {boolean} */ rm) => {
+      const { life } = lifeOf(null, rm);
+      const a = Array.from(life.rockbark.geometry.attributes.position.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 60 });
+      const b = Array.from(life.rockbark.geometry.attributes.position.array).join();
+      life.dispose();
+      return [a, b];
+    };
+    const [a, b] = frame(true), [c, d] = frame(true), [e, f] = frame(false);
+    for (const x of [b, c, d, e, f]) expect(x).toBe(a);
   });
 });

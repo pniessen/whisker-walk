@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './dunesplan.js';
+import { drawGate, drawBoulders, drawButtes, palmBark } from './dunesrock.js'; // the stone and the bark (the beauty pass)
 
 /** @typedef {K.Kit} Kit */
 /** @typedef {K.Mats} Mats */
@@ -69,6 +70,7 @@ export function drawPalm(kit, M, p) {
     g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
     solid(kit, M, g, i % 2 ? 0x7d5f40 : 0x8d6c48, hash01(p.x, p.z, i));
   }
+  palmBark(kit, M, p, spine);
   const top = spine[segs];
   // a swelling of dead frond bases under the crown, and a bunch of dates
   solid(kit, M, K.blob(top[0], top[1] - 0.15, top[2], 0.34, 51, { detail: 0, squash: 0.9 }), 0x6e5438);
@@ -194,55 +196,9 @@ function drawJars(kit, M) {
   solid(kit, M, K.blob(T.x - 1.3, ty + 0.2, T.z + 0.3, 0.55, 11, { detail: 1, squash: 0.45 }), 0xd9bd5a);
 }
 
-// ---- the ruined gate ---------------------------------------------------------------------------------------------------------
-/** @param {Kit} kit @param {Mats} M */
-function drawGate(kit, M) {
-  const G = P.GATE; const Pf = P.GATE_PLATFORM; const St = P.GATE_STEPS;
-  const [cx, cz] = P.gateToWorld(0, 0); const y0 = ground(cx, cz);
-  /** A box in the gate's frame: centre (lx, ly above the sand, lz), size, extra roll/pitch. */
-  const box = (/** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex, /** @type {number} */ jit = 0, /** @type {{ roll?: number, pitch?: number, yaw?: number }} */ o = {}) => {
-    const [wx, wz] = P.gateToWorld(lx, lz);
-    solid(kit, M, K.place(new THREE.BoxGeometry(w, h, d), wx, y0 + ly, wz, { yaw: G.yaw + (o.yaw ?? 0), roll: o.roll ?? 0, pitch: o.pitch ?? 0 }), hex, ((jit * 7) % 5) / 5 - 0.4);
-  };
-  box(0, Pf.h / 2 - 0.1, 0, Pf.w + 0.5, Pf.h + 0.2, Pf.d + 0.5, SAND.stoneDark, 1); // the foundation course, a little wider
-  box(0, Pf.h - 0.05, 0, Pf.w, 0.12, Pf.d, SAND.stoneLight, 2); // the paved top
-  for (let i = 0; i < 3; i++) box(-Pf.w / 2 + 1.1 + i * 2.1, Pf.h + 0.04, -0.2, 0.05, 0.05, Pf.d - 0.4, SAND.stoneDark, 0); // flagstone seams
-  // the broken stair: 0.25 m risers from the sand to the platform, the third tread cracked and tilted, a tread's corner gone
-  for (let i = 0; i < St.n; i++) {
-    const h = Pf.h - St.rise * (i + 1);
-    const lz = Pf.d / 2 + 0.25 + St.tread * (i + 0.5);
-    const w = i === 2 ? St.w * 0.62 : St.w;
-    box(i === 2 ? -0.6 : 0, h / 2, lz, w, h, St.tread, i % 2 ? SAND.stone : SAND.stoneLight, i, i === 1 ? { roll: 0.05 } : {});
-  }
-  box(1.3, 0.2, Pf.d / 2 + 0.25 + St.tread * 2.5, 0.8, 0.4, 0.6, SAND.stoneDark, 5, { yaw: 0.6, roll: 0.2 }); // the third tread's fallen corner
-  // the tall pillar (west) with a capital and a short lintel still on it; the broken pillar (east)
-  const pillar = (/** @type {number} */ lx, /** @type {number} */ h, /** @type {number} */ k) => {
-    box(lx, Pf.h + 0.2, -0.9, 1.6, 0.4, 1.6, SAND.stoneDark, k);
-    box(lx, Pf.h + 0.4 + (h - 0.4) / 2, -0.9, 1.1, h - 0.4, 1.1, SAND.stone, k + 1);
-  };
-  pillar(-2.3, 4.2, 10);
-  box(-2.3, Pf.h + 4.4, -0.9, 1.7, 0.4, 1.7, SAND.stoneLight, 12); // the capital
-  box(-1.0, Pf.h + 4.85, -0.9, 2.8, 0.55, 1.0, SAND.stone, 13); // a lintel stub reaching out, snapped at its end
-  for (let i = 0; i < 3; i++) box(-2.3, Pf.h + 1 + i * 1.1, -0.9, 1.18, 0.1, 1.18, SAND.stoneDark, 14 + i); // carved bands
-  pillar(2.3, 2.1, 20);
-  box(2.3, Pf.h + 2.5, -0.9, 1.1, 0.5, 1.1, SAND.stone, 22, { roll: 0.28 }); // the jagged break
-  box(3.3, Pf.h + 0.4, 0.5, 0.9, 0.55, 0.7, SAND.stone, 23, { yaw: 0.7 }); // rubble on the platform
-  box(1.0, Pf.h + 0.25, 0.7, 1.4, 0.4, 0.8, SAND.stoneLight, 24, { yaw: -0.4 }); // the lintel's other half, fallen
-  box(-5.2, 0.35, 3.6, 1.7, 0.7, 0.9, SAND.stone, 25, { yaw: 0.9, roll: 0.1 }); // a fallen stone out on the sand
-  box(-4.4, 0.13, 4.6, 0.7, 0.26, 0.6, SAND.stoneDark, 26, { yaw: 0.2 });
-}
-
 // ---- rocks, tufts, reeds, the far buttes, the arrival ---------------------------------------------------------------------------
 /** @param {Kit} kit @param {Mats} M */
 function drawRocks(kit, M) {
-  P.ROCKS.forEach((r, i) => {
-    const y0 = ground(r.x, r.z);
-    const tiers = [[0, 0, 0.9, 0.55], [0.15, 0.05, 0.7, 0.5], [-0.1, 0.1, 0.5, 0.4]];
-    tiers.forEach(([dx, dz, k, sq], t) => {
-      const yy = y0 + r.s * (0.2 + 0.32 * t);
-      solid(kit, M, K.blob(r.x + dx * r.s * Math.cos(r.yaw), yy, r.z + dz * r.s * Math.sin(r.yaw) + dx * 0.2, r.s * 0.8 * k, 100 + i * 3 + t, { detail: 1, squash: sq }), SAND.rock[(i + t) % 3], 0.3 * t - 0.3);
-    });
-  });
   // the waymark cairns at the arrival, stacked flat stones, and a line of pennants between them
   P.CAIRNS.forEach((c, i) => {
     const y0 = ground(c.x, c.z);
@@ -278,23 +234,6 @@ function drawFlora(kit, M) {
   }
 }
 
-/** The horizon's flat-topped buttes: three tiers of banded sandstone, their feet buried in the far dunes. */
-/** @param {Kit} kit @param {Mats} M */
-function drawButtes(kit, M) {
-  P.BUTTES.forEach((b, i) => {
-    const y0 = ground(b.x, b.z) - 2;
-    const tiers = [[1.0, 0.82, 0.42, 0xb97b52], [0.82, 0.74, 0.28, 0xc98e5e], [0.92, 0.92, 0.3, 0xd7a672]];
-    soft(kit, M, K.place(new THREE.CylinderGeometry(b.r * 0.95, b.r * 1.7, b.h * 0.3, 9, 1), b.x, y0 + b.h * 0.12, b.z, { yaw: i }), 0xd2a679); // the scree skirt
-    let y = y0 + b.h * 0.1;
-    tiers.forEach(([rb, rt, hk, hex], t) => {
-      const h = b.h * hk;
-      soft(kit, M, K.place(new THREE.CylinderGeometry(b.r * rt, b.r * rb, h, 9, 1), b.x, y + h / 2, b.z, { yaw: i + t * 0.4 }), hex, t);
-      y += h;
-    });
-    soft(kit, M, K.place(new THREE.CylinderGeometry(b.r * 0.9, b.r * 0.9, 0.2, 9), b.x, y + 0.1, b.z, { yaw: i }), 0xe3bd88); // the sunlit top
-  });
-}
-
 /** Everything the stage draws: the palms, the camp, the gate, the rocks and cairns, the flora, the buttes. */
 /** @param {Kit} kit @param {Mats} M */
 export function drawStage(kit, M) {
@@ -305,6 +244,7 @@ export function drawStage(kit, M) {
   drawJars(kit, M);
   drawGate(kit, M);
   drawRocks(kit, M);
+  drawBoulders(kit, M);
   drawFlora(kit, M);
   drawButtes(kit, M);
 }

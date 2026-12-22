@@ -433,3 +433,69 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     expect(readSource('src/placestory/fjord/words.js')).not.toMatch(/innerHTML/);
   });
 });
+
+// ---- beauty pass: the ground's texture (src/world/fjordground.js, fjordgroundtex.js) -------------------------------------------------------------------------------------------------
+import * as GR from '../src/world/fjordground.js';
+import * as GX from '../src/world/fjordgroundtex.js';
+
+describe('Fjord Harbour: the ground texture (beauty pass)', () => {
+  const tris = (/** @type {THREE.Scene} */ s, prefix = 'fjordg:') => { let n = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.startsWith(prefix)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const built = (/** @type {object | undefined} */ opts) => { const s = new THREE.Scene(); build(s, opts); return s; };
+  const plan = GR.groundPlan();
+  const pieces = [...plan.tufts, ...plan.cushions, ...plan.stones, ...plan.pebbles];
+  const sum = (/** @type {Uint8Array} */ d) => { let h = 0; for (let i = 0; i < d.length; i += 7) h = (Math.imul(h, 31) + d[i]) | 0; return h; };
+
+  it('is the same ground every walk: the plan and the colour map are seeded and nothing reads a clock or a random number', () => {
+    expect(JSON.stringify(GR.groundPlan())).toBe(JSON.stringify(plan));
+    expect(sum(GX.groundMapBytes(0.25).data)).toBe(sum(GX.groundMapBytes(0.25).data));
+    expect(sum(GX.detailBytes(32).data)).toBe(sum(GX.detailBytes(32).data));
+    for (const f of ['fjordground', 'fjordgroundtex']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/fjordgroundtex.js')).not.toMatch(/from 'three'/);
+  });
+  it('keeps every small solid piece inside the bounds, off every path, collider, yard and the water, and clear of the story and life spots', () => {
+    expect(pieces.length).toBeGreaterThan(150);
+    for (const p of pieces) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z} inside`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} on a path`).toBeGreaterThan(0.3);
+      expect(P.inChannel(p.x, p.z), `${p.x},${p.z} in the water`).toBe(false);
+      expect(GR.standOk(p.x, p.z, 0), `${p.x},${p.z} not a free spot`).toBe(true);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${p.x},${p.z} on collider ${c.x},${c.z}`).toBeGreaterThan(0);
+      for (const q of LP.LIFE_POINTS) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.x},${p.z} on a life spot`).toBeGreaterThan(1);
+    }
+  });
+  it('is under its caps: at most 2 new draw calls, 2,500 triangles, and each list within its own cap', () => {
+    const s = built(undefined);
+    const names = s.children.map((c) => c.name).filter((n) => n.startsWith('fjordg:'));
+    expect(names.sort()).toEqual(['fjordg:floor', 'fjordg:ground']);
+    expect(tris(s)).toBeLessThanOrEqual(GR.GROUND_CAPS.triangles);
+    for (const k of ['tufts', 'cushions', 'stones', 'pebbles']) expect(plan[k].length, k).toBeLessThanOrEqual(GR.GROUND_CAPS[k]);
+    expect(s.getObjectByName('fjordg:floor').material.map.image.width).toBe(GX.GT.w);
+    expect(s.getObjectByName('fjordg:ground').userData.noCast).toBe(true);
+  });
+  it('draws about half on LOW and nothing on LITE (not even the colour map)', () => {
+    const full = tris(built(undefined));
+    const low = tris(built({ water: { quality: { name: 'low' } } }));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(built({ water: { quality: { name: 'low' } } }).getObjectByName('fjordg:floor').material.map.image.width).toBe(Math.round(GX.GT.w / 2));
+    const lite = built({ water: { quality: { name: 'lite', rung: 5 } } });
+    expect(tris(lite)).toBe(0);
+    expect(lite.getObjectByName('fjordg:floor')).toBeUndefined();
+    expect(GR.groundScale({ rung: 4, shadows: false })).toBe(0.5);
+    expect(GR.groundScale(null)).toBe(1);
+  });
+  it('holds a still frame: nothing moves (no update, no animated material), so reduced motion and full motion draw the same ground', () => {
+    const a = built(undefined).getObjectByName('fjordg:ground'), b = built({ water: {} }).getObjectByName('fjordg:ground');
+    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
+    for (const n of ['fjordg:floor', 'fjordg:ground']) expect(built(undefined).getObjectByName(n).onBeforeRender === THREE.Object3D.prototype.onBeforeRender).toBe(true);
+    expect(readSource('src/world/fjordground.js')).not.toMatch(/requestAnimationFrame|\.update\s*=|uTime|clock/i);
+  });
+  it('keeps every piece narrow or low (a blade is thin, a stone under 0.3 m: the solid-props rule), and the map shows the shore, the walls and the worn paths in different colours', () => {
+    const g = built(undefined).getObjectByName('fjordg:ground').geometry.attributes.position;
+    let top = 0; for (let i = 0; i < g.count; i++) top = Math.max(top, g.getY(i));
+    expect(top).toBeLessThan(0.9); // (the tallest thing is a tussock's blade, a thin sliver; stones are drawn under 0.3 m)
+    const at = (x, z) => { const c = [0, 0, 0, 0]; GX.groundColour(x, z, 10, 10, c); return c.slice(0, 3); };
+    const meadow = at(8, 30), shore = at(P.halfWidth(10) + 0.4, 10), wall = at(33.5, 0), path = at(0, 50);
+    for (const [a, b] of [[meadow, shore], [meadow, wall], [meadow, path]]) expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeGreaterThan(12);
+  });
+});
