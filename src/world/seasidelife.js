@@ -54,7 +54,7 @@ export function createSeasideLife(ctx = {}) {
   const reducedMotion = ctx.reducedMotion ?? false;
   const folk = scene && ctx.people ? createSeasideFolk({ people: ctx.people, lodNear: ctx.lodNear, reducedMotion, rung }) : NO_FOLK;
   const gulls = scene ? createSeasideGulls({ reducedMotion, rung }) : NO_GULLS;
-  const corners = gulls.mesh ? makeSeasideCorners({ scene: gulls.mesh, tier: ctx.tier, reducedMotion }) : null; // the nature corners (seasidecorners.js): static wood and nest, the kit's marram; hung on the gulls' mesh (it stands at the origin), so the walk's scene gains no child of its own
+  const corners = gulls.mesh ? makeSeasideCorners({ scene: gulls.mesh, tier: /** @type {{ tier?: { rung?: number } }} */ (ctx).tier, reducedMotion }) : null; // the nature corners (seasidecorners.js): static wood and nest, the kit's marram; hung on the gulls' mesh (it stands at the origin), so the walk's scene gains no child of its own
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);

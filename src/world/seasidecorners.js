@@ -147,7 +147,7 @@ function driftwoodPieces(c, big = true) {
   return parts.map((g) => place(g, c.yaw, c.x, 0, c.z));
 }
 
-/** A barnacle or limpet: a small pale cone sunk a little into what it sits on. @param {number} r @param {number} h */
+/** A barnacle or limpet: a small pale cone sunk a little into what it sits on. @param {number} r @param {number} h @param {number} tone */
 function cone(r, h, tone) {
   return lathe([[r, -0.004], [r * 0.5, h * 0.7], [0.0001, h]], 5, (j) => lerp3(shade(tone, 0.82), shade(tone, 1.05), j / 2));
 }
