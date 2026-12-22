@@ -42,7 +42,7 @@ function disc(/** @type {Buf} */ buf, /** @type {number} */ x, /** @type {number
 }
 
 /** A strip along one board edge: from alpha `a` at the board's side to nothing `reach` out, two triangles. */
-function lip(/** @type {Buf} */ buf, /** @type {number[]} */ seg, /** @type {number} */ half, /** @type {number} */ side, /** @type {number} */ reach, /** @type {number} */ a) {
+function lip(/** @type {Buf} */ buf, /** @type {readonly number[]} */ seg, /** @type {number} */ half, /** @type {number} */ side, /** @type {number} */ reach, /** @type {number} */ a) {
   const [x0, z0, x1, z1] = seg, len = Math.hypot(x1 - x0, z1 - z0), nx = (-(z1 - z0) / len) * side, nz = ((x1 - x0) / len) * side;
   _c.setHex(SHADE);
   const o = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => [x + nx * d, GROUND, z + nz * d];
