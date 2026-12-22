@@ -332,3 +332,56 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+// Beauty pass "rock and bark" (floatingmarketbark.js): the worn wood of the walks, deck, boats, houses and trunks, one merged look-only mesh in the lazy stage.
+describe('Floating Market: rock and bark', () => {
+  let build;
+  beforeAll(async () => { await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const verts = (g) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+  it('gives the same geometry every time (hash01 of the place, no random number or clock)', async () => {
+    const BK = await import('../src/world/floatingmarketbark.js');
+    expect(Array.from(BK.barkGeometry('high').attributes.position.array)).toEqual(Array.from(BK.barkGeometry('high').attributes.position.array));
+    expect(readSource('src/world/floatingmarketbark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the bounds and the height of the place, and raised pieces over land stand only on a house or a trunk, never on a path', async () => {
+    const BK = await import('../src/world/floatingmarketbark.js');
+    const cols = P.floatingMarketColliders();
+    for (const [x, y, z] of verts(BK.barkGeometry('high'))) {
+      expect(inside(x, z)).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(-0.01);
+      expect(y).toBeLessThan(6); // (a far tree's trunk is 2.4 x 1.5 x its size tall)
+      if (y > 0.1 && !P.inWater(x, z)) { // over land and above the planks: a house wall, a roof, a trunk (inside its own collider plus the lean)
+        expect(P.onPath(x, z), `${x},${y},${z} on a path`).toBe(false);
+        expect(cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.9), `${x},${y},${z} off every collider`).toBe(true);
+      }
+    }
+  });
+  it('caps its triangles (2500), keeps LOW to half, draws nothing in LITE, and is one non-casting mesh with no light', async () => {
+    const BK = await import('../src/world/floatingmarketbark.js');
+    const hi = tris(BK.barkGeometry('high'));
+    expect(hi).toBeGreaterThan(1500);
+    expect(hi).toBeLessThanOrEqual(BK.BARK.maxTriangles);
+    expect(BK.BARK.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(tris(BK.barkGeometry('low'))).toBeLessThanOrEqual(hi / 2);
+    expect(tris(BK.barkGeometry('lite'))).toBe(0);
+    expect(BK.barkLevel(null)).toBe('high');
+    expect(BK.barkLevel({ name: 'low' })).toBe('low');
+    expect(BK.barkLevel({ rung: 3 })).toBe('low');
+    expect(BK.barkLevel({ bare: true })).toBe('lite');
+    expect(BK.barkLevel({ rung: 7 })).toBe('lite');
+    const THREE = await import('three');
+    const lives = ['high', 'lite'].map((name) => { const tier = name === 'lite' ? { bare: true } : null; return build(new THREE.Scene()).life({ reducedMotion: false, tier }); });
+    expect(lives[0].bark.castShadow).toBe(false);
+    expect(lives[0].bark.userData.noCast).toBe(true);
+    expect(lives[0].bark.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].bark).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('shows the same frame under reduced motion and with motion (nothing in it moves), and the colliders did not change', async () => {
+    const THREE = await import('three');
+    const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.bark.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.bark.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
+    expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
+  });
+});

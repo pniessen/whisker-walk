@@ -225,6 +225,12 @@ export const STORY_CARDS = {
     preview: 'The tea-house cat points up the long hill. A young fox sits on the path, shy of the way up, and a tea tray waits in the yard.',
     done: ['The tea has reached the top, the hidden grove is found, and the young fox is no longer shy.'],
   },
+  // Three Hellos (Geyser Basin, ?kettle=1): walk-scoped, so the card is the same at every start.
+  kettle: {
+    title: 'Three Hellos',
+    preview: 'Ranger Ivy waves from the hut door. The big geyser goes when three small vents have all said hello.',
+    done: ['The three vents said hello, and the big one went up, warm and puffy.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
@@ -241,6 +247,12 @@ export const STORY_CARDS = {
     title: 'The Bell Has No Rope',
     preview: 'Miel, the old village cat, sits by the bell on its post. The bell has lost its rope.',
     done: ['The bell has its cord, and it rings.'],
+  },
+  // The Balloon Morning (Chimney Valley, ?chimneyvale=1): walk-scoped, so the card is the same at every start.
+  chimneyvale: {
+    title: 'The Balloon Morning',
+    preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
+    done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
