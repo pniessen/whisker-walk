@@ -26,7 +26,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       bounds: { ...P.CASTLEHILL_BOUNDS },
       spawn: { ...P.CASTLEHILL_SPAWN },
       ground: P.createCastleHillGround(), // the hill, the bank, the wall's walk and the stairs: every edge a rim, nothing she can fall from
-      colliders: P.castleHillColliders(),
+      colliders: [...P.castleHillColliders(), ...(ST.b?.colliders?.() ?? [])],
       waters: [],
       waterFx: [],
       perches: [],

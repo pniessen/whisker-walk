@@ -4,6 +4,7 @@ import { createKit, hollowMaterials } from './hollowkit.js';
 import * as K from './castlehillparts.js';
 import { createCastleHillLife } from './castlehilllife.js';
 import { addRockAndBark } from './castlehillrock.js';
+import { addBigPlants, groupColliders } from './castlehilltrees.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -22,6 +23,6 @@ ST.b = Object.freeze({
     K.horizon(kit, M);
     for (const m of kit.meshes()) scene.add(m);
   },
-  colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addRockAndBark(createCastleHillLife(ctx), ctx), // the life, plus the worn stone and bark (castlehillrock.js)
+  colliders: () => groupColliders(), // the big plants' new trunks (the old trees' circles are the plan's)
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addBigPlants(addRockAndBark(createCastleHillLife(ctx), ctx), ctx), // the life, plus the worn stone and bark (castlehillrock.js) and the kit trees (castlehilltrees.js)
 });
