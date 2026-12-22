@@ -35,7 +35,7 @@ export const FAR_RULE = Object.freeze({
     Object.freeze({ id: 'dune-mid', R: 188, cols: 72, base: 4, west: 19, east: 3, kind: 'dune' }),
     Object.freeze({ id: 'hills-east', R: 205, cols: 40, base: 0, west: 0, east: 26, kind: 'hills' }),
     Object.freeze({ id: 'dune-far', R: 262, cols: 64, base: 8, west: 22, east: 12, kind: 'dune' }),
-    Object.freeze({ id: 'escarpment', R: 236, cols: 52, base: 0, west: 50, east: 0, kind: 'strata' }),
+    Object.freeze({ id: 'escarpment', R: 236, cols: 52, base: 0, west: 24, east: 0, kind: 'strata' }),
   ]),
   clouds: Object.freeze({ groups: 6, lenses: 4, R: 245 }),
   shade: Object.freeze({ period: 120, perTile: 2, tiles: 4, speed: 1.3, still: 34 }),
@@ -70,7 +70,7 @@ function sink() {
 function ridgeLayer(/** @type {ReturnType<typeof sink>} */ s, /** @type {(typeof FAR_RULE.layers)[number]} */ L, /** @type {number} */ detail, /** @type {THREE.Color} */ fog, /** @type {number} */ li) {
   const cols = Math.max(12, Math.round(L.cols * detail));
   const arcOnly = L.kind === 'strata' || L.kind === 'hills';
-  const mid = L.kind === 'strata' ? Math.PI : 0, half = L.kind === 'strata' ? 1.3 : 1.5;
+  const mid = L.kind === 'strata' ? Math.PI - 1.15 : 0, half = L.kind === 'strata' ? 0.95 : 1.5; // the escarpment lies south-west, so the monument stands against clear sky
   const th0 = arcOnly ? mid - half : 0, span = arcOnly ? half * 2 : TAU;
   const N = arcOnly ? cols : cols;
   const f1 = 5 + li, f2 = 13 + li * 2;
@@ -84,7 +84,7 @@ function ridgeLayer(/** @type {ReturnType<typeof sink>} */ s, /** @type {(typeof
     const strength = L.base + L.west * wst + L.east * est;
     let h;
     if (L.kind === 'strata') {
-      const taper = Math.pow(Math.max(0, Math.sin((Math.PI * i) / N)), 0.55); // the escarpment fades out at both ends into low ground
+      const taper = sm(Math.pow(Math.max(0, Math.sin((Math.PI * i) / N)), 0.8)); // the escarpment slopes away at both ends into low ground
       const notch = vnoise((th / TAU) * 17, 17, 91) < 0.2 ? 0.45 : 1; // a wadi cuts the rim here and there
       h = strength * taper * (0.62 + 0.38 * vnoise(u * 1.7, 9, li + 5)) * notch;
     } else if (L.kind === 'hills') {
@@ -106,7 +106,7 @@ function ridgeLayer(/** @type {ReturnType<typeof sink>} */ s, /** @type {(typeof
       const rows = [0, 0.2, 0.42, 0.64, 0.84, 1], tones = [0xb98a58, 0xdcc08c, 0xc49a62, 0xdfc08f, 0xb88858, 0xe4cc9c];
       const pa0 = (/** @type {number} */ r) => [a.x * (1 - 0.1 * (1 - r)), pa + a.h * r, a.z * (1 - 0.1 * (1 - r))], pb0 = (/** @type {number} */ r) => [b.x * (1 - 0.1 * (1 - r)), pb + b.h * r, b.z * (1 - 0.1 * (1 - r))];
       for (let k = 0; k < rows.length - 1; k++) {
-        const j = (hash01(i, k, 61) - 0.5) * 0.12, base = hazed(tones[k], Rm, fog), top = k === rows.length - 2 ? 1.04 : 1;
+        const j = (hash01(i, k, 61) - 0.5) * 0.12, base = hazed(tones[k], Rm, fog, 0.3), top = k === rows.length - 2 ? 1.04 : 1;
         const ca = base.clone().multiplyScalar(0.7 + 0.3 * a.lit + j), cb = base.clone().multiplyScalar(0.7 + 0.3 * b.lit + j), cc = ca.clone().multiplyScalar(top), cd = cb.clone().multiplyScalar(top);
         s.quad(pa0(rows[k]), ca, pb0(rows[k]), cb, pa0(rows[k + 1]), cc, pb0(rows[k + 1]), cd);
       }
