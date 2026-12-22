@@ -141,7 +141,7 @@ export function lightGeometry(/** @type {number} */ level) {
   ringShade(B, PN.x, PN.z, 3.6 + LIFT, PN.r - 0.55, PN.r + 0.1, PN.r + 0.7, 0.4, Math.PI / 2 + PN.gap / 2, Math.PI / 2 + 2 * Math.PI - PN.gap / 2, 18, level);
   // sun and hollow: broad soft patches on the grass
   patchPlan().forEach((p, i) => {
-    if (!keep(i, level)) return;
+    if (p.warm || !keep(i, level)) return; // round two: the sun patches are out, only the cool hollows stay
     fan(B, p.x, p.y + LIFT, p.z, p.rx, p.rz, p.yaw, p.warm ? SUNNY : HOLLOW, p.warm ? 0.46 : 0.3, 14);
   });
   const g = new THREE.BufferGeometry();
@@ -163,13 +163,13 @@ export function tone(/** @type {THREE.Mesh} */ mesh, /** @type {Kind} */ kind) {
   for (let i = 0; i < pos.count; i++) {
     _c.setRGB(col.getX(i), col.getY(i), col.getZ(i));
     const y = pos.getY(i), h = y - levelUnder(y);
-    if (kind === 'dry') _c.lerp(_g, 0.62);
+    if (kind === 'dry') _c.lerp(_g, 0.3);
     else if (kind === 'tufts') { const k = clamp01(h / 0.55); _c.multiplyScalar(0.66 + 0.5 * k); _c.r *= 1 + 0.08 * k; _c.b *= 1 - 0.12 * k; }
     else {
       const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i), lit = nx * SUN.x + ny * SUN.y + nz * SUN.z; // -1 .. 1
       if (ny > 0.5) { _c.r *= 1.16; _c.g *= 1.09; _c.b *= 0.9; } // tops take the sun
       else if (lit > 0) { const t = clamp01(lit / 0.7); _c.r *= 1 + 0.34 * t; _c.g *= 1 + 0.18 * t; _c.b *= 1 - 0.08 * t; } // lit faces: warm and bright
-      else { const t = clamp01(-lit / 0.55); _c.r *= 1 - 0.23 * t; _c.g *= 1 - 0.19 * t; _c.b *= 1 - 0.1 * t; } // shaded faces: a little darker and cooler (blue holds)
+      else { const t = clamp01(-lit / 0.55); _c.r *= 1 - 0.153 * t; _c.g *= 1 - 0.127 * t; _c.b *= 1 - 0.067 * t; } // shaded faces: a little darker and cooler (blue holds)
       if (ny < 0.5) { const f = clamp01(h / 0.6); _c.multiplyScalar(kind === 'plaster' ? 0.91 + 0.09 * f : 0.85 + 0.15 * f); } // deeper where it meets the ground
     }
     col.setXYZ(i, Math.min(1, _c.r), Math.min(1, _c.g), Math.min(1, _c.b));
