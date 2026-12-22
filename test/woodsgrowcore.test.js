@@ -318,8 +318,8 @@ describe('the budget, switch on: the most the Woods puts on screen at once', () 
     expect(worst.triangles, `worst spot triangles: measured ${worst.triangles}, ceiling ${CEILING.triangles}`).toBeLessThanOrEqual(CEILING.triangles);
     // (ceilings are upper bounds only: the measured value is in the failure message)
     // no more than 35 meshes over today's Woods
-    expect(worst.meshes - 182).toBeLessThanOrEqual(35);
-    expect(worst.casters - 152).toBeLessThanOrEqual(35);
+    expect(worst.meshes - 183).toBeLessThanOrEqual(35); // 182, plus the one merged mesh of bark-painted oak trunks (woodsrockbark.js)
+    expect(worst.casters - 153).toBeLessThanOrEqual(35);
   });
 
   // (a Woods tree is 172 to 220 triangles, half a willow, so its forty-odd

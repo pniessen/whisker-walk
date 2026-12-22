@@ -177,7 +177,7 @@ describe('with the switch on, the core did not move', () => {
     const on = budgetOf(core(onScene), rig);
     // today's Woods, as test/budget.test.js counts it
     expect(built.triangles).toBe(69379); // 68,810 before the Woods beauty round (+569, woodsbeauty.js)
-    expect(off).toEqual({ meshes: 182, casters: 152, triangles: 69379 });
+    expect(off).toEqual({ meshes: 183, casters: 153, triangles: 69379 }); // +1 mesh, +1 caster: the bark-painted oak trunks no longer merge with the plain props (woodsrockbark.js)
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const band = (scene) => trianglesOf(scene.children.find((c) => c.name === 'horizonBand'));
