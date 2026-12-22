@@ -472,17 +472,17 @@ describe('Andean Terraces slice 2: the sun-stone\'s sun (design test 6)', () => 
 });
 
 describe('Andean Terraces slice 2: the life', () => {
-  it('draws the family in four instanced draws, the vizcacha, the maize trough, the sun-stone\'s shadow, groove and glow, and two Points (condors, wisps): few meshes, a measured number of triangles, nothing that casts but the llamas\' torsos', () => {
+  it('draws the family in four instanced draws, the vizcacha, the maize trough, the sun-stone\'s shadow, groove and glow, and one Points (the wisps; the condor is the nature kit\'s, in terracesbirds.js): few meshes, a measured number of triangles, nothing that casts but the llamas\' torsos', () => {
     const life = makeLife(false);
     const c = life.cost();
     expect(c.meshes).toBe(10);
-    expect(c.draws).toBe(12);
+    expect(c.draws).toBe(11);
     expect(c.triangles).toBeGreaterThan(900);
     expect(c.triangles).toBeLessThanOrEqual(1400);
     const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
     const casters = own.children.filter((o) => /** @type {any} */ (o).castShadow).map((o) => o.name);
     expect(casters).toEqual(['terraces:llama-torso']);
-    expect(own.children.filter((o) => o.type === 'Points').length).toBe(2);
+    expect(own.children.filter((o) => o.type === 'Points').length).toBe(1);
     life.dispose();
     expect(scene.children.some((o) => o.name === 'terraces:life')).toBe(false);
   });
@@ -495,7 +495,7 @@ describe('Andean Terraces slice 2: the life', () => {
     expect((performance.now() - t0) / 300, 'ms a frame').toBeLessThan(2);
     life.dispose();
   });
-  it('reduced motion holds still: the llamas stand where they are put, the vizcacha sits out, the condors hold a seeded frame, the wisps hang', () => {
+  it('reduced motion holds still: the llamas stand where they are put, the vizcacha sits out, the wisps hang', () => {
     const life = makeLife(true);
     const own = () => /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
     const pos = () => JSON.stringify([life.herd.positions(), life.state().vizOut, own().children.filter((o) => o.type === 'Points').map((o) => [...(/** @type {THREE.Points} */ (o)).geometry.attributes.position.array])]);
@@ -518,9 +518,13 @@ describe('Andean Terraces slice 2: the life', () => {
     expect(o).toBe(1);
     expect(ground.y(L.VIZCACHA.x, L.VIZCACHA.z)).toBeCloseTo(1.2, 1);
   });
-  it('the condors circle far overhead and never come near the cat: always high above the terraces', () => {
-    for (let i = 0; i < L.CONDORS.length; i++) for (let t = 0; t < L.CONDORS[i].period; t += 2) expect(L.condorAt(i, t).y).toBeGreaterThan(P.TERRACE_LEVELS[4] + 14);
-    expect(L.condorAt(0, 0).x).not.toBe(L.condorAt(0, 20).x);
+  it('has no flat painted condor any more: the one condor is the nature kit\'s real bird (terracesbirds.js)', () => {
+    const life = makeLife(false);
+    const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
+    expect(own.children.some((o) => o.name === 'terraces:condors')).toBe(false);
+    expect(own.children.filter((o) => o.type === 'Points').length).toBe(1);
+    expect('condorAt' in L).toBe(false);
+    life.dispose();
   });
   it('the lower tiers draw half the wisps; photo mode has every llama and the vizcacha with its label; nothing in the life draws a random number or reads a clock', () => {
     const full = makeLife(false), lite = makeLife(false, { name: 'low', shadows: false });
@@ -999,8 +1003,10 @@ describe('terraces: the birds and insects', () => {
     for (const b of sp) { expect(b.scale).toBe(1); expect(b.kind).toBe('songbird'); }
     for (let i = 1; i < 3; i++) expect(Math.hypot(sp[i].x - sp[0].x, sp[i].z - sp[0].z)).toBeLessThan(2);
     expect(plan.condor.kind).toBe('soarer');
-    expect(plan.condor.y).toBeGreaterThan(10);
-    expect(Math.hypot(plan.condor.x, plan.condor.z - 26)).toBeGreaterThan(30);
+    // low enough to be seen from the path's start, high enough to clear the steps (the third terrace is 2.4 m, the second 1.2 m) with its wings banked
+    expect(plan.condor.y).toBeGreaterThan(4);
+    expect(plan.condor.y).toBeLessThan(8);
+    expect(Math.hypot(plan.condor.x - P.TERRACES_SPAWN.x, plan.condor.z - P.TERRACES_SPAWN.z)).toBeGreaterThan(12);
     const w = make(null).w;
     expect(w.birds.birds.length).toBe(3);
     expect(w.condor.birds.length).toBe(1);
@@ -1011,13 +1017,13 @@ describe('terraces: the birds and insects', () => {
     expect(plan.insects.length).toBe(3);
     for (const p of plan.insects) { expect(p.x).toBeGreaterThan(t5.x0); expect(p.x).toBeLessThan(t5.x1); expect(p.z).toBeGreaterThan(t5.z0); expect(p.z).toBeLessThan(t5.z1); }
   });
-  it('is three draws and under 3,100 triangles (the one cap, raised from 2,500 with the condor and the third sparrow: under 1.25 times), with no light, no collider and nothing that casts', () => {
+  it('is four draws (three kit groups and the condor\'s white marks) and under 3,125 triangles (the one cap, raised from 2,500 with the condor, its marks and the third sparrow: not above 1.25 times), with no light, no collider and nothing that casts', () => {
     const { s, w } = make(null);
-    expect(s.children.length).toBe(3);
+    expect(s.children.length).toBe(4);
     const c = w.cost();
-    expect(c.draws).toBe(3);
+    expect(c.draws).toBe(4);
     expect(c.triangles).toBeGreaterThan(1500);
-    expect(c.triangles).toBeLessThanOrEqual(3100);
+    expect(c.triangles).toBeLessThanOrEqual(3125);
     s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); expect(o.castShadow).toBeFalsy(); });
     expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
     w.dispose();
@@ -1037,6 +1043,34 @@ describe('terraces: the birds and insects', () => {
     const r = make(null, true), before = spots(r);
     for (let i = 0; i < 300; i++) r.w.update(1 / 30, 0, { x: 0, z: 26 });
     expect(spots(r)).toBe(before);
+  });
+  it('gives the condor a white ruff and white wing bars of this world\'s own, riding the kit\'s wings and neck: white, close above the wing, never floating, on its tier only', () => {
+    const { w } = make(null);
+    const mk = /** @type {NonNullable<typeof w.marks.object>} */ (w.marks.object);
+    expect(w.marks.info.drawCalls).toBe(1);
+    expect(w.marks.info.triangles).toBeLessThanOrEqual(80);
+    expect(mk.castShadow).toBeFalsy();
+    const kit = /** @type {THREE.Mesh} */ (w.condor.object.children[0]);
+    const mp = mk.geometry.attributes.position, kp = kit.geometry.attributes.position, col = mk.geometry.attributes.color;
+    for (let i = 0; i < col.count; i++) { expect(col.getX(i)).toBeGreaterThan(0.8); expect(col.getY(i)).toBeGreaterThan(0.8); }
+    // every mark vertex is within a hand of some vertex of the kit's bird (the wing it rides, the neck it rings): after a while of flying too
+    for (let step = 0; step < 2; step++) {
+      for (let i = 0; i < 400; i++) w.update(1 / 30, 0, { x: 0, z: 26 });
+      let far = 0;
+      for (let i = 0; i < mp.count; i += 3) {
+        let best = 9;
+        for (let k = 0; k < kp.count; k++) best = Math.min(best, Math.hypot(mp.getX(i) - kp.getX(k), mp.getY(i) - kp.getY(k), mp.getZ(i) - kp.getZ(k)));
+        far = Math.max(far, best);
+      }
+      expect(far).toBeLessThan(0.6);
+    }
+    expect(make({ bare: true }).w.marks.object).toBeNull();
+    const lowTier = make({ rung: 3 });
+    expect(lowTier.w.marks.info.triangles).toBeGreaterThan(0);
+    expect(lowTier.w.marks.info.triangles).toBeLessThanOrEqual(w.marks.info.triangles);
+    const still = make(null, true), a = Array.from(/** @type {THREE.Mesh} */ (still.w.marks.object).geometry.attributes.position.array).join();
+    for (let i = 0; i < 100; i++) still.w.update(1 / 30, 0, { x: 0, z: 26 });
+    expect(Array.from(/** @type {THREE.Mesh} */ (still.w.marks.object).geometry.attributes.position.array).join()).toBe(a);
   });
   it('joins the life stage without touching the llamas, and goes when the life does', () => {
     const s = new THREE.Scene();

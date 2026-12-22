@@ -37,7 +37,9 @@ export function makeCondorMarks({ group, kind = 'soarer', look = {}, low = false
   if (!kit?.geometry) return { object: null, update() {}, dispose() {}, info: Object.freeze({ triangles: 0, drawCalls: 0 }) };
   const kp = kit.geometry.attributes.position, kn = kit.geometry.attributes.normal;
   const plan = condorMarkPlan(kind, look, low);
-  /** @type {number[]} */ const src = [], side = [], index = [];
+  /** @type {number[]} */ const src = [];
+  /** @type {number[]} */ const side = [];
+  /** @type {number[]} */ const index = [];
   const vert = (/** @type {number} */ v, /** @type {number} */ out) => { src.push(v); side.push(out); return src.length - 1; };
   for (const q of plan.quads) {
     const base = src.length;
@@ -93,7 +95,7 @@ export function makeCondorMarks({ group, kind = 'soarer', look = {}, low = false
   update();
   // every wing quad faces the way it is meant to (outward), whichever way the kit wound its own: swap a triangle that points the other way
   for (let t = 0; t < ruff0 / 4 * 6; t += 3) {
-    const [a, b, d] = [index[t], index[t + 1], index[t + 2]];
+    const a = index[t], b = index[t + 1], d = index[t + 2];
     const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2], vx = pos[d * 3] - pos[a * 3], vy = pos[d * 3 + 1] - pos[a * 3 + 1], vz = pos[d * 3 + 2] - pos[a * 3 + 2];
     if ((uy * vz - uz * vy) * nor[a * 3] + (uz * vx - ux * vz) * nor[a * 3 + 1] + (ux * vy - uy * vx) * nor[a * 3 + 2] < 0) { index[t + 1] = d; index[t + 2] = b; }
   }

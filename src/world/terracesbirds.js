@@ -1,8 +1,8 @@
 // ANDEAN TERRACES: THE BIRDS AND INSECTS (a beauty pass), built from the shared nature kit (naturebirds.js, natureinsects.js; docs/nature-kit/birds.md). Lazy: it is part of the life stage, never of start-up.
 //   * Three rufous-collared sparrows (the kit's songbird: grey head, rufous collar) hop about the first terrace by the start's path, at their true size: the commonest small bird of the high Andes.
-//   * An Andean condor (the kit's soarer, black, a bare grey head) rides a slow circle high over the back of the high terrace, never near and never a swoop (the design's rule for condors).
+//   * ONE Andean condor (the kit's soarer, black, a bare grey head) rides a slow circle low over the steps, about 4 to 5 m up and 12 m from the path's start, so a child sees it from the first view; never a swoop (the design's rule for condors). Its white neck ruff and white wing bars are this world's own small shapes (terracescondormarks.js: the kit has no mark colour), riding the kit's own wing and neck vertices. The flat painted condors the life once drew are gone.
 //   * A white-and-yellow butterfly (a pierid, as found at 3,000 m) and a bumblebee work the quinoa plumes on the high terrace, where the plants are in flower.
-// Seeded placement only (hash01), each home on its own terrace, clear of every collider, the pool and the stairs. Three groups: three draws (the sparrows on the kit's lean body, since at 14 cm nobody sees the difference), about 3,040 triangles. The wall behind this pass: the contract test's cap, raised from 2,500 to 3,100 (under 1.25 times). LOW draws half, the bare tier none, reduced motion holds one still frame.
+// Seeded placement only (hash01), each home on its own terrace, clear of every collider, the pool and the stairs. Four draws (the sparrows on the kit's lean body, since at 14 cm nobody sees the difference; the condor; its marks; the insects), about 3,100 triangles. The wall behind this pass: the contract test's cap, raised from 2,500 to 3,125 (1.25 times). LOW draws half, the bare tier none, reduced motion holds one still frame.
 // No collider, no light, no shadow; they only look up at the cat and flutter off when she comes near (nothing is chased or hurt). The sound is the world's own wind.
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
@@ -15,7 +15,7 @@ const GROUND = P.createTerracesGround();
 const COLS = P.terracesColliders();
 /** The rufous-collared sparrow: a streaked brown back, a pale belly, a grey head, a dark brown wing and tail end. True size (the kit's songbird is a 12 cm bird; this look is a little larger, as the real one is). */
 export const SPARROW = Object.freeze({ size: 1.25, colours: [0x8a6a4a, 0xd2cabb, 0x7f8187, 0x5e4630], beakColour: 0x9a8a66, legColour: 0xb89a7a });
-/** The Andean condor: the kit's soarer, black with a bare grey head and an ivory beak, big (about 3 m across) and slow. The white ruff and wing bars are the one thing the kit's four colour zones cannot paint. */
+/** The Andean condor: the kit's soarer, black with a bare grey head and an ivory beak, big (about 3 m across) and slow. Its white marks are terracescondormarks.js's. */
 export const CONDOR = Object.freeze({ size: 2.6, span: 0.92, roam: 2.8, speed: 2.0, colours: [0x1d1b1a, 0x2a2725, 0x8d8078, 0x161514], beakColour: 0xdcd5be, legColour: 0x6b625c });
 /** Where the three sparrows feed together: one terrace (T1, east of the start's path), a spot each, a hand apart (jittered by a hash, never twice the same). */
 export const HOMES = Object.freeze([
