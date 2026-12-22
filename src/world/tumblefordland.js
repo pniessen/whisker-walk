@@ -56,6 +56,9 @@ function drawCacti(/** @type {Ctx} */ c) {
   }
 }
 
+/** Where the windmill's wheel turns: its hub, facing east. */
+export const WHEEL_HUB = Object.freeze({ x: P.WINDMILL.x + 0.55, y: 6.85, z: P.WINDMILL.z });
+
 /** The Windmill Lookout: a four-legged timber tower, a head with a tail vane and a twelve-blade wheel facing east, standing still. Its low earth rise is painted into the ground (the walk's ground is flat). */
 function drawWindmill(/** @type {Ctx} */ c) {
   const W = P.WINDMILL;
@@ -65,13 +68,15 @@ function drawWindmill(/** @type {Ctx} */ c) {
   box(c, 'mill', 0x7a5c3e, 1.0, 0.5, 0.6, W.x, 6.8, W.z, {}, 0.3); // the head
   box(c, 'mill', 0x6d4d33, 3.0, 0.1, 0.14, W.x - 1.9, 6.85, W.z); // the tail
   box(c, 'vane', L.flag, 0.04, 0.85, 1.2, W.x - 3.3, 6.85, W.z); // the tail vane: the red accent
-  const hx = W.x + 0.55, hy = 6.85;
+  const hx = WHEEL_HUB.x, hy = WHEEL_HUB.y, was0 = c.kit.bucket;
+  c.kit.bucket = 'wheel'; // the wheel is a mesh of its own (tumblefordstageb.js hangs it on its hub), so the story can turn it
   for (let i = 0; i < 12; i++) { // the wheel: twelve blades round a hub, in the plane facing east
     const g = new THREE.BoxGeometry(0.05, 2.2, 0.42); g.rotateX(0.35); g.translate(0, 1.5, 0);
     c.kit.put('wheel', c.M.paint, paint(place(g, hx, hy, W.z, { pitch: (i / 12) * Math.PI * 2 }), i % 2 ? 0xd9c9a4 : 0xc9b88c, 0));
   }
   c.kit.put('wheel', c.M.paint, paint(place(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 8), hx, hy, W.z, { roll: Math.PI / 2 }), 0x3e3a36, 0));
   c.kit.put('wheel', c.M.paint, paintGeo(new THREE.TorusGeometry(2.6, 0.04, 4, 24).rotateY(Math.PI / 2).translate(hx, hy, W.z), 0x8a7a5a)); // the rim
+  c.kit.bucket = was0;
   const G = P.LOOKOUT; // a ring of stones round the rise (soft, like the other stones)
   const was = c.kit.bucket; c.kit.bucket = 'soft';
   for (let i = 0; i < 9; i++) {
