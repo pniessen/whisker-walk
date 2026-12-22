@@ -321,6 +321,22 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
     expect(rig.story.beat).toBe(SR.BEAT.TOLD);
     expect(rig.sc.getObjectByName('floatingmarket-story:cushion').visible).toBe(true);
   });
+  it('says what to do at every open step (play-test 2026-12-22), and shows the end: state.told', () => {
+    const rig = storyRig({ reducedMotion: true });
+    const say = () => rig.story.cue().cueText;
+    const action = /^(Pick|Give|Put)\b.{12,}/;
+    expect(rig.story.state.told).toBe(false);
+    expect(say()).toMatch(action);
+    rig.pick('fruit'); expect(say()).toMatch(action);
+    rig.at(SR.SELLERS.gran); rig.press(); expect(say()).toMatch(action);
+    rig.pick('herbs'); expect(say()).toMatch(action);
+    rig.at(SR.SELLERS.noodles); rig.press(); expect(say()).toMatch(action);
+    rig.pick('bowl'); expect(say()).toMatch(/^Put the bowl/);
+    rig.at(SR.MAT); rig.press(); expect(say()).toMatch(/^Pick up the posy/);
+    rig.pick('posy'); expect(say()).toMatch(/^Put the flowers/);
+    rig.at(SR.MAT); rig.press();
+    expect(rig.story.state.told).toBe(true);
+  });
   it('has every line in the phrase table (no series words, no foreign word, none from the banned list) and disposes twice', () => {
     for (const id of Object.keys(lines)) expect(phraseOf(id), id).toBe(lines[id]);
     const all = Object.values(lines).join(' ');

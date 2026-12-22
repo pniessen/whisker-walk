@@ -9,12 +9,12 @@ import { TUPPENCE_AT, RAVEN_AT, PERCH, FINDS, HOOK } from './spots.js';
  * @returns {Cue | null}
  */
 export function clockbendCue(n) {
-  if (n.beat === BEAT.HELLO) return { key: '1.hello', goal: TUPPENCE_AT, caller: n.tuppence, cueText: 'Tuppence at the bus stop' };
-  if (n.beat === BEAT.RAVEN) return { key: '2.raven', goal: RAVEN_AT, caller: RAVEN_AT, cueText: 'The oldest raven, at the keep' };
+  if (n.beat === BEAT.HELLO) return { key: '1.hello', goal: TUPPENCE_AT, caller: n.tuppence, cueText: 'Say hello to Tuppence at the bus stop' };
+  if (n.beat === BEAT.RAVEN) return { key: '2.raven', goal: RAVEN_AT, caller: RAVEN_AT, cueText: 'Ask the oldest raven at the keep to help' };
   if (n.beat === BEAT.KEY) {
-    if (n.holding === 'key' || !n.lying.includes('key')) return { key: '3.carry', goal: HOOK, caller: PERCH, cueText: 'The key hook, under the tower' };
-    return { key: '3.finds', goal: FINDS.key, caller: PERCH, take: [{ x: FINDS.key.x, z: FINDS.key.z, id: 'key' }], cueText: 'The brass key, on the pebbles' };
+    if (n.holding === 'key' || !n.lying.includes('key')) return { key: '3.carry', goal: HOOK, caller: PERCH, cueText: 'Carry the key over the footbridge, and hang it on the hook under the tower' };
+    return { key: '3.finds', goal: FINDS.key, caller: PERCH, take: [{ x: FINDS.key.x, z: FINDS.key.z, id: 'key' }], cueText: 'Pick up the brass key, on the pebbles by the river wall' };
   }
-  if (n.beat === BEAT.HOOK) return { key: '4.hook', goal: HOOK, caller: n.tuppence, cueText: 'The key hook, under the tower' };
+  if (n.beat === BEAT.HOOK) return { key: '4.hook', goal: HOOK, caller: n.tuppence, cueText: 'Hang the key on the hook under the tower' };
   return null; // (the chime, the rainbow and the end: she only watches)
 }
