@@ -6,9 +6,12 @@ import * as K from './kettlequayland.js';
 import * as S from './kettlequayparts.js';
 import * as P from './kettlequayplan.js';
 import { createKettlequayLife } from './kettlequaylife.js';
+import { paintKettlequayGround, withGround } from './kettlequayground.js';
 
 /** The buckets of their own: the ground's pieces (paving, paths, the tops and walls of every raised level: tagged `ground`, as the dusk tint and the solid-prop test read it) and the leaves. The rest are `solid` (casts a shadow), `flat` (painted detail) and `glow` (the lamps). */
 const BUCKETS = new Set(['ground', 'levels', 'leaves']);
+
+/** @type {ReturnType<typeof paintKettlequayGround>} */ let painted = null; // the painted ground (kettlequayground.js): made in draw, given its tier in the life
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -34,7 +37,8 @@ ST.b = Object.freeze({
       if (m.name === 'kettlequay:ground' || m.name === 'kettlequay:levels') m.userData.ground = true;
       scene.add(m);
     }
+    painted = paintKettlequayGround(scene);
   },
-  life: createKettlequayLife,
+  life: (/** @type {Parameters<typeof createKettlequayLife>[0]} */ ctx) => withGround(createKettlequayLife(ctx), ctx, painted),
   colliders: () => [],
 });

@@ -52,7 +52,7 @@ function tiledTop(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {numb
     const tone = (hash01(Math.round(x * 2), Math.round(z * 2), 13) - 0.5) * (roof ? 1.8 : 1.2) + ((i + j) % 2 ? 0.6 : -0.3); // (paint's jitter is a twentieth of a lightness step)
     kit.put('ground', M.paint, paint(place(flat(w / nx, d / nz), x, y, z), hex, tone), { noCast: true });
     if (roof && j % 2 === 0) kit.put('ground', M.paint, paint(place(flat(w / nx, 0.18), x, y + 0.004, z - d / nz / 2 + 0.3), 0x8a4a34), { noCast: true }); // a ridge line
-    if (roof && (i * 7 + j * 3) % 5 === 0) kit.put('ground', M.paint, paint(place(flat(1.4, 1.0), x + 0.8, y + 0.006, z + 0.6), 0x4a4658), { noCast: true }); // a flush skylight
+    if (roof && (i * 7 + j * 3) % 5 === 0) kit.put('flat', M.paint, paint(place(flat(1.4, 1.0), x + 0.8, y + 0.006, z + 0.6), 0x4a4658), { noCast: true }); // a flush skylight
   }
 }
 
