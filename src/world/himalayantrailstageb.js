@@ -8,6 +8,7 @@ import { ST } from './himalayantrailstages.js';
 import * as P from './himalayantrailplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { createHimalayantrailLife } from './himalayantraillife.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -213,4 +214,4 @@ function draw(/** @type {THREE.Scene} */ scene) {
   addKit(scene, kit);
 }
 
-ST.b = Object.freeze({ draw, colliders: () => P.propColliders() });
+ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: createHimalayantrailLife });

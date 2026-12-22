@@ -13,6 +13,7 @@ import { Soup, shade } from './soup.js';
 import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST, PAN_LAND } from './terrain.js';
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 import { createCameraRig, NEAR } from './camera.js';
+import { seam } from './lsseam.js';
 
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
 const SEA = 0x5fb8e0;
@@ -54,6 +55,7 @@ function pool(/** @type {Soup} */ soup, /** @type {number} */ x, /** @type {numb
  * @param {Landmarks | null} [landmarks]
  */
 export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model, parts = null, glow = null, landmarks = null) {
+  if (seam.parts) return seam.parts.buildTerrain(model, parts, glow, landmarks); // (the landscape map, ?landscape=1)
   const soup = new Soup();
   drawLand(soup, placeTints(Object.fromEntries(model.stops.filter((s) => !s.afar).map((s) => [s.regionId ?? s.id, s.color]))));
   drawRiver(soup, model.links, model.camps);
@@ -145,6 +147,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const sea = new Mesh(new PlaneGeometry(700, 500), new MeshLambertMaterial({ color: SEA }));
   sea.rotation.x = -Math.PI / 2;
   sea.position.fromArray(SEA_AT);
+  const L = seam.parts?.frame; // (the landscape map's frame, ?landscape=1: a bigger land)
+  if (L) { sea.position.fromArray(L.sea); sea.scale.set(L.seaScale, L.seaScale, 1); }
   scene.add(sea);
   const land = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true }));
   scene.add(land);
@@ -186,11 +190,12 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   cue.visible = false;
   scene.add(cue);
 
-  const camera = new PerspectiveCamera(38, 1, 1, 600);
+  const camera = new PerspectiveCamera(38, 1, 1, L?.far ?? 600);
   style?.setup?.({ scene, sea, land, rig, camera });
   let stops = /** @type {ReturnType<typeof import('./model.js').walkMapModel>['stops']} */ ([]);
   const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => groundHeight(stops, x, z);
-  const cam = createCameraRig({ land: LAND, groundAt, reduced, fov: camera.fov }); // zoom, pan and tilt (camera.js)
+  const cam = createCameraRig({ land: L?.pan ?? LAND, groundAt, reduced, fov: camera.fov }); // zoom, pan and tilt (camera.js)
+  if (L) cam.setFrame({ centre: L.centre, land: L.pan });
   let cueOn = true;
   let w = 1, h = 1, cat = /** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
   const tmp = new Vector3();
@@ -205,7 +210,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   }
   function overviewDist() {
     const t = Math.tan((camera.fov * Math.PI) / 360);
-    return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
+    const [fw, fh] = L?.size ?? [205, 112];
+    return Math.max(fw / (2 * t * camera.aspect), fh / (2 * t)) * 1.02;
   }
   function fit() {
     const t = cam.wantTilt; // (a style frames along it: today's angle, or one held, the table's)
@@ -351,7 +357,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     partRest: (id) => movers.get(id)?.userData.at ?? null,
     setCue: (on) => { cueOn = !!on; cue.visible = cueOn && !!cueAt; },
     anchorOf: (stopId) => { const s = stops.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
-    coast: style ? null : COAST,
+    coast: style ? null : seam.parts?.coast ?? COAST,
     playGate: (node) => openGate(makeGate(node)),
     refit: () => { fit(); aim(); },
   };
