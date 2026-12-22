@@ -8,13 +8,13 @@ import './lighthousewords.js';
 import { TOWER, GALLERY_Y, LAMP_ROOM, LEVER, LEVER_KIND, BELL_KIND, BELL, GULL_ROCK, POOLS } from './lighthouseplan.js';
 import { getSeason, SEASONS } from './lighthouseseason.js';
 import { findAt, noteLighthouseFind } from './lighthousefinds.js';
-import { ST, loadLighthouseStoryStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
+import { ST, loadLighthouseStoryStage, loadLighthouseGroundStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
 import { LIGHTHOUSE_JOB_PAGES } from '../lighthousepages.js';
 import { noteFinish } from '../jobs/jobsave.js';
 
 // Under vitest the story stage loads here (the headland's life side: the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats), so every test that imports this file gets it.
 // (The flag is undefined in a build, so this line and its top-level await are dropped; the game's own loader awaits the stage with this chunk.)
-if (import.meta.env?.VITEST) await loadLighthouseStoryStage();
+if (import.meta.env?.VITEST) await Promise.all([loadLighthouseStoryStage(), loadLighthouseGroundStage()]);
 
 // =============================================================================
 // THE LIGHTHOUSE'S LIFE (milestone 2: the lamp). Made once a walk by walk.js from the area's `life`
@@ -183,6 +183,7 @@ export function createLighthouseLife(ctx = {}) {
   });
   for (const m of parts.all) scene?.add(m);
   const { createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons } = ST.story;
+  const floor = scene && ground ? withLocalUuids('lighthouse-ground', () => ST.ground.createLighthouseGround({ scene, ground, tier, reducedMotion: !!ctx.reducedMotion, season: getSeason() })) : null; // the painted sand and turf, and the stones and tufts on them (lighthousegroundkit.js)
   const sound = createLighthouseSound(audio);
   // the weather as events (lighthouseweather.js, beauty pass 6): storm, fog, the golden sunset, a starry night; its state is read by the beam and the sea
   const wx = withLocalUuids('lighthouse-weather', () => createLighthouseWeather({ scene, sun: ctx.sun ?? null, fill: ctx.fill ?? null, waterFx: ctx.waterFx ?? [], weather: ctx.weather ?? null, hour: ctx.hour, night: ctx.night ?? 0, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier, force: ctx.wx ?? (ctx.hour === undefined ? 'off' : null), waters: ctx.waters ?? [] }));
@@ -406,6 +407,7 @@ export function createLighthouseLife(ctx = {}) {
       voice.dispose();
       tide.dispose();
       seasons.dispose();
+      floor?.dispose();
       wx.dispose();
       offMeow?.();
       looks.dispose();

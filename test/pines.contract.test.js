@@ -573,7 +573,7 @@ describe('the Pines first view', () => {
   it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', () => {
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
-    expect(ON.scene.children.length).toBe(before + 6); // the life's own, the drifts, the first view, the wind's leaves and the water's banks and lilies
+    expect(ON.scene.children.length).toBe(before + 8); // the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the island bank's weed, lilies and rings (islandnature.js)
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
     for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
