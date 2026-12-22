@@ -14,8 +14,9 @@ const queue = worlds.split(',');
 const one = (/** @type {string} */ w) => new Promise((ok) => {
   const p = spawn('node', ['tools/verify/world-faults-walk.mjs', out, w, views, opt('suffix', ''), ...(args.includes('--placed') ? ['--placed'] : [])]);
   let log = '';
+  const limit = setTimeout(() => { log += `\n${w}: stopped after ${opt('limit', '300')} s\n`; p.kill(); }, Number(opt('limit', '300')) * 1000); // a stuck walk never holds the batch
   p.stdout.on('data', (d) => { log += d; });
   p.stderr.on('data', (d) => { log += d; });
-  p.on('close', () => { writeFileSync(join(out, `${w}${opt('suffix', '')}.log`), log); console.log(log.trim()); ok(null); });
+  p.on('close', () => { clearTimeout(limit); writeFileSync(join(out, `${w}${opt('suffix', '')}.log`), log); console.log(log.trim()); ok(null); });
 });
 await Promise.all(Array.from({ length: jobs }, async () => { while (queue.length) await one(/** @type {string} */ (queue.shift())); }));
