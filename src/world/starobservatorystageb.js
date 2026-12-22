@@ -5,7 +5,9 @@ import { ST } from './starobservatorystages.js';
 import * as P from './starobservatoryplan.js';
 import { createKit, place } from './starobservatorykit.js';
 import { createStarobservatoryLife } from './starobservatorylife.js';
-import { buildNightSky } from './starobservatorynight.js';
+import { buildNightSky, points, softDot } from './starobservatorynight.js';
+import { paintMeadow, withMeadow } from './starobservatorymeadow.js';
+import { mulberry32 } from '../rng.js';
 
 const L = P.LOOK;
 const BRASS = 0xd9b25f, STONE_TOP = 0xb8b0d0, WOOD_DARK = 0x7a5a3a, ROOF = 0x6a5a8a, HEDGE = [0x4d8089, 0x58909a], LEAF = [0x4d8089, 0x5f93a0], BARK = 0x7a6272, CHART = 0x2f3f86;
@@ -21,6 +23,27 @@ function drawDome(/** @type {Kit} */ kit) {
   kit.add('slit', place(new THREE.SphereGeometry(r + 0.04, 3, 10, Math.PI / 2 - half, half * 2, 0.04, 1.0), x, BASE, z, { sy }), L.slit, { glow: true });
   kit.add('brass', place(new THREE.TorusGeometry(r - 0.05, 0.17, 6, 48), x, BASE + 0.9, z, { pitch: Math.PI / 2 }), BRASS); // the brass ring that turns
   kit.add('wood', place(new THREE.BoxGeometry(1.8, 1.9, 0.06), x, BASE + 0.95, z + r - 0.04), WOOD_DARK); // the door, facing south: a thin slab on the skin (a thicker one stood in the cat's way, outside the wall's collider)
+  drawDomeDetail(kit);
+}
+
+/** The dome's seams, the telescope looking out of the slit, the warm light inside, the gallery's railing and the door's steps. */
+function drawDomeDetail(/** @type {Kit} */ kit) {
+  const { x, z, r, h } = P.DOME, sy = h / r;
+  for (let k = 0; k < 8; k++) kit.add('seam', place(new THREE.TorusGeometry(r + 0.02, 0.07, 3, 10, 1.35), x, BASE, z, { sy, yaw: Math.PI / 8 + k * Math.PI / 4 }), 0xc9c4d8, { noCast: true }); // the panels' seams, clear of the slit
+  kit.add('seam', place(new THREE.TorusGeometry(r * 0.83, 0.06, 3, 40), x, BASE + h * 0.56, z, { pitch: Math.PI / 2 }), 0xc9c4d8, { noCast: true });
+  const e = 0.7, d = new THREE.Vector3(0, Math.sin(e), Math.cos(e)), c = new THREE.Vector3(x, 4.6, z + 3); // the telescope: a pale tube out through the slit, looking up to the south
+  kit.add('scope', place(new THREE.CylinderGeometry(0.42, 0.36, 7, 14, 1, true), c.x, c.y, c.z, { pitch: Math.PI / 2 - e }), 0xd4cfe6, { noCast: true }); // casts no shadow: the world's caster budget is full
+  const tip = c.clone().addScaledVector(d, 3.5);
+  kit.add('brass', place(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 14), tip.x, tip.y, tip.z, { pitch: Math.PI / 2 - e }), BRASS);
+  kit.add('glow', place(new THREE.CircleGeometry(0.42, 14), tip.x + d.x * 0.16, tip.y + d.y * 0.16, tip.z + d.z * 0.16, { pitch: -e }), 0xbfd0ff, { glow: true, noCast: true }); // the lens catches the sky
+  const half = P.DOME.slit / 2 / r; // the warm light inside, at the slit's foot and over the door
+  kit.add('glow', place(new THREE.SphereGeometry(r + 0.05, 3, 2, Math.PI / 2 - half, half * 2, 0.86, 0.18), x, BASE, z, { sy }), 0xffd9a0, { glow: true, noCast: true });
+  kit.add('glow', place(new THREE.CircleGeometry(0.9, 12, 0, Math.PI), x, BASE + 1.92, z + r - 0.02), 0xffd9a0, { glow: true, noCast: true }); // the fanlight
+  const gy = 2.6, gr = r * Math.sqrt(1 - ((gy - BASE) / h) ** 2) + 0.35; // the gallery round the dome, and its railing
+  kit.add('stonetop', place(new THREE.TorusGeometry(gr, 0.3, 3, 40), x, gy, z, { pitch: Math.PI / 2, sz: 0.4 }), STONE_TOP, { noCast: true });
+  kit.add('brass', place(new THREE.TorusGeometry(gr + 0.2, 0.045, 3, 40), x, gy + 0.7, z, { pitch: Math.PI / 2 }), BRASS, { noCast: true });
+  for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; kit.add('brass', place(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 4), x + Math.cos(a) * (gr + 0.2), gy + 0.35, z + Math.sin(a) * (gr + 0.2)), BRASS, { noCast: true }); }
+  for (const [dz, hh] of [[0.45, 0.12], [0.15, 0.24]]) kit.add('stone', place(new THREE.BoxGeometry(2.6, hh, 0.5), x, hh / 2, z + r + dz), STONE_TOP, { noCast: true }); // two steps up to the door
 }
 
 function drawStones(/** @type {Kit} */ kit) {
@@ -73,11 +96,47 @@ function drawPond(/** @type {Kit} */ kit) {
   kit.add('wood', place(new THREE.BoxGeometry(1.2, 0.12, 0.5), x, 0.5, z), WOOD_DARK);
   kit.add('wood', place(new THREE.BoxGeometry(1.2, 0.4, 0.08), x, 0.75, z - 0.25), WOOD_DARK);
   for (const sx of [-1, 1]) kit.add('stone', place(new THREE.BoxGeometry(0.1, 0.5, 0.4), x + sx * 0.5, 0.25, z), L.stone);
-  const { x: px, z: pz, w, h } = P.POND; // a low stone coping round the water
-  for (const [cx, cz, bw, bd] of [[px, pz - h / 2 - 0.2, w + 0.8, 0.4], [px, pz + h / 2 + 0.2, w + 0.8, 0.4], [px - w / 2 - 0.2, pz, 0.4, h], [px + w / 2 + 0.2, pz, 0.4, h]]) kit.add('stone', place(new THREE.BoxGeometry(bw, 0.16, bd), cx, 0.08, cz), L.stone, { noCast: true });
+  const { x: px, z: pz, w, h } = P.POND; // a low stone rim, rounded: it paves the water's square corners, so the pond reads round
+  const ring = (/** @type {number} */ a, /** @type {number} */ b) => Array.from({ length: 48 }, (_, i) => { const t = (i / 48) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return new THREE.Vector2(a * Math.sign(c) * Math.abs(c) ** (2 / 3), b * Math.sign(s) * Math.abs(s) ** (2 / 3)); });
+  const rim = new THREE.Shape(ring(w / 2 + 0.75, h / 2 + 0.75));
+  rim.holes.push(new THREE.Path(ring(w / 2 + 0.02, h / 2 + 0.02).reverse()));
+  kit.add('stonetop', place(new THREE.ExtrudeGeometry(rim, { depth: 0.16, bevelEnabled: false }), px, 0, pz, { pitch: -Math.PI / 2 }), STONE_TOP, { noCast: true });
 }
 
-/** The hedge: the plan's circles (hillEdge) drawn as rounded bars, one per run of up to 5 circles along a side, in two tones. The gate's gap is the plan's own (the south row is two runs). */
+/** The stars in the still pond: a fixed scatter of faint points on the water (the sky's own are too far to mirror). */
+function pondStars() {
+  const { x, z, w, h } = P.POND, rnd = mulberry32(53), pos = [], col = [];
+  for (let i = 0; i < 70; i++) {
+    const t = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 0.9;
+    const k = 0.35 + rnd() * 0.55;
+    pos.push(x + Math.cos(t) * d * (w / 2 - 0.6), 0.07, z + Math.sin(t) * d * (h / 2 - 0.5)); col.push(k * 0.9, k * 0.95, k);
+  }
+  const p = points(pos, col, softDot(32, 0.2), 0.16, true, 'starobservatory-pond-stars');
+  p.renderOrder = 0; p.userData.sky = false;
+  return p;
+}
+
+/** A clipped hedge block: a box cut into a few faces, its corners pushed in and out by a fixed wobble of where they stand (neighbouring blocks share the wobble, so the rows read as one lumpy clipped hedge). */
+function hedgeBlock(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ len, /** @type {boolean} */ horizontal) {
+  const g = place(new THREE.BoxGeometry(horizontal ? len : 1.5, 1.6, horizontal ? 1.5 : len, 5, 2, 2), cx, 0.8, cz);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = Math.sin(x * 1.9 + z * 0.7) * 0.5 + Math.sin(x * 0.6 - z * 2.3) * 0.5;
+    const top = y > 1.5 ? 0.82 : 1; // the clipped top's edge is rounded in a little
+    const ox = horizontal ? 0 : (x - cx) * (top - 1) + w * 0.14, oz = horizontal ? (z - cz) * (top - 1) + w * 0.14 : 0;
+    p.setXYZ(i, x + ox, y > 0.05 ? y + w * 0.16 : y, z + oz);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The far hills: low blue-green humps beyond the hedge, fading into the night's haze. */
+function drawHills(/** @type {Kit} */ kit) {
+  const HILLS = [[-70, -95, 46, 13], [5, -110, 58, 17], [80, -92, 44, 12], [112, -20, 40, 11], [-110, -25, 42, 12], [-95, 70, 46, 10], [95, 78, 44, 10], [0, 118, 60, 12]];
+  HILLS.forEach(([x, z, r, h], i) => kit.add(i % 2 ? 'hillb' : 'hill', place(new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), x, -0.5, z, { sx: r, sy: h, sz: r * 0.6, yaw: i * 0.7 }), i % 2 ? 0x4f7f86 : 0x56868a, { noCast: true }));
+}
+
+/** The hedge: the plan's circles (hillEdge) drawn as clipped blocks, one per run of up to 5 circles along a side, in two tones. The gate's gap is the plan's own (the south row is two runs). */
 function drawHedge(/** @type {Kit} */ kit) {
   /** @type {Map<string, { x: number, z: number }[]>} */
   const rows = new Map();
@@ -93,7 +152,7 @@ function drawHedge(/** @type {Kit} */ kit) {
     for (let i = 0; i < row.length; i += 5, n++) {
       const run = row.slice(i, i + 5), a = run[0], b = run[run.length - 1];
       const len = Math.hypot(b.x - a.x, b.z - a.z);
-      kit.add(n % 2 ? 'hedgeb' : 'hedge', place(new THREE.CapsuleGeometry(0.78, len, 3, 8), (a.x + b.x) / 2, 0.72, (a.z + b.z) / 2, horizontal ? { roll: Math.PI / 2 } : { pitch: Math.PI / 2 }), HEDGE[n % 2]);
+      kit.add(n % 2 ? 'hedgeb' : 'hedge', hedgeBlock((a.x + b.x) / 2, (a.z + b.z) / 2, len + 1.5, horizontal), HEDGE[n % 2]);
     }
   }
 }
@@ -106,13 +165,19 @@ function drawTrees(/** @type {Kit} */ kit) {
   });
 }
 
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintMeadow>>>} */
+const painted = new WeakMap(); // the meadow's painted ground, per scene, for life to set its tier and dress it
+
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const pm = paintMeadow(scene);
+    if (pm) painted.set(scene, pm);
     const kit = createKit('starobservatory');
-    drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit);
+    drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit); drawHills(kit);
     for (const m of kit.meshes()) scene.add(m);
+    scene.add(pondStars());
     for (const o of buildNightSky()) scene.add(o);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createStarobservatoryLife>[0]} */ ctx) => createStarobservatoryLife(ctx), // slice 2: Quill, fireflies, moths, the hedgehog, the sky's streak and cloud, the sound spots (starobservatorylife.js)
+  life: (/** @type {Parameters<typeof createStarobservatoryLife>[0]} */ ctx) => withMeadow(createStarobservatoryLife(ctx), ctx, painted.get(ctx.scene) ?? null), // slice 2: Quill, fireflies, moths, the hedgehog, the sky's streak and cloud, the sound spots (starobservatorylife.js)
 });

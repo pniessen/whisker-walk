@@ -10,7 +10,7 @@ const STAR_WHITE = [0xffffff, 0xeef2ff, 0xdfe6ff, 0xfff4e6, 0xe8f0ff];
 const BAND = { tilt: 62, turn: 205 }; // degrees: the Milky Way's great circle leans across the south-east and over the top
 
 /** A soft round dot (white, alpha falling to nothing at the rim) so a point draws as a round star, never a square. */
-function softDot(/** @type {number} */ n = 32, /** @type {number} */ hard = 0.25) {
+export function softDot(/** @type {number} */ n = 32, /** @type {number} */ hard = 0.25) {
   const data = new Uint8Array(n * n * 4);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const d = Math.hypot(i + 0.5 - n / 2, j + 0.5 - n / 2) / (n / 2), a = d >= 1 ? 0 : d <= hard ? 1 : Math.pow(1 - (d - hard) / (1 - hard), 2.2);
@@ -22,7 +22,7 @@ function softDot(/** @type {number} */ n = 32, /** @type {number} */ hard = 0.25
 }
 
 /** One set of points: a soft dot texture, a fixed size, vertex colours, added light. */
-function points(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @type {THREE.Texture} */ map, /** @type {number} */ size, /** @type {boolean} */ attenuate, /** @type {string} */ name) {
+export function points(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @type {THREE.Texture} */ map, /** @type {number} */ size, /** @type {boolean} */ attenuate, /** @type {string} */ name) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
