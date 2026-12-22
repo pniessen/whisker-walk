@@ -392,6 +392,21 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
     r.story.dispose();
     r.life.dispose();
   });
+  it('says what to do with the raven and the brass key (play-test 2026-12-22): an action, the thing, and where', async () => {
+    const r = await rig();
+    const { story, SR, SP } = r;
+    const say = () => story.cue().cueText;
+    r.at(SP.TUPPENCE_AT); r.frame();
+    expect(say()).toMatch(/^Say hello to Tuppence/);
+    r.at(near(SP.TUPPENCE_AT, 1.5)); r.press(); r.frame();
+    expect(say()).toMatch(/^Ask the oldest raven/);
+    r.at(near(SP.RAVEN_AT, 1.5)); r.press(); r.frames(SR.FLY_S + 1);
+    expect(say()).toMatch(/^Pick up the brass key, on the pebbles/);
+    r.pick('key');
+    expect(say()).toMatch(/^(Carry|Hang) the key\b.*\bhook\b/);
+    r.story.dispose();
+    r.life.dispose();
+  });
   it('smokes from five terrace pots: placed on the drawn pots, deterministic, capped, half on low, none on lite, still under reduced motion, no light or collider, one draw', async () => {
     const S = await import('../src/world/clockbendsmoke.js');
     const T = P.TERRACE, pots = S.smokingPots();

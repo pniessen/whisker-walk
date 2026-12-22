@@ -11,13 +11,13 @@ import { BEAT, AT, MAT, SELLERS } from './beats.js';
 export function floatingmarketCue(n) {
   const [fruit, noodles, flowers, gran] = (n.sellers.length === 4 ? n.sellers : [SELLERS.fruit, SELLERS.noodles, SELLERS.flowers, SELLERS.gran]).map((s) => ({ x: s.x, z: s.z }));
   const take = (/** @type {'fruit' | 'herbs' | 'bowl' | 'posy'} */ id) => (n.out[id] ? [{ x: AT[id].x, z: AT[id].z, id }] : null);
-  if (n.beat === BEAT.FRUIT) return n.holding === 'fruit' ? { key: '1.gran', goal: SELLERS.gran, caller: gran, cueText: 'Gran, on the far walk, past the bridge' } : { key: '1.fruit', goal: AT.fruit, caller: fruit, take: take('fruit'), cueText: 'The mango, by the fruit seller on the near walkway' };
-  if (n.beat === BEAT.HERBS) return n.holding === 'herbs' ? { key: '2.noodles', goal: SELLERS.noodles, caller: noodles, cueText: 'The noodle seller, on the near walkway' } : { key: '2.herbs', goal: AT.herbs, caller: noodles, take: take('herbs'), cueText: 'The bundle of herbs, on the far walk where the blue bird points' };
+  if (n.beat === BEAT.FRUIT) return n.holding === 'fruit' ? { key: '1.gran', goal: SELLERS.gran, caller: gran, cueText: 'Give the mango to Gran: cross the bridge to the far walk' } : { key: '1.fruit', goal: AT.fruit, caller: fruit, take: take('fruit'), cueText: 'Pick up the mango, by the fruit seller' };
+  if (n.beat === BEAT.HERBS) return n.holding === 'herbs' ? { key: '2.noodles', goal: SELLERS.noodles, caller: noodles, cueText: 'Give the herbs to the noodle seller' } : { key: '2.herbs', goal: AT.herbs, caller: noodles, take: take('herbs'), cueText: 'Pick up the herbs on the far walk, where the blue bird lands' };
   if (n.beat === BEAT.LUNCH) {
     const id = n.holding === 'bowl' || n.holding === 'posy' ? n.holding : !n.given.bowl ? 'bowl' : 'posy';
     if (n.given[id]) return null;
-    if (n.holding === id) return { key: `3.mat.${id}`, goal: MAT, caller: gran, cueText: 'The lunch mat, by Gran\'s stool' };
-    return { key: `3.${id}`, goal: AT[id], caller: id === 'bowl' ? noodles : flowers, take: take(id), cueText: id === 'bowl' ? 'The bowl of noodles, by the noodle seller' : 'The posy of flowers, by the flowers seller' };
+    if (n.holding === id) return { key: `3.mat.${id}`, goal: MAT, caller: gran, cueText: id === 'bowl' ? 'Put the bowl of noodles on Gran\'s lunch mat' : 'Put the flowers in the jar on Gran\'s lunch mat' };
+    return { key: `3.${id}`, goal: AT[id], caller: id === 'bowl' ? noodles : flowers, take: take(id), cueText: id === 'bowl' ? 'Pick up the bowl of noodles, from the noodle seller' : 'Pick up the posy of flowers, from the flowers seller' };
   }
   return null; // (lunch is shared: she only sits)
 }
