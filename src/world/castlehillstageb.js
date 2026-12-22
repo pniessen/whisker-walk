@@ -4,7 +4,7 @@ import { createKit, hollowMaterials } from './hollowkit.js';
 import * as K from './castlehillparts.js';
 import { createCastleHillLife } from './castlehilllife.js'; import { addGroundDetail } from './castlehillground.js';
 import { addRockAndBark } from './castlehillrock.js'; import { addWind } from './castlehillwind.js';
-import { addBirdsAndInsects } from './castlehillwings.js';
+import { addBirdsAndInsects } from './castlehillwings.js'; import { addWeather } from './castlehillweather.js';
 import { addLandmark } from './castlehilllandmark.js';
 import { createCastleHillWild } from './castlehillwild.js';
 
@@ -29,5 +29,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m); addGroundDetail(scene, water.quality);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addWind(addLandmark(addBirdsAndInsects(addRockAndBark(withWild(ctx), ctx), ctx), ctx), ctx), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js), the kit's birds and insects (castlehillwings.js), the landmark (castlehilllandmark.js) and the wind (castlehillwind.js)
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addWeather(addWind(addLandmark(addBirdsAndInsects(addRockAndBark(withWild(ctx), ctx), ctx), ctx), ctx), ctx), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js), the kit's birds and insects (castlehillwings.js), the landmark (castlehilllandmark.js) and the wind (castlehillwind.js)
 });
