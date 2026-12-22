@@ -489,7 +489,7 @@ describe('something to find', () => {
 // docs/superpowers/specs/2026-11-19-bigger-areas-riversouth.md.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the grown River puts on screen at once', () => {
-  const CEILING = { meshes: 222, casters: 155, triangles: 70000 };
+  const CEILING = { meshes: 222, casters: 155, triangles: 71000 }; // 2026-12-22: 70,000 -> 71,000 for the rock-and-bark pass (about 400 triangles at the worst spot; docs/superpowers/specs/2026-11-19-bigger-areas-riversouth.md)
   const built = buildRiver(river, setGrow, true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);

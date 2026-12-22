@@ -186,8 +186,10 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
-    expect(stats.triangles).toBeLessThanOrEqual(64200);
+    // 2026-12-22, the rock-and-bark beauty pass (riverrockbark.js, one merged mesh of at most 2,500 triangles):
+    // 63,500 -> 66,000 and 64,200 -> 66,700 (the pass measures about 2,160; the new cap stays under 1.25 x the old one)
+    expect(stats.triangles - life).toBeLessThanOrEqual(66000);
+    expect(stats.triangles).toBeLessThanOrEqual(66700);
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {
@@ -2060,5 +2062,61 @@ describe('River contract: far view (ridges and clouds)', async () => {
     const { scene, l } = life({});
     l.dispose();
     expect(scene.children.filter((c) => c.name.startsWith('river:far')).length).toBe(0);
+  });
+});
+
+// The River's rock-and-bark beauty pass (src/world/riverrockbark.js): bark furrows, buttress roots and moss on the trunks nearest the paths,
+// moss on the two boulders, bark, moss, growth rings and bracket fungi on the fallen log. One merged mesh, no collider, no light, no motion (so reduced motion is the same still frame).
+describe('River: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/riverrockbark.js');
+  const R = await import('../src/world/river.js');
+  const { build, riverTrees, RIVER_PATHS, RIVER_FALLEN_LOG } = R;
+  const { segDist: sd } = await import('../src/segdist.js');
+  const segDist = (x, z, [x1, z1, x2, z2]) => sd(x, z, x1, z1, x2, z2);
+  const triCount = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const GAMEPLAY = (area) => JSON.stringify({ colliders: area.colliders, perches: area.perches, spawn: area.spawn, bounds: area.bounds, waters: area.waters, pois: area.pois, collectibles: area.collectibles, scenics: area.scenics, critterSpawns: area.critterSpawns, puddles: area.puddles, boxes: area.boxes, moments: area.moments });
+  const NAME = 'riverRockBark';
+  const make = (quality, reducedMotion = false) => { const sc = new THREE.Scene(); const a = build(sc, { water: { quality, reducedMotion } }); return { sc, a, mesh: sc.getObjectByName(NAME) }; };
+  const full = make({ name: 'high' });
+  const pointsOf = (m) => { const p = m.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  it('adds one non-casting mesh of at most 2,500 triangles and changes no gameplay data', () => {
+    expect(full.sc.children.filter((c) => c.name === NAME).length).toBe(1);
+    expect(full.mesh.castShadow).toBe(false);
+    expect(full.mesh.userData.noCast).toBe(true);
+    expect(triCount(full.mesh.geometry)).toBeGreaterThan(1200);
+    expect(triCount(full.mesh.geometry)).toBeLessThanOrEqual(2500);
+    expect(createHash('sha256').update(GAMEPLAY(full.a)).digest('hex')).toBe('2e9113dcf19895e95233d2ad9cbe63492506334e47f4ab0b8bd96796b2910599');
+  });
+  it('draws the same thing every build, every piece on the tree, rock or log it dresses, off the paths', () => {
+    const again = make({ name: 'high' });
+    expect(Array.from(again.mesh.geometry.attributes.position.array)).toEqual(Array.from(full.mesh.geometry.attributes.position.array));
+    const t = riverTrees();
+    const spots = t.willows.map((q) => [q.x, q.z, 0.75 * q.scale + 0.2]);
+    spots.push([-12.4, -23.1, 1.4], [-14, -24.5, 0.8], [34, -26, 0.8]);
+    for (const [x, z, y] of pointsOf(full.mesh).map((p) => [p[0], p[2], p[1]])) {
+      const near = spots.some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) <= r) || segDist(x, z, RIVER_FALLEN_LOG) <= 0.7;
+      expect(near, `piece at ${x.toFixed(2)},${z.toFixed(2)} stands on something it dresses`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(-0.1); // (the log lies a little in the ground)
+      expect(y).toBeLessThanOrEqual(2.6);
+      for (const s of RIVER_PATHS) expect(segDist(x, z, s)).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+  it('keeps the counts capped: at most 30 dressed willows and the old willow', () => {
+    const t = riverTrees();
+    const picked = RBK.barkTrees(t, RIVER_PATHS);
+    expect(picked.length).toBeLessThanOrEqual(RBK.RB.trees);
+    expect(RBK.RB.trees).toBeLessThanOrEqual(30);
+    expect(JSON.stringify(RBK.barkTrees(t, RIVER_PATHS))).toBe(JSON.stringify(picked));
+  });
+  it('is about half on LOW, nothing on LITE, and the same still frame under reduced motion', () => {
+    const low = make({ name: 'low', rung: 3 }), lite = make({ name: 'lite', bare: true }), still = make({ name: 'high' }, true);
+    expect(triCount(low.mesh.geometry)).toBeLessThan(triCount(full.mesh.geometry) * 0.62);
+    expect(triCount(low.mesh.geometry)).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined();
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(full.mesh.geometry.attributes.position.array));
+  });
+  it('draws no random number and reads no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/riverrockbark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
