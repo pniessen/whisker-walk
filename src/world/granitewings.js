@@ -42,8 +42,8 @@ export function createGraniteWings(ctx) {
   const lowInsects = quality === 'low';
   const insects = makeInsects({
     insects: [
-      ...BUTTERFLIES.slice(0, lowInsects ? 1 : 2).map((b) => ({ kind: 'butterfly', x: b.x, z: b.z, y: ctx.ground(b.x, b.z) + 0.5, scale: 2.6, colours: [...b.colours] })),
-      ...(lowInsects ? [] : [{ kind: 'bee', x: BEE.x, z: BEE.z, y: ctx.ground(BEE.x, BEE.z) + 0.4, scale: 2.4 }]),
+      ...BUTTERFLIES.slice(0, lowInsects ? 1 : 2).map((b) => ({ kind: /** @type {'butterfly'} */ ('butterfly'), x: b.x, z: b.z, y: ctx.ground(b.x, b.z) + 0.5, scale: 2.6, colours: [...b.colours] })),
+      ...(lowInsects ? [] : [{ kind: /** @type {'bee'} */ ('bee'), x: BEE.x, z: BEE.z, y: ctx.ground(BEE.x, BEE.z) + 0.4, scale: 2.4 }]),
     ],
     sites: WING_SITES.map((s) => [s.x, ctx.ground(s.x, s.z) + FLOWER_Y, s.z]),
     seed: 32, quality, reducedMotion: still, name: 'granite:insects',
