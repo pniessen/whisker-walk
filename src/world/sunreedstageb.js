@@ -8,7 +8,7 @@ import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
 import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
-import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
+import { withFarView } from './sunreedfar.js'; import { withUndergrowth } from './sunreedgrowth.js'; // beauty passes: the far view and the air; the undergrowth
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
 const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
@@ -123,5 +123,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withFarView(createSunreedLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withUndergrowth(withFarView(createSunreedLife(ctx), ctx), ctx),
 });
