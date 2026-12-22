@@ -43,12 +43,14 @@ export const STORY_HOOKS = Object.freeze({
   wattle: 'a young kangaroo on the creek bank has her ears up', // (on for everyone; ?wattle=0 turns it off; The Creek Runs)
   fjord: 'an otter points at empty fish racks by a boathouse', // (on for everyone; ?fjord=0 turns it off; The Drying Day)
   hillpath: 'a tea-house cat points up a long hill at a young fox', // (a dev-switch world: nothing points here yet; The Tea Tray, ?hillpath=1)
-  kettle: 'a ranger waves from a hut by a boardwalk of puffing vents', // (a dev-switch world: nothing points here yet; Three Hellos, ?kettle=1)
+  kettle: 'a ranger waves from a hut by a boardwalk of puffing vents', // (on for everyone; ?kettle=0 turns it off; Three Hellos)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
+  templegarden: 'a small turtle in the moss garden looks at the far pond', // (a dev-switch world: nothing points here yet; Moss Sees the Koi, ?templegarden=1)
   lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
-  chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // The Balloon Morning
+  chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // (on for everyone; ?chimneyvale=0 turns it off; The Balloon Morning)
+  railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (a dev-switch world: ?railwayhalt=1; The Ticket Cat)
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // (on for everyone; ?paris=0 turns it off; Zinc\'s Postcards)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
@@ -56,6 +58,7 @@ export const STORY_HOOKS = Object.freeze({
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
+  kettlequay: 'the last boat is waiting for its kitten', // (a dev-switch world: nothing points here yet; Last Boat Home, ?kettlequay=1)
 });
 
 export const NEXT_TIME = 'Next time';

@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bamboo Mist: big plants pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bamboo Mist big plants pass. Same rig as verify-bamboo.html; ?before hides the pass's two meshes (what main shows), ?low draws the LOW tier.
+     Driven by tools/verify/bamboo-big-plants-shots.mjs: window.__shot(name). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBambooStages } from '/src/world/bamboostages.js';
+  import { build } from '/src/world/bamboo.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBambooStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = area.life(q.has('low') ? { tier: { name: 'low', rung: 3 } } : { reducedMotion: false });
+  if (q.has('before')) for (const o of [...scene.children]) if (o.name.startsWith('bamboo-bp:')) scene.remove(o);
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90;
+  const SPOTS = {
+    spawn: [-34, 26, N + 12],
+    'boards-north': [-30, 12, N + 25],
+    'spur-foot': [-14, -7, N + 28],
+    'bridge-from-north': [-14, -3, S - 20],
+    'chime-c': [-36, 19, N + 25],
+    'cat-boards': [-30, 14, N + 10],
+    'close-spray': { eye: [-38, 2.0, 16], look: [-41, 4.5, 21], nocat: true },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = fog;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      cat.visible = false;
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    if (life) { const c = Array.isArray(s) ? { x: s[0], z: s[1] } : undefined; for (let i = 0; i < 40; i++) life.update(0.1, 0, c); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

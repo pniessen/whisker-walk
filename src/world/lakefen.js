@@ -59,13 +59,13 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const opts = { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters };
     const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water, foamStrength: 0.18 } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
     for (const f of waterFx) scene.add(f.mesh);
-    const M = K.lakefenMaterials();
+    const M = K.lakefenMaterials(water.quality);
     const kit = K.createKit('lakefen');
     for (const t of P.ringTrees()) (t.kind === 'pine' ? K.pine : K.willow)(kit, M, t.x, t.z, t.s, t.hue);
     K.jetty(kit, M, P.JETTY);
     K.boardwalk(kit, M, P.BOARDWALK);
     for (const m of kit.meshes()) scene.add(m);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.LAKEFEN_NAME,
       bounds: { ...P.LAKEFEN_BOUNDS },
