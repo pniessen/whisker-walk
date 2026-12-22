@@ -5,7 +5,7 @@ import { ST } from './hollowstages.js';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; // the rock-and-bark and landmark beauty passes
+import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; import * as W from './hollowwind.js'; // the rock-and-bark and landmark beauty passes
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
@@ -93,8 +93,8 @@ ST.b = Object.freeze({
     drawBurrow(kit, M);
     drawLeafPiles(kit, M);
     drawLeafLitter(kit, M);
-    for (const m of kit.meshes()) scene.add(m); RB.draw(scene); LM.draw(scene);
+    for (const m of kit.meshes()) scene.add(m); RB.draw(scene); LM.draw(scene); W.draw(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); return createHollowLife(ctx); },
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); W.thin(ctx.scene, ctx.tier); return createHollowLife(ctx); },
 });
