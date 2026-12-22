@@ -146,3 +146,68 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+// ---- Beauty pass: the far view and the air (three hazy ranges, drifting cloud shadows) ----
+import * as FARV from '../src/world/redrockdesertfar.js';
+const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const farOf = (scene) => scene.getObjectByName('redrockdesert:far');
+const shadeOf = (scene) => scene.getObjectByName('redrockdesert:cloudshade');
+
+describe('Red Rock Desert: the far view and the air (beauty pass)', () => {
+  it('draws the same ranges every time (no random number, no clock), as one mesh under 2,000 triangles', () => {
+    const a = FARV.rangesGeometry(), b = FARV.rangesGeometry();
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(tris(a)).toBeLessThanOrEqual(2000);
+    const scene = new THREE.Scene(); build(scene);
+    expect(scene.children.filter((c) => c.name === 'redrockdesert:far').length).toBe(1);
+    expect(farOf(scene).castShadow).toBe(false);
+    expect(farOf(scene).material.fog).toBe(false);
+  });
+  it('keeps every range beyond the ground (100 m from the middle), broad (no spire), lower to the north than elsewhere, and the three ranges layered by distance and height', () => {
+    const rs = FARV.RANGES;
+    for (const r of rs) expect(r.r).toBeGreaterThanOrEqual(110);
+    expect(rs[0].r).toBeLessThan(rs[1].r); expect(rs[1].r).toBeLessThan(rs[2].r);
+    expect(rs[0].top).toBeLessThan(rs[1].top); expect(rs[1].top).toBeLessThan(rs[2].top);
+    rs.forEach((r, i) => {
+      const hs = FARV.ridgeHeights(i);
+      expect(hs.length).toBe(r.n);
+      expect(Math.max(...hs)).toBeLessThanOrEqual(r.top * 1.05 + 1e-6);
+      expect(Math.min(...hs)).toBeGreaterThan(0);
+      let steepest = 0; for (let k = 0; k < hs.length; k++) steepest = Math.max(steepest, Math.abs(hs[(k + 1) % hs.length] - hs[k]) / ((2 * Math.PI * r.r) / r.n)); // rise over run between columns
+      expect(steepest, 'no thorn or wall on the skyline (under about 50 degrees between columns)').toBeLessThan(1.2);
+      const north = hs.filter((_, k) => Math.abs(((k / r.n) * Math.PI * 2) - (Math.PI * 1.5)) < 0.3), rest = hs.filter((_, k) => Math.abs(((k / r.n) * Math.PI * 2) - (Math.PI * 1.5)) > 1.2);
+      expect(Math.max(...north), 'the sky behind the Long Span stays open').toBeLessThan(Math.max(...rest));
+    });
+    expect(Math.min(...FARV.RANGES.map((r) => r.r)) - FARV.FAR.skirt).toBeLessThan(100); // the foot reaches the ground's edge, no gap
+  });
+  it('lays the cloud shadows by tier: all four patches on HIGH, at most half on LOW, none on LITE, under 500 triangles in all', () => {
+    const hi = FARV.cloudPlan('high'), lo = FARV.cloudPlan('low');
+    expect(hi.length).toBe(FARV.CLOUD.blobs.length * FARV.CLOUD.copies);
+    expect(lo.length).toBeLessThanOrEqual(hi.length / 2);
+    expect(FARV.cloudPlan('lite')).toEqual([]);
+    expect(tris(FARV.cloudGeometry('high'))).toBeLessThanOrEqual(500);
+    expect(tris(FARV.cloudGeometry('low'))).toBeLessThanOrEqual(tris(FARV.cloudGeometry('high')) / 2);
+    expect([FARV.farLevel(null), FARV.farLevel({ name: 'low' }), FARV.farLevel({ rung: 7 }), FARV.farLevel({ bare: true })]).toEqual(['high', 'low', 'lite', 'lite']);
+    for (const b of FARV.CLOUD.blobs) expect(b[1]).toBeGreaterThanOrEqual(B.minZ - 10), expect(b[1]).toBeLessThanOrEqual(B.maxZ + 10);
+  });
+  it('drifts the shadows with the walk\'s own clock, wraps seamlessly, covers the whole place at any time, holds one still frame under reduced motion, and lays nothing on LITE', () => {
+    const run = (reducedMotion, tier) => { const sc = new THREE.Scene(), life = build(sc).life({ reducedMotion, tier }); const x0 = shadeOf(sc)?.position.x; for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x: 0, z: 34 }); const r = [x0, shadeOf(sc)?.position.x, sc]; life.dispose(); life.dispose(); return r; };
+    const live = run(false, null), still = run(true, null), lite = run(false, { rung: 7 });
+    expect(live[1]).toBeGreaterThan(live[0]);
+    expect(still[1]).toBe(still[0]);
+    expect(lite[0]).toBeUndefined();
+    expect(shadeOf(live[2])).toBeUndefined(); // gone after dispose
+    expect(FARV.cloudX(0)).toBeCloseTo(FARV.cloudX(FARV.CLOUD.period / FARV.CLOUD.speed), 6); // one period of drift is the same picture
+    const spans = [...FARV.cloudPlan('high')].map((p) => p[0]);
+    for (const t of [0, 40, 99, 143]) { const x = FARV.cloudX(t); expect(x + Math.min(...spans)).toBeLessThan(B.minX); expect(x + Math.max(...spans)).toBeGreaterThan(B.maxX); }
+  });
+  it('is scenery only (no collider, no light), reads no clock and draws no random number', () => {
+    const src = readSource('src/world/redrockdesertfar.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|new THREE\.\w*Light/);
+    expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|spire|pinnacle|petroglyph|pictograph/i);
+    expect(P.redrockdesertColliders().some((c) => c.r > 60)).toBe(false);
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/redrockdesertfar/); // lazy: not in the start-up chunk
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertfar\.js/);
+  });
+});

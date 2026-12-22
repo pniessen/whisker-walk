@@ -13,16 +13,16 @@ import { hash01 } from './hashmath.js';
 /** One range: its distance from the middle of the place, columns round the ring, the low foothill and the tallest massif above the ground, how many massifs and how wide (radians, half), its three strata colours (foot, middle, cap),
  *  how much haze lies over it, and where snow starts (0 = none). The ring is centred a little north of the middle so it clears the ground's edge (100 m) on every side and stays inside the camera's 300 m on the walk. */
 export const RANGES = Object.freeze([
-  { r: 112, n: 120, low: 4.5, top: 19, massifs: 9, wLo: 0.13, wHi: 0.22, foot: 0x7d3526, mid: 0x984430, cap: 0xa85a40, haze: 0.04, snow: 0, north: 0.35, seed: 1 },
-  { r: 146, n: 100, low: 7.5, top: 28, massifs: 8, wLo: 0.15, wHi: 0.25, foot: 0x7d3f30, mid: 0x93503e, cap: 0xa66650, haze: 0.07, snow: 0, north: 0.4, seed: 2 },
+  { r: 112, n: 120, low: 4.5, top: 19, massifs: 9, wLo: 0.17, wHi: 0.26, foot: 0x7d3526, mid: 0x984430, cap: 0xa85a40, haze: 0.04, snow: 0, north: 0.35, seed: 1 },
+  { r: 146, n: 100, low: 7.5, top: 28, massifs: 8, wLo: 0.18, wHi: 0.28, foot: 0x7d3f30, mid: 0x93503e, cap: 0xa66650, haze: 0.07, snow: 0, north: 0.4, seed: 2 },
   { r: 188, n: 84, low: 9, top: 32, massifs: 6, wLo: 0.24, wHi: 0.38, foot: 0x34406e, mid: 0x3f4b7e, cap: 0x4f5c90, haze: 0.14, snow: 22, north: 0.6, seed: 3 },
 ]);
 export const FAR = Object.freeze({
   cx: 0, cz: -40, // the middle of the rings (the middle of the 100 x 160 m place)
   sun: Object.freeze({ x: -36, z: -24 }), // the walk's sun (render/rig.js), horizontal part: the faces toward it are warmed
-  haze: 0xf2ddba, snow: 0xf6f1ee, glow: 0xffd9a0, // the horizon's warm haze (the plan's look.horizon), the snow, the sun's warmth in the haze
+  ground: 0xa56c54, haze: 0xf2ddba, snow: 0xf6f1ee, glow: 0xffd9a0, // the horizon's warm haze (the plan's look.horizon), the snow, the sun's warmth in the haze
   bake: 0.26, // how much of its colour a range keeps before its haze is laid on (the old mesas were lit by the sun, these are painted, and must not outshine the flats)
-  skirt: 14, // how far inside its ring a range's foot reaches, under the ground
+  skirt: 14, // how far inside its ring a range's foot reaches (it starts level with the ground, where the ground ends at 100 m, in the ground's own far colour)
 });
 export const CLOUD = Object.freeze({
   speed: 1.1, period: 160, copies: 3, still: 50, alpha: 0.1, lift: 0.075, // drift in metres a second; the field repeats every 160 m; a still frame shows the field 50 m along (a patch over the flats, one over the Long Span, one over the wash)
@@ -66,7 +66,7 @@ export function ridgeHeights(/** @type {number} */ ring) {
     for (const m of ms) {
       const d = wrap(a - m.at) / m.w;
       if (d >= 1) continue;
-      const shelf = 1 - ss(d, 0.62, 0.97), butte = 1 - ss(d, 0.16, 0.5);
+      const shelf = 1 - ss(d, 0.34, 1), butte = 1 - ss(d, 0.08, 0.55);
       h = Math.max(h, m.h * (0.66 * shelf + 0.34 * butte) * (1 + 0.04 * Math.sin(i * 0.9 + m.at * 5)));
     }
     const clear = 1 - (1 - R.north) * Math.exp(-((wrap(a - NORTH) / 0.6) ** 2)); // the sky behind the Long Span stays open
@@ -86,13 +86,15 @@ export function rangesGeometry() {
     for (let i = 0; i < R.n; i++) {
       const a = (i / R.n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), h = hs[i];
       const warm = Math.max(0, Math.cos(a - sunA)) ** 2;
-      const rows = [[-3.5, R.foot, 0.5, FAR.skirt], [h * 0.4, R.foot, 0.1, 0], [h * 0.72, R.mid, 0.06, 0], [h, R.cap, 0, 0]];
+      const rows = [[-0.05, FAR.ground, 0, FAR.skirt], [h * 0.4, R.foot, 0.1, 0], [h * 0.72, R.mid, 0.06, 0], [h, R.cap, 0, 0]];
       rows.forEach(([y, hex, hz, inset], k) => {
         const c = new THREE.Color(hex);
         const j = (hash01(i, ring, 11 + k) - 0.5) * 0.05; // a little unevenness in every band
-        c.multiplyScalar((1 + j) * FAR.bake);
-        mix(c, FAR.haze, Math.min(1, R.haze + hz * (1 - R.haze)));
-        mix(c, FAR.glow, 0.05 * warm * (k + 1) / 4);
+        if (k) { // the foot row is the colour of the far ground it rises from; the rest is banded, hazed and warmed
+          c.multiplyScalar((1 + j) * FAR.bake);
+          mix(c, FAR.haze, Math.min(1, R.haze + hz * (1 - R.haze)));
+          mix(c, FAR.glow, 0.05 * warm * (k + 1) / 4);
+        }
         if (R.snow && k === 3) mix(c, FAR.snow, ss(y, R.snow, R.snow + 5) * 0.95);
         if (R.snow && k === 2) mix(c, FAR.snow, ss(y, R.snow + 4, R.snow + 9) * 0.5);
         pos.push(FAR.cx + ca * (R.r - inset), y, FAR.cz + sa * (R.r - inset));
