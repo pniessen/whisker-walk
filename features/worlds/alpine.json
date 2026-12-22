@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"alpine stages ","stageCeiling":79.8,"totalCeiling":150,"stages":[["alpineb","b",["src/world/alpinestageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"alpine stages ","stageCeiling":79.8,"totalCeiling":150,"stages":[["alpineb","b",["src/world/alpinestageb.js"],"the drawn pieces: out of the landing"],["alpinec","c",["src/world/alpinestagec.js"],"the nature kit's ground animals (marmots, hare, burrow): out of stage b"]]}
 }
