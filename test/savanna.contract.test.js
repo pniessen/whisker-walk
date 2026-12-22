@@ -985,6 +985,9 @@ describe('Sunset Savanna beauty pass: the landmark (the kopje) and the termite m
     const sc2 = new THREE.Scene();
     build(sc2, { reducedMotion: true });
     expect(Array.from(rockPos(sc2).array.slice(0, 60))).toEqual(Array.from(rockPos(area('high').sc).array.slice(0, 60)));
+  });
+});
+
 describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatrees.js)', () => {
   const M = K.savannaMaterials();
   const sized = (/** @type {(kit: any) => void} */ draw) => {
