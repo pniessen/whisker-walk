@@ -6,6 +6,7 @@ import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
 import { createLavenderLife } from './lavenderlife.js';
+import { applyWalls } from './lavenderwalls.js'; // the beauty pass: the terrace walls in stone courses (laid with the life, by tier)
 
 /** The bucket a drawn part goes in (the others: 'flat' when it casts no shadow, else 'solid'). */
 const BUCKET = /** @type {Record<string, string>} */ ({ top: 'earthflat', ramp: 'earthflat', bed: 'earthflat', path: 'earthflat', stone: 'earth', bloom: 'rows', leaf: 'rows' });
@@ -35,5 +36,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: createLavenderLife,
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { applyWalls(ctx.scene, ctx.tier); return createLavenderLife(ctx); },
 });
