@@ -34,7 +34,7 @@ export function weather(/** @type {THREE.BufferGeometry} */ geo, /** @type {numb
       const patch = n1(x * 1.7 + z * 1.3 + y * 0.9, salt + 21) * 0.6 + n1(x * 4.1 - z * 3.7 + y * 2.3, salt + 22) * 0.4;
       if (patch > 0.6) _c.lerp(_e.setHex(hash01(bed, salt, 9) > 0.5 ? LICHEN : LICHEN2), Math.min(0.4, (patch - 0.6) * 1.6 * lichen)); // lichen, in patches
     }
-    if (y < foot) _c.lerp(_d.setHex(SCREE), (1 - y / foot) * (0.3 + 0.3 * hash01(Math.round(x * 3), Math.round(z * 3), salt))); // scree at the foot
+    if (y < foot) _c.lerp(_d.setHex(SCREE), Math.min(1, 1 - y / foot) * (0.3 + 0.3 * hash01(Math.round(x * 3), Math.round(z * 3), salt))); // scree at the foot
     col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
   }
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2));
@@ -138,7 +138,7 @@ export function layeredColumn(/** @type {number} */ x, /** @type {number} */ z, 
 /** One uneven stone column that narrows toward its top (Balanced Rock's pedestal): no collars. The outline is a smooth, wandering profile (leaning a little, lumpy round the girth, a soft bulge or two),
  *  and the rock beds are cut INTO that surface as shallow grooves (soft beds worn back a few centimetres, hard beds proud), so the whole thing reads as one eroded stem. Never wider than `rmax`. */
 export function pedestalColumn(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ h, /** @type {number} */ salt, { band = 0.55, sides = 20, rmax = 1.58, rings = 30 } = {}) {
-  const e = beds(h, band, salt), sinkIn = 0.5; // the foot is buried: the ground hides its lowest ring
+  const e = beds(h, band, salt), sinkIn = 0.06; // the foot is buried: the ground hides its lowest ring
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const tri = [];
   for (let yi = 0; yi <= rings; yi++) {
@@ -150,7 +150,7 @@ export function pedestalColumn(/** @type {number} */ x, /** @type {number} */ z,
     for (let a = 0; a < sides; a++) {
       const ang = (a / sides) * Math.PI * 2, c = Math.cos(ang), s = Math.sin(ang);
       const lump = 1 + 0.16 * (n1(ang * 1.1 + t * 3.1 + salt, salt + 40) - 0.5) * 2 + 0.07 * (n1(ang * 3.3 - t * 7, salt + 41) - 0.5) * 2; // uneven round the girth, differently at each height
-      const rad = Math.min(rmax, taper * neck * lump * (1 - groove) * (yi === 0 ? 1.04 : 1));
+      const rad = Math.min(rmax, taper * neck * lump * (1 - groove));
       pos.push(lx + c * rad, y - (yi === 0 ? sinkIn : 0), lz + s * rad);
     }
   }
