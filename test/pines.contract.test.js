@@ -14,9 +14,11 @@ const b = await import('../src/world/builder.js');
 const { setGrow } = await import('../src/grow.js');
 const { pinesShaftPlan, SHAFT_RULE, SHAFT_OPACITY } = await import('../src/world/pinesshafts.js');
 const { segDist } = await import('../src/segdist.js');
+const light = await import('../src/world/pineslight.js');
 const { pinesFloorTint } = await import('../src/world/forestfloor.js');
 const firstView = await import('../src/world/pinesfirstview.js');
 const { offFirstView } = await import('../src/world/pinesbeauty.js');
+const { planDrifts, anemonePlacements, inDrift, DRIFT_RULE } = await import('../src/world/pinesdrifts.js');
 const {
   standingStoneData, lightningStumpData, frogStoneData, fillGeometry,
 } = await import('../src/world/pineslandmarks.js');
@@ -571,9 +573,136 @@ describe('the Pines first view', () => {
   it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', () => {
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
-    expect(ON.scene.children.length).toBe(before + 2);
+    expect(ON.scene.children.length).toBe(before + 4); // the life's own, the drifts, the first view and the wind's leaves
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
     for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
+  });
+});
+
+// ---------- light and colour (the Pines beauty pass: soft shade at the foot of the pines and stones) ----------
+// One merged non-casting mesh of black fans (pineslight.js), so the ground under it is scaled by the same factor in red, green and blue.
+describe('the Pines light and colour', () => {
+  const shadeOf = (quality) => buildArea(pines, setGrow, false, { water: { quality } }).scene.children.find((c) => c.name === 'pines:shade');
+  const geoOf = (g) => g.children[0]?.geometry;
+  beforeAll(() => { vi.stubGlobal('document', canvasStub); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('is one non-casting mesh, one draw, under 500 triangles, the same every build', () => {
+    const a = shadeOf('high'), b2 = shadeOf('high');
+    expect(a.children).toHaveLength(1);
+    const m = a.children[0];
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.transparent).toBe(true);
+    const t = m.geometry.attributes.position.count / 3;
+    expect(t).toBeGreaterThan(100);
+    expect(t).toBeLessThanOrEqual(500);
+    expect(Array.from(m.geometry.attributes.position.array)).toEqual(Array.from(b2.children[0].geometry.attributes.position.array));
+  });
+
+  it('lies inside its zone, on the ground, off the paths, and by something that casts it', () => {
+    const p = geoOf(shadeOf('high')).attributes.position;
+    const per = light.DISC_TRIS * 3;
+    const { near, stand } = pines.pinesTrees();
+    const stones = [[3, -29], [9, 3.6], [12.2, 3.6]];
+    for (let i = 0; i < p.count; i += per) {
+      const x = p.getX(i), z = p.getZ(i);
+      expect(Math.abs(x) <= 60 && Math.abs(z) <= 60).toBe(true);
+      expect(p.getY(i)).toBeCloseTo(light.DISC_Y, 5);
+      // the fan's centre is thrown a little from its tree or stone, never further than a third of its reach
+      const by = [...near, ...stand].some((t) => Math.hypot(t.x - x, t.z - z) < 1.0 * (t.scale ?? 1)) || stones.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 1.0);
+      expect(by, `${x},${z}`).toBe(true);
+      expect(Math.min(...pines.PINES_PATHS.map((s) => segDist(x, z, ...s)))).toBeGreaterThan(1.0);
+    }
+  });
+
+  it('is black, soft at the rim and strongest at the foot: the same factor in red, green and blue', () => {
+    const c = geoOf(shadeOf('high')).attributes.color;
+    expect(c.itemSize).toBe(4);
+    let rim = 0, mid = 0;
+    for (let i = 0; i < c.count; i++) {
+      expect([c.getX(i), c.getY(i), c.getZ(i)]).toEqual([0, 0, 0]);
+      expect(c.getW(i)).toBeLessThanOrEqual(0.4 + 1e-6);
+      if (c.getW(i) === 0) rim++; else mid++;
+    }
+    expect(rim).toBe(2 * mid);
+  });
+
+  it('LOW keeps at most half, LITE none, and nothing moves (reduced motion sees the same frame)', () => {
+    const hi = geoOf(shadeOf('high')).attributes.position.count;
+    const lo = geoOf(shadeOf({ name: 'low' })).attributes.position.count;
+    expect(lo).toBeGreaterThan(0);
+    expect(lo).toBeLessThanOrEqual(hi / 2);
+    expect(shadeOf({ name: 'low', bare: true }).children).toHaveLength(0);
+    expect(shadeOf('lite').children).toHaveLength(0);
+    expect(light.shadeSpots({ trees: [], paths: [], ok: () => true })).toEqual([]);
+  });
+
+});
+
+// ---------- undergrowth drifts (beauty pass: undergrowth, pinesdrifts.js) ----------
+// Three tight drifts of wild grass and wood anemones on the banks beside the arrival and the first bend, from the nature kit: two instanced draws, drawn by the area's life (strips on).
+describe('the Pines undergrowth drifts', () => {
+  let ON;
+  const mine = (scene) => scene.children.filter((c) => c.name === 'pines:undergrowth');
+  const meshesIn = (scene) => mine(scene).flatMap((g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o); }); return out; });
+  const trisOf = (scene) => meshesIn(scene).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.count ?? 1), 0);
+  const life = (tier, reducedMotion = false) => ON.area.life({ tier: tier === 'lite' ? { name: 'low', rung: 5, bare: true } : { name: tier }, reducedMotion });
+  const uniforms = (m) => m.material.userData.plantUniforms;
+  beforeAll(() => { vi.stubGlobal('document', canvasStub); ON = buildShafts(true); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('the plan is seeded: the same drifts and the same anemones every time, one drift per bank of the rule', () => {
+    const a = planDrifts(pines.PINES_PATHS);
+    expect(a).toEqual(planDrifts(pines.PINES_PATHS));
+    expect(a).toHaveLength(DRIFT_RULE.banks.length);
+    expect(anemonePlacements(a, () => true)).toEqual(anemonePlacements(a, () => true));
+  });
+
+  it('every plant is inside a drift, off every path and every collider, and the counts are capped', () => {
+    const drifts = planDrifts(pines.PINES_PATHS);
+    const pathD = (x, z) => Math.min(...pines.PINES_PATHS.map((s) => segDist(x, z, ...s)));
+    const fits = (x, z) => pathD(x, z) >= 2.3 && ON.area.colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= (c.r ?? 0.5) + 0.2);
+    const an = anemonePlacements(drifts, inDrift(drifts, [], fits));
+    expect(an.length).toBeGreaterThan(0);
+    expect(an.length).toBeLessThanOrEqual(DRIFT_RULE.anemones);
+    for (const p of an) {
+      expect(drifts.some((d) => segDist(p.x, p.z, d.ax, d.az, d.bx, d.bz) <= d.r), `${p.x},${p.z}`).toBe(true);
+      expect(pathD(p.x, p.z)).toBeGreaterThanOrEqual(2.3);
+      expect(p.scale).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('HIGH is two draws within 2,500 triangles; LOW draws at most about half; LITE none', () => {
+    const hi = life('high');
+    expect(meshesIn(ON.scene)).toHaveLength(2);
+    const t = trisOf(ON.scene);
+    expect(t).toBeGreaterThan(300);
+    expect(t).toBeLessThanOrEqual(2500);
+    hi.dispose();
+    expect(mine(ON.scene)).toHaveLength(0);
+    const lo = life('low');
+    expect(trisOf(ON.scene)).toBeGreaterThan(0);
+    expect(trisOf(ON.scene)).toBeLessThanOrEqual(t * 0.6);
+    lo.dispose();
+    const lite = life('lite');
+    expect(mine(ON.scene)).toHaveLength(0);
+    expect(() => { lite.update(0.016, 3, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+  });
+
+  it('reduced motion holds one still frame; otherwise the walk\'s clock moves the plants', () => {
+    const rm = life('high', true);
+    const u = uniforms(meshesIn(ON.scene)[0]);
+    rm.update(0.1, 1, { x: -26, z: 40 });
+    const before = u.uTime.value;
+    rm.update(0.1, 9, { x: -26, z: 40 });
+    expect(u.uTime.value).toBe(before);
+    rm.dispose();
+    const live = life('high');
+    const v = uniforms(meshesIn(ON.scene)[0]);
+    live.update(0.1, 2.5, { x: -26, z: 40 });
+    expect(v.uTime.value).toBe(2.5);
+    live.dispose();
   });
 });
