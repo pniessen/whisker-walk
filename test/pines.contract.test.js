@@ -17,6 +17,8 @@ const { pinesFloorTint } = await import('../src/world/forestfloor.js');
 const {
   standingStoneData, lightningStumpData, frogStoneData, fillGeometry,
 } = await import('../src/world/pineslandmarks.js');
+const { segDist } = await import('../src/segdist.js');
+const light = await import('../src/world/pineslight.js');
 const { PINE_CONES, PINE_TRUNK, PINE_OCCLUDER } = b;
 const buildShafts = (on) => buildArea(pines, setGrow, on);
 
@@ -413,5 +415,73 @@ describe('the needle litter', () => {
     for (let x = 4; x < 9; x += 0.7) seen.add(tint(x, 0.3).map((v) => v.toFixed(2)).join());
     expect(seen.size).toBeGreaterThan(2);
     expect(tint(60, 0)).toEqual([1, 1, 1]);
+  });
+});
+
+// ---------- light and colour (the Pines beauty pass: soft shade at the foot of the pines and stones, a mild warm and cool drift of the ground) ----------
+// One merged non-casting mesh of black fans (pineslight.js), so the ground under it is scaled by the same factor in red, green and blue.
+describe('the Pines light and colour', () => {
+  const shadeOf = (quality) => buildArea(pines, setGrow, false, { water: { quality } }).scene.children.find((c) => c.name === 'pines:shade');
+  const geoOf = (g) => g.children[0]?.geometry;
+  beforeAll(() => { vi.stubGlobal('document', canvasStub); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('is one non-casting mesh, one draw, under 500 triangles, the same every build', () => {
+    const a = shadeOf('high'), b2 = shadeOf('high');
+    expect(a.children).toHaveLength(1);
+    const m = a.children[0];
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.transparent).toBe(true);
+    const t = m.geometry.attributes.position.count / 3;
+    expect(t).toBeGreaterThan(100);
+    expect(t).toBeLessThanOrEqual(500);
+    expect(Array.from(m.geometry.attributes.position.array)).toEqual(Array.from(b2.children[0].geometry.attributes.position.array));
+  });
+
+  it('lies inside its zone, on the ground, off the paths, and by something that casts it', () => {
+    const p = geoOf(shadeOf('high')).attributes.position;
+    const per = light.DISC_TRIS * 3;
+    const { near, stand } = pines.pinesTrees();
+    const stones = [[3, -29], [9, 3.6], [12.2, 3.6]];
+    for (let i = 0; i < p.count; i += per) {
+      const x = p.getX(i), z = p.getZ(i);
+      expect(Math.abs(x) <= 60 && Math.abs(z) <= 60).toBe(true);
+      expect(p.getY(i)).toBeCloseTo(light.DISC_Y, 5);
+      // the fan's centre is thrown a little from its tree or stone, never further than a third of its reach
+      const by = [...near, ...stand].some((t) => Math.hypot(t.x - x, t.z - z) < 1.0 * (t.scale ?? 1)) || stones.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 1.0);
+      expect(by, `${x},${z}`).toBe(true);
+      expect(Math.min(...pines.PINES_PATHS.map((s) => segDist(x, z, ...s)))).toBeGreaterThan(1.0);
+    }
+  });
+
+  it('is black, soft at the rim and strongest at the foot: the same factor in red, green and blue', () => {
+    const c = geoOf(shadeOf('high')).attributes.color;
+    expect(c.itemSize).toBe(4);
+    let rim = 0, mid = 0;
+    for (let i = 0; i < c.count; i++) {
+      expect([c.getX(i), c.getY(i), c.getZ(i)]).toEqual([0, 0, 0]);
+      expect(c.getW(i)).toBeLessThanOrEqual(0.4 + 1e-6);
+      if (c.getW(i) === 0) rim++; else mid++;
+    }
+    expect(rim).toBe(2 * mid);
+  });
+
+  it('LOW keeps at most half, LITE none, and nothing moves (reduced motion sees the same frame)', () => {
+    const hi = geoOf(shadeOf('high')).attributes.position.count;
+    const lo = geoOf(shadeOf({ name: 'low' })).attributes.position.count;
+    expect(lo).toBeGreaterThan(0);
+    expect(lo).toBeLessThanOrEqual(hi / 2);
+    expect(shadeOf({ name: 'low', bare: true }).children).toHaveLength(0);
+    expect(shadeOf('lite').children).toHaveLength(0);
+    expect(light.shadeSpots({ trees: [], paths: [], ok: () => true })).toEqual([]);
+  });
+
+  it('drifts the ground warm and cool by a couple of percent, with mean one', () => {
+    const tint = light.lightGround(() => [1, 1, 1]);
+    let sum = 0, n = 0, max = 0;
+    for (let x = -60; x <= 60; x += 3) for (let z = -60; z <= 60; z += 3) { const t = tint(x, z); sum += t[0] + t[1] + t[2]; n += 3; max = Math.max(max, Math.abs(t[0] - 1), Math.abs(t[2] - 1)); }
+    expect(Math.abs(sum / n - 1)).toBeLessThan(0.01);
+    expect(max).toBeLessThanOrEqual(0.025 + 1e-9);
   });
 });

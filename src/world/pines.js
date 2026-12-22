@@ -21,7 +21,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { addPinesShafts, pinesShaftPlan } from './pinesshafts.js';
-import { pinesBeauty } from './pinesbeauty.js';
+import { pinesBeauty } from './pinesbeauty.js'; import { makeShade, shadeSpots, lightGround } from './pineslight.js';
 import { forestFloorMesh, pinesFloorTint, pinesMossField, canopyShade } from './forestfloor.js';
 import { standingStoneData, lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js';
 import { growOn } from '../grow.js';
@@ -884,7 +884,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // The ground, a rust-brown needle bed under the pines and mossy between
   // them (forestfloor.js pinesFloorTint), plain at its edge
   const groundMesh = b.ground(120, 0x56603e, { surface: 'grass' });
-  tintGround(groundMesh, pinesGroundTint);
+  tintGround(groundMesh, lightGround(pinesGroundTint));
   scene.add(groundMesh);
   scene.add(b.horizonBand(G ? G.horizon : PINES_HORIZON));
 
@@ -1017,7 +1017,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // the needle-and-moss floor (forestfloor.js), its Three objects' uuids
   // local so the shared draws stay as they were
   const floorMesh = withLocalUuids('pines-floor-uuids', () => forestFloorMesh(pinesFloor(), { extra: pinesBeautyBits().draw }));
-  scene.add(floorMesh);
+  scene.add(floorMesh); scene.add(makeShade({ tier: water.quality, spots: shadeSpots({ trees: [...near, ...stand], rocks: [...TRUCE_STONES, { x: LIGHTNING_STUMP.x, z: LIGHTNING_STUMP.z, r: 0.9 }], paths: PINES_PATHS, ok: (x, z) => flatFits(x, z) && waterDist(x, z) > 2.2 }) }).object);
 
   // --- the hidden mouse's bushes, and the puddles -----------------------------
   for (const [x, z] of GOLD_BUSHES) scene.add(b.bush(x, z, { wind }));
