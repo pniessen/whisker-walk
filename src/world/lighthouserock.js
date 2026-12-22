@@ -132,12 +132,12 @@ export function ledgeGeometry(/** @type {Ledge} */ L) {
   const mid = at(L.s + L.len / 2, 0.1, L.y + L.h * 0.5);
   const quad = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number} */ hex, /** @type {number} */ q) => {
     // (a, b) at station 0 and (c, d) at station 1: two triangles, each turned to face away from the ledge's middle
-    for (const [p, r, t, j] of [[a, b, c, 0], [b, d, c, 1]]) {
+    for (const [p, r, t, j] of /** @type {[number[], number[], number[], number][]} */ ([[a, b, c, 0], [b, d, c, 1]])) {
       const e1 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]; const e2 = [t[0] - p[0], t[1] - p[1], t[2] - p[2]];
       const nx = e1[1] * e2[2] - e1[2] * e2[1]; const ny = e1[2] * e2[0] - e1[0] * e2[2]; const nz = e1[0] * e2[1] - e1[1] * e2[0];
       const cx = (p[0] + r[0] + t[0]) / 3 - mid[0]; const cy = (p[1] + r[1] + t[1]) / 3 - mid[1]; const cz = (p[2] + r[2] + t[2]) / 3 - mid[2];
       const tri = nx * cx + ny * cy + nz * cz >= 0 ? [p, r, t] : [p, t, r];
-      _c.setHex(hex).multiplyScalar(q * (0.93 + 0.14 * hash01(k, 8302 + /** @type {number} */ (j), Math.round(a[0] * 7 + a[2] * 3))));
+      _c.setHex(hex).multiplyScalar(q * (0.93 + 0.14 * hash01(k, 8302 + j, Math.round(a[0] * 7 + a[2] * 3))));
       for (const v of tri) { pos.push(v[0], v[1], v[2]); col.push(_c.r, _c.g, _c.b); }
     }
   };
