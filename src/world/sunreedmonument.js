@@ -60,6 +60,10 @@ function loft(/** @type {Raw} */ r, /** @type {number} */ ox, /** @type {number}
   }
   const e = rings[0], m = e[Math.floor(segs / 2)];
   for (let q = 0; q < segs; q++) r.tri(e[q], e[q + 1], [m[0], oy + st[0][1] * 0.5, oz], col, col, col, [-1, 0, 0]);
+  const f = rings[rings.length - 1], fm = /** @type {V3} */ ([f[0][0], oy + st[st.length - 1][1] * 0.5, oz]); // the front closed too (a chest, not a hollow)
+  for (let q = 0; q < segs; q++) r.tri(f[q], f[q + 1], fm, col, col, col, [1, 0, 0]);
+  const bot = shade(col, 0.8); // and the underside, flat on the rock
+  for (let a = 0; a + 1 < rings.length; a++) r.quad(rings[a][0], rings[a + 1][0], rings[a + 1][segs], rings[a][segs], bot, bot, bot, bot, [0, -1, 0]);
 }
 
 /** The Sphinx at its place, facing east, as a lion lying on a rock. */
@@ -69,7 +73,7 @@ function sphinx(/** @type {Raw} */ r, /** @type {boolean} */ lo) {
   r.box(x - 1, y0 + 0.3, z, 19, 0.6, 8.4, rock, '+x-x+y+z-z', { ao: 0.15 }); // the rock it rests on, in two lifts
   r.box(x + 1.5, y0 + 0.15, z + 0.4, 17, 0.3, 9.6, tone(ROCK, -0.7), '+x+z-z', { yaw: 0.04 });
   const py = y0 + 0.6; // the plinth's top
-  loft(r, x, py, z, [[-9.5, 1.2, 1.9], [-8.2, 2.1, 2.5], [-4, 2.2, 2.6], [0, 2.1, 2.5], [2.4, 2.4, 2.2], [3.6, 2.6, 1.9], [4.9, 2.3, 1.75], [5.5, 1.5, 1.2]], segs, stone, 0); // the body and its haunch
+  loft(r, x, py, z, [[-9.5, 1.2, 1.9], [-8.2, 2.1, 2.5], [-4, 2.2, 2.6], [0, 2.1, 2.5], [2.4, 2.4, 2.2], [3.6, 2.6, 1.9], [4.9, 2.6, 2.3], [5.5, 2.4, 2.0], [6.0, 1.6, 1.4]], segs, stone, 0); // the body and its haunch
   for (const dz of [-1.5, 1.5]) loft(r, x, py, z + dz, [[2.0, 1.2, 0.9], [4.0, 1.1, 0.85], [6.4, 1.0, 0.8], [7.3, 0.7, 0.6]], lo ? 4 : 5, stone, 0.4); // the stretched forepaws
   // the neck and head: rings up the y axis
   const ring = (/** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ dx = 0) => {
@@ -78,12 +82,13 @@ function sphinx(/** @type {Raw} */ r, /** @type {boolean} */ lo) {
     return out;
   };
   // the neck and the headcloth (the nemes) in one: a wide cloth falling from the crown to the shoulders, the stone neck narrow inside it
-  const rs = [ring(3.2, 1.9, 2.1, -0.2), ring(4.6, 1.3, 1.7), ring(5.8, 1.45, 2.05), ring(7.0, 1.4, 2.0), ring(7.9, 1.1, 1.55), ring(8.15, 0.5, 0.8)], nS = lo ? 6 : 8;
+  const rs = [ring(1.6, 1.6, 1.7, -0.2), ring(3.2, 1.9, 2.1, -0.2),ring(4.6, 1.3, 1.7), ring(5.8, 1.45, 2.05), ring(7.0, 1.4, 2.0), ring(7.9, 1.1, 1.55), ring(8.15, 0.5, 0.8)], nS = lo ? 6 : 8;
   for (let a = 0; a + 1 < rs.length; a++) for (let q = 0; q < nS; q++) {
     const th = ((q + 0.5) / nS) * Math.PI * 2, c = tone(a >= 1 ? 0xbf9a5c : STONE, (hash01(a, q, 412) - 0.5));
     r.quad(rs[a][q], rs[a][q + 1], rs[a + 1][q + 1], rs[a + 1][q], shade(c, 0.9), shade(c, 0.9), c, c, [Math.cos(th), 0.25, Math.sin(th)]);
   }
-  const crown = tone(0xcdaa6c), cap = rs[rs.length - 1];
+  const crown = tone(0xcdaa6c), cap = rs[rs.length - 1], foot = rs[0], fc = tone(STONE, -0.4);
+  for (let q = 0; q < nS; q++) r.tri(foot[q], foot[q + 1], [x + 3.5, py + 1.6, z], fc, fc, fc, [0, -1, 0]); // the neck's foot, closed inside the body
   for (let q = 0; q < nS; q++) r.tri(cap[q], cap[q + 1], [x + 3.9, py + 8.2, z], crown, crown, crown, [0, 1, 0]);
   if (lo) return;
   // the face, lighter, on the east side of the head: brow, eyes, a broken nose, a mouth, and a worn beard
