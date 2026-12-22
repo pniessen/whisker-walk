@@ -204,7 +204,7 @@ describe('Arches: the life (slice 2)', () => {
     life.dispose();
   });
   it('is behind the stage: the life ships in archesstageb, base arches.js has none of it; no people, no rock art, no clock, no random number, no new words', () => {
-    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withBigPlants\()?createArchesLife/);
+    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withFirstView\()?(withBigPlants\()?createArchesLife/);
     expect(readSource('src/world/arches.js')).not.toMatch(/from '\.\/archeslife/);
     for (const f of ['archeslife', 'archeslifepose', 'archeslifeplan']) {
       const src = readSource(`src/world/${f}.js`);
@@ -621,5 +621,54 @@ describe('Arches: birds and insects (beauty pass)', () => {
     for (let t = 0; t < 40; t += 0.5) one.w.update(t, cat);
     expect(pts(one.scene)).not.toEqual(before);
     for (const x of [one, two, still]) x.w.dispose();
+  });
+});
+
+describe('Arches beauty pass: first view (flagstone drifts and pothole plates, one static draw, no collider)', () => {
+  let FV;
+  beforeAll(async () => { FV = await import('../src/world/archesfirstview.js'); });
+  const tris = (r) => r.stats.triangles;
+  it('lays the same pieces every time, inside its zone, off paths, colliders, potholes and the spawn', () => {
+    const a = FV.firstViewPieces();
+    expect(FV.firstViewPieces()).toEqual(a);
+    expect(a.length).toBeGreaterThan(40);
+    const holes = P.potholes();
+    for (const s of a) {
+      expect(s.x, JSON.stringify(s)).toBeGreaterThanOrEqual(FV.ZONE.minX);
+      expect(s.x).toBeLessThanOrEqual(FV.ZONE.maxX);
+      expect(s.z).toBeGreaterThanOrEqual(FV.ZONE.minZ);
+      expect(s.z).toBeLessThanOrEqual(FV.ZONE.maxZ);
+      expect(s.h, 'low enough to be a flagstone, never a solid thing').toBeLessThanOrEqual(0.4);
+      expect(Math.hypot(s.x - S.x, s.z - S.z)).toBeGreaterThan(3);
+      if (s.kind === 'slab' && !holes.some((p) => Math.hypot(s.x - p.x, s.z - p.z) < p.across / 2 + 0.6)) {
+        expect(P.pathGap(s.x, s.z), JSON.stringify(s)).toBeGreaterThan(0.5);
+        for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), JSON.stringify([s, c])).toBeGreaterThan(c.r);
+      }
+    }
+  });
+  it('is one draw under 1,500 triangles, LOW at most half, LITE none, the same twice', () => {
+    const hi = FV.makeFirstView({ tier: 'high' }), lo = FV.makeFirstView({ tier: 'low' }), lo2 = FV.makeFirstView({ tier: 'low' }), lite = FV.makeFirstView({ tier: 'lite' });
+    expect(hi.stats.draws).toBe(1);
+    expect(hi.object.children.length).toBe(1);
+    expect(tris(hi)).toBeGreaterThan(800);
+    expect(tris(hi)).toBeLessThanOrEqual(1500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 40);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo2)).toBe(tris(lo));
+    expect(lite.object.children.length).toBe(0);
+    expect(() => { lite.update(1, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+    for (const r of [hi, lo, lo2]) r.dispose();
+  });
+  it('is still under reduced motion, rides in the life group, adds no collider and no random number', () => {
+    const a = FV.makeFirstView({ reducedMotion: true }), b = FV.makeFirstView({ reducedMotion: false });
+    expect(a.object.children[0].geometry.attributes.position.array).toEqual(b.object.children[0].geometry.attributes.position.array);
+    a.dispose(); b.dispose();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    expect(area.colliders.length).toBe(P.archesColliders().length);
+    const life = area.life({ reducedMotion: false, tier: 'high' });
+    expect(life.group.children.some((c) => c.name === 'archesfirstview')).toBe(true);
+    life.dispose();
+    expect(readSource('src/world/archesfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });

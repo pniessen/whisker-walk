@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
 import { withBigPlants } from './archesplants.js';
+import { withFirstView } from './archesfirstview.js';
 import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
 import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
@@ -139,5 +140,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: withBigPlants(createArchesLife),
+  life: withFirstView(withBigPlants(createArchesLife)),
 });
