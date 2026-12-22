@@ -6,9 +6,10 @@ import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { createPolderLife } from './polderlife.js';
+import { drawPolderGround } from './polderground.js';
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ tier) {
     const M = K.polderMaterials();
     const base = createKit('polder');
     // two buckets only (the place's draw count is the scarce thing): what casts a shadow, and the flat painted detail that does not (the pieces name their own parts for readability)
@@ -27,7 +28,7 @@ ST.b = Object.freeze({
     S.drawMill(kit, M);
     S.drawBarn(kit, M);
     S.drawTrees(kit, M);
-    for (const m of kit.meshes()) scene.add(m);
+    for (const m of [...kit.meshes(), drawPolderGround(tier)]) if (m) scene.add(m); // the ground pass: one mesh, none on LITE
   },
   colliders: () => [],
   life: createPolderLife,

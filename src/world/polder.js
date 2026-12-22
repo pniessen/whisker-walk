@@ -23,8 +23,8 @@ const HORIZON = Object.freeze({ kind: 'hills', inner: 80, outer: 135, height: 2.
 const _g = [1, 1, 1];
 /** The grass's tint at (x, z): a soft mottle, a little lighter on the dyke's foot. */
 function polderGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const m = 0.94 + 0.06 * Math.sin(x * 0.17 + Math.sin(z * 0.13) * 2) * Math.cos(z * 0.15 - x * 0.09) + 0.04 * (hash01(Math.floor(x / 4), Math.floor(z / 4), 3) - 0.5);
-  _g[0] = m; _g[1] = m; _g[2] = m;
+  const m = 0.93 + 0.08 * Math.sin(x * 0.17 + Math.sin(z * 0.13) * 2) * Math.cos(z * 0.15 - x * 0.09) + 0.04 * (hash01(Math.floor(x / 4), Math.floor(z / 4), 3) - 0.5), w = Math.sin(x * 0.07 - z * 0.11 + Math.sin(x * 0.05) * 2); // m: light and dark; w: yellower or bluer
+  _g[0] = m * (1 + 0.06 * w); _g[1] = m; _g[2] = m * (1 - 0.05 * w);
   return _g;
 }
 
@@ -44,7 +44,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const canal = createWater(P.CANAL, { ...opts, ...look, y: 0.03 });
     const river = createWater(P.RIVER, { ...opts, ...look, y: 1, foamStrength: 0.15 }); // seen from the dyke top only
     scene.add(canal.mesh, river.mesh);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.POLDER_NAME,
       bounds: { ...P.POLDER_BOUNDS },
