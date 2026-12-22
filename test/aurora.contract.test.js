@@ -858,3 +858,38 @@ describe('Aurora Ice Bay beauty pass: light and colour (aurorashade.js)', () => 
     expect(pos()).toEqual(pos());
   });
 });
+
+// ---- beauty pass: nature corners (auroranature.js) ---------------------------------------------------------------------------------------
+describe('Aurora Ice Bay beauty pass: nature corners (auroranature.js)', () => {
+  const NCM = async () => await import('../src/world/auroranature.js');
+  it('is the same every time, inside the place, off the trails and the trunks, with a capped count', async () => {
+    const M = await NCM();
+    expect(M.CORNERS).toHaveLength(3);
+    for (const c of M.CORNERS) {
+      expect(inside(c.x, c.z, -3), `${c.name}`).toBe(true);
+      expect(P.pathGap(c.x, c.z) - c.s * 0.7, `${c.name} is off the trails`).toBeGreaterThan(0.3);
+      expect(P.auroraColliders().every((k) => Math.hypot(k.x - c.x, k.z - c.z) > k.r + c.s * 0.7 + 0.2), `${c.name} clear of colliders`).toBe(true);
+    }
+    expect(M.cornerTris(false)).toBeLessThanOrEqual(M.NC.maxTris);
+    expect(M.cornerTris(false)).toBe(M.cornerTris(false));
+    expect(readSource('src/world/auroranature.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('draws one mesh, at most half on LOW, none on LITE, and the colliders are untouched', async () => {
+    const M = await NCM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createNatureCorners({ scene: full }), b = M.createNatureCorners({ scene: low, tier: { name: 'low' } }), c = M.createNatureCorners({ scene: bare, tier: { bare: true } });
+    expect(full.children).toHaveLength(1);
+    expect(a.tris).toBeLessThanOrEqual(2500);
+    expect(b.tris).toBeGreaterThan(0);
+    expect(b.tris).toBeLessThanOrEqual(a.tris / 2 + 60);
+    expect(bare.children).toHaveLength(0);
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('holds one still picture: the same geometry twice, no clock', async () => {
+    const M = await NCM();
+    const pos = () => M.cornerGeometries(false).flat().map((g) => Array.from(g.attributes.position.array).join(','));
+    expect(pos()).toEqual(pos());
+  });
+});
