@@ -17,14 +17,15 @@ export function crownBase(/** @type {Tree} */ t) {
 
 /** Collects triangles with a colour per vertex (flat shaded, so every facet catches the sun on its own). */
 function sink() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   /** @type {(a: number[], b: number[], c: number[], ca: THREE.Color, cb: THREE.Color, cc: THREE.Color) => void} */
   const tri = (a, b, c, ca, cb, cc) => { pos.push(...a, ...b, ...c); col.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cc.r, cc.g, cc.b); };
   return { pos, col, tri };
 }
 
 /** One pad: a ragged dome of `n` sectors, centre (cx, cy, cz), rim radius `R`, `up` high at the middle, `down` deep under it. Triangles: 4n. */
-function pad(/** @type {ReturnType<typeof sink>} */ o, cx, cy, cz, R, up, down, n, salt, /** @type {THREE.Color} */ lit) {
+function pad(/** @type {ReturnType<typeof sink>} */ o, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ R, /** @type {number} */ up, /** @type {number} */ down, /** @type {number} */ n, /** @type {number} */ salt, /** @type {THREE.Color} */ lit) {
   const rim = [], inner = [];
   const turn = hash01(cx, cz, salt) * 6.28;
   for (let i = 0; i < n; i++) {
@@ -44,7 +45,7 @@ function pad(/** @type {ReturnType<typeof sink>} */ o, cx, cy, cz, R, up, down, 
 }
 
 /** A limb: a thin four-sided prism from (x0,y0,z0) up to (x1,y1,z1). Triangles: 8. */
-function limb(/** @type {ReturnType<typeof sink>} */ o, x0, y0, z0, x1, y1, z1, r0, r1) {
+function limb(/** @type {ReturnType<typeof sink>} */ o, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ z1, /** @type {number} */ r0, /** @type {number} */ r1) {
   const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz) || 1, px = -dz / len, pz = dx / len;
   const a = [[x0 + px * r0, y0, z0 + pz * r0], [x0 + pz * r0, y0, z0 - px * r0], [x0 - px * r0, y0, z0 - pz * r0], [x0 - pz * r0, y0, z0 + px * r0]];
   const b = [[x1 + px * r1, y1, z1 + pz * r1], [x1 + pz * r1, y1, z1 - px * r1], [x1 - px * r1, y1, z1 - pz * r1], [x1 - pz * r1, y1, z1 + px * r1]];
