@@ -1335,6 +1335,72 @@ describe('Venice: light and color pass (warm and cool sides, soft shade at the f
   });
 });
 
+// ---- beauty pass: wind and motion (venicewind.js, venicebunting.js) ------------------------------------------------------------------------------
+const W = await import('../src/world/venicewind.js');
+const BUNT = await import('../src/world/venicebunting.js');
+const windScene = () => { const s = new THREE.Scene(); build(s); return s; };
+
+describe('Venice: beauty pass (wind and motion)', () => {
+  it('is the same every time (the cloth tags)', () => {
+    const sway = (s) => Array.from(s.getObjectByName('venice:boats').geometry.attributes.aSway.array);
+    expect(sway(windScene())).toEqual(sway(windScene()));
+  });
+  it('draws no leaves at all (round two): no leaf mesh, no leaf count, on any setting', () => {
+    expect(W.leafPose).toBeUndefined();
+    expect(W.LEAF_COUNT).toBeUndefined();
+    const count = (ctx) => { const s = windScene(), live = W.createVeniceWind({ scene: s, ...ctx }); const n = [live.leaves, live.triangles, s.getObjectByName('venice:leaves')]; live.dispose(); return n; };
+    for (const ctx of [{ tier: { rung: 0 } }, { tier: { rung: 3 } }, { tier: { rung: 6 } }, { tier: { bare: true } }, { reducedMotion: true }]) expect(count(ctx)).toEqual([0, 0, undefined]);
+  });
+  it('keeps the cloth and boats in the one wind mesh, its shadow swaying with it, the bunting between the washing lines', () => {
+    const s = windScene(), wind = s.getObjectByName('venice:boats');
+    expect(s.children.filter((c) => c.name === 'venice:boats')).toHaveLength(1);
+    expect(wind.userData.windTime).toBeTruthy();
+    expect(wind.castShadow && wind.customDepthMaterial?.onBeforeCompile).toBeTruthy();
+    expect(P.WASHING.some((w) => w[2] < BUNT.BUNTING[2]) && P.WASHING.some((w) => w[2] > BUNT.BUNTING[2])).toBe(true);
+  });
+  it('hangs the cloth from its peg and moves no collider, perch, job or hint', () => {
+    const g = W.tagWind(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0.3, -0.8), new THREE.Vector2(-0.3, -0.8)])), { sway: W.clothHang(1) });
+    const p = g.attributes.position, w = g.attributes.aSway;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) === 0) expect(w.getX(i)).toBe(0);
+    expect(Math.max(...Array.from(w.array).filter((_, i) => i % 2 === 0))).toBeGreaterThan(0.8);
+    expect(W.flagHang(0)).toBe(0);
+    expect(W.flagHang(1.9)).toBe(1);
+    const a = build(new THREE.Scene());
+    expect(a.colliders).toEqual(P.veniceColliders());
+    expect(a.perches).toEqual([]);
+  });
+  it('runs on the clock and holds one pleasant still frame under reduced motion', () => {
+    const s = windScene(), time = s.getObjectByName('venice:boats').userData.windTime;
+    const live = W.createVeniceWind({ scene: s });
+    for (let i = 0; i < 30; i++) live.update(1 / 30);
+    expect(time.value).toBeGreaterThan(W.STILL_AT);
+    live.dispose();
+    const r = windScene(), still = W.createVeniceWind({ scene: r, reducedMotion: true });
+    for (let i = 0; i < 30; i++) still.update(1 / 30);
+    expect(r.getObjectByName('venice:boats').userData.windTime.value).toBe(W.STILL_AT);
+    still.dispose();
+  });
+  it('tilts every bunting pennon\'s top edge onto the slanting string, both corners touching it, on both faces', () => {
+    const [x1, x2, , y] = BUNT.BUNTING, sag = (t) => y - Math.sin(Math.PI * t) * 0.45;
+    const string = (x) => { const u = Math.min(6 - 1e-9, Math.max(0, ((x - x1) / (x2 - x1)) * 6)), k = Math.floor(u); return sag(k / 6) + (sag((k + 1) / 6) - sag(k / 6)) * (u - k); };
+    const cloth = [];
+    BUNT.drawBunting({ put: (bucket, g, _hex, at, o = {}) => { if (bucket === 'wind') cloth.push({ g, at, yaw: o.yaw ?? 0 }); } });
+    expect(cloth).toHaveLength(30);
+    let slanted = 0;
+    for (const { g, at, yaw } of cloth) {
+      const p = g.attributes.position, corners = [];
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > -0.2) corners.push([p.getX(i), p.getY(i)]);
+      expect(corners).toHaveLength(2);
+      for (const [lx, ly] of corners) {
+        const wx = at[0] + lx * Math.cos(yaw), wy = at[1] + ly;
+        expect(Math.abs(wy - string(wx))).toBeLessThan(1e-6);
+      }
+      if (Math.abs(corners[0][1] - corners[1][1]) > 0.01) slanted++;
+    }
+    expect(slanted).toBeGreaterThan(20);
+  });
+});
+
 const LM = await import('../src/world/venicelandmark.js');
 
 describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
