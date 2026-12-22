@@ -14,7 +14,7 @@ import * as Q from './cenotepuebloplan.js';
 /** The young spiny-tailed iguana: rusty orange (a sunning male), pale belly, so it shows against the green lawn and the ochre earth. */
 export const IGUANA_LOOK = Object.freeze({ size: 4.2, colours: [0xc4782c, 0xf0e2b0] });
 /** The Gulf Coast toad: rusty brown with a pale belly and an orange-ringed eye. */
-export const TOAD_LOOK = Object.freeze({ size: 4.4, colours: [0x8c4a24, 0xe8d8b0] });
+export const TOAD_LOOK = Object.freeze({ size: 2.5, colours: [0x8c4a24, 0xe8d8b0] });
 /** The most this layer ever draws (a test reads it): the budget is 2,500 triangles and three draw calls for animals. */
 export const ANIMALS = Object.freeze({ maxTriangles: 2500, drawCalls: 1, lizards: 2, toads: 2 });
 
