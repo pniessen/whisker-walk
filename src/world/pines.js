@@ -1040,7 +1040,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // The clan's den and the leader's rock, in the camp disc between the two camp
   // pines (camp.js), well off the truce path. Every device draws it, whatever
   // the picks, and Legacy draws it too.
-  addCamp(scene, { colliders }, 'pines'); withLocalUuids('pines-corners', () => addPinesCorners(scene, { quality: water.quality, reducedMotion: water.reducedMotion })); colliders.push(...cornerColliders(water.quality)); // nature corners (pinescorners.js)
+  colliders.push(...cornerColliders(water.quality)); addCamp(scene, { colliders }, 'pines'); withLocalUuids('pines-corners', () => addPinesCorners(scene, { quality: water.quality, reducedMotion: water.reducedMotion })); // nature corners first, so the camp keeps clear of them (pinescorners.js)
 
   // --- the strips (bigger areas) ----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
