@@ -9,6 +9,7 @@ import { createBoardLive, createDunesPrompts } from './dunesboardlive.js';
 import { createDunesLife, lifeRung } from './duneslife.js';
 import { drawPrints, trimPrints } from './dunesprints.js';
 import { addSway } from './dunessway.js';
+import { trimDress } from './dunesdress.js';
 import { ST } from './dunesstages.js';
 
 ST.b = Object.freeze({
@@ -24,7 +25,7 @@ ST.b = Object.freeze({
   /** The place's life: the board and the dig, and the one arbiter for the action button. */
   life(/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) {
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
-    const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier));
+    const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier)); trimDress(ctx.scene, lifeRung(ctx.tier));
     const life = createDunesLife(ctx); // slice 3's camels, wind and glints (nothing to press)
     return {
       board,

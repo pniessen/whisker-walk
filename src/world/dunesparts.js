@@ -9,6 +9,8 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './dunesplan.js';
 import { drawGate, drawBoulders, drawButtes, palmBark } from './dunesrock.js'; // the stone and the bark (the beauty pass)
+import { tentCloth } from './dunescanvas.js'; // the tents' cloth (the landmark-and-walls pass)
+import { drawDress } from './dunesdress.js'; // piping, valances, the gate's back wall (one extra bucket, trimmed by the life)
 
 /** @typedef {K.Kit} Kit */
 /** @typedef {K.Mats} Mats */
@@ -112,20 +114,7 @@ export function drawPool(kit, M) {
 /** @param {Kit} kit @param {Mats} M @param {typeof P.TENTS[number]} t */
 function drawTent(kit, M, t) {
   const y0 = ground(t.x, t.z);
-  const segs = 8; const wallH = t.h * 0.34;
-  for (let k = 0; k < segs; k++) {
-    const a0 = (k / segs) * TAU; const a1 = ((k + 1) / segs) * TAU;
-    const hex = k % 2 ? t.b : t.a;
-    const p = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ y) => [Math.cos(a) * r, y, Math.sin(a) * r];
-    const wall = [p(a0, t.r, 0), p(a1, t.r, 0), p(a0, t.r, wallH), p(a1, t.r, 0), p(a1, t.r, wallH), p(a0, t.r, wallH)];
-    const roof = [p(a0, t.r * 1.06, wallH), p(a1, t.r * 1.06, wallH), [0, t.h, 0]];
-    for (const [tri, color] of /** @type {[number[][], number][]} */ ([[wall.slice(0, 3), hex], [wall.slice(3), hex], [roof, hex]])) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri.flat()), 3));
-      K.place(g, t.x, y0, t.z, { yaw: t.yaw });
-      solid(kit, M, twoSided(g), color, hash01(t.x, t.z, k));
-    }
-  }
+  kit.put('solid', M.paint, tentCloth(t, y0).geo); // the cloth: sagging panels, a dusted foot, a bleached roof (dunescanvas.js)
   // (the door is drawn by drawTentDoor, already turned)
   solid(kit, M, K.blob(t.x, y0 + t.h + 0.1, t.z, 0.13, 21, { detail: 0, squash: 1 }), 0x6e4a2a);
   solid(kit, M, K.place(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), t.x, y0 + t.h + 0.35, t.z), 0x4e3722);
@@ -136,7 +125,7 @@ function drawTentDoor(kit, M, t) {
   const y0 = ground(t.x, t.z);
   const c = Math.cos(t.yaw); const s = Math.sin(t.yaw);
   const at = (/** @type {number} */ lx, /** @type {number} */ lz) => [t.x + lx * c + lz * s, t.z - lx * s + lz * c];
-  const [dx, dz] = at(0, t.r * 0.95); const [fx, fz] = at(0.68, t.r * 0.95);
+  const [dx, dz] = at(0, t.r * 1.045); const [fx, fz] = at(0.68, t.r * 1.05); // (in front of the billowing cloth)
   solid(kit, M, K.place(new THREE.BoxGeometry(0.95, 1.5, 0.08), dx, y0 + 0.75, dz, { yaw: t.yaw }), 0x3a2a22);
   solid(kit, M, K.place(new THREE.BoxGeometry(0.42, 1.45, 0.07), fx, y0 + 0.75, fz, { yaw: t.yaw }), t.b);
 }
@@ -247,4 +236,5 @@ export function drawStage(kit, M) {
   drawBoulders(kit, M);
   drawFlora(kit, M);
   drawButtes(kit, M);
+  drawDress(kit, M);
 }
