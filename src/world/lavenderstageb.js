@@ -5,7 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
-import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; // the far ridges, clouds and cloud shadows
+import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; import { addLight } from './lavenderlight.js'; // the far ridges, clouds and cloud shadows; the light and colour of the near world
 import { drawCrowns, crownTier } from './lavendertrees.js'; // the big plants: cypresses and the spreading trees
 
 /** The bucket a drawn part goes in (the others: 'flat' when it casts no shadow, else 'solid'). */
@@ -36,5 +36,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx),
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => addLight(addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx), ctx),
 });
