@@ -11,5 +11,6 @@ import { createKeeperCats } from './lighthousecats.js';
 import { createLighthouseVoice } from './lighthousevoice.js';
 import { createLighthouseTide } from './lighthousetide.js';
 import { createLighthouseSeasons } from './lighthouseseasons.js';
+import { createLighthouseWater } from './lighthousewater.js'; // beauty pass: the rock pools' damp bank and pebbles, from the nature kit
 
-Object.assign(ST, { story: Object.freeze({ createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons }) });
+Object.assign(ST, { story: Object.freeze({ createLighthouseWater, createLighthouseSound,createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons }) });

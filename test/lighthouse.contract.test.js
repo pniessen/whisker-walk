@@ -2670,3 +2670,60 @@ describe('cut scenes: the Lighthouse', () => {
     }
   });
 });
+
+describe('the rock pools\' water (lighthousewater.js, the nature kit)', () => {
+  const pools = async () => ({ W: await import('../src/world/lighthousewater.js'), P: await import('../src/world/lighthouseplan.js'), T: await import('three') });
+  const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) { const g = m.geometry; n += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); } }); return n; };
+  const make = async (tier, reducedMotion = false) => { const { W, T } = await pools(); const scene = new T.Scene(); return { scene, w: W.createLighthouseWater({ scene, tier: { name: tier }, reducedMotion }) }; };
+  it('is two draw calls and at most 2,500 triangles at HIGH', async () => {
+    const { scene, w } = await make('high');
+    let meshes = 0; scene.traverse((m) => { if (m.isMesh) meshes++; });
+    expect(meshes).toBe(2);
+    expect(tris(scene)).toBeLessThanOrEqual(2500);
+    w.dispose();
+  });
+  it('LOW draws at most half, LITE nothing', async () => {
+    const hi = await make('high'); const lo = await make('low'); const lite = await make('lite');
+    expect(tris(lo.scene)).toBeLessThanOrEqual(tris(hi.scene) / 2 + 40);
+    expect(tris(lite.scene)).toBe(0);
+    for (const k of [hi, lo, lite]) k.w.dispose();
+  });
+  it('is the same every time, and stones stand inside a pool, off every collider', async () => {
+    const { P } = await pools();
+    const a = await make('high'); const b = await make('high');
+    const pos = (s) => { const out = []; s.traverse((m) => { if (m.isInstancedMesh) out.push(Array.from(m.instanceMatrix.array)); }); return out; };
+    expect(pos(a.scene)).toEqual(pos(b.scene));
+    for (const [, ...m] of pos(a.scene).map((arr) => [0, ...arr])) { void m; }
+    const [arr] = pos(a.scene);
+    for (let i = 0; i < arr.length; i += 16) {
+      const x = arr[i + 12], z = arr[i + 14];
+      expect(P.POOLS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)).toBe(true);
+      expect(P.LIGHTHOUSE_COLLIDERS.every((c) => Math.hypot(x - c.x, z - c.z) > c.r)).toBe(true);
+    }
+    a.w.dispose(); b.w.dispose();
+  });
+  it('reduced motion holds one frame whatever the clock says', async () => {
+    const { scene, w } = await make('high', true);
+    const snap = () => { const out = []; scene.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) out.push(Array.from(m.geometry.attributes.position.array.slice(0, 60)), Array.from(m.geometry.attributes.color.array.slice(0, 60))); }); return out; };
+    const s0 = snap(); w.update(0, { x: 0, z: 0 }); w.update(37.3, { x: 1, z: 1 });
+    expect(snap()).toEqual(s0);
+    w.dispose();
+  });
+  it('the damp bank lies under the water\'s surface and the still pools have no foam', async () => {
+    const pools = (await import('../src/world/lighthouseplan.js')).POOLS;
+    const { scene, w } = await make('high');
+    let checked = false;
+    scene.traverse((m) => {
+      if (!m.isMesh || m.isInstancedMesh) return;
+      const p = m.geometry.attributes.position, c = m.geometry.attributes.color;
+      let maxY = -1, foamReach = 0;
+      for (let i = 0; i < p.count; i++) {
+        if (p.getY(i) <= 0.056 + 1e-6) { maxY = Math.max(maxY, p.getY(i)); continue; }
+        const d = Math.min(...pools.map((q) => Math.abs(Math.hypot(p.getX(i) - q.x, p.getZ(i) - q.z) - q.r))); foamReach = Math.max(foamReach, d); // (the foam rows ride over the water: none may reach more than a hair from the edge)
+      }
+      void c; checked = true; expect(maxY).toBeLessThan(0.056); expect(foamReach).toBeLessThan(0.12);
+    });
+    expect(checked).toBe(true);
+    w.dispose();
+  });
+});

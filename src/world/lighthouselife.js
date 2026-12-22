@@ -194,7 +194,7 @@ export function createLighthouseLife(ctx = {}) {
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
-  const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
+  const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion }); const pools = ctx.nowater || !scene ? null : ST.story.createLighthouseWater({ scene, reducedMotion: !!ctx.reducedMotion, tier }); // beauty pass: the rock pools' damp bank and pebbles (lighthousewater.js)
   const cats = createKeeperCats({ jobActive: quiet, audio, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
   // her own meow button (game/interactions.js doMeow tells the bus): the cave's echo answers it
   let meowed = false;
@@ -387,7 +387,7 @@ export function createLighthouseLife(ctx = {}) {
         updateBellAndFinds(dt, catPos, session);
         cats.update(dt, catPos, session, camera);
       }
-      looks.update(dt);
+      looks.update(dt); pools?.update(t, catPos ?? undefined);
 
       // the roof and the glass: see-through while she is inside the lamp room
       const inside = !!catPos && Math.hypot(catPos.x - TOWER.x, catPos.z - TOWER.z) < INSIDE_R && Math.abs(catPos.y - GALLERY_Y) < 1.5;
@@ -408,7 +408,7 @@ export function createLighthouseLife(ctx = {}) {
       seasons.dispose();
       wx.dispose();
       offMeow?.();
-      looks.dispose();
+      looks.dispose(); pools?.dispose();
       cats.dispose();
       for (const m of parts.all) {
         scene?.remove(m);
