@@ -1,5 +1,5 @@
 // Himalayan Trail, stage b: the drawn pieces of the place. The trail's rock (a slab of stone under every strip of the walk's ground, a round under every landing, so the legs stand up out of the gorge and every
-// edge is a wall to the eye as it is to the walk), the low rim lips, the rope bridge (planks, hand ropes, hangers, posts), the village (tea house with its cloth awning, yak shed, pen fence, drying line, firewood),
+// edge is a wall to the eye as it is to the walk), the painted rim lines, the rope bridge (planks, hand ropes, hangers, posts), the village (tea house with its cloth awning, yak shed, pen fence, drying line, firewood),
 // the lookout bench, the marked step on leg 3, the side stream and its plank log (on the gorge floor), the junipers and boulders, and the far ridges (unnamed flat cards with white caps, their haze painted in).
 // Fills ST.b when it loads (himalayantrailstages.js); himalayantrail.js calls draw(scene) inside its own withLocalUuids. Plain geometry merged by bucket into a handful of meshes. No random number, no clock.
 // Respect rules (the spec): no prayer flags, no sacred objects, plain unmarked cloth in mixed colours with no fixed order, no people.
@@ -48,18 +48,16 @@ function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     const s = slab(k, P.PIT, TOP.strip);
     kit.put('trail', M.paint, K.paint(s.top, L.path, hash01(k.x0, k.z0, 5) - 0.5));
     kit.put('rock', M.paint, K.paint(s.sides, L.rock, hash01(k.x1, k.z1, 6) - 0.5));
-    // the rim lip: a low stone edge along both sides of a leg (not at the bends, where the landings are), so the edge reads in every picture
+    // the rim line: a darker painted band along both edges of a leg (not at the bends, where the landings are), so the edge reads in every picture (flat, laid on the trail: a stone curb here would be a thing she could stand in)
     const leg = i < 10; // the first ten strips are the three legs
     const len = Math.hypot(k.x1 - k.x0, k.z1 - k.z0);
     if (!leg || len < 5) return;
     const ux = (k.x1 - k.x0) / len, uz = (k.z1 - k.z0) / len, trim = 1.6, f0 = trim / len, f1 = 1 - trim / len;
     const yAt = (/** @type {number} */ f) => k.y0 + (k.y1 - k.y0) * f;
     for (const side of [-1, 1]) {
-      const o = side * (k.width / 2 - 0.12);
-      const lip = { x0: k.x0 + ux * trim - uz * o, z0: k.z0 + uz * trim + ux * o, y0: yAt(f0) + 0.3, x1: k.x0 + ux * (len - trim) - uz * o, z1: k.z0 + uz * (len - trim) + ux * o, y1: yAt(f1) + 0.3, width: 0.24 };
-      const q = slab(lip, yAt(f0) - 0.05, 0);
-      kit.put('rock', M.paint, K.paint(q.top, L.rock, 0.3));
-      kit.put('rock', M.paint, K.paint(q.sides, L.rock, -0.2));
+      const o = side * (k.width / 2 - 0.16);
+      const band = { x0: k.x0 + ux * trim - uz * o, z0: k.z0 + uz * trim + ux * o, y0: yAt(f0), x1: k.x0 + ux * (len - trim) - uz * o, z1: k.z0 + uz * (len - trim) + ux * o, y1: yAt(f1), width: 0.32 };
+      kit.put('trail', M.paint, K.paint(slab(band, P.PIT, TOP.strip + 0.012).top, L.rock, 0.1));
     }
   });
   const S = P.SHELF, W = P.WEST_RIM_LANDING, F = P.FAR_LOOKOUT_DISC;

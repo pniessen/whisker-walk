@@ -4,5 +4,6 @@
   "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"himalayantrail stages","stageCeiling":65,"totalCeiling":150,"stages":[["himalayantrailb","b",["src/world/himalayantrailstageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"himalayantrail stages","stageCeiling":65,"totalCeiling":150,"stages":[["himalayantrailb","b",["src/world/himalayantrailstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":15,"casters":11,"triangles":15600,"note":"slice 1 (the place): 13 meshes, 9 casters, 13,909 triangles measured (8,192 of them the gorge-floor plane), +12%"}
 }
