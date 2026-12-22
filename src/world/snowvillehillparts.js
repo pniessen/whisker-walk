@@ -12,6 +12,7 @@ import * as P from './snowvilleplan.js';
 import { COL, lines, snowColour, paint, box, cyl, ball, gable, firParts, hot } from './snowvilleparts.js';
 import { peakGeometry } from './snowvillebeauty.js';
 import { mulberry32 } from '../rng.js';
+import { drawLift } from './snowvilleliftparts.js';
 
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
@@ -249,5 +250,6 @@ export function drawHill(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @typ
   drawHut(kit, M);
   drawFirs(kit, M, low);
   drawDrifts(kit, M);
+  drawLift(kit, M); // the chairlift's cables, towers, wheels, cabins and the red mat (the chairs themselves are the lift's live)
   for (const k of H.hillRidge()) kit.put('ridge', M.paint, peakGeometry(k), { noCast: true }); // behind the summit, so the hut reads against the far peaks
 }
