@@ -198,7 +198,7 @@ describe('the Secret Garden: big plants (the kit trees)', () => {
     const mats = (w) => crowns(w.scene).map((m) => Array.from(m.instanceMatrix.array));
     expect(mats(a)).toEqual(mats(b));
     expect(crowns(a.scene).length).toBe(3);
-    expect(a.trees.stats().calls).toBe(3);
+    expect(a.trees.stats().calls).toBe(5); // three crowns and two draws of apples
     a.scene.traverse((o) => { expect(o.isLight).toBeFalsy(); });
     expect(PLAN.length).toBeLessThanOrEqual(20);
     for (const m of crowns(a.scene)) expect(m.castShadow).toBe(false);
@@ -221,9 +221,22 @@ describe('the Secret Garden: big plants (the kit trees)', () => {
     const w = GARDEN_CAMERA_WEDGE;
     for (const t of PLAN) expect(t.z < w.minZ || Math.abs(t.x - GARDEN_SPAWN.x) > w.halfWidth + 1.5 || t.z > 10.3, `wedge ${t.x},${t.z}`).toBe(true);
   });
+  it('hangs small apples on the three apple trees only, each inside the crown\'s reach, fewer on LOW and none on LITE', () => {
+    const count = (tier) => { const { scene } = drawn(tier); let n = 0; scene.traverse((o) => { if (o.name === 'garden:apples') n += o.count; }); return n; };
+    const hi = count('high'), lo = count('low');
+    expect(hi).toBeGreaterThanOrEqual(12); expect(hi).toBeLessThanOrEqual(30);
+    expect(lo).toBeGreaterThan(0); expect(lo).toBeLessThanOrEqual(hi / 2 + 3); expect(count('lite')).toBe(0);
+    const { scene } = drawn('high'), ms = []; scene.traverse((o) => { if (o.name === 'garden:apples') ms.push(o); });
+    const v = new THREE.Matrix4(), trees = [GARDEN_TREE_PLAN.west[0], ...GARDEN_TREE_PLAN.east.slice(0, 2)];
+    for (const m of ms) for (let i = 0; i < m.count; i++) {
+      m.getMatrixAt(i, v); const p = new THREE.Vector3().setFromMatrixPosition(v);
+      const near = trees.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < 2.6 * t.scale);
+      expect(near, 'apple ' + i).toBe(true); expect(p.y).toBeGreaterThan(1.6); expect(p.y).toBeLessThan(3.6);
+    }
+  });
   it('keeps to its triangle cap, LOW at most half and LITE small, every tree crowned on every setting', () => {
     const hi = drawn('high'), lo = drawn('low'), lite = drawn('lite');
-    expect(hi.trees.stats().triangles).toBeLessThanOrEqual(7800);
+    expect(hi.trees.stats().triangles).toBeLessThanOrEqual(9200); // 7800 for the crowns, plus the apples (round two)
     expect(lo.trees.stats().triangles).toBeLessThanOrEqual(hi.trees.stats().triangles / 2);
     expect(lite.trees.stats().triangles).toBeLessThanOrEqual(PLAN.length * 48);
     for (const w of [hi, lo, lite]) expect(crowns(w.scene).reduce((n, m) => n + m.count, 0)).toBe(PLAN.length); // keep: 'all': no tree is bare or missing

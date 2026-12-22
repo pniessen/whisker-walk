@@ -2,11 +2,12 @@
 //   NATURE IS TRUE. A walled English kitchen garden grows orchard fruit (the three old apple trees, now real broadleaf trees with forked limbs and sky between the leaf clusters, and a young quince trained
 //   against the west wall where the wall bush stood), and the lime, ash and poplar of the park or hedgerow rise over its walls from outside: that is what makes a walled garden look walled, so the arrival
 //   view (the north wall) now has tall crowns over it, where there was only sky. Beyond the south kerb the meadow keeps a loose line of poplars and one old broadleaf.
-//   Several sizes (no tree over its natural size; the young one at half), none in a row: gaps, pairs and a group of three. No fruit balls are drawn (they hung in the air between the leaf clusters).
+//   Several sizes (no tree over its natural size; the young one at half), none in a row: gaps, pairs and a group of three. Round two: small apples (gardenapples.js) on the three apple trees, each half inside a leaf cluster.
 // Three instanced draws (and one shade stand-in each for the two broadleaf groups on HIGH: the old trees cast shade on the lawn, the kit crowns do not) (west broadleaf, east broadleaf, poplars: split by side so no one box reaches into the camera's volume behind the landing), no light, no collider (the apple trees keep the old circles of garden.js; every other tree stands outside the garden's bounds). `keep: 'all'` on every one: on LOW a tree is
 // drawn in a cheap shape of at most 160 triangles and on LITE in the 40-triangle far shape, each on a trunk to the ground, so no tree is ever bare or missing. Seeded only (the plan below and the kit's own seeds).
 import { makeTreeCrown } from './natureplantwoody.js';
 import { tierName } from './natureplantbase.js';
+import { createApples } from './gardenapples.js'; // round two: small apples on the three apple trees
 
 /** @typedef {{ x: number, z: number, scale: number }} Spot */
 /** The garden's fixed trees, as data the tests and the colliders read: y is the ground the trunk starts in (the meadow beyond the walls lies 4 cm lower than the lawn). */
@@ -35,10 +36,12 @@ export function createGardenTrees(/** @type {{ scene: import('three').Scene, tie
   const kit = (/** @type {'broadleaf' | 'poplar'} */ kind, /** @type {readonly Spot[]} */ list, /** @type {number} */ seed) => makeTreeCrown({ kind, placements: put([...list]), colours: kind === 'poplar' ? POPLAR : LEAF, trunk: kind === 'poplar' ? POPLAR_BARK : BARK, seed, tier: name, reducedMotion, keep: 'all', shadow: kind === 'broadleaf' });
   const plants = [kit('broadleaf', GARDEN_TREE_PLAN.west, SEED.west), kit('broadleaf', GARDEN_TREE_PLAN.east, SEED.east), kit('poplar', GARDEN_TREE_PLAN.poplar, SEED.poplar)];
   for (const p of plants) scene.add(p.object);
+  const at = (/** @type {Spot[]} */ l, /** @type {number[]} */ ix) => put(ix.map((i) => l[i]));
+  const apples = createApples({ scene, tier: name, groups: [{ spots: at(GARDEN_TREE_PLAN.west, [0]), seed: SEED.west }, { spots: at(GARDEN_TREE_PLAN.east, [0, 1]), seed: SEED.east }] });
   return {
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of plants) p.update(t, cat); },
-    dispose() { for (const p of plants) { scene.remove(p.object); p.dispose(); } },
+    dispose() { apples.dispose(); for (const p of plants) { scene.remove(p.object); p.dispose(); } },
     /** Triangles drawn now, and draw calls. */
-    stats() { return { triangles: plants.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0), calls: plants.length }; },
+    stats() { return { triangles: plants.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0) + apples.stats().triangles, calls: plants.length + apples.stats().calls }; },
   };
 }
