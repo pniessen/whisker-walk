@@ -3,6 +3,7 @@
 // roots under the great oak, shade-green and damp at the hawthorn's foot, hay spilled round the haycocks. Then a sprinkle of half-sunk stones, pebbles and small tufts in the life.
 // Lazy: loaded with stage b (scentmeadowstageb.js). The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: one grain sample; LITE: colours only, no dressing).
 import * as P from './scentmeadowplan.js';
+import { trailGap } from './scentmeadowtrailplan.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
@@ -29,6 +30,7 @@ export const SCENTMEADOW_GROUND_RECIPE = Object.freeze({
     { near: (x, z) => dist(P.LOG, x, z) - 2.6, within: 1.8, ground: 'packedEarth', amount: 0.35, wobble: 0.6 }, // trodden at the log, where the trails cross
     { near: (x, z) => Math.max(Math.abs(x) - P.BOUNDARY.lineX, Math.abs(z) - P.BOUNDARY.line), from: -3, within: 3, colour: 0x6f8f48, amount: 0.4, modeAmount: 0, wobble: 1.2 }, // darker under the boundary hedge
     { near: 'tree', within: 1.6, ground: 'litter', amount: 0.7, wobble: 0.6 }, // acorns and leaf litter round the oak's foot
+    { near: (x, z) => trailGap(x, z) - 0.7, from: 0, within: 0.9, colour: 0xa6bb6a, amount: 0.5, modeAmount: 0, wobble: 0.3 }, // the three scent trails: grass pressed low and a shade paler, a strip the prints lie on
     { near: 'path', from: 0.2, within: 1.6, ground: 'straw', amount: 0.3, wobble: 0.8 }, // the cut edge: dry stubble
     { near: 'path', from: -0.25, within: 0.5, colour: P.LOOK.path, amount: 0.92, mode: 0.14, wobble: 0.35 }, // the mown path itself: calm, pale, the clearest strip
   ]),

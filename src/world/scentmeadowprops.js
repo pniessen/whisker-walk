@@ -11,7 +11,7 @@ const _c = new THREE.Color();
 const WOOD = 0x6a4c36, BARK = 0x6a5238, CUT = 0xc9a878, MOSS = 0x6f8c48, WICKER = 0xb98a4e, CREAM = 0xe8dcc0, STRAW = 0xe2c878;
 
 /** A geometry painted one colour (non-indexed, with position, normal, uv and colour so any two merge); `jitter` gives each its own tone. */
-function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, jitter = 0) {
+export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, jitter = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -24,7 +24,7 @@ function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ he
   return g;
 }
 /** Moves a geometry: scale, roll, pitch, yaw, then to (x, y, z). */
-function place(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { sx = 1, sy = 1, sz = 1, yaw = 0, pitch = 0, roll = 0 } = {}) {
+export function place(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { sx = 1, sy = 1, sz = 1, yaw = 0, pitch = 0, roll = 0 } = {}) {
   geo.scale(sx, sy, sz);
   if (roll) geo.rotateZ(roll);
   if (pitch) geo.rotateX(pitch);
@@ -83,9 +83,7 @@ export function propGeometry({ hedge = true } = {}) {
   }
   const B = P.BASKET;
   G.paint.push(paint(place(new THREE.CylinderGeometry(0.33, 0.27, 0.3, 10), B.x, 0.15, B.z), WICKER, 1));
-  G.paint.push(paint(place(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 10), B.x, 0.325, B.z), 0xc9a05c));
-  G.paint.push(paint(place(new THREE.TorusGeometry(0.3, 0.025, 4, 10, Math.PI), B.x, 0.34, B.z, { yaw: 0.4 }), 0x8a6232));
-  G.paint.push(paint(place(new THREE.BoxGeometry(0.34, 0.01, 0.34), B.x + 0.02, 0.352, B.z + 0.01, { yaw: 0.2 }), 0xe8e4d8)); // a folded cloth under the lid's edge
+  // (the lid, its handle and the folded cloth are the trails' own piece: they open when she noses them, scentmeadowcreatures.js)
   // the hedge's body: green lumps along the boundary (the kit's shrubs stand on it here and there)
   if (hedge) {
     const X = P.BOUNDARY.lineX, Z = P.BOUNDARY.line, step = 1.6, put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ i) => {

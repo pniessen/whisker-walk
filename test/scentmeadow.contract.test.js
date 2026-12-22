@@ -116,3 +116,212 @@ describe('Scent Meadow: the drawn stage', () => {
     for (let x = -10; x < 14; x += 0.5) for (let z = -14; z < 31; z += 0.5) if (P.pathGap(x, z) < 0.5) expect(grassOk(x, z)).toBe(false);
   });
 });
+
+// Slice 2, the three trails (docs/superpowers/specs/2026-12-10-scent-meadow-design.md sections 3.2 to 5): the points, the nose, the endings, the treat-sniff gate, reduced motion.
+describe('Scent Meadow: the three trails (the plan)', async () => {
+  const T = await import('../src/world/scentmeadowtrailplan.js');
+  const clear = (x, z) => inside(x, z) && !hit(x, z, CAT_R + 0.15);
+  it('writes each trail by hand: inside the bounds, clear of every collider along its whole line, and 40 to 75 m long', () => {
+    expect(T.TRAILS.map((t) => t.id)).toEqual(['hedgehog', 'mouse', 'basket']);
+    for (const t of T.TRAILS) {
+      for (const p of t.pts) expect(clear(p.x, p.z), `${t.id} point ${p.x},${p.z}`).toBe(true);
+      for (let s = 0; s <= T.trailLength(t); s += 0.25) { const p = T.pointAt(t, s); expect(clear(p.x, p.z), `${t.id} at ${s}`).toBe(true); }
+      expect(T.trailLength(t)).toBeGreaterThan(40); expect(T.trailLength(t)).toBeLessThan(75);
+    }
+  });
+  it('lets her reach every ending from the gate on foot, and the trails leave the gate and cross within a few metres of the log', () => {
+    const { near } = flood();
+    for (const t of T.TRAILS) {
+      expect(near(t.end.x, t.end.z, 0.5), `${t.id} end`).toBe(true);
+      expect(Math.hypot(t.pts[0].x - 0, t.pts[0].z - 31)).toBeLessThan(8);
+      expect(T.nearestOn(t, P.LOG.x, P.LOG.z).d, `${t.id} by the log`).toBeLessThan(4.5);
+      for (const p of t.pts) expect(near(p.x, p.z, 0.5)).toBe(true);
+    }
+    expect(near(T.END_SPOTS.basket.at.x, T.END_SPOTS.basket.at.z, T.END_SPOTS.basket.reach)).toBe(true); // the lid is in reach of where the basket trail ends
+    expect(Math.hypot(T.TRAILS[2].end.x - P.BASKET.x, T.TRAILS[2].end.z - P.BASKET.z)).toBeLessThanOrEqual(T.END_SPOTS.basket.reach);
+    expect(Math.hypot(T.TRAILS[0].end.x - T.END_SPOTS.hedgehog.nest.x, T.TRAILS[0].end.z - T.END_SPOTS.hedgehog.nest.z)).toBeLessThan(T.HOLD_R);
+    expect(Math.hypot(T.TRAILS[1].end.x - P.MOUSE_NEST.x, T.TRAILS[1].end.z - P.MOUSE_NEST.z)).toBeLessThan(T.HOLD_R);
+  });
+  it('lays the prints the same every time, a stride apart, and trampled low (no long grass on a trail)', async () => {
+    const { grassOk } = await import('../src/world/scentmeadowplants.js');
+    for (const t of T.TRAILS) {
+      expect(T.printsOf(t)).toEqual(T.printsOf(t));
+      expect(T.printsOf(t).length).toBeGreaterThan(30);
+      for (let s = 1; s < T.trailLength(t) - 1; s += 0.5) { const p = T.pointAt(t, s); expect(grassOk(p.x, p.z), `${t.id} at ${s}`).toBe(false); }
+    }
+    expect(T.trailGap(T.TRAILS[0].pts[3].x, T.TRAILS[0].pts[3].z)).toBeLessThan(0.01);
+    expect(T.trailGap(-35, 30)).toBeGreaterThan(5);
+  });
+});
+
+describe('Scent Meadow: the three trails (the life)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  stubCanvasDocument();
+  const T = await import('../src/world/scentmeadowtrailplan.js');
+  const { loadScentmeadowStages } = await import('../src/world/scentmeadowstages.js');
+  await loadScentmeadowStages();
+  const { build } = await import('../src/world/scentmeadow.js');
+  const { keySniff, tickAutoSniff } = await import('../src/game/autosniff.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const { withOffWords, withPublicWords } = await import('./helpers/offwords.js');
+  const { SCENTMEADOW_LINES } = await import('../src/world/scentmeadowwords.js');
+  const { setCuesForced } = await import('../src/cues.js');
+
+  /** A meadow with its life, a fake walk session and a recording audio: `at(x, z)` stands her somewhere, `wait(s)` lets s seconds pass. */
+  function meadow({ reducedMotion = false, scene = new THREE.Scene() } = {}) {
+    const w = build(scene), played = [];
+    const audio = new Proxy({}, { get: (_, name) => (vol) => played.push(name) });
+    const life = w.life({ reducedMotion, tier: undefined, audio }), tl = life.trails;
+    const session = { sniffTime: 0, idleTime: 0, perched: null, rest: null, cat: { position: { x: 0, z: 29 }, userData: { breed: 'plain' } }, fx: { burst() {} }, areaLife: life };
+    const cat = { x: 0, z: 29 };
+    const api = {
+      w, life, tl, session, played, scene, cat,
+      wait(s, moving = false) { for (let t = 0; t < s; t += 0.05) { session.idleTime = moving ? 0 : session.idleTime + 0.05; if (moving) { cat.x += 0.05 * 3; cat.z += 0.01; } session.cat.position = cat; life.update(0.05, t, cat, null, session); if (session.sniffTime > 0) session.sniffTime -= 0.05; } },
+      at(x, z) { cat.x = x; cat.z = z; session.idleTime = 0; api.wait(0.1, false); session.idleTime = 0; },
+      press() { const s = life.promptAt(cat); const r = life.interact(); return { line: s, r }; },
+    };
+    return api;
+  }
+  const END = T.END_SPOTS;
+
+  it('draws no random number from the walk\'s stream, all the way through the three endings', () => {
+    const m = meadow(), rnd = vi.spyOn(Math, 'random');
+    m.at(END.hedgehog.cat.x, END.hedgehog.cat.z); m.wait(5);
+    m.at(END.mouse.cat.x, END.mouse.cat.z); m.wait(8);
+    m.at(END.basket.cat.x, END.basket.cat.z); m.press(); m.wait(8);
+    expect(rnd).not.toHaveBeenCalled();
+    rnd.mockRestore();
+    m.life.dispose();
+  });
+  it('makes its pieces under local uuids too (the animals, the prints, the motes draw nothing from the stream)', async () => {
+    const { withLocalUuids } = await import('../src/world/localuuids.js'), { createTrailsLife } = await import('../src/world/scentmeadowtrailslife.js');
+    const scene = new THREE.Scene(), rnd = vi.spyOn(Math, 'random');
+    const tl = withLocalUuids('scentmeadow-trails-test', () => createTrailsLife({ scene, reducedMotion: false, tier: undefined, audio: null }));
+    expect(rnd).not.toHaveBeenCalled(); rnd.mockRestore(); tl.dispose();
+  });
+  it('puts the nose down once on meeting a smell, again on a press, and answers with prints, motes and the trail\'s own sound', () => {
+    const m = meadow();
+    m.at(T.TRAILS[1].pts[2].x, T.TRAILS[1].pts[2].z);
+    expect(m.session.sniffTime).toBeGreaterThan(0); // met: nose down
+    expect(m.tl.state.met[1]).toBe(true);
+    m.wait(0.6);
+    expect(m.played.filter((n) => n === 'peep').length).toBe(2); // the mouse's two high squeaks
+    m.wait(1.5); m.session.sniffTime = 0; m.tl.state.met[0] = true; m.tl.state.met[2] = true;
+    const before = m.played.length;
+    m.session.sniffTime = 1; m.wait(0.1); // E (the walk's keySniff sets it): the same answer again
+    m.wait(0.6);
+    expect(m.played.length).toBeGreaterThan(before);
+    const prints = m.tl.fx.rows[1].mesh, mat = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3();
+    let shown = 0; for (let i = 0; i < prints.count; i++) { prints.getMatrixAt(i, mat); mat.decompose(pp, q, sc); if (sc.x > 0.01) shown++; }
+    expect(shown).toBeGreaterThan(3); expect(shown).toBeLessThan(prints.count); // some are in reach, not all of them
+    m.life.dispose();
+  });
+  it('shows only the prints in the nose\'s reach: 7 m for a plain nose, more for a keen one', () => {
+    const m = meadow(), p = m.tl.fx.rows[0], reachNow = () => (m.session.cat.userData.stars ? 16.4 : 7.1), count = () => { const mat = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(); let n = 0; for (let i = 0; i < p.mesh.count; i++) { p.mesh.getMatrixAt(i, mat); mat.decompose(pp, q, sc); if (sc.x > 0.02) { n++; expect(Math.hypot(pp.x - m.cat.x, pp.z - m.cat.z)).toBeLessThanOrEqual(reachNow()); } } return n; };
+    m.at(-9, 22); m.wait(1);
+    const plain = count();
+    m.session.cat.userData = { breed: 'plain', stars: { senses: 5 } }; m.wait(1);
+    expect(count()).toBeGreaterThanOrEqual(plain);
+    m.life.dispose();
+  });
+  it('ends the hedgehog trail: sit still 3 s at the nest gap and the hoglets come out and one touches noses; moving only tucks them in', () => {
+    const m = meadow(), E = END.hedgehog;
+    m.at(E.cat.x, E.cat.z);
+    expect(m.life.promptAt(m.cat)).toBe(phrase('scentmeadow.prompt.wait'));
+    m.wait(1.5);
+    expect(m.tl.hogA.visible).toBe(false); expect(m.tl.state.found.hedgehog).toBe(false);
+    m.wait(3.5);
+    expect(m.tl.hogA.visible).toBe(true); expect(m.tl.state.peek).toBeGreaterThan(0.9);
+    m.wait(1.5);
+    expect(m.tl.state.found.hedgehog).toBe(true);
+    expect(Math.hypot(m.tl.hogA.position.x - m.cat.x, m.tl.hogA.position.z - m.cat.z)).toBeLessThan(1.3); // nose to nose (beside her nose, in the camera's view)
+    m.wait(0.6, true); m.wait(1, true); // she moves: they tuck in
+    expect(m.tl.state.peek).toBe(0);
+    m.at(E.cat.x, E.cat.z); m.wait(5);
+    expect(m.tl.state.peek).toBeGreaterThan(0.9); // and come out again
+    m.life.dispose();
+  });
+  it('ends the mouse trail: sit still 2.2 s at the haycock and the mouse comes out, tucks a seed by her paws and goes back in', () => {
+    const m = meadow(), E = END.mouse;
+    m.at(E.cat.x, E.cat.z);
+    m.wait(1);
+    expect(m.tl.state.mouse).toBe('in'); expect(m.tl.mouse.scale.x).toBeLessThan(0.01);
+    m.wait(3);
+    expect(['out', 'give']).toContain(m.tl.state.mouse);
+    m.wait(3);
+    expect(m.tl.state.found.mouse).toBe(true); expect(m.tl.seed.visible).toBe(true);
+    expect(Math.hypot(m.tl.seed.position.x - m.cat.x, m.tl.seed.position.z - m.cat.z)).toBeLessThan(1.2); // by her paws, to the side where the camera behind her sees it
+    m.wait(8);
+    expect(m.tl.state.mouse).toBe('in');
+    expect(m.w.critterSpawns).toEqual([]); // a friend, never a target: no critter, no stalk, no pounce
+    m.life.dispose();
+  });
+  it('ends the basket trail: E at the lid lifts it, shows cream with a paw card, plays her eat pose, then her nap', () => {
+    const m = meadow(), E = END.basket;
+    m.at(E.cat.x, E.cat.z);
+    expect(m.life.promptAt(m.cat)).toBe(phrase('scentmeadow.prompt.lid'));
+    const { r } = m.press();
+    expect(r).toBe('eat'); // the walk starts the eat pose on this answer
+    m.wait(1.5);
+    expect(m.tl.state.found.basket).toBe(true); expect(m.tl.cream.visible).toBe(true); expect(m.tl.lid.group.rotation.x).toBeLessThan(-1);
+    m.session.rest = { kind: 'eat', t: 0 }; m.wait(0.5); m.session.rest = null; m.wait(0.3);
+    expect(m.session.rest?.kind).toBe('nap');
+    expect(m.life.promptAt(m.cat)).toBe(phrase('scentmeadow.prompt.lidshut')); // the lid can be put down again
+    m.press(); m.wait(1.5);
+    expect(m.tl.cream.visible).toBe(false);
+    m.life.dispose();
+  });
+  it('after all three: one soft chime, and the hedgehogs and the mouse are out by the rug', () => {
+    const m = meadow();
+    m.at(END.hedgehog.cat.x, END.hedgehog.cat.z); m.wait(6);
+    m.at(END.mouse.cat.x, END.mouse.cat.z); m.wait(14);
+    expect(m.played).not.toContain('chime');
+    m.at(END.basket.cat.x, END.basket.cat.z); m.press(); m.wait(12);
+    expect(m.played.filter((n) => n === 'chime').length).toBe(1);
+    expect(m.tl.state.gathered).toBe(true);
+    for (const o of [m.tl.mother, m.tl.hogA, m.tl.hogB, m.tl.mouse]) { expect(o.visible).toBe(true); expect(Math.hypot(o.position.x - P.RUG.x, o.position.z - P.RUG.z)).toBeLessThan(3); }
+    m.wait(10);
+    expect(m.played.filter((n) => n === 'chime').length).toBe(1);
+    m.life.dispose();
+  });
+  it('keeps the buried-treat sniff quiet near an unfinished smell, and brings it back when all three are found', () => {
+    const m = meadow();
+    let asked = 0;
+    const s = Object.assign(m.session, { scent: { sniff: () => { asked++; return null; }, standSniff: () => { asked++; return null; } }, walkTime: 99, prompt: null });
+    m.at(T.TRAILS[0].pts[3].x, T.TRAILS[0].pts[3].z);
+    s.cat.position = new THREE.Vector3(m.cat.x, 0, m.cat.z);
+    keySniff(s, () => {}); expect(asked).toBe(0);
+    s.idleTime = 5; tickAutoSniff(s, 0.1); expect(asked).toBe(0);
+    for (const k of Object.keys(m.tl.state.found)) m.tl.state.found[k] = true;
+    keySniff(s, () => {}); expect(asked).toBe(1);
+    m.life.dispose();
+  });
+  it('holds the motes still under reduced motion, and shows a trail with ?cues=0 (plain discs, no paw texture)', () => {
+    const m = meadow({ reducedMotion: true });
+    m.at(-9, 22); m.wait(1);
+    const pts = m.tl.fx.rows[0].pos, a = Array.from(pts);
+    m.wait(2);
+    expect(Array.from(pts)).toEqual(a);
+    m.life.dispose();
+    setCuesForced(false);
+    try {
+      const off = meadow(); off.at(-9, 22); off.wait(1);
+      expect(off.tl.fx.rows[0].mesh.material.map).toBeNull();
+      expect(off.tl.fx.rows[0].mesh.visible).toBe(true);
+      off.life.dispose();
+    } finally { setCuesForced(null); }
+    const on = meadow(); expect(on.tl.fx.rows[0].mesh.material.map).not.toBeNull(); on.life.dispose();
+  });
+  it('says its lines the same in both word sets, as "E — " lines, with nothing from the series', () => {
+    const ids = Object.keys(SCENTMEADOW_LINES), family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const id of ids) expect(phrase(id)).toMatch(/^E — /);
+  });
+  it('keeps the animals each one joined body: the hedgehog, hoglets and mouse are one mesh apiece, with a face a child can name', () => {
+    const m = meadow();
+    for (const o of [m.tl.mother, m.tl.hogA, m.tl.hogB, m.tl.mouse]) { expect(o.isMesh).toBe(true); expect(o.geometry.attributes.color).toBeDefined(); expect(o.geometry.attributes.position.count / 3).toBeLessThan(1000); }
+    m.life.dispose();
+  });
+});

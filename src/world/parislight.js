@@ -91,8 +91,8 @@ export function makeLight(/** @type {Parameters<typeof lightLevel>[0]} */ tier) 
   return [mesh(LC.shade, shade, THREE.MultiplyBlending)];
 }
 
-/** Adds the pass to a life object (parislife.js's) by chaining dispose onto it and keeping every other member. */
-export function addParisLight(/** @type {{ dispose(): void }} */ life, /** @type {{ scene?: THREE.Scene, tier?: Parameters<typeof lightLevel>[0] } | undefined} */ ctx) {
+/** Adds the pass to a life object (parislife.js's) by chaining dispose onto it and keeping every other member. @template {{ dispose(): void }} L */
+export function addParisLight(/** @type {L} */ life, /** @type {{ scene?: THREE.Scene, tier?: Parameters<typeof lightLevel>[0] } | undefined} */ ctx) {
   const scene = ctx?.scene;
   if (!scene) return life;
   const ms = makeLight(ctx?.tier);

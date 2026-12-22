@@ -570,7 +570,7 @@ describe('Andean Terraces slice 2: the jobs (design test 7) and their words', ()
     expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun', 'terraces-door']);
     expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-door', 'terraces-lead', 'terraces-maize', 'terraces-sun']);
     expect(jobflag.isJobPlace('terraces')).toBe(true);
-    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces']);
+    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces', 'redrockdesert']);
     expect(jobflag.JOB_PLACES, 'the save\'s id fingerprint (test/saveids.test.js) reads this list: a world joins it with its save step').not.toContain('terraces');
     for (const r of J.RECIPES) { expect(validateJob(r), r.id).toEqual([]); expect(checkRecipeHooks(r), r.id).toEqual([]); expect(r.place).toBe('terraces'); }
   });
@@ -1520,5 +1520,134 @@ describe('Andean Terraces: wind and motion (beauty pass)', () => {
   });
   it('reads no random number and no clock', () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terraceswind.js'))).toBe(false);
+  });
+});
+
+// Nature corners (beauty pass, second round): a lichened rock, a nest, a bare tumbled-wall heap beside the first two paths (terracescorners.js).
+// ================================================================================================================================
+const NC = await import('../src/world/terracescorners.js');
+describe('Andean Terraces beauty pass: nature corners', () => {
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const built = build(s);
+    const life = /** @type {any} */ (built.life({ scene: s, reducedMotion, tier }));
+    return { s, life };
+  };
+  const mesh = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh | undefined} */ (s.getObjectByName('terraces:corners'));
+  const tri = (/** @type {THREE.Scene} */ s) => { const m = mesh(s); return m ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0; };
+  const grassOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Object3D | undefined} */ (s.getObjectByName('terraces:corners-grass'));
+  it('places the same three corners every time, 1.5 to 3.2 m off the paths, clear of every collider, flight, the pool, the spawn and the tussocks', () => {
+    const a = NC.cornerPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(NC.cornerPlan()));
+    expect(a.map((c) => c.kind).sort()).toEqual(['heap', 'nest', 'rock']);
+    const cols = P.terracesColliders(), tufts = FVM.firstViewPlan().clumps;
+    for (const c of a) {
+      expect(Math.abs(ground.y(c.x, c.z) - c.y), 'on the ground').toBeLessThan(0.05);
+      expect(FVM.blocked(c.x, c.z, 1.5), `${c.kind} ${c.x},${c.z}`).toBe(false);
+      const d = Math.min(...FVM.PATHS.map((p) => { const dx = p.x1 - p.x0, dz = p.z1 - p.z0, t = Math.max(0, Math.min(1, ((c.x - p.x0) * dx + (c.z - p.z0) * dz) / (dx * dx + dz * dz))); return Math.hypot(c.x - (p.x0 + t * dx), c.z - (p.z0 + t * dz)); }));
+      expect(d, `${c.kind} off the path`).toBeGreaterThan(1.5);
+      expect(d, `${c.kind} beside the path`).toBeLessThan(3.2);
+      for (const q of cols) expect(Math.hypot(c.x - q.x, c.z - q.z)).toBeGreaterThan(q.r + 1.0);
+      for (const q of tufts) expect(Math.hypot(c.x - q.x, c.z - q.z)).toBeGreaterThan(1.0);
+    }
+    expect(NC.cornerClumps().length).toBeLessThanOrEqual(NC.CORNERS.maxClumps);
+    for (const g of NC.cornerClumps()) expect(FVM.blocked(g.x, g.z, 0.5)).toBe(false);
+  });
+  it('is one merged, non-casting mesh of vertex colours and one kit draw, with no light, under the triangle caps, and gone on dispose', () => {
+    const { s, life } = make(null);
+    const m = /** @type {THREE.Mesh} */ (mesh(s));
+    expect(m.isMesh).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.geometry.attributes.color).toBeTruthy();
+    expect(tri(s)).toBeGreaterThan(500);
+    expect(tri(s)).toBeLessThanOrEqual(NC.CORNERS.maxTriangles);
+    const g = /** @type {THREE.Object3D} */ (grassOf(s));
+    let kitTris = 0;
+    g.traverse((o) => { const im = /** @type {THREE.InstancedMesh} */ (o); if (im.isMesh) kitTris += ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * (im.count ?? 1); });
+    expect(tri(s) + kitTris, 'net new triangles').toBeLessThanOrEqual(2500);
+    s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    life.dispose();
+    expect(mesh(s)).toBeUndefined();
+    expect(grassOf(s)).toBeUndefined();
+    life.dispose();
+  });
+  it('draws at most half on LOW, none on the bare tier, and the same still frame under reduced motion', () => {
+    const full = tri(make(null).s);
+    for (const tier of [{ name: 'low' }, { shadows: false }, { rung: 3 }]) {
+      const t = tri(make(tier).s);
+      expect(t, JSON.stringify(tier)).toBeGreaterThan(0);
+      expect(t, JSON.stringify(tier)).toBeLessThanOrEqual(full / 2);
+    }
+    for (const tier of [{ bare: true }, { rung: 7 }]) { const r = make(tier); expect(mesh(r.s)).toBeUndefined(); expect(grassOf(r.s)).toBeUndefined(); }
+    const arr = (/** @type {boolean} */ rm) => [.../** @type {THREE.Mesh} */ (mesh(make(null, rm).s)).geometry.attributes.position.array].join(',');
+    expect(arr(true)).toBe(arr(false));
+    const still = make(null, true);
+    still.life.update(1 / 30, 3, { x: 0, z: 26 });
+    expect(mesh(still.s)).toBeTruthy();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terracescorners.js'))).toBe(false);
+  });
+});
+
+// The undergrowth (beauty pass): puna meadow drifts and cushion-daisies from the nature kit beside the arrival and the main path (terracesundergrowth.js).
+// ================================================================================================================================
+const UG = await import('../src/world/terracesundergrowth.js');
+describe('Andean Terraces beauty pass: the undergrowth', () => {
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const built = build(s);
+    const life = /** @type {any} */ (built.life({ scene: s, reducedMotion, tier }));
+    return { s, life };
+  };
+  const find = (/** @type {THREE.Scene} */ s) => ['terraces:undergrowth-meadow', 'terraces:undergrowth-daisies'].map((n) => s.getObjectByName(n));
+  /** Triangles drawn: instances times a plant's triangles, over the two kit groups. */
+  const count = (/** @type {THREE.Scene} */ s) => {
+    let n = 0;
+    for (const g of find(s)) g?.traverse((o) => { const m = /** @type {any} */ (o); if (m.isInstancedMesh) n += (m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count)) / 3; });
+    return n;
+  };
+  it('places the same plants every time, inside the drifts, off every path, flight, collider, the pool, the places of interest and the ichu tussocks, with the counts capped', () => {
+    const a = UG.undergrowthPlan(), b = UG.undergrowthPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.tufts.length).toBeGreaterThan(20);
+    expect(a.tufts.length).toBeLessThanOrEqual(50);
+    expect(a.daisies.length).toBeGreaterThan(3);
+    expect(a.daisies.length).toBeLessThanOrEqual(12);
+    const cols = P.terracesColliders();
+    for (const p of [...a.tufts, ...a.daisies]) {
+      expect(UG.DRIFTS.some((d) => p.x >= d.area.minX && p.x <= d.area.maxX && p.z >= d.area.minZ && p.z <= d.area.maxZ), `${p.x},${p.z} in a drift`).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z) - (p.y ?? 0)), 'on the ground').toBeLessThan(0.05);
+      expect(FVM.blocked(p.x, p.z, 1.3), `plant ${p.x},${p.z}`).toBe(false);
+      for (const q of cols) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r + 0.5);
+      for (const q of P.TERRACES_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.3);
+    }
+  });
+  it('is two kit groups under 2,500 triangles, with no light, no collider and nothing that casts, and goes when the walk ends', () => {
+    const { s, life } = make(null);
+    expect(find(s).every((g) => !!g)).toBe(true);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); });
+    for (const g of find(s)) g?.traverse((o) => expect(o.castShadow).toBe(false));
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    life.dispose();
+    expect(find(s)[0]).toBeUndefined();
+    life.dispose();
+  });
+  it('stays within the triangle cap, draws at most half on LOW, nothing on LITE and the bare tier, and holds one still frame under reduced motion', () => {
+    const full = count(make(null).s);
+    expect(full).toBeGreaterThan(1500);
+    expect(full).toBeLessThanOrEqual(UG.UNDERGROWTH.maxTriangles);
+    for (const tier of [{ name: 'low' }, { rung: 3 }]) expect(count(make(tier).s), JSON.stringify(tier)).toBeLessThanOrEqual(full / 2);
+    for (const tier of [{ name: 'lite' }, { bare: true }, { rung: 7 }]) expect(find(make(tier).s).every((g) => !g), JSON.stringify(tier)).toBe(true);
+    const still = (/** @type {boolean} */ rm) => {
+      const { s, life } = make(null, rm);
+      for (let i = 0; i < 40; i++) life.update(1 / 30, i / 30 + 5, { x: 5, z: 24 });
+      return JSON.stringify(find(s).map((g) => { const e = []; g?.traverse((o) => { const m = /** @type {any} */ (o); if (m.material?.uniforms || m.material?.userData) e.push(JSON.stringify(m.material.userData ?? 0)); }); return e; }));
+    };
+    expect(still(true)).toBe(still(true));
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terracesundergrowth.js'))).toBe(false);
   });
 });

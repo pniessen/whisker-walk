@@ -7,14 +7,19 @@ import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
 import { createLakefenNature } from './lakefennature.js';
+import { addWind } from './lakefenwind.js'; // addWind: the breeze (lakefenwind.js)
 import { stageBark, toGeometry } from './lakefenbark.js';
 import { addGround } from './lakefenground.js';
 import { addLandmark } from './lakefenlandmark.js';
 import { addLight } from './lakefenlight.js';
 import { drawTent, drawLog, blanketGeometry } from './lakefencamp.js';
 import { drawBigPlants } from './lakefenplants.js';
+import { drawUndergrowth } from './lakefenundergrowth.js';
+import { drawFirstView } from './lakefenfirstview.js';
 
+/** @type {ReturnType<typeof drawUndergrowth> | null} */ let under = null; // the meadow drifts and buttercups (lakefenundergrowth.js)
 /** @type {ReturnType<typeof drawBigPlants> | null} */ let plants = null; // the kit's spruces (lakefenplants.js), drawn with the place, moved by its life
+/** @type {ReturnType<typeof drawFirstView> | null} */ let firstView = null; // the first view's tussocks (lakefenfirstview.js), the same
 
 const WOOD = 0x6a4c36, STONE = 0x8c8a94, LIT = 0xffd488, DARK_PAPER = 0xb9b0c4, REED = 0x8fa064, HEAD = 0x6b432c, PAD = 0x4e8a55;
 
@@ -93,6 +98,8 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {string | undefined} */ tier, reducedMotion = false) {
     plants = drawBigPlants(scene, { quality: tier, reducedMotion });
+    under = drawUndergrowth(scene, { quality: tier, reducedMotion });
+    firstView = drawFirstView(scene, { quality: tier, reducedMotion });
     const M = K.lakefenMaterials(tier);
     const kit = K.createKit('lakefenb');
     drawCamp(kit, M);
@@ -110,9 +117,9 @@ ST.b = Object.freeze({
   },
   colliders: () => [],
   life(/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) { // the spruces' wind rides on the life's own update and goes with it
-    const l = addLight(addLandmark(addGround(createLakefenLifeWithNature(ctx), ctx), ctx), ctx), mine = plants;
+    const l = addWind(addLight(addLandmark(addGround(createLakefenLifeWithNature(ctx), ctx), ctx), ctx), ctx), mine = plants, flora = under, fv = firstView;
     let T = 0;
-    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); if (plants === mine) plants = null; } };
+    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); flora?.update(T, cat); fv?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); flora?.dispose(); fv?.dispose(); if (firstView === fv) firstView = null; if (under === flora) under = null; if (plants === mine) plants = null; } };
   },
 });
 
