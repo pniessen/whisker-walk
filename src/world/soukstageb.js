@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { addSoukWalls } from './soukwalls.js';
+import { addSoukFirstView } from './soukfirst.js';
 import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a, LEAF = 0x4f8a3c;
@@ -174,7 +175,7 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: unknown }
   const M = { paint: litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, emissive: 0x4a382a }) }; // a warm glow of bounce light: the shade side of a wall is never black
   const kit = K.createKit('souk');
   drawLane(kit, M); drawGate(kit, M); drawShops(kit, M); drawStair(kit, M); drawRoof(kit, M); drawPlank(kit, M); drawFountain(kit, M); drawCourtyard(kit, M); drawFarRoofs(kit, M);
-  addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality);
+  addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality); addSoukFirstView(scene, water.quality);
 }
 
 ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukWind(addRockAndBark(createSoukLife(ctx), ctx), ctx) });
