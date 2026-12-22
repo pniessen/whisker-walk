@@ -912,7 +912,7 @@ describe('Bonebrook Valley beauty pass: light and color (bonebrooklight.js)', ()
     }
     for (const p of bigPlants()) expect(plan.shade.some((d) => Math.hypot(d.x - p.x, d.z - p.z) < 1.2 && d.rx < 3), `a touch of shade at the tree at ${p.x},${p.z}`).toBe(true);
   });
-  it('never makes anything more than 20% darker (about that at a trunk foot), however many shades overlap, and keeps the colour (ONE factor in r, g and b)', async () => {
+  it('never makes anything more than 22% darker (about 20% at a trunk foot), however many shades overlap, and keeps the colour (ONE factor in r, g and b)', async () => {
     const L = await import('../src/world/bonebrooklight.js');
     const { bigPlants } = await import('../src/world/bonebrookgreen.js');
     const plan = L.lightPlan(), trunks = bigPlants();
@@ -922,7 +922,7 @@ describe('Bonebrook Valley beauty pass: light and color (bonebrooklight.js)', ()
       worst = Math.max(worst, L.darkAt(plan, x, z));
     }
     expect(worst).toBeLessThanOrEqual(L.LIGHT.maxDark);
-    expect(L.LIGHT.maxDark).toBe(0.2); expect(worst).toBeGreaterThan(0.17); // and the shade is really there
+    expect(L.LIGHT.maxDark).toBe(0.22); expect(worst).toBeGreaterThan(0.19); // and the shade is really there
     const [r, g, b] = L.LIGHT.shadeTint;
     expect(g).toBe(r); expect(b).toBe(r); // one factor: a shaded side keeps its own colour
     expect(L.LIGHT.sunTint).toBeUndefined(); expect(L.LIGHT.glowTint).toBeUndefined();

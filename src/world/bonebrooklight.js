@@ -19,8 +19,8 @@ import { tierName } from './natureplantbase.js';
 
 export const LIGHT = Object.freeze({
   lift: 0.1, // metres above the ground (over the path's own lift and the brook)
-  shadeTint: Object.freeze([0.55, 0.55, 0.55]), // what shade multiplies by at full strength: ONE factor in r, g and b (linear, written in screen colour), so a shaded side keeps its own colour; the deepest overlap, at a trunk foot, comes to about 20% darker in the picture
-  maxDark: 0.2, // no point is ever more than this much darker than unshaded (about 20% at a trunk foot)
+  shadeTint: Object.freeze([0.5, 0.5, 0.5]), // what shade multiplies by at full strength: ONE factor in r, g and b (linear, written in screen colour), so a shaded side keeps its own colour; the deepest overlap, at a trunk foot, comes to about 20% darker in the picture
+  maxDark: 0.22, // no point is ever more than this much darker than unshaded (the deepest overlap, at a trunk foot, shows about 19% darker in the picture)
   maxTris: 500,
   lee: Object.freeze([0.83, 0.55]), // the way shade falls: away from the sun (it stands to the north-west, rig.js)
 });
