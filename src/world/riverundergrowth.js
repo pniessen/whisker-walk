@@ -9,7 +9,7 @@ import { segDist } from '../segdist.js';
 import { waterGap } from './builder.js';
 import { makeMeadow, meadowPlacements, tierName } from './natureplant.js';
 
-/** @typedef {{ paths: readonly (readonly number[])[], keep: readonly (readonly number[])[], waters: readonly any[], colliders: readonly { x: number, z: number, r: number }[] }} World */
+/** @typedef {{ paths: readonly (readonly number[])[], keep: readonly (readonly number[])[], waters: readonly Parameters<typeof waterGap>[0][], colliders: readonly { x: number, z: number, r: number }[] }} World */
 /** @typedef {{ x: number, z: number, rx: number, rz: number, turn: number }} Drift */
 
 export const UNDERGROWTH = Object.freeze({ name: 'riverUndergrowth', pathHalf: 2.3, seed: 29 });
@@ -77,7 +77,7 @@ export function createUndergrowth(w, ctx) {
 
 /**
  * Adds the undergrowth to a walk's life: it joins the scene, runs from the life's own update (which is given the walk's clock and the cat) and goes with its dispose. The life comes back.
- * @template {{ update?: (...a: any[]) => void, dispose?: () => void }} T
+ * @template {{ update?: (dt: number, t: number, cat: { x: number, z: number } | undefined, ...rest: never[]) => void, dispose?: () => void }} T
  * @param {T} life @param {THREE.Scene} scene @param {World} w @param {{ tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} ctx
  */
 export function withUndergrowth(life, scene, w, ctx) {
