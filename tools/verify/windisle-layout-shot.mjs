@@ -9,7 +9,7 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/windisle-layout-pics', only, dims = '1280x800'] = process.argv.slice(2);
+const [out = 'tools/verify/windisle-layout-pics', only, dims = '1280x800', query = ''] = process.argv.slice(2); // query: e.g. '?before=1'
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-windisle-layout.html`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-windisle-layout.html${query}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
