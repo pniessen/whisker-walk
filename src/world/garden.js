@@ -20,6 +20,7 @@ import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
 import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
+import { paintGardenGround, withGardenGround } from './gardenground.js';
 
 // ---------------------------------------------------------------------------
 // THE PLAN: the garden's facts as data (the den's flap, its twin, lives in denflap.js). Pure, so the tests read them.
@@ -313,16 +314,10 @@ function toadstools() {
   return g;
 }
 
-function paths(/** @type {THREE.Scene} */ scene) {
-  const stone = 0xcdbf9e;
-  const strip = (/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ z) => { const m = box(w, 0.03, d, stone); m.position.set(x, 0.015, z); scene.add(m); };
-  strip(1.4, WALL * 2 - 0.2, 0, 0);          // north-south, gate to kerb
-  strip(WALL * 2 - 0.2, 1.4, 0, 0);          // east-west
-  const ringPath = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.6, 18), mat(stone));
-  ringPath.rotation.x = -Math.PI / 2;
-  ringPath.position.y = 0.025;
-  scene.add(ringPath);
-}
+// The gravel paths (north-south, east-west, and the ring round the fountain) are painted into the lawn itself (gardenground.js), not laid on it as flat sheets.
+/** The plan the painted ground reads (its own data stays here). */
+const GROUND_PLAN = Object.freeze({ colliders: GARDEN_COLLIDERS, beds: BEDS, trees: TREES, ring: RING, fountain: FOUNTAIN, bench: BENCH, wall: WALL, half: GARDEN_BOUND });
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintGardenGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
 
 // A flat bit of the garden's own flap, low in the west wall under a curtain of ivy, so there is a way back
 // to see: a small round-topped door and a lantern-glow above it.
@@ -430,10 +425,12 @@ export function createGardenLife(ctx) {
 export function build(scene, { wind } = {}) {
   b.applySky(scene, SKY.top, SKY.horizon);
   const lawn = b.ground(WALL * 2 + 2, 0x6fa052, { surface: 'grass' });
+  lawn.name = 'garden:ground';
   scene.add(lawn);
+  const paint = paintGardenGround(scene, GROUND_PLAN); // the lawn's painted floor, paths and all (gardenground.js)
+  if (paint) painted.set(scene, paint);
   walls(scene);
   gate(scene);
-  paths(scene);
   flapBack(scene);
   outside(scene, wind);
   scene.add(fountain());
@@ -467,6 +464,6 @@ export function build(scene, { wind } = {}) {
     skyDusk: SKY_DUSK,
     // her other cats, resting here today: game/walkprops.js builds them with dencats.js
     hideaway: (/** @type {Parameters<typeof hideawayCats>[0]} */ state, /** @type {Parameters<typeof hideawayCats>[1]} */ catalog, ymd = ymdOf()) => hideawayPlan(hideawayCats(state, catalog), ymd),
-    life: (/** @type {Parameters<typeof createGardenLife>[0]} */ ctx) => createGardenLife({ ...ctx, scene: ctx?.scene ?? scene }),
+    life: (/** @type {Parameters<typeof createGardenLife>[0] & { tier?: unknown }} */ ctx) => { const s = ctx?.scene ?? scene; return withGardenGround(createGardenLife({ ...ctx, scene: s }), { scene: s, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }, painted.get(s) ?? null, GROUND_PLAN); },
   };
 }
