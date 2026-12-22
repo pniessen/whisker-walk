@@ -10,9 +10,9 @@ import { WIND_DIR } from '../render/grass.js';
 /** @typedef {import('./smokepuffs.js').Pos3} Pos3 */ /** @typedef {import('./smokepuffs.js').Puff} Puff */
 /** @typedef {{ name?: string, rung?: number, shadows?: boolean }} Tier */
 export const STREET_SMOKE = Object.freeze({
-  perChimney: 4, lowPerChimney: 2, life: 7, rise: 0.3, drift: 0.2, size: Object.freeze([0.1, 0.32]), cap: 4.95, still: 3.2,
-  day: Object.freeze({ color: 0xe0ddd8, opacity: 0.4, emissive: 0x000000 }),
-  dusk: Object.freeze({ color: 0xf2d6bc, opacity: 0.5, emissive: 0x3a2214 }),
+  perChimney: 12, lowPerChimney: 6, life: 10, rise: 0.4, drift: 0.28, size: Object.freeze([0.12, 0.8]), cap: 4.95, still: 4.5,
+  day: Object.freeze({ color: 0xe6e4e0, opacity: 0.4, emissive: 0x000000 }),
+  dusk: Object.freeze({ color: 0x9fb0c8, opacity: 0.44, emissive: 0x1c2740 }),
 });
 const [WX, WZ] = WIND_DIR;
 const ramp = (/** @type {number} */ u) => { const k = u <= 0 ? 0 : u >= 1 ? 1 : u; return k * k * (3 - 2 * k); };
@@ -41,13 +41,13 @@ export function streetPuffAt(pot, i, n, t, out = /** @type {Puff} */ ({})) {
   const { life, rise, drift, size } = STREET_SMOKE;
   const f = ((((t / life) + (i + 0.3 * hash01(pot.x + i, pot.z, 53)) / n) % 1) + 1) % 1;
   const age = f * life;
-  const curl = 0.08 * f * Math.sin(1.4 * age - 0.4 * t + i * 2.1);
+  const curl = 0.3 * f * Math.sin(0.9 * age - 0.5 * t);
   const along = drift * age * (0.4 + 0.6 * f);
   out.x = pot.x + WX * along - WZ * curl;
   out.z = pot.z + WZ * along + WX * curl;
   out.y = pot.y + rise * age;
   out.s = size[0] + (size[1] - size[0]) * f * (2 - f);
-  out.a = ramp(f / 0.12) * ramp((1 - f) / 0.45);
+  out.a = ramp(f / 0.12) * ramp((1 - f) / 0.55);
   return out;
 }
 
