@@ -274,6 +274,8 @@ html.tv .wm-card-storyline .dr-story-text span { font-size: calc(24px * var(--tv
 html.tv .wm-badge-text { font-size: calc(150px * var(--tv-s, 1)) !important; }
 html.tv .wm-landplate-name { font-size: calc(64px * var(--tv-s, 1)) !important; }
 html.tv .wm-landplate-line { font-size: calc(48px * var(--tv-s, 1)) !important; }
+html.tv .ls-map .ls-badge-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .ls-map[data-names] .ls-badge:not([data-ls-tour]) .ls-badge-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .summary-more { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .summary-body .best-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .postcard-text { font-size: calc(24px * var(--tv-s, 1)) !important; }
