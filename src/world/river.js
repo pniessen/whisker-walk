@@ -583,7 +583,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   b.applySky(scene, 0xa9d4e0, 0xdde8dc);
   // The ground, tinted where the marsh is wet, peaty or dry (riverdress.js).
   const groundMesh = b.ground(120, RIVER_GROUND, { surface: 'grass' });
-  tintGround(groundMesh, riverGroundTint); const gw = { waters: RIVER_WATERS, paths: RIVER_PATHS, trees: riverTrees(), reed: REEDBED }, paint = paintRiverGround(groundMesh, gw); painted.set(scene, paint); // the kit's painted floor (riverground.js), before the cloud shade is patched on
+  tintGround(groundMesh, riverGroundTint); const gw = { waters: RIVER_WATERS, paths: RIVER_PATHS, trees: riverTrees(), reed: REEDBED }, paint = withLocalUuids('river-ground', () => paintRiverGround(groundMesh, gw)); painted.set(scene, paint); // the kit's painted floor (riverground.js), before the cloud shade is patched on
   scene.add(groundMesh);
 
   // The horizon. Hills all round, each side tinted for the neighbour over it:
