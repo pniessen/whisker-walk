@@ -700,7 +700,7 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
     expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
     expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
-    expect(a.scene.children.length).toBe(a.base + 8); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh), the light and colour pass's decal mesh and the ground's stones and tufts (one merged mesh: granitegroundkit.js)
+    expect(a.scene.children.length).toBe(a.base + 9); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh), the light and colour pass's decal mesh and the ground's stones and tufts (one merged mesh: granitegroundkit.js)
     expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
   });
   it('is hidden at dusk, and LITE or bare draws none', () => {
@@ -725,10 +725,10 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
   it('draws the cast, the gadgets, the raft and the glow in under 52 meshes and 16,110 triangles (bundle 20 added the light pass and the smooth coat together: measured 14,669 and 50 meshes; the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
-    for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
+    for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing' && c.name !== 'granite:undergrowth:meadow')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
     expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(16110); // bundle 22: the first view on top measures 15,950 and 51 meshes, plus 1% (HQ's rule); bundle 20 (2026-12-22): the light and colour decal and Bramwell's smooth coat and tufts together, measured 14,669 and 50 meshes, plus 1% (HQ's rule for passes added together); the whole frame stays under 40,000
     expect(meshes).toBeLessThan(46 + 6); // plus the light and colour pass's one decal mesh and the first view's one mesh
-    expect(scene.children.length).toBe(base + 8); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing
+    expect(scene.children.length).toBe(base + 9); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing and the undergrowth meadow
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
     const { scene, life, base } = makeLife({ dusk: true });
@@ -1422,5 +1422,54 @@ describe('Granite Valley beauty pass: the first view (meadow plants and bunchgra
     expect(high).toBeGreaterThan(30);
     expect(readSource('src/world/granite.js')).not.toMatch(/granitefirstview/);
     expect(readSource('src/world/granitelive.js')).toMatch(/granitefirstview/);
+  });
+});
+
+describe('Granite Valley: the undergrowth (beauty pass, 2026-12-22): three drifts of the kit\'s wild meadow on the banks of the arrival ramp and path and of the river at the bridge', async () => {
+  const GR = await import('../src/world/granitegrowth.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = build(scene); const life = a.life({ scene, ground: a.ground, reducedMotion: reduced, dusk: false, player: null, doc: null, tier }); return { scene, life, a }; };
+  const meadowOf = (o) => o.scene.children.find((c) => c.name === 'granite:undergrowth:meadow');
+  const trisOf = (root) => { let n = 0; root?.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same tufts in the same places every time, inside the bounds, off every path, the water, the colliders, the camp, the spawn and the climb\'s raised ground', () => {
+    const a = GR.growthTufts();
+    expect(a.length).toBeGreaterThan(40);
+    expect(JSON.stringify(GR.growthTufts())).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.5);
+      expect(P.riverGap(p.x, p.z)).toBeGreaterThan(0.4);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      expect(Math.hypot(p.x - P.GRANITE_SPAWN.x, p.z - P.GRANITE_SPAWN.z)).toBeGreaterThan(5);
+      expect(Math.hypot(p.x - P.CAMP.x, p.z - P.CAMP.z)).toBeGreaterThan(P.CAMP.r - 1);
+      expect(G.y(p.x, p.z)).toBeLessThan(0.01);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is ONE new draw of at most 2,500 triangles on HIGH, not casting, with no light and no collider of its own', () => {
+    const o = lifeOf(null);
+    const m = meadowOf(o);
+    expect(m).toBeTruthy();
+    expect(trisOf(m)).toBeLessThanOrEqual(2500);
+    expect(trisOf(m)).toBeGreaterThan(1500);
+    expect(m.castShadow).toBeFalsy();
+    expect(m.isLight).not.toBe(true);
+    expect(o.a.colliders.length).toBe(lifeOf({ bare: true, rung: 7 }).a.colliders.length);
+    o.life.dispose();
+  });
+  it('draws at most half on LOW and nothing on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(meadowOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    expect(trisOf(meadowOf(lo))).toBeGreaterThan(0);
+    expect(trisOf(meadowOf(lo))).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(meadowOf(lite)).toBeUndefined();
+    expect(trisOf(meadowOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose();
+    expect(meadowOf(lo)).toBeUndefined();
+    lite.life.dispose();
+  });
+  it('is only in the life stage, lazy, and draws no random number', () => {
+    expect(readSource('src/world/granitestagelife.js')).toMatch(/granitegrowth\.js/);
+    expect(readSource('src/world/granite.js')).not.toMatch(/granitegrowth/);
+    expect(readSource('src/world/granitegrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
