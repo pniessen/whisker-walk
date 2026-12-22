@@ -888,3 +888,50 @@ describe('Marrakech Souk: the first view (beauty pass)', () => {
     }
   });
 });
+
+describe('Marrakech Souk: light and colour (beauty pass, soukshade.js)', () => {
+  const SM = async () => await import('../src/world/soukshade.js');
+  it('is the same every time, inside the place, with a capped count, and each decal sits beside what casts it', async () => {
+    const M = await SM();
+    const plan = M.shadePlan();
+    expect(JSON.stringify(M.shadePlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(25);
+    expect(M.shadeTris(plan)).toBeLessThanOrEqual(M.SH.maxTris);
+    for (const d of plan) expect(inRect(d.x, d.z, B.minX, B.maxX, B.minZ, B.maxZ) && inRect(d.x, d.z, -14.5, 11.8, -29.3, 26), `${d.x},${d.z}`).toBe(true);
+    const cols = P.marrakechSoukColliders();
+    for (const d of plan) expect(cols.every((c) => Math.hypot(c.x - d.x, c.z - d.z) > 0.05), `${d.x},${d.z} is not at a collider's middle`).toBe(true);
+    for (const d of plan) expect(d.a, 'faint: at most about a tenth darker').toBeLessThanOrEqual(0.6);
+    expect(readSource('src/world/soukshade.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new Date/);
+  });
+  it('draws one soft mesh, at most half on LOW, none on LITE, and the colliders are untouched', async () => {
+    const M = await SM();
+    const THREE = await import('three');
+    const tris = (/** @type {import('three').Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {import('three').Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    const mk = (/** @type {unknown} */ tier) => { const s = new THREE.Scene(); const m = M.addSoukShade(s, tier); return { s, m }; };
+    const full = mk('high'), low = mk('low'), lite = mk('lite');
+    expect(full.s.children).toHaveLength(1);
+    expect(tris(full.s)).toBe(M.shadeTris(M.shadePlan()));
+    expect(tris(full.s)).toBeLessThanOrEqual(500);
+    expect(tris(low.s)).toBeLessThanOrEqual(tris(full.s) / 2 + 36);
+    expect(tris(low.s)).toBeGreaterThan(0);
+    expect(lite.s.children).toHaveLength(0);
+    const alpha = /** @type {import('three').Mesh} */ (full.m).geometry.attributes.color;
+    expect(alpha.itemSize).toBe(4);
+    let clear = 0;
+    for (let i = 0; i < alpha.count; i++) { expect(alpha.getW(i)).toBeLessThanOrEqual(0.6); if (alpha.getW(i) === 0) clear++; }
+    expect(clear, 'every decal has a clear rim').toBeGreaterThan(alpha.count / 3);
+    expect(P.marrakechSoukColliders()).toEqual(P.marrakechSoukColliders());
+  });
+  it('holds one still picture: the same geometry twice, and the built place draws it once', async () => {
+    const M = await SM();
+    const pos = () => Array.from(M.shadeGeometry(M.shadePlan()).attributes.position.array);
+    expect(pos()).toEqual(pos());
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality: 'high' } });
+    expect(scene.getObjectsByProperty('name', 'soukshade:decals')).toHaveLength(1);
+  });
+});

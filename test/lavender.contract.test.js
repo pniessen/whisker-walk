@@ -712,6 +712,70 @@ describe('Lavender Valley, big plants (cypresses, olives, the plane tree)', () =
   });
 });
 
+// ---- wind and motion (beauty pass): src/world/lavenderwind.js ------------------------------------------------------------------------------------------------------------------------------
+describe('Lavender Valley: wind and motion (beauty pass)', async () => {
+  const W = await import('../src/world/lavenderwind.js');
+  const mk = (/** @type {'high' | 'low' | 'lite'} */ quality, reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    const a = build(sc, { water: { quality, reducedMotion } });
+    return { sc, life: a.life({ reducedMotion }) };
+  };
+  const tris = (/** @type {any} */ o) => o.geometry.attributes.position.count / 3;
+  const sig = (/** @type {THREE.Scene} */ sc) => ['lavender:leaves'].map((n) => { const o = /** @type {any} */ (sc.getObjectByName(n)); return o ? Array.from(o.geometry.attributes.position.array).join(',') : ''; }).join('|');
+
+  it('draws the same leaves every time (seeded), in one merged mesh, unlit, no flower stalks: at most 500 new triangles, no light, no shadow', () => {
+    const a = mk('high'), b = mk('high');
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    const parts = ['lavender:leaves'].map((n) => /** @type {any} */ (a.sc.getObjectByName(n)));
+    expect(parts.every(Boolean)).toBe(true);
+    expect(parts.reduce((s, o) => s + tris(o), 0)).toBeLessThanOrEqual(500);
+    for (const o of parts) { expect(o.castShadow).toBe(false); expect(o.userData.noCast).toBe(true); expect(o.material.isMeshBasicMaterial, 'unlit: never black from below').toBe(true); }
+    expect(a.sc.getObjectByName('lavender:stalks')).toBeUndefined();
+    a.life.dispose(); b.life.dispose();
+  });
+  it('drops a leaf of 12 to 15 cm, falling from the plane tree', () => {
+    const g = W.leafGeometry(P.planeTree(), 3);
+    g.computeBoundingBox();
+    const size = /** @type {THREE.Box3} */ (g.boundingBox);
+    expect(size.max.x - size.min.x).toBeGreaterThanOrEqual(0.12);
+    expect(size.max.x - size.min.x).toBeLessThanOrEqual(0.15);
+    expect(g.attributes.position.count / 3).toBe(3 * 2);
+  });
+  it('draws about half on LOW and none on LITE (the rows keep their old material)', () => {
+    const hi = mk('high'), lo = mk('low'), li = mk('lite');
+    const n = (/** @type {THREE.Scene} */ sc, /** @type {string} */ k) => { const o = /** @type {any} */ (sc.getObjectByName(k)); return o ? tris(o) : 0; };
+    expect(n(lo.sc, 'lavender:leaves')).toBeLessThanOrEqual(Math.ceil(n(hi.sc, 'lavender:leaves') * 0.55));
+    expect(n(lo.sc, 'lavender:leaves')).toBeGreaterThan(0);
+    expect(n(li.sc, 'lavender:leaves')).toBe(0);
+    expect(/** @type {any} */ (li.sc.getObjectByName('lavender:rows')).geometry.attributes.aBend).toBeUndefined();
+    for (const x of [hi, lo, li]) x.life.dispose();
+  });
+  it('sways the rows by a vertex weight only: no new triangle, the foot and the leaf strip stay put', () => {
+    const { sc, life } = mk('high');
+    const rows = /** @type {any} */ (sc.getObjectByName('lavender:rows'));
+    const w = rows.geometry.attributes.aBend, y = rows.geometry.attributes.position;
+    expect(w.count).toBe(y.count);
+    let top = 0, foot = 0;
+    for (let i = 0; i < w.count; i++) { if (w.getX(i) > 0.5) top++; if (w.getX(i) === 0) foot++; expect(w.getX(i)).toBeGreaterThanOrEqual(0); expect(w.getX(i)).toBeLessThanOrEqual(1); }
+    expect(top).toBeGreaterThan(0); expect(foot).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('holds one still frame under reduced motion (no leaf hangs in the air); the wind moves otherwise', () => {
+    const still = mk('high', true);
+    expect(still.sc.getObjectByName('lavender:leaves')).toBeUndefined();
+    still.life.update(1, 1, { x: 0, z: 0 }); const a = W.windClocks();
+    still.life.update(0.1, 9.5, { x: 3, z: 3 }); expect(W.windClocks()).toEqual(a);
+    still.life.dispose();
+    const live = mk('high', false);
+    live.life.update(0.1, 1, { x: 0, z: 0 }); const c = W.windClocks();
+    live.life.update(0.1, 2, { x: 0, z: 0 }); expect(W.windClocks()).not.toEqual(c);
+    live.life.dispose();
+  });
+  it('draws no random number and reads no clock of its own', () => {
+    expect(readSource('src/world/lavenderwind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    });
+  });
+
 // ---- light and colour (beauty pass): src/world/lavenderlight.js ---------------------------------------------------------------------------------------------------------------------------
 describe('Lavender Valley: light and colour (beauty pass)', () => {
   const mkLight = (opts = {}) => {
