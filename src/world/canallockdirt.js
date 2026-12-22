@@ -17,7 +17,7 @@ const GRASS = 0x78985f; // the meadow's grey-green (canallock.js, canallockbuild
 const EARTH = [0x8d7658, 0x7b6650, 0xa29272]; // trodden earth: packed, damp, dusty
 const TURF = [0x6a8c4f, 0xa6a468, 0xa3b86a, 0x8d7a5c]; // lush, dry, clover-pale, bare
 const LEAF = [0xa89b4e, 0x9c7a3e, 0x7a5a30]; // willow leaves: fresh-yellow, tan, brown
-const FLINT = [0x8a8f90, 0xb0a688, 0x8a7458, 0x595d60]; // grey flint, cream limestone, warm gravel, dark flint
+const FLINT = [0x6f7475, 0x8a8268, 0x7a6448, 0x4a4e50]; // grey flint, cream limestone, warm gravel, dark flint
 const BLADE = [0x6f9a4f, 0x93a95a, 0xb3a566]; // green, yellow-green, dry
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => G.CANALLOCK_GROUND.y(x, z);
 
@@ -69,22 +69,18 @@ function fan(/** @type {ReturnType<typeof sink>} */ s, /** @type {number} */ x, 
   for (let i = 0; i < n; i++) { const a = rim[i], b = rim[(i + 1) % n]; s.tri(centre, a.p, b.p, [cc, a.c, b.c], null, [0, 1, 0]); }
 }
 
-/** A pebble: a three-sided bipyramid, squashed, half sunk in the ground. */
+/** A pebble: a five-sided dome (its underside is in the ground), squashed, lit at the crown. */
 function stone(/** @type {ReturnType<typeof sink>} */ s, /** @type {{ x: number, z: number, r: number, yaw: number, tone: number, flat: number }} */ o) {
   const y = gy(o.x, o.z), base = new THREE.Color(FLINT[o.tone]);
   const top = base.clone().multiplyScalar(1.06), low = base.clone().multiplyScalar(0.72);
-  const eq = [0, 1, 2].map((i) => { const a = o.yaw + (i / 3) * Math.PI * 2, k = 0.85 + 0.3 * ((i * 7 + o.tone) % 3) / 2; return [o.x + Math.cos(a) * o.r * k, y + 0.01, o.z + Math.sin(a) * o.r * k]; });
-  const apex = [o.x + o.r * 0.1, y + o.r * o.flat * 1.4, o.z], bottom = [o.x, y - o.r * 0.5, o.z], c = [o.x, y + o.r * 0.2, o.z];
-  for (let i = 0; i < 3; i++) {
-    const a = eq[i], b = eq[(i + 1) % 3];
-    s.tri(a, b, apex, [base, base, top], c);
-    s.tri(a, b, bottom, [low, low, low], c);
-  }
+  const eq = [0, 1, 2, 3, 4].map((i) => { const a = o.yaw + (i / 5) * Math.PI * 2, k = 0.8 + 0.4 * ((i * 7 + o.tone) % 3) / 2; return [o.x + Math.cos(a) * o.r * k, y + 0.01, o.z + Math.sin(a) * o.r * k]; });
+  const apex = [o.x + o.r * 0.15, y + o.r * o.flat * 1.5, o.z - o.r * 0.1], c = [o.x, y - o.r * 0.3, o.z];
+  for (let i = 0; i < 5; i++) s.tri(eq[i], eq[(i + 1) % 5], apex, [i % 2 ? low : base, i % 2 ? low : base, top], c);
 }
 
 /** A gravel fleck: a small chip lying flat, two triangles. */
 function fleck(/** @type {ReturnType<typeof sink>} */ s, /** @type {{ x: number, z: number, r: number, yaw: number, tone: number }} */ o) {
-  const y = gy(o.x, o.z) + 0.04, col = new THREE.Color(FLINT[o.tone]).multiplyScalar(0.8 + 0.25 * ((o.yaw * 7) % 1)), ca = Math.cos(o.yaw), sa = Math.sin(o.yaw);
+  const y = gy(o.x, o.z) + 0.04, col = new THREE.Color(FLINT[o.tone]).multiplyScalar(0.7 + 0.25 * ((o.yaw * 7) % 1)), ca = Math.cos(o.yaw), sa = Math.sin(o.yaw);
   const at = (/** @type {number} */ u, /** @type {number} */ v) => [o.x + u * ca - v * sa, y, o.z + u * sa + v * ca];
   const a = at(o.r, 0), b = at(0, o.r * 0.7), c = at(-o.r * 0.9, 0), d = at(0, -o.r * 0.8);
   s.tri(a, b, c, [col, col, col], null, [0, 1, 0]);
@@ -117,10 +113,10 @@ export function dirtGeometries(/** @type {ReturnType<typeof dirtPlan>} */ plan) 
   const flat = sink(), blades = sink();
   const toward = (/** @type {number} */ hex, /** @type {number} */ t) => (/** @type {THREE.Color} */ c) => { c.lerp(_b.setHex(hex), t); };
   for (const p of plan.mottles) {
-    const mid = p.tone === 0 ? (/** @type {THREE.Color} */ c) => { c.multiplyScalar(0.82).lerp(_b.setHex(TURF[0]), 0.35); } : toward(TURF[p.tone], p.tone === 3 ? 0.3 : 0.4);
+    const mid = p.tone === 0 ? (/** @type {THREE.Color} */ c) => { c.multiplyScalar(0.82).lerp(_b.setHex(TURF[0]), 0.35); } : toward(TURF[p.tone], p.tone === 3 ? 0.22 : 0.32);
     fan(flat, p.x, p.z, p.r, p.ring, p.yaw, 1, 0.03, mid);
   }
-  for (const p of plan.spills) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, p.stretch, 0.05, toward(EARTH[p.tone], 0.55), 0.05);
+  for (const p of plan.spills) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, p.stretch, 0.05, toward(EARTH[p.tone], 0.4), 0.05);
   for (const p of plan.mud) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, p.stretch, 0.045, toward(0x6a553f, 0.4));
   for (const p of plan.moss) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, 2.2, 0.05, toward(0x4c7040, 0.6));
   for (const p of plan.flecks) fleck(flat, p);

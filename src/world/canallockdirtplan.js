@@ -21,9 +21,9 @@ export function dirtLevel(/** @type {Tier | string} */ tier) {
   return tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3 ? 'low' : 'high';
 }
 
-/** The ceilings (counts of pieces, and the triangles they come to: spill 6 each, mottle 8, apron 6, tuft 6, stone 6, leaf 2, fleck 2, mud 6, moss 6). */
+/** The ceilings (counts of pieces, and the triangles they come to: spill 6 each, mottle 8, apron 6, tuft 6, stone 5, leaf 2, fleck 2, mud 6, moss 6). */
 export const CAPS = Object.freeze({ spill: 56, mottle: 22, apron: 11, tufts: 175, stones: 24, leaves: 52, flecks: 100, mud: 60, moss: 11, triangles: 2500 });
-export const TRIS = Object.freeze({ spill: 6, mottle: 8, apron: 6, tuft: 6, stone: 6, leaf: 2, fleck: 2, mud: 6, moss: 6 });
+export const TRIS = Object.freeze({ spill: 6, mottle: 8, apron: 6, tuft: 6, stone: 5, leaf: 2, fleck: 2, mud: 6, moss: 6 });
 
 const B = P.CANALLOCK_BOUNDS;
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => G.CANALLOCK_GROUND.y(x, z);
@@ -78,7 +78,7 @@ export function dirtPlan(level = 'high') {
   for (let n = 0; n < 900 && mottles.length < CAPS.mottle; n++) {
     const x = B.minX + 3 + rnd() * (B.maxX - B.minX - 6), z = B.minZ + 3 + rnd() * (B.maxZ - B.minZ - 6), r = 1.2 + rnd() * 1.6, tone = Math.floor(rnd() * 4), keep = rnd();
     if (keep > Math.exp(-Math.max(0, P.pathGap(x, z)) / 14)) continue;
-    if (P.pathGap(x, z) < r + 0.3 || !roomFor(x, z, r, 0.12)) continue;
+    if (P.pathGap(x, z) < r + 0.3 || !roomFor(x, z, r * 1.2, 0.05) || !roomFor(x + r * 0.85, z + r * 0.85, 0.2, 0.05) || !roomFor(x - r * 0.85, z - r * 0.85, 0.2, 0.05) || !roomFor(x + r * 0.85, z - r * 0.85, 0.2, 0.05) || !roomFor(x - r * 0.85, z + r * 0.85, 0.2, 0.05)) continue;
     mottles.push({ x: round(x), z: round(z), r: round(r), tone, ring: ringOf(rnd, 8), yaw: rnd() * 6.28 });
   }
 
