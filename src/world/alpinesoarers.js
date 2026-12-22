@@ -27,7 +27,9 @@ export function createAlpineSoarers(ctx, quality) {
   const swallows = L.SWALLOWS.map((def, i) => makeBirds({
     // a loose trio, each on its own small circle round its own place; the kit puts it ~6 m out from home, so home is the spot
     birds: [{ kind: 'soarer', x: def.spot.x, z: def.spot.z, y: SWALLOW_HIGH + (i % 2) * 0.8, yaw: i * 2, scale: SWALLOW_SCALE, look: SWALLOW }],
-    seed: 41 + i, quality: quality === 'low' && i % 2 === 1 ? 'lite' : quality, reducedMotion, ground: slopeY, name: `alpine:swallow:${i}`,
+    seed: 41 + i, quality: quality === 'lite' || (quality === 'low' && i % 2 === 1) ? 'lite' : 'low',
+    // (the swallows are small and quick: the kit's leaner body, 452 triangles, keeps the whole pass inside its budget)
+    reducedMotion, ground: slopeY, name: `alpine:swallow:${i}`,
   }));
   const eagle = makeBirds({ birds: [{ kind: 'soarer', x: L.EAGLE.x, z: L.EAGLE.z + 16, y: EAGLE_HIGH, yaw: 1, scale: EAGLE_SCALE, look: EAGLE }], seed: 47, quality, reducedMotion, ground: slopeY, name: 'alpine:eagle' });
   const all = [...swallows, eagle];
