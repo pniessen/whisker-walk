@@ -1,6 +1,6 @@
 # The landscape map: one believable world, grouped by landscape (design, 2026-12-21)
 
-Status: DESIGN, waiting for the owner's approval. Nothing is built. It replaces the placement parts of
+Status: APPROVED by the owner on 2026-12-21, section 11 included. Plan: `docs/superpowers/plans/2026-12-21-landscape-map.md`. It replaces the placement parts of
 `2026-12-10-world-map-expansion-design.md` (its zoom tiers, density rules and World Tour atlas stay).
 Tags: **[owner]** he decided it, **[call]** my proposal, **[code]** read in the code on 2026-12-21, **(est.)** not measured.
 
