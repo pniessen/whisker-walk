@@ -7,6 +7,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
 import * as L from '../src/world/lakefenlifeplan.js';
+import * as K from '../src/world/lakefenkit.js';
 
 stubCanvasDocument();
 const { loadLakefenStages } = await import('../src/world/lakefenstages.js');
@@ -563,6 +564,10 @@ describe('Lake and Fen at Dusk: rock and bark (beauty pass, 2026-12-21)', () => 
       const m = /** @type {THREE.Mesh} */ (o);
       if (m.isMesh && m.name.startsWith('lakefen')) { tris += m.geometry.attributes.position.count / 3; names[m.name] = (names[m.name] ?? 0) + 1; }
     });
+    // the big-plants pass draws the nature kit's crown for most spruces: count the plain spruces it took the place of, so this pass's own triangles stay measured on the same trees
+    const M = K.lakefenMaterials(quality), gone = K.createKit('gone');
+    for (const k of P.kitSpruces(quality)) K.pine(gone, M, k.t.x, k.t.z, k.t.s, k.t.hue);
+    for (const m of gone.meshes()) tris += m.geometry.attributes.position.count / 3;
     return { sc, tris, names };
   };
   /** @type {any} */ let Bk;
@@ -749,5 +754,64 @@ describe('Lake and Fen at Dusk: the landmark and walls pass (tents, jetty, canoe
   });
   it('reads no clock and no random number', () => {
     for (const f of ['lakefenlandmark', 'lakefencamp']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+// Big plants pass: every spruce is the nature kit's crown (src/world/lakefenplants.js, loaded with stage b); the same spots and trunk colliders as the plain trees they replace.
+const { sprucePlacements, drawBigPlants } = await import('../src/world/lakefenplants.js');
+describe('Lake and Fen at Dusk: the big plants (every spruce)', () => {
+  const kitMeshes = (/** @type {THREE.Scene} */ s) => { /** @type {THREE.InstancedMesh[]} */ const out = []; s.traverse((o) => { if (o.name.startsWith('natureplant:crown') && /** @type {THREE.Mesh} */ (o).geometry) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const trisOf = (/** @type {THREE.Scene} */ s) => kitMeshes(s).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count, 0);
+  const plainTris = (/** @type {object} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); let n = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && (m.name === 'lakefen:leaves' || m.name === 'lakefen:bark')) n += m.geometry.attributes.position.count / 3; }); return n; };
+  const high = { name: 'high', rung: 0 }, low = { name: 'low', rung: 3 }, lite = { name: 'low', rung: 6, bare: true };
+  it('changes every spruce, the same ones every time: the thirteen nearest the cat\'s places in the full shape, the rest in the LOW shape, each at a ring tree\'s spot with a collider, off the paths', () => {
+    const pines = P.ringTrees().filter((t) => t.kind === 'pine');
+    const at = sprucePlacements(high);
+    expect(at.near).toHaveLength(13);
+    expect(at.near.length + at.far.length).toBe(pines.length);
+    expect(JSON.stringify(sprucePlacements(high))).toBe(JSON.stringify(sprucePlacements(high)));
+    expect(P.ringTrees().filter((t) => t.hero > 0).every((t) => t.kind === 'pine')).toBe(true);
+    const cs = P.lakefenColliders();
+    for (const k of P.kitSpruces(high)) {
+      expect(cs.some((c) => c.x === k.t.x && c.z === k.t.z), `collider at ${k.t.x},${k.t.z}`).toBe(true);
+      expect(Math.hypot(k.x - k.t.x, k.z - k.t.z), 'the nudge is a hair').toBeLessThan(0.1);
+      expect(inside(k.t.x, k.t.z, 1)).toBe(true);
+      expect(P.pathGap(k.t.x, k.t.z) - 0.35 * k.t.s).toBeGreaterThan(1);
+    }
+  });
+  it('draws two kit meshes, every spruce on HIGH; LOW about half (the rest keep their plain crown); LITE none and every plain tree', () => {
+    const count = (/** @type {object} */ q) => { const s = new THREE.Scene(); const p = drawBigPlants(s, { quality: q }); const r = { meshes: kitMeshes(s).length, tris: trisOf(s), n: p.parts.reduce((a, c) => a + c.stats.count, 0) }; p.dispose(); return r; };
+    const pines = P.ringTrees().filter((t) => t.kind === 'pine').length;
+    const hi = count(high), lo = count(low), li = count(lite);
+    expect(hi.meshes).toBeLessThanOrEqual(2);
+    expect(hi.n).toBe(pines);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(pines * 0.7));
+    expect(li.n).toBe(0);
+    expect(li.tris).toBe(0);
+    // no tree is bare: every spruce has exactly one crown, kit or plain
+    expect(P.kitSpruces(high).length).toBe(pines);
+    expect(P.kitSpruces(low).length).toBe(lo.n);
+    expect(P.kitSpruces(lite)).toHaveLength(0);
+    const plainHigh = plainTris(high), plainLow = plainTris(low), plainLite = plainTris(lite);
+    expect(plainHigh).toBeLessThan(plainLow);
+    expect(plainLow).toBeLessThan(plainLite);
+  });
+  it('adds under 5,000 net triangles on HIGH (the kit crowns, less the plain spruces they replace)', () => {
+    const s = new THREE.Scene(); const p = drawBigPlants(s, { quality: high }); const kit = trisOf(s); p.dispose();
+    const net = kit - (plainTris(lite) - plainTris(high));
+    expect(net).toBeLessThanOrEqual(5000);
+  });
+  it('holds one still frame under reduced motion and moves with the clock otherwise; disposes twice', () => {
+    const still = new THREE.Scene(), moving = new THREE.Scene();
+    const a = drawBigPlants(still, { quality: high, reducedMotion: true }), b = drawBigPlants(moving, { quality: high });
+    const snap = (/** @type {THREE.Scene} */ s) => kitMeshes(s).map((m) => Array.from(/** @type {Float32Array} */ (m.instanceMatrix.array)).join());
+    const was = snap(still);
+    a.update(1, { x: 0, z: 0 }); a.update(9, { x: 3, z: 3 });
+    expect(snap(still)).toEqual(was);
+    expect(() => { b.update(1, undefined); b.update(2.5, { x: 1, z: 1 }); b.dispose(); b.dispose(); a.dispose(); }).not.toThrow();
+  });
+  it('reads no random number and no clock in its own file', () => {
+    expect(readSource('src/world/lakefenplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
