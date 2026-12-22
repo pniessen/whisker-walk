@@ -53,8 +53,8 @@ function stringedOnes() {
 export function crownPlan() {
   const all = /** @type {Fir[]} */ ([...P.scatterFirs(), ...groveFirs()]);
   const lm = LANDMARKS.map((l) => ({ x: l.x, z: l.z, y: P.snowY(l.x, l.z) - SINK, scale: l.scale, yaw: hash01(l.x, l.z, 52) * 6.283 }));
-  const strung = new Set(stringedOnes());
-  const ranked = all.map((k, i) => ({ i, gap: k.rim ? 99 : k.grove ? -1 : strung.has(k) ? 0 : lineGap(k.x, k.z) })).sort((a, b) => a.gap - b.gap || a.i - b.i);
+  const strung = new Set(stringedOnes().map((k) => `${k.x},${k.z}`)); // (by place: the plan builds fresh objects every call)
+  const ranked = all.map((k, i) => ({ i, gap: k.rim ? 99 : k.grove ? -1 : strung.has(`${k.x},${k.z}`) ? 0 : lineGap(k.x, k.z) })).sort((a, b) => a.gap - b.gap || a.i - b.i);
   const nearIdx = new Set(ranked.slice(0, NEAR_COUNT - lm.length).map((r) => r.i));
   const near = /** @type {Crown[]} */ ([...lm]), far = /** @type {Crown[]} */ ([]);
   all.forEach((k, i) => {

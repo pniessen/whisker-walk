@@ -2548,6 +2548,8 @@ describe('Snowville big plants: every fir is a kit crown, seeded, on open ground
     expect(a.near.length).toBe(BP.NEAR_COUNT);
     for (const l of BP.LANDMARKS) expect(a.near.some((c) => c.x === l.x && c.z === l.z)).toBe(true);
     for (const g of BP.groveFirs()) expect(a.near.some((c) => c.x === g.x && c.z === g.z)).toBe(true);
+    const strung = PL.scatterFirs().filter((k) => !k.rim && Math.hypot(k.x + 2, k.z - 12) < 30 && Math.hypot(k.x - PL.SQUARE_FIR.x, k.z - PL.SQUARE_FIR.z) > 3).sort((p, q) => Math.hypot(p.x + 2, p.z - 12) - Math.hypot(q.x + 2, q.z - 12)).slice(0, 8);
+    for (const k of strung) expect(a.near.some((c) => c.x === k.x && c.z === k.z)).toBe(true); // the firs strung with lights are in the full shape, never the far one
   });
   it('the groves: three groves of up to thirteen young firs, each on open ground clear of paths, colliders, and each other, with a collider of its own', () => {
     const g = BP.groveFirs();
