@@ -411,3 +411,86 @@ describe('Lavender Valley: the story (The Slow Afternoon, slice 3)', () => {
     }
   });
 });
+
+// ---- the rock-and-bark beauty pass (src/world/lavenderrockbark.js): the texture of what stands there, in two merged meshes -------------------------------------------------------------------------
+describe('Lavender Valley: the rock-and-bark pass', async () => {
+  const RB = await import('../src/world/lavenderrockbark.js');
+  const triangles = (/** @type {THREE.Mesh[]} */ ms) => ms.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+  const cloud = (/** @type {THREE.Mesh[]} */ ms) => ms.flatMap((m) => Array.from(m.geometry.attributes.position.array));
+  const own = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh[]} */ (sc.children.filter((o) => o.name === RB.RB.stone || o.name === RB.RB.grain));
+  const full = RB.make(1, ground);
+
+  it('is two draw calls: a stone mesh and a grain mesh, with no shadow cast and no contact blob of their own', () => {
+    expect(full.map((m) => m.name).sort()).toEqual([RB.RB.grain, RB.RB.stone].sort());
+    expect(own(scene).length, 'the stage draws them').toBe(2);
+    for (const m of full) { expect(m.castShadow).toBe(false); expect(m.userData.noContactShadow).toBe(true); expect(m.userData.noMerge).toBe(true); }
+  });
+  it('adds at most 2,500 triangles, and the same ones every time (seeded: no random number, no clock)', () => {
+    expect(triangles(full)).toBeLessThanOrEqual(RB.RB.trianglesMax);
+    expect(triangles(full)).toBeGreaterThan(1500); // a rich pass, not one dot
+    const again = RB.make(1, P.createLavenderGround());
+    expect(cloud(again)).toEqual(cloud(full));
+  });
+  it('stays inside the valley (the barn roof and the plane tree reach no further than their own eaves) and keeps its feet in the ground', () => {
+    const pts = cloud(full);
+    for (let i = 0; i < pts.length; i += 3) {
+      expect(pts[i]).toBeGreaterThan(B.minX - 0.5); expect(pts[i]).toBeLessThan(B.maxX + 0.5);
+      expect(pts[i + 2]).toBeGreaterThan(B.minZ - 0.5); expect(pts[i + 2]).toBeLessThan(B.maxZ + 0.5);
+      expect(pts[i + 1]).toBeGreaterThan(-1.0); expect(pts[i + 1]).toBeLessThan(9);
+    }
+  });
+  it('wears the walls only where the walls are: no stone over a ramp, the stream or a crossing path', () => {
+    for (const pc of RB.riserPieces()) {
+      expect(pc.x1).toBeGreaterThan(pc.x0);
+      expect(pc.x1 <= -P.BED_HW || pc.x0 >= P.BED_HW, `piece ${pc.x0}..${pc.x1} over the stream`).toBe(true);
+      for (const c of P.CROSSINGS.filter((q) => q.z === pc.z)) expect(pc.x1 <= c.x - P.RAMP_W / 2 || pc.x0 >= c.x + P.RAMP_W / 2, `piece ${pc.x0}..${pc.x1} over the ramp at ${c.x}`).toBe(true);
+    }
+    for (const b of RB.bankPieces()) expect(Math.abs(b.side)).toBe(1);
+  });
+  it('keeps each trunk skin inside its own collider (plus a paw), and puts every skin on a tree that has one', () => {
+    const cols = P.lavenderColliders(), pts = cloud(full.filter((m) => m.name === RB.RB.grain)); // the skins are in the grain mesh
+    const trees = [{ ...P.planeTree(), r: 1 }, { ...P.hiveOlive(), r: 1.2 }, ...P.oliveTerraces().map((o) => ({ x: o.x, z: o.z, r: 0.24 * o.s }))];
+    for (const t of trees) {
+      expect(cols.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01 && c.r >= t.r - 0.01), `a collider at the tree (${t.x}, ${t.z})`).toBe(true);
+      const gy = ground.y(t.x, t.z);
+      for (let i = 0; i < pts.length; i += 3) {
+        const d = Math.hypot(pts[i] - t.x, pts[i + 2] - t.z);
+        if (d < t.r + 0.6 && pts[i + 1] > gy - 0.2 && pts[i + 1] < gy + 1.2) expect(d, `skin of the tree at (${t.x}, ${t.z})`).toBeLessThanOrEqual(t.r + 0.45);
+      }
+    }
+  });
+  it('draws the plain half on LOW and nothing on LITE, and the rebuilt farmhouse roof is the base mesh\'s own, there on every setting', () => {
+    const low = RB.make(RB.tierLevel({ name: 'low' }), ground);
+    expect(RB.tierLevel(null)).toBe(1);
+    expect(RB.tierLevel({ name: 'high', rung: 0 })).toBe(1);
+    expect(RB.tierLevel({ name: 'low' })).toBe(0.5);
+    expect(RB.tierLevel({ bare: true })).toBe(0);
+    expect(triangles(low)).toBeLessThanOrEqual(triangles(full) / 2);
+    expect(triangles(low)).toBeGreaterThan(0);
+    for (const t of [{ name: 'low' }, { bare: true }, { name: 'high' }]) {
+      const sc = new THREE.Scene(), a = build(sc);
+      a.life({ scene: sc, tier: t, reducedMotion: true });
+      const left = triangles(own(sc));
+      if (t.bare) expect(left).toBe(0);
+      else if (t.name === 'low') expect(left).toBeLessThanOrEqual(triangles(full) / 2);
+      else expect(left).toBe(triangles(full));
+    }
+    const R = RB.farmRoof(ground.y(P.FARMHOUSE.x, P.FARMHOUSE.z));
+    expect(R.hx).toBeCloseTo(2.9, 5); expect(R.hz).toBeCloseTo(2.2, 5);
+    const solid = /** @type {THREE.Mesh} */ (scene.children.find((o) => o.name === 'lavender:solid'));
+    expect(solid, 'the stage still draws its solid mesh').toBeTruthy();
+    const pos = solid.geometry.attributes.position;
+    let corner = false;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - (P.FARMHOUSE.x + R.hx)) < 1e-3 && Math.abs(pos.getZ(i) - (P.FARMHOUSE.z + R.hz)) < 1e-3 && Math.abs(pos.getY(i) - R.y) < 1e-3) corner = true;
+    expect(corner, 'the roof has a corner at the true hip').toBe(true);
+  });
+  it('holds one still frame under reduced motion: nothing of the pass moves, whatever the life does', () => {
+    const sc = new THREE.Scene(), a = build(sc);
+    const life = a.life({ scene: sc, reducedMotion: true, tier: null });
+    const before = cloud(own(sc)).join();
+    for (let k = 0; k < 30; k++) life.update(1 / 30, k / 30, { x: 20, z: 20 });
+    expect(cloud(own(sc)).join()).toBe(before);
+    for (const m of own(sc)) expect(m.position.lengthSq() === 0 && m.rotation.x === 0).toBe(true);
+    life.dispose();
+  });
+});

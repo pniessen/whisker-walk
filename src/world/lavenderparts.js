@@ -27,7 +27,7 @@ function gable(/** @type {number} */ cx, /** @type {number} */ y, /** @type {num
 export function drawFarmhouse(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Ground} */ ground) {
   const F = P.FARMHOUSE, y = ground.y(F.x, F.z), W = 5, D = 3.6, H = 3;
   kit.put('solid', M.paint, paint(place(box(W, H, D), F.x, y + H / 2, F.z), LIME));
-  kit.put('solid', M.paint, paint(place(new THREE.ConeGeometry(1, 1.5, 4), F.x, y + H + 0.75, F.z, { sx: (W + 0.8) / Math.SQRT2, sz: (D + 0.8) / Math.SQRT2, yaw: Math.PI / 4 }), TILE));
+  kit.put('solid', M.paint, paint(place(new THREE.ConeGeometry(1, 1.5, 4).rotateY(Math.PI / 4), F.x, y + H + 0.75, F.z, { sx: (W + 0.8) / Math.SQRT2, sz: (D + 0.8) / Math.SQRT2 }), TILE));
   kit.put('solid', M.paint, paint(place(box(0.5, 1.2, 0.5), F.x + 1.2, y + H + 0.9, F.z - 0.6), 0xcfc4a8)); // a chimney
   for (const side of [1, -1]) { // the two faces: south (windows with blue shutters) and north (the door, one window)
     const z = F.z + side * (D / 2 + 0.03);
