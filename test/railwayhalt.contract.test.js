@@ -152,3 +152,117 @@ describe('Railway Halt: the layout (slice 1)', () => {
     expect(standable(0, 0)).toBe(true); // the platform side of the train stays open
   });
 });
+
+// ---- slice 4, the story: The Ticket Cat (src/placestory/railwayhalt/), walk-scoped ------------------------------------------------------------------------------------------------------
+import { readSource } from './helpers/readsrc.js';
+import * as SB from '../src/placestory/railwayhalt/beats.js';
+import { RAILWAYHALT_LINES } from '../src/placestory/railwayhalt/words.js';
+import { start as startStory } from '../src/placestory/railwayhalt/index.js';
+import { railwayhaltCue } from '../src/placestory/railwayhalt/cue.js';
+import * as hook from '../src/placestory/hook.js';
+import * as saveMod from '../src/placestory/save.js';
+
+describe('Railway Halt: the story, The Ticket Cat (slice 4)', () => {
+  const BANNED = /\b(scary|dark|lost|trapped|hurt|dead|haunted|fight|fall|falls|falling|drop|dropped|tumble|crash|danger|late|hurry|miss|missed|broken|adrift|train comes|warning)\b|level crossing/i;
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene(), cat = new THREE.Object3D();
+    const writes = [], said = [], heard = [], items = new Map(), held = { id: null };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const session = { fx: { burst() {} } };
+    const host = {
+      place: 'railwayhalt', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session,
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, trill() { heard.push('trill'); } } },
+      ground, record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id, hold: (id) => { if (!items.has(id)) return false; held.id = id; return true; },
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    return {
+      cat, writes, said, items, held, story, frame, heard, sc,
+      frames(secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at(p) { cat.position.set(p.x, ground.y(p.x, p.z), p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, ground.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+    };
+  }
+
+  it('is registered like the other dev-switch stories, writes nothing, needs no new saved key, and keeps its sources plain', () => {
+    expect(hook.storyRow('railwayhalt')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('railwayhalt');
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/railwayhalt/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/railwayhalt/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('says every line in plain words: no danger, no lateness, no names, no foreign words, and every prompt starts with E', () => {
+    for (const [key, text] of Object.entries(RAILWAYHALT_LINES)) expect([key, BANNED.test(text)]).toEqual([key, false]);
+    expect(Object.values(RAILWAYHALT_LINES).join(' ').match(/\b[A-Z][a-z]{3,}\b/g)?.filter((n) => !['The', 'Thump', 'Sit', 'Back', 'Far', 'End', 'Ticket', 'Along', 'Three', 'Cat', 'Home'].includes(n)) ?? []).toEqual([]);
+    for (const k of ['stamp', 'post']) expect(RAILWAYHALT_LINES[`railwayhalt.prompt.${k}`]).toMatch(/^E — /);
+  });
+  it('puts every story spot on ground she can reach on foot, off every collider and out of the water', () => {
+    for (const [name, p] of Object.entries(SB.SPOTS)) {
+      expect([name, standable(p.x, p.z)]).toEqual([name, true]);
+      expect([name, F.reachesWithin(p.x, p.z, 0.6, ground.y(p.x, p.z))]).toEqual([name, true]);
+    }
+    expect(SB.BENCH_AT.x).toBeGreaterThan(P.FAR_END.minX); // Far End by the footpath too: the ride is never the only way
+    expect(SB.POST_AT.z).toBeLessThan(P.FAR_END.maxZ);
+    expect(P.inWater(SB.HEN_BANK.x, SB.HEN_BANK.z)).toBe(false);
+    for (const d of SB.DUCKS) expect(P.inWater(d.x, d.z)).toBe(true);
+    expect(P.inWater(SB.HEN_WADE.x, SB.HEN_WADE.z)).toBe(true);
+  });
+  it('plays the four beats in order, any pace, with every press answered and nothing saved', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(RAILWAYHALT_LINES['railwayhalt.story.look']);
+    expect(rig.story.beat).toBe(SB.BEAT.TICKET);
+    expect(rig.story.cue()).toMatchObject({ key: '1.ticket' });
+    expect(rig.press()).toBeNull(); // (nothing to press yet)
+    rig.pick('ticket');
+    expect(rig.story.cue()).toMatchObject({ key: '1.master' });
+    rig.at({ x: SB.POST_AT.x, z: SB.POST_AT.z });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not at the stationmaster)
+    rig.at({ x: SB.MASTER_AT.x + 1, z: SB.MASTER_AT.z });
+    expect(rig.press()).toBe(RAILWAYHALT_LINES['railwayhalt.prompt.stamp']);
+    expect(rig.story.beat).toBe(SB.BEAT.FAREND);
+    expect(rig.held.id).toBe('stamped');
+    expect(rig.story.cue()).toMatchObject({ key: '2.post' });
+    rig.at({ x: SB.MASTER_AT.x + 1, z: SB.MASTER_AT.z });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SB.POST_AT.x - 1, z: SB.POST_AT.z });
+    expect(rig.press()).toBe(RAILWAYHALT_LINES['railwayhalt.prompt.post']);
+    expect(rig.story.beat).toBe(SB.BEAT.POND);
+    expect(rig.story.cue()).toMatchObject({ key: '3.bench' });
+    rig.at(SB.BENCH_AT);
+    rig.frames(SB.LINGER_S + 1);
+    expect(rig.story.beat).toBe(SB.BEAT.HOME);
+    expect(rig.story.state.ducks).toBe(true);
+    expect(rig.story.cue()).toMatchObject({ key: '4.home' });
+    rig.at({ x: SB.MASTER_AT.x + 2, z: SB.MASTER_AT.z });
+    expect(rig.story.beat).toBe(SB.BEAT.TOLD);
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.said).toEqual(expect.arrayContaining(['ticket', 'sit', 'pond', 'told'].map((k) => RAILWAYHALT_LINES[`railwayhalt.story.${k}`])));
+    expect(rig.writes).toEqual([]);
+  });
+  it('cannot stall: ninety seconds with nothing done takes the next step, from any beat, and the story ends told', () => {
+    const rig = storyRig();
+    rig.at({ x: -30, z: 10 });
+    for (let i = 0; i < 6 && rig.story.beat !== SB.BEAT.TOLD; i++) rig.frames(SB.NUDGE_S + 1);
+    expect(rig.story.beat).toBe(SB.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('shows each beat in the world: a glow on the next goal, a bubble picture, and a cue with a caller', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.frames(1);
+    const glows = () => rig.sc.children.filter((c) => c.name === 'railwayhalt-story:halo' && c.visible).length;
+    const bubble = () => rig.sc.children.find((c) => c.name === 'railwayhalt-story:bubble');
+    expect(glows()).toBe(1); expect(bubble().visible).toBe(true);
+    for (const n of [{ beat: 1, holding: null }, { beat: 1, holding: 'ticket' }, { beat: 2, holding: null }, { beat: 2, holding: 'stamped' }, { beat: 3, holding: null }, { beat: 4, holding: null }]) {
+      const c = railwayhaltCue(n);
+      expect(c, JSON.stringify(n)).toMatchObject({ goal: expect.any(Object), caller: expect.any(Object), cueText: expect.any(String) });
+    }
+  });
+});
