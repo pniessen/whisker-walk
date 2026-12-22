@@ -1,6 +1,6 @@
 // MANGROVE BOARDWALK: THE MANGROVES (stage b). The trees the world is named for: arching prop roots standing in the water, a trunk held up on them and leaning, and a glossy crown of layered leaf pads,
 // the biggest close beside the walk (some lean in, so their crowns meet over the planks), smaller ones behind, and the plan's thickets drawn as mangroves too. Every fifth place is left open for the sunset.
-// Two meshes (wood, leaves), built with the nature kit's mesher (natureplantgeo.js), both clearing round the cat like the kit's own trees (natureplantclear.js). Off the walk is a drop she never reaches, so they need no colliders.
+// Two meshes (wood, leaves), built with the nature kit's mesher (natureplantgeo.js), both clearing round the cat like the kit's own trees (natureplantclear.js). Each prop root off the walk is solid (rootColliders).
 import * as THREE from 'three';
 import { createMesher, stream, rgb } from './natureplantgeo.js';
 import { viewClearMaterial } from './natureplantclear.js';
@@ -61,17 +61,35 @@ export function mangroveStands() {
 /** A point on a quadratic curve. @param {number[]} a @param {number[]} b @param {number[]} c @param {number} t @returns {[number, number, number]} */
 const quad = (a, b, c, t) => /** @type {[number, number, number]} */ ([0, 1, 2].map((i) => (1 - t) * (1 - t) * a[i] + 2 * (1 - t) * t * b[i] + t * t * c[i]));
 
+/** A stand's seeded trunk and prop roots (each root out at angle (ca, sa), reaching R from the trunk); `r` goes on to the crown. @param {Stand} t */
+function standShape(t) {
+  const r = stream(t.seed), s = t.s, foot = Math.min(1.75, (1.4 + r() * 0.4) * s), top = (3.2 + r() * 0.9) * s, n = t.near ? 7 : 5, roots = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + r() * 0.7, ca = Math.cos(a), sa = Math.sin(a), from = foot * (0.6 + r() * 0.4);
+    let R = t.tight ? 0.38 * s : (1.3 + r() * 1.1) * s;
+    if (P.pathGap(t.x + ca * R, t.z + sa * R) < 0.5) R *= 0.55; // a root never reaches under the planks
+    roots.push({ ca, sa, from, R });
+  }
+  return { r, top, y0: foot * 0.6, roots };
+}
+
+/** The prop roots are solid: one collider in the middle of each root that stands off the walk (the trunks stand over her head; a tight stand's roots are inside its thicket's collider). Never on the planks, the ribbon or the stairs. */
+export function rootColliders() {
+  const out = [];
+  for (const t of mangroveStands()) if (!t.tight) for (const { ca, sa, R } of standShape(t).roots) {
+    const x = t.x + ca * R * 0.55, z = t.z + sa * R * 0.55, r = Math.round(Math.max(0.2, 0.3 * R - 0.2) * 100) / 100;
+    if (!treeBlocked(x, z, r + 0.4)) out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r });
+  }
+  return out;
+}
+
 /** One mangrove into the two meshers. @param {ReturnType<typeof createMesher>} wood @param {ReturnType<typeof createMesher>} leaf @param {Stand} t */
 function mangrove(wood, leaf, t) {
-  const r = stream(t.seed), s = t.s, foot = Math.min(1.75, (1.4 + r() * 0.4) * s), top = (3.2 + r() * 0.9) * s, y0 = foot * 0.6;
+  const { r, top, y0, roots } = standShape(t), s = t.s;
   /** @type {[number, number, number][]} */ const trunk = [];
   for (let i = 0; i < 5; i++) { const u = i / 4, b = t.lean * u * u; trunk.push([t.x + t.lx * b, y0 + (top - y0) * u, t.z + t.lz * b]); }
   wood.tube(trunk, (u) => (0.3 - 0.13 * u) * s, 5, BARK[0], BARK[1], 0);
-  const roots = t.near ? 7 : 5;
-  for (let i = 0; i < roots; i++) {
-    const a = (i / roots) * TAU + r() * 0.7, ca = Math.cos(a), sa = Math.sin(a), from = foot * (0.6 + r() * 0.4);
-    let R = t.tight ? 0.38 * s : (1.3 + r() * 1.1) * s;
-    if (P.pathGap(t.x + ca * R, t.z + sa * R) < 0.5) R *= 0.55; // a root never reaches under the planks
+  for (const { ca, sa, from, R } of roots) {
     const p0 = [t.x + ca * 0.1 * s, from, t.z + sa * 0.1 * s], p1 = [t.x + ca * R * 0.55, Math.min(ROOT_TOP_MAX, from + 0.35 * s), t.z + sa * R * 0.55], p2 = [t.x + ca * R, WATER_Y - 0.4, t.z + sa * R];
     wood.tube([0, 1, 2, 3].map((q) => quad(p0, p1, p2, q / 3)), (u) => (0.055 + 0.035 * u) * s, 4, ROOT[0], ROOT[1], 0);
   }

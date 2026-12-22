@@ -308,6 +308,9 @@ describe('Mangrove Boardwalk: the look (mangroves, water, bank)', () => {
         expect(stands.some((t) => Math.hypot(t.x - x, t.z - z) < 13)).toBe(true);
       }
     }
+    const roots = T.rootColliders(); // the prop roots are solid, never on the planks, the ribbon or the stairs
+    expect(roots.length).toBeGreaterThan(50);
+    for (const c of roots) expect(T.treeBlocked(c.x, c.z, c.r + 0.35)).toBe(false);
   });
 
   it('builds the mangroves with view-clearing materials, the water dark and opaque, and the bank flat where she walks', async () => {

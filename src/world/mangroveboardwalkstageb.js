@@ -7,7 +7,7 @@ import * as K from './hollowkit.js';
 import { drawBoardwalk } from './mangroveboardwalkdraw.js';
 import { drawNature } from './mangroveboardwalknature.js';
 import { createMangroveBoardwalkLife } from './mangroveboardwalklife.js';
-import { drawMangroves, mangroveStands } from './mangroveboardwalktrees.js';
+import { drawMangroves, mangroveStands, rootColliders } from './mangroveboardwalktrees.js';
 import { drawWaterAndBank } from './mangroveboardwalkwater.js';
 
 export const WATER_Y = 0.0; // the shallow sea and stream at low tide (the plan's WATER.low): every walkable root and the ribbon stand above it
@@ -23,6 +23,6 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
     drawMangroves(scene, drawWaterAndBank(scene, mangroveStands()));
   },
-  colliders: () => P.mangroveColliders(),
+  colliders: () => [...P.mangroveColliders(), ...rootColliders()], // the prop roots are solid too
   life: (/** @type {Parameters<typeof createMangroveBoardwalkLife>[0]} */ ctx) => createMangroveBoardwalkLife(ctx),
 });
