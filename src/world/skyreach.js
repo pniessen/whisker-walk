@@ -113,6 +113,6 @@ export function build(scene) {
     strays: false, // two small islands over open air: no strays, wanderer or ghost (they would stand on the cloud sea and take the pad's button)
     skyDusk: SKY_DUSK,
     // the glide from either pad (skyglidelive.js) inside the place's life (skyreachlife.js): Wisp, the sky-flowers, the bell, the rainbow
-    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => paintSkyreachGround(ctx).ride(addSkyreachWeather(ctx, addFirstView(ctx, addSkyreachTrees(ctx, createSkyreachLife(ctx, createGlideLive))))), // the painted ground first, so the far view's cloud shadows reach it
+    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => paintSkyreachGround(ctx).ride(addFirstView(ctx, addSkyreachWeather(ctx, addSkyreachTrees(ctx, createSkyreachLife(ctx, createGlideLive))))), // the painted ground first, so the far view's cloud shadows reach it
   };
 }
