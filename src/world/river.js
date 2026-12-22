@@ -17,7 +17,7 @@ import { withLocalUuids } from './localuuids.js';
 import {
   addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps,
 } from './riverdress.js';
-import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
+import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js'; import { addFarView } from './riverfar.js'; // the far ridges and clouds (a beauty pass)
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
@@ -789,8 +789,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     skyDusk: { top: 0x283652, horizon: 0x6a6478 },
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
-    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
-      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
+    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, scene?: THREE.Scene, tier?: { name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null }} */ ctx) => {
+      const marsh = addFarView(createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), ctx);
       return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },
   };
