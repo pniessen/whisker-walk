@@ -152,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(43800); // (was 40000: the rock-and-bark pass and the ground beauty pass of 2026-12-22 together measure 43,397)
+    expect(tris, `triangles ${tris}`).toBeLessThan(45000); // (was 43800 before the landmark-and-walls pass of 2026-12-22, which adds at most 1,500: it measures 44,887; the limit is 1.25 x 40000 = 50,000. Was 40000: the rock-and-bark pass and the ground beauty pass of 2026-12-22 together measure 43,397)
     expect(scene.children.length).toBeLessThan(40);
   });
 });
