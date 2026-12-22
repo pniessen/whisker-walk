@@ -65,6 +65,12 @@ export function strataBody(/** @type {Strata} */ o) {
       const sh = clamp01(0.6 * Math.sin(a) + 0.4 * Math.cos(a)); // the shaded side (the sun is north-west)
       if (kind !== 'cap') {
         if (vn(c * 0.55, 0, seed + 5) > 0.58) p = shade(p, kind === 'face' && !top ? 0.6 : 0.74); // a varnish streak: the same column, down through every layer
+        if (kind === 'face') { // round two: the face is repainted in broad bands: a bleached, dusty column here, a rust-iron stain there, a cooler grey patch where water runs
+          const bl = vn(c * 0.42 + layer * 1.9, layer * 0.8, seed + 11), fe = vn(c * 0.7 + 5, layer * 2.3, seed + 12), gr = vn(c * 0.33, layer * 1.1 + 4, seed + 13);
+          if (bl > 0.45) p = lerp3(p, 0xe6c79e, (bl - 0.45) * (top ? 1.5 : 0.9));
+          if (fe > 0.5) p = lerp3(p, 0x8a3b28, (fe - 0.5) * 1.8);
+          if (gr > 0.62 && !top) p = lerp3(p, 0x7c6a62, (gr - 0.62) * 1.5);
+        }
         const ln = vn(c * 0.5 + layer * 3.1, layer * 1.7, seed + 6);
         if (top && ln > 0.62 && sh < 0.7) p = lerp3(p, h(c, layer, seed + 7) > 0.5 ? 0x9aa282 : 0xcf9a3e, (ln - 0.62) * 3.2 * lichen * 2); // lichen on the lit lips
         if (!top && sh > 0.15) p = lerp3(p, 0x5d6948, moss * sh * (1 - t * 0.5)); // moss under the lips on the shaded side

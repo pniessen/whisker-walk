@@ -4,7 +4,7 @@ import { ST } from './wattlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
 import { createWattleLife } from './wattlelife.js';
-import { addBark } from './wattlebark.js';
+import { addBark } from './wattlebark.js'; import { addWalls } from './wattlewalls.js';
 import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
 import { paintWattleGround, withWattleGround } from './wattleground.js'; // the painted red earth (the nature kit's ground) and its ironstone stones
@@ -31,5 +31,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return withWattleGround(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx, painted.get(ctx.scene) ?? null); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
+  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return withWattleGround(addWalls(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx), ctx, painted.get(ctx.scene) ?? null); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none) and the stone and walls (wattlewalls.js)
 });
