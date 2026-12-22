@@ -700,7 +700,7 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
     expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
     expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
-    expect(a.scene.children.length).toBe(a.base + 9); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh), the light and colour pass's decal mesh and the ground's stones and tufts (one merged mesh: granitegroundkit.js)
+    expect(a.scene.children.length).toBe(a.base + 10); // the nature corners (one group: granitecorners.js), the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh), the light and colour pass's decal mesh and the ground's stones and tufts (one merged mesh: granitegroundkit.js)
     expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
   });
   it('is hidden at dusk, and LITE or bare draws none', () => {
@@ -725,10 +725,10 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
   it('draws the cast, the gadgets, the raft and the glow in under 52 meshes and 16,110 triangles (bundle 20 added the light pass and the smooth coat together: measured 14,669 and 50 meshes; the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
-    for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing' && c.name !== 'granite:undergrowth:meadow')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
+    for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing' && c.name !== 'granite:undergrowth:meadow' && c.name !== 'granite:corners')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
     expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(16110); // bundle 22: the first view on top measures 15,950 and 51 meshes, plus 1% (HQ's rule); bundle 20 (2026-12-22): the light and colour decal and Bramwell's smooth coat and tufts together, measured 14,669 and 50 meshes, plus 1% (HQ's rule for passes added together); the whole frame stays under 40,000
     expect(meshes).toBeLessThan(46 + 6); // plus the light and colour pass's one decal mesh and the first view's one mesh
-    expect(scene.children.length).toBe(base + 9); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing and the undergrowth meadow
+    expect(scene.children.length).toBe(base + 10); // the nature corners (one group), the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing and the undergrowth meadow
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
     const { scene, life, base } = makeLife({ dusk: true });
@@ -1471,5 +1471,72 @@ describe('Granite Valley: the undergrowth (beauty pass, 2026-12-22): three drift
     expect(readSource('src/world/granitestagelife.js')).toMatch(/granitegrowth\.js/);
     expect(readSource('src/world/granite.js')).not.toMatch(/granitegrowth/);
     expect(readSource('src/world/granitegrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+describe('Granite Valley beauty pass (2026-12-22): nature corners (a log, a stone, a stump, a pine\'s foot; granitecorners.js)', async () => {
+  const NC = await import('../src/world/granitecorners.js');
+  const cornersOf = (tier, reduced = false) => NC.makeGraniteCorners({ tier, reducedMotion: reduced });
+  const shapesOf = (c) => c.object.children.find((m) => m.name === 'granite:corners-shapes');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  const lifeOf = (tier) => { const scene = new THREE.Scene(); const a = build(scene); const base = scene.children.length; const life = a.life({ scene, ground: a.ground, reducedMotion: false, dusk: false, player: null, doc: null, tier }); return { scene, life, base }; };
+  const verts = (m) => { const p = m.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  it('draws the same shapes in the same places every time, every vertex inside the bounds, off the paths, the river, the pool, the colliders and the job spots, and nothing over a paw\'s reach', () => {
+    const a = cornersOf('high'), b = cornersOf('high');
+    expect(JSON.stringify([...shapesOf(a).geometry.attributes.position.array])).toBe(JSON.stringify([...shapesOf(b).geometry.attributes.position.array]));
+    const spots = [...P.GRANITE_POIS, ...P.HOP_OFF, ...Object.values(P.GADGET_SOLIDS)];
+    let top = 0;
+    for (const [x, y, z] of verts(shapesOf(a))) {
+      top = Math.max(top, y);
+      expect(inside(x, z, 1)).toBe(true);
+      expect(P.pathGap(x, z), `path at ${x.toFixed(2)},${z.toFixed(2)}`).toBeGreaterThan(0.3);
+      expect(P.riverGap(x, z)).toBeGreaterThan(0.1);
+      expect(Math.hypot(x - P.POOL.x, z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      expect(G.y(x, z)).toBeLessThan(0.01);
+      if (y > 0.1) for (const c of colliders) expect(Math.hypot(x - c.x, z - c.z), `collider ${c.x},${c.z}`).toBeGreaterThan(c.r); // only the moss at a pine's foot (under 10 cm) touches a trunk
+      for (const p of spots) expect(Math.hypot(x - p.x, z - p.z)).toBeGreaterThan(1.5);
+    }
+    expect(top).toBeLessThan(0.4);
+    for (const c of NC.GRANITE_CORNERS) {
+      expect(NC.cornerFerns(c).length).toBe(c.ferns.length);
+      for (const f of NC.cornerFerns(c)) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.5); expect(f.scale).toBeLessThanOrEqual(1); expect(P.riverGap(f.x, f.z)).toBeGreaterThan(0.5); }
+    }
+    a.dispose(); b.dispose();
+  });
+  it('is one merged mesh and one instanced fern mesh (two draws) of at most 2,500 triangles in all, four corners, not casting, on HIGH', () => {
+    const c = cornersOf('high');
+    expect(NC.GRANITE_CORNERS).toHaveLength(4);
+    expect(c.stats.corners).toBe(4);
+    const meshes = []; c.object.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(meshes).toHaveLength(2);
+    for (const m of meshes) expect(m.castShadow).toBeFalsy();
+    expect(trisOf(c.object), `corner triangles ${trisOf(c.object)} ${JSON.stringify(NC.cornerTriangles())}`).toBeLessThanOrEqual(2500);
+    for (const [id, n] of Object.entries(NC.cornerTriangles())) expect(n, id).toBeGreaterThan(150);
+    c.dispose();
+  });
+  it('draws the corners that fit in half the triangles on LOW (at most half) and none on LITE; reduced motion holds the ferns still; dispose puts the scene back', () => {
+    const hi = trisOf(cornersOf('high').object), lo = cornersOf('low'), lite = cornersOf('lite');
+    expect(trisOf(lo.object)).toBeLessThanOrEqual(hi / 2);
+    expect(NC.cornersFor('low').length).toBeGreaterThan(0);
+    expect(NC.cornersFor('low')).toContain('log'); // the arrival's corners stay
+    expect(trisOf(lite.object)).toBe(0);
+    lite.update(3, { x: 0, z: 0 }); lite.dispose();
+    const still = cornersOf('high', true), uni = still.object.children[1].children[0].material.userData.plantUniforms;
+    still.update(1, { x: -30, z: 20 }); const t1 = uni.uTime.value;
+    still.update(80, { x: -31, z: 20 }); expect(uni.uTime.value).toBe(t1);
+    const live = cornersOf('high', false), u2 = live.object.children[1].children[0].material.userData.plantUniforms;
+    live.update(1); live.update(9); expect(u2.uTime.value).toBe(9);
+    for (const c of [lo, still, live]) c.dispose();
+  });
+  it('is added to the life as one group, gone on LITE, and taken away on dispose; the file is only in the stage and draws no random number', () => {
+    const hi = lifeOf(null), lite = lifeOf({ bare: true, rung: 7 });
+    expect(hi.scene.getObjectByName('granite:corners')).toBeTruthy();
+    expect(lite.scene.getObjectByName('granite:corners').children.length).toBe(0);
+    hi.life.update(1 / 30, 0, { x: -30, z: 20 }, null, null);
+    hi.life.dispose(); lite.life.dispose();
+    expect(hi.scene.getObjectByName('granite:corners')).toBeUndefined();
+    expect(readSource('src/world/granitestagelife.js')).toMatch(/granitecorners\.js/);
+    expect(readSource('src/world/granite.js')).not.toMatch(/granitecorners/);
+    expect(readSource('src/world/granitecorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|yosemite|el capitan|half dome|national park/i);
   });
 });
