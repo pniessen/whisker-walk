@@ -524,3 +524,77 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: the first view (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const viewOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const named = (root, n) => { let c = 0; root.traverse((o) => { if (o.name === n) c++; }); return c; };
+  it('is the same every time, and holds the same frame under reduced motion', async () => {
+    const F = await import('../src/world/windislefirstview.js');
+    const a = F.firstViewGeometry('high'), b = F.firstViewGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(F.tuftSpots()).toEqual(F.tuftSpots());
+    const x = await viewOf(null, true);
+    const before = Array.from(x.life.firstview.geometry.attributes.position.array).join();
+    const tuftBefore = Array.from(x.life.tufts.object.children[0].instanceMatrix.array).join();
+    for (let i = 0; i < 20; i++) x.life.update(0.1, i, { x: 0, z: 30 }, null, null);
+    expect(Array.from(x.life.firstview.geometry.attributes.position.array).join()).toBe(before);
+    expect(Array.from(x.life.tufts.object.children[0].instanceMatrix.array).join()).toBe(tuftBefore);
+    x.life.dispose();
+  });
+  it('stays inside its zone (the strand round the cove, the hut, the loop first legs) and off the paths, the water, the deck and the trunks', async () => {
+    const F = await import('../src/world/windislefirstview.js');
+    const g = F.firstViewGeometry('high'), p = g.attributes.position, C = P.COVE_WATER, trees = P.trees();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(y, 'a stone is sunk a hand into the ground at most').toBeGreaterThanOrEqual(-0.1);
+      expect(y, 'every stone is a prop under 0.3 m').toBeLessThanOrEqual(Math.max(G.y(x, z), P.hillHeight(Math.hypot(x - P.HILL.x, z - P.HILL.z))) + 0.5); // under 0.3 m on flat ground; the slack is the hill's slope across a stone
+      const strand = Math.hypot(x - C.cx, z - C.cz) <= 7.2, hut = Math.abs(x - P.HUT.x) <= 4 && Math.abs(z - P.HUT.z) <= 6, loop = P.pathGap(x, z) <= 3.2 && x > 0 && z > -8;
+      expect(strand || hut || loop, `${x},${z}`).toBe(true);
+    }
+    for (const s of [...F.pathStones(), ...F.shoreStones(), ...F.flagstones()]) {
+      expect(P.inWater(s.x, s.z), 'on dry land').toBe(false);
+      expect(P.pathGap(s.x, s.z), 'off the paths').toBeGreaterThan(0);
+      expect(trees.every((t) => Math.hypot(s.x - t.x, s.z - t.z) > 0.4 * t.s + 0.2)).toBe(true);
+      expect(Math.abs(s.x - P.HUT.x) < P.HUT.w / 2 && Math.abs(s.z - P.HUT.z) < P.HUT.d / 2, 'not inside the hut').toBe(false);
+    }
+    for (const t of F.tuftSpots()) {
+      expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.5);
+      expect(P.inWater(t.x, t.z) || P.inSea(t.x, t.z)).toBe(false);
+      expect(rocks.every((r) => Math.hypot(t.x - r.x, t.z - r.z) > r.r)).toBe(true);
+    }
+  });
+  it('is two draws (the stones and strand, the grass), capped in triangles, LOW at most half, LITE none, no light, no new collider', async () => {
+    const F = await import('../src/world/windislefirstview.js');
+    const hi = F.firstViewGeometry('high'), lo = F.firstViewGeometry('low');
+    expect(tris(hi)).toBeLessThanOrEqual(2000);
+    expect(tris(hi)).toBeGreaterThan(500);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(tris(F.firstViewGeometry('lite'))).toBe(0);
+    expect(F.tuftSpots().length).toBeLessThanOrEqual(12);
+    expect(F.tuftSpots().length).toBeGreaterThan(5);
+    const H = await viewOf(null), L = await viewOf({ name: 'low' }), N = await viewOf({ bare: true });
+    expect(named(H.s, 'windisle:firstview')).toBe(1);
+    expect(H.life.tufts.object.children.length, 'one instanced draw').toBe(1);
+    expect(named(L.s, 'windisle:firstview')).toBe(1);
+    expect(named(N.s, 'windisle:firstview')).toBe(0);
+    expect(N.life.firstview).toBeUndefined();
+    expect(H.life.tufts.stats.count).toBeLessThanOrEqual(12);
+    expect(L.life.tufts.stats.count).toBeLessThanOrEqual(H.life.tufts.stats.count / 2 + 1);
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.life.firstview.castShadow).toBe(false);
+    expect(H.a.colliders).toEqual(rocks);
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('merges the rim into one mesh (two draws fewer than before) and draws no random number and no clock', async () => {
+    const H = await viewOf(null);
+    expect(named(H.s, 'windisle:rim')).toBe(1);
+    expect(named(H.s, 'windisle:rimtop') + named(H.s, 'windisle:rimside') + named(H.s, 'windisle:rimrock')).toBe(0);
+    H.life.dispose();
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislefirstview.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});

@@ -7,7 +7,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
 import { addRockBark } from './windislerock.js';
-import { addBirdsAndInsects as addBirds } from './windislebirds.js';
+import { addBirdsAndInsects as addBirds } from './windislebirds.js'; import { addFirstView } from './windislefirstview.js';
 
 const WOOD = 0x9a7650, WOOD_DARK = 0x6b4a2e, PLANK = 0xb08a5a;
 const put = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, jit = 0) => kit.put(key, M.paint, K.paint(g, hex, jit));
@@ -104,5 +104,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js), plus the kit's birds and insects (windislebirds.js)
+  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addFirstView(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), // the life, plus the rock and bark (windislerock.js), the kit's birds and insects (windislebirds.js) and the first view's shore, stones and grass (windislefirstview.js)
 });
