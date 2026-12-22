@@ -15,6 +15,7 @@ import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
+import { tinytownOn } from './tinytownflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -76,8 +77,9 @@ export const MAPLANDS = Object.freeze({
       [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
       [2500, 300], // Gull Crater Isle slot (was spare 2, an island slot: a windswept crater isle out in the East Sea)
       [2150, 760], // The Zinc Quays (Paris) slot: a free position in the East Sea (both spares were taken; the atlas land is virtual, so the World Tour stop gets its own sea slot), south of Night Market's, 390 from it and 440 from the Reef, clear of every claimed slot
+      [2350, 560], // Tiny Town's: a free position in the East Sea (both spares were taken; a toy train table on its own island fits the quiet sea), 283 from The Zinc Quays' slot, 300 from Gull Crater Isle's, 350 from Night Market's, clear of every claimed slot; checked origin/main and every open map-step PR (#2233 and #2243 claim Wilds slots only), none claims it
     ],
-    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : []), ...(parisOn() ? ['paris'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
+    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : []), ...(parisOn() ? ['paris'] : []), ...(tinytownOn() ? ['tinytown'] : [])], // Tiny Town takes the fourth, its own sea slot (?tinytown=1); Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',

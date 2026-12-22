@@ -68,6 +68,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { tinytownOn } from './tinytownflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
@@ -264,6 +265,8 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(lakefenOn() ? { lakefen: [
     end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' }),
     ...(nightmarketOn() ? [end({ id: 'lakefen-nightmarket', gateway: 'lakefen-nightmarket', x: 33, z: -4, faces: 'east', to: 'nightmarket', twin: 'nightmarket-lakefen', look: 'signpost', sign: true })] : []),
+    // Tiny Town (the map step; only with ?tinytown=1): Lake and Fen's east edge (bounds x 38) too, between Night Market's signpost (z -4) and Gull Crater Isle's (z 18), 11 m from each, a signpost with its painted name board; the causeway runs out east over the East Sea to the toy table.
+    ...(tinytownOn() ? [end({ id: 'lakefen-tinytown', gateway: 'lakefen-tinytown', x: 35.5, z: 7, faces: 'east', to: 'tinytown', twin: 'tinytown-lakefen', look: 'signpost', sign: true })] : []),
     ...(windisleOn() ? [end({ id: 'lakefen-windisle', gateway: 'lakefen-windisle', x: 36, z: 18, faces: 'east', to: 'windisle', twin: 'windisle-lakefen', look: 'signpost', sign: true })] : []),
   ] } : {}),
   ...(windisleOn() && lakefenOn() ? { windisle: [end({ id: 'windisle-lakefen', gateway: 'lakefen-windisle', x: 2, z: 31.1, faces: 'south', to: 'lakefen', twin: 'lakefen-windisle', look: 'signpost' })] } : {}),
@@ -298,6 +301,8 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(cenoteOn() ? { cenote: [end({ id: 'cenote-seaside', gateway: 'seaside-cenote', x: -4, z: 27, faces: 'south', to: 'seaside', twin: 'seaside-cenote', look: 'signpost' })] } : {}),
   // Lavender Valley's own way back (the map step): the valley floor's east edge (bounds x 50), on open grass 7 m from the cart track, facing east; she lands 3.6 m in at (43.9, 30), facing west, the valley ahead (the spawn is (44, 40)).
   ...(lavenderOn() ? { lavender: [end({ id: 'lavender-granite', gateway: 'granite-lavender', x: 47.5, z: 30, faces: 'east', to: 'granite', twin: 'granite-lavender', look: 'signpost' })] } : {}),
+  // Tiny Town's own way back (the map step): the table's west edge (bounds x -32) 6 m north of the Depot's spine, a signpost on the felt; she lands 3.6 m in, facing east down the table.
+  ...(tinytownOn() ? { tinytown: [end({ id: 'tinytown-lakefen', gateway: 'lakefen-tinytown', x: -29.5, z: 0, faces: 'west', to: 'lakefen', twin: 'lakefen-tinytown', look: 'signpost' })] } : {}),
   ...(auroraOn() ? { aurora: [end({ id: 'aurora-snowville', gateway: 'snowville-aurora', x: -5, z: 29.5, faces: 'south', to: 'snowville', twin: 'snowville-aurora', look: 'signpost' })] } : {}),
   // Night Market (the map step; only with ?nightmarket=1): Lake and Fen's east edge (bounds x 38), on open ground, a signpost with its painted name board; the market's own way back is on its south edge beside the gate lane
   // (bounds z 30): she lands 3.6 m in at (8, 25.4), facing north, the lane ahead.

@@ -32,6 +32,7 @@ export const PLACE_VIEWS = {
   chimneyvale: '-12,2.4,8,-2,5.5,-22|thin:0.3',
   skyreach: '14,9,26,20,0,-2',
   granite: '-50,6,30,12,12,-30|thin:0.3',
+  tinytown: '-10,7,20,6,0,-4|thin:0.3', // the toy table from the south-west: the felt, the tunnel hill and the train loop
 };
 
 /** @param {{ x: number, z: number } | undefined} spawn */
