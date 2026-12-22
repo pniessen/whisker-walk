@@ -21,14 +21,14 @@ export const DIGBY = Object.freeze({ x: TENT.x - 2.7, z: TENT.z + 1.6, yaw: -1.6
 const HEAD_Y = 0.92, FOOT_NEAR = 14;
 const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, audio?: { landThump?: () => void } | null }} Ctx */
+/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, audio?: { landThump?: () => void } | null, rock?: import('./bonebrookwalls.js').Rock }} Ctx */
 export function createBonebrookLife(/** @type {Ctx} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const group = new THREE.Group();
   group.name = 'bonebrook:life';
   scene.add(group);
   const stones = createGroundStones({ scene: group, tier: ctx.tier }); // the loose stones and tufts on the ground (bonebrookstones.js; null on a LITE tier)
-  const walls = createWallDetail({ scene, parent: group, tier: ctx.tier }); // the cliff's shelves and scree and the skeleton's matrix and extra bones (bonebrookwalls.js; null on a LITE tier)
+  const walls = createWallDetail({ scene, parent: group, tier: ctx.tier, rock: ctx.rock }); // the cliff's shelves and scree and the skeleton's matrix and extra bones (bonebrookwalls.js; null on a LITE tier)
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   /** @template {THREE.Mesh} M @param {M} m @param {string} name */
   const flag = (m, name) => { m.name = name; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.userData.noMerge = true; m.userData.noCast = true; m.userData.noContactShadow = true; return m; };

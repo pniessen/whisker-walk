@@ -830,12 +830,12 @@ describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
   });
 });
 
-const W = await import('../src/world/bonebrookwalls.js');
+const W = await import('../src/world/bonebrookwalls.js'), RK = await import('../src/world/bonebrookrock.js');
 describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
   const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };
   it('plans full-width rock layers, a scree apron, fallen blocks, matrix and bones that are seeded, on the cliffs, off the paths, clear of the skeleton and capped', () => {
-    const plan = W.wallPlan();
-    expect(W.wallPlan()).toEqual(plan);
+    const plan = W.wallPlan(RK);
+    expect(W.wallPlan(RK)).toEqual(plan);
     expect(W.boneExtras()).toEqual(W.boneExtras());
     expect(plan.layers.length).toBeGreaterThan(60); expect(plan.apron.length).toBeGreaterThan(20); expect(plan.blocks.length).toBeGreaterThan(5); expect(plan.lumps).toHaveLength(7);
     for (const l of plan.layers) for (const n of [l.a, l.b]) {

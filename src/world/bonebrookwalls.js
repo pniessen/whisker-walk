@@ -13,7 +13,8 @@ import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { groundShare } from './bonebrookstones.js';
-import { rockPlan, digFade, rockGrain } from './bonebrookrock.js';
+// The rock pass's own plan and grain, handed in by the stage (bonebrookstageb.js) so this file does not pull the rock module into the place story's download. */
+/** @typedef {{ rockPlan: (low?: boolean) => import('./bonebrookrock.js').WallSkin[], digFade: (x: number, y: number) => number, rockGrain: () => THREE.Texture | null }} Rock */
 
 export const WALL_DETAIL = Object.freeze({ maxTris: 2400, tall: Object.freeze(['dig', 'north']) });
 const BONE = P.LOOK.bone;
@@ -37,7 +38,7 @@ const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {num
 const sn = (/** @type {number} */ x, /** @type {number} */ seed) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash01(i, seed, 5) * (1 - u) + hash01(i + 1, seed, 5) * u; };
 
 /** How far out the rock pass's own skin stands at height `y`, `s` along the wall (its rows are read straight, so a layer can hug it). */
-function skinOut(/** @type {ReturnType<typeof rockPlan>[number]} */ skin, /** @type {number} */ s, /** @type {number} */ y) {
+function skinOut(/** @type {import('./bonebrookrock.js').WallSkin} */ skin, /** @type {number} */ s, /** @type {number} */ y) {
   const q = skin.samples, at = (/** @type {typeof q[number]} */ smp) => {
     const r = smp.rows;
     if (y <= r[0].y) return r[0].t;
@@ -49,13 +50,13 @@ function skinOut(/** @type {ReturnType<typeof rockPlan>[number]} */ skin, /** @t
   return at(q[q.length - 1]);
 }
 /** The height of the skin's top at `s`. */
-const skinTop = (/** @type {ReturnType<typeof rockPlan>[number]} */ skin, /** @type {number} */ s) => { const q = skin.samples; let b = q[0]; for (const m of q) if (Math.abs(m.s - s) < Math.abs(b.s - s)) b = m; return b.h; };
+const skinTop = (/** @type {import('./bonebrookrock.js').WallSkin} */ skin, /** @type {number} */ s) => { const q = skin.samples; let b = q[0]; for (const m of q) if (Math.abs(m.s - s) < Math.abs(b.s - s)) b = m; return b.h; };
 
 /** Every layer, apron stretch, fallen block and matrix lump as plain data: the same lists every time. */
-export function wallPlan() {
+export function wallPlan(/** @type {Rock | undefined} */ rock) {
   const layers = /** @type {Layer[]} */ ([]), apron = /** @type {Apron[]} */ ([]), blocks = /** @type {Block[]} */ ([]);
-  const skins = rockPlan(false);
-  P.WALLS.forEach((w, wi) => {
+  const skins = rock ? rock.rockPlan(false) : [], dig = rock ? rock.digFade : () => 1;
+  if (rock) P.WALLS.forEach((w, wi) => {
     const sp = SPEC[w.id];
     if (!sp) return;
     const skin = skins[wi], len = skin.len, nodes = Math.max(2, Math.round(len / sp.gap));
@@ -69,7 +70,7 @@ export function wallPlan() {
       const x = skin.x1 + skin.ax * s, z = skin.z1 + skin.az * s, top = skinTop(skin, s) * 0.94, ends = smooth(0, 1.6, s) * smooth(0, 1.6, len - s);
       const Y = cum.map((c, k) => (k === 0 ? 0.35 : k === sp.beds ? top : 0.35 + (top - 0.35) * c + (sn(s * 0.17, 100 + k + wi * 9) - 0.5) * 0.5));
       col.push(Y.slice(0, -1).map((yb, k) => {
-        const yt = Y[k + 1], fade = w.id === 'dig' ? digFade(x, (yb + yt) / 2) : 1;
+        const yt = Y[k + 1], fade = w.id === 'dig' ? dig(x, (yb + yt) / 2) : 1;
         let r = sp.out * hard[k] * (0.45 + 0.9 * sn(s * 0.2 + k * 9, 110 + wi)) * fade * ends;
         if (r < 0.1) r = 0; // (worn right back to the face)
         const tb = skinOut(skin, s, yb + 0.02) + 0.04, tl = skinOut(skin, s, yt - 0.02) + 0.04;
@@ -233,25 +234,25 @@ function grainUv(/** @type {THREE.BufferGeometry} */ g) {
 }
 
 /** How much of the wall detail the tier gets, as a pure count over the plan (a test reads it). */
-export function wallCounts(/** @type {Parameters<typeof groundShare>[0]} */ tier) {
+export function wallCounts(/** @type {Parameters<typeof groundShare>[0]} */ tier, /** @type {Rock | undefined} */ rock) {
   const share = groundShare(tier);
   if (share === 0) return { layers: 0, apron: 0, blocks: 0, lumps: 0, bones: 0 };
-  const plan = wallPlan(), keep = (/** @type {{ g: number }} */ s) => share === 1 || s.g % 2 === 0;
+  const plan = wallPlan(rock), keep = (/** @type {{ g: number }} */ s) => share === 1 || s.g % 2 === 0;
   return { layers: plan.layers.filter(keep).length, apron: plan.apron.filter(keep).length, blocks: plan.blocks.filter(keep).length, lumps: plan.lumps.length, bones: boneExtras().filter(keep).length };
 }
 
 /** The rock and the bone as two meshes in `scene` (null on a LITE tier, which keeps stage b's plain patches). */
-export function createWallDetail(/** @type {{ scene: THREE.Scene, parent?: THREE.Object3D, tier?: Parameters<typeof groundShare>[0] }} */ ctx) {
+export function createWallDetail(/** @type {{ scene: THREE.Scene, parent?: THREE.Object3D, tier?: Parameters<typeof groundShare>[0], rock?: Rock }} */ ctx) {
   const share = groundShare(ctx.tier);
   if (share === 0) return null;
   const keep = (/** @type {{ g: number }} */ s) => share === 1 || s.g % 2 === 0;
-  const plan = wallPlan();
+  const plan = wallPlan(ctx.rock);
   const rockParts = [layersGeo(plan.layers.filter(keep)), apronGeo(plan.apron.filter(keep)), ...plan.blocks.filter(keep).map(blockGeo), ...plan.lumps.map(lumpGeo)];
   const boneParts = boneExtras().filter(keep).map(boneGeo);
   const rockGeo = mergeGeometries(rockParts) ?? new THREE.BufferGeometry(), boneGeoAll = mergeGeometries(boneParts) ?? new THREE.BufferGeometry();
   for (const p of [...rockParts, ...boneParts]) p.dispose();
   grainUv(rockGeo);
-  const rockMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, map: rockGrain() }), boneMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.8 });
+  const rockMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, map: ctx.rock?.rockGrain() }), boneMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.8 });
   const rock = new THREE.Mesh(rockGeo, rockMat), bones = new THREE.Mesh(boneGeoAll, boneMat);
   rock.name = 'bonebrook:wall-detail'; bones.name = 'bonebrook:bone-detail';
   for (const m of [rock, bones]) {
