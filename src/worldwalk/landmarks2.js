@@ -310,6 +310,26 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
+  lavender(k) { // Lavender Valley: terraces of purple lavender rows climbing a pale hillside, a stone farmhouse with blue shutters, a drying barn and a stone bridge over the dry stream
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xb9c47e, 20);
+    for (let i = 0; i < 3; i++) k.box(x, y + 0.25 + i * 0.5, z + 2.6 - i * 2.1, 8.4 - i * 0.8, 0.5, 1.9, 0xc9c1a8); // (three dry-stone terraces, stepping up)
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) k.box(x - 3 + j * 1.9, y + 0.62 + i * 0.5, z + 2.6 - i * 2.1, 0.8, 0.3, 1.5, j % 2 ? 0x8a6fc0 : 0x9d82d4); // (the lavender rows)
+    k.box(x + 2.4, y + 2.1, z - 2.4, 2.0, 1.2, 1.5, 0xe9dcc2); k.box(x + 2.4, y + 2.85, z - 2.4, 2.3, 0.3, 1.8, 0xb5694a); k.box(x + 1.4, y + 2.1, z - 1.65, 0.3, 0.7, 0.06, 0x4a7ab8); // (the farmhouse, its roof and a blue shutter)
+    k.box(x - 2.8, y + 2.1, z - 2.6, 1.8, 1.1, 1.3, 0xb89a6c); k.box(x - 2.8, y + 2.8, z - 2.6, 2.1, 0.25, 1.6, 0x7a5a42); // (the drying barn)
+    k.box(x + 0.1, y + 0.4, z + 0.5, 1.0, 0.18, 2.6, 0xd6cdb4); // (the stone bridge)
+    k.ball(x + 3.7, y + 0.9, z + 2.3, 0.8, 0x6f8a4a, 3, 6, 1.2); k.box(x + 3.7, y + 0.35, z + 2.3, 0.14, 0.7, 0.14, 0x6a5238); // (an olive tree)
+  },
+  hillpath(k) { // The Long Hill: a green hill with a packed-earth path climbing it, two plain red post-and-beam gates, a small tea house at the foot, cedars and a bamboo clump
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9cc27a, 20);
+    k.cone(x + 0.4, y + 1.6, z - 1.2, 3.8, 3.4, 0x7fae62, 10); // (the hill)
+    k.box(x + 0.4, y + 0.1, z + 3.0, 1.0, 0.1, 2.6, 0xc9ab7a); k.box(x - 0.4, y + 1.3, z + 0.6, 0.9, 0.1, 2.4, 0xc9ab7a, 0.5); k.box(x + 0.5, y + 2.7, z - 1.4, 0.8, 0.1, 2.0, 0xc9ab7a, -0.4); // (the path's three legs)
+    for (const [gx, gz] of [[0.4, 2.4], [-0.3, 0.2]]) { k.box(gx + x - 0.7, y + 0.8, z + gz, 0.14, 1.6, 0.14, 0xb83a2e); k.box(gx + x + 0.7, y + 0.8, z + gz, 0.14, 1.6, 0.14, 0xb83a2e); k.box(gx + x, y + 1.62, z + gz, 1.7, 0.14, 0.16, 0xb83a2e); } // (two plain red gates)
+    k.box(x - 3.0, y + 0.6, z + 2.6, 1.6, 1.2, 1.2, 0xd8bf94); k.box(x - 3.0, y + 1.35, z + 2.6, 1.9, 0.3, 1.5, 0x6a4a3a); // (the tea house)
+    k.cone(x + 3.0, y + 1.0, z + 1.4, 0.7, 2.2, 0x3f7a4a, 6); k.cone(x + 3.6, y + 0.9, z - 0.6, 0.6, 1.9, 0x3f7a4a, 6); // (cedars)
+    for (let i = 0; i < 4; i++) k.box(x - 3.2 + i * 0.25, y + 0.9, z - 1.8 + (i % 2) * 0.3, 0.07, 1.8, 0.07, 0x8fbf5a); // (bamboo)
+  },
   windisle(k) { // Gull Crater Isle: a green oval island round a crater lake, a windy hill with a pennant, a landing jetty with a boat hut and a few gulls
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0x9ccf7a, 20);
@@ -318,6 +338,17 @@ export const BOARD_LANDMARKS = {
     k.box(x + 0.4, y + 0.3, z + 3.6, 0.7, 0.2, 2.4, 0x9a7a52); // (the jetty)
     k.box(x + 2.8, y + 0.7, z + 2.2, 1.6, 1.2, 1.2, 0xc9a77a); k.box(x + 2.8, y + 1.45, z + 2.2, 1.9, 0.3, 1.5, 0x8a4a3a); // (the boat hut)
     for (let i = 0; i < 3; i++) k.ball(x + 1.4 + i * 0.5, y + 0.3, z - 3.2 + (i % 2) * 0.5, 0.25, 0xf4f4f0, 3, 6, 1.4); // (gulls)
+  },
+  paris(k) { // The Zinc Quays (Paris): a cream stone quay on a green river, a mansard block with a grey zinc roof, a little iron footbridge with a lamp, a striped cafe awning, a booksellers' box and a far iron tower in haze
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xc9c0a8, 20);
+    k.box(x, y + 0.08, z + 2.6, 10, 0.1, 3.4, 0x6f9e8c); // (the river along the front)
+    k.box(x - 2.2, y + 1.3, z - 1.8, 3.6, 2.6, 2.4, 0xf0e6cf); k.box(x - 2.2, y + 2.9, z - 1.8, 4.0, 0.7, 2.8, 0x7d8896); // (the mansard block and its zinc roof)
+    for (let i = 0; i < 3; i++) k.box(x - 3.4 + i * 1.2, y + 1.5, z - 0.55, 0.45, 0.8, 0.06, 0x5a6a7a); // (tall windows)
+    k.box(x + 2.4, y + 0.3, z + 0.3, 3.6, 0.14, 0.9, 0x8a8478); k.box(x + 0.7, y + 0.7, z + 0.3, 0.1, 0.9, 0.1, 0x3a3a3a); k.ball(x + 0.7, y + 1.25, z + 0.3, 0.2, 0xf6d98a, 3, 6); // (the footbridge and a lamp)
+    k.box(x + 2.8, y + 0.7, z - 1.4, 1.5, 0.14, 1.0, 0xe9604a); k.box(x + 2.8, y + 0.35, z - 1.4, 1.3, 0.7, 0.8, 0xe9d9b8); // (the cafe awning over a table)
+    k.box(x + 0.4, y + 0.35, z - 0.6, 0.9, 0.5, 0.4, 0x3f5a3f); // (a bookseller's green box)
+    k.cone(x + 4.4, y + 0.3, z - 3.6, 0.9, 6.0, 0xb4bccb, 4); k.box(x + 4.4, y + 3.0, z - 3.6, 1.2, 0.12, 1.2, 0xb4bccb); // (the far tower in haze)
   },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;

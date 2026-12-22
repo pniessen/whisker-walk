@@ -15,6 +15,7 @@ const ATLAS_COORDS = Object.freeze(/** @type {const} */ ({
   polder: { lat: 52.6, lon: 5, name: 'Tulip Polder' },
   clockbend: { lat: 51.5, lon: -0.1, name: 'London' },
   silverleaf: { lat: 48.9, lon: 2.4, name: 'Paris' },
+  paris: { lat: 48.85, lon: 2.35, name: 'Paris' },
   // Placeholder IDs for not-yet-implemented places; real world coordinates
   granitevalley: { lat: 37.9, lon: -120.5, name: 'Yosemite' },
   eastisland: { lat: -27, lon: -109.4, name: 'Easter Island' },

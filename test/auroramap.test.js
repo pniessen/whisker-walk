@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Aurora Ice Bay on the maps: ?aurora=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?aurora=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?aurora=0&fjord=0');
     expect(gw.GATEWAY_ENDS.aurora).toBeUndefined();
     expect((gw.GATEWAY_ENDS.snowville ?? []).map((e) => e.id)).not.toContain('snowville-aurora');
     expect(wm.LAYOUT.aurora).toBeUndefined();
@@ -51,7 +51,7 @@ describe('Aurora Ice Bay on the maps: ?aurora=0 (switched off, nothing changes)'
 
 describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   it('takes the first Cold North slot, clear of every place, with a land colour, an icon, a region and a road from Snowville; open after two Snowville walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?aurora=1&canallock=0');
+    const { wm, CATALOG, regions, icons, lands } = await load('?aurora=1&canallock=0&fjord=0');
     const [x, y] = wm.LAYOUT.aurora;
     expect([x, y]).toEqual(lands.MAPLANDS.coldNorth.slots[0]);
     expect(lands.MAPLANDS.coldNorth.ids).toEqual(['aurora']);
@@ -106,9 +106,9 @@ describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   });
 
   it('with ?alpine=0 Snowville still has the Aurora signpost, and with both on, both', async () => {
-    const off = await load('?aurora=1&alpine=0');
+    const off = await load('?aurora=1&alpine=0&fjord=0');
     expect(off.gw.liveEndsFor('snowville', off.CATALOG).map((e) => e.id)).toEqual(['snowville-aurora']);
-    const both = await load('?aurora=1');
+    const both = await load('?aurora=1&fjord=0');
     expect(both.gw.liveEndsFor('snowville', both.CATALOG).map((e) => e.id).sort()).toEqual(['snowville-alpine', 'snowville-aurora']);
   });
 
