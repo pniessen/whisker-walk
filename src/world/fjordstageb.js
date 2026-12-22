@@ -7,7 +7,7 @@ import * as P from './fjordharbourplan.js';
 import * as K from './hollowkit.js';
 import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
-import { createFjordLife } from './fjordlife.js';
+import { createFjordLife } from './fjordlife.js'; import { createFjordLifeFull } from './fjordbirds.js';
 import { drawGround } from './fjordground.js';
 
 const WOOD = 0x7a5a3a, DECK = 0x8a6a48, SLATE = 0x3d4452, WARM = 0xffd27a, ROCK = P.LOOK.rock, SHADE = P.LOOK.rockShade;
@@ -121,5 +121,5 @@ ST.b = Object.freeze({
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: createFjordLife,
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => createFjordLifeFull(ctx, createFjordLife),
 });

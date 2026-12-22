@@ -191,7 +191,7 @@ describe('Fjord Harbour: the life (slice 2)', () => {
   it('places three rack gulls, two shore gulls, the dipper and the otter in the world, on their plan, and disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the birds-and-insects group (fjordbirds.js)
     expect(life.group.children.map((c) => c.name)).toEqual([...LP.RACK_GULLS.map((_, i) => `fjord:gull:rack:${i}`), ...LP.SHORE_GULLS.map((_, i) => `fjord:gull:shore:${i}`), 'fjord:dipper', 'fjord:otter']);
     const st = life.state();
     expect([st.rackGulls.length, st.shoreGulls.length]).toEqual([LP.LIFE_COUNTS.rackGulls, LP.LIFE_COUNTS.shoreGulls]);
@@ -497,5 +497,49 @@ describe('Fjord Harbour: the ground texture (beauty pass)', () => {
     const at = (x, z) => { const c = [0, 0, 0, 0]; GX.groundColour(x, z, 10, 10, c); return c.slice(0, 3); };
     const meadow = at(8, 30), shore = at(P.halfWidth(10) + 0.4, 10), wall = at(33.5, 0), path = at(0, 50);
     for (const [a, b] of [[meadow, shore], [meadow, wall], [meadow, path]]) expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeGreaterThan(12);
+  });
+});
+
+// ---- beauty pass: birds and insects (src/world/fjordbirds.js, the nature kit's builders) ------------------------------------------------------------------------------------------
+import * as WB from '../src/world/fjordbirds.js';
+
+describe('Fjord Harbour: birds and insects (beauty pass)', () => {
+  const wildOf = (/** @type {object} */ ctx) => { const s = new THREE.Scene(), w = WB.createFjordWild({ scene: s, ...ctx }); return { s, w }; };
+  const meshes = (/** @type {THREE.Object3D} */ o) => { const out = /** @type {THREE.Mesh[]} */ ([]); o.traverse((m) => { if (/** @type {THREE.Mesh} */ (m).isMesh) out.push(/** @type {THREE.Mesh} */ (m)); }); return out; };
+  const snap = (/** @type {ReturnType<typeof WB.createFjordWild>} */ w) => JSON.stringify([...w.birds.birds.map((b) => [b.x, b.y, b.z]), ...w.insects.insects.map((i) => [i.x, i.y, i.z])]);
+  const run = (/** @type {object} */ ctx, steps = 60) => { const { w } = wildOf(ctx); const first = snap(w); for (let i = 0; i < steps; i++) w.update(0.1, { x: 0, z: 46 }); const out = { first, last: snap(w), info: w.info() }; w.dispose(); return out; };
+
+  it('is the same every walk (seeded: same seed, same birds and insects) and draws no random number or clock', () => {
+    expect(run({}, 80)).toEqual(run({}, 80));
+    expect(readSource('src/world/fjordbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps the eider on open water inside its zone, and every flower and home clear of paths, colliders and the water', () => {
+    for (let x = -35; x <= 35; x += 0.5) for (let z = -70; z <= 70; z += 0.5) if (WB.eiderOk(x, z)) { expect(P.inChannel(x, z), `${x},${z}`).toBe(true); expect(z).toBeGreaterThan(28); expect(z).toBeLessThan(40); }
+    expect(WB.eiderOk(WB.WILD.eider.x, WB.WILD.eider.z)).toBe(true);
+    const sites = WB.flowerSites();
+    expect(sites.length).toBe(GR.groundPlan().cushions.length);
+    for (const [x, , z] of sites) { expect(inside(x, z, 1)).toBe(true); expect(P.inChannel(x, z)).toBe(false); expect(WB.wildClear(x, z, 0.2), `${x},${z}`).toBe(true); }
+    expect(sites[0][0]).toBeLessThan(-17); // the bee's one flower is on the west bank, beside the shelf path
+  });
+  it('is under its caps: two kit groups, at most 2 new draw calls and 2,500 triangles; LOW draws about half, LITE none', () => {
+    const hi = run({}, 1), lo = run({ tier: { rung: 4 } }, 1), lite = run({ tier: { bare: true } }, 1);
+    expect(hi.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(hi.info.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.info.triangles).toBeLessThanOrEqual(Math.ceil(hi.info.triangles / 2));
+    expect(lite.info).toEqual({ triangles: 0, drawCalls: 0 });
+    const { w } = wildOf({});
+    expect(meshes(w.birds.object).length + meshes(w.insects.object).length).toBe(2);
+    w.dispose();
+  });
+  it('moves with the clock, holds one still frame under reduced motion, and adds no light, collider or shadow', () => {
+    const moving = run({}, 300), still = run({ reducedMotion: true }, 300);
+    expect(moving.last).not.toBe(moving.first);
+    expect(still.last).toBe(still.first);
+    const { s, w } = wildOf({});
+    const kinds = /** @type {string[]} */ ([]); s.traverse((o) => kinds.push(o.type));
+    expect(kinds.some((k) => /Light/.test(k))).toBe(false);
+    for (const m of [...meshes(w.birds.object), ...meshes(w.insects.object)]) expect([m.castShadow, m.receiveShadow]).toEqual([false, false]);
+    w.dispose();
+    expect(s.children.length).toBe(0);
   });
 });
