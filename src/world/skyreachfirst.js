@@ -18,7 +18,7 @@ import { hash01 } from './hashmath.js';
 
 export const FIRST_CAPS = Object.freeze({ triangles: 1500, drawCalls: 2 });
 const SEED = 53;
-const BLADES = 5;
+const BLADES = 9;
 const CLUMPS = 14; // clumps of three tussocks
 const RING = 8; // stones round the first pad
 export const PATH_HALF = 0.8; // the path is 1.6 m wide
@@ -81,7 +81,7 @@ export function stoneSpots() {
   return out;
 }
 
-/** One tussock: BLADES curved blades fanning out, each a tapering ribbon of 3 segments (5 triangles), dark at the root and gold at the tip. @param {{ x: number, z: number, h: number, yaw: number, n: number }} s */
+/** One tussock: BLADES narrow curved blades from one tight root, each a tapering ribbon (3 triangles), dark at the root and gold at the tip. @param {{ x: number, z: number, h: number, yaw: number, n: number }} s */
 export function tussock(s) {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const rgb = [];
@@ -90,30 +90,30 @@ export function tussock(s) {
   const tip = col(GOLD_TIP[(s.n * 3) % GOLD_TIP.length]);
   const colourAt = (/** @type {number} */ t) => (t < 0.5 ? root.clone().lerp(mid, t / 0.5) : mid.clone().lerp(tip, (t - 0.5) / 0.5));
   for (let b = 0; b < BLADES; b++) {
-    const a = s.yaw + (b / BLADES) * Math.PI * 2 + 0.5 * hash01(s.n, b, SEED + 1);
+    const a = s.yaw + (b / BLADES) * Math.PI * 2 * 1.618 + 0.4 * hash01(s.n, b, SEED + 1); // spread round one root, no two alike
     const dx = Math.cos(a);
     const dz = Math.sin(a);
-    const len = s.h * (0.55 + 0.45 * hash01(s.n, b + 20, SEED)) * (b % 2 ? 0.85 : 1); // the inner blades stand taller
-    const lean = (b % 2 ? 0.9 : 0.5) * (0.7 + 0.6 * hash01(s.n, b + 40, SEED)); // how far the tip arches out, as a share of the length
-    const w0 = 0.05;
+    const up = (b % 3 === 0 ? 0.35 : b % 3 === 1 ? 0.7 : 1) * (0.8 + 0.4 * hash01(s.n, b + 40, SEED)); // 0 stands straight, 1 arches far out
+    const len = s.h * (0.6 + 0.4 * hash01(s.n, b + 20, SEED)) * (1.15 - 0.3 * up); // the upright blades stand tallest
+    const w0 = 0.017; // narrow blades
     const px = -dz;
     const pz = dx;
     const ring = (/** @type {number} */ t) => {
-      const out = 0.05 + lean * len * t * t;
-      return { x: s.x + dx * out, y: len * t * (1 - 0.25 * t), z: s.z + dz * out, w: w0 * (1 - t) ** 0.8, t };
+      const out = 0.015 + up * 0.55 * len * t * t; // all start within 1.5 cm of the root
+      return { x: s.x + dx * out, y: len * t * (1 - 0.3 * up * t), z: s.z + dz * out, w: w0 * (1 - t) ** 0.7, t };
     };
-    const rs = [ring(0), ring(1 / 3), ring(2 / 3)];
+    const rs = [ring(0), ring(0.5)];
     const tp = ring(1);
     /** @param {{ x: number, y: number, z: number }} p @param {number} t */
     const push = (p, t) => { pos.push(p.x, p.y, p.z); const c = colourAt(t); rgb.push(c.r, c.g, c.b); };
     const L = (/** @type {{ x: number, y: number, z: number, w: number }} */ r) => ({ x: r.x - px * r.w, y: r.y, z: r.z - pz * r.w });
     const R = (/** @type {{ x: number, y: number, z: number, w: number }} */ r) => ({ x: r.x + px * r.w, y: r.y, z: r.z + pz * r.w });
-    for (let i = 0; i < 2; i++) { // two quads, then the tip
-      const a0 = rs[i], a1 = rs[i + 1];
+    { // one quad, then the tip
+      const a0 = rs[0], a1 = rs[1];
       push(L(a0), a0.t); push(R(a0), a0.t); push(R(a1), a1.t);
       push(L(a0), a0.t); push(R(a1), a1.t); push(L(a1), a1.t);
     }
-    const last = rs[2];
+    const last = rs[1];
     push(L(last), last.t); push(R(last), last.t); push(tp, 1);
   }
   const g = new THREE.BufferGeometry();

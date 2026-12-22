@@ -41,6 +41,7 @@
   };
   const tier = q.get('tier') ? { name: q.get('tier'), shadows: q.get('tier') !== 'low' && q.get('tier') !== 'lite' } : null;
   const life = area.life({ scene, ground: null, tier, reducedMotion: q.get('still') === '1' });
+  if (q.get('before') === '1') scene.traverse((o) => { if (o.name === 'skyreach:tussocks' || o.name === 'skyreach:pebbles') o.visible = false; }); // the world as main has it
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
