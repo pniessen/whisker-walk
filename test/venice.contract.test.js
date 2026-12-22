@@ -1266,3 +1266,75 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
     life.dispose();
   });
 });
+
+const NC = await import('../src/world/venicecorners.js');
+describe('Venice: nature corners (beauty pass, venicecorners.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const colliders = P.veniceColliders();
+
+  it('builds the same corners every time (plain numbers, no random draw, no clock)', () => {
+    const a = NC.cornerGeometry('high'), b = NC.cornerGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(NC.fernPlacements()).toEqual(NC.fernPlacements());
+    expect(readSource('src/world/venicecorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+  });
+
+  it('stays inside the place, off every path, collider, job spot and find, with its ferns', () => {
+    const special = [...P.VENICE_POIS, ...P.SCENICS, ...P.FINDS, P.LAMP_HOOK, P.PARCEL_PICKUP, ...Object.values(P.PARCEL_GATE), ...P.LAMP_CALM.stones, P.LAMP_CALM.spray, ...P.CAFES];
+    for (const s of NC.SPOTS) {
+      expect(inside(s.x, s.z, 1), s.id).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.id} is off the path`).toBeGreaterThan(0.4);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.id} clear of a collider at ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.3);
+      for (const p of special) expect(Math.hypot(s.x - p.x, s.z - p.z), `${s.id} clear of ${p.x},${p.z}`).toBeGreaterThan(1.4);
+      expect(P.WATERS.some((w) => s.x > w.minX - 0.5 && s.x < w.maxX + 0.5 && s.z > w.minZ - 0.5 && s.z < w.maxZ + 0.5), `${s.id} is on dry ground`).toBe(false);
+    }
+    for (const f of NC.fernPlacements()) {
+      expect(inside(f.x, f.z, 1)).toBe(true);
+      expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.3);
+      for (const c of colliders) expect(Math.hypot(f.x - c.x, f.z - c.z)).toBeGreaterThan(c.r + 0.05);
+    }
+    const g = NC.cornerGeometry('high'), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getY(i), 'nothing floats or towers').toBeGreaterThan(-0.05);
+      expect(p.getY(i)).toBeLessThan(0.7);
+      expect(P.pathGap(p.getX(i), p.getZ(i)), `a vertex at ${p.getX(i).toFixed(2)},${p.getZ(i).toFixed(2)} is off every path`).toBeGreaterThan(-0.05);
+      expect(inside(p.getX(i), p.getZ(i), 1)).toBe(true);
+    }
+  });
+
+  it('keeps counts capped (at most 2,500 triangles with the kit ferns, two draw calls), LOW at most half, LITE none', async () => {
+    const { makeFern } = await import('../src/world/natureplant.js');
+    const fern = (/** @type {'high' | 'low'} */ tier) => { const f = makeFern({ placements: NC.fernPlacements(), seed: 5, tier }); const n = f.stats.count * f.stats.trianglesEach; f.dispose(); return n; };
+    const high = tris(NC.cornerGeometry('high')), low = tris(NC.cornerGeometry('low'));
+    expect(high + fern('high')).toBeLessThanOrEqual(NC.CORNERS.maxTriangles);
+    expect(NC.CORNERS.drawCalls).toBe(2);
+    expect(low).toBeGreaterThan(0);
+    expect(low + fern('low')).toBeLessThanOrEqual((high + fern('high')) / 2);
+    expect(NC.addCorners(new THREE.Scene(), { bare: true })).toBeNull();
+    expect(NC.addCorners(new THREE.Scene(), { rung: 7 })).toBeNull();
+  });
+
+  it('is laid by the life as one non-casting mesh with no light, steady under reduced motion, and goes with the walk', () => {
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const frames = [false, true].map((reducedMotion) => {
+      const scene = new THREE.Scene(), a = build(scene), before = lights(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null }));
+      const mesh = /** @type {THREE.Mesh} */ (named(scene, 'venice:corners')[0]);
+      expect(named(scene, 'venice:corners')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      expect(lights(scene)).toBe(before);
+      const first = Array.from(mesh.geometry.attributes.position.array);
+      life.update(1 / 30, 5, null, null, null);
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(first);
+      life.dispose();
+      expect(named(scene, 'venice:corners')).toEqual([]);
+      return first;
+    });
+    expect(frames[0]).toEqual(frames[1]);
+    const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
+    expect(named(scene, 'venice:corners')).toEqual([]);
+    life.dispose();
+  });
+});

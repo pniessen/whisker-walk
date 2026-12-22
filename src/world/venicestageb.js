@@ -15,7 +15,7 @@ import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
 import { createVeniceBirds } from './venicebirds.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
-import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
+import { addCorners } from './venicecorners.js'; import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
 import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
 
@@ -141,7 +141,7 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
-  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
+  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), corners = addCorners(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier, !!(/** @type {{ reducedMotion?: boolean }} */ (ctx)).reducedMotion); // nature corners: venicecorners.js
   const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
   return {
     ...gondola,
@@ -150,14 +150,14 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
-      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2])); corners?.update(/** @type {number} */ (args[1]), /** @type {{ x: number, z: number } | null} */ (args[2]));
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
       birds.dispose();
       stone?.dispose();
-      landmark?.dispose();
+      landmark?.dispose(); corners?.dispose();
     },
   };
 }
