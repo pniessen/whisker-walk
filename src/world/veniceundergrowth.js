@@ -4,7 +4,7 @@
 // the house fronts and the strip between the promenade and the kerb. Never on a walk, never in a collider, never on a place she is sent to. Seeded (the kit's own hash01 and streams; no clock, no
 // random number); the wind is the kit's, from the walk's own time; reduced motion holds the kit's still frame; LOW draws about half, LITE a few (one tuft in seven). No collider, no light; about
 // 2,400 triangles on HIGH. Part of the lazy stage (venicestageb.js).
-import { makeMeadow } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
 import { free } from './veniceground.js';
 import * as P from './veniceplan.js';
 

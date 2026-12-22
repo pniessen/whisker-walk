@@ -53,6 +53,7 @@
     'close-promenade': [-9, 23.6, E, 0.55, 22], 'close-square': [2, -9, N, 0.6, 25], 'close-quay': [-12, 12.2, E, 0.55, 20],
   };
   const life = area.life({ scene, ground: area.ground });
+  if (new URLSearchParams(location.search).get('off') === '1') for (const m of scene.children.filter((c) => c.name === 'venice:undergrowth')) scene.remove(m);
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
