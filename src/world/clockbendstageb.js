@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 import { bx, flat, cyl, face, railing, STONE, WALL, IRON, RED, GLASS, WOOD } from './clockbenddraw.js';
 import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge } from './clockbendtown.js';
 import { drawRock, rockLevel } from './clockbendrock.js'; import { drawLandmark } from './clockbendlandmark.js'; import { drawLight } from './clockbendlight.js';
-import { drawCrowns, crowned } from './clockbendtrees.js';
+import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawUndergrowth } from './clockbendundergrowth.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
@@ -127,7 +127,7 @@ function drawPark(/** @type {Ink} */ ink, /** @type {Set<string>} */ done) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {unknown} */ reducedMotion) {
     const M = { ...K.hollowMaterials(), glass: litMaterial(0xffffff, { vertexColors: true, transparent: true, opacity: 0.38, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false }) };
     const kit = K.createKit('clockbendb');
     const ink = { kit, M };
@@ -147,7 +147,7 @@ ST.b = Object.freeze({
     drawHall(ink);
     drawTerrace(ink);
     drawHedges(ink);
-    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality);
+    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality); drawUndergrowth(scene, lvl >= 1 ? 'high' : lvl > 0 ? 'low' : 'lite', reducedMotion === true);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
