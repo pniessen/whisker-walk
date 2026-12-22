@@ -160,20 +160,20 @@ export function start(host) {
   // ---- what she is offered --------------------------------------------------------------------------------------------------------------------------------------------------------------------
   function act(/** @type {Pt} */ p) {
     const held = host.holding();
-    const press = (/** @type {string} */ key, /** @type {() => void} */ run) => ({ text: phrase(`himalayantrail.prompt.${key}`), run });
+    const press = (/** @type {string} */ text, /** @type {() => void} */ run) => ({ text, run });
     const pickUp = (/** @type {string} */ id, /** @type {Pt | null} */ spot, /** @type {() => void} */ after) => (!held && spot && dist(p, spot) <= PICK_REACH ? () => { if (host.hold(id)) after(); } : null);
     if (beat === BEAT.FLASK || (beat === BEAT.STOVE && !served)) {
       const run = pickUp('flask', flaskSpot(), take);
-      if (run) return press('flask', run);
+      if (run) return press(phrase('himalayantrail.prompt.flask'), run);
     }
-    if (beat === BEAT.HELLO && dist(p, tufty()) <= HELLO_REACH) return press('hello', greet);
-    if (beat === BEAT.CROSS && isAcross(p)) return press('call', call);
-    if (beat === BEAT.STOVE && !served && held === 'flask' && dist(p, STOVE) <= STOVE_REACH) return press('stove', serve);
+    if (beat === BEAT.HELLO && dist(p, tufty()) <= HELLO_REACH) return press(phrase('himalayantrail.prompt.hello'), greet);
+    if (beat === BEAT.CROSS && isAcross(p)) return press(phrase('himalayantrail.prompt.call'), call);
+    if (beat === BEAT.STOVE && !served && held === 'flask' && dist(p, STOVE) <= STOVE_REACH) return press(phrase('himalayantrail.prompt.stove'), serve);
     if (beat === BEAT.WOOL) {
-      if (held?.startsWith('hank')) return dist(p, WOOL_LINE) <= LINE_REACH ? press('hang', () => hang(held)) : null;
+      if (held?.startsWith('hank')) return dist(p, WOOL_LINE) <= LINE_REACH ? press(phrase('himalayantrail.prompt.hang'), () => hang(held)) : null;
       const near = hankSpots().find((h) => dist(p, h) <= PICK_REACH);
       const run = near ? pickUp(near.id, near, () => say('take', at(near, 0.6), { line: phrase('himalayantrail.story.found') })) : null;
-      if (run) return press('hank', run);
+      if (run) return press(phrase('himalayantrail.prompt.hank'), run);
     }
     return null;
   }
