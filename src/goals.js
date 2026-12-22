@@ -99,5 +99,7 @@ export function createGoals(rng, areaData) {
 export function goalRows(goalsObj, /** @type {readonly object[] | null | undefined} */ world = null) {
   if (!goalsObj) return null;
   const rows = goalsObj.bonus ? [...goalsObj.goals, goalsObj.bonus] : goalsObj.goals;
-  return world?.length ? [...rows, ...world] : rows;
+  const start = /** @type {{ start?: object | null } | null | undefined} */ (world)?.start; // (the world errand waiting to be started, with the way to it: errands/startline.js)
+  const all = world?.length ? [...rows, ...world] : rows;
+  return start ? [...all, start] : all;
 }
