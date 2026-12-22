@@ -76,6 +76,7 @@ export function pole(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {n
     kit.put('pole', M.paint, paint(place(new THREE.CylinderGeometry(0.09, 0.09, h / 4, 6, 1), x, (i + 0.5) * (h / 4), z), i % 2 ? 0xf4ecd8 : 0xc8493a));
   }
   kit.put('pole', M.paint, paint(place(new THREE.SphereGeometry(0.15, 6, 4), x, h + 0.05, z), 0xf0c24a));
+  pennant(kit, M, x, z, h - 0.2); // the flag, streaming east
 }
 
 /** The den of the cub: a dark, squashed mouth standing in the rock foot. */
@@ -83,9 +84,26 @@ export function den(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {nu
   kit.put('den', M.paint, paint(place(new THREE.SphereGeometry(0.85, 8, 6), x, 0.45, z, { sy: 0.9, sz: 0.8 }), 0x1e1610));
 }
 
-/** The gazelle ribbon: a flat strip between the two poles' tops. */
+/** The back of a flat piece: the same points, each triangle turned round and the normals reversed, so cloth shows from both sides. */
+function backOf(/** @type {THREE.BufferGeometry} */ g) {
+  const b = g.clone(), idx = /** @type {THREE.BufferAttribute} */ (b.index), n = b.attributes.normal;
+  for (let i = 0; i < idx.count; i += 3) { const t = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, t); }
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  return b;
+}
+
+/** The gazelle ribbon: a cloth strip hung from the line between the two poles' tops, cut in 40 so the wind can ripple it (seen from both sides). */
 export function ribbon(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x1, /** @type {number} */ x2, /** @type {number} */ z, /** @type {number} */ y) {
-  const g = new THREE.PlaneGeometry(x2 - x1, 0.18);
-  g.rotateX(-Math.PI / 2);
-  kit.put('pole', M.paint, paint(place(g, (x1 + x2) / 2, y, z), 0xe6603c), { noCast: true });
+  const g = new THREE.PlaneGeometry(x2 - x1 - 0.24, 0.3, 40, 1);
+  g.translate(0, -0.15, 0);
+  for (const piece of [g, backOf(g)]) kit.put('pole', M.paint, paint(place(piece, (x1 + x2) / 2, y, z), 0xe6603c), { noCast: true });
+}
+
+/** A pennant streaming east from a pole's side at height `h`: a flag cut in four that narrows to its tip, seen from both sides. */
+export function pennant(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h) {
+  const g = new THREE.PlaneGeometry(1.5, 0.5, 6, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 - 0.7 * (p.getX(i) + 0.5))); // narrows to the tip
+  g.translate(0.8, 0, 0);
+  for (const piece of [g, backOf(g)]) kit.put('pole', M.paint, paint(place(piece, x, h, z), 0xf0c24a), { noCast: true });
 }
