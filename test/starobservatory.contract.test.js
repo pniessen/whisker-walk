@@ -43,3 +43,45 @@ describe('Star Observatory: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if ((P.inWater ?? (() => false))(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---- slice 1 layout rows (the world builder reads the plan; these hold the plan's own promises) ----
+describe('Star Observatory: the layout', () => {
+  const free = (x, z) => inside(x, z) && !P.inWater(x, z) && !hit(x, z);
+  it('reaches every free point inside the hedge from the spawn (no pocket she cannot leave or enter)', () => {
+    const { seen, step } = flood();
+    const lost = [];
+    for (let x = -33.5; x <= 33.5; x += 0.5) for (let z = -33.5; z <= 33.5; z += 0.5) if (free(x, z) && !seen.has(Math.round(x / step) + ',' + Math.round(z / step))) lost.push([x, z]);
+    expect(lost).toEqual([]);
+  });
+  it('lets her walk the whole lamp path from the gate to the dome, and the ring walk, with no gap', () => {
+    const { seen, near } = flood();
+    for (const s of P.LAMP_STONES) { expect(P.onPath(s.x, s.z)).toBe(true); expect(near(s.x, s.z, 0.3)).toBe(true); expect(P.inWater(s.x, s.z)).toBe(false); }
+    expect(P.LAMP_STONES).toHaveLength(24);
+    const [gate, lamp, ring] = P.PATHS;
+    for (const g of [lamp, ring]) g.segs.forEach((s, i) => { if (i) expect(Math.hypot(s[0] - g.segs[i - 1][2], s[1] - g.segs[i - 1][3])).toBeLessThan(0.02); }); // each chord starts where the last ended
+    expect(Math.hypot(gate.segs[0][2] - lamp.segs[0][0], gate.segs[0][3] - lamp.segs[0][1])).toBeLessThan(0.02); // the gate path meets the first stone
+    const end = P.LAMP_STONES[23];
+    expect(Math.abs(Math.hypot(end.x - P.DOME.x, end.z - P.DOME.z) - P.DOME.r)).toBeLessThan(0.01); // the last stone is at the dome's wall
+    expect(seen.size).toBeGreaterThan(4000);
+    for (let a = 0; a < 360; a += 5) { const x = P.DOME.x + P.RING_WALK.r * Math.cos(a * Math.PI / 180), z = P.DOME.z + P.RING_WALK.r * Math.sin(a * Math.PI / 180); expect(seen.has(Math.round(x / 0.25) + ',' + Math.round(z / 0.25))).toBe(true); }
+  });
+  it('is flat: the plan has no heights, so the stairs (the spiral) cannot drop her', () => {
+    for (const k of Object.keys(P)) expect(k).not.toMatch(/^(STAIR|RAMP|HEIGHT|GROUND_Y)/i);
+    for (const s of P.LAMP_STONES) expect(P.pathGap(s.x, s.z)).toBeLessThan(-0.6); // every stone sits in the middle of the 1.6 m path (within 0.2 m of its line)
+  });
+  it('stands nothing on a path: every solid is clear of every path surface', () => {
+    for (const c of colliders()) expect(P.pathGap(c.x, c.z) - c.r).toBeGreaterThanOrEqual(0);
+  });
+  it('closes the dome and the hut (their walls and corners are solid, the wall is clear of the path)', () => {
+    expect(hit(P.DOME.x, P.DOME.z - P.DOME.r + 1, 0)).toBeDefined(); // a metre inside the north wall
+    expect(hit(P.DOME.x + P.DOME.r - 1, P.DOME.z, 0)).toBeDefined();
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) expect(hit(P.HUT.x + sx * (P.HUT.w / 2 - 0.1), P.HUT.z + sz * (P.HUT.h / 2 - 0.1), 0)).toBeDefined();
+  });
+  it('keeps the hedge whole (no gap wider than the cat) and the gate open', () => {
+    const edge = P.hillEdge();
+    for (const c of edge) expect(Math.max(Math.abs(c.x), Math.abs(c.z))).toBeCloseTo(P.HILL_EDGE.line, 5);
+    for (let x = -34; x <= 34; x += 0.1) { if (Math.abs(x) < P.GATE.w / 2 + 0.2) continue; expect(edge.some((c) => Math.hypot(x - c.x, P.HILL_EDGE.line - c.z) < c.r)).toBe(true); } // the south hedge
+    for (let z = -34; z <= 34; z += 0.1) { expect(edge.some((c) => Math.hypot(P.HILL_EDGE.line - c.x, z - c.z) < c.r)).toBe(true); expect(edge.some((c) => Math.hypot(-P.HILL_EDGE.line - c.x, z - c.z) < c.r)).toBe(true); }
+    expect(edge.some((c) => Math.hypot(c.x, c.z - P.HILL_EDGE.line) < c.r + CAT_R)).toBe(false);
+  });
+});
