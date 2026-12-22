@@ -15,7 +15,7 @@ import {
   addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones,
 } from './moordress.js';
 import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js';
-import { growOn } from '../grow.js';
+import { growOn } from '../grow.js'; import { moorPlantsLife } from './moorplants.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
 
@@ -642,7 +642,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     new THREE.CylinderGeometry(0.07 / s, 0.12 / s, 0.75 / s, 6),
     litMaterial(0x7a5230, surfaceProps('bark')),
   );
-  limb.rotation.z = Math.PI / 2;
+  limb.rotation.z = Math.PI / 2; limb.name = 'hawthornLimb';
   limb.position.set(-0.6 / s, 1.9 / s, 0);
   hawthorn.add(limb);
   scene.add(hawthorn);
@@ -753,7 +753,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   }
 
   return {
-    name: 'The Moor',
+    name: 'The Moor', life: (/** @type {Parameters<typeof moorPlantsLife>[0]['ctx']} */ ctx) => moorPlantsLife({ scene, ctx, groups: scatterTrees, thorns, pines }),
     colliders,
     bounds: { ...bounds },
     // Bigger areas: the frozen core, for whatever must not follow the bounds

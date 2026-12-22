@@ -444,3 +444,70 @@ describe('Moor beauty: MOR-3 cairns and stone ring', () => {
     expect(triCount(a.dressing.geometry) + triCount(a.paint.geometry)).toBeLessThanOrEqual(6250);
   });
 });
+
+// ---------- big plants (the Moor beauty pass: every thorn and border pine is a nature-kit tree, plus the groves by the way in) ----------
+describe('big plants: the kit hawthorns and pines', () => {
+  const P = () => import('../src/world/moorplants.js');
+  const sceneWith = async (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ tier, reducedMotion });
+    for (let i = 0; i < 100 && !scene.children.some((o) => o.name.startsWith('natureplant:')); i++) await new Promise((r) => setTimeout(r, 20));
+    return { scene, area, life };
+  };
+  const kitTris = (scene) => {
+    let n = 0;
+    scene.traverse((o) => { if (o.isMesh && o.parent?.name.startsWith('natureplant:') && o.material.colorWrite !== false) n += triCount(o.geometry) * (o.count ?? 1); });
+    return n;
+  };
+  it('the wall thorns are seeded (the same every time), stand just outside the east wall (so no cat reaches one and none needs a collider), in clumps with gaps, counts capped', async () => {
+    const { wallThorns } = await P();
+    const a = wallThorns();
+    expect(a).toEqual(wallThorns());
+    expect(a.length).toBeGreaterThanOrEqual(6);
+    expect(a.length).toBeLessThanOrEqual(12);
+    for (const t of a) { expect(t.x).toBeGreaterThan(50.5); expect(t.x).toBeLessThan(53.5); expect(t.z).toBeLessThan(50); expect(t.scale).toBeLessThanOrEqual(1); }
+    const zs = a.map((t) => t.z).sort((p, q) => p - q);
+    expect(zs.some((z, i) => i > 0 && z - zs[i - 1] > 5)).toBe(true); // gaps between the clumps
+    expect(new Set(a.map((t) => t.scale)).size).toBeGreaterThanOrEqual(a.length - 2); // never copies
+  });
+
+  it('plantPlan: every plan tree once, sizes never above 1 (no enlarged kit plant), several sizes, the same every time', async () => {
+    const { plantPlan } = await P();
+    const trees = moor.moorTrees();
+    const plan = plantPlan(trees);
+    expect(plan).toEqual(plantPlan(trees));
+    expect(plan.thorn.length + plan.far.length).toBe(trees.thorns.length);
+    expect(plan.pine).toHaveLength(trees.pines.length);
+    for (const p of [...plan.thorn, ...plan.far, ...plan.pine, ...plan.grove, ...plan.young]) { expect(p.scale).toBeGreaterThan(0.4); expect(p.scale).toBeLessThanOrEqual(1); }
+    expect(new Set([...plan.far, ...plan.pine, ...plan.thorn].map((p) => p.scale)).size).toBeGreaterThan(5);
+  });
+
+  it('HIGH hides the old trees\' meshes and draws the kit; reduced motion is steady; dispose brings them back; the Old Hawthorn keeps its limb', async () => {
+    const { scene, life } = await sceneWith('high', true);
+    const old = scene.getObjectByName('oldHawthorn');
+    const limb = old.getObjectByName('hawthornLimb');
+    expect(limb.visible).toBe(true);
+    expect(old.children.filter((c) => c !== limb && c.visible)).toHaveLength(0);
+    const kits = scene.children.filter((o) => o.name.startsWith('natureplant:'));
+    expect(kits.length).toBeGreaterThanOrEqual(3);
+    expect(kits.length).toBeLessThanOrEqual(7); // draw calls: three meshes and their shade stand-ins
+    expect(kitTris(scene)).toBeLessThan(14000);
+    expect(() => { life.update(0.1, 1, { x: 0, z: 0 }); life.update(0.1, 1, null); }).not.toThrow();
+    const x = limb.position.x;
+    life.dispose(); life.dispose();
+    expect(limb.position.x).toBeLessThan(x);
+    expect(old.children.every((c) => c.visible)).toBe(true);
+    expect(scene.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false);
+  });
+
+  it('LOW draws about half of the wall thorns and LITE none, and both keep every old tree', async () => {
+    const low = await sceneWith('low');
+    expect(low.scene.getObjectByName('oldHawthorn').children.every((c) => c.visible)).toBe(true);
+    const lowTris = kitTris(low.scene);
+    expect(lowTris).toBeLessThan(3500);
+    const lite = await sceneWith('lite');
+    expect(kitTris(lite.scene)).toBe(0);
+    low.life.dispose(); lite.life.dispose();
+  });
+});
