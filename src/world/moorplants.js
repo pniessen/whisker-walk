@@ -44,8 +44,9 @@ export function plantPlan({ thorns, pines, groves = wallThorns() }) {
 
 /** The hawthorns' crowns, flattened a little toward an acacia's flat top: every vertex above 3 m is pressed halfway down to it and spread a tenth wider across. Changes the geometry of the one build only (the pines are left alone). @param {Object3D} object */
 export function flattenCrown(object) {
-  object.traverse((/** @type {any} */ o) => {
-    const pos = o.geometry?.attributes?.position;
+  object.traverse((o) => {
+    const mesh = /** @type {import('three').Mesh} */ (o);
+    const pos = mesh.geometry?.attributes?.position;
     if (!pos) return;
     for (let i = 0; i < pos.count; i++) {
       const y = pos.getY(i);
@@ -53,8 +54,8 @@ export function flattenCrown(object) {
       pos.setXYZ(i, pos.getX(i) * 1.1, 3 + (y - 3) * 0.5, pos.getZ(i) * 1.1);
     }
     pos.needsUpdate = true;
-    o.geometry.computeBoundingSphere();
-    o.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+    mesh.geometry.computeBoundingBox();
   });
 }
 
