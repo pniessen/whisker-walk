@@ -628,3 +628,89 @@ describe('Fjord Harbour: the big plants (beauty pass, spruce groves beside the p
     expect(still.scene.children).toHaveLength(2); // the trees' two groups stay, as the place's own pieces do
   });
 });
+
+describe('Fjord Harbour: wind and motion (beauty pass, one mesh moved by the breeze)', () => {
+  /** @type {any} */ let W;
+  /** @type {any} */ let createFjordLife;
+  beforeAll(async () => { W = await import('../src/world/fjordwind.js'); ({ createFjordLife } = await import('../src/world/fjordlife.js')); });
+  const built = (opts) => { const s = new THREE.Scene(); build(s, opts); return s; };
+  const meshOf = (s) => s.getObjectByName('fjordw:wind');
+  const trisOf = (m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const hashOf = (m) => { const a = m.geometry.attributes.position.array; let h = 0; for (let i = 0; i < a.length; i += 3) h = (Math.imul(h, 31) + Math.round(a[i] * 1000) + Math.round(a[i + 2] * 7)) | 0; return h; };
+
+  it('plans the same wind every time (seeded, no clock, no random number) and builds the same triangles', () => {
+    expect(JSON.stringify(W.windPlan())).toBe(JSON.stringify(W.windPlan()));
+    expect(hashOf(meshOf(built(undefined)))).toBe(hashOf(meshOf(built(undefined))));
+    expect(readSource('src/world/fjordwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|requestAnimationFrame|new THREE\.Clock/);
+  });
+  it('stands each grass clump inside the box, off the paths, the water, the colliders and the story and life spots; the cloth hangs on the racks; the dinghy lies on the water clear of the jetty and every collider', () => {
+    const plan = W.windPlan();
+    expect(plan.grass.length).toBeGreaterThanOrEqual(8);
+    for (const g of plan.grass) {
+      expect(inside(g.x, g.z, 1.5), `${g.x},${g.z}`).toBe(true);
+      expect(P.pathGap(g.x, g.z), `${g.x},${g.z} on a path`).toBeGreaterThan(0.8);
+      expect(P.inChannel(g.x, g.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(g.x - c.x, g.z - c.z), `${g.x},${g.z} on collider ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.3);
+      for (const q of LP.LIFE_POINTS) expect(Math.hypot(g.x - q.x, g.z - q.z)).toBeGreaterThan(1.5);
+    }
+    for (const k of plan.cloths) { expect(k.x).toBeGreaterThan(P.RACKS.minX); expect(k.x).toBeLessThan(P.RACKS.maxX + 2); expect(k.z).toBeCloseTo(P.RACKS.minZ + 3, 5); }
+    const b = plan.boat;
+    for (const [dx, dz] of [[0, 0], [0, b.len / 2], [0, -b.len / 2], [b.wide / 2, 0], [-b.wide / 2, 0]]) expect(P.inChannel(b.x + dx, b.z + dz), 'the dinghy is on the water').toBe(true);
+    expect(Math.abs(b.x - P.JETTY.x)).toBeGreaterThan(b.wide / 2 + 1.4); // clear of the deck
+    for (const c of colliders) expect(Math.hypot(b.x - c.x, b.z - c.z), 'a collider under the dinghy').toBeGreaterThan(c.r + b.len / 2);
+    for (const l of plan.leaves) expect(inside(l.x, l.z, 1), `${l.x},${l.z}`).toBe(true);
+  });
+  it('is ONE draw under 500 triangles, every list within its cap, nothing solid and no light', () => {
+    const s = built(undefined), m = meshOf(s), plan = W.windPlan();
+    expect(m).toBeTruthy();
+    const names = []; s.traverse((o) => { if (o.name.startsWith('fjordw:')) names.push(o.name); });
+    expect(names).toEqual(['fjordw:wind']);
+    expect(trisOf(m)).toBeLessThanOrEqual(W.WIND_CAPS.triangles);
+    expect(trisOf(m)).toBeGreaterThan(300);
+    expect(plan.grass.length).toBeLessThanOrEqual(W.WIND_CAPS.grass);
+    expect(plan.cloths.length).toBeLessThanOrEqual(W.WIND_CAPS.cloth);
+    expect(plan.leaves.length).toBeLessThanOrEqual(W.WIND_CAPS.leaves);
+    expect(m.userData.noCast).toBe(true);
+    let lights = 0; m.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toHaveLength(colliders.length); // the pass added no collider
+  });
+  it('draws about half on LOW (no dinghy), nothing on LITE', () => {
+    const full = trisOf(meshOf(built(undefined))), low = trisOf(meshOf(built({ water: { quality: { name: 'low' } } })));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(meshOf(built({ water: { quality: { name: 'lite', rung: 5 } } }))).toBeUndefined();
+    expect(W.windCounts({ name: 'lite' }, false)).toMatchObject({ grass: 0, cloths: 0, leaves: 0, pennant: 0, boat: 0 });
+  });
+  it('moves with the walk\'s clock, and holds one steady frame under reduced motion (and hangs no leaf in the air)', () => {
+    const run = (reducedMotion) => {
+      const scene = new THREE.Scene(), wind = W.drawFjordWind(scene, { water: { reducedMotion } }), life = W.withFjordWind(createFjordLife({ scene, reducedMotion }), wind);
+      const u = wind.object.material.userData.windUniforms, first = u.uTime.value;
+      life.update(1 / 30, 12.5, { x: 0, z: 46 });
+      const after = u.uTime.value;
+      life.dispose(); wind.dispose();
+      return { tris: wind.triangles, first, after };
+    };
+    const live = run(false), still = run(true);
+    expect(live.after).toBe(12.5);
+    expect(live.after).not.toBe(live.first);
+    expect(still.after).toBe(still.first);
+    expect(still.tris).toBeLessThan(live.tris); // no leaves in the air
+  });
+  it('draws a leaf at 12 to 15 cm, keeps every grass root and the hung edge of every cloth still, and a clump no taller than 2 m', () => {
+    const m = meshOf(built(undefined)), pos = m.geometry.attributes.position, mv = m.geometry.attributes.aMove;
+    let leafHalf = 0, rootsMoved = 0, top = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (mv.getY(i) === 2) leafHalf = Math.max(leafHalf, Math.abs(pos.getX(i)));
+      if (mv.getY(i) === 0 && pos.getY(i) < 0.01 && mv.getX(i) !== 0) rootsMoved++;
+      if (mv.getY(i) === 0 && pos.getY(i) > 2.1) expect(mv.getX(i), 'the hung edge of a cloth').toBe(0);
+      if (mv.getY(i) === 0) top = Math.max(top, pos.getY(i));
+      expect(Number.isFinite(pos.getX(i) + pos.getY(i) + pos.getZ(i))).toBe(true);
+    }
+    expect(leafHalf * 2).toBeGreaterThanOrEqual(0.12);
+    expect(leafHalf * 2).toBeLessThanOrEqual(0.15);
+    expect(rootsMoved).toBe(0);
+    expect(top).toBeLessThanOrEqual(2.2);
+    for (const k of W.windPlan().cloths) { expect(k.w).toBeGreaterThanOrEqual(0.8); expect(k.w).toBeLessThanOrEqual(1.4); expect(k.h).toBeLessThanOrEqual(1.3); }
+  });
+});
