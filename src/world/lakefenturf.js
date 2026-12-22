@@ -10,11 +10,12 @@
 import * as THREE from 'three';
 import * as P from './lakefenplan.js';
 
-const NSEG = 10, NPOOL = 7;
+const NSEG = 10, NPOOL = 7, NISLE = P.LAKE.islands.length;
 const FUNCS = /* glsl */ `
 uniform vec4 uSegs[${NSEG}];
 uniform float uHalf[${NSEG}];
 uniform vec4 uLake;
+uniform vec3 uIsles[${NISLE}];
 uniform vec3 uPools[${NPOOL}];
 uniform vec3 uFire;
 uniform float uFine;
@@ -80,14 +81,16 @@ const BODY = /* glsl */ `
   float sedge = tNoise(p * 4.5 + 6.0) * smoothstep(0.35, 0.65, tFbm(p * 0.8 + 5.0));
   col = mix(col, vec3(L * 1.5, L * 1.45, L * 0.85), fen * (1.0 - mud) * smoothstep(0.3, 0.62, sedge) * 0.5); // dead sedge straw
   // ---- the shore: wet dark waterline, then pale grit and pebbles
-  float dx = max(max(uLake.x - p.x, 0.0), p.x - uLake.y), dz = max(max(uLake.z - p.y, 0.0), p.y - uLake.w);
-  float sd = length(vec2(dx, dz));
-  float onShore = step(0.001, sd) * (1.0 - smoothstep(1.4, 3.0, sd));
+  // distance to the REAL shore: the lake's rectangle less its round holes of land (the capes and Reed Island), so it follows the curve and leaves no straight edge
+  vec2 rc = vec2((uLake.x + uLake.y) * 0.5, (uLake.z + uLake.w) * 0.5), rh = vec2((uLake.y - uLake.x) * 0.5, (uLake.w - uLake.z) * 0.5), rq = abs(p - rc) - rh;
+  float sd = length(max(rq, 0.0)) + min(max(rq.x, rq.y), 0.0);
+  for (int i = 0; i < ${NISLE}; i++) sd = max(sd, -(length(p - uIsles[i].xy) - uIsles[i].z));
+  float onShore = step(0.001, sd) * (1.0 - smoothstep(0.6, 1.3, sd));
   float wet = onShore * (1.0 - smoothstep(0.02, 0.45 + 0.35 * mid, sd));
   col = mix(col, col * vec3(0.7, 0.66, 0.62), wet * 0.7);
   vec2 pb = tPebbles(p + vec2(3.1, 1.7), 0.16, 0.4);
   vec2 pb2 = tPebbles(p * 1.7 + vec2(8.3, 2.9), 0.16, 0.35);
-  float gritZone = onShore * (1.0 - smoothstep(0.7, 2.6, sd)) * step(0.15, sd);
+  float gritZone = onShore * (1.0 - smoothstep(0.4, 1.1, sd)) * step(0.15, sd);
   vec3 stone = vec3(L * 1.32, L * 1.26, L * 1.22);
   col = mix(col, stone * pb.x, pb.y * gritZone * fine * 0.85);
   col = mix(col, stone * 0.7 * pb2.x, pb2.y * gritZone * fine * 0.8);
@@ -118,6 +121,7 @@ export function turfUniforms(fine = 1) {
     uSegs: { value: segs.map(({ s }) => new THREE.Vector4(s[0], s[1], s[2], s[3])) },
     uHalf: { value: segs.map((s) => s.half) },
     uLake: { value: new THREE.Vector4(L.minX, L.maxX, L.minZ, L.maxZ) },
+    uIsles: { value: L.islands.map((d) => new THREE.Vector3(d.x, d.z, d.r)) },
     uPools: { value: P.POOLS.map((p) => new THREE.Vector3(p.x, p.z, p.r)) },
     uFire: { value: new THREE.Vector3(P.FIRE.x, P.FIRE.z, P.FIRE.r) },
     uFine: { value: fine },
