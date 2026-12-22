@@ -233,3 +233,35 @@ describe('the story host', () => {
     expect(disposed).toBe(1);
   });
 });
+
+describe('the step\'s words stay up until the step is over (play-test 2026-12-22)', () => {
+  const words = () => globalThis.document.getElementById('hud').children.filter((c) => c.id === 'hud-story-cue');
+  const page = () => {
+    const mk = () => { const el = { children: [], classList: { add() {}, remove() {} }, style: {}, offsetWidth: 0, remove() { this.gone = true; if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }, appendChild(c) { c.parent = this; this.children.push(c); } }; return el; };
+    const hud = Object.assign(mk(), { id: 'hud' });
+    const head = mk();
+    globalThis.document = { getElementById: (id) => (id === 'hud' ? hud : null), createElement: () => mk(), head, documentElement: head, querySelector: () => null };
+  };
+  it('shows the words when a step opens close by (no camera look), and keeps them while she waits', () => {
+    page();
+    const { host } = fakeHost();
+    const eng = createStoryCues(host);
+    const cat = { x: 0, z: 0 };
+    for (let i = 0; i < 40; i++) eng.update(1, cat, { key: 'a', goal: { x: 3, z: 0 }, cueText: 'The Gate seat, up on the wall' }); // 3 m: no camera look
+    expect(words()).toHaveLength(1);
+    expect(words()[0].textContent).toBe('The Gate seat, up on the wall');
+    eng.dispose();
+  });
+  it('swaps the words for the next step (as when the game takes a step itself) and takes them down with the last', () => {
+    page();
+    const { host } = fakeHost();
+    const eng = createStoryCues(host);
+    const cat = { x: 0, z: 0 };
+    eng.update(0.1, cat, { key: 'a', goal: { x: 3, z: 0 }, cueText: 'one' });
+    eng.update(0.1, cat, { key: 'b', goal: { x: 3, z: 0 }, cueText: 'two' });
+    expect(words().map((w) => w.textContent)).toEqual(['two']);
+    eng.update(0.1, cat, null);
+    expect(words()).toHaveLength(0);
+    eng.dispose();
+  });
+});

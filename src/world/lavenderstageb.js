@@ -7,7 +7,7 @@ import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
 import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; import { addLight } from './lavenderlight.js'; import { addFirstView } from './lavenderfirst.js'; // the far ridges, clouds and cloud shadows; the light and colour of the near world; the first view's verge
 import { applyWalls } from './lavenderwalls.js'; // the beauty pass: the terrace walls in stone courses (laid with the life, by tier)
-import { drawCrowns, crownTier } from './lavendertrees.js'; // the big plants: cypresses and the spreading trees
+import { drawCrowns, crownTier } from './lavendertrees.js'; import { drawWind, swayRows } from './lavenderwind.js'; // the big plants: cypresses and the spreading trees; the wind: swaying rows, drifting leaves
 
 import { paintLavenderGround, withLavenderGround } from './lavenderground.js';
 /** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintLavenderGround>>>} */ const painted = new WeakMap(); // each build's painted earth, tiered and dressed by that scene's life
@@ -33,10 +33,10 @@ ST.b = Object.freeze({
     S.drawHive(kit, M, ground);
     S.drawBench(kit, M, ground);
     S.drawTrees(kit, M, ground, drawCrowns(scene, crownTier(water?.quality), !!water?.reducedMotion));
-    S.drawVillage(kit, M);
+    S.drawVillage(kit, M); drawWind(scene, crownTier(water?.quality), !!water?.reducedMotion);
     for (const m of kit.meshes()) {
       if (m.name === 'lavender:earth' || m.name === 'lavender:earthflat') m.userData.ground = true; // the walk's ground: the dusk tint takes it, and it is a floor she stands on, not a prop
-      scene.add(m);
+      swayRows(m, crownTier(water?.quality), !!water?.reducedMotion); scene.add(m);
       if (m.name === 'lavender:earthflat') { const p = paintLavenderGround(/** @type {import('three').Mesh} */ (m), lawn); if (p) painted.set(scene, p); } // the painted ground (lavenderground.js)
     }
   },

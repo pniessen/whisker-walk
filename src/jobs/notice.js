@@ -201,7 +201,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     get active() { return !!cur?.active; },
     get done() { return cur ? !!cur.done : lastDone !== null; },
     get over() { return cur ? !!cur.over : true; },
-    get rung() { return cur?.rung ?? 0; },
+    get rung() { return cur?.rung ?? 0; }, get mover() { return /** @type {{ mover?: unknown } | null} */ (cur)?.mover ?? null; }, // (mover: read by the play-test seam)
     get recipe() { return cur?.recipe ?? null; },
     get run() { return cur?.run ?? null; },
     get premiseText() { return cur?.premiseText ?? null; },
