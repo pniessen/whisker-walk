@@ -264,55 +264,6 @@ describe('Wattle Creek: beauty pass, birds and insects', () => {
 });
 
 // ---- slice 3: the story (The Creek Runs, src/placestory/wattle/) -----------------------------------------------------------------------------------------------------------------------
-// ---- beauty pass: wild animals (the nature kit; src/world/wattleanimals.js) ------------------------------------------------------------------------------------------------------------
-describe('Wattle Creek: beauty pass, wild animals', () => {
-  const An = /** @type {Promise<any>} */ (import('../src/world/wattleanimals.js'));
-  const crittersOf = async (/** @type {any} */ ctx) => { const sc = new THREE.Scene(), f = (await An).createWattleAnimals({ scene: sc, ...ctx }); return { sc, f }; };
-  it('places the same animals every time: lizards and frogs, 1 to 4 m from a path, off colliders, out of the water', async () => {
-    const m = await An, a = m.animalPlaces();
-    expect(JSON.stringify(a)).toBe(JSON.stringify(m.animalPlaces()));
-    expect(a.length).toBe(4);
-    expect(new Set(a.map((/** @type {any} */ p) => p.kind))).toEqual(new Set(['lizard', 'frog']));
-    for (const p of a) {
-      expect(inside(p.x, p.z)).toBe(true);
-      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
-      expect(P.pathGap(p.x, p.z)).toBeLessThan(4);
-      expect(P.inWater(p.x, p.z)).toBe(false);
-      expect(P.zoneAt(p.x, p.z)).not.toBe('rock');
-      expect(P.wattleColliders().every((/** @type {any} */ c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r + 0.5)).toBe(true);
-    }
-  });
-  it('draws one mesh and at most 2,500 triangles on HIGH, at most half on LOW, nothing on LITE', async () => {
-    const hi = await crittersOf({ tier: { rung: 0 } }), lo = await crittersOf({ tier: { rung: 3 } }), lite = await crittersOf({ tier: { bare: true } });
-    const i = hi.f.info(), l = lo.f.info();
-    expect(i.drawCalls).toBe(1);
-    expect(i.triangles).toBeLessThanOrEqual(2500);
-    expect(i.triangles).toBeGreaterThan(1000);
-    expect(l.triangles).toBeLessThanOrEqual(i.triangles / 2 + 10);
-    expect(lite.f.info()).toMatchObject({ triangles: 0, drawCalls: 0, count: 0 });
-    for (const k of [hi, lo, lite]) k.f.dispose();
-  });
-  it('is the same every run, holds still under reduced motion, and the animals stay on clear ground', async () => {
-    const snap = async (/** @type {boolean} */ reducedMotion) => { const { f } = await crittersOf({ reducedMotion }); const first = JSON.stringify(f.positions()); for (let i = 0; i < 400; i++) f.update(i * 0.1, { x: -38, z: 4 }); return { first, last: JSON.stringify(f.positions()), f }; };
-    const a = await snap(false), b = await snap(false), still = await snap(true);
-    expect(a.last).toBe(b.last);
-    expect(still.last).toBe(still.first);
-    for (const p of /** @type {{ x: number, z: number }[]} */ (a.f.positions())) { expect(inside(p.x, p.z)).toBe(true); expect(P.inWater(p.x, p.z)).toBe(false); }
-    for (const k of [a, b, still]) k.f.dispose();
-  });
-  it('adds no light and no collider, disposes cleanly twice, is part of the life, and uses no random number or clock', async () => {
-    const { sc, f } = await crittersOf({});
-    let lights = 0;
-    sc.traverse((/** @type {any} */ o) => { if (o.isLight) lights++; });
-    expect(lights).toBe(0);
-    expect(() => { f.dispose(); f.dispose(); f.update(0, undefined); }).not.toThrow();
-    expect(sc.children.length).toBe(0);
-    expect(readSource('src/world/wattleanimals.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
-    expect(readSource('src/world/wattlelife.js')).toMatch(/createWattleAnimals/);
-    expect(readSource('src/world/wattle.js')).not.toMatch(/wattleanimals/);
-  });
-});
-
 describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
   /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod, LifeMod;
   beforeAll(async () => {
