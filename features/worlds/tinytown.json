@@ -5,5 +5,5 @@
   "coop": false,
   "life": true,
   "staged": {"label":"tinytown stages","stageCeiling":65,"totalCeiling":150,"stages":[["tinytownb","b",["src/world/tinytownstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":34,"casters":15,"triangles":16500,"note":"slice 1 (the place): measured 30 / 13 / 14,728, row at +12%."}
+  "budget": {"meshes":34,"casters":17,"triangles":29700,"note":"slice 1 (the place): measured 30 / 13 / 14,728, row at +12%. Look pass (turf, sponge bushes, fences, flower dots, the room, varied houses and trees): measured 26,490 triangles and 16 casters, row at +12% (the brief's world ceiling is 40,000)."}
 }

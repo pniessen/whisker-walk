@@ -101,10 +101,10 @@ function drawFences(/** @type {ReturnType<typeof import('./tinytownkit.js').crea
         if (!ok || rnd() < 0.35) continue;
         runs++;
         const yaw = Math.atan2(-uz, ux), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-        kit.put('fences', m, slab(mx, 0.16, mz, run, 0.05, 0.04, 0xf4efe2, yaw));
-        kit.put('fences', m, slab(mx, 0.32, mz, run, 0.05, 0.04, 0xf4efe2, yaw));
+        kit.put('fences', m, slab(mx, 0.16, mz, run, 0.05, 0.04, 0xf4efe2, yaw), { noCast: true });
+        kit.put('fences', m, slab(mx, 0.32, mz, run, 0.05, 0.04, 0xf4efe2, yaw), { noCast: true });
         const posts = Math.max(2, Math.round(run / 0.4));
-        for (let p = 0; p <= posts; p++) kit.put('fences', m, slab(x0 + (x1 - x0) * (p / posts), 0, z0 + (z1 - z0) * (p / posts), 0.06, 0.44, 0.06, 0xfbf7ec, yaw));
+        for (let p = 0; p <= posts; p++) kit.put('fences', m, slab(x0 + (x1 - x0) * (p / posts), 0, z0 + (z1 - z0) * (p / posts), 0.06, 0.44, 0.06, 0xfbf7ec, yaw), { noCast: true }); // the fences are thin: no shadow, one caster fewer
       }
     }
   }
