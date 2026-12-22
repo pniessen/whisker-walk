@@ -9,9 +9,9 @@ import { withLocalUuids } from './localuuids.js';
 
 // the flock: three songbirds of one kind, loose (not in a row), on the lawn at ground level (y 0)
 const FLOCK = Object.freeze([
-  { kind: 'songbird', x: -5.4, z: 12.6, yaw: 0.6, scale: 1.6 },
-  { kind: 'songbird', x: -6.2, z: 13.9, yaw: 2.1, scale: 1.55 },
-  { kind: 'songbird', x: -5.7, z: 15.2, yaw: -1.2, scale: 1.7 },
+  { kind: 'songbird', x: -5.4, z: 12.6, yaw: 0.6, scale: 2.6 },
+  { kind: 'songbird', x: -6.2, z: 13.9, yaw: 2.1, scale: 2.5 },
+  { kind: 'songbird', x: -5.7, z: 15.2, yaw: -1.2, scale: 2.7 },
 ]);
 
 // the daisy bed: four heads, a loose cluster on the east side of the path
