@@ -675,3 +675,56 @@ describe('Floating Market: the ground (beauty pass)', () => {
     expect(readSource('src/world/floatingmarketground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+// Beauty pass "light and colour" (floatingmarketlight.js): soft round shade under the palms, trees, houses, hulls and bridge, a brown shade inside the near rail, warm sun patches on the lawn; one see-through mesh of small quads, look only.
+describe('Floating Market: light and colour', () => {
+  let LT, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); LT = await import('../src/world/floatingmarketlight.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  it('gives the same quads every time (hash01 of the place, no random number or clock)', () => {
+    expect(JSON.stringify(LT.lightQuads())).toBe(JSON.stringify(LT.lightQuads()));
+    expect(Array.from(LT.lightGeometry('high').attributes.position.array)).toEqual(Array.from(LT.lightGeometry('high').attributes.position.array));
+    expect(readSource('src/world/floatingmarketlight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every quad flat and low inside the bounds; no pale sun patches; shade over land stands at a tree, palm or house, or on the near rail plank', () => {
+    const cols = P.floatingMarketColliders();
+    for (const k of LT.lightQuads()) {
+      expect(inside(k.x, k.z)).toBe(true);
+      expect(k.y).toBeGreaterThan(0.01);
+      expect(k.y).toBeLessThan(0.2);
+      if (P.inWater(k.x, k.z)) continue; // shade on the canal
+      expect(k.hex, `${k.x},${k.z} a pale sun patch (taken out in round two)`).not.toBe(0xe6f08c);
+      if (P.onPath(k.x, k.z)) {
+        expect(k.z).toBeLessThan(P.NEAR_WALK.z + 0.1); // only the strip just inside the near rail lies on a path
+        expect(k.z).toBeGreaterThan(P.RAIL.nearZ);
+      } else {
+        expect(cols.some((c) => Math.hypot(k.x - c.x, k.z - c.z) < c.r + 3.5), `${k.x},${k.z} shade with nothing to cast it`).toBe(true);
+      }
+    }
+  });
+  it('keeps each shade faint (at most 0.3 opaque, in the ground colour made darker), caps triangles (500), keeps LOW to half, draws nothing in LITE, and is one non-casting mesh with no light', () => {
+    for (const k of LT.lightQuads()) expect(k.a).toBeLessThanOrEqual(0.3);
+    const hi = tris(LT.lightGeometry('high'));
+    expect(hi).toBeGreaterThan(100);
+    expect(hi).toBeLessThanOrEqual(LT.LIGHT.maxTriangles);
+    expect(LT.LIGHT.maxTriangles).toBeLessThanOrEqual(500);
+    expect(tris(LT.lightGeometry('low'))).toBeLessThanOrEqual(hi / 2);
+    expect(tris(LT.lightGeometry('lite'))).toBe(0);
+    expect(LT.lightLevel(null)).toBe('high');
+    expect(LT.lightLevel({ name: 'low' })).toBe('low');
+    expect(LT.lightLevel({ rung: 3 })).toBe('low');
+    expect(LT.lightLevel({ bare: true })).toBe('lite');
+    expect(LT.lightLevel({ rung: 7 })).toBe('lite');
+    const lives = ['high', 'lite'].map((name) => build(new THREE.Scene()).life({ reducedMotion: false, tier: name === 'lite' ? { bare: true } : null }));
+    expect(lives[0].light.castShadow).toBe(false);
+    expect(lives[0].light.userData.noCast).toBe(true);
+    expect(lives[0].light.material.depthWrite).toBe(false);
+    expect(lives[0].light.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].light).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('shows the same frame under reduced motion and with motion (nothing in it moves)', () => {
+    const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.light.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.light.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
+  });
+});
