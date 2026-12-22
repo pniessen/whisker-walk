@@ -1,4 +1,4 @@
-// NATURE KIT, PLANTS: THE SHARED BASE. One patched material (wind, the cat's push, the near-fade) and one assembler every plant builder calls: a list of placements becomes ONE InstancedMesh (one draw call),
+// NATURE KIT, PLANTS: THE SHARED BASE. One patched material (wind, the cat's push, the near-fade, the view hole of natureplantclear.js) and one assembler every plant builder calls: a list of placements becomes ONE InstancedMesh (one draw call),
 // returned as { object, update(t, cat), dispose() }. The wind is src/render/grass.js's own direction (WIND_DIR) and roughly its pace; a gust wave travels across the field along it, roots stay put and tips lead
 // (the per-vertex aBend weight, squared). Rigid parts (trunks, anything the cat can bump) carry aBend 0, so what is seen matches the colliders (src/render/wind.js's rule). Soft low plants part a little where
 // the cat walks and spring back (the cat's position is eased, so a teleport never snaps them). LITE draws nothing, LOW draws about half (keep: 'all' draws every one), reduced motion holds one pleasant still frame. A shadow stand-in (shadow: true) casts for a group.
