@@ -74,7 +74,7 @@ function drawLand(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof parisMa
   for (const z of [R.minZ + 0.8, R.maxZ - 0.8]) box(kit, M, 'stone', cx, 0, z, dw + 0.5, Math.max(0.1, P.bridgeY(z) - 0.55), 1.4, STONE);
 }
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, { water = /** @type {{ quality?: unknown, reducedMotion?: boolean }} */ ({}) } = {}) {
   return withLocalUuids('paris-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = 60; scene.fog.far = 210; } // a long clear river view: the far cards are hazed by their own paint
@@ -88,7 +88,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     const kit = K.createKit('paris');
     drawLand(kit, M);
     addKit(scene, kit);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality, water.reducedMotion);
     return {
       name: P.PARIS_NAME,
       bounds: { ...P.PARIS_BOUNDS },
