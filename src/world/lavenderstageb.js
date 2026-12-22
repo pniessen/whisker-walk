@@ -5,13 +5,13 @@ import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
-import { createLavenderLife } from './lavenderlife.js';
+import { createLavenderLife } from './lavenderlife.js'; import { drawCrowns, crownTier } from './lavendertrees.js';
 
 /** The bucket a drawn part goes in (the others: 'flat' when it casts no shadow, else 'solid'). */
 const BUCKET = /** @type {Record<string, string>} */ ({ top: 'earthflat', ramp: 'earthflat', bed: 'earthflat', path: 'earthflat', stone: 'earth', bloom: 'rows', leaf: 'rows' });
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: unknown, reducedMotion?: boolean } | undefined} */ water) {
     const M = K.lavenderMaterials();
     const base = createKit('lavender');
     // a handful of meshes only (the place's draw count is the scarce thing): the land (the ground, tagged for the dusk tint: no shadow), the stone (it casts one), the lavender (a soft, walk-through plant: its own name for test/solidprops.test.js), what casts a shadow and the flat painted detail that does not
@@ -27,7 +27,7 @@ ST.b = Object.freeze({
     S.drawBarn(kit, M, ground);
     S.drawHive(kit, M, ground);
     S.drawBench(kit, M, ground);
-    S.drawTrees(kit, M, ground);
+    S.drawTrees(kit, M, ground, drawCrowns(scene, crownTier(water?.quality), !!water?.reducedMotion));
     S.drawVillage(kit, M);
     for (const m of kit.meshes()) {
       if (m.name === 'lavender:earth' || m.name === 'lavender:earthflat') m.userData.ground = true; // the walk's ground: the dusk tint takes it, and it is a floor she stands on, not a prop

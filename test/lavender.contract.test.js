@@ -15,6 +15,7 @@ const { build } = await import('../src/world/lavender.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+const T = await import('../src/world/lavendertrees.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -409,5 +410,63 @@ describe('Lavender Valley: the story (The Slow Afternoon, slice 3)', () => {
       expect(line, id).not.toMatch(/\b(sting|stung|danger|scared|afraid|chase|lost|fail|hurt|provence|france|french|apprentice)\b/i); // ("apprentice" is a rank word of the series: the everyday set may not say it)
       if (id.startsWith('lavender.prompt.')) expect(line, id).toMatch(/^E — /);
     }
+  });
+});
+
+// ---- the big plants beauty pass (src/world/lavendertrees.js): cypresses, and a spreading tree for the olives and the plane tree ------------------------------------------------------------------
+describe('Lavender Valley, big plants (cypresses, olives, the plane tree)', () => {
+
+  const trees = () => { const p = T.treePlan(); return [...p.cypress, ...p.spread]; };
+  const built = (/** @type {'high' | 'low' | 'lite'} */ tier, reduced = false) => { const sc = new THREE.Scene(); const done = T.drawCrowns(sc, tier, reduced); return { sc, done }; };
+
+  it('plans the same trees every time, one for each tree of the plan', () => {
+    expect(T.treePlan()).toEqual(T.treePlan());
+    expect(T.treePlan().cypress.length).toBe(P.cypressRows().length);
+    expect(T.treePlan().spread.length).toBe(P.oliveTerraces().length + 1);
+  });
+  it('keeps every tree inside the valley, off the paths and the stream, each on a trunk circle the walk already collides with', () => {
+    const solids = P.lavenderColliders();
+    for (const t of trees()) {
+      expect(t.x).toBeGreaterThan(B.minX); expect(t.x).toBeLessThan(B.maxX);
+      expect(t.z).toBeGreaterThan(B.minZ); expect(t.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(t.x, t.z), `path gap at ${t.x},${t.z}`).toBeGreaterThan(0.8);
+      expect(Math.abs(t.x), 'not in the dry stream').toBeGreaterThan(P.BED_HW);
+      expect(solids.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.05), `a collider under the tree at ${t.x},${t.z}`).toBe(true);
+    }
+  });
+  it('draws at most two new meshes and a capped number of triangles on HIGH, and every tree has a new crown', () => {
+    const { sc, done } = built('high');
+    const meshes = /** @type {unknown[]} */ ([]); sc.traverse((o) => { if (/** @type {import('three').InstancedMesh} */ (o).isInstancedMesh) meshes.push(o); });
+    expect(meshes.length).toBe(2);
+    expect(done.size).toBe(trees().length);
+    expect(T.crownTriangles()).toBeGreaterThan(0);
+    expect(T.crownTriangles()).toBeLessThanOrEqual(9000);
+  });
+  it('draws about half of them on LOW and leaves the old drawing on every tree it drops (none is bare)', () => {
+    const all = built('high').done.size, { done } = built('low');
+    expect(done.size).toBeGreaterThan(0);
+    expect(done.size).toBeLessThanOrEqual(Math.ceil(all * 0.7));
+    expect(trees().filter((t) => !done.has(`${t.x},${t.z}`)).length + done.size).toBe(all); // each tree is either new or left to the old drawing
+  });
+  it('draws none of it on LITE (every tree keeps its old crown)', () => {
+    const { sc, done } = built('lite');
+    expect(done.size).toBe(0);
+    expect(sc.children.length).toBe(0);
+    expect(T.crownTriangles()).toBe(0);
+  });
+  it('holds one still frame under reduced motion (the clock moves nothing); the wind moves otherwise', () => {
+    built('high', true);
+    T.tickCrowns(1, { x: 0, z: 0 }); const a = T.liveClocks();
+    T.tickCrowns(9.5, { x: 3, z: 3 }); expect(T.liveClocks()).toEqual(a);
+    built('high', false);
+    T.tickCrowns(1, { x: 0, z: 0 }); const c = T.liveClocks();
+    T.tickCrowns(9.5, { x: 0, z: 0 }); expect(T.liveClocks()).not.toEqual(c);
+  });
+  it('replaces the whole old tree: the stage draws no old trunk or crown where a new crown stands, and draws no random number', () => {
+    const src = readSource('src/world/lavenderparts.js');
+    expect(src).toMatch(/done\.has\(`\$\{c\.x\},\$\{c\.z\}`\)\) continue/);
+    expect(src).toMatch(/done\.has\(`\$\{o\.x\},\$\{o\.z\}`\)\) continue/);
+    expect(src).toMatch(/done\.has\(`\$\{p\.x\},\$\{p\.z\}`\)\) return/);
+    expect(readSource('src/world/lavendertrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });

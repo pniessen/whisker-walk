@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import * as L from './lavendervalleylifeplan.js';
 import * as Q from './lavenderlifemove.js';
-import { createLavenderGround } from './lavenderplan.js';
+import { createLavenderGround } from './lavenderplan.js'; import { tickCrowns } from './lavendertrees.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const FLAP = 9; // butterfly wing beats a second
@@ -99,7 +99,7 @@ export function createLavenderLife(/** @type {{ scene: import('three').Scene, re
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
-    frames++;
+    frames++; tickCrowns(T, cat);
     // the apprentice: the round of the cut bunches; she turns to the cat and lifts a hand (a wave, no words) when she is near
     Q.roundPose(T, ap);
     const an = noticed.apprentice = Q.notice(ap.x, ap.z, cat, Q.NOTICE.apprentice);
