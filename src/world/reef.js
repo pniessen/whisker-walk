@@ -63,7 +63,7 @@ export function build(scene, opts) {
     K.drawCoral(kit, M);
     K.drawPebbles(kit, M);
     K.drawSeabedLife(kit, M); // round 6: seagrass, starfish and sea urchins
-    ST.story.drawLedge(kit, M); // the coral ledge that holds shell two (R2)
+    ST.story.drawLedge(kit, M); const corners = ST.story.drawCorners(M, opts?.water?.quality); if (corners) scene.add(corners); // the coral ledge that holds shell two (R2), and the nature corners (beauty pass 8)
     drawCave(kit, M); // wing B (R5): the shallow cave that holds shell three, the lantern corals' stalks and the clumps at three heights
     drawLanternStalks(kit, M);
     drawWingClumps(kit, M);

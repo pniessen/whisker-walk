@@ -50,7 +50,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+const CEILING = { build: { meshes: 24, casters: 1, triangles: 46205 }, whole: { meshes: 97, casters: 1, triangles: 73695 } }; // (pass 8, the nature corners: one mesh, at most 2,500 triangles, on top of 23 / 43,705 and 96 / 71,195; under 1.25 times)
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -888,3 +888,44 @@ describe('people pass: the reef divers', () => {
   });
 });
 }
+
+// ---------- beauty pass 8: the nature corners (src/world/reefcorners.js) ----------
+const C8 = await import('../src/world/reefcorners.js');
+const S8 = await import('../src/world/reefstory.js');
+describe('pass 8: nature corners', () => {
+  const tris = (m) => m.geometry.attributes.position.count / 3;
+  const sum = (m) => { const p = m.geometry.attributes.position.array; let s = 0; for (let i = 0; i < p.length; i++) s += p[i] * (1 + (i % 7)); return s; };
+  const M = { paint: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+  it('is one mesh, inside the triangle cap, and the same every time (seeded, no clock)', () => {
+    const a = C8.drawCorners(M, null); const b = C8.drawCorners(M, null);
+    expect(a.name).toBe('reef:corners');
+    expect(tris(a)).toBeLessThanOrEqual(C8.CORNER_TRIS_MAX);
+    expect(sum(a)).toBe(sum(b));
+    expect(a.userData.noCast && a.userData.noMerge && !a.castShadow).toBeTruthy();
+  });
+  it('stands inside the world, off the walk line, clear of colliders, the ladder foot, Marlo, the shells and the points', () => {
+    for (const c of C8.CORNERS) {
+      expect(c.x - c.r).toBeGreaterThan(P.REEF_BOUNDS.minX); expect(c.x + c.r).toBeLessThan(P.REEF_BOUNDS.maxX);
+      expect(c.z - c.r).toBeGreaterThan(P.REEF_BOUNDS.minZ); expect(c.z + c.r).toBeLessThan(P.REEF_BOUNDS.maxZ);
+      for (const k of [...P.reefColliders(), ...S8.storyColliders()]) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} / collider`).toBeGreaterThan(c.r + k.r);
+      for (const [x, z, gap] of [[P.LADDER_FOOT.x, P.LADDER_FOOT.z, 0.6], [S8.MARLO.start.x, S8.MARLO.start.z, 1.0], ...S8.SHELLS.map((s) => [s.x, s.z, 1.5]), ...P.REEF_POIS.map((p) => [p.x, p.z, 1])]) expect(Math.hypot(c.x - x, c.z - z) - c.r, `${c.id} / spot`).toBeGreaterThan(gap);
+      if (c.z > 26) expect(Math.abs(c.x) - c.r, `${c.id} / walk line`).toBeGreaterThan(0.2); // the line from the spawn up to the arch
+    }
+  });
+  it('every vertex is finite and rests on the seabed (nothing hangs or sinks away)', () => {
+    const p = C8.drawCorners(M, null).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { expect(Number.isFinite(p.getY(i))).toBe(true); const h = p.getY(i) - P.reefY(p.getX(i), p.getZ(i)); expect(h).toBeGreaterThan(-0.4); expect(h).toBeLessThan(1.4); }
+  });
+  it('the low rung draws at most half, the lite and bare rungs none; nothing moves, so reduced motion is the same still picture', () => {
+    const hi = C8.drawCorners(M, { name: 'high' }); const lo = C8.drawCorners(M, { name: 'low' });
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(C8.drawCorners(M, { shadows: false })).toBeNull(); expect(C8.drawCorners(M, { bare: true })).toBeNull();
+    expect(hi.userData.update).toBeUndefined();
+  });
+  it('is in the real build as one named mesh, and the lite build has none', () => {
+    const sc = new THREE.Scene(); build(sc, { water: { quality: { name: 'high' } } });
+    expect(sc.children.filter((o) => o.name === 'reef:corners')).toHaveLength(1);
+    const lite = new THREE.Scene(); build(lite, { water: { quality: { shadows: false } } });
+    expect(lite.getObjectByName('reef:corners')).toBeUndefined();
+  });
+});

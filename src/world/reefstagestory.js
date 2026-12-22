@@ -5,5 +5,6 @@ import { ST } from './reefstages.js';
 import { createReefStoryLife } from './reefstorylife.js';
 import { drawLedge } from './reefmarlo.js';
 import { createReefGuideLive } from './reefguidelive.js';
+import { drawCorners } from './reefcorners.js';
 
-Object.assign(ST, { story: Object.freeze({ createStoryLife: createReefStoryLife, drawLedge, createGuideLive: createReefGuideLive }) });
+Object.assign(ST, { story: Object.freeze({ createStoryLife: createReefStoryLife, drawLedge, createGuideLive: createReefGuideLive, drawCorners }) });
