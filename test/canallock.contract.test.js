@@ -436,14 +436,14 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
   });
 });
 
-// ---- beauty pass: the ground texture (src/world/canallockdirtplan.js, canallockdirt.js): worn path edges, turf patches, grass clumps, flints, willow leaves, moss ----
+// ---- beauty pass: the ground texture (src/world/canallockdirtplan.js, canallockdirt.js): worn tracks, grass clumps (meadow and path edges), flints, willow leaves ----
 import * as D from '../src/world/canallockdirtplan.js';
 const DM = await import('../src/world/canallockdirt.js');
 
 describe('Canal Lock: the ground texture (beauty pass)', () => {
   const high = D.dirtPlan('high'), low = D.dirtPlan('low'), lite = D.dirtPlan('lite');
   const upright = [...high.tufts, ...high.stones, ...high.leaves];
-  const everything = [...upright, ...high.spills, ...high.mottles, ...high.aprons, ...high.flecks, ...high.mud, ...high.moss];
+  const everything = [...upright, ...high.aprons, ...high.flecks, ...high.mud];
   it('is the same ground every time (a seeded stream, no clock, no random number, no THREE in the plan)', () => {
     expect(D.dirtPlan('high')).toEqual(high);
     expect(readSource('src/world/canallockdirtplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
@@ -463,8 +463,12 @@ describe('Canal Lock: the ground texture (beauty pass)', () => {
       for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThanOrEqual(c.r + 0.1);
     }
   });
+  it('lays nothing over the paths but their own tracks, and stands grass clumps along their edges (round two)', () => {
+    expect(Object.keys(high).sort()).toEqual(['aprons', 'flecks', 'leaves', 'level', 'mud', 'stones', 'tufts']);
+    expect(high.tufts.filter((t) => P.pathGap(t.x, t.z) < 0.9).length).toBeGreaterThan(60);
+  });
   it('has counts under their caps and the triangles under 2,500; LOW draws about half, LITE none', () => {
-    for (const [k, cap] of [['spills', D.CAPS.spill], ['mottles', D.CAPS.mottle], ['aprons', D.CAPS.apron], ['tufts', D.CAPS.tufts], ['stones', D.CAPS.stones], ['leaves', D.CAPS.leaves], ['flecks', D.CAPS.flecks], ['mud', D.CAPS.mud], ['moss', D.CAPS.moss]]) expect(high[k].length, k).toBeLessThanOrEqual(cap);
+    for (const [k, cap] of [['aprons', D.CAPS.apron], ['tufts', D.CAPS.tufts], ['stones', D.CAPS.stones], ['leaves', D.CAPS.leaves], ['flecks', D.CAPS.flecks], ['mud', D.CAPS.mud]]) expect(high[k].length, k).toBeLessThanOrEqual(cap);
     expect(D.planTriangles(high)).toBeLessThanOrEqual(2500);
     expect(D.planTriangles(high)).toBeGreaterThan(1500);
     expect(D.planTriangles(low)).toBeLessThanOrEqual(D.planTriangles(high) / 2 + 12);

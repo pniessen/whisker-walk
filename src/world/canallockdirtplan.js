@@ -1,8 +1,7 @@
 // =============================================================================
-// CANAL LOCK: GROUND TEXTURE, THE PLAN (beauty pass). Pure data and pure functions (no THREE, no clock, no Math.random): where the worn path edges, the soft patches of turf, the grass clumps,
+// CANAL LOCK: GROUND TEXTURE, THE PLAN (beauty pass). Pure data and pure functions (no THREE, no clock, no Math.random): where the worn tracks, the grass clumps (in the meadow and along the path edges),
 // the gravel and flints of the towpath, and the willow leaf-litter go. Every number comes from a seeded stream (mulberry32), so the same walk is the same ground. Nothing here is solid or moves.
-//   * "spill": the packed earth of a path, trodden out over its grass edge (ragged, never straight), at every path that lies on the open ground;
-//   * "mottle": a soft patch of turf of another tone (lush, dry, clover-pale, bare earth) 1.5 to 4 m across, the meadow's big tint;
+//   * the paths themselves are left alone (their worn look is the ground's own colour, canallocktint.js; no patches laid on top): grass clumps stand along their edges instead;
 //   * "apron": the bare, leaf-strewn earth round a willow's foot; "leaves": willow leaves lying about it and along the towpath;
 //   * "tufts": clumps of meadow grass (rye, cock's-foot and fescue grow together on a damp English meadow) with a few stems gone to seed;
 //   * "stones": the flints and limestone chippings of an old towpath's surface, small and grey-cream, thrown to its edges and gathered in the lock-side gravel.
@@ -21,9 +20,9 @@ export function dirtLevel(/** @type {Tier | string} */ tier) {
   return tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3 ? 'low' : 'high';
 }
 
-/** The ceilings (counts of pieces, and the triangles they come to: spill 6 each, mottle 8, apron 6, tuft 6, stone 5, leaf 2, fleck 2, mud 6, moss 6). */
-export const CAPS = Object.freeze({ spill: 56, mottle: 22, apron: 11, tufts: 175, stones: 24, leaves: 52, flecks: 100, mud: 60, moss: 11, triangles: 2500 });
-export const TRIS = Object.freeze({ spill: 6, mottle: 8, apron: 6, tuft: 6, stone: 5, leaf: 2, fleck: 2, mud: 6, moss: 6 });
+/** The ceilings (counts of pieces, and the triangles they come to: apron 6, tuft 6, stone 5, leaf 2, fleck 2, mud 6). */
+export const CAPS = Object.freeze({ apron: 11, tufts: 275, stones: 24, leaves: 52, flecks: 100, mud: 60, triangles: 2500 });
+export const TRIS = Object.freeze({ apron: 6, tuft: 6, stone: 5, leaf: 2, fleck: 2, mud: 6 });
 
 const B = P.CANALLOCK_BOUNDS;
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => G.CANALLOCK_GROUND.y(x, z);
@@ -57,30 +56,8 @@ export function openPaths() {
 
 /** The pieces, as plain numbers. */
 export function dirtPlan(level = 'high') {
-  if (level === 'lite') return { level, spills: [], mottles: [], aprons: [], tufts: [], stones: [], leaves: [], flecks: [], mud: [], moss: [] };
+  if (level === 'lite') return { level, aprons: [], tufts: [], stones: [], leaves: [], flecks: [], mud: [] };
   const rnd = mulberry32(0x6d17);
-
-  // ---- the worn edges: along both sides of every open path, a trodden patch every metre or so
-  /** @type {{ x: number, z: number, r: number, yaw: number, stretch: number, tone: number, ring: number[] }[]} */ const spills = [];
-  for (const [x1, z1, x2, z2, w] of openPaths()) {
-    const len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
-    for (const side of [-1, 1]) {
-      for (let d = 1.2 + rnd() * 0.6; d < len - 1.2 && spills.length < CAPS.spill; d += 1.7 + rnd() * 1.3) {
-        const off = side * (w / 2 + 0.12 + rnd() * 0.22), x = x1 + ux * d - uz * off, z = z1 + uz * d + ux * off, r = 0.22 + rnd() * 0.2;
-        if (!roomFor(x, z, r, 0.2)) { rnd(); rnd(); continue; }
-        spills.push({ x: round(x), z: round(z), r: round(r), yaw: Math.atan2(uz, ux), stretch: round(1.6 + rnd() * 1.0), tone: Math.floor(rnd() * 3), ring: ringOf(rnd, 6) });
-      }
-    }
-  }
-
-  // ---- the soft patches of turf: more of them near the paths she walks than out of sight
-  /** @type {{ x: number, z: number, r: number, tone: number, ring: number[], yaw: number }[]} */ const mottles = [];
-  for (let n = 0; n < 900 && mottles.length < CAPS.mottle; n++) {
-    const x = B.minX + 3 + rnd() * (B.maxX - B.minX - 6), z = B.minZ + 3 + rnd() * (B.maxZ - B.minZ - 6), r = 1.2 + rnd() * 1.6, tone = Math.floor(rnd() * 4), keep = rnd();
-    if (keep > Math.exp(-Math.max(0, P.pathGap(x, z)) / 14)) continue;
-    if (P.pathGap(x, z) < r + 0.3 || !roomFor(x, z, r * 1.2, 0.05) || !roomFor(x + r * 0.85, z + r * 0.85, 0.2, 0.05) || !roomFor(x - r * 0.85, z - r * 0.85, 0.2, 0.05) || !roomFor(x + r * 0.85, z - r * 0.85, 0.2, 0.05) || !roomFor(x - r * 0.85, z + r * 0.85, 0.2, 0.05)) continue;
-    mottles.push({ x: round(x), z: round(z), r: round(r), tone, ring: ringOf(rnd, 8), yaw: rnd() * 6.28 });
-  }
 
   // ---- the bare earth and leaves about a willow's foot (the willows nearest the paths, where she sees them)
   const near = P.willows().map((t) => ({ t, g: P.pathGap(t.x, t.z) })).sort((a, b) => a.g - b.g).slice(0, CAPS.apron).map((o) => o.t);
@@ -96,13 +73,25 @@ export function dirtPlan(level = 'high') {
 
   // ---- grass clumps in the meadow, in loose groups, off the paths
   /** @type {{ x: number, z: number, h: number, yaw: number, tone: number, seed: boolean }[]} */ const tufts = [];
-  for (let n = 0; n < 1200 && tufts.length < CAPS.tufts; n++) {
+  for (let n = 0; n < 1200 && tufts.length < 175; n++) {
     const cx = B.minX + 3 + rnd() * (B.maxX - B.minX - 6), cz = B.minZ + 3 + rnd() * (B.maxZ - B.minZ - 6), g = P.pathGap(cx, cz), tone = Math.floor(rnd() * 3);
     if (rnd() > Math.exp(-Math.max(0, g) / 7) || g < 0.45) continue;
-    for (let k = 0; k < 3 && tufts.length < CAPS.tufts; k++) {
+    for (let k = 0; k < 3 && tufts.length < 175; k++) {
       const x = cx + (rnd() - 0.5) * 2.4, z = cz + (rnd() - 0.5) * 2.4;
       if (P.pathGap(x, z) < 0.35 || !roomFor(x, z, 0.35, 0.1)) { rnd(); rnd(); continue; }
       tufts.push({ x: round(x), z: round(z), h: round(0.3 + rnd() * 0.24), yaw: round(rnd() * 6.28), tone, seed: rnd() < 0.3 });
+    }
+  }
+
+  // ---- tall clumps of grass along both edges of every open path, where the turf was never trodden (the edge of the path is grassy, not patched)
+  for (const [x1, z1, x2, z2, w] of openPaths()) {
+    const len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+    for (const side of [-1, 1]) {
+      for (let d = 0.8 + rnd() * 0.8; d < len - 0.8 && tufts.length < CAPS.tufts; d += 1.3 + rnd() * 1.5) {
+        const off = side * (w / 2 + 0.16 + rnd() * 0.5), x = x1 + ux * d - uz * off, z = z1 + uz * d + ux * off;
+        if (!roomFor(x, z, 0.3, 0.2) || P.pathGap(x, z) < 0.1) { rnd(); rnd(); rnd(); continue; }
+        tufts.push({ x: round(x), z: round(z), h: round(0.4 + rnd() * 0.3), yaw: round(rnd() * 6.28), tone: Math.floor(rnd() * 3), seed: rnd() < 0.25 });
+      }
     }
   }
 
@@ -140,19 +129,12 @@ export function dirtPlan(level = 'high') {
       }
     }
   }
-  // ---- moss and damp green at the foot of the lower pound's stone edging (a wet, shaded foot)
-  /** @type {{ x: number, z: number, r: number, yaw: number, ring: number[] }[]} */ const moss = [];
-  for (let x = P.POUNDS.lower.minX + 3 + rnd(); x < P.POUNDS.lower.maxX - 2 && moss.length < CAPS.moss; x += 2 + rnd() * 3.2) {
-    if (Math.abs(x - P.FOOTBRIDGE.x) < 2.2) continue;
-    const z = P.POUNDS.lower.maxZ + 0.55 + rnd() * 0.15, r = 0.3 + rnd() * 0.25;
-    if (roomFor(x, z, r, 0.2)) moss.push({ x: round(x), z: round(z), r: round(r), yaw: 0, ring: ringOf(rnd, 6) });
-  }
-  return { level, spills: halve(spills, level), mottles: halve(mottles, level), aprons: halve(aprons, level), tufts: halve(tufts, level), stones: halve(stones, level), leaves: halve(leaves, level), flecks: halve(flecks, level), mud: halve(mud, level), moss: halve(moss, level) };
+  return { level, aprons: halve(aprons, level), tufts: halve(tufts, level), stones: halve(stones, level), leaves: halve(leaves, level), flecks: halve(flecks, level), mud: halve(mud, level) };
 }
 
 /** How many triangles a plan comes to. */
 export function planTriangles(/** @type {ReturnType<typeof dirtPlan>} */ p) {
-  return p.spills.length * TRIS.spill + p.mottles.length * TRIS.mottle + p.aprons.length * TRIS.apron + p.tufts.length * TRIS.tuft + p.stones.length * TRIS.stone + p.leaves.length * TRIS.leaf + p.flecks.length * TRIS.fleck + p.mud.length * TRIS.mud + p.moss.length * TRIS.moss;
+  return p.aprons.length * TRIS.apron + p.tufts.length * TRIS.tuft + p.stones.length * TRIS.stone + p.leaves.length * TRIS.leaf + p.flecks.length * TRIS.fleck + p.mud.length * TRIS.mud;
 }
 
 function round(/** @type {number} */ v) { return Math.round(v * 1000) / 1000; }

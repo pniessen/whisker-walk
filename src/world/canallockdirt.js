@@ -1,6 +1,6 @@
 // =============================================================================
 // CANAL LOCK: GROUND TEXTURE, THE DRAWING (beauty pass; the plan is canallockdirtplan.js). Two merged meshes, two draw calls, no light, no collider, nothing moves (so reduced motion is the same still frame):
-//   * canallock:dirt, flat and low (a hand's breadth over the ground, every vertex on the ground's own height): the trodden earth of the paths spilling onto the grass, the patches of turf of other tones, the bare earth
+//   * canallock:dirt, flat and low (a hand's breadth over the ground, every vertex on the ground's own height): the worn tracks of the paths, the bare earth
 //     and willow leaves at a willow's foot, and the flints and chippings of the towpath. Each patch is a ragged fan whose rim is painted the colour of the ground it lies on, so it blends in (opaque: nothing see-through);
 //   * canallock:tufts, double-sided: clumps of meadow grass (blades dark at the foot, pale at the tip) and a few stems gone to seed.
 // Part of the lazy stage (canallockstageb.js draws it with the place, the tier read from build()'s water.quality); nothing here runs at start-up. Draws no random number (the plan's seeded stream) and reads no clock.
@@ -14,8 +14,6 @@ import { smoothstep } from './dressing.js';
 import { dirtLevel, dirtPlan } from './canallockdirtplan.js';
 
 const GRASS = 0x78985f; // the meadow's grey-green (canallock.js, canallockbuild.js)
-const EARTH = [0x8d7658, 0x7b6650, 0xa29272]; // trodden earth: packed, damp, dusty
-const TURF = [0x6a8c4f, 0xa6a468, 0xa3b86a, 0x8d7a5c]; // lush, dry, clover-pale, bare
 const LEAF = [0xa89b4e, 0x9c7a3e, 0x7a5a30]; // willow leaves: fresh-yellow, tan, brown
 const FLINT = [0x6f7475, 0x8a8268, 0x7a6448, 0x4a4e50]; // grey flint, cream limestone, warm gravel, dark flint
 const BLADE = [0x6f9a4f, 0x93a95a, 0xb3a566]; // green, yellow-green, dry
@@ -102,7 +100,7 @@ function tuft(/** @type {ReturnType<typeof sink>} */ s, /** @type {{ x: number, 
   const foot = new THREE.Color(BLADE[o.tone]).lerp(g, 0.3).multiplyScalar(0.78), tip = new THREE.Color(BLADE[o.tone]).lerp(g, 0.1).multiplyScalar(1.3), head = new THREE.Color(0xc4a768);
   for (let i = 0; i < 6; i++) {
     const a = o.yaw + (i / 6) * Math.PI * 2 + (i % 2) * 0.3, stem = o.seed && i < 2, h = o.h * (stem ? 1.9 : 0.7 + 0.4 * ((i * 5) % 3) / 2), lean = (stem ? 0.12 : 0.28) + 0.1 * (i % 3);
-    const bx = o.x + Math.cos(a) * 0.04, bz = o.z + Math.sin(a) * 0.04, wx = -Math.sin(a) * (stem ? 0.012 : 0.026), wz = Math.cos(a) * (stem ? 0.012 : 0.026);
+    const bx = o.x + Math.cos(a) * 0.04, bz = o.z + Math.sin(a) * 0.04, wx = -Math.sin(a) * (stem ? 0.014 : 0.034), wz = Math.cos(a) * (stem ? 0.014 : 0.034);
     const tx = bx + Math.cos(a) * h * lean, tz = bz + Math.sin(a) * h * lean;
     s.tri([bx - wx, y, bz - wz], [bx + wx, y, bz + wz], [tx, y + h, tz], [foot, foot, stem ? head : tip], null, [0, 1, 0]);
   }
@@ -112,13 +110,7 @@ function tuft(/** @type {ReturnType<typeof sink>} */ s, /** @type {{ x: number, 
 export function dirtGeometries(/** @type {ReturnType<typeof dirtPlan>} */ plan) {
   const flat = sink(), blades = sink();
   const toward = (/** @type {number} */ hex, /** @type {number} */ t) => (/** @type {THREE.Color} */ c) => { c.lerp(_b.setHex(hex), t); };
-  for (const p of plan.mottles) {
-    const mid = p.tone === 0 ? (/** @type {THREE.Color} */ c) => { c.multiplyScalar(0.82).lerp(_b.setHex(TURF[0]), 0.35); } : toward(TURF[p.tone], p.tone === 3 ? 0.22 : 0.32);
-    fan(flat, p.x, p.z, p.r, p.ring, p.yaw, 1, 0.03, mid);
-  }
-  for (const p of plan.spills) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, p.stretch, 0.05, toward(EARTH[p.tone], 0.4), 0.05);
   for (const p of plan.mud) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, p.stretch, 0.045, toward(0x6a553f, 0.4));
-  for (const p of plan.moss) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, 2.2, 0.05, toward(0x4c7040, 0.6));
   for (const p of plan.flecks) fleck(flat, p);
   for (const p of plan.aprons) fan(flat, p.x, p.z, p.r, p.ring, p.yaw, 1, 0.055, toward(0x5e4b38, 0.8));
   for (const p of plan.leaves) leaf(flat, p);
