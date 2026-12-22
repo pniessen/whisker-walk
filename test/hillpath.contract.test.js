@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(30000);
+    expect(tris).toBeLessThan(33000); // raised from 30000 (x1.1, under the 1.25 limit) for the far view: its hills and clouds are 2,400 triangles (hillpathfar.js)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -494,5 +494,62 @@ describe('The Long Hill: the story (The Tea Tray, slice 3)', () => {
       const src = readSource(`src/placestory/hillpath/${f}.js`);
       expect(src, f).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|src\/people|createPeopleKit|emissive|PointLight|innerHTML/i);
     }
+  });
+});
+
+describe('The Long Hill: the far view and the air (beauty pass)', () => {
+  const mkFar = (opts = {}) => {
+    const sc = new THREE.Scene();
+    const area = build(sc);
+    const life = area.life({ reducedMotion: false, ...opts });
+    return { sc, area, life };
+  };
+  const tris = (o) => { const g = o.geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const far = (sc) => ['hillpath:far-hills', 'hillpath:far-clouds'].map((n) => sc.getObjectByName(n)).filter(Boolean);
+  const sig = (sc) => far(sc).map((o) => Array.from(o.geometry.attributes.position.array.slice(0, 600)).join(',')).join('|');
+
+  it('draws the same hills and clouds every time (seeded), in two merged meshes, within the triangle budget', async () => {
+    const F = await import('../src/world/hillpathfar.js');
+    const a = mkFar(), b = mkFar();
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    expect(far(a.sc)).toHaveLength(2);
+    expect(far(a.sc).reduce((s, o) => s + tris(o), 0)).toBeLessThanOrEqual(2500);
+    expect(a.life.far.hills).toBe(F.HILLS.length);
+    for (const o of far(a.sc)) { expect(o.castShadow).toBe(false); expect(o.material.map ?? null).toBeNull(); expect(o.userData.noCast).toBe(true); }
+    a.life.dispose(); b.life.dispose();
+  });
+  it('keeps every hill and cloud far outside the walk: off the paths, the colliders and every job spot', async () => {
+    const F = await import('../src/world/hillpathfar.js');
+    const sc = new THREE.Scene();
+    build(sc).life({});
+    const nearest = (o) => { const p = o.geometry.attributes.position; let m = Infinity; for (let i = 0; i < p.count; i++) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(p.getX(i)) - 30), Math.max(0, Math.abs(p.getZ(i)) - 65))); return m; };
+    for (const o of far(sc)) expect(nearest(o), o.name).toBeGreaterThan(40); // more than 40 m beyond the bounds' own edge
+    expect(F.HILLS[0].r).toBeGreaterThan(B.maxX + 40);
+    expect(sc.getObjectByName('hillpath:far-hills').userData.noContactShadow).toBe(true);
+  });
+  it('is capped by the tier: LOW draws at most half, LITE (bare or rung 7) none', () => {
+    const full = mkFar(), low = mkFar({ tier: { name: 'low', rung: 3 } }), lite = mkFar({ tier: { bare: true, rung: 7 } });
+    const sum = (x) => far(x.sc).reduce((s, o) => s + tris(o), 0);
+    expect(sum(low)).toBeLessThanOrEqual(sum(full) / 2 + 1);
+    expect(sum(low)).toBeGreaterThan(0);
+    expect(far(lite.sc)).toHaveLength(0);
+    expect(lite.life.far.level).toBe('lite');
+    expect(lite.sc.getObjectByName('hillpath:ground').material.onBeforeCompile.toString()).not.toMatch(/cloud/i);
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds one steady frame under reduced motion, and drifts the clouds and their shadows with the clock otherwise', () => {
+    const still = mkFar({ reducedMotion: true }), live = mkFar();
+    const t0 = still.life.far.t, s0 = live.life.far.t;
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, i / 30, undefined); }
+    expect(still.life.far.t).toBe(t0);
+    expect(still.life.far.spin).toBe(0);
+    expect(live.life.far.t).toBeGreaterThan(s0);
+    expect(live.life.far.spin).toBeGreaterThan(0);
+    still.life.dispose(); live.life.dispose();
+  });
+  it('keeps the respect rules: plain colours, no text, no light, nothing glowing, no clock or random number in the drawing', () => {
+    expect(readSource('src/world/hillpathfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|shrine|sacred/i);
+    const { sc } = mkFar();
+    sc.traverse((o) => expect(o.isLight, o.name).toBeFalsy());
   });
 });
