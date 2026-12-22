@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Castle Hill slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Castle Hill slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/castlehill-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCastlehillStages } from '/src/world/castlehillstages.js';
+  import { build } from '/src/world/castlehill.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCastlehillStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 });
+  sun.position.setLength(90);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const P0 = area.spawn; // the cat waits at the spawn for the overview pictures
+  const SPOTS = { // [x, z, yaw deg, look-up rad] on the cat, or { cam, at } for a free camera
+    arrival: [0, 36, 0], 'path-bend': [18, 28, 0], approach: [0, 17, 0], bridge: [0, 11, 0], 'yard-gate': [0, -6, 180], 'yard-w': [-8, -4, 90], 'yard-e': [8, -4, 270], 'gate-high': { cam: [0, 13, 22], at: [0, 10, 3] }, courtyard: [0, 0, 0], 'close-gate': { cam: [2.5, 7.6, 15], at: [0, 8, 3] }, 'close-wall': { cam: [12, 7.5, 12], at: [14, 8, 3] }, 'close-tower': { cam: [-12, 9, -18], at: [-20, 12, -28] }, 'tower-far': { cam: [0, 8, 4], at: [-18, 12, -26] },
+  };
+
+  const life = area.life({ scene, reducedMotion: true, tier: null }); life.update?.(0.1, camera);
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const spot = SPOTS[name], free = !Array.isArray(spot), [x, z, deg, up] = free ? [P0.x, P0.z, 0] : spot;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+    }
+    if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    if (free) { camera.position.set(...spot.cam); camera.lookAt(...spot.at); }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

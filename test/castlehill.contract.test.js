@@ -606,3 +606,60 @@ describe('Castle Hill: rock and bark', async () => {
     }
   });
 });
+
+// ---- the landmark and walls pass: the gate's tiled room, arch stones and chains, the walls' corbelled cornice and slits; one merged mesh the life stage adds ----------------------------------------
+describe('Castle Hill: landmark and walls', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const M = await import('../src/world/castlehilllandmark.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const high = M.landmarkGeometry('high');
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(Array.from(M.landmarkGeometry('high').attributes.position.array)).toEqual(Array.from(high.attributes.position.array));
+    expect(readSource('src/world/castlehilllandmark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the world, above the ground, and clear of every path and collider where it is low', () => {
+    const p = high.attributes.position, pillars = P.GATEHOUSE.pillars;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(inside(x, z), `vertex ${i}`).toBe(true);
+      expect(y).toBeGreaterThan(5.5);
+      if (y >= 7) continue; // above the cat's head and the rails, nothing can be walked into
+      expect(P.pathGap(x, z), `low vertex ${x},${y},${z}`).toBeGreaterThan(0);
+      for (const c of colliders()) if (!pillars.some((q) => q.x === c.x && q.z === c.z)) expect(Math.hypot(x - c.x, z - c.z), `low vertex ${x},${z} against ${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+  it('is at most 1,500 triangles on HIGH, LOW at most half of that, LITE none', () => {
+    expect(tris(high)).toBeGreaterThan(800);
+    expect(tris(high)).toBeLessThanOrEqual(1500);
+    expect(tris(M.landmarkGeometry('low'))).toBeLessThanOrEqual(tris(high) / 2 + 1);
+    expect(tris(M.landmarkGeometry('lite'))).toBe(0);
+  });
+  it('adds one non-casting mesh through the life stage (none on LITE), and takes it away again, twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    const m = hi.scene.getObjectByName('castlehill:landmark');
+    expect(m).toBeTruthy();
+    expect(m.castShadow).toBe(false);
+    let n = 0;
+    hi.scene.traverse((o) => { if (o.name === 'castlehill:landmark') n++; });
+    expect(n).toBe(1);
+    expect(tris(lo.scene.getObjectByName('castlehill:landmark').geometry)).toBeLessThanOrEqual(tris(m.geometry) / 2 + 1);
+    expect(lite.scene.getObjectByName('castlehill:landmark')).toBeUndefined();
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName('castlehill:landmark')).toBeUndefined(); }
+  });
+  it('holds one steady picture: nothing in it moves, with reduced motion or without', () => {
+    for (const reducedMotion of [true, false]) {
+      const { scene, life } = live({ reducedMotion });
+      const a = Array.from(scene.getObjectByName('castlehill:landmark').geometry.attributes.position.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 0, z: 30 });
+      expect(Array.from(scene.getObjectByName('castlehill:landmark').geometry.attributes.position.array).join()).toBe(a);
+      life.dispose();
+    }
+  });
+});
