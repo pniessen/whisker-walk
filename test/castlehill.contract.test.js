@@ -473,3 +473,66 @@ describe('Castle Hill: the story (The Supper Bell, slice 3)', async () => {
     expect(castlehillCue({ beat: SR.BEAT.TOLD, merlon: m, holding: null, lying: [] })).toBeNull();
   });
 });
+
+// ---- beauty pass: the ground (castlehillground.js: painted turf and gravel on the existing meshes, plus one mesh of grass clumps and limestone) ------------------------------------------------
+describe('Castle Hill: the ground beauty pass', async () => {
+  const G = await import('../src/world/castlehillground.js');
+  const THREE = await import('three');
+  const high = G.buildGroundDetail('high'), low = G.buildGroundDetail('low'), lite = G.buildGroundDetail('lite');
+  const sample = (d) => d.positions.map(([x, z]) => `${x.toFixed(3)},${z.toFixed(3)}`);
+  it('is seeded: the same call gives the same things in the same places, to the float', () => {
+    const again = G.buildGroundDetail('high');
+    expect(sample(again)).toEqual(sample(high));
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+  });
+  it('keeps every clump and stone inside the bounds, off every path, collider, the bench, the hop-downs and the spawn', () => {
+    expect(high.tufts).toBeGreaterThan(40);
+    expect(high.stones).toBeGreaterThan(30);
+    for (const [x, z] of high.positions) {
+      expect(inside(x, z), `${x},${z}`).toBe(true);
+      expect(P.pathGap(x, z), `on a path at ${x},${z}`).toBeGreaterThan(0.1);
+      for (const c of colliders()) expect(Math.hypot(x - c.x, z - c.z), `${x},${z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(Math.hypot(x - P.BENCH.x, z - P.BENCH.z)).toBeGreaterThan(1.5);
+      expect(Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(2);
+      for (const h of P.HOP_DOWNS) expect(Math.hypot(x - h.x, z - h.z)).toBeGreaterThan(1.5);
+    }
+  });
+  it('is capped: at most 2,500 triangles on HIGH, at most half of that on LOW, nothing on LITE', () => {
+    expect(high.tris).toBeLessThanOrEqual(G.GROUND_TRI_CAP);
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2 + 40);
+    expect(lite.tris).toBe(0);
+    expect(lite.geometry).toBeNull();
+    expect(G.groundRung({ rung: 3 })).toBe('low');
+    expect(G.groundRung({ shadows: false })).toBe('lite');
+    expect(G.groundRung(undefined)).toBe('high');
+  });
+  it('adds one draw call (one mesh, no light) and none on LITE; nothing in it moves or reads a clock, so reduced motion is the same still frame', () => {
+    const scene = new THREE.Scene();
+    const mesh = G.addGroundDetail(scene, 'high');
+    expect(scene.children).toEqual([mesh]);
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    const bare = new THREE.Scene();
+    expect(G.addGroundDetail(bare, 'lite')).toBeNull();
+    expect(bare.children).toHaveLength(0);
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    G.addGroundDetail(a, 'low'); G.addGroundDetail(b, 'low');
+    expect(Array.from(a.children[0].geometry.attributes.position.array)).toEqual(Array.from(b.children[0].geometry.attributes.position.array));
+  });
+  it('gives the painted surfaces world-position coordinates and the built place carries the verge mesh', async () => {
+    const geo = new THREE.BoxGeometry(2, 1, 2).toNonIndexed();
+    G.worldUV(geo, 4);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    expect(uv.count).toBe(pos.count);
+    for (let i = 0; i < pos.count; i++) if (geo.attributes.normal.getY(i) === 1) { expect(uv.getX(i)).toBeCloseTo(pos.getX(i) / 4); expect(uv.getY(i)).toBeCloseTo(pos.getZ(i) / 4); }
+    await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+    const { build } = await import('../src/world/castlehill.js');
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality: 'high' } });
+    expect(scene.getObjectByName('castlehill:verge')).toBeTruthy();
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: 'lite' } });
+    expect(lite.getObjectByName('castlehill:verge')).toBeUndefined();
+  });
+});
