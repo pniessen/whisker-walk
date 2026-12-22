@@ -6,6 +6,7 @@ import { canalLockMaterials, addKit } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js';
 import { createCanalLockLife } from './canallocklife.js';
+import { withWaterlineWeed } from './canallockweed.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -16,5 +17,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [],
-  life: createCanalLockLife,
+  life: (/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) => withWaterlineWeed(createCanalLockLife(ctx), ctx),
 });

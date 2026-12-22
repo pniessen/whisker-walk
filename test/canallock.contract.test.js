@@ -230,7 +230,7 @@ describe('Canal Lock: the life (slice 2)', () => {
   it('places six ducks, the heron, Tansy and the keeper in the world, on their plan, and disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life group, and the one waterline weed mesh (canallockweed.js)
     expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
@@ -433,5 +433,63 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
     const rig = storyRig();
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
     setCanallock(null);
+  });
+});
+
+// ---- Beauty pass: the green line of weed along the water's edge (src/world/canallockweed.js) ----
+import * as WD from '../src/world/canallockweed.js';
+
+describe('Canal Lock: the waterline weed', () => {
+  const tris = (g) => g.attributes.position.count / 3;
+  const weedOf = (s) => s.getObjectByName('canallock:weed');
+  const lifeWith = (tier, reducedMotion = false) => { const s = new THREE.Scene(); const life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+  it('plans the same pieces every time, along the pounds\' inner faces, clear of the footbridge and every collider', () => {
+    const a = WD.weedPlan(), b = WD.weedPlan();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(200);
+    const inZone = (p) => [P.POUNDS.lower, P.POUNDS.upper].some((q) => p.x0 >= q.minX && p.x1 <= q.maxX && Math.abs(p.z - (p.s > 0 ? q.minZ : q.maxZ)) < 0.02 && Math.abs(p.y - (q.waterY + 0.04)) < 1e-9);
+    for (const p of a) expect(inZone(p)).toBe(true);
+    for (const p of a) if (p.x0 < GR.FOOT_DECK.maxX + 0.1 && p.x1 > GR.FOOT_DECK.minX - 0.1 && p.x0 < P.POUNDS.lower.maxX) throw new Error('weed under the footbridge deck');
+    for (const p of a) for (const c of colliders()) expect(Math.hypot(p.x0 - c.x, p.z - c.z) > c.r).toBe(true);
+  });
+  it('draws one non-casting mesh under 1,500 triangles, no light, no collider, and at most one new draw', () => {
+    const { s, life } = lifeWith(null);
+    const m = weedOf(s);
+    expect(m.isMesh).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(tris(m.geometry)).toBeGreaterThan(300);
+    expect(tris(m.geometry)).toBeLessThan(1500);
+    expect(s.getObjectsByProperty('name', 'canallock:weed')).toHaveLength(1);
+    let lights = 0; s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(solids);
+    life.dispose();
+  });
+  it('draws about half on LOW, none on LITE, all otherwise, and keeps the life\'s other members', () => {
+    const full = tris(WD.weedGeometry('high'));
+    const low = tris(WD.weedGeometry('low'));
+    expect(low).toBeLessThanOrEqual(full / 2 + 4);
+    expect(WD.weedRung({ name: 'low' })).toBe('low');
+    expect(WD.weedRung({ shadows: false })).toBe('low');
+    expect(WD.weedRung({ rung: 3 })).toBe('low');
+    expect(WD.weedRung({ rung: 7 })).toBe('lite');
+    expect(WD.weedRung({ bare: true })).toBe('lite');
+    expect(WD.weedRung({ name: 'high', shadows: true, rung: 0 })).toBe('high');
+    const lo = lifeWith({ name: 'low' });
+    expect(tris(weedOf(lo.s).geometry)).toBe(low);
+    const lite = lifeWith({ bare: true });
+    expect(weedOf(lite.s)).toBeUndefined();
+    const hi = lifeWith({ rung: 0 });
+    for (const k of ['update', 'group', 'state', 'dispose']) expect(hi.life[k], k).toBeDefined();
+    expect(hi.life.group.children.length).toBeGreaterThan(0);
+  });
+  it('is the same frame every time, reduced motion or not (it is static), and disposes cleanly, twice', () => {
+    const snap = (rm) => { const { s, life } = lifeWith(null, rm); const p = Array.from(weedOf(s).geometry.attributes.position.array); for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, undefined); const q = Array.from(weedOf(s).geometry.attributes.position.array); life.dispose(); life.dispose(); expect(weedOf(s)).toBeUndefined(); return [p, q]; };
+    const [a0, a1] = snap(true), [b0] = snap(false);
+    expect(a1).toEqual(a0);
+    expect(b0).toEqual(a0);
+  });
+  it('uses no random number and no clock', () => {
+    expect(readSource('src/world/canallockweed.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

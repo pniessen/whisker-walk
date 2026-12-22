@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canal Lock: the waterline weed, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Canal Lock waterline weed (?noweed=1 draws the place without it, for the before pictures). The built place drawn with the game's renderer settings, sun and sky, one frame per picture from fixed cameras.
+     Driven by tools/verify/canallock-waterline-weed-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { loadCanallockStages } from '/src/world/canallockstages.js';
+  import { build } from '/src/world/canallock.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCanallockStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: false, tier: new URLSearchParams(location.search).get('noweed') ? { bare: true } : null });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+
+  // camera x, y, z, then the point looked at (x, y, z). The pounds run z -8..2; the towpath is south (z 4); the cat's eye is about 0.35 m up.
+  const CAMS = { 'wide-lower': [-30, 2.4, 6, -42, 0, -2], 'wide-upper': [20, 4.6, 5, 34, 2.4, -2], 'eye-lower': [-12, 0.45, 3.1, -26, 0.05, 1.0], 'eye-upper': [20, 2.9, 3.4, 32, 2.4, 1.0] };
+  window.__spots = Object.keys(CAMS);
+  window.__shot = (name) => {
+    const [px, py, pz, tx, ty, tz] = CAMS[name];
+    camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz);
+    if (scene.fog) scene.fog.far = 2000;
+    life.update(0.1, 0, undefined);
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
