@@ -308,6 +308,12 @@ export const STORY_CARDS = {
     preview: 'Mosey the old tortoise sits by a rock pool that has gone dry, and the sky far away looks full of rain.',
     done: ['The first water has come, the pools are full, and the desert is glad.'],
   },
+  // The Jammed Windmill (Tumbleford, ?tumbleford=1): walk-scoped, so the card is the same at every start.
+  tumbleford: {
+    title: 'The Jammed Windmill',
+    preview: 'Saffron, the Milk Bar cat, watches the windmill out past the town. Its wheel is not turning.',
+    done: ['The wheel turns, the water runs, and the herd is home to drink.'],
+  },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
     title: 'Zinc\'s Postcards',
