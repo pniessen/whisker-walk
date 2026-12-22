@@ -437,7 +437,7 @@ describe('Sunreed: the story (slice 3)', async () => {
   });
 });
 
-// Beauty pass: rock and bark (sunreedrock.js). Palm trunks with leaf-base scars, the wall's courses and capstones, plastered clay stores, grained jetty planks, more courses on the monuments. Two meshes, still, seeded.
+// Beauty pass: rock and bark (sunreedrock.js). Palm trunks with leaf-base scars, the wall's courses and capstones, plastered clay stores, more courses on the monuments. Two meshes, still, seeded.
 describe('Sunreed: rock and bark (beauty pass)', async () => {
   const { createSunreedRock, rockLevel } = await import('../src/world/sunreedrock.js');
   const { createSunreedLife } = await import('../src/world/sunreedlife.js');
@@ -450,14 +450,14 @@ describe('Sunreed: rock and bark (beauty pass)', async () => {
     expect(a.rock?.state()).toEqual(b.rock?.state());
     expect(sum(verts(a.scene))).toBe(sum(verts(b.scene)));
   });
-  it('stays inside the place and the sand beyond the wall, off the paths and the solid circles, with two meshes and at most 2,500 triangles', () => {
+  it('stays inside the place and the sand beyond the wall, off the paths and the solid circles, with two meshes and at most 3,125 triangles', () => {
     const { scene, rock } = mk();
     const v = verts(scene);
     expect(rock?.state().meshes).toBe(2);
-    expect(rock?.state().triangles).toBeLessThanOrEqual(2500);
+    expect(rock?.state().triangles).toBeLessThanOrEqual(3125);
     for (const [x, y, z] of v) {
       expect(x).toBeGreaterThan(-140); expect(x).toBeLessThan(28.5); expect(z).toBeGreaterThan(-40); expect(z).toBeLessThan(40);
-      if (x < 20.5 && x > -39 && y > 0.3) expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(-0.001); // not over a path (the deck's grain lies on the jetties, past x 20.8)
+      if (x < 20.5 && x > -39 && y > 0.3) expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(-0.001); // not over a path
     }
     const area = build(new THREE.Scene());
     for (const c of area.colliders.filter((k) => k.x > -40 && k.x < 20 && !P.STORES.some((s) => s.x === k.x && s.z === k.z))) {

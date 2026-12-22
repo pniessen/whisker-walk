@@ -50,20 +50,19 @@ function topQuad(/** @type {number} */ x0,/** @type {number} */ x1, /** @type {n
   return g;
 }
 
-/** The leaf-base scars and the swollen foot of every date palm: open rings that follow the trunk's lean and taper. */
+/** The leaf-base scars of every date palm: many thin, close, slightly uneven rings only a little darker than the trunk, sleeves on a trunk that stays as round as it was. */
 function palmBark(/** @type {(key: string, g: THREE.BufferGeometry) => void} */ put, /** @type {number} */ every) {
   P.palms().forEach((t, i) => {
     if (i % every) return;
     const h = 4.2 * t.s, lean = (hash01(t.x, t.z, 8) - 0.5) * 0.2; // the plan's own trunk (sunreedstageb.js)
     const at = (/** @type {number} */ f) => ({ x: t.x - Math.sin(lean) * (f - 0.5) * h, y: h / 2 + Math.cos(lean) * (f - 0.5) * h, r: (0.22 - 0.09 * f) * t.s });
-    const ring = (/** @type {number} */ f, /** @type {number} */ tall, /** @type {number} */ swell, /** @type {number} */ foot, /** @type {number} */ hex, /** @type {number} */ j) => {
-      const a = at(f), up = at(f + tall / h / 2), lo = at(f - tall / h / 2);
-      const g = new THREE.CylinderGeometry(up.r * swell, lo.r * foot, tall, 6, 1, true); // six-sided like the trunk and turned the same way, so it is a sleeve on it and not a pentagon through it
-      put('solid', K.paint(K.place(g, a.x, a.y, t.z, { roll: lean }), hex, j));
-    };
-    ring(0.07, 0.6 * t.s, 1.07, 1.4, 0x4e3a26, 0); // the foot: wider, darker, fibrous
-    ring(0.36, 0.6 * t.s, 1.08, 1.08, 0x654a30, hash01(t.z, i, 72) - 0.5); // the scars of old leaf bases, wrapped round
-    ring(0.72, 0.55 * t.s, 1.08, 1.08, 0x6a5035, hash01(t.z, i, 73) - 0.5);
+    let f = 0.05 + 0.03 * hash01(t.x, i, 70), k = 0;
+    while (f * h < 1.8) { // from the foot up to a child's reach and a little over (the part seen from the path), every 0.25 m or so, never the same twice
+      const tall = (0.03 + 0.015 * hash01(t.z, k, 71)) * t.s, a = at(f), up = at(f + tall / h / 2), lo = at(f - tall / h / 2), fat = 1.025 + 0.015 * hash01(k, i, 74);
+      put('solid', K.paint(K.place(new THREE.CylinderGeometry(up.r * fat, lo.r * fat, tall, 6, 1, true), a.x, a.y, t.z, { roll: lean }), 0x725a3c, hash01(t.z, i * 40 + k, 72) - 0.5)); // six-sided and turned like the trunk, so a sleeve on it
+      f += (0.24 + 0.08 * hash01(t.x, k, 73)) / h;
+      k++;
+    }
   });
 }
 
@@ -85,35 +84,20 @@ function wallCourses(/** @type {(key: string, g: THREE.BufferGeometry) => void} 
   }
 }
 
-/** The clay stores' plaster: a damp foot and three mended patches, each following the bin's taper. */
+/** The clay stores' foot: a rounded, damp skirt that fades up into the plaster by soft shading. No flat patches, no lip. */
 function storeBands(/** @type {(key: string, g: THREE.BufferGeometry) => void} */ put, /** @type {number} */ every) {
   P.STORES.forEach((s, i) => {
     if (i % every) return;
     const rad = (/** @type {number} */ y) => s.r * (1 - 0.08 * y / 1.5); // the bin is 1.05 m wide at the foot and a little less at the top (sunreedstageb.js)
-    const seg = (Math.PI * 2) / 10; // the bin is ten-sided: a patch covers whole faces of it
-    const sleeve = (/** @type {number} */ y, /** @type {number} */ tall, /** @type {number} */ from, /** @type {number} */ count, /** @type {number} */ hex, /** @type {number} */ j, lift = 1.06) => // a patch that overlaps another stands a little further out, so the two never fight
-      put('soft', K.paint(K.place(new THREE.CylinderGeometry(rad(y + tall / 2) * lift, rad(y - tall / 2) * lift, tall, 10, 1, true, from * seg, count * seg), s.x, y, s.z), hex, j));
-    sleeve(0.17, 0.34, 0, 10, 0x74502d, 0); // the damp, dark foot
-    for (let k = 0; k < 3; k++) { // plaster mended in patches: limewash, fresh mud, bare brick-coloured clay, each a different height and width
-      const tall = 0.26 + 0.14 * hash01(s.z, k, 94), y = 0.5 + 0.5 * hash01(s.x, k, 93); // kept below the dome's rim (y 1.5), which would show through
-      sleeve(y, tall, Math.floor(hash01(s.z, k, 95) * 10), 3 + Math.floor(hash01(s.x, k, 96) * 3), [0xdcb88a, 0xb27a4c, 0xc9915f][k], hash01(s.x, y, 92) - 0.5, 1.06 + 0.015 * k);
+    const col = new THREE.Color(), dark = new THREE.Color(0x6e4a2b), clay = new THREE.Color(0xc98f5a);
+    const sk = K.place(K.paint(new THREE.CylinderGeometry(rad(0.55) * 1.012, rad(0) * 1.03, 0.55, 10, 3, true), 0xc98f5a, hash01(s.x, s.z, 1)), s.x, 0.275, s.z), p = sk.attributes.position, cs = sk.attributes.color;
+    for (let v = 0; v < p.count; v++) {
+      const u = Math.min(1, Math.max(0, (p.getY(v) - 0) / 0.55)); // 0 at the ground, 1 at the top of the skirt
+      col.copy(dark).lerp(clay, Math.pow(u, 0.7)); // the top is the bin's own colour, so no edge shows
+      cs.setXYZ(v, col.r * (0.97 + 0.06 * hash01(s.x, v >> 3, 91)), col.g, col.b);
     }
+    put('soft', sk);
   });
-}
-
-/** The plank grain: darker streaks along each jetty plank, two to a plank, short of the ends. */
-function jettyGrain(/** @type {(key: string, g: THREE.BufferGeometry) => void} */ put, /** @type {number} */ every) {
-  let n = 0;
-  for (const { deck: d, id } of P.JETTIES) {
-    const w = d.maxZ - d.minZ, cz = (d.minZ + d.maxZ) / 2, salt = id.charCodeAt(0);
-    for (let x = d.minX + 0.2; x < d.maxX - 0.1; x += 0.5, n++) {
-      if (n % every) continue;
-      for (let k = 0; k < 2; k++) {
-        const wide = k === 0, gx = x + (wide ? 0.04 : 0.3) + 0.1 * hash01(x, salt + k, 101), s = hash01(x, salt, 102 + k) * (wide ? 0.5 : 0.3) * w, e = hash01(x, salt, 104 + k) * (wide ? 0.5 : 0.3) * w;
-        put('soft', topQuad(gx, gx + (wide ? 0.08 : 0.02), cz - (w - 0.06) / 2 + s, cz + (w - 0.06) / 2 - e, P.DECK_Y + 0.0175, wide ? 0xa27f4d : 0x7e5f3a)); // a wide worn streak and a thin grain line
-      }
-    }
-  }
 }
 
 /** The monuments' extra courses, and the blocks fallen round the Sphinx's rock. Beyond the wall: scenery, never reached, no collider. */
@@ -141,7 +125,7 @@ export function createSunreedRock(/** @type {{ scene: THREE.Object3D, reducedMot
   const every = level === 1 ? 2 : 1;
   const M = K.hollowMaterials(), kit = K.createKit('sunreedrock');
   const put = (/** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g) => kit.put(key, M.paint, g, { noCast: key === 'soft' });
-  palmBark(put, every); wallCourses(put, every); storeBands(put, every); jettyGrain(put, every); monuments(put, every);
+  palmBark(put, every); wallCourses(put, every); storeBands(put, every); monuments(put, every);
   const meshes = kit.meshes();
   let triangles = 0;
   for (const m of meshes) {
