@@ -2287,3 +2287,48 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// The Jungle lodge, beauty pass 25 (2026-12-22): the landmark's walls and roof (lap siding, frames, reed fringe, ridge cap). Static, soft pieces: no collider, light, clock or random number; reduced motion is the same still frame.
+describe('Jungle beauty pass 25: the lodge walls and roof', () => {
+  const triCount = (/** @type {import('three').BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const load = () => import('../src/world/junglelodgewalls.js');
+  it('is the same every time, with no bad number, and costs under 1,500 triangles in the two buckets', async () => {
+    const { lodgeWallParts } = await load(); const a = lodgeWallParts(); const b = lodgeWallParts();
+    expect(a.length).toBe(b.length);
+    a.forEach((p, i) => { expect(Array.from(p.geo.attributes.position.array)).toEqual(Array.from(b[i].geo.attributes.position.array)); expect(Array.from(p.geo.attributes.position.array).every(Number.isFinite)).toBe(true); expect(p.geo.attributes.color.count).toBe(p.geo.attributes.position.count); });
+    const total = a.reduce((n, p) => n + triCount(p.geo), 0); expect(total).toBeGreaterThan(900); expect(total).toBeLessThan(1500);
+    expect(new Set(a.map((p) => p.key))).toEqual(new Set(['paint', 'glow']));
+  });
+  it('stays on the lodge: inside the walls and the roof, over the deck, and no wall piece comes out past the front wall into the veranda', async () => {
+    const P = await import('../src/world/jungleplan.js'); const { lodgeWallParts } = await load(); const bb = new __s0.Box3();
+    for (const { geo } of lodgeWallParts()) {
+      geo.computeBoundingBox(); bb.copy(/** @type {import('three').Box3} */ (geo.boundingBox));
+      expect(bb.min.x).toBeGreaterThanOrEqual(P.LODGE_ROOF.x0 - 0.2); expect(bb.max.x).toBeLessThanOrEqual(P.LODGE_ROOF.x1 + 0.2);
+      expect(bb.min.z).toBeGreaterThanOrEqual(P.LODGE_ROOF.z0 - 0.2); expect(bb.max.z).toBeLessThanOrEqual(P.LODGE_ROOF.z1 + 0.2);
+      expect(bb.min.y).toBeGreaterThanOrEqual(P.LODGE_WALL.base - 0.01); expect(bb.max.y).toBeLessThanOrEqual(P.LODGE_ROOF.base + P.LODGE_ROOF.rise + 0.6);
+      if (bb.min.y < P.LODGE_WALL.top - 1) expect(bb.max.z).toBeLessThanOrEqual(P.LODGE_WALL.z1 + 0.3);
+    }
+  });
+  it('the siding faces outward on all four walls and stands proud of the wall by under 8 cm', async () => {
+    const P = await import('../src/world/jungleplan.js'); const { sidingGeometry } = await load(); const g = sidingGeometry(); const p = g.attributes.position; const n = g.attributes.normal; const W = P.LODGE_WALL;
+    let out = 0; let into = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      if (n.getY(i) < -0.9) continue; // the shadowed undersides
+      const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3; const cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+      const side = Math.abs(cz - W.z1) < 0.1 ? [0, 1] : Math.abs(cz - W.z0) < 0.1 ? [0, -1] : Math.abs(cx - W.x1) < 0.1 ? [1, 0] : Math.abs(cx - W.x0) < 0.1 ? [-1, 0] : null;
+      if (!side) { into++; continue; }
+      if (n.getX(i) * side[0] + n.getZ(i) * side[1] > 0.5) out++; else into++;
+      const dist = side[0] ? Math.abs(cx - (side[0] > 0 ? W.x1 : W.x0)) : Math.abs(cz - (side[1] > 0 ? W.z1 : W.z0)); expect(dist).toBeLessThan(0.08);
+    }
+    expect(into).toBe(0); expect(out).toBeGreaterThan(80);
+  });
+  it('leaves the door clear: no board crosses it', async () => {
+    const P = await import('../src/world/jungleplan.js'); const { sidingGeometry } = await load(); const p = sidingGeometry().attributes.position; const W = P.LODGE_WALL; const cx = (W.x0 + W.x1) / 2;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - W.z1) < 0.08 && Math.abs(p.getX(i) - cx) < 1.1 && p.getY(i) < P.LODGE.deck + 2.2) throw new Error('a board crosses the door');
+  });
+  it('adds no collider, light, clock, random number or word; the rungs and reduced motion change nothing (it is built once, still)', async () => {
+    const src = __s19.readFileSync('src/world/junglelodgewalls.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/collider|PointLight|SpotLight|InstancedMesh|new THREE\.Mesh|Date\.now|new Date|Math\.random|performance\.now|requestAnimationFrame|createOscillator|reducedMotion/);
+    expect(__s19.readFileSync('src/world/junglestagestory.js', 'utf8')).toContain('drawLodgeWalls(kit, M)');
+  });
+});
