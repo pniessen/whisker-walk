@@ -444,3 +444,67 @@ describe('Moor beauty: MOR-3 cairns and stone ring', () => {
     expect(triCount(a.dressing.geometry) + triCount(a.paint.geometry)).toBeLessThanOrEqual(6250);
   });
 });
+
+// beauty-moor-wild-animals: two hares and a rabbit from the shared nature kit (moorwildplan.js: where; moorwild.js: the drawing; moorwildlife.js: the lazy handle).
+describe('the Moor beauty pass: wild animals', async () => {
+  const P = await import('../src/world/moorwildplan.js');
+  const { createMoorWild } = await import('../src/world/moorwild.js');
+  const { moorWildLife } = await import('../src/world/moorwildlife.js');
+  const plan = P.wildPlan(1);
+  const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += triCount(m.geometry); }); return n; };
+  const draws = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n++; }); return n; };
+  const make = (extra = {}) => { const scene = new THREE.Scene(); return { scene, life: createMoorWild({ scene, ...extra }) }; };
+  const edgeOf = (x, z) => Math.min(...MOOR_PATHS.map((s) => segDist(x, z, s))) - 1.5;
+
+  it('the same seed gives the same plan, all three placed', () => {
+    expect(P.wildPlan(1)).toEqual(plan);
+    expect(plan).toHaveLength(P.WILD_COUNT);
+  });
+  it('each stands 1 to 3.5 m off the sand of the paths, clear of water, trees, tors, finds and the spawn, inside the bounds', () => {
+    for (const p of plan) {
+      expect(edgeOf(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThanOrEqual(1);
+      expect(edgeOf(p.x, p.z)).toBeLessThanOrEqual(3.5);
+      expect(inBounds(p.x, p.z)).toBe(true);
+      expect(MOOR_WATERS.every((w) => waterGap({ ...w, decks: [] }, p.x, p.z) > 3)).toBe(true);
+      expect(D.fitsMoor(p.x, p.z, { water: 3, deck: 4, path: 2.5, trail: 2.4, clear: 3.2, spawn: 3, tor: 3, trunk: 1.8, camp: 3 })).toBe(true);
+      for (const [px, pz] of MOOR_KEEP_CLEAR) expect(Math.hypot(p.x - px, p.z - pz)).toBeGreaterThan(3);
+    }
+  });
+  it('two kinds only, kept inside the kit: at most three animals, one draw call, under 2,500 triangles, no light', () => {
+    const { scene, life } = make();
+    expect(new Set(plan.map((p) => p.kind)).size).toBeLessThanOrEqual(2);
+    expect(life.wild.info.count).toBeLessThanOrEqual(3);
+    expect(draws(scene)).toBeLessThanOrEqual(3);
+    expect(life.wild.info.drawCalls).toBe(1);
+    expect(tris(scene)).toBeLessThanOrEqual(2500);
+    scene.traverse((o) => expect(o.isLight).toBeFalsy());
+    life.dispose();
+  });
+  it('LOW draws at most half, LITE none', () => {
+    const hi = make({ tier: { rung: 0 } }), lo = make({ tier: { rung: 3 } }), lite = make({ tier: { rung: 6 } });
+    expect(lo.life.wild.info.count).toBeLessThanOrEqual(Math.ceil(hi.life.wild.info.count / 2));
+    expect(lite.life.wild.info.count).toBe(0);
+    expect(draws(lite.scene)).toBe(0);
+  });
+  it('reduced motion holds one still frame; moving ones never step onto a path', () => {
+    const still = make({ reducedMotion: true }), snap = () => still.life.wild.animals.map((a) => [a.x, a.z, a.yaw]);
+    const first = snap();
+    for (let i = 0; i < 40; i++) still.life.update(0.5, 0, { x: 46, z: 36 });
+    expect(snap()).toEqual(first);
+    const live = make();
+    for (let i = 0; i < 400; i++) {
+      live.life.update(0.1, 0, { x: 40 + (i % 20), z: 30 });
+      for (const an of live.life.wild.animals) expect(Math.min(...MOOR_PATHS.map((s) => segDist(an.x, an.z, s)))).toBeGreaterThan(1.5);
+    }
+  });
+  it('the world hands out a life that does nothing before its chunk loads, and disposes cleanly', async () => {
+    const scene = new THREE.Scene(), h = moorWildLife({ scene });
+    h.update(0.1, 0, null);
+    await new Promise((r) => setTimeout(r, 200));
+    h.update(0.1, 0, { x: 46, z: 36 });
+    expect(scene.getObjectByName('moor:wild')).toBeTruthy();
+    h.dispose();
+    expect(scene.getObjectByName('moor:wild')).toBeFalsy();
+    expect(typeof moor.build(new THREE.Scene()).life).toBe('function');
+  });
+});

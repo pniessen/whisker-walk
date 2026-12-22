@@ -140,7 +140,11 @@ describe('the world registry and its cards (one world, its own files)', () => {
       if (reg.has(id)) {
         expect(typeof card.coop, `features/worlds/${id}.json: "coop" (true or false)`).toBe('boolean');
         expect(typeof card.life, `features/worlds/${id}.json: "life" (true or false)`).toBe('boolean');
-      } else expect(Object.keys(card), `features/worlds/${id}.json: '${id}' is not in the registry (src/world/registry/), so its lines are in the hand tables`).toEqual(['row']);
+      } else {
+        // a hand-table world holds its row, and (since the Moor's wild animals, 2026-12-22) may add "life": true when its build hands the walk a life (test/gorgelife.test.js reads it)
+        expect(Object.keys(card), `features/worlds/${id}.json: '${id}' is not in the registry (src/world/registry/), so its lines are in the hand tables`).toEqual(card.life === undefined ? ['row'] : ['row', 'life']);
+        if (card.life !== undefined) expect(card.life, `features/worlds/${id}.json: "life" is true when present`).toBe(true);
+      }
       for (const k of Object.keys(card)) expect(CARD_KEYS, `features/worlds/${id}.json: ${k}`).toContain(k);
     }
     for (const id of reg) expect(IDS, `src/world/registry/${id}.js has no card (features/worlds/${id}.json)`).toContain(id);

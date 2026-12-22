@@ -17,7 +17,7 @@ import {
 import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js';
 import { growOn } from '../grow.js';
 import * as north from './moornorth.js';
-import { coreStreams, streamTree, streamSmall } from './streamcore.js';
+import { coreStreams, streamTree, streamSmall } from './streamcore.js'; import { moorWildLife } from './moorwildlife.js';
 
 // =============================================================================
 // The Moor.
@@ -785,7 +785,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     waterFx,
     groundBounce: MOOR_TURF,
     skyDusk: { top: 0x2a3554, horizon: 0x70647a },
-    perches,
+    perches, life: (/** @type {Omit<Parameters<typeof moorWildLife>[0], 'scene'>} */ ctx) => moorWildLife({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, ground: ctx?.ground }), // the wild animals: a lazy chunk (moorwildlife.js)
   };
 }
 
