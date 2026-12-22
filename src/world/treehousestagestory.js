@@ -4,5 +4,16 @@
 import { ST } from './treehousestages.js';
 import { createTreehouseCritters } from './treehousecritters.js';
 import { createTreehouseCats } from './treehousecats.js';
+import { createTreehouseGround } from './treehousegroundkit.js';
 
-Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: createTreehouseCats }) });
+// The tree's cats come with the painted floor and its stones (treehousegroundkit.js): they share the walk's one life, and the floor is given back when the cats go.
+function catsAndGround(/** @type {Parameters<typeof createTreehouseCats>[0]} */ ctx) {
+  const cats = createTreehouseCats(ctx);
+  if (!cats || !ctx?.scene) return cats;
+  const ground = createTreehouseGround({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
+  const done = cats.dispose;
+  cats.dispose = () => { ground.dispose(); done.call(cats); };
+  return cats;
+}
+
+Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: catsAndGround }) });

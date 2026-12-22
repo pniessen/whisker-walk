@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Moor ground texture: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built Moor with the game's sun, sky and a cat, a follow camera behind it. ?tier=low|lite picks the setting. Driven by moor-ground-texture-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/moor.js';
+
+  const q = new URLSearchParams(location.search), tierName = q.get('tier') ?? 'high';
+  const tier = tierName === 'lite' ? { bare: true, rung: 7 } : tierName === 'low' ? { name: 'low', rung: 3 } : 'high';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, { water: { quality: tier, reducedMotion: false } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  // [x, z, view yaw degrees (0 looks north, -z; 90 looks west), camera height, back distance, look-down]
+  const SPOTS = {
+    'path-start': [46, 44, 0], 'path-bend': [46, 24, 22], 'path-high': [14, -26, 73],
+    'long-open': [20, 10, 150, 2.2, 0.5], 'water-edge': [-8, 22, 90], 'close-path': [46, 40, 0, 0.7, 1.2],
+    'cat-heath': [-10, -10, 200], 'high-view': [34, -8, 215, 6, 4],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, h = 1.5, back = 3.2] = SPOTS[name];
+    const a = (deg * Math.PI) / 180, fx = -Math.sin(a), fz = -Math.cos(a);
+    cat.visible = !name.startsWith('long');
+    cat.position.set(x, 0, z);
+    cat.rotation.y = a;
+    camera.position.set(x - fx * back, h, z - fz * back);
+    camera.lookAt(x + fx * 8, name === 'close-path' ? 0 : 0.6, z + fz * 8);
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__lum = () => { const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return Math.round(s / (d.length / 4)); };
+  window.__stats = () => ({ lum: window.__lum(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  window.__ready = true;
+</script>

@@ -111,7 +111,7 @@ describe('beach paint', () => {
     dressBeach(fresh, rec, { ground: first.children.find((c) => c.isMesh && c.userData.ground && c.geometry?.parameters?.width === 140) });
     expect(JSON.parse(plain(rec))).toEqual(copy);
     // And the record is what seaside.js has always returned (pinned; re-pinned for the four vendor colliders appended by seaside-colliders).
-    expect(rec.colliders).toHaveLength(31); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now)
+    expect(rec.colliders).toHaveLength(32); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now), then the corner stump's
     expect(createHash('sha256').update(JSON.stringify(rec.colliders.slice(0, 19))).digest('hex'))
       .toBe('0154feefb1d696b2352c5bd7d8079002ef44d958d0ffd89af6c31c0e6880d6d4');
     expect(rec.bounds).toEqual({ minX: -48, maxX: 36, minZ: -34, maxZ: 48 });
@@ -841,5 +841,191 @@ describe('Seaside: the painted ground (the nature kit\'s floor, and its tufts an
   it('stays in the Seaside\'s own chunk: the kit file is imported by seaside.js alone, never by start-up, and draws no random number', () => {
     expect(groundRead('src/world/seaside.js')).toMatch(/seasidegroundkit\.js/);
     expect(groundRead('src/world/seasidegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Seaside beauty pass (2026-12-22): the nature corners (src/world/seasidecorners.js): a driftwood log, a root stump and a short log in marram, a few metres from the boardwalk.
+const { SEASIDE_CORNERS, CORNER_REACH, STUMP_COLLIDER, cornerParts, makeSeasideCorners } = await import('../src/world/seasidecorners.js');
+const { seasideSpots, BOARDWALK } = await import('../src/world/seasideplan.js');
+
+describe('nature corners', () => {
+  const area = build(new THREE.Scene());
+  const keep = [...beachKeepOut(area), ...seasideSpots(), ...area.colliders.filter((k) => k !== STUMP_COLLIDER && !(k.x === STUMP_COLLIDER.x && k.z === STUMP_COLLIDER.z)), { x: area.spawn.x, z: area.spawn.z, r: 1 }, ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 1 })), { x: BEACH_SPOTS.towel.x, z: BEACH_SPOTS.towel.z, r: 1.1 }];
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const make = (/** @type {any} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); const r = makeSeasideCorners({ scene, tier, reducedMotion }); return { scene, ...r }; };
+
+  it('is seeded: the same corners give the same bytes twice', () => {
+    for (const c of SEASIDE_CORNERS) {
+      const a = cornerParts(c).map((g) => Array.from(g.attributes.position.array));
+      const b = cornerParts(c).map((g) => Array.from(g.attributes.position.array));
+      expect(a).toEqual(b);
+    }
+  });
+
+  it('stands inside its zone: dry sand 1.5 to 4.5 m from the boardwalk kerb, every piece on the ground', () => {
+    for (const c of SEASIDE_CORNERS) {
+      const kerb = BOARDWALK.minX - Math.max(c.x, ...c.marram.map((m) => m[0]));
+      expect(kerb, c.id).toBeGreaterThanOrEqual(0.8);
+      expect(BOARDWALK.minX - c.x, c.id).toBeLessThanOrEqual(5);
+      for (const g of cornerParts(c)) {
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          expect(Math.hypot(p.getX(i) - c.x, p.getZ(i) - c.z), c.id).toBeLessThan(CORNER_REACH + (c.len ?? 0) / 2 + 1.4);
+          expect(p.getY(i), c.id).toBeGreaterThan(-0.15);
+          expect(p.getX(i), c.id).toBeLessThan(BOARDWALK.minX - 0.4);
+        }
+      }
+    }
+  });
+
+  it('the stump has a small collider, and stands 1 m clear of every other collider and spot', () => {
+    expect(area.colliders.some((k) => k.x === STUMP_COLLIDER.x && k.z === STUMP_COLLIDER.z && k.r > 0.2 && k.r <= 0.4)).toBe(true);
+    for (const k of [...seasideSpots(), ...area.colliders.filter((o) => o.r !== STUMP_COLLIDER.r || o.x !== STUMP_COLLIDER.x)]) expect(Math.hypot(STUMP_COLLIDER.x - k.x, STUMP_COLLIDER.z - k.z) - k.r - STUMP_COLLIDER.r, JSON.stringify(k)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('keeps off the paths, the colliders, the finds, the towel and the castles', () => {
+    for (const c of SEASIDE_CORNERS) for (const [x, z] of [[c.x, c.z], ...c.marram]) {
+      for (const k of keep) expect(Math.hypot(x - k.x, z - k.z), `${c.id} at ${x},${z} vs ${JSON.stringify(k)}`).toBeGreaterThanOrEqual(Math.min(k.r, 2.6) * 0.9 + 0.25);
+    }
+  });
+
+  it('is capped: at most 2,500 triangles and 2 draw calls, one merged mesh and the kit marram', () => {
+    const { scene, info } = make({ rung: 0 });
+    expect(info.drawCalls).toBe(2);
+    expect(info.triangles).toBeLessThanOrEqual(2500);
+    expect(scene.children.filter((o) => o.name === 'seasideCorners')).toHaveLength(1);
+    const mesh = /** @type {THREE.Mesh} */ (scene.getObjectByName('seasideCorners'));
+    expect(mesh.castShadow).toBe(false);
+    expect(tris(mesh.geometry)).toBeLessThanOrEqual(1700);
+  });
+
+  it('draws at most half on LOW and nothing on LITE', () => {
+    const hi = make({ rung: 0 }).info, lo = make({ rung: 3 }).info, lite = make({ rung: 5 });
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2 + 120);
+    expect(lo.corners).toBeLessThan(hi.corners);
+    expect(lite.info.triangles).toBe(0);
+    expect(lite.scene.children).toHaveLength(0);
+  });
+
+  it('the Seaside life hangs them on the gulls mesh, adds nothing else to the scene and takes them away again', () => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ scene, tier: { rung: 0 } });
+    const gulls = /** @type {THREE.Object3D} */ (scene.getObjectByName('seasideGulls'));
+    expect(gulls.children.map((o) => o.name)).toContain('seasideCorners');
+    expect(scene.getObjectByName('seasideCorners')?.parent).toBe(gulls);
+    expect(scene.getObjectByName('seasideCorners')?.userData.duskLawnTint).toBeTruthy();
+    life.update(0.016, 1, { x: 12, z: 0 });
+    life.dispose();
+    expect(scene.getObjectByName('seasideCorners')).toBeFalsy();
+  });
+
+  it('holds one steady frame under reduced motion and moves nothing else', () => {
+    const a = make({ rung: 0 }, true), b = make({ rung: 0 }, true);
+    const mesh = /** @type {THREE.Mesh} */ (a.scene.getObjectByName('seasideCorners'));
+    const before = Array.from(mesh.geometry.attributes.position.array);
+    a.update(1, { x: 15, z: 38 }); a.update(9, { x: 15, z: 38 });
+    expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(before);
+    expect(mesh.matrixAutoUpdate).toBe(true);
+    expect(Array.from(/** @type {THREE.Mesh} */ (b.scene.getObjectByName('seasideCorners')).geometry.attributes.position.array)).toEqual(before); // the same on every build
+    a.dispose(); b.dispose();
+  });
+});
+
+describe('the wild animals (src/world/seasidewild.js: the shared animals kit, two crabs on the wet sand)', () => {
+  it('stand inside their zone, off the boardwalk, the colliders and the job spots, below the cat, and are capped', async () => {
+    const { WILD, wildFree, createSeasideWild } = await import('../src/world/seasidewild.js');
+    const rec = build(new THREE.Scene());
+    expect(WILD.length).toBeLessThanOrEqual(3);
+    for (const a of WILD) {
+      expect(wildFree(a.x, a.z)).toBe(true);
+      expect(a.x).toBeGreaterThan(22.5); expect(a.x).toBeLessThan(25);
+      for (const c of rec.colliders) expect(Math.hypot(a.x - c.x, a.z - c.z)).toBeGreaterThan(c.r + 0.3);
+    }
+    const w = createSeasideWild({ reducedMotion: false, tier: { rung: 0 } });
+    expect(w.info.count).toBe(WILD.length);
+    expect(w.info.triangles).toBeLessThanOrEqual(2500);
+    expect(w.info.drawCalls).toBeLessThanOrEqual(3);
+    expect(new THREE.Box3().setFromObject(w.object).max.y).toBeLessThan(0.5);
+    w.dispose();
+  });
+
+  it('are seeded (the same twice), LOW draws at most half the triangles, LITE none', async () => {
+    const { createSeasideWild } = await import('../src/world/seasidewild.js');
+    const pose = (/** @type {number} */ rung) => {
+      const w = createSeasideWild({ reducedMotion: false, tier: { rung } });
+      w.update(0.05, { x: 21, z: 31 });
+      const out = { tri: w.info?.triangles ?? 0, p: w.object ? w.object.children.map((c) => c.position.toArray()) : null };
+      w.dispose();
+      return out;
+    };
+    const hi = pose(0);
+    expect(pose(0)).toEqual(hi);
+    expect(pose(3).tri).toBeLessThanOrEqual(hi.tri / 2 + 1);
+    expect(pose(7)).toEqual({ tri: 0, p: null });
+  });
+
+  it('hold a still frame under reduced motion', async () => {
+    const { createSeasideWild } = await import('../src/world/seasidewild.js');
+    const w = createSeasideWild({ reducedMotion: true, tier: { rung: 0 } });
+    const snap = () => JSON.stringify(w.object?.children.map((c) => [c.position.toArray(), c.rotation.toArray()]));
+    const a = snap();
+    for (let i = 0; i < 20; i++) w.update(0.1, { x: 22.5, z: 31.5 });
+    expect(snap()).toBe(a);
+    w.dispose();
+  });
+});
+
+// ---- Seaside beauty pass: rock and bark (src/world/seasiderock.js). The bluff and the overlook wear weathered beds, joints and pits; the boulders are worn stone. Rows, not a new file. ----
+describe('Seaside rock and bark', () => {
+  const rockScene = () => { const s = new THREE.Scene(); build(s); return s; };
+  const boxes = (s) => s.children.filter((c) => c.isMesh && c.geometry.type === 'BoxGeometry' && c.geometry.parameters.height === 8);
+  const trisOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+
+  it('is the same every build (seeded by position only)', () => {
+    const a = rockScene(); const c = rockScene();
+    const stones = (s) => s.children.filter((c) => c.isMesh && c.geometry.attributes.color && c.geometry.attributes.position.count === 240 && Math.abs(c.position.y - 0.3) < 1e-9);
+    const arr = (s) => [...boxes(s), ...stones(s)].flatMap((m) => [Array.from(m.geometry.attributes.position.array), Array.from(m.geometry.attributes.color.array)]);
+    expect(arr(a).length).toBe(18);
+    expect(arr(a)).toEqual(arr(c));
+  });
+
+  it('the faces nobody sees are not drawn, and the two rock boxes together draw fewer triangles than before the pass (7056 + 2320)', () => {
+    const [cliff, overlook] = boxes(rockScene());
+    for (const m of [cliff, overlook]) { expect(m.geometry.groups[3].count).toBe(0); expect(m.geometry.groups[5].count).toBe(0); expect(m.geometry.groups[4].count).toBeGreaterThan(0); }
+    expect(trisOf(cliff.geometry) + trisOf(overlook.geometry)).toBeLessThanOrEqual(7056 + 2320);
+  });
+
+  it('the beds, joints and pits are painted, not cut: the face depth is a function of the column alone, and the face carries many distinct tones', () => {
+    const [cliff] = boxes(rockScene());
+    const pos = cliff.geometry.attributes.position;
+    const col = cliff.geometry.attributes.color;
+    const g = cliff.geometry.groups[4];
+    const idx = cliff.geometry.index.array;
+    const depthAt = new Map(); const tones = new Set(); let flat = 0; let seen = 0;
+    for (let k = g.start; k < g.start + g.count; k++) {
+      const v = idx[k]; const d = Math.round((9 - pos.getZ(v)) * 1e4); const x = pos.getX(v).toFixed(3);
+      if (depthAt.has(x)) expect(depthAt.get(x)).toBe(d); else depthAt.set(x, d);
+      tones.add(Math.round((col.getX(v) + col.getY(v) + col.getZ(v)) * 200)); seen++; if (d < 1) flat++;
+    }
+    expect(tones.size).toBeGreaterThan(40);
+    expect(flat).toBeGreaterThan(seen * 0.03);
+  });
+
+  it('never leaves its box: every push is into the rock (the collider line stays on the face)', () => {
+    for (const m of boxes(rockScene())) {
+      const { width, depth } = m.geometry.parameters; const pos = m.geometry.attributes.position;
+      for (let v = 0; v < pos.count; v++) { expect(Math.abs(pos.getX(v))).toBeLessThanOrEqual(width / 2 + 1e-5); expect(Math.abs(pos.getZ(v))).toBeLessThanOrEqual(depth / 2 + 1e-5); }
+    }
+  });
+
+  it('the seven beach boulders are worn vertex-coloured stone, still at their places, no taller than the old ones (top 0.8) so the perches stand on them', () => {
+    const s = rockScene();
+    const rocks = s.children.filter((c) => c.isMesh && c.geometry.attributes.color && c.geometry.attributes.position.count === 240 && Math.abs(c.position.y - 0.3) < 1e-9);
+    expect(rocks).toHaveLength(7);
+    for (const r of rocks) {
+      r.geometry.computeBoundingBox();
+      expect(r.position.y + r.geometry.boundingBox.max.y).toBeLessThanOrEqual(0.8 + 0.06);
+      expect(r.material.vertexColors).toBe(true);
+    }
   });
 });

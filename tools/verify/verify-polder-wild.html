@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tulip Polder: birds and insects, before and after</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Tulip Polder from the cat's eye and wide. The same page runs on origin/main (before) and on the branch (after): tools/verify/polder-birds-shot.mjs <out-dir> --tag before|after.
+     A spot is { cat: [x, z, yaw degrees], t } (the cat's eye, the life run to clock t first) or { eye, look, cat: [x, z], t } for a free camera with the cat standing at `cat`. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadPolderStages } from '/src/world/polderstages.js';
+  import { build } from '/src/world/polder.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadPolderStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  let life = null;
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'walk-1-spawn': { cat: [50, 42, N], t: 2 },
+    'walk-2-hares': { cat: [50, 36, N], t: 2 },
+    'walk-3-otter': { cat: [50, 18, N], t: 2 },
+    'walk-4-back': { cat: [50, 12, S], t: 2 },
+    'close-hare': { eye: [50.9, 0.9, 30.6], look: [52.9, 0.35, 27.5], cat: [50, 34], t: 2 },
+    'close-otter': { eye: [49.4, 0.8, 11.4], look: [47.4, 0.3, 8.6], cat: [50, 14], t: 2 },
+    'cat-beside': { eye: [51.0, 1.1, 32.0], look: [51.8, 0.3, 27.8], cat: [51.2, 29.6], t: 2 },
+    'wide-above': { eye: [62, 30, 40], look: [48, 0, 20], cat: [50, 30], t: 2 },
+  };
+  const OFF = new URLSearchParams(location.search).get('tag') === 'before'; // the same page on the branch with the wild animals hidden = main
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    if (life) life.dispose();
+    life = area.life({ reducedMotion: false });
+    const wild = life.group.getObjectByName('polder:wild-group');
+    if (wild && OFF) wild.visible = false;
+    const at = { x: 0, z: 0 };
+    scene.fog = s.cat.length === 3 ? fog : null;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    const spot = s.cat;
+    at.x = spot[0]; at.z = spot[1];
+    for (let t = 0; t < s.t; t += 0.1) life.update(0.1, t, at);
+    if (s.cat.length === 3) {
+      const [x, z, deg] = s.cat;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+      cat.position.set(s.cat[0], 0, s.cat[1]); cat.rotation.y = Math.PI; cat.visible = true;
+    }
+    life.update(0.1, s.t + 0.1, at); life.update(0.1, s.t + 0.2, at);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

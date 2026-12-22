@@ -937,3 +937,134 @@ describe('Lavender Valley: the dry stream (water and weather beauty pass)', () =
     expect(readSource('src/world/lavenderstream.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
   });
 });
+
+// ---- the nature corners (beauty pass): src/world/lavendercorners.js ----------------------------------------------------------------------------------------------------------------------
+describe('Lavender Valley: the nature corners (beauty pass)', () => {
+  const mk = (opts = {}) => { const sc = new THREE.Scene(); const a = build(sc); const life = a.life({ reducedMotion: false, ...opts }); return { sc, life, a }; };
+  const mesh = (/** @type {THREE.Scene} */ sc) => /** @type {any} */ (sc.getObjectByName('lavender:corners'));
+  const kit = (/** @type {THREE.Scene} */ sc) => /** @type {any} */ (sc.getObjectByName('natureplant:grass'));
+  const tris = (/** @type {any} */ o) => (o ? o.geometry.attributes.position.count / 3 : 0);
+  const sig = (/** @type {THREE.Scene} */ sc) => Array.from(mesh(sc).geometry.attributes.position.array.slice(0, 900)).join(',');
+
+  it('draws the same corners every time (seeded), as one merged mesh plus one kit call, within the triangle and draw-call budget', async () => {
+    const C = await import('../src/world/lavendercorners.js');
+    const a = mk(), b = mk();
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    const own = tris(mesh(a.sc)), tufts = /** @type {any} */ (a.life).corners.tufts;
+    expect(own).toBeLessThanOrEqual(C.MAX_TRIANGLES);
+    expect(own).toBeGreaterThan(700);
+    expect(tufts).toBeLessThanOrEqual(C.MAX_TUFTS);
+    expect(/** @type {any} */ (a.life).corners.triangles).toBeLessThanOrEqual(2500); // the pass's whole budget, our own pieces and the kit's tufts
+    expect(/** @type {any} */ (a.life).corners.draws).toBeLessThanOrEqual(2);
+    const m = mesh(a.sc);
+    expect(m.castShadow).toBe(false); expect(m.material.map ?? null).toBeNull(); expect(m.userData.noCast).toBe(true);
+    expect(kit(a.sc)).toBeDefined();
+    a.life.dispose(); b.life.dispose();
+  });
+  it('stands on the open valley floor, off every path, row, collider and the spawn pad, and nothing in it is taller than a stepped-over thing', async () => {
+    const C = await import('../src/world/lavendercorners.js');
+    const { onRow } = await import('../src/world/lavenderfirst.js');
+    const g = P.createLavenderGround(), sol = P.lavenderColliders();
+    expect(C.CORNERS.length).toBe(2); // two good corners (the nest and the snail went in round two)
+    for (const c of C.CORNERS) {
+      expect(g.y(c.x, c.z), `${c.id} on the valley floor`).toBe(0);
+      expect(P.terraceAt(c.x, c.z)?.id).toBe('T1');
+      expect(P.pathGap(c.x, c.z), `${c.id} beside the path, not on it`).toBeGreaterThan(1.3);
+      expect(P.pathGap(c.x, c.z), `${c.id} within sight of the path`).toBeLessThan(3.2);
+      expect(P.inStream(c.x, c.z)).toBe(false);
+      expect(onRow(c.x, c.z, g, sol), `${c.id} off the lavender rows`).toBe(false);
+      expect(Math.hypot(c.x - P.LAVENDER_SPAWN.x, c.z - P.LAVENDER_SPAWN.z), 'off the spawn pad').toBeGreaterThan(3.4);
+      for (const k of sol) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} off the colliders`).toBeGreaterThan(k.r + 0.5);
+    }
+    for (const t of C.TUFTS) {
+      expect(P.pathGap(t.x, t.z), 'a tuft off the paths').toBeGreaterThan(0.9);
+      expect(Math.hypot(t.x - P.LAVENDER_SPAWN.x, t.z - P.LAVENDER_SPAWN.z)).toBeGreaterThan(3.4);
+      expect(g.y(t.x, t.z)).toBe(0);
+      for (const k of sol) expect(Math.hypot(t.x - k.x, t.z - k.z), 'a tuft outside every collider').toBeGreaterThan(0);
+    }
+    const { geometry } = C.cornersGeometry('high'), pos = geometry.attributes.position;
+    let top = -Infinity, low = Infinity;
+    for (let i = 0; i < pos.count; i++) { top = Math.max(top, pos.getY(i)); low = Math.min(low, pos.getY(i)); }
+    expect(top, 'nothing taller than the cat steps over').toBeLessThanOrEqual(C.MAX_HEIGHT);
+    expect(low, 'sunk into the ground, never floating').toBeLessThan(0);
+    // every piece lies within its corner's own circle plus the small finds scattered beside it: nothing strays onto a path
+    const walk = P.PATHS.flatMap((p) => p.segs);
+    expect(walk.length).toBeGreaterThan(0);
+    for (let i = 0; i < pos.count; i += 3) expect(P.pathGap(pos.getX(i), pos.getZ(i)), 'every triangle off the paths').toBeGreaterThan(0.3);
+  });
+  it('is capped by the tier: LOW draws at most half of what the pass adds, LITE none', () => {
+    const full = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } });
+    const sum = (/** @type {{ life: any }} */ x) => x.life.corners.triangles;
+    expect(sum(low)).toBeLessThanOrEqual(sum(full) / 2);
+    expect(sum(low)).toBeGreaterThan(0);
+    expect(mesh(lite.sc)).toBeUndefined();
+    expect(kit(lite.sc)?.children?.length ?? 0).toBe(0);
+    expect(sum(lite)).toBe(0);
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds the same still frame under reduced motion (nothing of ours moves), and disposes cleanly', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const before = sig(still.sc);
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, i / 30, undefined); }
+    expect(sig(still.sc)).toBe(before);
+    expect(sig(live.sc)).toBe(before);
+    still.life.dispose(); live.life.dispose();
+    expect(still.sc.getObjectByName('lavender:corners')).toBeUndefined();
+    expect(kit(still.sc)).toBeUndefined();
+  });
+  it('keeps the rules: no random number, no clock, no text, no light, nothing glowing, no loose Points', () => {
+    for (const f of ['lavendercorners.js', 'lavendercornershape.js']) expect(readSource(`src/world/${f}`)).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|emissive|THREE\.Points|sacred/i);
+  });
+});
+
+// ---- the wild animals (beauty pass): src/world/lavenderwild.js, the nature kit's hares and hedgehog --------------------------------------------------------------------------------------------
+describe('Lavender Valley: the wild animals (beauty pass)', () => {
+  const mk = (opts = {}) => { const sc = new THREE.Scene(); const a = build(sc); const life = /** @type {any} */ (a.life({ reducedMotion: false, ...opts })); return { sc, life }; };
+  const pose = (/** @type {any} */ l) => JSON.stringify(l.wild.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw].map((v) => Math.round(v * 1000))));
+  it('stands the same animals every time, two kinds, three in all, inside the valley floor, 1 to 4 m off the paths, clear of colliders, rows and the spawn', async () => {
+    const W = await import('../src/world/lavenderwild.js');
+    expect(JSON.stringify(W.wildSites())).toBe(JSON.stringify(W.wildSites()));
+    const sites = W.wildSites(), g = P.createLavenderGround(), sol = P.lavenderColliders();
+    expect(sites.length).toBe(3);
+    expect(new Set(sites.map((s) => s.kind)).size).toBe(2);
+    for (const p of sites) {
+      expect(g.y(p.x, p.z), 'on the flat valley floor').toBe(0);
+      expect(P.pathGap(p.x, p.z), 'off the paths, within sight of one').toBeGreaterThanOrEqual(1);
+      expect(P.pathGap(p.x, p.z)).toBeLessThanOrEqual(4);
+      expect(P.inStream(p.x, p.z)).toBe(false);
+      expect(Math.hypot(p.x - P.LAVENDER_SPAWN.x, p.z - P.LAVENDER_SPAWN.z)).toBeGreaterThan(3);
+      for (const c of sol) expect(Math.hypot(p.x - c.x, p.z - c.z), 'off the colliders').toBeGreaterThan(c.r + 0.5);
+      expect(W.wildFree(p.x, p.z)).toBe(true);
+    }
+    const a = mk(), b = mk();
+    expect(pose(a.life)).toBe(pose(b.life));
+    for (const l of [a, b]) l.life.dispose();
+  });
+  it('draws one mesh within the budget, LOW at most half the triangles, LITE none', () => {
+    const hi = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } });
+    expect(hi.life.wild.info.drawCalls).toBe(1);
+    expect(hi.life.wild.info.count).toBe(3);
+    expect(hi.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(low.life.wild.info.triangles).toBeGreaterThan(0);
+    expect(low.life.wild.info.triangles).toBeLessThanOrEqual(hi.life.wild.info.triangles / 2);
+    expect(lite.life.wild).toBeNull();
+    expect(lite.sc.getObjectByName('lavender:wild')).toBeUndefined();
+    for (const l of [hi, low, lite]) l.life.dispose();
+  });
+  it('keeps off the paths and rows while they move, looks up and goes a little way off when the cat comes near, and holds still under reduced motion', async () => {
+    const W = await import('../src/world/lavenderwild.js');
+    const live = mk(), held = mk({ reducedMotion: true });
+    const first = pose(held.life);
+    const cat = { x: W.wildSites()[0].x + 1.5, z: W.wildSites()[0].z + 1 };
+    for (let i = 0; i < 300; i++) { live.life.update(1 / 30, i / 30, i < 150 ? undefined : cat); held.life.update(1 / 30, i / 30, cat); for (const an of live.life.wild.animals) expect(W.wildFree(an.x, an.z)).toBe(true); }
+    expect(pose(held.life)).toBe(first);
+    expect(pose(live.life)).not.toBe(first);
+    for (const l of [live, held]) l.life.dispose();
+    expect(live.sc.getObjectByName('lavender:wild')).toBeUndefined();
+  });
+  it('keeps the respect rules: the kit stays out of the start-up chunk and nothing here uses a random number, a clock or a light', () => {
+    expect(readSource('src/world/lavenderwild.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive/);
+    expect(readSource('src/world/lavender.js')).not.toMatch(/natureanimals|lavenderwild/);
+    expect(readSource('src/world/lavenderstagec.js')).toMatch(/natureanimals/);
+  });
+});
