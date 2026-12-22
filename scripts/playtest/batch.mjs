@@ -35,7 +35,7 @@ export function plan({ worlds = /** @type {string[]} */ ([]), items = /** @type 
 
 function play(/** @type {string} */ item, /** @type {string} */ player, /** @type {string} */ round) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [join(ROOT, 'scripts/playtest/run.mjs'), '--item', item, '--player', player, '--out', round], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const child = spawn(process.execPath, [join(ROOT, 'scripts/playtest/run.mjs'), '--item', item, '--player', player, '--out', round, '--model', arg('--model', 'sonnet')], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
