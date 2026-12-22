@@ -1,6 +1,6 @@
 // The Jungle lodge, milestone J3: the six discoveries (rule, pay, words, both sets), the six collectibles, the three golden mice (74 and 50), the six live journal pages and the Fern
 // Anklet's four spots. Modelled on test/snowvillefinds.test.js. Plan: docs/superpowers/plans/2026-11-27-new-areas-snowville-treehouse-jungle.md 3.7, 3.8, 3.10.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, afterAll } from 'vitest';
 import { CLAN_TOTAL, EVERYDAY_TOTAL } from './helpers/goldtotals.js';
 import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
@@ -9,6 +9,8 @@ import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { floodFrom } from './helpers/flood.js';
 import { readSource } from './helpers/readsrc.js';
+
+afterAll(async () => { await import('../src/world/natureplant.js'); }); // the life loads the plant kit in the background: let it arrive before the environment goes
 
 stubCanvasDocument();
 

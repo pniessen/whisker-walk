@@ -549,6 +549,21 @@
    "items": {
     "bookHtml::Array.from({ length: b.days }, (_, i) => pip(i)).join('')": 1
    }
+  },
+  {
+   "file": "src/worldwalk/regionlist.js",
+   "why": "The rows are listrow.js listRowHtml output and the tour rows built here, every name and id through escapeHtml; the section id is one of the fixed region ids or \"tour\". No player text reaches it. Checked 2026-12-22.",
+   "items": {
+    "sectionHtml::id": 2,
+    "sectionHtml::rows.join('')": 1
+   }
+  },
+  {
+   "file": "src/worldwalk/views.js",
+   "why": "The rows are listrow.js listRowHtml output (every name and id through escapeHtml), moved out of this file unchanged. Checked 2026-12-22.",
+   "items": {
+    "listHtml::stops.map(listRowHtml).join('')": 1
+   }
   }
  ]
 }

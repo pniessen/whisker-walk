@@ -42,10 +42,12 @@ import { windisleOn } from '../windisleflag.js';
 import { lavenderOn } from '../lavenderflag.js';
 import { tinytownOn } from '../tinytownflag.js';
 import { railwayhaltOn } from '../railwayhaltflag.js';
+import { piratecoveOn } from '../piratecoveflag.js';
 import { parisOn } from '../parisflag.js';
 import { hillpathOn } from '../hillpathflag.js';
 import { soukOn } from '../soukflag.js';
 import { phrase } from '../clanphrases.js';
+import { landscapeOn } from '../landscapeflag.js';
 
 const n = (v) => Math.round(v * 10) / 10;
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -139,6 +141,7 @@ export const STREET_ICON = {
   ...(lavenderOn() ? { lavender: '💜' } : {}),
   ...(tinytownOn() ? { tinytown: '🚂' } : {}),
   ...(railwayhaltOn() ? { railwayhalt: '🚂' } : {}),
+  ...(piratecoveOn() ? { piratecove: '⚓' } : {}),
   ...(parisOn() ? { paris: '🥐' } : {}),
   ...(hillpathOn() ? { hillpath: '🍵' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
@@ -373,7 +376,12 @@ function skyHtml() {
 // borders), the sky, water, her paths and bridge, the gateway roads and a
 // mark at each road's end, one group per place, then the island's group. No
 // frame: the paper, the sea and the sky run on past the world's edge (BEYOND).
+// With ?landscape=1 (slice 2 of docs/superpowers/plans/2026-12-21-landscape-map.md) the map is drawn by the sheet kit (ui/landscapemap.js, lazy, so start-up
+// does not grow): this keeps the model and returns an empty shell (not an svg, so frameMap passes it by), which ui/mappan.js swaps for the map as it attaches.
+let kept = /** @type {unknown} */ (null);
+export const keptLandscapeModel = () => kept;
 export function renderWorldMapHtml(model) {
+  if (landscapeOn()) { kept = model; return '<div class="territory-map world-map" data-landscape></div>'; }
   const m = model;
   const { w, h } = m.world;
   const [c0, ...cs] = m.coast;
@@ -388,7 +396,7 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'cenote' || r.id === 'windisle' || r.id === 'sunreed' || r.id === 'chimneyvale' || r.id === 'paris' || r.id === 'hillpath' || r.id === 'lavender' || r.id === 'tinytown' || r.id === 'kettle' || r.id === 'kettlequay' || r.id === 'railwayhalt'); // (Chimney Valley's and Night Market's own islands stand out in the East Sea, beyond the east coast, drawn as a blob too, as are Gull Crater Isle's further east, the Zinc Quays' to the south and Lavender Valley's out west, as is Cenote Pueblo's in the Sunlands, as is The Long Hill's out west in the Wilds; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast, and Geyser Basin's own island beside it: their patches are drawn as blobs, as the sky and sea places are)
+  const onLand = (r) => !r.afar && !'aurora fjord nightmarket cenote windisle sunreed chimneyvale paris hillpath lavender tinytown kettle kettlequay railwayhalt piratecove'.split(' ').includes(r.id); // (Chimney Valley's and Night Market's own islands stand out in the East Sea, beyond the east coast, drawn as a blob too, as are Gull Crater Isle's further east, the Zinc Quays' to the south and Lavender Valley's out west, as is Cenote Pueblo's in the Sunlands, as is The Long Hill's out west in the Wilds; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast, and Geyser Basin's own island beside it: their patches are drawn as blobs, as the sky and sea places are)
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';

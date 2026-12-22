@@ -11,7 +11,20 @@
 // walks, so the worst case is the old offer coming back. That is generous,
 // never a loss, and kept that way on purpose.
 //
-// Pure: the catalog is a parameter, so this module imports nothing.
+// Landscape map (docs/superpowers/specs/2026-12-21-landscape-map-design.md, section 6): with ?landscape=1 a FREE world also opens after
+// 2 walks in any world a road or boat joins it to (mapregions.js openFrom). `options` lists every way in (today's first); `requires` is
+// the way she has met, else the hint: the open neighbour nearest home, never a secret place. Paid worlds, the town's places and the clan
+// lands keep today's rule only. Today's rule still counts, so no save changes, and a place she owns stays owned.
+//
+// Pure: the catalog is a parameter; the road table is mapregions.js (data only).
+
+import { landscapeOn } from './landscapeflag.js';
+
+/** @type {typeof import('./mapregions.js') | null} */
+let roads = null;
+/** The road table is a lazy chunk (start-up must not grow): fetched once, and only when the switch is on. */
+export const loadLandscapeRoads = () => import('./mapregions.js').then((m) => { roads = m; return m; });
+if (landscapeOn()) loadLandscapeRoads().catch(() => {});
 
 export const KEPT_OFFERS = Object.freeze({
   seaside: Object.freeze({ requires: Object.freeze({ area: 'park', walks: 2 }), price: 100 }),
@@ -31,10 +44,18 @@ export function areaOffer(state, catalog, id) {
   }
   const item = areas[id];
   const r = item.requires;
-  return {
-    requires: r ? { area: r.area, walks: r.walks } : null,
-    price: wholeNonNeg(item.price),
-  };
+  const today = r ? { area: r.area, walks: r.walks } : null;
+  const price = wholeNonNeg(item.price);
+  if (!landscapeOn() || !roads || price !== 0 || !today) return { requires: today, price };
+  const near = roads.openFrom(id, (o) => Object.hasOwn(areas, o));
+  const options = [today, ...near.filter((o) => o !== today.area).map((o) => ({ area: o, walks: today.walks }))];
+  const walked = (/** @type {string} */ a) => wholeNonNeg(state?.walks?.[a]);
+  const met = options.find((o) => walked(o.area) >= o.walks);
+  if (met) return { requires: { ...met }, price, options };
+  // the hint: the nearest neighbour she can already walk in (home, or one she has walked), else today's
+  const named = options.filter((o) => !roads?.SECRET_IDS.includes(o.area));
+  const hint = named.find((o) => o.area === 'neighborhood' || walked(o.area) > 0) ?? named[0] ?? options[0];
+  return { requires: { ...hint }, price, options };
 }
 
 // state.keptOffers as loaded. An array is cleaned: kept ids only, once each,

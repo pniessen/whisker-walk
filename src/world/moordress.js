@@ -3,7 +3,7 @@ import { hash01, waterGap } from './builder.js';
 import { segDist } from '../segdist.js';
 import { DISCS } from '../rivalclans.js';
 import {
-  colorParts, dressMesh, paintMesh, ribbon, smoothField, bothSidesLit,
+  colorParts, dressMesh, paintMesh, smoothField, bothSidesLit,
   Tris, lin, scale3, unit, lerp3, clamp01, smoothstep, rectDist, once, r2,
 } from './dressing.js';
 import {
@@ -505,50 +505,9 @@ function farTorParts() {
 }
 
 // --- the paint ------------------------------------------------------------------------
-// The sheep paths, worn buff tracks with a thin second rut beside the first,
-// and a pale grey-buff shingle beach along the lake's north and east shores,
-// broken at the river mouth.
-const TRACK_A = lin(0x9c9068);
-const TRACK_B = lin(0x8f8660);
-const SHINGLE_A = lin(0xa89e88);
-const SHINGLE_B = lin(0x9a927e);
-const MOOR_TURF = lin(0x7f8a52); // about the lawn's own colour
-const mottled = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ salt, cell = 1.6) => (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lerp3(a, b, hash01(Math.round(x * cell), Math.round(z * cell), salt));
-function offsetLine(/** @type {readonly (readonly number[])[]} */ pts, /** @type {number} */ d) {
-  return pts.map((/** @type {readonly number[]} */ p, /** @type {number} */ i) => {
-    const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
-    const dx = c[0] - a[0], dz = c[1] - a[1];
-    const l = Math.hypot(dx, dz) || 1;
-    return [p[0] + (dz / l) * d, p[1] - (dx / l) * d];
-  });
-}
+// The sheep tracks and the lake's shingle beach used to be flat ribbons laid on the lawn here; they are painted into the ground itself now (moorground.js), so no cut-out edge shows on the grained floor.
 function paintParts() {
-  const parts = [];
-  const lines = sheepPathLines();
-  lines.forEach((/** @type {number[][]} */ pts, /** @type {number} */ i) => {
-    parts.push(colorParts(ribbon(pts, 0.38, { salt: 1901 + i, wobble: 0.3, step: 0.8 }), mottled(TRACK_A, TRACK_B, 1911 + i)));
-  });
-  // the rut 0.7 m off, unwobbled: the track's edge wobbles out to 0.49 m and
-  // the rut's to 0.15, so the two never overlap in the one plane
-  parts.push(colorParts(ribbon(offsetLine(lines[0], 0.7), 0.15, { salt: 1921, wobble: 0, step: 0.8 }), mottled(TRACK_A, TRACK_B, 1931)));
-  // the shingle, 0.95 m up the bank from the waterline, about 1.6 m wide
-  const L = MOOR_LAKE;
-  const off = 0.95;
-  const west = [[BOUNDS.minX, L.minZ - off], [MOUTH_SKIP[0], L.minZ - off]];
-  // round the lake's north-east corner on an arc, not a right angle
-  const corner = [];
-  for (let k = 0; k <= 6; k++) {
-    const a = Math.PI / 2 + (Math.PI / 2) * (k / 6); // from up the bank (north) round to east
-    corner.push([L.maxX + Math.cos(Math.PI - a) * off, L.minZ - Math.sin(a) * off]);
-  }
-  const eastNorth = [[MOUTH_SKIP[1], L.minZ - off], ...corner, [L.maxX + off, BOUNDS.maxZ]];
-  for (const [k, line] of [west, eastNorth].entries()) {
-    const stones = mottled(SHINGLE_A, SHINGLE_B, 1951 + k, 2.5);
-    // its landward edge fades part-way into the grass, so it is a beach, not a strip
-    const shingle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lerp3(stones(x, y, z), MOOR_TURF, 0.55 * smoothstep(0.9, 1.75, waterDist(x, z)));
-    parts.push(colorParts(ribbon(line, 0.8, { salt: 1941 + k, wobble: 0.25, step: 0.5 }), shingle));
-  }
-  return parts;
+  return /** @type {import('three').BufferGeometry[]} */ ([]);
 }
 
 // Builds the two meshes and adds them to the scene. The caller wraps this in

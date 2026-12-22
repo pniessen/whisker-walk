@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorge wind and motion: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Gorge wind and motion. The built place with its life (the wind lives there), drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture.
+     ?before=1 leaves the wind out (the world as on main). ?still=1 reduced motion. Driven by tools/verify/gorge-wind-shot.mjs: window.__shot(name, t), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createWind } from '/src/render/wind.js';
+  import { build } from '/src/world/gorge.js';
+
+  const q = new URLSearchParams(location.search), before = q.has('before');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const tier = q.get('tier') === 'low' ? { name: 'low', rung: 3 } : undefined;
+  const area = build(scene, { water: { quality: 'high', reducedMotion: q.has('still') }, wind: createWind({ reducedMotion: q.has('still') }) });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 });
+  sun.position.setLength(90);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  // the game's order: life after the build and the lights; before = the wind module is left out of the build's life (see ?before in src: the page removes its effects)
+  const life = area.life({ scene, sun, fill, ground: area.ground, audio: null, reducedMotion: q.has('still'), tier });
+  const still0 = () => scene.traverse((o) => { if (o.userData.wind) o.userData.wind.uWindAmp.value = 0; }); // the world as on main: no lean, no leaves
+  if (before) { life.breeze?.removeFromParent?.(); still0(); }
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // [x, z, yaw degrees (0 = looking +z)]; free cameras { cam, at }
+  const SPOTS = {
+    'floor-south': [-5.4, -4, 0],
+    'floor-north': [-4.6, 12, 180],
+    'stream-reeds': [-12, 6, 90],
+    'floor-far': [-3.5, 26, 0],
+    'clifftop': [12, -21, 180],
+    'pines-west': [-24, -22, 270],
+    'close-reeds': { cam: [-6.4, 0.7, -2], at: [-8.7, 0.6, -6] },
+    'close-pine': { cam: [-27, 11.2, -10], at: [-29, 11.5, -16] },
+    'close-fern': { cam: [-15.5, 1.7, 8], at: [-18.2, 2.0, 8] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  let tNow = 0;
+  window.__shot = (name, t = 12) => {
+    const spot = SPOTS[name], free = !Array.isArray(spot), [x, z, deg] = free ? [area.spawn.x, area.spawn.z, 0] : spot;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); }
+    for (let i = 0; i < 40; i++) life.update(0.05, i * 0.05, { x: cat.position.x, y: cat.position.y, z: cat.position.z }, camera); // the shade by height eases to where she stands
+    if (before) still0(); else life.setClock?.(t);
+    if (free) { camera.position.set(...spot.cam); camera.lookAt(...spot.at); }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    tNow = t;
+    return name;
+  };
+  window.__stats = () => ({ moving: (() => { const n = []; scene.traverse((o) => { if (o.userData.wind) n.push(o.name || o.parent?.name || "?"); }); return n.join(","); })(), amp: life.sway?.().amp, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, t: tNow });
+  window.__ready = true;
+</script>

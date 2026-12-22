@@ -12,7 +12,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as P from './windisleplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { makeGrassClump } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
 import { rockBarkLevel } from './windislerock.js';
 
 const SAND = 0xd6c79a, SAND_WET = 0xb9a97c, STONES = [0x8a8279, 0x9b9285, 0x77716a, 0xa59c8b], FLAG = 0x9a968c;

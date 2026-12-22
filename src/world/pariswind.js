@@ -11,7 +11,7 @@ import * as P from './parisplan.js';
 import { airLevel } from './parisair.js';
 import { crownPlan } from './parisplants.js';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 /** @typedef {import('./parisair.js').Tier} Tier */
 /** @typedef {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void } & Record<string, any>} Life */

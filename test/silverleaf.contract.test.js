@@ -152,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(50000); // big plants, birds, the landmark-and-walls pass and the first-view quay (about 530) measure about 49,800 (2026-12-22); the 1.25 x limit is 50,000, never above
+    expect(tris, `triangles ${tris}`).toBeLessThan(50500); // bundle 26 (2026-12-22): the light pass on top; HQ allows 50,500, the last raise; big plants, birds, the landmark-and-walls pass and the first-view quay (about 530) measure about 49,800 (2026-12-22); the 1.25 x limit is 50,000, never above
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -516,7 +516,7 @@ describe('Greece: big plants (olives with limbs and clumps, flame cypresses, umb
     const names = (/** @type {THREE.Scene} */ sc) => new Set(sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => c.name));
     const lite = new THREE.Scene();
     build(lite, { water: { quality: { bare: true, rung: 8 } } });
-    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather' || n === 'silverleaf:built', n).toBe(true); // (the same meshes: the big plants add none; 'built' is the landmark-and-walls pass, not on LITE)
+    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather' || n === 'silverleaf:built' || n === 'silverleaf:light', n).toBe(true); // (the same meshes: the big plants add none; 'built' and 'light' are the landmark-and-walls and light-and-colour passes, not on LITE)
   });
   it('keeps its added triangles under 5,000 against the plain old shapes, LOW draws at most half of the added, LITE none', async () => {
     const hi = await drawn('high'), lo = await drawn('low'), lite = await drawn('lite');
@@ -530,16 +530,17 @@ describe('Greece: big plants (olives with limbs and clumps, flame cypresses, umb
 describe('Silverleaf: birds and insects (the first life of the hill)', () => {
   /** @type {typeof import('../src/world/silverleaflife.js')} */ let L;
   /** @type {typeof import('../src/world/silverleafflowers.js')} */ let F;
-  beforeAll(async () => { L = await import('../src/world/silverleaflife.js'); F = await import('../src/world/silverleafflowers.js'); });
+  /** @type {typeof import('../src/world/silverleafanimals.js')} */ let A;
+  beforeAll(async () => { A = await import('../src/world/silverleafanimals.js'); L = await import('../src/world/silverleaflife.js'); F = await import('../src/world/silverleafflowers.js'); });
   const make = (/** @type {{ tier?: { bare?: boolean, rung?: number } | null, reducedMotion?: boolean }} */ o = {}) => { const sc = new THREE.Scene(); const life = L.createSilverleafLife({ scene: sc, ...o }); return { sc, life }; };
   const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
   const positions = (/** @type {THREE.Object3D} */ g) => { /** @type {number[]} */ const out = []; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) out.push(...Array.from(m.geometry.attributes.position.array).slice(0, 600)); }); return out; };
 
-  it('gives the world a life (the card says so) made of three meshes: the birds, the insects and the flowers, none solid, lit or casting a shadow', () => {
+  it('gives the world a life (the card says so) made of five meshes: the birds, the insects, the flowers, the undergrowth and the wild animals, none solid, lit or casting a shadow', () => {
     expect(typeof area.life).toBe('function');
     const { sc, life } = make();
-    expect(sc.children.map((c) => c.name).sort()).toEqual(['silverleaf:birds', 'silverleaf:flowers', 'silverleaf:insects']);
-    expect(life.birds.info.drawCalls + life.insects.info.drawCalls + life.flowers.drawCalls).toBe(3);
+    expect(sc.children.map((c) => c.name).sort()).toEqual(['silverleaf:animals', 'silverleaf:birds', 'silverleaf:flowers', 'silverleaf:insects', 'silverleaf:undergrowth']);
+    expect(life.birds.info.drawCalls + life.insects.info.drawCalls + life.flowers.drawCalls + life.wild.info.drawCalls).toBe(4); // the wild animals are one more draw call; the undergrowth too, pinned in its own describe
     let lights = 0; sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
     expect(lights).toBe(0);
     expect(area.colliders.length).toBe(P.greeceColliders().length);
@@ -567,8 +568,8 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     const a = make(), b = make(), low = make({ tier: { rung: 3 } }), lite = make({ tier: { bare: true } });
     a.life.update(0.1, 0, { x: 0, z: 36 }); b.life.update(0.1, 0, { x: 0, z: 36 });
     expect(positions(a.sc)).toEqual(positions(b.sc));
-    const high = tris(a.sc);
-    expect(high, `triangles ${high}`).toBeLessThanOrEqual(L.LIFE_SPEC.triCap); // the second round: the whole pass under 4,000 net new triangles (four birds at the kit LOW body, three insects, the plants kit tulip clumps)
+    const high = tris(a.sc), birdsAndFlowers = a.sc.children.filter((c) => c.name !== 'silverleaf:undergrowth').reduce((n, c) => n + tris(c), 0);
+    expect(birdsAndFlowers, `triangles ${birdsAndFlowers}`).toBeLessThanOrEqual(L.LIFE_SPEC.triCap + A.ANIMAL_SPEC.triCap); // (the wild animals' own 2,500 on top of the first pass's 4,000) the second round: the whole pass under 4,000 net new triangles (four birds at the kit LOW body, three insects, the wild flower clumps; the undergrowth pass is counted apart, below)
     expect(tris(low.sc), `low ${tris(low.sc)} of ${high}`).toBeLessThanOrEqual(high / 2);
     expect(lite.sc.children.every((c) => tris(c) === 0)).toBe(true);
     for (const x of [a, b, low, lite]) x.life.dispose();
@@ -590,6 +591,58 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     for (const f of ['src/world/silverleaflife.js', 'src/world/silverleafflowers.js']) expect(readSource(f)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
     const { life } = make();
     life.dispose(); life.dispose();
+  });
+});
+
+// ---- the beauty pass: undergrowth (src/world/silverleafundergrowth.js, silverleafdrifts.js; the plants kit's meadow tufts and open flowers, docs/nature-kit/plants.md) -------------------------------
+describe('Silverleaf: undergrowth (grass and wild flower drifts on the first banks)', () => {
+  /** @type {typeof import('../src/world/silverleafundergrowth.js')} */ let U;
+  /** @type {typeof import('../src/world/silverleaflife.js')} */ let L;
+  /** @type {typeof import('../src/world/silverleafflowers.js')} */ let F;
+  beforeAll(async () => { U = await import('../src/world/silverleafundergrowth.js'); L = await import('../src/world/silverleaflife.js'); F = await import('../src/world/silverleafflowers.js'); });
+  const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const pos = (/** @type {THREE.Object3D} */ g) => { /** @type {number[]} */ const out = []; g.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) out.push(...Array.from(m.instanceMatrix ? m.instanceMatrix.array : m.geometry.attributes.position.array).slice(0, 400)); }); return out; };
+
+  it('places the same tufts every time, inside the hill and a drift, off every path, collider, olive trunk and story spot, with the count capped', () => {
+    const a = U.undergrowthPlacements(), b = U.undergrowthPlacements();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(30);
+    expect(a.length).toBeLessThanOrEqual(U.UNDERGROWTH_SPEC.tufts);
+    const solid = P.greeceColliders();
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${p.x}, ${p.z} off the paths`).toBeGreaterThan(1.2);
+      expect(solid.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r)).toBe(true);
+      expect(P.GREECE_POIS.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 1.5)).toBe(true);
+    }
+    for (const c of F.flowerClumps()) expect(U.okAt(c.x, c.z) || P.pathGap(c.x, c.z) > 1.3, 'the wild flowers stand in the drifts').toBe(true);
+  });
+  it('is one draw call under 2,500 triangles on HIGH, at most half of that on LOW and nothing on LITE, with no shadow, light or collider of its own', () => {
+    const mk = (/** @type {number} */ share) => U.makeUndergrowth(share);
+    const hi = mk(1), lo = mk(0.5), lite = mk(0);
+    expect(hi.drawCalls).toBe(U.UNDERGROWTH_SPEC.draws);
+    expect(hi.triangles, `high ${hi.triangles}`).toBeLessThanOrEqual(2500);
+    expect(tris(hi.object)).toBeGreaterThan(0);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2 + 1);
+    expect(lite.triangles).toBe(0); expect(tris(lite.object)).toBe(0);
+    hi.object.traverse((o) => { expect(/** @type {THREE.Light} */ (o).isLight).toBeFalsy(); if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    for (const x of [hi, lo, lite]) x.dispose();
+  });
+  it('holds one steady frame under reduced motion and draws the same thing from the same seed', () => {
+    const a = U.makeUndergrowth(1, { reducedMotion: true }), b = U.makeUndergrowth(1, { reducedMotion: true });
+    a.update(0.1, { x: 0, z: 30 }); b.update(0.1, { x: 0, z: 30 });
+    const first = pos(a.object);
+    for (let i = 1; i < 30; i++) a.update(i * 0.3, { x: 0, z: 30 });
+    expect(pos(a.object)).toEqual(first);
+    expect(pos(b.object)).toEqual(first);
+    a.dispose(); b.dispose();
+  });
+  it('reads no random number and no wall clock, and the life adds the mesh and removes it again', () => {
+    for (const f of ['src/world/silverleafundergrowth.js', 'src/world/silverleafdrifts.js']) expect(readSource(f)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+    const sc = new THREE.Scene(), life = L.createSilverleafLife({ scene: sc });
+    expect(sc.children.some((c) => c.name === 'silverleaf:undergrowth')).toBe(true);
+    life.dispose();
+    expect(sc.children.length).toBe(0);
   });
 });
 
@@ -686,5 +739,213 @@ describe('Silverleaf first view: the quay paving', async () => {
     expect(scene.children.filter((c) => c.name === 'silverleaf:built').length).toBe(1);
     expect(scene.children.some((c) => c.name.includes('arrival'))).toBe(false);
     expect(readSource('src/world/silverleafarrival.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+  });
+});
+
+describe('Silverleaf: wind and motion (crowns, pads, cypresses and tufts sway, the boat rocks, a few olive leaves drift)', () => {
+  /** @type {typeof import('../src/world/silverleafwind.js')} */ let W;
+  beforeAll(async () => { W = await import('../src/world/silverleafwind.js'); });
+  /** A fresh place and its life under a tier (the stage's life is the birds and insects plus the wind). */
+  const live = (/** @type {{ tier?: { bare?: boolean, rung?: number }, reducedMotion?: boolean }} */ o = {}) => {
+    const sc = new THREE.Scene(), a = build(sc);
+    const life = /** @type {any} */ (a.life({ scene: sc, ...o }));
+    return { sc, life };
+  };
+  const meshOf = (/** @type {THREE.Scene} */ sc, /** @type {string} */ name) => /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name));
+  const swaying = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => /** @type {THREE.Mesh} */ (c).isMesh && /** @type {THREE.Mesh} */ (c).geometry.attributes.aSway).map((c) => c.name).sort();
+  const leavesOf = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.InstancedMesh | undefined} */ (meshOf(sc, 'silverleaf:leaves'));
+
+  it('is seeded: the same leaves every time, no random number and no real clock in the file', () => {
+    expect(W.leafPlan(24)).toEqual(W.leafPlan(24));
+    expect(W.boatAt(7.3)).toEqual(W.boatAt(7.3));
+    expect(readSource('src/world/silverleafwind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('makes the crowns, pads, cypresses and tufts sway and nothing else: limbs, trunks, stone, walls and the ground hold still', () => {
+    const { sc, life } = live();
+    expect(swaying(sc)).toEqual(['silverleaf:cypress', 'silverleaf:olive', 'silverleaf:pine', 'silverleaf:tufts']);
+    for (const name of ['silverleaf:bark', 'silverleaf:stone', 'silverleaf:wall', 'silverleaf:rock', 'silverleaf:ground', 'silverleaf:built']) expect(meshOf(sc, name)?.geometry.attributes.aSway, name).toBeUndefined();
+    for (const name of ['silverleaf:cypress', 'silverleaf:olive', 'silverleaf:pine', 'silverleaf:tufts']) {
+      const w = /** @type {THREE.BufferAttribute} */ (meshOf(sc, name)?.geometry.attributes.aSway);
+      let max = 0, still = 0;
+      for (let i = 0; i < w.count; i++) { max = Math.max(max, w.getX(i)); if (w.getX(i) === 0) still++; expect(w.getX(i)).toBeGreaterThanOrEqual(0); expect(w.getX(i)).toBeLessThanOrEqual(1); }
+      expect(max, name).toBeGreaterThan(0.3);
+      if (name === 'silverleaf:cypress' || name === 'silverleaf:tufts') expect(still, `${name}: the foot holds`).toBeGreaterThan(0);
+    }
+    expect(W.swayWeight('olive', 0, 0.2 + H.surfaceY(0, 20), 20)).toBe(0); // the foot of a crown is fixed
+    expect(W.swayWeight('cypress', 0, 7 + H.surfaceY(0, 20), 20)).toBeGreaterThan(W.swayWeight('cypress', 0, 2 + H.surfaceY(0, 20), 20)); // a flame bends most at its tip
+    life.dispose();
+  });
+  it('moves with the clock: a gust leans the crowns along the wind, the boat rocks a degree or two, and nothing runs away', () => {
+    const { life } = live();
+    const u = life.wind.uniforms;
+    const amps = new Set(), rolls = [];
+    for (let i = 0; i < 400; i++) { life.update(0.1, i * 0.1); amps.add(u.uWindAmp.value.toFixed(3)); const b = life.wind.boat; if (b) rolls.push(b.rotation.z); }
+    expect(amps.size).toBeGreaterThan(20);
+    expect(Math.max(...Array.from(amps, Number))).toBeLessThan(0.75); // a breeze, never a storm
+    expect(Math.max(...rolls.map(Math.abs))).toBeGreaterThan(0.01);
+    expect(Math.max(...rolls.map(Math.abs))).toBeLessThan(0.045); // under 2.6 degrees
+    for (let t = 0; t < 120; t += 0.5) { const g = W.windAt(t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+    life.dispose();
+  });
+  it('lets a few olive leaves go: 13 to 15 cm, one draw call, under 500 triangles, each over open ground (never in a wall, a trunk or a collider), never under the ground, and lying flat when it is down', () => {
+    const { sc, life } = live();
+    const lv = /** @type {THREE.InstancedMesh} */ (leavesOf(sc));
+    expect(lv.count).toBeGreaterThan(8);
+    expect(lv.count).toBeLessThanOrEqual(W.WIND_SPEC.leaves);
+    expect(sc.children.filter((c) => c.name === 'silverleaf:leaves').length).toBe(1);
+    const tris = lv.count * lv.geometry.attributes.position.count / 3;
+    expect(tris, `triangles ${tris}`).toBeLessThanOrEqual(500);
+    expect(lv.castShadow).toBe(false);
+    expect(/** @type {THREE.Material} */ (lv.material).type).toBe('MeshBasicMaterial'); // unlit: never black from below
+    const g = W.leafGeometry();
+    g.computeBoundingBox();
+    const box = /** @type {THREE.Box3} */ (g.boundingBox), out = [0, 0, 0, 0, 0, 0];
+    expect(box.max.z - box.min.z).toBeCloseTo(1, 5);
+    const solid = P.greeceColliders();
+    for (const l of W.leafPlan(W.WIND_SPEC.leaves)) {
+      expect(l.len, 'a leaf is 12 to 15 cm').toBeGreaterThanOrEqual(0.12);
+      expect(l.len).toBeLessThanOrEqual(0.15);
+      for (let t = 0; t < l.period * 2; t += 0.7) {
+        W.leafAt(l, t, out);
+        expect(out[0]).toBeGreaterThan(B.minX); expect(out[0]).toBeLessThan(B.maxX); expect(out[2]).toBeGreaterThan(B.minZ); expect(out[2]).toBeLessThan(B.maxZ);
+        expect(out[1], 'never under the ground').toBeGreaterThanOrEqual(H.greeceY(out[0], out[2]) + 0.01);
+        if (out[5] === 1 && out[1] - H.greeceY(out[0], out[2]) < 0.03) { // lying: flat, on open ground
+          expect(out[4], 'lying flat').toBeLessThan(0.05);
+          expect(solid.some((c) => Math.hypot(out[0] - c.x, out[2] - c.z) < c.r), `a leaf lies in a collider at ${out[0]}, ${out[2]}`).toBe(false);
+        }
+      }
+    }
+    life.dispose();
+  });
+  it('is the same drawn place with reduced motion: no sway, no leaf in the air, the boat where it was drawn', () => {
+    const { sc, life } = live({ reducedMotion: true });
+    expect(swaying(sc)).toEqual([]);
+    expect(leavesOf(sc)).toBeUndefined();
+    expect(meshOf(sc, 'silverleaf:boat')?.position.toArray()).toEqual([0, 0, 0]);
+    expect(life.wind).toBeUndefined();
+    life.update(0.1, 5);
+    expect(meshOf(sc, 'silverleaf:boat')?.rotation.z).toBe(0);
+    life.dispose();
+  });
+  it('draws half the leaves on LOW and none of the wind on LITE; the sway adds no triangle and no collider', () => {
+    const hi = live(), lo = live({ tier: { rung: 3 } }), lite = live({ tier: { bare: true, rung: 8 } });
+    const n = (/** @type {{ sc: THREE.Scene }} */ x) => leavesOf(x.sc)?.count ?? 0;
+    expect(n(lo)).toBeGreaterThan(0);
+    expect(n(lo)).toBeLessThanOrEqual(n(hi) / 2);
+    expect(n(lite)).toBe(0);
+    expect(swaying(lite.sc)).toEqual([]);
+    expect(meshOf(lite.sc, 'silverleaf:boat')?.position.toArray()).toEqual([0, 0, 0]);
+    expect(swaying(lo.sc).length).toBe(4);
+    const a = build(new THREE.Scene());
+    expect(a.colliders.length).toBe(P.greeceColliders().length);
+    for (const x of [hi, lo, lite]) x.life.dispose();
+  });
+});
+
+describe('Silverleaf: light and colour (baked sun and shade, soft contact decals)', () => {
+  /** @type {typeof import('../src/world/silverleaflight.js')} */ let light;
+  beforeAll(async () => { light = await import('../src/world/silverleaflight.js'); });
+
+  it('places the same decals every time, with no random draw and no clock, so reduced motion shows the same still frame', () => {
+    expect(JSON.stringify(light.lightDecals())).toBe(JSON.stringify(light.lightDecals()));
+    const pos = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.position.array).join();
+    expect(pos(light.buildLight('high').geo)).toBe(pos(light.buildLight('high').geo));
+    expect(readSource('src/world/silverleaflight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('keeps every decal inside the hill and off every path; no leaf or sun decals lie on the paths', () => {
+    const ds = light.lightDecals();
+    expect(ds.length).toBeGreaterThan(20);
+    for (const d of ds) {
+      expect(d.x, d.key).toBeGreaterThan(B.minX);
+      expect(d.x, d.key).toBeLessThan(B.maxX);
+      expect(d.z, d.key).toBeGreaterThan(B.minZ);
+      expect(d.z, d.key).toBeLessThan(B.maxZ);
+      expect(d.key, d.key).not.toMatch(/^(leaf|sun)/);
+      expect(P.pathGap(d.x, d.z), d.key).toBeGreaterThan(-0.3);
+    }
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+  });
+  it('adds under 500 triangles in twelve-sided fans, LOW at most half, LITE none', () => {
+    const hi = light.buildLight('high'), lo = light.buildLight('low'), lite = light.buildLight('lite');
+    expect(hi.triangles, `high ${hi.triangles}`).toBeLessThanOrEqual(light.LIGHT.triCap);
+    expect(hi.triangles).toBe(hi.decals.length * light.LIGHT.sides);
+    expect(light.LIGHT.sides).toBeGreaterThanOrEqual(12);
+    expect(lo.triangles, `low ${lo.triangles} of ${hi.triangles}`).toBeLessThanOrEqual(hi.triangles / 2);
+    expect(lite.triangles).toBe(0);
+  });
+  it('is one new draw call (a mesh with no shadow, no collider, no light), gone on LITE, thinner on LOW', () => {
+    const mine = scene.children.filter((c) => c.name === 'silverleaf:light');
+    expect(mine.length).toBe(1);
+    expect(/** @type {THREE.Mesh} */ (mine[0]).castShadow).toBe(false);
+    expect(scene.children.filter((c) => /** @type {THREE.Light} */ (c).isLight).length).toBe(0);
+    const lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    build(lowScene, { water: { quality: { name: 'low', shadows: false, rung: 3 } } });
+    build(liteScene, { water: { quality: { bare: true, rung: 8 } } });
+    const count = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.children.find((c) => c.name === 'silverleaf:light'))?.geometry.attributes.position.count ?? 0;
+    expect(count(liteScene)).toBe(0);
+    expect(count(lowScene)).toBeGreaterThan(0);
+    expect(count(lowScene)).toBeLessThanOrEqual(count(scene) / 2);
+  });
+  it('bakes the light into the ground colours: the colour stays in range and no patch ends more than 22% darker, even baked twice', () => {
+    const land = /** @type {THREE.Mesh} */ (scene.getObjectByName('silverleaf:ground'));
+    const col = land.geometry.attributes.color;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', land.geometry.attributes.position);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col.array), 3));
+    const once = new Float32Array(col.array);
+    light.bakeLight(g); // (a second bake over the baked colours: the worst case, twice the change)
+    let worst = 1;
+    for (let i = 0; i < col.count; i++) {
+      const r = g.attributes.color.getX(i), gg = g.attributes.color.getY(i), b = g.attributes.color.getZ(i);
+      for (const v of [r, gg, b]) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+      const was = once[i * 3] + once[i * 3 + 1] + once[i * 3 + 2];
+      if (was > 0.15) worst = Math.min(worst, (r + gg + b) / was);
+    }
+    expect(worst, `darkest ${worst}`).toBeGreaterThan(0.78);
+    expect(light.shadeAt(0, 10)).toBeGreaterThanOrEqual(0);
+    expect(light.shadeAt(0, 10)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('Silverleaf: wild animals (a tortoise, a wall lizard and a shore crab from the nature kit)', () => {
+  /** @type {typeof import('../src/world/silverleafanimals.js')} */ let A;
+  beforeAll(async () => { A = await import('../src/world/silverleafanimals.js'); });
+  const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  /** @type {import('../src/world/silverleafstagec.js').AnimalKit} */ let kit;
+  beforeAll(async () => { kit = (await import('../src/world/silverleafstagec.js')).ANIMAL_KIT; });
+  const pos = (/** @type {THREE.Object3D} */ g) => { /** @type {number[]} */ const out = []; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) out.push(...Array.from(m.geometry.attributes.position.array)); }); return out; };
+
+  it('places the same animals every time, inside the hill, off every path, collider and story spot, counts capped', () => {
+    expect(A.animalPlaces()).toEqual(A.animalPlaces());
+    const places = A.animalPlaces(), solid = P.greeceColliders();
+    expect(places.length).toBeLessThanOrEqual(A.ANIMAL_SPEC.animals);
+    for (const p of places) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${p.id} off the paths`).toBeGreaterThan(0.3);
+      expect(solid.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r), `${p.id} off a collider`).toBe(true);
+      expect(P.GREECE_POIS.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 1.5)).toBe(true);
+    }
+  });
+  it('is one mesh with no light and no shadow, the same from the same seed, inside 2,500 triangles; LOW at most half, LITE none', () => {
+    const a = A.makeSilverleafAnimals(kit), b = A.makeSilverleafAnimals(kit), low = A.makeSilverleafAnimals(kit, { rung: 3 }), lite = A.makeSilverleafAnimals(kit, { bare: true });
+    expect(a.info.drawCalls).toBe(1);
+    expect(pos(a.object)).toEqual(pos(b.object));
+    expect(tris(a.object)).toBeLessThanOrEqual(A.ANIMAL_SPEC.triCap);
+    expect(tris(low.object)).toBeLessThanOrEqual(tris(a.object) / 2);
+    expect(tris(lite.object)).toBe(0);
+    a.object.traverse((o) => { expect(/** @type {THREE.Light} */ (o).isLight).toBeFalsy(); if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    for (const x of [a, b, low, lite]) x.dispose();
+  });
+  it('holds one steady frame under reduced motion, and moves otherwise', () => {
+    const s = A.makeSilverleafAnimals(kit, { reducedMotion: true }), first = pos(s.object);
+    for (let i = 1; i < 40; i++) s.update(i * 0.1, { x: 0, z: 36 });
+    expect(pos(s.object)).toEqual(first);
+    const m = A.makeSilverleafAnimals(kit), before = pos(m.object);
+    for (let i = 1; i < 80; i++) m.update(i * 0.1, { x: 0, z: 36 });
+    expect(pos(m.object)).not.toEqual(before);
+    s.dispose(); m.dispose();
+  });
+  it('draws no random number and reads no wall clock', () => {
+    expect(readSource('src/world/silverleafanimals.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
   });
 });
