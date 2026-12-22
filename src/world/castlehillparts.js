@@ -128,8 +128,8 @@ export function gate(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const G = P.GATEHOUSE, z = 2, top = P.WALL.y;
   for (const s of [-1, 1]) kit.put('stone', M.paint, paint(place(box(1.0, top + 1 - P.HILL.y, 2.2), s * (G.opening / 2 + 0.5), (top + 1 + P.HILL.y) / 2, z), L.stone, 0.5));
   const arch = new THREE.TorusGeometry(G.opening / 2 + 0.2, 0.28, 6, 14, Math.PI);
-  kit.put('stonelight', M.paint, paint(place(arch, 0, P.HILL.y + 1.5, z + 0.9, { sz: 1 }), C.stoneLight, 0.3));
-  kit.put('stonelight', M.paint, paint(place(arch.clone(), 0, P.HILL.y + 1.5, z - 0.9), C.stoneLight, 0.3));
+  kit.put('stonelight', M.paint, paint(place(arch.clone(), 0, P.HILL.y + 1.5, z + 0.9, { sz: 1 }), C.stoneLight, 0.3));
+  kit.put('stonelight', M.paint, paint(place(arch.clone(), 0, P.HILL.y + 1.5, z - 0.9), C.stoneLight, 0.3)); // (place() moves the geometry it is given: each ring is its own copy, or the second one floated 1.5 m up and 1.1 m back)
   kit.put('stone', M.paint, paint(place(box(G.opening + 1.9, 1.0, 2.2), 0, top + 0.1 + 0.4, z), L.stone, 0.4)); // the span over the arch, level with the wall's top
   for (const s of [-1, 1]) kit.put('wood', M.paint, paint(place(box(0.5, 0.15, 2.0), s * 0.75, P.HILL.y + 3.1, z), C.woodDark, 0)); // a hint of the old portcullis, raised for good
 }
