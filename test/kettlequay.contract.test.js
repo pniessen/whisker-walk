@@ -2,7 +2,7 @@
 // Slice 1 (the layout), design docs/superpowers/specs/2026-12-10-istanbul-cats-design.md: the walk flood over the real ground (every free point reachable from the spawn), the terraces' ramps and
 // the steps that never drop her, nothing standing on a path, no gap in the railing and the ferry's hull. The plan's own numbers are istanbulcatsplan.js.
 // Slice 2 (the life, cats, birds, boats and sound spots only; NO PERSON: spec section 12, D1): the life plan's spots, routes on walkable ground, reduced motion, the sounds, disposal.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -384,5 +384,188 @@ describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () =>
     life.promptAt(at('d1')); expect(life.interact()).toBe('eat');
     expect(() => { life.dispose(); life.dispose(); life.update(0.1, 0, undefined); }).not.toThrow();
     expect(sc.getObjectByName('kettlequay:round')).toBeUndefined();
+  });
+});
+
+// Slice 3: the story (Last Boat Home, src/placestory/kettlequay/; spec section 7). Walk-scoped: nothing is saved; the world and its story stay OFF by default behind ?kettlequay=1 until the native reader has seen the pictures.
+describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/kettlequay/beats.js');
+    ({ KETTLEQUAY_LINES: lines } = await import('../src/placestory/kettlequay/words.js'));
+    ({ start: startStory } = await import('../src/placestory/kettlequay/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+  });
+  const flat = { y: () => 0 };
+  const plateAt = (/** @type {string} */ id) => { const p = FD.PLATES.find((q) => q.id === id); return { x: p.x, z: p.z }; };
+  const srcOf = () => ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/kettlequay/${f}.js`)).join('\n');
+
+  /** A stand-in for the story host (nothing it could write to the save is allowed to happen) with the real life behind it. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene(), cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [], bursts = [];
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const world = build(new THREE.Scene());
+    const life = world.life({ reducedMotion });
+    const session = { fx: { burst(/** @type {any} */ at) { bursts.push(at); } }, areaLife: life };
+    const host = {
+      place: 'kettlequay', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session,
+      walk: { audio: { trill() { heard.push('trill'); }, chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: flat,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {}, addItem: () => true, removeItem: () => {}, holding: () => null,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, cat.position); t += dt; };
+    return {
+      sc, cat, writes, said, heard, bursts, story, life, frame,
+      at(/** @type {{ x: number, z: number }} */ p) { cat.position.set(p.x, 0, p.z); frame(); },
+      /** the round's own press at a plate: the world's eat, not the story's */
+      eat(/** @type {string} */ id) { this.at(plateAt(id)); life.promptAt(cat.position); life.interact(); frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+    };
+  }
+  /** The shortest walk between two spots over the same flood the other rows use (0.5 m cells, the ground's own step rule): a list of points. */
+  function route(/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) {
+    const nz = Math.round((B.maxZ - B.minZ) / STEP) + 1, key = (/** @type {number} */ i, /** @type {number} */ j) => i * nz + j;
+    const cell = (/** @type {{ x: number, z: number }} */ p) => [Math.round((p.x - B.minX) / STEP), Math.round((p.z - B.minZ) / STEP)];
+    const [si, sj] = cell(a), [ti, tj] = cell(b), prev = new Map([[key(si, sj), -1]]), queue = [[si, sj]];
+    for (let h = 0; h < queue.length; h++) {
+      const [i, j] = queue[h];
+      if (i === ti && j === tj) break;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const p = i + di, q = j + dj, k = key(p, q);
+        if (prev.has(k) || p < 0 || q < 0) continue;
+        const x = B.minX + i * STEP, z = B.minZ + j * STEP, px = B.minX + p * STEP, pz = B.minZ + q * STEP;
+        if (px > B.maxX || pz > B.maxZ || !standable(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+        prev.set(k, key(i, j)); queue.push([p, q]);
+      }
+    }
+    const out = [];
+    for (let k = key(ti, tj); prev.has(k) && k !== -1; k = /** @type {number} */ (prev.get(k))) out.unshift({ x: B.minX + Math.floor(k / nz) * STEP, z: B.minZ + (k % nz) * STEP });
+    return out;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('kettlequay')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('kettlequay');
+    expect(Object.keys(saveMod.cleanPlaceStories({ kettlequay: { step: 2, flags: 1 } }))).toEqual(['kettlequay']);
+    expect(srcOf()).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(srcOf()).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/kettlequay/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('stays OFF by default: the story rides the same ?kettlequay=1 switch, its row says so, and no edition status changed', async () => {
+    const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
+    setKettlequay(null);
+    expect(kettlequayOn()).toBe(false);
+    expect(readSource('src/placestory/list.js')).toMatch(/Last Boat Home \(Kettle Quay, a dev-switch world: \?kettlequay=1; the world stays OFF by default/);
+    expect(readSource('src/placestory/kettlequay/index.js')).toMatch(/OFF by default until the native reader has seen the pictures/);
+    expect(JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8')).edition.status).toEqual({ web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' });
+  });
+  it('keeps the kitten, her place beside it and the deck on ground she can reach, clear of the world\'s colliders', () => {
+    for (const q of [SR.KITTEN_AT, SR.DECK_AT]) {
+      expect(F.reachesWithin(q.x, q.z, 1), `${q.x}, ${q.z} is reached`).toBe(true);
+      expect(area.colliders.every((/** @type {any} */ c) => Math.hypot(q.x - c.x, q.z - c.z) - c.r > 0.2), `${q.x}, ${q.z} is clear`).toBe(true);
+    }
+    expect(F.reachesWithin(SR.KITTEN_AT.x, SR.KITTEN_AT.z, SR.SIT_REACH - 1)).toBe(true);
+    expect(Math.abs(SR.KITTEN_AT.z - LP.GARDEN_PAIR[0].z)).toBeLessThan(1.5); // (on the same wall as the garden's two strays)
+    expect(LP.GARDEN_PAIR.every((s) => Math.hypot(s.x - SR.KITTEN_AT.x, s.z - SR.KITTEN_AT.z) > 6)).toBe(true);
+    expect(R.FERRY_DECK.deck.minX <= SR.DECK_AT.x && SR.DECK_AT.x <= R.FERRY_DECK.deck.maxX).toBe(true);
+  });
+  it('plays whole, in the story\'s order, on the round of doors (no second round), with no save write and an answer in the world for each press', async () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(lines['kettlequay.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.PLATE);
+    rig.eat('d3');
+    expect(rig.story.beat).toBe(SR.BEAT.ROUND);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    for (const id of ['d1', 'd2']) { rig.eat(id); expect(rig.story.beat).toBe(SR.BEAT.ROUND); }
+    rig.eat('d5');
+    expect(rig.life.folk.state().done).toBe(true);
+    expect(rig.story.beat).toBe(SR.BEAT.KITTEN);
+    // far from the kitten there is nothing to press; beside it she sits down, and the kitten is awake
+    rig.at({ x: -10, z: 20 });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SR.KITTEN_AT.x + 1.2, z: SR.KITTEN_AT.z + 1 });
+    const { getLedger } = await import('../src/answers/index.js');
+    const before = getLedger()?.count ?? 0;
+    expect(rig.press()).toBe(lines['kettlequay.prompt.sit']);
+    expect(getLedger().count).toBe(before + 1); // (the press answered in the world, with its line)
+    expect(getLedger().lastLine).toBe(lines['kettlequay.story.found']);
+    expect(rig.story.beat).toBe(SR.BEAT.HOME);
+    // the walk to the deck, by the world's own ground: the kitten only ever stands where she stood
+    const way = route({ x: SR.KITTEN_AT.x + 1.2, z: SR.KITTEN_AT.z + 1 }, SR.DECK_AT);
+    expect(way.length).toBeGreaterThan(20);
+    for (const q of way) { rig.at(q); for (let i = 0; i < 3; i++) rig.frame(0.15); }
+    for (let i = 0; i < 80; i++) rig.frame(0.1);
+    const k = rig.story.kitten;
+    expect(Math.hypot(k.x - rig.cat.position.x, k.z - rig.cat.position.z)).toBeLessThan(SR.KITTEN_GAP + 0.4);
+    expect(rig.press()).toBe(lines['kettlequay.prompt.deck']);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(getLedger().lastLine).toBe(lines['kettlequay.story.told']);
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'plate', 'round', 'home'].map((x) => lines[`kettlequay.story.${x}`])));
+    expect(rig.said.at(-1)).toBe(`${FD.FOLK[5].name}: "${FD.FOLK[5].line}"`);
+    expect(rig.heard).toEqual(expect.arrayContaining(['chime', 'findChime', 'trill']));
+    expect(rig.bursts.length).toBeGreaterThan(0);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    rig.story.dispose(); rig.life.dispose();
+  });
+  it('keeps the kitten on her own path, never a step through a wall, and sets it down beside her after a jump', () => {
+    const rig = storyRig();
+    for (const id of ['d3', 'd1', 'd2', 'd5']) rig.eat(id);
+    rig.at({ x: SR.KITTEN_AT.x + 1.2, z: SR.KITTEN_AT.z + 1 }); rig.press();
+    const way = route({ x: SR.KITTEN_AT.x + 1.2, z: SR.KITTEN_AT.z + 1 }, SR.DECK_AT), seen = [];
+    for (const q of way) { rig.at(q); rig.frame(0.1); const k = rig.story.kitten; seen.push({ x: k.x, z: k.z }); }
+    for (const q of seen) expect(standable(q.x, q.z), `${q.x}, ${q.z}`).toBe(true);
+    rig.at({ x: 0, z: 30 }); rig.frame(0.1);
+    expect(Math.hypot(rig.story.kitten.x - 0, rig.story.kitten.z - 30)).toBeLessThan(3);
+    const kk = { x: 0, z: 0, yaw: 0, go: false }, tr = [{ x: 5, z: 0 }];
+    SR.followTrail(kk, tr, { x: 5, z: 0 }, 10);
+    expect(kk.x).toBeCloseTo(5 - SR.KITTEN_GAP, 0);
+    rig.story.dispose(); rig.life.dispose();
+  });
+  it('says the second ask, takes a round made at once, and cannot stall (every beat waits; nothing is timed)', () => {
+    const rig = storyRig();
+    for (const id of ['d1', 'd2', 'd3', 'd4']) rig.eat(id);
+    expect(rig.story.beat).toBe(SR.BEAT.KITTEN);
+    rig.story.meow();
+    expect(rig.said.at(-1)).toBe(lines['kettlequay.story.nearer']);
+    for (let i = 0; i < 400; i++) rig.frame(0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.KITTEN);
+    const cue = rig.story.cue();
+    expect(cue.goal).toEqual({ x: SR.KITTEN_AT.x, z: SR.KITTEN_AT.z });
+    rig.story.dispose(); rig.life.dispose();
+  });
+  it('shows no name outside the confirmed six, no new line for a named person, and none of what the cultural rules forbid', () => {
+    const src = srcOf();
+    for (const n of FD.FOLK_NAMES) expect(readSource('src/placestory/kettlequay/words.js'), n).not.toContain(n);
+    expect(src.match(/FOLK\[\d\]/g) ?? []).toEqual(['FOLK[5]']); // (the only person's line the story reads is the deckhand's confirmed table row)
+    for (const [id, text] of Object.entries(lines)) {
+      expect(phraseOf(id), id).toBe(text);
+      expect(text, id).not.toMatch(/\b(mosque|minaret|prayer|pray|dome|fez|turban|veil|hookah|carpet|genie|bazaar|haggle|istanbul|bosphorus|turkey|turkish|mysterious|exotic|spices?|onion|chocolate)\b/i);
+      expect(text, id).not.toMatch(/[^\x20-\x7e—]/); // (plain English: no foreign letter in the story's own lines)
+    }
+    expect(src).not.toMatch(/postcard\(|new THREE\.CanvasTexture|toDataURL|fillText/);
+  });
+  it('two cats: the second cat\'s plate counts, so the story reads one shared count', () => {
+    const rig = storyRig();
+    rig.life.second({ x: -6, z: 20 });
+    rig.eat('d1');
+    expect(rig.story.state.taken).toBe(1);
+    rig.story.dispose(); rig.life.dispose();
+  });
+  it('holds the kitten still under reduced motion, and breathes it otherwise', () => {
+    const snap = (/** @type {boolean} */ rm) => { const rig = storyRig({ reducedMotion: rm }); const out = []; for (let i = 0; i < 40; i++) { rig.at({ x: 0, z: 30 }); if (i === 5 || i === 39) out.push(rig.sc.getObjectByName('kettlequay-story:kitten')?.children[0].scale.y); } rig.story.dispose(); rig.life.dispose(); return out; };
+    const still = snap(true), moving = snap(false);
+    expect(still[0]).toBe(still[1]);
+    expect(moving[0]).not.toBe(moving[1]);
   });
 });
