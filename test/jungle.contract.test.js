@@ -2287,3 +2287,51 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// Jungle Lodge beauty pass 25: wild animals (two agoutis and a river turtle, the shared nature kit's bodies in stage c). One mesh from the kit, no light, no collider, no sound.
+describe('pass 25', () => {
+  const { readFileSync } = __s19;
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const load = async () => { await __d4.loadJungleStages(); return import('../src/world/junglewild.js'); };
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); return { M, scene, s: M.createJungleWild({ scene, tier, reducedMotion }) }; };
+  const spots = (s) => s.wild.animals.map((a) => [a.x, a.z]);
+  it('is the kit in stage c: one mesh, under 2,500 triangles, no light, one draw call', async () => {
+    const { scene, s } = await make(HIGH); expect(__d4.ST.c).toBeTruthy();
+    expect(scene.children).toHaveLength(1); expect(scene.children[0].children.filter((c) => c.isMesh)).toHaveLength(1); expect(scene.children[0].children.some((c) => c.isLight)).toBe(false);
+    expect(s.wild.info.drawCalls).toBe(1); expect(s.wild.info.count).toBe(3); expect(s.wild.info.triangles).toBeLessThan(2500);
+    s.dispose(); expect(scene.children).toHaveLength(0);
+  });
+  it('the same seed gives the same animals; every one stands inside the walk, off the river, the story places and every collider', async () => {
+    const a = await make(HIGH); const b = await make(HIGH); expect(spots(a.s)).toEqual(spots(b.s));
+    const P = await import('../src/world/jungleplan.js'); const { WILD, wildFree } = await load();
+    for (const p of WILD.animals) { expect(wildFree(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBe(true); expect(P.riverDist(p.x, p.z)).toBeGreaterThan(P.RIVER_W + 0.4); expect(P.zoneAt(p.x, p.z) === 'river').toBe(false); }
+    for (const [x, z] of spots(a.s)) expect(wildFree(x, z)).toBe(true);
+    a.s.dispose(); b.s.dispose();
+  });
+  it('they walk only where it is free: after a minute with the cat close by none has left the free ground', async () => {
+    const { M, s } = await make(HIGH); const cat = { x: 3.2, z: 22.5 };
+    for (let t = 0; t < 60; t += 0.25) { s.update(0.25, t, cat); for (const [x, z] of spots(s)) expect(M.wildFree(x, z)).toBe(true); }
+    s.dispose();
+  });
+  it('LOW keeps at most half, LITE none, and with no stage c nothing is drawn', async () => {
+    const hi = await make(HIGH); const lo = await make(LOW); const li = await make(LITE);
+    expect(lo.s.wild.info.count).toBeLessThanOrEqual(Math.floor(hi.s.wild.info.count / 2)); expect(lo.s.wild.info.count).toBeGreaterThan(0);
+    expect(li.s.wild).toBeNull(); expect(li.scene.children).toHaveLength(0);
+    for (const x of [hi, lo, li]) x.s.dispose();
+  });
+  it('reduced motion holds one still frame', async () => {
+    const { s } = await make(HIGH, true); const before = JSON.stringify(spots(s)); const pos = Array.from(s.wild.object.children[0].geometry.attributes.position.array);
+    for (let t = 0; t < 30; t += 0.5) s.update(0.5, t, { x: 3, z: 23 });
+    expect(JSON.stringify(spots(s))).toBe(before); expect(Array.from(s.wild.object.children[0].geometry.attributes.position.array)).toEqual(pos); s.dispose();
+  });
+  it('the agouti is a kit kind with small round low ears, and the turtle keeps the kit body (no raised girth)', async () => {
+    const K = await import('../src/world/natureanimalkinds.js'); const ag = K.animalSpec('agouti').body; expect(K.KINDS).toContain('agouti');
+    expect(ag.earLen).toBeLessThan(0.05); expect(ag.earTip).toBeGreaterThan(0.7); expect(ag.earOut).toBeGreaterThan(0.5);
+    const { WILD } = await load(); const t = WILD.animals.find((p) => p.kind === 'turtle'); expect(t.look.girth).toBeUndefined(); expect(t.scale).toBeLessThanOrEqual(2);
+  });
+  it('adds no collider, no sound, no clock and no random number', async () => {
+    const src = readFileSync('src/world/junglewild.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|audio|createOscillator|collider\s*[:=]\s*\[|new THREE\.Mesh/);
+  });
+});

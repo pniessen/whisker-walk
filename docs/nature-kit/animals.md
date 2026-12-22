@@ -1,7 +1,7 @@
 # The nature kit: small wild animals
 
 One page for the next builder. Files: `src/world/natureanimals.js` (`makeAnimals`), `natureanimalhome.js` (`makeBurrow`), `natureanimalkinds.js` (the
-21 kinds as recipes), `natureanimalbody.js` (one skin from a recipe), `natureanimalskin.js` and `natureanimalparts.js` (lofting, legs, ears, tails, shells,
+22 kinds as recipes), `natureanimalbody.js` (one skin from a recipe), `natureanimalskin.js` and `natureanimalparts.js` (lofting, legs, ears, tails, shells,
 spines, horns, claws), `natureanimalmove.js` (what each animal does), `natureanimalpose.js` (bending the skin with eleven bones). Proved in Alpine Village
 (`src/world/alpinelife.js`: two marmots at their burrow under the north wall, one mountain hare on the mid meadow). Tests: `test/nature-animals.test.js`, and
 Alpine's rows in `test/alpine.contract.test.js`. Pictures: `node tools/verify/nature-animals-shot.mjs tools/verify/nature-animals-pics` (page
@@ -51,6 +51,7 @@ Turtles and hedgehogs (`shy: 'hide'`) tuck in instead: head in, curled. Crabs wa
 | `hyrax` | 670 / 426 | tailless round rock-sitter, pale back spot and brow | savanna kopjes, desert cliffs, canyon ledges |
 | `hare` | 814 / 498 | long black-tipped ears, long hind legs, sits up | meadows, fields, moor, steppe |
 | `rabbit` | 730 / 466 | white scut, shorter ears, rounder | gardens, hedges, village greens, dunes |
+| `agouti` | ~760 / 480 | orange-brown, small round low ears, golden rump, cream belly, tiny tail | Neotropical forest floors (the Jungle Lodge) |
 | `squirrel` | 779 / 490 | bushy tail curled over the back, sits up | parks, woods, gardens, temple grounds |
 | `hedgehog` | 842 / 508 | spines, tucks in | gardens, hedges, autumn woods (dusk) |
 | `otter` | 814 / 486 | long humped body, thick tapering tail, pale throat | riverbanks, fjords, canals, lake shores |
