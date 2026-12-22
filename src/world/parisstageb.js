@@ -7,10 +7,9 @@ import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
-import { createParisLife } from './parislife.js';
+import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; // the rock-and-bark beauty pass
 import { addParisDetail } from './parisdetail.js';
 import { drawCrowns, limeWall, tickCrowns } from './parisplants.js';
-import { addAir } from './parisair.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -172,8 +171,8 @@ ST.b = Object.freeze({
     drawBarge(kit, M);
     drawEdges(kit, M, done);
     drawFar(kit, M);
-    addKit(scene, kit);
+    addKit(scene, kit); RB.draw(scene);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(/** @type {ReturnType<typeof createParisLife>} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx), // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addAir(/** @type {ReturnType<typeof createParisLife>} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx); }, // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });
