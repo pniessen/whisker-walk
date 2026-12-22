@@ -63,6 +63,14 @@ describe("Mangrove Boardwalk: the life (slice 2)", () => {
     for (const f of ["mangroveboardwalklife", "mangroveboardwalklifepose"]) expect(readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, ""), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|prey|hunt\(|catch\(/);
     expect(readSource("src/world/mangroveboardwalklifepose.js")).not.toMatch(/from 'three'/);
   });
+  it("draws the heron as one joined body with a head pivot (S-neck, dagger bill, long wings), two meshes in all", async () => {
+    const { scene, life } = await mkLife();
+    const root = scene.getObjectByName("mangroveboardwalk:heron");
+    const meshes = [];
+    root.traverse((o) => { if (o.isMesh) meshes.push(o.name); });
+    expect(meshes.sort()).toEqual(["mangroveboardwalk:heron-body", "mangroveboardwalk:heron-head"]);
+    life.dispose();
+  });
 });
 describe("Mangrove Boardwalk: the life plan", () => {
   it("has points and exports only plain data", () => { expect(pts.length).toBeGreaterThan(5); expect(JSON.stringify(L)).toBeTypeOf("string"); });

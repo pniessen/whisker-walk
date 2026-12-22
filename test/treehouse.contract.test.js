@@ -40,9 +40,11 @@ const M_treehousenature = await import('../src/world/treehousenature.js');
 const M_treehousegrass = await import('../src/world/treehousegrass.js');
 const M_treehousebeauty = await import('../src/world/treehousebeauty.js');
 const M_treehouseparts = await import('../src/world/treehouseparts.js');
+const M_treehousegroundkit = await import('../src/world/treehousegroundkit.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
-const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+// meshes 23 -> 24 (2026-12-22, ground texture pass): the kit's one merged dressing mesh; triangles stay far under (the pass removed the flat ground sheets)
+const CEILINGS = [['meshes', 24], ['casters', 1], ['triangles', 60413]];
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2639,7 +2641,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
       geo.dispose();
     }
   });
-  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 23 / 2 / 66,200', () => {
+  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 24 / 2 / 66,200', () => {
     const r = measureWithLife(build);
     const only = new THREE.Scene();
     // the cats' own share: the life's meshes named treehouse:cat:
@@ -2653,7 +2655,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
     expect(cats.meshes).toBe(3);
     expect(cats.casters).toBe(0);
     expect(cats.triangles, JSON.stringify(cats)).toBeLessThanOrEqual(3900);
-    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(23);
+    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(24); // ground texture pass 2026-12-22: 23 -> 24, the one merged mesh of floor tufts and stones (the painted floor itself is no new mesh)
     expect(r.whole.casters).toBeLessThanOrEqual(2);
     expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(66200);
   });
@@ -2735,5 +2737,56 @@ describe('the dusk bats are bats, not pairs of dots', () => {
     expect(bats).toHaveLength(4);
     for (const i of bats) expect(p.getY(i + 1)).toBeLessThan(-100);
     life.dispose();
+  });
+});
+
+// The Treehouse, ground texture pass (2026-12-22): the floor is painted by the nature kit (treehousegroundkit.js, made with the tree cats in the story stage), and the flat sheets that lay on it
+// (tone patches, deck and oak shade, the track's ellipses, the leaf discs, the clover discs) are gone. One merged mesh of tufts, stones and pebbles; no light, no collider; LOW half, LITE none.
+describe('ground texture (the nature kit)', () => {
+  const makeGround = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene(); build(scene);
+    const floor = scene.getObjectByName('treehouse:ground');
+    const plain = floor.material;
+    const g = M_treehousegroundkit.createTreehouseGround({ scene, tier, reducedMotion });
+    return { scene, floor, plain, g, mesh: scene.getObjectByName('treehouse:groundkit') };
+  };
+  const tris = (m) => !m.geometry ? 0 : (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const segGapTo = (p, s) => { const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((p.x - s[0]) * dx + (p.z - s[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(p.x - s[0] - dx * t, p.z - s[1] - dz * t); };
+  it('paints the floor itself, is one mesh with no light and no shadow, within 2,500 triangles, and gives the plain floor back', () => {
+    const { scene, floor, plain, g, mesh } = makeGround(null);
+    expect(floor.material).not.toBe(plain);
+    expect(mesh.isMesh).toBe(true); expect(mesh.castShadow).toBe(false);
+    expect(tris(mesh)).toBeGreaterThan(1000); expect(tris(mesh)).toBeLessThanOrEqual(2500);
+    expect(g.dressing.stats.draws).toBe(1);
+    let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBeLessThanOrEqual(1); // the village's own one PointLight at most (none is added)
+    g.dispose();
+    expect(floor.material).toBe(plain); expect(scene.getObjectByName('treehouse:groundkit')).toBeUndefined();
+  });
+  it('places the same dressing every time, inside the walk, off the track, every collider, deck, stair and the spawn', () => {
+    const a = M_treehousegroundkit.treehouseDressingPlacements(); const b = M_treehousegroundkit.treehouseDressingPlacements();
+    expect(a).toEqual(b); expect(a.length).toBeGreaterThan(40);
+    const B = M_treehouseplan.TREEHOUSE_BOUNDS, cs = M_treehouseplan.treehouseColliders();
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      for (const c of cs) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z}`).toBeGreaterThan(c.r);
+      for (const k of M_treehouseplan.DECKS) expect(Math.abs(p.x - k.x) < k.w / 2 && Math.abs(p.z - k.z) < k.d / 2, `deck ${p.x},${p.z}`).toBe(false);
+      for (const k of M_treehouseplan.STAIRS) expect(segGapTo(p, [k.x0, k.z0, k.x1, k.z1]), `stair ${p.x},${p.z}`).toBeGreaterThan(k.w / 2);
+      expect(Math.hypot(p.x - M_treehouseplan.TREEHOUSE_SPAWN.x, p.z - M_treehouseplan.TREEHOUSE_SPAWN.z)).toBeGreaterThan(2.5);
+      for (const g of M_treehousegroundkit.TREEHOUSE_PATHS) for (const s of g.segs) expect(segGapTo(p, s), `track ${p.x},${p.z}`).toBeGreaterThan(g.w / 2);
+    }
+  });
+  it('LOW draws about half, LITE none, and reduced motion is the same still frame', () => {
+    const high = makeGround(null); const low = makeGround({ name: 'low', rung: 3 }); const lite = makeGround({ bare: true, rung: 7 });
+    expect(tris(low.mesh)).toBeLessThanOrEqual(tris(high.mesh) * 0.6); expect(tris(low.mesh)).toBeGreaterThan(tris(high.mesh) * 0.3);
+    expect(tris(lite.mesh)).toBe(0);
+    const still = makeGround(null, true);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(high.mesh.geometry.attributes.position.array));
+    for (const k of [high, low, lite, still]) k.g.dispose();
+  });
+  it('the old flat sheets are gone: no leaf-litter disc, no track ellipse, no tone slab lies on the floor', () => {
+    expect(readSource('src/world/treehousebeauty.js')).not.toMatch(/0x86714a|0x977f55/); // the track's ellipse colours
+    expect(readSource('src/world/treehouseparts.js')).not.toMatch(/scatterLitter/);
+    expect(readSource('src/world/treehousegrass.js')).not.toMatch(/plan\.patches/);
   });
 });

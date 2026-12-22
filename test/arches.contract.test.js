@@ -948,3 +948,47 @@ describe('Arches beauty pass: undergrowth (a green meadow bank and blanketflower
     expect(readSource('src/world/archesundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+// ---- Beauty pass: the wild animals (a collared lizard, a jackrabbit and the kit fox; archesanimals.js, one kit mesh in the life's group) ----
+describe('Arches: the wild animals', () => {
+  /** @type {typeof import('../src/world/archesanimals.js')} */ let AN;
+  beforeAll(async () => { AN = await import('../src/world/archesanimals.js'); });
+  const make = (tier, reducedMotion = false) => { const g = new THREE.Group(); const r = AN.createArchesAnimals({ parent: g, reducedMotion, tier }); return { g, r }; };
+  const meshOf = (g) => { let m; g.traverse((o) => { if (o.isMesh) m = o; }); return m; };
+
+  it('places the same animals every time, inside the walkable bounds, off paths, colliders, crust and rain dishes, in two kinds near the path', () => {
+    const a = AN.animalSpots(), b = AN.animalSpots();
+    expect(b).toEqual(a);
+    expect(a.length).toBeLessThanOrEqual(4);
+    expect(new Set(a.filter((s) => s.kind !== 'fox').map((s) => s.kind)).size).toBeLessThanOrEqual(2);
+    for (const s of a) {
+      expect(inside(s.x, s.z), s.kind).toBe(true);
+      expect(hit(s.x, s.z, 0.3), s.kind).toBeUndefined();
+      expect(P.pathGap(s.x, s.z), s.kind).toBeGreaterThan(0.8);
+      if (s.kind !== 'fox') expect(P.pathGap(s.x, s.z), s.kind).toBeLessThan(4);
+      for (const g of P.crustGardens()) expect(Math.hypot(s.x - g.x, s.z - g.z), s.kind).toBeGreaterThan(g.r + 0.5);
+      for (const d of P.potholes()) expect(Math.hypot(s.x - d.x, s.z - d.z), s.kind).toBeGreaterThan(d.across / 2 + 0.3);
+    }
+  });
+  it('is one draw under 2,500 triangles, LOW at most half, LITE none, and still under reduced motion', () => {
+    const hi = make({ rung: 0 }), lo = make({ rung: 4 }), lite = make({ bare: true }), still = make({ rung: 0 }, true), still2 = make({ rung: 0 }, true);
+    expect(hi.r.info.drawCalls).toBe(1);
+    expect(hi.r.info.triangles).toBeGreaterThan(1500);
+    expect(hi.r.info.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.r.info.triangles).toBeLessThanOrEqual(hi.r.info.triangles * 0.6);
+    expect(lite.r.info.triangles).toBe(0);
+    for (const t of [0, 7, 20]) { still.r.update(t, { x: -30, z: 20 }); still2.r.update(0, { x: -30, z: 20 }); }
+    expect(Array.from(meshOf(still.g).geometry.attributes.position.array)).toEqual(Array.from(meshOf(still2.g).geometry.attributes.position.array));
+    for (const r of [hi, lo, lite, still, still2]) r.r.dispose();
+  });
+  it('rides in the life group, adds no collider, and draws no random number or clock', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    expect(area.colliders.length).toBe(P.archesColliders().length);
+    const life = area.life({ reducedMotion: false, tier: { rung: 0 } });
+    expect(life.group.getObjectByName('arches:animals')).toBeTruthy();
+    life.update(0.1, 0, { x: -30, z: 20 });
+    life.dispose();
+    expect(readSource('src/world/archesanimals.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
