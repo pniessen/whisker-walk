@@ -82,9 +82,9 @@ describe('the card', () => {
   });
   it('an id that is not a place has no row, and a place without a fact shows only its look note', () => {
     for (const bad of ['__proto__', 'constructor', 'toString', '', null, undefined, 3]) expect(cards.postcardRow(bad)).toBeNull();
-    const html = cards.postcardStampHtml('park', { icon: 'x', name: 'Park', esc: escapeHtml });
-    expect(html).toContain(POSTCARD_ROWS.park.look);
+    const html = cards.postcardStampHtml('not-a-place', { icon: 'x', name: 'Nowhere', esc: escapeHtml });
     expect(html).not.toContain(phrase('postcard.fact'));
+    expect(html).not.toContain('postcard-look');
   });
   it('the empty state shows the blank dotted postcard; with a stamp it is gone', () => {
     expect(on({ edition: 'canon', walks: {} })).toContain('postcard-blank');
@@ -114,8 +114,22 @@ describe('the words', () => {
       if (row.fact !== undefined) expect(typeof row.fact, id).toBe('string');
     }
   });
-  it('the three unchecked placestory facts are not used', () => {
-    for (const id of ['granite', 'sunreed', 'terraces']) expect(POSTCARD_ROWS[id].fact, id).toBeUndefined();
+  it('the facts are exactly the owner-approved table in docs/postcard-facts.md, word for word', () => {
+    const md = readFileSync(new URL('../docs/postcard-facts.md', import.meta.url), 'utf8');
+    const table = new Map(md.split('\n').filter((l) => /^\| [a-z]+ \|/.test(l) && !l.startsWith('| Place')).map((l) => {
+      const c = l.split('|').map((x) => x.trim());
+      return [c[1], c[2]];
+    }));
+    expect(table.size).toBe(59);
+    for (const [id, fact] of table) if (POSTCARD_ROWS[id]) expect(POSTCARD_ROWS[id].fact, id).toBe(fact);
+    // no draft or placeholder: a row whose place has no approved line shows no fact
+    for (const [id, row] of Object.entries(POSTCARD_ROWS)) if (!table.has(id)) expect(row.fact, id).toBeUndefined();
+    expect(Object.values(POSTCARD_ROWS).filter((r) => r.fact).length).toBe(Object.keys(POSTCARD_ROWS).filter((id) => table.has(id)).length);
+  });
+  it('a place with an approved fact shows it on the open card', () => {
+    const html = cards.postcardStampHtml('docks', { icon: 'x', name: 'Docks', esc: escapeHtml });
+    expect(html).toContain(escapeHtml(POSTCARD_ROWS.docks.fact));
+    expect(html).toContain(phrase('postcard.fact'));
   });
   it('the labels are the same in both word sets', () => {
     const canon = Object.keys(POSTCARD_LINES).map((k) => phrase(k));
