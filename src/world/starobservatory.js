@@ -37,7 +37,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       name: P.STAROBSERVATORY_NAME,
       bounds: { ...P.STAROBSERVATORY_BOUNDS },
       spawn: { ...P.STAROBSERVATORY_SPAWN },
-      colliders: P.starobservatoryColliders(),
+      colliders: [...P.starobservatoryColliders(), ...(ST.b?.colliders?.() ?? [])], // and the meadow's shrubs, bent trunks, stones and telescope (starobservatorydress.js)
       waters: [POND_WATER],
       waterFx: [fx],
       perches: [],

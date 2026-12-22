@@ -15,6 +15,7 @@ const SHRUB = [0x355a48, 0x3f6650, 0x2f5242], CROWN = [0x2e4e40, 0x37584a], TRUN
 const RUG = 0x8a4a5a, RUG_EDGE = 0xd9b25f, CUSHION = [0x5a6aa8, 0xa86a5a, 0x7a5a98], TUBE = 0xd4cfe6, BRASS = 0xd9b25f, LEG = 0x7a5a3a;
 const SOLID = P.starobservatoryColliders();
 const ROUTE = HEDGEHOG.route;
+const SOLIDS = /** @type {{ x: number, z: number, r: number }[]} */ ([]); // filled by drawDressing, read by dressColliders
 
 /** Distance from (x, z) to the hedgehog's closed loop. */
 function routeGap(/** @type {number} */ x, /** @type {number} */ z) {
@@ -49,7 +50,7 @@ function drawShrubs(/** @type {Kit} */ kit, /** @type {XZ[]} */ taken) {
   const rnd = mulberry32(0x5b1);
   spots(16, 0x5b2, 0.7, 12, 33, taken).forEach((s, i) => {
     const k = 0.75 + rnd() * 0.5;
-    kit.add('dress', place(new THREE.IcosahedronGeometry(0.7 * k, 0), s.x, 0.45 * k, s.z, { sy: 0.75, yaw: i }), SHRUB[i % 3], { noCast: true });
+    kit.add('dress', place(new THREE.IcosahedronGeometry(0.7 * k, 0), s.x, 0.45 * k, s.z, { sy: 0.75, yaw: i }), SHRUB[i % 3], { noCast: true }); SOLIDS.push({ x: s.x + 0.2 * k, z: s.z + 0.1 * k, r: 0.85 * k });
     kit.add('dress', place(new THREE.IcosahedronGeometry(0.5 * k, 0), s.x + 0.45 * k, 0.32 * k, s.z + 0.25 * k, { sy: 0.8, yaw: i * 2 }), SHRUB[(i + 1) % 3], { noCast: true });
     for (let b = 0; b < 2; b++) { const a = rnd() * 6.283; kit.add('glow', place(new THREE.OctahedronGeometry(0.07, 0), s.x + Math.cos(a) * 0.5 * k, 0.7 * k, s.z + Math.sin(a) * 0.5 * k), BLOSSOM[(i + b) % 3], { glow: true, noCast: true }); }
   });
@@ -60,7 +61,7 @@ function drawBentTrees(/** @type {Kit} */ kit, /** @type {XZ[]} */ taken) {
   const rnd = mulberry32(0xbe7);
   spots(5, 0xbe8, 1.4, 22, 32, taken).forEach((s, i) => {
     const h = 1.6 + rnd() * 0.6;
-    kit.add('dress', place(new THREE.CylinderGeometry(0.12, 0.2, h, 5, 1, true), s.x + h * 0.12, h / 2, s.z, { roll: -0.25 }), TRUNK, { noCast: true });
+    kit.add('dress', place(new THREE.CylinderGeometry(0.12, 0.2, h, 5, 1, true), s.x + h * 0.12, h / 2, s.z, { roll: -0.25 }), TRUNK, { noCast: true }); SOLIDS.push({ x: s.x + h * 0.12, z: s.z, r: 0.45 });
     kit.add('dress', place(new THREE.CylinderGeometry(0.08, 0.12, h * 0.7, 5, 1, true), s.x + h * 0.45, h * 1.12, s.z, { roll: -0.7 }), TRUNK, { noCast: true });
     for (let c = 0; c < 3; c++) kit.add('dress', place(new THREE.IcosahedronGeometry(0.95 - c * 0.15, 0), s.x + h * 0.55 + c * 0.7, h * 1.35 - c * 0.18, s.z + (c - 1) * 0.35, { sy: 0.45, sx: 1.35, yaw: i + c }), CROWN[(i + c) % 2], { noCast: true });
   });
@@ -70,7 +71,7 @@ function drawRocks(/** @type {Kit} */ kit, /** @type {XZ[]} */ taken) {
   const rnd = mulberry32(0x70c);
   spots(10, 0x70d, 0.5, 8, 33, taken).forEach((s, i) => {
     const k = 0.35 + rnd() * 0.4;
-    kit.add('dress', place(new THREE.DodecahedronGeometry(k, 0), s.x, k * 0.25, s.z, { sy: 0.55, yaw: rnd() * 3, roll: rnd() * 0.3 }), ROCK[i % 3], { noCast: true });
+    kit.add('dress', place(new THREE.DodecahedronGeometry(k, 0), s.x, k * 0.25, s.z, { sy: 0.55, yaw: rnd() * 3, roll: rnd() * 0.3 }), ROCK[i % 3], { noCast: true }); SOLIDS.push({ x: s.x, z: s.z, r: k });
   });
 }
 
@@ -97,11 +98,15 @@ function drawCorner(/** @type {Kit} */ kit, /** @type {XZ[]} */ taken) {
   for (let l = 0; l < 3; l++) { const a = (l / 3) * Math.PI * 2; kit.add('dress', place(new THREE.CylinderGeometry(0.025, 0.035, 1.22, 4, 1, true), tx + Math.cos(a) * 0.22, top / 2, tz + Math.sin(a) * 0.22, { pitch: Math.sin(a) * 0.2, roll: -Math.cos(a) * 0.2 }), LEG, { noCast: true }); }
   kit.add('dress', place(new THREE.CylinderGeometry(0.09, 0.07, 1.1, 8, 1, true), tx, top + 0.22, tz + 0.1, { pitch: 0.9 }), TUBE, { noCast: true });
   kit.add('dress', place(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 8), tx, top + 0.56, tz + 0.53, { pitch: 0.9 }), BRASS, { noCast: true });
-  kit.add('dress', place(new THREE.SphereGeometry(0.07, 6, 3), tx, top, tz), BRASS, { noCast: true });
+  kit.add('dress', place(new THREE.SphereGeometry(0.07, 6, 3), tx, top, tz), BRASS, { noCast: true }); SOLIDS.push({ x: tx, z: tz, r: 0.35 });
 }
 
 /** Dresses the hill: the corner first (it chooses its spot), then the trees, the shrubs and the stones. `taken` holds the lanterns' spots, so nothing stands in them. */
 export function drawDressing(/** @type {Kit} */ kit, /** @type {XZ[]} */ taken) {
   const t = [...taken];
+  SOLIDS.length = 0;
   drawCorner(kit, t); drawBentTrees(kit, t); drawShrubs(kit, t); drawRocks(kit, t);
 }
+
+/** The colliders of the last dressing drawn: the shrubs, the bent trunks, the stones and the telescope's tripod (test/solidprops.test.js: nothing big the cat can stand inside). */
+export function dressColliders() { return SOLIDS.map((c) => ({ ...c })); }

@@ -43,7 +43,7 @@ export function skyDome() {
     vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
     uniforms: { uCol: { value: SKY_STOPS.map(([, c]) => lin(c)) }, uE: { value: SKY_STOPS.map(([e]) => e) }, uPole: { value: new THREE.Vector3(p.x, p.y, p.z) }, uBand: { value: lin(0x8f9cd8) }, uBand2: { value: lin(0xe0cce8) } },
   });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(DOME_R, 32, 16), mat);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(DOME_R, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2 - Math.asin(0.7 / DOME_R)), mat); // the upper half only, its rim 0.7 m up (over the cat: test/solidprops.test.js); below it the ground and the far ridge fill the view
   m.name = 'starobservatory-sky:dome';
   m.renderOrder = -3;
   m.frustumCulled = false;
@@ -68,7 +68,7 @@ export function ridges() {
   const tri = (/** @type {number[]} */ v, /** @type {THREE.Color[]} */ cs) => { pos.push(...v); for (const k of cs) col.push(k.r, k.g, k.b); };
   RIDGES.forEach(([r, base, rise, t, h, trees], ri) => {
     top.setHex(t); haze.setHex(h);
-    const ph = PH[ri], foot = top.clone().lerp(haze, 0.75), y0 = -2;
+    const ph = PH[ri], foot = top.clone().lerp(haze, 0.75), y0 = 0.6; // the foot just over the cat's height (test/solidprops.test.js: a ring round the hill is no prop); the ground runs on under it to 150 m
     for (let i = 0; i < SEGS; i++) {
       const a0 = (i / SEGS) * Math.PI * 2, a1 = ((i + 1) / SEGS) * Math.PI * 2, h0 = ridgeHeight(a0, ph, base, rise), h1 = ridgeHeight(a1, ph, base, rise);
       const x0 = Math.cos(a0) * r, z0 = Math.sin(a0) * r, x1 = Math.cos(a1) * r, z1 = Math.sin(a1) * r;

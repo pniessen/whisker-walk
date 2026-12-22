@@ -7,7 +7,7 @@ import { createKit, place } from './starobservatorykit.js';
 import { createStarobservatoryLife } from './starobservatorylife.js';
 import { buildNightSky, points, softDot } from './starobservatorynight.js';
 import { ridges, skyDome, villageLights } from './starobservatoryhorizon.js';
-import { drawDressing } from './starobservatorydress.js';
+import { drawDressing, dressColliders } from './starobservatorydress.js';
 import { paintMeadow, withMeadow } from './starobservatorymeadow.js';
 import { mulberry32 } from '../rng.js';
 
@@ -204,6 +204,6 @@ ST.b = Object.freeze({
     scene.add(pondStars());
     for (const o of buildNightSky()) scene.add(o);
   },
-  colliders: () => [],
+  colliders: () => dressColliders(),
   life: (/** @type {Parameters<typeof createStarobservatoryLife>[0]} */ ctx) => withMeadow(createStarobservatoryLife(ctx), ctx, painted.get(ctx.scene) ?? null), // slice 2: Quill, fireflies, moths, the hedgehog, the sky's streak and cloud, the sound spots (starobservatorylife.js)
 });
