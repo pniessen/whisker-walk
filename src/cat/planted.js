@@ -36,6 +36,7 @@ export const PLANT = Object.freeze({
   fade: 0.05, step: 0.12, stepBend: 0.55, lead: 0.15, // s: a let-go paw's fade, a step's length; the step's lift (the stride's bend), and how far ahead of her turn it lands (s)
   stepOff: 0.07, stepSettle: 0.025, // m: how far a paw may stand from its home spot before a standing cat steps it, while she turns and once she is still
   reach: 0.74, leanReach: 0.4, // the leg's fore-aft and sideways swing past which a paw is let go (rad)
+  flight: 0.02, // the stair climb's share above which the old gait keeps the stairs
   jump: 1.5, // m: a move this far in a frame is a teleport, not a walk
   treadHold: 0.4, treadmill: 0.25, // s, share: a walk the group's own position does not follow (less than this share of her speed) is left to the gait for this long
   scuff: 0.004, scuffLift: 30, // a paw that moved over the ground more than this (m) last frame lifts by this much per metre
@@ -52,7 +53,7 @@ const wrap = (a) => a - TAU * Math.round(a / TAU);
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 /** @typedef {{ s: number, k: number, ax: number, az: number, sx: number, sz: number, tx: number, tz: number, hx: number, hz: number, u: number, dx: number, dz: number, gx: number, gz: number, fx: number, fz: number, sc: number, lk: number, init: boolean, fromGait: boolean, cap: boolean, walk: boolean, aim: boolean, over: boolean }} PawRec */
-/** @typedef {{ t: number, on: boolean, pending: boolean, walking: boolean, reduced: boolean, px: number, pz: number, yaw: number, w: number, dt: number, treadT: number, vel: number, mx: number, mz: number, paws: PawRec[] }} PlantRecord */
+/** @typedef {{ t: number, on: boolean, pending: boolean, walking: boolean, reduced: boolean, px: number, py: number, pz: number, yaw: number, w: number, dt: number, treadT: number, vel: number, mx: number, mz: number, paws: PawRec[] }} PlantRecord */
 
 const newPaw = () => ({ s: HELD, k: 1, ax: 0, az: 0, sx: 0, sz: 0, tx: 0, tz: 0, hx: 0, hz: 0, u: 0, dx: 0, dz: 0, gx: 0, gz: 0, fx: 0, fz: 0, sc: 0, lk: 0, init: true, fromGait: false, cap: false, walk: false, aim: false, over: false });
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
@@ -71,17 +72,19 @@ export function plantBegin(cat, state, t, speed, reduced) {
   if (!legs?.[0]?.userData.folds || legs[0].userData.stride?.steps || ud.plantOff) return; // cats with folds only; a crowd cat keeps its simple walk (plantOff: the before pictures and their table switch it off)
   /** @type {PlantRecord} */
   let r = ud.plant;
-  if (!r) r = ud.plant = { t, on: false, pending: false, walking: false, reduced, px: cat.position.x, pz: cat.position.z, yaw: cat.rotation.y, w: 0, dt: 0, treadT: -1e9, vel: 0, mx: 0, mz: 0, paws: [0, 1, 2, 3].map(newPaw) };
+  if (!r) r = ud.plant = { t, on: false, pending: false, walking: false, reduced, px: cat.position.x, py: cat.position.y, pz: cat.position.z, yaw: cat.rotation.y, w: 0, dt: 0, treadT: -1e9, vel: 0, mx: 0, mz: 0, paws: [0, 1, 2, 3].map(newPaw) };
   const dt = t - r.t;
   r.t = t;
   r.pending = false;
-  if (state !== 'follow') { r.on = false; r.px = cat.position.x; r.pz = cat.position.z; r.yaw = cat.rotation.y; return; }
+  const busy = (ud.jumpClock?.tau ?? -1) >= 0 || Math.abs(ud.stairClimb?.s ?? 0) > PLANT.flight; // landing (the give), or on a flight of stairs: the old gait
+  if (state !== 'follow' || busy) { r.on = false; remember(r, cat); return; }
   r.walking = speed > 0.1;
   if (r.walking) { // a walk the group's own position does not follow (a test pose, a treadmill) is left to the gait, and the settle after it
-    const k = 1 / (cat.scale.x || 1), gz = ((r.px - cat.position.x) * Math.sin(cat.rotation.y) + (r.pz - cat.position.z) * Math.cos(cat.rotation.y)) * k;
-    if (dt >= 0 && dt <= 0.25 && gz <= PLANT.treadmill * speed * dt * k) r.treadT = t; // (her first frame too: nothing says yet that she moves)
+    const k = 1 / (cat.scale.x || 1);
+    groundShift(r, cat, k);
+    if (dt >= 0 && dt <= 0.25 && _w.z <= PLANT.treadmill * speed * dt * k) r.treadT = t; // (her first frame too: nothing says yet that she moves)
   }
-  if (t - r.treadT < PLANT.treadHold) { r.on = false; r.px = cat.position.x; r.pz = cat.position.z; r.yaw = cat.rotation.y; return; }
+  if (t - r.treadT < PLANT.treadHold) { r.on = false; remember(r, cat); return; }
   const fresh = !r.on || dt < 0 || dt > 0.25;
   r.on = true; r.pending = true; r.reduced = reduced; r.dt = dt;
   const dyaw = wrap(cat.rotation.y - r.yaw);
@@ -92,7 +95,7 @@ export function plantBegin(cat, state, t, speed, reduced) {
     if (dt > 0) r.w += (dyaw / dt - r.w) * 0.3;
   }
   r.vel = speed / (cat.scale.x || 1);
-  r.px = cat.position.x; r.pz = cat.position.z; r.yaw = cat.rotation.y;
+  remember(r, cat);
   for (let i = 0; i < 4; i++) {
     const L = r.paws[i], ud2 = legs[i].userData;
     if (fresh) { L.init = true; L.fromGait = false; L.cap = false; L.walk = false; L.s = r.walking && !ud2.stance ? FREE : HELD; L.k = L.s === HELD ? 1 : 0; L.over = false; continue; }
@@ -105,13 +108,25 @@ export function plantBegin(cat, state, t, speed, reduced) {
   if (!fresh && !r.walking) startStep(r);
 }
 
+// Where the old spot is, from where the cat stands now, in her own frame (into _w, scaled by k; +z is back). The tilt of the group on a slope is allowed for.
+const _w = new THREE.Vector3(), _qi = new THREE.Quaternion();
+/** @param {PlantRecord} r @param {THREE.Object3D} cat @param {number} k */
+function groundShift(r, cat, k) {
+  _w.set(r.px - cat.position.x, r.py - cat.position.y, r.pz - cat.position.z).applyQuaternion(_qi.copy(cat.quaternion).invert()).multiplyScalar(k);
+}
+
+// Where the cat stands, for the next frame.
+/** @param {PlantRecord} r @param {THREE.Object3D} cat */
+function remember(r, cat) {
+  r.px = cat.position.x; r.py = cat.position.y; r.pz = cat.position.z; r.yaw = cat.rotation.y;
+}
+
 // The anchors, in the cat's frame, after the cat moved to where it is now: the same ground points.
 // `ahead` is her speed's distance, used after a jump in her position.
 /** @param {PlantRecord} r @param {THREE.Object3D} cat @param {number} ahead @param {number} dyaw @param {number} k */
 function moveAnchors(r, cat, ahead, dyaw, k) {
-  const wx = r.px - cat.position.x, wz = r.pz - cat.position.z; // where the old spot is, from the new one (parent frame)
-  const sy = Math.sin(cat.rotation.y), cy = Math.cos(cat.rotation.y);
-  let gx = (wx * cy - wz * sy) * k, gz = (wx * sy + wz * cy) * k; // the ground's move in her new frame (+z: back)
+  groundShift(r, cat, k);
+  let gx = _w.x, gz = _w.z; // the ground's move in her new frame (+z: back)
   const far = Math.abs(gx) + Math.abs(gz) > PLANT.jump * k;
   if (far) { for (const L of r.paws) L.init = true; gx = 0; gz = ahead; } // a teleport: stand where she lands
   r.mx = gx; r.mz = gz;

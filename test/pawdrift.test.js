@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { animateCat } from '../src/cat/animator.js';
 import { buildCat } from '../src/cat/model.js';
 import { PLANT } from '../src/cat/planted.js';
-import { SCENARIOS, measure, summary, makeCat, GROUND } from './helpers/pawdrift.js';
+import { SCENARIOS, SLOPES, measure, summary, makeCat, GROUND } from './helpers/pawdrift.js';
 
 // Planted paws (src/cat/planted.js, look only): a paw that is on the ground stays where it was put. The cat is driven
 // through the real pose code by a script that moves her as the game does (test/helpers/pawdrift.js), and each planted
@@ -60,6 +60,22 @@ describe('planted paws: the drift of a paw on the ground', () => {
     expect(summary(measure(makeCat(false, true), spot)).worst).toBeGreaterThan(0.2); // a paw dragged round on the ground
     expect(makeCat(false, true).userData.plant).toBeUndefined();
   });
+});
+
+describe('planted paws: slopes', () => {
+  // cm, [cat, kitten]: the same walk and stop up and down a slope of about 11 degrees, before the pass (contact, whole stance)
+  const SLOPE_BEFORE = { 'walk uphill': { contact: [0.3, 0.4], whole: [1.1, 0.5] }, 'walk downhill': { contact: [0.1, 0.2], whole: [1.6, 0.8] }, 'stopping downhill': { contact: [10.5, 4.8], whole: [14.2, 4.8] } };
+  for (const sc of SLOPES) {
+    it(`${sc.name}: in contact at most a third of what it was (or half a centimetre), and no worse over the whole stance`, () => {
+      for (const [kit, name] of [[false, 'cat'], [true, 'kitten']]) {
+        const contact = summary(measure(makeCat(kit), sc)).worst / CM, whole = summary(measure(makeCat(kit), sc, true)).worst / CM;
+        expect(contact, `${name} ${sc.name}`).toBeLessThanOrEqual(Math.max(SLOPE_BEFORE[sc.name].contact[+kit] / 3, 0.5));
+        // the held paw's own height over a tilted group (the arc of the leg) moves it along the ground a centimetre: no worse than before
+        expect(whole, `${name} ${sc.name} whole`).toBeLessThanOrEqual(SLOPE_BEFORE[sc.name].whole[+kit] + 0.2);
+        expect(summary(measure(makeCat(kit), sc)).minY, `${name} ${sc.name} clearance`).toBeGreaterThan(-0.005);
+      }
+    });
+  }
 });
 
 describe('planted paws: the legs stay smooth and the ground stays under them', () => {

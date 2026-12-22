@@ -22,7 +22,7 @@ const DT = 1 / FPS;
 /** A paw is on the ground below this height over its standing one (m). */
 export const GROUND = 0.012;
 
-/** @typedef {{ name: string, secs: number, speed: (t: number) => number, turn: (t: number) => number }} Scenario */
+/** @typedef {{ name: string, secs: number, speed: (t: number) => number, turn: (t: number) => number, slope?: number }} Scenario slope: the ground rises this much ahead of her (rad), the group tilted to it as ground.js leanOnGround does */
 
 const ramp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t0, /** @type {number} */ t1) => (/** @type {number} */ t) => (t <= t0 ? a : t >= t1 ? b : a + ((b - a) * (t - t0)) / (t1 - t0));
 const flat = (/** @type {number} */ v) => () => v;
@@ -37,6 +37,12 @@ export const SCENARIOS = [
   { name: 'stopping', secs: 5, speed: ramp(3.5, 0, 2.5, 3.5), turn: flat(0) },
   { name: 'wide turn', secs: 8, speed: flat(1.4), turn: flat(0.45) },
   { name: 'turn on the spot', secs: 6, speed: flat(0), turn: (t) => (t > 1 ? 1.6 : 0) },
+];
+/** The same walk and stop up and down a slope of about 11 degrees. @type {Scenario[]} */
+export const SLOPES = [
+  { name: 'walk uphill', secs: 6, speed: flat(1.4), turn: flat(0), slope: 0.2 },
+  { name: 'walk downhill', secs: 6, speed: flat(1.4), turn: flat(0), slope: -0.2 },
+  { name: 'stopping downhill', secs: 5, speed: ramp(3, 0, 2, 2.6), turn: flat(0), slope: -0.2 },
 ];
 
 /** @param {THREE.Object3D} cat */
@@ -59,6 +65,8 @@ export function measure(cat, sc, whole = false) {
   const faceZ = legs[0].userData.hipZ ?? legs[0].position.z; // front hips lie ahead of the hind ones: +/- z
   const fwd = Math.sign(faceZ - legs[2].position.z) || 1;
   cat.position.set(0, 0, 0); cat.rotation.y = 0;
+  if (sc.slope) { cat.rotation.order = 'YXZ'; cat.rotation.x = sc.slope; }
+  const tilt = sc.slope ?? 0;
   const n = Math.round(sc.secs * FPS);
   const v = new THREE.Vector3();
   const frames = legs.map(() => /** @type {{ x: number, y: number, z: number }[]} */ ([]));
@@ -70,8 +78,9 @@ export function measure(cat, sc, whole = false) {
     const t = k * DT, speed = sc.speed(t);
     cat.rotation.y += sc.turn(t) * DT;
     const y = cat.rotation.y;
-    cat.position.x += Math.sin(y) * fwd * speed * DT;
-    cat.position.z += Math.cos(y) * fwd * speed * DT;
+    cat.position.x += Math.sin(y) * fwd * speed * DT * Math.cos(tilt);
+    cat.position.z += Math.cos(y) * fwd * speed * DT * Math.cos(tilt);
+    cat.position.y += speed * DT * Math.sin(tilt);
     animateCat(cat, 'follow', T0 + t, speed, false);
     cat.updateMatrixWorld(true);
     const rx = legs.map((/** @type {THREE.Object3D} */ l) => l.rotation.x);
@@ -79,11 +88,12 @@ export function measure(cat, sc, whole = false) {
     prevX = rx;
     for (let i = 0; i < 4; i++) {
       legs[i].userData.paw.getWorldPosition(v.set(0, 0, 0));
-      minY = Math.min(minY, v.y - standY[i]);
-      frames[i].push({ x: v.x, y: v.y - standY[i], z: v.z, rx: rx[i], st: cat.userData.plant ? cat.userData.plant.paws[i].s : -1 });
+      const gy = -v.z * Math.tan(tilt), above = v.y - standY[i] - gy; // over the ground under the paw (the slope runs along -z)
+      minY = Math.min(minY, above);
+      frames[i].push({ x: v.x, y: above, z: v.z, rx: rx[i], st: cat.userData.plant ? cat.userData.plant.paws[i].s : -1 });
       const standing = sc.speed(t) <= 0.1, stance = standing || legs[i].userData.stance === 1;
-      down[i].push(stance && v.y - standY[i] < GROUND);
-      wide[i].push(standing ? v.y - standY[i] < GROUND : stance && (legs[i].userData.stride?.w ?? 0) < 0.02);
+      down[i].push(stance && above < GROUND);
+      wide[i].push(standing ? above < GROUND : stance && (legs[i].userData.stride?.w ?? 0) < 0.02);
     }
   }
   const runs = [];
