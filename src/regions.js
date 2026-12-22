@@ -36,8 +36,14 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { tinytownOn } from './tinytownflag.js';
+import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
+import { redrockdesertOn } from './redrockdesertflag.js';
+import { redwoodfogOn } from './redwoodfogflag.js';
+import { starobservatoryOn } from './starobservatoryflag.js';
+import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
+import { tidepoolcoveOn } from './tidepoolcoveflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -94,8 +100,14 @@ export const REGIONS = Object.freeze([
     ...(windisleOn() ? ['windisle'] : []),
     ...(lavenderOn() ? ['lavender'] : []),
     ...(tinytownOn() ? ['tinytown'] : []),
+    ...(templegardenOn() ? ['templegarden'] : []),
     ...(railwayhaltOn() ? ['railwayhalt'] : []),
     ...(piratecoveOn() ? ['piratecove'] : []),
+    ...(redrockdesertOn() ? ['redrockdesert'] : []),
+    ...(redwoodfogOn() ? ['redwoodfog'] : []),
+    ...(starobservatoryOn() ? ['starobservatory'] : []),
+    ...(mangroveboardwalkOn() ? ['mangroveboardwalk'] : []),
+    ...(tidepoolcoveOn() ? ['tidepoolcove'] : []),
     ...(parisOn() ? ['paris'] : []),
     ...(hillpathOn() ? ['hillpath'] : []),
   ] },

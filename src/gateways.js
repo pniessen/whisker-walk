@@ -70,8 +70,14 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { tinytownOn } from './tinytownflag.js';
+import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
+import { redrockdesertOn } from './redrockdesertflag.js';
+import { redwoodfogOn } from './redwoodfogflag.js';
+import { starobservatoryOn } from './starobservatoryflag.js';
+import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
+import { tidepoolcoveOn } from './tidepoolcoveflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
@@ -212,10 +218,16 @@ export const GATEWAY_ENDS = Object.freeze({
   hollow: Object.freeze([
     end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
     // The Long Hill (the map step; only with ?hillpath=1): the west path's far end, at the orchard's edge (bounds x -30), facing west, a signpost with its painted name board; she lands 3.6 m in on the path, facing east.
+    // The Redwood Hollow (the map step; only with ?redwoodfog=1): the west edge too (bounds x -30), 5 m north of The Long Hill's, on open ground, a signpost with its painted name board.
+    ...(redwoodfogOn() ? [end({ id: 'hollow-redwoodfog', gateway: 'hollow-redwoodfog', x: -27, z: -5, faces: 'west', to: 'redwoodfog', twin: 'redwoodfog-hollow', look: 'signpost', sign: true })] : []),
     ...(hillpathOn() ? [end({ id: 'hollow-hillpath', gateway: 'hollow-hillpath', x: -27.5, z: 0, faces: 'west', to: 'hillpath', twin: 'hillpath-hollow', look: 'signpost', sign: true })] : []),
   ]),
   // The Long Hill's own way back: the foot of the path by the tea house (bounds z 65), facing south; she lands 3.6 m in at (-3.5, 58.8), facing north up the climb, as the spawn (2.7, 61) does.
-  ...(hillpathOn() ? { hillpath: [end({ id: 'hillpath-hollow', gateway: 'hollow-hillpath', x: -3.5, z: 62.4, faces: 'south', to: 'hollow', twin: 'hollow-hillpath', look: 'signpost' })] } : {}),
+  ...(hillpathOn() ? { hillpath: [end({ id: 'hillpath-hollow', gateway: 'hollow-hillpath', x: -3.5, z: 62.4, faces: 'south', to: 'hollow', twin: 'hollow-hillpath', look: 'signpost' }),
+    // Stillwater Garden (the map step; only with ?templegarden=1): the foot's east side (bounds z 65), clear of the path and the tea house, facing south, a signpost with its painted name board; she lands 3.6 m in at (24, 58.8).
+    ...(templegardenOn() ? [end({ id: 'hillpath-templegarden', gateway: 'hillpath-templegarden', x: 24, z: 62.4, faces: 'south', to: 'templegarden', twin: 'templegarden-hillpath', look: 'signpost', sign: true })] : [])] } : {}),
+  // Stillwater Garden's own way back (the map step): the gate in the south wall, which is the doorway home (it needs no signpost of its own); she lands 3.6 m in at (0, 22.2), on the gravel spine at the spawn.
+  ...(templegardenOn() && hillpathOn() ? { templegarden: [end({ id: 'templegarden-hillpath', gateway: 'hillpath-templegarden', x: 0, z: 25.8, faces: 'south', to: 'hillpath', twin: 'hillpath-templegarden', look: 'none' })] } : {}),
   savanna: Object.freeze([
     end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
     // Wattle Creek's way in (the map step; only with ?wattle=1): the south edge (bounds z 55), a signpost with its painted name board.
@@ -287,6 +299,16 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(railwayhaltOn() && dunesOn() ? { railwayhalt: [end({ id: 'railwayhalt-dunes', gateway: 'dunes-railwayhalt', x: -39, z: -12, faces: 'west', to: 'dunes', twin: 'dunes-railwayhalt', look: 'signpost' })] } : {}),
   // Pirate Cove's own way back (the map step): the beach's south edge (bounds z 32), 16 m west of the spawn and clear of the spine's tide pools; she lands 3.6 m in at (-20, 26.9), facing north, the cove ahead (the spawn is (-4, 28)).
   ...(piratecoveOn() && dunesOn() ? { piratecove: [end({ id: 'piratecove-dunes', gateway: 'dunes-piratecove', x: -20, z: 30.5, faces: 'south', to: 'dunes', twin: 'dunes-piratecove', look: 'signpost' })] } : {}),
+  // Tidepool Cove's own way back (the map step): its north edge, on open ground found by the signpost rules (test/helpers/gaterules.js); she lands 3.6 m in, facing the place.
+  ...(tidepoolcoveOn() && chimneyvaleOn() ? { tidepoolcove: [end({ id: 'tidepoolcove-chimneyvale', gateway: 'chimneyvale-tidepoolcove', x: 3.5, z: -19, faces: 'north', to: 'chimneyvale', twin: 'chimneyvale-tidepoolcove', look: 'signpost' })] } : {}),
+  // Mangrove Boardwalk's own way back (the map step): its west edge, at the Landing beside the spawn, on ground the signpost rules accept (test/helpers/gaterules.js; the whole edge is shallows); she lands 3.6 m in, facing the place.
+  ...(mangroveboardwalkOn() && kettlequayOn() ? { mangroveboardwalk: [end({ id: 'mangroveboardwalk-kettlequay', gateway: 'kettlequay-mangroveboardwalk', x: -57, z: 0, faces: 'west', to: 'kettlequay', twin: 'kettlequay-mangroveboardwalk', look: 'signpost' })] } : {}),
+  // The Star Observatory's own way back (the map step): its south edge, on open ground found by the signpost rules (test/helpers/gaterules.js); she lands 3.6 m in, facing the place.
+  ...(starobservatoryOn() && bambooOn() ? { starobservatory: [end({ id: 'starobservatory-bamboo', gateway: 'bamboo-starobservatory', x: 6.5, z: 33, faces: 'south', to: 'bamboo', twin: 'bamboo-starobservatory', look: 'signpost' })] } : {}),
+  // The Redwood Hollow's own way back (the map step): its south edge, on open ground found by the signpost rules (test/helpers/gaterules.js); she lands 3.6 m in, facing the place.
+  ...(redwoodfogOn() && hollowOn() ? { redwoodfog: [end({ id: 'redwoodfog-hollow', gateway: 'hollow-redwoodfog', x: -40, z: 37, faces: 'south', to: 'hollow', twin: 'hollow-redwoodfog', look: 'signpost' })] } : {}),
+  // Long Shadow Flats's own way back (the map step): its south edge, on open ground found by the signpost rules (test/helpers/gaterules.js); she lands 3.6 m in, facing the place.
+  ...(redrockdesertOn() && cenoteOn() ? { redrockdesert: [end({ id: 'redrockdesert-cenote', gateway: 'cenote-redrockdesert', x: -2, z: 37, faces: 'south', to: 'cenote', twin: 'cenote-redrockdesert', look: 'signpost' })] } : {}),
   // Alpine Village (the map step; on for everyone, ?alpine=0 turns it off): Snowville's west edge (bounds x -40), on open ground 6 m from anything between the pond and the court, a signpost with its painted name board;
   // the village's own way back is on its east edge (bounds x 48), on open ground 8 m from anything: she lands 3.6 m in at (40.9, 20), facing west, the village ahead.
   // Aurora Ice Bay (the map step; only with ?aurora=1): Snowville's north edge (bounds z -36), a signpost with its painted name board, in Snowville's one list with Alpine's; the bay's own way back is on its south edge (bounds z 34),
@@ -301,17 +323,17 @@ export const GATEWAY_ENDS = Object.freeze({
   } : {}),
   ...(alpineOn() ? { alpine: [end({ id: 'alpine-snowville', gateway: 'snowville-alpine', x: 44.5, z: 20, faces: 'east', to: 'snowville', twin: 'snowville-alpine', look: 'signpost' })] } : {}),
   // Chimney Valley's own way back (the map step; only with ?chimneyvale=1): its south-west corner (bounds z 42), by the spawn lane: she lands 3.6 m in at (-40, 34.8), facing north, the valley ahead.
-  ...(chimneyvaleOn() ? { chimneyvale: [end({ id: 'chimneyvale-seaside', gateway: 'seaside-chimneyvale', x: -40, z: 38.4, faces: 'south', to: 'seaside', twin: 'seaside-chimneyvale', look: 'signpost' })] } : {}),
+  ...(chimneyvaleOn() ? { chimneyvale: [end({ id: 'chimneyvale-seaside', gateway: 'seaside-chimneyvale', x: -40, z: 38.4, faces: 'south', to: 'seaside', twin: 'seaside-chimneyvale', look: 'signpost' }), ...(tidepoolcoveOn() ? [end({ id: 'chimneyvale-tidepoolcove', gateway: 'chimneyvale-tidepoolcove', x: -31.5, z: 39, faces: 'south', to: 'tidepoolcove', twin: 'tidepoolcove-chimneyvale', look: 'signpost', sign: true })] : [])] } : {}),
   // Fjord Harbour's own way back (only with ?fjord=1): the south shore beside the jetty's foot, on open ground 6 m from anything: she lands 3.6 m in at (6, 46.4), facing north, the fjord's head ahead.
   // Kettle Quay's own way back (only with ?kettlequay=1): the quay's east end (bounds x 48), on the promenade: she lands 3.6 m in at (44.4, 29), facing west, the whole quay ahead.
-  ...(kettlequayOn() ? { kettlequay: [end({ id: 'kettlequay-docks', gateway: 'docks-kettlequay', x: 48, z: 29, faces: 'east', to: 'docks', twin: 'docks-kettlequay', look: 'signpost' })] } : {}),
+  ...(kettlequayOn() ? { kettlequay: [end({ id: 'kettlequay-docks', gateway: 'docks-kettlequay', x: 48, z: 29, faces: 'east', to: 'docks', twin: 'docks-kettlequay', look: 'signpost' }), ...(mangroveboardwalkOn() ? [end({ id: 'kettlequay-mangroveboardwalk', gateway: 'kettlequay-mangroveboardwalk', x: -45, z: -15, faces: 'west', to: 'mangroveboardwalk', twin: 'mangroveboardwalk-kettlequay', look: 'signpost', sign: true })] : [])] } : {}),
   ...(fjordOn() ? { fjord: [end({ id: 'fjord-snowville', gateway: 'snowville-fjord', x: 6, z: 50, faces: 'south', to: 'snowville', twin: 'snowville-fjord', look: 'signpost' })] } : {}),
   // Geyser Basin's own way back (only with ?kettle=1): the south edge, east of the ranger hut's court, on open ground; she lands 3.6 m in facing north, the south boardwalk ahead.
   ...(kettleOn() ? { kettle: [end({ id: 'kettle-snowville', gateway: 'snowville-kettle', x: -26, z: 42, faces: 'south', to: 'snowville', twin: 'snowville-kettle', look: 'signpost' })] } : {}),
   // Sunreed's own way back is on its west edge (bounds x -44), on open ground: she lands 3.6 m in at (-40.4, 20), facing east, the village ahead.
   ...(sunreedOn() ? { sunreed: [end({ id: 'sunreed-docks', gateway: 'docks-sunreed', x: -40.5, z: 20, faces: 'west', to: 'docks', twin: 'docks-sunreed', look: 'signpost' })] } : {}),
   // The village's own way back (the map step): on open ground just west of the lane, 4 m above the cenote's north apron (the spawn is (0, 31.4)); she lands 3.6 m in at (-4, 23.4), facing north up the lane to the plaza.
-  ...(cenoteOn() ? { cenote: [end({ id: 'cenote-seaside', gateway: 'seaside-cenote', x: -4, z: 27, faces: 'south', to: 'seaside', twin: 'seaside-cenote', look: 'signpost' })] } : {}),
+  ...(cenoteOn() ? { cenote: [end({ id: 'cenote-seaside', gateway: 'seaside-cenote', x: -4, z: 27, faces: 'south', to: 'seaside', twin: 'seaside-cenote', look: 'signpost' }), ...(redrockdesertOn() ? [end({ id: 'cenote-redrockdesert', gateway: 'cenote-redrockdesert', x: 42, z: 0, faces: 'east', to: 'redrockdesert', twin: 'redrockdesert-cenote', look: 'signpost', sign: true })] : [])] } : {}),
   // Lavender Valley's own way back (the map step): the valley floor's east edge (bounds x 50), on open grass 7 m from the cart track, facing east; she lands 3.6 m in at (43.9, 30), facing west, the valley ahead (the spawn is (44, 40)).
   ...(lavenderOn() ? { lavender: [end({ id: 'lavender-granite', gateway: 'granite-lavender', x: 47.5, z: 30, faces: 'east', to: 'granite', twin: 'granite-lavender', look: 'signpost' })] } : {}),
   // Tiny Town's own way back (the map step): the table's west edge (bounds x -32) 6 m north of the Depot's spine, a signpost on the felt; she lands 3.6 m in, facing east down the table.
@@ -324,7 +346,9 @@ export const GATEWAY_ENDS = Object.freeze({
   // beside the boardwalk's foot: she lands 3.6 m in at (-34, 25.9), facing north, the spawn's view.
   ...(bambooOn() ? {
     jungle: [end({ id: 'jungle-bamboo', gateway: 'jungle-bamboo', x: 0, z: -34.5, faces: 'north', to: 'bamboo', twin: 'bamboo-jungle', look: 'signpost', sign: true })],
-    bamboo: [end({ id: 'bamboo-jungle', gateway: 'jungle-bamboo', x: -34, z: 29.5, faces: 'south', to: 'jungle', twin: 'jungle-bamboo', look: 'signpost' })],
+    bamboo: [end({ id: 'bamboo-jungle', gateway: 'jungle-bamboo', x: -34, z: 29.5, faces: 'south', to: 'jungle', twin: 'jungle-bamboo', look: 'signpost' }),
+      // The Star Observatory (the map step; only with ?starobservatory=1): the grove's north edge (bounds z -33), on open ground, a signpost with its painted name board.
+      ...(starobservatoryOn() ? [end({ id: 'bamboo-starobservatory', gateway: 'bamboo-starobservatory', x: 0, z: -30, faces: 'north', to: 'starobservatory', twin: 'starobservatory-bamboo', look: 'signpost', sign: true })] : [])],
   } : {}),
   // Wattle Creek's own way back (the map step; only with ?wattle=1): the west edge by the Creek Crossing (bounds x -46); she lands 3.6 m in, facing east, the plain ahead.
   ...(wattleOn() ? { wattle: [end({ id: 'wattle-savanna', gateway: 'savanna-wattle', x: -43.5, z: 9, faces: 'west', to: 'savanna', twin: 'savanna-wattle', look: 'signpost' })] } : {}),
@@ -367,7 +391,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (hillpathOn() || (areas[e.to].flag !== 'hillpath' && areaId !== 'hillpath')) && (lavenderOn() || (areas[e.to].flag !== 'lavender' && areaId !== 'lavender')) && (railwayhaltOn() || (areas[e.to].flag !== 'railwayhalt' && areaId !== 'railwayhalt')) && (piratecoveOn() || (areas[e.to].flag !== 'piratecove' && areaId !== 'piratecove')) && (kettleOn() || (areas[e.to].flag !== 'kettle' && areaId !== 'kettle')) && (kettlequayOn() || (areas[e.to].flag !== 'kettlequay' && areaId !== 'kettlequay')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (hillpathOn() || (areas[e.to].flag !== 'hillpath' && areaId !== 'hillpath')) && (lavenderOn() || (areas[e.to].flag !== 'lavender' && areaId !== 'lavender')) && (railwayhaltOn() || (areas[e.to].flag !== 'railwayhalt' && areaId !== 'railwayhalt')) && (templegardenOn() || (areas[e.to].flag !== 'templegarden' && areaId !== 'templegarden')) && (piratecoveOn() || (areas[e.to].flag !== 'piratecove' && areaId !== 'piratecove')) && (redrockdesertOn() || (areas[e.to].flag !== 'redrockdesert' && areaId !== 'redrockdesert')) && (redwoodfogOn() || (areas[e.to].flag !== 'redwoodfog' && areaId !== 'redwoodfog')) && (starobservatoryOn() || (areas[e.to].flag !== 'starobservatory' && areaId !== 'starobservatory')) && (mangroveboardwalkOn() || (areas[e.to].flag !== 'mangroveboardwalk' && areaId !== 'mangroveboardwalk')) && (tidepoolcoveOn() || (areas[e.to].flag !== 'tidepoolcove' && areaId !== 'tidepoolcove')) && (kettleOn() || (areas[e.to].flag !== 'kettle' && areaId !== 'kettle')) && (kettlequayOn() || (areas[e.to].flag !== 'kettlequay' && areaId !== 'kettlequay')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = gateTable() } = /** @type {{ reach?: number, table?: ReturnType<typeof gateTable> }} */ ({})) {
