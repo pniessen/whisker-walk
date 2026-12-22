@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Clockbend rock and bark pass: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Clockbend slice 1 (the layout): the built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture; 'plan' is a high view straight down.
+     Driven by tools/verify/clockbend-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadClockbendStages } from '/src/world/clockbendstages.js';
+  import { build } from '/src/world/clockbend.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadClockbendStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw]; 'plan' is [x, z, 'plan', height]
+  const SPOTS = {
+    arrival: [2, 12, N], 'tower-close': [26, -17.5, N], 'tower-low': [23, -19.5, N + 35], wall: [-8, 11, N + 50], 'wall-close': [-10, 9.2, N + 35], keep: [3, -14, N + 40], 'keep-close': [-1, -19, N + 55], tower: [24, -19, N + 10], terrace: [-10, -29, N], 'terrace-low': [14, -27, N - 25], trees: [-26, -16, N + 50], walk: [-14, 12, E + 10],
+    foreshore: [-4, 6.5, W], 'foreshore-west': [-3, 6.5, W - 15], keep: [3, -14, N + 40], pond: [-20, -16, N + 60], 'clock-court': [26, -14, N], tower: [24, -19, N + 10], terrace: [-10, -29, N], 'far-west': [-36, 12, W + 20],
+    plan: [0, 0, 'plan', 125],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, h] = SPOTS[name];
+    if (deg === 'plan') {
+      cat.visible = false;
+      scene.fog = null;
+      camera.fov = 50; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      camera.position.set(x, h, z + 0.01);
+      camera.up.set(0, 0, -1);
+      camera.lookAt(x, 0, z);
+      renderer.render(scene, camera);
+      return name;
+    }
+    cat.visible = true;
+    camera.up.set(0, 1, 0);
+    camera.fov = 70; camera.updateProjectionMatrix();
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

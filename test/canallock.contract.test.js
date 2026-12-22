@@ -435,3 +435,63 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
     setCanallock(null);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "rock and bark" (canallockwear.js): the weathering of the stone, brick, slate and willow bark. One more draw call, nothing solid, nothing moving.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: rock and bark (weathering)', async () => {
+  const W = await import('../src/world/canallockwear.js');
+  const K = await import('../src/world/hollowkit.js');
+  const { canalLockMaterials } = await import('../src/world/canallockkit.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const wear = (/** @type {unknown} */ tier) => {
+    const kit = K.createKit('canallock');
+    const n = W.drawWear(kit, canalLockMaterials(), tier);
+    const all = kit.meshes();
+    return { n, count: all.length, mesh: all.find((m) => m.name === 'canallock:wear') };
+  };
+  const tris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  it('draws the same stones every time (seeded, no random number), as one mesh', () => {
+    const a = wear(null), b = wear(null);
+    expect(a.mesh).toBeTruthy();
+    expect(a.count).toBe(1); // one new draw call
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+    expect(Array.from(a.mesh.geometry.attributes.color.array)).toEqual(Array.from(b.mesh.geometry.attributes.color.array));
+  });
+  it('stays inside the place, on the surfaces it dresses (nothing floats away, nothing is solid or lit)', () => {
+    const { mesh } = wear(null), p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX - 1); expect(p.getX(i)).toBeLessThan(B.maxX + 1);
+      expect(p.getZ(i)).toBeGreaterThan(B.minZ - 1); expect(p.getZ(i)).toBeLessThan(B.maxZ + 1);
+      expect(p.getY(i)).toBeGreaterThan(-0.2); expect(p.getY(i)).toBeLessThan(8);
+    }
+    expect(mesh.castShadow).toBe(false); // it lies flat on walls that already cast
+    expect(/** @type {any} */ (mesh).isLight).toBeUndefined();
+    expect(STAGE.b.colliders()).toEqual([]); // no new collider
+  });
+  it('keeps to the triangle cap, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = wear(null), lo = wear(LOW), lite = wear(LITE);
+    expect(tris(hi.mesh)).toBeGreaterThan(1800);
+    expect(tris(hi.mesh)).toBeLessThanOrEqual(2500);
+    expect(tris(lo.mesh)).toBeLessThanOrEqual(tris(hi.mesh) / 2);
+    expect(tris(lo.mesh)).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined(); expect(lite.n).toBe(0);
+    expect(W.wearAmount({ name: 'high', rung: 0, shadows: true })).toBe(1);
+    expect(W.wearAmount('low')).toBe(0.5);
+    expect(typeof (/** @type {any} */ (hi.mesh).update)).toBe('undefined'); // nothing in it moves, so reduced motion holds the same frame
+    expect(readSource('src/world/canallockwear.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('is in the built place as one more mesh, and the walk is as before (the same colliders)', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(1);
+    const low = new THREE.Scene();
+    build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(1);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(0);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
