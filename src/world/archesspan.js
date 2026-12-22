@@ -46,7 +46,7 @@ export function sweepArch(/** @type {number} */ cx, /** @type {number} */ cz, /*
     const rows = to - from + 1;
     for (let i = 0; i < rows - 1; i++) for (let m = 0; m < RADIAL; m++) {
       const p = i * RADIAL + m, q = i * RADIAL + ((m + 1) % RADIAL), s = (i + 1) * RADIAL + m, u = (i + 1) * RADIAL + ((m + 1) % RADIAL);
-      tri.push(p, s, q, q, s, u);
+      tri.push(p, q, s, q, u, s);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

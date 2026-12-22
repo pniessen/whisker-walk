@@ -502,6 +502,16 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const ys = a.map((g) => box(g).max.y); expect(ys[1]).toBeGreaterThan(ys[0]);
     a.forEach((g) => expect(triOf(g)).toBeLessThan(1000));
   });
+  it('winds every arch piece outward: the signed volume of each piece (foot, crown, foot) is positive, so near faces are drawn', () => {
+    for (const [span, h, tube] of [[5, 6.5, 0.62], [9, 5, 0.7]]) sweepArch(0, 0, span, h, tube, { depth: 1.5 }).forEach((g) => {
+      const p = g.attributes.position.array; let vol = 0;
+      for (let i = 0; i < p.length; i += 9) {
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = [p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], p[i + 6], p[i + 7], p[i + 8]];
+        vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+      }
+      expect(vol).toBeGreaterThan(0);
+    });
+  });
   it('builds the north wall as one continuous cliff of beds: south of nothing, five beds high, in a few thousand triangles, the same every time', () => {
     const a = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12), c = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12);
     expect(Array.from(a.attributes.position.array)).toEqual(Array.from(c.attributes.position.array));
