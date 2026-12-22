@@ -21,12 +21,13 @@ export const DIGBY = Object.freeze({ x: TENT.x - 2.7, z: TENT.z + 1.6, yaw: -1.6
 const HEAD_Y = 0.92, FOOT_NEAR = 14;
 const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, audio?: { landThump?: () => void } | null, rock?: import('./bonebrookwalls.js').Rock }} Ctx */
+/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, audio?: { landThump?: () => void } | null, rock?: import('./bonebrookwalls.js').Rock, plants?: typeof import('./bonebrookgreen.js').createBigPlants }} Ctx */
 export function createBonebrookLife(/** @type {Ctx} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const group = new THREE.Group();
   group.name = 'bonebrook:life';
   scene.add(group);
+  const green = ctx.plants?.({ scene: group, tier: ctx.tier, reducedMotion: still }) ?? { update() {}, dispose() {} }; // the tree ferns' crowns and the edge conifers (stage b hands in bonebrookgreen.js: the story reads this file for Digby's spot and must not pull the nature kit in)
   const stones = createGroundStones({ scene: group, tier: ctx.tier }); // the loose stones and tufts on the ground (bonebrookstones.js; null on a LITE tier)
   const walls = createWallDetail({ scene, parent: group, tier: ctx.tier, rock: ctx.rock }); // the cliff's shelves and scree and the skeleton's matrix and extra bones (bonebrookwalls.js; null on a LITE tier)
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
@@ -102,6 +103,7 @@ export function createBonebrookLife(/** @type {Ctx} */ ctx) {
   }
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
+    green.update(_t, cat);
     if (!still) { const step = Math.min(dt, 0.1); T += step; clock += step; }
     const cx = cat?.x ?? lastCat.x, cz = cat?.z ?? lastCat.z;
     lastCat = { x: cx, z: cz };
@@ -142,6 +144,7 @@ export function createBonebrookLife(/** @type {Ctx} */ ctx) {
       stones?.dispose();
       walls?.dispose();
       scene.remove(group);
+      green.dispose();
       for (const g of [bodyGeo, neckGeo, digbyBodyGeo, digbyHeadGeo, digbyEyesGeo]) g.dispose();
       mat.dispose();
       bodies.dispose(); necks.dispose();
