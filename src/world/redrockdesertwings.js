@@ -64,8 +64,8 @@ function makePlants(/** @type {{ tier?: { bare?: boolean, rung?: number } | null
   const common = { tier: o.tier ?? null, reducedMotion: o.reducedMotion };
   const ring = (/** @type {number} */ k, /** @type {number} */ seed, /** @type {number} */ r0 = 0.3) => { const a = k * 2.1 + seed * 1.3, d = r0 + 0.35 * hash01(k, seed, 73); return [Math.cos(a) * d, Math.sin(a) * d]; };
   const at = (/** @type {number} */ n, /** @type {(k: number, s: { x: number, z: number }, i: number, d: number[]) => object} */ f, /** @type {number} */ r0) => sites.flatMap((s, i) => Array.from({ length: n }, (_, k) => { const d = ring(k, i, r0); return f(k, { x: s.x + d[0], z: s.z + d[1] }, i, d); }));
-  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: /** @type {any} */ (at(1, (k, p, i) => ({ ...p, scale: 0.9 + hash01(k, i, 76) * 0.3 }), 0.5)) });
-  const gold = makeFlowers({ ...common, head: 'open', seed: 7, colours: MARIGOLD, placements: /** @type {any} */ (at(2, (k, p, i) => ({ ...p, scale: 1.7 + hash01(k, i, 77) * 0.5 }), 0.25)) });
+  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: /** @type {Parameters<typeof makeFlowers>[0]["placements"]} */ (at(1, (k, p, i) => ({ ...p, scale: 0.9 + hash01(k, i, 76) * 0.3 }), 0.5)) });
+  const gold = makeFlowers({ ...common, head: 'open', seed: 7, colours: MARIGOLD, placements: /** @type {Parameters<typeof makeFlowers>[0]["placements"]} */ (at(2, (k, p, i) => ({ ...p, scale: 1.7 + hash01(k, i, 77) * 0.5 }), 0.25)) });
   return { spikes, gold, sites };
 }
 
