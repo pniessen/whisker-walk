@@ -75,49 +75,13 @@ function makePlan() {
     const ry = Math.min(0.65 + hash01(i, salt, 3) * 0.3, 0.27 / (r * 1.2));
     return /** @type {StoneP} */ ({ x: r2(x), z: r2(z), r: r2(r), ry: r2(ry), yaw: r2(hash01(i, salt, 4) * 6.28), tone: STONE_TONES[Math.floor(hash01(i, salt, 5) * STONE_TONES.length)], moss: hash01(i, salt, 6) < 0.4, seed: i * 7 + salt });
   };
-  // flagstone steppers laid along the path in runs, a stone's gap between some
-  for (let i = 0; i < 40; i++) {
-    const x = -50 + i * 2.55 + (hash01(i, 1, 21) - 0.5) * 0.5;
-    if (hash01(i, 2, 22) < 0.3) continue;
-    const z = pathZ(x) + (i % 2 ? 0.4 : -0.4) + (hash01(i, 3, 23) - 0.5) * 0.4, r = 0.36 + hash01(i, 4, 24) * 0.18;
-    if (freeShoulder(x, z, r, true)) plan.flags.push({ ...stone(x, z, r, i, 30), ry: 0.1, tone: hash01(i, 5, 25) < 0.5 ? 0x8f897a : 0xa49b84 });
-  }
-  // fieldstones along both edges of the path, in loose groups
-  for (let i = 0; i < 48; i++) {
-    const x = along(i, 48, 2), side = hash01(i, 1, 31) < 0.5 ? -1 : 1, z = pathZ(x) + side * (PATH_HALF - 0.1 + hash01(i, 2, 32) * 1.8), r = 0.2 + hash01(i, 3, 33) * 0.2;
-    if (freeShoulder(x, z, r)) plan.stones.push(stone(x, z, r, i, 40));
-  }
-  // rubble fallen from the wall, along its foot
-  for (let i = 0; i < 14; i++) {
-    const x = along(i, 14, 3), z = 1.3 + hash01(i, 1, 41) * 2.2, r = 0.12 + hash01(i, 2, 42) * 0.14;
-    if (freeShoulder(x, z, r)) plan.stones.push(stone(x, z, r, i, 50));
-  }
-  // dry bunchgrass tussocks: thick along the path's fringes, thinner out in the meadow and under the pines
-  for (let i = 0; i < 110; i++) {
-    const x = along(i, 110, 4), zone = i % 4, z = zone < 2 ? pathZ(x) + (hash01(i, 1, 61) < 0.5 ? -1 : 1) * (PATH_HALF - 0.7 + hash01(i, 2, 62) * 2.6) : zone === 2 ? 3.5 + hash01(i, 3, 63) * 9 : 19 + hash01(i, 4, 64) * 4;
-    const s = 0.8 + hash01(i, 5, 65) * 0.5;
+  // (round two: the hillside's stones and grit are painted into the floor itself now (greatwallgroundkit.js: bedded stones, clods, blades), so no loose stone lies on the hill or the path any more, and the deck's drifts and
+  // pebbles are gone too: the whole world's triangle cap is spent, and what stays is the court's flagstones and a few dry tussocks)
+  // dry bunchgrass tussocks: along the path's fringes and out in the meadow and under the pines (five thin blades each)
+  for (let i = 0; i < 27; i++) {
+    const x = along(i, 27, 4), zone = i % 4, z = zone < 2 ? pathZ(x) + (hash01(i, 1, 61) < 0.5 ? -1 : 1) * (PATH_HALF + 0.5 + hash01(i, 2, 62) * 2.2) : zone === 2 ? 3.5 + hash01(i, 3, 63) * 9 : 19 + hash01(i, 4, 64) * 4;
+    const s = 1.1 + hash01(i, 5, 65) * 0.5;
     if (freeShoulder(x, z, 0.3 * s)) plan.tufts.push({ x: r2(x), z: r2(z), s: r2(s), kind: /** @type {0 | 1 | 2} */ (hash01(i, 6, 66) < 0.55 ? 0 : hash01(i, 7, 67) < 0.5 ? 1 : 2), seed: i });
-  }
-  // loose gravel on the path itself: small pebbles, flush enough to walk over
-  for (let i = 0; i < 26; i++) {
-    const x = along(i, 26, 7), z = pathZ(x) + (hash01(i, 1, 76) - 0.5) * 2 * (PATH_HALF - 0.4), r = 0.04 + hash01(i, 2, 77) * 0.05;
-    if (freeShoulder(x, z, r, true)) plan.pebbles.push({ x: r2(x), z: r2(z), r: r2(r), ry: 0.7, yaw: r2(hash01(i, 3, 78) * 6.28), tone: STONE_TONES[i % 5], moss: false, seed: i * 5 + 1 });
-  }
-  // wormwood cushions
-  for (let i = 0; i < 12; i++) {
-    const x = along(i, 12, 5), z = 4 + hash01(i, 1, 71) * 17, r = 0.3 + hash01(i, 2, 72) * 0.16;
-    if (Math.abs(z - pathZ(x)) > PATH_HALF + 0.3 && freeShoulder(x, z, r)) plan.cushions.push({ ...stone(x, z, r, i, 80), ry: 0.55, tone: 0x8aa08e });
-  }
-  // the deck: grit drifted against both parapets, with a few pebbles and grass tufts rooted in it
-  const gaps = [P.GATE.x, ...P.TOWER_XS];
-  for (let i = 0; i < 18; i++) {
-    const x = along(i, 18, 6) * 0.98, side = i % 2 ? 1 : -1, z = P.DECK.z + side * 1.72;
-    if (gaps.some((g) => Math.abs(x - g) < 2.9) && side > 0) continue;
-    if (side < 0 && Math.abs(x - STAND.x) < 1.6) continue;
-    if (Math.abs(x) > 49.5 || hash01(i, 1, 81) < 0.15) continue;
-    plan.drifts.push({ x: r2(x), z: r2(z), r: r2(1.0 + hash01(i, 2, 82) * 0.8), ry: 0.05, yaw: r2((hash01(i, 3, 83) - 0.5) * 0.12), tone: 0xb09a72, moss: false, seed: i });
-    for (let k = 0; k < 1; k++) plan.pebbles.push({ x: r2(x + (hash01(i, k, 84) - 0.5) * 1.6), z: r2(z - side * (0.1 + hash01(i, k, 85) * 0.35)), r: r2(0.045 + hash01(i, k, 86) * 0.05), ry: 0.7, yaw: 0, tone: STONE_TONES[(i + k) % 5], moss: false, seed: i * 3 + k });
-    if (hash01(i, 5, 87) < 0.55) plan.deckTufts.push({ x: r2(x + (hash01(i, 6, 88) - 0.5) * 1.4), z: r2(z + side * 0.12), s: 0.7, kind: i % 3 === 0 ? 1 : 0, seed: i });
   }
   // the garden court laid as flagstones: ten by eight, each its own tone, the outer ones greened by the grass beside them (the pond's ring is left clear)
   const cw = (P.COURT.maxX - P.COURT.minX) / 10, cd = (P.COURT.maxZ - P.COURT.minZ) / 8, pond = P.COURT.pond;
@@ -137,7 +101,7 @@ export function planFor(tier) {
   const keys = /** @type {(keyof Plan)[]} */ (Object.keys(GROUND_PLAN));
   const none = !!tier && (tier.bare === true || (tier.rung ?? 0) >= 7);
   const half = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
-  return /** @type {Plan} */ (Object.fromEntries(keys.map((k) => [k, none || (half && k === 'tiles') ? [] : half ? GROUND_PLAN[k].filter((_, i) => i % 2 === 0) : GROUND_PLAN[k]])));
+  return /** @type {Plan} */ (Object.fromEntries(keys.map((k) => [k, none ? [] : half ? GROUND_PLAN[k].filter((_, i) => i % 2 === 0) : GROUND_PLAN[k]])));
 }
 
 // ---- the drawing -----------------------------------------------------------------------------------------------------------------------------------
@@ -196,10 +160,10 @@ function drawDrift(/** @type {Sink} */ s, /** @type {StoneP} */ st, /** @type {n
 /** A tussock of bunchgrass: twelve leaning blades from a ring, each one thin triangle, dark green at the root to straw at the tip. */
 function drawTuft(/** @type {Sink} */ s, /** @type {TuftP} */ t, /** @type {number} */ y0) {
   const tones = [[0x5f7438, 0xdcc880], [0x4d7440, 0xaec26c], [0x6d6a38, 0xd2b468]][t.kind];
-  const n = 12, base = rgb(tones[0], 0.85), tip = rgb(tones[1]);
+  const n = 5, base = rgb(tones[0], 0.85), tip = rgb(tones[1]);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.28 + hash01(t.seed, i, 101) * 0.5, rr = 0.02 + hash01(t.seed, i, 102) * 0.09 * t.s, h = (0.3 + hash01(t.seed, i, 103) * 0.22) * t.s, lean = h * (0.25 + hash01(t.seed, i, 104) * 0.5);
-    const ca = Math.cos(a), sa = Math.sin(a), w = 0.03 * t.s, bx = t.x + ca * rr, bz = t.z + sa * rr;
+    const ca = Math.cos(a), sa = Math.sin(a), w = 0.05 * t.s, bx = t.x + ca * rr, bz = t.z + sa * rr;
     const tn = a + 1.57;
     s.tri([[bx - Math.cos(tn) * w, y0 - 0.02, bz - Math.sin(tn) * w], [bx + Math.cos(tn) * w, y0 - 0.02, bz + Math.sin(tn) * w], [bx + ca * lean, y0 + h, bz + sa * lean]], [base, base, tip]);
   }

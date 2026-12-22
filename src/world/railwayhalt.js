@@ -1,7 +1,7 @@
 // =============================================================================
 // RAILWAY HALT (in the game: Hazel Halt), slice 1: the place. A little country station on a bright afternoon, 80 x 48 m: one straight track with a buffer at each end and a train standing at the Halt, one platform
 // with its shelter, the stationmaster's office, a red-brick signal box with a veranda she can climb to, the timetable board, a gravel lane over the level crossing, the Far End platform and a shallow pond, and a sheep
-// meadow behind the south fence with an oak and a bench. Walkable and quiet: nothing alive, no story, no jobs, no map circle, no catalogue row (the timetable and the life are slice 2).
+// meadow behind the south fence with an oak and a bench. Slice 2 adds ambient life (railwayhaltlife.js, lazy); walkable and quiet: no story, no jobs, no map circle, no catalogue row (the timetable and the life are slice 2).
 // Behind ?railwayhalt=1 only: no catalog row, no map place, no gate, no save key (the id is reserved already, src/reservedplaces.js). Draws no random number and reads no clock; builds in withLocalUuids.
 // The plan's numbers are railwayhaltplan.js; the ground is railwayhaltground.js; the drawn pieces come from the lazy stage (railwayhaltstages.js). Design: docs/superpowers/specs/2026-12-10-railway-halt-design.md.
 // =============================================================================
@@ -61,7 +61,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       groundBounce: L.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
