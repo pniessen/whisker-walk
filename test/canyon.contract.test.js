@@ -274,6 +274,74 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonspring.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     full.life.dispose(); low.life.dispose();
   });
+  it('ground texture: the floor wears its grain map, the soil colours are fixed, the stones are seeded, inside the floor, off paths, water and colliders, capped, LOW half, LITE none, steady, one draw', async () => {
+    const S = await import('../src/world/canyonsoil.js');
+    const T = await import('../src/world/canyonstones.js');
+    const floor = new THREE.Scene(); build(floor);
+    const fm = floor.getObjectByName('canyon:floor');
+    expect(fm.material.map).toBeTruthy(); expect(fm.material.bumpMap).toBeTruthy();
+    expect(fm.geometry.attributes.uv.getX(7)).toBeCloseTo(fm.geometry.attributes.position.getX(7) / S.SOIL.tile, 5);
+    const a = S.createSoilTextures(), b = S.createSoilTextures();
+    expect(Buffer.from(a.map.image.data).equals(Buffer.from(b.map.image.data))).toBe(true);
+    for (const [x, z] of [[-40, 0], [-20, -3], [3, 1], [-51, 4], [10, 5]]) expect(S.soilColour(x, z, 0)).toBe(S.soilColour(x, z, 0));
+    expect(S.soilColour(-51, 4, 0)).not.toBe(S.soilColour(-30, -1, 0)); // damp ground by the spring, the packed walk in the middle: not one flat colour
+    const plan = T.stonePlan();
+    expect(T.stonePlan()).toEqual(plan);
+    expect(plan.length).toBeGreaterThan(40);
+    for (const s of plan) {
+      expect(P.onFloor(s.x, s.z), `${s.kind} at ${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.kind} on a path at ${s.x},${s.z}`).toBeGreaterThan(0.2);
+      expect(inCollider(s.x, s.z)).toBe(false);
+      expect(S.channelGap(s.x, s.z)).toBeGreaterThan(0.4);
+      expect(s.r * s.sy * 1.75, 'low enough to walk over').toBeLessThanOrEqual(0.3);
+    }
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const tris = (m) => m.geometry.attributes.position.count / 3;
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(tris(full.life.stones.mesh)).toBeLessThanOrEqual(2500); // the pass's triangle budget
+    expect(tris(low.life.stones.mesh)).toBeLessThanOrEqual(tris(full.life.stones.mesh) * 0.6);
+    expect(tris(low.life.stones.mesh)).toBeGreaterThan(0);
+    expect(lite.life.stones).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:ground-stones')).toBeUndefined();
+    still.life.update(0.1, 3, undefined); still.life.update(0.1, 90, undefined);
+    expect([...still.life.stones.mesh.geometry.attributes.position.array]).toEqual([...full.life.stones.mesh.geometry.attributes.position.array]);
+    const lights = []; let meshes = 0;
+    full.s.traverse((o) => { if (o.isLight) lights.push(o); if (o.name === 'canyon:ground-stones') { meshes++; expect(o.castShadow).toBe(false); } });
+    expect(lights).toHaveLength(0); expect(meshes).toBe(1);
+    for (const f of ['src/world/canyonsoil.js', 'src/world/canyonstones.js']) expect(readSource(f), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
+  it('rock and bark: the walls\' layered rock skin (courses of blocks end to end, no loose shelves or cracks), the fallen stone and the facades\' and hall\'s weathering are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
+    const R = await import('../src/world/canyonrock.js'), W = await import('../src/world/canyonrockwork.js');
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), again = mk(null, true), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const arr = (m) => [...m.life.rock.mesh.geometry.attributes.position.array, ...m.life.rock.mesh.geometry.attributes.color.array];
+    expect(arr(again)).toEqual(arr(full)); // same seed, same stone; reduced motion shows the very same frame (nothing here moves)
+    again.life.update(0.1, 50, undefined);
+    expect(arr(again)).toEqual(arr(full));
+    const tris = (m) => m.life.rock.mesh.geometry.attributes.position.count / 3;
+    expect(tris(full)).toBeGreaterThan(1500); // a rich pass, not one dot
+    expect(tris(full)).toBeLessThanOrEqual(R.ROCK.cap);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.55);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.4);
+    expect(lite.life.rock).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:rock-detail')).toBeUndefined();
+    const B = P.CANYON_BOUNDS, m = P.WALL_LEAN + 1, pos = full.life.rock.mesh.geometry.attributes.position.array; // the walls themselves lean back out of the bounds as they rise: the detail may follow them, no further
+    for (let i = 0; i < pos.length; i += 3) {
+      if (!Number.isFinite(pos[i] + pos[i + 1] + pos[i + 2])) throw new Error('rock detail has a NaN');
+      if (pos[i] < B.minX - m || pos[i] > B.maxX + m || pos[i + 2] < B.minZ - m || pos[i + 2] > B.maxZ + m) throw new Error(`rock detail leaves the canyon at ${pos[i]},${pos[i + 2]}`);
+    }
+    expect(R.boulderSpots(colliders).length + W.facadeChips(colliders).length).toBeGreaterThan(8);
+    for (const b of R.boulderSpots(colliders)) { expect(W.stoneClear(b.x, b.z, colliders), `boulder at ${b.x},${b.z}`).toBe(true); expect(P.pathGap(b.x, b.z) - b.r, `boulder at ${b.x},${b.z} reaches a path`).toBeGreaterThan(-0.3); }
+    for (const c of W.facadeChips(colliders)) expect(W.stoneClear(c.x, c.z, colliders), `chip at ${c.x},${c.z}`).toBe(true);
+    let rocks = 0, lights = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:rock-detail') { rocks++; expect(o.castShadow).toBe(false); } });
+    expect(rocks).toBe(1);
+    expect(lights).toBe(0);
+    const src = ['canyonrock', 'canyonrockwork', 'canyonwall', 'canyonsoup'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, again, low, lite]) m.life.dispose();
+  });
   it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
     for (const f of ['src/world/canyonlifepose.js', 'src/world/canyonlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/canyonlifepose.js')).not.toMatch(/from 'three'/);

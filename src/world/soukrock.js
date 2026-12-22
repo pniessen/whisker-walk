@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {[number, number, number]} V3 */
 /** One wall face: origin on the wall's face, unit direction along it, unit normal into the open air, length, tone, seed, cell step and the top of the wall. */
-/** @typedef {{ ox: number, oz: number, ax: number, az: number, nx: number, nz: number, len: number, hex: number, seed: number, step: number, top: number, brackets?: boolean }} Face */
+/** @typedef {{ ox: number, oz: number, ax: number, az: number, nx: number, nz: number, len: number, hex: number, seed: number, step: number, top: number, brackets?: boolean, bot?: number }} Face (bot: a skin-only strip over a door, from this height up, with no footing) */
 
 export const TRI_CAP = 2500; // the pass's budget (an M1 iPad Air is the slowest device designed for)
 const WEST = 0xb9783f, EAST = 0xb06c3a, COURT_W = 0xb9783f, COURT_E = 0xb06c3a, NORTH = 0xc08a50; // the walls' own tones (soukstageb.js)
@@ -30,12 +30,17 @@ export function wallFaces(level = 'high') {
   if (level === 'lite') return [];
   const m = level === 'low' ? 2.4 : 1;
   /** @type {Face[]} */ const out = [];
-  /** @type {(ox: number, oz: number, ax: number, az: number, nx: number, nz: number, len: number, hex: number, step: number, brackets?: boolean) => void} */
-  const add = (ox, oz, ax, az, nx, nz, len, hex, step, brackets = false) => { out.push({ ox, oz, ax, az, nx, nz, len, hex, seed: out.length * 7 + 3, step: step * m, top: 3.98, brackets }); };
+  /** @type {(ox: number, oz: number, ax: number, az: number, nx: number, nz: number, len: number, hex: number, step: number, brackets?: boolean, bot?: number) => void} */
+  const add = (ox, oz, ax, az, nx, nz, len, hex, step, brackets = false, bot) => { out.push({ ox, oz, ax, az, nx, nz, len, hex, seed: out.length * 7 + 3, step: step * m, top: 3.98, brackets, bot }); };
   for (const [z0, z1] of [[12.2, 25.8], [-8, -2.7], [-1.3, 9.8]]) add(-3.2, z0, 0, 1, 1, 0, z1 - z0, WEST, 1.35, true); // the lane's west wall, between its doorways (the mouth's end now reaches the wall's real end at z -8)
   add(3.2, -8, 0, 1, -1, 0, 33.8, EAST, 1.35, true); // the lane's east wall
-  add(-11.7, -7.4, 0, -1, 1, 0, 22.2, COURT_W, 1.7); // the arcade's back walls
-  add(11.7, -7.4, 0, -1, -1, 0, 22.2, COURT_E, 1.7);
+  // the arcade's back walls: stopped at each blue door's edges (doors at z -12, -17, -22, -27, 1.5 wide, 2.2 high: soukstageb.js), so every door shows whole; a skin-only strip carries on over each door
+  const DOORS = [-12, -17, -22, -27], HALF = 0.8, DOOR_TOP = 2.25;
+  for (const [ox, nx, hex] of /** @type {const} */ ([[-11.7, 1, COURT_W], [11.7, -1, COURT_E]])) {
+    let u0 = 0;
+    for (const dz of DOORS) { const a = -7.4 - dz - HALF, b = -7.4 - dz + HALF; add(ox, -7.4 - u0, 0, -1, nx, 0, a - u0, hex, 1.7); if (level !== 'low') add(ox, -7.4 - a, 0, -1, nx, 0, b - a, hex, 1.7, false, DOOR_TOP); u0 = b; }
+    add(ox, -7.4 - u0, 0, -1, nx, 0, 22.2 - u0, hex, 1.7);
+  }
   add(-11.7, -29.1, 1, 0, 0, 1, 23.4, NORTH, 2.8); // round 2: the courtyard's back wall, facing the player, corner to corner
   add(3.2, -8, 1, 0, 0, -1, 8.5, COURT_E, 2.6); // the south wall's courtyard face either side of the lane's mouth, from the wall's end at the mouth round the corner
   add(-11.7, -8, 1, 0, 0, -1, 8.5, COURT_W, 2.6);
@@ -151,7 +156,7 @@ function emitSkin(/** @type {ReturnType<typeof createSink>} */ S, /** @type {Fac
   const cols = Math.max(1, Math.round(F.len / F.step)), R = ROWS.length - 1;
   /** @type {{ p: V3, n: V3, c: V3, u: number, y: number, d: number }[][]} */ const V = [];
   for (let i = 0; i <= cols; i++) {
-    const u = (i / cols) * F.len + (i > 0 && i < cols ? (hash01(i, F.seed, 21) - 0.5) * 0.3 * F.step : 0), foot = footTop(blocks, u), yb = foot - 0.05;
+    const u = (i / cols) * F.len + (i > 0 && i < cols ? (hash01(i, F.seed, 21) - 0.5) * 0.3 * F.step : 0), foot = F.bot ?? footTop(blocks, u), yb = F.bot ?? foot - 0.05;
     /** @type {typeof V[number]} */ const colV = [];
     for (let j = 0; j <= R; j++) {
       const [fr, lift, isStrip] = ROWS[j], y = mix(yb, F.top, fr) + (j > 0 && j < R && !isStrip && !ROWS[j - 1][2] ? (hash01(i, j, F.seed + 22) - 0.5) * 0.1 : 0);
@@ -191,7 +196,7 @@ function emitSkin(/** @type {ReturnType<typeof createSink>} */ S, /** @type {Fac
 export function rockGeometry(level = 'high') {
   const S = createSink();
   for (const F of wallFaces(level)) {
-    const blocks = footing(F);
+    const blocks = F.bot === undefined ? footing(F) : [];
     emitFooting(S, F, blocks);
     emitSkin(S, F, blocks);
   }

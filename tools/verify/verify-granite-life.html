@@ -59,6 +59,7 @@
     window.__life = life;
     clock = 0;
     for (const o of [...scene.children]) if (o.name === 'granite:life') { /* the life keeps its own clock; the cat is moved, not the cast */ }
+    cat.visible = true;
     player.setAvatar(cat, 3.5);
     player.setGround(area.ground);
     cat.position.set(x, area.ground.y(x, z), z);
@@ -76,6 +77,30 @@
       const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
       camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
     }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  // Bramwell close views: bear:<pose>:<view>. The bear is pinned in a pose, the cat hidden, the camera set by hand. poses: nap sit tug walk sigh laugh hat picnic. views: face front side back eye (the cat's own eye height) wide.
+  const VIEWS = { face: { d: 1.5, h: 1.15, az: 0, ty: 1.05 }, front: { d: 4, h: 1.2, az: 0, ty: 0.7 }, side: { d: 4, h: 1.0, az: 90, ty: 0.65 }, back: { d: 4, h: 1.2, az: 180, ty: 0.7 }, eye: { d: 2.2, h: 0.4, az: 25, ty: 0.8 }, wide: { d: 7, h: 1.6, az: 35, ty: 0.6 }, top: { d: 2.6, h: 2.9, az: 150, ty: 0.5 } };
+  const BEAR_POSES = ['nap', 'sit', 'tug', 'walk', 'sigh', 'laugh', 'hat', 'picnic'];
+  window.__bearSpots = BEAR_POSES.flatMap((p) => Object.keys(VIEWS).map((v) => `bear:${p}:${v}`));
+  window.__bearShot = (name) => {
+    const [, pose, view] = name.split(':');
+    const V = VIEWS[view];
+    life.dispose();
+    life = makeLife();
+    window.__life = life;
+    const bear = life.cast.bear;
+    if (pose === 'picnic') life.cast.gather('nap'); else bear.pin({ x: -24, z: 13.6, yaw: 0.4 }, pose);
+    cat.visible = false;
+    cat.position.set(-24, area.ground.y(-24, 22), 22);
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    for (let i = 0; i < 30; i++) { clock += 1 / 30; life.update(1 / 30, clock, null, camera, null); }
+    const s = bear.state, gy0 = area.ground.y(s.x, s.z), a = s.yaw + (V.az * Math.PI) / 180;
+    camera.position.set(s.x + Math.sin(a) * V.d, gy0 + V.h, s.z + Math.cos(a) * V.d);
+    camera.lookAt(s.x, gy0 + V.ty, s.z);
     for (const w of area.waterFx) w.update?.(2);
     render();
     return name;
