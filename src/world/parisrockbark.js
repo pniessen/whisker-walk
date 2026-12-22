@@ -1,19 +1,15 @@
-// The Zinc Quays beauty pass, round two: rock and bark. ONLY three things get a new skin, in two merged meshes (bark, dress), no collider, no light, no motion (so reduced motion is the same still frame):
-//   1. the plane-tree trunks (the biggest thing of the theme): each plain trunk gets one round tube a hair outside it, rooted in a spreading foot, painted with the bark a plane tree really wears, smooth and
-//      mottled in soft irregular flakes of cream, olive and grey (a small seamless map made from numbers: flakes are Voronoi cells with warped edges, blended soft, never squares), a grimy foot and a faint green on the shaded side.
-//   2. the planks of the eight booksellers' boxes: raised boards with a bevel and a dark gap between them, in worn green paint that has flaked to silver wood, on the front, the back, both ends and the lid.
-//   3. the garden wall (the river's north wall): full courses of dressed limestone with dark mortar, laid on both faces and the two ends, damp and green at the foot and greener on the shaded north face.
-// Nothing else (houses, roofs, the bakery, the quay walls, the parapet) is touched. Part of the lazy stage: parisstageb.js calls draw; the life hook calls thin() with the tier (LOW keeps about half, LITE none).
+// The Zinc Quays beauty pass, round two: rock and wood. ONE merged mesh (dress), no collider, no light, no motion (so reduced motion is the same still frame). The plane trees are NOT touched (real forked trees come with the big-plants pass):
+//   1. the planks of the eight booksellers' boxes: raised boards with a bevel and a dark gap between them, in worn green paint that has flaked to silver wood, on the front, the back, both ends and the lid.
+//   2. the garden wall (the river's north wall): full courses of dressed limestone with dark mortar, laid on both faces and the two ends, damp and green at the foot and greener on the shaded north face.
+// Nothing else (houses, roofs, the bakery, the quay walls, the parapet, trees) is touched. Part of the lazy stage: parisstageb.js calls draw; the life hook calls thin() with the tier (LOW keeps about half, LITE none).
 // Seeded only (hash01), no random number, no clock.
 import * as THREE from 'three';
 import * as P from './parisplan.js';
 import { parisMaterials } from './pariskit.js';
 import { hash01 } from './hashmath.js';
 
-export const RB = Object.freeze({ trees: 16, boxes: 8, bark: 'paris-rb:bark', dress: 'paris-rb:dress', around: 10, wallSeg: 4 });
+export const RB = Object.freeze({ boxes: 8, dress: 'paris-rb:dress', wallSeg: 4 });
 
-const QY = P.LEVELS.quayY;
-const yAt = (/** @type {number} */ z) => (z > P.LEVELS.quayEdgeZ ? QY : 0);
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Value noise that repeats every `px` x `py` lattice cells. */
@@ -41,42 +37,6 @@ function dataTexture(/** @type {Uint8Array} */ d, /** @type {number} */ W, /** @
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
-}
-
-let barkMap = /** @type {THREE.DataTexture | null} */ (null);
-/**
- * The plane-tree bark map (128 x 128, tiles both ways). A plane tree sheds its bark in thin plates, so the trunk is a patchwork of soft blotches: a cream base where the new bark shows, grey where it is weathering, olive
- * where algae has settled, darker olive in the deepest patches; coordinates are warped so the blotches are irregular and run into each other, with the faint outline of a flake here and there. No squares, no cells.
- */
-function barkTexture() {
-  if (barkMap) return barkMap;
-  const W = 128, d = new Uint8Array(W * W * 4);
-  const CREAM = rgb(0xd9d2b0), GREY = rgb(0x858879), OLIVE = rgb(0x6c7b43), DEEP = rgb(0x48562f), TAN = rgb(0xaa9b70);
-  const fbm = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ f, /** @type {number} */ salt) => 0.55 * pnoise(u * f, v * f, f, f, salt) + 0.3 * pnoise(u * f * 2, v * f * 2, f * 2, f * 2, salt + 1) + 0.15 * pnoise(u * f * 4, v * f * 4, f * 4, f * 4, salt + 2);
-  const GX = 10, GY = 10;
-  for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
-    const u = px / W, v = py / W;
-    const wu = u + 0.07 * (pnoise(u * 3, v * 3, 3, 3, 510) - 0.5), wv = v + 0.07 * (pnoise(u * 3, v * 3, 3, 3, 512) - 0.5);
-    const a = fbm(wu, wv, 4, 520), b = fbm(wu + 0.31, wv + 0.17, 5, 530), t = fbm(wu, wv, 3, 540);
-    let c = mix(CREAM, TAN, smooth(0.45, 0.7, t) * 0.7);
-    c = mix(c, GREY, smooth(0.5, 0.62, b) * 0.9);
-    c = mix(c, OLIVE, smooth(0.57, 0.67, a) * 0.8);
-    c = mix(c, DEEP, smooth(0.7, 0.8, a) * 0.8);
-    // the outline of a flake: a thin soft darker line round a few cells (warped Voronoi seams), seen only where a cell is chosen
-    const cx = wu * GX, cy = wv * GY, ix = Math.floor(cx), iy = Math.floor(cy);
-    let d1 = 9, d2 = 9, id1 = 0;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-      const gx = ix + i, gy = iy + j, mx = ((gx % GX) + GX) % GX, my = ((gy % GY) + GY) % GY;
-      const dd = Math.hypot(cx - (gx + 0.15 + 0.7 * hash01(mx, my, 501)), cy - (gy + 0.15 + 0.7 * hash01(mx, my, 502)));
-      if (dd < d1) { d2 = d1; d1 = dd; id1 = my * GX + mx; } else if (dd < d2) d2 = dd;
-    }
-    const seam = (1 - smooth(0, 0.22, d2 - d1)) * (hash01(id1 % GX, Math.floor(id1 / GX), 503) < 0.45 ? 1 : 0.25);
-    const lift = 0.94 + 0.1 * hash01(id1 % GX, Math.floor(id1 / GX), 504); // each flake a shade of its own
-    const speck = 0.95 + 0.1 * pnoise(u * 64, v * 64, 64, 64, 514);
-    c = c.map((x) => x * lift * speck * (1 - 0.1 * seam));
-    put(d, W, px, py, c);
-  }
-  return (barkMap = dataTexture(d, W, W));
 }
 
 let dressMap = /** @type {THREE.DataTexture | null} */ (null);
@@ -167,52 +127,6 @@ function soup() {
 
 const keep = (/** @type {number} */ i, /** @type {number} */ level) => level >= 1 || (i % 2 === 0 && level > 0);
 
-/** The plane trees that get the new skin: the plan's sixteen. */
-export function chosenTrunks() { return P.planeTrees().slice(0, RB.trees).map((t) => ({ x: t.x, z: t.z, s: t.s })); }
-
-/**
- * One trunk's skin: a round tube (RB.around sides) a hair outside the plain trunk and the same lean, rooted in a foot that spreads into rounded lobes below the paving line, narrowing a little as it climbs
- * and swelling and easing by a few per cent from place to place so it is never a ruler-straight pipe. The mottled map goes round once; each trunk starts it from its own place. Colours: a grimy foot, a faint green on the shaded north.
- */
-function trunkSkin(/** @type {ReturnType<typeof soup>} */ sp, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s) {
-  const around = RB.around, trunk = 3.2 * s, lean = (hash01(x, z, 1) - 0.5) * 0.12;
-  const H = [-0.12, 0.2, 1.0, 2.1, 3.24], lobes = 3 + Math.floor(hash01(x, z, 21) * 2), lobeAt = hash01(x, z, 22) * Math.PI * 2, base = hash01(x, z, 23) * Math.PI * 2, u0 = hash01(x, z, 24), v0 = hash01(x, z, 25), mirror = hash01(x, z, 26) < 0.5 ? -1 : 1;
-  const rings = /** @type {{ p: number[], c: number[], u: number, v: number }[][]} */ ([]);
-  const cs = Math.cos(lean), sn = Math.sin(lean);
-  for (let r = 0; r < H.length; r++) {
-    const h = H[r] * s, hh = Math.max(h, 0), row = [];
-    const R0 = s * (0.32 - 0.12 * (hh / trunk));
-    for (let i = 0; i <= around; i++) {
-      const th = base + ((i % around) / around) * Math.PI * 2;
-      const lobe = Math.pow(Math.max(0, Math.cos((lobes * (th - lobeAt)) / 2)), 2);
-      const foot = 1 + 0.55 * lobe * Math.exp(-hh / (0.28 * s)) + 0.12 * Math.exp(-hh / (0.18 * s)) + (h < 0 ? -0.1 * (hh - h) / s : 0);
-      const swell = 1 + 0.03 * Math.sin(h * 2.3 / s + th * 2 + hash01(x, z, 27) * 6) + 0.02 * (hash01(i % around, r, Math.round(x * 3 + z)) - 0.5);
-      const rad = R0 * 1.06 * foot * swell, lx = Math.sin(th) * rad, ly = h - trunk / 2, lz = Math.cos(th) * rad;
-      const px = lx * cs - ly * sn, py = lx * sn + ly * cs; // rolled about z like the plain trunk, round its middle
-      const north = Math.max(0, -Math.cos(th)), low = Math.max(0, 1 - hh / (0.9 * s)), grime = Math.max(0, 1 - hh / (0.3 * s));
-      const tone = 0.96 + 0.08 * hash01(i % around, r, 28 + Math.round(x + z));
-      const g = 0.62 * north * low * (0.7 + 0.3 * hash01(i % around, r, 29));
-      const col = [tone * (1 - 0.3 * g - 0.3 * grime), tone * (1 - 0.06 * g - 0.3 * grime), tone * (1 - 0.42 * g - 0.34 * grime)];
-      const top = smooth(2.2, 3.2, hh / s);
-      col[0] *= 1 - 0.06 * top; col[2] *= 1 - 0.1 * top;
-      row.push({ p: [x + px, y + trunk / 2 + py, z + lz], c: col, u: u0 + i / around, v: (v0 + hh / (2.6 * s)) * mirror });
-    }
-    rings.push(row);
-  }
-  for (let r = 0; r < H.length - 1; r++) for (let i = 0; i < around; i++) {
-    const a = rings[r][i], b = rings[r][i + 1], c2 = rings[r + 1][i + 1], d = rings[r + 1][i];
-    sp.quad([a.p, b.p, c2.p, d.p], [[a.u, a.v], [b.u, b.v], [c2.u, c2.v], [d.u, d.v]], [a.c, b.c, c2.c, d.c]);
-  }
-}
-
-/** Smooth the trunk's normals across the seam and along the rings: the soup computes flat normals; re-average by position. */
-function smoothNormals(/** @type {THREE.BufferGeometry} */ g) {
-  const p = g.attributes.position, n = g.attributes.normal, map = new Map();
-  const key = (/** @type {number} */ i) => `${Math.round(p.getX(i) * 400)},${Math.round(p.getY(i) * 400)},${Math.round(p.getZ(i) * 400)}`;
-  for (let i = 0; i < p.count; i++) { const k = key(i), a = map.get(k) ?? [0, 0, 0]; a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); map.set(k, a); }
-  for (let i = 0; i < p.count; i++) { const a = map.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; n.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
-}
-
 /** A frame on a face: origin O, up U (the stacking direction), outward N, T = U x N along the face. */
 function frame(/** @type {number[]} */ O, /** @type {number[]} */ U, /** @type {number[]} */ N) {
   const T = [U[1] * N[2] - U[2] * N[1], U[2] * N[0] - U[0] * N[2], U[0] * N[1] - U[1] * N[0]];
@@ -292,15 +206,13 @@ function drawWall(/** @type {ReturnType<typeof soup>} */ sp, /** @type {number} 
 /** @param {number} level */
 function make(level) {
   if (level <= 0) return [];
-  const M = parisMaterials(), trunks = soup(), dress = soup();
-  chosenTrunks().forEach((t, i) => { if (keep(i, level)) trunkSkin(trunks, t.x, yAt(t.z), t.z, t.s); });
+  const M = parisMaterials(), dress = soup();
   drawBoxes(dress, level);
   drawWall(dress, level);
-  const bm = /** @type {THREE.MeshStandardMaterial} */ (M.paint).clone(), dm = /** @type {THREE.MeshStandardMaterial} */ (M.paint).clone();
-  bm.map = barkTexture(); dm.map = dressTexture();
-  const bg = trunks.build(); smoothNormals(bg);
+  const dm = /** @type {THREE.MeshStandardMaterial} */ (M.paint).clone();
+  dm.map = dressTexture();
   const out = /** @type {THREE.Mesh[]} */ ([]);
-  for (const [name, g, mat] of /** @type {[string, THREE.BufferGeometry, THREE.Material][]} */ ([[RB.bark, bg, bm], [RB.dress, dress.build(), dm]])) {
+  for (const [name, g, mat] of /** @type {[string, THREE.BufferGeometry, THREE.Material][]} */ ([[RB.dress, dress.build(), dm]])) {
     if (!g.attributes.position.count) { g.dispose(); continue; }
     const m = new THREE.Mesh(g, mat);
     m.name = name; m.castShadow = false; m.receiveShadow = true;
@@ -326,7 +238,7 @@ export function thin(/** @type {import('three').Scene} */ scene, /** @type {Para
   const level = tierLevel(tier);
   if (level >= 1) return;
   for (const o of [...scene.children]) {
-    if (o.name === RB.bark || o.name === RB.dress) { scene.remove(o); const m = /** @type {THREE.Mesh} */ (o); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); }
+    if (o.name === RB.dress) { scene.remove(o); const m = /** @type {THREE.Mesh} */ (o); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); }
   }
   for (const m of make(level)) scene.add(m);
 }
