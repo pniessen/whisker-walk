@@ -2,16 +2,27 @@
 //   - common reed stands in clumps round the spring and along the first of the channel (tall blades leaning out; no loose seed heads, which read as thorns in the air),
 //   - grey-green wormwood mounds (a hub of fine upright stems) sit along the walk's verges and the wall feet, so the middle distance has something between the cat and the bend.
 // One merged mesh (one draw call), double-sided, coloured per vertex, seeded (a stream and hash01, never a random number); nothing is higher than 2 m and nothing is solid (blades only), so there is no
-// collider; clear of the paths, the water, the colliders and the story's spots (stoneRoom). Still: it holds one pleasant frame (the plants do not move). LOW draws about half, a LITE tier none.
+// collider; clear of the paths, the water, the colliders and the story's spots (stoneRoom). Wind: every vertex carries its plant's root and a weight by its height (root 0, tip 1, times the plant's lean in metres), and a small vertex shader leans it downwind in a gust that travels up the canyon, so a blade moves by as much as the part of the plant it is, and the two sides of a blade move together. Still: it holds one pleasant mid-breeze frame. LOW draws about half, a LITE tier none.
 // Part of the lazy stage (canyonlife.js owns it).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './canyonplan.js';
 import { hash01 } from './hashmath.js';
 import { stoneRoom, stoneShare } from './canyonstones.js';
 
-export const GREEN = Object.freeze({ reeds: 14, brush: 32, maxTris: 1500, maxHeight: 2.0 });
+export const GREEN = Object.freeze({ reeds: 14, brush: 32, maxTris: 1500, maxHeight: 2.0, reedLean: 0.42, brushLean: 0.22 });
+const STILL_T = 7.3, SWAY_FREQ = 1.9; // the frozen frame under reduced motion, and the kit's own pace (rad/s)
+const SWAY_GLSL = `#include <begin_vertex>
+{
+  float ph = dot(aRoot, uWind) * 0.23 - uTime * ${SWAY_FREQ.toFixed(2)};
+  float gust = 0.62 + 0.38 * sin(ph) + 0.16 * sin(ph * 2.3 + 1.7);
+  float flutter = sin(uTime * 3.4 + aRoot.x * 1.9 + aRoot.y * 1.3);
+  vec2 off = uWind * (gust * aSway) + vec2(-uWind.y, uWind.x) * (flutter * aSway * 0.16);
+  transformed.xz += off;
+  transformed.y -= length(off) * 0.4;
+}`;
 const REED = Object.freeze([0x9aa356, 0xa8ae62, 0x8a9650]);
 const WORM = Object.freeze([0x9aa388, 0x8e9a7c, 0xa4a98f]);
 
@@ -41,12 +52,13 @@ export function greenPlan() {
 const _c = new THREE.Color();
 /** Accumulates triangles (flat colours per vertex) into plain arrays. */
 function sink() {
-  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
-  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number} */ ha, hb = ha, hc = ha) => {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), sway = /** @type {number[]} */ ([]), root = /** @type {number[]} */ ([]), cur = { x: 0, z: 0, lean: 0 };
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number} */ ha, hb = ha, hc = ha, /** @type {number[]} */ w = [0, 0, 0]) => {
     pos.push(...a, ...b, ...c);
+    for (const q of w) { sway.push(q * cur.lean); root.push(cur.x, cur.z); }
     for (const h of [ha, hb, hc]) { _c.setHex(h); col.push(_c.r, _c.g, _c.b); }
   };
-  return { pos, col, tri };
+  return { pos, col, sway, root, cur, tri };
 }
 /** @typedef {ReturnType<typeof sink>} Sink */
 const add3 = (/** @type {number[]} */ a, /** @type {number[]} */ b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -59,12 +71,14 @@ function blade(/** @type {Sink} */ k, /** @type {number[]} */ base, /** @type {n
   const r1 = rise - droop, tip = add3(mid, [ox * Math.cos(r1) * half, Math.sin(r1) * half, oz * Math.cos(r1) * half]);
   const bl = add3(base, wb, -1), br = add3(base, wb), ml = add3(mid, w, -1), mr = add3(mid, w);
   const dark = shade(hex, 0.78);
-  k.tri(bl, br, mr, dark, dark, hex); k.tri(bl, mr, ml, dark, hex, hex); k.tri(ml, mr, tip, hex, hex, tipHex);
+  const wm = 0.2; // the middle leans a fifth as far as the tip
+  k.tri(bl, br, mr, dark, dark, hex, [0, 0, wm]); k.tri(bl, mr, ml, dark, hex, hex, [0, wm, wm]); k.tri(ml, mr, tip, hex, hex, tipHex, [wm, wm, 1]);
   return tip;
 }
 
 /** One plant, built where it stands. */
 function drawPlant(/** @type {Sink} */ k, /** @type {Plant} */ p) {
+  Object.assign(k.cur, { x: p.x, z: p.z, lean: (p.kind === 'reed' ? GREEN.reedLean : GREEN.brushLean) * p.s });
   const y0 = P.relief(p.x, p.z), at = (/** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz) => [p.x + dx, y0 + dy, p.z + dz];
   const h = (/** @type {number} */ i, /** @type {number} */ m = 1) => hash01(p.salt * 3 + i * m, p.x * 7, p.z * 5 + i);
   if (p.kind === 'reed') {
@@ -83,7 +97,7 @@ function drawPlant(/** @type {Sink} */ k, /** @type {Plant} */ p) {
 }
 
 /** The plants as one mesh in `scene` (null on a LITE tier). */
-export function createCanyonGreen(/** @type {{ scene: THREE.Object3D, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null }} */ ctx) {
+export function createCanyonGreen(/** @type {{ scene: THREE.Object3D, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, reducedMotion?: boolean }} */ ctx) {
   const share = stoneShare(ctx.tier);
   if (share === 0) return null;
   const plan = greenPlan().filter((p) => share === 1 || p.g % 2 === 0);
@@ -92,15 +106,26 @@ export function createCanyonGreen(/** @type {{ scene: THREE.Object3D, tier?: { b
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(k.pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(k.col, 3));
+  geo.setAttribute('aSway', new THREE.Float32BufferAttribute(k.sway, 1));
+  geo.setAttribute('aRoot', new THREE.Float32BufferAttribute(k.root, 2));
   geo.computeVertexNormals();
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((k.pos.length / 3) * 2), 2));
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   mat.side = THREE.DoubleSide;
+  const uTime = { value: STILL_T }, uWind = { value: new THREE.Vector2(WIND_DIR[0], WIND_DIR[1]) };
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uTime; shader.uniforms.uWind = uWind;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec2 uWind; attribute float aSway; attribute vec2 aRoot;')
+      .replace('#include <begin_vertex>', SWAY_GLSL);
+  };
+  mat.customProgramCacheKey = () => 'canyon-green-sway-v1';
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'canyon:green';
   mesh.castShadow = false; mesh.receiveShadow = false;
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   ctx.scene.add(mesh);
   let disposed = false;
-  return { mesh, count: plan.length, triangles: k.pos.length / 9, dispose() { if (disposed) return; disposed = true; ctx.scene.remove(mesh); geo.dispose(); mat.dispose(); } };
+  const still = !!ctx.reducedMotion;
+  return { mesh, count: plan.length, update(/** @type {number} */ t) { if (!still) uTime.value = t; }, triangles: k.pos.length / 9, dispose() { if (disposed) return; disposed = true; ctx.scene.remove(mesh); geo.dispose(); mat.dispose(); } };
 }

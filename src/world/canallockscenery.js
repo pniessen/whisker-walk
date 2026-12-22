@@ -7,6 +7,7 @@ import * as G from './canallockground.js';
 import { box, flat } from './canallockkit.js';
 import { hash01 } from './hashmath.js';
 import { isCrowned } from './canallockplants.js'; // the willows the nature kit crowns (on this quality) lose their old crown (canallockplants.js)
+import { isReeded } from './canallockwind.js';
 
 /** @typedef {import('./canallockkit.js').Mats} Mats */
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => G.CANALLOCK_GROUND.y(x, z);
@@ -93,8 +94,8 @@ function drawWillows(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type 
   }
 }
 
-function drawReeds(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  for (const r of P.reeds()) {
+function drawReeds(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) {
+  for (const r of P.reeds()) { if (isReeded(done, r)) continue; // the nearest clumps are the nature kit's (canallockwind.js)
     const y = gy(r.x, r.z) + 0.04;
     for (let i = 0; i < 5; i++) {
       const h = 1.0 + hash01(r.x + i, r.z, 111) * 0.7, dx = (hash01(i, r.x, 112) - 0.5) * 0.5, dz = (hash01(i, r.z, 113) - 0.5) * 0.5;
@@ -114,7 +115,7 @@ function drawEdges(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = horiz ? x0 + (x1 - x0) * t : x0 + sg * out, z = horiz ? z0 + sg * out : z0 + (z1 - z0) * t, y = gy(x, z);
       kit.put('hedge', M.paint, K.paint(K.blob(x, y + 0.55, z, 1.2, 130 + i, { detail: 0, squash: 0.6 }), [0x4f6e3f, 0x5a7a46, 0x45633a][i % 3], hash01(x, z, 131) - 0.5));
-      if (i % 3 === 1) kit.put('blossom', M.paint, K.paint(K.blob(x, y + 1.05, z, 0.3, 140 + i, { detail: 0 }), 0xf1ede2, 0), { noCast: true }); // a white thorn bloom
+      if (i % 3 === 1) kit.put('hedge', M.paint, K.paint(K.blob(x, y + 1.05, z, 0.3, 140 + i, { detail: 0 }), 0xf1ede2, 0), { noCast: true }); // a white thorn bloom
     }
     const dx = horiz ? (x1 - x0) + 4 : 1.6, dz = horiz ? 1.6 : (z1 - z0) + 4;
     const cx = horiz ? (x0 + x1) / 2 : x0 + sg * dit, cz = horiz ? z0 + sg * dit : (z0 + z1) / 2;
@@ -140,7 +141,7 @@ export function drawScenery(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /**
   drawCottage(kit, M);
   drawBoatyard(kit, M);
   drawWillows(kit, M, done);
-  drawReeds(kit, M);
+  drawReeds(kit, M, done);
   drawEdges(kit, M);
   drawHorizon(kit, M);
 }

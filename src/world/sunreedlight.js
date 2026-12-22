@@ -79,8 +79,8 @@ export function makeSunreedLight(ctx = null) {
   return { object: mesh, stats: { decals: decals.length, triangles: decals.length * LIGHT_SIDES, draws: 1 }, dispose() { geo.dispose(); mat.dispose(); } };
 }
 
-/** Hooks the decals onto a life (as sunreedfar.js's withFarView does): added to the scene with it, gone with it. */
-export function withSunreedLight(/** @type {{ update: Function, dispose: () => void }} */ life, /** @type {{ scene: THREE.Scene, tier?: Parameters<typeof tierName>[0], reducedMotion?: boolean }} */ ctx) {
+/** Hooks the decals onto a life (as sunreedfar.js's withFarView does): added to the scene with it, gone with it. @template {{ update: Function, dispose: () => void }} L */
+export function withSunreedLight(/** @type {L} */ life, /** @type {{ scene: THREE.Scene, tier?: Parameters<typeof tierName>[0], reducedMotion?: boolean }} */ ctx) {
   const light = makeSunreedLight(ctx);
   if (!light) return life;
   ctx.scene.add(light.object);

@@ -21,10 +21,20 @@ const SALT = 0x72636f72;
 export const CORNER_TRIS_MAX = 2500; // the brief's cap on this pass's triangles (the test reads it)
 /** The corners: where each stands on the seabed (x, z), which way it faces (yaw), and how far its pieces reach (r, metres). Clear of every collider, find and story spot. */
 export const CORNERS = Object.freeze([
-  Object.freeze({ id: 'brain', x: 1.55, z: 33.4, yaw: 0.7, s: 1.5, r: 1.25 }),
+  Object.freeze({ id: 'brain', x: 1.1, z: 34.2, yaw: 0.7, s: 1.5, r: 0.9 }),
   Object.freeze({ id: 'log', x: -6.4, z: 27.4, yaw: 0.9, s: 1.35, r: 1.6 }),
-  Object.freeze({ id: 'sponge', x: 5.0, z: 26.6, yaw: 0.4, s: 1.2, r: 1.1 }),
+  Object.freeze({ id: 'sponge', x: 6.0, z: 25.8, yaw: 0.4, s: 1.2, r: 1.1 }),
 ]);
+
+/** What is solid in the corners (round 2: she may not walk through them): the brain coral and the sponge rock as one circle each, the drift log as a row of small ones along its length and one at the sponge tubes' end. */
+export const cornerColliders = () => {
+  const out = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  for (const c of CORNERS) {
+    const at = (/** @type {number} */ lx, /** @type {number} */ r) => out.push({ x: +(c.x + lx * c.s * Math.cos(c.yaw)).toFixed(3), z: +(c.z - lx * c.s * Math.sin(c.yaw)).toFixed(3), r });
+    if (c.id === 'log') { for (let lx = -1.0; lx <= 1.01; lx += 0.5) at(lx, 0.36); at(1.3, 0.3); } else at(0, 0.7);
+  }
+  return out;
+};
 
 /** @param {THREE.BufferGeometry} g @param {number} x @param {number} z @param {number} yaw @param {number} [dy] one piece, turned about the vertical and set on the seabed (every vertex follows the ground under it). */
 function drop(g, x, z, yaw, dy = 0) {
@@ -43,7 +53,7 @@ function brainParts(/** @type {number} */ lod) {
   const hero = [brainCoral(lod)];
   const fine = /** @type {THREE.BufferGeometry[]} */ ([]);
   const tones = [[0x2f6ad8, 0xe8f0ff], [0xf08a2a, 0xffe0a0], [0xe0407a, 0xffd0e0], [0xf2d040, 0xfff6c0], [0x8a4ad0, 0xe8d0ff], [0xff6a50, 0xffe8d8], [0x30b8d8, 0xe0ffff]];
-  const n = lod < 1 ? 4 : 7;
+  const n = lod < 1 ? 3 : 5;
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + 0.5; const rr = 0.1 + 0.26 * hash01(i, SALT + 1);
     const x = Math.cos(a) * rr * 1.1; const z = Math.sin(a) * rr * 0.9; const s = 0.8 + 0.5 * hash01(i, SALT + 2);
@@ -70,7 +80,7 @@ const star = (/** @type {number} */ r, /** @type {number} */ hex) => {
 function logParts(/** @type {number} */ lod) {
   const hero = [driftLog(lod).translate(0, 0.1, 0)];
   const fine = /** @type {THREE.BufferGeometry[]} */ ([]);
-  const n = lod < 1 ? 4 : 7;
+  const n = lod < 1 ? 3 : 6;
   for (let i = 0; i < n; i++) {
     const u = 0.18 + 0.62 * ((i * 0.37 + 0.1) % 1); const phi = -0.15 + 0.75 * hash01(i, SALT + 12); const R = logRadius(u, phi);
     const px = (u - 0.5) * LOG_LEN; const py = 0.1 + 0.06 * Math.sin(u * 3.1) + Math.sin(phi) * R; const pz = Math.cos(phi) * R - 0.015;
@@ -87,7 +97,7 @@ function spongeParts(/** @type {number} */ lod) {
   const hero = [spongeRock(lod)];
   const fine = /** @type {THREE.BufferGeometry[]} */ ([]);
   const tones = [[0x9a6ac8, 0xe0c8f0], [0xf08a4b, 0xffe0b8], [0xe8708a, 0xffd0dc], [0x9a6ac8, 0xe0c8f0], [0xf08a4b, 0xffe0b8], [0xe8708a, 0xffd0dc]];
-  const m = lod < 1 ? 4 : 6;
+  const m = lod < 1 ? 3 : 5;
   for (let i = 0; i < m; i++) {
     const a = i * 1.05 + 0.4; const rr = 0.12 + 0.22 * hash01(i, SALT + 14); const x = Math.cos(a) * rr; const z = Math.sin(a) * rr * 0.8;
     const top = 0.42 * Math.sqrt(Math.max(0.05, 1 - (x / 0.72) ** 2 - (z / 0.58) ** 2)) - 0.08;
@@ -119,16 +129,11 @@ export function cornerRung(tier) {
   return tier.name === 'low' ? 'low' : 'high';
 }
 
-/** The one mesh (or null on the lite and bare rungs). @param {{ paint: THREE.Material }} M @param {{ name?: string, shadows?: boolean, bare?: boolean } | null | undefined} tier */
-export function drawCorners(M, tier) {
+/** Draws the corners into the kit's paint bucket (no mesh of its own; nothing on the lite and bare rungs). @param {{ put: (key: string, mat: THREE.Material, geo: THREE.BufferGeometry) => void }} kit @param {{ paint: THREE.Material }} M @param {{ name?: string, shadows?: boolean, bare?: boolean } | null | undefined} tier */
+export function drawCorners(kit, M, tier) {
   const rung = cornerRung(tier);
-  if (rung === 'lite') return null;
+  if (rung === 'lite') return;
   const { hero, fine } = cornerGeometries(rung === 'low' ? 0.6 : 1);
   const all = rung === 'low' ? [...hero, ...fine.filter((_, i) => i % 2 === 0)] : [...hero, ...fine];
-  const mesh = new THREE.Mesh(mergeGeometries(all), M.paint);
-  mesh.name = 'reef:corners';
-  mesh.castShadow = false;
-  mesh.receiveShadow = true;
-  Object.assign(mesh.userData, { noCast: true, noContactShadow: true, noMerge: true, rung });
-  return mesh;
+  kit.put('paint', M.paint, mergeGeometries(all));
 }

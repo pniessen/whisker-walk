@@ -59,11 +59,11 @@ export function build(scene, opts) {
     scene.add(K.drawGround());
     const M = K.reefMaterials();
     const kit = K.createKit('reef');
-    K.drawSpawn(kit, M);
+    K.drawSpawn(kit, M); ST.story.drawArch(kit, M, { low: opts?.water?.quality?.name === 'low' });
     K.drawCoral(kit, M);
     K.drawPebbles(kit, M);
     K.drawSeabedLife(kit, M); // round 6: seagrass, starfish and sea urchins
-    ST.story.drawLedge(kit, M); const corners = ST.story.drawCorners(M, opts?.water?.quality); if (corners) scene.add(corners); // the coral ledge that holds shell two (R2), and the nature corners (beauty pass 8)
+    ST.story.drawLedge(kit, M); ST.story.drawCorners(kit, M, opts?.water?.quality); // the coral ledge that holds shell two (R2), and the nature corners (beauty pass 8)
     drawCave(kit, M); // wing B (R5): the shallow cave that holds shell three, the lantern corals' stalks and the clumps at three heights
     drawLanternStalks(kit, M);
     drawWingClumps(kit, M);
@@ -77,7 +77,7 @@ export function build(scene, opts) {
     const kelp = K.drawKelp();
     scene.add(kelp);
     scene.add(drawTufts(kelp.material.userData.kelpTime)); // seabed decor: seagrass and anemone tufts, one InstancedMesh on the kelp's own sway
-    scene.add(drawDecor(M)); // seabed decor: fans, heads, sponges, arches, urchins, stars, shells, pebbles, rock piles, driftwood and ripples, one merged mesh
+    scene.add(drawDecor(M, kelp.material.userData.kelpTime)); // seabed decor: fans, heads, sponges, arches, urchins, stars, shells, pebbles, rock piles, driftwood and ripples, one merged mesh
     scene.add(drawSpires()); // the tall coral spires: one InstancedMesh (R5)
     for (const m of drawFindMarks()) scene.add(m); // the oyster, the seahorse and the chest (milestone R3)
     scene.add(drawBubbleColumns()); // the two floating golden mice's columns
@@ -85,7 +85,7 @@ export function build(scene, opts) {
       name: P.REEF_NAME,
       bounds: P.REEF_BOUNDS,
       spawn: P.REEF_SPAWN,
-      colliders: [...P.reefColliders(), ...storyColliders(), ...lifeColliders(), ...ST.lab.colliders(), ...(ST.wreck.colliders?.() ?? []), ...ST.ride.colliders()].map((c) => ({ ...c })),
+      colliders: [...P.reefColliders(), ...storyColliders(), ...lifeColliders(), ...ST.lab.colliders(), ...(ST.wreck.colliders?.() ?? []), ...ST.ride.colliders(), ...ST.story.cornerColliders()].map((c) => ({ ...c })),
       waters: [],
       waterFx: [],
       perches: [],

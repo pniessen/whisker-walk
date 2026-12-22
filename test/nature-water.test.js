@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
 import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, makeMist, MIST_MAX, tierOf, inspect } from '../src/world/naturewater.js';
+import { FOAM_MAX } from '../src/world/naturewatershore.js';
+import { waterClearance } from '../src/world/water.js';
 
 const waters = P.lakefenWaters();
 const spots = shallowSpots({ waters, count: 60, seed: 5 });
@@ -201,6 +203,20 @@ describe('the shared nature kit: water and drift', () => {
     for (const k of [small, all]) k.dispose();
   });
 
+  it('`near` keeps only the shore within its discs and fades it out at their edges; `dampAlpha` makes the damp show more', () => {
+    const disc = { x: P.POOLS[0].x, z: P.POOLS[0].z, r: 7 }; // the first pool (r 6) wholly in range; the rest of the shore is not
+    const whole = makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0 }), part = makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0, near: [disc] });
+    expect(part.info.samples).toBeGreaterThan(0);
+    expect(part.info.samples).toBeLessThan(whole.info.samples);
+    const p = part.object.geometry.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i] - disc.x, p[i + 2] - disc.z)).toBeLessThan(disc.r + 2.5);
+    const alpha = (/** @type {number | undefined} */ k) => { const s = makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0, dampAlpha: k }); const c = s.object.geometry.attributes.color.array; let m = 0; for (let i = 3; i < c.length; i += 4) m = Math.max(m, c[i]); s.dispose(); return m; };
+    expect(alpha(2)).toBeGreaterThan(alpha(1));
+    expect(alpha(9)).toBeLessThanOrEqual(0.9201); // (a float32 holds it)
+    expect(makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0, near: [] }).info.samples).toBe(whole.info.samples);
+    for (const k of [whole, part]) k.dispose();
+  });
+
   it('a ripple starts where it is touched, spreads and fades away', () => {
     const k = makeRipples({ max: 4, seed: 2 });
     expect(k.active()).toBe(0);
@@ -230,6 +246,108 @@ describe('the shared nature kit: water and drift', () => {
     expect(highest).toBeGreaterThan(1.5);
     expect(lowest).toBeGreaterThan(-0.01);
     expect(lowest).toBeLessThan(0.05);
+    k.dispose();
+  });
+});
+
+// The first nine worlds on the kit were judged on 2026-12-22: five faults belonged to the kit (foam fog, a glass-disc rim, rayed damp, wide weed, faces lit from below).
+describe('the shared nature kit: water edges that lie right', () => {
+  const pond = [{ id: 'pond', kind: 'circle', x: 0, z: 0, r: 6 }];
+  /** Every vertex of a built mesh: position, colour (rgba) and its distance from the pond's centre. */
+  const verts = (/** @type {THREE.Object3D} */ object) => {
+    const g = /** @type {THREE.Mesh} */ (object).geometry, p = g.attributes.position.array, c = g.attributes.color.array, n = p.length / 3;
+    return Array.from({ length: n }, (_, i) => ({ x: p[i * 3], y: p[i * 3 + 1], z: p[i * 3 + 2], d: Math.hypot(p[i * 3], p[i * 3 + 2]), rgb: [c[i * 4], c[i * 4 + 1], c[i * 4 + 2]], a: c[i * 4 + 3], i }));
+  };
+  /** The face normal's y of every triangle (positions as drawn, index order as wound). */
+  const faceUps = (/** @type {THREE.Object3D} */ object) => {
+    const g = /** @type {THREE.Mesh} */ (object).geometry, p = g.attributes.position.array, ix = /** @type {THREE.BufferAttribute} */ (g.index).array, out = [];
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3];
+      const ux = p[b] - p[a], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vz = p[c + 2] - p[a + 2];
+      out.push(uz * vx - ux * vz); // (u x v).y
+    }
+    return out;
+  };
+
+  it('foam never reaches more than FOAM_MAX (0.45 m) out over the water, however wide it is asked to be', () => {
+    const k = makeShoreline({ waters: pond, minAcross: 0, seed: 3, strength: 1, width: 6 });
+    const foam = verts(k.object).filter((v) => v.rgb[0] > 0.2);
+    expect(foam.length).toBeGreaterThan(50);
+    for (const v of foam) expect(6 - v.d).toBeLessThanOrEqual(FOAM_MAX + 0.051); // (+ the edge's own 5 cm wobble)
+    k.dispose();
+  });
+
+  it('still water (the default strength) has no foam at all, and still a damp bank', () => {
+    const k = makeShoreline({ waters: pond, minAcross: 0, seed: 3 });
+    for (const t of [0, 4, 9]) k.update(t, undefined);
+    const all = verts(k.object);
+    expect(all.filter((v) => v.rgb[0] > 0.2 && v.a > 0)).toHaveLength(0);
+    expect(all.filter((v) => v.rgb[0] <= 0.2 && v.a > 0.2).length).toBeGreaterThan(20);
+    k.dispose();
+  });
+
+  it('the damp\'s inner row lies under the water at every point, even on a bank that stands over the water', () => {
+    for (const ground of [0.012, 0.15]) {
+      const k = makeShoreline({ waters: pond, minAcross: 0, seed: 5, y: 0.03, ground, strength: 0.6 });
+      for (const t of [0, 3.3, 7.1]) {
+        k.update(t, undefined);
+        const inner = verts(k.object).filter((v) => v.rgb[0] <= 0.2 && v.d < 6 - 0.06);
+        expect(inner.length).toBeGreaterThan(40);
+        for (const v of inner) expect(v.y).toBeLessThan(0.03);
+      }
+      k.dispose();
+    }
+  });
+
+  it('a wide damp band keeps an even edge (no finger-like rays)', () => {
+    const spread = (/** @type {number} */ wetWidth) => {
+      const k = makeShoreline({ waters: pond, minAcross: 0, seed: 8, wetWidth, reducedMotion: true });
+      const reach = verts(k.object).filter((v) => v.rgb[0] <= 0.2 && v.a === 0 && v.d > 6).map((v) => v.d - 6);
+      k.dispose();
+      const mean = reach.reduce((s, r) => s + r, 0) / reach.length, sd = Math.sqrt(reach.reduce((s, r) => s + (r - mean) ** 2, 0) / reach.length);
+      return { mean, cv: sd / mean };
+    };
+    const narrow = spread(0.5), wide = spread(3);
+    expect(wide.mean).toBeGreaterThan(narrow.mean * 3);
+    expect(wide.cv).toBeLessThan(narrow.cv * 0.5);
+  });
+
+  it('weed ribbons are as wide as their scale says (2.4 to 3.6 cm at scale 1) and never lie on the bank', () => {
+    for (const scale of [0.5, 1, 2]) {
+      const k = makeWaterPlants({ weed: [{ x: 0, z: 0, scale }], seed: 2, reducedMotion: true });
+      const p = /** @type {THREE.Mesh} */ (k.object).geometry.attributes.position.array;
+      for (let b = 0; b < 6; b++) { const v = b * 16 * 3, w = Math.hypot(p[v] - p[v + 3], p[v + 2] - p[v + 5]); expect(w).toBeGreaterThanOrEqual(0.024 * scale - 1e-6); expect(w).toBeLessThanOrEqual(0.036 * scale + 1e-6); }
+      k.dispose();
+    }
+    for (const [ws, near] of [[waters, 0.3], [pond, 0.15], [[{ id: 'p', kind: 'circle', x: 0, z: 0, r: 2.6 }], 0.3]]) {
+      const weed = shallowSpots({ waters: /** @type {readonly unknown[]} */ (ws), count: 90, seed: 11, near: /** @type {number} */ (near), far: 1.4 });
+      const k = makeWaterPlants({ weed, seed: 4 });
+      for (const t of [0, 2.2, 5.9, 13.4]) {
+        k.update(t, undefined);
+        for (const v of verts(k.object)) expect(waterClearance(ws, v.x, v.z), `${v.x.toFixed(2)},${v.z.toFixed(2)}`).toBeLessThan(0);
+      }
+      k.dispose();
+    }
+  });
+
+  it('every pad, flower, weed and mist triangle faces up (the lit two-sided material lights a down-wound face from below)', () => {
+    const plants = makeWaterPlants({ weed: spots.slice(0, 20), pads, seed: 3, reducedMotion: true }), mist = BUILDERS.mist.make({ seed: 3 });
+    for (const k of [plants, mist]) {
+      const ups = faceUps(k.object);
+      expect(ups.length).toBeGreaterThan(200);
+      expect(ups.filter((u) => !(u > 0))).toHaveLength(0);
+      k.dispose();
+    }
+  });
+
+  it('mist is a low, flat mound whose edge has faded to nearly nothing by 0.7 of its radius', () => {
+    const k = makeMist({ patches: [{ x: 0, z: 0, r: 2 }, { x: 6, z: 0, r: 2 }], y: 0.03, height: 0.5, alpha: 0.34, reducedMotion: true });
+    const v = verts(k.object), per = v.length / 2;
+    for (let p = 0; p < 2; p++) {
+      const ring = (/** @type {number} */ r) => v.slice(p * per + 1 + r * 16, p * per + 1 + (r + 1) * 16);
+      for (const x of ring(1)) { expect(x.a).toBeLessThanOrEqual(0.05); expect(x.y).toBeLessThan(0.03 + 0.02 + 0.5 * 0.3); }
+      for (const x of ring(2)) expect(x.a).toBe(0);
+    }
     k.dispose();
   });
 });
