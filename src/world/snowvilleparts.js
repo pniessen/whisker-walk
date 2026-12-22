@@ -41,7 +41,7 @@ export function dotTexture() {
 }
 
 // ---- the ground ------------------------------------------------------------------------------------------------------------
-function lines(/** @type {number} */ min, /** @type {number} */ max, /** @type {number} */ edge, /** @type {number} */ outer) {
+export function lines(/** @type {number} */ min, /** @type {number} */ max, /** @type {number} */ edge, /** @type {number} */ outer) {
   const out = /** @type {number[]} */ ([]);
   for (let i = 0; i < outer; i++) out.push(-edge + ((edge + min) * i) / outer);
   for (let v = min; v < max - 1e-6; v += 2) out.push(v);
@@ -61,7 +61,7 @@ export const laneDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   return best;
 };
 
-function snowColour(/** @type {number} */ x, /** @type {number} */ z, out = /** @type {number[]} */ ([])) {
+export function snowColour(/** @type {number} */ x, /** @type {number} */ z, out = /** @type {number[]} */ ([])) {
   _c.setHex(COL.snow);
   _d.setHex(COL.shade);
   const mottle = 0.5 + 0.5 * Math.sin(x * 0.7 + Math.sin(z * 0.45) * 2) * Math.cos(z * 0.6 + x * 0.1);
@@ -205,7 +205,7 @@ export const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @typ
 export const ball = (/** @type {number} */ r, ws = 7, hs = 5) => new THREE.SphereGeometry(r, ws, hs);
 
 // A gabled prism with its ridge along x: width w (ridge length), depth d (eave to eave), eaves at y 0, ridge at y rise. Faces are wound outward by a reference point inside.
-function gable(/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ rise) {
+export function gable(/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ rise) {
   const v = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => [x, y, z];
   const A = v(-w / 2, 0, -d / 2); const B = v(w / 2, 0, -d / 2); const Cc = v(w / 2, 0, d / 2); const D = v(-w / 2, 0, d / 2);
   const R0 = v(-w / 2, rise, 0); const R1 = v(w / 2, rise, 0);
@@ -300,7 +300,7 @@ export function drawCottages(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 // ---- the square -----------------------------------------------------------------------------------------------------------------------
 const BAUBLES = Object.freeze([0xe0524a, 0xf2c14e, 0x6aa8e8, 0xf4ecd8, 0xe0524a, 0xf2c14e]);
 // A fir by tiers: stacked open cones painted green at the foot to snow at the point, on a trunk. `s` scales it (1 = 4.5 m).
-export function firParts(/** @type {number} */ s, /** @type {number} */ tiers, seg = 7) {
+export function firParts(/** @type {number} */ s, /** @type {number} */ tiers, seg = 7, heavy = 0) { // (heavy: more of each tier under snow, the ski hill's firs)
   const parts = /** @type {FirPart[]} */ ([]);
   const H = 4.5 * s;
   parts.push([new THREE.CylinderGeometry(0.12 * s, 0.18 * s, H * 0.3, 5, 1, true).translate(0, H * 0.15, 0), COL.woodDark]); // open ended: the top is inside the first tier and the foot is under the snow (pass 4: five unseen triangles a fir)
@@ -318,7 +318,7 @@ export function firParts(/** @type {number} */ s, /** @type {number} */ tiers, s
     const col = new Float32Array(pos.count * 3);
     for (let v = 0; v < pos.count; v++) {
       const k = clamp01((pos.getY(v) - y) / h);
-      _c.setHex(COL.fir).lerp(_d.setHex(COL.firLight), 0.4 * Math.sin(t * 2.1 + pos.getX(v) * 1.7) ** 2).lerp(_d.setHex(COL.snowBright), clamp01(k * 1.15 - 0.15) * 0.85);
+      _c.setHex(COL.fir).lerp(_d.setHex(COL.firLight), 0.4 * Math.sin(t * 2.1 + pos.getX(v) * 1.7) ** 2).lerp(_d.setHex(COL.snowBright), clamp01(k * 1.15 - 0.15 + heavy) * 0.85);
       col[v * 3] = _c.r; col[v * 3 + 1] = _c.g; col[v * 3 + 2] = _c.b;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
