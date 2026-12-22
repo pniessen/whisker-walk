@@ -37,6 +37,8 @@ Triangles are per plant (high / low); draw calls are 1 per builder call, whateve
 | `makeVine({ colours?, leaf?, wood?, width?, height? })` | 2.6 m tall, 1.8 m wide, on a wall | 662 / 346 | bougainvillea (default magenta), and with other colours a rambling rose or a wisteria-like climber. A twisting woody stem up the wall, two arms along its top, and an uneven hanging mass: dark leaf lumps, small leaves and many clusters of three small papery bracts (each its own little cup), loose ends trailing below. The placement is the stem's foot against the wall; `yaw` turns its face, local +z, out of the wall |
 | `makeMeadow({ area, ok?, count?, ... })` | tuft 0.5 m tall, 0.9 m across | 38 / 30 a tuft | fills a bank or verge (below) |
 
+**Not for worlds yet: `makeVine`** (on a wall it reads as a round-topped little tree) and **`makeShrub` close to a path** (a faceted lump). Both are being remade.
+
 Tiers: HIGH draws every placement; LOW draws about half of them (deterministic: hash01 of the place), with fewer blades, petals and leaves per plant; LITE draws nothing (`object` is an empty group, `update` and `dispose` are safe to call). The meadow is the exception: LITE keeps one tuft in seven, so a bank is never bare.
 
 ## Trees that are never invisible: `keep: 'all'`

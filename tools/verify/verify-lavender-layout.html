@@ -22,6 +22,8 @@
   const scene = new THREE.Scene();
   const area = build(scene, {});
   scene.environment = env;
+  const life = new URLSearchParams(location.search).has('life') ? area.life({ scene, reducedMotion: new URLSearchParams(location.search).get('life') === 'still' }) : null; // ?life=1 (or still): the valley's life and far view too
+  if (life) for (let i = 0; i < 30; i++) life.update(1 / 30, i / 30, undefined);
   const sun = createSun();
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -42,7 +44,7 @@
   const SPOTS = {
     arrival: [44, 40, 45], 'arrival-up': [44, 40, 45, 0.15], ramp: [5, 21, N], 'bridge-from-track': [9, 13, W], bridge: [-6, 10, E], stream: [0, -2, N], 'stream-south': [0, 30, N],
     farmhouse: [22, -3, E], 'farmhouse-door': [26, -9, 40], barn: [-12, -20, W], 'barn-door': [-20, -22, W], bench: [20, -34, N], 'top-down': [18, -30, S], hive: [-31, 40, W], 'hive-lane': [-30, 40, 70],
-    'valley-floor': [-20, 40, N], 'middle-terrace': [-20, 5, N], 'top-terrace': [-10, -25, N],
+    'valley-floor': [-20, 40, N], 'middle-terrace': [-20, 5, N], 'top-terrace': [-10, -25, N], 'close-plane': [24, 4, -45], 'close-wall': [-24, 17.5, N],
   };
   const AERIAL = {
     'aerial-sw': [-75, 48, 85, 0, 0, -5], 'aerial-se': [75, 40, 70, -5, 0, -10], 'aerial-north': [0, 60, -85, 0, 0, 20],
@@ -81,5 +83,6 @@
     return name;
   };
   window.__stats = () => { let meshes = 0, tris = 0; scene.traverse((o) => { if (o.isMesh && o !== cat && !cat.getObjectById(o.id)) { meshes += 1; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, placeMeshes: meshes, placeTriangles: Math.round(tris) }; };
+  window.__lum = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 100; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, 160, 100); const d = x.getImageData(0, 0, 160, 100).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return Math.round((s / 16000) * 100) / 100; }; // the picture's mean brightness (0 to 255)
   window.__ready = true;
 </script>

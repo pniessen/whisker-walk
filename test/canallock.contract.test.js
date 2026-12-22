@@ -231,7 +231,7 @@ describe('Canal Lock: the life (slice 2)', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper', 'canallock:verge']); // the verge (canallockverge.js) rides in the life's group
+    expect(life.group.children.map((c) => c.name).filter((n) => !n.startsWith('natureplant:'))).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
@@ -496,73 +496,142 @@ describe('Canal Lock: rock and bark (weathering)', async () => {
   });
 });
 
+// Beauty pass "big plants" (canallockplants.js): the sixteen willows nearest the paths wear the nature kit's trees (two instanced draws, drawn with the place); the rest keep their simple crowns. Round 2: the trees that
+// stand on the line of sight to the brick cottage are grown smaller, and every tree keeps a crown on every setting (the ones the kit drops on LOW keep their old crown).
+describe('Canal Lock: big plants (the nature kit\'s willows and alders)', async () => {
+  const T = await import('../src/world/canallockplants.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
+  /** One place at a time: building another replaces the trees of the one before (they are the world's, not the scene's). */
+  const drawn = (/** @type {string} */ quality) => {
+    const scene = new THREE.Scene(), area = build(scene, { water: { quality } });
+    /** @type {any[]} */ const kit = [];
+    scene.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:crown-')) kit.push(o); });
+    return { scene, area, kit };
+  };
+  const tri = (/** @type {any[]} */ kit) => kit.reduce((n, m) => n + m.count * ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3), 0);
+  const oldCrownTris = (/** @type {THREE.Scene} */ scene) => /** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:crown')).geometry.attributes.position.count / 3;
+  it('picks the same trees every time, inside the place, off every path, each one of the plan\'s own willows', () => {
+    const a = T.heroTrees();
+    expect(T.heroTrees()).toEqual(a);
+    expect(a).toHaveLength(16);
+    const all = new Set(P.willows().map((w) => `${w.x},${w.z}`));
+    for (const h of a) {
+      expect(all.has(`${h.x},${h.z}`)).toBe(true);
+      expect(inside(h.x, h.z)).toBe(true);
+      expect(P.pathGap(h.x, h.z)).toBeGreaterThan(1);
+      expect(P.inWater(h.x, h.z)).toBe(false);
+    }
+    expect(a.filter((h) => h.kind === 'broadleaf').length).toBe(3);
+    expect(new Set(a.map((h) => h.s)).size).toBeGreaterThan(8); // many sizes, never copies
+  });
+  it('is two instanced draws, under the triangle cap, LOW at most half (the dropped ones keep their old crowns), LITE none', () => {
+    const hi = drawn('high'), lo = drawn('low'), lite = drawn('lite');
+    expect(hi.kit).toHaveLength(2);
+    expect(tri(hi.kit)).toBeGreaterThan(8000);
+    expect(tri(hi.kit)).toBeLessThan(11000); // the old crowns and fronds they replace were about 5,300 of these
+    expect(tri(lo.kit)).toBeLessThanOrEqual(tri(hi.kit) / 2 + 1);
+    expect(tri(lo.kit)).toBeGreaterThan(0);
+    expect(tri(lite.kit)).toBe(0);
+    expect(oldCrownTris(lo.scene)).toBeGreaterThan(oldCrownTris(hi.scene)); // no tree stands bare: what the kit drops keeps its crown
+    expect(oldCrownTris(lite.scene)).toBeGreaterThan(oldCrownTris(lo.scene));
+  });
+  it('gives each willow exactly one crown, the old one or the kit\'s, on every setting', () => {
+    const perOld = oldCrownTris(drawn('lite').scene) / P.willows().length; // one old crown is the same size on every willow
+    for (const quality of ['high', 'low', 'lite']) {
+      const { scene, kit } = drawn(quality);
+      expect(Math.round(oldCrownTris(scene) / perOld) + kit.reduce((n, m) => n + m.count, 0)).toBe(P.willows().length);
+    }
+  });
+  it('grows the trees that stand between the towpath and the brick cottage smaller, so the house shows', () => {
+    const near = T.heroTrees().filter((h) => T.hidesHouse(h));
+    expect(near.length).toBeGreaterThan(0);
+    expect(near.length).toBeLessThan(6);
+    for (const h of near) expect(h.kind).toBe('willow'); // an alder's trunk would stand out of its small crown
+    expect(T.SHRUNK).toBeLessThan(0.8);
+    expect(T.SHRUNK).toBeGreaterThan(0.55); // not so small that the old trunk stands out of the top
+  });
+  it('moves with the walk\'s clock, holds one still frame under reduced motion, and adds no collider', () => {
+    const uni = (/** @type {{ scene: THREE.Scene }} */ w) => { /** @type {any} */ let m; w.scene.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:crown-') && !m) m = o; }); return m.material.userData.plantUniforms; };
+    const live = drawn('high'), l = live.area.life({ reducedMotion: false });
+    l.update(0.1, 2, { x: 0, z: 4 }); l.update(0.1, 9, { x: 1, z: 4 });
+    expect(uni(live).uTime.value).toBe(9);
+    l.dispose();
+    const held = drawn('high'), h = held.area.life({ reducedMotion: true }); // the life holds them still
+    h.update(0.1, 2, { x: 0, z: 4 });
+    const still = uni(held).uTime.value;
+    h.update(0.1, 9, { x: 1, z: 4 });
+    expect(uni(held).uTime.value).toBe(still);
+    expect(STAGE.b.colliders()).toEqual([]);
+    expect(readSource('src/world/canallockplants.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+    h.dispose();
+  });
+  it('leaves their trunks to the scenery (the bark wear is on them) and only their old crowns out', () => {
+    const { scene } = drawn('high');
+    const heroes = T.heroTrees().length, others = P.willows().length - heroes;
+    expect(oldCrownTris(scene)).toBeGreaterThan(others * 100); // the far willows keep theirs
+    expect(oldCrownTris(scene)).toBeLessThan(P.willows().length * 3 * 80); // and the heroes' are gone
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// The towpath's verge (canallockverge.js): the nature kit's meadow, wildflowers and keep-all trees on the bare south bank. Made with the life; the trees' trunks are solid.
+// Beauty pass "landmark and walls" (canallocklandmark.js): the cottage's joinery and eaves, the lock gates, coping and pilasters, the boats' bands, the footbridge planks, the shed's battens.
+// One more draw call, flat quads and plain boxes, nothing solid, nothing moving.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
-describe('Canal Lock: the towpath verge (the nature kit\'s meadow, wildflowers and trees)', async () => {
-  const V = await import('../src/world/canallockverge.js');
+describe('Canal Lock: landmark and walls', async () => {
+  const LM = await import('../src/world/canallocklandmark.js');
+  const K = await import('../src/world/hollowkit.js');
+  const { canalLockMaterials } = await import('../src/world/canallockkit.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
   const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
-  const part = (/** @type {ReturnType<typeof V.createVerge>} */ v, /** @type {string} */ name) => v.stats().find((s) => s.name === name);
-  const meshOf = (/** @type {THREE.Object3D} */ g, /** @type {string} */ name) => { /** @type {any} */ let m; g.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name === name) m = o; }); return m; };
-  it('greens the whole bank with a meadow of about 150 tufts at under 40 triangles each, all on the verge; LOW about half, LITE a few', () => {
-    const hi = V.createVerge({}), lo = V.createVerge({ tier: LOW }), lite = V.createVerge({ tier: LITE });
-    const [h, l, t] = [hi, lo, lite].map((v) => part(v, 'natureplant:meadow'));
-    expect(h.count).toBeGreaterThanOrEqual(130);
-    expect(h.trianglesEach).toBeLessThanOrEqual(40);
-    expect(h.count * h.trianglesEach).toBeLessThan(6000);
-    expect(l.count).toBeGreaterThan(h.count * 0.35); expect(l.count).toBeLessThan(h.count * 0.65);
-    expect(t.count).toBeGreaterThan(0); expect(t.count).toBeLessThan(h.count * 0.25);
-    const m = meshOf(hi.group, 'natureplant:meadow'), a = m.instanceMatrix.array;
-    const xs = [];
-    for (let i = 0; i < m.count; i++) { expect(P.inVerge(a[i * 16 + 12], a[i * 16 + 14])).toBe(true); xs.push(a[i * 16 + 12]); }
-    expect(Math.min(...xs)).toBeLessThan(P.VERGE.minX + 8); expect(Math.max(...xs)).toBeGreaterThan(P.VERGE.maxX - 8); // end to end, not one patch
-    for (const v of [hi, lo, lite]) v.dispose();
+  const mk = (/** @type {unknown} */ tier) => {
+    const kit = K.createKit('canallock');
+    const n = LM.drawLandmark(kit, canalLockMaterials(), tier);
+    const all = kit.meshes();
+    return { n, count: all.length, mesh: all.find((m) => m.name === 'canallock:landmark') };
+  };
+  const tris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  it('draws the same pieces every time (seeded, no random number, no clock), as one mesh', () => {
+    const a = mk(null), b = mk(null);
+    expect(a.mesh).toBeTruthy();
+    expect(a.count).toBe(1); // one new draw call
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+    expect(Array.from(a.mesh.geometry.attributes.color.array)).toEqual(Array.from(b.mesh.geometry.attributes.color.array));
+    expect(readSource('src/world/canallocklandmark.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
-  it('has drifts of five wildflowers a child can name (buttercup, daisy, clover, purple sprig, thistle), one draw call each, on the verge', () => {
-    const spots = V.vergeFlowerSpots(), v = V.createVerge({});
-    expect(V.VERGE_FLOWERS.map((f) => f.head)).toEqual(['open', 'daisy', 'clover', 'sprig', 'thistle']);
-    spots.forEach((list, i) => {
-      expect(list.length, V.VERGE_FLOWERS[i].head).toBeGreaterThanOrEqual(V.VERGE_FLOWERS[i].drifts * 2);
-      for (const s of list) expect(P.inVerge(s.x, s.z)).toBe(true);
-      const m = meshOf(v.group, `natureplant:flowers-${V.VERGE_FLOWERS[i].head}`);
-      expect(m.count).toBe(list.length);
-    });
-    expect(JSON.stringify(V.vergeFlowerSpots())).toBe(JSON.stringify(spots)); // seeded
-    v.dispose();
-  });
-  it('draws every verge tree on HIGH, LOW and LITE (keep: \'all\': no invisible tree to bump into), cheap where the kit would have skipped it, each with a trunk collider', () => {
-    const n = P.VERGE_TREES.length, cap = { high: 840, low: 160, lite: 48 };
-    for (const [name, tier] of /** @type {[keyof typeof cap, unknown][]} */ ([['high', undefined], ['low', LOW], ['lite', LITE]])) {
-      const v = V.createVerge({ tier: /** @type {any} */ (tier) }), s = part(v, 'natureplant:crown-broadleaf');
-      expect(s.count, name).toBe(n);
-      expect(s.trianglesEach, name).toBeLessThanOrEqual(cap[name]);
-      expect(meshOf(v.group, 'natureplant:crown-broadleaf').count, name).toBe(n);
-      expect(!!meshOf(v.group, 'natureplant:crown-broadleaf:shadow'), name).toBe(name === 'high'); // shade on HIGH only
-      v.dispose();
+  it('stays inside the place, off the towpath and the meadow path, nothing lit or casting, no new collider', () => {
+    const { mesh } = mk(null), p = mesh.geometry.attributes.position;
+    const onPath = (/** @type {number} */ x, /** @type {number} */ z) => P.PATHS.slice(0, 2).some((g) => g.segs.some(([ax, az, bx, bz]) => {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < g.w / 2;
+    }));
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX); expect(p.getX(i)).toBeLessThan(B.maxX);
+      expect(p.getZ(i)).toBeGreaterThan(B.minZ); expect(p.getZ(i)).toBeLessThan(B.maxZ);
+      expect(p.getY(i)).toBeGreaterThan(-0.7); expect(p.getY(i)).toBeLessThan(12); // the cottage stands on the terrace
+      if (p.getY(i) > 0.05 && p.getY(i) < 0.5) expect(onPath(p.getX(i), p.getZ(i))).toBe(false);
     }
-    for (const t of P.VERGE_TREES) {
-      expect(solids.some((c) => c.x === t.x && c.z === t.z && c.r === t.r)).toBe(true);
-      expect(P.pathGap(t.x, t.z)).toBeGreaterThan(t.r + CAT_R + 0.5); // the towpath stays clear
-      expect(walked.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < t.r + CAT_R + 0.6)).toBe(true); // she can walk up to it and round it
-    }
+    expect(mesh.castShadow).toBe(false);
+    expect(/** @type {any} */ (mesh).isLight).toBeUndefined();
+    expect(STAGE.b.colliders()).toEqual([]);
   });
-  it('keeps to its budget: eight draw calls and under 22,000 triangles on HIGH, about half on LOW, a few hundred on LITE', () => {
-    const total = (/** @type {unknown} */ tier) => { const v = V.createVerge({ tier: /** @type {any} */ (tier) }), s = v.stats(), out = { tris: s.reduce((n, p) => n + p.count * p.trianglesEach, 0), draws: s.reduce((n, p) => n + p.draws, 0) }; v.dispose(); return out; };
-    const hi = total(undefined), lo = total(LOW), lite = total(LITE);
-    expect(hi.draws).toBe(8); expect(hi.tris).toBeLessThan(22000);
-    expect(lo.tris).toBeLessThan(hi.tris * 0.55);
-    expect(lite.tris).toBeGreaterThan(0); expect(lite.tris).toBeLessThan(1500);
+  it('keeps to its 1,500 net triangles, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = mk(null), lo = mk(LOW), lite = mk(LITE);
+    expect(tris(hi.mesh)).toBeGreaterThan(1000);
+    expect(tris(hi.mesh)).toBeLessThanOrEqual(1500);
+    expect(tris(lo.mesh)).toBeLessThanOrEqual(tris(hi.mesh) / 2);
+    expect(tris(lo.mesh)).toBeGreaterThan(0);
+    expect(LM.landmarkTriangles(null)).toBe(tris(hi.mesh));
+    expect(lite.mesh).toBeUndefined(); expect(lite.n).toBe(0);
+    expect(typeof (/** @type {any} */ (hi.mesh).update)).toBe('undefined'); // nothing moves
   });
-  it('rides in the life: it moves with the life\'s clock, holds still under reduced motion and goes with it on dispose', () => {
-    const s = new THREE.Scene(), a = build(s, {}), life = a.life({ reducedMotion: true });
-    const g = life.group.children.find((c) => c.name === 'canallock:verge');
-    expect(g).toBeTruthy();
-    const u = meshOf(g, 'natureplant:meadow').material.userData.plantUniforms;
-    life.update(0.1, 5, { x: -40, z: 6 }); const t0 = u.uTime.value;
-    life.update(0.1, 9, { x: -40, z: 6 });
-    expect(u.uTime.value).toBe(t0);
-    life.dispose();
-    expect(g.children).toHaveLength(0);
-    expect(readSource('src/world/canallockverge.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  it('is in the built place as one more mesh on HIGH and LOW, none on LITE, and the walk is as before', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(1);
+    const low = new THREE.Scene(); build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(1);
+    const lite = new THREE.Scene(); build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(0);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
   });
 });

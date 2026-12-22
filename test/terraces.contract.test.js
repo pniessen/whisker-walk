@@ -18,6 +18,7 @@ const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 const { createTerracesMist, layerHeights } = await import('../src/world/terracesmist.js');
 
 const Q = await import('../src/world/terracesquinoa.js');
+const B = await import('../src/world/terracesbirds.js');
 const scene = new THREE.Scene();
 const area = build(scene);
 const ground = area.ground;
@@ -471,17 +472,17 @@ describe('Andean Terraces slice 2: the sun-stone\'s sun (design test 6)', () => 
 });
 
 describe('Andean Terraces slice 2: the life', () => {
-  it('draws the family in four instanced draws, the vizcacha, the maize trough, the sun-stone\'s shadow, groove and glow, and two Points (condors, wisps): few meshes, a measured number of triangles, nothing that casts but the llamas\' torsos', () => {
+  it('draws the family in four instanced draws, the vizcacha, the maize trough, the sun-stone\'s shadow, groove and glow, and one Points (the wisps; the condor is the nature kit\'s, in terracesbirds.js): few meshes, a measured number of triangles, nothing that casts but the llamas\' torsos', () => {
     const life = makeLife(false);
     const c = life.cost();
     expect(c.meshes).toBe(10);
-    expect(c.draws).toBe(12);
+    expect(c.draws).toBe(11);
     expect(c.triangles).toBeGreaterThan(900);
     expect(c.triangles).toBeLessThanOrEqual(1400);
     const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
     const casters = own.children.filter((o) => /** @type {any} */ (o).castShadow).map((o) => o.name);
     expect(casters).toEqual(['terraces:llama-torso']);
-    expect(own.children.filter((o) => o.type === 'Points').length).toBe(2);
+    expect(own.children.filter((o) => o.type === 'Points').length).toBe(1);
     life.dispose();
     expect(scene.children.some((o) => o.name === 'terraces:life')).toBe(false);
   });
@@ -494,7 +495,7 @@ describe('Andean Terraces slice 2: the life', () => {
     expect((performance.now() - t0) / 300, 'ms a frame').toBeLessThan(2);
     life.dispose();
   });
-  it('reduced motion holds still: the llamas stand where they are put, the vizcacha sits out, the condors hold a seeded frame, the wisps hang', () => {
+  it('reduced motion holds still: the llamas stand where they are put, the vizcacha sits out, the wisps hang', () => {
     const life = makeLife(true);
     const own = () => /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
     const pos = () => JSON.stringify([life.herd.positions(), life.state().vizOut, own().children.filter((o) => o.type === 'Points').map((o) => [...(/** @type {THREE.Points} */ (o)).geometry.attributes.position.array])]);
@@ -517,9 +518,13 @@ describe('Andean Terraces slice 2: the life', () => {
     expect(o).toBe(1);
     expect(ground.y(L.VIZCACHA.x, L.VIZCACHA.z)).toBeCloseTo(1.2, 1);
   });
-  it('the condors circle far overhead and never come near the cat: always high above the terraces', () => {
-    for (let i = 0; i < L.CONDORS.length; i++) for (let t = 0; t < L.CONDORS[i].period; t += 2) expect(L.condorAt(i, t).y).toBeGreaterThan(P.TERRACE_LEVELS[4] + 14);
-    expect(L.condorAt(0, 0).x).not.toBe(L.condorAt(0, 20).x);
+  it('has no flat painted condor any more: the one condor is the nature kit\'s real bird (terracesbirds.js)', () => {
+    const life = makeLife(false);
+    const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
+    expect(own.children.some((o) => o.name === 'terraces:condors')).toBe(false);
+    expect(own.children.filter((o) => o.type === 'Points').length).toBe(1);
+    expect('condorAt' in L).toBe(false);
+    life.dispose();
   });
   it('the lower tiers draw half the wisps; photo mode has every llama and the vizcacha with its label; nothing in the life draws a random number or reads a clock', () => {
     const full = makeLife(false), lite = makeLife(false, { name: 'low', shadows: false });
@@ -977,3 +982,227 @@ describe('Andean Terraces: the ichu sways in the mountain wind', () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
   });
 });
+
+// ---- the birds and insects (a beauty pass: the nature kit, three sparrows, a condor, two butterflies and a bee) ----------------------------------------------------------------------------
+describe('terraces: the birds and insects', () => {
+  const make = (/** @type {any} */ tier, rm = false) => { const s = new THREE.Scene(); const w = B.createTerracesBirds({ scene: s, tier, reducedMotion: rm }); return { s, w }; };
+  const spots = (/** @type {ReturnType<typeof make>} */ r) => [...r.w.birds.birds, ...r.w.condor.birds, ...r.w.insects.insects].map((b) => `${b.x.toFixed(4)},${b.y.toFixed(4)},${b.z.toFixed(4)}`).join(';');
+  it('is the same every time (seeded, no random number or clock) and keeps every bird on its own terrace, off colliders, the pool and the stairs', () => {
+    expect(JSON.stringify(B.terracesBirdPlan())).toBe(JSON.stringify(B.terracesBirdPlan()));
+    const src = readSource('../src/world/terracesbirds.js');
+    expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+    for (const b of B.terracesBirdPlan().birds) {
+      expect(B.birdMayLand(b.x, b.z), `${b.kind} lands at ${b.x},${b.z}`).toBe(true);
+      expect(Math.abs(ground.y(b.x, b.z) - b.y)).toBeLessThan(0.01);
+      for (const c of P.terracesColliders()) expect(Math.hypot(b.x - c.x, b.z - c.z)).toBeGreaterThan(c.r + 0.5);
+    }
+  });
+  it('has three sparrows together at true size, and one condor flying high and slow over the back of the high terrace', () => {
+    const plan = B.terracesBirdPlan(), sp = plan.birds;
+    expect(sp.length).toBe(3);
+    for (const b of sp) { expect(b.scale).toBe(1); expect(b.kind).toBe('songbird'); }
+    for (let i = 1; i < 3; i++) expect(Math.hypot(sp[i].x - sp[0].x, sp[i].z - sp[0].z)).toBeLessThan(2);
+    expect(plan.condor.kind).toBe('soarer');
+    // low enough to be seen from the path's start, high enough to clear the steps (the third terrace is 2.4 m, the second 1.2 m) with its wings banked
+    expect(plan.condor.y).toBeGreaterThan(4);
+    expect(plan.condor.y).toBeLessThan(8);
+    expect(Math.hypot(plan.condor.x - P.TERRACES_SPAWN.x, plan.condor.z - P.TERRACES_SPAWN.z)).toBeGreaterThan(12);
+    const w = make(null).w;
+    expect(w.birds.birds.length).toBe(3);
+    expect(w.condor.birds.length).toBe(1);
+    expect(B.CONDOR.speed).toBeLessThan(3);
+  });
+  it('puts the quinoa\'s visitors over the high terrace\'s rows', () => {
+    const plan = B.terracesBirdPlan(), t5 = /** @type {NonNullable<ReturnType<typeof P.slabOf>>} */ (P.slabOf('t5'));
+    expect(plan.insects.length).toBe(3);
+    for (const p of plan.insects) { expect(p.x).toBeGreaterThan(t5.x0); expect(p.x).toBeLessThan(t5.x1); expect(p.z).toBeGreaterThan(t5.z0); expect(p.z).toBeLessThan(t5.z1); }
+  });
+  it('is four draws (three kit groups and the condor\'s white marks) and under 3,125 triangles (the one cap, raised from 2,500 with the condor, its marks and the third sparrow: not above 1.25 times), with no light, no collider and nothing that casts', () => {
+    const { s, w } = make(null);
+    expect(s.children.length).toBe(4);
+    const c = w.cost();
+    expect(c.draws).toBe(4);
+    expect(c.triangles).toBeGreaterThan(1500);
+    expect(c.triangles).toBeLessThanOrEqual(3125);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); expect(o.castShadow).toBeFalsy(); });
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    w.dispose();
+    expect(s.children.length).toBe(0);
+  });
+  it('draws about half on the lower tiers and none on the bare one', () => {
+    const full = make(null).w.cost().triangles;
+    for (const tier of [{ rung: 3 }, { rung: 5 }]) { const t = make(tier).w.cost().triangles; expect(t).toBeGreaterThan(0); expect(t).toBeLessThanOrEqual(full * 0.62); }
+    for (const tier of [{ bare: true }, { rung: 7 }]) { const r = make(tier); expect(r.w.cost().triangles).toBe(0); expect(r.w.cost().draws).toBe(0); }
+  });
+  it('moves with the clock, the same way every time, and holds one still frame under reduced motion', () => {
+    const a = make(null), b = make(null), c = make(null);
+    for (let i = 0; i < 600; i++) { a.w.update(1 / 30, 0, { x: 0, z: 26 }); b.w.update(1 / 30, 0, { x: 0, z: 26 }); }
+    expect(spots(a)).toBe(spots(b));
+    expect(spots(a)).not.toBe(spots(c));
+    for (const k of a.w.birds.birds) expect(ground.y(k.x, k.z)).toBeGreaterThan(P.PIT + 0.5);
+    const r = make(null, true), before = spots(r);
+    for (let i = 0; i < 300; i++) r.w.update(1 / 30, 0, { x: 0, z: 26 });
+    expect(spots(r)).toBe(before);
+  });
+  it('gives the condor a white ruff and white wing bars of this world\'s own, riding the kit\'s wings and neck: white, close above the wing, never floating, on its tier only', () => {
+    const { w } = make(null);
+    const mk = /** @type {NonNullable<typeof w.marks.object>} */ (w.marks.object);
+    expect(w.marks.info.drawCalls).toBe(1);
+    expect(w.marks.info.triangles).toBeLessThanOrEqual(80);
+    expect(mk.castShadow).toBeFalsy();
+    const kit = /** @type {THREE.Mesh} */ (w.condor.object.children[0]);
+    const mp = mk.geometry.attributes.position, kp = kit.geometry.attributes.position, col = mk.geometry.attributes.color;
+    for (let i = 0; i < col.count; i++) { expect(col.getX(i)).toBeGreaterThan(0.8); expect(col.getY(i)).toBeGreaterThan(0.8); }
+    // every mark vertex is within a hand of some vertex of the kit's bird (the wing it rides, the neck it rings): after a while of flying too
+    for (let step = 0; step < 2; step++) {
+      for (let i = 0; i < 400; i++) w.update(1 / 30, 0, { x: 0, z: 26 });
+      let far = 0;
+      for (let i = 0; i < mp.count; i += 3) {
+        let best = 9;
+        for (let k = 0; k < kp.count; k++) best = Math.min(best, Math.hypot(mp.getX(i) - kp.getX(k), mp.getY(i) - kp.getY(k), mp.getZ(i) - kp.getZ(k)));
+        far = Math.max(far, best);
+      }
+      expect(far).toBeLessThan(0.6);
+    }
+    expect(make({ bare: true }).w.marks.object).toBeNull();
+    const lowTier = make({ rung: 3 });
+    expect(lowTier.w.marks.info.triangles).toBeGreaterThan(0);
+    expect(lowTier.w.marks.info.triangles).toBeLessThanOrEqual(w.marks.info.triangles);
+    const still = make(null, true), a = Array.from(/** @type {THREE.Mesh} */ (still.w.marks.object).geometry.attributes.position.array).join();
+    for (let i = 0; i < 100; i++) still.w.update(1 / 30, 0, { x: 0, z: 26 });
+    expect(Array.from(/** @type {THREE.Mesh} */ (still.w.marks.object).geometry.attributes.position.array).join()).toBe(a);
+  });
+  it('joins the life stage without touching the llamas, and goes when the life does', () => {
+    const s = new THREE.Scene();
+    const life = /** @type {any} */ (area.life({ scene: s, reducedMotion: false, tier: null }));
+    expect(life.wild).toBeTruthy();
+    expect(life.herd).toBeTruthy();
+    life.update(1 / 30, 0, { x: 0, z: 26 });
+    life.dispose();
+  });
+});
+
+// Beauty pass "rock and bark" (src/world/terracesrockbark.js): the stone, plaster, thatch and planks re-coloured (no triangle), ledges along the stone cliffs and the store's footing, door frame and straw ribs (one merged mesh).
+describe('Andean Terraces: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/terracesrockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const mine = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('terraces-rb:'));
+  const build1 = (/** @type {any} */ tier, reduced = false) => { const s = new THREE.Scene(); const a = build(s); a.life({ scene: s, tier, reducedMotion: reduced }); return s; };
+  const total = (/** @type {THREE.Scene} */ s) => mine(s).reduce((n, m) => n + trisOf(m), 0);
+  const hillsOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('terraces:hills'));
+  it('adds one merged mesh of at most 2,500 triangles that casts nothing, with no collider and no light', () => {
+    const s = build1(undefined);
+    const ms = mine(s);
+    expect(ms.map((m) => m.name)).toEqual(['terraces-rb:rock']);
+    expect(total(s), `rock and bark triangles ${total(s)}`).toBeLessThanOrEqual(2500);
+    expect(total(s)).toBeGreaterThan(1200);
+    expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
+    expect(area.colliders.length).toBe(P.terracesColliders().length);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('draws no ledge strips on the hills (round 2): the mesh stands round the store alone', () => {
+    const s = build1(undefined);
+    const m = /** @type {THREE.Mesh} */ (mine(s)[0]);
+    m.geometry.computeBoundingBox();
+    const bb = /** @type {THREE.Box3} */ (m.geometry.boundingBox);
+    expect(bb.min.x).toBeGreaterThan(P.STORE.x - P.STORE.r - 1.5);
+    expect(bb.max.x).toBeLessThan(P.STORE.x + P.STORE.r + 1.5);
+    expect(bb.min.z).toBeGreaterThan(P.STORE.z - P.STORE.r - 1.5);
+    expect(bb.max.z).toBeLessThan(P.STORE.z + P.STORE.r + 1.5);
+    expect('ledgePlan' in RBK).toBe(false);
+  });
+  it('re-colours the stone, the plaster, the thatch and the planks without moving a vertex or adding a triangle, and the store keeps its collider', () => {
+    const s0 = new THREE.Scene(); build(s0);
+    const names = ['terraces:courses', 'terraces:coping', 'terraces:hut', 'terraces:thatch', 'terraces:wood', 'terraces:hills'];
+    const before = names.map((n) => /** @type {THREE.Mesh} */ (s0.getObjectByName(n)).geometry.attributes.color.array.slice());
+    const pos = names.map((n) => /** @type {THREE.Mesh} */ (s0.getObjectByName(n)).geometry.attributes.position.array.slice());
+    const s = build1(undefined);
+    names.forEach((n, i) => {
+      const g = /** @type {THREE.Mesh} */ (s.getObjectByName(n)).geometry;
+      expect(Array.from(g.attributes.position.array), `${n} stays put`).toEqual(Array.from(pos[i]));
+      expect(Array.from(g.attributes.color.array), `${n} is re-coloured`).not.toEqual(Array.from(before[i]));
+    });
+    expect(area.colliders.some((c) => c.x === P.STORE.x && c.z === P.STORE.z && c.r === P.STORE.r)).toBe(true);
+  });
+  it('is the same on a second build, about half on LOW, nothing at all on LITE, and steady under reduced motion', () => {
+    const full = total(build1(undefined)), again = total(build1(undefined));
+    expect(again).toBe(full);
+    const low = total(build1({ name: 'low', rung: 3 }));
+    expect(low).toBeLessThan(full * 0.62);
+    expect(low).toBeGreaterThan(0);
+    const bare = build1({ bare: true });
+    expect(mine(bare).length).toBe(0);
+    const plain = new THREE.Scene(); build(plain);
+    expect(Array.from(/** @type {THREE.Mesh} */ (bare.getObjectByName('terraces:courses')).geometry.attributes.color.array)).toEqual(Array.from(/** @type {THREE.Mesh} */ (plain.getObjectByName('terraces:courses')).geometry.attributes.color.array));
+    expect(total(build1(undefined, true))).toBe(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    const src = readSource('../src/world/terracesrockbark.js');
+    expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+  });
+});
+
+// ================================================================================================================================
+// The landmark and the walls (beauty pass): pillowed dry-stone courses, the maize store, the sun-stone, the plank bridge (terraceswalls.js) and the capstones (terracescaps.js).
+// ================================================================================================================================
+const CP = await import('../src/world/terracescaps.js');
+const WK = await import('../src/world/terraceswalls.js');
+describe('Andean Terraces beauty pass: the landmark and the walls', () => {
+  const makeCaps = (/** @type {any} */ tier) => { const s = new THREE.Scene(); return { s, c: CP.createTerracesCaps({ scene: s, tier }) }; };
+  it('lays the capstones the same way every time, on a terrace\'s own top, clear of every flight\'s head', () => {
+    const a = CP.capPlan(), b = CP.capPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThan(50);
+    expect(a.length).toBeLessThan(400);
+    for (const p of a) {
+      expect(P.TERRACE_LEVELS.some((y) => Math.abs(y - p.y) < 1e-6), 'on a terrace level').toBe(true);
+      expect(Math.abs(p.x), 'inside the place').toBeLessThan(P.TERRACES_BOUNDS.maxX);
+      expect(Math.abs(p.z), 'inside the place').toBeLessThan(P.TERRACES_BOUNDS.maxZ);
+    }
+    for (const f of P.STAIRS) for (const p of a) if (Math.abs(p.z - f.z1) < 0.01) expect(Math.abs(p.x - f.x0), 'off the flight').toBeGreaterThan(f.w / 2 - 0.2);
+  });
+  it('is one merged, non-casting mesh with no light and no collider, under 1,600 triangles', () => {
+    const { s, c } = makeCaps(null);
+    expect(s.children.length).toBe(1);
+    const m = /** @type {THREE.Mesh} */ (s.children[0]);
+    expect(m.castShadow).toBe(false);
+    expect(c.triangles).toBeGreaterThan(0);
+    expect(c.triangles).toBeLessThan(CP.CAPS.maxTriangles);
+    s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    c.dispose();
+    expect(s.children.length).toBe(0);
+  });
+  it('draws at most half on the lower tiers, none on LITE and the bare tier, and the same frame under reduced motion', () => {
+    const full = makeCaps(null).c.triangles;
+    for (const tier of [{ name: 'low' }, { shadows: false }, { rung: 3 }]) expect(makeCaps(tier).c.triangles, JSON.stringify(tier)).toBeLessThanOrEqual(full / 2);
+    for (const tier of [{ name: 'lite' }, { bare: true }, { rung: 7 }]) { const r = makeCaps(tier); expect(r.s.children.length, JSON.stringify(tier)).toBe(0); expect(r.c.triangles).toBe(0); }
+    const pos = (/** @type {boolean} */ rm) => { const s = new THREE.Scene(); CP.createTerracesCaps({ scene: s, tier: null, reducedMotion: rm }); return [.../** @type {THREE.Mesh} */ (s.children[0]).geometry.attributes.position.array].join(','); };
+    expect(pos(true)).toBe(pos(false));
+  });
+  it('joins the area\'s life and goes with it', () => {
+    const s = new THREE.Scene();
+    const life = /** @type {any} */ (build(s).life({ scene: s, reducedMotion: false, tier: null }));
+    expect(s.children.filter((o) => o.name === 'terraces:caps').length).toBe(1);
+    life.dispose();
+    expect(s.children.filter((o) => o.name === 'terraces:caps').length).toBe(0);
+  });
+  it('builds the rebuilt pieces the same way every time, the store and the sun-stone and the bridge on every setting, with no random draw and no clock', () => {
+    const draw = () => { const kit = createKitForTest(); WK.drawStore(kit.kit, kit.M); WK.drawSunStone(kit.kit, kit.M); WK.drawBridgeWork(kit.kit, kit.M); return kit.kit.meshes().map((m) => `${m.name}:${[...m.geometry.attributes.position.array].join(',')}`).join('|'); };
+    const a = draw();
+    expect(draw()).toBe(a);
+    for (const name of ['hut', 'thatch', 'dark', 'rocks', 'wood', 'rope']) expect(a).toContain(`t:${name}:`);
+    const src = readSource('src/world/terraceswalls.js') + readSource('src/world/terracescaps.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('keeps the whole place\'s drawn triangles within the pass\'s budget (about 1,500 more than before)', () => {
+    const kit = createKitForTest();
+    K.drawAll(kit.kit, kit.M);
+    const tris = kit.kit.meshes().reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+    expect(tris + makeCaps(null).c.triangles).toBeLessThan(18528 + 1500); // 18,528 is what the pieces drew before this pass
+  });
+});
+const K = await import('../src/world/terracesparts.js');
+const { createKit: createKitForTestFn } = await import('../src/world/hollowkit.js');
+function createKitForTest() { return { kit: createKitForTestFn('t'), M: K.terraceMaterials() }; }
