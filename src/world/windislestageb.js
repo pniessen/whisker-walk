@@ -8,8 +8,9 @@ import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
 import { addGround } from './windislegroundtex.js';
 import { paintWindisleGround } from './windislepaint.js';
-import { addRockBark } from './windislerock.js';
+import { addRockBark } from './windislerock.js'; import { addWorks } from './windisleworks.js';
 import { addBirdsAndInsects as addBirds } from './windislebirds.js'; import { addFirstView } from './windislefirstview.js';
+import { addLight } from './windislelight.js';
 
 const WOOD = 0x9a7650, WOOD_DARK = 0x6b4a2e, PLANK = 0xb08a5a;
 const put = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, jit = 0) => kit.put(key, M.paint, K.paint(g, hex, jit));
@@ -106,8 +107,8 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => { // the life, plus the layered rock and weathered wood (windislerock.js), the kit's birds and insects (windislebirds.js), and the ground's texture laid beside it (taken up with it)
-    const live = addFirstView(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ground = addGround(ctx.scene, ctx.tier), painted = paintWindisleGround(ctx.scene, /** @type {import('./naturegroundmat.js').TierLike} */ (ctx.tier)), end = live.dispose;
+  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => { // the life, plus the layered rock and weathered wood (windislerock.js), the kit's birds and insects (windislebirds.js), the works (windisleworks.js), the sun's side and soft shade (windislelight.js), the first view (windislefirstview.js) and the ground's texture laid beside it (taken up with it)
+    const live = addLight(addWorks(addFirstView(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ctx), ctx), ground = addGround(ctx.scene, ctx.tier), painted = paintWindisleGround(ctx.scene, /** @type {import('./naturegroundmat.js').TierLike} */ (ctx.tier)), end = live.dispose;
     if (ground || painted) live.dispose = () => { ground?.dispose(); painted?.dispose(); end(); };
     return live;
   },
