@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorge ground texture: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place and its life with the game's sun, sky, cat and follow camera. ?tier=low|lite picks the setting. Driven by gorge-ground-texture-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/gorge.js';
+
+  const q = new URLSearchParams(location.search), tierName = q.get('tier') ?? 'high';
+  const tier = tierName === 'lite' ? { bare: true, rung: 7 } : tierName === 'low' ? { name: 'low', rung: 3 } : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, sun, fill, ground: area.ground, dusk: false, reducedMotion: false, doc: null, player, tier });
+  if (q.get('before')) { // for the path numbers: the plain floor's material comes back and the dressing hides (the pictures of main were taken before the change)
+    const { painted } = await import('/src/world/gorgegroundkit.js');
+    painted.get(scene)?.dispose();
+    scene.children[scene.children.length - 1].visible = false;
+  }
+  // [x, z, view yaw degrees (0 looks north, -z; -90 east), look up radians]
+  const SPOTS = {
+    'path-start': [-44, -11, -90], 'path-south': [-5, -2, 180], 'path-north': [-5, -20, 0], 'path-far': [-2, 28, 180],
+    'wall-edge': [-14, 12, 150], 'water-edge': [-13, -2, -90], 'close-path': [-5, 4, 180, -0.5], 'close-bank': [-12, -4, -90, -0.5], 'long-open': [-14, 38, 0, 0],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    cat.visible = true;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 40; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); life.update(1 / 30, (i + 1) / 30, cat.position, camera, null); }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__lum = () => { const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return Math.round(s / (d.length / 4) * 10) / 10; };
+  window.__stats = () => ({ lum: window.__lum(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  // path against the ground beside it: the colour distance of two 40x40 means (the same points before and after; ~/tripq/contrast.py's measure), at 1280x800
+  const PAIRS = { 'path-south': [[640, 650, 150, 650], [600, 400, 350, 400], [700, 300, 950, 300]], 'path-start': [[640, 650, 150, 650], [630, 300, 800, 300], [620, 500, 950, 500]] };
+  window.__contrast = (name) => {
+    const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height;
+    const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0);
+    const mean = (x, y) => { const d = g.getImageData(x - 20, y - 20, 40, 40).data; const m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k] / (d.length / 4); return m; };
+    return (PAIRS[name] ?? []).map(([a, b, x, y]) => { const p = mean(a, b), q = mean(x, y); return Math.round(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); });
+  };
+  window.__ready = true;
+</script>

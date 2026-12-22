@@ -1117,7 +1117,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // Bigger areas: the strips' still stand fades tree by tree as the core's
     // does (pinesstrips.js createStandFade), run by walk.js once a walk.
     // Beauty PIN-1: the sun shafts' life and the stand fade's; on a walk with a place job, the lake's ducks and the duck-ring moment sit out (pinesjob.js).
-    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments, drifts, fits: (/** @type {number} */ x, /** @type {number} */ z) => standFits(x, z, [...pinesTrees().near, ...pinesTrees().stand]) }, { fits: (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, []), trunks: () => colliders }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
+    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments, waters, drifts, fits: (/** @type {number} */ x, /** @type {number} */ z) => standFits(x, z, [...pinesTrees().near, ...pinesTrees().stand]) }, { fits: (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, []), trunks: () => colliders }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
   };
 }
 

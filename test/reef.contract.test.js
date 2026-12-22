@@ -52,7 +52,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js). The wind-and-motion pass raised meshes by ONE (build 23 to 24, whole 96 to 97): reef:wind, its allowed extra draw call.
-const CEILING = { build: { meshes: 24, casters: 1, triangles: 43705 }, whole: { meshes: 98, casters: 1, triangles: 72510 } }; // wind: reef:wind, +1 build mesh; first-view pass: meshes +1 again (98 together) (its one still mesh) and triangles 71195 -> 72510 (+1,311, under 1,500; far under 1.25 x 71195)
+const CEILING = { build: { meshes: 24, casters: 1, triangles: 44900 /* the arch pass, 44,557 measured with the wind pass */ }, whole: { meshes: 98, casters: 1, triangles: 73700 /* and its arch */ } }; // wind: reef:wind, +1 build mesh; first-view pass: meshes +1 again (98 together) (its one still mesh) and triangles 71195 -> 72510 (+1,311, under 1,500; far under 1.25 x 71195)
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -1040,3 +1040,36 @@ describe('first-view pass: the arch grown over, the way framed', () => {
   });
 });
 }
+
+describe('landmark and walls: the return arch (reefarch.js)', () => {
+  const A = P.ARCH;
+  /** @param {THREE.BufferGeometry} g */ const verts = (g) => { const p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  it('is the same every time (seeded, no random number, no clock)', async () => {
+    const { archGeometry } = await import('../src/world/reefarch.js');
+    const a = archGeometry(); const b = archGeometry();
+    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
+    expect(Array.from(a.geometry.attributes.color.array)).toEqual(Array.from(b.geometry.attributes.color.array));
+  });
+  it('stays inside the arch\'s own footprint, and the doorway and the sand stay clear', async () => {
+    const { archGeometry } = await import('../src/world/reefarch.js');
+    for (const low of [false, true]) {
+      for (const [x, y, z] of verts(archGeometry({ low }).geometry)) {
+        expect(Math.abs(x - A.x), 'x').toBeLessThanOrEqual(A.w / 2 + 0.9);
+        expect(Math.abs(z - A.z), 'z').toBeLessThanOrEqual(A.depth / 2 + 1.4);
+        expect(y - P.reefY(x, z), 'rises from the sand and tops out near the old height').toBeLessThanOrEqual(A.h + 2.2);
+        if (y - P.reefY(x, z) < 1.2) expect(Math.abs(x - A.x), 'nothing low in the doorway').toBeGreaterThanOrEqual(A.w / 2 - 1.25);
+      }
+    }
+  });
+  it('counts are capped: 1,500 net over the old arch (about 300), and the low rung draws about half', async () => {
+    const { archGeometry } = await import('../src/world/reefarch.js');
+    const hi = archGeometry().triangles; const lo = archGeometry({ low: true }).triangles;
+    expect(hi).toBeLessThanOrEqual(1800);
+    expect(lo).toBeLessThanOrEqual(hi * 0.6);
+  });
+  it('is drawn into the existing paint bucket: the arch adds no mesh of its own, no light and no collider', () => {
+    const scene = new THREE.Scene(); const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+    expect(scene.children.filter((o) => o.name === 'reef:paint')).toHaveLength(1);
+    expect(area.colliders.filter((c) => Math.hypot(c.x - A.x, c.z - A.z) < 3)).toHaveLength(2);
+  });
+});
