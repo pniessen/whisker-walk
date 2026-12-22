@@ -39,6 +39,11 @@ export const platformCentre = (/** @type {number} */ cx) => Object.freeze({ x: c
 /** The garden court: a terrace of the shoulder beside Tower 2 (a pond, a bench, a plum tree). A look, not a fact. */
 export const COURT = Object.freeze({ minX: 10, maxX: 26, minZ: 4, maxZ: 16, pond: Object.freeze({ x: 18.5, z: 10.5, r: 2.4 }), bench: Object.freeze({ x: 13, z: 5.4 }), plum: Object.freeze({ x: 24.2, z: 6.2 }) });
 
+/** The court's paving height at x (sloping with the ridge), the pond rim's outer radius, and the pond's one level (just over the paving at its uphill rim): greatwallpond.js draws them. */
+export const courtY = (/** @type {number} */ x) => shoulderY(x) + 0.04;
+export const POND_WALL = 2.28;
+export const pondLevel = () => courtY(COURT.pond.x + POND_WALL) + 0.04;
+
 // ---- the ground (the walk's: strips and discs, ground.js) -----------------------------------------------------------------------------
 /** The ground spec: the deck, the shoulder, the Gate stair, the three tower stairs and their platforms. Everything else is the pit (a rim, a wall). */
 export function greatwallGroundSpec() {
