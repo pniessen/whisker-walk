@@ -118,7 +118,8 @@ const WARM = new THREE.Color(0x55704a); // where a strip fades into the lawn
 
 /** A growing set of triangles with per-vertex colours; `mesh()` makes the one mesh. */
 function bucket(/** @type {string} */ name, /** @type {boolean} */ cast) {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   return {
     name,
     tris: () => pos.length / 9,
