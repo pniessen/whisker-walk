@@ -13,7 +13,7 @@ import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
-import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
+import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -154,7 +154,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
 
 ST.b = Object.freeze({
   life,
-  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean, quality?: unknown }} */ { reducedMotion = false, quality = undefined } = {}) {
     const kit = createKit();
     drawWaterside(kit);
     drawHouses(kit);
@@ -169,7 +169,7 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
-    drawLampGlow(scene);
+    drawLampGlow(scene); addGroundTexture(scene, quality);
   },
   colliders: () => [],
 });
