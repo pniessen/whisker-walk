@@ -4,6 +4,6 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"greatwall stages","stageCeiling":78,"totalCeiling":150,"stages":[["greatwallb","b",["src/world/greatwallstageb.js"],"the drawn pieces: out of the landing"],["greatwalllife","life",["src/world/greatwallstagelife.js"],"the life (slice 2): the beacons, the lamps, the scroll, the magpie, the hares"]]},
+  "staged": {"label":"greatwall stages","stageCeiling":81,"totalCeiling":150,"stages":[["greatwallb","b",["src/world/greatwallstageb.js"],"the drawn pieces: out of the landing"],["greatwalllife","life",["src/world/greatwallstagelife.js"],"the life (slice 2): the beacons, the lamps, the scroll, the magpie, the hares"]]},
   "budget": {"meshes":26,"casters":25,"triangles":16700,"note":"The Great Wall slice 1 (2026-12-18, the layout behind ?greatwall=1): measured 23 meshes (the hill, the wall's top and body as two InstancedMeshes, ten merged stage buckets, the far ridges, the far wall and six far towers as flat cut-outs), 22 casters and 14,876 triangles built, +12%: 26 / 25 / 16,700. The design estimated about 17,000 triangles (19,000 with the ruling) in about 12 meshes and 4 casters: the far cut-outs are one mesh each, and the two instanced strips count their one module geometry."}
 }

@@ -38,7 +38,9 @@ const mix = (/** @type {THREE.Color} */ a, /** @type {THREE.Color} */ b, /** @ty
 
 /** A soup of flat or smooth triangles with a colour at each corner. */
 function soup() {
-  /** @type {number[]} */ const pos = [], nor = [], rgb = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const rgb = [];
   const cr = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   return {
     /** @param {V3} a @param {V3} b @param {V3} c @param {THREE.Color} ca @param {THREE.Color} [cb] @param {THREE.Color} [cc] @param {V3[]} [n] corner normals (else the face's) */
@@ -73,6 +75,7 @@ function mossAt(x, y, z, n, salt, amount) {
 
 /**
  * A rounded, ridged bark tube along a line of points with a radius for each, closed at both ends. The ridges alternate dark fissure and light plate, the top weathers silver, moss is painted in.
+ * @param {ReturnType<typeof soup>} S
  * @param {{ pts: V3[], radius: number[], sides: number, salt: number, moss: number, ridge: number, brokenEnd?: boolean, dark?: THREE.Color, light?: THREE.Color }} o
  */
 function barkTube(S, o) {
@@ -123,7 +126,8 @@ function barkTube(S, o) {
 function bracket(S, at, out, along, w, salt) {
   const heart = col(0x5e4636), band = mix(col(0xa5663a), col(0x8a7a5a), hash01(salt, 1, 3) * 0.6), edge = mix(col(0xe6d8b4), col(0xcbb98e), hash01(salt, 2, 3)), under = col(0xd8c9a0);
   const N = 5, drop = 0.4 * w, th = 0.02;
-  /** @type {V3[]} */ const r1 = [], r2 = [];
+  /** @type {V3[]} */ const r1 = [];
+  /** @type {V3[]} */ const r2 = [];
   for (let i = 0; i <= N; i++) {
     const a = -Math.PI / 2 + (i / N) * Math.PI, ca = Math.cos(a), sa = Math.sin(a), wob = 0.9 + 0.2 * hash01(salt, i, 5);
     for (const [ring, rr, dy] of /** @type {[V3[], number, number][]} */ ([[r1, 0.55, drop * 0.25], [r2, 1, drop]])) {
