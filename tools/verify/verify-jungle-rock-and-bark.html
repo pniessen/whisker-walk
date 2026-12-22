@@ -46,6 +46,7 @@
   const ground = area.ground;
   const wear = effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'jungle');
   const cat = buildCat('tabby', wear); scene.add(cat);
+  if (params.get('plain') === '1') for (const n of ['jungle:rbaSoft', 'jungle:rbbSoft']) { const m = scene.getObjectByName(n); if (m) m.visible = false; } // ?plain=1: the picture without the pass (the "before")
   const camera = new THREE.PerspectiveCamera(48, W0 / H0, 0.1, 300);
   const shadows = tier.shadows ? createShadowFit(sun, camera, { radius: 20, mapSize: tier.rung >= 3 ? 1024 : 2048 }) : null;
   sun.shadow.bias = SUN_BIAS; sun.castShadow = tier.shadows;

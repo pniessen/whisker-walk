@@ -70,7 +70,7 @@ describe('the still pieces', () => {
     expect(B.beauty2Parts().reduce((n, [g]) => n + tris(g), 0)).toBeLessThan(2600);
     const scene = new THREE.Scene(); build(scene);
     let meshes = 0; scene.traverse((o) => { if (o.isMesh) meshes++; });
-    expect(meshes).toBeLessThanOrEqual(8);
+    expect(meshes).toBeLessThanOrEqual(8 + 2); // 8 before the rock-and-bark pass, whose two soft buckets (jungle:rbaSoft, jungle:rbbSoft) are the other two
   });
   it('is stage b that draws them', () => { expect(typeof ST.story.air).toBe('function'); });
 });
@@ -2023,7 +2023,7 @@ describe('sparkle: the still pieces', () => {
     const scene = new __s0.Scene();
     __d5.build(scene);
     let meshes = 0; scene.traverse((o) => { if (o.isMesh) meshes++; });
-    expect(meshes).toBeLessThanOrEqual(8); // the build's count before this pass
+    expect(meshes).toBeLessThanOrEqual(8 + 2); // the build count before this pass, plus the rock-and-bark pass's two soft buckets
   });
 });
 
