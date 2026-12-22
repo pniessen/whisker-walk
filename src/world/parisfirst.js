@@ -1,5 +1,5 @@
 // THE ZINC QUAYS: THE FIRST VIEW (a beauty pass). What a child sees on arrival: the little paved square, the house beside it, the boxes on the river wall. Flat, laid-on detail in ONE merged mesh (one draw call,
-// no light, no collider, no texture, no words, no clock): the square gets a kerb of set stones, a round of radial stones and a cobbled runner that leads the path in from the spawn; the house's west wall gets
+// no light, no collider, no texture, no words, no clock): the square gets a kerb of set stones and a cobbled runner that leads the path in from the spawn; the house's west wall gets
 // a window box of red and pink geraniums under each of its three windows, a drainpipe and a round attic window in the gable (the landmark pass drew the windows and the stone courses); each box on the river wall gets two
 // brass straps. Seeded by hash01 only; same every build. Nothing moves, so reduced motion shows the same frame. LOW keeps the square and the plain boxes and drops the flowers and straps; LITE draws none.
 // Part of the lazy stage (parisstageb.js wraps the life slot with it); nothing here runs at start-up.
@@ -16,7 +16,6 @@ const WALL_X = P.MANSARD.x - P.MANSARD.w / 2; // the house's west face
 const BOX_Y = QY + 0.88; // under the landmark pass's sills
 const GLASS = 0x8494a0, FRAME = 0xeee4cc, CREAM = 0xe3d3ae;
 export const WINDOW_ZS = Object.freeze([26.8, 30, 33.2]); // along the west face
-export const FLAG_PITCH = 1.8;
 
 /** @typedef {{ x: number, y: number, z: number }} V3 */
 
@@ -35,17 +34,11 @@ function wedge(/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ 
 }
 const solid = (/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex, jit = 0) => out.push(K.paint(K.place(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z), hex, jit));
 
-/** The square: a kerb of set stones, a round of radial stones, flagstones, and a cobbled runner from the spawn to the quay's path. */
+/** The square: a kerb of set stones and a cobbled runner from the spawn to the quay's path. */
 export function squarePieces() {
   /** @type {THREE.BufferGeometry[]} */ const out = [];
   const S = P.SQUARE, cx = S.x, cz = S.z;
   for (let i = 0; i < 56; i++) { const a = (i / 56) * Math.PI * 2; wedge(out, cx, cz, 7.4, 8.02, a, a + (Math.PI * 2) / 56 - 0.012, FLAT, 0xc6b28c, hash01(i, 3, 11) * 1.2 - 0.6); } // the kerb: the square's own stone, a tenth darker (never grey)
-  for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; wedge(out, cx, cz, 3.5, 4.3, a, a + (Math.PI * 2) / 36 - 0.02, FLAT + 0.002, 0xcdbb95, hash01(i, 5, 11) * 1.2 - 0.6); } // the round
-  for (let iz = -4; iz <= 4; iz++) for (let ix = -4; ix <= 4; ix++) { // flagstones, clear of the runner, the round and the kerb
-    const x = cx + ix * FLAG_PITCH, z = cz + iz * FLAG_PITCH, far = Math.hypot(x - cx, z - cz) + FLAG_PITCH * 0.71;
-    if (Math.abs(x - cx) < 2.5 || far > 7.4 || Math.hypot(x - cx, z - cz) - FLAG_PITCH * 0.71 < 4.3) continue;
-    flat(out, x, z, FLAG_PITCH - 0.07, FLAG_PITCH - 0.07, FLAT, 0xd3c19c, hash01(ix, iz, 13) * 1.0 - 0.5);
-  }
   flat(out, 0, 25.7, 3.1, 15.4, FLAT + 0.004, 0xc9b588); // the runner's bedding: the joints between its cobbles
   for (let row = 0; row < 23; row++) for (let c = -1; c <= 1; c++) flat(out, c * 0.99, 18.3 + row * 0.66 + 0.33, 0.93, 0.6, FLAT + 0.008, 0xddc189, hash01(row, c, 17) * 1.2 - 0.6);
   return out;
