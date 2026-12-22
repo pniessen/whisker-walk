@@ -22,7 +22,7 @@ describe('Railway Halt: the plan', () => {
   it('pins its name, bounds and spawn', () => {
     expect(P.RAILWAYHALT_NAME).toBe("Hazel Halt");
     expect(B).toEqual({"minX":-40,"maxX":40,"minZ":-24,"maxZ":24});
-    expect(S).toEqual({"x":-2,"z":-2});
+    expect(S).toEqual({"x":0,"z":-2});
   });
   it('puts the arrival 1 m inside a path, inside the bounds, clear of every collider', () => {
     expect(inside(S.x, S.z)).toBe(true);

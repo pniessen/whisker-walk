@@ -72,7 +72,9 @@ ST.b = Object.freeze({
     drawSignalBox(kit, M);
     drawBoard(kit, M);
     drawCrossing(kit, M);
-    drawTrain(kit, M);
+    const train = K.createKit('railwayhalt-train'); // the standing train in its own meshes ('railwayhalt-train:*'), so a view can be checked with it away
+    drawTrain(train, M);
+    for (const m of train.meshes()) scene.add(m);
     drawTrees(kit, M);
     drawBank(kit, M);
     drawHedge(kit, M);

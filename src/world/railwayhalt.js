@@ -44,6 +44,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       name: P.RAILWAYHALT_NAME,
       bounds: { ...P.RAILWAYHALT_BOUNDS },
       spawn: { ...P.RAILWAYHALT_SPAWN },
+      spawnFace: -2.0, // she arrives looking east down the platform, a little toward the line, the train beside her (facing -z put the camera inside the standing train)
       ground: createRailwayhaltGround(), // the two platforms and the signal box veranda, raised and walkable by their ramps (no ceiling)
       colliders: P.railwayhaltColliders(), // the fence posts, trees, oak, office, signal box, shelter posts, buffers and the standing train
       waters: RAILWAYHALT_WATERS, // the pond, wade-only
