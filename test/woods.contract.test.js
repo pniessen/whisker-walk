@@ -36,17 +36,15 @@ describe('Woods landmark and walls: the Great Oak', () => {
     expect(b.max.y).toBeLessThanOrEqual(2.1);
     expect(tris(greatOakTrunkGeometry())).toBeLessThanOrEqual(900);
   });
-  it('LOW draws at most half, and LITE leaves the plain trunk', () => {
+  it('LOW draws at most half; LITE draws what the full build draws (it replaces a plain trunk, it adds nothing)', () => {
     expect(tris(greatOakTrunkGeometry(true))).toBeLessThanOrEqual(tris(greatOakTrunkGeometry()) / 2);
-    expect(landmarkTier('lite')).toBe('none');
+    expect(landmarkTier('lite')).toBe('full');
     expect(landmarkTier('low')).toBe('low');
-    expect(landmarkTier({ rung: 5 })).toBe('none');
+    expect(landmarkTier({ rung: 3 })).toBe('low');
     const oak = new THREE.Group();
     const plain = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 2, 6, 1, true), new THREE.MeshBasicMaterial());
     oak.add(plain);
     const before = plain.geometry;
-    dressGreatOak(oak, { quality: 'lite' });
-    expect(plain.geometry).toBe(before);
     dressGreatOak(oak, { quality: 'high' });
     expect(plain.geometry).not.toBe(before);
     expect(plain.material.vertexColors).toBe(true);
@@ -82,16 +80,17 @@ describe('Woods landmark and walls: the fallen log', () => {
     expect(Math.max(b.max.x, -b.min.x)).toBeLessThan(0.95); // colliders sit 0.4 m round it
   });
   it('is capped, LOW at most half, and swaps the trunk in place without a new mesh', () => {
-    expect(tris(fallenLogGeometry(5))).toBeLessThanOrEqual(700);
+    expect(tris(fallenLogGeometry(5))).toBeLessThanOrEqual(500);
     expect(tris(fallenLogGeometry(5, true))).toBeLessThanOrEqual(tris(fallenLogGeometry(5)) / 2);
     const log = new THREE.Group();
     log.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 5, 8), new THREE.MeshBasicMaterial()), new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.4, 6), new THREE.MeshBasicMaterial()));
-    const stub = log.children[1];
-    dressFallenLog(log, 5, { quality: 'lite' });
-    expect(log.children[0].material.vertexColors).not.toBe(true);
+    const trunk = log.children[0];
     dressFallenLog(log, 5);
+    // the stub stays its own mesh, in the trunk's very material, so the walk's prop merge folds the two into one draw as it did before
     expect(log.children).toHaveLength(2);
-    expect(log.children[1]).toBe(stub);
-    expect(log.children[0].material.vertexColors).toBe(true);
+    expect(log.children[0]).toBe(trunk);
+    expect(trunk.material.vertexColors).toBe(true);
+    expect(log.children[1].material).toBe(trunk.material);
+    expect(Object.keys(log.children[1].geometry.attributes).sort()).toEqual(Object.keys(trunk.geometry.attributes).sort());
   });
 });

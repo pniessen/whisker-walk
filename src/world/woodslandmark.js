@@ -41,7 +41,7 @@ class Skin {
   constructor() { this.pos = /** @type {number[]} */ ([]); this.col = /** @type {number[]} */ ([]); this.idx = /** @type {number[]} */ ([]); }
   /** @param {Vert} v */
   add(v) { this.pos.push(v[0], v[1], v[2]); this.col.push(v[3], v[4], v[5]); return this.pos.length / 3 - 1; }
-  /** Closed rows (same length each) joined row to row; `flip` turns the faces. @param {Vert[][]} rows */
+  /** Closed rows (same length each) joined row to row; `flip` turns the faces. @param {Vert[][]} rows @param {boolean} flip */
   rows(rows, flip) {
     const ids = rows.map((r) => r.map((v) => this.add(v)));
     for (let i = 0; i + 1 < ids.length; i++) {
@@ -53,7 +53,7 @@ class Skin {
     }
     return ids;
   }
-  /** A fan from a closed row to one centre vertex. @param {number[]} ring @param {number} centre */
+  /** A fan from a closed row to one centre vertex. @param {number[]} ring @param {number} centre @param {boolean} flip */
   fan(ring, centre, flip) {
     const n = ring.length;
     for (let k = 0; k < n; k++) {
@@ -101,7 +101,7 @@ function tube(S, pts, sides) {
  * in the oak's own frame (before its 1.6 scale).
  * @param {Skin} S @param {number} a bearing @param {number} k seed
  */
-function forkRoot(S, a, k, low) {
+function forkRoot(/** @type {Skin} */ S, /** @type {number} */ a, /** @type {number} */ k, /** @type {boolean} */ low) {
   const at = (/** @type {number} */ ang, /** @type {number} */ r, /** @type {number} */ y) => [Math.cos(ang) * r, y, Math.sin(ang) * r];
   const wob = (/** @type {number} */ s) => (hash01(k, s, 951) - 0.5);
   const bark = mix(OAK_FOOT, OAK_RIDGE, 0.5);
@@ -120,17 +120,17 @@ function forkRoot(S, a, k, low) {
   const f = stem[2].p;
   const arm = (/** @type {number} */ ang, /** @type {number} */ len, /** @type {number} */ r0) => {
     const pts = [{ p: f, r: r0, c: stem[2].c }];
-    for (let i = 1; i <= 3; i++) {
-      const t = i / 3;
+    for (let i = 1; i <= 2; i++) {
+      const t = i / 2;
       pts.push({ p: [f[0] + Math.cos(ang + wob(10 + i) * 0.3) * len * t, f[1] * (1 - t) - 0.012 * t, f[2] + Math.sin(ang + wob(10 + i) * 0.3) * len * t], r: Math.max(0.03, r0 * (1 - 0.6 * t)), c: mix(stem[2].c, earth, t) });
     }
     tube(S, pts, 4);
   };
   arm(fa, 0.6 + 0.14 * hash01(k, 5, 953), 0.075);
-  arm(fb, 0.38 + 0.1 * hash01(k, 6, 954), 0.05);
+  if (k !== 3) arm(fb, 0.38 + 0.1 * hash01(k, 6, 954), 0.05); // the third root forks no more than once: roots differ
 }
 
-const OAK_ROOT_ANGLES = [0.3, 1.5, 2.6, 4.9];
+const OAK_ROOT_ANGLES = [0.3, 2.0, 4.9]; // clear of the mossy boulder, which lies at about 3.85
 
 /**
  * The Great Oak's trunk: a 2-unit trunk (foot -0.08, top inside the crown at 2.05, as the plain one was),
@@ -139,8 +139,8 @@ const OAK_ROOT_ANGLES = [0.3, 1.5, 2.6, 4.9];
  */
 export function greatOakTrunkGeometry(low = false) {
   const S = new Skin();
-  const N = low ? 12 : 24;
-  const ys = low ? [-0.08, 0.14, 0.7, 1.4, 2.05] : [-0.08, 0.03, 0.14, 0.3, 0.55, 0.85, 1.2, 1.6, 2.05];
+  const N = low ? 8 : 16;
+  const ys = low ? [-0.08, 0.2, 1.0, 2.05] : [-0.08, 0.06, 0.25, 0.55, 1.0, 1.5, 2.05];
   const lobe = (/** @type {number} */ a) => {
     let m = 0;
     for (const b of OAK_ROOT_ANGLES) { let d = Math.abs(a - b) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; m = Math.max(m, Math.exp(-((d / 0.34) ** 2))); }
@@ -151,7 +151,7 @@ export function greatOakTrunkGeometry(low = false) {
     const a = (k / N) * Math.PI * 2;
     const t = Math.min(1, Math.max(0, y / 2));
     const flare = Math.exp(-Math.max(0, y) / 0.3);
-    const ridge = 0.5 + 0.5 * Math.sin(a * 8 + 1.8 * Math.sin(y * 2.3 + a * 2) + ph);
+    const ridge = 0.5 + 0.5 * Math.sin(a * 5 + 1.8 * Math.sin(y * 2.3 + a * 2) + ph);
     const base = (0.35 - 0.05 * t) * (1 + 0.5 * lobe(a) * flare + 0.06 * flare) * (1 + 0.1 * (ridge - 0.5)) * (y < 0 ? 0.95 : 1);
     // shady side (north, -z): moss up the foot, patchy; a few pale lichen spots higher up
     const shady = 0.5 - 0.5 * Math.sin(a);
@@ -168,12 +168,16 @@ export function greatOakTrunkGeometry(low = false) {
   return S.geometry();
 }
 
-/** @param {unknown} q the water.quality option: a name or a resolveQuality() tier. @returns {'full' | 'low' | 'none'} */
+/**
+ * These two REPLACE plain cylinders, so no tier removes them (test/woods.test.js holds LITE's triangles equal to the full build's);
+ * LOW draws the same shapes with about half the triangles.
+ * @param {unknown} q the water.quality option: a name or a resolveQuality() tier
+ * @returns {'full' | 'low'}
+ */
 export function landmarkTier(q) {
   const t = /** @type {{ name?: string, rung?: number } | null} */ (typeof q === 'string' ? { name: q } : q);
   if (!t) return 'full';
-  if (t.name === 'lite' || t.name === 'bare' || (t.rung ?? 0) >= 5) return 'none';
-  return t.name === 'low' || (t.rung ?? 0) >= 3 ? 'low' : 'full';
+  return t.name === 'low' || t.rung === 3 || t.rung === 4 ? 'low' : 'full'; // (rung 5 and up is LITE: the full shapes)
 }
 
 /** A sawtooth along the broken end and a ragged rim (hash only). */
@@ -186,8 +190,8 @@ const jag = (/** @type {number} */ k, /** @type {number} */ s) => hash01(k, s, 9
  */
 export function fallenLogGeometry(length, low = false) {
   const S = new Skin();
-  const N = low ? 10 : 16;
-  const M = low ? 7 : 13;
+  const N = low ? 8 : 12;
+  const M = low ? 5 : 8;
   const axis = 0.085;
   const ph = 2.1;
   const R0 = 0.4, R1 = 0.355;
@@ -199,7 +203,7 @@ export function fallenLogGeometry(length, low = false) {
     const wob = 1 + 0.03 * Math.sin(z * 2.4 + 1) + 0.02 * Math.sin(z * 5.1);
     return Array.from({ length: N }, (_, k) => {
       const a = (k / N) * Math.PI * 2; // a = pi/2 is the top
-      const ridge = 0.5 + 0.5 * Math.sin(a * 6 + 1.4 * Math.sin(z * 1.7 + a) + ph);
+      const ridge = 0.5 + 0.5 * Math.sin(a * 4 + 1.4 * Math.sin(z * 1.7 + a) + ph);
       const R = (R0 + (R1 - R0) * t) * wob * (m === 0 ? 0.7 : 1);
       const rx = R * (1 + 0.5 * butt * Math.abs(Math.cos(a)));
       const ry = Math.min(0.41, R) * (1 + 0.03 * (ridge - 0.5));
@@ -224,59 +228,95 @@ export function fallenLogGeometry(length, low = false) {
     const a = (k / N) * Math.PI * 2;
     return /** @type {Vert} */ ([Math.cos(a) * R * f, axis + Math.sin(a) * Math.min(0.41, R) * f, zEnd + out + 0.045 * jag(k, 1) * (1 - f * 0.5), ...col]);
   });
-  const e = S.rows([rows[M - 1], endRow(0.985, GRAIN_RIM, 0.005), endRow(0.86, GRAIN, 0.0), endRow(0.58, GRAIN_RING, -0.015), endRow(0.3, GRAIN, -0.03)], false);
-  S.fan(e[e.length - 1], S.add([0, axis, zEnd - 0.05, ...GRAIN_RING]), false);
-  // two flaring roots at the sunk end, each forking
+  const e = S.rows([rows[M - 1], endRow(0.985, GRAIN_RIM, 0.005), endRow(0.8, GRAIN, 0), endRow(0.45, GRAIN_RING, -0.02)], false);
+  S.fan(e[e.length - 1], S.add([0, axis, zEnd - 0.05, ...GRAIN]), false);
+  const bark = mix(OAK_FOOT, LOG_RIDGE, 0.4);
+  // two flaring roots at the sunk end, thinning into the ground
   if (!low) {
     for (const [i, side] of [-1, 1].entries()) {
-      const bark = mix(OAK_FOOT, LOG_RIDGE, 0.4);
-      const root = [
-        { p: [side * 0.2, axis + 0.05, -length / 2 + 0.35], r: 0.1, c: bark },
-        { p: [side * 0.42, axis - 0.03, -length / 2 + 0.2 - 0.1 * i], r: 0.07, c: bark },
-        { p: [side * 0.62, axis - 0.1, -length / 2 + 0.02], r: 0.05, c: mix(bark, OAK_FOOT, 0.5) },
-      ];
-      tube(S, root, 4);
-      tube(S, [{ p: root[2].p, r: 0.045, c: root[2].c }, { p: [side * 0.78, axis - 0.12, root[2].p[2] + 0.1], r: 0.03, c: root[2].c }, { p: [side * 0.88, axis - 0.14, root[2].p[2] + 0.18], r: 0.012, c: root[2].c }], 4);
+      tube(S, [
+        { p: [side * 0.22, axis + 0.05, -length / 2 + 0.35], r: 0.1, c: bark },
+        { p: [side * 0.46, axis - 0.03, -length / 2 + 0.2 - 0.1 * i], r: 0.07, c: bark },
+        { p: [side * 0.7, axis - 0.1, -length / 2 + 0.05], r: 0.035, c: mix(bark, OAK_FOOT, 0.5) },
+      ], 4);
     }
   }
   return S.geometry();
 }
 
 /**
- * Swap the Great Oak's plain trunk for the grown one (same mesh, same draw).
+ * The low branch the golden mouse sits out on (woods.js): the same 0.75 m limb, from the trunk west, 0.12 m thick at the trunk and
+ * 0.07 at the tip, in the oak's own (unscaled) frame, so it takes the trunk's material and merges with it as the plain one did.
+ * @param {number} scale the oak's scale @param {boolean} low
+ */
+export function oakLimbGeometry(scale, low = false) {
+  const S = new Skin();
+  const c = mix(OAK_GROOVE, OAK_RIDGE, 0.5);
+  const y = 1.9 / scale;
+  tube(S, [{ p: [-0.15 / scale, y, 0], r: 0.12 / scale, c }, { p: [-0.6 / scale, y, 0], r: 0.09 / scale, c }, { p: [-0.975 / scale, y, 0], r: 0.07 / scale, c: mix(c, GRAIN, 0.3) }], low ? 4 : 5);
+  return S.geometry();
+}
+
+/**
+ * Swap the Great Oak's plain trunk (and, once it is added, its golden-mouse limb) for the grown ones: same meshes, same draws.
  * @param {THREE.Object3D} oak @param {{ quality?: unknown }} [o]
  */
 export function dressGreatOak(oak, { quality = 'high' } = {}) {
   const trunk = /** @type {THREE.Mesh | undefined} */ (oak.children[0]);
   if (!trunk?.isMesh) return;
-  const tier = landmarkTier(quality);
-  if (tier === 'none') return;
-  const low = tier === 'low';
+  const low = landmarkTier(quality) === 'low';
   withLocalUuids('woods-great-oak-uuids', () => {
     const old = trunk.geometry;
     trunk.geometry = greatOakTrunkGeometry(low);
     trunk.material = litMaterial(0xffffff, { ...surfaceProps('bark'), vertexColors: true });
     old.dispose();
     trunk.position.y = 0;
+    const limb = /** @type {THREE.Mesh | undefined} */ (oak.children[2]);
+    if (limb?.isMesh) {
+      limb.geometry.dispose();
+      limb.geometry = oakLimbGeometry(oak.scale.x || 1, low);
+      limb.material = trunk.material;
+      limb.position.set(0, 0, 0);
+      limb.rotation.set(0, 0, 0);
+    }
   });
 }
 
 /**
- * Swap the fallen log's plain trunk for the grown one (the group's first child; its branch stub stays).
+ * The broken branch that stands out of the log: a stub leaning up and out, snapped across. Its own mesh in the log's group
+ * (as the plain stub was), in the trunk's material, so the walk's prop merge folds both into one draw as before.
+ * @param {number} length @param {boolean} low
+ */
+export function fallenLogStubGeometry(length, low = false) {
+  const S = new Skin();
+  const bark = mix(OAK_FOOT, LOG_RIDGE, 0.4);
+  const at = (/** @type {number} */ k) => [0.22 + 0.31 * k, 0.076 + 0.248 * k, length * 0.15];
+  tube(S, [{ p: at(0), r: 0.1, c: bark }, { p: at(0.55), r: 0.085, c: bark }, { p: at(1), r: 0.07, c: GRAIN }], low ? 4 : 5);
+  return S.geometry();
+}
+
+/**
+ * Swap the fallen log's plain trunk and branch stub for the grown ones (the group's first two children, same meshes, one shared material).
  * @param {THREE.Object3D} log @param {number} length @param {{ quality?: unknown }} [o]
  */
 export function dressFallenLog(log, length, { quality = 'high' } = {}) {
   const trunk = /** @type {THREE.Mesh | undefined} */ (log.children[0]);
   if (!trunk?.isMesh) return log;
-  const tier = landmarkTier(quality);
-  if (tier === 'none') return log;
-  const low = tier === 'low';
+  const low = landmarkTier(quality) === 'low';
   withLocalUuids('woods-fallen-log-uuids', () => {
     const old = trunk.geometry;
     trunk.geometry = fallenLogGeometry(length, low);
     trunk.material = litMaterial(0xffffff, { ...surfaceProps('bark'), vertexColors: true });
     old.dispose();
     trunk.position.y = 0;
+    const stub = /** @type {THREE.Mesh | undefined} */ (log.children[1]);
+    if (stub?.isMesh) {
+      stub.geometry.dispose();
+      stub.geometry = fallenLogStubGeometry(length, low);
+      stub.material = trunk.material;
+      stub.position.set(0, 0, 0);
+      stub.rotation.set(0, 0, 0);
+    }
   });
   return log;
 }

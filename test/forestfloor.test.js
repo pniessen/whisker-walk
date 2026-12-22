@@ -189,7 +189,8 @@ describe('the Woods floor', () => {
     // instead of 7 leaves (+1,036)
     // beauty round (woodsbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned
-    expect(tris).toBeLessThanOrEqual(69_480);
+    // landmark pass (woodslandmark.js): the Great Oak and the fallen log rebuilt as grown shapes, +605 -> 69,984; cap re-pinned
+    expect(tris).toBeLessThanOrEqual(70_000);
 
     const places = keep(area);
     expect(places.some((p) => p.x === SPAWN.x && p.z === SPAWN.z)).toBe(true);

@@ -837,7 +837,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // the lakeshore: a low rock and a tall flat-topped one, its top at the 1.9
   // perch. Named so test/woods.test.js can find the oak and see past it.
   const oak = b.tree(GREAT_OAK.x, GREAT_OAK.z, GREAT_OAK.scale, { wind, kind: 'oak' });
-  oak.name = 'greatOak'; dressGreatOak(oak, { quality: water.quality }); // the grown trunk (woodslandmark.js)
+  oak.name = 'greatOak';
   // The low branch the golden mouse sits out on (src/goldmice.js), reaching
   // west from the trunk to just past the mouse, its top under the mouse's
   // belly. A child of the oak, in its scaled frame, so it sways with it.
@@ -848,7 +848,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   );
   limb.rotation.z = Math.PI / 2;
   limb.position.set(-0.6 / s, 1.9 / s, 0);
-  oak.add(limb);
+  oak.add(limb); dressGreatOak(oak, { quality: water.quality }); // the grown trunk and limb (woodslandmark.js)
   scene.add(oak);
   addC(GREAT_OAK.x, GREAT_OAK.z, GREAT_OAK.r);
   for (const { x, z, r } of CHAIN_ROCKS) {
