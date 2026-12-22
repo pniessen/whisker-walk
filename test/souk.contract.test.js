@@ -819,3 +819,80 @@ describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
     expect(readSource('src/world/soukstageb.js')).not.toMatch(/TorusGeometry\(G\.wide/);
   });
 });
+
+describe('Marrakech Souk: water and weather (beauty pass)', () => {
+  const water = () => import('../src/world/soukwater.js');
+  const lifeOf = async (ctx) => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    return { THREE, scene, area, life: area.life({ scene, ...ctx }) };
+  };
+  it('is seeded: the same fountain twice; reads no clock and draws no random number', async () => {
+    const W = await water();
+    const a = W.buildWater('high'), b = W.buildWater('high');
+    expect(Array.from(a.geo.attributes.position.array)).toEqual(Array.from(b.geo.attributes.position.array));
+    expect(Array.from(a.geo.attributes.color.array)).toEqual(Array.from(b.geo.attributes.color.array));
+    expect(readSource('src/world/soukwater.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every vertex inside the fountain\'s zone (the jet over the bowl, the rings inside the basin, the wet halo on the tiled floor) and off every path', async () => {
+    const W = await water();
+    const F = P.FOUNTAIN;
+    for (const level of ['high', 'low']) {
+      const g = W.buildWater(level);
+      for (const t of [0, 1.3, 2.6, 7.9]) {
+        g.fill(t, true);
+        const p = g.geo.attributes.position.array;
+        for (let i = 0; i < p.length; i += 3) {
+          const d = Math.hypot(p[i] - F.x, p[i + 2] - F.z);
+          expect(d, `${level} vertex ${i / 3} at ${t}`).toBeLessThanOrEqual(W.FOOTPRINT.haloReach + 0.05);
+          expect(p[i + 1]).toBeGreaterThan(0);
+          expect(p[i + 1]).toBeLessThanOrEqual(2.6);
+          if (p[i + 1] < 0.1 && d > 2.45) expect(P.pathGap(p[i], p[i + 2]), 'the halo lies off the walk').toBeGreaterThan(0);
+          if (p[i + 1] > 0.64 && p[i + 1] < 0.7) expect(d, 'water drawn on the basin stays inside it').toBeLessThanOrEqual(W.FOOTPRINT.ringReach + 0.05);
+        }
+      }
+    }
+  });
+  it('stays within 2,500 triangles and one draw call, LOW draws about half, LITE none, and adds no collider or light', async () => {
+    const W = await water();
+    const out = [];
+    for (const tier of [undefined, { rung: 3 }, { rung: 7 }, { bare: true }]) {
+      const { scene, area, life } = await lifeOf({ reducedMotion: false, tier });
+      const n = area.colliders.length;
+      let lights = 0;
+      scene.traverse((o) => { if (o.isLight) lights++; });
+      expect(lights).toBe(0);
+      expect(area.colliders.length).toBe(n);
+      out.push(life.water?.info ?? { triangles: 0, drawCalls: 0 });
+      life.dispose();
+    }
+    expect(out[0].triangles).toBeLessThanOrEqual(W.TRI_CAP);
+    expect(out[0].triangles).toBeGreaterThan(800);
+    expect(out[0].drawCalls).toBe(1);
+    expect(out[1].triangles).toBeLessThanOrEqual(out[0].triangles / 2 + 30);
+    expect(out[1].triangles).toBeGreaterThan(0);
+    expect(out[2].triangles + out[2].drawCalls + out[3].triangles + out[3].drawCalls).toBe(0);
+    expect(readSource('src/world/soukwater.js')).not.toMatch(/addCollider|colliders\.push|PointLight|SpotLight|castShadow = true/);
+  });
+  it('moves with the clock, and holds one still frame under reduced motion; disposes twice', async () => {
+    const live = await lifeOf({ reducedMotion: false });
+    const moving = live.scene.getObjectByName('souk:fountain');
+    expect(moving).toBeTruthy();
+    expect(moving.castShadow).toBe(false);
+    const a = Array.from(moving.geometry.attributes.position.array);
+    for (let i = 0; i < 30; i++) live.life.update(0.1, i * 0.1, { x: 0, z: -12 });
+    expect(Array.from(moving.geometry.attributes.position.array)).not.toEqual(a);
+    live.life.dispose(); live.life.dispose();
+    const still = await lifeOf({ reducedMotion: true });
+    const frozen = still.scene.getObjectByName('souk:fountain');
+    const b = Array.from(frozen.geometry.attributes.position.array), c = Array.from(frozen.geometry.attributes.color.array);
+    for (let i = 0; i < 30; i++) still.life.update(0.1, i * 0.1, { x: 0, z: -12 });
+    expect(Array.from(frozen.geometry.attributes.position.array)).toEqual(b);
+    expect(Array.from(frozen.geometry.attributes.color.array)).toEqual(c);
+    still.life.dispose();
+  });
+});
