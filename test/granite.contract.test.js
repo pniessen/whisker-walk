@@ -291,13 +291,13 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     return { scene, life, B: life.cast.parts.bear };
   };
   const tris = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; }); return n; };
-  it('draws him with no hat and no tie: nothing teal round the neck, the old gag hat is a paw, and he costs at most 550 triangles more than the old 1,346', () => {
+  it('draws him with no hat and no tie: nothing teal round the neck, the old gag hat is a paw, and he costs at most 800 triangles more than the 1,860 he had on 2026-12-21', () => {
     const { B } = bearIn('sit');
     const names = []; B.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
     expect(names.sort()).toEqual(['granite:bear-body', 'granite:bear-brow', 'granite:bear-eyes', 'granite:bear-head', 'granite:bear-mouth', 'granite:bear-paw']);
     expect(B.hat.name).toBe('granite:bear-paw'); // the pose keeps its old name ('hat'), the part is a paw
-    expect(tris(B.root)).toBeLessThanOrEqual(1346 + 550);
-    expect(tris(B.root)).toBeGreaterThan(1346 + 200); // and it is really bigger and shaggier, not the old bear
+    expect(tris(B.root)).toBeLessThanOrEqual(1860 + 800);
+    expect(tris(B.root)).toBeGreaterThan(1860 + 400); // and it is really richer, not the old bear
     const col = B.body.geometry.attributes.color, teal = new THREE.Color(0x2a8c8a);
     let loop = 0;
     for (let i = 0; i < col.count; i++) if (Math.abs(col.getX(i) - teal.r) < 0.01 && Math.abs(col.getY(i) - teal.g) < 0.01 && Math.abs(col.getZ(i) - teal.b) < 0.01) loop++;
@@ -317,6 +317,20 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     const w = (y0, y1) => { let lo = 9, hi = -9; const p = B.body.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 && y < y1) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); } } return hi - lo; };
     expect(w(0.2, 0.5), 'the seat').toBeGreaterThan(1.2);
     expect(w(1.3, 1.5), 'above the shoulders is narrower than the seat').toBeLessThan(w(0.2, 0.5));
+  });
+  it('lays his coat as flat locks of fur (granitefur.js): the same every time, merged into the one body mesh and the one head mesh (no new draw call), none hanging off his outline, nothing random or timed', async () => {
+    const { drawBramwell } = await import('../src/world/granitebear.js');
+    const a = drawBramwell(), b = drawBramwell();
+    for (const n of ['granite:bear-body', 'granite:bear-head']) expect(Array.from(a.root.getObjectByName(n).geometry.attributes.position.array), n).toEqual(Array.from(b.root.getObjectByName(n).geometry.attributes.position.array));
+    expect(tris(a.root), 'counts capped: the 1,860 of 2026-12-21 plus at most 800').toBeLessThanOrEqual(1860 + 800);
+    const names = []; a.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
+    expect(names.length, 'still the six meshes, so no new draw call').toBe(6);
+    a.root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(a.body);
+    expect(box.max.y, 'no lock sticks up out of the hump').toBeLessThan(1.7);
+    expect(box.min.y).toBeGreaterThan(-0.05); // and none sinks below the ground he sits on
+    const src = readSource('src/world/granitefur.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
   it('is shaggy by vertex colour and small merged tufts, never a fur shader: a darker saddle and legs, many pieces, one shared lit material', () => {
     const { B } = bearIn('sit');
@@ -641,11 +655,11 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
 });
 
 describe('Granite Valley life: the whole frame, the clean-up and the rules of the files', () => {
-  it('draws the cast, the gadgets, the raft and the glow in under 46 meshes and 10,200 triangles (measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
+  it('draws the cast, the gadgets, the raft and the glow in under 46 meshes and 10,600 triangles (the cap was 10,200 on 2026-12-21; raised 4% for the flat locks of fur on Bramwell, +800 triangles on the bear; measured 9,070 +12% then: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
     for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(10200);
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(10600);
     expect(meshes).toBeLessThan(46 + 2);
     expect(scene.children.length).toBe(base + 3); // the life's group, the raft and the glow's streaks
   });

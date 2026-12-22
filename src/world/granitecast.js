@@ -9,7 +9,7 @@ import { drawPika, drawDeer, drawJay, drawMarmot, drawTrout } from './granitecri
 import { drawBramwell, setSmile } from './granitebear.js';
 
 const TAU = Math.PI * 2;
-const NAP_SEAT = [1.21, 1.33, 1.03]; // how high each pika sits at the picnic nap: on the napping bear's top there (his big body is measured by a contract row), not inside him
+const NAP_SEAT = [1.26, 1.57, 1.4]; // how high each pika sits at the picnic nap: on the napping bear's top there (his big body is measured by a contract row), not inside him
 const turn = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ max) => { let d = ((to - from + Math.PI * 3) % TAU) - Math.PI; if (d > max) d = max; if (d < -max) d = -max; return from + d; };
 
 /** @param {{ group: THREE.Group, gy: (x: number, z: number) => number, reduced: boolean }} o */
