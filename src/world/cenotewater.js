@@ -29,7 +29,7 @@ export function waterSpots() {
   for (const s of padSpots) {
     if (pads.length >= WATERWEATHER.pads) break;
     if (pads.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 1.3)) continue;
-    pads.push({ x: s.x, z: s.z, r: 0.5 * s.scale, flower: pads.length % 4 === 1, yaw: s.yaw });
+    pads.push({ x: s.x, z: s.z, r: 0.5 * (s.scale ?? 1), flower: pads.length % 4 === 1, yaw: s.yaw ?? 0 });
   }
   const weed = shallowSpots({ waters: WATERS, count: 40, seed: WATER_SEED + 1, near: 0.3, far: 1.6, clump: 2 }).filter((s) => s.z > Q.CENOTE.z - 2).slice(0, WATERWEATHER.weed);
   return { pads, weed };
@@ -56,8 +56,8 @@ export function createCenoteWater(/** @type {{ scene: import('three').Scene, red
 }
 
 /** Joins the layer to the village's own life: one update, one dispose. */
-export function withWater(/** @type {(ctx: Parameters<typeof createCenoteWater>[0] & Record<string, any>) => any} */ createLife) {
-  return (/** @type {Parameters<typeof createCenoteWater>[0] & Record<string, any>} */ ctx) => {
+export function withWater(/** @type {ReturnType<typeof import("./cenotewings.js").withWings>} */ createLife) {
+  return (/** @type {Parameters<typeof createLife>[0] & { water?: boolean }} */ ctx) => {
     const life = createLife(ctx), water = createCenoteWater(ctx);
     return { ...life, water, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); water.update(dt, cat); }, dispose() { water.dispose(); life.dispose(); } };
   };
