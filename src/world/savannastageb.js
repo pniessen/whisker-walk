@@ -19,11 +19,12 @@ ST.b = Object.freeze({
   },
   life(/** @type {Parameters<typeof createSavannaLife>[0]} */ ctx) {
     const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);
-    return addGround({
+    const life = {
       ...herds,
       update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); },
       wind,
       dispose() { wind.dispose(); herds.dispose(); },
-    }, ctx);
+    };
+    return addGround(life, ctx);
   },
 });
