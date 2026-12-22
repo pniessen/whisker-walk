@@ -13,8 +13,11 @@ export const LIGHT_SIDES = 12; // a decal is a fan of 12 triangles: round, never
 export const LIGHT_MAX_TRIANGLES = 500;
 /** The way the shade lies: away from the sun (SUN_POSITION is north-west, low), so south-east: (+x, +z). */
 const SHADOW = { x: 0.83, z: 0.55 };
-const SHADE = 0x2c2b2f; // a cool brown-violet: the shaded side is cooler than the lit one
-const SHADE_WARM = 0x3a2c1e; // the clay's own shade
+// Shade keeps the ground's own colour (HQ, round two): a deep green on the grass of the green bank, a warm brown on the sand, never grey or soot; at half the first round's strength.
+const SHADE = 0x24391a; // deep green (the bank)
+const SHADE_WARM = 0x4a3016; // warm brown (the sand, the clay)
+const BROWN = new THREE.Color(0x4a3016);
+const HALF = 0.2; // half strength: overlapping decals add little, so no view is darker than main by more than a hair
 
 /** @typedef {{ x: number, z: number, a: number, b: number, alpha: number, hex: number }} Decal  a = half-length along the shadow, b = half-width */
 
@@ -37,6 +40,7 @@ export function lightDecals() {
 /** One decal as a 12-triangle fan (position xyz, colour rgba: the centre as strong as asked, the rim clear). The ellipses lie along the shadow. */
 function fan(/** @type {Decal} */ d, /** @type {number[]} */ pos, /** @type {number[]} */ col) {
   const c = new THREE.Color(d.hex);
+  const tint = new THREE.Color();
     const y = (/** @type {number} */ x) => P.sandY(x) + 0.065;
   const at = (/** @type {number} */ u, /** @type {number} */ v) => [d.x + SHADOW.x * u - SHADOW.z * v, 0, d.z + SHADOW.z * u + SHADOW.x * v];
   for (let i = 0; i < LIGHT_SIDES; i++) {
@@ -44,7 +48,9 @@ function fan(/** @type {Decal} */ d, /** @type {number[]} */ pos, /** @type {num
     const p0 = at(Math.cos(a0) * d.a, Math.sin(a0) * d.b), p1 = at(Math.cos(a1) * d.a, Math.sin(a1) * d.b);
     for (const [p, al] of /** @type {[number[], number][]} */ ([[[d.x, 0, d.z], d.alpha], [p1, 0], [p0, 0]])) {
       pos.push(p[0], y(p[0]), p[2]);
-      col.push(c.r, c.g, c.b, al);
+      // green on the bank (x > -2), brown on the sand (x < -4), the two blended between
+      tint.copy(c).lerp(BROWN, Math.min(1, Math.max(0, (-1 - p[0]) / 3)));
+      col.push(tint.r, tint.g, tint.b, al * HALF);
     }
   }
 }
