@@ -259,6 +259,15 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 3; i++) k.ball(x - 3.2 + i * 0.6, y + 0.35, z + 2.4 - (i % 2) * 0.5, 0.3, i % 2 ? 0x2a2f3c : 0x353b4a, 3, 6, 1.6); // (penguins)
     for (let i = 0; i < 4; i++) k.quad([x - 3 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 3.6, z - 3], [x - 3 + i * 2, y + 3.6, z - 3], i % 2 ? 0x6fe0a8 : 0x8fd0f0); // (the northern lights)
   },
+  kettlequay(k) { // Kettle Quay: a stone quay on a strait with its railing and a tied-up white ferry with a red band, three stepped rooftop terraces of plain cream houses with water tanks, and a plane tree
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5, 0xd9c9ae, 20);
+    k.box(x, y + 0.06, z + 3.4, 4.6, 0.12, 1.6, 0x5f93b4); // (the strait)
+    k.box(x, y + 0.2, z + 2.2, 4.4, 0.3, 0.9, 0xb9b2a4); k.box(x, y + 0.65, z + 2.7, 4.4, 0.08, 0.06, 0x6a5a48); // (the quay and its railing)
+    k.box(x - 1.4, y + 0.55, z + 3.5, 2.4, 0.6, 0.9, 0xf3f1ea); k.box(x - 1.4, y + 0.6, z + 3.5, 2.42, 0.14, 0.92, 0xc8433a); k.box(x - 2.2, y + 1.1, z + 3.5, 0.3, 0.5, 0.3, 0xe9e6dc); // (the ferry, its red band and funnel)
+    for (let i = 0; i < 3; i++) { k.box(x + 0.4, y + 0.6 + i * 0.7, z - 1.2 + i * 0.9 * -1 + 1.8, 4.4 - i * 0.6, 1.0 + i * 0.7, 1.1, i % 2 ? 0xe8d8bc : 0xf0e4c8); k.box(x + 1.4 - i * 0.6, y + 1.3 + i * 0.7, z - 0.9 - i * 0.9 + 1.8, 0.5, 0.45, 0.5, 0x8a8f94); } // (three stepped terraces of houses, and a water tank on each)
+    k.cone(x + 2.9, y + 0.5, z + 1.2, 0.9, 1.5, 0x6f8f5e, 8); k.box(x + 2.9, y + 0.15, z + 1.2, 0.18, 0.3, 0.18, 0x6a5440); // (the plane tree)
+  },
   chimneyvale(k) { // Chimney Valley: pale sand with a cluster of soft-rock cone chimneys (doors cut in), two round houses and two hot-air balloons rising over the launch field
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0xe6d3b8, 20);
@@ -287,6 +296,15 @@ export const BOARD_LANDMARKS = {
     k.box(x, y + 0.2, z + 2.4, 1.2, 0.12, 1.8, 0x9a7a52); // (the quay)
     k.box(x - 1.6, y + 0.6, z + 3.2, 1.3, 1.1, 1.1, 0xb8452f); k.box(x + 1.6, y + 0.6, z + 3.4, 1.3, 1.1, 1.1, 0xd9a24a); // (the boathouses)
     k.box(x + 0.2, y + 0.14, z - 1.2, 0.5, 0.18, 1.1, 0xf0efe8); // (the boat)
+  },
+  kettle(k) { // Geyser Basin: a pale steaming plain, a rust and gold pool, a boardwalk, a ranger hut and the big geyser in its fence
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xd9cfa0, 20);
+    k.disc(x - 1.8, y + 0.06, z + 1.2, 1.5, 0x4fb8c4, 14); k.disc(x - 1.8, y + 0.08, z + 1.2, 0.8, 0xe0a63a, 12); // (the rainbow pool)
+    k.box(x, y + 0.1, z + 2.9, 7, 0.1, 0.7, 0x9a7a52); // (the boardwalk)
+    k.box(x - 3.6, y + 0.7, z + 2.9, 1.5, 1.2, 1.3, 0x8a5a3a); k.box(x - 3.6, y + 1.5, z + 2.9, 1.8, 0.35, 1.6, 0x5a3f2a); // (the ranger hut)
+    k.cone(x + 2.2, y, z - 0.6, 1.4, 1.2, 0xc9a45a, 10); // (the geyser's cone)
+    k.ball(x + 2.2, y + 2.4, z - 0.6, 0.55, 0xf4f6f8, 3, 6); k.ball(x + 2.3, y + 3.6, z - 0.6, 0.85, 0xf4f6f8, 3, 6); k.ball(x + 2.1, y + 5.0, z - 0.6, 1.2, 0xf4f6f8, 3, 6); // (the plume, three puffs)
   },
   sunreed(k) { // Sunreed: a sandy bank beside a wide river, a felucca with a pale sail, date palms, a mud-brick house, and the Sphinx and a pyramid beyond
     const { x, y, z } = k;

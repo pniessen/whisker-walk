@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?aurora=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Aurora Ice Bay on the maps: ?aurora=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?aurora=0&fjord=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load(alone('?aurora=0&fjord=0&alpine=1'));
     expect(gw.GATEWAY_ENDS.aurora).toBeUndefined();
     expect((gw.GATEWAY_ENDS.snowville ?? []).map((e) => e.id)).not.toContain('snowville-aurora');
     expect(wm.LAYOUT.aurora).toBeUndefined();
@@ -51,7 +52,7 @@ describe('Aurora Ice Bay on the maps: ?aurora=0 (switched off, nothing changes)'
 
 describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   it('takes the first Cold North slot, clear of every place, with a land colour, an icon, a region and a road from Snowville; open after two Snowville walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?aurora=1&canallock=0&fjord=0');
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?aurora=1&canallock=0&fjord=0&alpine=1'));
     const [x, y] = wm.LAYOUT.aurora;
     expect([x, y]).toEqual(lands.MAPLANDS.coldNorth.slots[0]);
     expect(lands.MAPLANDS.coldNorth.ids).toEqual(['aurora']);
@@ -76,7 +77,7 @@ describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   });
 
   it('the road keeps clear of the places it passes (Clockbend, Skyreach, the Moon)', async () => {
-    const { wm } = await load('?aurora=1&clockbend=1&skyreach=1');
+    const { wm } = await load(alone('?aurora=1&clockbend=1&skyreach=1&alpine=1'));
     const { FLAG_PLACES } = await import('../src/flagplaces.js');
     const sky = FLAG_PLACES.find((p) => p.id === 'skyreach');
     const road = wm.GATEWAYS.find((g) => g.id === 'snowville-aurora')?.road ?? [];
@@ -89,7 +90,7 @@ describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   });
 
   it('Snowville has a named signpost to it (beside Alpine\'s, in one list), the bay a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?aurora=1');
+    const { gw, CATALOG } = await load(alone('?aurora=1&alpine=1'));
     expect(gw.liveEndsFor('snowville', CATALOG).find((e) => e.id === 'snowville-aurora')).toMatchObject({ to: 'aurora', look: 'signpost', sign: true, x: -18, z: -33, faces: 'north' });
     expect(gw.liveEndsFor('aurora', CATALOG)).toMatchObject([{ id: 'aurora-snowville', to: 'snowville', look: 'signpost', x: -5, z: 29.5, faces: 'south' }]);
     expect(gw.arrivalFor('snowville-aurora')?.areaId).toBe('aurora');
@@ -106,14 +107,14 @@ describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   });
 
   it('with ?alpine=0 Snowville still has the Aurora signpost, and with both on, both', async () => {
-    const off = await load('?aurora=1&alpine=0&fjord=0');
+    const off = await load(alone('?aurora=1&alpine=0&fjord=0'));
     expect(off.gw.liveEndsFor('snowville', off.CATALOG).map((e) => e.id)).toEqual(['snowville-aurora']);
-    const both = await load('?aurora=1&fjord=0');
+    const both = await load(alone('?aurora=1&fjord=0&alpine=1'));
     expect(both.gw.liveEndsFor('snowville', both.CATALOG).map((e) => e.id).sort()).toEqual(['snowville-alpine', 'snowville-aurora']);
   });
 
   it('is a stop of the 3-D map joined to Snowville; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?aurora=1&canallock=0');
+    const { CATALOG, model, graph } = await load(alone('?aurora=1&canallock=0&alpine=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'aurora');
     const snow = m.stops.find((s) => s.id === 'snowville');
@@ -135,7 +136,7 @@ describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?aurora=1&canallock=0');
+    await load(alone('?aurora=1&canallock=0&alpine=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
