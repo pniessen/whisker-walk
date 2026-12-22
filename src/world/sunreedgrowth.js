@@ -40,7 +40,7 @@ export function growthOk(/** @type {number} */ x, /** @type {number} */ z, /** @
 /** The meadow's options (also what a test places from). */
 export function meadowOptions(/** @type {unknown} */ tier, reducedMotion = false) {
   const cs = solids();
-  return { area: AREA, ok: (/** @type {number} */ x, /** @type {number} */ z) => growthOk(x, z, cs), count: MEADOW_COUNT, edge: 0.9, flowers: 0.6, colours: MEADOW_COLOURS, grass: GRASS, height: 1.3, back: /** @type {[number, number]} */ ([-1, 0]), y: P.sandY, seed: SEEDS.meadow, tier: tierName(/** @type {import('./natureplantbase.js').TierLike} */ (tier)), reducedMotion };
+  return { area: AREA, ok: (/** @type {number} */ x, /** @type {number} */ z) => growthOk(x, z, cs), count: MEADOW_COUNT, edge: 0.9, flowers: 0.6, colours: MEADOW_COLOURS, grass: GRASS, height: 1, back: /** @type {[number, number]} */ ([-1, 0]), y: P.sandY, seed: SEEDS.meadow, tier: tierName(/** @type {import('./natureplantbase.js').TierLike} */ (tier)), reducedMotion };
 }
 
 /** Where the chamomile clumps stand: seeded, from the meadow's own spots, one near the heart of each drift first. */
