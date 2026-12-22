@@ -40,7 +40,7 @@ function noise(/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
   return l(l(l(h(0, 0, 0), h(1, 0, 0), fx), l(h(0, 0, 1), h(1, 0, 1), fx), fz), l(l(h(0, 1, 0), h(1, 1, 0), fx), l(h(0, 1, 1), h(1, 1, 1), fx), fz), fy);
 }
 
-const GRANITE = lin(0x7c7c78), GRANITE_PALE = lin(0x9a9893), GRANITE_WARM = lin(0x8a7e6f), DARK = lin(0x2a2926);
+const GRANITE = lin(0x96969a), GRANITE_PALE = lin(0xaeaeb0), GRANITE_WARM = lin(0x9e9890), DARK = lin(0x2a2926);
 const MOSS = lin(0x4d6330), MOSS_GREY = lin(0x6f7c55);
 const LICHEN = [lin(0x8c9042), lin(0x9ea68c), lin(0xaeb49f), lin(0xa87a30)];
 /** @type {(a: number[], b: number[], t: number) => number[]} */
@@ -107,11 +107,11 @@ function slabs(T, L, { id, cx, cz, h, env, sides, patches, capOver, layers }) {
       let c = mix(baseCol, DARK, 0.38 * (1 - f) * (1 - f)); // the joint's own shadow under every slab
       c = mix(c, DARK, Math.min(0.9, (jag[k] ? 0.75 : 0) + (hash01(id * 91 + k, i, 44) > 0.6 ? 0.3 : 0))); // vertical joints and rain streaks
       c = c.map((v) => v * (0.76 + 0.46 * ftone) * (0.9 + 0.2 * noise(x * 3.1, y * 2.6, z * 3.1)));
-      const foot = clamp01(1 - (y + 0.07) / 0.7);
+      const foot = clamp01(1 - (y + 0.07) / 0.4);
       const n = noise(x * 1.5 + 5, y * 1.3, z * 1.5);
-      const ledge = clamp01((f - 0.8) / 0.2) * clamp01(n * 1.6 + shade * 0.4 + mossy * 0.3 - 0.5); // faces stay grey: green only at the foot and along the top of each ledge
-      const m = Math.max(clamp01((foot * 1.3 + n * 0.3 - 0.4) * 1.6) * (foot > 0 ? 1 : 0), ledge * 0.8);
-      return mix(c, mix(MOSS, MOSS_GREY, n), clamp01(m) * 0.9);
+      const ledge = clamp01((f - 0.9) / 0.1) * clamp01(n * 1.6 + shade * 0.4 + mossy * 0.3 - 0.6); // faces stay grey: green only at the foot and in a thin band under each ledge top
+      const m = Math.max(clamp01((foot * 1.3 + n * 0.3 - 0.4) * 1.6) * (foot > 0 ? 1 : 0), ledge * 0.7);
+      return mix(c, mix(MOSS, MOSS_GREY, n), clamp01(m) * 0.85);
     };
     let ftone = 0.5;
     for (let k = 0; k < sides; k++) {
