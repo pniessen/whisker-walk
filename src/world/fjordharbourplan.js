@@ -225,7 +225,7 @@ export function shoreStones() {
 /** Three spruce on the west side of the jetty's landing (the arrival's frame), then three groves on the banks along the shelf path and the east shore path, big old trees in the middle and young ones at the edge. */
 const GROVES = freeze([
   { x: -7.4, z: 47.6, r: 3.0, n: 3, big: 1.45, small: 0.95 }, // (the east side of the landing keeps the signpost to Snowville, at 6, 50)
-  { x: -27, z: 34, r: 5.4, n: 5, big: 2.2, small: 1.1 }, { x: -27, z: 17, r: 4.6, n: 3, big: 2.0, small: 1.1 }, { x: 26.5, z: 37, r: 5.6, n: 7, big: 2.2, small: 1.1 },
+  { x: -27, z: 34, r: 5.4, n: 5, big: 2.2, small: 1.1 }, { x: -27, z: 17, r: 4.6, n: 3, big: 2.0, small: 1.1 }, { x: 26.5, z: 30.5, r: 5.2, n: 7, big: 2.2, small: 1.1 },
 ]);
 /** Every spruce: { x, z, scale, yaw }, scale 1 = a 5 m tree. Seeded (the same list every call), young to old, each clear of paths, water, houses and the rest (room), and 1.6 m or more from its neighbours. */
 export function fjordTreePlan() {

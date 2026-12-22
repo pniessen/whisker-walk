@@ -10,7 +10,8 @@ const push = (out, col, tri, rgb) => { for (const p of tri) { out.push(...p); co
 
 /** The one stand-in spruce, at scale 1: three cones with 7 sides and a 5-sided trunk. Flat-shaded, dark underneath. */
 export function standInSpruceGeometry() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const leaf = new THREE.Color(0x28573c), light = [leaf.r * 1.15, leaf.g * 1.15, leaf.b * 1.15], dark = [leaf.r * 0.35, leaf.g * 0.35, leaf.b * 0.35];
   const bark = new THREE.Color(0x4a3a2c), bk = [bark.r, bark.g, bark.b];
   const ring = (/** @type {number} */ n, /** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ rot) => Array.from({ length: n }, (_, i) => [Math.cos(rot + (i / n) * 6.2832) * r, y, Math.sin(rot + (i / n) * 6.2832) * r]);
