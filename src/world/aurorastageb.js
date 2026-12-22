@@ -5,7 +5,7 @@ import { ST } from './aurorastages.js';
 import * as P from './auroraplan.js';
 import { createKit } from './aurorakit.js';
 import { hash01 } from './hashmath.js';
-import { icicleSpecs, createDrips } from './auroradrips.js';
+import { icicleSpecs } from './auroradrips.js'; import { createAuroraExtras } from './aurorabirds.js';
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0) =>
@@ -164,6 +164,6 @@ ST.b = Object.freeze({
     drawStars(scene);
   },
   colliders: () => [],
-  drips: createDrips, // the cave's dripping icicles (aurora.js's life chains them on)
+  drips: createAuroraExtras, // the cave's dripping icicles and the birds (aurorabirds.js; aurora.js's life chains them on)
   ribbon: drawRibbon, // for the lookout's rose ribbon (auroracolony.js reaches it here, so this file stays its own chunk)
 });
