@@ -4,6 +4,7 @@ import { ST } from './snowvillestages.js';
 import * as H from './snowvillehillplan.js';
 import { drawHill, drawHillGround } from './snowvillehillparts.js';
 import { createHillLive } from './snowvillehilllive.js';
+import { createLiftLive } from './snowvilleliftlive.js';
 
 Object.assign(ST, {
   hill: Object.freeze({
@@ -16,5 +17,6 @@ Object.assign(ST, {
     pois: H.hillPois,
     hidesHill: H.hidesHill,
     live: createHillLive,
+    lift: createLiftLive, // the chairlift (slice 2): chairs on the cable, the ride up, the way back to the lodge
   }),
 });
