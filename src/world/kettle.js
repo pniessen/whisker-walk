@@ -1,6 +1,6 @@
 // =============================================================================
 // GEYSER BASIN (slice 1: the place). A warm, pale-gold plain of steaming ground (96 x 84 m) crossed by a wooden boardwalk: the west loop, an east spur past five hot pools to a viewing
-// deck facing the big geyser, six vents, a mud-pot patch, the ranger hut and its map sign. Walkable and quiet: nothing alive, no story, no jobs, no map circle, no catalogue row.
+// deck facing the big geyser, six vents, a mud-pot patch, the ranger hut and its map sign. Slice 2 adds the ambient life (kettlelife.js, lazy: two basin cats, two rangers, two ravens, small and ground birds, two sound spots); no story, no jobs, no map circle, no catalogue row.
 // Behind ?kettle=1 only: no catalog row, no map place, no gate, no save key (the id is reserved already, src/reservedplaces.js). Draws no random number and reads no clock; builds in
 // withLocalUuids. The plan's numbers are kettleplan.js (geyserbasinplan.js); the drawn pieces come from the lazy stage (kettlestages.js, kettledraw.js).
 // Design: docs/superpowers/specs/2026-12-10-geyser-basin-design.md.
@@ -57,6 +57,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       groundBounce: L.crust,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       strayCap: 0,
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }

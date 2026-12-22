@@ -2,6 +2,7 @@
 import { ST } from './kettlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import * as D from './kettledraw.js';
+import { createKettleLife } from './kettlelife.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -22,4 +23,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createKettleLife, // slice 2: the ambient animals and rangers (lazy, with this chunk)
 });
