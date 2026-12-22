@@ -1,0 +1,79 @@
+// Red Rock Desert, the UNDERGROWTH: a few tight drifts of desert grass and wildflowers where such plants really root, on the shared nature kit (docs/nature-kit/plants.md), nothing hand-modelled.
+// Where: the two banks of the road near the arrival (run-off from the hard road collects there), the banks of the dry wash where it crosses the road (a wash is where a desert's seedlings thicken),
+// and the rim of the rock pool (water's edge). What: a straw-and-olive bunch grass in the meadow's tufts (Indian ricegrass and galleta are the real ones) with a few orange (a globemallow)
+// and yellow (a desert marigold) flowers and some lilac (a sand verbena) through it; one 'open' flower beside some of the tufts, each on its own root. Nothing on a path, a collider or the water.
+// Two draw calls (meadow, flowers), about 2,300 triangles on HIGH; the kit itself draws about half on LOW; LITE draws nothing here. Seeded only (the kit's hash01 and streams): no clock of its own,
+// no Math.random; the wind is the walk's own time handed to update(). Reduced motion holds the kit's one still frame. No collider, no light.
+import { makeMeadow, makeFlowers, meadowPlacements } from './natureplant.js';
+import * as P from './redrockdesertplan.js';
+
+const GRASS = 0x86964c; // olive-straw: the colour of bunch grass on sand, never a lawn green
+const SEEDS = [0xd9c98a, 0xc9b074, 0xd6cf9a]; // the dry seed heads
+const BLOOM = [0xe0702a, 0xf2c230, 0xd08ac4]; // globemallow orange, desert marigold yellow, sand verbena lilac
+const SEED = 41;
+const COUNT = 60; // tufts asked for (the kit places fewer where a drift is thin); a test pins the number placed
+
+/** The distance from (x, z) to the polyline through `pts`. */
+function lineGap(/** @type {number} */ x, /** @type {number} */ z, /** @type {number[][]} */ pts) {
+  let best = Infinity;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len2 = (bx - ax) ** 2 + (bz - az) ** 2;
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / len2));
+    best = Math.min(best, Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t)));
+  }
+  return best;
+}
+
+const WASH = [[P.DRY_WASH.from.x, P.DRY_WASH.from.z], [(P.DRY_WASH.from.x + P.DRY_WASH.to.x) / 2 + 3, (P.DRY_WASH.from.z + P.DRY_WASH.to.z) / 2 - 2], [P.DRY_WASH.to.x, P.DRY_WASH.to.z]]; // the bed's own line (redrockdesert.js)
+const POOL = P.ROCK_POOL;
+/** @type {{ x: number, z: number }[] | null} */ let solids = null;
+
+/** The drifts: where the undergrowth may stand (before the paths, colliders and water are kept clear). */
+function inDrift(/** @type {number} */ x, /** @type {number} */ z) {
+  if (((x - 3.7) / 1.6) ** 2 + ((z - 28) / 4.2) ** 2 < 1) return true; // the east bank of the road
+  if (((x + 3.7) / 1.6) ** 2 + ((z - 29) / 3.4) ** 2 < 1) return true; // the west bank, nearer the arrival
+  if (x > 2.4 && x < 8 && lineGap(x, z, WASH) > 1.9 && lineGap(x, z, WASH) < 3.7) return true; // the east bank of the dry wash, where it crosses the road
+  return false;
+}
+
+/** True where a plant may root: in a drift, clear of every path, collider and the pool, and not at the arrival. */
+export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z) {
+  if (!inDrift(x, z) || P.pathGap(x, z) < 0.9) return false;
+  if (x > POOL.minX - 0.9 && x < POOL.maxX + 0.9 && z > POOL.minZ - 0.9 && z < POOL.maxZ + 0.9) return false;
+  if (Math.hypot(x - P.REDROCKDESERT_SPAWN.x, z - P.REDROCKDESERT_SPAWN.z) < 4) return false;
+  solids ??= P.redrockdesertColliders();
+  for (const c of solids) if (Math.hypot(x - c.x, z - c.z) < /** @type {number} */ (/** @type {{ r?: number }} */ (c).r ?? 0) + 0.7) return false;
+  return true;
+}
+
+/** What the kit asks for: the same options for the meadow, the tests and the pictures. */
+export function undergrowthOptions(/** @type {{ tier?: string, reducedMotion?: boolean }} */ ctx = {}) {
+  return { area: { minX: -6, maxX: 10, minZ: -10, maxZ: 33 }, ok: undergrowthOk, count: COUNT, edge: 0.6, flowers: 0.35, colours: BLOOM, grass: GRASS, seedColours: SEEDS, height: 1, seed: SEED, tier: /** @type {'high' | 'low' | 'lite' | undefined} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion };
+}
+
+/** The wildflowers: one beside every third tuft, so each drift has its flowers where its grass is (the same seeded spots every run). */
+export function undergrowthFlowers() {
+  const o = undergrowthOptions();
+  return meadowPlacements(o).filter((_, i) => i % 7 === 2).map((p, i) => ({ x: p.x + (i % 2 ? 0.4 : -0.4), z: p.z + (i % 3 ? 0.3 : -0.3), colour: BLOOM[i % 2], scale: 1 })).filter((p) => undergrowthOk(p.x, p.z));
+}
+
+/** The undergrowth for one walk: added to the scene, moved by the walk's own time, taken away again by dispose(). */
+export function createUndergrowth(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: string }} */ ctx) {
+  const o = undergrowthOptions(ctx);
+  if (o.tier === 'lite') return { update() {}, dispose() {}, stats: { meadow: 0, flowers: 0 } };
+  const meadow = makeMeadow(o);
+  const flowers = makeFlowers({ head: 'open', placements: undergrowthFlowers(), colours: [BLOOM[0], BLOOM[1]], seed: SEED, tier: o.tier, reducedMotion: o.reducedMotion });
+  ctx.scene.add(meadow.object, flowers.object);
+  let gone = false;
+  return {
+    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { if (gone) return; meadow.update(t, cat); flowers.update(t, cat); },
+    dispose() { if (gone) return; gone = true; ctx.scene.remove(meadow.object, flowers.object); meadow.dispose(); flowers.dispose(); },
+    stats: { meadow: meadow.stats, flowers: flowers.stats },
+  };
+}
+
+/** The life of the place with the undergrowth beside it: the same object the life made, its update and dispose also moving and freeing the plants. */
+export function withUndergrowth(/** @type {any} */ life, /** @type {any} */ ctx) {
+  const g = createUndergrowth(ctx);
+  return { ...life, undergrowth: g, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {any} */ cat) { life.update(dt, t, cat); g.update(t, cat); }, dispose() { g.dispose(); life.dispose(); } };
+}
