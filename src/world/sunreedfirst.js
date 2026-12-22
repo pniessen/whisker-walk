@@ -161,7 +161,7 @@ export function drawStallCloth(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M
     const c = i % 2 ? CREAM : col;
     for (let k = 0; k < NX; k++) {
       const a = at(k / NX, i / NS), b = at((k + 1) / NX, i / NS), d = at(k / NX, (i + 1) / NS), e = at((k + 1) / NX, (i + 1) / NS);
-      const q = (u, v) => { const w = Math.sin(u * Math.PI) * Math.sin(v * Math.PI); return [0.1 * w, w]; }; // the wind lifts the middle of the cloth; its poles and its top edges stay still
+      const q = (/** @type {number} */ u, /** @type {number} */ v) => { const w = Math.sin(u * Math.PI) * Math.sin(v * Math.PI); return [0.1 * w, w]; }; // the wind lifts the middle of the cloth; its poles and its top edges stay still
       s.sway(a, d, e, c, q(k / NX, i / NS), q(k / NX, (i + 1) / NS), q((k + 1) / NX, (i + 1) / NS)); s.sway(a, e, b, c, q(k / NX, i / NS), q((k + 1) / NX, (i + 1) / NS), q((k + 1) / NX, i / NS));
     }
     for (const u of [0, 1]) { // the pointed edge hanging from each long side
@@ -169,6 +169,16 @@ export function drawStallCloth(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M
       s.sway(a, b, /** @type {V3} */ ([mid[0], mid[1] - 0.17, mid[2]]), c, [0, 0], [0, 0], [1, 0]); // the top edge is still; the point swings
     }
   }
-  kit.put('cloth', M.paint, s.geometry()); // its own bucket: sunreedwind.js finds it by name and moves it (LITE leaves it still)
+  kit.put('solid', M.paint, s.geometry()); // carries its wind share (aMove): sunreedwind.js moves it where there is a breeze (LITE leaves it still)
   return s.count();
+}
+
+/** Gives every piece put in the kit's solid bucket a wind share (none, for most), so one merged mesh can carry the swaying cloths without a mesh of their own (the draw-call budget). Returns the kit. */
+export function swayReady(/** @type {K.Kit} */ kit) {
+  const put = kit.put;
+  kit.put = (key, mat, geo, o) => {
+    if (key === 'solid' && !geo.attributes.aMove) geo.setAttribute('aMove', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    put(key, mat, geo, o);
+  };
+  return kit;
 }

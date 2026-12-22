@@ -7,7 +7,7 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
-import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
+import { drawBeanRows, drawStallCloth, swayReady } from './sunreedfirst.js'; // beauty pass: the first view
 import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
@@ -113,7 +113,7 @@ function drawFarBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
-    const kit = K.createKit('sunreedb');
+    const kit = swayReady(K.createKit('sunreedb'));
     drawStores(kit, M);
     drawStalls(kit, M);
     drawVillageBits(kit, M);

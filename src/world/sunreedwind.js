@@ -113,8 +113,8 @@ export function clothGeometry(low) {
 }
 
 /** The cloth's material: vertex colours, both faces, and the gust in the vertex shader. Returns the material and its uniforms. */
-function clothMaterial(/** @type {THREE.Side} */ side = THREE.DoubleSide) {
-  const material = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, side });
+function clothMaterial(/** @type {THREE.Side} */ side = THREE.DoubleSide, roughness = 0.92) {
+  const material = litMaterial(0xffffff, { vertexColors: true, roughness, side });
   const uniforms = { uWT: { value: STILL_T }, uWAmp: { value: 1 }, uWDir: { value: new THREE.Vector2(WIND_DIR[0], WIND_DIR[1]) } };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -146,10 +146,10 @@ export function createSunreedWind(ctx) {
   /** @type {THREE.Mesh | null} */ let mesh = null;
   /** @type {ReturnType<typeof assemble> | null} */ let reeds = null;
   let triangles = 0;
-  /** The first view's stall cloths (a static bucket of the stage, sunreedfirst.js): moved here by the same shader, put back as they were on dispose. @type {{ mesh: THREE.Mesh, was: THREE.Material | THREE.Material[], mat: ReturnType<typeof clothMaterial> } | null} */ let stalls = null;
+  /** The first view's stall cloths (the cloths ride in the stage's solid mesh with a wind share, sunreedfirst.js): moved here by the same shader, put back as they were on dispose. @type {{ mesh: THREE.Mesh, was: THREE.Material | THREE.Material[], mat: ReturnType<typeof clothMaterial> } | null} */ let stalls = null;
   if (tier !== 'lite') {
     const geo = clothGeometry(tier === 'low');
-    cloth = clothMaterial();
+    const mine = clothMaterial(); cloth = mine;
     cloth.uniforms.uWAmp.value = tier === 'low' ? 0.6 : 1;
     mesh = new THREE.Mesh(geo, cloth.material);
     mesh.name = 'sunreed:cloth';
@@ -159,7 +159,7 @@ export function createSunreedWind(ctx) {
     Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
     group.add(mesh);
     draws.cloth = 1;
-    ctx.scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (!stalls && m.isMesh && m.name === 'sunreedb:cloth' && m.geometry.attributes.aMove) { const mat = clothMaterial(THREE.FrontSide); mat.uniforms = Object.assign(mat.uniforms, { uWT: cloth.uniforms.uWT, uWAmp: cloth.uniforms.uWAmp }); stalls = { mesh: m, was: m.material, mat }; m.material = mat.material; } });
+    ctx.scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (!stalls && m.isMesh && m.name === 'sunreedb:solid' && m.geometry.attributes.aMove) { const mat = clothMaterial(THREE.FrontSide, 0.88); mat.uniforms = Object.assign(mat.uniforms, { uWT: mine.uniforms.uWT, uWAmp: mine.uniforms.uWAmp }); stalls = { mesh: m, was: m.material, mat }; m.material = mat.material; } });
     triangles += geo.attributes.position.count / 3;
     const places = reedPlaces();
     reeds = assemble({ placements: places.map((p) => ({ ...p })), tier: ctx.tier, reducedMotion: still, seed: 21, kind: 'sunreed-reeds', geometry: reedGeometry(tier === 'low'), amp: 0.3, push: 0, reach: 0 });
