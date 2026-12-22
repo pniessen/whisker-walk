@@ -2287,3 +2287,36 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// ---- the first view (the kit's ferns and grass on the arrival lawn; src/world/junglefirstview.js) -------------------------------------------------
+describe('Jungle beauty: the first view', () => {
+  const T = { high: { name: 'high', shadows: true }, low: { name: 'low', rung: 3, shadows: true }, lite: { name: 'low', rung: 5, shadows: false } };
+  const mk = async (/** @type {'high' | 'low' | 'lite'} */ tier, reducedMotion = false) => {
+    const { createFirstView } = await import('../src/world/junglefirstview.js'); const scene = new __s0.Scene();
+    const v = createFirstView({ scene, tier: T[tier], reducedMotion }); await new Promise((r) => setTimeout(r, 400)); return { v, scene };
+  };
+  it('the same plan every time, inside the arrival lawn, off the paths, the flagstones, the ring, the signpost, the pool and every collider', async () => {
+    const F = await import('../src/world/junglefirstview.js'); const P = await import('../src/world/jungleplan.js');
+    const a = F.firstViewPlan(); expect(a).toEqual(F.firstViewPlan()); expect(a.length).toBe(F.FV_CAPS.ferns + F.FV_CAPS.grass);
+    for (const p of a) {
+      expect(F.fvClear(p.x, p.z)).toBe(true); expect(Math.hypot(p.x - 0, p.z - 30)).toBeLessThan(8); expect(p.y).toBeCloseTo(P.jungleY(p.x, p.z), 6);
+      for (const c of P.jungleColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan((c.r ?? 0.5) + 0.5);
+      expect(Math.hypot(p.x - P.JUNGLE_SPAWN.x, p.z - P.JUNGLE_SPAWN.z)).toBeGreaterThan(2.4);
+    }
+  });
+  it('draws at most 1,500 triangles in two draws on high, about half on low, nothing on lite', async () => {
+    const { FV_MAX_TRIANGLES } = await import('../src/world/junglefirstview.js'); const sum = (/** @type {any} */ v) => v.parts.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + p.stats.count * p.stats.trianglesEach, 0);
+    const h = await mk('high'); expect(h.v.parts).toHaveLength(2); expect(sum(h.v)).toBeLessThanOrEqual(FV_MAX_TRIANGLES); expect(h.v.parts.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + p.stats.draws, 0)).toBeLessThanOrEqual(2); expect(h.scene.children.length).toBe(2);
+    const l = await mk('low'); expect(sum(l.v)).toBeLessThan(sum(h.v) * 0.75); const t = await mk('lite'); expect(sum(t.v)).toBe(0);
+    for (const x of [h, l, t]) x.v.dispose();
+  });
+  it('casts no shadow, holds still under reduced motion, and cleans up after itself', async () => {
+    const h = await mk('high', true); h.scene.traverse((o) => { expect(o.castShadow).toBe(false); });
+    const before = JSON.stringify(h.scene.children.map((c) => c.children.map((m) => /** @type {any} */ (m).matrixWorld?.elements)));
+    h.v.update(0.1, 50, { x: 1, z: 30 }); h.v.update(0.1, 90, { x: -1, z: 30 }); expect(JSON.stringify(h.scene.children.map((c) => c.children.map((m) => /** @type {any} */ (m).matrixWorld?.elements)))).toBe(before);
+    h.v.dispose(); expect(h.scene.children.length).toBe(0);
+  });
+  it('is its own small file: no clock, no random number, no collider, no light, no word', () => {
+    const src = __s19.readFileSync('src/world/junglefirstview.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|collider:|PointLight|SpotLight|DirectionalLight|new THREE\.Mesh/);
+  });
+});
