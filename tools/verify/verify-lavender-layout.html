@@ -22,6 +22,8 @@
   const scene = new THREE.Scene();
   const area = build(scene, {});
   scene.environment = env;
+  const life = new URLSearchParams(location.search).has('life') ? area.life({ scene, reducedMotion: new URLSearchParams(location.search).get('life') === 'still' }) : null; // ?life=1 (or still): the valley's life and far view too
+  if (life) for (let i = 0; i < 30; i++) life.update(1 / 30, i / 30, undefined);
   const sun = createSun();
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);

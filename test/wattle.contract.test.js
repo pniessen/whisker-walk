@@ -203,6 +203,66 @@ describe('Wattle Creek: the life (slice 2)', () => {
   });
 });
 
+// ---- beauty pass: birds and insects (the nature kit; src/world/wattlebirds.js) ---------------------------------------------------------------------------------------------------------
+describe('Wattle Creek: beauty pass, birds and insects', () => {
+  const Bd = /** @type {Promise<any>} */ (import('../src/world/wattlebirds.js'));
+  const solid = () => P.wattleColliders();
+  const flockOf = async (/** @type {any} */ ctx) => { const sc = new THREE.Scene(), f = (await Bd).createWattleBirds({ scene: sc, ...ctx }); return { sc, f }; };
+  const run = (/** @type {any} */ f, /** @type {number} */ n) => { for (let i = 0; i < n; i++) f.update(i * 0.1, { x: -38, z: 4 }); };
+  it('places the same birds every time, inside the place, off every path, collider and pool', async () => {
+    const m = await Bd;
+    const a = m.birdPlaces(), b = m.birdPlaces();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBe(4); // a magpie and three galahs
+    for (const p of a) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(solid().every((/** @type {any} */ c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r + 0.5)).toBe(true);
+      expect(P.zoneAt(p.x, p.z)).not.toBe('rock');
+    }
+  });
+  it('keeps the insects at the shrubs, above the ground, and counts capped', async () => {
+    const { insects, sites } = (await Bd).insectPlaces();
+    expect(insects.length).toBeLessThanOrEqual(3);
+    const shrubs = P.shrubs();
+    for (const s of sites) { expect(shrubs.some((h) => Math.hypot(h.x - s[0], h.z - s[2]) < 0.1)).toBe(true); expect(s[1]).toBeGreaterThan(0.4); }
+  });
+  it('draws at most three meshes and 3,100 triangles on HIGH, about half on LOW, nothing on LITE', async () => {
+    const hi = await flockOf({ tier: { rung: 0 } }), lo = await flockOf({ tier: { rung: 3 } }), lite = await flockOf({ tier: { bare: true } });
+    const i = hi.f.info(), l = lo.f.info();
+    expect(i.drawCalls).toBeLessThanOrEqual(3);
+    expect(i.triangles).toBeLessThanOrEqual(3100);
+    expect(i.triangles).toBeGreaterThan(1500);
+    expect(l.triangles).toBeLessThanOrEqual(i.triangles / 2 + 10);
+    expect(lite.f.info()).toMatchObject({ triangles: 0, drawCalls: 0, birds: 0, insects: 0 });
+    for (const k of [hi, lo, lite]) k.f.dispose();
+  });
+  it('is the same every run, holds still under reduced motion, and the birds never leave the clear ground', async () => {
+    const snap = async (/** @type {boolean} */ reducedMotion) => { const { f } = await flockOf({ reducedMotion }); const first = JSON.stringify(f.positions()); run(f, 400); const out = { first, last: JSON.stringify(f.positions()), f }; return out; };
+    const a = await snap(false), b = await snap(false), still = await snap(true);
+    expect(a.last).toBe(b.last);
+    expect(still.last).toBe(still.first);
+    for (const p of /** @type {{ x: number, z: number }[]} */ (a.f.positions())) { expect(inside(p.x, p.z)).toBe(true); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.2); expect(P.inWater(p.x, p.z)).toBe(false); }
+    for (const k of [a, b, still]) k.f.dispose();
+  });
+  it('adds no light and no collider, and disposes cleanly, twice', async () => {
+    const { sc, f } = await flockOf({});
+    let lights = 0;
+    sc.traverse((/** @type {any} */ o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(area.colliders.length).toBe(P.wattleColliders().length); // the flock added none
+    expect(() => { f.dispose(); f.dispose(); f.update(0, undefined); }).not.toThrow();
+    expect(sc.children.length).toBe(0);
+  });
+  it('is part of the life, not of start-up, and uses no random number or clock', () => {
+    const src = readSource('src/world/wattlebirds.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/wattlelife.js')).toMatch(/createWattleBirds/);
+    expect(readSource('src/world/wattle.js')).not.toMatch(/wattlebirds/);
+  });
+});
+
 // ---- slice 3: the story (The Creek Runs, src/placestory/wattle/) -----------------------------------------------------------------------------------------------------------------------
 describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
   /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod, LifeMod;
@@ -394,6 +454,91 @@ describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
       expect(line, id).not.toMatch(/\b(dreaming|dreamtime|ceremony|sacred|snake|spider|crocodile|dingo|fire|danger|chase|lost|hurt|australia|uluru|aboriginal)\b/i);
     }
     for (const id of Object.keys(lines).filter((k) => k.includes('.prompt.'))) expect(lines[id]).toMatch(/^E — /);
+  });
+});
+
+describe('Wattle Creek: the big plants (beauty pass)', () => {
+  const tris = (/** @type {any} */ m) => (m ? m.geometry.index.count / 3 : 0);
+  const gumsOf = (/** @type {import('three').Scene} */ sc) => /** @type {any} */ (sc.children.find((o) => o.name === 'wattle-gums'));
+  it('draws the sixteen gums as ONE merged mesh (and no simple gum beside it), the same every build', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    const m = gumsOf(scene);
+    expect(m, 'the gums mesh').toBeTruthy();
+    expect(scene.children.filter((o) => o.name === 'wattle-gums')).toHaveLength(1);
+    expect(tris(m)).toBeGreaterThan(5000); // (round two thinned the far trees to fit the world's 40,000 triangles)
+    const again = W.makeGums(1);
+    expect(again.geometry.attributes.position.array).toEqual(m.geometry.attributes.position.array);
+    expect(again.geometry.attributes.color.array).toEqual(m.geometry.attributes.color.array);
+  });
+  it('adds at most 5,000 triangles net over the simple gums it replaces, and LOW adds at most half of that', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    const { createKit, hollowMaterials } = await import('../src/world/hollowkit.js');
+    const { drawOldGums } = await import('../src/world/wattleparts.js');
+    const base = createKit('t');
+    drawOldGums({ put: (/** @type {string} */ _p, /** @type {any} */ mat, /** @type {any} */ geo) => base.put('solid', mat, geo), meshes: () => base.meshes() }, hollowMaterials());
+    const old = base.meshes().reduce((n, mesh) => n + mesh.geometry.attributes.position.count / 3, 0);
+    const high = tris(W.makeGums(1)), low = tris(W.makeGums(0.5));
+    expect(high - old).toBeLessThanOrEqual(5000);
+    expect(low - old).toBeLessThanOrEqual((high - old) / 2);
+    expect(W.makeGums(0)).toBeNull();
+  });
+  it('keeps every vertex of every gum inside the place and off the paths (a crown may overhang one, a trunk never stands on one)', async () => {
+    const m = gumsOf(scene);
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(inside(p.getX(i) - Math.sign(p.getX(i)) * 3, p.getZ(i) - Math.sign(p.getZ(i)) * 3) || (Math.abs(p.getX(i)) < B.maxX + 3 && Math.abs(p.getZ(i)) < B.maxZ + 3), 'inside the bounds (a crown may overhang the rim by 3 m)').toBe(true);
+      expect(p.getY(i)).toBeGreaterThan(-0.7); // (a foot sunk into the ground, never hanging)
+    }
+    for (const t of [...P.ghostGums(), ...P.groveGums()]) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0);
+  });
+  it('every ghost gum trunk rises ring by ring (no fold back into a stump)', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    for (const t of P.ghostGums()) {
+      const ys = W.ghostRingHeights(t.s);
+      for (let i = 1; i < ys.length; i++) expect(ys[i], `tree ${t.x}, ${t.z} ring ${i}`).toBeGreaterThan(ys[i - 1] + 0.05);
+    }
+  });
+  it('starts each koala limb on the trunk\'s own centre line (inside the bark, no blunt butt beside it), and thins far trees only', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    /** @type {[number, number, number][]} */ const tp = [[0, 0, 0], [1, 2, 0], [1, 4, 2]];
+    expect(W.trunkCentreAt(tp, 1)).toEqual([0.5, 1, 0]);
+    expect(W.trunkCentreAt(tp, 3)).toEqual([1, 3, 1]);
+    const near = P.groveGums().filter((t) => P.pathGap(t.x, t.z) <= 5).length;
+    expect(near, 'some grove gums stand close to a path and keep full detail').toBeGreaterThan(0);
+  });
+  it('keeps each trunk inside its collider and puts a limb through every koala fork', async () => {
+    const m = gumsOf(scene);
+    const p = m.geometry.attributes.position;
+    const all = [...P.ghostGums(), ...P.groveGums()];
+    for (const t of all) {
+      let widest = 0;
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z); if (p.getY(i) < 1 && d < 1.2 * t.s && all.every((o) => o === t || Math.hypot(p.getX(i) - o.x, p.getZ(i) - o.z) > d)) widest = Math.max(widest, d); } // (the trunk's own foot: a neighbour's is further than that)
+      const collider = P.ghostGums().includes(t) ? 0.6 * t.s : 0.8 * t.s;
+      expect(widest, `tree ${t.x}, ${t.z}`).toBeLessThanOrEqual(collider + 0.3);
+    }
+    const { koalaFork } = await import('../src/world/wattlelifepose.js');
+    for (let i = 0; i < 4; i++) {
+      const f = koalaFork(i);
+      let near = Infinity;
+      for (let k = 0; k < p.count; k++) near = Math.min(near, Math.hypot(p.getX(k) - f.x, p.getY(k) - (f.y - 0.14), p.getZ(k) - f.z));
+      expect(near, `koala ${i} sits on wood`).toBeLessThan(0.3);
+    }
+  });
+  it('thins with the tier: LOW redraws it smaller, LITE puts the simple gums back; reduced motion changes nothing (it is still)', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    const sc = new THREE.Scene();
+    W.draw(sc);
+    const high = tris(gumsOf(sc));
+    W.thin(sc, { name: 'low' });
+    expect(tris(gumsOf(sc))).toBeLessThan(high);
+    expect(sc.children.filter((o) => o.name === 'wattle-gums')).toHaveLength(1);
+    W.thin(sc, { name: 'lite', bare: true });
+    expect(gumsOf(sc)).toBeUndefined();
+    expect(sc.children.some((o) => o.name === 'wattle-oldgums:solid')).toBe(true);
+    const sc2 = new THREE.Scene();
+    W.draw(sc2);
+    W.thin(sc2, { name: 'high' });
+    expect(tris(gumsOf(sc2))).toBe(high);
   });
 });
 

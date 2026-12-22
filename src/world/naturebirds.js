@@ -10,7 +10,7 @@
 //
 // Placement: x, z; y is the height of the ground there (a soarer: how high it flies); yaw; scale (all optional). `ground(x, z)` follows a slope, `water` is the
 // level a duck floats on, `ok(x, z)` says where a bird may land (otherwise it will not fly out of a pen). Same seed, same flock; clock-driven from the walk's own
-// time `t`; the pose at t 0 is the held frame under reduced motion; LOW draws half, picked kind by kind (lowPick), LITE none. A group of
+// time `t`; the pose at t 0 is the held frame under reduced motion; LOW draws every other one (the first, the third, ...), LITE none. A group of
 // three or more draws the first of each kind with the full body and the rest with the lean one. No Math.random, no Date.now, no allocation per frame.
 // =============================================================================
 import { BufferGeometry, BufferAttribute, DynamicDrawUsage, Mesh, Group, Matrix4, Quaternion, Euler, Vector3, Color, DoubleSide } from 'three';
@@ -22,7 +22,7 @@ import { newBird, stepBirds } from './naturebirdmove.js';
 /** @typedef {import('./naturebirdshape.js').Look} Look */
 /** @typedef {{ kind?: string, x: number, z: number, y?: number, yaw?: number, scale?: number, look?: Look }} BirdPlace */
 /** @typedef {'high' | 'low' | 'lite'} Tier */
-/** @typedef {{ birds: BirdPlace[], seed?: number, quality?: Tier, reducedMotion?: boolean, ground?: ((x: number, z: number) => number) | null, water?: number | null, ok?: ((x: number, z: number) => boolean) | null, look?: Look, name?: string }} BirdOptions */
+/** @typedef {{ birds: BirdPlace[], seed?: number, quality?: Tier, reducedMotion?: boolean, ground?: ((x: number, z: number) => number) | null, water?: number | null, ok?: ((x: number, z: number) => boolean) | null, look?: Look, name?: string, lean?: boolean }} BirdOptions */
 
 /** How many birds each tier draws at most. */
 export const BIRD_CAPS = Object.freeze({ high: 16, low: 8, lite: 0 });
@@ -58,21 +58,6 @@ function flatten(/** @type {ReturnType<typeof birdPieces>} */ tpl) {
 /** A kind as the eye sees it: the kind and its look (a chough and a crow are two kinds). */
 const kindKey = (/** @type {BirdPlace} */ p, /** @type {Look} */ look) => `${p.kind ?? 'songbird'}|${JSON.stringify({ ...look, ...p.look })}`;
 
-/** LOW: half the group (rounded up: a group of one keeps its one), chosen kind by kind (the first of every kind, then the second, ...; each kind at most half
- *  of its own, rounded up), so no kind goes missing while there is room; in placement order. (Every world's contract holds LOW to half: a kind can still go
- *  missing when there are more kinds than half the group, e.g. one duck and one heron keep one.) */
-export function lowPick(/** @type {BirdPlace[]} */ all, /** @type {Look} */ look = {}) {
-  /** @type {Map<string, number[]>} */
-  const kinds = new Map();
-  all.forEach((p, i) => { const k = kindKey(p, look), at = kinds.get(k); if (at) at.push(i); else kinds.set(k, [i]); });
-  const keep = new Set(), budget = Math.ceil(all.length / 2);
-  for (let r = 0; keep.size < budget; r++) {
-    let any = false;
-    for (const at of kinds.values()) if (r < Math.ceil(at.length / 2) && keep.size < budget) { keep.add(at[r * 2 < at.length ? r * 2 : r]); any = true; }
-    if (!any) break;
-  }
-  return all.filter((_, i) => keep.has(i));
-}
 
 /** Which birds get the full body: all of a group of one or two; in a group of three or more, the first of each kind (the rest wear the lean body, the same bird from 3 m). */
 export function fullBodies(/** @type {BirdPlace[]} */ places, /** @type {Look} */ look = {}) {
@@ -85,21 +70,21 @@ export function fullBodies(/** @type {BirdPlace[]} */ places, /** @type {Look} *
  * @param {BirdOptions} options
  */
 export function makeBirds(options) {
-  const { seed = 1, quality = 'high', reducedMotion = false, ground = null, water = null, ok = null, look = {}, name = 'natureBirds' } = options;
+  const { seed = 1, quality = 'high', reducedMotion = false, ground = null, water = null, ok = null, look = {}, name = 'natureBirds', lean = false } = options;
   const all = options.birds ?? [];
-  const wanted = quality === 'lite' ? [] : quality === 'low' ? lowPick(all, look) : all;
+  const wanted = quality === 'lite' ? [] : quality === 'low' ? all.filter((_, i) => i % 2 === 0) : all;
   const places = wanted.slice(0, BIRD_CAPS[quality] ?? 0);
   const object = new Group();
   object.name = name;
   if (!places.length) return { object, update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }), birds: /** @type {import('./naturebirdmove.js').Bird[]} */ ([]) };
-  return withLocalUuids(`nature-birds-${name}-${seed}`, () => build(places, { seed, quality, reducedMotion, ground, water, ok, look, name }, object));
+  return withLocalUuids(`nature-birds-${name}-${seed}`, () => build(places, { seed, quality, reducedMotion, ground, water, ok, look, name, lean }, object));
 }
 
-function build(/** @type {BirdPlace[]} */ places, /** @type {{ seed: number, quality: Tier, reducedMotion: boolean, ground: ((x: number, z: number) => number) | null, water: number | null, ok: ((x: number, z: number) => boolean) | null, look: Look, name: string }} */ o, /** @type {Group} */ object) {
+function build(/** @type {BirdPlace[]} */ places, /** @type {{ seed: number, quality: Tier, lean?: boolean, reducedMotion: boolean, ground: ((x: number, z: number) => number) | null, water: number | null, ok: ((x: number, z: number) => boolean) | null, look: Look, name: string }} */ o, /** @type {Group} */ object) {
   const full = fullBodies(places, o.look);
   const cache = new Map();
   const birds = places.map((p, i) => {
-    const kind = p.kind ?? 'songbird', lk = { ...o.look, ...p.look }, low = o.quality === 'low' || !full[i];
+    const kind = p.kind ?? 'songbird', lk = { ...o.look, ...p.look }, low = o.quality === 'low' || !!o.lean || !full[i]; // (lean: the LOW body at any tier, for a world whose triangle cap is tight)
     const sp = birdSpec(kind, lk), key = `${kind}|${JSON.stringify(lk)}|${low}`;
     if (!cache.has(key)) cache.set(key, flatten(birdPieces(sp, { low })));
     return { s: newBird(sp, p, o.seed, i, o.reducedMotion), f: cache.get(key), sc: p.scale ?? 1, off: 0, at: 0 };

@@ -172,6 +172,14 @@ export function stones() {
   return out;
 }
 
+/** Where the big plants beside a rock root: in the sand BESIDE it (its drawn radius + 0.5 m from its middle; the rim's go outward), the three stones nearest a path, then the bowl's two biggest far rim rocks; each a 0.4 m collider of its own. */
+export function plantFeet() {
+  const at = (/** @type {{ x: number, z: number }} */ c, /** @type {number} */ rock, /** @type {number} */ a) => freeze({ x: round2(c.x + Math.cos(a) * (rock + 0.5)), z: round2(c.z + Math.sin(a) * (rock + 0.5)), r: 0.4 });
+  const near = stones().sort((a, b) => pathGap(a.x, a.z) - pathGap(b.x, b.z)).slice(0, 3).map((s) => at(s, 0.56 * s.s, Math.sin(s.x * 12.9 + s.z * 78.2) * 3.1));
+  const rim = bowlRim().filter((r) => r.z < BOWL.z - 3).sort((a, b) => b.r - a.r).slice(0, 2).map((r) => at(r, r.r, Math.atan2(r.z - BOWL.z, r.x - BOWL.x)));
+  return [...near, ...rim];
+}
+
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The fins (as chains of circles along each ridge), Balanced Rock, the freestanding arch's leg, the frame stone, the Double Arch's legs, the cairn ring of the landing shelf, the Long Span's two feet, the bowl's rim rocks, the crust cairns (each a small stack, the gaps between stay open) and the stones as { x, z, r } circles; the Long Span's span (she walks under it), the crust patches (flat), the potholes (drawn dishes) and the paths are not solid, so these are the only solid structures; nothing solid stands on a path. */
 export function archesColliders() {
@@ -191,6 +199,7 @@ export function archesColliders() {
   for (const f of LONG_SPAN_FEET) out.push({ x: f.x, z: f.z, r: f.r }); // the Long Span's feet (she walks under the arch, never through a foot)
   for (const r of bowlRim()) out.push({ x: r.x, z: r.z, r: round2(r.r * 0.85) }); // the bowl's rim rocks
   for (const g of crustGardens()) for (const c of g.ring) out.push({ x: c.x, z: c.z, r: round2((c.s + 0.12) * 0.85) }); // the cairns (each a small solid stack; the gaps between them stay open)
+  for (const f of plantFeet()) out.push({ x: f.x, z: f.z, r: f.r }); // the trunks of the big plants that stand beside a rock
   return out;
 }
 
