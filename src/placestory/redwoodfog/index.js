@@ -25,7 +25,7 @@ export const running = { now: /** @type {ReturnType<typeof start> | null} */ (nu
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const GOLD = new THREE.Color(0xf6d890);
 const FADE_S = 4; // seconds the fog takes to turn golden, and again to come back
-const CAM_CLEAR = 3; // metres the drawn jay keeps from the walk's camera (it filled a corner of the view when the camera swung past it)
+const CAM_CLEAR = 6; // metres the drawn jay keeps from the walk's camera (it filled a corner of the view when the camera swung past it)
 
 /** @param {StoryHost} host */
 export function start(host) {

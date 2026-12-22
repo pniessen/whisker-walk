@@ -146,8 +146,9 @@ function drawHollowLog(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @typ
 function drawWalkLog(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {(typeof P.LOGS)[number]} */ l) {
   const [ax, az] = l.from, [bx, bz] = l.to, total = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax), cx = (ax + bx) / 2, cz = (az + bz) / 2;
   kit.put('logs', M.paint, K.paint(K.place(new THREE.CylinderGeometry(l.r, l.r * 1.04, total, 10, 1, true), cx, P.LOG_TOP - l.r, cz, { roll: Math.PI / 2, yaw }), L.trunk, hash01(cx, cz, 15) * 2 - 1));
-  kit.put('logs', M.paint, K.paint(K.place(new THREE.BoxGeometry(total, 0.4, 1.4), cx, P.LOG_TOP - 0.2, cz, { yaw }), L.moss, -0.5)); // the mossy back she walks on
+  kit.put('logs', M.paint, K.paint(K.place(new THREE.BoxGeometry(total, 0.4, 1.4), cx, P.LOG_TOP - 0.2, cz, { yaw }), 0x6e4630, 0.3)); // the worn bark back she walks on
   const dx = (bx - ax) / total, dz = (bz - az) / total;
+  for (let t = 0.8; t < total - 0.5; t += 2.3) kit.put('logs', M.paint, K.paint(K.blob(ax + dx * t, P.LOG_TOP - 0.02, az + dz * t, 0.55, 90 + t, { detail: 0, squash: 0.18 }), L.moss, -0.6)); // (moss in patches, not a green plank)
   for (const [ex, ez, face] of [[ax, az, Math.atan2(-dx, -dz)], [bx, bz, Math.atan2(dx, dz)]]) kit.put('logs', M.paint, K.paint(K.place(new THREE.CircleGeometry(l.r, 10), ex, P.LOG_TOP - l.r, ez, { yaw: face }), L.heart, 0));
   for (let t = 1.5; t < total - 1; t += 1.9) { // branch stubs along the north edge: the rail at the drop-off
     const x = ax + dx * t + dz * 0.62, z = az + dz * t - dx * 0.62;

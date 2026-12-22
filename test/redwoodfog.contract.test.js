@@ -438,14 +438,14 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
       expect(c, JSON.stringify(n)).toMatchObject({ goal: expect.any(Object), caller: expect.any(Object), cueText: expect.any(String) });
     }
   });
-  it('draws the jay clear of the camera (3 m or more), without moving where it waits in the story', () => {
+  it('draws the jay clear of the camera (6 m or more), without moving where it waits in the story', () => {
     const camera = { position: new THREE.Vector3() };
     const rig = storyRig({ camera });
     const spot = { ...rig.story.state.jay };
     camera.position.set(spot.x + 0.4, 2, spot.z - 0.3); // the follow camera swings right past the bird
     rig.frame();
     const jay = rig.sc.children.find((c) => c.name === 'redwoodfog-story:jay');
-    expect(Math.hypot(jay.position.x - camera.position.x, jay.position.z - camera.position.z)).toBeGreaterThanOrEqual(2.99);
+    expect(Math.hypot(jay.position.x - camera.position.x, jay.position.z - camera.position.z)).toBeGreaterThanOrEqual(5.99);
     expect(rig.story.state.jay).toMatchObject({ x: spot.x, z: spot.z });
     camera.position.set(spot.x + 20, 2, spot.z); rig.frame(); // far off: drawn at its own spot
     expect(jay.position.x).toBeCloseTo(spot.x, 5);
