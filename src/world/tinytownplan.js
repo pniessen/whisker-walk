@@ -14,7 +14,7 @@
 //          TOWN station (0,-14) with its cluster of painted houses
 //   DEPOT (-24,6)  [the felt spine runs east]  ~~~ THE HILL (0,-1.5): the short-way tunnel ~~~  FOREST HALT (24,6)
 //   the toy forest (x 10..30): cone-on-a-stick trees, a felt path, a hollow log
-//   THE POND (8..20, 9..15) with its plank bridge   MILL HILL (17.4,9.9): its windmill
+//   THE POND (8..20, 9..15) with its plank bridge   MILL HILL (26,16.5): its windmill (south-east, clear of the pond)
 //          LAKESIDE station (0,14)      SPAWN at the Depot, on the spine
 //   z=22  . . . rim . . .
 // =============================================================================
@@ -32,17 +32,19 @@ const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 export const RIM = freeze({ h: 1.6, note: 'a wooden rim wall with a toy picket on top: the builder draws it as the bounds; a test checks it is above the leap reach' });
 export const LOOP = freeze({ cx: 0, cz: -0.5, ew: 12, ns: 7, note: 'the train loop: an ellipse 24 m east-west x 14 m north-south (about 121 m round, Ramanujan); gauge 0.9 m; the track is decoration, never a wall or a collider' });
 export const STATIONS = freeze(/** @type {{ id: string, x: number, z: number, w: number, d: number, deckY: number, hall: { x: number, z: number, r: number } }[]} */ ([
-  freeze({ id: 'depot', x: -24, z: 6, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: -24, z: 8.6, r: 1.7 }) }), // the Depot, west (the wind-up engine lives here: a later slice)
-  freeze({ id: 'town', x: 0, z: -14, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: 0, z: -16.6, r: 1.7 }) }), // the Town station, north (its flat roof at 3.1 m is the photo spot, reached by toy steps)
-  freeze({ id: 'forest', x: 24, z: 6, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: 24, z: 8.6, r: 1.7 }) }), // the Forest Halt, east
-  freeze({ id: 'lakeside', x: 0, z: 14, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: 0, z: 16.6, r: 1.7 }) }), // the Lakeside station, south
+  freeze({ id: 'depot', x: -24, z: 6, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: -24, z: 9, r: 1.7 }) }), // the Depot, west (the wind-up engine lives here: a later slice)
+  freeze({ id: 'town', x: 0, z: -14, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: 0, z: -16.8, r: 1.7 }) }), // the Town station, north (its flat roof at 3.1 m is the photo spot, reached by toy steps)
+  freeze({ id: 'forest', x: 24, z: 6, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: 24, z: 9, r: 1.7 }) }), // the Forest Halt, east
+  freeze({ id: 'lakeside', x: 0, z: 14, w: 6, d: 3, deckY: 0.5, hall: freeze({ x: 0, z: 16.8, r: 1.7 }) }), // the Lakeside station, south
 ]));
 export const POINTS = freeze({ j1: freeze({ x: -20.8, z: -7 }), j2: freeze({ x: 20.8, z: -7 }), note: 'the two points: J1 splits the line (the long way via Town, the short way via the Hill tunnel chord of about 41.6 m between J1 and J2); the lever and the two polylines are a later slice' });
-export const HILL = freeze({ x: 0, z: -1.5, w: 14, h: 2.9, note: 'the Hill on the short way, with its tunnel arch under the chord; no collider here: the builder draws the mound open at both mouths' });
-export const MILL_HILL = freeze({ x: 17.4, z: 9.9, w: 10, note: 'the Mill Hill on the loop, with its 10 m tunnel' });
-export const WINDMILL = freeze({ x: 17.4, z: 9.9, r: 0.5 }); // the toy windmill on Mill Hill (its turning sails are a later slice)
+export const HILL = freeze({ x: 0, z: -1.5, w: 14, d: 9, h: 2.9, tunnelHalfW: 1.5, tunnelH: 2.1, note: 'the Hill, with its tunnel (north-south, carrying the spur path) open at both mouths; the mound either side of the tunnel is solid (hillColliders)' });
+export const MILL_HILL = freeze({ x: 26, z: 16.5, w: 10, note: 'the Mill Hill, 10 m wide, with its tunnel mouths drawn (solid: the cat walks round it); moved from (17.4, 9.9), which stood in the pond' });
+export const WINDMILL = freeze({ x: MILL_HILL.x, z: MILL_HILL.z, r: 0.5 }); // the toy windmill on Mill Hill (its turning sails are a later slice)
+/** How far (x, z) is from the train loop's line (the ellipse, by its radial share: close enough for keeping trees off the rails). */
+export const loopGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(Math.hypot((x - LOOP.cx) / LOOP.ew, (z - LOOP.cz) / LOOP.ns) - 1) * Math.min(LOOP.ew, LOOP.ns);
 export const POND = freeze({ minX: 8, maxX: 20, minZ: 9, maxZ: 15 }); // the pond south of the hill, about 12 m wide as the spec gives it
-export const BRIDGE = freeze({ minX: 13, maxX: 15, minZ: 9, maxZ: 13 }); // the plank bridge across the pond's west end, part of the spur path to the south-east corner
+export const BRIDGE = freeze({ minX: 13, maxX: 15, minZ: 8.4, maxZ: 15.6 }); // the plank bridge across the pond's west end (bank to bank: it was 9..13, which ended in the water), part of the spur path to the south
 export const LOG = freeze({ x: 22, z: -5 }); // the hollow log in the toy forest
 export const LAMP = freeze({ x: 20, z: -20, note: 'the ceiling lamp: one emissive disc far above the table north-east, the sun; the sky is the room ceiling, the horizon the table edge' });
 
@@ -74,7 +76,7 @@ export const PATHS = freeze([
   group(2.5, [[-24, 6, 24, 6]]), // the felt spine: Depot to Forest Halt, north of the Hill
   group(2, [[0, 6, 0, -14]]), // the spur from the spine up to the Town station
   group(2, [[0, 6, 0, 14]]), // the spur down to the Lakeside station
-  group(2, [[14, 6, 14, 12.6]]), // the spur that crosses the pond on the plank bridge, down to the south-east corner
+  group(2, [[14, 6, 14, 17]]), // the spur that crosses the pond on the plank bridge and goes on to the south bank
   group(1.5, [[24, 6, 26, 2], [26, 2, 24, -2], [24, -2, 16, 0], [16, 0, 10, 2], [10, 2, 6, 6]]), // the felt path through the toy forest, back to the spine
 ]);
 
@@ -96,7 +98,7 @@ export const onPath = (/** @type {number} */ x, /** @type {number} */ z) => path
 
 // ---- the seeded scatters: the fourteen painted houses and the forest's cone-on-a-stick trees ------------------------------------------
 const HOUSE_SPOTS = freeze(/** @type {[number, number][]} */ ([
-  [-9, -19], [-13, -16], [-15, -11], [-12, -5], [-26, -6], // the north and north-west cluster
+  [-8, -20.2], [-12.5, -13.5], [-15, -11], [-12, -5], [-26, -6], // the north and north-west cluster
   [5, -19], [9, -16], [12, -12], [13, -6], [26, -12], // the north-east cluster
   [6, 18], [16, 19], [-8, 18], [-26, 12], // the south, clear of the pond and the stations
 ]));
@@ -122,7 +124,7 @@ export function housesScatter() {
 /** Where a forest tree may stand: in the east third of the table, clear of the paths and the pond. */
 function treeRoom(/** @type {number} */ x, /** @type {number} */ z) {
   if (x < 10 || x > 30 || z < -8 || z > 10) return false;
-  if (pathGap(x, z) < 1.2) return false;
+  if (pathGap(x, z) < 1.2 || loopGap(x, z) < 1) return false;
   if (x > POND.minX - 1.5 && x < POND.maxX + 1.5 && z > POND.minZ - 1.5 && z < POND.maxZ + 1.5) return false;
   return true;
 }
@@ -142,14 +144,26 @@ export function forestTrees() {
   return out;
 }
 
+/** Circles over the two solid sides of the Hill (the tunnel between them stays open) and over the whole of Mill Hill: the mounds are drawn, so they are walls. */
+export function hillColliders() {
+  /** @type {{ x: number, z: number, r: number }[]} */
+  const out = [];
+  for (const side of [-1, 1]) for (const dx of [3.1, 5.9]) for (const dz of [-3.6, -1.8, 0, 1.8, 3.6]) out.push({ x: round2(HILL.x + side * dx), z: round2(HILL.z + dz), r: 1.4 });
+  for (const dx of [-3.4, 0, 3.4]) for (const dz of [-2, 0, 2]) out.push({ x: round2(MILL_HILL.x + dx), z: round2(MILL_HILL.z + dz), r: 2.1 });
+  return out;
+}
+export const TREE_COLLIDER_R = 0.25; // the stick of a cone-on-a-stick tree (the cone is above the cat's head)
+
 // ---- everything solid ---------------------------------------------------------------------------------------------------------------
-/** The fourteen house bases, the four station halls, the hollow log and the windmill's post, as { x, z, r } circles (the walk's colliders). The track is decoration (no colliders); the rim is drawn at the bounds; the pond is water (the plank bridge is a path over it). */
+/** The fourteen house bases, the four station halls, the hollow log, the windmill's post, the two hills' bodies and the sixty trees' sticks, as { x, z, r } circles (the walk's colliders). The track is decoration (no colliders); the rim is drawn at the bounds; the pond is water (the plank bridge is a path over it). */
 export function tinytownColliders() {
   return [
     ...housesScatter().map((h) => ({ x: h.x, z: h.z, r: 1.3 })), // each house is 2.2 x 1.7 m at the base
     ...STATIONS.map((s) => ({ x: s.hall.x, z: s.hall.z, r: s.hall.r })),
     { x: LOG.x, z: LOG.z, r: 0.7 },
     { x: WINDMILL.x, z: WINDMILL.z, r: WINDMILL.r },
+    ...hillColliders(),
+    ...forestTrees().map((t) => ({ x: t.x, z: t.z, r: TREE_COLLIDER_R })),
   ];
 }
 
@@ -166,8 +180,8 @@ export const TINYTOWN_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [24, 6], // the Forest Halt
   [0, 14], // the Lakeside station
   [14, 11], // the plank bridge over the pond
-  [17.4, 9.9], // the windmill on Mill Hill
-  [22, -5], // the hollow log
+  [19.8, 17.5], // the foot of Mill Hill by its tunnel mouth (the windmill stands on the solid hill, so the point is the grass beside it)
+  [22.65, -3.87], // beside the hollow log (the log's own middle is solid)
   [-20.8, -7], // the point J1, where the line splits
   [20.8, -7], // the point J2, where the line joins
 ].map(([x, z]) => freeze({ x, z }))));
