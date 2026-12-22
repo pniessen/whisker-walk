@@ -57,6 +57,7 @@ import { archesOn } from './archesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { landscapeOn } from './landscapeflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
@@ -335,11 +336,26 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
-export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+/** @type {typeof import('./landscapegates.js') | null} */
+let landscape = null;
+/** The landscape signposts are a lazy chunk (start-up must not grow): fetched once, and only when ?landscape=1. */
+export const loadLandscapeGates = () => import('./landscapegates.js').then((m) => { landscape = m; merged = null; return m; });
+if (landscapeOn()) loadLandscapeGates().catch(() => {});
+/** @type {Record<string, readonly ReturnType<typeof gatewayEnd>[]> | null} */
+let merged = null;
+/** The table the readers use: GATEWAY_ENDS itself, unless the switch is on and the chunk has loaded. */
+export function gateTable() {
+  /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */
+  const base = GATEWAY_ENDS;
+  if (!landscapeOn() || !landscape) return base;
+  return merged ?? (merged = landscape.mergeLandscape(base, (r) => end(r)));
+}
+
+export function endsFor(/** @type {unknown} */ areaId, table = gateTable()) {
   return typeof areaId === 'string' && own(table, areaId) ? table[areaId] : [];
 }
 
-export function endById(/** @type {string} */ id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endById(/** @type {string} */ id, table = gateTable()) {
   for (const areaId of Object.keys(table)) {
     for (const e of table[areaId]) if (e.id === id) return { areaId, end: e };
   }
@@ -347,14 +363,14 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 }
 
 /** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
-export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = gateTable()) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
   return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (hillpathOn() || (areas[e.to].flag !== 'hillpath' && areaId !== 'hillpath')) && (lavenderOn() || (areas[e.to].flag !== 'lavender' && areaId !== 'lavender')) && (railwayhaltOn() || (areas[e.to].flag !== 'railwayhalt' && areaId !== 'railwayhalt')) && (piratecoveOn() || (areas[e.to].flag !== 'piratecove' && areaId !== 'piratecove')) && (kettleOn() || (areas[e.to].flag !== 'kettle' && areaId !== 'kettle')) && (kettlequayOn() || (areas[e.to].flag !== 'kettlequay' && areaId !== 'kettlequay')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
 }
 
-export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
+export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = gateTable() } = /** @type {{ reach?: number, table?: ReturnType<typeof gateTable> }} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = /** @type {ReturnType<typeof liveEndsFor>[number] | null} */ (null);
   let bestD = Infinity;
@@ -365,7 +381,7 @@ export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ 
   return best;
 }
 
-export function arrivalFor(/** @type {string} */ viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function arrivalFor(/** @type {string} */ viaId, table = gateTable()) {
   const via = endById(viaId, table);
   if (!via) return null;
   const hit = endById(via.end.twin, table);
