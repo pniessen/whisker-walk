@@ -1,5 +1,5 @@
 // GRANITE VALLEY, THE FIRST VIEW (life stage): what a young reader sees in the first ten seconds, from the overlook's slab down the first ramp to the camp. Real mountain-meadow and granite-ledge plants:
-// tufts of bunchgrass (many bent blades, not a cone), lupine and paintbrush spikes of many tiny florets, mountain daisies, and bunchgrass tufts in the terrace's cracks. They grow in drifts beside the path
+// tufts of bunchgrass (many bent blades, not a cone), lupine and paintbrush spikes of many tiny florets and bunchgrass tufts in the terrace's cracks. They grow in drifts beside the path
 // and round the terrace's rim, never on the walk, the ramp, a collider or the water. One merged mesh (one draw call), seeded by hash01 of the place only, no light, no collider, no clock.
 // HIGH draws all, LOW every other piece, LITE none (the place's own flowers and tufts are still there). Nothing moves, so reduced motion holds the same picture.
 import * as THREE from 'three';
@@ -24,7 +24,7 @@ function clear(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x:
   return true;
 }
 
-/** @typedef {{ kind: 'grass' | 'lupine' | 'brush' | 'daisy', x: number, z: number, s: number, tone: number }} Piece */
+/** @typedef {{ kind: 'grass' | 'lupine' | 'brush', x: number, z: number, s: number, tone: number }} Piece */
 
 /** The pieces, seeded: drifts of meadow flowers either side of the first path, the open lawn under the terrace, and a rim of grass and moss round the slab. Same every call. */
 export function firstViewPlan() {
@@ -39,7 +39,7 @@ export function firstViewPlan() {
     for (let k = 0; k < 8; k++) {
       const i = d * 40 + k, a = hash01(i, 1, 301) * Math.PI * 2, r = 0.4 + hash01(i, 2, 302) * 2.6;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r * 0.8, u = hash01(i, 3, 303);
-      add(u < 0.44 ? 'grass' : u < 0.7 ? 'lupine' : u < 0.86 ? 'brush' : 'daisy', x, z, i);
+      if (u < 0.86) add(u < 0.44 ? 'grass' : u < 0.7 ? 'lupine' : 'brush', x, z, i);
     }
   });
   // the slab: bunchgrass and moss in the cracks at its rim, either side of the ramp's opening, and a few sprigs on the slab itself
@@ -48,11 +48,11 @@ export function firstViewPlan() {
     const x = O.x + Math.cos(a) * r, z = O.z + Math.sin(a) * r;
     if ((Math.abs(z - O.z) < 2.2 && x > O.x) || x < O.x - 3.2) continue; // the ramp's mouth stays open; the tunnel's end stays bare
     const u = hash01(k, 3, 313);
-    if (clear(x, z, cols, -9) && out.length < 125) out.push({ kind: u < 0.8 ? 'grass' : 'daisy', x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, s: 0.9 + hash01(k, 5, 315) * 0.5, tone: hash01(k, 6, 316) });
+    if (u < 0.8 && clear(x, z, cols, -9) && out.length < 125) out.push({ kind: 'grass', x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, s: 0.9 + hash01(k, 5, 315) * 0.5, tone: hash01(k, 6, 316) });
   }
   // bunchgrass in the slab's cracks, behind and beside her first steps (where the walk camera looks down on the stone), the ramp's mouth left open
   [[-50.6, 25.6, 0], [-49.5, 25.0, 1], [-48.3, 24.9, 0], [-51.6, 27.4, 1], [-50.8, 33.0, 0], [-49.4, 33.4, 1], [-48.2, 33.1, 0], [-51.7, 31.0, 1]].forEach(([x, z, daisy], k) => {
-    out.push({ kind: daisy ? 'daisy' : 'grass', x, z, s: 1.05 + hash01(k, 5, 317) * 0.4, tone: hash01(k, 6, 318) });
+    if (!daisy) out.push({ kind: 'grass', x, z, s: 1.05 + hash01(k, 5, 317) * 0.4, tone: hash01(k, 6, 318) });
   });
   return out;
 }
@@ -94,7 +94,7 @@ function grassClump(/** @type {ReturnType<typeof sink>} */ s, /** @type {Piece} 
 /** A spike of florets: a stem, a rosette of leaves, then tiers of three small flaps each, deepest in colour at the foot and lightest at the top (a lupine, or a paintbrush with red bracts). */
 function spike(/** @type {ReturnType<typeof sink>} */ s, /** @type {Piece} */ p, /** @type {number} */ y, /** @type {number} */ tiers, /** @type {number[]} */ cols, /** @type {number} */ height) {
   const H = height * p.s, lean = (p.tone - 0.5) * 0.14, ya = p.tone * 6.28;
-  blade(s, p.x, y, p.z, ya, H * 0.9, 0.03, H * lean * 1.4, 0x5d8a3c, 0x5d8a3c);
+  blade(s, p.x, y, p.z, ya, H * 1.12, 0.03, H * lean * 1.4, 0x5d8a3c, 0x5d8a3c);
   for (let l = 0; l < 2; l++) blade(s, p.x, y, p.z, ya + l * 3.14 + 0.5, 0.26 * p.s, 0.07, 0.2 * p.s, 0x4f8038, 0x6f9a45);
   for (let t = 0; t < tiers; t++) {
     const f = t / (tiers - 1), cy = y + H * (0.46 + 0.54 * f), cx = p.x + H * lean * (0.46 + 0.54 * f) * 1.4 * 0.5, rr = 0.075 * (1 - f * 0.6) * p.s * 1.1, col = cols[Math.min(cols.length - 1, Math.floor(f * cols.length))];
@@ -106,18 +106,6 @@ function spike(/** @type {ReturnType<typeof sink>} */ s, /** @type {Piece} */ p,
 }
 const cz = (/** @type {Piece} */ p, /** @type {number} */ dz, /** @type {number} */ rr) => p.z + dz * rr + dz * 0.02;
 
-/** A mountain daisy: a short stem and seven white-yellow petals round a yellow eye, held a little above the leaves. */
-function daisy(/** @type {ReturnType<typeof sink>} */ s, /** @type {Piece} */ p, /** @type {number} */ y) {
-  const h = 0.34 * p.s, ya = p.tone * 6.28, tx = p.x + Math.cos(ya) * 0.05, tz = p.z + Math.sin(ya) * 0.05;
-  blade(s, p.x, y, p.z, ya, h, 0.025, 0.06, 0x5d8a3c, 0x5d8a3c);
-  const white = p.tone < 0.6 ? 0xf6f1e4 : 0xf2d24a;
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2, a2 = ((k + 1) / 6) * Math.PI * 2, rp = 0.085 * p.s;
-    s.tri([tx, y + h, tz], [tx + Math.cos(a - 0.12) * rp, y + h + 0.03, tz + Math.sin(a - 0.12) * rp], [tx + Math.cos(a2 - 0.3) * rp * 0.7, y + h + 0.02, tz + Math.sin(a2 - 0.3) * rp * 0.7], white, 1.25, 1.15, 1.05);
-  }
-  s.tri([tx - 0.025, y + h + 0.012, tz - 0.01], [tx + 0.025, y + h + 0.012, tz - 0.01], [tx, y + h + 0.012, tz + 0.03], 0xe0a420, 1, 1, 1);
-}
-
 const LUPINE = [0x6d58bf, 0x8a72d4, 0xb0a0e6], BRUSH = [0x5d8a3c, 0xc0392b, 0xe0553a];
 /** The merged geometry for a setting ('high' | 'low' | 'lite'), standing on `gy`. LITE: null. LOW: every other piece. */
 export function firstViewGeometry(/** @type {'high' | 'low' | 'lite'} */ tier, /** @type {(x: number, z: number) => number} */ gy) {
@@ -127,8 +115,7 @@ export function firstViewGeometry(/** @type {'high' | 'low' | 'lite'} */ tier, /
     const y = gy(p.x, p.z) + 0.02;
     if (p.kind === 'grass') grassClump(s, p, y, 5);
     else if (p.kind === 'lupine') spike(s, p, y, 5, LUPINE, 0.8);
-    else if (p.kind === 'brush') spike(s, p, y, 4, BRUSH, 0.55);
-    else daisy(s, p, y);
+    else spike(s, p, y, 4, BRUSH, 0.55);
   };
   const tris = () => s.pos.length / 9;
   if (tier === 'low') { // every other piece, and never past half of what HIGH draws

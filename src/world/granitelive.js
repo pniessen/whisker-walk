@@ -14,6 +14,7 @@ import { createFirstView } from './granitefirstview.js';
 import { drawLockerDoor, drawLifter, drawPuffer, drawPitcher, drawPulley, drawDrone } from './granitegadgets.js';
 import { createFallsLife } from './granitefalls.js';
 import { createRaftLive } from './graniteraft.js';
+import { createGraniteLight } from './granitelight.js';
 import { createGraniteWings } from './granitewings.js'; // the beauty pass: an eagle, a nutcracker, butterflies and a bee (the nature kit)
 import { createGiantCrowns } from './granitegiantlife.js';
 
@@ -52,7 +53,7 @@ export function createGraniteLife(ctx, area) {
   const say = createSay(ctx.doc ?? globalThis.document);
   const falls = createFallsLife({ scene, reducedMotion: reduced, dusk: !!ctx.dusk, low, bare: !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7) });
   const cast = createCast({ group, gy, reduced });
-  const wings = createGraniteWings({ scene, reducedMotion: reduced, tier: ctx.tier, ground: gy });
+  const wings = createGraniteWings({ scene, reducedMotion: reduced, tier: ctx.tier, ground: gy });  const light = createGraniteLight({ scene, reducedMotion: reduced, tier: ctx.tier, ground: gy });
   const crowns = createGiantCrowns({ tier: ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 5) ? 'lite' : low ? 'low' : 'high', reducedMotion: reduced }); // the grove giants' crowns (the nature kit's conifer)
   scene.add(crowns.object);
   const firstView = createFirstView({ tier: ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 5) ? 'lite' : low ? 'low' : 'high', gy }); // the first view's meadow plants and the slab's moss (granitefirstview.js)
@@ -175,7 +176,7 @@ export function createGraniteLife(ctx, area) {
     },
     dispose() {
       raft.dispose();
-      wings.dispose();
+      wings.dispose(); light.dispose();
       falls.dispose();
       scene.remove(crowns.object);
       crowns.dispose();
