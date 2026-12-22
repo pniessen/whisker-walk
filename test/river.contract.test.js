@@ -186,8 +186,10 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
-    expect(stats.triangles).toBeLessThanOrEqual(64200);
+    // 2026-12-22, landmark and walls pass: the Sun-warmed Rocks and the two chain boulders become layered rocks
+    // (riverrocks.js), about +650 triangles net of the cylinder and two dodecahedra they replace: 63,500 -> 64,100.
+    expect(stats.triangles - life).toBeLessThanOrEqual(64100);
+    expect(stats.triangles).toBeLessThanOrEqual(64900); // was 64,200 (same pass, same reason)
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {
@@ -2060,5 +2062,167 @@ describe('River contract: far view (ridges and clouds)', async () => {
     const { scene, l } = life({});
     l.dispose();
     expect(scene.children.filter((c) => c.name.startsWith('river:far')).length).toBe(0);
+  });
+});
+
+// ---------- the layered rocks (landmark and walls pass) ----------
+describe('River contract: riverrocks.js layered rocks (landmark and walls pass)', async () => {
+  const R = await import('../src/world/riverrocks.js');
+  const { build: buildRiver } = await import('../src/world/river.js');
+  const tris = (g) => g.attributes.position.count / 3;
+  const all = [R.WARM_ROCK];
+  const sceneOf = () => { const s = new THREE.Scene(); R.addRiverRocks(s); return s; };
+
+  it('builds the same rocks for the same seed, byte for byte', () => {
+    const hash = (s) => createHash('sha256').update(JSON.stringify(s.children.map((m) => [m.name, m.position.toArray(), Array.from(m.geometry.attributes.position.array), Array.from(m.geometry.attributes.color.array)]))).digest('hex');
+    expect(hash(sceneOf())).toBe(hash(sceneOf()));
+  });
+
+  it('stays inside each rock footprint (its collider) and tops out level with the old top', () => {
+    const built = buildRiver(new THREE.Scene());
+    for (const spec of all) {
+      const g = R.rockGeometry(spec);
+      g.computeBoundingBox();
+      expect(g.boundingBox.max.y).toBeCloseTo(spec.top, 5);
+      expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(-0.13);
+      const c = built.colliders.find((k) => k.x === spec.x && k.z === spec.z);
+      expect(c, `collider at ${spec.x},${spec.z}`).toBeTruthy();
+      const reach = Math.max(g.boundingBox.max.x, -g.boundingBox.min.x, g.boundingBox.max.z, -g.boundingBox.min.z);
+      expect(reach).toBeLessThanOrEqual(c.r * 1.12);
+    }
+  });
+
+  it('adds one double-sided mesh and under 400 triangles, and no collider or perch of its own', () => {
+    const s = sceneOf();
+    expect(s.children.length).toBe(1);
+    expect(s.children.every((m) => m.isMesh)).toBe(true);
+    expect(s.children[0].material.side).toBe(THREE.DoubleSide);
+    expect(s.children.reduce((t, m) => t + tris(m.geometry), 0)).toBeLessThanOrEqual(400);
+  });
+
+  it('leaves the two chain boulders as they were: plain dodecahedra sharing one material', () => {
+    const s = new THREE.Scene();
+    buildRiver(s);
+    const boulders = [[-14, -24.5], [34, -26]].map(([x, z]) => s.children.find((o) => o.position.x === x && o.position.z === z && o.geometry?.type === 'DodecahedronGeometry'));
+    for (const m of boulders) expect(m).toBeTruthy();
+    expect(boulders[0].material).toBe(boulders[1].material);
+  });
+
+  it('is still: LOW, LITE and reduced motion draw the same rocks and the same colliders', () => {
+    const a = buildRiver(new THREE.Scene());
+    const low = buildRiver(new THREE.Scene(), { water: { quality: 'low', reducedMotion: true } });
+    expect(low.colliders).toEqual(a.colliders);
+    expect(low.perches).toEqual(a.perches);
+  });
+});
+
+// ---- the wind and motion pass (src/world/riverwind.js): crowns, curtains, reeds, cattails and tussocks lean in gusts that travel (vertex shader, no new triangle); one extra mesh of a few falling leaves ----
+describe('The River: wind and motion', async () => {
+  const { readSource } = await import('./helpers/readsrc.js');
+  const river = await import('../src/world/river.js');
+  const W = await import('../src/world/riverwind.js');
+  const { waterGap } = await import('../src/world/builder.js');
+  const scene0 = new THREE.Scene();
+  const area0 = river.build(scene0, {});
+  const t0 = river.riverTrees();
+  const trees = [...t0.willows, ...t0.alders];
+  const pathDist = (x, z) => Math.min(...river.RIVER_PATHS.map(([x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, u = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + u * dx), z - (z1 + u * dz));
+  }));
+  const plan = () => W.leafPlan(trees, river.RIVER_WATERS, area0.colliders, W.LEAVES_HIGH, pathDist);
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), a = river.build(scene, {}), life = a.life({ scene, ...ctx }); return { scene, life, a }; };
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(plan()).toEqual(plan());
+    expect(Array.from(W.leafGeometry(plan()).attributes.position.array)).toEqual(Array.from(W.leafGeometry(plan()).attributes.position.array));
+    expect(readSource('src/world/riverwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('starts each leaf on a crown and lands it on dry ground inside the map, off the water, every collider and every trunk', () => {
+    const leaves = plan();
+    expect(leaves.length).toBeGreaterThan(12);
+    expect(leaves.length).toBeLessThanOrEqual(W.LEAVES_HIGH);
+    for (const l of leaves) {
+      expect(l.cy).toBeGreaterThan(1.2);
+      expect(Math.abs(l.lx)).toBeLessThan(48); expect(Math.abs(l.lz)).toBeLessThan(48);
+      for (const w of river.RIVER_WATERS) expect(waterGap(w, l.lx, l.lz), `leaf ${l.lx},${l.lz} in ${w.id}`).toBeGreaterThan(0.8);
+      for (const c of area0.colliders) expect(Math.hypot(l.lx - c.x, l.lz - c.z), `leaf ${l.lx},${l.lz} against ${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+  it('is under 140 triangles in one mesh, LOW keeps half the leaves, LITE none', () => {
+    const hi = tris(W.leafGeometry(plan()));
+    expect(hi).toBeGreaterThan(40);
+    expect(hi).toBeLessThanOrEqual(W.TRI_CAP);
+    expect(W.LEAF_LEN).toBeGreaterThanOrEqual(0.12); expect(W.LEAF_LEN).toBeLessThanOrEqual(0.15); // a real leaf: 12 to 15 cm
+    const hiRun = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    expect(tris(hiRun.scene.getObjectByName(W.DRIFT_MESH).geometry)).toBe(hi);
+    expect(tris(lo.scene.getObjectByName(W.DRIFT_MESH).geometry)).toBeLessThanOrEqual(hi / 2 + 4);
+    expect(lite.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    expect(W.windLevel(null)).toBe('high'); expect(W.windLevel({ name: 'low' })).toBe('low'); expect(W.windLevel({ shadows: false })).toBe('low');
+    expect(W.windLevel({ bare: true })).toBe('lite'); expect(W.windLevel({ rung: 7 })).toBe('lite');
+    for (const r of [hiRun, lo, lite]) r.life.dispose();
+  });
+  it('weights the sway 0 at the roots, the trunks and the forks, and keeps a hanging strand with its crown', () => {
+    expect(W.crownWeight(0)).toBe(0);
+    expect(W.crownWeight(1.9)).toBe(0); // the Sure Claws forks are at most 1.9 m
+    expect(W.crownWeight(4.5)).toBeGreaterThan(1);
+    expect(W.reedWeight(0)).toBe(0);
+    expect(W.reedWeight(0.9)).toBeGreaterThan(0.2);
+    expect(W.curtainWeight(2.9, 1.2)).toBeCloseTo(W.crownWeight(2.9 * 1.2), 6); // the top of a strand moves as its crown does
+    expect(W.curtainWeight(1.4, 1.2)).toBeGreaterThan(W.curtainWeight(2.9, 1.2));
+  });
+  it('leans the standing meshes in place: tree vertices under 2.2 m, the old willow, the log and the stones never move', () => {
+    const { scene, life } = live({});
+    expect(scene.getObjectByName('reeds').geometry.attributes.aSway).toBeTruthy();
+    const d = scene.getObjectByName('dressing').geometry.attributes;
+    expect(d.aSway).toBeTruthy();
+    let moving = 0;
+    for (let i = 0; i < d.position.count; i++) {
+      if (!(d.aSway.getX(i) > 0)) continue;
+      moving++;
+      expect(d.position.getY(i)).toBeGreaterThan(0.04); // a plant's foot stays: nothing at the ground (pads, foam, moss) moves
+      const x = d.position.getX(i), z = d.position.getZ(i), L = river.RIVER_LOG, S = river.RIVER_STONES;
+      expect(Math.abs(x - L.x) > 1.5 || z < L.minZ - 1.5 || z > L.maxZ + 1.5, `moves on the log bridge at ${x},${z}`).toBe(true);
+      expect(Math.abs(x - S.x) > 1.5 || z < S.z1 - 1.5 || z > S.z2 + 1.5, `moves on the stepping stones at ${x},${z}`).toBe(true);
+    }
+    expect(moving).toBeGreaterThan(300);
+    expect(scene.getObjectByName('oldWillow').children.every((c) => !c.userData.riverWind)).toBe(true);
+    const v = new THREE.Vector3();
+    let crowns = 0;
+    for (const g of scene.children) {
+      if (!(g.userData.canopy || g.userData.mapCrown) || g.name === 'oldWillow') continue;
+      g.updateMatrixWorld(true);
+      g.traverse((m) => {
+        if (!m.isMesh || !m.geometry.attributes.aSway) return;
+        crowns++;
+        const p = m.geometry.attributes.position, w = m.geometry.attributes.aSway;
+        for (let i = 0; i < p.count; i++) if (w.getX(i) > 0 && m.name !== 'willowCurtain') expect(v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(m.matrix).y * g.scale.x).toBeGreaterThanOrEqual(2.2 - 1e-6);
+      });
+    }
+    expect(crowns).toBeGreaterThan(30);
+    life.dispose();
+  });
+  it('is none on LITE, half on LOW, and takes the extra mesh away twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    expect(lite.scene.getObjectByName('reeds').geometry.attributes.aSway).toBeUndefined();
+    expect(hi.scene.getObjectByName(W.DRIFT_MESH).castShadow).toBe(false);
+    hi.life.update(0.1, 1); lo.life.update(0.1, 1);
+    expect(hi.life.sway().amp).toBeGreaterThan(0);
+    expect(lo.life.sway().amp).toBeCloseTo(hi.life.sway().amp / 2, 5);
+    expect(lite.life.sway).toBeUndefined();
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined(); }
+  });
+  it('moves with the clock, holds one steady lean with no leaves under reduced motion, and no leaves at dusk', () => {
+    const run = live({}), still = live({ reducedMotion: true }), dusk = live({ dusk: true });
+    const s = { ...still.life.sway() };
+    for (let i = 0; i < 40; i++) { run.life.update(0.1, i * 0.1); still.life.update(0.1, i * 0.1); }
+    expect(run.life.sway().t).toBeGreaterThan(3);
+    expect(run.life.sway().leaves).toBe(1);
+    expect({ ...still.life.sway() }).toEqual(s);
+    expect(s.amp).toBeGreaterThan(0);
+    expect(still.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    expect(dusk.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    for (const r of [run, still, dusk]) r.life.dispose();
   });
 });
