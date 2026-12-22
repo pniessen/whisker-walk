@@ -14,6 +14,7 @@ import * as D from './bonebrookdino.js';
 import { TENT } from './bonebrookplan.js';
 import { makeBubble } from './bonebrookbubble.js';
 import { createGroundStones } from './bonebrookstones.js';
+import { createWallDetail } from './bonebrookwalls.js';
 
 /** Where Digby stands: in front of the tent's mouth, just off the east path, looking west down it until the cat comes. */
 export const DIGBY = Object.freeze({ x: TENT.x - 2.7, z: TENT.z + 1.6, yaw: -1.66, near: 10, turnMax: 1.2 });
@@ -27,6 +28,7 @@ export function createBonebrookLife(/** @type {Ctx} */ ctx) {
   group.name = 'bonebrook:life';
   scene.add(group);
   const stones = createGroundStones({ scene: group, tier: ctx.tier }); // the loose stones and tufts on the ground (bonebrookstones.js; null on a LITE tier)
+  const walls = createWallDetail({ scene, parent: group, tier: ctx.tier }); // the cliff's shelves and scree and the skeleton's matrix and extra bones (bonebrookwalls.js; null on a LITE tier)
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   /** @template {THREE.Mesh} M @param {M} m @param {string} name */
   const flag = (m, name) => { m.name = name; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.userData.noMerge = true; m.userData.noCast = true; m.userData.noContactShadow = true; return m; };
@@ -135,8 +137,10 @@ export function createBonebrookLife(/** @type {Ctx} */ ctx) {
     /** Triangles the life costs this frame. */
     triangles: () => (bodyGeo.attributes.position.count / 3) * n + (neckGeo.attributes.position.count / 3) * n + [digbyBodyGeo, digbyHeadGeo, digbyEyesGeo].reduce((s, g) => s + g.attributes.position.count / 3, 0),
     stones,
+    walls,
     dispose() {
       stones?.dispose();
+      walls?.dispose();
       scene.remove(group);
       for (const g of [bodyGeo, neckGeo, digbyBodyGeo, digbyHeadGeo, digbyEyesGeo]) g.dispose();
       mat.dispose();

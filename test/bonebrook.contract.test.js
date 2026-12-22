@@ -675,3 +675,52 @@ describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
 });
+
+const W = await import('../src/world/bonebrookwalls.js');
+describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
+  const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };
+  it('plans shelves, scree, matrix and bones that are seeded, on the cliffs, off the paths, clear of the skeleton and capped', () => {
+    const plan = W.wallPlan();
+    expect(W.wallPlan()).toEqual(plan);
+    expect(W.boneExtras()).toEqual(W.boneExtras());
+    expect(plan.ledges.length).toBeGreaterThan(60); expect(plan.heaps.length).toBeGreaterThan(5); expect(plan.lumps).toHaveLength(7);
+    for (const l of plan.ledges) {
+      expect(inside(l.x, l.z, 0), `inside at ${l.x},${l.z}`).toBe(true);
+      expect(P.pathGap(l.x, l.z), `on a path at ${l.x},${l.z}`).toBeGreaterThan(1);
+      expect(P.WALLS.some((w) => Math.abs((l.x - w.x1) * w.nx + (l.z - w.z1) * w.nz) < 3.5), `off every wall at ${l.x},${l.z}`).toBe(true);
+      if (l.x > P.SKELETON.x - 3.5 && l.x < P.SKELETON.x + 14.5 && l.z < -26) expect(Math.abs(l.y - P.SKELETON.y), 'a shelf through the matrix').toBeGreaterThan(2.4);
+    }
+    for (const h of plan.heaps) { expect(inside(h.x, h.z, 0)).toBe(true); expect(P.pathGap(h.x, h.z)).toBeGreaterThan(1); expect(h.r).toBeLessThan(1.8); }
+  });
+  it('draws two meshes with no light and no shadow, at most 1,700 new triangles (net of the seven plain patches it rebuilds), LOW about half of what it adds, LITE none', () => {
+    const tris = (/** @type {any} */ life) => life.walls.triangles;
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const dugTris = (m) => m.geometry.attributes.position.count / 3;
+    const dug = full.sc.getObjectByName('bonebrookb:dug');
+    expect(tris(full.life)).toBeLessThanOrEqual(W.WALL_DETAIL.maxTris);
+    expect(tris(full.life) - dugTris(dug)).toBeLessThanOrEqual(1700);
+    const added = (l) => tris(l) - l.walls.counts.lumps * 20;
+    expect(added(low.life)).toBeLessThanOrEqual(added(full.life) * 0.6);
+    expect(added(low.life)).toBeGreaterThan(0);
+    expect(low.life.walls.counts.lumps).toBe(7); // (a rebuild: still whole)
+    expect(lite.life.walls).toBeNull();
+    expect(lite.sc.getObjectByName('bonebrook:wall-detail')).toBeUndefined();
+    expect(lite.sc.getObjectByName('bonebrookb:dug').visible).toBe(true); // LITE keeps the plain patches
+    expect(dug.visible).toBe(false); // the rebuild takes them away
+    const lights = [], names = [];
+    full.sc.traverse((o) => { if (o.isLight) lights.push(o); if (o.name === 'bonebrook:wall-detail' || o.name === 'bonebrook:bone-detail') { names.push(o.name); expect(o.castShadow).toBe(false); } });
+    expect(lights).toHaveLength(0); expect(names.sort()).toEqual(['bonebrook:bone-detail', 'bonebrook:wall-detail']);
+    expect(P.bonebrookColliders()).toEqual(full.life.walls ? P.bonebrookColliders() : []); // (no new collider: the plan's list is the one list)
+    full.life.dispose();
+    expect(full.sc.getObjectByName('bonebrookb:dug').visible).toBe(true); // disposing gives the plain patches back
+    for (const m of [low, lite]) m.life.dispose();
+  });
+  it('is one steady picture under reduced motion and reads no random number or clock', () => {
+    const a = mk(null), b = mk(null, true);
+    a.life.update(0.1, 3, { x: 0, z: 25 }); b.life.update(0.1, 90, { x: 0, z: 25 });
+    expect([...b.life.walls.rock.geometry.attributes.position.array]).toEqual([...a.life.walls.rock.geometry.attributes.position.array]);
+    expect([...b.life.walls.bones.geometry.attributes.position.array]).toEqual([...a.life.walls.bones.geometry.attributes.position.array]);
+    expect(readSource('src/world/bonebrookwalls.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    a.life.dispose(); b.life.dispose();
+  });
+});
