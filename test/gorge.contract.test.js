@@ -25,6 +25,8 @@ const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, GORGE_DENS,
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
 const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
+const { WATER_PASS } = await import('../src/world/gorgewater.js');
+const { segDist } = await import('../src/segdist.js');
 
 // One Gorge build shared by every row below.
 const scene = new THREE.Scene();
@@ -109,7 +111,8 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
     // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
     // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
-    expect(meshes).toBe(63);
+    // GRG water and weather: +1 mesh, naturewater:stones (the stream's pebbles, one noCast InstancedMesh; casters unchanged)
+    expect(meshes).toBe(64);
     expect(casters).toBe(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
@@ -773,5 +776,38 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     const pos = geo.getAttribute('position');
     const tris = pos.count / 3;
     expect(tris).toBeLessThan(1000);
+  });
+});
+
+// ---- GRG water and weather: the stream's pebbles (shared nature kit makeStones, src/world/gorgewater.js) --------------------------------------------------
+describe('the stream\'s pebbles (water and weather pass)', () => {
+  
+  const named = (/** @type {THREE.Object3D} */ s) => /** @type {THREE.InstancedMesh | undefined} */ (s.getObjectByName('naturewater:stones'));
+  const spotsOf = (/** @type {THREE.InstancedMesh} */ m) => { const out = []; const mx = new THREE.Matrix4(), v = new THREE.Vector3(); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, mx); v.setFromMatrixPosition(mx); out.push({ x: v.x, z: v.z, y: v.y }); } return out; };
+  const one = (/** @type {any} */ water) => { const s = new THREE.Scene(); const a = build(s, { water }); return { s, a, m: named(s) }; };
+  it('draws the same pebbles every time, inside the zone, in the stream, off the paths, the stepping stones and every collider', () => {
+    const { a, m } = one({ quality: 'high' });
+    expect(m).toBeTruthy();
+    expect(spotsOf(/** @type {THREE.InstancedMesh} */ (m))).toEqual(spotsOf(/** @type {THREE.InstancedMesh} */ (one({ quality: 'high' }).m)));
+    expect(/** @type {THREE.InstancedMesh} */ (m).count).toBeLessThanOrEqual(WATER_PASS.stones);
+    for (const p of spotsOf(/** @type {THREE.InstancedMesh} */ (m))) {
+      expect(p.x, 'in the stream').toBeGreaterThan(-9.5); expect(p.x).toBeLessThan(-8);
+      expect(p.z).toBeGreaterThanOrEqual(WATER_PASS.minZ); expect(p.z).toBeLessThanOrEqual(WATER_PASS.maxZ);
+      expect(Math.abs(p.z + 11) > 1.6 || p.x < -10.6 || p.x > -6.2, 'off the stepping stones').toBe(true);
+      for (const [x1, z1, x2, z2] of gorge.GORGE_PATHS) expect(segDist(p.x, p.z, x1, z1, x2, z2), 'off the paths').toBeGreaterThan(1.5);
+      for (const c of a.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), 'off a collider').toBeGreaterThan(c.r);
+    }
+  });
+  it('costs one draw and at most 2,500 triangles, half at LOW, nothing at LITE, and holds still', () => {
+    const tris = (/** @type {THREE.InstancedMesh | undefined} */ m) => (m && m.geometry ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count : 0);
+    const hi = one({ quality: 'high' }).m, lo = one({ quality: { name: 'low', rung: 3 } }).m, lite = one({ quality: { name: 'low', rung: 5 } }).m;
+    expect(tris(hi)).toBeLessThanOrEqual(WATER_PASS.maxTriangles);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 80);
+    expect(tris(lite)).toBe(0);
+    const { s, m } = one({ quality: 'high', reducedMotion: true });
+    const before = JSON.stringify(spotsOf(/** @type {THREE.InstancedMesh} */ (m)));
+    /** @type {any} */ (s.getObjectByName('gorgeWater')).userData.nature.update(55, undefined);
+    expect(JSON.stringify(spotsOf(/** @type {THREE.InstancedMesh} */ (m)))).toBe(before);
+    expect(s.getObjectByName('gorgeWater')?.children).toHaveLength(1);
   });
 });
