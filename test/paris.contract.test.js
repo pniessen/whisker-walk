@@ -307,7 +307,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group, and the landmark-and-walls pass's one merged mesh (parisdetail.js) beside it
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -545,5 +545,66 @@ describe("The Zinc Quays (Paris): the story (Zinc's Postcards, slice 3)", () => 
       expect(line, id).not.toMatch(/\b(danger|chase|hurt|scary|fail|lose|lost)\b/i); // (no danger, no chase, no loss)
     }
     expect(Object.keys(lines).every((id) => id.startsWith('paris.'))).toBe(true);
+  });
+});
+
+describe('The Zinc Quays (Paris) beauty pass: the landmark and the walls (parisdetail.js, parisfar.js)', () => {
+  const D = async () => await import('../src/world/parisdetail.js');
+  const meshOf = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('paris:detail'));
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  it('draws the same geometry twice (no random number, no clock), one mesh, no light, no collider, nothing that casts', async () => {
+    const { parisDetailGeometry } = await D();
+    const a = parisDetailGeometry(1), b = parisDetailGeometry(1);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(readSource('src/world/parisdetail.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|emissive/);
+    const s = new THREE.Scene(), a1 = build(s), life = a1.life({ scene: s }), m = meshOf(s);
+    expect(m).toBeDefined();
+    expect(m.castShadow).toBe(false);
+    expect(a1.colliders).toEqual(allColliders);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight, o.name).not.toBe(true); });
+    life.dispose();
+    expect(meshOf(s)).toBeUndefined();
+  });
+  it('keeps to its budget: at most 1,500 net triangles (the tower\'s lattice counted), LOW about half of HIGH, LITE none, and one extra draw', async () => {
+    const { parisDetailGeometry, parisDetailLevel } = await D();
+    const { towerShape, towerBands } = await import('../src/world/parisfar.js');
+    const high = tris(parisDetailGeometry(1)), low = tris(parisDetailGeometry(2));
+    const towerNow = new THREE.ShapeGeometry(towerShape()).index.count / 3 + towerBands().length * 2;
+    expect(high + (towerNow - 45)).toBeLessThanOrEqual(1500); // the plain tower was 45 triangles
+    expect(low).toBeLessThanOrEqual(high * 0.55);
+    expect(parisDetailLevel({ bare: true })).toBe('lite');
+    expect(parisDetailLevel({ rung: 7 })).toBe('lite');
+    expect(parisDetailLevel({ name: 'low' })).toBe('low');
+    expect(parisDetailLevel(undefined)).toBe('high');
+    const s = new THREE.Scene(), a = build(s);
+    const lite = a.life({ scene: s, tier: { bare: true } });
+    expect(meshOf(s)).toBeUndefined();
+    lite.dispose();
+    const lo = a.life({ scene: s, tier: { name: 'low' } });
+    expect(tris(meshOf(s).geometry)).toBe(low);
+    lo.dispose();
+  });
+  it('stays inside the place, clear of every path (the deck\'s paving joints aside), and holds the same frame under reduced motion', async () => {
+    const { parisDetailGeometry } = await D();
+    const p = parisDetailGeometry(1).attributes.position, deck = P.FOOTBRIDGE.deck;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x > B.minX - 3 && x < B.maxX + 3 && z > B.minZ - 3 && z < B.maxZ + 8, `vertex ${i}`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0);
+      const onDeck = x >= deck.minX - 0.1 && x <= deck.maxX + 0.1 && z >= deck.minZ - 0.1 && z <= deck.maxZ + 0.1;
+      if (!onDeck) expect(P.pathGap(x, z), `vertex ${i} at ${x.toFixed(2)},${z.toFixed(2)}`).toBeGreaterThanOrEqual(-0.03);
+    }
+    const s = new THREE.Scene(), a = build(s), life = a.life({ scene: s, reducedMotion: true }), at = Array.from(meshOf(s).geometry.attributes.position.array.slice(0, 600));
+    for (let i = 0; i < 30; i++) life.update(0.1, i * 0.1, { x: 0, z: 20 });
+    expect(Array.from(meshOf(s).geometry.attributes.position.array.slice(0, 600))).toEqual(at);
+    life.dispose();
+  });
+  it('rebuilds the far tower as an open lattice on every setting: more holes than the plain shape, still one unlit card, and its cross-bars in the same bucket', async () => {
+    const { towerShape, towerBands } = await import('../src/world/parisfar.js');
+    expect(towerShape().holes.length).toBeGreaterThanOrEqual(8);
+    expect(towerBands().length).toBe(4);
+    const s = new THREE.Scene(); build(s);
+    const tower = /** @type {THREE.Mesh} */ (s.getObjectByName('parisb:tower'));
+    expect(/** @type {THREE.MeshBasicMaterial} */ (tower.material).isMeshBasicMaterial).toBe(true);
   });
 });
