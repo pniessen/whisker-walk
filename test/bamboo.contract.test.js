@@ -248,6 +248,38 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     for (const f of ['src/world/bamboomistlifemove.js', 'src/world/bamboomistlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/bamboomistlifemove.js')).not.toMatch(/from 'three'/);
   });
+  it('lets narrow bamboo leaves fall near the boards and the pond: deterministic, capped, clear of colliders, one extra draw, no light', async () => {
+    const LV = await import('../src/world/bamboomistleaves.js');
+    const a = JSON.parse(JSON.stringify(LV.LEAF_PLAN));
+    expect(JSON.parse(JSON.stringify(LV.LEAF_PLAN))).toEqual(a);
+    expect(LV.leafStalks()).toEqual(LV.leafStalks());
+    expect(LV.LEAF_PLAN.length).toBeGreaterThan(20);
+    expect(LV.LEAF_PLAN.length).toBeLessThanOrEqual(40);
+    const cols = P.bambooMistColliders(), pose = { x: 0, y: 0, z: 0, yaw: 0, roll: 0, s: 0 };
+    for (let i = 0; i < LV.LEAF_PLAN.length; i++) {
+      const L = LV.LEAF_PLAN[i];
+      expect(P.pathGap(L.x, L.z) < 5.2 || Math.hypot(L.x - P.POND.x, L.z - P.POND.z) < P.POND.r + 4, `leaf ${i} is by the boards or the pond`).toBe(true);
+      for (let T = 0; T < 60; T += 1.7) {
+        LV.leafPose(i, T, pose);
+        expect(pose.y).toBeGreaterThan(0.05); expect(pose.y).toBeLessThan(9 * 1.3);
+        expect(pose.s).toBeGreaterThanOrEqual(0); expect(pose.s).toBeLessThanOrEqual(1);
+        expect(pose.x).toBeGreaterThan(B.minX); expect(pose.x).toBeLessThan(B.maxX); expect(pose.z).toBeGreaterThan(B.minZ); expect(pose.z).toBeLessThan(B.maxZ);
+        for (const c of cols) expect(Math.hypot(pose.x - c.x, pose.z - c.z), `leaf ${i} clear of a collider`).toBeGreaterThan(c.r);
+      }
+    }
+    const count = (/** @type {Record<string, unknown>} */ ctx) => { const { life } = mk(ctx); let m = 0, lights = 0, other = 0; life.group.traverse((/** @type {any} */ o) => { if (o.name === 'bamboo:leaves-falling') m++; else if (o.isMesh || o.isPoints) other++; if (o.isLight) lights++; }); const n = life.group.getObjectByName('bamboo:leaves-falling')?.geometry.attributes.position.count ?? 0; life.dispose(); return { m, n: n / 4, lights, other }; };
+    const full = count({}), low = count({ tier: { name: 'low', rung: 3 } }), lite = count({ tier: { bare: true } });
+    expect(full.m).toBe(1); expect(full.lights).toBe(0); expect(full.n).toBe(LV.LEAF_PLAN.length);
+    expect(low.n).toBeLessThanOrEqual(full.n / 2); expect(low.n).toBeGreaterThan(0);
+    expect(lite.m).toBe(0);
+    expect(full.other).toBe(lite.other); // exactly the old draws plus the one leaf mesh
+  });
+  it('freezes the falling leaves at one fixed frame under reduced motion, and moves them otherwise', () => {
+    const frame = (/** @type {boolean} */ rm, /** @type {number} */ steps) => { const { life } = mk({ reducedMotion: rm }); for (let i = 0; i < steps; i++) life.update(0.1, 0, at(0, 0)); const m = /** @type {any} */ (life.group.getObjectByName('bamboo:leaves-falling')); const out = Array.from(m.geometry.attributes.position.array); life.dispose(); return out; };
+    expect(frame(true, 0)).toEqual(frame(true, 80));
+    expect(frame(false, 0)).not.toEqual(frame(false, 80));
+    expect(readSource('src/world/bamboomistleaves.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
 });
 
 // ---- slice 3: the story (The Quiet Chimes, src/placestory/bamboo/) --------------------------------------------------------------------------------------------------------------------------------

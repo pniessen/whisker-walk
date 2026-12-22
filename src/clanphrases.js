@@ -137,7 +137,7 @@ const TABLE = Object.freeze({
   'landmark.island.ring': 'the stone ring under the old ash',
   'landmark.island.stoneFind': 'a bright beetle wing on a flat stone',
 
-  // ---- her birthday (2026-11-21): the Gathering on the island ----------------
+  // ---- her birthday: the Gathering on the island ----------------
   // the home screen's line above Explore while the event is on
   'bday.home': () => `The ${groupWord()}s are gathering for your birthday! 🎂`,
   // the leader on the rock; `name` is the name of the cat she is playing as
@@ -444,7 +444,7 @@ const LATER = Object.freeze({
   'wear.haybalepack.name': 'Hay-bale Backpack',
   'wear.candyflosspuff.name': 'Candyfloss Puff',
   'wear.puddlewellies.name': 'Puddle Wellies',
-  // ---- the birthday (2026-11-21): the gift outfits and the home party ----
+  // ---- the birthday: the gift outfits and the home party ----
   // The four outfits only a gift code gives (src/foundwear/gifts.js).
   'wear.partyhat.name': 'Party Hat',
   'wear.bdayrosette.name': 'Birthday Rosette',

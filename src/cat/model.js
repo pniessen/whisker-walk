@@ -60,7 +60,7 @@ const STYLE = {
   // tail stays long for him. The DEPTH is left alone too, on purpose: in the
   // stalk and the sit a standard cat's belly and rump are what touch the
   // ground, and a shallower torso would rest 2.4cm above it there — a hover.
-  // The birthday kitten (2026-11-21): a calico kit on Digit's young frame,
+  // The birthday kitten: a calico kit on Digit's young frame,
   // smaller again (scale 0.7 of a grown cat since 2026-11-28: Digit is 0.82, a role kit 0.6; a bare model NOT lower: below about 0.697 her head's lowest point falls under houseplan.js HEAD_CLEAR 0.33 and the Old House ledge guards, houseguards.test.js, stop being right for her; the role kit goes lower and houseplan.js faceReach scales the head's clearance for her), her head bigger and her tail shorter for her body as the
   // lost kitten's are (kitten.js KITTEN_LOOK, gentler: `kit` [head, tail]),
   // with a red ribbon bow on her head (bow: off under a hat).
