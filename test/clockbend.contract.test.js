@@ -573,3 +573,54 @@ describe('Clockbend: big plants (beauty pass)', () => {
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/leafy: crowned\(done, t\) \? -1 : 4/);
   });
 });
+
+// Beauty pass "landmark and walls" (clockbendlandmark.js, clockbendroof.js): the clock tower built like a real one, pitched slate roofs on the terrace. One mesh, seeded, no collider, no clock.
+describe('Clockbend: landmark and walls (beauty pass)', () => {
+  const L = () => import('../src/world/clockbendlandmark.js');
+  const verts = (s) => Array.from({ length: s.pos.length / 3 }, (_, i) => [s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]]);
+  it('is seeded: the same sheet every time', async () => {
+    const { landmarkSheet } = await L();
+    const a = landmarkSheet(1), b = landmarkSheet(1);
+    expect(a.pos).toEqual(b.pos);
+    expect(a.col).toEqual(b.col);
+  });
+  it('keeps to its budget: under 1,500 triangles more than the slabs it replaces, LOW at most half, LITE none', async () => {
+    const { landmarkSheet, landmarkLevel, landmarkTriangles } = await L();
+    const full = landmarkTriangles(1), low = landmarkTriangles(0.5), saved = 12 * 12 - 12 * 8;
+    expect(full).toBeGreaterThan(1000);
+    expect(full - saved).toBeLessThanOrEqual(1500);
+    expect(low - saved).toBeLessThanOrEqual((full - saved) / 2 + 1);
+    expect(low).toBeGreaterThan(0);
+    expect(landmarkSheet(0).pos).toHaveLength(0);
+    expect([landmarkLevel('high'), landmarkLevel('low'), landmarkLevel('lite'), landmarkLevel({ bare: true })]).toEqual([1, 0.5, 0, 0]);
+  });
+  it('lies on the tower and the terrace roofs only, above the cat\'s reach, so it is off every path and collider', async () => {
+    const { landmarkSheet } = await L();
+    const { x, z, side } = P.TOWER, reach = side / 2 + 0.7;
+    for (const [vx, vy, vz] of verts(landmarkSheet(1))) {
+      const onTower = Math.abs(vx - x) <= reach && Math.abs(vz - z) <= reach;
+      const onRoof = vz >= P.TERRACE.minZ - 0.1 && vz <= P.TERRACE.maxZ + 0.5 && vx >= P.TERRACE.minX - 0.2 && vx <= P.TERRACE.maxX + 0.2;
+      expect(onTower || onRoof).toBe(true);
+      if (onTower) expect(vy).toBeGreaterThanOrEqual(0.9 - 0.001);
+      else expect(vy).toBeGreaterThan(6);
+    }
+  });
+  it('is one mesh (none on LITE), casts no shadow, moves nothing, and reads no clock or random number', async () => {
+    const { drawLandmark } = await L();
+    const scene = new THREE.Scene();
+    expect(drawLandmark(scene, 'lite')).toBeNull();
+    expect(scene.children).toHaveLength(0);
+    const m = drawLandmark(scene, 'high');
+    expect(m.name).toBe('clockbendlandmark');
+    expect(m.castShadow).toBe(false);
+    expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender); // nothing animates, so reduced motion holds the same still frame
+    for (const f of ['clockbendlandmark', 'clockbendroof']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+    const low = drawLandmark(new THREE.Scene(), 'low');
+    expect(low.geometry.attributes.position.count).toBeLessThan(m.geometry.attributes.position.count / 2 + 1);
+  });
+  it('gives every terrace house a pitched roof on every tier (a rebuilt thing is never a hole)', async () => {
+    const { roofShape } = await import('../src/world/clockbendroof.js');
+    for (let i = 0; i < P.TERRACE.houses; i++) { const g = roofShape(i); expect(g.rise).toBeGreaterThan(1); expect(g.zm).toBeGreaterThan(P.TERRACE.minZ); expect(g.zm).toBeLessThan(g.zf); }
+    expect(readSource('src/world/clockbendtown.js')).toMatch(/terraceRoof\(ink, i,/);
+  });
+});

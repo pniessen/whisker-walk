@@ -17,9 +17,9 @@ import { BRICK } from './clockbendtown.js';
 const WALL_HEX = 0xa8a396, STONE_PALE = 0xcfc8b6, PLINTH = 0x9a958a, SOOT = 0x3c3a36, MOSS = 0x4d6b38, ALGAE = 0x3f5a3a, SASH = 0xe0dccd, CREAM = 0xd9d3bf, ROUGH = 0xa49f90;
 const _c = new THREE.Color();
 /** A colour in the renderer's working space, toned the way hollowkit's paint() tones a piece (so an overlay matches the wall under it). */
-const tone = (/** @type {number} */ hex, j = 0) => { _c.setHex(hex); if (j) _c.offsetHSL(j * 0.012, 0, j * 0.05); return _c.clone(); };
-const mul = (/** @type {THREE.Color} */ c, /** @type {number} */ f) => c.clone().multiplyScalar(f);
-const mix = (/** @type {THREE.Color} */ a, /** @type {number[]} */ b, t = 0.5) => a.clone().lerp(new THREE.Color(b[0], b[1], b[2]), t);
+export const tone = (/** @type {number} */ hex, j = 0) => { _c.setHex(hex); if (j) _c.offsetHSL(j * 0.012, 0, j * 0.05); return _c.clone(); };
+export const mul = (/** @type {THREE.Color} */ c, /** @type {number} */ f) => c.clone().multiplyScalar(f);
+export const mix = (/** @type {THREE.Color} */ a, /** @type {number[]} */ b, t = 0.5) => a.clone().lerp(new THREE.Color(b[0], b[1], b[2]), t);
 
 /** How much of the pass a tier gets: 1 (full), 0.5 (LOW: the plain structure), 0 (LITE or bare: nothing). */
 export function rockLevel(/** @type {unknown} */ quality) {
@@ -33,7 +33,7 @@ export function rockLevel(/** @type {unknown} */ quality) {
 }
 
 /** One lit quad (two triangles) with a colour at each corner; wound so its front faces the hint direction. */
-function quad(/** @type {Sheet} */ s, /** @type {V3[]} */ p, /** @type {THREE.Color[]} */ c, /** @type {V3} */ hint) {
+export function quad(/** @type {Sheet} */ s, /** @type {V3[]} */ p, /** @type {THREE.Color[]} */ c, /** @type {V3} */ hint) {
   const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], e2 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
   let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
   if (n[0] * hint[0] + n[1] * hint[1] + n[2] * hint[2] < 0) { p = [p[3], p[2], p[1], p[0]]; c = [c[3], c[2], c[1], c[0]]; n = [-n[0], -n[1], -n[2]]; }
@@ -41,10 +41,10 @@ function quad(/** @type {Sheet} */ s, /** @type {V3[]} */ p, /** @type {THREE.Co
   for (const i of [0, 1, 2, 0, 2, 3]) { s.pos.push(p[i][0], p[i][1], p[i][2]); s.nor.push(n[0] / l, n[1] / l, n[2] / l); s.col.push(c[i].r, c[i].g, c[i].b); }
 }
 /** A face frame: a vertical wall facing (nx, nz) through (ox, oz); u runs along it, d out from it. */
-const frame = (/** @type {number} */ ox, /** @type {number} */ oz, /** @type {number} */ nx, /** @type {number} */ nz) => /** @type {Frame} */ ({ ox, oz, nx, nz, tx: nz, tz: -nx });
-const pt = (/** @type {Frame} */ F, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ d) => /** @type {V3} */ ([F.ox + F.tx * u + F.nx * d, y, F.oz + F.tz * u + F.nz * d]);
+export const frame = (/** @type {number} */ ox, /** @type {number} */ oz, /** @type {number} */ nx, /** @type {number} */ nz) => /** @type {Frame} */ ({ ox, oz, nx, nz, tx: nz, tz: -nx });
+export const pt = (/** @type {Frame} */ F, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ d) => /** @type {V3} */ ([F.ox + F.tx * u + F.nx * d, y, F.oz + F.tz * u + F.nz * d]);
 /** An upright plate on a face, from u0 to u1 and y0 to y1, `d` out, shaded from `cb` (bottom) to `ct` (top). */
-function plate(/** @type {Sheet} */ s, /** @type {Frame} */ F, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ d, /** @type {THREE.Color} */ cb, ct = cb) {
+export function plate(/** @type {Sheet} */ s, /** @type {Frame} */ F, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ d, /** @type {THREE.Color} */ cb, ct = cb) {
   quad(s, [pt(F, u0, y0, d), pt(F, u1, y0, d), pt(F, u1, y1, d), pt(F, u0, y1, d)], [cb, cb, ct, ct], [F.nx, 0, F.nz]);
 }
 /** A ledge standing out from a face (its front, and the underside when it is above a cat's eye or the top when it is below), `d0` to `d1` out. */
