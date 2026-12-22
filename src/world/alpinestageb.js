@@ -8,6 +8,7 @@ import { hash01 } from './hashmath.js';
 import { gy, box, bar, post, lump } from './alpinekit.js';
 import { drawBuildings } from './alpinebuildings.js';
 import { createAlpineLife } from './alpinelife.js';
+import { withStone } from './alpinestone.js';
 
 /** @typedef {import('./alpinekit.js').Ctx} Ctx */
 
@@ -89,5 +90,5 @@ ST.b = Object.freeze({
     for (const m of c.kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createAlpineLife,
+  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => withStone(createAlpineLife(ctx), ctx), // the life, with the rock-and-bark weathering (alpinestone.js) laid on the walls
 });
