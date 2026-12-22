@@ -38,8 +38,8 @@ export function createBigPlants(/** @type {{ scene: import('three').Object3D, re
   const low = !!o.tier && (o.tier.name === 'low' || (o.tier.rung ?? 0) >= 3);
   const tier = low ? 'low' : 'high', still = !!o.reducedMotion;
   const { trees, thickets } = plantPlacements();
-  const crowns = makeTreeCrown({ kind: 'broadleaf', placements: trees, colours: LEAF, trunk: 0x6e5b48, seed: PLANTS.seed, tier, reducedMotion: still });
-  const oleanders = makeShrub({ blossom: true, placements: thickets, colours: OLEANDER, twig: 0x5a4a38, seed: PLANTS.seed + 1, tier, reducedMotion: still });
+  const crowns = makeTreeCrown({ kind: 'broadleaf', placements: trees, colours: [...LEAF], trunk: 0x6e5b48, seed: PLANTS.seed, tier, reducedMotion: still });
+  const oleanders = makeShrub({ blossom: true, placements: thickets, colours: [...OLEANDER], twig: 0x5a4a38, seed: PLANTS.seed + 1, tier, reducedMotion: still });
   crowns.object.name = 'canyon:trees'; oleanders.object.name = 'canyon:oleanders';
   o.scene.add(crowns.object, oleanders.object);
   const parts = [crowns, oleanders];
