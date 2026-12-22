@@ -570,7 +570,7 @@ describe('Andean Terraces slice 2: the jobs (design test 7) and their words', ()
     expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun', 'terraces-door']);
     expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-door', 'terraces-lead', 'terraces-maize', 'terraces-sun']);
     expect(jobflag.isJobPlace('terraces')).toBe(true);
-    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces']);
+    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces', 'redrockdesert']);
     expect(jobflag.JOB_PLACES, 'the save\'s id fingerprint (test/saveids.test.js) reads this list: a world joins it with its save step').not.toContain('terraces');
     for (const r of J.RECIPES) { expect(validateJob(r), r.id).toEqual([]); expect(checkRecipeHooks(r), r.id).toEqual([]); expect(r.place).toBe('terraces'); }
   });
