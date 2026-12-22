@@ -55,7 +55,7 @@ function trunk(m, hi, height, lean) {
  */
 function planeGeometry(variant, hi) {
   const old = variant === 'garden', m = createMesher(), rnd = stream((old ? GARDEN_SEED : QUAY_SEED) * 31 + 7), bark = rgb(0xa6a78c), barkTip = rgb(0x8f8a70);
-  const fork = old ? 2.2 : 2.6, lean = old ? 0.12 : 0.05, limbs = 4, lumpsEach = hi ? 7 : 3;
+  const fork = old ? 2.2 : 2.6, lean = old ? 0.12 : 0.05, limbs = 4, lumpsEach = hi ? 6 : 3;
   const crownBend = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => clamp(((y - fork) / 2.6) * 0.6 + Math.hypot(x, z) * 0.12, 0, 1);
   trunk(m, hi, fork + 0.05, lean);
   const a0 = rnd() * TAU, spreadK = old ? 1.15 : 0.85, rise = old ? 0.9 : 1.3;

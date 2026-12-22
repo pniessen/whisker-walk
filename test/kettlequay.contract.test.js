@@ -604,12 +604,12 @@ describe('Kettle Quay: the plane trees (big plants)', async () => {
       expect(Math.hypot(t.x - area.spawn.x, t.z - area.spawn.z)).toBeGreaterThan(4);
     }
   });
-  it('draws at most two meshes, at most 1,100 triangles a tree, and adds at most 5,000 net triangles over the old drawing (an old tree: a stump and four lumps, about 350)', () => {
+  it('draws at most two meshes, at most 1,000 triangles a tree, and adds at most 5,000 net triangles over main (which drew three old trees, a stump and four lumps each, about 352 apiece)', () => {
     const { sc, done } = fresh('high');
     expect(done.size).toBe(6);
     expect(meshesOf(sc).length).toBeLessThanOrEqual(2);
-    for (const m of meshesOf(sc)) expect(m.geometry.attributes.position.count / 3).toBeLessThanOrEqual(1100);
-    expect(T.crownTriangles() - 6 * 350).toBeLessThanOrEqual(5000);
+    for (const m of meshesOf(sc)) expect(m.geometry.attributes.position.count / 3).toBeLessThanOrEqual(1000);
+    expect(T.crownTriangles() - 3 * 352).toBeLessThanOrEqual(5000);
     sc.clear();
   });
   it('keeps every tree on LOW in a shape of at most half the triangles, and draws none on LITE (the old drawing stays there)', () => {
