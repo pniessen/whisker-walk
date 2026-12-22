@@ -17,12 +17,9 @@ import * as P from './jungleplan.js';
 import { paint } from './jungleparts.js';
 import { rungOf } from './junglesparkle.js';
 
-/** The three corners. `side` is the log's / stump's path side (a unit vector in x, z): the fungi face it. */
-export const CORNERS = Object.freeze({
-  log: Object.freeze({ x: -2.9, z: 30.2, yaw: -0.9, len: 2.6, r0: 0.5, r1: 0.37 }),
-  stump: Object.freeze({ x: 2.7, z: 29.6, r: 0.7, h: 1.0 }),
-  windfall: Object.freeze({ x: -19.6, z: 2.5, yaw: 2.5, len: 2.4, r0: 0.34, r1: 0.26 }),
-});
+// The three corners' places and shapes live in junglenaturesolid.js (pure data, read by the stage that owns the solids); re-exported here for the drawing and the tests.
+export { CORNERS } from './junglenaturesolid.js';
+import { CORNERS } from './junglenaturesolid.js';
 /** Every spot the pass puts something at, with its reach: for the tests (zone, solids, keep-outs). */
 export const SPOTS = Object.freeze([
   Object.freeze({ x: CORNERS.log.x, z: CORNERS.log.z, r: 2.4 }),

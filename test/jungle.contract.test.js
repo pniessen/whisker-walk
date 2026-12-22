@@ -2330,4 +2330,13 @@ describe('pass 25', () => {
     expect(Array.from(s.mesh.geometry.attributes.position.array.slice(0, 300))).toEqual(before); s.dispose();
     const src = readFileSync('src/world/junglenature.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|collider|PointLight|audio/);
   });
+  it('round two: the log (three rounds on its axis) and the stump (one round) are solid; the windfall stays soft; all clear of the way', async () => {
+    const S = await import('../src/world/junglenaturesolid.js'); const P = await import('../src/world/jungleplan.js'); const { CORNERS } = S;
+    const sol = S.cornerSolids(); expect(sol).toHaveLength(4); expect(S.cornerSolids()).toEqual(sol);
+    const L = CORNERS.log; const ax = Math.cos(L.yaw), az = Math.sin(L.yaw);
+    for (const c of sol.slice(0, 3)) { const along = (c.x - L.x) * ax + (c.z - L.z) * az; const across = -(c.x - L.x) * az + (c.z - L.z) * ax; expect(Math.abs(across)).toBeLessThan(1e-9); expect(Math.abs(along)).toBeLessThanOrEqual(L.len / 2); }
+    expect(sol[3]).toEqual({ x: CORNERS.stump.x, z: CORNERS.stump.z, r: CORNERS.stump.r });
+    for (const c of sol) { expect(P.riverDist(c.x, c.z)).toBeGreaterThan(P.RIVER_W + 2); expect(Math.abs(c.x) - c.r, `solid at ${c.x},${c.z} near the way`).toBeGreaterThan(1.8); }
+    expect(sol.some((c) => Math.hypot(c.x - CORNERS.windfall.x, c.z - CORNERS.windfall.z) < 1)).toBe(false);
+  });
 });

@@ -12,6 +12,7 @@ import { drawCarpet } from './junglecarpet.js';
 import { drawHouse } from './junglehouse.js';
 import { drawProps, propColliders } from './jungleprops.js';
 import { createWing } from './junglewinglive.js';
+import { cornerSolids } from './junglenaturesolid.js';
 
 // junglestrays.js reaches the walk's stray module, so it stays a file of its own, asked for when the life starts (the stage chunk itself never imports it).
 function createStraysLazy(ctx) {
@@ -31,7 +32,7 @@ Object.assign(ST, {
   b: Object.freeze({
     finds: Object.freeze({ collectibles: jungleCollectibles, life: createJungleFindsLife }),
     strays: createStraysLazy, // four friendly jungle cats made by the walk's own stray system (round two; junglestrays.js is its own lazy file)
-    colliders: () => [...wingColliders(), ...propColliders()], // the wing's, and the crates, barrels and drying rack beside the lodge
+    colliders: () => [...wingColliders(), ...propColliders(), ...cornerSolids()], // the wing's, and the crates, barrels and drying rack beside the lodge
     perches: wingPerches,
     story: wingStory(),
     draw: (kit, M) => { drawWing(kit, M); drawPolish(kit, M); drawHouse(kit, M); drawFoliage(kit, M); drawProps(kit, M); drawCarpet(kit, M); ST.story?.drawBeauty?.(kit, M); }, // the wing, the J8 beauty round (shrubs, tufts, logs, roots, bromeliads, lianas), then round two: the lodge's detail, the foliage and the lived-in props, then the beauty passes' drawing (the story stage's, called here so the order of the merged buckets is unchanged)
