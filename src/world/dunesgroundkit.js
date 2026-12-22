@@ -32,7 +32,6 @@ export const DUNES_GROUND_RECIPE = Object.freeze({
     { near: 'noise', scale: 46, within: 0.5, colour: 0xdcae72, amount: 0.2, modeAmount: 0, wobble: 10 }, // broad warm ochre sweeps across whole dunes
     { near: 'noise', scale: 31, within: 0.55, colour: 0xf6e7bf, amount: 0.3, modeAmount: 0, wobble: 6 }, // broad pale, wind-bleached sweeps
     { near: 'noise', scale: 4.2, within: 0.66, colour: 0x8f6a4a, amount: 0.14, modeAmount: 0.6, wobble: 1.5 }, // dark heavy-mineral streaks (garnet, magnetite) in the ripple troughs
-    { near: 'noise', scale: 24, within: 0.74, ground: 'scree', amount: 0.2, mode: 1, wobble: 2.5 }, // thin gravel lag, the coarse grains the wind could not lift
     { near: 'noise', scale: 13, within: 0.6, colour: 0xf3e2b6, amount: 0.16, modeAmount: 0 }, // pale pans
     { near: 'slope', facing: [1, 0], from: 0.08, within: 0.45, colour: P.LOOK.lee, amount: 0.6, mode: 0.3 }, // the lee faces (east): rose-ochre, steeper, too steep to ripple much
     { near: 'slope', facing: [-1, 0], from: 0.04, within: 0.3, colour: 0xf0d298, amount: 0.3, modeAmount: 0 }, // the long sunny backs
