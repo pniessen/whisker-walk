@@ -1,0 +1,4 @@
+// steppe's entry in test/budget.test.js (one file per world, so two world pull requests never edit the same lines; scripts/newworld.mjs writes it).
+const { loadSteppeStages } = await import('../../src/world/steppestages.js');
+await loadSteppeStages(); // Steppe's stage b is part of its build
+export { build } from '../../src/world/steppe.js';

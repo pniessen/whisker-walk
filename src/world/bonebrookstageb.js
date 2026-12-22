@@ -5,10 +5,11 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
-import { createBonebrookBirds } from './bonebrookbirds.js';
+import { createBonebrookBirds } from './bonebrookbirds.js'; import { addWind } from './bonebrookwind.js';
 import { drawTrunks, createBigPlants } from './bonebrookgreen.js';
 import { withRock, rockPlan, digFade, rockGrain } from './bonebrookrock.js';
 import { createFirstView } from './bonebrookfirstview.js';
+import { withLight } from './bonebrooklight.js';
 import { dressLawn, findLawn } from './bonebrooksoil.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
@@ -171,7 +172,7 @@ ST.b = Object.freeze({
     if (lawn) dressLawn(lawn); // the grain map, bump and patch map on the lawn's own material (bonebrooksoil.js)
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withFirstView(withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withRock(createBonebrookLife({ ...ctx, plants: createBigPlants, rock: { rockPlan, digFade, rockGrain } }), ctx)), ctx), ctx), // slice 2: the herd and Digby (bonebrooklife.js), the big plants (bonebrookgreen.js), the rock pass (bonebrookrock.js), then the birds and insects (bonebrookbirds.js)
+  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => addWind(withFirstView(withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withLight(withRock(createBonebrookLife({ ...ctx, plants: createBigPlants, rock: { rockPlan, digFade, rockGrain } }), ctx), ctx)), ctx), ctx), ctx), // (then the wind: bonebrookwind.js) slice 2: the herd and Digby (bonebrooklife.js), the big plants (bonebrookgreen.js), the rock pass (bonebrookrock.js), the light and shade (bonebrooklight.js), then the birds and insects (bonebrookbirds.js)
 });
 
 /** The raven, the soarer and the dragonflies ride on the life: they move with its update and go with its dispose. */
