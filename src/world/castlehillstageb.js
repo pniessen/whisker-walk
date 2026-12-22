@@ -2,11 +2,15 @@
 import { ST } from './castlehillstages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import * as K from './castlehillparts.js';
-import { createCastleHillLife } from './castlehilllife.js';
+import { createCastleHillLife } from './castlehilllife.js'; import { addGroundDetail } from './castlehillground.js';
+import { addRockAndBark } from './castlehillrock.js';
 import { createCastleHillWild } from './castlehillwild.js';
 
+/** The life with the wild animals nested in its group. */
+const withWild = (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => { const a = createCastleHillLife(ctx), w = createCastleHillWild({ ...ctx, scene: a.group }); return { ...a, update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number, y?: number } | undefined} */ at) => { a.update(dt, t, at); w.update(dt, t, at); }, wild: w, dispose() { a.dispose(); w.dispose(); } }; }
+
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string }} */ water = {}) {
     const M = hollowMaterials();
     scene.add(K.terrainMesh(M));
     const kit = createKit('castlehill');
@@ -20,8 +24,8 @@ ST.b = Object.freeze({
     K.growth(kit, M);
     K.meadowTrees(kit, M);
     K.horizon(kit, M);
-    for (const m of kit.meshes()) scene.add(m);
+    for (const m of kit.meshes()) scene.add(m); addGroundDetail(scene, water.quality);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => { const a = createCastleHillLife(ctx), w = createCastleHillWild({ ...ctx, scene: a.group }); return { ...a, update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number, y?: number } | undefined} */ at) => { a.update(dt, t, at); w.update(dt, t, at); }, wild: w, dispose() { a.dispose(); w.dispose(); } }; },
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addRockAndBark(withWild(ctx), ctx), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js)
 });
