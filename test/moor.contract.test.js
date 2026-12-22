@@ -238,9 +238,10 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(65056);
-    expect(stats.meshes).toBe(85 + 2 + 1); // +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
-    expect(stats.casters).toBe(48);
+    // beauty-moor rock and bark (moorrock.js): +2,471 for the slabs over the tors, one more cast mesh; 65,056 -> 67,600 (1.04 times the 2026-12-21 ceiling)
+    expect(stats.triangles).toBeLessThanOrEqual(67600);
+    expect(stats.meshes).toBe(85 + 2 + 1 + 1); // +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
+    expect(stats.casters).toBe(49);
   }, 120_000);
 
   it('the dressing is the same every build', () => {
@@ -299,7 +300,7 @@ describe('the Moor dressing', () => {
     const counts = (s) => {
       let meshes = 0, tris = 0;
       s.traverse((o) => {
-        if (!o.isMesh) return;
+        if (!o.isMesh || o.name === 'moor-rb:rock') return; // the rock pass keeps a half share on LOW (its own rows)
         meshes++;
         const g = o.geometry;
         tris += (g.index ? g.index.count : g.attributes.position.count) / 3;

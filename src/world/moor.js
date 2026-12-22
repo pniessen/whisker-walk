@@ -674,7 +674,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     addC(x, z, r);
     perches.push({ x, z, y: h, kind: 'stone' });
   });
-  const rockSkin = addMoorRock(scene, water.quality ?? 'high'); if (rockSkin) shaded.push(rockSkin); // rock and bark pass (moorrock.js): slabs, moss, lichen over the tors
+  const rockSkin = withLocalUuids('moor-rock', () => addMoorRock(scene, water.quality ?? 'high')); if (rockSkin) shaded.push(rockSkin); // rock and bark pass (moorrock.js): slabs, moss, lichen over the tors
 
   // --- the trees ----------------------------------------------------------------
   // A thorn has a low fork (Sure Claws); a pine has none.
