@@ -404,9 +404,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // The seat wall (the Sure Claws trial, src/trials/courses/park.js): three stone seats beside the oak, one climb each from the bench,
   // and a fourth 3.15 m on from the last, across a gap wider than a plain hop (2.6 m) and inside Sure Claws' longer one (3.2 m).
   const wall = addSteps(scene, [
-    { x: 4.7, z: 25, top: 1.15, size: 1, color: 0x9c9a90, kind: 'stone' }, { x: 6.4, z: 26, top: 1.72, size: 1, color: 0x9c9a90, kind: 'stone' },
-    { x: 6.5, z: 27.9, top: 2.3, size: 1, color: 0x9c9a90, kind: 'stone' },
-    { x: 9.65, z: 27.9, top: 2.9, size: 1, color: 0xb0aea2, kind: 'furniture', requires: SURE_CLAWS_ID, label: 'the drey seat', vantage: true },
+    { x: 4.7, z: 25, top: 1.15, size: 1, color: 0x9c9a90, kind: 'stone', surface: 'cobble' }, { x: 6.4, z: 26, top: 1.72, size: 1, color: 0x9c9a90, kind: 'stone', surface: 'cobble' },
+    { x: 6.5, z: 27.9, top: 2.3, size: 1, color: 0x9c9a90, kind: 'stone', surface: 'cobble' },
+    { x: 9.65, z: 27.9, top: 2.9, size: 1, color: 0xb0aea2, kind: 'furniture', requires: SURE_CLAWS_ID, label: 'the drey seat', vantage: true, surface: 'cobble' },
   ]);
   addDrey(scene, 9.9, 2.9, 27.9);
   for (const c of wall.colliders) addC(c.x, c.z, c.r);

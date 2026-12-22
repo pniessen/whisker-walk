@@ -511,6 +511,14 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
     expect(perch).toMatchObject({ x: 2.8, z: 22.2, y: 0.75, kind: 'stone' });
   });
 
+  it('dresses the four seat-wall slabs in a stone surface and keeps their perches (first-view pass)', () => {
+    const { scene, area } = built();
+    const slabs = scene.children.filter((o) => o.isMesh && o.material?.map && [[4.7, 25], [6.4, 26], [6.5, 27.9], [9.65, 27.9]].some(([x, z]) => Math.abs(o.position.x - x) < 1e-6 && Math.abs(o.position.z - z) < 1e-6));
+    expect(slabs.length).toBe(4);
+    for (const s of ['the drey seat']) expect(area.perches.some((p) => p.label === s && p.y === 2.9)).toBe(true);
+    for (const y of [1.15, 1.72, 2.3]) expect(area.perches.some((p) => p.x > 4 && p.x < 7 && p.y === y)).toBe(true);
+  });
+
   // 20,535 + 6,000 for polish-park2, + 1,100 for polish-canopies' oak, birch
   // and round crowns (merged after it); the Park's real cap is 40k.
   // polish-bushes: + 1,438 for the 8 bushes' leaf cards.

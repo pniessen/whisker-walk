@@ -95,6 +95,12 @@
     // PRK-4: the picnic scene on the lawn by the bench.
     picnic:   { pos: [3, 1.5, 26],     look: [0, 0.5, 24] },
     path:     { pos: [0, 1.5, 32],     look: [0, 0.5, 24] },
+    // First-view pass: the arrival (spawn 0,45 facing the fountain), two path views, a wide one, a close one, one with the cat's height beside the lamp.
+    first1:   { pos: [0, 1.1, 46],     look: [0, 1.3, 30] },
+    first2:   { pos: [0, 1.1, 36],     look: [0, 1.2, 20] },
+    first3:   { pos: [1, 1.1, 27],     look: [-3, 1.0, 12] },
+    firstw:   { pos: [10, 4.5, 52],    look: [0, 1.0, 28] },
+    firstc:   { pos: [1.5, 0.6, 40],   look: [0, 0.4, 34] },
   };
   let t = 0;
   const render = () => { shadows.update(); renderer.render(scene, camera); };

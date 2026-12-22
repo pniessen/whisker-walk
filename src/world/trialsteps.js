@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 
-/** @typedef {{ x: number, z: number, top: number, bottom?: number, size: number, color: number, kind: string, requires?: string, label?: string, vantage?: boolean }} Step */
+/** @typedef {{ x: number, z: number, top: number, bottom?: number, size: number, color: number, kind: string, requires?: string, label?: string, vantage?: boolean, surface?: string }} Step */
 
 /**
  * @param {import('three').Object3D} scene
@@ -21,7 +21,7 @@ export function addSteps(scene, steps) {
   const perches = [];
   const colliders = [];
   for (const s of steps) {
-    scene.add(b.platform(s.x, s.z, s.top, s.bottom ?? 0, s.size, s.color));
+    scene.add(b.platform(s.x, s.z, s.top, s.bottom ?? 0, s.size, s.color, s.surface ? { surface: s.surface } : undefined));
     perches.push({ x: s.x, z: s.z, y: s.top, kind: s.kind, ...(s.requires && { requires: s.requires }), ...(s.label && { label: s.label, vantage: !!s.vantage }) });
     if (!s.bottom) colliders.push({ x: s.x, z: s.z, r: s.size / 2 });
   }
