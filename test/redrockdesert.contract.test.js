@@ -149,15 +149,15 @@ describe('Red Rock Desert: the life (slice 2)', () => {
 
 // ---- Beauty pass: the undergrowth (drifts of desert grass and wildflowers on the shared nature kit, behind the world's own stage) ----
 import * as UG from '../src/world/redrockdesertundergrowth.js';
-import { meadowPlacements } from '../src/world/natureplantmeadow.js';
+const { meadowPlacements } = await UG.loadUndergrowthKit();
 
-const ugScene = (tier, reducedMotion = false) => { const scene = new THREE.Scene(), g = UG.createUndergrowth({ scene, tier, reducedMotion }); return { scene, g }; };
+const ugScene = async (tier, reducedMotion = false) => { const scene = new THREE.Scene(), g = UG.createUndergrowth({ scene, tier, reducedMotion }); await g.ready; return { scene, g }; };
 
 describe('Red Rock Desert: the undergrowth (beauty pass)', () => {
-  const tufts = meadowPlacements(UG.undergrowthOptions()), flowers = UG.undergrowthFlowers();
+  const tufts = meadowPlacements(UG.undergrowthOptions()), flowers = UG.undergrowthFlowers(meadowPlacements);
   it('places the same plants every time (seeded, no random number)', () => {
     expect(meadowPlacements(UG.undergrowthOptions())).toEqual(tufts);
-    expect(UG.undergrowthFlowers()).toEqual(flowers);
+    expect(UG.undergrowthFlowers(meadowPlacements)).toEqual(flowers);
     expect(tufts.length).toBeGreaterThan(30);
     expect(readSource('src/world/redrockdesertundergrowth.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
@@ -171,25 +171,26 @@ describe('Red Rock Desert: the undergrowth (beauty pass)', () => {
     const near = tufts.filter((p) => p.z > 18).length;
     expect(near).toBeGreaterThan(tufts.length / 2);
   });
-  it('costs at most 2,500 triangles and 2 draw calls on HIGH, about half on LOW, and nothing on LITE', () => {
-    const high = ugScene('high'), low = ugScene('low'), lite = ugScene('lite');
+  it('costs at most 2,500 triangles and 2 draw calls on HIGH, about half on LOW, and nothing on LITE', async () => {
+    const high = await ugScene('high'), low = await ugScene('low'), lite = await ugScene('lite');
     expect(high.scene.children.length).toBe(2);
-    expect(high.g.stats.meadow.draws + high.g.stats.flowers.draws).toBe(2);
+    expect(high.g.stats().meadow.draws + high.g.stats().flowers.draws).toBe(2);
     const tris = (s) => s.meadow.count * s.meadow.trianglesEach + s.flowers.count * s.flowers.trianglesEach;
-    expect(tris(high.g.stats)).toBeLessThanOrEqual(2500);
-    expect(tris(low.g.stats)).toBeLessThanOrEqual(tris(high.g.stats) * 0.6);
+    expect(tris(high.g.stats())).toBeLessThanOrEqual(2500);
+    expect(tris(low.g.stats())).toBeLessThanOrEqual(tris(high.g.stats()) * 0.6);
     expect(lite.scene.children.length).toBe(0);
     for (const x of [high, low, lite]) x.g.dispose();
     expect(high.scene.children.length).toBe(0);
   });
-  it('holds one still frame in reduced motion, and the life carries it and frees it with dispose', () => {
-    const { scene, g } = ugScene('high', true);
+  it('holds one still frame in reduced motion, and the life carries it and frees it with dispose', async () => {
+    const { scene, g } = await ugScene('high', true);
     const before = JSON.stringify(scene.children.map((c) => c.children.map((m) => m.matrix?.elements ?? null)));
     for (let i = 0; i < 20; i++) g.update(i * 0.5, { x: 3.7, z: 26 });
     expect(JSON.stringify(scene.children.map((c) => c.children.map((m) => m.matrix?.elements ?? null)))).toBe(before);
     g.dispose();
     const s = new THREE.Scene(), area = build(s), n0 = s.children.length, life = area.life({ scene: s, tier: 'high' });
-    expect(life.undergrowth.stats.meadow.count).toBeGreaterThan(30);
+    await life.undergrowth.ready;
+    expect(life.undergrowth.stats().meadow.count).toBeGreaterThan(30);
     life.dispose();
     expect(s.children.length).toBe(n0);
   });
@@ -197,5 +198,6 @@ describe('Red Rock Desert: the undergrowth (beauty pass)', () => {
     const src = readSource('src/world/redrockdesertundergrowth.js');
     expect(src).not.toMatch(/makeShrub|makeVine|makeTreeCrown|new THREE\./);
     expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|petroglyph|pictograph/i);
+    expect(src).not.toMatch(/^import .*natureplant/m); // the kit is a lazy import, never in the start-up code
   });
 });

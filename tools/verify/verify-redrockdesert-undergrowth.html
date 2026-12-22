@@ -24,6 +24,7 @@
   const scene = new THREE.Scene();
   const area = build(scene, {});
   const life = area.life({ scene, reducedMotion: false, tier });
+  await life.undergrowth.ready;
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
