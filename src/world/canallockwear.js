@@ -71,6 +71,7 @@ const dot = (/** @type {V3} */ a, /** @type {V3} */ b) => a[0] * b[0] + a[1] * b
 const cross = (/** @type {V3} */ a, /** @type {V3} */ b) => /** @type {V3} */ ([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
 
 // ---- the stone ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const FOOT = 0.28, HIGH_START = 0.48; // the footing course's top, and the next course's foot (see stoneFace)
 const STONE = Object.freeze([0x8f8b80, 0x7d7a72, 0x9b9588, 0x74736c, 0x887f6e, 0x7f857c]); // warm and cool greys, a buff one, a greenish one
 const MOSS = 0x4d6838, MOSS_LIGHT = 0x6d8744, STAIN = 0x4f4d47, LICHEN = Object.freeze([0xc9c48e, 0xd2a55a, 0xb8c0a0]);
 
@@ -82,8 +83,11 @@ export function stoneFace(/** @type {Heap} */ h, /** @type {number} */ x0, /** @
   const ux = nz, uz = -nx, N = /** @type {V3} */ ([nx, 0, nz]), UP = /** @type {V3} */ ([0, 1, 0]);
   const at = (/** @type {number} */ s, /** @type {number} */ y, /** @type {number} */ o) => /** @type {V3} */ ([x0 + ux * s + nx * o, y, z0 + uz * s + nz * o]);
   const g = 0.035;
-  for (let r = 0; r + 1 < rows.length; r++) {
-    const y0 = rows[r], y1 = rows[r + 1];
+  // The cat can stand right up against these walls, so no piece may be tall as well as wide in her height band (test/solidprops.test.js): the footing course stays under 0.3 m, and the next starts over 0.45 m, leaving the wall's own dark stone between.
+  /** @type {[number, number][]} */ const courses = [];
+  for (let r = 0; r + 1 < rows.length; r++) { if (rows[r] === 0) { courses.push([0, FOOT], [HIGH_START, rows[r + 1]]); } else courses.push([rows[r], rows[r + 1]]); }
+  for (let r = 0; r < courses.length; r++) {
+    const [y0, y1] = courses[r];
     let s = -hash01(r, salt, 11) * 0.8; // each course starts at a different place: the joints never line up
     for (let i = 0; s < len && i < 40; i++) {
       const w = 0.9 + 0.9 * hash01(i + r * 7, salt, 12), a = Math.max(s, 0), b = Math.min(s + w, len);
@@ -100,35 +104,25 @@ export function stoneFace(/** @type {Heap} */ h, /** @type {number} */ x0, /** @
       const L = a + g, R = b - g, B = y0 + g, T = yt - g;
       const cb = mix(c, 0x3a3935, 0.14);
       h.quad(at(L, B, off), at(R, B, off), at(R, T, off), at(L, T, off), N, cb, cb, c, c); // a shade darker at the foot of each block
-      h.quad(at(L, T, off), at(R, T, off), at(R + 0.0, yt, 0.012), at(L, yt, 0.012), /** @type {V3} */ ([nx, 0.9, nz]), ac); // the top edge catches the light
+      if (y1 > FOOT) h.quad(at(L, T, off), at(R, T, off), at(R + 0.0, yt, 0.012), at(L, yt, 0.012), /** @type {V3} */ ([nx, 0.9, nz]), ac); // the top edge catches the light
     }
   }
   const top = (/** @type {number} */ s) => topAt(x0 + ux * s, z0 + uz * s), maxY = rows[rows.length - 1];
-  const mid = 0x8a857b, foot = mix(0x4a5e3c, mid, 0.25 * (1 - moss)), band = Math.min(0.5, topAt(x0 + ux * len / 2, z0 + uz * len / 2) * 0.3);
+  const mid = 0x8a857b, foot = mix(0x4a5e3c, mid, 0.25 * (1 - moss)), band = Math.min(FOOT, topAt(x0 + ux * len / 2, z0 + uz * len / 2) * 0.3);
   h.quad(at(0, 0, off + 0.008), at(len, 0, off + 0.008), at(len, band, off + 0.008), at(0, band, off + 0.008), N, foot, foot, mid, mid); // the damp, green foot of the wall
   if (maxY >= 2.9) h.quad(at(0, maxY - 0.45, off + 0.008), at(len, maxY - 0.45, off + 0.008), at(len, maxY - 0.02, off + 0.008), at(0, maxY - 0.02, off + 0.008), N, mid, mid, mix(mid, STAIN, 0.35), mix(mid, STAIN, 0.35)); // rain runs off the coping and darkens the course under it
   const nStain = Math.round(len / 2.4), SU = /** @type {V3} */ ([ux, 0, uz]);
   for (let i = 0; i < nStain; i++) { // rain streaks run down from the top, dark above and fading out
     const s = ((i + 0.2 + 0.6 * hash01(i, salt, 21)) / nStain) * len, hh = Math.min(top(s), maxY), l = 0.7 + 1.5 * hash01(i, salt, 22), w = 0.03 + 0.045 * hash01(i, salt, 23);
     if (hh < 0.9) continue;
-    const dark = mix(0x8a857b, STAIN, 0.3), low = Math.max(0.3, hh - l);
+    const dark = mix(0x8a857b, STAIN, 0.3), low = Math.max(HIGH_START + 0.02, hh - l);
     h.quad(at(s - w, low, off + 0.01), at(s + w, low, off + 0.01), at(s + w * 1.3, hh - 0.03, off + 0.01), at(s - w * 1.3, hh - 0.03, off + 0.01), N, 0x8a857b, 0x8a857b, dark, dark);
   }
   const nMoss = Math.round((len / 2) * (0.3 + moss * 1.5));
   for (let i = 0; i < nMoss; i++) { // moss in the damp: low on the wall, thicker on the shaded side
-    const s = hash01(i, salt, 31) * len, y = 0.08 + hash01(i, salt, 32) * 0.55 * (0.6 + moss) + (i % 5 === 0 ? 0.5 : 0), p = /** @type {V3} */ ([x0 + ux * s + nx * (off + 0.02), y, z0 + uz * s + nz * (off + 0.02)]);
+    const s = hash01(i, salt, 31) * len, foot = i % 3 === 0, mr = foot ? 0.05 + 0.05 * hash01(i, salt, 33) : 0.08 + 0.2 * hash01(i, salt, 33) * (0.5 + moss), y = foot ? 0.05 + hash01(i, salt, 32) * 0.06 : HIGH_START + 0.06 + mr * 1.4 + hash01(i, salt, 32) * 0.4 * (0.6 + moss) + (i % 5 === 0 ? 0.5 : 0), p = /** @type {V3} */ ([x0 + ux * s + nx * (off + 0.02), y, z0 + uz * s + nz * (off + 0.02)]);
     if (y > top(s) - 0.15) continue;
-    h.patch(p, N, SU, UP, 0.08 + 0.2 * hash01(i, salt, 33) * (0.5 + moss), salt + i, hash01(i, salt, 34) > 0.45 ? MOSS : MOSS_LIGHT, 0x6f7f4a, 5);
-  }
-  for (let i = 0; i < Math.round(len / 4); i++) { // a hairline crack, three short bends
-    const s = hash01(i, salt, 41) * len, y = 1.0 + hash01(i, salt, 42) * Math.max(0.1, Math.min(top(s), maxY) - 1.8);
-    if (y > top(s) - 0.6 || y < 0.95) continue;
-    let px = s, py = y;
-    for (let k = 0; k < 3; k++) {
-      const nxs = px + (hash01(i + k, salt, 43) - 0.5) * 0.3, nys = py - 0.15 - hash01(i + k, salt, 44) * 0.15;
-      h.quad(at(px - 0.012, py, off + 0.012), at(px + 0.012, py, off + 0.012), at(nxs + 0.012, nys, off + 0.012), at(nxs - 0.012, nys, off + 0.012), N, 0x3a3935);
-      px = nxs; py = nys;
-    }
+    h.patch(p, N, SU, UP, mr, salt + i, hash01(i, salt, 34) > 0.45 ? MOSS : MOSS_LIGHT, 0x6f7f4a, 5);
   }
   for (let i = 0; i < Math.round(len / 2.5); i++) { // lichen, pale rosettes
     const s = hash01(i, salt, 51) * len, y = 0.6 + hash01(i, salt, 52) * 2.2;
