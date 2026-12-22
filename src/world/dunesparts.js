@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './dunesplan.js';
-import { drawGate, drawBoulders, drawButtes, palmBark } from './dunesrock.js'; // the stone and the bark (the beauty pass)
+import { drawGate, drawBoulders, drawButtes } from './dunesrock.js'; // the stone (the beauty pass)
+import { drawPalmBig } from './dunespalms.js'; // the palms (the big-plants pass)
 
 /** @typedef {K.Kit} Kit */
 /** @typedef {K.Mats} Mats */
@@ -36,61 +37,9 @@ function twoSided(g) {
   r.computeVertexNormals();
   return r;
 }
-/** A strip through a list of [x, y, z, halfWidth] points (width across x of the local frame), turned to face `yaw`. */
-/** @param {number[][]} pts @param {number} yaw */
-function strip(pts, yaw) {
-  const pos = /** @type {number[]} */ ([]);
-  const c = Math.cos(yaw); const s = Math.sin(yaw);
-  /** @param {number[]} p @param {number} side */
-  const at = (p, side) => { const wx = side * p[3]; return [p[0] + wx * c, p[1] + (p[3] > 0.01 ? 0.1 * p[3] : 0), p[2] - wx * s]; };
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = at(pts[i], -1); const b = at(pts[i], 1); const d = at(pts[i + 1], -1); const e = at(pts[i + 1], 1);
-    pos.push(...a, ...d, ...b, ...b, ...d, ...e);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-  return twoSided(g);
-}
-
-// ---- palms -----------------------------------------------------------------------------------------------------------------
+// ---- palms: dunespalms.js (the beauty pass) ----
 /** @param {Kit} kit @param {Mats} M @param {{ x: number, z: number, h: number, lean: number, dir: number }} p */
-export function drawPalm(kit, M, p) {
-  const y0 = ground(p.x, p.z) - 0.1;
-  const dx = Math.cos(p.dir); const dz = Math.sin(p.dir);
-  const segs = 8;
-  const up = new THREE.Vector3(0, 1, 0);
-  /** @type {number[][]} */ const spine = [];
-  for (let i = 0; i <= segs; i++) { const t = i / segs; const off = p.lean * p.h * t * t * P.LEAN_K; spine.push([p.x + dx * off, y0 + p.h * t, p.z + dz * off]); }
-  for (let i = 0; i < segs; i++) {
-    const a = spine[i]; const b = spine[i + 1];
-    const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const len = v.length();
-    const g = new THREE.CylinderGeometry(0.17 - 0.05 * ((i + 1) / segs), 0.22 - 0.05 * (i / segs), len, 6, 1);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize()));
-    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    solid(kit, M, g, i % 2 ? 0x7d5f40 : 0x8d6c48, hash01(p.x, p.z, i));
-  }
-  palmBark(kit, M, p, spine);
-  const top = spine[segs];
-  // a swelling of dead frond bases under the crown, and a bunch of dates
-  solid(kit, M, K.blob(top[0], top[1] - 0.15, top[2], 0.34, 51, { detail: 0, squash: 0.9 }), 0x6e5438);
-  for (let k = 0; k < 3; k++) soft(kit, M, K.blob(top[0] + Math.cos(k * 2.1) * 0.28, top[1] - 0.42, top[2] + Math.sin(k * 2.1) * 0.28, 0.1, 60 + k, { detail: 0, squash: 1 }), 0xc9741f);
-  const n = 11;
-  for (let f = 0; f < n; f++) {
-    const a = (f / n) * TAU + hash01(p.x, p.z, 80 + f) * 0.4;
-    const L = (0.55 + 0.1 * hash01(p.x, p.z, 90 + f)) * (2.3 + 0.12 * p.h) * (f % 2 ? 0.9 : 1.05);
-    const lift = f % 3 === 0 ? 0.9 : f % 3 === 1 ? 0.45 : 0.1; // some fronds still stand up, some arch over, some hang
-    /** @type {number[][]} */ const pts = [];
-    for (let i = 0; i <= 6; i++) {
-      const t = i / 6;
-      const run = L * t; const rise = L * (lift * t * 0.9 - 0.75 * t * t + 0.1 * t);
-      pts.push([top[0] + Math.cos(a) * run, top[1] + 0.1 + rise, top[2] + Math.sin(a) * run, 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) * (1 - 0.25 * t)]);
-    }
-    const dry = f === 4 && hash01(p.x, p.z, 7) > 0.4;
-    // the strip's width runs across the direction the frond points
-    soft(kit, M, strip(pts.map((q) => [q[0], q[1], q[2], q[3]]), -a + Math.PI / 2), dry ? 0x9a9a46 : f % 2 ? 0x4f8c3c : 0x5f9c46, hash01(p.x + f, p.z, 3) * 1.5);
-  }
-}
+export const drawPalm = drawPalmBig;
 
 // ---- the pool ---------------------------------------------------------------------------------------------------------------
 /** A flat ellipse of the pool, grown by `k`, at height y. */

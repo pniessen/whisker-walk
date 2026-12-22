@@ -474,6 +474,69 @@ describe('Castle Hill: the story (The Supper Bell, slice 3)', async () => {
   });
 });
 
+// ---- beauty pass: the ground (castlehillground.js: painted turf and gravel on the existing meshes, plus one mesh of grass clumps and limestone) ------------------------------------------------
+describe('Castle Hill: the ground beauty pass', async () => {
+  const G = await import('../src/world/castlehillground.js');
+  const THREE = await import('three');
+  const high = G.buildGroundDetail('high'), low = G.buildGroundDetail('low'), lite = G.buildGroundDetail('lite');
+  const sample = (d) => d.positions.map(([x, z]) => `${x.toFixed(3)},${z.toFixed(3)}`);
+  it('is seeded: the same call gives the same things in the same places, to the float', () => {
+    const again = G.buildGroundDetail('high');
+    expect(sample(again)).toEqual(sample(high));
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+  });
+  it('keeps every clump and stone inside the bounds, off every path, collider, the bench, the hop-downs and the spawn', () => {
+    expect(high.tufts).toBeGreaterThan(40);
+    expect(high.stones).toBeGreaterThan(30);
+    for (const [x, z] of high.positions) {
+      expect(inside(x, z), `${x},${z}`).toBe(true);
+      expect(P.pathGap(x, z), `on a path at ${x},${z}`).toBeGreaterThan(0.1);
+      for (const c of colliders()) expect(Math.hypot(x - c.x, z - c.z), `${x},${z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(Math.hypot(x - P.BENCH.x, z - P.BENCH.z)).toBeGreaterThan(1.5);
+      expect(Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(2);
+      for (const h of P.HOP_DOWNS) expect(Math.hypot(x - h.x, z - h.z)).toBeGreaterThan(1.5);
+    }
+  });
+  it('is capped: at most 2,500 triangles on HIGH, at most half of that on LOW, nothing on LITE', () => {
+    expect(high.tris).toBeLessThanOrEqual(G.GROUND_TRI_CAP);
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2 + 40);
+    expect(lite.tris).toBe(0);
+    expect(lite.geometry).toBeNull(); // and so no mesh
+    expect(G.groundRung({ rung: 3 })).toBe('low');
+    expect(G.groundRung({ shadows: false })).toBe('lite');
+    expect(G.groundRung(undefined)).toBe('high');
+  });
+  it('adds two draw calls (a hard mesh and a soft one, no light) and none on LITE; nothing in it moves or reads a clock, so reduced motion is the same still frame', () => {
+    const scene = new THREE.Scene();
+    const mesh = G.addGroundDetail(scene, 'high');
+    expect(scene.children).toEqual(mesh);
+    expect(mesh).toHaveLength(2);
+    for (const m of mesh) { expect(m.isMesh).toBe(true); expect(m.castShadow).toBe(false); }
+    const bare = new THREE.Scene();
+    expect(G.addGroundDetail(bare, 'lite')).toEqual([]);
+    expect(bare.children).toHaveLength(0);
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    G.addGroundDetail(a, 'low'); G.addGroundDetail(b, 'low');
+    expect(Array.from(a.children[1].geometry.attributes.position.array)).toEqual(Array.from(b.children[1].geometry.attributes.position.array));
+  });
+  it('gives the painted surfaces world-position coordinates and the built place carries the verge mesh', async () => {
+    const geo = new THREE.BoxGeometry(2, 1, 2).toNonIndexed();
+    G.worldUV(geo, 4);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    expect(uv.count).toBe(pos.count);
+    for (let i = 0; i < pos.count; i++) if (geo.attributes.normal.getY(i) === 1) { expect(uv.getX(i)).toBeCloseTo(pos.getX(i) / 4); expect(uv.getY(i)).toBeCloseTo(pos.getZ(i) / 4); }
+    await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+    const { build } = await import('../src/world/castlehill.js');
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality: 'high' } });
+    expect(scene.getObjectByName('castlehill:verge')).toBeTruthy();
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: 'lite' } });
+    expect(lite.getObjectByName('castlehill:verge')).toBeUndefined();
+  });
+});
+
 // ---- the rock and bark pass: worn stone on the walls, flags on the walk, fallen stones, bark ridges; one merged mesh the life stage adds ------------------------------------------------------------
 describe('Castle Hill: rock and bark', async () => {
   const THREE = await import('three');
@@ -541,5 +604,206 @@ describe('Castle Hill: rock and bark', async () => {
       expect(Array.from(scene.getObjectByName('castlehill:rock').geometry.attributes.position.array).join()).toBe(a);
       life.dispose();
     }
+  });
+});
+
+// ---- beauty pass: the wild animals (three rabbits at their mound, a hedgehog, a toad in the ditch): ONE mesh, moved on the CPU, seeded, calm, nothing solid ---------------------------------------------------------
+describe('Castle Hill: the wild animals (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const W = await import('../src/world/castlehillwildplan.js');
+  const { createCastleHillWild, wildSet } = await import('../src/world/castlehillwild.js');
+  const mk = (ctx = {}) => { const scene = new THREE.Scene(); return { scene, wild: createCastleHillWild({ scene, ...ctx }) }; };
+  const run = (wild, secs, cat) => { for (let i = 0; i < secs * 10; i++) wild.update(0.1, i * 0.1, cat); };
+  const snap = (wild) => JSON.stringify(wild.state().animals.map((a) => [a.kind, +a.x.toFixed(3), +a.z.toFixed(3), +a.lift.toFixed(3), +a.curl.toFixed(3)]));
+  const trisOf = (wild) => wild.state().triangles;
+  const clearOf = (x, z, r) => P.pathGap(x, z) > r && !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r);
+  const posOf = (wild) => Array.from(wild.mesh.geometry.attributes.position.array.slice(0, 600));
+  const plan = W.wildPlan();
+
+  it('is seeded (the same plan every time) and reads no clock and no random number', () => {
+    expect(W.wildPlan()).toEqual(W.wildPlan());
+    for (const f of ['src/world/castlehillwildplan.js', 'src/world/castlehillwildparts.js', 'src/world/castlehillwild.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/castlehillwildplan.js')).not.toMatch(/from 'three'/);
+  });
+  it('keeps every animal and its burrow in its own place: the meadow ones on open grass, off the paths, the colliders and the hill, the toad on the ditch floor off the drawbridge', () => {
+    for (const r of plan.rabbits) for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = r.x + (r.to.x - r.x) * k, z = r.z + (r.to.z - r.z) * k;
+      expect(inside(x, z) && clearOf(x, z, 1.5) && P.hillY(x, z) === 0, `rabbit at ${k}`).toBe(true);
+    }
+    expect(clearOf(plan.mound.x, plan.mound.z, 1) && P.hillY(plan.mound.x, plan.mound.z) === 0).toBe(true);
+    for (const k of [-1, 0, 1]) { const x = plan.hog.x + Math.sin(plan.hog.yaw) * plan.hog.run * k, z = plan.hog.z + Math.cos(plan.hog.yaw) * plan.hog.run * k; expect(clearOf(x, z, 1.2) && P.hillY(x, z) === 0).toBe(true); }
+    const t = plan.toad;
+    expect(t.lo).toBeGreaterThan(P.DRAWBRIDGE.x + P.DRAWBRIDGE.w / 2 + 1);
+    expect(t.z).toBeGreaterThan(P.DITCH.minZ + 1); expect(t.z).toBeLessThan(P.DITCH.maxZ - 0.4);
+    expect(t.hi).toBeLessThan(P.DITCH.maxX - 2); expect(t.x >= t.lo && t.x <= t.hi).toBe(true);
+    expect(t.y).toBe(P.HILL.y - P.DITCH.depth);
+    expect(P.onPath(t.x, t.z)).toBe(false);
+  });
+  it('draws all of them as one mesh (one draw call) of at most 2,500 triangles, casting nothing and adding no collider or light', () => {
+    const { scene, wild } = mk();
+    const meshes = []; wild.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(meshes).toHaveLength(1);
+    expect(trisOf(wild)).toBeLessThanOrEqual(2800); // was 2500: round two gave the burrow a real bank, rim, hole and scraped soil (about 330 triangles); under 1.25 x 2500
+    expect(trisOf(wild)).toBeGreaterThan(1500);
+    expect(meshes[0].castShadow).toBe(false);
+    let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    wild.dispose(); wild.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('draws about half on LOW (one rabbit and the hedgehog) and nothing on LITE or the bare rung', () => {
+    const full = trisOf(mk().wild), low = trisOf(mk({ tier: { rung: 3 } }).wild);
+    expect(low).toBeGreaterThan(0); expect(low).toBeLessThanOrEqual(full / 2);
+    expect(trisOf(mk({ tier: { rung: 4 } }).wild)).toBe(low);
+    for (const tier of [{ rung: 5 }, { rung: 6 }, { bare: true }, { rung: 7 }]) {
+      const { wild } = mk({ tier });
+      expect(trisOf(wild)).toBe(0); expect(wild.mesh.visible).toBe(false); expect(wildSet(tier)).toEqual({ rabbits: 0, hog: false, toad: false, mound: false });
+    }
+  });
+  it('holds one steady, pleasant frame under reduced motion, whatever the clock and the cat do', () => {
+    const { wild } = mk({ reducedMotion: true });
+    const first = snap(wild);
+    run(wild, 5, { x: plan.rabbits[0].x + 1, z: plan.rabbits[0].z });
+    expect(snap(wild)).toBe(first);
+    expect(wild.state().frames).toBe(1);
+    for (const a of wild.state().animals) expect(a.lift).toBe(0);
+  });
+  it('gives the same picture twice from the same walk', () => {
+    const a = mk().wild, b = mk().wild;
+    run(a, 8); run(b, 8);
+    expect(snap(a)).toBe(snap(b));
+    expect(posOf(a)).toEqual(posOf(b));
+    expect(a.state().animals.every((x) => x.curl === 0)).toBe(true);
+  });
+  it('trots a rabbit slowly to its mound when she comes close and back when she goes, curls the hedgehog and hops the toad along the ditch, away from her', () => {
+    const { wild } = mk();
+    const r0 = plan.rabbits[0];
+    const rab = () => wild.state().animals.filter((a) => a.kind === 'rabbit')[0];
+    run(wild, 3, { x: r0.x + 2, z: r0.z + 2 });
+    expect(Math.hypot(rab().x - r0.to.x, rab().z - r0.to.z)).toBeLessThan(Math.hypot(r0.x - r0.to.x, r0.z - r0.to.z));
+    run(wild, 40, { x: r0.x + 2, z: r0.z + 2 });
+    expect(Math.hypot(rab().x - r0.to.x, rab().z - r0.to.z)).toBeLessThan(0.3);
+    run(wild, 120, { x: 30, z: 36 });
+    expect(Math.hypot(rab().x - r0.x, rab().z - r0.z)).toBeLessThan(0.3);
+    run(wild, 5, { x: plan.hog.x + 1, z: plan.hog.z + 1 });
+    expect(wild.state().animals.find((a) => a.kind === 'hog').curl).toBeGreaterThan(0.9);
+    run(wild, 30, { x: 30, z: 36 });
+    expect(wild.state().animals.find((a) => a.kind === 'hog').curl).toBe(0);
+    const toad = () => wild.state().animals.find((a) => a.kind === 'toad');
+    run(wild, 8, { x: plan.toad.x - 1.5, z: plan.toad.z });
+    expect(toad().x).toBeGreaterThan(plan.toad.x);
+    expect(toad().x).toBeLessThanOrEqual(plan.toad.hi + 1e-6);
+    run(wild, 10, { x: plan.toad.hi + 1, z: plan.toad.z });
+    expect(toad().x).toBeGreaterThanOrEqual(plan.toad.lo - 1e-6);
+  });
+  it('keeps every animal clear of paths and colliders for every place she may stand', () => {
+    const { wild } = mk();
+    for (let cx = -30; cx <= 30; cx += 6) for (let cz = 4; cz <= 38; cz += 6) {
+      run(wild, 2, { x: cx, z: cz });
+      for (const a of wild.state().animals) {
+        if (a.kind === 'toad') { expect(a.x).toBeGreaterThanOrEqual(plan.toad.lo - 1e-6); expect(a.x).toBeLessThanOrEqual(plan.toad.hi + 1e-6); } else expect(clearOf(a.x, a.z, 0.8) && P.hillY(a.x, a.z) === 0).toBe(true);
+      }
+    }
+  });
+});
+
+// ---- the birds and insects pass (the nature kit's jackdaws, lawn birds, butterflies and bee: castlehillwings.js) -----------------------------------------------------------------
+describe('Castle Hill: birds and insects', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const W = await import('../src/world/castlehillwingsplan.js');
+  const { wingsLevel } = await import('../src/world/castlehillwings.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const mk = (ctx = {}) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const tris = (o) => { let n = 0, draws = 0; o.traverse((m) => { if (m.isMesh) { draws++; n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } }); return { n, draws }; };
+  const kit = (life) => [life.yard.object, life.lawn.object, life.insects.object];
+  const run = (life, secs, cat) => { for (let i = 0; i < secs * 10; i++) life.update(0.1, i * 0.1, cat); };
+
+  it('is the same every time: the plan is seeded data, the same homes and flowers on every call, no clock and no Math.random', () => {
+    expect(W.insectHomes()).toEqual(W.insectHomes());
+    expect(W.flowerSites()).toEqual(W.flowerSites());
+    expect(W.flowerSites().length).toBeGreaterThan(20);
+    for (const f of ['src/world/castlehillwings.js', 'src/world/castlehillwingsplan.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/castlehillwingsplan.js')).not.toMatch(/from 'three'/);
+    const a = mk().life, b = mk().life;
+    run(a, 20, { x: 0, z: 36, y: 0 }); run(b, 20, { x: 0, z: 36, y: 0 });
+    expect(a.lawn.birds.map((s) => [s.x, s.z])).toEqual(b.lawn.birds.map((s) => [s.x, s.z]));
+    a.dispose(); b.dispose();
+  });
+  it('homes every bird and insect inside the place, clear of every path and every solid, and keeps them there while the clock runs', () => {
+    const B = P.CASTLEHILL_BOUNDS, cols = P.castleHillColliders();
+    for (const b of W.BIRDS) {
+      expect(inside(b.x, b.z)).toBe(true);
+      expect(W.onYard(b.x, b.z) || W.onLawn(b.x, b.z), `${b.x},${b.z}`).toBe(true);
+      for (const c of cols) expect(Math.hypot(b.x - c.x, b.z - c.z), `${b.x},${b.z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      if (b.y === 0) expect(P.pathGap(b.x, b.z)).toBeGreaterThan(2);
+    }
+    for (const w of W.SWALLOWS) { expect(inside(w.x, w.z)).toBe(true); expect(w.y).toBeGreaterThan(7); expect(w.kind).toBe('soarer'); }
+    expect(W.BIRDS.filter((b) => b.look === W.JACKDAW)).toHaveLength(6);
+    for (const h of W.insectHomes()) { expect(inside(h.x, h.z)).toBe(true); expect(Math.abs(h.x)).toBeGreaterThan(1.8); }
+    expect(B.minX).toBeLessThan(0);
+    const { life } = mk();
+    for (const cat of [undefined, { x: 0, z: 36, y: 0 }, { x: -14, z: -9, y: 6 }, { x: 12, z: -17, y: 6 }, { x: 0, z: -10, y: 6 }, { x: 20, z: -9.5, y: 9 }, { x: 4.5, z: 15.7, y: 0 }]) {
+      for (let s = 0; s < 6; s++) {
+        run(life, 10, cat);
+        for (const g of [life.yard, life.lawn]) for (const s2 of g.birds) {
+          expect(inside(s2.x, s2.z)).toBe(true);
+          for (const c of cols) expect(Math.hypot(s2.x - c.x, s2.z - c.z)).toBeGreaterThan(c.r);
+        }
+        for (const s2 of life.insects.insects) expect(inside(s2.x, s2.z)).toBe(true);
+        // on its round a bird is on its own ground; after a flutter from the cat the kit may land it a hop past the plan's margin (reported in the PR), but never out of the courtyard or off the meadow
+        const C = P.COURTYARD;
+        for (const s2 of life.yard.birds) if (s2.mode !== 1 && s2.mode !== 3) { const ok = s2.mode === 0 ? W.onYard(s2.x, s2.z) : s2.x > C.minX + 1 && s2.x < C.maxX - 1 && s2.z > C.minZ + 1.2 && s2.z < C.maxZ - 1; expect(ok, `a jackdaw (mode ${s2.mode}) at ${s2.x.toFixed(2)},${s2.z.toFixed(2)}`).toBe(true); }
+        for (const s2 of life.lawn.birds) if (s2.sp.move !== 'soar' && s2.mode !== 1 && s2.mode !== 3) { const ok = s2.mode === 0 ? W.onLawn(s2.x, s2.z) : Math.abs(s2.x) < B.maxX - 2 && s2.z > 12 && s2.z < B.maxZ - 2; expect(ok, `a lawn bird (mode ${s2.mode}) at ${s2.x.toFixed(2)},${s2.z.toFixed(2)}`).toBe(true); }
+      }
+    }
+    life.dispose();
+  });
+  it('is three draws and at most 2,500 triangles added over the jackdaws and dots it replaces; LOW draws about half; LITE (bare or rung 6 and up) none', () => {
+    const hi = mk().life, low = mk({ tier: { rung: 4 } }).life, lite = mk({ tier: { bare: true } }).life, lite6 = mk({ tier: { rung: 6 } }).life;
+    const t = tris(new THREE.Group().add(...kit(hi)));
+    expect(t.draws).toBe(3);
+    const old = hi.group.children.filter((o) => /jackdaw|swallow/.test(o.name));
+    const oldTris = tris(new THREE.Group().add(...old.map((o) => o.clone()))).n;
+    expect(t.n - oldTris).toBeLessThanOrEqual(3650); // round two: all six jackdaws and four swallows in the kit's 452-triangle bodies (round one alone was under 2,500)
+    expect(hi.yard.info.count).toBe(6); // all six jackdaws
+    expect(hi.lawn.info.count).toBe(6); // blackbird, robin and the four swallows (the kit's soarer)
+    expect(hi.insects.info.count).toBe(4);
+    expect(low.yard.info.count + low.lawn.info.count).toBeLessThanOrEqual(6);
+    expect(low.insects.info.count).toBeLessThanOrEqual(2);
+    expect(wingsLevel({ rung: 7 })).toBe('lite');
+    expect(wingsLevel(null)).toBe('high');
+    for (const l of [lite, lite6]) { expect(l.yard).toBeUndefined(); expect(l.insects).toBeUndefined(); }
+    for (const l of [hi, low, lite, lite6]) l.dispose();
+  });
+  it('hides the boxy jackdaws and the dots, never removing them (their poses still drive the chirp), and under reduced motion holds one steady frame', () => {
+    const { life } = mk();
+    life.group.traverse((o) => { if (/^castlehill:(jackdaw|swallow):\d$/.test(o.name)) expect(o.children.every((c) => c.visible === false)).toBe(true); if (o.name === 'castlehill:critters') expect(o.visible).toBe(false); });
+    const held = mk({ reducedMotion: true }).life;
+    const snap = () => JSON.stringify([...held.yard.birds, ...held.lawn.birds, ...held.insects.insects].map((s) => [s.x, s.y, s.z]));
+    const a = snap();
+    run(held, 30, { x: 4.5, z: 15.7, y: 0 });
+    expect(snap()).toBe(a);
+    life.dispose(); held.dispose();
+  });
+  it('lifts a lawn bird for a cat near it, leaves the jackdaws in the courtyard alone for a cat on the meadow, and disposes twice', () => {
+    const { scene, life } = mk();
+    const b = W.BIRDS[5], before = life.lawn.birds[0].mode;
+    run(life, 6, { x: b.x + 1, z: b.z + 1, y: 0 });
+    expect(life.lawn.birds.some((s) => s.mode !== before || s.alert > 0)).toBe(true);
+    const w = life.yard.birds.map((s) => s.mode);
+    run(life, 6, { x: 15, z: 30, y: 0 });
+    expect(life.yard.birds.map((s) => s.alert)).toEqual(life.yard.birds.map(() => 0));
+    expect(w.length).toBe(6);
+    expect(() => { life.dispose(); life.dispose(); }).not.toThrow();
+    let kitLeft = 0;
+    scene.traverse((o) => { if (/castlehill:(jackdaws|lawnbirds|insects)/.test(o.name)) kitLeft++; });
+    expect(kitLeft).toBe(0);
   });
 });

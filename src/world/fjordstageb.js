@@ -9,6 +9,10 @@ import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js';
 import { drawGround } from './fjordground.js';
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js';
+
+/** The trees of the world now standing (drawn with the place, moved by its life). */
+let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
 
 const WOOD = 0x7a5a3a, DECK = 0x8a6a48, SLATE = 0x3d4452, WARM = 0xffd27a, ROCK = P.LOOK.rock, SHADE = P.LOOK.rockShade;
 const PAINT = /** @type {Record<string, number>} */ ({ ochre: 0xd6a54a, paleblue: 0x8fb0d4, barnred: 0xa94a3c, palegreen: 0x9cc08a });
@@ -109,7 +113,7 @@ function drawScatter(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene, /** @type {import('./fjordground.js').Tier} */ tier = null) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {import('./fjordground.js').Tier} */ tier = null, /** @type {{ reducedMotion?: boolean } | undefined} */ water = undefined) {
     const M = fjordMaterials();
     const kit = K.createKit('fjordb');
     drawVillage(kit, M);
@@ -120,7 +124,8 @@ ST.b = Object.freeze({
     addKit(scene, kit);
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
     drawRockBark(scene);
+    trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } });
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => settleRockBark(createFjordLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordTrees(settleRockBark(createFjordLife(ctx), ctx), trees),
 });

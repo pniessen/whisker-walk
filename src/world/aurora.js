@@ -85,7 +85,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
           dispose() { slide?.dispose(); },
         };
         if (!drips) return base;
-        return { ...base, update(/** @type {Parameters<typeof base.update>} */ ...a) { base.update(...a); drips.update(a[0]); }, dispose() { base.dispose(); drips.dispose(); } };
+        return { ...base, update(/** @type {Parameters<typeof base.update>} */ ...a) { base.update(...a); drips.update(a[0], a[1], a[2]); }, dispose() { base.dispose(); drips.dispose(); } };
       },
     };
   });
