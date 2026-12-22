@@ -160,7 +160,8 @@ describe('with the switch on, the core did not move', () => {
     // today's Moor, as test/budget.test.js counts it
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
-    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 64890 });
+    // ground texture (moorground.js): +1 mesh, 64,890 -> 66,304 (+1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons, now painted into the floor)
+    expect(off).toEqual({ meshes: 88, casters: 47, triangles: 66304 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
@@ -179,7 +180,7 @@ describe('the core\'s scatter, tagged to stream (world/streamcore.js)', () => {
     expect(trees.map((g) => `${g.position.x},${g.position.z},${g.scale.x}`))
       .toEqual([...thorns, ...pines].map((t) => `${t.x},${t.z},${t.scale}`));
     expect(tagged(ON.scene, 'small').map((m) => `${m.name}:${m.userData.streamLayer}`)).toEqual([
-      'reeds:fine', 'dressing:small',
+      'reeds:fine', 'dressing:small', 'natureground:dressing:small',
       'north-heatherBase:fine', 'north-heatherBloom:fine', 'north-gorse:small', 'north-gorseBloom:small',
     ]);
     // the landmarks, the beds a Group holds and what gameplay looks up stay whole
@@ -670,7 +671,7 @@ describe('something to find', () => {
 // territories' 70,000, the meshes and casters about 5% over the measure.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Moor puts on screen at once', () => {
-  const CEILING = { meshes: 119, casters: 55, triangles: 70000 };
+  const CEILING = { meshes: 119, casters: 56, triangles: 70000 }; // casters 55 -> 56 (ground texture, moorground.js): its stones and tufts cast nothing, but they put the worst spot on the core's north edge ((5, -55): 119 meshes, 56 casters, 69,937 triangles), where 56 casters already stood
   const built = buildMoor(true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);
