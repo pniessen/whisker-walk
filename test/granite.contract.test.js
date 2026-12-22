@@ -200,7 +200,7 @@ describe('Granite Valley: today\'s errands', () => {
 const L = await import('../src/world/graniteliveplan.js');
 const R = await import('../src/world/graniteraft.js');
 const { createGraniteLife } = await import('../src/world/granitelive.js');
-const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife'];
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife', 'granitelichen'];
 const lifeSrc = (f) => readSource(`src/world/${f}.js`);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
@@ -554,6 +554,76 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(still.bow.material.opacity).toBe(bowOf({ reduced: true }).bow.material.opacity);
     moving.life.dispose();
     expect(moving.scene.children.length).toBe(moving.base);
+  });
+});
+
+describe('Granite Valley life: lichen on the bigger boulders and the nap rock', () => {
+  const lichenOf = (opts = {}, tier = null) => {
+    const scene = new THREE.Scene(); const a = build(scene); const base = scene.children.length;
+    const life = a.life({ scene, ground: a.ground, reducedMotion: !!opts.reduced, dusk: false, tier, player: null, doc: null });
+    return { scene, life, base, mesh: scene.getObjectByName('granite:lichen') };
+  };
+  const trisOf = (m) => m.geometry.attributes.position.count / 3;
+  const lights = (scene) => { let n = 0; scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+  const hostOf = (x, z) => [...P.boulders().filter((b) => b.r >= 0.9), { ...P.NAP_ROCK }].find((b) => Math.hypot(b.x - x, b.z - z) < b.r * 1.15);
+  it('places the same blotches every time, each on a big boulder or the nap rock (inside its collider, off the paths and the water), at most 60 (27 here)', async () => {
+    const { lichenPlan, LICHEN_MAX } = await import('../src/world/granitelichen.js');
+    const a = lichenPlan(), b = lichenPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThan(14);
+    expect(a.length).toBeLessThanOrEqual(LICHEN_MAX);
+    expect(LICHEN_MAX).toBeLessThanOrEqual(60);
+    for (const p of a) {
+      for (const q of [...p.ring, ...p.inner, ...p.rust.flat()]) {
+        const h = hostOf(q[0], q[2]);
+        expect(h, `a point of ${p.host} at ${q}`).toBeTruthy();
+        expect(q[1]).toBeGreaterThan(0.1); // up on the rock, never down in the grass
+        expect(P.riverGap(q[0], q[2])).toBeGreaterThan(0.5);
+      }
+      expect(P.pathGap(p.c[0], p.c[2])).toBeGreaterThan(0.3); // none on the path itself
+    }
+    expect(new Set(a.map((p) => p.host)).has('nap')).toBe(true);
+  });
+  it('is one non-casting mesh of under 800 triangles, in the life\'s own group: one more draw, no new light, no new collider', () => {
+    const a = lichenOf(), plain = makeLife();
+    expect(a.mesh).toBeTruthy();
+    expect(a.mesh.castShadow).toBe(false);
+    expect(a.mesh.material.transparent).toBe(false);
+    expect(trisOf(a.mesh)).toBeGreaterThan(300);
+    expect(trisOf(a.mesh)).toBeLessThanOrEqual(800);
+    expect(a.mesh.parent?.name).toBe('granite:life');
+    expect(a.scene.children.length - a.base).toBe(plain.scene.children.length - plain.base); // the same top-level draws as ever: the lichen rides inside the life's group
+    let meshes = 0; a.life && a.scene.getObjectByName('granite:life').traverse((o) => { if (o.name === 'granite:lichen') meshes++; });
+    expect(meshes).toBe(1);
+    expect(lights(a.scene)).toBe(lights(plain.scene));
+    expect(P.graniteColliders().length).toBe(colliders.length);
+  });
+  it('LOW draws half or fewer; LITE and bare draw none', () => {
+    const full = trisOf(lichenOf().mesh);
+    for (const tier of [{ name: 'low' }, { shadows: false }, { rung: 3 }]) expect(trisOf(lichenOf({}, tier).mesh)).toBeLessThanOrEqual(full / 2 + 30);
+    expect(lichenOf({}, { name: 'low' }).mesh).toBeTruthy();
+    expect(lichenOf({}, { bare: true }).mesh).toBeUndefined();
+    expect(lichenOf({}, { rung: 7 }).mesh).toBeUndefined();
+  });
+  it('is static: REDUCED MOTION and full motion show the same frame every time, and dispose puts the scene back', () => {
+    const still = lichenOf({ reduced: true }), moving = lichenOf();
+    const snap = (m) => JSON.stringify([m.position.toArray(), m.matrix.elements, [...m.geometry.attributes.position.array], [...m.geometry.attributes.color.array]]);
+    const s0 = snap(still.mesh), m0 = snap(moving.mesh);
+    for (let i = 0; i < 30 * 30; i++) { still.life.update(FPS, 0, null, null, null); moving.life.update(FPS, 0, null, null, null); }
+    expect(snap(still.mesh)).toBe(s0);
+    expect(snap(moving.mesh)).toBe(m0);
+    expect(s0).toBe(snap(lichenOf({ reduced: true }).mesh));
+    moving.life.dispose();
+    expect(moving.scene.children.length).toBe(moving.base);
+  });
+  it('is pale sage with a little rust orange, drawn in vertex colour and nothing else', () => {
+    const m = lichenOf().mesh, c = m.geometry.attributes.color.array;
+    let green = 0, rust = 0;
+    for (let i = 0; i < c.length; i += 3) { if (c[i + 1] > c[i] && c[i + 1] > c[i + 2]) green++; if (c[i] > c[i + 1] * 1.8 && c[i] > c[i + 2] * 3) rust++; }
+    expect(green).toBeGreaterThan(rust * 3);
+    expect(rust).toBeGreaterThan(0);
+    expect(m.material.vertexColors).toBe(true);
+    expect(m.material.map ?? null).toBe(null);
   });
 });
 
