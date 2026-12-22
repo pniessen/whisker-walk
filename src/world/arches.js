@@ -26,8 +26,8 @@ const _g = [1, 1, 1];
 
 /** The ground's tint at (x, z): a mottle of red rock, pale slickrock on the landing shelf and in the bowl, dark crust in the gardens. */
 export function archesGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const m = 0.93 + 0.07 * Math.sin(x * 0.27 + Math.sin(z * 0.21) * 2) * Math.cos(z * 0.23 - x * 0.12) + 0.04 * Math.sin(x * 0.8 + z * 0.65);
-  let c = [m, m, m];
+  const w = x * 0.85 + z * 0.52, n = 0.6 * Math.sin(w * 0.55 + Math.sin((x * 0.52 - z * 0.85) * 0.09) * 2.4) + 0.4 * Math.sin(w * 0.8 + (x * 0.52 - z * 0.85) * 0.06 + 1.7), m = 0.93 + 0.07 * Math.sin(x * 0.27 + Math.sin(z * 0.21) * 2) * Math.cos(z * 0.23 - x * 0.12) + 0.04 * Math.sin(x * 0.8 + z * 0.65); // n: sandy wash and iron-dark bands, stretched along the wind (the drifts' own direction)
+  let c = [m * (1 + 0.2 * n), m * (1 + 0.12 * n), m * (1 + 0.03 * n)];
   const slick = Math.max(1 - smoothstep(3, 7, Math.hypot(x - P.LANDING.x, z - P.LANDING.z)), 1 - smoothstep(P.BOWL.across / 2 - 1.5, P.BOWL.across / 2 + 1, Math.hypot(x - P.BOWL.x, z - P.BOWL.z))); // the landing shelf and the bowl floor
   if (slick > 0) c = lerp3(c, [m * SLICK[0], m * SLICK[1], m * SLICK[2]], slick * 0.95);
   for (const g of P.CRUST_GARDENS) {
