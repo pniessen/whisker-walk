@@ -5,6 +5,7 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
+import { dressLawn, findLawn } from './bonebrooksoil.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
 /** @typedef {(key: string, geo: THREE.BufferGeometry, hex: number, tone?: number) => void} Put */
@@ -170,6 +171,8 @@ ST.b = Object.freeze({
     /** @type {Put} */ const put = (key, geo, hex, tone = 0) => kit.put(key, M.paint, K.paint(geo, hex, tone), { noCast: key === 'prints' || key === 'ferns' });
     for (const drawPart of [drawCliffSkeleton, drawTent, drawFrame, drawRibs, drawNest, drawLookout, drawPrints, drawGreen]) drawPart(put);
     for (const m of kit.meshes()) scene.add(m);
+    const lawn = findLawn(scene);
+    if (lawn) dressLawn(lawn); // the grain map, bump and patch map on the lawn's own material (bonebrooksoil.js)
   },
   colliders: () => [],
   life: createBonebrookLife, // slice 2: the herd and Digby (bonebrooklife.js)
