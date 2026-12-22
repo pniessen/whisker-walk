@@ -20,7 +20,7 @@ import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js'; import { addFarView } from './gardenfar.js'; // the far ridges, clouds and cloud shadows
 import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
-import { makeGardenUndergrowth } from './gardenundergrowth.js';
+import { ST } from './gardenstages.js'; // the undergrowth's stage (gardenstageundergrowth.js), loaded with this chunk by areas.js
 import { withLocalUuids } from './localuuids.js';
 import { tierName } from './natureplantbase.js';
 import { paintGardenGround, withGardenGround } from './gardenground.js';
@@ -365,7 +365,7 @@ export function createGardenLife(ctx) {
   const water = ctx.tier === undefined ? null : makeGardenWater({ seed: 0x6a2d, x: FOUNTAIN.x, z: FOUNTAIN.z, r: FOUNTAIN.r, tier: ctx.tier, reducedMotion: still });
   if (water) scene.add(water.object);
   // the undergrowth (gardenundergrowth.js): grass tufts in the drifts and bluebells under the apple tree. Made inside withLocalUuids so the uuids stay the same on every device; the walk's tier gives it (LITE: none)
-  const undergrowth = ctx.tier === undefined ? null : withLocalUuids('garden-undergrowth-uuids', () => makeGardenUndergrowth(undergrowthShare(ctx.tier), { reducedMotion: still }));
+  const undergrowth = ctx.tier === undefined ? null : withLocalUuids('garden-undergrowth-uuids', () => ST.undergrowth?.makeGardenUndergrowth(undergrowthShare(ctx.tier), { reducedMotion: still }) ?? null);
   if (undergrowth) scene.add(undergrowth.object);
   const sparkles = water ? null : pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
   if (sparkles) scene.add(sparkles);

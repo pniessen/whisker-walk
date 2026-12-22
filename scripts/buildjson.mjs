@@ -120,6 +120,9 @@ export function areaDownloads(manifest, entryModules = AREA_ENTRY_MODULES) {
 //   Market Square (marketstages.js) and the Fairground (fairstages.js): the life side as stages; their landing (stage A) is held under 80 kB, not 65, because each landing still carries the people figure and its whole drawing.
 //   Old House (housestages.js): two stages, the east wing and the wonder room, and the ambient story (glow, surprises, sound, air).
 export const STAGED_AREAS = Object.freeze([
+  { id: 'garden', label: 'garden stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['gardenundergrowth', 'undergrowth', ['src/world/gardenstageundergrowth.js']], // the grass tufts and bluebells (the nature kit's code): out of the garden's base chunk (gardenstages.js)
+  ] },
   { id: 'house', label: 'house stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['housewing', 'wing', ['src/world/housestagewing.js']], // the east wing's drawing, far look and discoveries (housestages.js); there is no stage c
     ['housestory', 'story', ['src/world/housestagestory.js']], // the glow, the seasons' surprises, the sound and the air: the walk's ambient side, out of the landing

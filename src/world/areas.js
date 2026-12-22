@@ -46,7 +46,7 @@ const loaders = {
   seaside: () => withPeople('seaside', import('./seaside.js')),
   den: () => import('./den.js').then((w) => own('den', w)),
   // The Secret Garden: behind the den's hidden cat flap (src/world/denflap.js). No catalog row, no map entry, no gate: only the flap reaches it.
-  garden: () => import('./garden.js').then((w) => own('garden', w)),
+  garden: () => Promise.all([import('./garden.js'), import('./gardenstages.js').then((s) => s.loadGardenStages())]).then(([w]) => own('garden', w)), // the landing plus the undergrowth stage (gardenstageundergrowth.js), in parallel
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
   upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
   playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
