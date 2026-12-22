@@ -755,9 +755,9 @@ describe('The Great Wall: big plants (beauty pass, greatwallplants.js)', () => {
 
 const PT = await import('../src/world/greatwallpath.js');
 
-describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved trail, edge stones and grass tufts)', () => {
+describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved trail and edge stones)', () => {
   const grab = (/** @type {any} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, t: PT.addPath(scene, tier, reducedMotion) }; };
-  const pieces = (/** @type {ReturnType<typeof PT.pathPlan>} */ plan) => [...plan.slabs.map((s) => ({ ...s, reach: s.r * 1.4 })), ...plan.stones.map((s) => ({ ...s, reach: s.r * 1.2 })), ...plan.tufts.map((s) => ({ ...s, reach: 0.45 }))];
+  const pieces = (/** @type {ReturnType<typeof PT.pathPlan>} */ plan) => [...plan.slabs.map((s) => ({ ...s, reach: s.r * 1.4 })), ...plan.stones.map((s) => ({ ...s, reach: s.r * 1.2 }))];
 
   it('lays the same trail every time, one draw call, at most 1,500 triangles, nothing see-through, and none of its source draws a random number or reads a clock', () => {
     expect(PT.pathPlan('high')).toEqual(PT.pathPlan('high'));
@@ -778,7 +778,6 @@ describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved
     const cols = P.greatwallColliders(), plan = PT.pathPlan('high');
     expect(plan.slabs.length).toBeGreaterThan(30);
     expect(plan.stones.length).toBeGreaterThan(8);
-    expect(plan.tufts.length).toBeGreaterThan(20);
     for (const p of pieces(plan)) {
       expect(p.x, 'inside the trail\'s run').toBeGreaterThanOrEqual(PT.TRAIL.x0 - 1);
       expect(p.x).toBeLessThanOrEqual(PT.TRAIL.x1 + 1);
@@ -795,24 +794,24 @@ describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved
   });
 
   it('sits no higher than 4 cm over the hill, and every vertex is finite', () => {
-    const plan = PT.pathPlan('high'), slabsOnly = PT.pathGeometry({ slabs: plan.slabs, stones: [], tufts: [] }).attributes.position;
+    const plan = PT.pathPlan('high'), slabsOnly = PT.pathGeometry({ slabs: plan.slabs, stones: [] }).attributes.position;
     let slabTop = -Infinity;
     for (let i = 0; i < slabsOnly.count; i++) {
       expect(Number.isFinite(slabsOnly.getX(i) + slabsOnly.getY(i) + slabsOnly.getZ(i))).toBe(true);
       slabTop = Math.max(slabTop, slabsOnly.getY(i) - P.shoulderY(slabsOnly.getX(i)));
     }
     expect(slabTop).toBeLessThanOrEqual(PT.TRAIL.lift + 1e-6);
-    const stones = PT.pathGeometry({ slabs: [], stones: plan.stones, tufts: [] }).attributes.position;
+    const stones = PT.pathGeometry({ slabs: [], stones: plan.stones }).attributes.position;
     for (let i = 0; i < stones.count; i++) expect(stones.getY(i) - P.shoulderY(stones.getX(i)), 'an edge stone is a hand high at most').toBeLessThan(0.3);
   });
 
   it('draws about half of that on LOW, nothing on LITE, and the same frame under reduced motion', () => {
     const hi = PT.pathPlan('high'), low = PT.pathPlan('low'), lite = PT.pathPlan('lite');
-    for (const k of /** @type {const} */ (['slabs', 'stones', 'tufts'])) expect(low[k].length).toBe(Math.ceil(hi[k].length / 2));
+    for (const k of /** @type {const} */ (['slabs', 'stones'])) expect(low[k].length).toBe(Math.ceil(hi[k].length / 2));
     const h = grab(null), l = grab({ name: 'low' }), e = grab({ bare: true }), r = grab(null, true);
     expect(/** @type {any} */ (l.t).info.triangles).toBeLessThanOrEqual(/** @type {any} */ (h.t).info.triangles / 2 + 40);
     expect(/** @type {any} */ (l.t).info.drawCalls).toBe(1);
-    expect(lite.slabs.length + lite.stones.length + lite.tufts.length).toBe(0);
+    expect(lite.slabs.length + lite.stones.length).toBe(0);
     expect(e.t).toBeNull();
     expect(e.scene.children).toHaveLength(0);
     expect(Array.from(/** @type {any} */ (r.t).mesh.geometry.attributes.position.array)).toEqual(Array.from(/** @type {any} */ (h.t).mesh.geometry.attributes.position.array));

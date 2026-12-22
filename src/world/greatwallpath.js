@@ -1,7 +1,7 @@
 // THE GREAT WALL: THE FIRST VIEW (a beauty pass: arrival to the first bend). Before, the walk began on a bare tan smear: the shoulder's worn path had no edge, no grain and nothing to follow, so the eye
 // had nowhere to go and the wall beyond looked like it belonged to another picture. Here the path is a PAVED TRAIL of hand-laid flagstones, as a hillside path beside a real wall is: two staggered rows of
 // irregular five- and six-sided slabs, each a worn dome of its own tone (limestone and a warmer sandstone, lighter at the middle where feet wear it), the joints left to show the path's own earth, the
-// rows thinning out toward the first tower so the trail seems to lead in and fade, with small mossy stones and tufts of grass set along its edges in loose groups where the rain washes soil from the verge.
+// rows thinning out toward the first tower so the trail seems to lead in and fade, with small mossy stones set along its edges in loose groups where the rain washes soil from the verge.
 // True to the place: a flagged footpath of local limestone and sandstone along a ridge wall, edged with a few lichened stones, is what such a hillside carries; nothing here is a sign, a word or an object of worship.
 // Look only: ONE merged, non-casting, static mesh (one draw call, no see-through layer), slabs at most 4 cm proud and sunk below the ground along their edges, no collider, no light, no random number
 // (hash01 of the place). Nothing moves, so reduced motion shows the same frame. LOW lays every other slab and stone (about half), LITE (bare, rung 7 or more) lays nothing.
@@ -21,7 +21,6 @@ const TONES = Object.freeze([0xbfb293, 0xb3a583, 0xb9aa89, 0xa89a77, 0xc0b393, 0
 const EARTH = 0x9c8c62, MOSS = 0x7d8f58, EDGE = Object.freeze([0xa89a7c, 0x9a8f78, 0xb1a384, 0x8f8670]);
 
 /** @typedef {{ x: number, z: number, r: number, n: number, turn: number, tone: number, wear: number }} Slab */
-/** @typedef {{ x: number, z: number, h: number, turn: number, tone: number }} Tuft */
 /** @typedef {{ x: number, z: number, r: number, squash: number, turn: number, tone: number, moss: number }} Stone */
 
 /** True for the trail's north side beside a tower's foot (its platform ends at z 15.7, close to the verge). */
@@ -31,8 +30,7 @@ const nearTower = (/** @type {number} */ x, /** @type {number} */ side) => side 
 export function pathPlan(/** @type {string} */ level) {
   /** @type {Slab[]} */ const slabs = [];
   /** @type {Stone[]} */ const stones = [];
-  /** @type {Tuft[]} */ const tufts = [];
-  if (level === 'lite') return { slabs, stones, tufts };
+  if (level === 'lite') return { slabs, stones };
   const len = TRAIL.x1 - TRAIL.x0;
   TRAIL.rows.forEach((off, row) => {
     for (let x = TRAIL.x0 + row * TRAIL.step * 0.5, i = 0; x < TRAIL.x1; x += TRAIL.step * (0.92 + 0.16 * hash01(x, row, 201)), i++) {
@@ -52,15 +50,8 @@ export function pathPlan(/** @type {string} */ level) {
       }
     }
   }
-  for (let x = TRAIL.x0 + 0.4; x < TRAIL.x1 - 4; x += 1.9 + 1.3 * hash01(x, 3, 251)) {
-    for (const side of [-1, 1]) {
-      if (hash01(x, side, 252) < 0.3 || nearTower(x, side)) continue;
-      const tx = x + (hash01(x, side, 253) - 0.5) * 0.8;
-      tufts.push({ x: Math.round(tx * 100) / 100, z: Math.round((trailZ(tx) + side * (1.2 + 0.5 * hash01(x, side, 254))) * 100) / 100, h: 0.24 + 0.2 * hash01(x, side, 255), turn: hash01(x, side, 256) * 6.28, tone: hash01(x, side, 257) });
-    }
-  }
-  if (level === 'low') return { slabs: slabs.filter((_, i) => i % 2 === 0), stones: stones.filter((_, i) => i % 2 === 0), tufts: tufts.filter((_, i) => i % 2 === 0) };
-  return { slabs, stones, tufts };
+  if (level === 'low') return { slabs: slabs.filter((_, i) => i % 2 === 0), stones: stones.filter((_, i) => i % 2 === 0) };
+  return { slabs, stones };
 }
 
 /** @param {number[]} out @param {number[]} col */
@@ -100,17 +91,6 @@ export function pathGeometry(/** @type {ReturnType<typeof pathPlan>} */ plan) {
       const x = s.x + lx * c - lz * sn, z = s.z + lx * sn + lz * c;
       tmp.copy(mid).multiplyScalar(0.86 + 0.14 * Math.max(0, uy)).lerp(rim.set(MOSS), uy > 0.3 ? 0.3 * s.moss : 0);
       pos.push(x, y, z); col.push(tmp.r, tmp.g, tmp.b);
-    }
-  }
-  const root = new THREE.Color(0x587a3c), tip = new THREE.Color(0xa3b866);
-  for (const t of plan.tufts) { // a tuft of grass: four leaning blades, each one triangle, dark at the root and light at the tip
-    const base = gy(t.x) - 0.02;
-    for (let k = 0; k < 4; k++) {
-      const a = t.turn + k * 1.571 + hash01(t.x, k, 261) * 0.5, lean = 0.08 + 0.12 * hash01(t.z, k, 262), hh = t.h * (0.7 + 0.5 * hash01(t.x, k + 5, 263)), ox = Math.cos(a) * 0.05, oz = Math.sin(a) * 0.05;
-      const px = -Math.sin(a) * 0.03, pz = Math.cos(a) * 0.03;
-      tmp.copy(root).lerp(tip, t.tone * 0.25);
-      push(pos, col, [t.x + ox - px, base, t.z + oz - pz], tmp); push(pos, col, [t.x + ox + px, base, t.z + oz + pz], tmp);
-      push(pos, col, [t.x + ox + Math.cos(a) * lean, base + hh, t.z + oz + Math.sin(a) * lean], tip);
     }
   }
   const g = new THREE.BufferGeometry();
