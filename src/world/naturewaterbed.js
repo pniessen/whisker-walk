@@ -6,11 +6,25 @@ import { shorePieces, waterClearance } from './water.js';
 import { tierOf, countFor, nothing, bin, paintMaterial, liveMesh, streamOf, rgbOf, smooth } from './naturewatercore.js';
 /** @import { KitBase, Built, XZ } from './naturewatercore.js' */
 
-/** @typedef {{ x: number, z: number, y?: number, yaw?: number, scale?: number }} Spot */
+/** @typedef {{ x: number, z: number, y?: number, yaw?: number, scale?: number, run?: number, room?: number, ix?: number, iz?: number }} Spot (`ix, iz` the clearest way into the water, `run` the metres of open water that way, `room` to the nearest bank: shallowSpots fills them so weed never reaches onto the bank) */
+
+const WAYS = 16, SECTOR = (2 * Math.PI) / WAYS; // directions probed round a spot; a blade streams within one sector of the clearest
+/** The clearest way into the water from (x, z): the direction whose sector (it and its two neighbours) runs farthest through open water, a corridor round each ray widening to 0.32 m (a blade's sway and undulation) clear of the bank. */
+function wayOut(/** @type {readonly unknown[]} */ waters, /** @type {number} */ x, /** @type {number} */ z) {
+  const runs = Array.from({ length: WAYS }, (_, k) => {
+    const c = Math.cos(k * SECTOR), s = Math.sin(k * SECTOR);
+    let d = 0;
+    while (d < 2 && waterClearance(waters, x + c * (d + 0.05), z + s * (d + 0.05)) < -(0.04 + 0.28 * Math.min(1, (d + 0.05) / 0.6))) d += 0.05;
+    return d;
+  });
+  let best = 0, run = -1;
+  for (let k = 0; k < WAYS; k++) { const r = Math.min(runs[(k + WAYS - 1) % WAYS], runs[k], runs[(k + 1) % WAYS]); if (r > run) { run = r; best = k; } }
+  return { ix: Math.cos(best * SECTOR), iz: Math.sin(best * SECTOR), run, room: -waterClearance(waters, x, z) };
+}
 
 /**
  * shallowSpots({ waters, count, seed, near, far, clump }) — `count` seeded places in the water, between `near` and `far` metres in from the bank (default 0.15..1.4), in clumps of about
- * `clump` (default 3, within 0.35 m of each other). Never under a deck, never dry. Each is { x, z, yaw, scale } (scale 0.7..1.3).
+ * `clump` (default 3, within 0.35 m of each other). Never under a deck, never dry. Each is { x, z, yaw, scale, ix, iz, run, room } (scale 0.7..1.3; the rest is its way into open water, for weed).
  * @param {{ waters: readonly unknown[], count: number, seed?: number, near?: number, far?: number, clump?: number, ids?: string[] }} o
  * @returns {Spot[]}
  */
@@ -30,8 +44,9 @@ export function shallowSpots(o) {
     const d = near + (far - near) * rnd() ** 1.5, cx = ex + nx * d, cz = ez + nz * d;
     for (let k = 0; k < clump && out.length < o.count; k++) {
       const x = k ? cx + (rnd() - 0.5) * 0.7 : cx, z = k ? cz + (rnd() - 0.5) * 0.7 : cz;
-      if (waterClearance(o.waters, x, z) > -near * 0.6 || !Number.isFinite(waterClearance(o.waters, x, z))) continue;
-      out.push({ x, z, yaw: rnd() * 6.2832, scale: 0.7 + rnd() * 0.6 });
+      const clear = waterClearance(o.waters, x, z);
+      if (clear > -near * 0.6 || !Number.isFinite(clear)) continue;
+      out.push({ x, z, yaw: rnd() * 6.2832, scale: 0.7 + rnd() * 0.6, ...wayOut(o.waters, x, z) });
     }
   }
   return out;
@@ -117,16 +132,16 @@ export function makeWaterPlants(o) {
   /** @type {number[]} */ const pad = [];
   for (const w of weeds) {
     for (let b = 0; b < 6; b++) {
-      const g = groups++, a = rnd() * 6.2832, len = (0.45 + rnd() * 0.4) * (w.scale ?? 1), lean = 0.35 + rnd() * 0.55;
-      const dx = Math.cos(a), dz = Math.sin(a), ox = w.x + (rnd() - 0.5) * 0.22, oz = w.z + (rnd() - 0.5) * 0.22, top = water + 0.009; // the ribbon comes up to the surface (the water is opaque) and trails along it
-      const wid = 0.045 + rnd() * 0.035, wph = rnd() * 6.2832, wamp = 0.03 + rnd() * 0.05, nx = -dz, nz = dx, shade = 0.8 + rnd() * 0.4;
-            for (let r = 0; r < BLADE_ROWS; r++) {
+      const g = groups++, a = rnd() * 6.2832, len0 = (0.45 + rnd() * 0.4) * (w.scale ?? 1), lean = 0.35 + rnd() * 0.55, top = water + 0.009; // the ribbon comes up to the surface (the water is opaque) and trails along it
+      const [dx, dz, ox, oz, len, sideMax] = bladeWay(w, a, len0, lean, (rnd() - 0.5) * 0.22, (rnd() - 0.5) * 0.22);
+      const wid = (0.024 + rnd() * 0.012) * (w.scale ?? 1), wph = rnd() * 6.2832, wamp = Math.min(0.03 + rnd() * 0.05, (sideMax * 0.6) / len), nx = -dz, nz = dx, shade = 0.8 + rnd() * 0.4; // 2.4 to 3.6 cm wide at scale 1
+      for (let r = 0; r < BLADE_ROWS; r++) {
         const s = r / (BLADE_ROWS - 1), rise = (top - bed) * smooth(0, 0.45, s) + 0.02 * s * s, reach = len * (0.12 * s + lean * 0.95 * s * s), half = wid * (1 - 0.6 * s) * 0.5;
         const c = [wc[0] * (0.8 + 0.5 * s) * shade, wc[1] * (0.85 + 0.4 * s) * shade, wc[2] * (0.75 + 0.3 * s) * shade];
         const lat = Math.sin(s * 6.2 + wph) * wamp * (len / 0.6) * Math.min(1, s * 3), y = bed + 0.002 + rise, cx = ox + dx * reach + nx * lat, cz = oz + dz * reach + nz * lat; // it undulates as it streams
         const ny = 0.9, nl = Math.hypot(nx, ny, nz), n = [nx / nl, ny / nl, nz / nl];
         const a0 = vert(cx + nx * half, y, cz + nz * half, n, c, s ** 1.4, g), a1 = vert(cx - nx * half, y, cz - nz * half, n, c, s ** 1.4, g);
-        if (r) { const p0 = a0 - 2, p1 = a1 - 2; ind.push(p0, p1, a0, a0, p1, a1); }
+        if (r) { const p0 = a0 - 2, p1 = a1 - 2; ind.push(p0, a0, p1, a0, a1, p1); } // wound to face up (the two-sided lit material lights a down-wound face from below: dark)
       }
     }
   }
@@ -143,8 +158,8 @@ export function makeWaterPlants(o) {
     }
     for (let i = notch; i < PAD_SIDES; i++) {
       const j = (i + 1) % PAD_SIDES;
-      ind.push(centre, rings[0][i], rings[0][j]);
-      ind.push(rings[0][i], rings[1][i], rings[0][j], rings[0][j], rings[1][i], rings[1][j]);
+      ind.push(centre, rings[0][j], rings[0][i]); // every face wound up
+      ind.push(rings[0][i], rings[0][j], rings[1][i], rings[0][j], rings[1][j], rings[1][i]);
     }
     pad.push(g);
     if (p.flower ?? rnd() < 0.2) {
@@ -152,10 +167,10 @@ export function makeWaterPlants(o) {
       const fx = p.x + Math.cos(yaw + 3) * R * 0.18, fz = p.z + Math.sin(yaw + 3) * R * 0.18, fy = y0 + 0.012, hub = vert(fx, fy + 0.03, fz, up, [1, 0.82 * fc[1] + 0.2, 0.25], 0, g);
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * 6.2832 + yaw, sx = Math.cos(a), sz = Math.sin(a), pr = 0.075 + rnd() * 0.02;
-        const tip = vert(fx + sx * pr, fy + 0.045, fz + sz * pr, [sx * 0.6, 0.8, sz * 0.6], [fc[0], fc[1] * 0.95, fc[2] * 0.98], 0, g);
+        const tc = [fc[0], fc[1] * 0.95, fc[2] * 0.98], tl = vert(fx + Math.cos(a - 0.12) * pr, fy + 0.045, fz + Math.sin(a - 0.12) * pr, [sx * 0.6, 0.8, sz * 0.6], tc, 0, g), tr = vert(fx + Math.cos(a + 0.12) * pr, fy + 0.045, fz + Math.sin(a + 0.12) * pr, [sx * 0.6, 0.8, sz * 0.6], tc, 0, g);
         const l = vert(fx + Math.cos(a - 0.4) * 0.03, fy, fz + Math.sin(a - 0.4) * 0.03, up, [fc[0] * 0.8, fc[1] * 0.75, fc[2] * 0.8], 0, g), r = vert(fx + Math.cos(a + 0.4) * 0.03, fy, fz + Math.sin(a + 0.4) * 0.03, up, [fc[0] * 0.8, fc[1] * 0.75, fc[2] * 0.8], 0, g);
-        ind.push(l, r, tip, l, tip, r);
-        if (i % 2 === 0) ind.push(l, r, hub);
+        ind.push(l, r, tr, l, tr, tl); // a petal is a cupped quad, both halves wound up (it was one triangle drawn twice, once facing down)
+        if (i % 2 === 0) ind.push(r, l, hub);
       }
     }
   }
@@ -186,6 +201,17 @@ export function makeWaterPlants(o) {
     update(/** @type {number} */ t, /** @type {XZ | null | undefined} */ _cat) { if (!still) frame(t); },
     dispose() { live.mesh.removeFromParent(); bins.free(); },
   };
+}
+
+/**
+ * A blade's way, root and length at spot `w` ([dx, dz, ox, oz, len]): where the spot knows its way into the water (shallowSpots), the blade streams within that way's sector, its root offset
+ * is turned that way too, and it is shortened to the open water's run, so it never lies on the bank. A hand-made spot without one keeps its seeded way (`a`).
+ */
+function bladeWay(/** @type {Spot} */ w, /** @type {number} */ a, /** @type {number} */ len, /** @type {number} */ lean, /** @type {number} */ offx, /** @type {number} */ offz) {
+  const ix = w.ix, iz = w.iz, run = w.run, room = w.room;
+  if (ix === undefined || iz === undefined || run === undefined || room === undefined) return [Math.cos(a), Math.sin(a), w.x + offx, w.z + offz, len, Infinity];
+  const b = Math.atan2(iz, ix) + (a / 6.2832 - 0.5) * SECTOR, fwd = Math.abs(offx * ix + offz * iz), side = (offz * ix - offx * iz) * Math.min(1, Math.max(0, room - 0.08) / 0.11), along = 0.12 + lean * 0.95;
+  return [Math.cos(b), Math.sin(b), w.x + fwd * ix - side * iz, w.z + fwd * iz + side * ix, Math.max(0.05, Math.min(len, (run - 0.15) / along)), Math.max(0, room - 0.06)];
 }
 
 /**
