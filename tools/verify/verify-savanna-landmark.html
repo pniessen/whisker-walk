@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sunset Savanna: the kopje from the walk camera</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The kopje (landmark) pictures for the landmark-and-walls beauty pass: the built place with the game's renderer settings, sun, sky, cat and follow camera, one frame per
+     picture. Driven by tools/verify/savanna-landmark-shot.mjs: window.__shot(name), window.__stats(). No herds, post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSavannaStages } from '/src/world/savannastages.js';
+  import { build } from '/src/world/savanna.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadSavannaStages();
+  const scene = new THREE.Scene();
+  const q = new URLSearchParams(location.search);
+  const area = build(scene, { quality: q.get('q') ?? 'high', reducedMotion: q.get('rm') === '1' });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw, y of the cat]
+  const SPOTS = {
+    'path-north': [-31, -9, N + 4, 0], // the trail below the kopje, looking up at it
+    'path-west': [-14.5, -21, W - 8, 0], // the trail east of it, looking west along the outcrop
+    'path-near': [-26, -14, N - 14, 0],
+    'path-far': [-35, 1.8, N + 8, 0], // the trail further back: the kopje on the skyline
+    'den-close': [-33, -15, -22, 0], // the den stone and the dark boulder
+    'tiers-close': [-24, -20, W - 55, 0],
+    'lookout': [-30.1, -25.4, -135, 2.4],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, y] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = y;
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

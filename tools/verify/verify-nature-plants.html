@@ -56,9 +56,33 @@
   });
   BIG.forEach(([name, kind], i) => {
     const x = 40 + i * 4.2, z = -14;
-    const b = K.makeTreeCrown({ placements: [{ x, z }], kind, seed: 10 + i, tier, colours: kind === 'conifer' ? [0x2f6a3e, 0x3b7a47] : undefined });
+    const b = K.makeTreeCrown({ placements: [{ x, z }], kind, seed: 10 + i, tier, keep: 'all', colours: kind === 'conifer' ? [0x2f6a3e, 0x3b7a47] : undefined });
     scene.add(b.object); built.push(b); tag(kind, x, 0.05, z + 1.1);
   });
+  // The wildflowers (natureplantheads.js): a row at z 4, each named by its tag.
+  const WILD = [
+    ['buttercup', { head: 'open', colours: [0xf4d21c], eye: 0xcfa012 }], ['poppy', { head: 'open', colours: [0xd8281e], eye: 0x1d1a18, petals: 6 }], ['saxifrage', { head: 'open', colours: [0xf6f4ee], eye: 0xe6c838, scale: 0.75 }],
+    ['daisy', { head: 'daisy', colours: [0xffffff, 0xfff6e0] }], ['lavender', { head: 'sprig', colours: [0x8a6cc8, 0x7a5cc0] }], ['heather', { head: 'sprig', colours: [0xc070b0, 0xb060a8], scale: 0.7 }],
+    ['clover', { head: 'clover', colours: [0xd36b9a, 0xf2eef0] }], ['thistle', { head: 'thistle', colours: [0x9a4ab8] }],
+  ];
+  WILD.forEach(([name, opt], i) => {
+    const x = -3.5 + i * 1.0, b = K.makeFlowers({ ...opt, placements: patch(x, 4, 5, 0.28, opt.scale ?? 1), seed: 30 + i, tier });
+    scene.add(b.object); built.push(b); tag(name, x, 0.02, 4.45);
+  });
+  // The meadow (natureplantmeadow.js): an oval bank, taller toward the north (-z).
+  const meadow = K.makeMeadow({ area: { minX: 8, maxX: 26, minZ: 12, maxZ: 17 }, ok: (x, z) => ((x - 17) / 9) ** 2 + ((z - 14.5) / 2.5) ** 2 < 1, count: 70, back: [0, -1], seed: 5, tier, colours: [0xf4d21c, 0xf6f4ee, 0xc98ad0] });
+  scene.add(meadow.object); built.push(meadow); tag(`meadow: ${meadow.stats.count} tufts x ${meadow.stats.trianglesEach} tris`, 17, 0.02, 17.4);
+  // The hanging vine (natureplantvine.js) on a cream wall.
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 0.3), new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.9 }));
+  wall.position.set(36, 1.5, -0.15); wall.castShadow = true; wall.receiveShadow = true; scene.add(wall);
+  const vine = K.makeVine({ placements: [{ x: 35, z: 0, yaw: 0 }, { x: 37.4, z: 0, yaw: 0, scale: 0.85, colour: 0xe0559a }], seed: 3, tier, shadow: true });
+  scene.add(vine.object); built.push(vine); tag('vine', 36, 0.02, 0.8);
+  // Shade: trees with `shadow: true` inside the sun's shadow box, beside a strip of path.
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(14, 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb59c78, roughness: 1 }));
+  path.position.set(-10, 0.01, -9); path.receiveShadow = true; scene.add(path);
+  const shade = K.makeTreeCrown({ placements: [{ x: -14, z: -11.5 }, { x: -9, z: -12 }, { x: -5, z: -11.2, scale: 0.9 }], kind: 'broadleaf', seed: 12, tier, keep: 'all', shadow: true });
+  const shadeW = K.makeTreeCrown({ placements: [{ x: -11.5, z: -6 }], kind: 'willow', seed: 13, tier, keep: 'all', shadow: true });
+  for (const b of [shade, shadeW]) { scene.add(b.object); built.push(b); }
   const MZ = 8; // the motion set: grass, tulips, bells and reeds in a row the cat walks across
   [['grass', (p) => K.makeGrassClump({ placements: p, seed: 21, tier })], ['tulip', (p) => K.makeFlowers({ placements: p, head: 'tulip', colours: [0xc0392b, 0xe8c33a], seed: 22, tier })], ['bell', (p) => K.makeFlowers({ placements: p, head: 'bell', colours: [0x6a7fd8], seed: 23, tier })], ['reeds', (p) => K.makeReeds({ placements: p, seed: 24, tier })]].forEach(([, make], i) => {
     const b = make(patch(-1.2 + i * 1.05, MZ, i === 3 ? 3 : 7, i === 3 ? 0.3 : 0.38)); scene.add(b.object); built.push(b);
@@ -76,6 +100,15 @@
     'trees-eye': { at: [46, 2.2, -14], from: [37, 0.5, -8], cat: [38.5, -10.5], tree: true },
     'shrub-fern-near': { at: [7.6, 0.4, 0], from: [7.6, 0.75, 2.9], cat: [5.4, 0.9] },
     'willow-near': { at: [52.6, 2.0, -14], from: [51.6, 1.3, -5.6], cat: [51.2, -10.6], tree: true },
+    'willow-top': { at: [52.6, 3.2, -14], from: [52.6, 7.5, -7.5], cat: [51.2, -10.6], tree: true },
+    'wild-near': { at: [0, 0.22, 4], from: [0, 0.8, 6.9], cat: [-4.6, 4.2] },
+    'wild-2m-a': { at: [-2, 0.18, 4], from: [-2, 0.75, 6.0], cat: [-4.6, 4.2] },
+    'wild-2m-b': { at: [2, 0.18, 4], from: [2, 0.75, 6.0], cat: [-4.6, 4.2] },
+    meadow: { at: [17, 0.2, 14], from: [17, 1.4, 20.5], cat: [15.5, 18.2] },
+    'meadow-eye': { at: [14, 0.25, 14], from: [6.2, 0.55, 17.2], cat: [7.2, 16.4] },
+    'vine-near': { at: [36.2, 1.6, 0], from: [36.2, 1.3, 4.8], cat: [34, 2.2] },
+    'vine-side': { at: [36, 1.6, 0], from: [32.2, 1.2, 3.4], cat: [33.4, 2.4] },
+    'shade': { at: [-10, 0.5, -9], from: [-10, 5.5, 2], cat: [-10, -9], tree: true },
   };
   window.__spots = [...Object.keys(VIEWS), 'motion', 'motion-woody'];
   const place = (cx, cz, yaw) => { cat.position.set(cx, 0, cz); cat.rotation.y = yaw; cat.visible = true; };

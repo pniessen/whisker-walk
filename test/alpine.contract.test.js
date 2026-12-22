@@ -404,8 +404,9 @@ describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => 
     g.dispose();
     const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
     const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ bare: true }, false);
-    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group), 'one new draw').toBe(1);
-    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
+    const own = (/** @type {any} */ l) => meshesIn(l.group) - ['marmots', 'hare', 'burrow'].reduce((n, k) => n + meshesIn(l.wild[k].object), 0); // the nature kit's animals drop out on LITE too: they have their own row
+    expect(own(hi.life) - own(lite.life), 'one new draw').toBe(1);
+    expect(own(lo.life) - own(lite.life)).toBe(1);
     expect(lights(hi.s)).toBe(0);
     expect(hi.life.woodpiles.castShadow).toBe(false);
     expect(lite.life.woodpiles).toBeUndefined();
@@ -630,6 +631,50 @@ describe('Alpine Village: the rock and bark pass (weathering laid on the rock wa
   });
 });
 
+describe('Alpine Village: the nature kit\'s marmots, hare and burrow', () => {
+  const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => build(new THREE.Scene()).life({ reducedMotion, tier });
+  const meshes = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+  it('puts two marmots at the burrow under the north wall and one hare on the meadow, one draw call each, off the paths, feet on the slope', async () => {
+    const L = await import('../src/world/alpinevillagelifeplan.js'), V = await import('../src/world/alpinevillageplan.js');
+    const life = mk({ rung: 0 }), { marmots, hare, burrow } = life.wild;
+    expect([marmots.info.count, hare.info.count, burrow.info.count]).toEqual([2, 1, 1]);
+    for (const r of [marmots, hare, burrow]) { expect(r.info.drawCalls).toBe(1); expect(meshes(r.object)).toBe(1); }
+    expect(marmots.info.triangles / 2).toBeLessThanOrEqual(900);
+    expect(hare.info.triangles).toBeLessThanOrEqual(900);
+    for (const p of [...L.MARMOTS, L.HARE, L.MARMOT_BURROW]) expect(V.pathGap(p.x, p.z), `${p.x},${p.z}`).toBeGreaterThan(1);
+    for (const m of L.MARMOTS) expect(Math.hypot(/** @type {number[]} */ (m.den)[0] - L.MARMOT_BURROW.x, /** @type {number[]} */ (m.den)[1] - L.MARMOT_BURROW.z)).toBeLessThan(1.2);
+    const arr = /** @type {THREE.Mesh} */ (hare.object.children[0]).geometry.attributes.position.array;
+    let low = Infinity;
+    for (let i = 0; i < arr.length; i += 3) low = Math.min(low, arr[i + 1] - V.slopeY(arr[i], arr[i + 2]));
+    expect(Math.abs(low)).toBeLessThan(0.06);
+    life.dispose();
+  });
+  it('draws about half on LOW (one marmot and the hare, leaner), none on LITE, and holds still under reduced motion', () => {
+    const hi = mk({ rung: 0 }), lo = mk({ rung: 4 }), lite = mk({ rung: 7 }), bare = mk({ rung: 0, bare: true });
+    expect(lo.wild.marmots.info.count).toBe(1);
+    expect(lo.wild.marmots.info.triangles).toBeLessThan(hi.wild.marmots.info.triangles / 2);
+    expect(lo.wild.burrow.info.triangles).toBeLessThan(hi.wild.burrow.info.triangles);
+    for (const l of [lite, bare]) for (const k of ['marmots', 'hare', 'burrow']) expect(l.wild[k].info.count, k).toBe(0);
+    const held = mk({ rung: 0 }, true), first = JSON.stringify(held.state().wild);
+    for (let i = 0; i < 40; i++) held.update(0.1, i * 0.1, { x: 10, z: -36 });
+    expect(JSON.stringify(held.state().wild)).toBe(first);
+    for (const l of [hi, lo, lite, bare, held]) { l.dispose(); l.dispose(); }
+  });
+  it('meets the cat calmly: the marmots sit up, then trot home to the burrow and turn to watch her; the hare stays on its meadow', async () => {
+    const L = await import('../src/world/alpinevillagelifeplan.js');
+    const life = mk({ rung: 0 }), w = () => life.state().wild;
+    for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x: L.MARMOT.x, z: L.MARMOT.z + 30 });
+    for (let i = 0; i < 40; i++) life.update(0.1, 4 + i * 0.1, { x: L.MARMOT.x, z: L.MARMOT.z + 6 });
+    expect(w()[0].alert).toBeGreaterThan(0.8);
+    expect(w()[0].sit).toBeGreaterThan(0.5);
+    for (let i = 0; i < 120; i++) life.update(0.1, 8 + i * 0.1, { x: L.MARMOT.x + 0.2, z: L.MARMOT.z + 1.6 });
+    for (const [k, m] of L.MARMOTS.entries()) expect(Math.hypot(w()[k].x - /** @type {number[]} */ (m.den)[0], w()[k].z - /** @type {number[]} */ (m.den)[1]), `marmot ${k}`).toBeLessThan(0.6);
+    const hareAt = w()[2];
+    expect(Math.hypot(hareAt.x - L.HARE.x, hareAt.z - L.HARE.z)).toBeLessThan(8);
+    life.dispose();
+  });
+});
+
 describe('Alpine Village: the painted ground (the shared nature kit, src/world/natureground*.js; alpineground.js)', async () => {
   const K = await import('../src/world/natureground.js');
   const AG = await import('../src/world/alpineground.js');
@@ -739,5 +784,44 @@ describe('Alpine Village: the big plants (the slope\'s spruce and fir, src/world
   });
   it('is seeded and clock-free: no random number, no clock', () => {
     expect(readSource('src/world/alpinetrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Alpine Village: the landmark and walls pass (fountain courses, quoins, upper windows, boarded gables, shingle courses)', async () => {
+  const WL = await import('../src/world/alpinewalls.js');
+  const walls = (/** @type {Record<string, unknown>} */ ctx) => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false, ...ctx });
+    return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:walls')) };
+  };
+  const wtris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const wpos = (/** @type {THREE.Mesh | undefined} */ m) => Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array);
+  it('is one mesh, one draw call, at most 1,500 triangles, and the same every time (seeded, no clock)', () => {
+    const a = walls({}), b = walls({});
+    expect(a.scene.children.filter((c) => c.name === 'alpine:walls')).toHaveLength(1);
+    expect(wtris(a.mesh)).toBeGreaterThan(1000);
+    expect(wtris(a.mesh)).toBeLessThanOrEqual(1500);
+    expect(wpos(a.mesh)).toEqual(wpos(b.mesh));
+    expect(readSource('src/world/alpinewalls.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the place and off every path (nothing low lies on one; the pieces are on walls, roofs and the basin)', () => {
+    const p = /** @type {THREE.Mesh} */ (walls({}).mesh).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x >= P.ALPINEVILLAGE_BOUNDS.minX && x <= P.ALPINEVILLAGE_BOUNDS.maxX && z >= P.ROCK_WALL.z && z <= P.ALPINEVILLAGE_BOUNDS.maxZ, `${x}, ${z}`).toBe(true);
+      if (y < P.slopeY(x, z) + 0.3) expect(P.pathGap(x, z), `low piece at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
+    }
+  });
+  it('LOW draws at most about half, LITE none; reduced motion is the same still picture; dispose takes it away', () => {
+    const high = walls({}), low = walls({ tier: { name: 'low' } }), lite = walls({ tier: { shadows: false } });
+    expect(wtris(low.mesh)).toBeLessThanOrEqual(wtris(high.mesh) * 0.55);
+    expect(wtris(low.mesh)).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined();
+    const still = walls({ reducedMotion: true }), before = wpos(still.mesh);
+    for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect(wpos(still.mesh)).toEqual(before);
+    high.life.dispose();
+    expect(high.scene.getObjectByName('alpine:walls')).toBeUndefined();
+    expect(WL.createAlpineWalls({ scene: new THREE.Scene(), tier: { shadows: false } }).triangles).toBe(0);
   });
 });

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import * as P from './clockbendplan.js';
-import { hash01 } from './hashmath.js'; import { terracePot } from './clockbendsmoke.js';
+import { hash01 } from './hashmath.js'; import { terracePot } from './clockbendsmoke.js'; import { terraceRoof } from './clockbendroof.js';
 import { bx, flat, cyl, face, dial, STONE, WALL, IRON, CREAM, SLATE, GLASS } from './clockbenddraw.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
@@ -23,9 +23,9 @@ export function drawTower(/** @type {Ink} */ ink) {
   bx(ink, 'tower', x - h - 0.45, x + h + 0.45, 11.9, 12.2, z - h - 0.45, z + h + 0.45, WALL, 0);
   for (let k = 0; k < 4; k++) {
     const yaw = (k * Math.PI) / 2, sx = Math.sin(yaw), sz = Math.cos(yaw), off = h + 0.32;
-    dial(ink, 'dial', x + sx * (off + 0.02), 13.6, z + sz * (off + 0.02), 1.25, 0xefece0, yaw);
-    dial(ink, 'dark', x + sx * (off + 0.03), 13.6, z + sz * (off + 0.03), 0.1, IRON, yaw);
-    const hand = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ lx, /** @type {number} */ ly) => ink.kit.put('dark', ink.M.paint, K.paint(K.place(new THREE.BoxGeometry(w, h, 0.02).translate(lx, ly, 0), x + sx * (off + 0.04), 13.6, z + sz * (off + 0.04), { yaw }), IRON, 0), { noCast: true });
+    dial(ink, 'dial', x + sx * (off + 0.08), 13.45, z + sz * (off + 0.08), 1.1, 0xefece0, yaw);
+    dial(ink, 'dark', x + sx * (off + 0.10), 13.45, z + sz * (off + 0.10), 0.1, IRON, yaw);
+    const hand = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ lx, /** @type {number} */ ly) => ink.kit.put('dark', ink.M.paint, K.paint(K.place(new THREE.BoxGeometry(w, h, 0.02).translate(lx, ly, 0), x + sx * (off + 0.14), 13.45, z + sz * (off + 0.14), { yaw }), IRON, 0), { noCast: true });
     hand(0.6, 0.12, 0.3, 0); // the hour hand, at three, the hour the clock stopped at (a later slice moves them)
     hand(0.08, 1.0, 0, 0.5); // the minute hand, straight up
   }
@@ -74,7 +74,7 @@ export function drawTerrace(/** @type {Ink} */ ink) {
   for (let i = 0; i < T.houses; i++) {
     const x0 = T.minX + i * w, x1 = x0 + w - 0.12, cx = (x0 + x1) / 2, ht = 6.4 + hash01(i, 1, 910) * 2.2;
     bx(ink, 'front', x0, x1, 0, ht, T.minZ, zf, BRICK[i % BRICK.length], hash01(i, 2, 911) - 0.5);
-    bx(ink, 'roof', x0 - 0.1, x1 + 0.1, ht, ht + 0.5, T.minZ, zf + 0.35, SLATE, hash01(i, 3, 912) - 0.5);
+    terraceRoof(ink, i, x0 - 0.1, x1 + 0.1, SLATE, hash01(i, 3, 912) - 0.5); // a pitched slate roof (clockbendlandmark.js)
     for (const [wy, ww] of [[2.6, 0.8], [4.4, 0.8], [6.0, 0.7]]) {
       if (wy + 0.6 > ht) continue;
       for (const dx of [-0.95, 0.95]) face(ink, 'window', cx + dx, wy, zf + 0.012, ww, 1.1, 0x4a5a64, 0);

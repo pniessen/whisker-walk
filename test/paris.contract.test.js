@@ -6,11 +6,13 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/parisplan.js';
 import { validateGround } from '../src/ground.js';
+import { hash01 } from '../src/world/hashmath.js';
 
 stubCanvasDocument();
 const { loadParisStages } = await import('../src/world/parisstages.js');
 await loadParisStages();
 const { build } = await import('../src/world/paris.js');
+const plants = await import('../src/world/parisplants.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 
@@ -307,7 +309,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 1 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the animals' group, and the far view's one hill mesh)
+    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, and the far view's one hill mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -545,6 +547,167 @@ describe("The Zinc Quays (Paris): the story (Zinc's Postcards, slice 3)", () => 
       expect(line, id).not.toMatch(/\b(danger|chase|hurt|scary|fail|lose|lost)\b/i); // (no danger, no chase, no loss)
     }
     expect(Object.keys(lines).every((id) => id.startsWith('paris.'))).toBe(true);
+  });
+});
+
+describe('The Zinc Quays (Paris) beauty pass: the landmark and the walls (parisdetail.js, parisfar.js)', () => {
+  const D = async () => await import('../src/world/parisdetail.js');
+  const meshOf = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('paris:detail'));
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  it('draws the same geometry twice (no random number, no clock), one mesh, no light, no collider, nothing that casts', async () => {
+    const { parisDetailGeometry } = await D();
+    const a = parisDetailGeometry(1), b = parisDetailGeometry(1);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(readSource('src/world/parisdetail.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|emissive/);
+    const s = new THREE.Scene(), a1 = build(s), life = a1.life({ scene: s }), m = meshOf(s);
+    expect(m).toBeDefined();
+    expect(m.castShadow).toBe(false);
+    expect(a1.colliders).toEqual(allColliders);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight, o.name).not.toBe(true); });
+    life.dispose();
+    expect(meshOf(s)).toBeUndefined();
+  });
+  it('keeps to its budget: at most 1,500 net triangles (the tower\'s lattice counted), LOW about half of HIGH, LITE none, and one extra draw', async () => {
+    const { parisDetailGeometry, parisDetailLevel } = await D();
+    const { towerShape, towerBands } = await import('../src/world/parisfar.js');
+    const high = tris(parisDetailGeometry(1)), low = tris(parisDetailGeometry(2));
+    const towerNow = new THREE.ShapeGeometry(towerShape()).index.count / 3 + towerBands().length * 2;
+    expect(high + (towerNow - 45)).toBeLessThanOrEqual(1500); // the plain tower was 45 triangles
+    expect(low).toBeLessThanOrEqual(high * 0.55);
+    expect(parisDetailLevel({ bare: true })).toBe('lite');
+    expect(parisDetailLevel({ rung: 7 })).toBe('lite');
+    expect(parisDetailLevel({ name: 'low' })).toBe('low');
+    expect(parisDetailLevel(undefined)).toBe('high');
+    const s = new THREE.Scene(), a = build(s);
+    const lite = a.life({ scene: s, tier: { bare: true } });
+    expect(meshOf(s)).toBeUndefined();
+    lite.dispose();
+    const lo = a.life({ scene: s, tier: { name: 'low' } });
+    expect(tris(meshOf(s).geometry)).toBe(low);
+    lo.dispose();
+  });
+  it('stays inside the place, clear of every path (the deck\'s paving joints aside), and holds the same frame under reduced motion', async () => {
+    const { parisDetailGeometry } = await D();
+    const p = parisDetailGeometry(1).attributes.position, deck = P.FOOTBRIDGE.deck;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x > B.minX - 3 && x < B.maxX + 3 && z > B.minZ - 3 && z < B.maxZ + 8, `vertex ${i}`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0);
+      const onDeck = x >= deck.minX - 0.1 && x <= deck.maxX + 0.1 && z >= deck.minZ - 0.1 && z <= deck.maxZ + 0.1;
+      if (!onDeck) expect(P.pathGap(x, z), `vertex ${i} at ${x.toFixed(2)},${z.toFixed(2)}`).toBeGreaterThanOrEqual(-0.03);
+    }
+    const s = new THREE.Scene(), a = build(s), life = a.life({ scene: s, reducedMotion: true }), at = Array.from(meshOf(s).geometry.attributes.position.array.slice(0, 600));
+    for (let i = 0; i < 30; i++) life.update(0.1, i * 0.1, { x: 0, z: 20 });
+    expect(Array.from(meshOf(s).geometry.attributes.position.array.slice(0, 600))).toEqual(at);
+    life.dispose();
+  });
+  it('rebuilds the far tower as an open lattice on every setting: more holes than the plain shape, still one unlit card, and its cross-bars in the same bucket', async () => {
+    const { towerShape, towerBands } = await import('../src/world/parisfar.js');
+    expect(towerShape().holes.length).toBeGreaterThanOrEqual(8);
+    expect(towerBands().length).toBe(4);
+    const s = new THREE.Scene(); build(s);
+    const tower = /** @type {THREE.Mesh} */ (s.getObjectByName('parisb:tower'));
+    expect(/** @type {THREE.MeshBasicMaterial} */ (tower.material).isMeshBasicMaterial).toBe(true);
+  });
+});
+
+describe('The Zinc Quays (Paris): the big plants (parisplants.js)', () => {
+  const kitMeshes = (/** @type {THREE.Object3D} */ sc) => { const out = /** @type {THREE.InstancedMesh[]} */ ([]); sc.traverse((o) => { if (o.name.startsWith('natureplant:') && /** @type {any} */ (o).isInstancedMesh) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ sc) => { let n = 0; sc.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && !(/** @type {any} */ (m).isInstancedMesh)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const built = (/** @type {unknown} */ q, rm = false) => { const sc = new THREE.Scene(); build(sc, { water: { quality: q, reducedMotion: rm } }); return sc; };
+  const places = [...P.planeTrees(), ...plants.limeWall()];
+  it('gives the same crowns every time, every one on a plan tree or on the lime wall, inside the walk or just past its west edge, off every path and off every other solid thing', () => {
+    expect(plants.crownPlan()).toEqual(plants.crownPlan());
+    const plan = plants.crownPlan(), all = [...plan.near, ...plan.far];
+    expect(plan.near).toHaveLength(plants.NEAR_COUNT);
+    expect(all).toHaveLength(places.length);
+    for (const c of all) {
+      expect(places.some((t) => t.x === c.x && t.z === c.z)).toBe(true);
+      expect(c.x).toBeGreaterThanOrEqual(B.minX - 4); expect(c.x).toBeLessThanOrEqual(B.maxX);
+      expect(P.pathGap(c.x, c.z), `${c.x},${c.z}`).toBeGreaterThan(1);
+      expect(c.scale).toBeGreaterThan(1.5); expect(c.scale).toBeLessThan(4);
+      expect(colliders().filter((k) => Math.hypot(k.x - c.x, k.z - c.z) < k.r + 0.3).length, `${c.x},${c.z}`).toBeLessThanOrEqual(1); // (only its own trunk's circle)
+    }
+    for (const c of plan.far) expect(c.x < B.minX || P.pathGap(c.x, c.z) > 5, `${c.x},${c.z}`).toBe(true); // (the plainer shape is only for the ones the cat does not pass close)
+  });
+  it('draws two kit meshes on HIGH (ten full trees, seventeen plainer ones), adds no collider, and replaces the whole old tree at every crowned place', () => {
+    const high = built('high');
+    expect(kitMeshes(high).map((m) => m.count)).toEqual([10, 17]);
+    const added = plants.crownTriangles();
+    expect(P.quaysColliders().length).toBe(colliders().length);
+    const highTris = tris(high), lite = built('lite'); // (a later build takes the earlier one's crowns away: the module holds one set)
+    expect(highTris).toBeLessThan(tris(lite) - 2000); // (the old trees' posts and lumps are gone, not under the new ones)
+    expect(added - (tris(lite) - highTris)).toBeLessThan(5000); // (the big-plants budget: net new triangles)
+    expect(kitMeshes(lite)).toHaveLength(0);
+    expect(plants.crownTriangles()).toBe(0);
+  });
+  it('keeps a tree at every place on LOW: the kit\'s half of the near ten and every other far one, the dropped places keep the old whole tree, and LOW adds at most half of HIGH', () => {
+    const highTris = tris(built('high')), highAdded = plants.crownTriangles();
+    const liteTris = tris(built('lite'));
+    const lo = built('low'), lowAdded = plants.crownTriangles(), lowTris = tris(lo);
+    expect(lowAdded).toBeLessThanOrEqual(highAdded / 2);
+    const counts = kitMeshes(lo).map((m) => m.count);
+    expect(counts[0]).toBeGreaterThan(0); expect(counts[0]).toBeLessThanOrEqual(6); expect(counts[1]).toBe(8);
+    expect(lowTris).toBeLessThan(liteTris); expect(lowTris).toBeGreaterThan(highTris); // (the old trees come back where the kit's are dropped)
+  });
+  it('pins the far seeds: the kit\'s LOW shape keeps every far tree it is given, so none is dropped without its old tree coming back', () => {
+    const far = plants.crownPlan().far;
+    expect(far.every((c) => hash01(c.x, c.z, plants.FAR_SEED + 91) < 0.5)).toBe(true);
+    expect(far.filter((_c, i) => i % 2 === 1).every((c) => hash01(c.x, c.z, plants.FAR_SEED_LOW + 91) < 0.5)).toBe(true);
+  });
+  it('holds one still frame under reduced motion, and moves with the walk\'s clock otherwise', () => {
+    const still = built('high', true), u = /** @type {any} */ (kitMeshes(still)[0].material).userData.plantUniforms;
+    plants.tickCrowns(1, { x: 0, z: 0 });
+    const a = [u.uTime.value, u.uCat.value.z];
+    plants.tickCrowns(40, { x: 1, z: 1 });
+    expect([u.uTime.value, u.uCat.value.z]).toEqual(a);
+    const moving = built('high'), v = /** @type {any} */ (kitMeshes(moving)[0].material).userData.plantUniforms;
+    plants.tickCrowns(1, undefined); const t1 = v.uTime.value; plants.tickCrowns(5, undefined);
+    expect(v.uTime.value).not.toBe(t1);
+  });
+});
+
+// Beauty pass "rock and bark", round two (src/world/parisrockbark.js): the planks of the eight boxes and the garden wall's courses (no tree skins). One merged mesh, no collider, no motion.
+describe('The Zinc Quays: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/parisrockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('paris-rb:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds one mesh of at most 2,500 triangles, not casting, and no collider', () => {
+    const s = new THREE.Scene(), a = build(s), ms = meshes(s);
+    expect(ms.map((m) => m.name)).toEqual(['paris-rb:dress']);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
+    for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
+    expect(a.colliders).toEqual(P.quaysColliders());
+  });
+  it('draws no tree skin at all (the trees belong to the big-plants pass)', () => {
+    expect(RBK.chosenTrunks).toBeUndefined();
+    expect(meshes(build1(undefined)).some((m) => m.name === 'paris-rb:bark')).toBe(false);
+  });
+  it('keeps every vertex of the dress mesh on the boxes or the garden wall', () => {
+    const s = new THREE.Scene(); build(s);
+    const dress = /** @type {THREE.Mesh} */ (s.children.find((c) => c.name === 'paris-rb:dress')).geometry.attributes.position;
+    for (let i = 0; i < dress.count; i++) {
+      const x = dress.getX(i), y = dress.getY(i), z = dress.getZ(i);
+      const onBox = P.BOXES.some((o) => Math.abs(x - o.x) < 1.1 && Math.abs(z - o.z) < 0.6 && y >= P.SHELF.h - 0.01 && y < P.SHELF.h + 1.1);
+      const onWall = Math.abs(z - P.NORTH_WALL.z) < 0.42 && y >= -0.01 && y <= 1.01;
+      expect(onBox || onWall, `vertex ${i} (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`).toBe(true);
+    }
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThan(sum(full) * 0.62);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/parisrockbark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
 

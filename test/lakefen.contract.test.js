@@ -554,6 +554,51 @@ describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () =
   });
 });
 
+// ---- the shared nature kit (water and drift), first proof: docs/nature-kit/water.md -------------------------------------------------------------------
+describe('Lake and Fen at Dusk: the shared nature kit (shore, shallows, willow leaves)', () => {
+  const NAMES = ['naturewater:shoreline', 'naturewater:stones', 'naturewater:plants', 'naturewater:drift'];
+  const snap = (/** @type {THREE.Scene} */ scene) => NAMES.map((n) => { const m = /** @type {THREE.Mesh} */ (scene.getObjectByName(n)); return m ? Array.from(m.geometry.attributes.position.array) : null; });
+  it('dresses the lake and the pools with four meshes (shore, stones, weed and pads, leaves), all seeded, and takes them away on dispose', () => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false });
+    for (const n of NAMES) expect(scene.getObjectByName(n), n).toBeTruthy();
+    expect(JSON.stringify(snap(scene))).toBe(JSON.stringify(snap((() => { const s = new THREE.Scene(); build(s).life({}); return s; })()))); // the same every time
+    life.update(0.05, 30, { x: 0, z: 25 }, undefined);
+    expect(snap(scene).every((a) => a && a.every(Number.isFinite))).toBe(true);
+    life.dispose();
+    for (const n of NAMES) expect(scene.getObjectByName(n), n).toBeUndefined();
+    expect(() => life.dispose()).not.toThrow();
+  });
+  it('draws nothing at the lite rung, half at the low one, and holds still under reduced motion', () => {
+    const lite = new THREE.Scene();
+    build(lite).life({ tier: { name: 'low', rung: 5 } });
+    for (const n of NAMES) expect(lite.getObjectByName(n), n).toBeUndefined();
+    const hi = new THREE.Scene(), lo = new THREE.Scene();
+    build(hi).life({});
+    build(lo).life({ tier: { name: 'low', rung: 3 } });
+    const tris = (/** @type {THREE.Scene} */ s) => NAMES.reduce((n, k) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName(k)); return n + (m ? (m.geometry.index?.count ?? 0) / 3 * ((/** @type {THREE.InstancedMesh} */ (m)).count ?? 1) : 0); }, 0);
+    expect(tris(lo)).toBeLessThan(tris(hi) * 0.75);
+    const still = new THREE.Scene(), life = build(still).life({ reducedMotion: true });
+    const before = JSON.stringify(snap(still));
+    for (const t of [0, 7, 90]) life.update(0.05, t, { x: 4, z: 20 }, undefined);
+    expect(JSON.stringify(snap(still))).toBe(before);
+    life.dispose();
+  });
+  it('keeps the stones and weed off the jetty and the canoe, in the water, and the leaves on the willow behind the camp', () => {
+    const scene = new THREE.Scene();
+    build(scene).life({});
+    const stones = /** @type {THREE.InstancedMesh} */ (scene.getObjectByName('naturewater:stones'));
+    const m = new THREE.Matrix4(), at = new THREE.Vector3();
+    for (let i = 0; i < stones.count; i++) {
+      stones.getMatrixAt(i, m); at.setFromMatrixPosition(m);
+      expect(inWater(P.lakefenWaters(), at.x, at.z), `stone ${i}`).toBe(true);
+      expect(Math.hypot(at.x - P.CANOE.x, at.z - P.CANOE.z), `stone ${i} by the canoe`).toBeGreaterThan(1.9);
+    }
+    const near = (/** @type {{ x: number, z: number }} */ w) => P.ringTrees().some((t) => t.kind === 'willow' && Math.hypot(t.x - w.x, t.z - w.z) < 0.1);
+    expect(near({ x: -12.06, z: 32.61 })).toBe(true); // the drift's source is a willow of the plan
+  });
+});
+
 describe('Lake and Fen at Dusk: rock and bark (beauty pass, 2026-12-21)', () => {
   const kitMesh = (/** @type {string} */ quality) => {
     const sc = new THREE.Scene();
@@ -700,6 +745,60 @@ describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, t
     expect(u.uPools.value).toHaveLength(P.POOLS.length);
     expect(readSource('src/world/lakefenturf.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|uTime/);
     expect(readSource('src/world/lakefenground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+const LM = await import('../src/world/lakefenlandmark.js');
+describe('Lake and Fen at Dusk: the landmark and walls pass (tents, jetty, canoe line, lantern caps, pegs)', () => {
+  it('is the same every time, and every item hangs on the thing it dresses, inside the zone', () => {
+    expect(JSON.stringify(LM.landmarkPlan())).toBe(JSON.stringify(LM.landmarkPlan()));
+    const plan = LM.landmarkPlan();
+    const kinds = new Set(plan.items.map((it) => it.kind));
+    for (const k of ['tent', 'jetty-side', 'mooring', 'posts', 'pegs']) expect(kinds.has(k), k).toBe(true);
+    expect(plan.items.filter((it) => it.kind === 'tent')).toHaveLength(P.TENTS.length);
+    for (const it of plan.items) expect(inside(it.x, it.z, 1), `${it.kind} ${it.x},${it.z}`).toBe(true);
+    for (const it of plan.items.filter((i) => i.kind === 'tent')) {
+      const g = LM.itemGeometry(it), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const d = Math.hypot(p.getX(i) - it.x, p.getZ(i) - it.z);
+        expect(d, 'a tent piece stays within 3 m of its tent').toBeLessThan(3);
+        if (p.getY(i) < 0.05 && d > 1.9) expect(P.pathGap(p.getX(i), p.getZ(i)), 'pegs are off the paths').toBeGreaterThan(0.3);
+      }
+      g.dispose();
+    }
+  });
+  it('keeps its added triangles under 1,500, LOW at most half of them, LITE none', () => {
+    const high = LM.planTriangles(LM.landmarkPlan('high')), low = LM.planTriangles(LM.landmarkPlan('low'));
+    expect(high).toBeLessThanOrEqual(1500);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(LM.planTriangles(LM.landmarkPlan('lite'))).toBe(0);
+    const geo = LM.landmarkGeometry(LM.landmarkPlan('high'));
+    expect(geo.attributes.position.count / 3).toBe(high);
+    geo.dispose();
+  });
+  it('adds ONE draw (one merged mesh, never casting) to the life, takes it away again; LITE adds nothing; reduced motion draws the same; the rebuilt shapes stay on every setting', () => {
+    const sc = new THREE.Scene();
+    const area2 = build(sc);
+    const life = area2.life({ reducedMotion: false });
+    const found = [];
+    sc.traverse((o) => { if (o.name === 'lakefen:landmark') found.push(o); });
+    expect(found).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (found[0]).castShadow).toBe(false);
+    life.update(0.016, 0, { x: 0, z: -20 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:landmark')).toBeUndefined();
+    const still = area2.life({ reducedMotion: true });
+    expect(sc.getObjectByName('lakefen:landmark')).toBeDefined();
+    still.dispose();
+    const sc2 = new THREE.Scene();
+    const lite = build(sc2).life({ tier: { bare: true } });
+    expect(sc2.getObjectByName('lakefen:landmark')).toBeUndefined();
+    expect(sc2.getObjectByName('lakefenb:canvas'), 'the tents and blanket are in the build itself').toBeDefined();
+    lite.dispose();
+  });
+  it('reads no clock and no random number', () => {
+    for (const f of ['lakefenlandmark', 'lakefencamp']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
 
