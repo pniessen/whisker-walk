@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './castlehillplan.js';
+import { drawOldTrees } from './castlehilltrees.js';
 
 const L = P.LOOK;
 const C = Object.freeze({ stoneLight: 0xdcd2bc, stoneDark: 0xa89c86, wood: 0x8a6a46, woodDark: 0x6b4f33, bark: 0x6b4a2e, apple: 0xc8352a, tile: 0xb4573c, gold: 0xd9a93a, daisy: 0xf6f2e4, buttercup: 0xf2d44a, wallflower: 0xe58a2f, violet: 0x8f6fb5, water: 0x9cc9d8, cloth: 0xc2503c, hill: [0x93b394, 0xa3bf9f, 0xb2cbae] });
@@ -150,7 +151,7 @@ export function drawbridge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 /** A tree standing at (x, y, z): a trunk and lumpy masses of leaf, `s` the size (1 is about 3.6 m tall). */
-function tree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ hex) {
+export function tree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ hex) {
   kit.put('bark', M.paint, paint(place(new THREE.CylinderGeometry(0.2 * s, 0.32 * s, 2.4 * s, 7), x, y + 1.2 * s, z, { roll: (hash01(x, z, 7) - 0.5) * 0.12 }), C.bark, hash01(x, z, 2)));
   [[0, 3.1, 0, 1.55], [0.85, 2.55, 0.35, 1.05], [-0.8, 2.7, -0.5, 1.15], [0.2, 2.35, -0.95, 0.95], [-0.45, 2.4, 0.85, 1.0]].forEach(([dx, dy, dz, r], i) => kit.put('leaves', M.paint, paint(blob(x + dx * s, y + dy * s, z + dz * s, r * s, 31 + i), hex, hash01(x, z, 3) * 2 - 1 + [0, 0.7, -0.6, 0.3, -0.3][i])));
 }
@@ -158,7 +159,7 @@ function tree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} 
 /** The courtyard: the apple tree with its apples, the lidded well, leaf piles, and the bench at the path's bend. */
 export function yard(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const A = P.APPLE_TREE, W = P.WELL, y = P.HILL.y;
-  tree(kit, M, A.x, y, A.z, A.s, 0x7fa35e);
+  // the apple tree itself is castlehilltrees.js (the kit tree, with the old one under it for LOW and LITE); its apples are here
   for (let a = 0; a < 16; a++) { // apples in the leaves and a few in the grass
     const ang = hash01(A.x, a, 40) * Math.PI * 2, r = (0.7 + hash01(A.x, a, 60) * 1.2) * A.s, h = a < 12 ? (2.4 + hash01(A.x, a, 80)) * A.s : 0.1;
     kit.put('apples', M.paint, paint(place(new THREE.IcosahedronGeometry(0.1, 0), A.x + Math.cos(ang) * r, y + h, A.z + Math.sin(ang) * r), C.apple, 0), { noCast: true });
@@ -258,5 +259,5 @@ export function horizon(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 
 /** The old trees round the meadow (the plan's seeded scatter). */
 export function meadowTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.meadowTrees()) tree(kit, M, t.x, 0, t.z, t.s, t.colour);
+  drawOldTrees(kit, M.paint, tree); // every tree the pass owns, the old drawing, in two buckets (castlehilltrees.js hides the ones the kit tree replaces)
 }
