@@ -4,7 +4,7 @@
 //   - two natural groups where the arrival, the approach and the courtyard look: an old oak with a younger one and a slim poplar west of the arrival path, and the courtyard's apple oak with two
 //     younger trees beside it and a pair against the north-east wall; a third small stand east of the path's first bend.
 // Two instanced meshes (oaks, poplars), no light, no clock of its own (the walk's time comes in through the life's update), seeded: the rim is castlehillplan.js's meadowTrees(), the groups are fixed
-// numbers with a hash01 turn and size. Every tree still has a crown on every setting: the old tree is drawn too (castlehillparts.js's `tree`, in two buckets by the kit's LOW rule) and hidden where
+// numbers in castlehillplan.js (GROVES, with their colliders) and a hash01 turn. Every tree still has a crown on every setting: the old tree is drawn too (castlehillparts.js's `tree`, in two buckets by the kit's LOW rule) and hidden where
 // the kit's tree stands (HIGH: both buckets; LOW: the bucket of the places the kit keeps; LITE: none). The groups' trunks have colliders (groupColliders, added by the stage).
 import * as P from './castlehillplan.js';
 import { hash01 } from './hashmath.js';
@@ -22,29 +22,19 @@ const KIT_SEED = /** @type {Record<string, number>} */ ({ oak: OAK_SEED, poplar:
 /** The kit's crown is this many times the old tree's size `s` (an old tree of s 1 stood about 3.6 m, the kit's oak 4.2 m, its poplar 7 m). */
 const SCALE = /** @type {Record<string, number>} */ ({ oak: 1.15, poplar: 0.75 });
 
-/** The groups: [x, z, size s, kind], on the meadow (y 0) or the hill top (y 6). Clear of the paths, the bench, the well, the leaf piles and the walls; the trunks get colliders. */
-const MEADOW_GROUPS = /** @type {[string, [number, number, number, 'oak' | 'poplar'][]][]} */ ([
-  ['arrival', [[-12.6, 25.6, 2.0, 'oak'], [-16.6, 22.6, 1.45, 'oak'], [-10.2, 29.4, 1.2, 'poplar'], [-6.8, 32.2, 0.95, 'poplar']]],
-  ['bend', [[27.2, 25.2, 1.9, 'oak'], [31.2, 28.2, 1.35, 'poplar'], [25.2, 30.2, 1.0, 'poplar']]],
-]);
-const YARD_GROUPS = /** @type {[string, [number, number, number, 'oak' | 'poplar'][]][]} */ ([
-  ['yard', [[-13.2, -9.6, 1.35, 'oak'], [-5.4, -9.4, 1.1, 'poplar']]],
-  ['corner', [[14.2, -15.4, 1.7, 'oak'], [17.4, -19.2, 1.25, 'poplar']]],
-]);
 
 /** Every tree the pass owns, pure: the apple oak, the meadow rim (a few an oak, the rest poplars: 228 triangles each against the oak's 832), and the groups. */
 export function treePlan() {
   /** @type {Tree[]} */ const out = [];
   const A = P.APPLE_TREE;
   out.push({ x: A.x, z: A.z, y: P.HILL.y, s: A.s, kind: 'oak', group: 'apple' });
-  for (const t of P.meadowTrees()) out.push({ x: t.x, z: t.z, y: 0, s: t.s, kind: hash01(t.x, t.z, 5) < 0 ? 'oak' : 'poplar', group: 'rim' });
-  for (const [group, list] of MEADOW_GROUPS) for (const [x, z, s, kind] of list) out.push({ x, z, y: 0, s, kind, group });
-  for (const [group, list] of YARD_GROUPS) for (const [x, z, s, kind] of list) out.push({ x, z, y: P.HILL.y, s, kind, group });
+  for (const t of P.meadowTrees()) out.push({ x: t.x, z: t.z, y: 0, s: t.s, kind: hash01(t.x, t.z, 5) < 0.08 ? 'oak' : 'poplar', group: 'rim' });
+  for (const [x, z, s, p] of P.GROVES) out.push({ x, z, y: x > P.HILL.top.minX && x < P.HILL.top.maxX && z > P.HILL.top.minZ && z < P.HILL.top.maxZ ? P.HILL.y : 0, s, kind: p ? 'poplar' : 'oak', group: 'grove' });
   return out;
 }
-/** The trees that are new (the groups): they have no old tree under them, so they get a collider like the old ones (the trunk's own circle). */
-export const groupTrees = () => treePlan().filter((t) => t.group !== 'apple' && t.group !== 'rim');
-export function groupColliders() { return groupTrees().map((t) => ({ x: t.x, z: t.z, r: Math.round(40 * t.s) / 100 })); }
+/** The trees that are new (the plan's groves, castlehillplan.js), with a collider each in the plan, like the old ones. */
+export const groupTrees = () => treePlan().filter((t) => t.group === 'grove');
+export const groupColliders = () => P.GROVES.map(([x, z, s]) => ({ x, z, r: Math.round(40 * s) / 100 }));
 
 /** The kit's own LOW rule (natureplantbase.js: hash01 of the place against the call's seed): whether it keeps this tree on LOW. */
 export const keptOnLow = (/** @type {Tree} */ t) => hash01(t.x, t.z, KIT_SEED[t.kind] + 91) < 0.5;
@@ -61,11 +51,13 @@ const place = (/** @type {Tree} */ t) => { const k = SCALE[t.kind] * t.s; return
 /**
  * Builds the kit trees into `parent`, hides the old trees they replace, and returns what to tick and tear down. `old` is the stage's meshes by name (`castlehill:barkA` ...): A are the old trees at the
  * places the kit keeps on LOW, B the others.
- * @param {{ add: (o: import('three').Object3D) => void, remove: (o: import('three').Object3D) => void, getObjectByName: (n: string) => import('three').Object3D | undefined }} parent
+
+ * @param {{ getObjectByName: (n: string) => import('three').Object3D | undefined }} root the scene (where the old trees are)
+ * @param {{ add: (o: import('three').Object3D) => void, remove: (o: import('three').Object3D) => void }} parent where the kit trees go (the life's group)
  */
-export function drawTrees(parent, /** @type {'high' | 'low' | 'lite'} */ level, reducedMotion = false) {
+export function drawTrees(root, parent, /** @type {'high' | 'low' | 'lite'} */ level, reducedMotion = false) {
   /** @type {Plant[]} */ const live = [];
-  const hide = (/** @type {string[]} */ names, /** @type {boolean} */ on) => { for (const n of names) { const m = parent.getObjectByName(`castlehill:${n}`); if (m) m.visible = !on; } };
+  const hide = (/** @type {string[]} */ names, /** @type {boolean} */ on) => { for (const n of names) { const m = root.getObjectByName(`castlehill:${n}`); if (m) m.visible = !on; } };
   const plan = treePlan();
   if (level === 'lite') return { live, tick() {}, dispose() {}, plan, covered: /** @type {Tree[]} */ ([]) };
   const calls = /** @type {[Tree[], Plant][]} */ ([]);
@@ -101,12 +93,12 @@ export function drawOldTrees(/** @type {{ put: (key: string, mat: import('three'
 
 /**
  * Adds the kit trees to the life object (castlehilllife.js's, as castlehillrock.js does): ticks them with the walk's clock, takes them away on dispose, keeps every other member. LITE adds nothing.
- * @template {{ update: (dt: number, t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} L
+ * @template {{ group?: import('three').Object3D, update: (dt: number, t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} L
  */
 export function addBigPlants(/** @type {L} */ life, /** @type {{ scene?: any, tier?: Tier, reducedMotion?: boolean } | undefined} */ ctx) {
   const level = levelOf(ctx?.tier);
   if (level === 'lite' || !ctx?.scene) return life;
-  const trees = drawTrees(ctx.scene, level, !!ctx.reducedMotion);
+  const trees = drawTrees(ctx.scene, life.group ?? ctx.scene, level, !!ctx.reducedMotion);
   trees.tick(0, undefined);
   return {
     ...life,

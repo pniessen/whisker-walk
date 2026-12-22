@@ -543,3 +543,79 @@ describe('Castle Hill: rock and bark', async () => {
     }
   });
 });
+
+// ---- the big plants pass (round 2): whole kit trees in groups, the old tree kept where the kit draws none -----------------------------------------------------------------------------------------
+describe('Castle Hill: big plants', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const T = await import('../src/world/castlehilltrees.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const live = (ctx) => { const scene = new THREE.Scene(), area = build(scene), life = area.life(ctx); return { scene, area, life }; };
+  const kitTris = (scene) => { let n = 0; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:crown')) n += o.count * (o.geometry.attributes.position.count / 3); }); return n; };
+  const visible = (scene, name) => { const m = scene.getObjectByName(`castlehill:${name}`); return !!m && m.visible; };
+  const OLD = ['barkA', 'leavesA', 'barkB', 'leavesB'];
+
+  it('is seeded: the same trees every time, no random number, no clock of its own', () => {
+    expect(T.treePlan()).toEqual(T.treePlan());
+    expect(readSource('src/world/castlehilltrees.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(T.treePlan().length).toBeGreaterThan(20);
+  });
+  it('stands every tree inside the bounds, off every path, and every new trunk clear of the others and of the things on the hill', () => {
+    for (const t of T.treePlan()) {
+      expect(inside(t.x, t.z), `${t.x},${t.z}`).toBe(true);
+      expect(P.pathGap(t.x, t.z), `tree ${t.x},${t.z} on a path`).toBeGreaterThan(0.4 * t.s + 0.6);
+      expect(t.y).toBe(inRect(P.HILL.top, t.x, t.z) ? P.HILL.y : 0);
+    }
+    for (const t of T.groupTrees()) {
+      expect(Math.hypot(t.x - P.WELL.x, t.z - P.WELL.z)).toBeGreaterThan(t.s + P.WELL.r + 1);
+      expect(Math.hypot(t.x - P.BENCH.x, t.z - P.BENCH.z)).toBeGreaterThan(2.5);
+      expect(Math.hypot(t.x - P.CASTLEHILL_SPAWN.x, t.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(4);
+      expect(inRect(P.DITCH, t.x, t.z)).toBe(false);
+      if (t.y === 0) expect(P.hillY(t.x, t.z), `${t.x},${t.z} on the hill`).toBeLessThan(0.01);
+    }
+    const cols = P.castleHillColliders();
+    for (const a of T.groupColliders()) for (const c of cols) if (c.x !== a.x || c.z !== a.z) expect(Math.hypot(a.x - c.x, a.z - c.z), `trunk ${a.x},${a.z}`).toBeGreaterThan(Math.min(a.r, c.r) + 0.3);
+  });
+  it('gives every new trunk a collider (the area hands them out)', () => {
+    const { area } = live({});
+    for (const g of T.groupColliders()) expect(area.colliders.some((c) => c.x === g.x && c.z === g.z && c.r === g.r)).toBe(true);
+    expect(area.colliders.length).toBe(P.castleHillColliders().length);
+  });
+  it('draws the kit in at most 2 meshes: HIGH all, LOW at most half (plus one tree), LITE none, and takes them away twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    expect(kitTris(hi.scene)).toBeGreaterThan(8000);
+    expect(kitTris(hi.scene)).toBeLessThanOrEqual(18000);
+    expect(kitTris(lo.scene)).toBeLessThanOrEqual(kitTris(hi.scene) / 2 + 900);
+    expect(kitTris(lite.scene)).toBe(0);
+    let draws = 0;
+    hi.scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:crown')) draws++; });
+    expect(draws).toBeLessThanOrEqual(2);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); let left = 0; r.scene.traverse((o) => { if (o.name.startsWith('natureplant:crown')) left++; }); expect(left).toBe(0); }
+  });
+  it('leaves no place bare: the old tree shows exactly where the kit draws none (HIGH none, LOW the dropped ones, LITE all)', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    for (const n of OLD) expect(hi.scene.getObjectByName(`castlehill:${n}`), n).toBeTruthy();
+    expect(OLD.some((n) => visible(hi.scene, n))).toBe(false);
+    expect(visible(lo.scene, 'barkA') || visible(lo.scene, 'leavesA')).toBe(false);
+    expect(visible(lo.scene, 'barkB') && visible(lo.scene, 'leavesB')).toBe(true);
+    expect(OLD.every((n) => visible(lite.scene, n))).toBe(true);
+    const plan = T.treePlan(), kept = plan.filter(T.keptOnLow).length;
+    expect(kept).toBeGreaterThan(5);
+    expect(kept).toBeLessThan(plan.length - 5); // both buckets in use
+    for (const r of [hi, lo, lite]) r.life.dispose();
+    expect(OLD.every((n) => visible(hi.scene, n))).toBe(true); // taken away again: the old trees are back
+  });
+  it('holds one still frame under reduced motion, with no light of its own', () => {
+    const grab = (scene) => { let s = ''; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:crown')) s += Array.from(o.instanceMatrix.array.slice(0, 32)).join(); }); return s; };
+    const { scene, life } = live({ reducedMotion: true });
+    const a = grab(scene);
+    expect(a.length).toBeGreaterThan(0);
+    for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(grab(scene)).toBe(a);
+    life.dispose();
+    expect(readSource('src/world/castlehilltrees.js')).not.toMatch(/PointLight|SpotLight|DirectionalLight/);
+  });
+});
