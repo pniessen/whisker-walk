@@ -1,6 +1,6 @@
 // Lavender Valley beauty pass: rock and bark. The TEXTURE of what stands there, in two merged meshes (stone, grain), no collider, no light, no motion (so reduced motion is the same still frame).
 //   What fills the picture from the cat's path, biggest first: the dry-stone risers between the terraces (now three courses of fitted stones, each course set back a little, long and short stones with staggered joints, a damp mossy foot
-//   on the shaded south face, and a capstone row), the trench's banks and the bridge's parapets in the same stone, the farmhouse (stone walls under worn lime wash with a damp foot, long-and-short quoins at the corners, lintels and sills,
+//   on the shaded south face, and a capstone row), the trench's banks and the bridge's parapets in the same stone, the farmhouse (stone walls under worn lime wash with a damp foot, the wash running on round each corner, lintels and sills,
 //   a plinth, and a clay tile roof of ribbed tiles; its roof is now a true hip), the barn (a ribbed tile roof, weathered grained posts) and the trunks (the plane tree's mottled cream-and-olive bark, the old olive's deep fissures,
 //   and the olive terraces' twisted bark). Lavender country is limestone terraces, lime-washed farmhouses and clay tiles; olives and plane trees are what really stand there.
 // Part of the lazy stage (lavenderstageb.js): it calls draw, and the life hook calls thin() with the tier (LOW keeps the plain half, LITE none). No random number, no clock; every number is hash01 of the piece's own place.
@@ -182,8 +182,8 @@ function drawFarmhouse(S, ground, level) {
   for (const w of walls) { // the lime-washed stone walls: the wash worn off in patches (the stone shows), damp at the foot, and mossy on the shaded south and east faces
     const sc = w.nx === 0 ? (w.nz > 0 ? w.c : -w.c) : (w.nx > 0 ? -w.c : w.c), key = Math.round(w.nx * 3 + w.nz * 5 + F.x);
     face(S.stone, {
-      ox: w.ox, oz: w.oz, nx: w.nx, nz: w.nz, s0: sc - w.half, s1: sc + w.half, y0: y - 0.06, y1: y + H, off0: 0.012, off1: 0.012, nu: level < 1 ? 1 : 4, nv: level < 1 ? 1 : 3,
-      u0: (sc - w.half) / 2.4, u1: (sc + w.half) / 2.4, v0: -0.05, v1: H / 1.3,
+      ox: w.ox, oz: w.oz, nx: w.nx, nz: w.nz, s0: sc - w.half - 0.012, s1: sc + w.half + 0.012, y0: y - 0.06, y1: y + H, off0: 0.012, off1: 0.012, nu: level < 1 ? 1 : 4, nv: level < 1 ? 1 : 3, // each wall runs on to the other wall's face, so no sliver of the base shows at a corner
+      u0: (sc - w.half - 0.012) / 2.4, u1: (sc + w.half + 0.012) / 2.4, v0: -0.05, v1: H / 1.3,
       col: (s, yy) => {
         const worn = Math.max(0, vnoise(s * 0.8, yy * 0.9, 741 + key) - 0.5) * 2.4;
         let c = mix(LIME, WASH_OFF, worn * 0.8);
@@ -200,14 +200,6 @@ function drawFarmhouse(S, ground, level) {
     roofGrid(S.grain, p, q, a, a, level < 1 ? 2 : 4, level < 1 ? 1 : 3, hint(...out), tileColour(750 + k, Math.max(south, east), p, k * 3, k), 1.44, 1.6, 0.03);
   }
   if (level < 1) return;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { // quoins: long and short stones alternate up each corner, set a little proud of both faces
-    const cx = F.x + sx * (W / 2), cz = F.z + sz * (D / 2);
-    for (let k = 0; k < 5; k++) {
-      const h = H / 5 + 0.03, yy = y + (k + 0.5) * (H / 5), longX = (k + (sx + sz > 0 ? 1 : 0)) % 2 === 0, lw = 0.62 + 0.1 * hash01(k, sx + 2, 742 + sz), sw = 0.3;
-      const bw = longX ? lw : sw, bd = longX ? sw : lw, qx = cx + sx * (0.1 - bw / 2), qz = cz + sz * (0.1 - bd / 2);
-      boxTo(S.stone, qx, yy, qz, bw, h, bd, mix(C(0xe2d9c3), WASH_OFF, 0.2 + 0.3 * hash01(k, sx * 3 + sz, 743)).multiplyScalar(k === 0 ? 0.85 : 1));
-    }
-  }
   const south = [-1.5, 0, 1.5].map((dx) => [F.x + dx, F.z + D / 2 + 0.03, 0]), north = [[F.x + 1.4, F.z - D / 2 - 0.03, 0]], ends = [[F.x + W / 2 + 0.03, F.z, 1], [F.x - W / 2 - 0.03, F.z, 1]];
   for (const [wx, wz, turn] of [...south, ...north, ...ends]) { // a stone lintel above and a sill below each window and its shutters
     const lw = turn ? 0.2 : 1.75, ld = turn ? 1.75 : 0.2, off = turn ? [Math.sign(wx - F.x) * 0.04, 0] : [0, Math.sign(wz - F.z) * 0.04];

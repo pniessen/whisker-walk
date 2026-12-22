@@ -15,6 +15,7 @@ const { build } = await import('../src/world/lavender.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+const T = await import('../src/world/lavendertrees.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -492,5 +493,86 @@ describe('Lavender Valley: the rock-and-bark pass', async () => {
     expect(cloud(own(sc)).join()).toBe(before);
     for (const m of own(sc)) expect(m.position.lengthSq() === 0 && m.rotation.x === 0).toBe(true);
     life.dispose();
+  });
+});
+
+// ---- the big plants beauty pass (src/world/lavendertrees.js): cypresses, and a spreading tree for the olives and the plane tree ------------------------------------------------------------------
+describe('Lavender Valley, big plants (cypresses, olives, the plane tree)', () => {
+
+  const trees = () => { const p = T.treePlan(); return [...p.cypress, ...p.spread]; };
+  const built = (/** @type {'high' | 'low' | 'lite'} */ tier, reduced = false) => { const sc = new THREE.Scene(); const done = T.drawCrowns(sc, tier, reduced); return { sc, done }; };
+
+  it('plans the same trees every time, one for each tree of the plan', () => {
+    expect(T.treePlan()).toEqual(T.treePlan());
+    expect(T.treePlan().cypress.length).toBe(P.cypressRows().length);
+    expect(T.treePlan().spread.length).toBe(P.oliveTerraces().length + 1);
+  });
+  it('keeps every tree inside the valley, off the paths and the stream, each on a trunk circle the walk already collides with', () => {
+    const solids = P.lavenderColliders();
+    for (const t of trees()) {
+      expect(t.x).toBeGreaterThan(B.minX); expect(t.x).toBeLessThan(B.maxX);
+      expect(t.z).toBeGreaterThan(B.minZ); expect(t.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(t.x, t.z), `path gap at ${t.x},${t.z}`).toBeGreaterThan(0.8);
+      expect(Math.abs(t.x), 'not in the dry stream').toBeGreaterThan(P.BED_HW);
+      expect(solids.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.05), `a collider under the tree at ${t.x},${t.z}`).toBe(true);
+    }
+  });
+  it('draws at most three new meshes and a capped number of triangles on HIGH, and every tree has a new crown', () => {
+    const { sc, done } = built('high');
+    const meshes = /** @type {unknown[]} */ ([]); sc.traverse((o) => { if (/** @type {import('three').InstancedMesh} */ (o).isInstancedMesh) meshes.push(o); });
+    expect(meshes.length).toBe(3); // the spires, the near spreading trees and the far ones (fewer triangles)
+    expect(done.size).toBe(trees().length);
+    expect(T.crownTriangles()).toBeGreaterThan(0);
+    expect(T.crownTriangles()).toBeLessThanOrEqual(5000);
+  });
+  it('draws the cypress as a slim straight spire: widest just above the ground, foot buried, a point on top, every face turned outward, and far trees with fewer triangles', async () => {
+    const S = await import('../src/world/lavenderspire.js');
+    const g = S.spireGeometry(), p = g.attributes.position, n = g.attributes.normal;
+    let top = -9, bottom = 9, widest = 0, widestY = 0, inward = 0;
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i);
+      top = Math.max(top, y); bottom = Math.min(bottom, y);
+      if (r > widest) { widest = r; widestY = y; }
+      if (n.getX(i) * p.getX(i) + n.getZ(i) * p.getZ(i) < -1e-6) inward++;
+    }
+    expect(inward, 'a face that looks inward').toBe(0);
+    expect(bottom, 'the foot is below the ground').toBeLessThan(-0.2);
+    expect(top).toBeCloseTo(S.SPIRE_HEIGHT, 3);
+    expect(widestY, 'widest just above the ground').toBeLessThan(0.15 * S.SPIRE_HEIGHT);
+    expect(widest * 2 / S.SPIRE_HEIGHT, 'slim').toBeLessThan(0.25);
+    const { sc } = built('high');
+    const tris = /** @type {Record<string, number>} */ ({});
+    sc.traverse((o) => { const m = /** @type {import('three').InstancedMesh} */ (o); if (m.isInstancedMesh) tris[m.name] = m.geometry.attributes.position.count / 3; });
+    expect(tris['natureplant:crown-spreader-far']).toBeLessThan(0.7 * tris['natureplant:crown-spreader']);
+    const [near, far] = T.splitByDistance(T.treePlan().spread);
+    expect(near.length + far.length).toBe(P.oliveTerraces().length + 1);
+    expect(near.some((c) => c.x === P.planeTree().x && c.z === P.planeTree().z), 'the plane tree beside the path is a near tree').toBe(true);
+  });
+  it('draws about half of them on LOW and leaves the old drawing on every tree it drops (none is bare)', () => {
+    const all = built('high').done.size, { done } = built('low');
+    expect(done.size).toBeGreaterThan(0);
+    expect(done.size).toBeLessThanOrEqual(Math.ceil(all * 0.7));
+    expect(trees().filter((t) => !done.has(`${t.x},${t.z}`)).length + done.size).toBe(all); // each tree is either new or left to the old drawing
+  });
+  it('draws none of it on LITE (every tree keeps its old crown)', () => {
+    const { sc, done } = built('lite');
+    expect(done.size).toBe(0);
+    expect(sc.children.length).toBe(0);
+    expect(T.crownTriangles()).toBe(0);
+  });
+  it('holds one still frame under reduced motion (the clock moves nothing); the wind moves otherwise', () => {
+    built('high', true);
+    T.tickCrowns(1, { x: 0, z: 0 }); const a = T.liveClocks();
+    T.tickCrowns(9.5, { x: 3, z: 3 }); expect(T.liveClocks()).toEqual(a);
+    built('high', false);
+    T.tickCrowns(1, { x: 0, z: 0 }); const c = T.liveClocks();
+    T.tickCrowns(9.5, { x: 0, z: 0 }); expect(T.liveClocks()).not.toEqual(c);
+  });
+  it('replaces the whole old tree: the stage draws no old trunk or crown where a new crown stands, and draws no random number', () => {
+    const src = readSource('src/world/lavenderparts.js');
+    expect(src).toMatch(/done\.has\(`\$\{c\.x\},\$\{c\.z\}`\)\) continue/);
+    expect(src).toMatch(/done\.has\(`\$\{o\.x\},\$\{o\.z\}`\)\) continue/);
+    expect(src).toMatch(/done\.has\(`\$\{p\.x\},\$\{p\.z\}`\)\) return/);
+    expect(readSource('src/world/lavendertrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });

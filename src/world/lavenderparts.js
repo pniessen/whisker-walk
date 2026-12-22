@@ -100,19 +100,22 @@ export function drawBench(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @ty
 }
 
 /** The cypresses (tall, dark, slim), the olives (a short twisted trunk under a silver-green crown) and the courtyard's plane tree. */
-export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Ground} */ ground) {
-  for (const c of P.cypressRows()) {
+export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Ground} */ ground, /** @type {Set<string>} */ done = new Set()) {
+  for (const c of P.cypressRows()) { // (a tree with a new crown, lavendertrees.js, is not drawn here: the whole old tree goes, trunk too)
+    if (done.has(`${c.x},${c.z}`)) continue;
     const y = ground.y(c.x, c.z), j = hash01(c.x, c.z, 28);
     kit.put('solid', M.paint, paint(place(new THREE.ConeGeometry(0.55, 4.2, 7), c.x, y + 2.1 * c.s, c.z, { sx: c.s, sy: c.s, sz: c.s }), c.colour, j - 0.5));
     kit.put('solid', M.paint, paint(place(new THREE.CylinderGeometry(0.08, 0.12, 0.5, 5), c.x, y + 0.25, c.z), WOOD_DARK));
   }
   for (const o of P.oliveTerraces()) {
+    if (done.has(`${o.x},${o.z}`)) continue;
     const y = ground.y(o.x, o.z), j = hash01(o.x, o.z, 29);
     kit.put('solid', M.paint, paint(place(new THREE.CylinderGeometry(0.12 * o.s, 0.2 * o.s, 1.2 * o.s, 6), o.x, y + 0.6 * o.s, o.z, { roll: (j - 0.5) * 0.3 }), 0x6e5f4c));
     kit.put('canopy', M.paint, paint(blob(o.x, y + 1.7 * o.s, o.z, 1.1 * o.s, 30 + Math.round(o.x), { squash: 0.7 }), o.colour));
     kit.put('canopy', M.paint, paint(blob(o.x + 0.5 * o.s, y + 1.4 * o.s, o.z - 0.3 * o.s, 0.8 * o.s, 31 + Math.round(o.z), { squash: 0.7 }), o.colour, 0.5));
   }
   const p = P.planeTree(), y = ground.y(p.x, p.z);
+  if (done.has(`${p.x},${p.z}`)) return;
   kit.put('solid', M.paint, paint(place(new THREE.CylinderGeometry(0.2 * p.s, 0.3 * p.s, 2.4 * p.s, 7), p.x, y + 1.2 * p.s, p.z), 0x9a8e7a));
   for (const [dx, dy, dz, r] of [[0, 3.6, 0, 1.7], [-1.2, 3.2, 0.6, 1.3], [1.2, 3.3, -0.5, 1.4], [0.1, 4.4, 0.1, 1.2]]) kit.put('canopy', M.paint, paint(blob(p.x + dx * p.s * 0.7, y + dy * p.s * 0.8, p.z + dz * p.s * 0.7, r * p.s * 0.8, 32 + Math.round(dx * 3)), 0x6f8f4e));
 }
