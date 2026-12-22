@@ -489,3 +489,63 @@ describe('Alpine Village: the story (The Bells of the Village)', () => {
     expect(rig.story.herd.map((h) => `${h.x},${h.z}`).join()).toBe(first);
   });
 });
+
+describe('Alpine Village: the rock and bark pass (weathering laid on the rock wall, the chalets and the boulders)', async () => {
+  const S = await import('../src/world/alpinestone.js');
+  const weather = (/** @type {Record<string, unknown>} */ ctx) => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ reducedMotion: false, ...ctx });
+    return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:weather')) };
+  };
+  const tris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const posOf = (/** @type {THREE.Mesh | undefined} */ m) => Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array);
+  it('is one mesh, one draw call, under 2,500 triangles, and the same every time (seeded, no clock)', () => {
+    const a = weather({}), b = weather({});
+    expect(a.scene.children.filter((c) => c.name === 'alpine:weather')).toHaveLength(1);
+    expect(tris(a.mesh)).toBeGreaterThan(1500);
+    expect(tris(a.mesh)).toBeLessThanOrEqual(2500);
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    expect(readSource('src/world/alpinestone.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the place and clear of every path (nothing low enough to be walked on lies on one)', () => {
+    const p = /** @type {THREE.Mesh} */ (weather({}).mesh).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x >= P.ALPINEVILLAGE_BOUNDS.minX - 1 && x <= P.ALPINEVILLAGE_BOUNDS.maxX + 1, `x ${x}`).toBe(true);
+      expect(z >= P.ROCK_WALL.z - 0.01 && z <= P.ALPINEVILLAGE_BOUNDS.maxZ, `z ${z}`).toBe(true);
+      if (y < P.slopeY(x, z) + 0.35) expect(P.pathGap(x, z), `low piece at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
+    }
+  });
+  it('LOW draws about half, LITE none; reduced motion is the same still picture (nothing moves); dispose takes it away', () => {
+    const high = weather({}), low = weather({ tier: { name: 'low' } }), lite = weather({ tier: { shadows: false } });
+    expect(tris(low.mesh)).toBeLessThanOrEqual(tris(high.mesh) * 0.55);
+    expect(tris(low.mesh)).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined();
+    const still = weather({ reducedMotion: true }), before = posOf(still.mesh);
+    for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect(posOf(still.mesh)).toEqual(before);
+    high.life.dispose();
+    expect(high.scene.getObjectByName('alpine:weather')).toBeUndefined();
+  });
+  it('colours the boulders in their own vertices (moss on top and at the foot, no triangles laid on), and covers the six chalets and the dairy', () => {
+    /** @type {THREE.BufferGeometry[]} */ const got = [];
+    const c = { kit: { put: (/** @type {string} */ _k, /** @type {THREE.Material} */ _m, /** @type {THREE.BufferGeometry} */ g) => { got.push(g); } }, M: { paint: new THREE.MeshBasicMaterial() } };
+    S.boulder(c, 0x7d7466, 0, 0, 0, 1, 61, { detail: 1, squash: 0.65 });
+    expect(got).toHaveLength(1);
+    expect(got[0].attributes.position.count / 3).toBe(80); // the icosahedron's own faces and nothing more
+    const col = got[0].attributes.color, pos = got[0].attributes.position;
+    let mossy = 0, plain = 0;
+    for (let i = 0; i < col.count; i++) { if (col.getY(i) > col.getX(i) * 1.03) mossy++; else plain++; }
+    expect(mossy).toBeGreaterThan(5);
+    expect(plain).toBeGreaterThan(5); // moss in places, bare stone between
+    expect(S.houses()).toHaveLength(P.CHALETS.length + 1);
+  });
+  it('the wall is courses that run its whole length: no cracks, loose shelves or flat lichen triangles', () => {
+    expect(readSource('src/world/alpinestone.js')).not.toMatch(/weatherRock|LICHEN\[Math|ledges: a slab/);
+    const acc = S.makeAcc(false);
+    S.weatherWall(acc);
+    expect(acc.triangles()).toBeGreaterThan(300);
+    expect(acc.triangles()).toBeLessThan(1000);
+  });
+});
