@@ -207,7 +207,7 @@ describe('Dune Oasis: the built place', () => {
   it('has a life of its own (the board and the dig, slice 2, and the camels, glints and blown sand in one group, slice 3; no Sahar or story yet) and disposes cleanly', () => {
     const s2 = new THREE.Scene();
     const life = area.life({ scene: s2, reducedMotion: false, tier: null });
-    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains', 'dunes:life', 'dunes:shrubs']);
+    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:fauna', 'dunes:grains', 'dunes:life', 'dunes:shrubs', 'natureground:dressing']); // (the nature kit's stones and tufts: the painted ground's rows, at the end of this file)
     expect(() => { life.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); life.dispose(); }).not.toThrow();
     expect(s2.children.length).toBe(0);
   });
@@ -1439,6 +1439,118 @@ describe('Dune Oasis: the camels\' round prints (beauty pass)', async () => {
     expect(PR.printsShown(total, 'lite')).toBe(0);
     const rm = draws(null, true);
     expect(rm.pos).toEqual(hi.pos); expect(rm.after).toEqual(rm.pos); expect(hi.after).toEqual(hi.pos);
+  });
+});
+
+describe('Dune Oasis: the painted ground (the shared nature kit, src/world/natureground*.js; dunesgroundkit.js)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const DG = await import('../src/world/dunesgroundkit.js');
+  const { poolEdgeDist } = await import('../src/world/dunesground.js');
+  const sand = /** @type {THREE.Mesh} */ (scene.getObjectByName('dunes:ground'));
+  const bytes = K.paintBytes(DG.DUNES_GROUND_RECIPE);
+  const R = DG.DUNES_GROUND_RECIPE.box;
+  const at = (/** @type {number} */ x, /** @type {number} */ z) => { const i = Math.floor(((x - R.minX) / (R.maxX - R.minX)) * bytes.w), j = Math.floor(((z - R.minZ) / (R.maxZ - R.minZ)) * bytes.h), o = (j * bytes.w + i) * 4; return [...bytes.data.slice(o, o + 4)]; };
+  it('paints the sand heightfield itself (its material is the kit\'s, read by world x and z, so it follows every dune), with no new mesh and the heights untouched', () => {
+    expect(sand.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(sand.material.name).toBe('natureground:sand');
+    const pos = sand.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 53) expect(pos.getY(i)).toBeCloseTo(P.duneY(pos.getX(i), pos.getZ(i)), 4);
+    expect(scene.children.filter((c) => c.name.startsWith('natureground'))).toEqual([]);
+    expect(Math.max(bytes.w, bytes.h)).toBeLessThanOrEqual(1024);
+    expect(DG.DUNES_GROUND_RECIPE.box).toEqual({ minX: -P.GROUND_SIZE / 2, maxX: P.GROUND_SIZE / 2, minZ: -P.GROUND_SIZE / 2, maxZ: P.GROUND_SIZE / 2 }); // edge to edge
+  });
+  it('keeps the tracks, the camp floor and the slide runs calm (no ripples) and the open dunes rippled; damp sand at the pool', () => {
+    const mode = (/** @type {number} */ x, /** @type {number} */ z) => at(x, z)[3] / 255;
+    for (const line of DG.DUNES_TRACK_PATHS) for (const [ax, az, bx, bz] of line.segs) expect(mode((ax + bx) / 2, (az + bz) / 2), `track ${ax},${az}`).toBeLessThan(0.3);
+    expect(mode(P.CAMP.x, P.CAMP.z)).toBeLessThan(0.25);
+    expect(mode(-40, -36)).toBeGreaterThan(0.4); // the open sand in the south-west corner
+    const lum = (/** @type {number[]} */ t) => t[0] + t[1] + t[2];
+    const shore = [0, 1, 2, 3].map((k) => { const a = k * 1.6; return at(P.POOL.x + Math.cos(a) * (P.POOL.rx + 1), P.POOL.z + Math.sin(a) * (P.POOL.rz + 1)); });
+    for (const t of shore) expect(lum(t)).toBeLessThan(lum(at(-40, -36)));
+    expect(poolEdgeDist(P.POOL.x, P.POOL.z)).toBeLessThan(0);
+  });
+  it('strews stones, pebbles and dry tufts in the life: one mesh, about half on LOW, none on LITE, never on a track, in the pool or the camp, and gives the sand its old look back on dispose', () => {
+    const counts = /** @type {Record<string, number>} */ ({});
+    for (const [name, tier] of /** @type {[string, unknown][]} */ ([['high', null], ['low', { name: 'low', rung: 3 }], ['lite', { name: 'low', label: 'lite', rung: 5 }]])) {
+      const local = new THREE.Scene(), a2 = build(local);
+      const life = a2.life({ scene: local, reducedMotion: false, tier });
+      const d = /** @type {THREE.Mesh} */ (local.getObjectByName('natureground:dressing'));
+      counts[name] = d?.isMesh ? d.geometry.attributes.position.count / 3 : 0;
+      const ground = /** @type {THREE.Mesh} */ (local.getObjectByName('dunes:ground'));
+      expect(ground.material).toBeInstanceOf(K.PaintedGroundMaterial);
+      life.dispose();
+      expect(ground.material).not.toBeInstanceOf(K.PaintedGroundMaterial);
+      expect(local.getObjectByName('natureground:dressing')).toBeUndefined();
+    }
+    expect(counts.high).toBeGreaterThan(400);
+    expect(counts.high).toBeLessThan(4000);
+    expect(counts.low / counts.high).toBeGreaterThan(0.3);
+    expect(counts.low / counts.high).toBeLessThan(0.7);
+    expect(counts.lite).toBe(0);
+    for (const p of DG.dunesDressingPlacements()) {
+      expect(K.pathGap(DG.DUNES_TRACK_PATHS, p.x, p.z), `${p.x},${p.z}`).toBeGreaterThan(0);
+      expect(poolEdgeDist(p.x, p.z)).toBeGreaterThan(0.5);
+      expect(Math.hypot(p.x - P.CAMP.x, p.z - P.CAMP.z)).toBeGreaterThan(P.CAMP.r);
+    }
+  });
+});
+
+// ---- beauty pass: birds and insects (the nature kit: a great egret at the pool, a laughing dove on the sand north of the court, two dragonflies over the reeds) -------------------------
+const FA = await import('../src/world/dunesfauna.js');
+const faunaRun = (tier = null, reducedMotion = false) => { const sc = new THREE.Scene(); const a = build(sc); const l = a.life({ scene: sc, reducedMotion, tier }); return { sc, a, l, f: l.life.fauna }; };
+const faunaSpots = (f) => [...f.birds.birds.map((b) => [b.x, b.z]), ...f.insects.insects.map((b) => [b.x, b.z])];
+describe('Dune Oasis beauty pass: birds and insects', () => {
+  it('are placed the same every time, inside the walk, dry, and clear of every collider, the pool and the places of interest', () => {
+    expect(JSON.stringify(FA.faunaPlaces())).toBe(JSON.stringify(FA.faunaPlaces()));
+    const ok = FA.dryOpen();
+    for (const b of FA.faunaPlaces().birds) {
+      expect(inside(b.x, b.z, 4), `bird at ${b.x},${b.z}`).toBe(true);
+      expect(ok(b.x, b.z), `bird at ${b.x},${b.z} on open dry sand`).toBe(true);
+      for (const c of solidsAll()) expect(Math.hypot(b.x - c.x, b.z - c.z) - c.r, `bird near a solid at ${c.x},${c.z}`).toBeGreaterThan(0.9);
+      for (const q of P.DUNES_POIS) expect(Math.hypot(b.x - q.x, b.z - q.z), 'a place of interest').toBeGreaterThan(3);
+      for (const q of BP.HOP_SPOTS) expect(Math.hypot(b.x - q.x, b.z - q.z), 'a hop-off spot').toBeGreaterThan(3);
+      expect(Math.hypot(b.x - P.DUNES_SPAWN.x, b.z - P.DUNES_SPAWN.z), 'the arrival').toBeGreaterThan(5);
+    }
+    for (const i of FA.faunaPlaces().insects) { expect(inside(i.x, i.z, 2)).toBe(true); expect(i.y).toBeGreaterThan(0.5); expect(i.y).toBeLessThan(2); }
+  });
+  it('stay under 2,500 triangles in two draw calls on the high rung, add no collider and no light, and keep the life group\'s own triangles as they were', () => {
+    const { sc, a, l, f } = faunaRun();
+    expect(f.triangles).toBeLessThanOrEqual(2500);
+    expect(f.drawCalls).toBeLessThanOrEqual(2);
+    expect(f.birds.birds.length).toBeLessThanOrEqual(16);
+    expect(f.insects.insects.length).toBeLessThanOrEqual(12);
+    let meshes = 0, lights = 0; sc.getObjectByName('dunes:fauna').traverse((o) => { if (o.isMesh) { meshes++; expect(o.castShadow).toBe(false); expect(o.userData.noCast).toBe(true); } if (o.isLight) lights++; });
+    expect(meshes).toBeLessThanOrEqual(2); expect(lights).toBe(0);
+    expect(a.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    l.dispose();
+    expect(sc.getObjectByName('dunes:fauna')).toBeUndefined();
+  });
+  it('three minutes with the cat wandering: every number stays finite, the birds stay on open dry sand, and the same seed gives the same walk', () => {
+    const run = () => {
+      const { l, f } = faunaRun(); const cam = new THREE.PerspectiveCamera(); const cat = new THREE.Vector3(); let t = 0;
+      for (let i = 0; i < 30 * 180; i++) {
+        t += 1 / 30; cat.set(Math.sin(t * 0.13) * 30, 0, Math.cos(t * 0.11) * 30);
+        l.update(1 / 30, t, cat, cam, null);
+        if (i % 90 === 0) for (const b of f.birds.birds) { expect(Number.isFinite(b.x + b.y + b.z)).toBe(true); if (b.y < 1.5) { expect(P.inPool(b.x, b.z, -2.5), `a bird wading deeper than the shallows at ${b.x},${b.z}`).toBe(false); expect(inside(b.x, b.z, 2)).toBe(true); } }
+      }
+      const out = JSON.stringify(faunaSpots(f)); l.dispose(); return out;
+    };
+    expect(run()).toBe(run());
+  });
+  it('LOW draws about half, LITE none, and reduced motion holds one steady frame', () => {
+    const hi = faunaRun(); const total = hi.f.birds.birds.length + hi.f.insects.insects.length; const tris = hi.f.triangles; hi.l.dispose();
+    const lo = faunaRun({ name: 'low' }); const nLow = lo.f.birds.birds.length + lo.f.insects.insects.length;
+    expect(nLow).toBeLessThanOrEqual(Math.ceil(total / 2)); expect(nLow).toBeGreaterThan(0); expect(lo.f.triangles).toBeLessThan(tris); lo.l.dispose();
+    const lite = faunaRun({ name: 'lite', shadows: false });
+    expect(lite.f.birds.birds.length + lite.f.insects.insects.length).toBe(0); expect(lite.f.triangles).toBe(0); expect(lite.f.drawCalls).toBe(0); lite.l.dispose();
+    const rm = faunaRun(null, true); const before = JSON.stringify(faunaSpots(rm.f));
+    for (let i = 1; i <= 120; i++) rm.l.update(1 / 30, i / 30, new THREE.Vector3(20, 0, 14), new THREE.PerspectiveCamera(), null);
+    expect(JSON.stringify(faunaSpots(rm.f))).toBe(before); rm.l.dispose();
+  });
+  it('is drawn in its own small file from the kit, with no random number, no clock and no sound', () => {
+    const src = readSource('src/world/dunesfauna.js');
+    expect(src).toMatch(/from '\.\/naturebirds\.js'/); expect(src).toMatch(/from '\.\/natureinsects\.js'/);
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|Audio|playSound/);
   });
 });
 
