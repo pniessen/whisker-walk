@@ -1,12 +1,12 @@
 // Granite Valley: Bramwell the bear, drawn. A big, shaggy, grumpy-but-soft brown bear, our own: a pear-shaped body with a shoulder hump, thick forearms and big soft paws, a broad tan muzzle, a big nose, small wide-set ears
 // and a heavy brow over half-lidded eyes (the brow is the character: it lifts for the laugh and drops for the sigh). The outline is broken by small four-sided tufts (cheeks, chest, elbows, hips, crown) and a darker saddle and
-// legs come from vertex colour: no fur shader. A plain teal knitted loop sits low round his neck, half lost in the fur. Facing +z, seat and feet on y = 0 at the origin. No random number, no clock.
+// legs come from vertex colour: no fur shader. A thick ruff of neck fur closes the gap under his chin. Facing +z, seat and feet on y = 0 at the origin. No random number, no clock.
 // Our own looks only: nothing here copies any show's or game's bear.
 import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { ell, mesh } from './granitecritters.js';
 
-const FUR = 0x84502e, FUR_LIGHT = 0x91603a, SADDLE = 0x5a361f, LEG = 0x4a2b1a, TAN = 0xc79c6a, TAN_DARK = 0xa47a4e, PAD = 0x7a5238, BROW = 0x3f2415, LID = 0x5d3822, TEAL = 0x2a8c8a, INK = 0x24160f, CREAM = 0xf0e2c4;
+const FUR = 0x84502e, FUR_LIGHT = 0x91603a, SADDLE = 0x5a361f, LEG = 0x4a2b1a, TAN = 0xc79c6a, TAN_DARK = 0xa47a4e, PAD = 0x7a5238, BROW = 0x3f2415, LID = 0x5d3822, INK = 0x24160f, CREAM = 0xf0e2c4;
 
 const UP = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion();
 /** One small four-sided tuft: its base sunk a little into the fur at (x, y, z), pointing along (dx, dy, dz). */
@@ -26,7 +26,7 @@ const furOn = (/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {
 /** The same list mirrored left to right (azimuth negated). */
 const both = (/** @type {number[][]} */ list) => [...list, ...list.map(([th, ph, len, hex]) => [-th, ph, len, hex])];
 
-/** Bramwell: root (body, legs, arms, the teal loop, tufts), `head` (a pivot: head, ears, muzzle, nose, mouth), `eyes` (scaled shut to sleep or laugh), `brow` (the brows and lids: lifted for the laugh, dropped for the sigh) and `hat`
+/** Bramwell: root (body, legs, arms, neck ruff, tufts), `head` (a pivot: head, ears, muzzle, nose, mouth), `eyes` (scaled shut to sleep or laugh), `brow` (the brows and lids: lifted for the laugh, dropped for the sigh) and `hat`
  *  (the old pose name: now the paw that is drawn over his eyes for the gag, hidden otherwise). About 1.7 m to the crown standing as drawn, a big pear of a bear sitting. */
 export function drawBramwell() {
   const root = new THREE.Group();
@@ -44,7 +44,8 @@ export function drawBramwell() {
     ell(0.2, 0.13, 0.2, -0.68, 0.15, 0.34, LEG, {}, 7), ell(0.2, 0.13, 0.2, 0.68, 0.15, 0.34, LEG, {}, 7), // big soft paws on the ground
     ...[-0.08, 0, 0.08].flatMap((dx) => [-1, 1].map((s) => ell(0.04, 0.03, 0.035, s * 0.68 + dx * 1.3, 0.15, 0.52 - Math.abs(dx) * 0.4, PAD, {}, 4))), // short rounded pads
     ell(0.12, 0.1, 0.12, 0, 0.3, -0.6, LEG, {}, 5), // a stubby tail
-    K.paint(K.place(new THREE.TorusGeometry(0.43, 0.07, 4, 10), 0, 1.04, 0.0, { pitch: Math.PI / 2, sz: 0.88 }), TEAL), // the plain knitted loop, low and half lost in the fur
+    ell(0.4, 0.2, 0.34, 0, 1.12, 0.06, FUR, {}, 7), // a thick ruff of neck and chest fur closing the gap under the chin
+    ell(0.26, 0.14, 0.2, 0, 1.02, 0.3, FUR_LIGHT, {}, 6), // a soft bib of chest fur
     ...furOn([0, 0.92, 0.02], [0.52, 0.5, 0.42], [[0, 0.5, 0.17, FUR_LIGHT], [0.45, 0.35, 0.15, FUR], [-0.45, 0.35, 0.15, FUR_LIGHT], [0.9, 0.1, 0.17, FUR_LIGHT], [-0.9, 0.1, 0.17, FUR], [0.25, -0.1, 0.14, FUR_LIGHT], [-0.25, -0.1, 0.14, FUR_LIGHT]]), // chest
     ...furOn([0, 1.2, -0.1], [0.44, 0.27, 0.36], both([[2.6, 0.5, 0.15, SADDLE], [3.14, 0.7, 0.17, SADDLE], [1.6, 0.6, 0.14, FUR]])), // the hump
     ...furOn([-0.62, 1.0, 0], [0.2, 0.36, 0.2], [[-1.6, -0.55, 0.16, FUR_LIGHT], [-2.3, -0.4, 0.15, FUR], [-1.2, 0.5, 0.12, FUR]]), // elbows and shoulders
@@ -59,14 +60,14 @@ export function drawBramwell() {
   head.scale.setScalar(1.12); // a big head, set low between the shoulders
   head.add(mesh('granite:bear-head', [
     ell(0.4, 0.34, 0.36, 0, 0.3, 0, FUR, {}, 8), // the big skull
-    ell(0.22, 0.18, 0.2, -0.3, 0.14, 0.06, FUR_LIGHT, {}, 6), ell(0.22, 0.18, 0.2, 0.3, 0.14, 0.06, FUR_LIGHT, {}, 6), // heavy jowls
+    ell(0.17, 0.12, 0.17, -0.27, 0.1, 0.07, FUR, {}, 6), ell(0.17, 0.12, 0.17, 0.27, 0.1, 0.07, FUR, {}, 6), // jowls: small, in the coat's own colour, lying flat along the jaw
     ell(0.24, 0.16, 0.19, 0, 0.13, 0.3, TAN, {}, 7), // the broad muzzle
     ell(0.12, 0.08, 0.1, 0, 0.0, 0.3, TAN, {}, 5), // a soft chin
     ell(0.1, 0.065, 0.07, 0, 0.22, 0.465, INK, {}, 6), // the big nose
     ell(0.1, 0.1, 0.05, -0.33, 0.57, -0.04, FUR, {}, 5), ell(0.1, 0.1, 0.05, 0.33, 0.57, -0.04, FUR, {}, 5), // small ears, set wide
     ell(0.055, 0.055, 0.03, -0.33, 0.57, -0.01, 0xb9775a), ell(0.055, 0.055, 0.03, 0.33, 0.57, -0.01, 0xb9775a),
-    ...furOn([-0.3, 0.14, 0.06], [0.22, 0.18, 0.2], [[-1.4, -0.2, 0.13, FUR_LIGHT], [-2.0, -0.45, 0.14, FUR], [-0.9, -0.6, 0.12, FUR_LIGHT]]), // cheek tufts
-    ...furOn([0.3, 0.14, 0.06], [0.22, 0.18, 0.2], [[1.4, -0.2, 0.13, FUR_LIGHT], [2.0, -0.45, 0.14, FUR], [0.9, -0.6, 0.12, FUR_LIGHT]]),
+    ...furOn([-0.3, 0.14, 0.06], [0.22, 0.18, 0.2], [[-1.8, -0.5, 0.07, FUR], [-2.3, -0.7, 0.07, FUR]]), // small flat cheek tufts, low on the jowl
+    ...furOn([0.3, 0.14, 0.06], [0.22, 0.18, 0.2], [[1.8, -0.5, 0.07, FUR], [2.3, -0.7, 0.07, FUR]]),
     ...furOn([0, 0.3, 0], [0.4, 0.34, 0.36], [[0.1, 1.25, 0.12, FUR_LIGHT], [0.9, 1.1, 0.11, FUR], [-0.8, 1.15, 0.12, FUR_LIGHT], [3.14, 1.0, 0.12, FUR]]), // the crown
   ]));
   const eyes = mesh('granite:bear-eyes', [ // drawn round their own centre (y 0.31), so scaling y shuts them in place: a line, not a vanishing

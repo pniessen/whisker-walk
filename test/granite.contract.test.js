@@ -200,7 +200,7 @@ describe('Granite Valley: today\'s errands', () => {
 const L = await import('../src/world/graniteliveplan.js');
 const R = await import('../src/world/graniteraft.js');
 const { createGraniteLife } = await import('../src/world/granitelive.js');
-const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitebear', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitestagelife'];
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitebear', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife'];
 const lifeSrc = (f) => readSource(`src/world/${f}.js`);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
@@ -291,20 +291,17 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     return { scene, life, B: life.cast.parts.bear };
   };
   const tris = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; }); return n; };
-  it('draws him with no hat and no tie: the only teal is a low loop round the neck, the old gag hat is a paw, and he costs at most 550 triangles more than the old 1,346', () => {
+  it('draws him with no hat and no tie: nothing teal round the neck, the old gag hat is a paw, and he costs at most 550 triangles more than the old 1,346', () => {
     const { B } = bearIn('sit');
     const names = []; B.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
     expect(names.sort()).toEqual(['granite:bear-body', 'granite:bear-brow', 'granite:bear-eyes', 'granite:bear-head', 'granite:bear-mouth', 'granite:bear-paw']);
     expect(B.hat.name).toBe('granite:bear-paw'); // the pose keeps its old name ('hat'), the part is a paw
     expect(tris(B.root)).toBeLessThanOrEqual(1346 + 550);
     expect(tris(B.root)).toBeGreaterThan(1346 + 200); // and it is really bigger and shaggier, not the old bear
-    const col = B.body.geometry.attributes.color, pos = B.body.geometry.attributes.position, teal = new THREE.Color(0x2a8c8a);
-    let loop = 0, lowest = 9, highest = 0;
-    for (let i = 0; i < pos.count; i++) if (Math.abs(col.getX(i) - teal.r) < 0.01 && Math.abs(col.getY(i) - teal.g) < 0.01 && Math.abs(col.getZ(i) - teal.b) < 0.01) { loop++; lowest = Math.min(lowest, pos.getY(i)); highest = Math.max(highest, pos.getY(i)); }
-    expect(loop, 'one plain teal loop').toBeGreaterThan(0);
-    expect(loop).toBeLessThanOrEqual(4 * 10 * 2 * 3); // a four-sided tube round ten steps: nothing else is teal
-    expect(lowest, 'no scarf end hangs down his chest').toBeGreaterThan(0.95);
-    expect(highest, 'the loop is low, under the chin').toBeLessThan(1.3);
+    const col = B.body.geometry.attributes.color, teal = new THREE.Color(0x2a8c8a);
+    let loop = 0;
+    for (let i = 0; i < col.count; i++) if (Math.abs(col.getX(i) - teal.r) < 0.01 && Math.abs(col.getY(i) - teal.g) < 0.01 && Math.abs(col.getZ(i) - teal.b) < 0.01) loop++;
+    expect(loop, 'no teal loop, scarf or tie: the gap under his chin is closed with fur').toBe(0);
   });
   it('makes him big and heavy but standing in his old place: seat and feet on the ground, a crown near 1.8 m, a pear of a body inside a 2 m footprint', () => {
     const { B } = bearIn('sit');
@@ -325,7 +322,7 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     const { B } = bearIn('sit');
     const col = B.body.geometry.attributes.color, seen = new Map();
     for (let i = 0; i < col.count; i++) { const k = [col.getX(i), col.getY(i), col.getZ(i)].map((v) => v.toFixed(2)).join(','); seen.set(k, (seen.get(k) ?? 0) + 1); }
-    expect(seen.size, 'a few body colours: fur, light fur, saddle, legs, tummy, soles, pads, teal').toBeGreaterThanOrEqual(8);
+    expect(seen.size, 'a few body colours: fur, light fur, saddle, legs, tummy, soles, pads (the teal loop is gone)').toBeGreaterThanOrEqual(7);
     const lum = (k) => { const [r, g, b] = k.split(',').map(Number); return 0.3 * r + 0.59 * g + 0.11 * b; };
     const darkest = Math.min(...[...seen.keys()].map(lum)), fur = lum([0x84, 0x50, 0x2e].map((v) => (v / 255).toFixed(2)).join(','));
     expect(darkest, 'the saddle and legs are darker than the coat').toBeLessThan(fur * 0.75);
@@ -599,6 +596,47 @@ describe('Granite Valley life: mist and the dusk glow, and reduced motion holds 
     expect(snap(moving.scene, moving.life)).not.toBe(b);
     expect(L.glowPulse(1.3, true)).toBe(1); expect(L.glowPulse(1.3, false)).not.toBe(1);
     expect(L.dronePose(0, true)).toEqual(L.dronePose(99, true)); expect(L.dronePose(0, false)).not.toEqual(L.dronePose(5, false));
+  });
+});
+
+describe('Granite Valley life: the faint rainbow in the spray at the foot of the falls', () => {
+  const bowOf = (opts = {}, tier = null) => {
+    const scene = new THREE.Scene(); const a = build(scene); const base = scene.children.length;
+    const life = a.life({ scene, ground: a.ground, reducedMotion: !!opts.reduced, dusk: !!opts.dusk, tier, player: null, doc: null });
+    return { scene, life, base, bow: scene.getObjectByName('granite:falls-bow') };
+  };
+  const trisOf = (m) => m.geometry.index.count / 3;
+  const lights = (scene) => { let n = 0; scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+  it('is one transparent, non-casting mesh of at most 96 triangles (LOW 48), placed the same way every time, in the mist over the pool and clear of every collider', () => {
+    const a = bowOf(), b = bowOf(), low = bowOf({}, { name: 'low' });
+    expect(a.bow).toBeTruthy();
+    expect(a.bow.material.transparent).toBe(true);
+    expect(a.bow.castShadow).toBe(false);
+    expect(trisOf(a.bow)).toBeLessThanOrEqual(96);
+    expect(trisOf(low.bow)).toBeLessThanOrEqual(48);
+    expect(JSON.stringify([a.bow.position.toArray(), [...a.bow.geometry.attributes.position.array]])).toBe(JSON.stringify([b.bow.position.toArray(), [...b.bow.geometry.attributes.position.array]]));
+    expect(a.bow.material.opacity).toBeLessThan(0.4); // faint
+    expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
+    expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
+    expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
+    expect(a.scene.children.length).toBe(a.base + 3); // the life's group, the raft and the bow: one extra draw, no collider
+    expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
+  });
+  it('is hidden at dusk, and LITE or bare draws none', () => {
+    expect(bowOf({ dusk: true }).bow).toBeUndefined();
+    expect(bowOf({}, { bare: true }).bow).toBeUndefined();
+    expect(bowOf({}, { rung: 7 }).bow).toBeUndefined();
+    expect(bowOf({}, { rung: 3 }).bow).toBeTruthy();
+  });
+  it('breathes with motion; REDUCED MOTION holds the same frame every time; and it is put away on dispose', () => {
+    const still = bowOf({ reduced: true }), moving = bowOf();
+    const o0 = still.bow.material.opacity, m0 = moving.bow.material.opacity;
+    for (let i = 0; i < 30 * 60; i++) { still.life.update(FPS, 0, null, null, null); moving.life.update(FPS, 0, null, null, null); }
+    expect(still.bow.material.opacity).toBe(o0);
+    expect(moving.bow.material.opacity).not.toBe(m0);
+    expect(still.bow.material.opacity).toBe(bowOf({ reduced: true }).bow.material.opacity);
+    moving.life.dispose();
+    expect(moving.scene.children.length).toBe(moving.base);
   });
 });
 
