@@ -15,9 +15,11 @@ const Y = 0.03; // the lake's surface (the bay's is 0.025: a 5 mm step)
 const ISLANDS = Object.freeze([ISLAND_LAND]);
 /** The arc of the rim the bridge and the north shore look at: a box over the island's northern two thirds, whose own edges all lie inside the lake or the bay (so none is a shore). */
 const RING_BOX = Object.freeze({ minX: ISLAND_LAND.x - 14, maxX: ISLAND_LAND.x + 14, minZ: ISLAND_LAND.z - 14, maxZ: ISLAND_LAND.z + 3.5 });
+/** The Pines' own bridge (the deck belongs to pines.js, and is swept there): here it only tells the plants where not to float. */
+const BAY_DECKS = Object.freeze([BRIDGE_DECK]);
 const WATERS = Object.freeze([
   Object.freeze({ id: 'lake', kind: 'rect', ...LAKE_BOX, islands: ISLANDS, shallow: 1 }),
-  Object.freeze({ id: 'lake-bay', kind: 'rect', ...BAY_BOX, islands: ISLANDS, shallow: 1, decks: Object.freeze([BRIDGE_DECK]) }),
+  Object.freeze({ id: 'lake-bay', kind: 'rect', ...BAY_BOX, islands: ISLANDS, shallow: 1, decks: BAY_DECKS }),
   Object.freeze({ id: 'isle-ring', kind: 'rect', ...RING_BOX, islands: ISLANDS, shallow: 1 }),
 ]);
 const awayFromTheBridge = (/** @type {{ x: number, z: number }} */ s) => segDist(s.x, s.z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2) > 3;
