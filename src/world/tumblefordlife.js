@@ -20,6 +20,7 @@ const TINTS = [[1, 1, 1], [0.72, 0.64, 0.6], [1.15, 1.08, 0.95], [0.9, 0.82, 0.7
 const SOUND_EVERY = Object.freeze({ 'windmill-creak': 7, 'wind-flats': 9, 'hooves-trail': 1.4, 'calf-bleat': 13 });
 
 /** @typedef {{ x: number, z: number } | undefined} XZ */
+/** @typedef {{ x: number, z: number, yaw: number, walking: boolean, step: number }} PonyAt */
 /** @typedef {Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null} Sounds */
 /** @typedef {{ scene: THREE.Scene, reducedMotion?: boolean, audio?: Sounds, tier?: { bare?: boolean, rung?: number } | null, visits?: number }} Ctx */
 /** @typedef {{ group: THREE.Group, mat: THREE.Material, coat: THREE.Material, geos: THREE.BufferGeometry[], still: boolean, bare: boolean }} Kit */
@@ -56,8 +57,8 @@ function createPony(/** @type {Kit} */ kit) {
   const head = mesh(kit, root, S.head, kit.mat, S.neckAt), tail = mesh(kit, root, S.tail, kit.mat, S.tailAt), legs = S.hips.map((h) => mesh(kit, root, S.leg, kit.mat, h));
   return {
     root, head,
-    update(/** @type {number} */ T, /** @type {XZ} */ cat, /** @type {number} */ hello) {
-      const p = Q.ponyPose(T), still = kit.still;
+    update(/** @type {number} */ T, /** @type {XZ} */ cat, /** @type {number} */ hello, /** @type {PonyAt | null} */ led) {
+      const p = led ?? Q.ponyPose(T), still = kit.still;
       root.position.set(p.x, 0, p.z); root.rotation.y = p.yaw;
       const w = Q.notice(p.x, p.z, cat, L.NOTICE.pony);
       const rel = cat ? Q.turnToward(0, Math.atan2(cat.x - p.x, cat.z - p.z) - p.yaw, 1) : 0;
@@ -238,6 +239,8 @@ export function createTumblefordLife(/** @type {Ctx} */ ctx) {
   let T = still ? Q.STILL_T : 0, S = 0, frames = 0, disposed = false, target = /** @type {ReturnType<typeof nearestThing>} */ (null);
   const since = { pony: -99, calf: -99, burrow: -99 };
   let peeking = -1;
+  // The place story's hold on the pony and the herd (src/placestory/tumbleford/): null is their own way. The herd's number is seconds since it set off (below 0: not yet).
+  let led = /** @type {PonyAt | null} */ (null), herdAt = /** @type {number | null} */ (null);
   const lasting = (/** @type {number} */ from, /** @type {number} */ len) => { const u = S - from; return u < 0 || u >= len ? 0 : still ? 1 : Q.smooth(u / 0.5) * Q.smooth((len - u) / 0.6); };
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {XZ} */ cat) {
@@ -246,13 +249,14 @@ export function createTumblefordLife(/** @type {Ctx} */ ctx) {
     S += step;
     if (!still) T += step;
     frames++;
-    pony.update(T, cat, lasting(since.pony, HELLO_S));
-    herd.update(T, cat, step);
+    pony.update(T, cat, lasting(since.pony, HELLO_S), led);
+    const herdT = herdAt === null ? T : L.HERD_WALK.startS + herdAt;
+    herd.update(herdT, cat, step);
     calf.update(T, cat, lasting(since.calf, HELLO_S));
     dogs.update(T, cat, peeking, lasting(since.burrow, PEEK_S));
     wild.update(T, cat);
     weeds.update(T, S);
-    sounds.update(S, cat, !still && Q.herdOnStreet(T, L.LIFE_COUNTS.cattle));
+    sounds.update(S, cat, !still && Q.herdOnStreet(herdT, L.LIFE_COUNTS.cattle));
   }
   update(0, 0, undefined); // the first frame is already drawn
 
@@ -265,6 +269,7 @@ export function createTumblefordLife(/** @type {Ctx} */ ctx) {
   return {
     update,
     group,
+    story: Object.freeze({ pony: (/** @type {PonyAt | null} */ at) => { led = at; }, herd: (/** @type {number | null} */ s) => { herdAt = s; } }),
     promptAt(/** @type {XZ} */ cat) { target = nearestThing(cat, pony.root.position, calf, weeds.at); return target ? PROMPTS[target.kind] : null; },
     interact() { const t = target; target = null; if (t) answers[t.kind](t.i); return null; },
     /** What the last frame shows (a test and the picture sheet read it). */

@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCow } from '../farmmodels.js';
 import * as K from './hollowkit.js';
-import { hash01 } from './hashmath.js';
+import { weedShape } from './tumbleweed.js';
+
+export { weedShape };
 
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ell = (/** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, seg = 9) => K.paint(K.place(new THREE.SphereGeometry(1, seg, 6), x, y, z, { sx: rx, sy: ry, sz: rz }), hex, 0);
@@ -93,10 +95,18 @@ export function hawkShapes() {
   const wing = merged([ell(0.34, 0.022, 0.18, 0.4, 0, 0, 0x5a3e28), ell(0.24, 0.016, 0.12, 0.85, 0, -0.04, 0x40301f)]);
   return { body, wing };
 }
-/** A tumbleweed: crossed twiggy rings in two straw colours, seeded so it is not a neat ball. */
-export function weedShape(/** @type {number} */ r) {
-  return merged([0, 1, 2, 3, 4, 5].map((i) => {
-    const g = new THREE.TorusGeometry(r * (0.72 + hash01(i, 1, 930) * 0.3), r * 0.075, 3, 9,Math.PI * (1.5 + hash01(i, 2, 931) * 0.5));
-    return K.paint(K.place(g, 0, 0, 0, { yaw: (i / 6) * Math.PI, pitch: hash01(i, 3, 932) * 3, roll: hash01(i, 4, 933) * 6 }), i % 2 ? 0x8a6a38 : 0xa8854a, 0);
-  }));
+// ---- the errand's own meshes (built here: the jobs chunk draws with the walk's few three.js members, not with its own) -------------------------
+const coloured = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+/** One loose tumbleweed of radius `r`, resting on the ground, with its own material. */
+export function weedMesh(/** @type {number} */ r) {
+  const o = new THREE.Mesh(weedShape(r), coloured());
+  o.position.y = r;
+  return o;
+}
+/** Three low rails round the back of the round-up's pen, open to the flats. */
+export function penMesh() {
+  const WOOD = 0xa68558;
+  const posts = [[-1.2, -0.2], [-1.2, 1.2], [1.2, 1.2], [1.2, -0.2]].map(([x, z]) => cyl(0.07, 0.08, 0.8, x, 0.4, z, WOOD));
+  const rails = [[-1.2, 0.5, 0.08, 1.4], [0, 1.2, 2.4, 0.08], [1.2, 0.5, 0.08, 1.4]].flatMap(([x, z, w, d]) => [0.35, 0.65].map((y) => K.paint(K.place(new THREE.BoxGeometry(w, 0.08, d), x, y, z), WOOD, 0)));
+  return new THREE.Mesh(merged([...posts, ...rails]), coloured());
 }
