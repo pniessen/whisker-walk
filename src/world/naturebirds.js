@@ -10,7 +10,7 @@
 //
 // Placement: x, z; y is the height of the ground there (a soarer: how high it flies); yaw; scale (all optional). `ground(x, z)` follows a slope, `water` is the
 // level a duck floats on, `ok(x, z)` says where a bird may land (otherwise it will not fly out of a pen). Same seed, same flock; clock-driven from the walk's own
-// time `t`; the pose at t 0 is the held frame under reduced motion; LOW draws about half of each kind (never none, and two of two or more), LITE none. A group of
+// time `t`; the pose at t 0 is the held frame under reduced motion; LOW draws half, picked kind by kind (lowPick), LITE none. A group of
 // three or more draws the first of each kind with the full body and the rest with the lean one. No Math.random, no Date.now, no allocation per frame.
 // =============================================================================
 import { BufferGeometry, BufferAttribute, DynamicDrawUsage, Mesh, Group, Matrix4, Quaternion, Euler, Vector3, Color, DoubleSide } from 'three';
@@ -58,15 +58,20 @@ function flatten(/** @type {ReturnType<typeof birdPieces>} */ tpl) {
 /** A kind as the eye sees it: the kind and its look (a chough and a crow are two kinds). */
 const kindKey = (/** @type {BirdPlace} */ p, /** @type {Look} */ look) => `${p.kind ?? 'songbird'}|${JSON.stringify({ ...look, ...p.look })}`;
 
-/** LOW: about half of each kind, in placement order, but never none of a kind, and a kind of two or more keeps at least two. */
+/** LOW: half the group (rounded up: a group of one keeps its one), chosen kind by kind (the first of every kind, then the second, ...; each kind at most half
+ *  of its own, rounded up), so no kind goes missing while there is room; in placement order. (Every world's contract holds LOW to half: a kind can still go
+ *  missing when there are more kinds than half the group, e.g. one duck and one heron keep one.) */
 export function lowPick(/** @type {BirdPlace[]} */ all, /** @type {Look} */ look = {}) {
-  const total = new Map(), seen = new Map();
-  for (const p of all) { const k = kindKey(p, look); total.set(k, (total.get(k) ?? 0) + 1); }
-  return all.filter((p) => {
-    const k = kindKey(p, look), n = total.get(k), i = seen.get(k) ?? 0;
-    seen.set(k, i + 1);
-    return i < Math.max(Math.ceil(n / 2), Math.min(n, 2));
-  });
+  /** @type {Map<string, number[]>} */
+  const kinds = new Map();
+  all.forEach((p, i) => { const k = kindKey(p, look), at = kinds.get(k); if (at) at.push(i); else kinds.set(k, [i]); });
+  const keep = new Set(), budget = Math.ceil(all.length / 2);
+  for (let r = 0; keep.size < budget; r++) {
+    let any = false;
+    for (const at of kinds.values()) if (r < Math.ceil(at.length / 2) && keep.size < budget) { keep.add(at[r * 2 < at.length ? r * 2 : r]); any = true; }
+    if (!any) break;
+  }
+  return all.filter((_, i) => keep.has(i));
 }
 
 /** Which birds get the full body: all of a group of one or two; in a group of three or more, the first of each kind (the rest wear the lean body, the same bird from 3 m). */

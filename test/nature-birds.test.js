@@ -147,16 +147,17 @@ describe('nature kit: birds', () => {
       expect(n, k).toBeGreaterThan(0);
     }
   });
-  it('LOW never draws none of a kind, and a kind of two or more keeps two', () => {
+  it('LOW keeps half, chosen kind by kind: no kind goes missing while there is room, a group of one keeps its one', () => {
     const P = (/** @type {string} */ kind, /** @type {number} */ x) => /** @type {Place} */ ({ kind, x, z: 0 });
-    expect(lowPick([P('duck', 0), P('wader', 1)]).map((p) => p.kind)).toEqual(['duck', 'wader']);
     expect(lowPick([P('crow', 0)]).length).toBe(1);
-    expect(lowPick([P('crow', 0), P('crow', 1)]).length).toBe(2);
-    expect(lowPick([P('crow', 0), P('crow', 1), P('crow', 2)]).length).toBe(2);
-    expect(lowPick([0, 1, 2, 3, 4].map((x) => P('crow', x))).length).toBe(3);
+    expect(lowPick([0, 1, 2, 3, 4].map((x) => P('crow', x))).map((p) => p.x)).toEqual([0, 2, 4]); // one kind: as before, every other one
+    const four = [P('crow', 0), P('crow', 1), P('crow', 2), P('wader', 3)];
+    expect(four.filter((_, i) => i % 2 === 0).map((p) => p.kind)).not.toContain('wader'); // the old every-other pick lost the heron
+    expect(lowPick(four).map((p) => p.kind)).toEqual(['crow', 'wader']);
     const chough = { kind: 'crow', x: 5, z: 0, look: { legColour: 0xd2392b } }; // another look is another kind
-    expect(lowPick([P('crow', 0), P('crow', 1), P('crow', 2), chough])).toContain(chough);
-    expect(makeBirds({ birds: [P('duck', 0), P('wader', 1)], quality: 'low' }).info.count).toBe(2);
+    expect(lowPick([P('crow', 0), P('crow', 1), P('crow', 2), P('crow', 3), chough])).toContain(chough);
+    for (let n = 1; n < 12; n++) { const g = Array.from({ length: n }, (_, i) => P(KINDS[i % 3], i)); expect(lowPick(g).length).toBe(Math.ceil(n / 2)); } // never more than half (every world's contract)
+    expect(makeBirds({ birds: four, quality: 'low' }).info.count).toBe(2);
   });
   it('draws a group of three or more lean beyond the first of each kind: five cost about 2,500 triangles', () => {
     const crows = (/** @type {number} */ n) => /** @type {Place[]} */ (Array.from({ length: n }, (_, i) => ({ kind: 'crow', x: i, z: 0 })));
