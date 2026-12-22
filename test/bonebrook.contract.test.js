@@ -968,6 +968,9 @@ describe('Bonebrook Valley beauty pass: light and color (bonebrooklight.js)', ()
     expect(u(found(live.s)[1]).uSun.value).toBeCloseTo(0.7 / 3, 3);
     for (const m of [still, live]) m.life.dispose();
     expect(readSource('src/world/bonebrooklight.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
 const W = await import('../src/world/bonebrookwalls.js'), RK = await import('../src/world/bonebrookrock.js');
 describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
   const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };

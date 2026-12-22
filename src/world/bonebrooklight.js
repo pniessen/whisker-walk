@@ -51,7 +51,8 @@ const ang = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number
  * @returns {{ shade: Decal[], sun: Decal[] }}
  */
 export function lightPlan(rung = 'high') {
-  /** @type {Decal[]} */ const shade = [], sun = [];
+  /** @type {Decal[]} */ const shade = [];
+  /** @type {Decal[]} */ const sun = [];
   if (rung === 'lite') return { shade, sun };
   const low = rung === 'low';
   const [lx, lz] = LIGHT.lee;
@@ -211,11 +212,17 @@ export function createLight(/** @type {{ scene: THREE.Scene, parent?: THREE.Obje
   };
 }
 
-/** Adds the light pass to the world's life object (same object back): it moves with its update and goes with its dispose. */
-export function withLight(/** @type {{ dispose: () => void, update: (dt: number, t: number, cat?: any, cam?: any) => void }} */ life, /** @type {{ scene: THREE.Scene, tier?: Parameters<typeof tierName>[0], reducedMotion?: boolean }} */ ctx) {
+/**
+ * Adds the light pass to the world's life object (same object back, with `light` on it): it moves with its update and goes with its dispose.
+ * @template {{ dispose: () => void }} T
+ * @param {T} base
+ */
+export function withLight(base, /** @type {{ scene: THREE.Scene, tier?: Parameters<typeof tierName>[0], reducedMotion?: boolean }} */ ctx) {
+  const life = /** @type {{ dispose: () => void, update: (...a: unknown[]) => void }} */ (/** @type {unknown} */ (base));
   const light = createLight({ ...ctx, parent: ctx.scene.getObjectByName('bonebrook:life') }), update = life.update, done = life.dispose;
   let clock = 0;
-  life.update = (dt, t, cat, cam) => { update(dt, t, cat, cam); clock += Math.min(dt, 0.1); light.update(clock); };
+  life.update = (dt, t, cat, cam) => { update(dt, t, cat, cam); clock += Math.min(/** @type {number} */ (dt), 0.1); light.update(clock); };
   life.dispose = () => { light.dispose(); done.call(life); };
-  return Object.assign(life, { light });
+  Object.assign(life, { light });
+  return base;
 }
