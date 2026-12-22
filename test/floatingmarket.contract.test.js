@@ -510,17 +510,15 @@ describe('Floating Market: light and colour', () => {
     expect(Array.from(LT.lightGeometry('high').attributes.position.array)).toEqual(Array.from(LT.lightGeometry('high').attributes.position.array));
     expect(readSource('src/world/floatingmarketlight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
-  it('keeps every quad flat and low inside the bounds; sun patches stay off the paths and colliders; shade over land stands at a tree, palm or house, or on the near rail plank', () => {
+  it('keeps every quad flat and low inside the bounds; no pale sun patches; shade over land stands at a tree, palm or house, or on the near rail plank', () => {
     const cols = P.floatingMarketColliders();
     for (const k of LT.lightQuads()) {
       expect(inside(k.x, k.z)).toBe(true);
       expect(k.y).toBeGreaterThan(0.01);
       expect(k.y).toBeLessThan(0.2);
       if (P.inWater(k.x, k.z)) continue; // shade on the canal
-      if (k.hex === 0xe6f08c) { // a sun patch on the lawn
-        expect(P.pathGap(k.x, k.z), `${k.x},${k.z} sun patch near a path`).toBeGreaterThan(0.3);
-        expect(cols.some((c) => Math.hypot(k.x - c.x, k.z - c.z) < c.r + 0.3), `${k.x},${k.z} sun patch on a collider`).toBe(false);
-      } else if (P.onPath(k.x, k.z)) {
+      expect(k.hex, `${k.x},${k.z} a pale sun patch (taken out in round two)`).not.toBe(0xe6f08c);
+      if (P.onPath(k.x, k.z)) {
         expect(k.z).toBeLessThan(P.NEAR_WALK.z + 0.1); // only the strip just inside the near rail lies on a path
         expect(k.z).toBeGreaterThan(P.RAIL.nearZ);
       } else {

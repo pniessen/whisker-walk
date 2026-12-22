@@ -1,6 +1,6 @@
 // FLOATING MARKET: LIGHT AND COLOUR (how the sun sits on the near world). The sun here is low in the north-west, so every upright thing leans its soft shade to the south-east. This pass lays ONE layer of soft, round,
 // faint decals (a single quad each, one shared radial texture, no hard edge): a deeper green under every palm's crown and a dark touch at its foot, under each far tree, under each stilt house's floor, a cool dark
-// halo on the water round every hull and under the bridge's arch, a warm-brown shade on the planks just inside the near rail (what its posts and bar hold back), and warm sun patches on the grass between the palms.
+// halo on the water round every hull and under the bridge's arch, a warm-brown shade on the planks just inside the near rail (what its posts and bar hold back). (No pale sun patches: HQ took them out in round two.)
 // Each shade keeps its own colour (a darker green, a darker water-green, a darker plank brown; never grey) and is at most 10% darker at its middle, fading to nothing at its rim. Plain light of a warm wet-season
 // riverbank morning. Look only: ONE merged non-casting see-through mesh (one draw call, small quads, no big sheet), no collider, no light, no words, no random draw (hash01 of the place), nothing moves, so reduced
 // motion shows the same frame. LOW keeps every other quad (half), LITE (bare, rung 7 or more) none. Part of the lazy stage (floatingmarketstageb.js chains it after the landmark pass); nothing here runs at start-up.
@@ -14,8 +14,8 @@ import { hash01 } from './hashmath.js';
 export const LIGHT = Object.freeze({ maxTriangles: 500 });
 const SUN = Object.freeze({ x: 0.83, z: 0.55 }); // the way shade leans (rig.js's sun at -36, 15, -24 shines towards +x, +z)
 // the shades: each its ground's own colour at about 0.6 (at 0.26 opacity that is at most 10% darker at the middle), a touch cooler
-const GRASS_SHADE = 0x3f6a3c, WATER_SHADE = 0x35574a, PLANK_SHADE = 0x6a4a30, GRASS_SUN = 0xe6f08c;
-const A = Object.freeze({ grass: 0.14, water: 0.26, plank: 0.26, sun: 0.22 }); // opacity at the middle: (1 - colour / ground) x this is at most 10%
+const GRASS_SHADE = 0x3f6a3c, WATER_SHADE = 0x35574a, PLANK_SHADE = 0x6a4a30;
+const A = Object.freeze({ grass: 0.14, water: 0.26, plank: 0.26 }); // opacity at the middle: (1 - colour / ground) x this is at most 10%
 
 /** 'lite' (bare or rung 7+): none; 'low' (name low, no shadows, rung 3+): half; else 'high'. */
 export function lightLevel(/** @type {Tier} */ tier) {
@@ -49,13 +49,6 @@ export function lightQuads() {
   for (let x = P.CANAL.minX + 2; x < P.CANAL.maxX - 1; x += 3.2) { // the rail's posts and bar, on the planks just inside it
     if (Math.abs(x - P.BRIDGE.x) < P.BRIDGE.w / 2 + 2.2) continue;
     q.push({ x: x + 0.6, z: P.RAIL.nearZ + 0.55, w: 3.4, d: 0.9, y: PL, hex: PLANK_SHADE, a: A.plank });
-  }
-  const palms = P.palms();
-  for (let i = 0; i < 60 && q.length < 400; i++) { // sun patches on the lawn, in the gaps between the crowns
-    const x = -33 + hash01(i, 1, 211) * 66, z = 14.2 + hash01(i, 2, 211) * 8.6, w = 4 + hash01(i, 3, 211) * 3, d = 2.4 + hash01(i, 4, 211) * 1.4;
-    if (P.pathGap(x, z) < d / 2 + 0.3 || palms.some((p) => Math.hypot(x - p.x, z - p.z) < 3.2 * p.s + w / 2)) continue;
-    if (q.filter((k) => k.hex === GRASS_SUN).length >= 26) break;
-    q.push({ x, z, w, d, y: G + 0.001, hex: GRASS_SUN, a: A.sun, yaw: -0.55 });
   }
   return q;
 }
