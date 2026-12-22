@@ -20,12 +20,12 @@ const BACK_AFTER_DONE = 6;
 // frame where the cat has walked off its start (the walk has started); until the chunk lands the layer is empty, and the chunk is never awaited by the area loader.
 /** @param {import('three').Scene} scene @param {{ reducedMotion?: boolean, tier?: { name?: string, rung?: number } | null }} o */
 function lazyIslandAnimals(scene, o) {
-  /** @type {{ update: (...a: unknown[]) => void, dispose: () => void } | null} */ let inner = null;
+  /** @type {ReturnType<typeof import('./islandanimals.js').createIslandAnimals> | null} */ let inner = null;
   let started = false;
   let gone = false;
   /** @type {{ x: number, z: number } | null} */ let start = null;
   return {
-    update(/** @type {unknown} */ _dt, /** @type {unknown} */ t, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
+    update(/** @type {number} */ _dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
       if (cat && !start) start = { x: cat.x, z: cat.z };
       if (!started && cat && start && Math.hypot(cat.x - start.x, cat.z - start.z) > 0.5) {
         started = true;
