@@ -22,7 +22,7 @@ const DAY_LIGHT = Object.freeze({
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, { water = /** @type {{ quality?: unknown }} */ ({}) } = {}) {
   return withLocalUuids('hillpath-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = DAY_LIGHT.fogNear; scene.fog.far = DAY_LIGHT.fogFar; } // a pale haze: the far hillside melts into it
@@ -35,7 +35,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       m.castShadow = false;
       scene.add(m);
     }
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality); // the walk's quality tier: the ground texture draws half on LOW and none on LITE
     return {
       name: P.HILLPATH_NAME,
       bounds: { ...P.HILLPATH_BOUNDS },
