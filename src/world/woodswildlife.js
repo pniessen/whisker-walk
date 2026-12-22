@@ -15,11 +15,10 @@ import { makeAnimals, animalTier } from './natureanimals.js';
 
 const SALT = 0x5a11;
 const SIZE = 1.5;
+// One squirrel at the kit's low detail (490 triangles): the Woods has only about 620 triangles of room under its 70,000 ceiling.
 /** The slots: kind, the path segment it sits by (index into WOODS_PATHS), and the stretch of it (0..1) a seeded spot is drawn from. */
 const SLOTS = Object.freeze([
   { kind: 'squirrel', seg: 0, t0: 0.15, t1: 0.45 },
-  { kind: 'squirrel', seg: 1, t0: 0.4, t1: 0.75 },
-  { kind: 'hedgehog', seg: 4, t0: 0.08, t1: 0.3 },
 ]);
 const NEAR = 2.6; // nearest to a path's centre line (the path is 3 m wide, so about 1 m from its edge)
 const FAR = 3.6; // furthest (2 m from its edge)
@@ -80,7 +79,7 @@ export function addWildAnimals(scene, o) {
   const quality = wildTier(o.quality), still = !!o.reducedMotion;
   if (quality === 'lite') return null;
   const wild = makeAnimals({
-    animals: wildSpots(o).map((p) => ({ ...p, scale: SIZE })), seed: 21, quality, reducedMotion: still,
+    animals: wildSpots(o).map((p) => ({ ...p, scale: SIZE })), seed: 21, quality: 'low', reducedMotion: still,
     ok: (x, z) => wildFree(o, x, z), name: 'woods:wildlife',
   });
   if (!wild.info.count) return null;
@@ -98,7 +97,7 @@ export function addWildAnimals(scene, o) {
     wild.update(t, still ? null : cat);
   };
   if (still) wild.update(0, null);
-  else wild.object.traverse((m) => { if (m.type === 'Mesh') m.onBeforeRender = (_r, _s, cam) => tick(cam); });
+  else wild.object.traverse((/** @type {import('three').Object3D} */ m) => { if (m.type === 'Mesh') m.onBeforeRender = (/** @type {unknown} */ _r, /** @type {unknown} */ _s, /** @type {import('three').Camera} */ cam) => tick(cam); });
   wild.object.userData.wildlife = { info: wild.info, update: wild.update };
   return wild;
 }

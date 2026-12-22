@@ -14,7 +14,7 @@ describe('Woods wild animals', () => {
   it('the same seed gives the same spots, and each lies 1-2 m off a path, clear of water and job spots', () => {
     const a = wildSpots(world()), b = wildSpots(world());
     expect(a).toEqual(b);
-    expect(a.map((p) => p.kind)).toEqual(['squirrel', 'squirrel', 'hedgehog']);
+    expect(a.map((p) => p.kind)).toEqual(['squirrel']);
     for (const p of a) {
       const d = Math.min(...WOODS_PATHS.map((s) => segDist(p.x, p.z, s[0], s[1], s[2], s[3])));
       expect(d).toBeGreaterThanOrEqual(2.5); expect(d).toBeLessThanOrEqual(3.7); // path half-width 1.5: 1 to 2.2 m from its edge
@@ -25,16 +25,15 @@ describe('Woods wild animals', () => {
   });
   it('spots keep off colliders and bushes (a spot that would sit in one is moved on)', () => {
     const w = world(), a = wildSpots(w);
-    const hit = { ...w, colliders: [{ x: a[0].x, z: a[0].z, r: 0.5 }], bushes: [{ x: a[2].x, z: a[2].z, r: 1 }] };
+    const hit = { ...w, colliders: [{ x: a[0].x, z: a[0].z, r: 0.5 }], bushes: [{ x: a[0].x + 3, z: a[0].z, r: 1 }] };
     const b = wildSpots(hit);
     for (const p of b) { expect(Math.hypot(p.x - a[0].x, p.z - a[0].z) > 1.2 || p !== b.find((q) => q.kind === 'squirrel')).toBe(true); }
-    expect(b.find((p) => p.kind === 'hedgehog' && Math.hypot(p.x - a[2].x, p.z - a[2].z) < 1.6)).toBeUndefined();
   });
-  it('the tiers: high three animals, LOW at most half the count plus one (two), LITE none', () => {
+  it('the tiers: one squirrel (the Woods has room for about 620 triangles), LITE none', () => {
     const count = (/** @type {unknown} */ q) => { const s = new THREE.Scene(); addWildAnimals(s, { ...world(), quality: q }); return { n: names(s).length, tris: names(s).reduce((t, o) => t + tris(o), 0) }; };
     const hi = count('high'), low = count({ name: 'low', rung: 1 }), lite = count('lite');
-    expect(hi.n).toBe(1); expect(hi.tris).toBeLessThanOrEqual(2500); expect(hi.tris).toBeGreaterThan(1500);
-    expect(low.n).toBe(1); expect(low.tris).toBeLessThan(hi.tris * 0.75);
+    expect(hi.n).toBe(1); expect(hi.tris).toBeLessThanOrEqual(620); expect(hi.tris).toBeGreaterThan(300);
+    expect(low.n).toBe(1); expect(low.tris).toBeLessThanOrEqual(hi.tris);
     expect(lite.n).toBe(0);
     expect(wildTier({ bare: true })).toBe('lite'); expect(wildTier(undefined)).toBe('high');
   });

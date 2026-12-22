@@ -317,9 +317,9 @@ describe('the budget, switch on: the most the Woods puts on screen at once', () 
     expect(worst.casters, `worst spot casters: measured ${worst.casters}, ceiling ${CEILING.casters}`).toBeLessThanOrEqual(CEILING.casters);
     expect(worst.triangles, `worst spot triangles: measured ${worst.triangles}, ceiling ${CEILING.triangles}`).toBeLessThanOrEqual(CEILING.triangles);
     // (ceilings are upper bounds only: the measured value is in the failure message)
-    // no more than 35 meshes over today's Woods
-    expect(worst.meshes - 182).toBeLessThanOrEqual(35);
-    expect(worst.casters - 152).toBeLessThanOrEqual(35);
+    // no more than 36 meshes (35 and the wild squirrel) over today's Woods
+    expect(worst.meshes - 182).toBeLessThanOrEqual(36);
+    expect(worst.casters - 152).toBeLessThanOrEqual(36);
   });
 
   // (a Woods tree is 172 to 220 triangles, half a willow, so its forty-odd
