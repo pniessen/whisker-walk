@@ -36,6 +36,7 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
 import { kettleOn } from './kettleflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
@@ -109,6 +110,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: on for everyone; ?windisle=0 turns it off (src/windisleflag.js)
   if (entry && entry.flag === 'hillpath' && !hillpathOn()) return false; // The Long Hill: on for everyone; ?hillpath=0 turns it off (src/hillpathflag.js)
   if (entry && entry.flag === 'lavender' && !lavenderOn()) return false; // Lavender Valley: behind ?lavender=1 (src/lavenderflag.js)
+  if (entry && entry.flag === 'kettlequay' && !kettlequayOn()) return false; // Kettle Quay: behind ?kettlequay=1 (src/kettlequayflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

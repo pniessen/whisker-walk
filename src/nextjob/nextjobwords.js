@@ -46,6 +46,7 @@ export const STORY_HOOKS = Object.freeze({
   lavender: 'a picker waves from the rows and the bees have wandered off', // (a dev-switch world: nothing points here yet; The Slow Afternoon, ?lavender=1)
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
+  paris: 'a booksellers\' cat looks for postcards the wind blew away', // (a dev-switch world: nothing points here yet; Zinc\'s Postcards, ?paris=1)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
   arches: 'a bighorn lamb calls from the fins and the pools are dry', // (a dev-switch world: nothing points here yet; Rain on the Rocks, ?arches=1)
