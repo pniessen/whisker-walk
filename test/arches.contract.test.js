@@ -771,3 +771,73 @@ describe('Arches: birds and insects (beauty pass)', () => {
     for (const x of [one, two, still]) x.w.dispose();
   });
 });
+
+// ---- Beauty pass: the nature corners (a silvered log, a nest in a dead juniper's fork, a woodrat's midden; archescorners.js, two draws in the life's group) ----
+describe('Arches: the nature corners', () => {
+  /** @type {typeof import('../src/world/archescornerplan.js')} */ let CP;
+  /** @type {typeof import('../src/world/archescorners.js')} */ let CO;
+  beforeAll(async () => { CP = await import('../src/world/archescornerplan.js'); CO = await import('../src/world/archescorners.js'); });
+  const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((k) => { const g = /** @type {THREE.Mesh} */ (k).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3 * ((/** @type {THREE.InstancedMesh} */ (k).isInstancedMesh ? (/** @type {THREE.InstancedMesh} */ (k)).count : 1)); }); return n; };
+  const draws = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((k) => { if (/** @type {THREE.Mesh} */ (k).isMesh) n++; }); return n; };
+
+  it('puts three corners and their tufts in the same places every time, two of them in the arrival view', () => {
+    expect(CP.CORNERS.map((c) => c.id)).toEqual(['log', 'nest', 'midden']);
+    expect(CP.cornerTufts()).toEqual(CP.cornerTufts());
+    for (const id of ['log', 'nest']) {
+      const c = CP.CORNERS.find((k) => k.id === id);
+      expect(Math.hypot(c.x - S.x, c.z - S.z), id).toBeLessThan(14);
+    }
+    for (const t of CP.cornerTufts()) expect(t.scale).toBe(1); // the kit's natural size, never enlarged
+  });
+  it('stays inside the bounds, off every path, point of interest, garden, dish and the spawn, and the corners stand beside a path (1 to 3.6 m)', () => {
+    for (const c of CP.CORNERS) {
+      expect(inside(c.x, c.z), c.id).toBe(true);
+      expect(CP.cornerClear(c), c.id).toBe(true);
+      expect(P.pathGap(c.x, c.z), c.id).toBeGreaterThan(1.0);
+      expect(P.pathGap(c.x, c.z), c.id).toBeLessThan(3.6);
+    }
+    for (const t of CP.cornerTufts()) { expect(inside(t.x, t.z)).toBe(true); expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.8); }
+  });
+  it('adds no collider, and the soft corners (log, nest) stand clear of every solid thing while the midden leans on a fin', () => {
+    expect(P.archesColliders().length).toBe(colliders().length);
+    for (const c of CP.CORNERS.filter((k) => k.id !== 'midden')) expect(hit(c.x, c.z, CP.CORNER_REACH[c.id]), c.id).toBeUndefined();
+    const m = CP.CORNERS.find((k) => k.id === 'midden');
+    expect(P.FINS.some((f) => Math.abs(m.x - (f.x - f.r)) < 0.4 && m.z > f.z0 && m.z < f.z1)).toBe(true);
+  });
+  it('builds in two draws and under 2,500 triangles, LOW at most half, LITE nothing, the same twice', () => {
+    const hi = CO.makeArchesCorners({ tier: 'high' }), lo = CO.makeArchesCorners({ tier: 'low' }), lo2 = CO.makeArchesCorners({ tier: 'low' }), lite = CO.makeArchesCorners({ tier: 'lite' });
+    console.log('TRIS', tris(hi.object), CP.CORNERS.map((c) => c.id + ':' + CO.cornersGeometry([c]).attributes.position.count / 3).join(' '), 'low', tris(lo.object));
+    expect(hi.stats.draws).toBeLessThanOrEqual(2);
+    expect(draws(hi.object)).toBeLessThanOrEqual(2);
+    expect(tris(hi.object)).toBeGreaterThan(1200);
+    expect(tris(hi.object)).toBeLessThanOrEqual(2500);
+    expect(tris(lo.object)).toBeLessThanOrEqual(tris(hi.object) / 2);
+    expect(tris(lo2.object)).toBe(tris(lo.object));
+    expect(lite.object.children.length).toBe(0);
+    expect(() => { lite.update(1, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+    for (const r of [hi, lo, lo2]) r.dispose();
+  });
+  it('is rigid wood: the same vertices at every time, and reduced motion holds still', () => {
+    const live = CO.makeArchesCorners({ tier: 'high' }), still = CO.makeArchesCorners({ tier: 'high', reducedMotion: true });
+    const sig = (/** @type {ReturnType<typeof CO.makeArchesCorners>} */ r) => r.object.children.map((c) => /** @type {THREE.Mesh} */ (c.children[0] ?? c).geometry.attributes.position.array.slice(0, 60).join(',')).join('|');
+    const a = sig(live);
+    for (let t = 0; t < 20; t += 1) { live.update(t, { x: -34, z: 22 }); still.update(t, { x: -34, z: 22 }); }
+    expect(sig(live)).toBe(a);
+    expect(sig(still)).toBe(a);
+    live.dispose(); still.dispose();
+  });
+  it('rides in the life group, draws no random number, and goes with the life', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ reducedMotion: false, tier: 'high' });
+    let found = 0;
+    life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name === 'natureplant:arches-corners') found++; });
+    expect(found).toBe(1);
+    const src = readSource('src/world/archescorners.js') + readSource('src/world/archescornerplan.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    life.dispose();
+    let after = 0;
+    life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name === 'natureplant:arches-corners') after++; });
+    expect(after).toBe(0);
+  });
+});

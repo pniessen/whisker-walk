@@ -8,6 +8,7 @@ import { createMesher, rgb, stream, clamp } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
 import { archesPlantSpots, keepForTier } from './archesplantplan.js';
 import { withLightShade } from './archesshade.js';
+import { withNatureCorners } from './archescorners.js';
 
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
 /** @typedef {import('./archesplantplan.js').PlantSpot} PlantSpot */
@@ -95,7 +96,7 @@ export function makeArchesPlants(o) {
 
 /** Wraps the life's maker so the plants come and go with the life, on its clock. @template {LifeCtx} C @template {{ group: THREE.Object3D, update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void }} L @param {(ctx: C) => L} createLife */
 export function withBigPlants(createLife) {
-  return withLightShade(withPlantsOnly(createLife));
+  return withLightShade(withNatureCorners(withPlantsOnly(createLife)));
 }
 
 /** @template {LifeCtx} C @template {{ group: THREE.Object3D, update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void }} L @param {(ctx: C) => L} createLife */
