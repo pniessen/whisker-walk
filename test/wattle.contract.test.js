@@ -884,3 +884,67 @@ describe('Wattle Creek: ground texture (beauty pass, round 2: the nature kit\'s 
     expect(readSource('src/world/wattleground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: nature corners (beauty pass: a fallen limb, ironstone and seed grass, driftwood in the creek, a limb under the gums)', () => {
+  const mesh = (/** @type {import('three').Scene} */ sc) => /** @type {any} */ (sc.children.find((o) => o.name === 'wattlecorners:flat'));
+  const tr = (/** @type {any} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const corners = import('../src/world/wattlecorners.js');
+  it('draws ONE still, non-casting mesh (one draw call), the same every build, at most 2,500 triangles', async () => {
+    const C = await corners;
+    const m = mesh(scene);
+    expect(m, 'the corners mesh').toBeTruthy();
+    expect(scene.children.filter((o) => o.name === 'wattlecorners:flat')).toHaveLength(1);
+    expect(m.castShadow).toBe(false);
+    expect(tr(m)).toBeLessThanOrEqual(2500);
+    expect(tr(m)).toBeGreaterThan(1200);
+    const again = C.makeCorners(1);
+    expect(again.geometry.attributes.position.array).toEqual(m.geometry.attributes.position.array);
+    expect(again.geometry.attributes.color.array).toEqual(m.geometry.attributes.color.array);
+    expect(JSON.stringify(C.cornerPlan())).toBe(JSON.stringify(C.cornerPlan()));
+  });
+  it('keeps every corner inside the place, off every path, pool, collider and place of interest', async () => {
+    const C = await corners;
+    const plan = C.cornerPlan();
+    const pts = [...plan.stones, ...plan.tufts, ...plan.nuts, ...plan.pebbles];
+    for (const l of plan.limbs) for (let t = 0; t <= 1.001; t += 0.1) pts.push({ x: l.x + Math.cos(l.yaw) * l.len * t, z: l.z + Math.sin(l.yaw) * l.len * t });
+    expect(plan.limbs.length + plan.stones.length).toBeGreaterThanOrEqual(6);
+    for (const p of pts) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(C.cornerFree(p.x, p.z), `${p.x}, ${p.z} is free`).toBe(true);
+    }
+  });
+  it('keeps every piece low (the cat steps over it: no collider) and half sunk', async () => {
+    const C = await corners;
+    const p = C.makeCorners(1).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getX(i)) < B.maxX + 2 && Math.abs(p.getZ(i)) < B.maxZ + 2).toBe(true);
+      expect(p.getY(i)).toBeGreaterThan(-0.2);
+      expect(p.getY(i)).toBeLessThan(0.55); // (the dry grass is the tallest thing; every limb and stone is under 0.29)
+    }
+  });
+  it('draws LOW at about half of what it adds, LITE nothing (it replaces nothing, so no hole), and thins the scene mesh to match', async () => {
+    const C = await corners;
+    const high = tr(C.makeCorners(1)), low = tr(C.makeCorners(0.5));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(high / 2 + 5);
+    expect(C.makeCorners(0)).toBeNull();
+    const sc = new THREE.Scene();
+    C.draw(sc);
+    C.thin(sc, { name: 'low' });
+    expect(tr(mesh(sc))).toBe(low);
+    C.thin(sc, { bare: true });
+    expect(mesh(sc)).toBeUndefined();
+  });
+  it('holds one frame under reduced motion, adds no light or collider, and reads no clock or random number', async () => {
+    const C = await corners;
+    const sc = new THREE.Scene();
+    C.draw(sc);
+    const before = JSON.stringify(mesh(sc).matrix.elements);
+    C.thin(sc, { name: 'high' });
+    expect(JSON.stringify(mesh(sc).matrix.elements)).toBe(before);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(readSource('src/world/wattlecorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/wattle.js')).not.toMatch(/wattlecorners/);
+  });
+});
