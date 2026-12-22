@@ -848,6 +848,7 @@ describe('Aurora Ice Bay beauty pass: the ground', () => {
         expect(P.auroraColliders().every((c) => Math.hypot(c.x - s.x, c.z - s.z) >= c.r + r), `${kind} off every collider`).toBe(true);
       }
     }
+    for (const g of a.gravel) for (const s of [...a.sastrugi, ...a.plates]) expect(Math.hypot(g.x - s.x, g.z - s.z), 'no ridge or plate on a gravel patch').toBeGreaterThan(Math.max(g.rx, g.rz));
     for (const s of a.plates) expect(P.onIce(s.x, s.z), 'plates lie on the ice').toBe(true);
     for (const s of [...a.sastrugi, ...a.gravel]) expect(P.onIce(s.x, s.z), 'ridges and gravel lie on the snow').toBe(false);
     const edge = GR.bermStations().filter((s) => s.ok);

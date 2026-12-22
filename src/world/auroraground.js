@@ -128,7 +128,16 @@ export function groundSpots() {
       if (clear(x, z, s) && stones.every((o) => Math.hypot(o.x - x, o.z - z) > 0.9)) stones.push({ x, z, s, yaw: rnd() * 6, ice: false });
     }
   }
-  return { sastrugi, plates, gravel, stones };
+  // a ridge or plate never lies on a gravel patch (a white slab on the pale gravel read as a hard-edged lid)
+  const offGravel = (/** @type {Spot} */ s) => gravel.every((g) => Math.hypot(g.x - s.x, g.z - s.z) > Math.max(g.rx, g.rz) + Math.max(s.rx, s.rz) * 0.9);
+  return { sastrugi: sastrugi.filter(offGravel), plates: plates.filter(offGravel), gravel, stones };
+}
+
+/** The snow field's height at (x, z), bilinear between its nodes (so a patch laid on it follows the heave and is never buried). */
+function fieldY(/** @type {ReturnType<typeof terrainNodes>} */ nodes, /** @type {number} */ x, /** @type {number} */ z) {
+  const { cell, x0, z0, nx, nz } = TERRAIN, u = Math.min(nx - 1.001, Math.max(0, (x - x0) / cell)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / cell));
+  const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+  return nodes[j][i].y * (1 - fu) * (1 - fv) + nodes[j][i + 1].y * fu * (1 - fv) + nodes[j + 1][i].y * (1 - fu) * fv + nodes[j + 1][i + 1].y * fu * fv;
 }
 
 // ---- the drawing ------------------------------------------------------------------------------------------------------------------
@@ -154,6 +163,30 @@ function dome(/** @type {Bucket} */ b, /** @type {Spot} */ s, /** @type {{ segs:
     addTri(b, [centre.p, a.p, c.p], [centre.col, a.col, c.col]);
     for (let ring = 1; ring < R; ring++) {
       const p = vert(ring, k), q = vert(ring, (k + 1) % o.segs), r2 = vert(ring + 1, k), t = vert(ring + 1, (k + 1) % o.segs);
+      addTri(b, [p.p, r2.p, q.p], [p.col, r2.col, q.col]);
+      addTri(b, [q.p, r2.p, t.p], [q.col, r2.col, t.col]);
+    }
+  }
+}
+
+/** Wind-bared gravel: a round, almost flat patch that follows the snow's heave. Pale grit in the middle, and every ring after it is nearer the snow's own colour, the rim exactly it, so the edge melts away
+ *  (no dark pool, no spokes, no straight rim). A little speckle comes from a smooth noise, never from one ray to the next. */
+function gravelPatch(/** @type {Bucket} */ b, /** @type {Spot} */ s, /** @type {ReturnType<typeof terrainNodes>} */ nodes) {
+  const SEGS = 14, RAD = [0, 0.35, 0.65, 0.85, 1], LIFT = [0.024, 0.02, 0.016, 0.013, 0.01];
+  const cols = [hex(0x98a2ad), hex(0xaab4bf), hex(0xc0cad6), hex(0xd0dcea), SNOW];
+  const ca = Math.cos(s.yaw), sa = Math.sin(s.yaw);
+  const vert = (/** @type {number} */ ring, /** @type {number} */ k) => {
+    const a = (k / SEGS) * Math.PI * 2, r = RAD[ring] * (1 + 0.05 * Math.sin(a * 3 + s.x) + 0.04 * Math.sin(a * 5 + s.z)); // a gently lobed round, not a polygon
+    const lx = Math.cos(a) * r * s.rx, lz = Math.sin(a) * r * s.rz, x = s.x + lx * ca + lz * sa, z = s.z - lx * sa + lz * ca;
+    const speck = 1 + (ring < 4 ? 0.1 * (smooth(x, z, 0.6, 11) - 0.5) * (1 - ring * 0.2) : 0);
+    return { p: [x, fieldY(nodes, x, z) + LIFT[ring], z], col: cols[ring].clone().multiplyScalar(speck) };
+  };
+  const c0 = vert(0, 0);
+  for (let k = 0; k < SEGS; k++) {
+    const a = vert(1, k), c = vert(1, (k + 1) % SEGS);
+    addTri(b, [c0.p, a.p, c.p], [c0.col, a.col, c.col]);
+    for (let ring = 1; ring < RAD.length - 1; ring++) {
+      const p = vert(ring, k), q = vert(ring, (k + 1) % SEGS), r2 = vert(ring + 1, k), t = vert(ring + 1, (k + 1) % SEGS);
       addTri(b, [p.p, r2.p, q.p], [p.col, r2.col, q.col]);
       addTri(b, [q.p, r2.p, t.p], [q.col, r2.col, t.col]);
     }
@@ -233,9 +266,8 @@ export function createGround(/** @type {{ scene: THREE.Scene, tier?: Ctx['tier']
   /** @type {Bucket} */ const snow = { pos: [], col: [] }, rock = { pos: [], col: [] };
   field(snow, stride);
   const fieldVerts = snow.pos.length / 3;
-  S.gravel.filter(keep).forEach((s) => { // wind-bared grit: the snow blown off a patch of dark ground
-    dome(rock, s, { segs: 14, rad: [0, 0.4, 0.75, 1], prof: [1, 0.9, 0.7, 0], cols: [hex(0x59636f), hex(0x6c7886), hex(0x8f9bab), hex(0xc4d0de)], y0: 0.008, tone: 0.3 });
-  });
+  const nodes = terrainNodes();
+  S.gravel.filter(keep).forEach((s) => gravelPatch(rock, s, nodes)); // wind-bared grit: pale gravel that melts into the snow all the way round
   S.plates.filter(keep).forEach((s, i) => { // pack ice: a flat plate, a pale heaped lip, a darker gap round it
     const top = [0x9cc8e6, 0x6aaad4, 0xb4d6ee][i % 3];
     dome(snow, s, { segs: 6, rad: [0, 0.6, 0.86, 1], prof: [0.7, 0.75, 1, 0], cols: [hex(top), hex(top), hex(0xd4eaf8), hex(0x3d7cae)], y0: y0(s), tone: 0.03 });
