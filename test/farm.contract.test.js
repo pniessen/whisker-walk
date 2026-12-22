@@ -1266,8 +1266,8 @@ describe('FRM look pass: the wheat has ears (world/farmwheatears.js)', () => {
   });
   it('is as many ears as tufts times the pass, and adds no collider', () => {
     const wheat = scene.getObjectByName('wheat');
-    const tufts = wheat.geometry.attributes.position.count / 3; // a blade is a triangle: 4 per tuft since the pass
-    expect(ears.geometry.attributes.position.count / 6).toBe((tufts / 4) * 2);
+    const tufts = wheat.geometry.attributes.position.count / 3; // a blade is a triangle: 3 per tuft since the pass
+    expect(ears.geometry.attributes.position.count / 6).toBe((tufts / 3) * 2);
     expect(area.colliders.length).toBe(build(new THREE.Scene(), {}).colliders.length);
   });
   it('is the same on every build and has no random draw', () => {
