@@ -1,4 +1,4 @@
-// Tiny Town's room: the child's bedroom round the toy table, far off and soft. Four warm walls with a sage dado, a window with curtains on the east wall (the start view looks at it),
+// Tiny Town's room: the child's bedroom round the toy table, far off and soft. Four pale blue walls with a butter dado, a window with curtains on the east wall (the start view looks at it),
 // a shelf of books with a glowing lamp on the north wall, a child's drawing on the south wall, a glow round the ceiling lamp, and the floor below. Unlit, low contrast and
 // graded colour (no textures, no transparency), all one merged mesh, so the fog softens it into a calm blur. Stage b only (tinytownstageb.js).
 import * as THREE from 'three';

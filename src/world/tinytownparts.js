@@ -9,7 +9,6 @@ import { dressHall } from './tinytownhall.js';
 const L = P.LOOK;
 const STICK = 0x8a6038, DARK = 0x3a2a22, CREAM = 0xf2ead6, RAIL = 0x8a8a90, SLEEPER = 0x7a5a3c;
 export const PICKET_H = 0.7; // the toy picket on top of the rim wall: the rim is 1.6 m and the picket tops it, well above the leap's reach
-const ROOF_OF = (/** @type {number} */ body) => (body === L.paintA ? 0x7a4a30 : L.paintA);
 const STATION_PAINT = /** @type {Record<string, number>} */ ({ depot: L.paintA, town: L.paintC, forest: L.paintE, lakeside: L.paintD });
 
 /** @param {import('./tinytownkit.js').Kit} kit @param {import('three').Material} m */
@@ -113,28 +112,7 @@ export function drawWindmill(/** @type {import('./tinytownkit.js').Kit} */ kit, 
   kit.put('mill', m, paint(place(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 6).rotateZ(Math.PI / 2), W.x - 0.5, y0 + 1.9, W.z), STICK));
 }
 
-/** The fourteen painted houses: a box, a pyramid roof, a door and two windows, each turned by the plan's yaw. */
-export function drawHouses(/** @type {import('./tinytownkit.js').Kit} */ kit, /** @type {import('three').Material} */ m) {
-  for (const h of P.housesScatter()) {
-    const at = (/** @type {THREE.BufferGeometry} */ g) => place(g, h.x, 0, h.z, h.yaw);
-    kit.put('houses', m, paint(at(new THREE.BoxGeometry(2.2, 1.0, 1.7).translate(0, 0.5, 0)), h.paint));
-    kit.put('roofs', m, paint(at(new THREE.ConeGeometry(1.62, 0.8, 4).rotateY(Math.PI / 4).scale(1.0, 1, 0.82).translate(0, 1.4, 0)), ROOF_OF(h.paint)));
-    kit.put('trim', m, paint(at(new THREE.BoxGeometry(0.4, 0.6, 0.05).translate(0, 0.3, 0.86)), DARK));
-    for (const sx of [-0.7, 0.7]) kit.put('trim', m, paint(at(new THREE.BoxGeometry(0.34, 0.3, 0.05).translate(sx, 0.62, 0.86)), 0xbfe0ec));
-  }
-}
-
-/** The toy forest: sixty cone-on-a-stick trees in five greens, and the hollow log. */
-export function drawForest(/** @type {import('./tinytownkit.js').Kit} */ kit, /** @type {import('three').Material} */ m) {
-  const greens = [0x4f8a45, 0x5f9a4c, 0x3f7a3f, 0x6aa050, 0x4a8650];
-  P.forestTrees().forEach((t, i) => {
-    kit.put('sticks', m, paint(place(new THREE.CylinderGeometry(0.05, 0.06, 0.55 * t.s, 5).translate(0, 0.275 * t.s, 0), t.x, 0, t.z), STICK));
-    kit.put('cones', m, paint(place(new THREE.ConeGeometry(0.5 * t.s, 1.0 * t.s, 7).translate(0, 0.45 * t.s + 0.5 * t.s, 0), t.x, 0, t.z, t.yaw), greens[i % greens.length]));
-  });
-  const g = P.LOG;
-  kit.put('log', m, paint(place(new THREE.CylinderGeometry(0.45, 0.45, 1.9, 10).rotateZ(Math.PI / 2).translate(0, 0.45, 0), g.x, 0, g.z, 0.5), 0x9a6b3e));
-  kit.put('log', m, paint(place(new THREE.CircleGeometry(0.34, 10).rotateY(-Math.PI / 2).translate(-0.96, 0.45, 0), g.x, 0, g.z, 0.5), DARK)); // the open end
-}
+export { drawHouses, drawForest } from './tinytownhouses.js'; // the painted-wood houses and the varied trees
 
 /** The plank bridge: boards, two rails and their posts, from bank to bank over the pond. */
 export function drawBridge(/** @type {import('./tinytownkit.js').Kit} */ kit, /** @type {import('three').Material} */ m) {
