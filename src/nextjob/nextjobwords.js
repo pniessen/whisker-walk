@@ -12,9 +12,9 @@ export const STORY_HOOKS = Object.freeze({
   roofs: 'a magpie took the pigeons’ bell',
   market: 'a boy is waiting for his boat',
   park: 'two blackbirds are nesting',
-  seaside: 'something glints past the pier', // (the Driftwood Raft, ?raft=1)
-  greenhouse: 'a hedgehog waits by a flower bud', // (the Moonflower, ?teasel=1)
-  farm: 'Gaffer’s hens are out', // (Gaffer’s Round-up, ?roundup=1)
+  seaside: 'something glints past the pier', // (the Driftwood Raft)
+  greenhouse: 'a hedgehog waits by a flower bud', // (the Moonflower)
+  farm: 'Gaffer’s hens are out', // (Gaffer’s Round-up)
   raftPlanks: 'your raft needs planks',
   longdry: 'your story waits here',
   mochi: 'Mochi wants to explore',
@@ -25,34 +25,34 @@ export const STORY_HOOKS = Object.freeze({
   crystal: 'Lumi needs a little light',
   snowville: 'lanterns to light',
   venice: 'three lamps by the quay are dark',
-  lakefen: 'a tiny firefly sits by a paper lantern that will not light', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
-  savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
-  sunreed: 'a grain sack has a hole and the grain leads away', // (on for everyone; ?sunreed=0 turns it off; The Grain Watch)
-  dunes: "a traveller’s water jar has cracked", // (Sahar and the Cracked Jar story; src/dunesflag.js)
+  lakefen: 'a tiny firefly sits by a paper lantern that will not light',
+  savanna: 'a little lion cub is hiding in the tall grass',
+  sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
+  dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
-  clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
-  castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
-  terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
-  canyon: 'the lamp on a canyon wall has gone out', // (on for everyone, ?canyon=0 turns it off; The Canyon Lamp)
-  alpine: 'a bell rings far up the meadow', // (The Bells of the Village; on for everyone, ?alpine=0 turns it off)
-  polder: 'a mill cat waits beside a mill that has stood still all winter', // (on for everyone, ?polder=0 turns it off; The Storks Come Home)
-  bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // (behind ?bamboo=1; The Quiet Chimes)
-  canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
-  nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
-  wattle: 'a young kangaroo on the creek bank has her ears up', // (on for everyone; ?wattle=0 turns it off; The Creek Runs)
-  fjord: 'an otter points at empty fish racks by a boathouse', // (on for everyone; ?fjord=0 turns it off; The Drying Day)
-  hillpath: 'a tea-house cat points up a long hill at a young fox', // (on for everyone; ?hillpath=0 turns it off; The Tea Tray)
-  silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
-  lavender: 'a picker waves from the rows and the bees have wandered off', // (on for everyone; ?lavender=0 turns it off; The Slow Afternoon)
-  windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
-  cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
-  paris: 'a booksellers\' cat looks for postcards the wind blew away', // (a dev-switch world: nothing points here yet; Zinc\'s Postcards, ?paris=1)
-  floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
-  souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
-  arches: 'a bighorn lamb calls from the fins and the pools are dry', // (a dev-switch world: nothing points here yet; Rain on the Rocks, ?arches=1)
-  hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
-  bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
-  greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
+  clockbend: 'the clock on the tower has stopped', // The Quiet Clock
+  castlehill: 'the bell on the tall tower is silent', // The Supper Bell
+  terraces: 'a baby llama is lost in the mist above the stairs', // Quilla and the hiding cloud
+  canyon: 'the lamp on a canyon wall has gone out', // The Canyon Lamp
+  alpine: 'a bell rings far up the meadow', // The Bells of the Village
+  polder: 'a mill cat waits beside a mill that has stood still all winter', // The Storks Come Home
+  bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // The Quiet Chimes
+  canallock: 'a boat is stuck below a lock', // The Boat That Must Reach the Top
+  nightmarket: 'a stall cat has lost the bell from her collar', // Kumquat’s Bell
+  wattle: 'a young kangaroo on the creek bank has her ears up', // The Creek Runs
+  fjord: 'an otter points at empty fish racks by a boathouse', // The Drying Day
+  hillpath: 'a tea-house cat points up a long hill at a young fox', // The Tea Tray
+  silverleaf: 'a harbour cat points up the hill at a garden maze', // The Jar in the Thread Garden
+  lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
+  windisle: 'an old grey cat points up the windy hill, looking for four floats', // Four Floats
+  cenote: 'a village cat sits by a bell with no rope', // The Bell Has No Rope
+  paris: 'a booksellers\' cat looks for postcards the wind blew away', // Zinc's Postcards
+  floatingmarket: 'a grandmother on the far walk would like one mango', // A Lunch for Gran
+  souk: 'a wool dyer\'s skein has rolled into the shade', // The Blue Skein
+  arches: 'a bighorn lamb calls from the fins and the pools are dry', // Rain on the Rocks
+  hollow: 'a hedgehog stands by an empty cart', // Burdock’s Long Sleep
+  bonebrook: 'a mole squints at a map of old bones', // Dottie Finds Her Herd
+  greatwall: 'three beacons on a misty wall have gone cold', // Momo and the Cold Beacons
 });
 
 export const NEXT_TIME = 'Next time';
