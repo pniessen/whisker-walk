@@ -309,7 +309,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('natureground:dressing') ? 1 : 0) + (s.getObjectByName('paris:first-view') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, the far view's one hill mesh, the ground's one dressing mesh, and the first view's one laid-on mesh)
+    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('natureground:dressing') ? 1 : 0) + (s.getObjectByName('paris:first-view') ? 1 : 0) + (s.getObjectByName('paris:nature') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, the far view's one hill mesh, the ground's one dressing mesh, and the first view's one laid-on mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -882,5 +882,46 @@ describe('The Zinc Quays: the first view (beauty pass)', () => {
   });
   it('keeps the first view\'s source plain: no random number, no clock, no canvas, nothing glowing, no light, no words', () => {
     expect(readSource('src/world/parisfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|eiffel|seine|montmartre/i);
+  });
+});
+
+describe('The Zinc Quays: nature corners (beauty pass, parisnature.js)', () => {
+  const tris = (gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  const mesh = (sc) => sc.getObjectByName('paris:nature');
+  it('is the same every time and, with the kit ferns, adds at most 2,500 triangles in one mesh and one fern call', async () => {
+    const N = await import('../src/world/parisnature.js');
+    const a = N.naturePieces('high'), b = N.naturePieces('high');
+    expect(a.length).toBe(b.length);
+    a.forEach((g, i) => expect(Array.from(g.attributes.position.array), 'piece ' + i).toEqual(Array.from(b[i].attributes.position.array)));
+    expect(N.fernPlaces().length * 210 + tris(a), 'triangles with the ferns').toBeLessThanOrEqual(2500);
+    const m = make({});
+    expect(mesh(m.sc)).toBeTruthy(); expect(m.sc.children.filter((o) => o.name === 'paris:nature')).toHaveLength(1);
+    expect(mesh(m.sc).castShadow).toBe(false); expect(mesh(m.sc).material.map ?? null).toBeNull();
+    expect(m.sc.children.filter((o) => o.isLight)).toHaveLength(0);
+    m.life.dispose();
+    expect(mesh(m.sc)).toBeUndefined();
+  });
+  it('keeps every piece and fern inside the walk, off every path, out of the water and clear of every collider', async () => {
+    const N = await import('../src/world/parisnature.js');
+    const spots = [...N.fernPlaces(), ...Object.values(N.CORNERS)];
+    for (const p of spots) { expect(inside(p.x, p.z)).toBe(true); expect(P.pathGap(p.x, p.z), `path gap at ${p.x},${p.z}`).toBeGreaterThan(1.2); expect(P.inWater(p.x, p.z)).toBe(false); }
+    for (const p of spots) for (const c of colliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `collider at ${c.x},${c.z} near ${p.x},${p.z}`).toBeGreaterThan(c.r + 0.3);
+    for (const g of N.naturePieces('high')) { g.computeBoundingBox(); const bb = g.boundingBox; expect(bb.min.x).toBeGreaterThan(B.minX); expect(bb.max.x).toBeLessThan(B.maxX); expect(bb.min.z).toBeGreaterThan(B.minZ); expect(bb.max.z).toBeLessThan(B.maxZ); expect(bb.min.y).toBeGreaterThanOrEqual(-0.2); expect(bb.max.y).toBeLessThan(P.LEVELS.quayY + 1.2); }
+  });
+  it('draws at most half on LOW, nothing on LITE, adds no collider and holds still under reduced motion', async () => {
+    const N = await import('../src/world/parisnature.js');
+    expect((tris(N.naturePieces('low')) + 2 * 76) * 2).toBeLessThanOrEqual(tris(N.naturePieces('high')) + N.fernPlaces().length * 210);
+    expect(N.naturePieces('lite')).toEqual([]);
+    expect(mesh(make({ tier: { bare: true } }).sc)).toBeUndefined();
+    expect(tris([mesh(make({ tier: { name: 'low', shadows: false, rung: 3 } }).sc).geometry])).toBe(tris(N.naturePieces('low')));
+    expect(P.quaysColliders().length).toBe(colliders().length);
+    const still = make({ reducedMotion: true });
+    const before = Array.from(mesh(still.sc).geometry.attributes.position.array.slice(0, 300)).join(',');
+    for (let i = 0; i < 40; i++) still.life.update(0.1, i * 0.1, { x: 0, z: 31 });
+    expect(Array.from(mesh(still.sc).geometry.attributes.position.array.slice(0, 300)).join(',')).toBe(before);
+  });
+  it('keeps the nature corners source plain: no random number, no clock, no canvas, nothing glowing, no light, no words', () => {
+    expect(readSource('src/world/parisnature.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|eiffel|seine|montmartre/i);
   });
 });
