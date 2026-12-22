@@ -3,6 +3,7 @@
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Dune Oasis on the maps: switch off (?dunes=0)', () => {
   it('is in no table, road, sign, region or icon list', async () => {
-    const { wm, CATALOG, gw, regions, icons, model } = await load('?dunes=0');
+    const { wm, CATALOG, gw, regions, icons, model } = await load(alone('?dunes=0'));
     const { areaShown } = await import('../src/edition.js');
     expect(wm.LAYOUT.dunes).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('dunes');
