@@ -7,7 +7,6 @@ import { landsOn } from '../landsflag.js';
 import { LAND_LINES } from '../maplandwords.js';
 import { landscapeOn } from '../landscapeflag.js';
 import { listRowHtml, lastPlaceHtml } from './listrow.js';
-import { groupedListHtml } from './regionlist.js';
 
 addPhrases(LINES);
 addPhrases(LAND_LINES);
@@ -50,8 +49,12 @@ export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasSce
  * Every place, to tap straight in: a place she can walk starts it (Go), a shut one shows its card. List-first (?maplist=first): the
  * place she stands at is the first row and a big button above the rows goes straight back to it (the same data-dr-place button).
  */
+/** @type {null | ((model: import('./model.js').WalkModel, o: { first: boolean }) => string)} */
+let grouped = null;
+/** The grouped list (?landscape=1) loads lazily: whoever loads it hands it in here. */
+export function useGroupedList(/** @type {typeof grouped} */ fn) { grouped = fn; }
 export function listHtml(/** @type {import('./model.js').WalkModel} */ model, { first = false } = {}) {
-  if (landscapeOn()) return groupedListHtml(model, { first });
+  if (landscapeOn() && grouped) return grouped(model, { first });
   const hereStop = first ? model.stops.find((s) => s.selected && s.open) : undefined;
   const stops = hereStop ? [hereStop, ...model.stops.filter((s) => s !== hereStop)] : model.stops;
   const last = lastPlaceHtml(hereStop);

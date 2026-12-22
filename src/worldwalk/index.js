@@ -5,7 +5,8 @@
 // every place to tap straight in. "Go" is today's own button (data-dr-place), so a pick goes through the same code.
 import { phrase } from '../clanphrases.js';
 import { walkMapModel, tripTo } from './model.js';
-import { stopHtml, barHtml, listHtml } from './views.js';
+import { stopHtml, barHtml, listHtml, useGroupedList } from './views.js';
+import { landscapeOn } from '../landscapeflag.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
 import { createMapLoop } from './loop.js';
@@ -133,7 +134,14 @@ export function createWalkMap(deps) {
   }
   function drawBar() { barSig = `${!!scene?.overview}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, listFirst }); controls?.sync(); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
+  let askedGrouped = false;
+  function wantGrouped() {
+    if (askedGrouped || !landscapeOn()) return;
+    askedGrouped = true;
+    import('./regionlist.js').then((m) => { useGroupedList(m.groupedListHtml); if (listOpen) paintLayers(); }, (err) => console.warn('Whisker Walk: the grouped list could not load', err));
+  }
   function paintLayers() {
+    wantGrouped();
     paintCard();
     listSlot.innerHTML = listOpen ? listHtml(model, { first: listFirst }) : '';
     root.classList.toggle('has-card', !!cardId);

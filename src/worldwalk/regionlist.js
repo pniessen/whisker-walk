@@ -5,9 +5,8 @@ import { addPhrases, phrase } from '../clanphrases.js';
 import { REGION_LINES, regionName } from '../landscapewords.js';
 import { REGION_IDS, regionOf } from '../mapregions.js';
 import { tourSeam } from '../tourflag.js';
-import { STOPS, openStops } from '../tour/stops.js';
+import { STOPS } from '../tour/stops.js';
 import { tourWords } from '../tour/words.js';
-import { AREA_LOADERS } from '../world/areas.js';
 import { listRowHtml, lastPlaceHtml } from './listrow.js';
 
 addPhrases(REGION_LINES);
@@ -18,8 +17,7 @@ addPhrases(REGION_LINES);
 export function tourRows(search = globalThis.location?.search ?? '') {
   if (!tourSeam.open) return [];
   const names = tourWords().names;
-  return openStops(AREA_LOADERS, search, STOPS.filter((s) => !s.practice)).filter((s) => !s.practice && names[s.id])
-    .map((s) => ({ id: s.id, name: names[s.id] }));
+  return STOPS.filter((s) => !s.practice && s.flag(search) && names[s.id]).map((s) => ({ id: s.id, name: names[s.id] }));
 }
 
 function sectionHtml(/** @type {string} */ id, /** @type {string} */ title, /** @type {string[]} */ rows, /** @type {string} */ count) {
