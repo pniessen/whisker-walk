@@ -206,7 +206,7 @@ describe('Arches: the life (slice 2)', () => {
     life.dispose();
   });
   it('is behind the stage: the life ships in archesstageb, base arches.js has none of it; no people, no rock art, no clock, no random number, no new words', () => {
-    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withWind\()?(withBigPlants\()?createArchesLife/);
+    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withArchesGround\()?(withWind\()?(withBigPlants\()?createArchesLife/);
     expect(readSource('src/world/arches.js')).not.toMatch(/from '\.\/archeslife/);
     for (const f of ['archeslife', 'archeslifepose', 'archeslifeplan']) {
       const src = readSource(`src/world/${f}.js`);
@@ -716,6 +716,71 @@ describe('Arches beauty pass: wind and motion (ricegrass that nods, crowns that 
     const PL = readSource('src/world/archesplants.js');
     expect(PL).toMatch(/amp: 0\.3,/);
     expect(PL).toMatch(/, 0\);\s*\/\*\* A rigid limb|m\.tube\(pts\.map\(.*sides, rgb\(col\[0\]\), rgb\(col\[1\]\), 0\)/); // a limb's bend weight is 0
+  });
+});
+
+describe('Arches beauty pass: the painted ground (the nature kit; archesgroundkit.js; nothing moves, so reduced motion is the same still frame)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const G = await import('../src/world/archesgroundkit.js');
+  const plane = (scene) => scene.children.find((c) => c.userData.ground === true && c.geometry?.parameters?.width === 120);
+  const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+
+  it('paints the whole 120 m floor edge to edge onto the plane that was there (no new draw, no new triangle)', () => {
+    const scene = new THREE.Scene();
+    build(scene);
+    const rock = plane(scene);
+    expect(rock.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(rock.material.name).toBe('natureground:redEarth');
+    expect(G.ARCHES_GROUND_RECIPE.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 });
+    expect(scene.children.filter((c) => c.name.startsWith('natureground'))).toEqual([]); // the dressing comes with the life
+  });
+  it('paints the same bytes every time, and the slickrock lines are the calmest, clearest strip (low texture mode on the path)', () => {
+    const a = K.paintBytes(G.ARCHES_GROUND_RECIPE), b = K.paintBytes(G.ARCHES_GROUND_RECIPE);
+    expect(Buffer.from(b.data).equals(Buffer.from(a.data))).toBe(true);
+    const R = G.ARCHES_GROUND_RECIPE.box, at = (x, z) => { const i = (Math.floor((z - R.minZ) / (R.maxZ - R.minZ) * a.h) * a.w + Math.floor((x - R.minX) / (R.maxX - R.minX) * a.w)) * 4; return a.data[i + 3] / 255; };
+    expect(at(0, 0)).toBeLessThan(0.3); // on the fin maze's west line
+  });
+  it('strews stones, pebbles and a few dry tufts the same every time, inside the zone, off the paths and every collider, counts capped', () => {
+    const a = G.archesDressingPlacements(), b = G.archesDressingPlacements();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(60);
+    const cnt = (k) => a.filter((p) => p.kind === k).length;
+    expect(cnt('tuft')).toBeLessThanOrEqual(14);
+    expect(cnt('stone')).toBeLessThanOrEqual(34);
+    expect(cnt('pebble')).toBeLessThanOrEqual(110);
+    for (const p of a) {
+      expect(inside(p.x, p.z), JSON.stringify(p)).toBe(true);
+      expect(P.pathGap(p.x, p.z), JSON.stringify(p)).toBeGreaterThan(0.1);
+      expect(hit(p.x, p.z, 0), JSON.stringify(p)).toBeUndefined();
+      for (const g of P.CRUST_GARDENS) expect(Math.hypot(p.x - g.x, p.z - g.z), JSON.stringify(p)).toBeGreaterThan(g.r);
+      for (const h of P.potholes()) expect(Math.hypot(p.x - h.x, p.z - h.z), JSON.stringify(p)).toBeGreaterThan(h.across / 2);
+    }
+  });
+  it('adds one draw and under 2,500 triangles; LOW draws about half; LITE none; reduced motion the same; the life takes it away again', () => {
+    const run = (tier, reducedMotion = false) => {
+      const scene = new THREE.Scene();
+      const area = build(scene);
+      const life = area.life({ scene, reducedMotion, tier });
+      const d = scene.getObjectByName('natureground:dressing'); // (an empty group on LITE)
+      return { scene, life, d, tris: d?.isMesh ? trisOf(d) : 0 };
+    };
+    const high = run('high'), low = run('low'), lite = run('lite'), still = run('high', true);
+    expect(high.d).toBeTruthy();
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(high.tris).toBeLessThanOrEqual(2500);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.d?.isMesh).toBeFalsy();
+    expect(still.tris).toBe(high.tris);
+    const mat = plane(high.scene).material;
+    expect(() => high.life.update(0.1, 1, { x: 0, z: 0 })).not.toThrow();
+    high.life.dispose();
+    expect(high.scene.getObjectByName('natureground:dressing')).toBeUndefined();
+    expect(plane(high.scene).material).not.toBe(mat); // the old material is back
+    for (const r of [low, lite, still]) r.life.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/archesgroundkit.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
 
