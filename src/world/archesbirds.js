@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects, BUTTERFLY_COLOURS } from './natureinsects.js';
-import { makeShrub, makeFlowers } from './natureplant.js';
+import { makeGrassClump, makeFlowers } from './natureplant.js';
 import { hash01 } from './hashmath.js';
 import * as P from './archesplan.js';
 import * as LP from './archeslifeplan.js';
@@ -51,9 +51,11 @@ export function ravenSpot() {
 function makePlants(/** @type {{ tier?: { bare?: boolean, rung?: number } | null, reducedMotion: boolean }} */ o) {
   const sites = bloomSites().slice(0, 3);
   const common = { tier: o.tier ?? null, reducedMotion: o.reducedMotion };
-  const shrubs = makeShrub({ ...common, seed: 5, colours: [0x9a9f76, 0x858c60, 0xa8ab86], twig: 0x6a5a48, placements: sites.map((s, i) => ({ x: s.x, z: s.z, y: -0.3, scale: 1.4 + hash01(i, 5, 72) * 0.5, yaw: i * 2.1 })) }); // sunk so the twigs hide: a low grey-green mound, the way sage and blackbrush sit
-  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: [[0, 0.9, 0.5], [1, 0.9, 0.5], [2, 0.9, 0.5]].map(([i, dx, dz], n) => ({ x: sites[i].x + dx, z: sites[i].z + dz, scale: 2.1 + hash01(n, 6, 76) * 0.5 })) });
-  return { shrubs, spikes };
+  // Open tufts, not mounds: thin dry-green grass leaves (galleta and Indian ricegrass grow like this in slickrock pockets), five small clumps spread round each site with gaps between, no higher than the cat's back.
+  const ring = (/** @type {number} */ k, /** @type {number} */ seed) => { const a = k * 2.4 + seed, d = 0.5 + 0.9 * hash01(k, seed, 73); return [Math.cos(a) * d, Math.sin(a) * d]; };
+  const tufts = makeGrassClump({ ...common, seed: 5, blade: 0x9aa066, dry: 0.35, placements: sites.flatMap((s, i) => [0, 1, 2, 3, 4].map((k) => { const [dx, dz] = ring(k, i); return { x: s.x + dx, z: s.z + dz, scale: 1.2 + hash01(k, i, 72) * 0.4, yaw: k * 1.7 }; })) });
+  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: sites.flatMap((s, i) => [0, 1, 2, 3].map((k) => { const [dx, dz] = ring(k + 5, i + 3); return { x: s.x + dx, z: s.z + dz, scale: 0.8 + hash01(k, i, 76) * 0.25 }; })) }); // slim orange globemallow spikes among the tufts, about 0.5 m
+  return { shrubs: tufts, spikes };
 }
 
 /** The raven, the wren and the butterflies: two kit meshes. `update(t, cat)` every frame; `dispose()` when the place goes. */
