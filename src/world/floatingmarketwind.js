@@ -1,9 +1,9 @@
 // FLOATING MARKET: WIND AND MOTION. The place is alive when nothing is happening: a warm slow breeze comes along the canal in gusts that travel from west to east. The palm crowns and the far trees' crowns lean and
 // flutter (their tips most, their middles hardly), the grey roofs' hanging cloth valances billow, the scenery boats ride a slow swell (a hand's breadth, never the boats the cat hops on, the walkways or the bridge),
-// a few tufts of tall grass behind the near walk and clumps of reed at the water's edge bend with every gust, and now and then a leaf comes down out of a palm and drifts across the walk. All of it is the vertex
+// a few tufts of tall grass behind the near walk bend with every gust, and now and then a leaf comes down out of a palm and drifts across the walk. All of it is the vertex
 // shader (the stage's own meshes get a small `aWind` weight per vertex and a patched copy of their material; no collider, perch, job spot, hint or path moves, because only drawn vertices move and by a few cm).
-// ONE new merged mesh (one draw call, up to 500 triangles: tufts, reeds and six leaves), clock-driven (the life's own seconds), no per-frame allocation (two uniforms are written), no light, no shadow. Reduced
-// motion holds a pleasant still frame (the grass and reeds stand, nothing leans, no leaf hangs in the air); LOW draws half of what it adds; LITE none and no sway. Part of the lazy stage (floatingmarketstageb.js
+// ONE new merged mesh (one draw call, up to 500 triangles: tufts and six leaves), clock-driven (the life's own seconds), no per-frame allocation (two uniforms are written), no light, no shadow. Reduced
+// motion holds a pleasant still frame (the grass stands, nothing leans, no leaf hangs in the air); LOW draws half of what it adds; LITE none and no sway. Part of the lazy stage (floatingmarketstageb.js
 // chains it after the birds); nothing here runs at start-up. No random number, no clock read: hash01 of the place.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -13,7 +13,7 @@ import { birdsPlan } from './floatingmarketbirds.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {{ x: number, z: number, y?: number, h: number, blades: number, seed: number }} Tuft */
-/** The pass's own ceiling: tufts, reeds and leaves together, in one mesh (high). */
+/** The pass's own ceiling: tufts and leaves together, in one mesh (high). */
 export const WIND = Object.freeze({ maxTriangles: 500, seed: 83 });
 const PI2 = Math.PI * 2;
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -45,17 +45,6 @@ export function tuftPlan() {
     if (out.some((o) => Math.hypot(x - o.x, z - o.z) < 2.6)) continue;
     out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, h: 0.9 + hash01(i, 3, 301) * 0.5, blades: 8, seed: i });
   }
-  return out;
-}
-/** The reed: clumps at the water's edge of both banks (0.5 m from the rails, clear of the bridge, the boarding steps and every boat's rectangle), taller than the grass. */
-export function reedPlan() {
-  /** @type {Tuft[]} */ const out = [];
-  const slots = [[-31, 1], [-14.5, 1], [17.5, 1], [-27, -1], [-3, -1], [13.5, -1], [31, -1]];
-  slots.forEach(([x0, side], i) => {
-    const x = x0 + (hash01(i, 1, 311) - 0.5) * 3, z = side * (8.15 + hash01(i, 2, 311) * 0.3);
-    if (Math.abs(x - P.BRIDGE.x) < P.BRIDGE.w / 2 + 1.5 || Math.hypot(x - P.STEPS.x, z - P.STEPS.z) < 3.5) return;
-    out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, h: 1.4 + hash01(i, 3, 311) * 0.4, blades: 4, seed: 40 + i });
-  });
   return out;
 }
 /** The leaves: each falls from the crown of one of the palms nearest the walk (a palm's own height) and drifts east and a little to the canal; where it lands is the walk or the water, for a moment, and it is gone. */
@@ -155,7 +144,7 @@ export function windWeights(/** @type {string} */ name, /** @type {THREE.BufferG
 }
 
 // ---- the new mesh: tufts, reeds and leaves ----------------------------------------------------------------------------------------------------------------------------------------------
-const GRASS = { base: new THREE.Color(0x3c7a30), tip: new THREE.Color(0x9cc450) }, REED = { base: new THREE.Color(0x58853a), tip: new THREE.Color(0xc9bd7a) };
+const GRASS = { base: new THREE.Color(0x3c7a30), tip: new THREE.Color(0x9cc450) };
 const LEAVES = [0x7fae4a, 0x9bb84a, 0xc9a43a, 0x6f9c3e, 0xb8a040, 0x8dbb52];
 
 /** Collects vertices. */
@@ -201,7 +190,6 @@ export function windGeometry(/** @type {'high' | 'low' | 'lite'} */ level, still
     }
   });
   clumps(tuftPlan(), GRASS, 0.13, 0);
-  clumps(reedPlan(), REED, 0.09, 1);
   if (!still) leafPlan().filter((_, i) => half(0)(i)).forEach((l, i) => leafShape(s, l, i));
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(s.nor, 3));

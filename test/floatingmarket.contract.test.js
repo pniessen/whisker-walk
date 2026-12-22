@@ -500,7 +500,7 @@ describe('Floating Market: landmark and walls', () => {
   });
 });
 
-// Beauty pass "wind and motion" (floatingmarketwind.js): the crowns, the roofs' cloth and the scenery boats move in the vertex shader; one new merged mesh of tall grass, reeds and six drifting leaves.
+// Beauty pass "wind and motion" (floatingmarketwind.js): the crowns, the roofs' cloth and the scenery boats move in the vertex shader; one new merged mesh of tall grass and six drifting leaves.
 describe('Floating Market: wind and motion', () => {
   let W, THREE, build;
   beforeAll(async () => { THREE = await import('three'); W = await import('../src/world/floatingmarketwind.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
@@ -512,7 +512,7 @@ describe('Floating Market: wind and motion', () => {
     expect(W.windAt(5)).toBe(W.windAt(5));
     for (let t = 0; t < 200; t += 0.7) { expect(W.windAt(t)).toBeGreaterThan(0.1); expect(W.windAt(t)).toBeLessThanOrEqual(1); }
   });
-  it('stands the grass on the lawns and the reed at the water\'s edge, inside the bounds, off every path, collider, bridge and step', () => {
+  it('stands the grass on the lawns, inside the bounds, off every path and collider; no reed', () => {
     const cols = P.floatingMarketColliders();
     for (const t of W.tuftPlan()) {
       expect(inside(t.x, t.z)).toBe(true);
@@ -522,15 +522,7 @@ describe('Floating Market: wind and motion', () => {
       expect(P.inWater(t.x, t.z)).toBe(false);
       expect(cols.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < c.r + 1), `tuft in a collider at ${t.x},${t.z}`).toBe(false);
     }
-    for (const r of W.reedPlan()) {
-      expect(P.inWater(r.x, r.z)).toBe(true);
-      expect(Math.abs(r.z)).toBeGreaterThan(8); // against the bank, at least 0.5 m off the rails (z 9)
-      expect(Math.abs(r.z)).toBeLessThan(8.6);
-      expect(Math.abs(r.x - P.BRIDGE.x)).toBeGreaterThan(P.BRIDGE.w / 2 + 1);
-      expect(Math.hypot(r.x - P.STEPS.x, r.z - P.STEPS.z)).toBeGreaterThan(3);
-      expect(cols.some((c) => Math.hypot(r.x - c.x, r.z - c.z) < c.r + 0.3), 'reed in a collider').toBe(false);
-      expect(P.sceneryBoats().concat(P.routeBoats().map((b) => ({ ...b, w: P.BOAT.w, d: P.BOAT.d }))).some((b) => Math.abs(r.x - b.x) < b.w / 2 + 0.7 && Math.abs(r.z - b.z) < b.d / 2 + 0.7), 'reed on a boat').toBe(false);
-    }
+    expect(W.reedPlan).toBeUndefined(); // no loose straws standing on the water (HQ, round two)
     const p = W.windGeometry('high').geometry.attributes.position;
     for (let i = 0; i < p.count; i++) { expect(inside(p.getX(i), p.getZ(i))).toBe(true); expect(p.getY(i)).toBeLessThan(4.5); expect(p.getY(i)).toBeGreaterThanOrEqual(0); }
   });
@@ -597,7 +589,7 @@ describe('Floating Market: wind and motion', () => {
     expect(fronds.material).not.toBe(before);
     expect(fronds.material.onBeforeCompile).not.toBe(before.onBeforeCompile);
   });
-  it('holds a pleasant still frame under reduced motion (the grass and reed stand, nothing leans, no leaf hangs in the air) and changes nothing in LITE', () => {
+  it('holds a pleasant still frame under reduced motion (the grass stands, nothing leans, no leaf hangs in the air) and changes nothing in LITE', () => {
     const scene = new THREE.Scene(), life = build(scene).life({ reducedMotion: true });
     expect(life.wind).toBeDefined();
     expect(life.wind.userData.wind).toBeUndefined();
