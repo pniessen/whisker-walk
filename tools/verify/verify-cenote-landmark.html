@@ -39,15 +39,8 @@
   };
 
   const life = area.life({ scene, ground: area.ground, reducedMotion: new URLSearchParams(location.search).has('still') });
-  if (new URLSearchParams(location.search).has('before')) { // main's rim: the landmark layer off, the plain root sticks the stage draws on LITE put back (same numbers)
+  if (new URLSearchParams(location.search).has('before')) { // main's world: the landmark layer off (the root sticks are main's own and stay)
     scene.traverse((o) => { if (o.name && o.name.startsWith('cenote:landmark')) o.visible = false; });
-    const { RIM } = await import('/src/world/cenoteplan.js'), { CENOTE } = await import('/src/world/cenotepuebloplan.js'), { hash01 } = await import('/src/world/hashmath.js');
-    const mat = new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 0.95 });
-    for (let a = RIM.from; a <= RIM.to; a += 4) {
-      const h = 1.2 + hash01(a, 5, 6) * 1.6, r = RIM.inner - 0.05, rad = (a * Math.PI) / 180;
-      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, h, 5), mat);
-      s.position.set(CENOTE.x + Math.cos(rad) * r, 2 + hash01(a, 4, 7) * 1.4 - h / 2, CENOTE.z + Math.sin(rad) * r); scene.add(s);
-    }
   }
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
