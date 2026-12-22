@@ -908,6 +908,8 @@ describe('Cenote Pueblo beauty pass: big plants (cenotecrowns.js, the nature kit
   it('holds still under reduced motion (the crowns are the same, the sway is the wind pass\'s own)', () => {
     const a = leaves('high'), b = leaves('high', true);
     expect(Array.from(b.mesh.geometry.attributes.position.array)).toEqual(Array.from(a.mesh.geometry.attributes.position.array));
+  });
+});
 
 describe('Cenote Pueblo beauty pass: wild animals (cenoteanimals.js, the nature kit)', () => {
   /** @param {{ reducedMotion?: boolean, rung?: number, bare?: boolean }} o */
