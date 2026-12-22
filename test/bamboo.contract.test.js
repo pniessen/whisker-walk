@@ -379,6 +379,41 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     expect(frame(false, 0)).not.toEqual(frame(false, 80));
     expect(readSource('src/world/bamboomistleaves.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('lays the ground detail (litter, moss, mud, stones) from a seeded plan: same every time, inside the rim, off the boards, clear of the hut, capped, paw-high', async () => {
+    const GR = await import('../src/world/bamboomistground.js');
+    const plan = JSON.parse(JSON.stringify(GR.GROUND_PLAN));
+    expect(JSON.parse(JSON.stringify({ strays: GR.strayPlan(), drifts: GR.driftPlan(), moss: GR.mossPlan(), stones: GR.stonePlan(), pebbles: GR.pebblePlan() }))).toEqual(plan);
+    expect(plan.drifts.length).toBeGreaterThan(8); expect(plan.moss.length).toBeGreaterThan(3); expect(plan.stones.length).toBeGreaterThan(8); expect(plan.pebbles.length).toBeGreaterThan(1); expect(plan.strays.length).toBeGreaterThan(40);
+    for (const [k, cap] of [['drifts', GR.GROUND.drifts], ['moss', GR.GROUND.moss], ['stones', GR.GROUND.stones], ['pebbles', GR.GROUND.pebbles], ['strays', GR.GROUND.strays]]) expect(plan[k].length, k).toBeLessThanOrEqual(cap);
+    const cols = P.bambooMistColliders();
+    for (const k of Object.keys(plan)) for (const p of plan[k]) {
+      expect(p.x, `${k} x`).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${k} off the boards`).toBeGreaterThan(0.3);
+      expect(Math.hypot(p.x - P.BAMBOO_SPAWN.x, p.z - P.BAMBOO_SPAWN.z), `${k} clear of the spawn`).toBeGreaterThan(3);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `${k} clear of a collider`).toBeGreaterThan(c.r + p.r);
+    }
+    for (const p of [...plan.stones, ...plan.pebbles]) expect(P.pathGap(p.x, p.z), 'stones lie near enough to be seen').toBeLessThan(11);
+    // the lawn is richer and a multiplier near 1: never black, never blown out
+    for (let x = -40; x <= 40; x += 4) for (let z = -30; z <= 30; z += 4) { const t = GR.groundTint2(x, z); for (const v of t) { expect(v).toBeGreaterThan(0.4); expect(v).toBeLessThan(1.6); } }
+  });
+  it('draws the ground detail as two merged meshes under 2,500 triangles, paw-high, half on the low rung and none on the bare one; the lawn carries a painted soil map', () => {
+    const own = (/** @type {Record<string, unknown>} */ ctx) => { const { s, life } = mk(ctx); const ms = s.children.filter((c) => c.name.startsWith('bamboo-ground:')); const tris = ms.reduce((n, m) => n + /** @type {any} */ (m).geometry.attributes.position.count / 3, 0); let top = 0, lights = 0; for (const m of ms) { const g = /** @type {any} */ (m).geometry; for (let i = 0; i < g.attributes.position.count; i++) top = Math.max(top, g.attributes.position.getY(i)); } s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; }); life.dispose(); return { n: ms.length, tris, top, lights, left: s.children.filter((c) => c.name.startsWith('bamboo-ground:')).length }; };
+    const full = own({}), low = own({ tier: { name: 'low', rung: 3 } }), lite = own({ tier: { bare: true } });
+    expect(full.n).toBe(2); expect(full.lights).toBe(0); expect(full.tris).toBeGreaterThan(1200); expect(full.tris).toBeLessThanOrEqual(2500);
+    expect(full.top, 'nothing stands above paw height (test/solidprops.test.js)').toBeLessThan(0.3);
+    expect(low.tris).toBeLessThanOrEqual(full.tris / 2); expect(low.tris).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(lite.tris).toBe(0);
+    expect(full.left, 'dispose takes the meshes out of the scene').toBe(0);
+    const lawn = /** @type {any} */ (scene.children.find((c) => c.userData.ground));
+    expect(lawn.material.map, 'the lawn has the painted soil map').toBeTruthy();
+    expect(lawn.material.map.repeat.x).toBeGreaterThan(1);
+  });
+  it('holds the ground still under reduced motion (it never moves) and reads no clock or random number', () => {
+    const snap = (/** @type {boolean} */ rm, /** @type {number} */ steps) => { const { s, life } = mk({ reducedMotion: rm }); for (let i = 0; i < steps; i++) life.update(0.1, 0, at(0, 0)); const out = s.children.filter((c) => c.name.startsWith('bamboo-ground:')).map((m) => Array.from(/** @type {any} */ (m).geometry.attributes.position.array)); life.dispose(); return out; };
+    expect(snap(true, 0)).toEqual(snap(true, 60));
+    expect(snap(false, 0)).toEqual(snap(false, 60));
+    for (const f of ['src/world/bamboomistground.js', 'src/world/bamboomistsoil.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
 });
 
 // Beauty pass "birds and insects" (src/world/bamboobirds.js): the kit's great egret in the stream, little grebe on the pond and two dragonflies over the reeds. Two meshes (two draws), no light, no collider, no shadow.
@@ -650,5 +685,107 @@ describe('Bamboo Mist: big plants (beauty pass)', async () => {
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/bamboobigplants.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "light and color" (src/world/bamboolight.js): soft shade and sun decals (two meshes), warm and cool baked into the stage's own colours. No collider, no light, no motion.
+describe('Bamboo Mist: light and color (beauty pass)', async () => {
+  const LLM = await import('../src/world/bamboolight.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('bamboo-ll:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds two soft decal meshes of at most 500 triangles, not casting, no collider added', () => {
+    const ms = meshes(scene);
+    expect(ms.map((m) => m.name).sort()).toEqual(['bamboo-ll:shade', 'bamboo-ll:sun']);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `light triangles ${tris}`).toBeLessThanOrEqual(500);
+    expect(tris).toBeGreaterThan(200);
+    for (const m of ms) { const mm = /** @type {THREE.Mesh} */ (m); expect(mm.castShadow).toBe(false); expect(mm.geometry.attributes.color.itemSize).toBe(4); }
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + 5); // the five river boulders only (rock and bark)
+  });
+  it('plans the same spots every time, round (12 sides or more), inside the place, the sun clear of the water', () => {
+    expect(JSON.stringify(LLM.lightPlan())).toBe(JSON.stringify(LLM.lightPlan()));
+    expect(LLM.LL.sides).toBeGreaterThanOrEqual(12);
+    const plan = LLM.lightPlan();
+    expect(plan.feet.length).toBeGreaterThan(6);
+    expect(plan.dapples.length).toBeGreaterThan(5);
+    const inside = (/** @type {{ x: number, z: number }} */ p) => p.x > B.minX && p.x < B.maxX && p.z > B.minZ && p.z < B.maxZ;
+    for (const p of [...plan.feet,...plan.stones, ...plan.glades, ...plan.dapples, plan.hut]) expect(inside(p), 'inside').toBe(true);
+    for (const g of plan.glades) { expect(P.streamGap(g.x, g.z)).toBeGreaterThan(3); expect(P.pathGap(g.x, g.z)).toBeGreaterThan(0.5); }
+    const grass = plan.dapples.filter((d) => d.y < P.BOARD_Y);
+    for (const d of grass) { expect(P.pathGap(d.x, d.z)).toBeGreaterThan(1.4); expect(P.streamGap(d.x, d.z)).toBeGreaterThan(1.6); }
+    for (const d of plan.dapples.filter((q) => q.y >= P.BOARD_Y)) expect(P.pathGap(d.x, d.z), 'on the boards').toBeLessThan(0);
+  });
+  it('is the same on a second build, half on LOW, none on LITE, steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThan(sum(full) * 0.7);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('bakes warm and cool into the culms once (a deep foot, a bright top) and draws no random number and reads no clock', () => {
+    const culms = /** @type {THREE.Mesh} */ (scene.children.find((c) => c.name === 'bamboo:culms'));
+    expect(culms.geometry.userData.llBaked).toBe(true);
+    const pos = culms.geometry.attributes.position, col = culms.geometry.attributes.color;
+    let lo = 0, nlo = 0, hi = 0, nhi = 0;
+    for (let i = 0; i < pos.count; i++) { const l = col.getY(i); if (pos.getY(i) < 0.01) { lo += l; nlo++; } else if (pos.getY(i) > 8) { hi += l; nhi++; } }
+    expect(hi / nhi, 'tops brighter than feet').toBeGreaterThan((lo / nlo) * 1.2);
+    expect(readSource('src/world/bamboolight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+describe('Bamboo Mist: wind and motion (beauty pass)', async () => {
+  const BW = await import('../src/world/bamboowind.js');
+  const RBK = await import('../src/world/bamboorockbark.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const names = Object.keys(BW.WIND.meshes);
+  const lifeOf = (/** @type {Record<string, unknown>} */ ctx) => { const s = new THREE.Scene(); const built = build(s); const life = /** @type {any} */ (built.life)(ctx); return { s, life, built }; };
+  const swaying = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => names.includes(c.name) && /** @type {any} */ (c).material.onBeforeCompile.toString().includes('uWindT'));
+  it('adds no mesh, no light and no collider: it only changes the shader of meshes already standing', () => {
+    const plain = new THREE.Scene(); build(plain);
+    const { s, life, built } = lifeOf({});
+    const kinds = (/** @type {THREE.Scene} */ x) => x.children.filter((c) => names.includes(c.name)).map((c) => c.name).sort();
+    expect(kinds(s)).toEqual(kinds(plain));
+    expect(swaying(s).length, 'meshes that sway').toBeGreaterThanOrEqual(4);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(built.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    life.dispose();
+  });
+  it('sways nothing near the ground, little at a reed, and never half a metre at the tallest culm', () => {
+    const o = BW.WIND.meshes['bamboo:culms'], reed = BW.WIND.meshes['bamboo:reeds'];
+    for (let T = 0; T < 120; T += 0.7) {
+      const low = BW.swayAt(3, 4, 0.9, T, o), top = BW.swayAt(-40, 20, 12, T, o), r = BW.swayAt(5, 5, 1.6, T, reed);
+      expect(Math.hypot(low.dx, low.dz)).toBe(0);
+      expect(Math.hypot(top.dx, top.dz), `top at ${T}`).toBeLessThan(0.5);
+      expect(Math.hypot(r.dx, r.dz)).toBeLessThan(0.15);
+    }
+  });
+  it('travels: two places at the same height are not at the same lean at the same moment', () => {
+    const o = BW.WIND.meshes['bamboo:culms'];
+    let apart = 0;
+    for (let T = 0; T < 60; T += 1) { const a = BW.swayAt(-30, 0, 9, T, o), b = BW.swayAt(30, 0, 9, T, o); apart = Math.max(apart, Math.abs(a.dx - b.dx)); }
+    expect(apart).toBeGreaterThan(0.03);
+  });
+  it('is the same on a second build, fewer meshes on LOW, none on LITE, and the clock stays put under reduced motion', () => {
+    const a = lifeOf({}), b = lifeOf({});
+    expect(swaying(b.s).map((m) => m.name)).toEqual(swaying(a.s).map((m) => m.name));
+    const low = lifeOf({ tier: { name: 'low', rung: 3 } });
+    expect(swaying(low.s).length).toBeLessThan(swaying(a.s).length);
+    expect(swaying(low.s).length).toBeGreaterThan(0);
+    const lite = lifeOf({ tier: { bare: true } });
+    expect(swaying(lite.s).length).toBe(0);
+    const still = new THREE.Scene(); const sw = BW.createWind(still, 1, true); sw.update(1); sw.update(1);
+    expect(sw.time()).toBe(BW.WIND.stillT);
+    const run = BW.createWind(new THREE.Scene(), 1, false); run.update(0.05);
+    for (const x of [a, b, low, lite]) x.life.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/bamboowind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

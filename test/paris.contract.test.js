@@ -309,7 +309,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, and the far view's one hill mesh)
+    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('natureground:dressing') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, the far view's one hill mesh, and the ground's one dressing mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -776,5 +776,55 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     });
     expect(tris).toBeLessThanOrEqual(1400);
     expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
+});
+
+describe('The Zinc Quays: the painted ground (beauty pass, the shared nature kit, parisground.js)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const G = await import('../src/world/parisground.js');
+  const R = G.PARIS_GROUND_RECIPE;
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  const lawnOf = (sc) => sc.children.find((c) => c.userData.ground && !c.userData.trail);
+  const bytes = K.paintBytes(R);
+  const at = (x, z) => { const i = Math.floor(((x - R.box.minX) / (R.box.maxX - R.box.minX)) * bytes.w), j = Math.floor(((z - R.box.minZ) / (R.box.maxZ - R.box.minZ)) * bytes.h), o = (j * bytes.w + i) * 4; return [...bytes.data.slice(o, o + 4)]; };
+  it("paints the lawn itself, edge to edge, with no new mesh, and keeps the kit's patch when the cloud shadows take the same material", () => {
+    const { sc, life } = make({});
+    const lawn = lawnOf(sc);
+    expect(lawn.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(R.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 }); // the lawn is builder.ground(120)
+    expect(sc.children.filter((c) => c.name.startsWith('natureground:floor'))).toEqual([]);
+    const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <color_fragment>' };
+    lawn.material.onBeforeCompile(sh, null);
+    expect(sh.fragmentShader).toMatch(/ngMap/); // the painted ground's shader patch survives the chain
+    expect(sh.fragmentShader).toMatch(/cloudShade/);
+    expect(Math.max(bytes.w, bytes.h)).toBeLessThanOrEqual(1024);
+    life.dispose();
+    expect(lawn.material).not.toBeInstanceOf(K.PaintedGroundMaterial);
+  });
+  it('paints the same bytes every time, calm on every path and stony round the garden (same seed, same result)', () => {
+    expect(Array.from(K.paintBytes(R).data.slice(0, 4000))).toEqual(Array.from(bytes.data.slice(0, 4000)));
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) expect(at((ax + bx) / 2, (az + bz) / 2)[3] / 255, `path ${ax},${az}`).toBeLessThan(0.25);
+    expect(at(-30, -30)[3]).toBeGreaterThan(0.4);
+  });
+  it('strews at most 2,500 triangles in ONE draw: about half on LOW, none on LITE, inside the garden, off every path and collider, the same every time, still under reduced motion', () => {
+    const tris = (sc) => { const d = sc.getObjectByName('natureground:dressing'); return d?.isMesh ? d.geometry.attributes.position.count / 3 : 0; };
+    const high = make({ tier: null }), low = make({ tier: { name: 'low', rung: 3 } }), lite = make({ tier: { name: 'low', label: 'lite', rung: 5 } }), still = make({ tier: null, reducedMotion: true });
+    expect(tris(high.sc)).toBeGreaterThan(1500);
+    expect(tris(high.sc)).toBeLessThanOrEqual(2500);
+    expect(tris(low.sc) / tris(high.sc)).toBeGreaterThan(0.3);
+    expect(tris(low.sc) / tris(high.sc)).toBeLessThan(0.7);
+    expect(tris(lite.sc)).toBe(0);
+    expect(tris(still.sc)).toBe(tris(high.sc));
+    const sig = (sc) => Array.from(sc.getObjectByName('natureground:dressing').geometry.attributes.position.array.slice(0, 300)).join(',');
+    expect(sig(still.sc)).toBe(sig(high.sc));
+    expect(G.parisDressingPlacements()).toEqual(G.parisDressingPlacements());
+    const cs = colliders();
+    for (const p of G.parisDressingPlacements()) {
+      expect(p.x > -40 && p.x < 40 && p.z > -35 && p.z < -13, `${p.kind} ${p.x},${p.z} in the garden`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThan(0);
+      expect(cs.every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= c.r), `${p.kind} ${p.x},${p.z}`).toBe(true);
+    }
+    for (const s of [high, low, lite, still]) s.life.dispose();
+    expect(high.sc.getObjectByName('natureground:dressing')).toBeUndefined();
   });
 });
