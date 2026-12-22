@@ -77,9 +77,9 @@ const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number
 function clump(/** @type {ReturnType<typeof accumulator>} */ A, /** @type {{ x: number, z: number, s: number }} */ g, /** @type {number} */ blades) {
   const piv = [g.x, 0, g.z];
   for (let i = 0; i < blades; i++) {
-    const a = hash01(g.x, g.z, 100 + i) * 6.283, r0 = (0.04 + hash01(g.x, g.z, 130 + i) * 0.38) * g.s;
-    const h = (0.9 + hash01(g.x, g.z, 160 + i) * 0.6) * g.s, bow = (0.2 + r0 / g.s * 0.8 + hash01(g.x, g.z, 190 + i) * 0.25) * h * 0.8;
-    const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx, w = (0.07 + hash01(g.x, g.z, 205 + i) * 0.04) * g.s;
+    const a = hash01(g.x, g.z, 100 + i) * 6.283, spread = 0.04 + hash01(g.x, g.z, 130 + i) * 0.38, r0 = spread * 0.14; // roots within 6 cm of the clump's centre (round two); the lean still follows `spread`
+    const h = (0.9 + hash01(g.x, g.z, 160 + i) * 0.6) * g.s, bow = (0.2 + spread * 0.8 + hash01(g.x, g.z, 190 + i) * 0.25) * h * 0.8;
+    const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx, w = (0.07 + hash01(g.x, g.z, 205 + i) * 0.04) * g.s * 0.5; // blades half as wide (round two)
     const rx = g.x + dx * r0, rz = g.z + dz * r0;
     const root = mix(0x35552d, 0x4a6e36, hash01(g.x, g.z, 220 + i)), tip = GRASS_TIPS[Math.floor(hash01(g.x, g.z, 250 + i) * 4) % 4];
     const t = [rx + dx * bow, 0.96 * h, rz + dz * bow];
@@ -168,10 +168,7 @@ vec2 fjRot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x 
     transformed.xz += off;
     transformed.y -= length(off) * 0.42 * w + abs(fl) * aMove.z * 0.06 * w;
   } else if (aMove.y < 1.5) {
-    float roll = 0.07 * sin(uTime * 1.3 + pv.x) * (0.6 + 0.4 * gust), pitch = 0.035 * sin(uTime * 0.9 + 1.0);
-    vec3 l = position - pv;
-    l.xy = fjRot(l.xy, roll); l.yz = fjRot(l.yz, pitch);
-    transformed = pv + l + vec3(0.0, 0.02 * sin(uTime * 1.7), 0.0);
+    // the dinghy lies still (round two: her rocking showed water inside the hull)
   } else {
     float r = aMove.z, u = fract(uTime / (11.0 + 7.0 * r) + r * 3.7);
     vec3 c = pv;
@@ -184,7 +181,7 @@ vec2 fjRot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x 
   }
 }`);
   };
-  material.customProgramCacheKey = () => 'fjordwind-v1';
+  material.customProgramCacheKey = () => 'fjordwind-v2';
   return material;
 }
 
