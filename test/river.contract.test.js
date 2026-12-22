@@ -2002,3 +2002,63 @@ describe('The River: the painted ground (beauty pass, 2026-12-22): the nature ki
     expect(readSource('src/world/riverground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+// ---------- the far view and the air (a beauty pass: riverfar.js) ----------
+describe('River contract: far view (ridges and clouds)', async () => {
+  const F = await import('../src/world/riverfar.js');
+  const { build: buildR } = await import('../src/world/river.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const life = (/** @type {Record<string, unknown>} */ ctx) => {
+    const scene = new THREE.Scene();
+    const area = buildR(scene, {});
+    const l = area.life({ scene, ...ctx });
+    return { scene, l, far: scene.children.filter((c) => c.name.startsWith('river:far')) };
+  };
+  const triSum = (/** @type {THREE.Object3D[]} */ far) => far.reduce((s, m) => s + tris(/** @type {THREE.Mesh} */ (m).geometry), 0);
+
+  it('gives the same ridges and clouds for the same seed', () => {
+    const h = (/** @type {THREE.BufferGeometry} */ g) => createHash('sha1').update(Buffer.from(g.attributes.position.array.buffer)).digest('hex');
+    expect(h(F.ridgeGeometry(F.RIDGES))).toBe(h(F.ridgeGeometry(F.RIDGES)));
+    expect(h(F.cloudGeometry(F.cloudPlan('high')))).toBe(h(F.cloudGeometry(F.cloudPlan('high'))));
+  });
+
+  it('lies wholly beyond the walk (off paths, jobs and colliders), within the camera, and low over the lake side', () => {
+    for (const h of F.RIDGES) {
+      for (let i = 0; i < F.SEGS; i++) {
+        const a = (i / F.SEGS) * Math.PI * 2, { x, z } = F.ringAt(h, a);
+        expect(Math.hypot(x, z)).toBeGreaterThan(100);
+        expect(Math.hypot(x, z)).toBeLessThan(290); // the camera sees to 300 m
+        expect(F.crestAt(h, a)).toBeLessThanOrEqual(h.hi);
+        expect(F.crestAt(h, a)).toBeGreaterThan(1);
+      }
+      expect(F.crestAt(h, 0.7)).toBeLessThan(h.hi * 0.5); // the lake and its island keep the sky
+    }
+  });
+
+  it('caps its size: two draws, at most 2,500 triangles, no shadows', () => {
+    const { far } = life({});
+    expect(far.length).toBe(2);
+    expect(triSum(far)).toBeLessThanOrEqual(2500);
+    for (const m of far) { expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+  });
+
+  it('draws at most half on LOW and nothing on LITE', () => {
+    expect(triSum(life({ tier: { name: 'low', rung: 3 } }).far)).toBeLessThanOrEqual(triSum(life({}).far) / 2);
+    expect(life({ tier: { bare: true, rung: 7 } }).far.length).toBe(0);
+  });
+
+  it('holds still under reduced motion and drifts the clouds otherwise', () => {
+    const still = life({ reducedMotion: true });
+    for (let i = 0; i < 50; i++) still.l.update(0.1, i * 0.1, { x: 0, z: 0 });
+    expect(still.far[1].rotation.y).toBe(0);
+    const moving = life({ reducedMotion: false });
+    for (let i = 0; i < 50; i++) moving.l.update(0.1, i * 0.1, { x: 0, z: 0 });
+    expect(moving.far[1].rotation.y).toBeGreaterThan(0);
+  });
+
+  it('takes its meshes away with the life', () => {
+    const { scene, l } = life({});
+    l.dispose();
+    expect(scene.children.filter((c) => c.name.startsWith('river:far')).length).toBe(0);
+  });
+});
