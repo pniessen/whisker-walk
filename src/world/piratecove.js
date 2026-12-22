@@ -20,10 +20,12 @@ const _g = [1, 1, 1];
 
 /** The sand's tint at (x, z): a soft mottle, wet and darker by the waterline, and a damp ring round each tide pool. */
 export function piratecoveGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const m = 0.95 + 0.05 * Math.sin(x * 0.27 + Math.sin(z * 0.21) * 2) * Math.cos(z * 0.23 - x * 0.1) + 0.03 * Math.sin(x * 0.8 + z * 0.65);
-  let c = [m, m, m * 0.98];
-  const wet = 1 - smoothstep(0, 7, z - P.WATERS[0].maxZ); // the strip of wet sand just south of the waterline
-  if (wet > 0) c = lerp3(c, [m * 0.8, m * 0.82, m * 0.84], wet * 0.8);
+  const m = 0.9 + 0.07 * Math.sin(x * 0.27 + Math.sin(z * 0.21) * 2) * Math.cos(z * 0.23 - x * 0.1) + 0.04 * Math.sin(x * 0.8 + z * 0.65);
+  let c = [m, m * 0.96, m * 0.88]; // warm golden sand, mottled, so it does not wash out to cream in the sun
+  const d = z - P.WATERS[0].maxZ, wet = 1 - smoothstep(0, 12, d); // the strip of wet sand just south of the waterline: darker and cooler, glossy by the foam
+  if (wet > 0) c = lerp3(c, [m * 0.56, m * 0.6, m * 0.64], wet * wet * 0.9 + wet * 0.1);
+  const tide = Math.exp(-((d - 10) ** 2) / 1.2) * (0.6 + 0.4 * Math.sin(x * 0.9 + Math.sin(x * 0.31) * 3)); // the last high tide's line: a thin darker wrack band
+  if (tide > 0.05) c = lerp3(c, [m * 0.78, m * 0.76, m * 0.7], tide * 0.55);
   for (const t of P.TIDE_POOLS) {
     const d = Math.hypot((x - t.x) / (t.w / 2 + 1.2), (z - t.z) / (t.d / 2 + 1.2));
     if (d < 1) c = lerp3(c, [m * 0.82, m * 0.83, m * 0.84], 0.7 * (1 - d));
@@ -39,7 +41,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     sand.updateMatrix();
     tintGround(sand, piratecoveGroundTint);
     scene.add(sand);
-    addTrails(scene, [{ w: P.PATHS[0].w, segs: P.PATHS[0].segs }], { surface: 'sand', color: 0xd3c293 }, 'piratecove', { edge: P.PIRATECOVE_BOUNDS.maxZ }); // the beach spine; the ramp, deck, boardwalk and bridge are drawn as planks
+    addTrails(scene, [{ w: P.PATHS[0].w, segs: P.PATHS[0].segs }], { surface: 'sand', color: 0xc9ad7f }, 'piratecove', { edge: P.PIRATECOVE_BOUNDS.maxZ }); // the beach spine; the ramp, deck, boardwalk and bridge are drawn as planks
     ST.b?.draw?.(scene);
     return {
       name: P.PIRATECOVE_NAME,

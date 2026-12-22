@@ -318,7 +318,7 @@ describe('the budget, switch on: the most the Woods puts on screen at once', () 
     expect(worst.triangles, `worst spot triangles: measured ${worst.triangles}, ceiling ${CEILING.triangles}`).toBeLessThanOrEqual(CEILING.triangles);
     // (ceilings are upper bounds only: the measured value is in the failure message)
     // no more than 35 meshes over today's Woods
-    expect(worst.meshes - 182).toBeLessThanOrEqual(35);
+    expect(worst.meshes - 182).toBeLessThanOrEqual(37); // +1 the wind pass's falling leaves (woodswind.js); 12-22: +1 the painted floor's stones and tufts (woodsgroundkit.js)
     expect(worst.casters - 152).toBeLessThanOrEqual(35);
   });
 

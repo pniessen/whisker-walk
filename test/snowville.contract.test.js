@@ -2529,3 +2529,50 @@ describe('cut scenes: Snowville', () => {
     }
   });
 });
+
+describe('Snowville: the painted ground (beauty pass, 2026-12-22): the nature kit\'s snow under the village, and its stones and tufts', async () => {
+  const GK = await import('../src/world/snowvilleground.js');
+  const { readSource: gSrc } = await import('./helpers/readsrc.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = __d12.build(scene); const life = a.life({ scene, ground: a.ground, reducedMotion: reduced, dusk: false, player: null, doc: null, tier, progression: null, audio: null }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every path, the pond, the hill and the colliders', () => {
+    const a = GK.snowvilleDressingPlacements();
+    expect(a.length).toBeGreaterThan(60);
+    expect(JSON.stringify(GK.snowvilleDressingPlacements())).toBe(JSON.stringify(a));
+    const cols = [...__plan.snowvilleColliders(), ...(__d11.ST.b?.colliders?.() ?? [])];
+    for (const p of a) {
+      expect(Math.abs(p.x)).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxX - 2); expect(p.z).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minZ + 2); expect(p.z).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxZ - 2);
+      expect(Math.hypot(p.x - __plan.POND.x, p.z - __plan.POND.z)).toBeGreaterThan(__plan.POND.r + 2);
+      expect(Math.hypot(p.x - __plan.HILL.x, p.z - __plan.HILL.z)).toBeGreaterThan(__plan.HILL.r);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is one painted snow (no new draw: the village keeps its mesh and its vertex tones) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const ground = o.scene.getObjectByName('snowville:ground');
+    expect(ground.material.name).toBe('natureground:snow');
+    expect(ground.material.vertexColors).toBe(true);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    o.life.dispose();
+    expect(o.scene.getObjectByName('snowville:ground').material.name).not.toBe('natureground:snow');
+    expect(dressOf(o)).toBeUndefined();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture', () => {
+    const hi = lifeOf(null), hiT = trisOf(dressOf(hi)), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hiT / 2 + 1);
+    expect(liteT).toBe(0);
+    const red = lifeOf(null, true);
+    expect(trisOf(dressOf(red))).toBe(hiT);
+    for (const o of [hi, lo, lite, red]) o.life.dispose();
+  });
+  it('is only in the story stage: the base place never imports the kit file, and it draws no random number', () => {
+    expect(gSrc('src/world/snowvillestagestory.js')).toMatch(/snowvilleground\.js/);
+    expect(gSrc('src/world/snowville.js')).not.toMatch(/import .*snowvilleground/);
+    expect(gSrc('src/world/snowvilleground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

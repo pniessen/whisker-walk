@@ -2,6 +2,7 @@ import { hash01 } from './builder.js';
 import { lin, scale3 } from './dressing.js';
 import { tri, sliver } from './forestfloor.js';
 import { segDist } from '../segdist.js';
+import { PINES_PATHS } from './pinespaths.js';
 
 // The Pines beauty round (docs/beauty-backlog.md PIN-2 and more). The sun
 // frost patches are vertex colour on the ground
@@ -30,6 +31,9 @@ const flat = (/** @type {import('./dressing.js').Tris} */ t, /** @type {import('
 };
 
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+
+// The first view (pinesfirstview.js): the truce path from the spawn to its first bend. False inside it, for the bits that read as loose green shards there.
+export const offFirstView = (/** @type {number} */ x, /** @type {number} */ z) => segDist(x, z, ...PINES_PATHS[0]) > 8 && segDist(x, z, ...PINES_PATHS[1]) > 5;
 
 // A fallen twig: a thin flat quad 0.35-0.6 m long, and a short fork off it.
 function twig(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z) {
@@ -145,7 +149,8 @@ export function pinesBeauty(/** @type {import('../types/beautyparts.js').PinesBe
       if (hash01(x1 + d, z1, 261) < 0.35) continue;
       const side = i % 2 ? 1 : -1, off = 1.75 + 0.45 * hash01(x1 + d, z2, 262);
       const x = Math.round((x1 + ux * d - uz * side * off) * 100) / 100, z = Math.round((z1 + uz * d + ux * side * off) * 100) / 100;
-      if (okEdge(x, z)) tufts.push([x, z]);
+      // none in the first view (pinesfirstview.js): a lone blade of three slivers reads as a loose green triangle at the cat's eye
+      if (okEdge(x, z) && segDist(x, z, ...paths[0]) > 9) tufts.push([x, z]);
     }
   }
   // what each bit stands on, for cutting the merged floor per tile when the

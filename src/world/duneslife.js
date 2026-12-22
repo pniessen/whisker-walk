@@ -14,6 +14,8 @@ import * as P from './dunesplan.js';
 import { CAMEL, CAMELS, CAMEL_COUNTS, camelState, camelAt, stepCamel, camelPose } from './dunescamel.js';
 import { camelGeometries, buildCamel, RIG } from './dunescamelparts.js';
 import { windAt } from './dunessway.js';
+import { createDrift } from './dunesdrift.js'; // a few palm leaflets lifting off the crowns and settling downwind (the wind-and-motion pass)
+import { createDunesBeasts } from './dunesbeasts.js'; // two agamas and a hare (the animals kit)
 import { createDunesFauna } from './dunesfauna.js'; // the egret, the sparrows and the dragonflies (the nature kit, dunesfauna.js)
 
 /** @typedef {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, shadows?: boolean, rung?: number } | null }} LifeCtx */
@@ -113,14 +115,17 @@ export function createDunesLife(/** @type {LifeCtx} */ ctx) {
   const fauna = createDunesFauna({ quality: rung, reducedMotion: still });
   const faunaGroup = new THREE.Group(); // (beside the life's group, not in it: the life's own triangle ceiling is the camels' and the glints')
   faunaGroup.name = 'dunes:fauna';
-  for (const o of fauna.objects) faunaGroup.add(o);
+  const beasts = createDunesBeasts({ quality: rung, reducedMotion: still });
+  for (const o of [...fauna.objects, beasts.object]) faunaGroup.add(o);
   scene.add(faunaGroup);
+
+  const drift = createDrift({ quality: rung, reducedMotion: still }); if (drift.object) scene.add(drift.object); // (own scene child, like the fauna: none on the lite rung or held still)
 
   // ---- the wind in the plants (the stage gave the soft bucket its sway: dunessway.js) -------------------------------------------------------
   const wind = /** @type {{ uWindT: { value: number }, uWindAmp: { value: number } } | undefined} */ (scene.getObjectByName('dunes:soft')?.userData.wind);
 
   return {
-    camels, motes, group, still, rung, fauna, faunaGroup,
+    camels, motes, group, still, rung, fauna, beasts, faunaGroup, drift,
     /** The story's hand on camel `k` (slice 4's dawn): `led` is where it stands and faces now, or null to give it back to its own ways; `hidden` puts it away (it has walked over the horizon). */
     lead(/** @type {number} */ k, /** @type {{ x: number, z: number, yaw: number, walking: boolean, hidden?: boolean } | null} */ led) {
       const c = camels[k];
@@ -138,13 +143,15 @@ export function createDunesLife(/** @type {LifeCtx} */ ctx) {
         place(c, t);
       }
       paintMotes(t);
-      fauna.update(t, catPos);
+      fauna.update(t, catPos); beasts.update(t, catPos); drift.update(t);
       if (wind) { wind.uWindT.value = t; wind.uWindAmp.value = 0.3 + 0.5 * windAt(t); }
     },
     dispose() {
       scene.remove(group);
       scene.remove(faunaGroup);
-      fauna.dispose();
+      fauna.dispose(); beasts.dispose();
+      if (drift.object) scene.remove(drift.object);
+      drift.dispose();
       for (const g of Object.values(geos)) g.dispose();
       paint.dispose();
       for (const c of camels) /** @type {THREE.Material} */ (c.rig.cloth.material).dispose();

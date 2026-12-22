@@ -18,6 +18,7 @@ import { seasideBeautyParts } from './seasidebeauty.js';
 import { kiteParts } from './seasidekite.js';
 import { deckJointParts } from './seasidedeck.js';
 import { rippleParts } from './seasideripple.js';
+import { seasidePierParts } from './seasidepier.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
 import {
@@ -231,6 +232,7 @@ export function dressSeasideLife(scene, { sandTint, standTint, rank = 2 }) {
     for (const g of deckJointParts(part)) sand.push(g); // the boardwalk's butt joints (seasidedeck.js)
     for (const g of rippleParts(part, rank)) sand.push(g); // wind ripples in the dry sand (seasideripple.js)
     for (const g of kiteParts(part)) sand.push(g); // SEA-2
+    for (const g of seasidePierParts()) sand.push(g); // landmark and walls: the pier's rim and piles, joints
     /** @type {THREE.BufferGeometry[]} */
     const stands = [];
     beachUmbrella(SEASIDE_UMBRELLA, stands);

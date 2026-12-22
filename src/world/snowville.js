@@ -41,7 +41,7 @@ export function build(scene, opts = {}) {
   const jobFlags = { robin: { on: false, x: 0, y: 0, z: 0, yaw: 0, flying: false, scale: 1 }, fox: { on: false, look: 0, yaw: 0 }, glow: 0 }; // glow 0..1: the job brightens the brazier (the follow's end)
   return withLocalUuids('snowville-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
-    scene.add(hill ? hill.drawGround() : K.drawGround());
+    scene.add(hill ? hill.drawGround() : K.drawGround()); ST.story?.ground?.paint(scene); // (the painted snow, snowvilleground.js)
     const M = K.snowvilleMaterials();
     const kit = K.createKit('snowville');
     K.drawSpawn(kit, M);
@@ -90,7 +90,7 @@ export function build(scene, opts = {}) {
       jobFlags,
       // the flakes, the glints, the brazier's glow and her cheeks, with Tilly and chapter one (milestone V2) on top
       life: (ctx) => {
-        const light = createSnowvilleLight({ ...ctx, jobFlags }); // (ctx.season: a picture page or a test may pin the season; the game reads the date)
+        const light = createSnowvilleLight({ ...ctx, jobFlags }); const groundDone = ST.story.ground.attach({ ...ctx, ground: area.ground }); // (ctx.season: a picture page or a test may pin the season; the game reads the date)
         let marksLost = false; // the chunk with the marks did not come
         const lost = () => marksLost;
         const tilly = createTilly({ marksLost: lost, scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
@@ -125,7 +125,7 @@ export function build(scene, opts = {}) {
           // while a place job runs the strays' lines are not said; when it is gone the robin and the fox are the world's again
           jobQuiet(/** @type {boolean} */ on) { hush = !!on; if (!on) { jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; } },
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: Tilly's errand is back
-          dispose() { gone = true; trailsLive?.dispose(); liftLive?.dispose(); hillLive?.dispose(); cues?.dispose(); door.dispose();jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; zones.dispose(); mobile?.dispose(); skis?.dispose(); sled?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); tilly.dispose(); light.dispose(); },
+          dispose() { groundDone(); gone = true; trailsLive?.dispose(); liftLive?.dispose(); hillLive?.dispose(); cues?.dispose(); door.dispose();jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; zones.dispose(); mobile?.dispose(); skis?.dispose(); sled?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); tilly.dispose(); light.dispose(); },
         };
       },
     };

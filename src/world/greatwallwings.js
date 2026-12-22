@@ -9,6 +9,7 @@ import { makeInsects } from './natureinsects.js';
 import { hash01 } from './hashmath.js';
 import * as P from './greatwallplan.js';
 import { stoneLevel } from './greatwallstone.js';
+import { pondLevel } from './greatwallplan.js';
 
 /** The azure-winged magpie on the kit's crow: grey-fawn back, pale belly, black cap, sky-blue wings and tail end, a long slim tail, black bill and legs. */
 export const AZURE_MAGPIE = Object.freeze({ size: 0.82, beak: { len: 0.05, depth: 0.017, curve: 0.12, wide: 0.85 }, tail: { len: 0.3, width: 0.05 }, colours: [0x8f9fae, 0xd9d1c2, 0x101014, 0x3f86d4], beakColour: 0x1a1a1e, legColour: 0x2a2220 });
@@ -25,7 +26,7 @@ export const MAGPIE_SPOTS = Object.freeze([0, 1].map((k) => Object.freeze({ x: M
 
 /** Where each of the blossoms' visitors alights: points on the plum crown's court side (the crown is greatwallparts.js court()), and four over the pond for the dragonfly. */
 export function flowerSites() {
-  const t = P.COURT.plum, cy = P.shoulderY(t.x) + 0.04 + 3.0, p = P.COURT.pond, py = P.shoulderY(p.x) + 0.06;
+  const t = P.COURT.plum, cy = P.shoulderY(t.x) + 0.04 + 3.0, p = P.COURT.pond, py = pondLevel() + 0.06;
   const crown = [[2.0, 0.25], [2.5, 0.55], [3.0, 0.3], [3.4, 0.6]].map(([a, e]) => [t.x + 2.0 * Math.cos(a) * Math.cos(e), cy + 1.5 * Math.sin(e) + 0.05, t.z + 2.0 * Math.sin(a) * Math.cos(e)]);
   const pond = [0.5, 2.1, 3.7, 5.2].map((a) => [p.x + Math.cos(a) * 1.5, py, p.z + Math.sin(a) * 1.5]);
   return { crown, pond };
