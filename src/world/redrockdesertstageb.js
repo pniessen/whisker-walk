@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
+import * as RP from './redrockdesertplants.js'; // the kit's pinyons and bunchgrass
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
 const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
@@ -81,23 +82,9 @@ function drawCairns(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
 }
 
-/** The seeded plants: the smaller are sagebrush (low grey-green domes), the bigger junipers (a trunk and dark crowns). The collider is the trunk. */
+/** Mosey's pool of shade on the ground. The trees and the bunchgrass themselves are the nature kit's (redrockdesertplants.js), drawn whole on every setting. */
 function drawPlants(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const all = [...P.flatsScatter(), ...P.windowsScatter()];
-  all.forEach((t, i) => {
-    if (t.s < 0.85) {
-      kit.put('sage', M.paint, K.paint(K.blob(t.x, 0.3 * t.s, t.z, 0.75 * t.s, 700 + i, { detail: 1, squash: 0.62 }), t.colour, 0.2), { noCast: true });
-      kit.put('sage', M.paint, K.paint(K.blob(t.x + 0.3 * t.s, 0.22 * t.s, t.z - 0.2 * t.s, 0.45 * t.s, 740 + i, { detail: 0, squash: 0.7 }), P.LOOK.sage, -0.3), { noCast: true });
-    } else {
-      kit.put('plants', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.14 * t.s, 0.22 * t.s, 1.3 * t.s, 5), t.x, 0.65 * t.s, t.z), 0x6a4a34, 0));
-      kit.put('plants', M.paint, K.paint(K.blob(t.x, 1.55 * t.s, t.z, 0.95 * t.s, 780 + i, { detail: 1, squash: 0.95 }), P.LOOK.juniper, t.yaw * 0.1 - 0.3));
-      kit.put('plants', M.paint, K.paint(K.blob(t.x + 0.4 * t.s, 1.05 * t.s, t.z + 0.2 * t.s, 0.6 * t.s, 820 + i, { detail: 0, squash: 0.9 }), P.LOOK.juniper, 0.3));
-    }
-  });
-  const J = P.JUNIPER_SHADE; // Mosey's juniper: older and wider than the rest, a pool of shade under it
-  kit.put('plants', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.28, 0.42, 1.8, 6), J.x, 0.9, J.z), 0x5e4230, 0));
-  kit.put('plants', M.paint, K.paint(K.blob(J.x, 2.5, J.z, 1.9, 850, { detail: 1, squash: 0.8 }), P.LOOK.juniper, 0));
-  kit.put('plants', M.paint, K.paint(K.blob(J.x - 1.0, 2.0, J.z + 0.5, 1.2, 851, { detail: 0, squash: 0.85 }), P.LOOK.juniper, 0.3));
+  const J = P.JUNIPER_SHADE;
   kit.put('plants', M.paint, K.paint(K.place(new THREE.CircleGeometry(2.6, 10, 0, Math.PI * 2), J.x, 0.035, J.z, { pitch: -Math.PI / 2 }), 0xb68f66), { noCast: true }); // the shade on the ground
 }
 
@@ -117,7 +104,7 @@ function drawFar(/** @type {K.Kit} */ kit) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {boolean} */ reducedMotion = false) {
     const M = K.hollowMaterials();
     const kit = K.createKit('redrockdesertb');
     drawRim(kit, M);
@@ -128,8 +115,9 @@ ST.b = Object.freeze({
     drawCairns(kit, M);
     drawPlants(kit, M);
     drawFar(kit);
+    RP.drawPlants(scene, quality, reducedMotion);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => createRedrockdesertLife(ctx),
+  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => RP.withPlants(createRedrockdesertLife(ctx), ctx),
 });

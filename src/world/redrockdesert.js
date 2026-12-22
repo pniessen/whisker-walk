@@ -56,7 +56,7 @@ function drawGroundPaint(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, { water = /** @type {{ quality?: unknown, reducedMotion?: boolean }} */ ({}) } = {}) {
   return withLocalUuids('redrockdesert-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = 70; scene.fog.far = 240; } // a huge clear sky: the far mesas are hazed by distance, not washed out
@@ -69,7 +69,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     const kit = K.createKit('redrockdesert'), M = K.hollowMaterials();
     drawGroundPaint(kit, M);
     for (const m of kit.meshes()) { m.userData.noCast = true; scene.add(m); }
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality, water.reducedMotion);
     return {
       name: P.REDROCKDESERT_NAME,
       bounds: { ...P.REDROCKDESERT_BOUNDS },
