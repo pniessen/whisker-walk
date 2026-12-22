@@ -36,8 +36,8 @@
   const life = area.life({ scene, ground: area.ground, dusk: false, reducedMotion: false, doc: null, player, tier });
   // [x, z, view yaw degrees (0 looks north, -z; -90 east), look up radians] for the walk camera behind the cat; [x, y, z, lookX, lookY, lookZ] (6 numbers) puts the camera by hand for a close view, the cat at catAt.
   const SPOTS = {
-    arrival: [-47, 29, -28], 'arrival-east': [-47, 29, -62], 'path-log': [-30.9, 23.7, -34], 'path-stone': [-31.6, 27, -16], 'path-stump': [-9, 17.1, -80], 'path-pine': [-23.6, 9, -12], 'path-drift': [-21.8, 1.5, -62],
-    'close-log': [-30.4, 0.5, 21.6, -33.4, 0.14, 19.4], 'close-stump': [-4.9, 0.42, 23.0, -3.4, 0.2, 21.2], 'close-pine': [-20.4, 0.4, 6.3, -18.6, 0.1, 4.5], 'close-drift': [-17.6, 0.45, 0.4, -16.4, 0.08, -1.9], 'close-stone': [-31.4, 0.5, 26.6, -34.2, 0.15, 24.6],
+    arrival: [-47, 29, -28], 'arrival-east': [-47, 29, -62], 'path-log': [-30.9, 23.7, -34], 'path-stone': [-31.6, 27, -16], 'path-stump': [-9, 17.1, -80], 'path-pine': [-23.6, 9, -12],
+    'close-log': [-30.4, 0.5, 21.6, -33.4, 0.14, 19.4], 'close-stump': [-4.9, 0.42, 23.0, -3.4, 0.2, 21.2], 'close-pine': [-20.4, 0.4, 6.3, -18.6, 0.1, 4.5], 'close-stone': [-31.4, 0.5, 26.6, -34.2, 0.15, 24.6],
     'cat-log': [-32.3, 21.9, 130], 'cat-stump': [-5.2, 23.3, 100],
   };
   if (q.get('before')) scene.getObjectByName('granite:corners').visible = false;

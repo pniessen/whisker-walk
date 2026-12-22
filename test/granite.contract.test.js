@@ -1357,7 +1357,7 @@ describe('Granite Valley: the painted ground (beauty pass, 2026-12-22): the natu
   });
 });
 
-describe('Granite Valley beauty pass (2026-12-22): nature corners (a log, a stone, a stump, a pine\'s foot, driftwood; granitecorners.js)', async () => {
+describe('Granite Valley beauty pass (2026-12-22): nature corners (a log, a stone, a stump, a pine\'s foot; granitecorners.js)', async () => {
   const NC = await import('../src/world/granitecorners.js');
   const cornersOf = (tier, reduced = false) => NC.makeGraniteCorners({ tier, reducedMotion: reduced });
   const shapesOf = (c) => c.object.children.find((m) => m.name === 'granite:corners-shapes');
@@ -1386,10 +1386,10 @@ describe('Granite Valley beauty pass (2026-12-22): nature corners (a log, a ston
     }
     a.dispose(); b.dispose();
   });
-  it('is one merged mesh and one instanced fern mesh (two draws) of at most 2,500 triangles in all, five corners, not casting, on HIGH', () => {
+  it('is one merged mesh and one instanced fern mesh (two draws) of at most 2,500 triangles in all, four corners, not casting, on HIGH', () => {
     const c = cornersOf('high');
-    expect(NC.GRANITE_CORNERS).toHaveLength(5);
-    expect(c.stats.corners).toBe(5);
+    expect(NC.GRANITE_CORNERS).toHaveLength(4);
+    expect(c.stats.corners).toBe(4);
     const meshes = []; c.object.traverse((o) => { if (o.isMesh) meshes.push(o); });
     expect(meshes).toHaveLength(2);
     for (const m of meshes) expect(m.castShadow).toBeFalsy();

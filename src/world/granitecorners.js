@@ -1,6 +1,6 @@
-// Granite Valley beauty pass: NATURE CORNERS. Five small scenes close beside the paths, at the cat's height, each one composed group (one big thing, some middle things, a few tiny ones) of things that
+// Granite Valley beauty pass: NATURE CORNERS. Four small scenes close beside the paths, at the cat's height, each one composed group (one big thing, some middle things, a few tiny ones) of things that
 // really lie together on a granite valley floor under pines: a fallen pine log with moss, bracket fungi and bracken (at the foot of the overlook's ramp, where she first walks), a mossy granite stone with
-// sugar-pine cones, an old stump with a snail and two boletes, red toadstools and cones at a pine's foot, and a bleached driftwood log on the river bank among round stones. One merged mesh of painted
+// sugar-pine cones, an old stump with a snail and two boletes, red toadstools and cones at a pine's foot. One merged mesh of painted
 // shapes (smooth round logs, domes, no flat patches) plus the plant kit's ferns (one more draw). Seeded and fixed, no light, no collider, nothing taller than 0.4 m except the ferns, which
 // sway with the kit's wind (reduced motion holds a still frame). LOW keeps the corners that fit in half the triangles, LITE none. Lazy: only the life stage imports it. Names are our own.
 import * as THREE from 'three';
@@ -26,13 +26,12 @@ const wob = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number
 const BARK = [0x7a644f, 0x8a7761, 0x6a5848], MOSS = [0x5a823b, 0x6c9443, 0x4c7435], GRANITE = [0x9a968c, 0xa8a296, 0x8c8a86, 0xb0a99a];
 const CONE = 0x7a5a38, CONE_TIP = 0x9c7a4c, CREAM = 0xe6d9b4, WOOD_END = 0xa59378, WOOD_HEART = 0x8b765b, DRIFT = [0x857a69, 0x75695a, 0x908573];
 
-/** The five corners: where (metres, world), which way their +x runs, and the bracken beside them (corner-local x, z, scale; the kit's size, never enlarged). */
+/** The four corners: where (metres, world), which way their +x runs, and the bracken beside them (corner-local x, z, scale; the kit's size, never enlarged). */
 export const GRANITE_CORNERS = /** @type {readonly (CornerSpot & { id: string })[]} */ (Object.freeze([
-  Object.freeze({ id: 'log', x: -33.2, z: 19.6, yaw: 0.99, ferns: Object.freeze([Object.freeze([-1.55, -0.4, 0.95]), Object.freeze([0.9, -0.55, 0.9])]) }), // beside the path from the ramp to the camp
+  Object.freeze({ id: 'log', x: -33.2, z: 19.6, yaw: -1.08, ferns: Object.freeze([Object.freeze([-1.55, -0.4, 0.95]), Object.freeze([0.9, -0.55, 0.9])]) }), // beside the path from the ramp to the camp
   Object.freeze({ id: 'mossstone', x: -34.2, z: 24.6, yaw: 0.4, ferns: Object.freeze([Object.freeze([0.2, -0.65, 0.85])]) }), // at the foot of the overlook's ramp
   Object.freeze({ id: 'stump', x: -3.4, z: 21.2, yaw: 0.6, ferns: Object.freeze([]) }), // beside the east path
   Object.freeze({ id: 'pinefoot', x: -17.92, z: 4.36, yaw: 0, ferns: Object.freeze([Object.freeze([-0.9, -0.6, 0.85])]) }), // at a pine's foot beside the bridge path
-  Object.freeze({ id: 'driftwood', x: -16.4, z: -1.9, yaw: 0, ferns: Object.freeze([]) }), // on the river bank
 ]));
 /** Where each corner's ferns stand in the world. */
 export function cornerFerns(/** @type {CornerSpot} */ c) {
@@ -120,7 +119,7 @@ function bracket(/** @type {Sink} */ s, /** @type {number} */ x, /** @type {numb
   dome(s, { x, y, z, rx: r, ry: r * 0.3, rz: r * 0.95, cols: 7, rows: 3, bottom: 0.4, wob: 0.06, seed, tint: (_i, _j, _p, v) => (v > 0.8 ? mix(CREAM, 0xcdbf9c, 0.5) : v > 0.5 ? mix(0xe3cfa0, 0xc98a4a, 0.35) : v > 0.2 ? mix(0xb06a30, 0x8f5224, 0.3) : mix(0x6e4423, 0x6e4423, 0)) });
 }
 
-// ---- the five corners ----------------------------------------------------------------------------------------------------------------------
+// ---- the four corners ----------------------------------------------------------------------------------------------------------------------
 /** A fallen pine: 3 m long, thicker at the root end, mossy on top and at the thick end, a broken branch stub, four rust-and-cream brackets on the side that faces the path, two cones */
 function drawLog(/** @type {Sink} */ s) {
   const R = [0.19, 0.18, 0.172, 0.165, 0.157, 0.15, 0.14, 0.128].map((r) => r * 1.15);
@@ -143,13 +142,12 @@ function drawMossStone(/** @type {Sink} */ s) {
   stone(s, 0.62, -0.25, 0.13, 56); stone(s, -0.62, 0.34, 0.09, 57);
   pineCone(s, 0.35, 0.55, 0.4, 58); pineCone(s, -0.1, 0.62, 2.6, 59);
 }
-/** A pine stump (0.33 m, flared, a broken top with a hollow middle), three roots, a snail on its rim and two boletes at its foot. */
+/** A pine stump (0.33 m, flared, a broken top with a hollow middle), a snail on its rim and two boletes at its foot. */
 function drawStump(/** @type {Sink} */ s) {
   tube(s, {
     pts: [[0, -0.04, 0], [0, 0.05, 0], [0, 0.2, 0], [0, 0.32, 0]], rad: [0.42, 0.33, 0.29, 0.28], cols: 12, ridge: 0.04, seed: 61, wob: 0.03, endWob: 0.09, capEnd: [WOOD_END, WOOD_HEART], dy: (i, j) => (j === 3 ? 0.045 * hash01(i, 3, 62) + (i % 2 ? 0.02 : 0) : 0),
     tint: (i, j, _p, up) => dim(blend(mix(0x9a7c64, 0x8a6e58, 0.5 + 0.5 * wob(i, j, 63)), mix(MOSS[2], MOSS[2], 0), clamp01(0.85 - (0.9 * j) / 3 + 0.15 * wob(i, j, 64))), (up < -0.5 ? 0.88 : 1) * (i % 2 ? 0.9 : 1)),
   });
-  for (let k = 0; k < 3; k++) { const a = 0.6 + k * 2.1; dome(s, { x: Math.cos(a) * 0.36, y: -0.03, z: -Math.sin(a) * 0.36, rx: 0.24, ry: 0.07, rz: 0.06, yaw: a, cols: 6, rows: 2, bottom: 0, wob: 0.1, seed: 65 + k, tint: (_i, _j, _p, v) => dim(mix(0x7c5a43, 0x6a4d3a, 0.5), 1 - 0.1 * v) }); }
   // the snail, on the top's rim, her horns toward the path
   const sx = -0.05, sz = 0.2, sy = 0.33;
   tube(s, { pts: [[sx - 0.055, sy - 0.003, sz], [sx - 0.02, sy + 0.01, sz], [sx + 0.025, sy + 0.013, sz], [sx + 0.058, sy + 0.022, sz]], rad: [0.006, 0.011, 0.0115, 0.0085], cols: 5, seed: 67, tint: (_i, j) => mix(0xcfc3a8, 0xe0d6bc, j / 3), capEnd: [0xcfc3a8, 0xbdb18f] });
@@ -161,19 +159,9 @@ function drawPineFoot(/** @type {Sink} */ s) {
   toadstool(s, -0.62, 0.28, 0.1, 0.07, true, 82); toadstool(s, -0.76, 0.12, 0.07, 0.05, true, 83); toadstool(s, -0.9, 0.34, 0.125, 0.095, true, 85); toadstool(s, -0.55, 0.46, 0.055, 0.04, true, 84);
   pineCone(s, -0.5, -0.32, 0.5, 86); pineCone(s, -1.0, -0.05, 2.7, 87); pineCone(s, -0.35, 0.7, 1.4, 88);
 }
-/** A bleached driftwood log on the river's bank: a bent trunk with a root knob and two stubs, four round river stones. Long axis along the river. */
-function drawDriftwood(/** @type {Sink} */ s) {
-  const R = [0.14, 0.128, 0.116, 0.106, 0.096, 0.085], pts = /** @type {V3[]} */ (R.map((r, k) => [-0.9 + k * 0.36, r - 0.025 + 0.03 * Math.sin(k * 0.7), 0.07 * Math.sin(k * 0.9 + 1)]));
-  tube(s, { pts, rad: R, cols: 10, ridge: 0.05, seed: 91, wob: 0.07, endWob: 0.2, capEnd: [0xcdc4b2, 0xa89e8c], tint: (i, j, _p, up) => dim(mix(DRIFT[Math.floor(hash01(i, j, 92) * 3) % 3], 0xd4ccba, 0.25 * clamp01(up)), up < -0.2 ? 0.8 : 1) });
-  dome(s, { x: -0.95, y: 0.07, z: 0.0, rx: 0.19, ry: 0.14, rz: 0.18, cols: 7, rows: 3, bottom: 0.05, wob: 0.18, seed: 93, tint: (i, j) => dim(mix(DRIFT[1], DRIFT[0], 0.5), 0.85 + 0.12 * hash01(i, j, 94)) });
-  tube(s, { pts: [[-0.95, 0.07, 0.04], [-1.08, 0.12, 0.2], [-1.12, 0.2, 0.3]], rad: [0.035, 0.028, 0.02], cols: 5, seed: 95, tint: (i) => mix(DRIFT[0], DRIFT[1], i / 5), capEnd: [0xcdc4b2, 0xa89e8c] });
-  tube(s, { pts: [[0.1, 0.08, -0.05], [0.14, 0.15, -0.2], [0.2, 0.21, -0.3]], rad: [0.03, 0.024, 0.017], cols: 5, seed: 96, tint: (i) => mix(DRIFT[1], DRIFT[2], i / 5), capEnd: [0xcdc4b2, 0xa89e8c] });
-  stone(s, 0.35, 0.3, 0.13, 97); stone(s, -0.55, 0.32, 0.095, 98); stone(s, 0.8, -0.28, 0.085, 99); stone(s, 0.0, -0.4, 0.07, 100);
-}
-
-const DRAW = /** @type {Record<string, (s: Sink) => void>} */ ({ log: drawLog, mossstone: drawMossStone, stump: drawStump, pinefoot: drawPineFoot, driftwood: drawDriftwood });
+const DRAW = /** @type {Record<string, (s: Sink) => void>} */ ({ log: drawLog, mossstone: drawMossStone, stump: drawStump, pinefoot: drawPineFoot });
 /** The order the LOW setting keeps them in (the arrival's two first). */
-const PRIORITY = ['log', 'mossstone', 'stump', 'driftwood', 'pinefoot'];
+const PRIORITY = ['log', 'mossstone', 'stump', 'pinefoot'];
 
 /** Each corner's triangles on HIGH, by id. */
 export function cornerTriangles() {

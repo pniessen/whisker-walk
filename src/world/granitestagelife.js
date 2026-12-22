@@ -3,6 +3,6 @@
 import { ST } from './granitestages.js';
 import { createGraniteLife } from './granitelive.js';
 import { withGround } from './granitegroundkit.js'; // the painted meadow's tier and its tufts and stones
-import { withCorners } from './granitecorners.js'; // the nature corners: a log, a stone, a stump, a pine's foot, driftwood
+import { withCorners } from './granitecorners.js'; // the nature corners: a log, a stone, a stump, a pine's foot
 
 ST.life = Object.freeze({ create: (/** @type {Parameters<typeof createGraniteLife>[0]} */ ctx, /** @type {Parameters<typeof createGraniteLife>[1]} */ area) => withCorners(withGround(createGraniteLife(ctx, area), ctx), ctx) });
