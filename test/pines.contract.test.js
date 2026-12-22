@@ -334,7 +334,7 @@ describe('pineslandmarks data', () => {
 });
 
 describe('the built Pines', () => {
-  it('draws the landmarks from the data, keeps colliders and perches, and peats the mire', () => {
+  it('draws the landmarks from the data, keeps colliders and perches, and peats the mire', async () => {
     const scene = new THREE.Scene();
     const area = pines.build(scene);
     const truce = scene.getObjectByName('truceStones');
@@ -351,9 +351,13 @@ describe('the built Pines', () => {
     }
     // Colliders and perches, recorded from main before polish-cosy
     // (127 colliders, 15 perches): sha256 of their JSON.
-    expect(area.colliders).toHaveLength(127);
+    // (the nature corners' own colliders are pinned in their own row below, so they are taken out here)
+    const { cornerColliders } = await import('../src/world/pinescorners.js');
+    const mine = cornerColliders('high').map((c) => JSON.stringify(c));
+    const core = area.colliders.filter((c) => !mine.includes(JSON.stringify(c)));
+    expect(core).toHaveLength(127);
     expect(area.perches).toHaveLength(15);
-    const json = JSON.stringify({ colliders: area.colliders, perches: area.perches });
+    const json = JSON.stringify({ colliders: core, perches: area.perches });
     expect(createHash('sha256').update(json).digest('hex'))
       .toBe('07f7a139f01f251cb168db793f31f36a75de57b34b3af79cec8f80469ddd13ab');
     // the mire's soft glare (polish-dusk7: lowered from 0.18 so no white glints)
@@ -509,6 +513,62 @@ describe('the needle litter', () => {
     for (let x = 4; x < 9; x += 0.7) seen.add(tint(x, 0.3).map((v) => v.toFixed(2)).join());
     expect(seen.size).toBeGreaterThan(2);
     expect(tint(60, 0)).toEqual([1, 1, 1]);
+  });
+});
+
+// ---------- nature corners (beauty pass) ----------
+describe('the Pines nature corners', () => {
+  const buildWith = (quality, reducedMotion = false) => { const scene = new THREE.Scene(); const area = pines.build(scene, { water: { quality, reducedMotion } }); return { scene, area }; };
+  const trisOf = ({ scene }) => { let t = 0, draws = 0; scene.getObjectByName('pinesCorners')?.traverse((o) => { if (o.isMesh) { draws++; t += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } }); return { t, draws }; };
+  const hashOf = ({ scene }) => { const h = createHash('sha1'); scene.getObjectByName('pinesCorners').traverse((o) => { if (o.isMesh) h.update(Buffer.from(o.geometry.attributes.position.array.buffer.slice(0))); }); return h.digest('hex'); };
+
+  it('is one group, at most 2 draws and 2,500 triangles on HIGH, the same every build', () => {
+    const a = buildWith('high'), c = buildWith('high');
+    const { t, draws } = trisOf(a);
+    expect(draws).toBeLessThanOrEqual(2);
+    expect(t).toBeGreaterThan(500);
+    expect(t).toBeLessThanOrEqual(2500);
+    expect(hashOf(a)).toBe(hashOf(c));
+  });
+  it('stands off the paths, the trees, the keep-clear spots and the water, and inside the world', async () => {
+    const { PINES_CORNERS, cornerFerns } = await import('../src/world/pinescorners.js');
+    const { segDist } = await import('../src/segdist.js');
+    const { near, stand } = pines.pinesTrees();
+    expect(PINES_CORNERS.length).toBeLessThanOrEqual(8);
+    for (const c of PINES_CORNERS) {
+      for (const [x, z] of [[c.x, c.z], ...cornerFerns(c).map((f) => [f.x, f.z])]) {
+        expect(Math.abs(x) < 50 && Math.abs(z) < 50).toBe(true);
+        for (const p of pines.PINES_PATHS) expect(segDist(x, z, p[0], p[1], p[2], p[3])).toBeGreaterThan(2.2);
+        for (const t of [...near, ...stand]) expect(Math.hypot(x - t.x, z - t.z)).toBeGreaterThan(0.4 * t.scale + 1.2);
+        for (const [kx, kz] of pines.PINES_KEEP_CLEAR) expect(Math.hypot(x - kx, z - kz)).toBeGreaterThan(2.5);
+        for (const w of pines.PINES_WATERS) {
+          if (w.r) expect(Math.hypot(x - w.x, z - w.z)).toBeGreaterThan(w.r + 1);
+          else expect(x < w.minX - 1 || x > w.maxX + 1 || z < w.minZ - 1 || z > w.maxZ + 1).toBe(true);
+        }
+      }
+    }
+  });
+  it('LOW draws at most half the triangles, LITE none, and reduced motion builds the same shapes', () => {
+    const hi = trisOf(buildWith('high')).t, lo = trisOf(buildWith({ name: 'low', rung: 3 })).t;
+    expect(lo).toBeGreaterThan(0);
+    expect(lo).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(trisOf(buildWith({ bare: true, rung: 7 })).t).toBe(0);
+    expect(hashOf(buildWith('high', true))).toBe(hashOf(buildWith('high', false)));
+  });
+  it('adds no light, only small colliders for the solid pieces (1 m clear of paths, none on LITE), and the mesh stays out of the shadow pass', async () => {
+    const { cornerColliders } = await import('../src/world/pinescorners.js');
+    const { segDist } = await import('../src/segdist.js');
+    const base = buildWith({ bare: true, rung: 7 }).area.colliders.length;
+    const { scene, area } = buildWith('high');
+    const mine = cornerColliders('high');
+    expect(mine.length).toBeGreaterThan(0);
+    expect(cornerColliders('lite').length).toBe(0);
+    expect(area.colliders.length).toBe(base + mine.length);
+    for (const c of mine) {
+      expect(c.r).toBeLessThanOrEqual(0.6);
+      for (const p of pines.PINES_PATHS) expect(segDist(c.x, c.z, p[0], p[1], p[2], p[3]) - c.r).toBeGreaterThan(1);
+    }
+    scene.getObjectByName('pinesCorners').traverse((o) => { expect(o.isLight).toBeFalsy(); if (o.name === 'pinesCornersShapes') expect(o.castShadow).toBe(false); });
   });
 });
 
