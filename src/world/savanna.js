@@ -37,7 +37,7 @@ const HORIZON = Object.freeze({
 });
 
 /** Grass tufts over the plains: dense round the hole and in the tall patch, thin elsewhere, never on the trail, the rocks or the pool. */
-function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {((x: number, z: number, tier: string) => boolean) | undefined} */ skip = undefined, tier = 'high') {
+function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const near = (/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number }} */ c, /** @type {number} */ r) => Math.hypot(x - c.x, z - c.z) < r;
   const T = P.TALL_GRASS_PATCH;
   for (let gx = -52; gx <= 52; gx += 1.9) {
@@ -45,7 +45,7 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {
       const x = gx + (hash01(gx, gz, 1) - 0.5) * 1.7, z = gz + (hash01(gx, gz, 2) - 0.5) * 1.7;
       const dHole = Math.hypot(x - P.HOLE.cx, z - P.HOLE.cz);
       const inTall = x > T.minX && x < T.maxX && z > T.minZ && z < T.maxZ;
-      if (dHole < P.HOLE.mudR - 0.5 || P.trailDistance(x, z) < 1.9 || near(x, z, { x: P.KOPJE.baseX, z: P.KOPJE.baseZ }, 8) || hash01(gx, gz, 3) > (inTall ? 0.95 : 0.7) || skip?.(x, z, tier)) continue;
+      if (dHole < P.HOLE.mudR - 0.5 || P.trailDistance(x, z) < 1.9 || near(x, z, { x: P.KOPJE.baseX, z: P.KOPJE.baseZ }, 8) || hash01(gx, gz, 3) > (inTall ? 0.95 : 0.7)) continue;
       const h = (inTall ? 0.9 : 0.4) + hash01(gx, gz, 4) * (inTall ? 0.5 : 0.35);
       K.tuft(kit, M, x, z, h, hash01(gx, gz, 5) > 0.5 ? P.LOOK.tuft : P.LOOK.tuftDry, hash01(gx, gz, 6) * 2 - 1);
     }
@@ -84,7 +84,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     K.pole(kit, M, R.x2, R.z2, 2.2);
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
     const FV = tier === 'lite' ? undefined : ST.b?.first; // first-view pass (savannafirst.js): grass clumps and rebuilt logs; LITE keeps main's tufts and logs
-    addTufts(kit, M, FV?.skipTuft, tier);
+    addTufts(kit, M);
     addDecor(kit, M, FV?.skipDecor);
     FV?.drawFirstView(kit, M, tier);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
