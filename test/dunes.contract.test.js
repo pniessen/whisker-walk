@@ -1361,7 +1361,7 @@ describe('Dune Oasis beauty pass: rock and bark (src/world/dunesrock.js)', () =>
       for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
       for (const v of g.attributes.color.array) expect(v).toBeLessThanOrEqual(1.11);
     }
-    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the five as before this pass, main's camel prints
+    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:light', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the five as before this pass, main's camel prints
   });
   it('keeps each boulder inside its own old footprint, the buttes as tall as before and beyond the walk, and the gate on its platform', async () => {
     const R = await import('../src/world/dunesrock.js');
@@ -1747,7 +1747,7 @@ describe('Dune Oasis beauty pass: big plants (src/world/dunespalms.js)', () => {
     expect(readSource('src/world/dunesfirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
   it('is part of the built place with no new mesh and no clock or random of its own', () => {
-    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']);
+    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:light', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']);
     for (const f of ['dunespalms', 'dunesshrubs']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
 });
@@ -1808,5 +1808,47 @@ describe('Dune Oasis beauty pass: wind and motion (dunesdrift.js, the valances, 
     SWY.addSway(rig); const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>' }; rig.material.onBeforeCompile(sh);
     expect(sh.vertexShader).toMatch(/uWindT \* 0\.5 - transformed\.x/);
     for (const f of ['dunesdrift', 'dunessway', 'dunesdress']) { const src = readSource(`src/world/${f}.js`); expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/); expect(src, f).not.toMatch(/Light\(|colliders/); }
+  });
+});
+
+describe('Dune Oasis beauty pass: light and color (src/world/duneslight.js)', () => {
+  const Lt = () => import('../src/world/duneslight.js');
+  const tris = (m) => (m ? m.geometry.index.count / 3 : 0);
+  const solids = P.dunesColliders();
+  it('is seeded, and every fan stands inside the bounds, off the pool\'s water and off every collider\'s middle', async () => {
+    const { lightPlan } = await Lt();
+    expect(JSON.stringify(lightPlan())).toBe(JSON.stringify(lightPlan()));
+    for (const f of lightPlan()) {
+      expect(inside(f.x, f.z), JSON.stringify(f)).toBe(true);
+      expect(P.inPool(f.x, f.z, 0), JSON.stringify(f)).toBe(false);
+      for (const c of solids) expect(Math.hypot(f.x - c.x, f.z - c.z), `${JSON.stringify(f)} / ${JSON.stringify(c)}`).toBeGreaterThan(Math.min(c.r * 0.5, 0.2));
+    }
+  });
+  it('keeps to its budget: round fans of 12 sides, at most 500 triangles, LOW at most half, LITE none', async () => {
+    const { fansFor, buildLight, MAX_TRIANGLES, SIDES } = await Lt();
+    const full = buildLight(fansFor('high')), low = buildLight(fansFor('low')), lite = buildLight(fansFor('lite'));
+    expect(full.isMesh).toBe(true);
+    expect(SIDES).toBeGreaterThanOrEqual(12);
+    expect(tris(full)).toBeLessThanOrEqual(MAX_TRIANGLES);
+    expect(tris(full)).toBeGreaterThan(300);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) / 2);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(lite).toBeNull();
+  });
+  it('is one soft, unlit, shadowless mesh in the built place (trimmed by the life: half on LOW, hidden on LITE), faint, with no light, collider, random number or clock', async () => {
+    const { MAX_TRIANGLES } = await Lt();
+    const m = scene.getObjectByName('dunes:light');
+    expect(scene.children.filter((c) => c.name === 'dunes:light')).toHaveLength(1);
+    expect(m.castShadow).toBe(false); expect(m.receiveShadow).toBe(false);
+    expect(m.material.transparent).toBe(true); expect(m.material.depthWrite).toBe(false); expect(m.material.map).toBeTruthy();
+    const a = m.geometry.getAttribute('color');
+    expect(a.itemSize).toBe(4);
+    for (let i = 0; i < a.count; i++) expect(a.getW(i)).toBeLessThanOrEqual(0.28); // a soft touch, never a solid patch
+    const hold = (tier) => { const sc = new THREE.Scene(); build(sc); const life = area.life({ scene: sc, reducedMotion: true, tier }); const lm = sc.getObjectByName('dunes:light'); const out = { visible: lm.visible, drawn: lm.geometry.drawRange.count / 3 }; life.dispose(); return out; };
+    const hi = hold({ name: 'high' }), lo = hold({ name: 'low' }), lite = hold({ name: 'lite' });
+    expect(hi.drawn).toBeLessThanOrEqual(MAX_TRIANGLES); expect(lo.drawn).toBeLessThanOrEqual(hi.drawn / 2); expect(lo.drawn).toBeGreaterThan(0); expect(lite.visible).toBe(false);
+    const src = readSource('src/world/duneslight.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|Colliders|requestAnimationFrame/);
+    expect(readSource('src/world/dunesstageb.js')).toMatch(/drawLight\(scene\)/);
   });
 });

@@ -11,6 +11,7 @@ import { drawPrints, trimPrints } from './dunesprints.js';
 import { addSway } from './dunessway.js';
 import { drawDress, trimDress, CLOTH } from './dunesdress.js';
 import { drawArrival, trimArrival, createFirstGrass } from './dunesfirst.js'; // the first view (tussock beside the tracks, the pennant rope)
+import { drawLight, trimLight } from './duneslight.js'; // the soft shade and sun patches (the light-and-color pass)
 import { createShrubs } from './dunesshrubs.js'; // the oasis shrubs (the big-plants pass: the nature kit's makeShrub)
 import { ST } from './dunesstages.js';
 import { paintDunesGround, withDunesGround } from './dunesgroundkit.js';
@@ -25,7 +26,7 @@ ST.b = Object.freeze({
     const kit = K.createKit('dunes');
     drawStage(kit, M);
     drawSlide(kit, M); drawDress(kit, M); drawArrival(kit, M); // (the dressing goes in last: the end of the 'solid' bucket, so the life can trim it by a draw range, dunesdress.js)
-    drawPrints(kit); // the camels' round prints (dunesprints.js; the life trims them on the lower rungs)
+    drawPrints(kit); drawLight(scene); // the camels' round prints (dunesprints.js; the life trims them on the lower rungs)
     const meshes = kit.meshes();
     /** @type {import('./dunessway.js').Wind | null} */ let wind = null;
     for (const m of meshes) { if (m.name === 'dunes:track' || m.name === 'dunes:prints') m.userData.noCast = true; if (m.name === 'dunes:soft') wind = addSway(m); scene.add(m); } // (the slide's ribbons are flat on the sand: the shadow pass skips them; the soft bucket leans in the wind, dunessway.js)
@@ -36,7 +37,7 @@ ST.b = Object.freeze({
   /** The place's life: the board and the dig, and the one arbiter for the action button. */
   life(/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) {
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
-    const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier)); trimDress(ctx.scene, lifeRung(ctx.tier)); trimArrival(ctx.scene, lifeRung(ctx.tier));
+    const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier)); trimDress(ctx.scene, lifeRung(ctx.tier)); trimArrival(ctx.scene, lifeRung(ctx.tier)); trimLight(ctx.scene, lifeRung(ctx.tier));
     const life = createDunesLife(ctx); const shrubs = createShrubs(ctx); ctx.scene.add(shrubs.object); const tussock = createFirstGrass(ctx); ctx.scene.add(tussock.object); // slice 3's camels, wind and glints (nothing to press); the oasis shrubs
     return withDunesGround({
       board,
