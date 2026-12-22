@@ -37,7 +37,8 @@ export function relight(g, { foot = 0, crowns = false, hill = false } = {}) {
     if (foot) k *= 0.66 + 0.34 * smooth(0, foot, y); // a soft dark touch where it meets the ground
     if (hill) k *= 0.95 + 0.1 * smooth(0, P.HILL.h, y) - 0.04 * smooth(4, 0, Math.hypot(x - P.HILL.x, z - P.HILL.z) - P.HILL.r + 4); // a brighter crest, a deeper hollow at the toe
     if (crowns) {
-      let best = null, bd = 1e9;
+      /** @type {{ x: number, z: number, s: number } | null} */ let best = null;
+      let bd = 1e9;
       for (const t of trees) { const d = Math.hypot(x - t.x, z - t.z) / t.s; if (d < bd) { bd = d; best = t; } }
       if (best && bd < 2.6) k *= 0.76 + 0.38 * smooth(-1, 1, (y - 1.8 * best.s) / best.s); // brighter tops, deeper underneath
     }
@@ -77,7 +78,8 @@ function pool(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @typ
 
 /** The shade mesh's geometry for a level ('high' or 'low'): a pool on the lee of each tree and of the hut. Triangles: 12 per tree, 48 for the hut (LOW: every other tree, 12 for the hut). */
 export function lightGeometry(/** @type {string} */ level) {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   if (level !== 'lite') {
     const full = level === 'high', H = P.HUT;
     P.trees().forEach((t, i) => {
