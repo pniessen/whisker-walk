@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { withLocalUuids } from './localuuids.js';
+import { addMouthDrips } from './gorgemouthdrips.js';
 
 // Beauty GRG-3: light pools falling through the Gorge's cave mouths. One merged,
 // non-casting, additive mesh with one small quad per mouth (GORGE_MOUTH_ARCHES:
@@ -71,7 +72,7 @@ function poolGeometry(/** @type {readonly Arch[]} */ arches, /** @type {(x: numb
 
 // addMouthLight(scene, arches, ground) -> { mesh, wrap(life, ctx) }: the mesh joins the scene (one draw),
 // and wrap() adds the day weight and the breathing to the walk's area life.
-export function addMouthLight(/** @type {THREE.Object3D} */ scene, /** @type {readonly Arch[]} */ arches, /** @type {{ y: (x: number, z: number) => number }} */ ground) {
+export function addMouthLight(/** @type {THREE.Object3D} */ scene, /** @type {readonly Arch[]} */ arches, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {unknown} */ quality = 'high') {
   const mesh = withLocalUuids('gorge-uuids-mouthlight', () => {
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: POOL.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const m = new THREE.Mesh(poolGeometry(arches, (x, z) => ground.y(x, z)), mat);
@@ -82,17 +83,19 @@ export function addMouthLight(/** @type {THREE.Object3D} */ scene, /** @type {re
     return m;
   });
   scene.add(mesh);
+  const drips = addMouthDrips(scene, arches, ground, quality); // GRG-4 (gorgemouthdrips.js)
   const mat = /** @type {THREE.MeshBasicMaterial} */ (mesh.material);
   return {
-    mesh,
+    mesh, drips,
     /** @template {{ update: Function }} L @param {L} life @param {MouthLightCtx} ctx @returns {L} */
     wrap(life, ctx = {}) {
       const weight = mouthLightWeight(ctx);
       mesh.visible = weight > 0;
       mat.opacity = mouthLightOpacity(0, weight, true);
+      drips?.set(weight, 0, true);
       const update = life.update;
       life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown[]} */ ...rest) => {
-        if (weight > 0 && !ctx.reducedMotion && typeof t === 'number') mat.opacity = mouthLightOpacity(t, weight, false);
+        if (weight > 0 && !ctx.reducedMotion && typeof t === 'number') { mat.opacity = mouthLightOpacity(t, weight, false); drips?.set(weight, t, false); }
         return update.call(life, dt, t, ...rest);
       };
       return life;

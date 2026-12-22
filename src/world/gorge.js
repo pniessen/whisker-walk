@@ -1545,7 +1545,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     .map(([id, r]) => [id, { from: shellTris + r.from, to: shellTris + r.to }]));
   appendArches(rockFaces, arches);
   rock.userData.mouthArches = arches.byId;
-  rock.userData.mouthTints = mouthTints; const mouthLight = addMouthLight(scene, GORGE_MOUTH_ARCHES, ground); // GRG-3 (gorgemouthlight.js)
+  rock.userData.mouthTints = mouthTints; const mouthLight = addMouthLight(scene, GORGE_MOUTH_ARCHES, ground, water.quality); // GRG-3 (gorgemouthlight.js)
 
   // --- the stream -------------------------------------------------------------
   // Built from its footprint record and added to the scene root directly

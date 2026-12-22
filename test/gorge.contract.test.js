@@ -15,6 +15,7 @@ const {
   gorgeMeadow, topColor, MEADOW_SAND, MEADOW_GREEN,
 } = gorge;
 const { addMouthLight, mouthLightWeight, mouthLightOpacity, mouthPoolFrame, POOL, POOL_TRIS_PER_MOUTH } = await import('../src/world/gorgemouthlight.js');
+const { dripSlots, dripCap, addMouthDrips, DRIPS } = await import('../src/world/gorgemouthdrips.js');
 const b = await import('../src/world/builder.js');
 const { duskLook, duskLawnColor } = await import('../src/render/dusk.js');
 const { ROCK_FRAGMENT, ROCK_SHADE } = await import('../src/world/rockshade.js');
@@ -714,6 +715,58 @@ describe('cave-mouth light pools (beauty GRG-3)', () => {
   it('is deterministic: the same pools on every build', () => {
     const again = addMouthLight(new THREE.Scene(), GORGE_MOUTH_ARCHES, area.ground);
     expect(digest(again.mesh.geometry)).toBe(digest(ml.geometry));
+  });
+});
+
+describe('cave-mouth drips (beauty GRG-4)', () => {
+  const drips = scene.getObjectByName('gorge:mouthDrips');
+  const slots = dripSlots(GORGE_MOUTH_ARCHES, (x, z) => area.ground.y(x, z));
+  const cat = new THREE.Vector3(0, 0, 0);
+  const walk = (ctx = {}) => area.life({ scene: new THREE.Scene(), sun: new THREE.DirectionalLight(0xffffff, 3), fill: new THREE.HemisphereLight(0xffffff, 0x5f5d52, 1), ground: area.ground, ...ctx });
+
+  it('is one pooled non-casting Points, 12 beads at most, no light and no collider added', () => {
+    expect(drips.isPoints).toBe(true);
+    expect(scene.getObjectsByProperty('name', 'gorge:mouthDrips').length).toBe(1);
+    expect(drips.userData.noCast).toBe(true);
+    expect(drips.geometry.getAttribute('position').count).toBe(slots.length);
+    expect(slots.length).toBeLessThanOrEqual(DRIPS.max);
+    expect(slots.length).toBeGreaterThanOrEqual(Math.min(DRIPS.max, 2 * GORGE_MOUTH_ARCHES.length));
+    expect(drips.getObjectByProperty('isLight', true)).toBeUndefined();
+  });
+
+  it('places the same beads every time, inside each mouth, clear of every collider', () => {
+    expect(dripSlots(GORGE_MOUTH_ARCHES, (x, z) => area.ground.y(x, z))).toEqual(slots);
+    for (const s of slots) {
+      const a = GORGE_MOUTH_ARCHES.find((q) => Math.hypot(s.x - q.x, s.z - q.z) <= q.half + 0.5);
+      expect(a).toBeDefined();
+      expect(Math.abs((s.x - a.x) * -a.nz + (s.z - a.z) * a.nx)).toBeLessThanOrEqual(a.half);
+      expect(s.y1).toBeGreaterThan(s.y0);
+      for (const c of area.colliders) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+
+  it('keeps LOW at half or less and LITE/bare at none', () => {
+    const at = (q) => dripSlots(GORGE_MOUTH_ARCHES, () => 0, dripCap(q)).length;
+    expect(at('low')).toBeLessThanOrEqual(DRIPS.max / 2);
+    expect(at('lite')).toBe(0);
+    expect(at('bare')).toBe(0);
+    expect(addMouthDrips(new THREE.Scene(), GORGE_MOUTH_ARCHES, area.ground, 'lite')).toBeNull();
+  });
+
+  it('holds one frame under reduced motion and moves otherwise', () => {
+    const still = walk({ reducedMotion: true }), snap = () => Array.from(drips.geometry.getAttribute('position').array);
+    still.update(0.016, 3, cat); const a = snap(); still.update(0.016, 9.7, cat);
+    expect(snap()).toEqual(a);
+    still.dispose();
+    const moving = walk(); moving.update(0.016, 3, cat); const b = snap(); moving.update(0.016, 4.1, cat);
+    expect(snap()).not.toEqual(b);
+    moving.dispose();
+  });
+
+  it('is hidden at night', () => {
+    const night = walk({ night: true }); night.update(0.016, 1, cat);
+    expect(drips.visible).toBe(false);
+    night.dispose();
   });
 });
 
