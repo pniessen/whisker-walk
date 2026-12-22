@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
-import * as P from './greatwallplan.js'; import { isBigSpot } from './greatwallplantspots.js';
+import * as P from './greatwallplan.js';
 
 const L = P.LOOK;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
@@ -188,11 +188,11 @@ export function pine(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {n
 
 /** The pines: the shoulder's own, then a backdrop of them climbing the hills past the south edge (on the hill's drawn height, so none float). */
 export function pines(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const p of [...P.PINES, ...P.FACE_PINES]) pine(kit, M, p.x, p.z, p.s, isBigSpot(p.x, p.z) ? ':big' : '');
+  for (const p of [...P.PINES, ...P.FACE_PINES]) pine(kit, M, p.x, p.z, p.s, ':big'); // all of them: the plants layer hides every old pine while it lives
   for (let gx = -58; gx <= 58; gx += 5.5) for (let gz = 27; gz <= 46; gz += 5) {
     const x = gx + (hash01(gx, gz, 1) - 0.5) * 4, z = gz + (hash01(gx, gz, 2) - 0.5) * 3;
     if (hash01(gx, gz, 3) > 0.8) continue;
-    pine(kit, M, x, z, 1 + hash01(gx, gz, 4) * 0.6);
+    pine(kit, M, x, z, 1 + hash01(gx, gz, 4) * 0.6, ':big');
   }
 }
 
