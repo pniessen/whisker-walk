@@ -6,6 +6,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/tinytownplan.js';
 import * as G from '../src/world/tinytownground.js';
+import * as LP from '../src/world/tinytownlifeplan.js';
+import * as Q from '../src/world/tinytownlifepose.js';
 import { MAX_PATH_GRADE } from '../src/ground.js';
 import { BASE_CLIMB_BUDGET } from '../src/climbing.js';
 
@@ -157,7 +159,9 @@ describe('Tinytown: the built place', () => {
     expect(area.pois).toHaveLength(P.TINYTOWN_POIS.length);
     expect(area.evening).toBe(true);
     expect(area.strayCap).toBe(0);
-    expect(area.life({}).update).toBeTypeOf('function');
+    const life = area.life({});
+    expect(life.update).toBeTypeOf('function');
+    life.dispose(); // (it adds its group to the scene: take it out again)
   });
   it('draws the felt, the paths and the stage\'s pieces in a handful of meshes under a triangle ceiling, and nothing alive', () => {
     const names = scene.children.map((c) => c.name);
@@ -187,5 +191,65 @@ describe('Tinytown: the built place', () => {
       expect(search('?tinytown=0')).toBeNull();
       expect(search('?hollow=1')).toBe('hollow');
     } finally { delete (/** @type {any} */ (globalThis)).location; }
+  });
+});
+
+// Slice 2 (the life): toys placed at the plan's spots, moved by one clock, still under reduced motion, answering the cat gently, existing sounds only.
+describe('Tinytown: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  const spot = (life, name) => life.group.getObjectByName('tinytown:' + name);
+  it('moves the mouse as a pure function of the clock, along its loop and off every collider', () => {
+    for (const T of [0, 2.5, 7, 19.3, 400]) {
+      const a = Q.mousePose(T, { x: 0, z: 0, yaw: 0, go: false }), b = Q.mousePose(T, { x: 9, z: 9, yaw: 9, go: true });
+      expect(a).toEqual(b);
+      expect(inside(a.x, a.z)).toBe(true);
+      expect(hit(a.x, a.z, 0.2)).toBeUndefined();
+    }
+    expect(Q.mousePose(0, { x: 0, z: 0, yaw: 0, go: false })).toMatchObject({ x: LP.MOUSE_SPOT.x, z: LP.MOUSE_SPOT.z });
+  });
+  it('dips the barriers on a beat that returns to up, and keeps the boat bob small', () => {
+    for (let T = 0; T < 200; T += 0.5) for (const i of [0, 1]) { const d = Q.barrierDip(i, T); expect(d >= 0 && d <= 1).toBe(true); }
+    expect(Q.barrierDip(0, 20)).toBe(0);
+    expect(Q.barrierDip(0, 3)).toBe(1);
+    expect(Math.abs(Q.boatBob(7).y)).toBeLessThan(0.1);
+  });
+  it('places Clack, the passengers, the mouse, the barriers and the boat at the plan, and the sounds are existing ones', () => {
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion: true });
+    const c = spot(life, 'clack');
+    expect([c.position.x, c.position.z]).toEqual([LP.CLACK_SPOT.x, LP.CLACK_SPOT.z]);
+    LP.TOY_PASSENGERS.forEach((p, i) => expect([spot(life, 'passenger' + i).position.x, spot(life, 'passenger' + i).position.z]).toEqual([p.x, p.z]));
+    expect(spot(life, 'mouse')).toBeTruthy();
+    expect(spot(life, 'boat').position.x).toBeGreaterThan(P.POND.minX);
+    expect(LP.BARRIER_SPOTS.map((_, i) => !!spot(life, 'barrier' + i))).toEqual([true, true]);
+    const src = readSource('src/audiosounds.js');
+    for (const [name] of Q.SOUND_OF) expect(src, name).toMatch(new RegExp('\\b' + name + '\\('));
+    expect(Q.SOUND_OF).toHaveLength(LP.SOUND_SPOTS.length);
+    life.dispose();
+  });
+  it('holds still under reduced motion and moves otherwise; turns toward a near cat; nothing is solid', () => {
+    const run = (reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion }); for (let i = 0; i < 60; i++) life.update(0.1, i * 0.1, at(-22, 3)); const out = { m: life.state().mouse, c: spot(life, 'clack').rotation.y, p: spot(life, 'passenger1').rotation.z }; life.dispose(); return out; };
+    const still = run(true), moving = run(false);
+    expect(still.m).toEqual({ x: LP.MOUSE_SPOT.x, z: LP.MOUSE_SPOT.z, yaw: still.m.yaw });
+    expect(still.p).toBe(0);
+    expect(moving.p).not.toBe(0);
+    expect(still.c).not.toBeCloseTo(Math.PI / 2, 2); // Clack turned to look at the near cat
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.tinytownColliders().length);
+  });
+  it('rings each station bell once a beat while the cat is near, and is silent far away', () => {
+    const rung = [], audio = { rideBell: (v) => rung.push(['bell', v]), creak: (v) => rung.push(['creak', v]) };
+    const life = build(new THREE.Scene()).life({ audio });
+    life.update(0.05, 0, at(-24, 4.5));
+    expect(rung.length).toBeGreaterThan(0);
+    rung.length = 0;
+    life.update(0.05, 0, at(-14, 18)); life.update(0.05, 0, at(-30, 20));
+    expect(rung).toEqual([]);
+    expect(() => { life.dispose(); life.dispose(); life.update(0.1, 0, undefined); }).not.toThrow();
+  });
+  it('keeps the life plain: no clock, no Math.random, no THREE in the pose file; lazy; no words drawn', () => {
+    for (const f of ['src/world/tinytownlifepose.js', 'src/world/tinytownlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/tinytownlifepose.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/tinytown.js')).not.toMatch(/import[^\n]*tinytownlife/);
+    expect(readSource('src/world/tinytownstageb.js')).toMatch(/tinytownlife\.js/);
+    expect(readSource('src/world/tinytownlife.js')).not.toMatch(/fillText|CanvasTexture/);
   });
 });
