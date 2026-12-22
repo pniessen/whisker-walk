@@ -612,3 +612,119 @@ describe('the undergrowth drifts', () => {
     expect(readSource('src/world/seasideundergrowth.js')).not.toMatch(/Math\.random/);
   });
 });
+
+// Wind and motion (src/world/seasidewind.js): the breeze moves what already stands there; one new mesh of blown blades.
+const WIND = await import('../src/world/seasidewind.js');
+describe('wind and motion (seasidewind.js)', () => {
+  const { bladePlan, windGeometry, windLevel, windAt, addSeasideWind, sailWeight, canopyWeight, WIND: W } = WIND;
+  const builtScene = () => { const s = new THREE.Scene(); const area = build(s); return { s, area }; };
+  const boatsOf = (s) => { const out = []; s.traverse((o) => { if (o.userData.boat) out.push(o); }); return out; };
+  const hullPos = (boat) => Array.from(boat.children[0].geometry.attributes.position.array);
+
+  it('the plan is the same every time, inside the beach, and clear of paths, people, stands and colliders', () => {
+    const { area } = builtScene();
+    const a = bladePlan(area.colliders), b = bladePlan(area.colliders);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThanOrEqual(6);
+    const spots = planMod.seasideSpots();
+    for (const bl of a) for (let k = 0; k <= 12; k++) {
+      const x = bl.x - (k / 12) * bl.dist, z = bl.z + (k / 12) * bl.drift;
+      expect(x).toBeGreaterThan(2); expect(x).toBeLessThan(18); // sand, never the boardwalk (x 18 to 22)
+      expect(z).toBeGreaterThan(-34); expect(z).toBeLessThan(48);
+      for (const c of area.colliders) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+      for (const sp of spots) expect(Math.hypot(x - sp.x, z - sp.z)).toBeGreaterThan(sp.r);
+    }
+  });
+
+  it('is one small mesh: at most 500 triangles, one draw call; LOW at most half, LITE none', () => {
+    const hi = windGeometry('high'), lo = windGeometry('low'), li = windGeometry('lite');
+    expect(hi.triangles).toBeGreaterThan(0);
+    expect(hi.triangles).toBeLessThanOrEqual(W.maxTriangles);
+    expect(lo.triangles).toBeLessThanOrEqual(Math.ceil(hi.triangles / 2));
+    expect(lo.triangles).toBeGreaterThan(0);
+    expect(li.triangles).toBe(0);
+    expect(windLevel({ rung: 7 })).toBe('lite'); expect(windLevel({ name: 'low' })).toBe('low'); expect(windLevel(undefined)).toBe('high');
+    const { s } = builtScene();
+    const before = s.children.length;
+    const w = addSeasideWind({ scene: s, tier: { rung: 0 } });
+    expect(s.children.length).toBe(before + 1);
+    expect(w.stats).toEqual({ triangles: hi.triangles, drawCalls: 1 });
+    w.dispose(); expect(s.children.length).toBe(before);
+    const none = addSeasideWind({ scene: s, tier: { bare: true } });
+    expect(none.stats.drawCalls).toBe(0); expect(s.children.length).toBe(before);
+  });
+
+  it('a blade is 12 to 15 cm long and lies on the sand', () => {
+    const p = windGeometry('high').geometry.attributes.position;
+    let lo = 1e9, hi = -1e9, top = 0;
+    for (let i = 0; i < p.count; i++) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); top = Math.max(top, p.getY(i)); }
+    expect((hi - lo) * 100).toBeGreaterThanOrEqual(12); expect((hi - lo) * 100).toBeLessThanOrEqual(15);
+    expect(top).toBeLessThan(0.03);
+  });
+
+  it('reduced motion adds and patches nothing: every boat, canopy and clump is as drawn, and nothing hangs in the air', () => {
+    const { s } = builtScene();
+    const hulls = boatsOf(s).map(hullPos), mats = []; s.traverse((o) => { if (o.isMesh) mats.push(o.material); });
+    const w = addSeasideWind({ scene: s, reducedMotion: true, tier: { rung: 0 } });
+    for (let i = 0; i < 50; i++) w.update(0.1);
+    expect(w.mesh).toBeNull();
+    boatsOf(s).forEach((b, i) => { expect(hullPos(b)).toEqual(hulls[i]); expect(b.rotation.x).toBe(0); expect(b.rotation.z).toBe(0); expect(b.position.y).toBe(0); });
+    const after = []; s.traverse((o) => { if (o.isMesh) after.push(o.material); });
+    expect(after).toEqual(mats);
+  });
+
+  it('the boats rock a hand\'s breadth and the hull stays closed over the water; no boat leaves its place', () => {
+    const { s } = builtScene();
+    const spots = boatsOf(s).map((b) => [b.position.x, b.position.z]);
+    const w = addSeasideWind({ scene: s, tier: { rung: 0 } });
+    let maxRoll = 0, minY = 9, maxY = -9;
+    for (let i = 0; i < 400; i++) {
+      w.update(0.1);
+      for (const b of boatsOf(s)) { maxRoll = Math.max(maxRoll, Math.abs(b.rotation.z), Math.abs(b.rotation.x)); minY = Math.min(minY, b.position.y); maxY = Math.max(maxY, b.position.y); }
+    }
+    expect(maxRoll).toBeGreaterThan(0.01); expect(maxRoll).toBeLessThan(0.06);
+    expect(minY).toBeGreaterThan(-0.06);
+    // the keel's highest corner (half the beam times the roll, half the length times the pitch) stays under the sea's top (y 0.05)
+    expect(maxY + 1 * 0.05 + 2.25 * 0.03).toBeLessThan(0.15);
+    expect(maxY).toBeLessThan(0.02);
+    boatsOf(s).forEach((b, i) => { expect([b.position.x, b.position.z]).toEqual(spots[i]); });
+    w.dispose();
+    for (const b of boatsOf(s)) expect(b.position.y).toBe(0);
+  });
+
+  it('a sail is weighted on its free side only: the mast line (the luff and the masthead) never moves, the hull never moves', () => {
+    expect(sailWeight(0.07, 0.9, -0.7)).toBe(0); expect(sailWeight(0.07, 3.4, -0.7)).toBe(0);
+    expect(sailWeight(0.07, 0.9, 0.9)).toBeCloseTo(1, 5);
+    expect(sailWeight(1, 0.5, 0)).toBe(0); expect(sailWeight(0.55, 1.2, 1.6)).toBe(0); // hull and wheelhouse
+    const { s } = builtScene(); addSeasideWind({ scene: s, tier: { rung: 0 } });
+    for (const b of boatsOf(s)) {
+      const w = b.children[0].geometry.attributes.aWind, p = b.children[0].geometry.attributes.position;
+      expect(w).toBeTruthy();
+      for (let i = 0; i < w.count; i++) if (w.getX(i) > 0) { expect(Math.abs(p.getX(i) - 0.07)).toBeLessThan(1e-3); expect(p.getY(i)).toBeGreaterThan(0.85); }
+    }
+  });
+
+  it('a canopy moves at its skirt and holds at its apex and its pole', () => {
+    const c = WIND.CANOPIES[1];
+    expect(canopyWeight(c.x, 2.28, c.z)).toBe(0); // the apex
+    expect(canopyWeight(c.x, 1.0, c.z)).toBe(0); // the pole below
+    expect(canopyWeight(c.x + c.reach, 2.07 - 0.21, c.z)).toBeGreaterThan(0.9); // the rim
+    expect(canopyWeight(0, 2, 0)).toBe(0); // anywhere else
+  });
+
+  it('the gust is gentle and always positive', () => {
+    for (let t = 0; t < 600; t += 0.7) { expect(windAt(t)).toBeGreaterThanOrEqual(0.2); expect(windAt(t)).toBeLessThanOrEqual(1); }
+  });
+
+  it('marram and sea holly are patched (holly stiffer), the same walk twice moves the same, and dispose puts every material back', () => {
+    const run = () => { const { s } = builtScene(); const w = addSeasideWind({ scene: s, tier: { rung: 0 } }); for (let i = 0; i < 30; i++) w.update(0.1); return boatsOf(s).map((b) => [b.rotation.x, b.rotation.z, b.position.y]); };
+    expect(run()).toEqual(run());
+    const { s } = builtScene(); let n = 0; const before = [];
+    s.traverse((o) => { if (o.isMesh && o.userData.beachPlant) before.push(o.material); });
+    const w = addSeasideWind({ scene: s, tier: { rung: 0 } });
+    s.traverse((o) => { if (o.isMesh && o.userData.beachPlant) { n++; expect(before).not.toContain(o.material); expect(o.material.defines.WIND_STIFF).toBe(o.userData.beachPlant === 'holly' ? '0.45' : '1.00'); } });
+    expect(n).toBeGreaterThanOrEqual(6);
+    w.dispose();
+    s.traverse((o) => { if (o.isMesh && o.userData.beachPlant) expect(before).toContain(o.material); });
+  });
+});

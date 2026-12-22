@@ -15,7 +15,7 @@ describe('seaside life', () => {
     const area = build(scene);
     const before = scene.children.length;
     const life = area.life({ scene, reducedMotion: false, tier: { rung: 0 }, people: createPeopleKit, lodNear: () => 12 });
-    expect(scene.children.length).toBe(before + 2);
+    expect(scene.children.length).toBe(before + 3); // the folk, the gulls, and the blown blades of the wind pass (seasidewind.js)
     expect(scene.getObjectByName('seasideFolk')).toBeTruthy();
     expect(scene.getObjectByName('seasideGulls')).toBeTruthy();
     for (let i = 0; i < 20; i++) life.update(0.016, i * 0.016, { x: 12, z: 0 }, null, {});
