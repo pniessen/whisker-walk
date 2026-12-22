@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Red Rock Desert slice 2: the life, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Red Rock Desert slice 2 (the life): the built place with its animals, drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Each picture runs the life's clock a few seconds with the cat standing at the spot. Driven by tools/verify/redrockdesert-life-shot.mjs: window.__shot(name), window.__stats(). No post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRedrockdesertStages } from '/src/world/redrockdesertstages.js';
+  import { build } from '/src/world/redrockdesert.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { LOOK } from '/src/world/redrockdesertplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRedrockdesertStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ scene, reducedMotion: false });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const day = { top: LOOK.top, horizon: LOOK.horizon };
+  const look = applyDusk({ scene, sun, fill, areaData: { ...area, skyDusk: day } });
+  scene.fog.near = 70; scene.fog.far = 240;
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, W = 90;
+  // [cat x, cat z, view yaw degrees, seconds of life clock to run first]
+  const SPOTS = {
+    mosey: [16.5, 31, -35, 6], 'mosey-close': [24.5, 29.5, 60, 6], skitter: [0, 35, N, 12], 'skitter-road': [2, 27, N - 10, 25],
+    jackrabbit: [-14, 35, 39, 8], 'jackrabbit-flats': [-8, 36, 25, 20], 'raven-flats': [-4.5, 34, 30, 3], lizard: [30.5, -59, -28, 3], wren: [-17, -60, -27, 3], 'raven-windows': [4, -99, N, 3],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, secs] = SPOTS[name];
+    cat.visible = true;
+    camera.fov = 70; camera.updateProjectionMatrix();
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    for (let i = 0; i < secs * 10; i++) life.update(0.1, i * 0.1, { x, z });
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, life: life.state().animals });
+  window.__ready = true;
+</script>
