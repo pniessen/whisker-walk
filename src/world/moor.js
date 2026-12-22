@@ -12,9 +12,9 @@ import { addCamp } from './camp.js';
 import { tintGround } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones,
+  addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones, fitsMoor, MOOR_RULES, sheepPathLines,
 } from './moordress.js';
-import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js';
+import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js'; import { paintMoorGround, dressMoorGround } from './moorground.js';
 import { growOn } from '../grow.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -730,6 +730,9 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // MOR-2: what stands on the ground wears its shade (heather, gorse, rocks, tors, dressing), so nothing glows inside a shadow
   for (const o of [...shaded, dress.dressing]) shadeProps(o, groundMesh);
 
+  const groundRule = { ...MOOR_RULES.grass, water: 0.5, path: 1.8, trail: 1.3, clear: 1.6, spawn: 6 };
+  const groundWorld = { waters: MOOR_WATERS, lake: LAKE, paths: MOOR_PATHS, trails: [...MOOR_TRAIL, ...MOOR_GORGE_TRAIL], trailW: TRAIL_W, sheep: sheepPathLines(), rocks: [...TORS, HIGH_TOR], spawn: SPAWN, fits: (/** @type {number} */ x, /** @type {number} */ z) => fitsMoor(x, z, groundRule), boulders: moorBoulders(), heather: moorHeather(), solid: colliders };
+  const groundDress = dressMoorGround(scene, groundWorld, water.quality); // the tufts, stones and pebbles come before the strip, so the core's objects keep their order (moorground.js)
   // --- the north strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
@@ -745,13 +748,14 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     for (const t of scatterTrees) streamTree(t);
     const reeds = /** @type {(typeof beds)[number]} */ (beds.find(([name]) => name === 'reeds'))[1];
     streamSmall(reeds, reedSpots, { layer: 'fine' });
-    streamSmall(dress.dressing, moorDressItems());
+    streamSmall(dress.dressing, moorDressItems()); streamSmall(groundDress.object, groundDress.items); // (the ground's tufts and stones too, moorground.js)
     strip = north.addNorthStrip(scene, { groundMesh, water, waters, waterColor: WATER_COLOR });
     waterFx.push(strip.waterFx);
     for (const c of north.northColliders()) addC(c.x, c.z, c.r);
     perches.push(...north.northTreePerches(), ...north.NORTH_PERCHES);
   }
 
+  paintMoorGround(groundMesh, scene, groundWorld, water.quality, !!G); shadeProps(groundMesh, groundMesh); // the painted floor (moorground.js) for the tier the walk builds at; the cloud shade is patched onto it again
   return {
     name: 'The Moor',
     colliders,
