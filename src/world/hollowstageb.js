@@ -5,7 +5,7 @@ import { ST } from './hollowstages.js';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; import * as FV from './hollowfirstview.js'; // the rock-and-bark, landmark and first-view beauty passes
+import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; import * as FV from './hollowfirstview.js'; import * as HG from './hollowground.js'; // the rock-and-bark, landmark, first-view and ground beauty passes
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
@@ -83,6 +83,7 @@ function drawLeafLitter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof HG.paintHollowGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
@@ -93,8 +94,8 @@ ST.b = Object.freeze({
     drawBurrow(kit, M);
     drawLeafPiles(kit, M);
     drawLeafLitter(kit, M);
-    for (const m of kit.meshes()) scene.add(m); RB.draw(scene); LM.draw(scene); FV.draw(scene);
+    for (const m of kit.meshes()) scene.add(m); RB.draw(scene); LM.draw(scene); FV.draw(scene); { const p = HG.paintHollowGround(scene); if (p) painted.set(scene, p); }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); FV.thin(ctx.scene, ctx.tier); return createHollowLife(ctx); },
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); FV.thin(ctx.scene, ctx.tier); return HG.withGround(createHollowLife(ctx), ctx, painted.get(ctx.scene) ?? null); },
 });
