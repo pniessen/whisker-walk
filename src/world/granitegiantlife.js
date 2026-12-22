@@ -2,7 +2,7 @@
 // with the place (granitestageb.js). Seeded, no light, no collider. HIGH: one draw call, the kit's six crowns. LOW: the kit draws about half; the giants it leaves out, and all six on LITE, keep the old
 // three-cone crown (one more draw call), so no trunk stands bare on any setting.
 import * as THREE from 'three';
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js'; // the tree module itself, not the kit's door (which pulls every plant)
 import { hollowMaterials } from './hollowkit.js';
 import { giantPlacements, giantsWithoutKitCrown, oldCrownGeometry, KIT_SEED } from './granitegiants.js';
 

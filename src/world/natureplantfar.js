@@ -1,6 +1,6 @@
 // NATURE KIT, PLANTS: THE CHEAP SHAPES. The far tree (about 40 triangles: what LITE draws for a tree kept with `keep: 'all'`) and the shadow stand-ins (one simple low shape per kind that casts for a
 // whole group, `shadow: true`). Every far tree stands on a trunk that reaches the ground (a 3-sided post from below the ground into the crown), so nothing floats and nothing is a bare stick.
-// Pure: the mesher only (natureplantgeo.js), no clock, no random number. Called by natureplantwoody.js and natureplantvine.js.
+// Pure: the mesher only (natureplantgeo.js), no clock, no random number. Called by natureplantwoody.js, natureplantshrub.js and natureplantvine.js.
 import { createMesher, rgb } from './natureplantgeo.js';
 
 /** @typedef {import('./natureplantgeo.js').V3} V3 */

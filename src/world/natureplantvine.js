@@ -5,7 +5,7 @@
 import { createMesher, rgb, lerp3, stream, clamp, unit, cross, madd, along } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
 import { shadowShape } from './natureplantfar.js';
-import { softLeaf } from './natureplantwoody.js';
+import { softLeaf } from './natureplantshrub.js';
 
 /** @typedef {import('./natureplantbase.js').PlantOptions} PlantOptions */
 /** @typedef {import('./natureplantgeo.js').V3} V3 */

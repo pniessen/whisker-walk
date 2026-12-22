@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as P from './dunesplan.js';
-import { makeShrub, tierName } from './natureplant.js';
+import { makeShrub } from './natureplantshrub.js'; // the shrub module itself, not the kit's door (which pulls every plant)
+import { tierName } from './natureplantbase.js';
 
 const TAMARISK = Object.freeze([0x6d8f60, 0x7d9c6c, 0x5c7f52]);
 const OLEANDER = Object.freeze([0x4f7d48, 0x5f8e50, 0x44703f]);

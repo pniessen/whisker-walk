@@ -121,7 +121,7 @@ describe('nature kit: plants, together', () => {
   it('uses the lawn\'s wind direction, no Math.random and no clock of its own', () => {
     const base = readSource('src/world/natureplantbase.js');
     expect(base).toMatch(/WIND_DIR/);
-    for (const f of ['natureplant', 'natureplantbase', 'natureplantgeo', 'natureplantflora', 'natureplantwoody', 'natureplantheads', 'natureplantmeadow', 'natureplantvine', 'natureplantfar']) {
+    for (const f of ['natureplant', 'natureplantbase', 'natureplantgeo', 'natureplantflora', 'natureplantwoody', 'natureplantshrub', 'natureplantheads', 'natureplantmeadow', 'natureplantvine', 'natureplantfar']) {
       const src = readSource(`src/world/${f}.js`);
       expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now/);
       expect(src.split('\n').length, f).toBeLessThan(500);
@@ -292,7 +292,7 @@ describe('nature kit: round 3', () => {
     r.dispose();
   });
   it('makes the shrub a loose dome of 5 to 9 leafy sprays from ONE foot, every leaf on a stem, lit on top and dark beneath, no more triangles than before on any setting, one draw', async () => {
-    const { shrubPlan } = await import('../src/world/natureplantwoody.js');
+    const { shrubPlan } = await import('../src/world/natureplantshrub.js');
     for (const tier of /** @type {const} */ (['high', 'low'])) {
       for (const seed of [1, 8, 11]) {
         const plan = shrubPlan({ placements: one, seed, tier }), lines = plan.stems.map((s) => s.pts);
@@ -345,13 +345,13 @@ describe('nature kit: round 3', () => {
     expect(w1).toBeGreaterThan(w0 * 1.4); expect(h1).toBeGreaterThan(h0 * 1.3); expect(h1).toBeLessThanOrEqual(4);
   });
   it('gives the shrub soft leaves: each a blunt rounded oval (a wide tip), not a thorn', async () => {
-    const { softLeaf } = await import('../src/world/natureplantwoody.js');
+    const { softLeaf } = await import('../src/world/natureplantshrub.js');
     for (const [s, l] of [[0.075, 0.17], [0.105, 0.17], [0.075, 0.24], [0.105, 0.24]]) {
       const [, lc, tip, rc] = softLeaf([0, 0, 0], [0, 1, 0], [1, 0, 0], s, l);
       const a = [lc[0] - tip[0], lc[1] - tip[1]], b = [rc[0] - tip[0], rc[1] - tip[1]];
       const angle = Math.acos((a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]))) * 180 / Math.PI;
       expect(angle).toBeGreaterThan(90);
     }
-    expect(readSource('src/world/natureplantwoody.js')).toMatch(/softLeaf\(p,/);
+    expect(readSource('src/world/natureplantshrub.js')).toMatch(/softLeaf\(p,/);
   });
 });
