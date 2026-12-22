@@ -109,7 +109,7 @@ export function start(host) {
   let lastAct = /** @type {ReturnType<typeof act>} */ (null);
 
   /** What each thing looks like this frame: lamps come up and (in the echo) blink in turn; the stars come up; the Moon blinks. */
-  function draw(/** @type {Pt} */ p) {
+  function draw(/** @type {Pt & { y?: number }} */ p) {
     for (let i = 0; i < STONES; i++) {
       if (litAge[i] < 0) continue;
       let k = grow(litAge[i], reduced);

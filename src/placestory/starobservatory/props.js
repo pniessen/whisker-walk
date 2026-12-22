@@ -9,7 +9,8 @@ const LAMP = 0xffe9a8, WHITE = 0xe6ecff, INDIGO = 0x3a3f8f;
 
 /** The lamp glows: one warm round pool on each of the 24 stones (an additive flat disc, never a real light), all at scale 0 until its stone wakes. `set(i, k)` raises one to k (0 to 1), `all(k)` is every one. */
 export function lampGlows(/** @type {(x: number, z: number) => number} */ gy) {
-  const mesh = mark(new THREE.InstancedMesh(new THREE.CircleGeometry(0.95, 20).rotateX(-Math.PI / 2), basic(LAMP, 0.85), LAMP_STONES.length));
+  const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.95, 20).rotateX(-Math.PI / 2), basic(LAMP, 0.85), LAMP_STONES.length);
+  mark(mesh);
   mesh.name = 'starobservatory-story:lamps';
   mesh.frustumCulled = false;
   const m = new THREE.Object3D();
