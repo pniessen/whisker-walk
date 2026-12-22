@@ -18,6 +18,7 @@ const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 const { createTerracesMist, layerHeights } = await import('../src/world/terracesmist.js');
 
 const Q = await import('../src/world/terracesquinoa.js');
+const BPmod = await import('../src/world/terracesbigplants.js');
 const scene = new THREE.Scene();
 const area = build(scene);
 const ground = area.ground;
@@ -910,6 +911,60 @@ describe('Andean Terraces beauty pass: the quinoa rows on the high terrace', () 
     expect(s.children.filter((o) => o.name === 'terraces:quinoa').length).toBe(1);
     life.dispose();
     expect(s.children.filter((o) => o.name === 'terraces:quinoa' || o.name === 'terraces:mist').length).toBe(0);
+  });
+});
+
+describe('Andean Terraces beauty pass: the big plants (queñua and eucalyptus on the terrace walls)', () => {
+  const BP = /** @type {typeof import('../src/world/terracesbigplants.js')} */ (BPmod);
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const b = BP.createTerracesBigPlants({ scene: s, tier, reducedMotion });
+    return { s, b };
+  };
+  const tris = (/** @type {THREE.Scene} */ s) => { let n = 0; s.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) n += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); }); return n; };
+  const draws = (/** @type {THREE.Scene} */ s) => { let n = 0; s.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+  it('places them the same way every time, on a terrace wall (on a coping collider), off every path, flight, perch and the spots of the jobs', () => {
+    const a = BP.bigPlantPlan(), b = BP.bigPlantPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThanOrEqual(5);
+    expect(a.length).toBeLessThanOrEqual(8);
+    expect(new Set(a.map((p) => p.kind))).toEqual(new Set(['quenua', 'gum']));
+    const cope = P.copingColliders();
+    const keep = [...P.TERRACES_PERCHES, ...Object.values(P.ANCHORS), ...P.TERRACES_POIS];
+    for (const p of a) {
+      expect(cope.some((c) => c.x === p.x && c.z === p.z), `${p.x},${p.z} stands on the low wall`).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z) - p.y), 'on its terrace').toBeLessThan(0.05);
+      for (const f of P.STAIRS) if (p.z > Math.min(f.z0, f.z1) - 1.5 && p.z < Math.max(f.z0, f.z1) + 1.5) expect(Math.abs(p.x - f.x0), 'off the flights').toBeGreaterThan(f.w / 2 + 0.8);
+      for (const k of keep) expect(Math.hypot(p.x - k.x, p.z - k.z), 'off the spots').toBeGreaterThan(1.5);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z), 'off the pool').toBeGreaterThan(P.POOL.r + 1);
+    }
+  });
+  it('is two kit draws (one each) of at most 2,500 triangles, no light, no collider, nothing that casts', () => {
+    const { s, b } = make(null);
+    expect(s.children.length).toBe(2);
+    expect(draws(s)).toBe(2);
+    expect(tris(s)).toBeGreaterThan(1500);
+    expect(tris(s)).toBeLessThanOrEqual(BP.BIG.maxTriangles);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); expect(/** @type {any} */ (o).castShadow).toBeFalsy(); });
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    b.dispose();
+    expect(s.children.length).toBe(0);
+    b.dispose();
+  });
+  it('draws about half on LOW, nothing on LITE, and holds one still frame under reduced motion', () => {
+    const full = tris(make(null).s);
+    for (const tier of [{ name: 'low' }, { rung: 3 }]) { const t = tris(make(tier).s); expect(t, JSON.stringify(tier)).toBeGreaterThan(0); expect(t, JSON.stringify(tier)).toBeLessThanOrEqual(full / 2); }
+    for (const tier of [{ bare: true }, { rung: 5 }]) expect(tris(make(tier).s), JSON.stringify(tier)).toBe(0);
+    const frame = (/** @type {boolean} */ rm, /** @type {number} */ t) => { const { s, b } = make(null, rm); b.update(t, { x: 0, z: 26 }); let out = ''; s.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) out += `${m.instanceMatrix.array.join(',')}|${m.count}|`; }); return out; };
+    expect(frame(true, 1)).toBe(frame(true, 9));
+  });
+  it('joins the life and goes with it', () => {
+    const s = new THREE.Scene();
+    const life = /** @type {any} */ (build(s).life({ scene: s, reducedMotion: false, tier: null }));
+    life.update(1 / 30, 1, { x: 0, z: 26 });
+    expect(s.children.filter((o) => o.name === 'terraces:bigplants').length).toBe(2);
+    life.dispose();
+    expect(s.children.filter((o) => o.name === 'terraces:bigplants').length).toBe(0);
   });
 });
 
