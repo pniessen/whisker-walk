@@ -743,6 +743,45 @@ describe('Harvest Hollow: rock and bark (beauty pass)', async () => {
   });
 });
 
+// Beauty pass "light and colour" (src/world/hollowlight.js): the sun painted into the vertex colours the place already has (no triangles) and one soft mesh of ground shade and sun patches. No collider, no light, no motion.
+describe('Harvest Hollow: light and colour (beauty pass)', async () => {
+  const LCM = await import('../src/world/hollowlight.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name === LCM.LC.name);
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  it('adds one mesh of at most 500 triangles, not casting, with no collider', () => {
+    const s = new THREE.Scene(), a = build(s), ms = meshes(s);
+    expect(ms).toHaveLength(1);
+    expect(trisOf(ms[0])).toBeLessThanOrEqual(500);
+    expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
+    expect(a.colliders).toEqual(P.hollowColliders());
+  });
+  it('shades trees that stand inside the place, the same every time, and leaves the paths clear of ovals', () => {
+    expect(JSON.stringify(LCM.treeShades())).toBe(JSON.stringify(LCM.treeShades()));
+    expect(LCM.treeShades().length).toBeLessThanOrEqual(LCM.LC.trees);
+    for (const t of LCM.treeShades()) expect(inside(t.x, t.z), 'tree inside').toBe(true);
+    expect(LCM.pathPatches).toBeUndefined();
+  });
+  it('is about half on LOW, nothing on LITE, and the same under reduced motion', () => {
+    const full = trisOf(meshes(build1(undefined))[0]);
+    expect(trisOf(meshes(build1({ name: 'low', rung: 3 }))[0])).toBeLessThan(full * 0.62);
+    expect(meshes(build1({ bare: true }))).toHaveLength(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(trisOf(meshes(s)[0])).toBe(full);
+  });
+  it('paints the crowns once, and a second pass changes nothing', () => {
+    const s = new THREE.Scene(); build(s);
+    const m = /** @type {THREE.Mesh} */ (s.children.find((c) => c.name === 'hollow:leaves'));
+    expect(m.userData.lcGraded).toBe(true);
+    const before = Array.from(m.geometry.attributes.color.array).join();
+    LCM.gradeAll(s);
+    expect(Array.from(m.geometry.attributes.color.array).join()).toBe(before);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowlight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
 // Beauty pass "landmark and walls" (src/world/hollowlandmark.js): the burrow's grass skin, plank door on the mound's slope, roots, toadstools and tufts; the oak's limbs, leaf fringe, brackets and rope swing; the scarecrow's patches. Two merged meshes (one with the grass map), no collider, no motion.
 describe('Harvest Hollow: landmark and walls (beauty pass)', async () => {
   const LMK = await import('../src/world/hollowlandmark.js');
