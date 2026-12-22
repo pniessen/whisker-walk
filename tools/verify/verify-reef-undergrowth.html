@@ -59,6 +59,7 @@
   window.__spots = Object.keys(shots);
   window.__shot = (name) => { shots[name]?.(); return name; };
   window.__stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+  await new Promise((r) => setTimeout(r, 4000)); // the plant kit is a lazy chunk: let it arrive before the first picture
   window.__ready = true;
 </script>
 </body>

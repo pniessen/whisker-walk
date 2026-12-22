@@ -7,8 +7,6 @@
 // thinning: not halved again here), LITE none; reduced motion holds the kit's still, mid-breeze frame. Two draw calls, about 2,300 triangles.
 // =============================================================================
 
-import { makeMeadow } from './natureplantmeadow.js';
-import { makeReeds } from './natureplantflora.js';
 import * as P from './reefplan.js';
 
 export const UG = Object.freeze({
@@ -50,20 +48,28 @@ export function meadowOptions(tier) {
 export const weedSpots = () => UG.drifts.flatMap((d) => d.weed.map(([x, z]) => ({ x, z })));
 
 /**
- * createReefUndergrowth({ scene, tier, reducedMotion }) -> { objects, update(t, cat), dispose(), stats }.
+ * createReefUndergrowth({ scene, tier, reducedMotion }) -> { objects, update(t, cat), dispose(), stats, ready }. The plant kit is loaded on its own (a lazy chunk the stage does not carry): the plants
+ * appear when it is in (`ready` resolves then); until then update and dispose do nothing.
  * @param {{ scene: import('three').Object3D, tier?: string | null, reducedMotion?: boolean }} o
  */
 export function createReefUndergrowth({ scene, tier = 'high', reducedMotion = false }) {
   const rung = tier === 'low' || tier === 'lite' ? tier : 'high';
-  if (rung === 'lite') return { objects: [], update() {}, dispose() {}, stats: { tris: 0, calls: 0 } };
-  const meadow = makeMeadow({ ...meadowOptions(rung), reducedMotion });
-  const weed = makeReeds({ head: 'none', blade: UG.weed, placements: weedSpots().map((s) => ({ x: s.x, z: s.z, y: P.reefY(s.x, s.z) - 0.02 })), seed: UG.seed, tier: rung, reducedMotion });
-  const parts = [meadow, weed];
-  for (const k of parts) { k.object.name = 'reef:undergrowth'; scene.add(k.object); }
+  const stats = { tris: 0, calls: 0 };
+  /** @type {{ object: import('three').Object3D, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void, stats: { count: number, trianglesEach: number, draws: number } }[]} */ const parts = [];
+  /** @type {import('three').Object3D[]} */ const objects = [];
+  let gone = false;
+  const ready = rung === 'lite' ? Promise.resolve() : Promise.all([import('./natureplantmeadow.js'), import('./natureplantflora.js')]).then(([{ makeMeadow }, { makeReeds }]) => {
+    const meadow = makeMeadow({ ...meadowOptions(rung), reducedMotion });
+    const weed = makeReeds({ head: 'none', blade: UG.weed, placements: weedSpots().map((s) => ({ x: s.x, z: s.z, y: P.reefY(s.x, s.z) - 0.02 })), seed: UG.seed, tier: rung, reducedMotion });
+    for (const k of [meadow, weed]) {
+      if (gone) { k.dispose(); continue; }
+      k.object.name = 'reef:undergrowth'; scene.add(k.object); parts.push(k); objects.push(k.object);
+      stats.tris += k.stats.count * k.stats.trianglesEach; stats.calls += k.stats.draws;
+    }
+  }).catch(() => {}); // (no kit, no undergrowth: the walk goes on)
   return {
-    objects: parts.map((k) => k.object),
+    objects, ready, stats,
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const k of parts) k.update(t, cat); },
-    dispose() { for (const k of parts) { scene.remove(k.object); k.dispose(); } },
-    stats: { tris: parts.reduce((n, k) => n + k.stats.count * k.stats.trianglesEach, 0), calls: parts.reduce((n, k) => n + k.stats.draws, 0) },
+    dispose() { gone = true; for (const k of parts) { scene.remove(k.object); k.dispose(); } parts.length = 0; },
   };
 }
