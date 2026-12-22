@@ -44,7 +44,7 @@ export const ROOT_R = 1.4; // a root top's footing: the walk's disc on it (slice
 export const RAILS = freeze({ sides: ['north', 'south'], exceptAtGaps: true, postEvery: 0.9, lanternAtGaps: true }); // rails on both sides except at the gaps; a gap's edge has a post and a lantern bracket so the break reads as a place to hop (the spec's section 3.1)
 
 // ---- the five spots (the spec's section 3.1): positions only; the life and the story are later slices ---------------------------------------------------------------------------------
-export const LANDING = freeze({ x: -52, z: 0, bench: freeze({ x: -54, z: 2 }), sign: freeze({ x: -50, z: 2 }) }); // A. the Landing: sand, the spawn, a bench, the sign
+export const LANDING = freeze({ x: -52, z: 0, bench: freeze({ x: -54, z: 2 }), sign: freeze({ x: -50, z: 3.4 }) }); // A. the Landing: sand, the spawn, a bench, the sign (the sign stands 1.4 m south of its point of interest at (-50, 2), so the point is not inside its post)
 export const LONG_WALK = freeze({ from: freeze({ x: -48, z: 0 }), to: freeze({ x: -20, z: 0 }) }); // B. the Long Walk: the straight first stretch, bright, easy
 export const HERON_BEND = freeze({ x: -16, z: 0, platform: freeze({ w: 8, d: 6 }), post: freeze({ x: -14, z: -2 }), bench: freeze({ x: -18, z: 2 }) }); // C. the Heron Bend: a wide platform with the heron's post and a bench for a sibling
 export const FORK = freeze({ x: 16, z: 0 }); // D. the Fork: the boardwalk splits — an upper loop of planks and a short low spur (open only at low tide)
@@ -147,7 +147,7 @@ export const MANGROVEBOARDWALK_POIS = freeze([
   [-52, 0], // the spawn: on the Landing's sand
   [-50, 2], // the Landing's sign: the arrival
   [-16, 0], // the Heron Bend: its platform
-  [-14, -2], // the heron's post: about 2 m from it (the spec's "come to about 2 m")
+  [-16, -2], // 2 m west of the heron's post at (-14, -2), where she stands to watch it (the spec's "come to about 2 m"; the post itself is solid, so the point is not on it)
   [16, 0], // the Fork: where the walk splits
   [48, -8], // the Stilt Hut: the story's end
   [-36, 0], // G1's west edge: the first broken span

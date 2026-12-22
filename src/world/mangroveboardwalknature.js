@@ -23,14 +23,14 @@ function drawGapRoots(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
 }
 
-/** A thicket: a short trunk, five prop roots arching out (all under 2.2 m, so she sees over them) and a leaf canopy well above her eye. */
+/** A thicket: a short trunk, five prop roots leaning in to it (all under 2.2 m, so she sees over them; the whole clump stands inside its collider) and a leaf canopy well above her eye. */
 function drawThickets(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.thickets().forEach((t, i) => {
     const r = 0.4 * t.s;
     kit.put('roots', M.paint, K.paint(cyl(r * 0.5, r, 2.1, t.x, 0.7, t.z, 6), t.colour, (i % 3) - 1));
     for (let a = 0; a < 5; a++) {
       const ang = a * 1.26 + i, ox = Math.cos(ang), oz = Math.sin(ang);
-      kit.put('roots', M.paint, K.paint(cyl(0.05 * t.s, 0.1 * t.s, 1.5 * t.s, t.x + ox * r * 1.4, 0.55 - 0.2, t.z + oz * r * 1.4, 4, { roll: -ox * 0.5, pitch: oz * 0.5 }), t.colour, 0.5));
+      kit.put('roots', M.paint, K.paint(cyl(0.05 * t.s, 0.1 * t.s, 1.5 * t.s, t.x + ox * r * 0.9, 0.55 - 0.2, t.z + oz * r * 0.9, 4, { roll: ox * 0.35, pitch: -oz * 0.35 }), t.colour, 0.5));
     }
     kit.put('leaves', M.paint, K.paint(K.blob(t.x, 3.1 * Math.min(1.2, t.s), t.z, 1.5 * t.s, 40 + i, { detail: 1 }), LEAF[i % 3], (i % 3) - 1));
   });
