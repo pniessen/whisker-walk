@@ -265,3 +265,50 @@ describe('the step\'s words stay up until the step is over (play-test 2026-12-22
     eng.dispose();
   });
 });
+
+describe('every open step marks its place (play-test 2026-12-22)', () => {
+  const ringsIn = (scene) => scene.getObjectByName('cue:rings');
+  it('with no one calling, the Call rings stand on the goal, and go when she is on it', () => {
+    noCanvas();
+    const { host, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    eng.update(0.1, { x: 0, z: 0 }, { key: 'a', goal: { x: 6, z: 0 } });
+    expect(ringsIn(scene).visible).toBe(true);
+    expect(ringsIn(scene).position.x).toBe(6);
+    host.cat.position = { x: 5.5, y: 0, z: 0 };
+    eng.update(0.1, { x: 5.5, z: 0 }, { key: 'a', goal: { x: 6, z: 0 } });
+    expect(ringsIn(scene).visible).toBe(false);
+    eng.dispose();
+  });
+  it('the Pillar still shows when she is stuck a few metres from the goal', () => {
+    noCanvas();
+    const { host, session, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 5, z: 0 } };
+    for (let t = 0; t < WAITS.story + 1; t += 0.5) eng.update(0.5, { x: 0, z: 0 }, c);
+    session.cueAsk?.();
+    const col = scene.getObjectByName('cue:pillar');
+    expect(col).toBeTruthy();
+    expect(col.visible).toBe(true);
+    eng.dispose();
+  });
+  it('a way-point leads first: the pin and the rings go to it, then on to the goal; the answer is at the goal', () => {
+    noCanvas();
+    const { host, session, scene, bursts } = fakeHost();
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 40, z: 0 }, via: { x: 10, z: 10 }, cueText: 'Cross the bridge to the gate.' };
+    eng.update(0.1, { x: 0, z: 0 }, c);
+    expect(session.cuePin).toMatchObject({ x: 10, z: 10 });
+    expect(ringsIn(scene).position.x).toBe(10);
+    eng.update(0.1, { x: 9, z: 9 }, c);
+    expect(session.cuePin).toMatchObject({ x: 40, z: 0 });
+    expect(ringsIn(scene).position.x).toBe(40);
+    eng.update(0.1, { x: 0, z: 0 }, c); // (a way-point passed stays passed)
+    expect(session.cuePin).toMatchObject({ x: 40, z: 0 });
+    eng.update(0.1, { x: 39, z: 0 }, { key: 'b', goal: { x: 0, z: 40 }, via: [{ x: 20, z: 0 }, { x: 0, z: 20 }] });
+    expect(bursts.length).toBe(2);
+    expect(bursts[0][0]).toMatchObject({ x: 40 });
+    expect(session.cuePin).toMatchObject({ x: 20, z: 0 });
+    eng.dispose();
+  });
+});
