@@ -4,6 +4,7 @@ import { addWind } from './pineswind.js';
 import { createPinesWater } from './pineswater.js';
 import { createIslandRock, rockDetail } from './islandrock.js';
 import { createIslandAnimals } from './islandanimals.js';
+import { createIslandNature } from './islandnature.js';
 
 // The Pines' area life: the stand fade's and the sun shafts' (Beauty PIN-1: LOW/LITE hide the shafts, reduced motion holds them), and, while a place job
 // runs (src/jobs/places/pines.js), the quiet the job asks for. Not a start-up file: the Pines' own download carries it.
@@ -19,7 +20,7 @@ const BACK_AFTER_DONE = 6;
 /** @param {{ scene: import('three').Scene, standFade: Parameters<typeof createStandFade>[1] | null | undefined, shafts: ReturnType<typeof import('./pinesshafts.js').addPinesShafts> | null | undefined, moments: { id: string }[], fits?: (x: number, z: number) => boolean, waters?: readonly unknown[], drifts?: ((ctx: LifeCtx) => Life) | null }} o */
 export function pinesLife({ scene, standFade, shafts, moments, fits, waters, drifts = null }, /** @type {import('./pineswind.js').LeafRules | undefined} */ leaf) {
   const base = (/** @type {LifeCtx} */ ctx) => {
-    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null, createIslandRock(scene, rockDetail(ctx?.tier)), createIslandAnimals(scene, { reducedMotion: ctx?.reducedMotion, tier: ctx?.tier })].filter(Boolean)));
+    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null, createIslandRock(scene, rockDetail(ctx?.tier)), createIslandAnimals(scene, { reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }), (standFade || shafts) && ctx?.nature !== false ? islandBank(scene, ctx) : null].filter(Boolean)));
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
@@ -27,6 +28,12 @@ export function pinesLife({ scene, standFade, shafts, moments, fits, waters, dri
     };
   };
   return (/** @type {LifeCtx} */ ctx) => addWind(jobHush(ctx, moments, base(ctx)), /** @type {Parameters<typeof addWind>[1]} */ (ctx), leaf); // + the wind in the crowns, the reeds and the ferns, and a few blown leaves (pineswind.js)
+}
+
+/** The island's damp bank, weed and lily pads (the nature kit), as one part of the life: it moves on the walk's clock. */
+function islandBank(/** @type {Parameters<typeof createIslandNature>[0]['scene']} */ scene, /** @type {LifeCtx} */ ctx) {
+  const isle = createIslandNature({ scene, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier });
+  return { update: (/** @type {unknown[]} */ ...a) => isle.update(/** @type {number} */ (a[1]) || 0, undefined), dispose: () => isle.dispose() };
 }
 
 function jobHush(/** @type {LifeCtx} */ ctx, /** @type {{ id: string }[]} */ moments, /** @type {Life | null} */ base) {

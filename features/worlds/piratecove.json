@@ -5,5 +5,5 @@
   "coop": false,
   "life": true,
   "staged": {"label":"piratecove stages","stageCeiling":65,"totalCeiling":150,"stages":[["piratecoveb","b",["src/world/piratecovestageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":8,"casters":3,"triangles":14800,"note":"slice 1 (layout): measured 7 meshes, 2 casters, 13,224 triangles (ceiling +12%)"}
+  "budget": {"meshes":8,"casters":3,"triangles":34300,"note":"slice 1 (layout): measured 7 meshes, 2 casters, 13,224 triangles (ceiling +12%) look pass (2026-12-22): cliffs, shore props, ship and gulls measured 30,608 triangles, meshes and casters unchanged; ceiling +12% = 34,300, under the 40,000 world budget"}
 }

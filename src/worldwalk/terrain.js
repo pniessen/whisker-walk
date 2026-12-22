@@ -24,6 +24,7 @@ import { railwayhaltOn } from '../railwayhaltflag.js';
 import { piratecoveOn } from '../piratecoveflag.js';
 import { parisOn } from '../parisflag.js';
 import { hillpathOn } from '../hillpathflag.js';
+import { seam } from './lsseam.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, Geyser Basin with ?kettle=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
@@ -207,6 +208,7 @@ const corner = (i, j) => {
 /** The ground's height at (x, z), on the land's triangles as drawn: the one function the land, the roads, the plazas, the scenery and the cat all use. */
 /** @param {number} x @param {number} z */
 export function groundH(x, z) {
+  if (seam.parts) return seam.parts.groundH(x, z); // (the landscape map's land, ?landscape=1)
   const gx = (x - X0) / STEP, gz = (z - Z0) / STEP;
   if (gx < 0 || gz < 0 || gx >= NX || gz >= NZ) return fieldH(x, z); // (off the grid: out at sea)
   const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
@@ -218,6 +220,7 @@ export function groundH(x, z) {
 /** The ground's slope (rise per unit) at (x, z), and its smooth normal (from the shaped land, not its triangles' facets). */
 /** @param {number} x @param {number} z */
 export function slopeAt(x, z) {
+  if (seam.parts) return seam.parts.slopeAt(x, z);
   const gx = (x - X0) / STEP, gz = (z - Z0) / STEP;
   let n;
   if (gx < 0 || gz < 0 || gx >= NX || gz >= NZ) n = fieldNormal(x, z, 1);
@@ -246,6 +249,7 @@ const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [((n >> 1
  */
 /** @param {number} x @param {number} z */
 export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: number[] }[]} */ ([]), at = /** @type {{ h: number, slope: number, hollow: number } | null} */ (null)) {
+  if (seam.parts) return seam.parts.landColor(x, z, tints, at);
   const h = at ? at.h : groundH(x, z), slope = at ? at.slope : slopeAt(x, z).slope, c = coastDist(x, z);
   let col = mix(mix(GRASS, GRASS2, noise(x / 7, z / 7, 3)), UPLAND, smooth(2.5, 6, h));
   for (const t of tints) { const d = Math.hypot(x - t.x, z - t.z); if (d < 13) col = mix(col, t.rgb, 0.4 * (1 - smooth(6, 13, d))); }
