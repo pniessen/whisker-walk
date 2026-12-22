@@ -7,12 +7,13 @@ import * as THREE from 'three';
 import { ST } from './venicestages.js';
 import * as P from './veniceplan.js';
 import { hash01 } from './hashmath.js';
-import { STONE, PALE, SHADE, GLASS, WOOD, BLACK, BRICK, LEAD, GOLD, RED, WHITE, GREEN, createKit, box, arch } from './venicekit.js';
+import { MORTAR, STONE, PALE, SHADE, GLASS, WOOD, BLACK, BRICK, LEAD, GOLD, RED, WHITE, GREEN, createKit, box, arch } from './venicekit.js';
 import { drawHouses, drawHouse, drawPalazzi, drawWashing } from './venicehouses.js';
 import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
+import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
@@ -51,7 +52,7 @@ function drawBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX: num
     return new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2).rotateY(-Math.PI / 2); // the run now lies along z
   };
   for (const s of [-1, 1]) {
-    kit.put('bridges', band(() => 0, top, 0.2), BRICK, at(0, 0, s * (wide / 2 - 0.1)), { yaw });
+    kit.put('bridges', band(() => 0, top, 0.2), MORTAR, at(0, 0, s * (wide / 2 - 0.1)), { yaw });
     kit.put('bridges', band(top, (u) => top(u) + 0.12, 0.3), PALE, at(0, 0, s * (wide / 2 - 0.1)), { yaw });
   }
   const span = Math.min(3.2, len * 0.32);
@@ -82,7 +83,7 @@ function drawHighBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX:
   const at = (/** @type {number} */ v) => (axis === 'z' ? [cross + v, 0, mid] : [mid, 0, cross - v]);
   kit.put('bridges', band(under, top, wide), STONE, at(0), { yaw });
   for (const s of [-1, 1]) {
-    kit.put('bridges', band(under, (u) => top(u) + 0.34, 0.16), BRICK, at(s * (wide / 2 + 0.02)), { yaw });
+    kit.put('bridges', band(under, (u) => top(u) + 0.34, 0.16), MORTAR, at(s * (wide / 2 + 0.02)), { yaw });
     kit.put('bridges', band((u) => top(u) + 0.34, (u) => top(u) + 0.46, 0.26), PALE, at(s * (wide / 2 + 0.02)), { yaw });
     kit.put('trim', new THREE.TorusGeometry(1, 0.045, 3, 14, Math.PI).scale(half, B.h - B.thick, 1), PALE, at(s * (wide / 2 + 0.11)), { yaw: yaw + Math.PI / 2 }); // the arch's ring
   }
@@ -137,7 +138,7 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
-  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx);
+  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
   return {
     ...gondola,
     pigeons,
@@ -148,6 +149,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
     dispose() {
       gondola.dispose();
       pigeons.dispose();
+      stone?.dispose();
     },
   };
 }
