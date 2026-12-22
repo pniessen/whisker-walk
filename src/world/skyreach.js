@@ -11,7 +11,7 @@ import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './skyreachplan.js';
 import { createGlideLive } from './skyglidelive.js';
-import { createSkyreachLife } from './skyreachlife.js';
+import { createSkyreachLife } from './skyreachlife.js'; import { addSkyreachTrees } from './skyreachtrees.js';
 import { archGeometry, cushionPuffs } from './skyreachparts.js';
 
 const SKY = { top: 0x7fb4e8, horizon: 0xf6ead0 }; // a bright morning, warm at the horizon
@@ -113,6 +113,6 @@ export function build(scene) {
     strays: false, // two small islands over open air: no strays, wanderer or ghost (they would stand on the cloud sea and take the pad's button)
     skyDusk: SKY_DUSK,
     // the glide from either pad (skyglidelive.js) inside the place's life (skyreachlife.js): Wisp, the sky-flowers, the bell, the rainbow
-    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => createSkyreachLife(ctx, createGlideLive),
+    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => addSkyreachTrees(ctx, createSkyreachLife(ctx, createGlideLive)),
   };
 }
