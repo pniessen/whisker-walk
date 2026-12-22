@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { loadSlope } from '../src/cat/planted.js';
 import { makeCat, walkSlope, planeGround, DT } from './helpers/slopewalk.js';
 import { animateCat } from '../src/cat/animator.js';
 
@@ -6,6 +7,7 @@ import { animateCat } from '../src/cat/animator.js';
 // and on the flat she is posed exactly as before. The cat is driven through the real pose code in the game's order (test/helpers/slopewalk.js).
 const DEG = Math.PI / 180;
 const CM = 0.01;
+beforeAll(() => loadSlope()); // slope.js is a lazy stage: the game loads it the first frame it meets a hill
 
 /** the worst a planted paw is off the ground (m), after the first second @param {ReturnType<typeof walkSlope>} w */
 function worstGap(w) {
