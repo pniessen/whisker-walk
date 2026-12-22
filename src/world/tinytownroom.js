@@ -44,8 +44,9 @@ function hang(/** @type {THREE.BufferGeometry} */ g, /** @type {keyof typeof WAL
 function roomPieces() {
   const out = /** @type {THREE.BufferGeometry[]} */ ([]);
   const H = ROOM.top - ROOM.floorY, dado = 5;
+  // each wall stops half a unit short of its corners, so walls and floor share no points and stay separate pieces (not one box round the table)
   for (const [k, len] of /** @type {[keyof typeof WALLS, number][]} */ ([['n', ROOM.x * 2], ['s', ROOM.x * 2], ['e', ROOM.z * 2], ['w', ROOM.z * 2]])) {
-    out.push(hang(panel(len, H, WALL_LOW, WALL, (_x, y) => (y / H + 0.5) * 2.2), k, 0, ROOM.floorY + H / 2));
+    out.push(hang(panel(len - 1, H, WALL_LOW, WALL, (_x, y) => (y / H + 0.5) * 2.2), k, 0, ROOM.floorY + H / 2));
     out.push(hang(panel(len, dado, DADO_LOW, DADO), k, 0, ROOM.floorY + dado / 2, 0.3));
     out.push(hang(panel(len, 1.6, WHITE, WHITE), k, 0, ROOM.floorY + dado, 0.6)); // the dado rail
     out.push(hang(panel(len, 3, WHITE, 0xe8e0d0), k, 0, ROOM.floorY + 1.5, 0.6)); // the skirting
