@@ -90,7 +90,7 @@ export function createRedwoodfogLife(/** @type {{ scene: import('three').Scene, 
     jayNotice = jp.flying ? 0 : Q.notice(jp.x, jp.z, cat, Q.NOTICE.jay);
     jay.position.set(jp.x, jp.y + jp.hop, jp.z);
     jay.rotation.y = jayNotice > 0 && cat ? Q.turnToward(jp.yaw, Math.atan2(cat.x - jp.x, cat.z - jp.z), jayNotice) : jp.yaw; // it turns its head to her
-    const flap = jp.flying && !still ? Math.sin(T * 14) * 0.7 : 0.1 + jayNotice * 0.05; // wings open and beat in flight, folded at rest
+    const flap = jp.flying && !still ? Math.sin(T * 14) * 0.7 : 1.3; // wings open and beat in flight, folded down at rest
     wings[0].rotation.z = flap; wings[1].rotation.z = -flap;
     slugs.forEach((s, i) => {
       Q.slugPose(i, T, sp);
