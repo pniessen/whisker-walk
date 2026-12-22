@@ -134,12 +134,13 @@ function drawNear(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     kit.put('rock', M.paint, K.paint(K.place(new THREE.CircleGeometry(r * 0.5, 7), px, top, pz, { pitch: -Math.PI / 2, yaw: i }), i % 2 ? 0x4f9a98 : 0x5aa6a0, 0)); // its little pool
     kit.put('rock', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(r * 0.12, 0), px + r * 0.15, top, pz - r * 0.1, { sy: 0.5 }), i % 3 ? 0x6e8a3c : 0xe07a8a, 0)); // weed, or an anemone
   });
+  const g = 0.6; // gull-sized beside the cat, and under 0.4 m long, so it is not a solid prop she walks through (test/solidprops.test.js)
   for (const [x, z, yaw] of [[-7.2, -14.4, 0.6], [4.4, -12.9, 2.4]]) { // two gulls, standing about
-    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.2, 0), x, 0.3, z, { sx: 1.6, sy: 0.8, yaw }), 0xf4f3ee, 0)); // the body
-    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.18, 0), x - Math.cos(yaw) * 0.05, 0.37, z + Math.sin(yaw) * 0.05, { sx: 1.5, sy: 0.35, yaw }), 0x8a8e96, 0)); // the grey wings folded on its back
-    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.1, 0), x + Math.cos(yaw) * 0.28, 0.48, z - Math.sin(yaw) * 0.28), 0xf4f3ee, 0)); // the head
-    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.025, 0.12, 3), x + Math.cos(yaw) * 0.4, 0.47, z - Math.sin(yaw) * 0.4, { roll: -Math.PI / 2, yaw }), 0xe8b030, 0)); // the yellow bill
-    for (const s of [-1, 1]) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 3, 1, true), x + Math.sin(yaw) * s * 0.06, 0.1, z + Math.cos(yaw) * s * 0.06), 0xd8a050, 0)); // its legs
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.2 * g, 0), x, 0.3 * g, z, { sx: 1.6, sy: 0.8, yaw }), 0xf4f3ee, 0)); // the body
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.18 * g, 0), x - Math.cos(yaw) * 0.05 * g, 0.37 * g, z + Math.sin(yaw) * 0.05 * g, { sx: 1.5, sy: 0.35, yaw }), 0x8a8e96, 0)); // the grey wings folded on its back
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.1 * g, 0), x + Math.cos(yaw) * 0.28 * g, 0.48 * g, z - Math.sin(yaw) * 0.28 * g), 0xf4f3ee, 0)); // the head
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.025 * g, 0.12 * g, 3), x + Math.cos(yaw) * 0.4 * g, 0.47 * g, z - Math.sin(yaw) * 0.4 * g, { roll: -Math.PI / 2, yaw }), 0xe8b030, 0)); // the yellow bill
+    for (const s of [-1, 1]) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.012, 0.012, 0.2 * g, 3, 1, true), x + Math.sin(yaw) * s * 0.06 * g, 0.1 * g, z + Math.cos(yaw) * s * 0.06 * g), 0xd8a050, 0)); // its legs
   }
 }
 
