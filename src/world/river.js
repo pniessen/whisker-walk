@@ -789,9 +789,9 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     skyDusk: { top: 0x283652, horizon: 0x6a6478 },
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
-    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
-      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
-      return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
+    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, tier?: { rung?: number, bare?: boolean } | null }} */ ctx) => {
+      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), tick = marsh.update, stop = marsh.dispose; let wild = /** @type {{ update(t: number, c: unknown): void, dispose(): void } | null} */ (null), gone = false, clock = 0; import('./riverwild.js').then((m) => { if (!gone) wild = m.createRiverWild({ scene, colliders, reducedMotion: ctx.reducedMotion, rung: ctx.tier?.rung, bare: ctx.tier?.bare }); }).catch(() => {}); // the wild animals: their own lazy chunk (riverwild.js)
+      return Object.assign(marsh, { update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) { tick(dt); if (wild && dt > 0) wild.update(clock += Math.min(dt, 0.1), cat ?? null); }, dispose() { gone = true; wild?.dispose(); stop(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },
   };
 }
