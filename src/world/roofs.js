@@ -18,7 +18,7 @@ import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
 import { handAngles } from './clockhands.js'; import { towerFrame } from './rooftowerframe.js';
-import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js';
+import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js'; import { roofDripSpots } from './roofsdrips.js';
 import { makeWashMaterial, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js'; import { planStrings, stringLights } from './roofslights.js';
 
 // =============================================================================
@@ -360,7 +360,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
       scenics: plan.scenics.map((c) => ({ ...c })),
       critterSpawns: [], // the birds, below: one critter each, at its home (step 3)
       moments: [],
-      puddles: [], roofPuddles: dampMesh, stringLights: strings, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
+      puddles: [], roofPuddles: dampMesh, roofDrips: roofDripSpots(WAREHOUSE_OUTLETS, FELT.outlet.in, BLOCK.warehouse.y, { ...BLOCK.garages, y: BLOCK.garages.y - 0.15 }), stringLights: strings, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
       groundBounce: ROOFS_GROUND_COLOR,
       skyDusk: { ...SKY_DUSK },
       skySunset: { ...SKY_SUNSET },

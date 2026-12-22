@@ -1270,3 +1270,80 @@ describe('cut scenes: The Rooftops', () => {
     }
   });
 });
+
+// ================= rain drips off the outlets and the gutter (world/roofsdrips.js) =================
+describe('The Rooftops: rain drips from the roof outlets and the garages\' gutter', async () => {
+  const { roofDripSpots, dripCount, dripAt, DRIP_MAX, DRIP_LOW } = await import('../src/world/roofsdrips.js');
+  const { readFileSync } = await import('node:fs');
+  const { BLOCKS } = await import('../src/world/roofsplan.js');
+  const spots = sharedArea.roofDrips;
+  const wet = { isRaining: () => true };
+  const lifeWith = (o) => {
+    const a = build(new THREE.Scene());
+    const s = new THREE.Scene();
+    const life = a.life({ scene: s, sun: { intensity: 1 }, fill: { intensity: 1 }, ...o });
+    return { a, s, life, pts: s.getObjectByName('roofs:drips') ?? null };
+  };
+
+  it('places six drips: the same on two builds, in their zones, clear of every collider, no random draw', () => {
+    expect(spots).toHaveLength(6);
+    expect(build(new THREE.Scene()).roofDrips).toEqual(spots);
+    const W = BLOCKS.find((b) => b.id === 'warehouse');
+    const G = BLOCKS.find((b) => b.id === 'garages');
+    const onRoof = spots.filter((d) => d.floor > 1);
+    const onGutter = spots.filter((d) => d.floor === 0);
+    expect(onRoof).toHaveLength(4);
+    expect(onGutter).toHaveLength(2);
+    for (const d of onRoof) { expect(d.x).toBeGreaterThan(W.x0); expect(d.x).toBeLessThan(W.x1); expect(d.z).toBeGreaterThan(W.z0); expect(d.z).toBeLessThan(W.z1); expect(d.floor).toBeCloseTo(W.y + 0.011, 6); }
+    for (const d of onGutter) { expect(d.x).toBeGreaterThan(G.x0); expect(d.x).toBeLessThan(G.x1); expect(d.z).toBeGreaterThan(G.z1); expect(d.z).toBeLessThan(G.z1 + 0.5); expect(d.top).toBeLessThan(G.y); }
+    for (const d of spots) {
+      expect(d.period).toBeGreaterThan(0.85);
+      expect(d.period).toBeLessThan(1.5);
+      for (const c of sharedArea.colliders) expect(Math.hypot(c.x - d.x, c.z - d.z), 'collider').toBeGreaterThan(c.r);
+    }
+    expect(roofDripSpots([], 0.24, 3, { x0: 0, x1: 10, z1: 5, y: 3 })).toHaveLength(2);
+    expect(readFileSync(new URL('../src/world/roofsdrips.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random/);
+  });
+
+  it('is one Points, at most 12, hidden while dry, shown while it rains; 6 on low, none on lite and bare', () => {
+    expect(dripCount('high')).toBe(DRIP_MAX);
+    expect(dripCount({ name: 'low' })).toBe(DRIP_LOW);
+    expect(DRIP_LOW * 2).toBeLessThanOrEqual(DRIP_MAX);
+    expect(dripCount('lite')).toBe(0);
+    expect(dripCount('bare')).toBe(0);
+    const hi = lifeWith({ tier: 'high', weather: wet });
+    expect(hi.pts.isPoints).toBe(true);
+    expect(hi.pts.geometry.attributes.position.count).toBeLessThanOrEqual(12);
+    hi.life.update(0.1, 0.1);
+    expect(hi.pts.visible).toBe(true);
+    const dry = lifeWith({ tier: 'high', weather: { isRaining: () => false } });
+    dry.life.update(0.1, 0.1);
+    expect(dry.pts.visible).toBe(false);
+    expect(lifeWith({ tier: 'high' }).pts.visible).toBe(false); // no weather: dry
+    const lo = lifeWith({ tier: { name: 'low', shadows: false }, weather: wet });
+    expect(lo.pts.geometry.attributes.position.count * 2).toBeLessThanOrEqual(hi.pts.geometry.attributes.position.count);
+    expect(lifeWith({ tier: { name: 'lite' }, weather: wet }).pts).toBe(null);
+    expect(lifeWith({ tier: { name: 'bare' }, weather: wet }).pts).toBe(null);
+    // no new light or collider
+    for (const o of [hi, lo]) { let lights = 0; o.s.traverse((x) => { if (x.isLight) lights++; }); expect(lights).toBe(0); expect(o.a.colliders).toEqual(sharedArea.colliders); }
+    hi.life.dispose();
+    expect(hi.s.getObjectByName('roofs:drips')).toBeUndefined();
+  });
+
+  it('beads fall and land in a ring when moving; reduced motion holds the same mid-fall frame every time', () => {
+    const d = spots[0];
+    const ys = [0, 0.1, 0.2, 0.3, 0.4].map((u) => dripAt(d, (u - d.phase) * d.period).y);
+    expect(ys[0]).toBeGreaterThan(ys[1]);
+    expect(ys[2]).toBeGreaterThan(ys[3]);
+    expect(dripAt(d, (0.75 - d.phase) * d.period).y).toBe(d.floor);
+    expect(dripAt(d, (0.75 - d.phase) * d.period).ring).toBeGreaterThan(0);
+    const frame = (t) => { const o = lifeWith({ tier: 'high', weather: wet, reducedMotion: true }); o.life.update(t, t); return Array.from(o.pts.geometry.attributes.position.array).concat(Array.from(o.pts.geometry.attributes.color.array)); };
+    const a = frame(0.1);
+    expect(frame(37.3)).toEqual(a);
+    for (let i = 0; i < spots.length; i++) { expect(a[i * 6 + 1]).toBeLessThan(spots[i].top); expect(a[i * 6 + 1]).toBeGreaterThan(spots[i].floor); }
+    for (let i = 0; i < spots.length; i++) expect(a.slice(36 + i * 6 + 3, 36 + i * 6 + 6)).toEqual([0, 0, 0]); // no ring held
+    const m1 = lifeWith({ tier: 'high', weather: wet }); m1.life.update(0.1, 0.1); const p1 = Array.from(m1.pts.geometry.attributes.position.array);
+    m1.life.update(0.4, 0.4);
+    expect(Array.from(m1.pts.geometry.attributes.position.array)).not.toEqual(p1);
+  });
+});

@@ -104,6 +104,7 @@ import { setLights } from './world/roofslights.js';
 import { createRoofsMoments } from './world/roofsmoments.js';
 import { createRoofsSound } from './world/roofssound.js';
 import { createRoofsSkyDress } from './world/roofssky.js';
+import { createRoofDrips } from './world/roofsdrips.js';
 import { noticeScale } from './catstats/effects.js';
 import { catStars, walkedId } from './catstats/held.js';
 
@@ -182,7 +183,7 @@ export function busAt(t, out = {}) {
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
 export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, tier }) => {
+  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, tier, weather = /** @type {{ isRaining?: () => boolean } | null} */ (null) }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -273,6 +274,8 @@ export function createRoofsLife(area) {
       damp.geometry.dispose();
       damp.material.dispose();
     }
+    // The rain drips off the outlets and the garages' gutter (world/roofsdrips.js): only while it rains; none on lite, half on low, held under reduced motion.
+    const drips = area.roofDrips ? createRoofDrips(scene, { spots: area.roofDrips, tier, reducedMotion: reducedMotion ?? false, weather }) : null;
     // The string lights between the aerials (world/roofslights.js): lit by the windows' own evening; no shimmer under reduced motion, wires only on a low tier.
     const strings = area.stringLights ?? null;
     const lowTier = tier?.name === 'low' || tier?.shadows === false;
@@ -287,6 +290,7 @@ export function createRoofsLife(area) {
         wash.uWashAmp.value = washAmp;
       }
       smoke?.update(walk);
+      drips?.update(walk);
     }
 
     const sleepers = area.sleepers ?? [];
@@ -373,6 +377,7 @@ export function createRoofsLife(area) {
         moments?.dispose();
         birds?.dispose();
         smoke?.dispose();
+        drips?.dispose();
         sleepers.forEach((s, i) => { s.scale.y = 1; s.rotation.y = ROOFS_SLEEPERS[i]?.yaw ?? s.rotation.y; });
         for (const m of lit) m.emissiveIntensity = m.userData.glowBase;
         if (flick) flick.uFlickAmp.value = 0;
