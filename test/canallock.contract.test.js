@@ -231,7 +231,7 @@ describe('Canal Lock: the life (slice 2)', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
+    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper', 'canallock:undergrowth-grass', 'canallock:undergrowth-flowers']); // the undergrowth pass's two kit draws ride in the life's group
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
@@ -493,5 +493,60 @@ describe('Canal Lock: rock and bark (weathering)', async () => {
     build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(0);
     expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "undergrowth" (canallockundergrowth.js): meadow tussocks and drifts of buttercup, white campion and ragged-robin, two nature-kit draws made with the life. No collider, no light.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: undergrowth', async () => {
+  const U = await import('../src/world/canallockundergrowth.js');
+  const HIGH = { name: 'high', rung: 0, shadows: true }, LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const trisOf = (u) => u.parts.reduce((a, p) => a + p.object.children.reduce((s, m) => s + (m.count ?? 0), 0) * p.stats.trianglesEach, 0);
+  const peak = (tier) => {
+    const u = U.createUndergrowth({ tier });
+    let best = 0;
+    for (let x = -58; x <= 58; x += 4) for (let z = -22; z <= 44; z += 4) { u.update(0, { x, z }); best = Math.max(best, trisOf(u)); }
+    u.dispose();
+    return best;
+  };
+  it('plans the same plants every time, with no random number or clock', () => {
+    expect(U.undergrowthPlan()).toEqual(U.undergrowthPlan());
+    expect(U.undergrowthPlan().grass.length).toBeGreaterThan(10);
+    expect(U.undergrowthPlan().flowers.length).toBeGreaterThan(80);
+    expect(readSource('src/world/canallockundergrowth.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('stays inside the place and clear of every path, the water, the colliders and the points of interest, on level ground', () => {
+    const plan = U.undergrowthPlan();
+    for (const p of [...plan.grass, ...plan.flowers]) {
+      expect(p.x).toBeGreaterThan(B.minX + 2); expect(p.x).toBeLessThan(B.maxX - 2); expect(p.z).toBeGreaterThan(B.minZ + 2); expect(p.z).toBeLessThan(B.maxZ - 2);
+      expect(P.onPath(p.x, p.z)).toBe(false); expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of colliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+      for (const q of P.CANALLOCK_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1);
+      expect(p.y).toBeCloseTo(GR.CANALLOCK_GROUND.y(p.x, p.z), 6);
+    }
+  });
+  it('draws at most 2,500 triangles anywhere the cat stands in two draws, LOW at most half, LITE none', () => {
+    const hi = peak(HIGH), lo = peak(LOW);
+    expect(hi).toBeGreaterThan(1000); expect(hi).toBeLessThanOrEqual(2500);
+    expect(lo).toBeLessThanOrEqual(hi / 2 + 200); expect(lo).toBeGreaterThan(0);
+    const lite = U.createUndergrowth({ tier: LITE });
+    lite.update(0, { x: -50, z: 14 });
+    expect(trisOf(lite)).toBe(0);
+    expect(U.createUndergrowth({ tier: HIGH }).objects).toHaveLength(2); // two draws
+  });
+  it('holds one still frame under reduced motion, and the walk is as before (no new collider, no light)', () => {
+    const a = U.createUndergrowth({ tier: HIGH, reducedMotion: true }), b = U.createUndergrowth({ tier: HIGH, reducedMotion: true });
+    a.update(0, { x: -50, z: 14 }); b.update(9, { x: -50, z: 14 });
+    const pos = (u) => Array.from(u.objects[1].children[0].instanceMatrix.array.slice(0, 64));
+    expect(pos(a)).toEqual(pos(b));
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const life = area.life({ reducedMotion: false, tier: HIGH });
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(life.group.getObjectByName('canallock:undergrowth-grass')).toBeTruthy();
+    let lights = 0; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    life.dispose();
   });
 });

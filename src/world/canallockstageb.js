@@ -5,7 +5,7 @@ import * as K from './hollowkit.js';
 import { canalLockMaterials, addKit } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js'; import { drawWear } from './canallockwear.js'; // the weathering: stone, brick, slate and bark (one more draw call)
-import { createCanalLockLife } from './canallocklife.js';
+import { createCanalLockLife } from './canallocklife.js'; import { createUndergrowth } from './canallockundergrowth.js'; // the meadow's grass and flowers (nature kit)
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ tier) {
@@ -16,5 +16,9 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [],
-  life: createCanalLockLife,
+  life: (/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) => { // the life, and the meadow's undergrowth (two nature-kit draws) in its group
+    const life = createCanalLockLife(ctx), under = createUndergrowth(ctx);
+    for (const o of under.objects) life.group.add(o);
+    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); under.update(t, cat); }, dispose() { for (const o of under.objects) life.group.remove(o); under.dispose(); life.dispose(); } };
+  },
 });
