@@ -11,6 +11,7 @@ import { createParisLife } from './parislife.js';
 import { addParisDetail } from './parisdetail.js';
 import { drawCrowns, limeWall, tickCrowns } from './parisplants.js';
 import { addAir } from './parisair.js';
+import { addBarge, addWind } from './pariswind.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -138,14 +139,6 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   }
 }
 
-function drawBarge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const B = P.BARGE;
-  box(kit, M, 'barge', B.x, 0.0, B.z, 9, 0.9, 2.4, 0x2f4a4a, B.yaw);
-  box(kit, M, 'barge', B.x - 0.5, 0.9, B.z, 3.4, 1.3, 1.8, 0xd9cfae, B.yaw);
-  box(kit, M, 'barge', B.x - 0.5, 2.2, B.z, 3.8, 0.1, 2.2, 0x8a3b3b, B.yaw);
-  box(kit, M, 'barge', B.x + 3, 0.9, B.z, 2.2, 0.35, 1.5, 0x6b5a3a, B.yaw); // a heap of crates
-}
-
 /** The edge: a hedge to the north, a stone wall to the east and south (the mansard block's back), and a wall of lime trees to the west: nothing real to walk out through. */
 function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) {
   const B = P.PARIS_BOUNDS;
@@ -169,11 +162,11 @@ ST.b = Object.freeze({
     drawPond(kit, M);
     drawCafe(kit, M);
     drawTown(kit, M);
-    drawBarge(kit, M);
+    addBarge(scene, M); // its own mesh, so it can rock (pariswind.js)
     drawEdges(kit, M, done);
     drawFar(kit, M);
     addKit(scene, kit);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(/** @type {ReturnType<typeof createParisLife>} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx), // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(/** @type {Parameters<typeof addAir>[0]} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx)), ctx), // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });

@@ -309,7 +309,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, and the far view's one hill mesh)
+    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('pariswind:cloth-and-leaves') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, the far view's one hill mesh, and the wind pass's one mesh of cloth and leaves)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -732,5 +732,91 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     });
     expect(tris).toBeLessThanOrEqual(1400);
     expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
+});
+
+// ---- beauty pass: wind and motion (src/world/pariswind.js) ----------------------------------------------------------------------------------------------------------------
+describe('The Zinc Quays (Paris) beauty pass: wind and motion (pariswind.js)', () => {
+  const Wm = async () => await import('../src/world/pariswind.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const windMesh = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('pariswind:cloth-and-leaves'));
+  const bargeOf = (/** @type {THREE.Scene} */ sc) => { const out = /** @type {THREE.Object3D[]} */ ([]); sc.traverse((o) => { if (o.name === 'parisb:barge') out.push(o); }); return out; };
+  it('gives the same leaves and cloth every time (seeded, no random number, no clock, no light, nothing emissive)', async () => {
+    const W = await Wm();
+    expect(W.leafPlan()).toEqual(W.leafPlan());
+    expect(Array.from(W.windGeometry('high').attributes.position.array)).toEqual(Array.from(W.windGeometry('high').attributes.position.array));
+    expect(W.leafPlan()).toHaveLength(W.LEAVES);
+    expect(readSource('src/world/pariswind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|emissive/);
+  });
+  it('keeps every leaf inside the walk, off every path and every solid thing, on its own level, and 12 to 15 cm across', async () => {
+    const W = await Wm();
+    for (const l of W.leafPlan()) {
+      expect(inside(l.x, l.z)).toBe(true);
+      expect(P.pathGap(l.x, l.z), `${l.x},${l.z}`).toBeGreaterThanOrEqual(0.3);
+      expect(P.inWater(l.x, l.z)).toBe(false);
+      expect(colliders().filter((k) => Math.hypot(k.x - l.x, k.z - l.z) < k.r + 0.3).length).toBe(0);
+      expect(l.y).toBeCloseTo(P.PARIS_GROUND.y(l.x, l.z) + 0.012, 5);
+    }
+    const g = W.windGeometry('high'), p = g.attributes.position, mv = g.attributes.aMove;
+    let far = 0;
+    for (let i = 0; i < p.count; i += 30) { // each leaf is ten triangles: thirty vertices
+      if (mv.getX(i) < 0.5) break;
+      let d = 0;
+      for (let a = 0; a < 30; a++) for (let b = a + 1; b < 30; b++) d = Math.max(d, Math.hypot(p.getX(i + a) - p.getX(i + b), p.getY(i + a) - p.getY(i + b), p.getZ(i + a) - p.getZ(i + b)));
+      expect(d).toBeGreaterThan(0.12); expect(d).toBeLessThan(0.15); far++;
+    }
+    expect(far).toBe(W.LEAVES);
+  });
+  it('hangs the cloth inside the walk, clear of every path, from a rail or the carousel\'s rim', async () => {
+    const W = await Wm(), p = W.windGeometry('high').attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(inside(x, z), `vertex ${i}`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(P.pathGap(x, z), `vertex ${i}`).toBeGreaterThanOrEqual(0.1);
+    }
+    const cloth = W.clothPlan(false);
+    for (const f of cloth.flags) expect(f.y).toBeGreaterThan(2.5);
+    expect(cloth.flags.length).toBeGreaterThanOrEqual(40);
+  });
+  it('keeps to its budget: at most 500 net triangles, one new draw call (the barge keeps its own), LOW at most half, LITE none', async () => {
+    const W = await Wm();
+    const high = tris(W.windGeometry('high')), low = tris(W.windGeometry('low'));
+    expect(high).toBeLessThanOrEqual(500);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(W.windLevel({ bare: true })).toBe('lite'); expect(W.windLevel({ rung: 7 })).toBe('lite'); expect(W.windLevel({ name: 'low' })).toBe('low'); expect(W.windLevel(undefined)).toBe('high');
+    const s = new THREE.Scene(), area = build(s);
+    expect(windMesh(s)).toBeUndefined(); // (the life draws it, not the build)
+    const life = /** @type {any} */ (area.life({ scene: s })), m = windMesh(s);
+    expect(m).toBeDefined(); expect(tris(m.geometry)).toBe(high);
+    expect(m.castShadow).toBe(false);
+    expect(bargeOf(s)).toHaveLength(1);
+    life.dispose();
+    expect(windMesh(s)).toBeUndefined();
+    const lo = area.life({ scene: s, tier: { name: 'low' } });
+    expect(tris(windMesh(s).geometry)).toBe(low);
+    lo.dispose();
+    const lite = area.life({ scene: s, tier: { bare: true } });
+    expect(windMesh(s)).toBeUndefined();
+    expect(bargeOf(s).length).toBeGreaterThan(0); // (a thing rebuilt stays on every setting)
+    lite.dispose();
+  });
+  it('rocks the barge and moves the cloth with the life\'s clock, and holds one still frame (cloth leaning, leaves lying, barge level) under reduced motion', async () => {
+    const W = await Wm();
+    for (let t = 0; t < 60; t += 0.37) { const q = W.bargePose(t); expect(Math.abs(q.roll)).toBeLessThan(0.03); expect(Math.abs(q.pitch)).toBeLessThan(0.012); expect(Math.abs(q.bob)).toBeLessThan(0.03); }
+    const s = new THREE.Scene(), area = build(s), life = /** @type {any} */ (area.life({ scene: s, reducedMotion: true })), u = windMesh(s).material.userData.windUniforms, barge = bargeOf(s)[0];
+    const before = [u.uT.value, u.uLie.value, barge.rotation.x, barge.position.y];
+    for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x: 0, z: 20 });
+    expect([u.uT.value, u.uLie.value, barge.rotation.x, barge.position.y]).toEqual(before);
+    expect(u.uLie.value).toBe(1); expect(barge.rotation.x).toBe(0);
+    life.dispose();
+    const s2 = new THREE.Scene(), live = /** @type {any} */ (build(s2).life({ scene: s2 })), u2 = windMesh(s2).material.userData.windUniforms, b2 = bargeOf(s2)[0];
+    expect(u2.uLie.value).toBe(0);
+    live.update(0.1, 0.1, undefined); const t1 = u2.uT.value;
+    for (let i = 0; i < 20; i++) live.update(0.1, 0.2 + i * 0.1, undefined);
+    expect(u2.uT.value).toBeGreaterThan(t1);
+    expect(b2.rotation.x).not.toBe(0);
+    live.dispose();
+    expect(b2.rotation.x).toBe(0);
   });
 });
