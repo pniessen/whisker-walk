@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
 import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
+import { drawBloom } from './archesbirds.js';
 import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
 const L = P.LOOK;
@@ -131,7 +132,7 @@ ST.b = Object.freeze({
     drawPeekWindow(kit, M);
     drawPotholes(kit, M);
     drawCrust(kit, M);
-    drawLanding(kit, M);
+    drawLanding(kit, M); drawBloom(kit, M);
     drawStones(kit, M);
     drawEdges(kit, M);
     drawHorizon(kit, M);

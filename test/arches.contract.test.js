@@ -497,3 +497,44 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
 });
+
+describe('Arches: birds and insects (beauty pass)', () => {
+  /** @type {any} */ let W;
+  beforeAll(async () => { W = await import('../src/world/archesbirds.js'); });
+  const mkW = (o = {}) => { const scene = new THREE.Scene(); const w = W.createArchesWings({ parent: scene, reducedMotion: false, ...o }); return { scene, w }; };
+  const meshes = (/** @type {THREE.Scene} */ scene) => { /** @type {any[]} */ const out = []; scene.traverse((o) => { if (/** @type {any} */ (o).isMesh) out.push(o); }); return out; };
+  const pts = (/** @type {THREE.Scene} */ scene) => meshes(scene).map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60), (v) => Math.round(/** @type {number} */ (v) * 1000)).join(','));
+  it('puts the mounds (and so the butterflies) off paths, colliders, crust and rain dishes, apart, the same every time', () => {
+    const a = W.bloomSites(), b = W.bloomSites();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(1);
+    expect(a.length).toBeLessThanOrEqual(4);
+    for (const s of a) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.2);
+      expect(hit(s.x, s.z, 0.9)).toBeUndefined();
+      for (const g of P.crustGardens()) expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeGreaterThan(g.r + 1);
+    }
+  });
+  it('keeps to its triangle and draw-call budget, and LOW draws about half, LITE none', () => {
+    const hi = mkW(), lo = mkW({ tier: { rung: 3 } }), lite = mkW({ tier: { bare: true } });
+    expect(hi.w.info.triangles).toBeLessThanOrEqual(2500);
+    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(lo.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 1);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('is the same with the same seed, holds one frame under reduced motion, and moves otherwise', () => {
+    const one = mkW(), two = mkW();
+    expect(pts(one.scene)).toEqual(pts(two.scene));
+    const cat = { x: LP.WREN_SPOTS[0].x - 12, z: LP.WREN_SPOTS[0].z + 6 };
+    const still = mkW({ reducedMotion: true }), snap = pts(still.scene);
+    for (let t = 0; t < 40; t += 0.5) still.w.update(t, cat);
+    expect(pts(still.scene)).toEqual(snap);
+    const before = pts(one.scene);
+    for (let t = 0; t < 40; t += 0.5) one.w.update(t, cat);
+    expect(pts(one.scene)).not.toEqual(before);
+    for (const x of [one, two, still]) x.w.dispose();
+  });
+});
