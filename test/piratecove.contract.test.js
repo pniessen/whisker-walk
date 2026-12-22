@@ -95,7 +95,7 @@ describe('Pirate Cove: the layout (the built ground, slice 1)', () => {
   });
   it('beaches the rowing boat and the sea chest in view of the arrival, solid, off every path and clear of the logs and the spawn', () => {
     const solid = P.beachPropColliders(), all = P.pirateCoveColliders();
-    expect(solid.length).toBe(4);
+    expect(solid.length).toBe(5); // four circles along the boat's keel, one for the chest
     for (const c of solid) {
       expect(all).toContainEqual(c);
       expect(P.pathGap(c.x, c.z), `${c.x},${c.z}`).toBeGreaterThanOrEqual(c.r + 0.5);

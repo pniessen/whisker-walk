@@ -32,7 +32,7 @@ function slab(/** @type {number} */ rx, /** @type {number} */ rz, /** @type {num
  * A layered cliff run along a line from (x1, z1) to (x2, z2), its face toward `inX, inZ` (unit, into the cove): `tiers` bands stepping back, a grassy ledge on each,
  * a wet foot (from `wetFrom` it stands taller and darker, the sea's reach). Returns the pine spots on its top and ledges.
  */
-function cliffRun(/** @type {Kit} */ kit, /** @type {THREE.Material} */ M, /** @type {{ x1: number, z1: number, x2: number, z2: number, inX: number, inZ: number, tiers: number, salt: number, gap?: (s: number) => boolean, wet: (x: number, z: number) => number }} */ c) {
+function cliffRun(/** @type {Kit} */ kit, /** @type {THREE.Material} */ M, /** @type {{ x1: number, z1: number, x2: number, z2: number, inX: number, inZ: number, tiers: number, salt: number, gap?: (s: number) => boolean, foot: (x: number, z: number) => boolean, wet: (x: number, z: number) => number }} */ c) {
   const len = Math.hypot(c.x2 - c.x1, c.z2 - c.z1), tx = (c.x2 - c.x1) / len, tz = (c.z2 - c.z1) / len, yaw = Math.atan2(c.inZ, -c.inX), n = Math.ceil(len / 3.4);
   /** @type {{ x: number, z: number, y: number }[]} */ const pines = [];
   for (let i = 0; i <= n; i++) {
@@ -40,7 +40,7 @@ function cliffRun(/** @type {Kit} */ kit, /** @type {THREE.Material} */ M, /** @
     const back = (/** @type {number} */ d) => [bx - c.inX * d, bz - c.inZ * d];
     let y = 0;
     const wet = c.wet(bx, bz), footH = 0.7 + wet * 1.3;
-    if (!c.gap?.(s)) {
+    if (!c.gap?.(s) && c.foot(bx, bz)) {
       const [fx, fz] = back(2.6);
       kit.put('rock', M, paint(place(slab(3, 2.3, footH, c.salt + i), fx, footH / 2 - 0.05, fz, { yaw }), wet > 0.5 ? WET : DAMP, h0 - 0.5));
       for (let r = 0; r < 3; r++) { // rubble at the foot
@@ -97,9 +97,11 @@ export function drawCliffs(/** @type {Kit} */ kit, /** @type {THREE.Material} */
   const [w, se] = P.CLIFFS, z0 = P.WATERS[0].maxZ;
   const wet = (/** @type {number} */ _x, /** @type {number} */ z) => Math.max(0, Math.min(1, (z0 + 8 - z) / 8)); // the sea's reach: full at the waterline, gone 8 m up the beach
   const seLen = Math.hypot(se.x2 - se.x1, se.z2 - se.z1), seIn = { x: -(se.z2 - se.z1) / seLen, z: (se.x2 - se.x1) / seLen };
+  const END = 2.4; // a foot reaches about 2.3 m along the line: none within this of the plan line's ends (past its end caps the cat walks the sand behind the line)
+  const seAlong = (/** @type {number} */ x, /** @type {number} */ z) => ((x - se.x1) * (se.x2 - se.x1) + (z - se.z1) * (se.z2 - se.z1)) / seLen;
   const pines = [
-    ...cliffRun(kit, M, { x1: w.x1, z1: z0 - 3, x2: w.x2, z2: w.z2 + 2, inX: 1, inZ: 0, tiers: 4, salt: 300, wet, gap: (s) => Math.abs(z0 - 3 + s - 6) < 2.6 }),
-    ...cliffRun(kit, M, { x1: se.x1 - (se.x2 - se.x1) * 0.1, z1: se.z1 - (se.z2 - se.z1) * 0.1, x2: se.x2, z2: se.z2 + 1, inX: seIn.x, inZ: seIn.z, tiers: 3, salt: 400, wet }),
+    ...cliffRun(kit, M, { x1: w.x1, z1: z0 - 3, x2: w.x2, z2: w.z2 + 2, inX: 1, inZ: 0, tiers: 4, salt: 300, wet, gap: (s) => Math.abs(z0 - 3 + s - 6) < 2.6, foot: (_x, z) => z >= w.z1 + END && z <= w.z2 - END }),
+    ...cliffRun(kit, M, { x1: se.x1 - (se.x2 - se.x1) * 0.1, z1: se.z1 - (se.z2 - se.z1) * 0.1, x2: se.x2, z2: se.z2 + 1, inX: seIn.x, inZ: seIn.z, tiers: 3, salt: 400, wet, foot: (x, z) => seAlong(x, z) >= END && seAlong(x, z) <= seLen - END }),
     ...farCrags(kit, M),
   ];
   caveMouth(kit, M);
