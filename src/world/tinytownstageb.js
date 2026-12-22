@@ -7,6 +7,9 @@ import { createKit, toyMaterial } from './tinytownkit.js';
 import * as D from './tinytownparts.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { createTinytownLife } from './tinytownlife.js';
+import { paintTinytownTurf, withTurf, drawTurfDressing } from './tinytownturf.js';
+
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintTinytownTurf>>>} */ const turfs = new WeakMap(); // each build's flock turf, tiered and disposed by that scene's life
 
 /** The ceiling's lamp (one bright disc far above the north-east, the sun) and the room's floor far below the table (a dim plane the fog fades into the wall). */
 function drawRoom(/** @type {THREE.Scene} */ scene) {
@@ -26,6 +29,8 @@ function drawRoom(/** @type {THREE.Scene} */ scene) {
 ST.b = Object.freeze({
   /** Draws the table and returns the pond's water (the walk updates it as a waterFx). */
   draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
+    const turf = paintTinytownTurf(scene);
+    if (turf) turfs.set(scene, turf);
     const m = toyMaterial();
     const kit = createKit('tinytown');
     D.drawRim(kit, m);
@@ -37,6 +42,7 @@ ST.b = Object.freeze({
     D.drawForest(kit, m);
     D.drawBridge(kit, m);
     D.drawPondEdge(kit, m);
+    drawTurfDressing(kit, m);
     for (const mesh of kit.meshes()) scene.add(mesh);
     drawRoom(scene);
     const w = P.WATERS[0];
@@ -44,5 +50,5 @@ ST.b = Object.freeze({
     scene.add(pond.mesh);
     return pond;
   },
-  life: createTinytownLife,
+  life: (/** @type {Parameters<typeof createTinytownLife>[0]} */ ctx) => withTurf(createTinytownLife(ctx), ctx, turfs.get(ctx.scene) ?? null), // the life, plus the painted turf's tier
 });
