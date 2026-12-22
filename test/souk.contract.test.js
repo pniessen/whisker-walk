@@ -58,6 +58,14 @@ describe('Marrakech Souk: the plan', () => {
     const toCat = deg(camY - 0.3, camZ - P.SOUK_SPAWN.z), toWallTop = deg(camY - GATE_END_H, camZ - (26.2 - 0.4)); // the wall's far top edge (soukstageb.js: 0.8 deep at z 26.2)
     expect(camZ).toBeGreaterThan(26.2 + 0.4); // the camera stands outside it, so it is in the view
     expect(toWallTop - toCat).toBeGreaterThan(12); // its top sits in the bottom of the picture, well under the cat
+    const W = await import('../src/world/soukwalls.js'); // ...and the dressed end wall the beauty pass draws over it is no taller (it was 1.1 m, and hid the fix)
+    for (const rung of ['high', 'low', 'lite']) {
+      const { pos, marks } = W.buildWalls(rung), from = marks.find((m) => m[0] === 'gate')[1] * 9, to = marks.find((m) => m[0] === 'end')[1] * 9;
+      let top = 0, back = 99; for (let i = from; i < to; i += 3) { top = Math.max(top, pos[i + 1]); back = Math.min(back, pos[i + 2]); }
+      expect(to).toBeGreaterThan(from);
+      expect(top).toBeLessThanOrEqual(GATE_END_H + 0.1);
+      expect(deg(camY - top, camZ - back) - toCat).toBeGreaterThan(12);
+    }
   });
 });
 

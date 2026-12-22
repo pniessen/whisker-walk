@@ -8,7 +8,7 @@ import * as P from './soukplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { addSoukWalls } from './soukwalls.js';
+import { addSoukWalls, END_H } from './soukwalls.js';
 import { addSoukFirstView } from './soukfirst.js';
 import { addSoukShade } from './soukshade.js';
 import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; import { addSoukCorners } from './soukcorners.js'; import { addSoukWater } from './soukwater.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
@@ -16,7 +16,7 @@ import { withPlants } from './soukplantlife.js';
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
-export const GATE_END_H = 0.3; // the gate's end, 2 m in front of the arrival camera: at 1.1 m it filled the lower half of the arrival and phone views (world score 2026-12-22)
+export const GATE_END_H = END_H; // the gate's end, 2 m in front of the arrival camera: at 1.1 m it filled the lower half of the arrival and phone views (world score 2026-12-22)
 const SHADE = 0xb9a98e, SUN = 0xf0d9a2; // the lane's floor: cool shade and warm bands (a painted stand-in for the stripes of sun; the real function is the next slice)
 const SPICE = [0xe0a21c, 0xb8402a, 0x8a5a2a, 0x6f8f3a, 0xd9792b];
 
