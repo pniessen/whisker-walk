@@ -7,6 +7,7 @@ import * as P from './bambooplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createBambooLife } from './bamboomistlife.js';
+import * as RB from './bamboorockbark.js'; // the rock-and-bark beauty pass (texture of the culms, boards, hut and stones)
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -25,7 +26,7 @@ function drawBoards(kit, M) {
       const n = Math.max(1, Math.round(len / STEP));
       for (let i = 0; i < n; i++) {
         const t = (i + 0.5) / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
-        kit.put('planks', M.paint, K.paint(K.place(new THREE.BoxGeometry((len / n) * 0.86, 0.04, g.w), px, Y - 0.02, pz, { yaw }), PLANK, hash01(px, pz, 3) - 0.5));
+        kit.put('planks', M.paint, K.paint(K.place(new THREE.BoxGeometry((len / n) * 0.86, 0.04, g.w), px, Y - 0.02, pz, { yaw }), PLANK, hash01(px, pz, 3) - 0.5)); RB.notePlank(px, pz, (len / n) * 0.86, g.w, yaw);
       }
     }
   }
@@ -38,7 +39,7 @@ function drawPad(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {n
   const n = Math.round(d / 0.45);
   for (let i = 0; i < n; i++) {
     const pz = z - d / 2 + (i + 0.5) * (d / n);
-    kit.put('planks', M.paint, K.paint(K.place(new THREE.BoxGeometry(w, 0.04, (d / n) * 0.88), x, Y - 0.02, pz), PLANK, hash01(x, pz, 4) - 0.5));
+    kit.put('planks', M.paint, K.paint(K.place(new THREE.BoxGeometry(w, 0.04, (d / n) * 0.88), x, Y - 0.02, pz), PLANK, hash01(x, pz, 4) - 0.5)); RB.notePlank(x, pz, w, (d / n) * 0.88, 0);
   }
 }
 
@@ -92,7 +93,8 @@ function drawPosts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 /** One bamboo stalk of height `h`: a thin culm with a ring at each joint and a tuft of leaves near the top (a tuft on one in two). */
-function stalk(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ colour, /** @type {number} */ r) {
+function stalk(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ colour, /** @type {number} */ r, wall = false) {
+  RB.noteStalk(x, z, h, r, colour, wall);
   kit.put('culms', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r * 0.8, r, h, 5, 1, true), x, h / 2, z), colour, hash01(x, z, 7) - 0.5));
   if (hash01(x, z, 8) < 0.5) kit.put('leaves', M.paint, K.paint(K.blob(x, h * 0.88, z, 0.9 + hash01(x, z, 9) * 0.5, Math.round(x * 7 + z * 3), { detail: 0, squash: 0.45 }), LEAF, hash01(x, z, 10) - 0.5));
 }
@@ -106,7 +108,7 @@ function drawBamboo(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
       const u = (i + hash01(i, row, 21)) * (len / n), o = row + hash01(i, row, 22) * 0.6;
       const x = x0 + ((x1 - x0) / len) * u + nx * o, z = z0 + ((z1 - z0) / len) * u + nz * o; // the normal points inward on these four runs
       if (P.streamGap(x, z) < 0.4) continue; // the stream passes under the wall
-      stalk(kit, M, x, z, W.h * (0.85 + hash01(i, row, 23) * 0.3), 0x6f8f5a, 0.09);
+      stalk(kit, M, x, z, W.h * (0.85 + hash01(i, row, 23) * 0.3), 0x6f8f5a, 0.09, true);
     }
   }
 }
@@ -120,6 +122,7 @@ function drawWet(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 function draw(scene) {
   const M = K.hollowMaterials();
   const kit = K.createKit('bamboo');
+  RB.begin();
   drawBoards(kit, M);
   drawPad(kit, M, P.LOOKOUT.x, P.LOOKOUT.z, P.LOOKOUT.platform.w, P.LOOKOUT.platform.d);
   drawPad(kit, M, P.FOG_PAD.x, P.FOG_PAD.z, P.FOG_PAD.w, P.FOG_PAD.w);
@@ -129,6 +132,7 @@ function draw(scene) {
   drawBamboo(kit, M);
   drawWet(kit, M);
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  RB.draw(scene);
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [], life: createBambooLife });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
