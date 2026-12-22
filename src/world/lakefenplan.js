@@ -15,6 +15,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { hash01 } from './hashmath.js';
 
 export const LAKEFEN_NAME = 'Lantern Lake and Fen'; // not the working title: its last word is on the everyday set's banned list (test/alltext.test.js)
 export const LAKEFEN_BOUNDS = Object.freeze({ minX: -38, maxX: 38, minZ: -38, maxZ: 38 });
@@ -111,23 +112,41 @@ export function ringTrees() {
     add((c / k) * d, (s / k) * d, 1 + rnd() * 0.7);
   }
   for (let i = 0; i < 40; i++) add((rnd() - 0.5) * 70, 14 + rnd() * 22, 0.8 + rnd() * 0.5);
-  // The trees the walk looks at most get the nature kit's fuller crowns (hero 1 is the first picked). Round and round the places the cat stands (arrival, camp, shores, jetty, fen), each takes its
-  // nearest tree not yet taken, so they spread round the whole place instead of crowding one corner; at most HEROES_WILLOW willows (they cost twice a spruce), eighteen in all.
-  const seen = [[4, 33], [11, 26], [-4, 26], [29, 5], [-33, 0], [0, -20], [4, 8], [-18, -20], [29, -12], [-30, 22], [30, 24], [-8, -24], [14, -21], [36, -12], [-36, 12], [-12, 27], [20, 29], [-20, -30]], hero = new Map(), left = { pine: HEROES - HEROES_WILLOW, willow: HEROES_WILLOW };
-  for (let round = 0; round < 4 && hero.size < HEROES; round++) {
-    for (const [x, z] of seen) {
-      let best = -1, bd = 1e9;
-      out.forEach((t, i) => { const d = Math.hypot(t.x - x, t.z - z); if (!hero.has(i) && left[t.kind] > 0 && d < bd) { bd = d; best = i; } });
-      if (best >= 0 && hero.size < HEROES) { left[out[best].kind]--; hero.set(best, hero.size + 1); }
-    }
-  }
+  // Every spruce is the nature kit's crown (willows stay the plain ones: the kit's willow is being redrawn). The ones nearest the places the cat stands (arrival, camp, shores, jetty, fen) get the
+  // kit's full shape (hero 1 is the nearest), the rest further back its LOW shape: one drawing style all round, never old cones beside new crowns.
+  const seen = [[4, 33], [11, 26], [-4, 26], [29, 5], [-33, 0], [0, -20], [4, 8], [-18, -20], [29, -12], [-30, 22], [30, 24], [-8, -24], [14, -21], [36, -12], [-36, 12], [-12, 27], [20, 29], [-20, -30]];
+  const dist = (/** @type {{ x: number, z: number }} */ t) => Math.min(...seen.map(([x, z]) => Math.hypot(t.x - x, t.z - z)));
+  const rank = out.map((t, i) => ({ i, d: t.kind === 'pine' ? dist(t) : 1e9 })).filter((r) => r.d < 1e9).sort((p, q) => p.d - q.d || p.i - q.i).slice(0, HEROES);
+  const hero = new Map(rank.map((r, k) => [r.i, k + 1]));
   return out.map((t, i) => Object.freeze({ ...t, hero: hero.get(i) ?? 0 }));
 }
-const HEROES = 18, HEROES_WILLOW = 3;
-/** How many of the nearest trees draw as the kit's fuller crowns at this quality: all eighteen, nine on LOW, none on LITE (their plain cone-and-ball trees stay). */
-export function heroCap(/** @type {string | { bare?: boolean, rung?: number, name?: string } | null | undefined} */ q) {
+const HEROES = 13;
+/** The quality as the kit's tier name. */
+export function kitTier(/** @type {string | { bare?: boolean, rung?: number, name?: string } | null | undefined} */ q) {
   const lite = typeof q === 'string' ? q === 'lite' : !!q && (!!q.bare || (q.rung ?? 0) >= 5), low = typeof q === 'string' ? q === 'low' : !!q && (q.name === 'low' || (q.rung ?? 0) >= 3);
-  return lite ? 0 : low ? 9 : HEROES;
+  return lite ? 'lite' : low ? 'low' : 'high';
+}
+export const KIT_SEED = Object.freeze({ near: 5, far: 6 });
+/**
+ * The spruces the nature kit draws at this quality, each with the set it is in. The kit's LOW keeps about half (hash01 of the place, seed + 91): on LOW those are the ones drawn and the others keep their
+ * plain cone crown (the caller skips only what is listed). On HIGH the far set uses the kit's LOW shape for every tree (a hair of a centimetre's nudge picks the place that passes its test).
+ * @returns {{ t: ReturnType<typeof ringTrees>[number], set: 'near' | 'far', x: number, z: number }[]}
+ */
+export function kitSpruces(/** @type {Parameters<typeof kitTier>[0]} */ q) {
+  const tier = kitTier(q);
+  if (tier === 'lite') return [];
+  const kept = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ seed) => hash01(x, z, seed + 91) < 0.5;
+  /** @type {{ t: ReturnType<typeof ringTrees>[number], set: 'near' | 'far', x: number, z: number }[]} */ const out = [];
+  for (const t of ringTrees()) {
+    if (t.kind !== 'pine') continue;
+    const set = t.hero > 0 ? 'near' : 'far', seed = KIT_SEED[set];
+    if (tier === 'low') { if (kept(t.x, t.z, seed)) out.push({ t, set, x: t.x, z: t.z }); continue; }
+    if (set === 'near') { out.push({ t, set, x: t.x, z: t.z }); continue; }
+    let x = t.x;
+    for (let k = 0; k < 200 && !kept(x, t.z, seed); k++) x = t.x + 0.0004 * (k + 1);
+    out.push({ t, set, x, z: t.z });
+  }
+  return out;
 }
 
 // ---- reeds and lily pads ------------------------------------------------------------------------------------------------------------------

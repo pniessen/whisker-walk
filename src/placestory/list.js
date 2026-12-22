@@ -177,6 +177,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/lavender/index.js',
     load: () => import('./lavender/index.js'),
   },
+  // Last Boat Home (Kettle Quay, a dev-switch world: ?kettlequay=1; the world stays OFF by default until the native reader has seen the pictures). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard.
+  kettlequay: {
+    module: 'src/placestory/kettlequay/index.js',
+    load: () => import('./kettlequay/index.js'),
+  },
   // The Creek Runs (Wattle Creek, a dev-switch world: ?wattle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card.
   wattle: {
     module: 'src/placestory/wattle/index.js',
@@ -231,6 +236,11 @@ export const PLACE_STORIES = {
   bamboo: {
     module: 'src/placestory/bamboo/index.js',
     load: () => import('./bamboo/index.js'),
+  },
+  // Clack's Grand Opening (Tiny Town, a dev-switch world: ?tinytown=1). Seven beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  tinytown: {
+    module: 'src/placestory/tinytown/index.js',
+    load: () => import('./tinytown/index.js'),
   },
   // The Boat That Must Reach the Top (Canal Lock: only with ?canallock=1, which the story's own start checks). Four stages, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   canallock: {

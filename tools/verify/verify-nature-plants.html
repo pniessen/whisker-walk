@@ -74,8 +74,10 @@
     'trees-near': { at: [46.3, 2, -14], from: [46.3, 1.6, -5], cat: [41.5, -11.5], tree: true },
     'trees-12m': { at: [46.3, 2, -14], from: [46.3, 2.4, -1.5], cat: [41.5, -11.5], tree: true },
     'trees-eye': { at: [46, 2.2, -14], from: [37, 0.5, -8], cat: [38.5, -10.5], tree: true },
+    'shrub-fern-near': { at: [7.6, 0.4, 0], from: [7.6, 0.75, 2.9], cat: [5.4, 0.9] },
+    'willow-near': { at: [52.6, 2.0, -14], from: [51.6, 1.3, -5.6], cat: [51.2, -10.6], tree: true },
   };
-  window.__spots = [...Object.keys(VIEWS), 'motion'];
+  window.__spots = [...Object.keys(VIEWS), 'motion', 'motion-woody'];
   const place = (cx, cz, yaw) => { cat.position.set(cx, 0, cz); cat.rotation.y = yaw; cat.visible = true; };
   const aim = (v) => { camera.position.set(...v.from); camera.lookAt(...v.at); camera.updateMatrixWorld(); };
   const showTags = (on, rect) => { for (const [d, p] of tags) { const q = p.clone().project(camera); const ok = on && q.z < 1 && Math.abs(q.x) < 1; d.style.display = ok ? 'block' : 'none'; d.style.left = rect.x + (q.x * 0.5 + 0.5) * rect.w + 'px'; d.style.top = rect.y + (0.5 - q.y * 0.5) * rect.h + 'px'; } };
@@ -83,6 +85,23 @@
     renderer.setSize(innerWidth, innerHeight);
     renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissor(0, 0, innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (name === 'motion-woody') {
+      // six frames: the fern as the cat walks past (top row), the willow's curtain in the wind (bottom row).
+      const cols = 3, w = innerWidth / cols, h = innerHeight / 2;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      for (let i = 0; i < 6; i++) {
+        const top = i < 3, t = 20 + (i % 3) * 0.6, cx = top ? 4.9 + (i % 3) * 0.55 : 51.2, cz = top ? 0.45 : -10.6;
+        place(cx, cz, top ? -Math.PI / 2 : 0.4);
+        for (let k = 0; k < 40; k++) rows(t - 0.5 + k * 0.0125, { x: cx, z: cz });
+        rows(t, { x: cx, z: cz });
+        const px = (i % 3) * w, py = top ? h : 0;
+        renderer.setViewport(px, py, w, h); renderer.setScissor(px, py, w, h);
+        aim(top ? { from: [6.1, 0.75, 2.3], at: [6.05, 0.25, 0] } : { from: [52.6, 1.6, -6.5], at: [52.6, 1.8, -14] });
+        renderer.render(scene, camera);
+      }
+      showTags(false, { x: 0, y: 0, w: 1, h: 1 });
+      return name;
+    }
     if (name === 'motion') {
       // six frames of one close-up: a gust travels left to right along the wind while the cat walks through the patch (tiles 3 x 2).
       const cols = innerWidth < 600 ? 2 : 3, rowsN = 6 / cols, w = innerWidth / cols, h = innerHeight / rowsN;

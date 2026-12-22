@@ -177,6 +177,12 @@ export const STORY_CARDS = {
     preview: 'The grove is very quiet. Three posts hold three empty hooks.',
     done: ['Three chimes hang in the grove, and the wind plays them.'],
   },
+  // Clack's Grand Opening (Tiny Town, behind ?tinytown=1): walk-scoped, so the card is the same at every start.
+  tinytown: {
+    title: 'Clack’s Grand Opening',
+    preview: 'Clack, the little wind-up engine, has run down. He shows a picture of a big brass key.',
+    done: ['The whole table lit up, and Clack is running again.'],
+  },
   // The Boat That Must Reach the Top (Canal Lock, only with ?canallock=1): walk-scoped, so the card is the same at every start.
   canallock: {
     title: 'The Boat That Must Reach the Top',
@@ -230,6 +236,12 @@ export const STORY_CARDS = {
     title: 'Three Hellos',
     preview: 'Ranger Ivy waves from the hut door. The big geyser goes when three small vents have all said hello.',
     done: ['The three vents said hello, and the big one went up, warm and puffy.'],
+  },
+  // Last Boat Home (Kettle Quay, ?kettlequay=1, off by default): walk-scoped, so the card is the same at every start.
+  kettlequay: {
+    title: 'Last Boat Home',
+    preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
+    done: ['The kitten is home on the deck, and the lamps are lit.'],
   },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {

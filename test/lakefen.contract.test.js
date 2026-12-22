@@ -1,12 +1,13 @@
 // The Lake and Fen at Dusk contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that no path runs into the water, and that the built place is what the plan says.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
 import * as L from '../src/world/lakefenlifeplan.js';
+import * as K from '../src/world/lakefenkit.js';
 
 stubCanvasDocument();
 const { loadLakefenStages } = await import('../src/world/lakefenstages.js');
@@ -553,48 +554,203 @@ describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () =
   });
 });
 
-// Big plants pass: the nearest trees of the ring are the nature kit's crowns (src/world/lakefenplants.js, loaded with stage b); the same spots and trunk colliders as the plain trees they replace.
-const { heroPlacements, drawBigPlants } = await import('../src/world/lakefenplants.js');
-describe('Lake and Fen at Dusk: the big plants', () => {
-  const trisOf = (/** @type {THREE.Scene} */ s) => { let n = 0; s.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.name.startsWith('natureplant:crown') && m.geometry) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count; }); return n; };
-  const kitMeshes = (/** @type {THREE.Scene} */ s) => { /** @type {THREE.InstancedMesh[]} */ const out = []; s.traverse((o) => { if (o.name.startsWith('natureplant:crown') && /** @type {THREE.Mesh} */ (o).geometry) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
-  it('picks the same eighteen trees every time, three of them willows, each one a ring tree with a collider, off the paths and inside the place', () => {
-    const heroes = P.ringTrees().filter((t) => t.hero > 0);
-    expect(heroes).toHaveLength(18);
-    expect(heroes.filter((t) => t.kind === 'willow')).toHaveLength(3);
-    expect(heroes.map((t) => t.hero).sort((a, b) => a - b)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
-    expect(JSON.stringify(heroPlacements(18))).toBe(JSON.stringify(heroPlacements(18)));
-    const cs = P.lakefenColliders();
-    for (const t of heroes) {
-      expect(cs.some((c) => c.x === t.x && c.z === t.z), `collider at ${t.x},${t.z}`).toBe(true);
-      expect(inside(t.x, t.z, 1)).toBe(true);
-      expect(P.pathGap(t.x, t.z) - 0.35 * t.s).toBeGreaterThan(1);
+describe('Lake and Fen at Dusk: rock and bark (beauty pass, 2026-12-21)', () => {
+  const kitMesh = (/** @type {string} */ quality) => {
+    const sc = new THREE.Scene();
+    build(sc, { water: { quality } });
+    let tris = 0;
+    /** @type {Record<string, number>} */ const names = {};
+    sc.traverse((o) => {
+      const m = /** @type {THREE.Mesh} */ (o);
+      if (m.isMesh && m.name.startsWith('lakefen')) { tris += m.geometry.attributes.position.count / 3; names[m.name] = (names[m.name] ?? 0) + 1; }
+    });
+    // the big-plants pass draws the nature kit's crown for most spruces: count the plain spruces it took the place of, so this pass's own triangles stay measured on the same trees
+    const M = K.lakefenMaterials(quality), gone = K.createKit('gone');
+    for (const k of P.kitSpruces(quality)) K.pine(gone, M, k.t.x, k.t.z, k.t.s, k.t.hue);
+    for (const m of gone.meshes()) tris += m.geometry.attributes.position.count / 3;
+    return { sc, tris, names };
+  };
+  /** @type {any} */ let Bk;
+  /** @type {ReturnType<typeof kitMesh>} */ let high, low, lite;
+  beforeAll(async () => {
+    Bk = await import('../src/world/lakefenbark.js');
+    high = kitMesh('high'); low = kitMesh('low'); lite = kitMesh('lite');
+  });
+  it('draws the same seeded result every time (the same triangles, corner for corner)', () => {
+    const one = () => { const s = Bk.soup(); Bk.rock(s, { x: 1, y: 0, z: 2, r: 0.4, hex: 0x8c8a94, seed: 7 }); return Bk.toGeometry(s); };
+    const a = one(), b = one();
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(Bk.shoreStones()).toEqual(Bk.shoreStones());
+    expect(high.tris).toBe(kitMesh('high').tris);
+  });
+  it('puts the shore stones in the lake\'s edge water: inside the bounds, off every path, the jetty, the canoe and every collider, never on land', () => {
+    const stones = Bk.shoreStones();
+    expect(stones.length).toBeGreaterThan(6);
+    expect(stones.length).toBeLessThanOrEqual(15);
+    for (const s of stones) {
+      expect(inside(s.x, s.z, 1), `${s.x},${s.z}`).toBe(true);
+      expect(inWater(solid, s.x, s.z), `${s.x},${s.z} is in the lake`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.x},${s.z} off the paths`).toBeGreaterThan(0.5);
+      expect(Math.hypot(s.x - P.CANOE.x, s.z - P.CANOE.z)).toBeGreaterThan(2.5);
+      expect(s.r).toBeLessThan(0.8);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), 'clear of a collider').toBeGreaterThan(c.r + s.r);
+      expect(s.x > P.JETTY.minX - 1 && s.x < P.JETTY.maxX + 1 && s.z > P.JETTY.minZ - 1 && s.z < P.JETTY.maxZ + 1).toBe(false);
     }
-    const at = heroPlacements(18);
-    expect(at.spruce.length + at.willow.length).toBe(18);
   });
-  it('draws at most two kit meshes and under 2,500 more triangles than the plain trees; LOW draws about half, LITE none', () => {
-    const count = (/** @type {number} */ cap) => { const s = new THREE.Scene(); const p = drawBigPlants(s, { cap }); const r = { meshes: kitMeshes(s).length, tris: trisOf(s), n: p.parts.reduce((a, q) => a + q.stats.count, 0) }; p.dispose(); return r; };
-    const hi = count(P.heroCap({ name: 'high', rung: 0 })), low = count(P.heroCap({ name: 'low', rung: 3 })), lite = count(P.heroCap({ bare: true, rung: 5 }));
+  it('adds no mesh and no draw call (it goes into the buckets the place already had), and no light', () => {
+    expect(Object.keys(high.names).sort()).toEqual(Object.keys(lite.names).sort());
+    let lights = 0;
+    high.sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('stays under 2,500 new triangles on high, at most half of that on low, and none on lite', () => {
+    const added = high.tris - lite.tris, addedLow = low.tris - lite.tris;
+    expect(added).toBeGreaterThan(500);
+    expect(added).toBeLessThanOrEqual(2500);
+    expect(addedLow).toBeGreaterThan(0);
+    expect(addedLow).toBeLessThanOrEqual(added / 2);
+    expect(Bk.barkLevel('lite')).toBe(0);
+    expect(Bk.barkLevel('bare')).toBe(0);
+    expect(Bk.barkLevel('low')).toBe(0.5);
+    expect(Bk.barkLevel('high')).toBe(1);
+    expect(Bk.stageBark(0)).toBeNull();
+  });
+  it('is a still picture: no clock, no Math.random, nothing that moves (so reduced motion holds the same frame)', () => {
+    const src = readSource('src/world/lakefenbark.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame|\bclock\b/i);
+  });
+  it('keeps every collider exactly as the plan has it', () => {
+    expect(build(new THREE.Scene(), { water: { quality: 'high' } }).colliders).toEqual(P.lakefenColliders());
+  });
+});
+
+const G = await import('../src/world/lakefenground.js');
+const T = await import('../src/world/lakefenturf.js');
+describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, twigs, sedge hummocks)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const all = (/** @type {ReturnType<typeof G.groundPlan>} */ p) => [...p.hummocks, ...p.stones, ...p.twigs];
+
+  it('is the same every time, and every piece lies inside the zone, off the paths, the water and every collider', () => {
+    expect(JSON.stringify(G.groundPlan())).toBe(JSON.stringify(G.groundPlan()));
+    const plan = G.groundPlan();
+    expect(plan.hummocks.length).toBeGreaterThan(10);
+    expect(plan.stones.length).toBeGreaterThan(30);
+    expect(plan.twigs.length).toBeGreaterThan(10);
+    for (const p of all(plan)) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `path at ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      expect(waterClearance(P.lakefenWaters(), p.x, p.z), `water at ${p.x},${p.z}`).toBeGreaterThan(0.1);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider ${c.x},${c.z} at ${p.x},${p.z}`).toBeGreaterThan(0);
+    }
+    for (const h of plan.hummocks) expect(h.z, 'sedge stands in the fen').toBeLessThan(-21);
+    for (const s of plan.stones) expect(s.h, 'a cobble is walked over, never into').toBeLessThan(0.3);
+  });
+  it('keeps its triangles under 2,500 (the pass\'s whole budget), LOW at most half of them, LITE none', () => {
+    const high = G.planTriangles(G.groundPlan('high')), low = G.planTriangles(G.groundPlan('low'));
+    expect(high).toBeLessThanOrEqual(2500);
+    expect(low).toBeLessThanOrEqual(Math.ceil(high / 2) + 45);
+    expect(low).toBeGreaterThan(0);
+    expect(G.planTriangles(G.groundPlan('lite'))).toBe(0);
+    expect(G.groundLevel(null)).toBe('high');
+    expect(G.groundLevel({ name: 'low' })).toBe('low');
+    expect(G.groundLevel({ bare: true })).toBe('lite');
+    expect(G.groundLevel({ rung: 7 })).toBe('lite');
+    const geo = G.groundGeometry(G.groundPlan('high'), (x, z, out) => out.set(0x4f7a52));
+    expect(tris(geo)).toBeLessThanOrEqual(G.GROUND_TRI_CAP);
+    expect(tris(geo)).toBe(high);
+    geo.dispose();
+  });
+  it('adds ONE draw (one merged mesh, never casting) to the life, on the lawn\'s own material, and takes it away again; LITE adds nothing; reduced motion draws the same', () => {
+    const sc = new THREE.Scene();
+    const area2 = build(sc);
+    const lawn = G.findLawn(sc);
+    expect(lawn).toBeDefined();
+    const mat = /** @type {THREE.MeshStandardMaterial} */ (lawn?.material);
+    const before = mat.onBeforeCompile;
+    const life = area2.life({ reducedMotion: false });
+    const meshes = [];
+    sc.traverse((o) => { if (o.name === 'lakefen:ground') meshes.push(o); });
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).castShadow).toBe(false);
+    expect(mat.onBeforeCompile).not.toBe(before);
+    life.update(0.016, 0, { x: 0, z: -20 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:ground')).toBeUndefined();
+    expect(mat.onBeforeCompile).toBe(before);
+    const still = area2.life({ reducedMotion: true });
+    expect(sc.getObjectByName('lakefen:ground')).toBeDefined();
+    still.dispose();
+    const sc2 = new THREE.Scene();
+    const lite = build(sc2).life({ tier: { bare: true } });
+    expect(sc2.getObjectByName('lakefen:ground')).toBeUndefined();
+    expect(/** @type {THREE.MeshStandardMaterial} */ (G.findLawn(sc2)?.material).onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    lite.dispose();
+  });
+  it('the turf shader hooks the lawn\'s own shader with plain-number uniforms, reads no clock, and fits the trail count', () => {
+    const m = new THREE.MeshStandardMaterial();
+    const u = T.installTurf(m, 1);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+    m.onBeforeCompile(/** @type {any} */ (shader), /** @type {any} */ (null));
+    expect(shader.fragmentShader).toContain('uSegs');
+    expect(shader.vertexShader).toContain('vTurfXZ');
+    expect(Object.keys(shader.uniforms).sort()).toEqual(Object.keys(u).sort());
+    expect(u.uSegs.value).toHaveLength(T.TURF_SEGMENTS);
+    expect(P.PATHS.reduce((n, g) => n + g.segs.length, 0)).toBe(T.TURF_SEGMENTS);
+    expect(u.uPools.value).toHaveLength(P.POOLS.length);
+    expect(readSource('src/world/lakefenturf.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|uTime/);
+    expect(readSource('src/world/lakefenground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+// Big plants pass: every spruce is the nature kit's crown (src/world/lakefenplants.js, loaded with stage b); the same spots and trunk colliders as the plain trees they replace.
+const { sprucePlacements, drawBigPlants } = await import('../src/world/lakefenplants.js');
+describe('Lake and Fen at Dusk: the big plants (every spruce)', () => {
+  const kitMeshes = (/** @type {THREE.Scene} */ s) => { /** @type {THREE.InstancedMesh[]} */ const out = []; s.traverse((o) => { if (o.name.startsWith('natureplant:crown') && /** @type {THREE.Mesh} */ (o).geometry) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const trisOf = (/** @type {THREE.Scene} */ s) => kitMeshes(s).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count, 0);
+  const plainTris = (/** @type {object} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); let n = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && (m.name === 'lakefen:leaves' || m.name === 'lakefen:bark')) n += m.geometry.attributes.position.count / 3; }); return n; };
+  const high = { name: 'high', rung: 0 }, low = { name: 'low', rung: 3 }, lite = { name: 'low', rung: 6, bare: true };
+  it('changes every spruce, the same ones every time: the thirteen nearest the cat\'s places in the full shape, the rest in the LOW shape, each at a ring tree\'s spot with a collider, off the paths', () => {
+    const pines = P.ringTrees().filter((t) => t.kind === 'pine');
+    const at = sprucePlacements(high);
+    expect(at.near).toHaveLength(13);
+    expect(at.near.length + at.far.length).toBe(pines.length);
+    expect(JSON.stringify(sprucePlacements(high))).toBe(JSON.stringify(sprucePlacements(high)));
+    expect(P.ringTrees().filter((t) => t.hero > 0).every((t) => t.kind === 'pine')).toBe(true);
+    const cs = P.lakefenColliders();
+    for (const k of P.kitSpruces(high)) {
+      expect(cs.some((c) => c.x === k.t.x && c.z === k.t.z), `collider at ${k.t.x},${k.t.z}`).toBe(true);
+      expect(Math.hypot(k.x - k.t.x, k.z - k.t.z), 'the nudge is a hair').toBeLessThan(0.1);
+      expect(inside(k.t.x, k.t.z, 1)).toBe(true);
+      expect(P.pathGap(k.t.x, k.t.z) - 0.35 * k.t.s).toBeGreaterThan(1);
+    }
+  });
+  it('draws two kit meshes, every spruce on HIGH; LOW about half (the rest keep their plain crown); LITE none and every plain tree', () => {
+    const count = (/** @type {object} */ q) => { const s = new THREE.Scene(); const p = drawBigPlants(s, { quality: q }); const r = { meshes: kitMeshes(s).length, tris: trisOf(s), n: p.parts.reduce((a, c) => a + c.stats.count, 0) }; p.dispose(); return r; };
+    const pines = P.ringTrees().filter((t) => t.kind === 'pine').length;
+    const hi = count(high), lo = count(low), li = count(lite);
     expect(hi.meshes).toBeLessThanOrEqual(2);
-    expect(hi.n).toBe(18);
-    expect(low.n).toBeLessThanOrEqual(hi.n / 2);
-    expect(low.n).toBeGreaterThan(0);
-    expect(lite.n).toBe(0);
-    expect(lite.tris).toBe(0);
-    expect(hi.tris).toBeLessThan(6000); // the plain trees they replace (about 3,500 of them) come off: the net is under 2,500 (picture sheet: +2,376)
+    expect(hi.n).toBe(pines);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(pines * 0.7));
+    expect(li.n).toBe(0);
+    expect(li.tris).toBe(0);
+    // no tree is bare: every spruce has exactly one crown, kit or plain
+    expect(P.kitSpruces(high).length).toBe(pines);
+    expect(P.kitSpruces(low).length).toBe(lo.n);
+    expect(P.kitSpruces(lite)).toHaveLength(0);
+    const plainHigh = plainTris(high), plainLow = plainTris(low), plainLite = plainTris(lite);
+    expect(plainHigh).toBeLessThan(plainLow);
+    expect(plainLow).toBeLessThan(plainLite);
   });
-  it('draws the plain trees only where no kit tree stands, and none of the kit on LITE', () => {
-    const treeTris = (/** @type {object} */ water) => { const s = new THREE.Scene(); build(s, { water }); return { s, bark: s.getObjectByName('lakefen:bark') }; };
-    const hi = treeTris({ quality: { name: 'high', rung: 0 } }), lite = treeTris({ quality: { name: 'low', rung: 6, bare: true } });
-    const verts = (/** @type {THREE.Object3D | undefined} */ o) => /** @type {THREE.Mesh} */ (o).geometry.attributes.position.count;
-    expect(verts(hi.bark)).toBeLessThan(verts(lite.bark));
-    expect(kitMeshes(hi.s).length).toBeGreaterThan(0);
-    expect(kitMeshes(lite.s)).toHaveLength(0);
+  it('adds under 5,000 net triangles on HIGH (the kit crowns, less the plain spruces they replace)', () => {
+    const s = new THREE.Scene(); const p = drawBigPlants(s, { quality: high }); const kit = trisOf(s); p.dispose();
+    const net = kit - (plainTris(lite) - plainTris(high));
+    expect(net).toBeLessThanOrEqual(5000);
   });
   it('holds one still frame under reduced motion and moves with the clock otherwise; disposes twice', () => {
     const still = new THREE.Scene(), moving = new THREE.Scene();
-    const a = drawBigPlants(still, { cap: 18, reducedMotion: true }), b = drawBigPlants(moving, { cap: 18 });
+    const a = drawBigPlants(still, { quality: high, reducedMotion: true }), b = drawBigPlants(moving, { quality: high });
     const snap = (/** @type {THREE.Scene} */ s) => kitMeshes(s).map((m) => Array.from(/** @type {Float32Array} */ (m.instanceMatrix.array)).join());
     const was = snap(still);
     a.update(1, { x: 0, z: 0 }); a.update(9, { x: 3, z: 3 });

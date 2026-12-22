@@ -396,3 +396,79 @@ describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
     for (const id of Object.keys(lines).filter((k) => k.includes('.prompt.'))) expect(lines[id]).toMatch(/^E — /);
   });
 });
+
+describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands there)', () => {
+  const K = import('../src/world/wattlebark.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const sig = (/** @type {THREE.BufferGeometry} */ g) => { let a = 0; const p = g.attributes.position.array, c = g.attributes.color.array; for (let i = 0; i < p.length; i++) a += p[i] * (1 + (i % 7)) + c[i] * (1 + (i % 5)); return Math.round(a * 1e4); };
+  const reach = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ cx, /** @type {number} */ cz) => { let r = 0; const p = g.attributes.position; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i) - cx, p.getZ(i) - cz)); return r; };
+
+  it('draws the same stone and bark from the same seed, and keeps the bluff inside the wall its colliders make', async () => {
+    const { bluffGeo, boulderGeo, trunkGeo, moundGeo } = await K;
+    expect(sig(bluffGeo(L))).toBe(sig(bluffGeo(L)));
+    expect(sig(boulderGeo(1, 2, 1.1, 41))).toBe(sig(boulderGeo(1, 2, 1.1, 41)));
+    expect(sig(trunkGeo({ x: 3, z: 4, s: 2.2, colour: 0 }, true))).toBe(sig(trunkGeo({ x: 3, z: 4, s: 2.2, colour: 0 }, true)));
+    const p = bluffGeo(L).attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getX(i) - L.x), 'bluff x').toBeLessThanOrEqual(L.w / 2 + 0.4);
+      expect(Math.abs(p.getZ(i) - L.z), 'bluff z').toBeLessThanOrEqual(L.d / 2 + 0.4);
+      expect(p.getY(i)).toBeLessThanOrEqual(L.h + 1.2);
+    }
+    for (const b of P.boulderRing()) expect(reach(boulderGeo(b.x, b.z, b.s, 41), b.x, b.z)).toBeLessThanOrEqual(1.45 * 0.95 * b.s);
+    for (const m of P.mounds()) expect(reach(moundGeo(m), m.x, m.z)).toBeLessThanOrEqual(0.55 * m.s * 1.3);
+  });
+  it('keeps every trunk inside its collider circle, with the triangle counts capped (the bluff, a trunk, a ribbon set)', async () => {
+    const { trunkGeo, bluffGeo, barkPlan, barkGeometry } = await K;
+    for (const g of [...P.groveGums(), ...P.ghostGums()]) {
+      const geo = trunkGeo(g, g.s > 1.95 && P.groveGums().some((q) => q.x === g.x && q.z === g.z));
+      expect(tris(geo)).toBeLessThanOrEqual(100);
+      const p = geo.attributes.position, flare = Math.max(...Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i) - g.x, p.getZ(i) - g.z)));
+      expect(flare, 'the trunk stays inside its collider').toBeLessThan((P.wattleColliders().find((c) => c.x === g.x && c.z === g.z)?.r ?? 99));
+    }
+    expect(tris(bluffGeo(L))).toBeLessThanOrEqual(1300);
+    expect(tris(barkGeometry(barkPlan(P.ghostGums(), P.groveGums())))).toBeLessThanOrEqual(260);
+  });
+  it('plans the bark ribbons from the trees alone (the same twice), on the trunks, LOW at most half, LITE none', async () => {
+    const { barkPlan, barkLevel } = await K;
+    const hi = barkPlan(P.ghostGums(), P.groveGums(), 'high'), lo = barkPlan(P.ghostGums(), P.groveGums(), 'low'), none = barkPlan(P.ghostGums(), P.groveGums(), 'lite');
+    expect(JSON.stringify(hi)).toBe(JSON.stringify(barkPlan(P.ghostGums(), P.groveGums(), 'high')));
+    expect(hi.length).toBeGreaterThan(20);
+    expect(hi.length).toBeLessThanOrEqual(80);
+    expect(lo.length).toBeLessThanOrEqual(Math.ceil(hi.length / 2));
+    expect(lo.length).toBeGreaterThan(0);
+    expect(none).toEqual([]);
+    expect(barkLevel({ bare: true })).toBe('lite');
+    expect(barkLevel({ rung: 7 })).toBe('lite');
+    expect(barkLevel({ name: 'low' })).toBe('low');
+    expect(barkLevel(null)).toBe('high');
+    for (const b of hi) { expect(b.y).toBeGreaterThan(0.5); expect(b.y).toBeLessThan((b.tall ? 4.4 : 2.9) * b.t.s); }
+  });
+  it('adds one still, non-casting mesh for the ribbons (nothing moves, so reduced motion shows the same frame), none on LITE, and takes it away on dispose', async () => {
+    const { addBark } = await K;
+    const sc = new THREE.Scene();
+    let gone = 0;
+    const life = addBark({ dispose() { gone++; } }, { scene: sc, tier: null }, [...P.ghostGums()], [...P.groveGums()]);
+    const meshes = sc.children.filter((o) => o.name === 'wattle:bark');
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).castShadow).toBe(false);
+    const before = JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry);
+    expect(/** @type {{ update?: (dt: number) => void }} */ (life).update?.(1)).toBeUndefined();
+    expect(JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry)).toBe(before);
+    life.dispose(); life.dispose();
+    expect(gone).toBe(2);
+    expect(sc.children.filter((o) => o.name === 'wattle:bark')).toHaveLength(0);
+    const bare = new THREE.Scene();
+    addBark({ dispose() {} }, { scene: bare, tier: { bare: true } }, [...P.ghostGums()], [...P.groveGums()]);
+    expect(bare.children).toHaveLength(0);
+  });
+  it('builds the weatherboards, the corrugated tin and the ribbed tank from numbers only (the same twice) and no collider, light or extra bucket', async () => {
+    const { boardWall, tinRoof, ribbedTank } = await K;
+    expect(sig(boardWall(1, 2, 3.8, 2.4, 3.2))).toBe(sig(boardWall(1, 2, 3.8, 2.4, 3.2)));
+    expect(sig(tinRoof([0, 2, 0], [4, 2, 0], [0, 3, 2], [4, 3, 2], 10, 3))).toBe(sig(tinRoof([0, 2, 0], [4, 2, 0], [0, 3, 2], [4, 3, 2], 10, 3)));
+    expect(tris(ribbedTank(0, 0, 1.4, 2.5))).toBeLessThanOrEqual(130);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    const src = readSource('src/world/wattlebark.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
