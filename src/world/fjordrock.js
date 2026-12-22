@@ -62,7 +62,7 @@ function createAcc() {
 /** A drawn rock face: `map(u, v, w)` gives the world point u along the face, v up and w out from it (into the open air); `out` is the outward direction. */
 function face(/** @type {'x' | 'z'} */ axis, /** @type {number} */ at, /** @type {number} */ dir, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, o = {}) {
   const map = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ w) => /** @type {V3} */ (axis === 'x' ? [at + dir * w, v, u] : [u, v, at + dir * w]);
-  return { axis, at, dir, map, out: /** @type {V3} */ (axis === 'x' ? [dir, 0, 0] : [0, 0, dir]), u0, u1, y0, y1, ledgeY: y0 + 2.4, pscale: 1, skip: /** @type {number[][]} */ ([]), rowH: [3.4, 5.2], blockL: [3, 10], salt: 1, ...o };
+  return { axis, at, dir, map, out: /** @type {V3} */ (axis === 'x' ? [dir, 0, 0] : [0, 0, dir]), u0, u1, y0, y1, ledgeY: y0 + 2.4, pscale: 1, skip: /** @type {number[][]} */ ([]), rowH: [3.4, 5.2], blockL: [3, 10], salt: 1, rowSalt: /** @type {number | undefined} */ (undefined), fill: false, wave: /** @type {((u: number) => number) | undefined} */ (undefined), ...o };
 }
 /** @typedef {ReturnType<typeof face>} Face */
 
