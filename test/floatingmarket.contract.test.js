@@ -542,6 +542,7 @@ describe('Floating Market: first view', () => {
     expect(snap(lives[2])).toEqual(a);
     for (const l of lives) { l.dispose(); l.dispose(); }
   });
+});
 
 // Beauty pass "wind and motion" (floatingmarketwind.js): the crowns, the roofs' cloth and the scenery boats move in the vertex shader; one new merged mesh of tall grass and six drifting leaves.
 describe('Floating Market: wind and motion', () => {
