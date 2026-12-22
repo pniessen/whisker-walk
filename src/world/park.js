@@ -11,6 +11,7 @@ import { addParkDapple } from './parkdapple.js';
 import { addParkGlint } from './parkglint.js'; import { addParkRockBark } from './parkrockbark.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
 import { picnicParts } from './parkpicnic.js';
 import { drawParkTrees, dress, levelOf } from './parktrees.js';
+import { oakLimbShape } from './parkoaklimb.js';
 import { createUndergrowthLife } from './parkundergrowthlife.js'; // the meadow drifts (lazy kit)
 import { createParkWater } from './parkwater.js';
 import { addParkWind } from './parkwind.js';
@@ -392,16 +393,10 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // the mouse, its top under the mouse's belly. A child of the oak, in its
   // scaled frame, so it sways with it (as the Woods' great oak's limb does).
   const s = 1.1;
-  const oakLimb = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05 / s, 0.09 / s, 0.6 / s, 6),
-    litMaterial(0x7a5230, surfaceProps('bark')),
-  );
-  oakLimb.name = 'oakLimb';
-  // Along the bench-to-trunk bearing, from 0.2 m out to 0.8 m, its axis at
-  // y 1.2 (top 1.28 at the mouse, whose belly is at 1.28).
+  // One tapered branch out of the trunk's far side, rising a little, ending under the mouse's belly (1.28): parkoaklimb.js.
   const dir = new THREE.Vector3(4.5 - 3, 0, 27.3 - 26).normalize();
-  oakLimb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); // thin end out
-  oakLimb.position.set((dir.x * 0.5) / s, 1.2 / s, (dir.z * 0.5) / s);
+  const oakLimb = new THREE.Mesh(oakLimbShape(dir, s), litMaterial(0x7a5230, surfaceProps('bark')));
+  oakLimb.name = 'oakLimb';
   oak.add(oakLimb);
   scene.add(oak);
   addNest(scene, 5, 3.1, 27.6); // the squirrels' drey in the oak's crown, with a glint: a squirrel race's want (src/trials/courses/park.js)

@@ -1434,7 +1434,7 @@ describe('City Park — wind and motion', async () => {
     const lowTier = { water: { quality: { name: 'low' } } }; // the tier where the kit leaves trees out, so old crowns are left to sway (the kit crowns sway in their own shader)
     const plain = built(lowTier);
     const { scene, area, life } = walk({}, lowTier);
-    expect(life.sway().meshes).toBeGreaterThan(5); // was 10: the kit crowns (parktrees.js) sway in their own shader, so fewer old crowns are left here
+    expect(life.sway().meshes).toBeGreaterThan(10);
     for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1);
     expect(life.sway().amp).toBeGreaterThan(0.3);
     expect(area.colliders).toEqual(plain.area.colliders);
