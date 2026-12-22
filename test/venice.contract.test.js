@@ -734,9 +734,8 @@ describe('Venice S4: things to do between jobs', () => {
 // Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3): the story's lamp answers success and the
 // cord answers take, each at the thing with its line (src/answers/index.js, the ledger). A fake host: the story's own prompt() and interact().
 describe('every press answers: the Venice story', () => {
-  // The story's rules (src/placestory/venice/rules.js) take a press only at the step before its day's (lightLamp wants step 0, pickUpCord
-  // step 1 ...), so on the days the prompt shows, the press is refused and nothing changes. Each refused press answers "not yet" (a press
-  // is never silent); the off-by-one is the owner's to decide (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3).
+  // The story's day is the step plus one (src/placestory/venice/rules.js dayOf): step 0 is the lamps, so a new save begins and every press the prompt
+  // offers is taken by the rules (it was one step behind, and the story never began: play-test 2026-12-22). A fake host: the story's own prompt() and interact().
   const host = (step) => {
     const rec = { step, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
     const audio = { trill() {}, chime() {}, tick() {}, peep() {}, findChime() {}, landThump() {} };
@@ -755,28 +754,29 @@ describe('every press answers: the Venice story', () => {
       walk: { audio },
     };
   };
-  it('a lamp press on day one is offered, refused by the rules, and answered not yet; the story does not move', async () => {
+  it('a new save: three lamps light, and the story walks on to its end with the real rules', async () => {
     const { story } = await import('../src/placestory/venice/index.js');
     const L = await import('../src/placestory/venice/layout.js');
-    const ANS = await import('../src/answers/index.js');
-    const h = host(1);
+    const { venetiaCue } = await import('../src/placestory/venice/cue.js');
+    const h = host(0);
     const s = story.start(h);
-    expect(s.prompt(L.LAMPS[0])).toMatch(/to light the lamp/);
-    s.interact();
-    expect(ANS.getLedger()?.lastKind).toBe('notyet');
-    expect(ANS.getLedger()?.lastLine).toBe('Not yet: try something else.');
+    expect(s.cue()).toMatchObject({ goal: L.LAMPS[0] }); // a new player is told where to go at once
+    for (const lamp of L.LAMPS) { expect(s.prompt(lamp), 'lamp').toMatch(/to light the lamp/); s.interact(); }
     expect(h.rec.step).toBe(1);
-  });
-  it('a cord press on day two is offered, refused by the rules, and answered not yet; the story does not move', async () => {
-    const { story } = await import('../src/placestory/venice/index.js');
-    const L = await import('../src/placestory/venice/layout.js');
-    const ANS = await import('../src/answers/index.js');
-    const h = host(2);
-    const s = story.start(h);
-    expect(s.prompt(L.WELL)).toMatch(/to pick up the cord/);
-    s.interact();
-    expect(ANS.getLedger()?.lastKind).toBe('notyet');
+    expect(s.prompt(L.WELL)).toMatch(/to pick up the cord/); s.interact();
     expect(h.rec.step).toBe(2);
+    expect(s.prompt(L.GLASS_BELL_SPOT)).toMatch(/to take the bell/); s.interact();
+    expect(h.rec.step).toBe(3);
+    expect(s.prompt(L.BELL_HOOK)).toMatch(/to hang the bell/); s.interact();
+    expect(h.rec.step).toBe(4);
+    expect(s.prompt(L.GONDOLA_START)).toMatch(/to ride the gondola/); s.interact();
+    expect(h.rec.step).toBe(5);
+    expect(venetiaCue(s.state, L.WELL)).toBeNull();
+  });
+  it('every step shows a cue, from the first lamp to the gondola', async () => {
+    const { venetiaCue } = await import('../src/placestory/venice/cue.js');
+    const { readState } = await import('../src/placestory/venice/rules.js');
+    for (const step of [0, 1, 2, 3, 4]) expect(venetiaCue(readState({ step, flags: step === 4 ? 8 : 0, slot: [step ? 7 : 0, 0, 0, 0] }), { x: 0, z: 0 }), `step ${step}`).toBeTruthy();
   });
 });
 
@@ -1457,5 +1457,49 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
     const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
     expect(named(scene, 'venice:landmark')).toEqual([]);
     life.dispose();
+  });
+});
+
+// ---- play-test 2026-12-22, point 8: the paw trail to the parcel's door goes along the streets and over the bridges, never into the water ----
+describe('Venice: the parcel\'s paw trail', () => {
+  it('turns between the pick-up and every door on dry ground only, over the bridges', async () => {
+    const { trailVia, trailRoute } = await import('../src/trailroute.js');
+    const { PARCEL_DOORS } = await import('../src/jobs/places/venicedata.js');
+    const from = P.PARCEL_PICKUP;
+    const inWater = (x, z) => P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ && !w.decks.some((d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ));
+    for (const door of PARCEL_DOORS) {
+      const via = trailVia('venice', from, door);
+      expect(via.length, `a bend on the way to ${door.x},${door.z}`).toBeGreaterThan(0);
+      const pts = [from, ...via, door];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const n = Math.ceil(Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z) / 0.5);
+        for (let k = 0; k <= n; k++) {
+          const x = pts[i].x + ((pts[i + 1].x - pts[i].x) * k) / n, z = pts[i].z + ((pts[i + 1].z - pts[i].z) * k) / n;
+          expect(inWater(x, z), `water at ${x.toFixed(1)},${z.toFixed(1)} on the way to ${door.x},${door.z}`).toBe(false);
+        }
+      }
+    }
+    expect(trailRoute('venice', from, PARCEL_DOORS[0]).lift(0, 6)).toBeGreaterThan(0.5); // (the prints climb the hump)
+    expect(trailRoute('venice', from, PARCEL_DOORS[0]).lift(-10, 20)).toBe(0);
+  });
+  it('runs straight when the way is clear, and other places keep their own routes', async () => {
+    const { trailVia } = await import('../src/trailroute.js');
+    expect(trailVia('venice', { x: 0, z: 20 }, { x: 0, z: 14 })).toEqual([]);
+    expect(trailVia('park', { x: -20, z: 18 }, { x: 27, z: -13 })).toEqual([]);
+  });
+});
+
+// ---- play-test 2026-12-22, point 7: the pigeons' sitting spot is at the drawn well and shows itself ----
+describe('Venice: the pigeons\' sitting spot', () => {
+  it('lies at the well in the square (not metres from it), clear of the well, and shows a pool of light and a sitting cat', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    await loadPlace('venice');
+    const last = RECIPES_BY_PLACE.venice.find((r) => r.id === 'venice-pigeons').resolve(1).steps.at(-1);
+    const gap = Math.hypot(last.where.x - P.WELL.x, last.where.z - P.WELL.z);
+    expect(gap).toBeGreaterThan(0.9); // outside the well's collider (0.8) and its rim
+    expect(gap).toBeLessThan(2.5); // and close enough that she knows it is the well
+    expect(last.fx).toEqual(expect.arrayContaining(['sitspot', 'lightpool']));
+    expect(last.beacon.pools[0]).toMatchObject({ x: last.where.x, z: last.where.z });
+    expect(last.kidSays).not.toMatch(/\{Act\}/); // (the step is done by walking in: no press is offered, so none is promised)
   });
 });

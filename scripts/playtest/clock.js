@@ -26,6 +26,41 @@
     if (C && Object.getOwnPropertyDescriptor(C.prototype, 'currentTime')) Object.defineProperty(C.prototype, 'currentTime', { get: () => now / 1000 });
   }
 
+  // Speed (the software-drawn Chrome of a headless machine): between pictures nobody sees the screen, so the frames inside one advance
+  // skip their draws to the screen itself (the canvas), and only the last frame is drawn. Everything else runs as it would: the game's
+  // update, and every draw into a texture (shadows, reflections), so nothing the game keeps is left empty. __ptClock.fast(false) turns it off.
+  // A texture drawn into on more than EVERY_FRAME frames (a shadow map) is redrawn each frame anyway: its in-between draws are skipped too.
+  // One drawn now and then (a reflection made once) is always drawn.
+  let skipping = false, fastOn = true, frameNo = 0;
+  const EVERY_FRAME = 5;
+  const bound = new WeakMap(); // context -> the framebuffer bound for drawing (null: the screen)
+  const seenIn = new WeakMap(); // framebuffer -> { last: frame number, frames: how many frames drew into it }
+  const skip = (gl) => {
+    if (!skipping) return false;
+    const fb = bound.get(gl);
+    if (!fb) return true;
+    const s = seenIn.get(fb);
+    return !!s && s.frames > EVERY_FRAME;
+  };
+  const note = (gl) => {
+    const fb = bound.get(gl);
+    if (!fb) return;
+    const s = seenIn.get(fb) ?? { last: -1, frames: 0 };
+    if (s.last !== frameNo) { s.last = frameNo; s.frames += 1; }
+    seenIn.set(fb, s);
+  };
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    if (!C) continue;
+    const P = C.prototype;
+    const bind = P.bindFramebuffer;
+    P.bindFramebuffer = function (target, fb) { if (target !== this.READ_FRAMEBUFFER) bound.set(this, fb); return bind.call(this, target, fb); };
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear']) {
+      const real = P[name];
+      if (typeof real !== 'function') continue;
+      P[name] = function (...a) { if (skip(this)) return undefined; note(this); return real.apply(this, a); };
+    }
+  }
+
   function runDue() {
     for (let guard = 0; guard < 1000; guard++) {
       let id = null, first = null;
@@ -40,11 +75,14 @@
   async function advance(ms, breath = 0) {
     for (let left = ms; left > 0.5; left -= STEP) {
       now += Math.min(STEP, left);
+      skipping = fastOn && left > STEP + 0.5; // (the last frame is drawn)
+      frameNo += 1;
       runDue();
       const due = frames; frames = new Map();
       for (const fn of due.values()) { try { fn(now); } catch (e) { console.error(e); } }
       await new Promise((r) => realTimeout(r, breath));
     }
+    skipping = false;
   }
 
   // Toasts come and go inside one long hold: every one that appeared is kept until the driver reads it.
@@ -101,5 +139,5 @@
     return null;
   }
 
-  window.__ptClock = { advance, screenText, buttonAt, toasts: () => seen.splice(0), now: () => now };
+  window.__ptClock = { advance, screenText, buttonAt, toasts: () => seen.splice(0), now: () => now, fast: (on) => { fastOn = !!on; } };
 })();
