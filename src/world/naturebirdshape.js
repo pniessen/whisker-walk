@@ -15,8 +15,8 @@ import { normals, outward, join, empty } from './gullshape.js';
 /** @typedef {{ len: number, depth: number, curve: number, wide: number }} BeakSpec */
 /** @typedef {{ len: number, fork: number, width: number }} TailSpec */
 /** @typedef {'hop' | 'walk' | 'swim' | 'soar'} MoveKind */
-/** @typedef {{ len: number, girth: number, legLen: number, neck: number, neckFwd: number, head: number, lean: number, rx: number, ry: number, span: number, chord: number, tip: number, beak: BeakSpec, tail: TailSpec, colours: number[], mark?: number, beakColour: number, legColour: number, webbed: boolean, move: MoveKind, rate: number, speed: number, roam: number, peck: number }} Spec */
-/** @typedef {{ size?: number, len?: number, girth?: number, legLen?: number, neck?: number, head?: number, span?: number, tip?: number, beak?: Partial<BeakSpec>, tail?: Partial<TailSpec>, colours?: number[], mark?: number, beakColour?: number, legColour?: number, webbed?: boolean, move?: MoveKind }} Look */
+/** @typedef {{ len: number, girth: number, legLen: number, neck: number, neckFwd: number, head: number, lean: number, rx: number, ry: number, span: number, chord: number, tip: number, beak: BeakSpec, tail: TailSpec, colours: number[], mark?: number, beakColour: number, legColour: number, webbed: boolean, move: MoveKind, rate: number, speed: number, roam: number, peck: number, lift?: number }} Spec */
+/** @typedef {{ size?: number, len?: number, girth?: number, belly?: number, legLen?: number, neck?: number, head?: number, span?: number, tip?: number, beak?: Partial<BeakSpec>, tail?: Partial<TailSpec>, colours?: number[], mark?: number, beakColour?: number, legColour?: number, webbed?: boolean, move?: MoveKind }} Look */
 /** @typedef {{ pieces: Piece[], wake: Piece | null, joints: { head: number[], wingR: number[], wingL: number[], legR: number[], legL: number[] }, triangles: number, height: number }} Template */
 
 /** The five kits of bird. Metres. `len` is the trunk (without tail, neck and beak), `girth` its radius. */
@@ -29,6 +29,10 @@ export const SPECIES = /** @type {Record<string, Spec>} */ (Object.freeze({
 }));
 /** The birds the kit names. */
 export const KINDS = Object.freeze(Object.keys(SPECIES));
+/** Ready looks (a `kind` and its `look`). A round ground bird is a deep `belly`, a small `head` and a short `tail`: the guineafowl, slate grey with a blue face. */
+export const RECIPES = Object.freeze({
+  guineafowl: Object.freeze({ kind: 'crow', look: Object.freeze({ size: 1.15, belly: 1.55, girth: 0.085, head: 0.024, neck: 0.03, legLen: 0.075, beak: Object.freeze({ len: 0.028, depth: 0.014, curve: 0.3, wide: 1 }), tail: Object.freeze({ len: 0.06, width: 0.05 }), colours: Object.freeze([0x3b414e, 0x4a5060, 0x86a9c9, 0x262a33]), beakColour: 0xcfb07a, legColour: 0x55565a }) }),
+});
 
 const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** Mix two 0xrrggbb colours. */
@@ -47,6 +51,7 @@ export function birdSpec(kind, look = {}) {
   /** @type {Spec} */
   const sp = { ...b, ...look, beak: { ...b.beak, ...look.beak }, tail: { ...b.tail, ...look.tail }, colours: look.colours ? [...look.colours, ...b.colours].slice(0, 4) : b.colours };
   for (const k of /** @type {const} */ (['len', 'girth', 'legLen', 'neck', 'neckFwd', 'head', 'span', 'chord', 'roam'])) sp[k] = sp[k] * z;
+  if (look.belly) { sp.ry = b.ry * look.belly; sp.lift = sp.girth * (sp.ry - b.ry) * 0.8; } // a deeper, rounder body, lifted so the legs keep their length
   if (look.span !== undefined && look.size === undefined) sp.chord = b.chord * (look.span / b.span);
   sp.beak.len *= z; sp.beak.depth *= z; sp.tail.len *= z; sp.tail.width *= z;
   return sp;
@@ -95,7 +100,7 @@ const FR = [0, 0.08, 0.22, 0.38, 0.55, 0.7, 0.84, 0.94, 1], MR = [0.24, 0.5, 0.7
 
 /** The trunk's knots, tail end to breast. */
 function trunkPath(/** @type {Spec} */ sp) {
-  const cy = sp.legLen + sp.girth * 0.8;
+  const cy = sp.legLen + sp.girth * 0.8 + (sp.lift ?? 0);
   return FR.map((f, k) => ({ y: cy + sp.len * sp.lean * (f - 0.5), z: -sp.len / 2 + f * sp.len, rx: MR[k] * sp.girth * sp.rx, rn: MR[k] * sp.girth * sp.ry }));
 }
 /** The trunk's ellipse at z (for a folded wing to lie on); never thinner than a third of the girth, so the wing rides over the tail root. */
@@ -104,6 +109,12 @@ function trunkAt(/** @type {Knot[]} */ path, /** @type {number} */ z, /** @type 
   while (i < path.length - 1 && path[i].z < z) i++;
   const a = path[i - 1], b = path[i], k = Math.min(1, Math.max(0, (z - a.z) / (b.z - a.z)));
   return { y: a.y + (b.y - a.y) * k, rx: Math.max(girth * 0.3, a.rx + (b.rx - a.rx) * k), ry: Math.max(girth * 0.3, a.rn + (b.rn - a.rn) * k) };
+}
+
+/** The height of the tail's upper sheet at z (the rump in front of it). */
+function tailTop(/** @type {Spec} */ sp, /** @type {Knot[]} */ path, /** @type {number} */ z) {
+  const root = path[0], f = Math.min(1, Math.max(0, (root.z + 0.07 * sp.len - z) / sp.tail.len));
+  return root.y - f * sp.tail.len * 0.16 + 0.004 * sp.girth / 0.05;
 }
 
 /** The tail: two thin sheets, a fan that widens then rounds off, notched when `fork` is set; the end takes the accent colour. */
@@ -188,7 +199,10 @@ function wingMeshes(/** @type {Spec} */ sp, /** @type {Knot[]} */ path, /** @typ
         open.pos.push(s * (sx + u * sp.span), sy + sp.span * (0.07 * Math.sin(Math.PI * u * 0.85) - 0.03 * u * u) + th, lead + (trail - lead) * v);
         const w = sz + 0.05 * sp.len - u * foldLen - 0.02 * c * (v - 0.5) * (i < 5 ? 1 : 0), b = trunkAt(path, w, g), ang = WAL[i] + (WAT[i] - WAL[i]) * v;
         const out = g * (under ? 0.05 : 0.1 + 0.08 * arch), tail = Math.min(1, Math.max(0, (-sp.len * 0.3 - w) / (sp.len * 0.5)));
-        shut.pos.push(s * Math.max(0.004, Math.sin(ang) * (b.rx + out) * (1 - 0.35 * tail)), b.y + Math.cos(ang) * (b.ry + out) + g * 0.12 * tail, w);
+        // past the rump the folded wing lies down on the tail, the two tips together over its middle (not raised apart like scissors)
+        const on = ss(0, 1, (path[0].z + sp.len * 0.08 - w) / (sp.len * 0.25)), ty = tailTop(sp, path, w) + g * (under ? 0.1 : 0.14 + 0.05 * arch);
+        const sx0 = Math.sin(ang) * (b.rx + out) * (1 - 0.35 * tail), sy0 = b.y + Math.cos(ang) * (b.ry + out) + g * 0.12 * tail;
+        shut.pos.push(s * Math.max(0.003, sx0 * (1 - 0.8 * on)), sy0 + (Math.min(sy0, ty) - sy0) * on, w);
         const hex = under ? pale : (j === J - 1 && i > 0 && i < 5 ? lerpHex(tone, belly, 0.4) : tone);
         open.hex.push(hex); shut.hex.push(hex);
       }
@@ -216,8 +230,8 @@ function wakeMesh() {
     });
     for (let k = 0; k + 1 < pts.length; k++) m.index.push(b + k * 2, b + k * 2 + 1, b + k * 2 + 2, b + k * 2 + 1, b + k * 2 + 3, b + k * 2 + 2);
   };
-  for (const sg of [-1, 1]) strip(sg, [[0.3, -0.3, 0.05], [0.55, -0.85, 0.06], [0.85, -1.6, 0.03], [1.05, -2.1, 0.005]]);
-  strip(0, [[0, -0.6, 0.12], [0, -1.1, 0.08], [0, -1.7, 0.01]]);
+  for (const sg of [-1, 1]) strip(sg, [[0.07, 0.5, 0.035], [0.4, -0.25, 0.06], [0.8, -1.2, 0.03], [1.05, -1.9, 0.005]]); // the V opens at the breast
+  strip(0, [[0, -0.5, 0.12], [0, -1.0, 0.08], [0, -1.6, 0.01]]);
   for (let t = 0; t < m.index.length; t += 3) { // every triangle faces up
     const [a, b, c] = [m.index[t] * 3, m.index[t + 1] * 3, m.index[t + 2] * 3];
     if ((m.pos[b + 2] - m.pos[a + 2]) * (m.pos[c] - m.pos[a]) - (m.pos[b] - m.pos[a]) * (m.pos[c + 2] - m.pos[a + 2]) < 0) { const q = m.index[t + 1]; m.index[t + 1] = m.index[t + 2]; m.index[t + 2] = q; }
@@ -225,6 +239,12 @@ function wakeMesh() {
   const nor = new Float32Array(m.pos.length);
   for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
   return /** @type {Piece} */ ({ name: 'body', pos: new Float32Array(m.pos), nor, hex: m.hex, index: m.index });
+}
+
+/** A swimmer's water line above its feet: a third of the way up the belly (the legs and feet hang under the water). */
+export function floatLine(/** @type {Spec} */ sp) {
+  const mid = trunkPath(sp)[4];
+  return mid.y - mid.rn + (2 * mid.rn) / 3;
 }
 
 const piece = (/** @type {Piece['name']} */ name, /** @type {import('./gullshape.js').Mesh0} */ m) => /** @type {Piece} */ ({ name, pos: new Float32Array(m.pos), nor: normals(m.pos, m.index), hex: m.hex, index: m.index });

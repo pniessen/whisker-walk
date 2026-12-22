@@ -10,7 +10,8 @@
 //
 // Placement: x, z; y is the height of the ground there (a soarer: how high it flies); yaw; scale (all optional). `ground(x, z)` follows a slope, `water` is the
 // level a duck floats on, `ok(x, z)` says where a bird may land (otherwise it will not fly out of a pen). Same seed, same flock; clock-driven from the walk's own
-// time `t`; the pose at t 0 is the held frame under reduced motion; LOW draws about half, LITE none. No Math.random, no Date.now, no allocation per frame.
+// time `t`; the pose at t 0 is the held frame under reduced motion; LOW draws every other one (the first, the third, ...), LITE none. A group of
+// three or more draws the first of each kind with the full body and the rest with the lean one. No Math.random, no Date.now, no allocation per frame.
 // =============================================================================
 import { BufferGeometry, BufferAttribute, DynamicDrawUsage, Mesh, Group, Matrix4, Quaternion, Euler, Vector3, Color, DoubleSide } from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -54,6 +55,17 @@ function flatten(/** @type {ReturnType<typeof birdPieces>} */ tpl) {
   return { tpl, all, per, starts, pos, nor, col, index, pivot, pieces: tpl.pieces };
 }
 
+/** A kind as the eye sees it: the kind and its look (a chough and a crow are two kinds). */
+const kindKey = (/** @type {BirdPlace} */ p, /** @type {Look} */ look) => `${p.kind ?? 'songbird'}|${JSON.stringify({ ...look, ...p.look })}`;
+
+
+/** Which birds get the full body: all of a group of one or two; in a group of three or more, the first of each kind (the rest wear the lean body, the same bird from 3 m). */
+export function fullBodies(/** @type {BirdPlace[]} */ places, /** @type {Look} */ look = {}) {
+  if (places.length < 3) return places.map(() => true);
+  const seen = new Set();
+  return places.map((p) => { const k = kindKey(p, look), first = !seen.has(k); seen.add(k); return first; });
+}
+
 /**
  * @param {BirdOptions} options
  */
@@ -69,11 +81,11 @@ export function makeBirds(options) {
 }
 
 function build(/** @type {BirdPlace[]} */ places, /** @type {{ seed: number, quality: Tier, lean?: boolean, reducedMotion: boolean, ground: ((x: number, z: number) => number) | null, water: number | null, ok: ((x: number, z: number) => boolean) | null, look: Look, name: string }} */ o, /** @type {Group} */ object) {
-  const low = o.quality === 'low' || !!o.lean; // (lean: the LOW body at any tier, for a world whose triangle cap is tight)
+  const full = fullBodies(places, o.look);
   const cache = new Map();
   const birds = places.map((p, i) => {
-    const kind = p.kind ?? 'songbird', lk = { ...o.look, ...p.look };
-    const sp = birdSpec(kind, lk), key = `${kind}|${JSON.stringify(lk)}`;
+    const kind = p.kind ?? 'songbird', lk = { ...o.look, ...p.look }, low = o.quality === 'low' || !!o.lean || !full[i]; // (lean: the LOW body at any tier, for a world whose triangle cap is tight)
+    const sp = birdSpec(kind, lk), key = `${kind}|${JSON.stringify(lk)}|${low}`;
     if (!cache.has(key)) cache.set(key, flatten(birdPieces(sp, { low })));
     return { s: newBird(sp, p, o.seed, i, o.reducedMotion), f: cache.get(key), sc: p.scale ?? 1, off: 0, at: 0 };
   });
@@ -107,7 +119,9 @@ function build(/** @type {BirdPlace[]} */ places, /** @type {{ seed: number, qua
   function write(/** @type {typeof birds[number]} */ b) {
     const s = b.s, f = b.f;
     _p.set(s.x, s.y, s.z); _s.setScalar(b.sc);
-    _m.compose(_p, _q.setFromEuler(_e.set(s.pitch, s.yaw, s.roll, 'YXZ')), _s);
+    _q.setFromEuler(_e.set(s.pitch, s.yaw, s.roll, 'YXZ'));
+    if (s.piv) { _v.set(0, s.piv, 0).applyQuaternion(_q); _p.x -= _v.x; _p.y += s.piv - _v.y; _p.z -= _v.z; } // (afloat: it tips about its water line)
+    _m.compose(_p, _q, _s);
     fulls[0].copy(_m);
     part(1, f.pivot[1], _q.setFromEuler(_e.set(s.hp, s.hy, 0, 'YXZ')));
     for (let w = 0; w < 2; w++) {
