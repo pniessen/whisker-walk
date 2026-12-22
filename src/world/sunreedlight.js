@@ -19,13 +19,13 @@ const SHADE_WARM = 0x4a3016; // warm brown (the sand, the clay)
 const BROWN = new THREE.Color(0x4a3016);
 const HALF = 0.2; // half strength: overlapping decals add little, so no view is darker than main by more than a hair
 
-/** @typedef {{ x: number, z: number, a: number, b: number, alpha: number, hex: number }} Decal  a = half-length along the shadow, b = half-width */
+/** @typedef {{ x: number, z: number, a: number, b: number, alpha: number, hex: number, k?: number }} Decal  a = half-length along the shadow, b = half-width */
 
 /** Every decal of the place, most important first (the palms, then the stores and the stalls, then the small pieces, then a darker core at the foot of the palms nearest the paths). Pure data of the plan. */
 export function lightDecals() {
   /** @type {Decal[]} */ const out = [];
-  const lean = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ alpha, hex = SHADE, push = 0.45) => out.push({ x: x + SHADOW.x * a * push, z: z + SHADOW.z * a * push, a, b, alpha, hex });
-  for (const t of P.palms()) lean(t.x, t.z, 1.2 + 0.75 * t.s, 0.85 + 0.55 * t.s, 0.5);
+  const lean = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ alpha, hex = SHADE, push = 0.45, k = 1) => out.push({ x: x + SHADOW.x * a * push, z: z + SHADOW.z * a * push, a, b, alpha, hex, k });
+  for (const t of P.palms()) lean(t.x, t.z, 0.6 + 0.375 * t.s, 0.425 + 0.275 * t.s, 0.5, SHADE, 0.45, 2);
   for (const s of P.STORES) lean(s.x, s.z, s.r + 1.1, s.r + 0.55, 0.55, SHADE_WARM, 0.5);
   for (const s of P.STALLS) lean(s.x, s.z, 1.35, 1.0, 0.42, SHADE, 0.3);
   lean(P.WELL.x, P.WELL.z, P.WELL.r + 0.9, P.WELL.r + 0.4, 0.45, SHADE, 0.4);
@@ -50,7 +50,7 @@ function fan(/** @type {Decal} */ d, /** @type {number[]} */ pos, /** @type {num
       pos.push(p[0], y(p[0]), p[2]);
       // green on the bank (x > -2), brown on the sand (x < -4), the two blended between
       tint.copy(c).lerp(BROWN, Math.min(1, Math.max(0, (-1 - p[0]) / 3)));
-      col.push(tint.r, tint.g, tint.b, al * HALF);
+      col.push(tint.r, tint.g, tint.b, al * HALF * (d.k ?? 1));
     }
   }
 }
