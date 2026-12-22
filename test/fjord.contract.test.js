@@ -127,7 +127,7 @@ describe('Fjord Harbour: the built place', () => {
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
     expect(tris).toBeLessThan(26000);
-    expect(scene.children.length).toBeLessThan(32);
+    expect(scene.children.length).toBeLessThan(33); // (the landmark pass adds its one mesh)
   });
   it('draws the ridges without fog (their haze is painted in) and the falls and spray transparent; the windows are unlit', () => {
     const by = (n) => /** @type {THREE.Mesh} */ (scene.getObjectByName(n));
@@ -573,5 +573,56 @@ describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
     s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
     expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
+  });
+});
+
+describe('Fjord Harbour: the landmark and the walls (beauty pass)', async () => {
+  const L = await import('../src/world/fjordlandmark.js');
+  const trisOf = (g) => (g.attributes.position ? g.attributes.position.count / 3 : 0);
+  const withLife = (ctx) => { const s = new THREE.Scene(), area = build(s), life = area.life({ ...ctx }); return { s, life, mesh: s.getObjectByName('fjord:landmark') }; };
+  it('draws the same geometry every time (no random number): same seed, same triangles', () => {
+    expect(Array.from(L.landmarkGeometry('high').attributes.position.array)).toEqual(Array.from(L.landmarkGeometry('high').attributes.position.array));
+  });
+  it('is one non-casting mesh under the triangle cap, every vertex finite and inside the place', () => {
+    const { s, mesh } = withLife({});
+    expect(mesh).toBeTruthy();
+    expect(s.children.filter((c) => c.name === 'fjord:landmark')).toHaveLength(1);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.userData.noCast).toBe(true);
+    expect(trisOf(mesh.geometry)).toBeGreaterThan(1000);
+    expect(trisOf(mesh.geometry), JSON.stringify(L.counts)).toBeLessThanOrEqual(L.CAP);
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)).toBe(true);
+      expect(Math.abs(p.getX(i))).toBeLessThanOrEqual(36);
+      expect(p.getZ(i)).toBeGreaterThanOrEqual(B.minZ - 1);
+      expect(p.getZ(i)).toBeLessThanOrEqual(B.maxZ + 1);
+      expect(p.getY(i)).toBeGreaterThanOrEqual(-0.01);
+      expect(p.getY(i)).toBeLessThanOrEqual(25);
+    }
+  });
+  it('keeps the pool dressing over the pool (water), and adds no collider', () => {
+    const p = L.landmarkGeometry('high').attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y < 0.5 && z < -62 && z > -69) expect(P.inWater(x, z) || z < -67.5, `${x},${z}`).toBe(true);
+    }
+    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
+  });
+  it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
+    const high = trisOf(L.landmarkGeometry('high')), low = trisOf(L.landmarkGeometry('low'));
+    expect(low).toBeLessThanOrEqual(high * 0.55);
+    expect(low).toBeGreaterThan(high * 0.3);
+    expect(trisOf(L.landmarkGeometry('lite'))).toBe(0);
+    expect(withLife({ tier: { bare: true } }).mesh).toBeUndefined();
+    expect(trisOf(withLife({ tier: { name: 'low' } }).mesh.geometry)).toBe(low);
+    const still = withLife({ reducedMotion: true }), move = withLife({ reducedMotion: false });
+    still.life.update(5, 0, undefined); move.life.update(5, 0, undefined);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(move.mesh.geometry.attributes.position.array));
+  });
+  it('adds no light', () => {
+    let lights = 0;
+    withLife({}).s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
   });
 });

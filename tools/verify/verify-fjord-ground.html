@@ -23,6 +23,7 @@
   // ?tier=lite draws none of the ground pass (the "before" pictures); ?tier=low draws half
   const tierName = new URLSearchParams(location.search).get('tier');
   const area = build(scene, tierName ? { water: { quality: { name: tierName } } } : {});
+  if (new URLSearchParams(location.search).get('nolandmark')) scene.getObjectByName('fjord:landmark')?.removeFromParent(); // the "before" pictures of the landmark and walls pass
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
@@ -40,7 +41,7 @@
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
     arrival: [0, 46, 0], 'village-west': [0, 53, 90], 'village-east': [8, 53, -70], 'shelf-foot': [-18, 40, 0], 'east-bank': [18, 36, 0, 0.2], 'shelf-mid': [-13, -6, 0, 0.25],
-    'close-lane': [-6, 53.4, 90, 0, 1], 'close-bank': [-18, 36, 0, 0, 1],
+    'close-lane': [-6, 53.4, 90, 0, 1], 'close-bank': [-18, 36, 0, 0, 1], 'head-view': [14, -22, 0, 0.12], 'close-jetty': [0, 45.6, 0, 0, 1], 'close-house': [-9, 53.4, 180, 0, 1],
   };
 
 
