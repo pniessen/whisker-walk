@@ -612,7 +612,7 @@ describe('The Zinc Quays (Paris) beauty pass: the landmark and the walls (parisd
 });
 
 describe('The Zinc Quays (Paris): the big plants (parisplants.js)', () => {
-  const kitMeshes = (/** @type {THREE.Object3D} */ sc) => { const out = /** @type {THREE.InstancedMesh[]} */ ([]); sc.traverse((o) => { if (o.name.startsWith('natureplant:') && /** @type {any} */ (o).isInstancedMesh) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const kitMeshes = (/** @type {THREE.Object3D} */ sc) => { const out = /** @type {THREE.InstancedMesh[]} */ ([]); sc.traverse((o) => { if (o.name.startsWith('natureplant:') && o.name !== 'natureplant:meadow' && /** @type {any} */ (o).isInstancedMesh) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
   const tris = (/** @type {THREE.Object3D} */ sc) => { let n = 0; sc.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && !(/** @type {any} */ (m).isInstancedMesh)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
   const built = (/** @type {unknown} */ q, rm = false) => { const sc = new THREE.Scene(); build(sc, { water: { quality: q, reducedMotion: rm } }); return sc; };
   const places = [...P.planeTrees(), ...plants.limeWall()];
@@ -776,5 +776,62 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     });
     expect(tris).toBeLessThanOrEqual(1400);
     expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
+});
+
+// Beauty pass "undergrowth" (src/world/parisundergrowth.js): the kit's meadow in two tight drifts, at the mansard's wall foot along the arrival path and in the two tree pits the quay path looks at.
+describe('The Zinc Quays: undergrowth (beauty pass)', async () => {
+  const U = await import('../src/world/parisundergrowth.js');
+  const meadowOf = (/** @type {THREE.Object3D} */ sc) => { const out = /** @type {THREE.InstancedMesh[]} */ ([]); sc.traverse((o) => { if (o.name === 'natureplant:meadow' && /** @type {any} */ (o).isInstancedMesh) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const built = (/** @type {unknown} */ q, rm = false) => { const sc = new THREE.Scene(); build(sc, { water: { quality: q, reducedMotion: rm } }); return sc; };
+  it('gives the same tufts every time, at the kit\'s own height (never enlarged), each in a drift: the wall foot or a tree pit', () => {
+    const a = U.tuftSpots();
+    expect(a).toEqual(U.tuftSpots());
+    expect(a.length).toBeGreaterThan(40); expect(a.length).toBeLessThanOrEqual(66);
+    const pits = U.pitTrees();
+    expect(pits.length).toBe(2);
+    for (const t of a) {
+      expect(t.scale, 'a tuft is never enlarged past the kit\'s own spread').toBeLessThanOrEqual(1.4);
+      const wallFoot = t.x > 1.9 && t.x < 4.2 && t.z > 25.2 && t.z < 35.3;
+      expect(wallFoot || pits.some((p) => Math.hypot(t.x - p.x, t.z - p.z) < 1.7), `${t.x},${t.z}`).toBe(true);
+    }
+  });
+  it('keeps every tuft inside the walk, off every path, every collider and the water, and on the quay\'s own height', () => {
+    for (const t of U.tuftSpots()) {
+      expect(inside(t.x, t.z)).toBe(true);
+      expect(P.pathGap(t.x, t.z), `${t.x},${t.z} on or at a path`).toBeGreaterThanOrEqual(0.55);
+      expect(P.inWater(t.x, t.z)).toBe(false);
+      for (const c of colliders()) expect(Math.hypot(t.x - c.x, t.z - c.z), `${t.x},${t.z} in a collider`).toBeGreaterThanOrEqual(c.r + (c.r >= 0.9 ? 0.02 : 0.3) - 1e-9);
+      expect(t.y).toBe(P.LEVELS.quayY);
+    }
+  });
+  it('adds one kit mesh of at most 2,500 triangles, not casting, no collider, no light', () => {
+    const sc = built('high'), ms = meadowOf(sc);
+    expect(ms).toHaveLength(1);
+    expect(ms[0].count).toBe(U.tuftSpots().length);
+    expect(U.undergrowthTriangles()).toBeLessThanOrEqual(2500);
+    expect(ms[0].castShadow).toBe(false);
+    expect(P.quaysColliders().length).toBe(colliders().length);
+    let lights = 0; sc.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('draws about half on LOW (the kit\'s own halving, not halved again) and nothing on LITE', () => {
+    const hi = meadowOf(built('high'))[0].count, lo = meadowOf(built('low'))[0].count;
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi * 0.6)); expect(lo).toBeGreaterThan(hi * 0.3);
+    expect(meadowOf(built('lite'))).toHaveLength(0);
+    expect(U.undergrowthTriangles()).toBe(0);
+  });
+  it('holds one still frame under reduced motion and moves with the walk\'s clock otherwise', () => {
+    const still = built('high', true), u = /** @type {any} */ (meadowOf(still)[0].material).userData.plantUniforms;
+    U.tickUndergrowth(1, { x: 0, z: 0 });
+    const a = [u.uTime.value, u.uCat.value.z];
+    U.tickUndergrowth(40, { x: 1, z: 1 });
+    expect([u.uTime.value, u.uCat.value.z]).toEqual(a);
+    const moving = built('high'), v = /** @type {any} */ (meadowOf(moving)[0].material).userData.plantUniforms;
+    U.tickUndergrowth(1, undefined); const t1 = v.uTime.value; U.tickUndergrowth(5, undefined);
+    expect(v.uTime.value).not.toBe(t1);
+  });
+  it('draws no random number, no clock of its own and no hand-made plant', () => {
+    expect(readSource('src/world/parisundergrowth.js')).not.toMatch(/Math\.random\(|Date\.now|performance\.now|emissive|PointLight|BufferGeometry|SphereGeometry|ConeGeometry/);
   });
 });
