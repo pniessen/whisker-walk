@@ -2670,3 +2670,67 @@ describe('cut scenes: the Lighthouse', () => {
     }
   });
 });
+
+// ---- Lighthouse Point, beauty pass (rock and bark, 2026-12-21): strata ledges on the cliffs and the cliff path's walls, painted boulders. Rows, not a new file. ----
+import * as ROCK_MOD from '../src/world/lighthouserock.js';
+describe('Lighthouse rock and bark', () => {
+  const { ROCK, ROCK_FACES, rockLedges, ledgesFor, ledgeGeometry, ledgeTris, paintRock } = ROCK_MOD;
+  const { LIGHTHOUSE_COLLIDERS, CAVE, PLATEAU_Y } = __s11;
+  const THREE_ = __s0;
+  const tris = (g) => g.attributes.position.count / 3;
+  const rocksTris = (o) => { const scene = new THREE_.Scene(); build_(scene, o); let n = 0; scene.traverse((m) => { if (m.isMesh && m.name === 'lighthouse:rocks:nc') n += tris(m.geometry); if (m.isMesh && m.name === 'lighthouse:rocks') n += tris(m.geometry); }); return { scene, n }; };
+  const build_ = (scene, o = {}) => __s38.build(scene, { hour: 16, season: 'summer', ...o });
+  const faceOf = (L) => ROCK_FACES.find((f) => f.id === L.face);
+  const pointOf = (L, d, y, u = 0.5) => { const F = faceOf(L); const s = L.s + L.len * u; return [F.ox + F.tx * s + F.nx * d, y, F.oz + F.tz * s + F.nz * d]; };
+
+  it('the same ledges on every walk, in a fixed order', () => {
+    expect(JSON.stringify(rockLedges())).toBe(JSON.stringify(rockLedges()));
+    expect(JSON.stringify(ledgeGeometry(rockLedges()[3]).attributes.position.array)).toBe(JSON.stringify(ledgeGeometry(rockLedges()[3]).attributes.position.array));
+  });
+  it('count and triangles stay inside the cap, and each ledge draws the triangles it says', () => {
+    const list = rockLedges(); expect(list.length).toBeGreaterThan(60);
+    expect(list.reduce((n, L) => n + ledgeTris(L), 0)).toBeLessThanOrEqual(ROCK.maxTris); expect(ROCK.maxTris).toBeLessThanOrEqual(2500);
+    for (const L of list.filter((_, i) => i % 7 === 0)) { const g = ledgeGeometry(L); expect(tris(g)).toBe(ledgeTris(L)); expect(g.attributes.uv.count).toBe(g.attributes.position.count); expect(g.attributes.color.count).toBe(g.attributes.position.count); }
+  });
+  it('every ledge stands inside its own face, never reaches past the cliff by more than half a metre, and is buried behind it', () => {
+    for (const L of rockLedges()) {
+      const F = faceOf(L); expect(L.s).toBeGreaterThanOrEqual(F.a - 1e-9); expect(L.s + L.len).toBeLessThanOrEqual(F.b + 1e-9);
+      const pos = ledgeGeometry(L).attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const d = (pos.getX(i) - F.ox) * F.nx + (pos.getZ(i) - F.oz) * F.nz; expect(d).toBeLessThanOrEqual(0.6); expect(d).toBeGreaterThanOrEqual(-F.back - 1e-6);
+        expect(pos.getY(i)).toBeGreaterThan(0.3); expect(pos.getY(i)).toBeLessThan(PLATEAU_Y);
+      }
+    }
+  });
+  it('stay off the cave, the cliff path and every collider', () => {
+    for (const L of rockLedges()) {
+      for (const u of [0, 0.5, 1]) {
+        const [x, , z] = pointOf(L, 0.3, 0, u);
+        for (const k of LIGHTHOUSE_COLLIDERS) expect(Math.hypot(x - k.x, z - k.z)).toBeGreaterThan(k.r * 0.5);
+        if (L.face === 'east' && L.y < CAVE.roof + 1.1) expect(z < CAVE.minZ - 0.5 || z > CAVE.maxZ + 0.5).toBe(true);
+        if (L.face === 'south') expect(Math.abs(x - -24.4)).toBeGreaterThan(2.5);
+      }
+      if (faceOf(L).path) expect(L.y + L.h).toBeLessThan(faceOf(L).top(L.s) - 0.2);
+    }
+  });
+  it('LOW draws exactly half, LITE and below none, HIGH all', () => {
+    const list = rockLedges(); expect(ledgesFor(list, 'high').length).toBe(list.length - (list.length % 2));
+    expect(ledgesFor(list, 'low').length * 2).toBe(ledgesFor(list, 'high').length);
+    expect(ledgesFor(list, 'lite')).toEqual([]); expect(ledgesFor(list, 'bare')).toEqual([]);
+  });
+  it('the build draws them into the existing rocks mesh: no new mesh, the stated triangles, nothing moves', () => {
+    const hi = rocksTris({}); const lo = rocksTris({ water: { quality: 'low' } }); const lite = rocksTris({ water: { quality: 'lite' } });
+    const sum = (q) => ledgesFor(rockLedges(), q).reduce((n, L) => n + ledgeTris(L), 0);
+    expect(hi.n - lite.n).toBe(sum('high')); expect(lo.n - lite.n).toBe(sum('low')); expect(lo.n).toBeLessThan(hi.n);
+    const count = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+    expect(count(hi.scene)).toBe(count(lite.scene));
+    const still = rocksTris({ water: { reducedMotion: true } }).n; expect(still).toBe(hi.n);
+    hi.scene.traverse((o) => { if (o.name === 'lighthouse:rocks:nc') expect(o.onBeforeRender).toBe(THREE_.Object3D.prototype.onBeforeRender); });
+  });
+  it('paintRock keeps every triangle and gives the same colours every time', () => {
+    const mk = () => new THREE_.IcosahedronGeometry(1, 1).translate(0, 0.3, 0);
+    const a = paintRock(mk(), 0, 0.8, 7, 0xad9e86); const b = paintRock(mk(), 0, 0.8, 7, 0xad9e86);
+    expect(tris(a)).toBe(80); expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(new Set(Array.from(a.attributes.color.array)).size).toBeGreaterThan(30);
+  });
+});

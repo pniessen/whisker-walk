@@ -27,6 +27,7 @@ import { drawDetail } from './lighthousedetail.js';
 import { drawBeauty2 } from './lighthousebeauty2.js';
 import { drawStory } from './lighthousestory.js';
 import { drawThrift } from './lighthousethrift.js';
+import { drawRock } from './lighthouserock.js'; // the cliffs' strata ledges
 import { setSeason, seasonData, frostMeshes } from './lighthouseseason.js';
 import { hourLook, hourNow } from './lighthouseday.js';
 import { createLighthouseLife } from './lighthouselife.js';
@@ -94,6 +95,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     drawDetail(kit, M);
     drawBeauty2(kit, M);
     drawStory(kit, M);
+    drawRock(kit, M, { quality: water.quality }); // rock and bark: strata ledges on the cliffs, into the existing no-cast rocks mesh
     const place = new THREE.Group();
     place.name = 'lighthousePlace';
     const placed = kit.meshes();

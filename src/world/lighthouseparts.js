@@ -11,6 +11,7 @@ import { litMaterial, tileMetres } from '../render/materials.js';
 import { hash01 } from './builder.js';
 import * as P from './lighthouseplan.js';
 import { seasonData } from './lighthouseseason.js';
+import { paintRock } from './lighthouserock.js';
 import { COL, paint, paintBy, bx, bm, cy, sp, flat, smooth, mix, shade, createKit, lighthouseMaterials } from './lighthousekit.js';
 
 export { COL, paint, paintBy, bx, bm, cy, sp, flat, createKit, lighthouseMaterials };
@@ -149,7 +150,7 @@ export function boulder(/** @type {number} */ x, /** @type {number} */ y, /** @t
   }
   g.translate(x, y + h * 0.28, z);
   const base = tones[Math.floor(hash01(x, z, salt) * tones.length) % tones.length];
-  return paintBy(dropUnderside(g), (/** @type {number} */ px, /** @type {number} */ py) => shade(base, 0.82 + 0.3 * smooth(y, y + h * 1.2, py)));
+  return paintRock(dropUnderside(g), y, h, salt, base); // facets, strata, lichen and moss (lighthouserock.js)
 }
 
 // The faces of a boulder that look straight down sit on (or under) the ground and are never seen: leave them out.
