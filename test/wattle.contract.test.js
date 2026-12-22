@@ -617,3 +617,82 @@ describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands t
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: wind and motion (beauty pass: crowns, grass and the wheel lean in slow gusts, a few gum leaves drift)', () => {
+  const W = import('../src/world/wattlesway.js');
+  it('plans the same leaves twice, 12 to 15 cm long, let go from the crowns, inside the place all through their fall; LOW at most half, LITE and reduced motion none', async () => {
+    const { leafPlan, leafAt, leafCount } = await W;
+    expect(JSON.stringify(leafPlan(12))).toBe(JSON.stringify(leafPlan(12)));
+    const hi = leafCount(null, false), lo = leafCount({ name: 'low' }, false);
+    expect(hi).toBeGreaterThan(5);
+    expect(hi).toBeLessThanOrEqual(16);
+    expect(lo).toBeGreaterThan(0);
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi / 2));
+    expect(leafCount({ bare: true }, false)).toBe(0);
+    expect(leafCount({ rung: 7 }, false)).toBe(0);
+    expect(leafCount(null, true)).toBe(0);
+    const out = [0, 0, 0, 0, 0, 0], again = [0, 0, 0, 0, 0, 0];
+    for (const l of leafPlan(hi)) {
+      expect(l.len).toBeGreaterThanOrEqual(0.12);
+      expect(l.len).toBeLessThanOrEqual(0.15);
+      for (let t = 0; t < 60; t += 0.7) {
+        leafAt(l, t, out);
+        expect(out[0]).toBeGreaterThan(B.minX); expect(out[0]).toBeLessThan(B.maxX);
+        expect(out[2]).toBeGreaterThan(B.minZ); expect(out[2]).toBeLessThan(B.maxZ);
+        expect(out[1]).toBeGreaterThanOrEqual(0.03);
+        expect(out[1]).toBeLessThan(14);
+        expect(leafAt(l, t, again)).toEqual(out);
+      }
+    }
+  });
+  it('gives the crowns, tussocks and grass a weight and holds the ground, rock and buildings fixed; the wind is gentle and the wheel never runs back', async () => {
+    const { swayWeight, windAt, wheelAngle } = await W;
+    const t = P.groveGums()[0], top = 4.4 * t.s;
+    expect(swayWeight(t.x + 1.5 * t.s, top + 0.6 * t.s, t.z)).toBeGreaterThan(0.4);
+    expect(swayWeight(t.x, 0.02, t.z)).toBe(0);
+    expect(swayWeight(P.STATION.x + 4, 3.0, P.STATION.z - 4)).toBe(0); // the homestead's roof
+    expect(swayWeight(P.LEANING_ROCK.x, 3, P.LEANING_ROCK.z)).toBe(0);
+    expect(swayWeight(P.STATION.x + 4, 1.0, P.STATION.z - 4, false)).toBe(0); // a post or a wall of the solid bucket
+    expect(swayWeight(t.x + 0.1, 1.5, t.z, false)).toBe(0); // a trunk
+    expect(swayWeight(P.tussocks()[0].x, 0.8, P.tussocks()[0].z)).toBeGreaterThan(0.2); // a tussock's blades
+    for (let s = 0; s < 120; s += 0.37) { expect(windAt(s)).toBeGreaterThan(0.05); expect(windAt(s)).toBeLessThanOrEqual(1); expect(wheelAngle(s + 0.1)).toBeGreaterThan(wheelAngle(s)); }
+  });
+  it('draws the wheel and the leaves as two meshes that cast no shadow and add no light, drives the sway from the clock, holds still in reduced motion, and cleans up', async () => {
+    const { addWind, WHEEL_REST } = await W;
+    const mk = (/** @type {{ tier?: object | null, reducedMotion?: boolean }} */ ctx) => {
+      const sc = new THREE.Scene();
+      const soft = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1, 4).translate(0, 0.5, 0), new THREE.MeshStandardMaterial());
+      soft.name = 'wattle:soft';
+      sc.add(soft);
+      let gone = 0;
+      const life = /** @type {any} */ (addWind({ update() {}, dispose() { gone++; } }, { scene: sc, ...ctx }));
+      return { sc, soft, life, gone: () => gone };
+    };
+    const full = mk({ tier: null });
+    const wheel = /** @type {THREE.Mesh} */ (full.sc.getObjectByName('wattle:wheel'));
+    expect(wheel.castShadow).toBe(false);
+    expect(wheel.geometry.attributes.position.count / 3).toBeLessThanOrEqual(200);
+    expect(full.sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    const leaves = /** @type {THREE.InstancedMesh} */ (full.sc.getObjectByName('wattle:leaves'));
+    expect(leaves.castShadow).toBe(false);
+    expect(full.sc.children.length).toBe(3); // the soft bucket, the wheel, the leaves: two new draws
+    const wind = full.soft.userData.wind;
+    full.life.update(0.016, 10, undefined);
+    expect(wind.uWindAmp.value).toBeGreaterThan(0);
+    expect(wind.uWindT.value).toBe(10);
+    expect(wheel.rotation.z).not.toBe(WHEEL_REST);
+    const still = mk({ tier: null, reducedMotion: true });
+    still.life.update(0.016, 10, undefined);
+    expect(still.soft.userData.wind.uWindAmp.value).toBe(0);
+    expect(/** @type {THREE.Mesh} */ (still.sc.getObjectByName('wattle:wheel')).rotation.z).toBe(WHEEL_REST);
+    expect(still.sc.getObjectByName('wattle:leaves')).toBeUndefined();
+    expect(mk({ tier: { bare: true } }).sc.getObjectByName('wattle:leaves')).toBeUndefined();
+    full.life.dispose(); full.life.dispose();
+    expect(full.gone()).toBe(2);
+    expect(full.sc.getObjectByName('wattle:wheel')).toBeUndefined();
+    expect(full.sc.getObjectByName('wattle:leaves')).toBeUndefined();
+  });
+  it('reads no random number and no wall clock', () => {
+    expect(readSource('src/world/wattlesway.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
