@@ -2606,4 +2606,16 @@ describe('Snowville: the undergrowth (beauty pass, 2026-12-22): winter meadow tu
     expect(uSrc('src/world/snowvilleundergrowth.js')).toMatch(/import\('\.\/snowvilleundergrowthkit\.js'\)/);
     expect(uSrc('src/world/snowvilleundergrowth.js')).not.toMatch(/natureplantmeadow|natureplantflora/);
   });
+  it('the meadow tufts stay at height 1 (never enlarged) and the grass is dry winter straw, not a lawn green', () => {
+    const k = uSrc('src/world/snowvilleundergrowthkit.js');
+    expect(k).toMatch(/MEADOW = Object\.freeze\(\{[^}]*height: 1\b/);
+    expect(k).toMatch(/WINTER_GRASS = 0xb3a878/);
+    expect(k).not.toMatch(/0x7e8f5c/);
+  });
+  it('no tuft or fern is placed within reach of a cottage door or the notice board', () => {
+    const k = uSrc('src/world/snowvilleundergrowthkit.js');
+    expect(k).toMatch(/const DOORS = P\.COTTAGES\.map/);
+    expect(k).toMatch(/Math\.hypot\(x - dx, z - dz\) < 1\.8 \+ extra/);
+    expect(k).toMatch(/Math\.hypot\(x - P\.BOARD\.x, z - P\.BOARD\.z\) < 1\.8 \+ extra/);
+  });
 });

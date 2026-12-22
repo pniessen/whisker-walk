@@ -9,10 +9,10 @@ import { makeFern } from './natureplantflora.js';
 import { stream } from './natureplantgeo.js';
 import { withLocalUuids } from './localuuids.js';
 
-const MEADOW = Object.freeze({ seed: 67, count: 32, flowers: 0.3, height: 1.5 }); // 32 tufts x 38 triangles on HIGH = 1,216
+const MEADOW = Object.freeze({ seed: 67, count: 32, flowers: 0.3, height: 1 }); // 32 tufts x 38 triangles on HIGH = 1,216
 const FERNS = Object.freeze({ seed: 71, max: 6 }); // 6 ferns x 210 triangles on HIGH = 1,260; the pass total is 2,476 (the cap is 2,500)
 const ZONE = Object.freeze({ minX: -17, maxX: 1, minZ: 0, maxZ: 15 }); // the drifts' box: the arrival frame and the lane's foot, where the arrival and the close views look (tight, so the 32 tufts read as drifts)
-const WINTER_GRASS = 0x7e8f5c; // the blade green of the cold season
+const WINTER_GRASS = 0xb3a878; // dry winter straw (pale tan): last summer's grass poking through the snow, never a lawn green
 const WINTER_FLOWERS = Object.freeze([0xf1f4f6, 0x8f7fb5, 0xd6b34e]); // snow-white, winter heath, lichen gold
 const SEED_HEADS = Object.freeze([0xb5a27a, 0x8c8a5c, 0xa8a88c]); // dried seed heads, the snow's own straw
 const FERN_GREENS = Object.freeze([0x5d7a52, 0x4d6b48]); // the shade's dark green
@@ -23,9 +23,14 @@ function segDist(/** @type {number} */ x, /** @type {number} */ z, /** @type {nu
   return Math.hypot(x - (x1 + dx * t), z - (z1 + dz * t));
 }
 
-/** Whether a spot is clear of the paths, the pond, the sled hill and every collider (the plan's `clearOf` covers the cottages and the bounds). */
+/** The point in front of each cottage door (the door is the local +z side, facing `to`). No tuft or fern within 1.8 m of a door or the board. */
+const DOORS = P.COTTAGES.map((c) => [c.x + Math.sin(c.yaw) * (c.d / 2 + 1.2), c.z + Math.cos(c.yaw) * (c.d / 2 + 1.2)]);
+
+/** Whether a spot is clear of the paths, the pond, the sled hill, the doors, the board and every collider (the plan's `clearOf` covers the cottages and the bounds). */
 function clearSpot(/** @type {number} */ x, /** @type {number} */ z, /** @type {readonly { x: number, z: number, r: number }[]} */ colliders, extra = 0) {
   if (!P.clearOf(x, z, extra)) return false;
+  if (DOORS.some(([dx, dz]) => Math.hypot(x - dx, z - dz) < 1.8 + extra)) return false;
+  if (Math.hypot(x - P.BOARD.x, z - P.BOARD.z) < 1.8 + extra) return false;
   for (const p of SNOWVILLE_PATHS) for (const s of p.segs) if (segDist(x, z, /** @type {number[]} */ (s)) < p.w + 0.6 + extra) return false;
   if (Math.hypot(x - P.POND.x, z - P.POND.z) < P.POND.r + 1 + extra) return false;
   if (Math.hypot(x - P.HILL.x, z - P.HILL.z) < P.HILL.r + extra) return false;
