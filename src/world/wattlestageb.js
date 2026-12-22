@@ -5,6 +5,7 @@ import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
 import { createWattleLife } from './wattlelife.js';
 import { addBark } from './wattlebark.js';
+import { addWind } from './wattlesway.js';
 import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
 
@@ -25,5 +26,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
+  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => addWind(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx), // the life, the bark that hangs off the gums (wattlebark.js; LOW half, LITE none), and the wind in the crowns, grass and wheel (wattlesway.js)
 });
