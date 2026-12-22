@@ -1,6 +1,6 @@
 // Kettle Quay beauty pass: rock and bark, the drawing helpers. A wall face is a frame (a start point, the way along it, the way out); everything drawn on it is painted by vertex colour into one
 // buffer (no canvas, no texture): ashlar stones that sit in the wall (a dark mortar slab behind, a damp foot, moss on the shaded side, a chipped corner now and then), soft plaster blotches whose
-// rim is exactly the wall's own colour (so no edge shows), a rain streak under a window. No Math.random, no clock: every number is hash01 of the piece's own place.
+// rim is exactly the wall's own colour (so no edge shows). No Math.random, no clock: every number is hash01 of the piece's own place.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 
@@ -95,12 +95,3 @@ export function blotch(/** @type {Soup} */ s, /** @type {Face} */ f, /** @type {
   for (let i = 0; i < sides; i++) s.tri(o, rim[i], rim[(i + 1) % sides], centre, wall, wall, n);
 }
 
-/** A rain stain under a window: a long soft oval (a fan whose rim is the wall's own colour), darkest just under the sill and fading as it runs down for `len`. */
-export function streak(/** @type {Soup} */ s, /** @type {Face} */ f, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ len, /** @type {number} */ wid, /** @type {THREE.Color} */ wall, /** @type {THREE.Color} */ dark, /** @type {number} */ layer, /** @type {number} */ seed) {
-  const out = 0.016 + 0.003 * layer, n = normalOf(f), o = at(f, u, y - len * 0.22, out), sides = 6, rim = [];
-  for (let i = 0; i < sides; i++) {
-    const a = (i / sides) * Math.PI * 2 + 0.3, j = 0.85 + 0.3 * hash01(seed, i, 83);
-    rim.push(at(f, u + Math.cos(a) * wid * j, y - len * 0.5 + Math.sin(a) * len * 0.5 * j, out));
-  }
-  for (let i = 0; i < sides; i++) s.tri(o, rim[i], rim[(i + 1) % sides], dark, wall, wall, n);
-}

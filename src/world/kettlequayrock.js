@@ -1,5 +1,5 @@
 // Kettle Quay beauty pass: rock and bark. The texture of what stands there, so nothing looks new: every house block gets a plinth of cut stone courses (damp and dark at the foot, moss on the shaded side, a
-// chipped corner now and then, mortar showing in the joints), a tide mark of rising damp above it, soft plaster blotches (damp and re-plastered) that fade into the wall, rain streaks under the windows, a grimy
+// chipped corner now and then, mortar showing in the joints), a tide mark of rising damp above it, soft damp blotches (darker, fading into the wall; round two dropped the pale ones and the rain streaks under the windows, which read as dirt), a grimy
 // band under a stone cornice; the three terrace risers get their stone courses across the whole face (not across the ramps and the steps' landing); the three plane trees get peeling bark (cream, olive and grey
 // patches, a dark ridged foot). One mesh, merged, no collider, no light, nothing moves (so reduced motion is the same still frame). Every place is hash01 of the piece's own number: the same walk draws the same
 // stones. LOW draws every other stone and blotch (about half), LITE none. Part of the lazy stage (kettlequaylife.js makes it with the life); nothing here runs at start-up.
@@ -8,7 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as R from './istanbulcatsplan.js';
 import * as P from './kettlequayplan.js';
-import { Soup, blockFaces, stoneCourses, blotch, streak, wallColour, shade, at } from './kettlequayrockface.js';
+import { Soup, blockFaces, stoneCourses, blotch, wallColour, shade, at } from './kettlequayrockface.js';
 
 /** Which pieces the tier gets: 0 none (a LITE or bare tier), 1 every other piece (LOW), 2 all. */
 export function rockLevel(/** @type {{ bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null | undefined} */ tier) {
@@ -28,7 +28,7 @@ const RISERS = Object.freeze([
 
 /** One house block's walls. A LOW tier dresses every other block in full (stones, plinth, cornice) and gives every block half its blotches and rain streaks. */
 function block(/** @type {Soup} */ s, /** @type {(g: THREE.BufferGeometry) => void} */ solid, /** @type {typeof R.BLOCKS[number]} */ b, /** @type {number} */ bi, /** @type {number} */ every) {
-  const wall = wallColour(b.colour, hash01(b.x, b.z, 2) - 0.5), damp = shade(wall, 0.85, 0x5f6c48, 0.1), dirt = shade(wall, 0.96), clean = shade(wall, 1.14), tide = shade(wall, 0.88, 0x5f6c48, 0.1), dressed = bi % every === 0;
+  const wall = wallColour(b.colour, hash01(b.x, b.z, 2) - 0.5), damp = shade(wall, 0.85, 0x5f6c48, 0.1), dirt = shade(wall, 0.96), tide = shade(wall, 0.88, 0x5f6c48, 0.1), dressed = bi % every === 0;
   if (dressed) {
     solid(K.paint(K.place(new THREE.BoxGeometry(b.w + 0.1, ROWS * ROW_H, b.d + 0.1), b.x, (ROWS * ROW_H) / 2, b.z), MORTAR)); // the plinth's own body: the mortar the stones sit in
     solid(K.paint(K.place(new THREE.BoxGeometry(b.w + 0.16, 0.2, b.d + 0.16), b.x, b.h - 0.1, b.z), STONE_TOP, hash01(b.x, b.z, 5) - 0.5)); // the cornice
@@ -51,8 +51,7 @@ function block(/** @type {Soup} */ s, /** @type {(g: THREE.BufferGeometry) => vo
         const y = wy - 0.45, len = Math.min(1.3 + 1.6 * hash01(seed, i * 7 + wy, 96), y - 3.15);
         if (len < 0.45) continue;
         const wz = b.z - b.d / 2 + 2 + i * 3, u = f.nx > 0 ? b.z + b.d / 2 - wz : wz - (b.z - b.d / 2);
-        streak(s, f, u, y, len, 0.36, wall, shade(wall, 0.78, 0x5a5a40, 0.1), i % 3, seed * 40 + i);
-        taken.push([u, y - len / 2, 0.5, len / 2 + 0.1]);
+        taken.push([u, y - len / 2, 0.5, len / 2 + 0.1]); // round two: the drip itself is no longer drawn (it read as dirt); its space stays clear so the blotches keep their places
       }
     }
     const lo = top + 1.0, hi = b.h - 1.1, count = Math.round((f.len * (b.h - 2.2)) / 14);
@@ -62,7 +61,8 @@ function block(/** @type {Soup} */ s, /** @type {(g: THREE.BufferGeometry) => vo
       const u = 1.2 * r + (f.len - 2.4 * r) * hash01(seed, k, 92), y = lo + 1.2 * r + (hi - lo - 2.4 * r) * hash01(seed, k, 93);
       if (taken.some(([tu, ty, tw, th]) => Math.abs(tu - u) < tw + 1.15 * r && Math.abs(ty - y) < th + 1.2 * r)) continue;
       taken.push([u, y, 1.15 * r, 1.2 * r]);
-      if (placed++ % every === 0) blotch(s, f, u, y, r, wall, hash01(seed, k, 94) < 0.45 ? damp : clean, seed * 31 + k, placed % 4);
+      const damper = hash01(seed, k, 94) < 0.45; // round two: the pale blotches (the clean ones) read as a dirty patch on the wall, so only the damp ones are drawn
+      if (placed++ % every === 0 && damper) blotch(s, f, u, y, r, wall, damp, seed * 31 + k, placed % 4);
     }
   });
 }
