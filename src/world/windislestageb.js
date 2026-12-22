@@ -6,7 +6,7 @@ import * as P from './windisleplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createWindisleLife } from './windislelife.js';
-import { addRockBark } from './windislerock.js'; import { addWorks } from './windisleworks.js';
+import { addRockBark } from './windislerock.js'; import { addWorks } from './windisleworks.js'; import { addCorners } from './windislecorners.js';
 import { addBirdsAndInsects as addBirds } from './windislebirds.js';
 import { addLight } from './windislelight.js';
 
@@ -105,5 +105,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [], // the plan's colliders are the landing's (windisle.js)
-  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addLight(addWorks(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js), the kit's birds and insects (windislebirds.js), the works (windisleworks.js), and the sun's side and soft shade (windislelight.js)
+  life: (/** @type {Parameters<typeof createWindisleLife>[0]} */ ctx) => addLight(addWorks(addCorners(addBirds(addRockBark(createWindisleLife(ctx), ctx), ctx), ctx), ctx), ctx), // the life, plus the layered rock and weathered wood (windislerock.js), the kit's birds and insects (windislebirds.js), the works (windisleworks.js), and the sun's side and soft shade (windislelight.js)
 });
