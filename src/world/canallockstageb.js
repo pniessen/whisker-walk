@@ -9,6 +9,7 @@ import { createCanalLockLife } from './canallocklife.js';
 import { addGroundTexture } from './canallockdirt.js';
 import { paintCanalLockGround } from './canallockgroundkit.js';
 import { dirtLevel } from './canallockdirtplan.js';
+import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; // the nature kit's willows and alders (beauty pass: big plants)
 
 /** @type {WeakMap<import('three').Scene, ReturnType<typeof paintCanalLockGround>>} */ const painted = new WeakMap(); // each build's painted floor, tiered and torn down by that scene's life
 const withPainted = (/** @type {ReturnType<typeof createCanalLockLife>} */ life, /** @type {{ scene: import('three').Scene, tier?: unknown }} */ ctx) => {
@@ -19,16 +20,23 @@ const withPainted = (/** @type {ReturnType<typeof createCanalLockLife>} */ life,
   return life;
 };
 
+/** The life, with the kit's trees moving on its clock (the trees stand in the scene from draw; under reduced motion they are rebuilt once as the kit's still frame). */
+function createLifeAndTrees(/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) {
+  const life = createCanalLockLife(ctx);
+  if (ctx.reducedMotion) holdTreesStill(ctx.scene);
+  return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); } };
+}
+
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ tier) {
     const M = canalLockMaterials();
-    const kit = K.createKit('canallock');
+    const kit = K.createKit('canallock'), done = drawTrees(scene, tier);
     drawStructures(kit, M);
-    drawScenery(kit, M); drawWear(kit, M, tier); drawLandmark(kit, M, tier);
+    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier);
     addKit(scene, kit);
     painted.set(scene, paintCanalLockGround(scene, dirtLevel(/** @type {import('./canallockdirtplan.js').Tier} */ (tier)))); // the whole floor's medium grass grain (canallockgroundkit.js, no new draw)
     addGroundTexture(scene, /** @type {string | import('./canallockdirtplan.js').Tier} */ (tier)); // the worn, tufted, stony ground (canallockdirt.js): LOW half, LITE none
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) => withPainted(createCanalLockLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) => withPainted(createLifeAndTrees(ctx), ctx),
 });
