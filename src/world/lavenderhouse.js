@@ -39,8 +39,8 @@ function roof(/** @type {ReturnType<typeof createFacets>} */ core, /** @type {Re
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
         const u0 = c / cols, u1 = (c + 1) / cols, v0 = r / rows, v1 = (r + 1) / rows, j = hash01(c + side * 31, r, 61), age = hash01(c, r + side * 7, 62);
-        const base = c % 2 === 0 ? 0xcb7d58 : 0xa85c40, k = 0.86 + 0.28 * j; // a light cover tile on every other column
-        const foot = rgb(base, k * 0.7, 0x7d8a58, r === 0 && age > 0.8 ? 0.35 : 0), head = rgb(base, k * 1.12, 0xd9a577, age > 0.9 ? 0.3 : 0);
+        const base = 0xb2573a, k = 0.94 + 0.12 * j; // one warm terracotta, a slight irregular shade from tile to tile
+        const foot = rgb(base, k * 0.8, 0x7d8a58, r === 0 && age > 0.9 ? 0.2 : 0), head = rgb(base, k * 1.03); // the darker foot is the thin course line
         const p00 = roofAt(side, u0, v0, 0.045), p10 = roofAt(side, u1, v0, 0.045), p11 = roofAt(side, u1, v1), p01 = roofAt(side, u0, v1);
         if (side >= 2 && r === rows - 1) f.tri(p00, p10, p11, foot, foot, head, ROOF_HINT[side]); // a hip's top course meets in a point
         else f.quad(p00, p10, p11, p01, foot, foot, head, head, ROOF_HINT[side]);
@@ -57,9 +57,9 @@ function roof(/** @type {ReturnType<typeof createFacets>} */ core, /** @type {Re
   const board = rgb(0x4d3a2c);
   for (const s of [1, -1]) {
     f.quad([-EX, H - 0.14, s * EZ], [EX, H - 0.14, s * EZ], [EX, H + 0.04, s * EZ], [-EX, H + 0.04, s * EZ], board, board, board, board, [0, 0, s]);
-    const n = 12;
+    const n = 9;
     for (let i = 0; i < n; i++) {
-      const x0 = -EX + (2 * EX * i) / n, x1 = -EX + (2 * EX * (i + 1)) / n, t = i % 2 ? rgb(0xb8643f) : rgb(0x8f4a33);
+      const x0 = -EX + (2 * EX * i) / n, x1 = -EX + (2 * EX * (i + 1)) / n, t = rgb(0xb2573a, 0.94 + 0.12 * hash01(i, s + 3, 67));
       f.quad([x0 + 0.01, H - 0.3, s * (EZ - 0.04)], [x1 - 0.01, H - 0.3, s * (EZ - 0.04)], [x1 - 0.01, H - 0.14, s * EZ], [x0 + 0.01, H - 0.14, s * EZ], rgb(0x4a2c20), rgb(0x4a2c20), t, t, [0, -0.3, s]);
     }
   }
@@ -186,13 +186,25 @@ export function drawBarnRoof(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** 
   core.quad([-hx, y, hz], [hx, y, hz], [hx, y, -hz], [-hx, y, -hz], wood, wood, wood, wood, [0, -1, 0]); // the roof's underside is timber
   for (const s of [1, -1]) {
     core.quad(at(s, 0, 0, -0.03), at(s, 1, 0, -0.03), at(s, 1, 1, -0.03), at(s, 0, 1, -0.03), dark, dark, dark, dark, [0, 1, s]);
-    for (const e of [1, -1]) core.tri([e * hx, y, s * hz], [e * hx, y, 0], [e * hx, ridge, 0], wood, wood, wood, [e, 0, 0]);
+    for (const e of [1, -1]) core.tri([e * hx, y, s * hz], [e * hx, y, 0], [e * hx, ridge, 0], dark, dark, dark, [e, 0, 0]); // the gable's dark backing: the gaps between planks
+  }
+  for (const e of [1, -1]) { // the gable end in vertical planks of uneven width, each its own shade of weathered timber, a thin dark gap between
+    const top = (/** @type {number} */ z) => y + h * (1 - Math.min(1, Math.abs(z) / hz));
+    let za = -hz, i = 0;
+    while (za < hz - 0.05) {
+      let zb = Math.min(hz, za + 0.45 + 0.35 * hash01(i, e + 2, 65));
+      if (za < -0.001 && zb > 0.001) zb = 0; // a plank ends at the peak line, so every plank is a plain trapezoid
+      const j = hash01(i, e + 2, 66), k = 0.78 + 0.4 * j, a = za + 0.012, b = zb - 0.012;
+      const lo = rgb(0x8a6a48, k * 0.8, 0x4d3a2c, j > 0.85 ? 0.4 : 0), hi = rgb(0x8a6a48, k * 1.05, 0xb59a74, j < 0.12 ? 0.3 : 0), out = e * 0.02;
+      core.quad([e * hx + out, y, a], [e * hx + out, y, b], [e * hx + out, top(b), b], [e * hx + out, top(a), a], lo, lo, hi, hi, [e, 0, 0]);
+      za = zb; i++;
+    }
   }
   for (const s of [1, -1]) {
-    const cols = 14, rows = 2;
+    const cols = 10, rows = 2;
     for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
-      const j = hash01(c + s * 13, r, 63), base = c % 2 === 0 ? 0xcb7d58 : 0xa85c40, k = 0.86 + 0.28 * j;
-      const foot = rgb(base, k * 0.7, 0x7d8a58, r === 0 && hash01(c, r + s, 64) > 0.85 ? 0.35 : 0), head = rgb(base, k * 1.12);
+      const j = hash01(c + s * 13, r, 63), base = 0xb2573a, k = 0.94 + 0.12 * j; // the same single terracotta as the farmhouse
+      const foot = rgb(base, k * 0.8, 0x7d8a58, r === 0 && hash01(c, r + s, 64) > 0.9 ? 0.2 : 0), head = rgb(base, k * 1.03);
       f.quad(at(s, c / cols, r / rows, 0.045), at(s, (c + 1) / cols, r / rows, 0.045), at(s, (c + 1) / cols, (r + 1) / rows), at(s, c / cols, (r + 1) / rows), foot, foot, head, head, [0, 1, s]);
     }
     const board = rgb(0x4d3a2c);
