@@ -8,6 +8,7 @@ import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
 import * as SH from '../src/world/archesshade.js';
+import { cliffWall } from '../src/world/archeswall.js';
 import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
 
 stubCanvasDocument();
@@ -563,11 +564,23 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     expect(max).toBeLessThan(0.95); expect(min).toBeGreaterThan(0.01);
     expect(triOf(g)).toBeLessThan(900);
   });
-  it('spends at most 2,500 triangles more than the smooth stone did (about 29,600 triangles in all before this pass) and adds no mesh', () => {
+  it('builds the north wall as one continuous cliff of beds: south of nothing, five beds high, in a few thousand triangles, the same every time', () => {
+    const a = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12), c = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(c.attributes.position.array));
+    const bb = box(a);
+    expect(bb.max.z).toBeLessThanOrEqual(B.minZ - 0.6 + 0.001); // the toe never stands inside the walkable bounds
+    expect(bb.max.y).toBeGreaterThan(4.3); expect(bb.max.y).toBeLessThan(5);
+    expect(bb.min.y).toBeGreaterThan(-0.2);
+    expect(triOf(a)).toBeLessThan(4200);
+    const col = weather(a, 0xb5623e, 0x8f4a30, 12, { band: 0.88 }).attributes.color;
+    for (let i = 0; i < col.array.length; i++) expect(Number.isFinite(col.array[i])).toBe(true);
+  });
+  it('spends at most 3,200 triangles more than the smooth stone did (about 29,600 triangles in all before this pass; the layered north wall costs most of it) and adds no mesh', () => {
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32100); // the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
+    expect(tris).toBeLessThan(32800); // bundle 18 (2026-12-22): 32,100 -> 32,800, measured 32,758 with the light pass's shade patches (HQ summed rule; floor is the M1 iPad Air); the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
+    expect(tris).toBeLessThan(32800);
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
   it('light and colour: the soft shade spots are seeded, capped, on open ground and clear of every path', () => {
