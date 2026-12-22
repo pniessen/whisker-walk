@@ -143,16 +143,42 @@ function chain(x1, z1, x2, z2) {
   for (let i = 0; i <= n; i++) out.push(freeze({ x: round2(x1 + ((x2 - x1) * i) / n), z: round2(z1 + ((z2 - z1) * i) / n), r: 0.9 }));
   return out;
 }
-/** The shallows' soft wall along the waterline (z -18), the ship's hull gap left open: the sea is drawn beyond it and she is turned back at the sand's edge. */
+/** The shallows' soft wall along the waterline (z -18), the ship's hull gap left open: the sea is drawn beyond it and she is turned back at the sand's edge. It stops where a stack's ring begins (below). */
 export function shoreChain() {
   const z = WATERS[0].maxZ - 0.9; // each circle's face stands on the waterline
-  const apart = (/** @type {{ x: number, z: number }} */ c) => [GULL_STACK, LOOKOUT_STACK].every((s) => Math.hypot(c.x - s.x, c.z - s.z) >= s.top + 0.2); // where a stack stands the chain stops: its top is ground she walks on
+  const apart = (/** @type {{ x: number, z: number }} */ c) => [GULL_STACK, LOOKOUT_STACK].every((s) => Math.hypot(c.x - s.x, c.z - s.z) >= s.top + 1.8);
   return [...chain(-39.5, z, -(SHIP.w / 2 + 0.6), z), ...chain(SHIP.w / 2 + 0.6, z, 39.5, z)].filter(apart);
 }
-/** The two cliffs' feet: a chain of circles along each cliff's line (the rock is drawn behind it). */
+/** The bow's rail: the deck ends 0.5 m short of the bow and the sea starts there, so a row of circles shuts the open end. */
+export function bowChain() {
+  return chain(-(SHIP.w / 2 + 0.3), SHIP.bowZ - 0.4, SHIP.w / 2 + 0.3, SHIP.bowZ - 0.4);
+}
+const segDist = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => {
+  const t = clamp01(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2));
+  return Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t));
+};
+/** The two stacks' rings: circles just outside each flat top's edge, all the way round but for the lane of the boardwalk and the lane of the bridge (1.9 m either side of their centre lines). Without them the flat map of the walk (no heights) would let her wander off a top into the sea; with the ground's rim they are belt and braces. */
+export function stackRings() {
+  const lanes = [[GULL_RAMP.x, GULL_RAMP.z0, GULL_STACK.x, GULL_STACK.z], [BRIDGE.fromX, BRIDGE.fromZ, BRIDGE.toX, BRIDGE.toZ]];
+  /** @type {{ x: number, z: number, r: number }[]} */
+  const out = [];
+  for (const s of [GULL_STACK, LOOKOUT_STACK]) {
+    const R = s.top + 0.9, n = Math.ceil((2 * Math.PI * R) / 0.8);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI, x = round2(s.x + Math.cos(a) * R), z = round2(s.z + Math.sin(a) * R);
+      if (lanes.some(([ax, az, bx, bz]) => segDist(x, z, ax, az, bx, bz) < 1.9)) continue;
+      out.push(freeze({ x, z, r: 0.9 }));
+    }
+  }
+  return out;
+}
+/** The two cliffs' feet: a chain of circles along each cliff's line (the rock is drawn behind it), and a short cap at each end across to the box's edge so she cannot walk round behind the rock. */
 export function cliffChains() {
-  const [w, se] = CLIFFS;
-  return [...chain(w.x1 - 0.2, w.z1, w.x2 - 0.2, w.z2), ...chain(se.x1, se.z1, se.x2, se.z2)];
+  const [w, se] = CLIFFS, B = PIRATECOVE_BOUNDS;
+  return [
+    ...chain(w.x1 - 0.2, w.z1, w.x2 - 0.2, w.z2), ...chain(w.x1 - 0.2, w.z1, B.minX, w.z1), ...chain(w.x2 - 0.2, w.z2, B.minX, w.z2),
+    ...chain(se.x1, se.z1, se.x2, se.z2), ...chain(se.x1, se.z1, B.maxX, se.z1), ...chain(se.x2, se.z2, B.maxX, se.z2),
+  ];
 }
 
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -168,6 +194,8 @@ export function pirateCoveColliders() {
     // the stacks are solid by their own height (the ground's rim is a wall from every side but the ramp and the bridge), so they have no circle: the plan's two circles stood ON the tops and ramp and made them unreachable
     { x: BENCH.x, z: BENCH.z, r: 0.55 }, // the old sailor's bench
     ...shoreChain(),
+    ...bowChain(),
+    ...stackRings(),
     ...cliffChains(),
   ];
 }
@@ -216,6 +244,6 @@ export const PIRATECOVE_POIS = freeze(/** @type {{ x: number, z: number }[]} */ 
   freeze({ x: 14, z: -20 }), // the gull stack's top, in the shallows (a water point: the selfcheck skips it)
   freeze({ x: 27, z: -25 }), // the lookout stack's top, in the shallows (a water point: the selfcheck skips it)
   freeze({ x: -24, z: 8 }), // the largest tide pool, on the west beach
-  freeze({ x: 8, z: 30.6 }), // the old sailor's bench
+  freeze({ x: 8, z: 29.6 }), // the old sailor's bench (the spot in front of it: the bench itself is solid)
   freeze({ x: 18, z: 31 }), // the dinghy dock
 ]));

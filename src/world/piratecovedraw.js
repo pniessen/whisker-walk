@@ -70,6 +70,7 @@ function drawShip(/** @type {Kit} */ kit, /** @type {import('three').Material} *
     const zc = (zEnd + -0.5) / 2;
     kit.put('wood', M, box(0.1, 0.1, Math.hypot(zEnd + 0.5, top(zEnd) - top(0)), sgn * (half - 0.1), top(zc) + h, zc, WOOD[1], { pitch }));
   }
+  for (const h of [0.95, 0.5]) kit.put('wood', M, box(half * 2 - 0.1, 0.1, 0.1, 0, top(zEnd) + h, zEnd + 0.05, WOOD[1])); // the bow's cross rails
   // the ramp up from the sand: a solid slope of grey driftwood planks
   slab(kit, M, 'wood', [P.SHIP.x, 5, 0, P.SHIP.x, P.SHIP.sternZ, P.DECK_STERN_Y], 3, -0.05, [WOOD[3], WOOD[0]], 4);
   // the masts: one broken stump with a splintered top, one standing with a lookout hoop
@@ -115,7 +116,8 @@ function drawStack(/** @type {Kit} */ kit, /** @type {import('three').Material} 
   kit.put('rock', M, paint(g, ROCK[0]));
   kit.put('rock', M, paint(place(new THREE.CylinderGeometry(s.top + 0.12, s.top + 0.12, 0.06, 10), s.x, s.h - 0.03, s.z), ROCK[2])); // the sunlit flat top
   for (let i = 0; i < 4; i++) {
-    const a = hash01(s.x, i, 21) * 6.28, d = s.r + 0.2 + hash01(s.z, i, 22) * 0.8, r = 0.5 + hash01(s.x, i, 23) * 0.5;
+    const a = Math.PI + 0.45 + i * 0.52 + hash01(s.x, i, 21) * 0.2, d = s.r + 0.2 + hash01(s.z, i, 22) * 0.8, // the sea side only (north), clear of the bridge: nothing she can reach
+       r = 0.5 + hash01(s.x, i, 23) * 0.5;
     kit.put('rock', M, paint(place(blob(0, 0, 0, r, 40 + i), s.x + Math.cos(a) * d, r * 0.3, s.z + Math.sin(a) * d, { sy: 0.8 }), ROCK[i % 2 + 1]));
   }
 }
@@ -143,9 +145,9 @@ function drawRocks(/** @type {Kit} */ kit, /** @type {import('three').Material} 
   const lump = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ sy, /** @type {number} */ salt) =>
     kit.put('rock', M, paint(place(blob(0, 0, 0, r, salt, { detail: 1, squash: 1 }), x, r * sy * 0.35, z, { sy }), ROCK[Math.floor(hash01(x, z, salt) * 3)], hash01(z, x, salt) * 2 - 1));
   const [w, se] = P.CLIFFS;
-  for (let z = w.z1 - 2; z <= w.z2 + 2; z += 3.2) lump(w.x1 - 1.4 - hash01(z, 1, 2) * 0.6, z, 2.6 + hash01(z, 3, 4) * 0.9, 1.9, 60 + Math.round(z));
+  for (let z = w.z1 + 2.5; z <= w.z2 - 2.5; z += 3.2) lump(w.x1 - 1.4 - hash01(z, 1, 2) * 0.6, z, 2.6 + hash01(z, 3, 4) * 0.9, 1.9, 60 + Math.round(z));
   const n = 7;
-  for (let i = 0; i <= n; i++) {
+  for (let i = 1; i < n; i++) {
     const t = i / n, x = se.x1 + (se.x2 - se.x1) * t + 2.2, z = se.z1 + (se.z2 - se.z1) * t;
     lump(x + hash01(i, 5, 6) * 0.5, z, 2.7 + hash01(i, 7, 8) * 0.8, 1.9, 80 + i);
   }
@@ -174,7 +176,7 @@ function drawBeach(/** @type {Kit} */ kit, /** @type {import('three').Material} 
     kit.put('props', M, paint(place(new THREE.CylinderGeometry(0.5, 0.5, 0.012, 14), t.x, 0.02, t.z, { sx: t.w + 0.7, sz: t.d + 0.7 }), 0xb9a77c)); // the wet rim
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * 6.28 + hash01(t.x, i, 3), r = 0.18 + hash01(t.z, i, 4) * 0.12;
-      kit.put('rock', M, paint(place(blob(0, 0, 0, r, 70 + i, { detail: 0 }), t.x + Math.cos(a) * (t.w / 2 + 0.2), r * 0.3, t.z + Math.sin(a) * (t.d / 2 + 0.2)), ROCK[1]));
+      kit.put('rock', M, paint(place(blob(0, 0, 0, r, 70 + i, { detail: 0 }), t.x + Math.cos(a) * (t.w / 2 + 0.2), r * 0.2, t.z + Math.sin(a) * (t.d / 2 + 0.2), { sy: 0.55 }), ROCK[1]));
     }
   }
 }
@@ -183,8 +185,8 @@ function drawBeach(/** @type {Kit} */ kit, /** @type {import('three').Material} 
 export function drawCove(/** @type {import('three').Scene} */ scene) {
   const M = hollowMaterials().paint, kit = createKit('piratecove');
   const W = P.WATERS[0];
-  kit.put('sea', M, paint(place(new THREE.PlaneGeometry(130, W.maxZ + 60), 0, 0.04, (W.maxZ - 60) / 2, { pitch: -Math.PI / 2 }), P.LOOK.sea), { noCast: true });
-  kit.put('sea', M, paint(place(new THREE.PlaneGeometry(130, 0.7), 0, 0.055, W.maxZ + 0.2, { pitch: -Math.PI / 2 }), 0xf1efe4), { noCast: true }); // the foam at the waterline
+  kit.put('sea', M, paint(place(new THREE.PlaneGeometry(400, W.maxZ + 220), 0, 0.04, (W.maxZ - 220) / 2, { pitch: -Math.PI / 2 }), P.LOOK.sea), { noCast: true });
+  kit.put('sea', M, paint(place(new THREE.PlaneGeometry(400, 0.7), 0, 0.055, W.maxZ + 0.2, { pitch: -Math.PI / 2 }), 0xf1efe4), { noCast: true }); // the foam at the waterline
   drawShip(kit, M);
   drawBoardwalk(kit, M);
   drawStack(kit, M, P.GULL_STACK);

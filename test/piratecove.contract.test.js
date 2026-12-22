@@ -65,7 +65,7 @@ describe('Pirate Cove: the layout (the built ground, slice 1)', () => {
   });
   it('climbs by ramps she can always walk: the ramp, the deck, the boardwalk and the bridge never step down and never pass 1 in 3', () => {
     const lines = [
-      walkLine(0, 5, 0, P.DECK_END_Z), // the driftwood ramp and the deck, stern to bow
+      walkLine(0, 5, 0, P.DECK_END_Z + 0.6), // the driftwood ramp and the deck, stern to the bow rail
       walkLine(P.GULL_RAMP.x, P.GULL_RAMP.z0, P.GULL_STACK.x, P.GULL_STACK.z), // the boardwalk and onto the gull top
       walkLine(P.GULL_STACK.x, P.GULL_STACK.z, P.LOOKOUT_STACK.x, P.LOOKOUT_STACK.z), // the gull top, the bridge, the lookout top
     ];
@@ -97,7 +97,7 @@ describe('Pirate Cove: the layout (the built ground, slice 1)', () => {
     for (const run of [P.shoreChain(), P.cliffChains()]) expect(run.length).toBeGreaterThan(20);
     for (let x = -39; x <= 39; x += 0.25) {
       if (Math.abs(x) < P.SHIP.w / 2 + 0.5) continue; // the hull's own gap, walled by the deck rails
-      if ([P.GULL_STACK, P.LOOKOUT_STACK].some((s) => Math.hypot(x - s.x, -18.9 - s.z) < s.top + 0.2)) continue; // a stack's top is walled by its rim
+      if ([P.GULL_STACK, P.LOOKOUT_STACK].some((s) => Math.hypot(x - s.x, -18.9 - s.z) < s.top + 1.8)) continue; // a stack's top is walled by its rim
       expect(P.shoreChain().some((c) => Math.hypot(x - c.x, -18 - c.z) < c.r + CAT_R), `${x}`).toBe(true);
     }
   });
