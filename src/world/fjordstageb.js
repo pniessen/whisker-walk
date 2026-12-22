@@ -9,8 +9,7 @@ import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js';
 import { drawGround } from './fjordground.js';
-import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { firstGeometry } from './fjordfirst.js';
-
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js';
 /** The trees of the world now standing (drawn with the place, moved by its life). */
 let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
 
@@ -120,8 +119,7 @@ ST.b = Object.freeze({
     drawJetty(kit, M);
     drawShelf(kit, M);
     drawEast(kit, M);
-    drawScatter(kit, M); const reeds = firstGeometry(tier); if (reeds) kit.put('tufts', M.paint, reeds, { noCast: true }); // the first view's reeds and flowers: the meadow's tufts bucket, no new draw (fjordfirst.js)
-    addKit(scene, kit);
+    drawScatter(kit, M);    addKit(scene, kit);
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
     drawRockBark(scene);
     trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } });
