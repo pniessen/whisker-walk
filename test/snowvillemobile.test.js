@@ -459,7 +459,7 @@ describe('the row', () => {
     expect(r.life.meshes).toBe(26); // (the three square lanterns' wood is one mesh each, 6 fewer; one more mesh holds the animals drawn as shapes near her: snowvillefaunalive.js)
     expect(r.whole.meshes).toBe(32);
     expect(r.whole.casters).toBe(3);
-    expect(r.whole.triangles).toBeLessThanOrEqual(51800);
+    expect(r.whole.triangles).toBeLessThanOrEqual(52100); // (51,800 -> 52,100 for the rock-and-bark pass, 2026-12-22: +252 net built, measured 52,005; the same cap as lifebudget.test.js)
     expect(r.build.triangles).toBeLessThanOrEqual(47400);
   });
 });

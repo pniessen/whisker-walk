@@ -35,7 +35,7 @@ const SNOW_LIGHT = Object.freeze({
 });
 
 export function build(scene, opts = {}) {
-  const low = isLowTier(opts?.water?.quality ?? null);
+  const tier = opts?.water?.quality ?? null; const low = isLowTier(tier); // (tier: the rock-and-bark pass reads it)
   const hill = skihillOn() ? ST.hill ?? null : null; // the ski hill (?skihill=1, stage snowvillehill): the village grows north; with the switch off nothing below differs from before
   // PLACE JOBS (src/jobs/places/snowville.js): on a job walk Tilly's errand and the strays' first-meeting lines sit out; the job draws the world's robin and fox where it says (jobFlags.robin: on, x, y, z, yaw, flying, scale; jobFlags.fox: on, look, yaw).
   const jobFlags = { robin: { on: false, x: 0, y: 0, z: 0, yaw: 0, flying: false, scale: 1 }, fox: { on: false, look: 0, yaw: 0 }, glow: 0 }; // glow 0..1: the job brightens the brazier (the follow's end)
@@ -50,10 +50,10 @@ export function build(scene, opts = {}) {
     K.drawSquare(kit, M);
     K.drawFirs(kit, M);
     K.drawDrifts(kit, M);
-    K.drawRocks(kit, M);
+    K.drawRocks(kit, M, ST.c?.rockSkip?.(tier));
     drawBeauty(kit, M, { low }); // V8: shrubs, woodpiles, crates, icicles, wreaths, pennants and the far ridge
     ST.b?.draw?.(kit, M, { low }); // the pond and its ice, the sled hill, the hearth, the Great Fir and the burrow (milestone V5, in the merged buckets)
-    ST.c?.draw?.(kit, M, { low }); // the snowmobile's ring, marks, garage and bench (round four, stage c, in the merged buckets)
+    ST.c?.draw?.(kit, M, { low, tier }); // the snowmobile's ring, marks, garage and bench (round four, stage c, in the merged buckets)
     hill?.draw(kit, M, { low }); // the ski hill: lodge, trail board, summit hut, firs and the ridge behind (the same merged buckets)
     const fade = createSnowvilleFade(); // a cottage between the camera and the cat steps out of the way (viewfade.js)
     for (const m of kit.meshes(fade.mark)) scene.add(m);

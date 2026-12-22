@@ -2529,3 +2529,69 @@ describe('cut scenes: Snowville', () => {
     }
   });
 });
+
+// ---- rock and bark (the 2026-12-21 beauty pass: boulders in layers, furrowed fir trunks, log cottages on a fieldstone footing, crusted roofs; src/world/snowvillerock.js). Rows, not a new file. ----
+const __rb = await import('../src/world/snowvillerock.js');
+const __rbParts = await import('../src/world/snowvilleparts.js');
+const __rbRead = (await import('./helpers/readsrc.js')).readSource;
+const __rbKit = () => { const puts = []; return { puts, put: (key, mat, geo, o) => { puts.push({ key, mat, geo, o }); } }; };
+const __rbTris = (puts) => puts.reduce((n, p) => n + p.geo.attributes.position.count / 3, 0);
+const __rbDraw = (tier) => { const kit = __rbKit(); __rb.drawRockBark(kit, { paint: new THREE.MeshStandardMaterial() }, tier); return kit.puts; };
+const __rbHigh = { name: 'high', shadows: true }; const __rbLow = { name: 'low', rung: 3, shadows: true }; const __rbLite = { name: 'low', rung: 7, shadows: false, bare: true };
+const __rbEach = (geo, fn) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) fn(p.getX(i), p.getY(i), p.getZ(i)); };
+describe('Snowville rock and bark', () => {
+  afterEach(() => { __rb.setRockBarkOff(false); vi.restoreAllMocks(); });
+  it('the same seed draws the same stones, every time', () => {
+    const sum = (puts) => puts.map((p) => Array.from(p.geo.attributes.position.array).reduce((a, v) => a + v, 0).toFixed(4) + ':' + p.geo.attributes.position.count).join('|');
+    expect(sum(__rbDraw(__rbHigh))).toBe(sum(__rbDraw(__rbHigh)));
+  });
+  it('goes into the one paint bucket (no new mesh, no new draw call), and off means nothing is drawn', () => {
+    const puts = __rbDraw(__rbHigh);
+    expect(puts.length).toBeGreaterThan(50);
+    expect(new Set(puts.map((p) => p.key))).toEqual(new Set(['paint']));
+    expect(puts.every((p) => p.o.keepUv)).toBe(true);
+    __rb.setRockBarkOff(true);
+    expect(__rbDraw(__rbHigh)).toEqual([]);
+  });
+  it('the triangles are capped: 2,500 at most on the full tier, about half on LOW, none on LITE', () => {
+    const hi = __rbTris(__rbDraw(__rbHigh)); const lo = __rbTris(__rbDraw(__rbLow));
+    expect(hi).toBeGreaterThan(1200); expect(hi).toBeLessThanOrEqual(2500);
+    expect(lo).toBeGreaterThan(0); expect(lo).toBeLessThanOrEqual(hi * 0.5);
+    expect(__rb.rockLevel(__rbLite)).toBe(0); expect(__rb.rockSkip(__rbLite)).toBeNull(); expect(__rbDraw(__rbLite)).toEqual([]);
+  });
+  it('the old rocks it redraws are the ones the old drawing skips: all on the full tier, every other one on LOW, none on LITE', () => {
+    const all = __plan.scatterRocks(); const M = { paint: {}, glow: {} };
+    expect(all.every((_, i) => __rb.rockSkip(__rbHigh)(i))).toBe(true);
+    expect(all.filter((_, i) => __rb.rockSkip(__rbLow)(i)).length).toBe(Math.ceil(all.length / 2));
+    const kit = __rbKit(); __rbParts.drawRocks(kit, M, __rb.rockSkip(__rbHigh)); expect(kit.puts.length).toBe(0);
+    const kit2 = __rbKit(); __rbParts.drawRocks(kit2, M, null); expect(kit2.puts.length).toBe(all.length * 2);
+  });
+  it('every piece stays on the thing it dresses (so on or against what already has a collider): the boulder, the fir, the cottage, and the door stays open', () => {
+    for (const c of __plan.COTTAGES) {
+      for (const g of [...__rb.cottageFooting(c, 2), ...__rb.cottageWalls(c), ...__rb.cottageChimney(c)]) __rbEach(g, (x, y, z) => { expect(Math.abs(x), c.id).toBeLessThanOrEqual(c.w / 2 + 0.2); expect(Math.abs(z), c.id).toBeLessThanOrEqual(c.d / 2 + 0.2); expect(y).toBeGreaterThan(-0.3); });
+      for (const g of __rb.cottageFooting(c, 2)) __rbEach(g, (x, y, z) => { if (z > c.d / 2 - 0.05) expect(Math.abs(x), `${c.id}: the door's way`).toBeGreaterThan(0.55); });
+      for (const g of __rb.cottageRoof(c)) __rbEach(g, (x, y, z) => { expect(Math.abs(x)).toBeLessThanOrEqual(c.w / 2 + 0.4); expect(Math.abs(z)).toBeLessThanOrEqual(c.d / 2 + 0.5); });
+    }
+    __plan.scatterRocks().forEach((k, i) => { for (const g of __rb.boulder(k, i, k.s >= 0.8)) __rbEach(g, (x, y, z) => { expect(Math.hypot(x - k.x, z - k.z)).toBeLessThanOrEqual(1.25 * k.s); expect(y - __plan.snowY(k.x, k.z)).toBeGreaterThan(-0.7 * k.s); }); });
+    for (const { k, i } of [__rb.squareFir(), ...__rb.nearFirs()]) __rbEach(__rb.trunk(k, i), (x, y, z) => { expect(Math.hypot(x - k.x, z - k.z)).toBeLessThanOrEqual(0.52 * k.s); expect(y - __plan.snowY(k.x, k.z)).toBeLessThanOrEqual(1.2 * k.s + 0.5); });
+  });
+  it('adds no collider, light, mesh, perch or place to a build: it builds the same world with the pass off', async () => {
+    const build = async (off) => { __rb.setRockBarkOff(off); await __d11.loadSnowvilleStages(); const scene = new THREE.Scene(); const area = __d12.build(scene, {}); let lights = 0; let meshes = 0; scene.traverse((o) => { if (o.isLight) lights++; if (o.isMesh) meshes++; }); return { area, lights, meshes }; };
+    const on = await build(false); const off = await build(true);
+    expect(on.area.colliders).toEqual(off.area.colliders); expect(on.lights).toBe(off.lights); expect(on.meshes).toBe(off.meshes);
+    expect(on.area.perches).toEqual(off.area.perches); expect(on.area.pois).toEqual(off.area.pois);
+  });
+  it('a piece with no picture of its own samples a white texel, so nothing else in the world changes; a piece of this pass keeps its picture', () => {
+    const tex = __rb.atlasTexture(); const d = tex.image.data;
+    expect([d[0], d[1], d[2], d[3]]).toEqual([255, 255, 255, 255]);
+    for (const k of Object.keys(__rb.REG)) { const R = __rb.REG[k]; expect(R.x + R.w).toBeLessThanOrEqual(512); expect(R.y + R.h).toBeLessThanOrEqual(256); expect(R.x).toBeGreaterThanOrEqual(10); expect(R.y).toBeGreaterThanOrEqual(10); }
+    const kit = __rbParts.createKit('t'); const mk = () => new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+    kit.put('paint', {}, mk()); kit.put('paint', {}, mk(), { keepUv: true });
+    const uv = kit.meshes()[0].geometry.attributes.uv.array; const half = uv.length / 2;
+    expect(Array.from(uv.slice(0, half)).every((v) => v === 0)).toBe(true); expect(Array.from(uv.slice(half)).some((v) => v > 0)).toBe(true);
+  });
+  it('is still: no random number, no clock, nothing that moves (so reduced motion holds the same pleasant frame)', () => {
+    expect(__rbRead('src/world/snowvillerock.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame|onBeforeRender/);
+    const a = __rbDraw(__rbHigh).length; vi.spyOn(Date, 'now').mockReturnValue(1e12); expect(__rbDraw(__rbHigh).length).toBe(a);
+  });
+});
