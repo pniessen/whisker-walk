@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Reef ground texture: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}body>*:not(canvas){display:none!important}</style>
+<!-- The built Reef and its life with approximations of the game's light. ?tier=low|lite picks the setting; ?w=&h= the size. Driven by reef-ground-texture-shot.mjs: window.__shot(name), window.__stats(). NOT in the game's page. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  import { buildCat } from '/src/cat/model.js';
+
+  const q = new URLSearchParams(location.search), tierName = q.get('tier') ?? 'high';
+  const W = Number(q.get('w') ?? 1280), H = Number(q.get('h') ?? 800);
+  const tier = tierName === 'lite' ? { bare: true, rung: 7 } : tierName === 'low' ? { name: 'low', rung: 3 } : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.append(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const area = build(scene, { water: { quality: { name: tierName === 'high' ? 'high' : 'low', shadows: tierName === 'high' } } });
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 300);
+  const cat = buildCat('tabby'); scene.add(cat); cat.visible = false;
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const { createProgression } = await import('/src/progression.js');
+  if (q.get('plain') === '1') scene.getObjectByName('reef:ground').userData.painted = true; // "before": the pass's paint and stones are skipped, the world as on main
+  const life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: q.get('reduced') === '1', visits: 1, doc: null, season: 'summer', night: false, tier });
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  let t = 0;
+  const Y = (x, z) => P.reefY(x, z);
+  // [camera x, camera height over the sand, camera z, target x, target height over the sand, target z, fov, cat?]
+  const SPOTS = {
+    'path-start': [0, 2.4, 40.5, 0, 0.4, 28, 62],
+    'path-open': [-6, 2.2, 26, -2, 0.3, 14, 62],
+    'long-open': [-22, 2.0, 30, -14, 0.1, -4, 66],
+    'wall-coral': [1.2, 1.9, 1.0, 4.4, 0.6, 7.6, 60],
+    'path-west': [-30, 2.2, 18, -30, 0.3, 4, 62],
+    'close-sand': [2.4, 0.7, 12.5, 3.2, 0.0, 8.8, 60],
+    'cat-coral': [1.5, 2.3, 12.5, 4.2, 0.6, 5.5, 62, [3.0, 8.6]],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [cx, cy, cz, tx, ty, tz, fov, catAt] = SPOTS[name];
+    cat.visible = !!catAt;
+    if (catAt) cat.position.set(catAt[0], Y(catAt[0], catAt[1]) + 0.05, catAt[1]);
+    else cat.position.set(0, -50, 0);
+    camera.fov = fov; camera.aspect = W / H; camera.updateProjectionMatrix();
+    camera.position.set(cx, Y(cx, cz) + cy, cz); camera.lookAt(tx, Y(tx, tz) + ty, tz);
+    for (let i = 0; i < 20; i++) { t += 1 / 30; life.update(1 / 30, t, cat.position, camera, session); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__lum = () => { const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return Math.round(s / (d.length / 4) * 10) / 10; };
+  window.__stats = () => ({ lum: window.__lum(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  window.__ready = true;
+</script>

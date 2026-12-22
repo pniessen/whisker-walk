@@ -127,7 +127,7 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
   ] },
-  { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 151 /* 12-22: the first-view and landmark-and-walls passes, 150.1 measured (HQ allows up to 154) */, stages: [
+  { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 154 /* 12-22: the first-view, landmark-and-walls and ground-texture passes (HQ: up to 154) */, stages: [
     ['reeflab', 'lab', ['src/world/reefstagelab.js']],
     ['reefwreck', 'wreck', ['src/world/reefstagewreck.js']],
     ['reefride', 'ride', ['src/world/reefstageride.js']],

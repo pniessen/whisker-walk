@@ -36,7 +36,7 @@ export const painted = new WeakMap(); // each build's painted beach, tiered and 
 
 /** Paints the beach (the scene's ground mesh that is not a trail). Returns the kit's handle, or null when there is none. */
 export function paintSeasideGround(/** @type {import('three').Scene} */ scene) {
-  const sand = /** @type {import('three').Mesh | undefined} */ (scene.children.find((c) => /** @type {import('three').Mesh} */ (c).isMesh && c.userData.ground && !c.userData.trail && c.name !== 'wet-sand'));
+  const sand = /** @type {import('three').Mesh | undefined} */ ((scene.children ?? []).find((c) => /** @type {import('three').Mesh} */ (c).isMesh && c.userData.ground && !c.userData.trail && c.name !== 'wet-sand'));
   const old = /** @type {import('three').MeshStandardMaterial | undefined} */ (sand?.material);
   const p = sand ? makePaintedGround({ ...SEASIDE_GROUND_RECIPE, onto: sand, grain: 0.4 }) : null;
   if (p && old?.map) { p.material.map = old.map; p.material.needsUpdate = true; } // the old sand's fine speckle stays under the painted ripples, so the beach paint (beachdress.js) that wears it still matches
