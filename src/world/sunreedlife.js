@@ -15,6 +15,7 @@ import { sandY } from './pyramidsplan.js';
 import { createSunreedWing } from './sunreedwing.js';
 import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
+import { addSunreedBuilt } from './sunreedbuilt.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -107,6 +108,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (cones) { scene.remove(cones); /** @type {THREE.Mesh} */ (cones).geometry.dispose(); }
     scene.add(palmsDrawn.object);
   }
+  const builtDrawn = addSunreedBuilt(scene, ctx.tier); // the wall, granaries, stalls and monuments (sunreedbuilt.js): they replace the plain ones
   update(0, 0, undefined); // the first frame is already drawn
 
   return {
@@ -125,6 +127,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       rock?.dispose();
       scene.remove(palmsDrawn.object);
       palmsDrawn.dispose();
+      builtDrawn.dispose();
       for (const g of Object.values(geos)) g.dispose();
       mat.dispose();
     },
