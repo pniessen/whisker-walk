@@ -181,6 +181,13 @@ function wordsHtml(l, inner, ax, ay, extra = 0) {
     + `<text class="tm-label tm-name" text-anchor="middle" font-size="${l.font}">${text}</text>${inner}</g>`;
 }
 
+/** A line broken at spaces into pieces of at most 22 letters. @param {string} text */
+function shortLines(text) {
+  const out = [];
+  let cur = '';
+  for (const w of String(text).split(' ')) { if (cur && cur.length + 1 + w.length > 22) { out.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w; }
+  return cur ? [...out, cur] : out;
+}
 const stateOf = (/** @type {Region} */ r) => `${r.status ?? 'built'}${r.locked ? ' locked' : ''}${r.selected ? ' sel' : ''}`;
 const cueOf = (/** @type {Region} */ r) => (r.far ? ' data-far=""' : r.canOpen ? ' data-open=""' : '');
 
@@ -191,12 +198,13 @@ function placeHtml(p, l) {
     ? `<circle class="ls-home" cx="${n(x)}" cy="${n(y)}" r="${DOT_R * 1.5}"/><path class="ls-home-roof" d="M${n(x - 20)} ${n(y + 4)} L${n(x)} ${n(y - 18)} L${n(x + 20)} ${n(y + 4)} Z M${n(x - 12)} ${n(y + 2)} h24 v15 h-24 Z"/>`
     : `<circle class="ls-dot" cx="${n(x)}" cy="${n(y)}" r="${DOT_R}"/>`;
   const glow = p.canOpen ? `<circle class="ls-open" cx="${n(x)}" cy="${n(y)}" r="58"/>` : '';
-  const words = l ? wordsHtml(l, marksHtml(p, l.cx + l.w / 2 - marksOf(p) * MARK + MARK / 2 - 10, l.cy), x, y, marksOf(p) * MARK) : '';
   const line = p.mapLine ?? p.line;
-  const lineHtml = l && line && p.locked && !p.far ? `<text class="tm-label tm-line ls-line" x="${n(l.cx)}" y="${n(l.cy + l.h / 2 + 34)}" text-anchor="middle" font-size="30">${escapeHtml(line)}</text>` : '';
+  // the lock line, under the name (shown only well zoomed in, ui/landscapemap.css), in short lines that shrink with the name
+  const lineHtml = l && line && p.locked && !p.far ? `<text class="tm-label tm-line ls-line" text-anchor="middle" font-size="30">${shortLines(line).map((t, i) => `<tspan x="${n(l.cx)}" y="${n(l.cy + l.h / 2 + 34 + 34 * i)}">${escapeHtml(t)}</tspan>`).join('')}</text>` : '';
+  const words = l ? wordsHtml(l, marksHtml(p, l.cx + l.w / 2 - marksOf(p) * MARK + MARK / 2 - 10, l.cy) + lineHtml, x, y, marksOf(p) * MARK) : '';
   return `<g class="tm-region ls-place ${stateOf(p)}${home ? ' ls-home-place' : ''}"${cueOf(p)} data-region="${escapeHtml(p.id)}" data-dr-map-place="${escapeHtml(p.areaId)}" data-ls-region="${escapeHtml(p.region)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(`${p.name}: ${p.line ?? ''}`)}">`
-    + `<circle class="tm-hit" cx="${n(x)}" cy="${n(y)}" r="${LS_HIT_R}"/>${glow}${dot}${words}${lineHtml}</g>`;
+    + `<circle class="tm-hit" cx="${n(x)}" cy="${n(y)}" r="${LS_HIT_R}"/>${glow}${dot}${words}</g>`;
 }
 
 // Her board's lake, river, pond and bridge, moved with her places; the island is a button of its own (a second way into the Pines).
@@ -287,7 +295,7 @@ export function keepLandscapeWords(svg) {
   const words = [.../** @type {Iterable<Element>} */ (svg.querySelectorAll?.('.wm-words') ?? [])];
   const badges = [.../** @type {Iterable<Element>} */ (svg.querySelectorAll?.('[data-ls-px]') ?? [])];
   const boxes = words.map((el) => { const [x0, y0, x1, y1] = (el.getAttribute('data-box') ?? '').split(' ').map(Number); return { x0, y0, x1, y1, ax: Number(el.getAttribute('data-ax')), ay: Number(el.getAttribute('data-ay')) }; });
-  let lastK = -1, lastB = -1;
+  let lastB = -1;
   return (view, box, land) => {
     const s = box.w / view.w;
     const k = Math.max(0.25, Math.min(1, NAME_PX / (NAME_FONT * s)));
@@ -295,13 +303,15 @@ export function keepLandscapeWords(svg) {
     flag('data-names', NAME_FONT * s * k >= 8);
     flag('data-wide', box.w >= 700);
     flag('data-lines', s >= land * 2.2);
-    if (Math.abs(k - lastK) > 1e-3) {
-      lastK = k;
-      for (const el of words) {
-        const ax = Number(el.getAttribute('data-ax')), ay = Number(el.getAttribute('data-ay'));
-        el.setAttribute('transform', k === 1 ? '' : `translate(${n(ax * (1 - k))} ${n(ay * (1 - k))}) scale(${Math.round(k * 1000) / 1000})`);
-      }
-    }
+    // shrunk about its place, then a name whose middle is in view is slid in from the side, never cut in half (as ui/mapnames.js does)
+    const pad = 6 / s;
+    words.forEach((el, i) => {
+      const o = boxes[i], x0 = o.ax + (o.x0 - o.ax) * k, x1 = o.ax + (o.x1 - o.ax) * k, mid = (x0 + x1) / 2;
+      const inView = mid > view.x && mid < view.x + view.w;
+      const dx = !inView ? 0 : x0 < view.x + pad ? view.x + pad - x0 : x1 > view.x + view.w - pad ? view.x + view.w - pad - x1 : 0;
+      const t = k === 1 && dx === 0 ? '' : `translate(${n(o.ax * (1 - k) + dx)} ${n(o.ay * (1 - k))}) scale(${Math.round(k * 1000) / 1000})`;
+      if (el.getAttribute('transform') !== t) el.setAttribute('transform', t);
+    });
     const b = 1 / s;
     if (Math.abs(b - lastB) > 1e-4) {
       lastB = b;

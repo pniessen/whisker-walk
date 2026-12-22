@@ -92,11 +92,16 @@ try {
         for (let i = 0; i < 4; i++) { await click(cdp, '[data-wm-zoom="out"]'); await sleep(150); }
         await sleep(500);
       }
+      // keyboard: Enter on a region badge (from afar) flies to it, as a tap does
+      for (let i = 0; i < 4; i++) { await click(cdp, '[data-wm-zoom="out"]'); await sleep(150); }
+      const key = await evaluate(cdp, `(() => { const b = document.querySelector('.wm-badge[data-land="jungle"]'); if (!b) return 'no badge'; b.focus(); const before = document.querySelector('svg.world-map').getAttribute('viewBox');
+        b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); const svg = document.querySelector('svg.world-map'); return before + ' -> ' + svg.getAttribute('viewBox') + ' ' + svg.getAttribute('data-tier'); })()`);
+      console.log(name, 'keyboard', key);
       if (process.env.CLOSE) {
         await click(cdp, '.wm-badge[data-land="home"]');
         await sleep(300);
-        await click(cdp, '[data-wm-zoom="in"]');
-        await sleep(800);
+        for (let i = 0; i < 3; i++) { await click(cdp, '[data-wm-zoom="in"]'); await sleep(400); }
+        await sleep(600);
         await save('4-close');
       }
     });
