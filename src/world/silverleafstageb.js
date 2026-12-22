@@ -8,6 +8,7 @@ import { drawRockAndBark, weatherLevel } from './silverleafweather.js';
 import { setPlantLevel } from './silverleafplants.js';
 import { dressGround } from './silverleafgroundtex.js';
 import { createSilverleafLife } from './silverleaflife.js';
+import { drawBuilt } from './silverleafbuilt.js';
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
@@ -16,6 +17,7 @@ function draw(scene, ctx) {
   drawHarbourAndGrove(kit, M);
   drawGardenCourtAndEdges(kit, M);
   drawRockAndBark(kit, M, weatherLevel(ctx?.water?.quality)); // the weathered stone and bark (silverleafweather.js): LOW half, LITE none
+  drawBuilt(kit, M, weatherLevel(ctx?.water?.quality)); // the landmark and the walls (silverleafbuilt.js): LOW half, LITE none
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
 }
