@@ -15,6 +15,7 @@ const W = await import('../src/world/skyreachwings.js');
 const L = await import('../src/world/skyreachlandmark.js');
 const { build } = await import('../src/world/skyreach.js');
 const { skyreachTreeSpots, addSkyreachTrees, TREE_SPREAD } = await import('../src/world/skyreachtrees.js');
+const S = await import('../src/world/skyreachsway.js');
 
 const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
 const named = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:rock' || o.name === 'skyreach:bark') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
@@ -315,5 +316,77 @@ describe('landmark and walls (skyreachlandmark.js)', () => {
     expect(m.matrixWorld.toArray().join()).toBe(before);
     life.dispose();
     expect(scene.getObjectByName('skyreach:landmark')).toBeFalsy();
+  });
+});
+
+// Row 4: wind and motion (src/world/skyreachsway.js): tussocks of long grass that ripple in the nature kit's gusts.
+describe('wind and motion (skyreachsway.js)', () => {
+  const make = (/** @type {unknown} */ tier = undefined, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const life = /** @type {any} */ (S.addSkyreachSway({ scene, tier, reducedMotion }, { update() {}, dispose() {} }));
+    return { scene, life };
+  };
+  const tris = (/** @type {any} */ life) => life.sway.count * life.sway.trianglesEach;
+
+  it('the same seed gives the same grass', () => {
+    expect(S.skyreachSwaySpots()).toEqual(S.skyreachSwaySpots());
+    expect(matrices(make().scene)).toEqual(matrices(make().scene));
+    expect(Array.from(S.swayGeometry(true).getAttribute('position').array)).toEqual(Array.from(S.swayGeometry(true).getAttribute('position').array));
+  });
+
+  it('every tussock is inside an island, off the path, the pads, the story spots and the stones', () => {
+    const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT, P.SKYREACH_SPAWN, P.SKYREACH_ARRIVE_B];
+    const spots = S.skyreachSwaySpots();
+    expect(spots.length).toBeGreaterThanOrEqual(8);
+    for (const s of spots) {
+      const { k } = oval(s);
+      expect(k).toBeLessThan(0.8);
+      for (const q of keep) expect(Math.hypot(s.x - q.x, s.z - q.z)).toBeGreaterThan(2.5);
+      expect(s.x > P.SKYREACH_SPAWN.x - 1 && s.x < P.PAD_A.x + 1 && Math.abs(s.z) < 2.5).toBe(false);
+      for (const st of R.STONES) expect(Math.hypot(s.x - /** @type {number} */ (st[1]), s.z - /** @type {number} */ (st[2]))).toBeGreaterThan(/** @type {number} */ (st[3]));
+      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 0.5)).toBe(false);
+    }
+  });
+
+  it('is capped: one draw call and at most 500 triangles', () => {
+    const { life } = make();
+    expect(life.sway.draws).toBeLessThanOrEqual(S.SWAY_CAPS.draws);
+    expect(tris(life)).toBeLessThanOrEqual(S.SWAY_CAPS.triangles);
+    expect(tris(life)).toBeGreaterThan(300);
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const high = make().life.sway.count;
+    const low = make('low').life.sway.count;
+    expect(tris(make('low').life)).toBeLessThanOrEqual(250);
+    expect(low).toBeLessThanOrEqual(Math.ceil(high * 0.6));
+    expect(low).toBeLessThan(high);
+    const lite = make('lite');
+    expect(lite.life.sway.count).toBe(0);
+    expect(drawn(lite.scene)).toHaveLength(0);
+  });
+
+  it('adds no light and no shadow, moves with the clock, and holds one still frame under reduced motion', () => {
+    const { scene, life } = make();
+    life.update(0.1, 1, { x: 0, z: 0 });
+    const mesh = drawn(scene)[0];
+    expect(mesh.castShadow).toBe(false);
+    scene.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
+    const u = /** @type {any} */ (mesh.material).userData.plantUniforms.uTime.value;
+    life.update(0.1, 9, { x: 0, z: 0 });
+    expect(/** @type {any} */ (mesh.material).userData.plantUniforms.uTime.value).not.toBe(u);
+    const still = make(undefined, true);
+    const t0 = /** @type {any} */ (drawn(still.scene)[0].material).userData.plantUniforms.uTime.value;
+    still.life.update(0.1, 1, { x: 0, z: 0 });
+    still.life.update(0.1, 9, { x: 1, z: 1 });
+    expect(/** @type {any} */ (drawn(still.scene)[0].material).userData.plantUniforms.uTime.value).toBe(t0);
+    still.life.dispose();
+    expect(drawn(still.scene)).toHaveLength(0);
+  });
+
+  it('the world wires it in: the life carries the grass beside the trees', () => {
+    const { life, scene } = walk();
+    expect(/** @type {any} */ (life).sway.count).toBeGreaterThan(0);
+    expect(scene.getObjectByName('skyreach:wind-sway')).toBeTruthy();
   });
 });
