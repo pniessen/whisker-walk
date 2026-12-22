@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Granite Valley big plants: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place and its life with the game's sun, sky, cat and follow camera. ?tier=low|lite picks the setting. Driven by granite-big-plants-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGraniteStages } from '/src/world/granitestages.js';
+  import { build } from '/src/world/granite.js';
+
+  const q = new URLSearchParams(location.search), tierName = q.get('tier') ?? 'high';
+  const tier = tierName === 'lite' ? { bare: true, rung: 7 } : tierName === 'low' ? { name: 'low', rung: 3 } : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGraniteStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, ground: area.ground, dusk: false, reducedMotion: false, doc: null, player, tier });
+  // [x, z, view yaw degrees (0 looks north, -z; -90 east), look up radians]
+  const SPOTS = {
+    'grove-west': [20, 28, -85], 'grove-south': [38, 16, 0 + 180], 'grove-path': [36, 26, -60, 0.35], 'grove-far': [10, 22, -90, 0.2], 'grove-close': [31, 30, -70, 0.5], 'cat-in-grove': [33, 25, -90],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    cat.visible = true;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 40; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); life.update(1 / 30, (i + 1) / 30, cat.position, camera, null); }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  window.__ready = true;
+</script>
