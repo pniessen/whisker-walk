@@ -3,11 +3,15 @@
 // beach, grit and broken stone at the cliff's foot. The wet band, the foam and the sea are untouched (they lie over the ground's wet edge). Then one merged mesh of marram tufts, a few shell-pale stones and
 // pebbles in the life (LOW half, LITE none). Seeded, no light, no collider, nothing moves. Lazy: part of the Seaside's own chunk, never start-up.
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
-import { seasideSpots, PIER_DECK, BOARDWALK, REEF_GATE_END } from './seasideplan.js';
+import { seasideSpots, PIER_DECK, BOARDWALK, REEF_GATE_END, SEASIDE_TOWELS, SEASIDE_UMBRELLA } from './seasideplan.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const WALK = Object.freeze({ minX: -48, maxX: 36, minZ: -34, maxZ: 48 });
 const SPINE = BOARDWALK.minX / 2 + BOARDWALK.maxX / 2;
+
+/** Metres to the nearest towel (and the umbrella over them): the ripples are kept off that sand. */
+function towelGap(/** @type {number} */ x, /** @type {number} */ z) { return Math.min(Math.hypot(x - SEASIDE_UMBRELLA.x, z - SEASIDE_UMBRELLA.z), ...SEASIDE_TOWELS.map((t) => Math.hypot(x - t.x, z - t.z))); }
+export const RIPPLE_STRENGTH = 0.5; // of the kit's sand (round two: about half)
 
 /** The recipe: the beach's whole 140 m square, edge to edge. */
 export const SEASIDE_GROUND_RECIPE = Object.freeze({
@@ -18,7 +22,8 @@ export const SEASIDE_GROUND_RECIPE = Object.freeze({
   colours: [0xd7bc85, 0xdec591, 0xcdaf76, 0xe2cd9d], // the beach's own warm sand (0xdcc28e, sandTint), as four tones the noise drifts between
   paths: [{ w: BOARDWALK.maxX - BOARDWALK.minX, segs: [[SPINE, BOARDWALK.minZ, SPINE, BOARDWALK.maxZ]] }], // the boardwalk: trodden, drier sand at its foot
   zones: /** @type {Zone[]} */ ([
-    { near: 'noise', scale: 8, within: 0.55, colour: 0xd8be8b, amount: 0.12, mode: 0.12, modeAmount: 1 }, // smooth, wind-swept flats where the ripples die away
+    { near: 'noise', scale: 8, within: 0.3, colour: 0xd8be8b, amount: 0.12, mode: 0.12, modeAmount: 1 }, // smooth, wind-swept flats where the ripples die away: most of the beach, so the ripples lie only in patches
+    { near: towelGap, from: 0, within: 4.5, colour: 0xdcc28e, amount: 0, mode: 0.12, modeAmount: 1, wobble: 1.5 }, // no ripples round the arrival towels
     { near: 'noise', scale: 7, within: 0.68, ground: 'dampSand', amount: 0.22, modeAmount: 0.3 }, // firmer, slightly darker sand in broad patches
     { near: (/** @type {number} */ x) => x + 24, from: 0, within: 16, ground: 'straw', amount: 0.3, modeAmount: 0.2, wobble: 7 }, // the back beach dries to dune gold
     { near: (/** @type {number} */ x, /** @type {number} */ z) => z + 37, from: 0, within: 8, ground: 'scree', amount: 0.55, wobble: 3 }, // grit and broken stone at the cliff's foot
@@ -35,7 +40,7 @@ export function paintSeasideGround(/** @type {import('three').Scene} */ scene) {
   const old = /** @type {import('three').MeshStandardMaterial | undefined} */ (sand?.material);
   const p = sand ? makePaintedGround({ ...SEASIDE_GROUND_RECIPE, onto: sand, grain: 0.4 }) : null;
   if (p && old?.map) { p.material.map = old.map; p.material.needsUpdate = true; } // the old sand's fine speckle stays under the painted ripples, so the beach paint (beachdress.js) that wears it still matches
-  if (p) painted.set(scene, p);
+  if (p) { p.material.ngUniforms.ngAmt.value.x *= RIPPLE_STRENGTH; painted.set(scene, p); } // the ripples at half strength (the uniforms are shared by every clone of the material)
   return p;
 }
 
