@@ -9,12 +9,12 @@ import { hash01 } from './hashmath.js';
 import { mulberry32 } from '../rng.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
-import { makePaintedGround } from './naturegroundmat.js';
-import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
+// The nature kit comes in through its barrels (natureground.js, naturewater.js), as the other places' ground and water do: a direct
+// import of a kit file here split that file into its own download and grew the Great Wall's life stage by about 1 kB (greatwalllife 80.1 kB, over its 80 kB ceiling).
+import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 import { makeFern, makeFlowers } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
-import { makeStones } from './naturewaterbed.js';
-import { makeMist } from './naturedriftmist.js';
+import { makeStones, makeMist } from './naturewater.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('./naturegroundmat.js').TierLike} TierLike */
