@@ -912,7 +912,7 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     const w = build(scene);
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
-    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
   });
 });
 
@@ -1098,7 +1098,7 @@ describe('Sunset Savanna: wind and motion (savannawind.js)', () => {
     for (const n of ['bark', 'rock', 'den', 'decor']) expect(scene.getObjectByName(`savanna:${n}`)?.userData.wind, n).toBeUndefined();
     const again = build(new THREE.Scene(), {});
     expect(area.colliders).toEqual(again.colliders);
-    expect(area.colliders.length).toBe(P.savannaColliders().length + 27); // as before the pass
+    expect(area.colliders.length).toBe(P.savannaColliders().length + 27 + 7); // as before the pass (and the nature corners' seven)
     expect(area.perches).toEqual(P.savannaPerches());
     // a trunk, the ground and a pole's band are fixed; a crown's rim and a tuft's tip are free
     const a = P.ACACIAS[0];
@@ -1382,7 +1382,7 @@ describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; 
     for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
     for (const d of logs) expect(skipDecor(d.kind)).toBe(true);
     const w = build(new THREE.Scene());
-    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
   });
 });
 

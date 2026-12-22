@@ -7,13 +7,15 @@ import { createSavannaLife } from './savannalife.js';
 import { drawLight } from './savannalight.js';
 import { addGround } from './savannaground.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
-import { drawCorners } from './savannacorners.js';
+import { drawCorners, cornerColliders } from './savannacorners.js';
 
 import * as First from './savannafirst.js'; // the first-view pass: grass clumps along the arrival track and rebuilt logs (drawn into the landing's own buckets)
 /** @type {ReturnType<typeof drawCorners> | null} */ let corners = null; // the nature corners' grass (savannacorners.js), moved by the life's update
 
 ST.b = Object.freeze({
   first: First,
+  /** The nature corners' solid-looking pieces (a log, two lumps of granite) as colliders, where they are drawn. */
+  cornerColliders,
   /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle), lays the soft ground shade (savannalight.js) and draws the nature corners (savannacorners.js). */
   draw(/** @type {THREE.Scene} */ scene, /** @type {'high' | 'low' | 'lite'} */ rung = 'high', /** @type {boolean} */ reducedMotion = false) {
     corners = drawCorners(scene, rung, reducedMotion);

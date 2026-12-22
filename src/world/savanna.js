@@ -93,7 +93,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       name: P.SAVANNA_NAME,
       bounds: { ...P.SAVANNA_BOUNDS },
       spawn: { ...P.SAVANNA_SPAWN },
-      colliders: [...P.savannaColliders(), ...decorColliders()],
+      colliders: [...P.savannaColliders(), ...decorColliders(), ...(ST.b?.cornerColliders?.(tier) ?? [])],
       waters: [HOLE_WATER],
       waterFx: [hole],
       perches: P.savannaPerches(),

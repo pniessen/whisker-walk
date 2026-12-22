@@ -18,7 +18,7 @@ import * as P from './savannaplan.js';
 
 /** Where the three scenes stand (centre x, z, and the turn of the log's length in radians). Beside the arrival track, two of them straight ahead of the cat as she arrives. */
 export const CORNERS = Object.freeze({
-  log: Object.freeze({ x: -44.8, z: 43.4, yaw: 0.34, length: 3.1 }),
+  log: Object.freeze({ x: -44.8, z: 43.4, yaw: 0.15, length: 3.1 }),
   nest: Object.freeze({ x: -41.3, z: 42.3, r: 1.05 }),
   boulder: Object.freeze({ x: -34.0, z: 42.6, r: 0.62 }),
 });
@@ -26,6 +26,13 @@ export const CORNERS = Object.freeze({
 export const CLUMPS = Object.freeze(/** @type {readonly (readonly [number, number, number])[]} */ ([
   [-46.3, 44.5, 0.4], [-41.4, 40.8, 0.7], [-40.6, 41.0, 4.0], [-33.3, 43.5, 1.3], [-34.7, 43.6, 3.1],
 ]));
+/** The solid-looking pieces the cat must not stand inside: the log (three circles along its length) and the two granite lumps. Only where they are drawn (never on LITE). */
+export function cornerColliders(/** @type {string} */ rung) {
+  if (rung === 'lite') return [];
+  const L = CORNERS.log, B = CORNERS.boulder, r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+  const along = (/** @type {number} */ d) => ({ x: r2(L.x + Math.cos(L.yaw) * d), z: r2(L.z - Math.sin(L.yaw) * d), r: 0.55 });
+  return [along(-1.2), along(-0.6), along(0), along(0.6), along(1.2), { x: B.x, z: B.z, r: 0.7 }, { x: r2(B.x + 0.75), z: r2(B.z + 0.25), r: 0.4 }];
+}
 const STRAW = 0xc9b25a; // the grass colour of the ground it stands on (straw on gold)
 
 // ---- small tools ------------------------------------------------------------------------------------------------------------------------
