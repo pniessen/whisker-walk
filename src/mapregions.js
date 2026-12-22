@@ -30,7 +30,7 @@ export const PLACES = deepFreeze({
   // drylands
   savanna: ['drylands', 960, 2260], wattle: ['drylands', 900, 2540], arches: ['drylands', 1680, 2140], canyon: ['drylands', 2020, 2100], souk: ['drylands', 2360, 2100], redrockdesert: ['drylands', 1780, 2400], tumbleford: ['drylands', 2160, 2370], dunes: ['drylands', 1320, 2460], chimneyvale: ['drylands', 1280, 2780], sunreed: ['drylands', 1980, 2700],
   // jungle
-  jungle: ['jungle', 3460, 2380], bamboo: ['jungle', 3040, 2320], floatingmarket: ['jungle', 3160, 2620], nightmarket: ['jungle', 3810, 2470], cenote: ['jungle', 3520, 2780], mangrove: ['jungle', 3200, 2860],
+  jungle: ['jungle', 3460, 2380], bamboo: ['jungle', 3040, 2320], floatingmarket: ['jungle', 3160, 2620], nightmarket: ['jungle', 3810, 2470], cenote: ['jungle', 3520, 2780], mangroveboardwalk: ['jungle', 3200, 2860],
   // sky
   skyreach: ['sky', 4060, 450], moon: ['sky', 4420, 450],
 });
@@ -96,7 +96,7 @@ export const ROADS = deepFreeze([
   row('hillpath', 'redwoodfog', 'road'), row('hillpath', 'templegarden', 'road'),
   row('park', 'tinytown', 'road'), row('farm', 'lavender', 'road'), row('lakefen', 'railwayhalt', 'road'),
   row('bamboo', 'tidepoolcove', 'road'), row('arches', 'redrockdesert', 'road'), row('canyon', 'tumbleford', 'road'),
-  row('dunes', 'chimneyvale', 'road'), row('floatingmarket', 'mangrove', 'road'), row('farm', 'scentmeadow', 'road'),
+  row('dunes', 'chimneyvale', 'road'), row('floatingmarket', 'mangroveboardwalk', 'road'), row('farm', 'scentmeadow', 'road'),
   // boats
   row('docks', 'seaside', 'boat', [[3000, 1780], [3240, 1700]]),
   row('docks', 'windisle', 'boat', [...DOCKS_OUT, [3920, 2140], [4160, 2250]]),
