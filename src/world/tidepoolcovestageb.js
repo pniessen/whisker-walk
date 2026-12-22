@@ -11,6 +11,7 @@ import { drawPools } from './tidepoolcovepools.js';
 import { drawHeadlands } from './tidepoolcovecliffs.js';
 import { drawBeach, stoneFamilies, keepPebble } from './tidepoolcovebeach.js';
 import { litMaterial } from '../render/materials.js';
+import { drawShore } from './tidepoolcoveshore.js';
 
 const WEED = P.LOOK.weed;
 const ROCK = [0x8c8a85, 0x77746f, 0x9d9a91]; // cooler greys than the plan's warm start colour: lit by the sun they read as rock, not as more sand
@@ -29,7 +30,7 @@ function drawSkerry(kit, M) {
   }
   for (let k = 0; k < 10; k++) { // weed and wet rock round the foot
     const a = (k / 10) * 6.28 + 0.2, d = 2.2 + hash01(k, 4, 21) * 0.3;
-    kit.put('weed', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.3, 9, 5), S.x + Math.cos(a) * d, 0.1, S.z + Math.sin(a) * d, { sy: 0.45, sx: 1.4 }), WEED, hash01(k, 5, 21) * 2 - 1));
+    kit.put('weed', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.3, 7, 3), S.x + Math.cos(a) * d, 0.1, S.z + Math.sin(a) * d, { sy: 0.45, sx: 1.4 }), WEED, hash01(k, 5, 21) * 2 - 1));
   }
 }
 
@@ -47,15 +48,15 @@ function drawStones(kit, M) {
 function drawScatter(kit, M, cove, fams = stoneFamilies()) {
   const { pebbles, shells } = P.tidepoolcoveScatter();
   for (const p of pebbles) if (keepPebble(fams, p.x, p.z)) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(p.r, 0), p.x, p.r * 0.3, p.z, { sy: 0.55, yaw: p.tone * 6 }), p.tone < 0.4 ? 0x77746f : p.tone < 0.75 ? 0x9d9a91 : 0xb8b3a4, p.tone * 2 - 1));
-  for (const s of shells) kit.put('shells', M.paint, K.paint(K.place(new THREE.ConeGeometry(s.r, s.r * 1.3, 6), s.x, s.r * 0.2, s.z, { sy: 0.55, yaw: s.yaw, pitch: Math.PI / 2 - 0.2 }), SHELL[Math.floor(s.tone * SHELL.length) % SHELL.length], 0));
+  for (const s of shells) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(s.r, s.r * 1.3, 6), s.x, s.r * 0.2, s.z, { sy: 0.55, yaw: s.yaw, pitch: Math.PI / 2 - 0.2 }), SHELL[Math.floor(s.tone * SHELL.length) % SHELL.length], 0));
   // the driftwood the jellyfish job will use (slice 2), lying where the sea's edge is today (z = shore - 1.5)
   const J = P.JELLY_SPOT, z = cove.shore - 1.5;
-  kit.put('driftwood', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.7, 0.09, 0.42), J.x, 0.05, z, { yaw: 0.35 }), 0xa88e6c, 0));
-  kit.put('driftwood', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.9, 0.08, 0.2), J.x - 0.9, 0.045, z + 0.6, { yaw: -0.5 }), 0x937a5a, 0));
+  kit.put('pebbles', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.7, 0.09, 0.42), J.x, 0.05, z, { yaw: 0.35 }), 0xa88e6c, 0));
+  kit.put('pebbles', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.9, 0.08, 0.2), J.x - 0.9, 0.045, z + 0.6, { yaw: -0.5 }), 0x937a5a, 0));
 }
 
 ST.b = Object.freeze({
-  /** Draws the stage into `scene`. @param {import('three').Scene} scene @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove @param {{ quality?: unknown }} [opts] */
+  /** Draws the stage into `scene`. @param {import('three').Scene} scene @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove @param {{ quality?: unknown, reducedMotion?: boolean }} [opts] */
   draw(scene, cove, opts = {}) {
     const M = { ...K.hollowMaterials(), water: litMaterial(0xffffff, { vertexColors: true, roughness: 0.55 }) }, kit = K.createKit('tidepoolcove');
     drawHeadlands(kit, M);
@@ -64,6 +65,7 @@ ST.b = Object.freeze({
     drawStones(kit, M);
     const fams = stoneFamilies(); drawScatter(kit, M, cove, fams); drawBeach(kit, M, cove, fams);
     for (const m of kit.meshes()) scene.add(m);
+    return drawShore(scene, cove.shore, { reducedMotion: !!opts.reducedMotion }); // the sea's edge: its swash's clock goes back to the world, which runs it with the sea's
   },
   life: createTidepoolcoveLife, // slice 2: the ambient life (tidepoolcovelife.js), built once a walk by the world's `life` hook
   colliders: () => [], // the Skerry's collider is the plan's (tidepoolcove.js reads it): nothing else here is solid

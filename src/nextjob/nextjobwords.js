@@ -30,6 +30,7 @@ export const STORY_HOOKS = Object.freeze({
   sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
+  tumbleford: 'the windmill out past the town has stopped', // (the Jammed Windmill; ?tumbleford=1)
   redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
@@ -54,12 +55,13 @@ export const STORY_HOOKS = Object.freeze({
   mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (a dev-switch world: ?mangroveboardwalk=1; The Lantern Walk)
   piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (a dev-switch world: nothing points here yet; Old Marrow's Map, ?piratecove=1)
   redwoodfog: 'a little blue jay waits by a lantern hook in the fog', // (behind ?redwoodfog=1; The Ranger's Lantern: nothing points here yet)
-  railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (a dev-switch world: ?railwayhalt=1; The Ticket Cat)
+  railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (on for everyone; ?railwayhalt=0 turns it off; The Ticket Cat)
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // (on for everyone; ?paris=0 turns it off; Zinc\'s Postcards)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
   arches: 'a bighorn lamb calls from the fins and the pools are dry', // (a dev-switch world: nothing points here yet; Rain on the Rocks, ?arches=1)
-  hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
+  himalayantrail: 'a little yak calf waits near a bridge', // (a dev-switch world: nothing points here yet; Tufty at the Bridge, ?himalayantrail=1)
+  hollow: 'a hedgehog stands by an empty cart',// (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)

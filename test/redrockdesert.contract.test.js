@@ -431,6 +431,40 @@ describe('Red Rock Desert: the four jobs', async () => {
   });
 });
 
+describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
+  const S = await import('../src/world/redrockdesertstone.js');
+  const K = await import('../src/world/hollowkit.js');
+  const drawn = () => {
+    const kit = K.createKit('rrtest');
+    S.drawStone(kit, K.hollowMaterials());
+    return kit.meshes();
+  };
+  const tris = (/** @type {any[]} */ ms) => ms.reduce((s, x) => s + x.geometry.attributes.position.count / 3, 0);
+  it('places the fallen blocks the same way twice, near a landmark foot, and capped', () => {
+    const a = S.rubblePlan();
+    expect(S.rubblePlan()).toEqual(a);
+    expect(a.length).toBeGreaterThan(10);
+    expect(a.length).toBeLessThanOrEqual(40);
+    const hosts = [...P.BUTTES, ...P.FREESTANDING_ARCH.legs, ...P.LONG_SPAN.legs, ...P.DOUBLE_ARCH.legs, P.BALANCED_ROCK];
+    for (const r of a) expect(hosts.some((h) => Math.hypot(r.x - h.x, r.z - h.z) <= h.r + 1.1), `${r.x},${r.z}`).toBe(true);
+  });
+  it('keeps every block off the paths and low, or inside its host collider (nothing the cat could stand under)', () => {
+    for (const r of S.rubblePlan()) {
+      expect(P.pathGap(r.x, r.z), `${r.x},${r.z}`).toBeGreaterThanOrEqual(0.7);
+      expect(r.h * 1.4, `${r.x},${r.z} is low enough to walk over`).toBeLessThan(0.3);
+    }
+  });
+  it('draws at most four merged meshes, the same triangles twice, within the budget, with no random number and no plant or grass barrel', () => {
+    const m = drawn();
+    expect(m.length).toBeLessThanOrEqual(4);
+    expect(tris(m)).toBe(tris(drawn()));
+    expect(tris(m)).toBeLessThanOrEqual(3700);
+    const src = readSource('src/world/redrockdesertstone.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(src).not.toMatch(/natureplant|render\/grass|naturewater/);
+  });
+});
+
 // ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
 import * as K from '../src/world/hollowkit.js';
 import { drawRedrockWater, createRedrockWater, washStones, POOL_WATER } from '../src/world/redrockdesertwater.js';
@@ -504,12 +538,11 @@ const reach = (g, cx, cz) => { const p = g.attributes.position.array; let m = 0;
 const same = (a, b) => a.attributes.position.array.every((v, i) => v === b.attributes.position.array[i]);
 
 describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
-  it('is deterministic and keeps each butte within 1.1 x its collider radius', () => {
-    for (const t of P.BUTTES) {
-      const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.86, t.h, RK.butteSteps(10), RK.BEDS.cap, { n: 8, salt: 10, ax: 1.08, az: 0.94, yaw: 0.5, lump: 0.1 });
-      expect(same(mk(), mk())).toBe(true);
-      expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
-    }
+  it('is deterministic and keeps the knoll within 1.1 x its collider radius', () => {
+    const t = P.SUNSET_ROCK;
+    const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.95, t.h, RK.KNOLL, RK.BEDS.cap, { n: 12, salt: 5, ax: 1.1, az: 0.9, lump: 0.1 });
+    expect(same(mk(), mk())).toBe(true);
+    expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
   });
   it('keeps each fin within 0.68 m of its middle line, with a capped triangle count', () => {
     for (const x of [-12, -7.2, 0]) {
@@ -523,7 +556,6 @@ describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
   });
 });
 
-// ---- Beauty pass: the undergrowth (drifts of desert grass and wildflowers on the shared nature kit, behind the world's own stage) ----
 import * as UG from '../src/world/redrockdesertundergrowth.js';
 const { meadowPlacements } = await UG.loadUndergrowthKit();
 
@@ -575,5 +607,90 @@ describe('Red Rock Desert: the undergrowth (beauty pass)', () => {
     expect(src).not.toMatch(/makeShrub|makeVine|makeTreeCrown|new THREE\./);
     expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|petroglyph|pictograph/i);
     expect(src).not.toMatch(/^import .*natureplant/m); // the kit is a lazy import, never in the start-up code
+  });
+});
+
+describe('Red Rock Desert: the painted ground (beauty pass, 2026-12-22): the nature kit\'s floor under the sand, and its stones and tufts', async () => {
+  const GK = await import('../src/world/redrockdesertgroundkit.js');
+  const lifeOf = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion, tier }); return { scene, life }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every path, the pool, the potholes and the colliders', () => {
+    const a = GK.redrockdesertDressingPlacements();
+    expect(a.length).toBeGreaterThan(80);
+    expect(JSON.stringify(GK.redrockdesertDressingPlacements())).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(hit(p.x, p.z, 0)).toBeUndefined();
+      expect(Math.hypot(p.x - P.CRUST.x, p.z - P.CRUST.z)).toBeGreaterThan(P.CRUST.r);
+    }
+  });
+  it('paints the sand\'s own material (no new draw) and adds one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose(); lite.life.dispose();
+    expect(lo.scene.children.length).toBeLessThan(before);
+  });
+  it('has no flat sheets on the floor any more for the wash, the pool rim, the potholes, the crust or the shade (the floor carries them), and the kit is only in the stage', () => {
+    const src = readSource('src/world/redrockdesert.js') + readSource('src/world/redrockdesertstageb.js');
+    expect(src).not.toMatch(/ribbon\(|CircleGeometry/);
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertgroundkit\.js/);
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/redrockdesertgroundkit/);
+    expect(readSource('src/world/redrockdesertgroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// ---- Beauty pass: the wild animals (a collared lizard and two cottontails, the nature kit's bodies; redrockdesertwild.js, stage c) ----
+import * as W from '../src/world/redrockdesertwild.js';
+describe('Red Rock Desert: the wild animals (beauty pass)', () => {
+  const wildOf = (opts) => build(new THREE.Scene()).life(opts).wild;
+  it('places one lizard and two cottontails inside the zone, off every path, collider, spot and the pool, 1 to 4 m from a path', () => {
+    expect(W.WILD.map((a) => a.kind)).toEqual(['lizard', 'rabbit', 'rabbit']);
+    const others = [LP.MOSEY_SPOT, LP.LIZARD_SPOT, LP.WREN_SPOT, ...LP.RAVEN_SPOTS, ...LP.JACKRABBIT_SPOTS];
+    for (const a of W.WILD) {
+      expect([a.kind, a.x, a.z, inside(a.x, a.z), hit(a.x, a.z, 0.8), P.inWater(a.x, a.z)]).toEqual([a.kind, a.x, a.z, true, undefined, false]);
+      const gap = P.pathGap(a.x, a.z);
+      expect([a.x, a.z, gap >= 1 && gap <= 4]).toEqual([a.x, a.z, true]);
+      for (const o of others) expect(Math.hypot(a.x - o.x, a.z - o.z)).toBeGreaterThan(4);
+    }
+  });
+  it('is the same every time, counts capped, at most 2,500 triangles in one draw call, LOW at most half, LITE none', () => {
+    const tri = (w) => w.info.triangles, a = wildOf({}), again = wildOf({});
+    expect(a.info).toEqual(again.info);
+    expect(a.info.count).toBe(3); expect(a.info.drawCalls).toBe(1); expect(tri(a)).toBeLessThanOrEqual(2500);
+    const low = wildOf({ tier: { name: 'low', rung: 0 } }), lite = wildOf({ tier: { bare: true } });
+    expect(low.info.count).toBeLessThanOrEqual(Math.ceil(a.info.count / 2)); expect(tri(low)).toBeLessThanOrEqual(tri(a) / 2 + 400);
+    expect(lite.info.count).toBe(0); expect(lite.info.drawCalls).toBe(0);
+    expect(wildOf({ tier: { rung: 6 } }).info.count).toBe(0);
+  });
+  it('holds one steady frame under reduced motion and never steps onto a path or collider while moving', () => {
+    const run = (reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion }); const pos = () => life.wild.object.children[0]?.geometry?.attributes.position.array.slice(0, 600).join(','); const first = pos(); for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 0, z: 22 }); const last = pos(); life.dispose(); return [first, last]; };
+    const still = run(true), live = run(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+    const life = build(new THREE.Scene()).life({});
+    for (let i = 0; i < 600; i++) { life.update(0.1, i * 0.1, { x: 3, z: 19 }); for (const an of life.wild.animals) expect([an.x, an.z, W.wildFree(an.x, an.z)]).toEqual([an.x, an.z, true]); }
+    life.dispose();
+  });
+  it('reads the kit only from its lazy stage, draws no random number, and names no coyote, fox or people', () => {
+    const src = readSource('src/world/redrockdesertwild.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|fox|person|people|child|human|petroglyph|pictograph/i);
+    expect(readSource('src/world/redrockdesertstageb.js') + readSource('src/world/redrockdesert.js')).not.toMatch(/natureanimals/);
+    expect(readSource('src/world/redrockdesertstagec.js')).toMatch(/natureanimals\.js/);
   });
 });

@@ -58,6 +58,7 @@ const THREE = await import('three');
 const __plan = await import('../src/world/snowvilleplan.js');
 const __fauna = await import('../src/world/snowvillefaunalive.js');
 const __shapes = await import('../src/world/snowvillefauna.js');
+const __wild = await import('../src/world/snowvillewild.js');
 
 describe("pass 1", () => {
 const { gustAt, flakeAt } = __s0;
@@ -2679,5 +2680,99 @@ describe('Snowville rock and bark', () => {
   it('is still: no random number, no clock, nothing that moves (so reduced motion holds the same pleasant frame)', () => {
     expect(__rbRead('src/world/snowvillerock.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame|onBeforeRender/);
     const a = __rbDraw(__rbHigh).length; vi.spyOn(Date, 'now').mockReturnValue(1e12); expect(__rbDraw(__rbHigh).length).toBe(a);
+  });
+});
+
+describe('snowville beauty pass: wild animals (the nature kit: two hares and a red squirrel)', () => {
+  const { createSnowvilleWild, WILD_SPOTS, wildFree } = __wild;
+  const scene = () => new THREE.Scene();
+  const make = (/** @type {object} */ o = {}) => createSnowvilleWild({ scene: scene(), tier: { rung: 0, name: 'high' }, ...o });
+  const spots = () => WILD_SPOTS.map((s) => ({ x: s.x, z: s.z }));
+  it('the same seed gives the same animals, and the kinds live in a fir wood village', () => {
+    const a = make(), b = make();
+    expect(a.wild.animals.map((m) => [m.x, m.z, m.yaw])).toEqual(b.wild.animals.map((m) => [m.x, m.z, m.yaw]));
+    expect(WILD_SPOTS.map((s) => s.kind).sort()).toEqual(['hare', 'hare', 'squirrel']);
+    a.dispose(); b.dispose();
+  });
+  it('every spot is inside the walk, off the keep-out spots, cottages, firs, rocks and colliders, and near the village middle she walks', () => {
+    const cols = __plan.snowvilleColliders();
+    for (const s of spots()) {
+      expect(wildFree(s.x, s.z)).toBe(true);
+      expect(s.x).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minX + 2); expect(s.x).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxX - 2);
+      expect(s.z).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minZ + 2); expect(s.z).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxZ - 2);
+      for (const c of cols) if (c.r) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.3);
+      expect(Math.abs(s.x)).toBeLessThan(5.5); // the two roads she walks run down the village's middle
+    }
+  });
+  it('three animals, one draw call, under 2,500 triangles; LOW draws at most half; LITE none', () => {
+    const hi = make(), low = make({ tier: { rung: 3, name: 'low' } }), lite = make({ tier: { rung: 6, name: 'low' } }), bare = make({ tier: { bare: true } });
+    expect(hi.wild.info.count).toBe(3); expect(hi.wild.info.drawCalls).toBe(1);
+    expect(hi.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(low.wild.info.count).toBeLessThanOrEqual(Math.ceil(hi.wild.info.count / 2)); expect(low.wild.info.triangles).toBeLessThanOrEqual(hi.wild.info.triangles / 2 + 400);
+    expect(lite.wild.info.count).toBe(0); expect(bare.wild.info.count).toBe(0);
+    for (const w of [hi, low, lite, bare]) w.dispose();
+  });
+  it('reduced motion holds one steady frame; moving, they never step onto a blocked place', () => {
+    const still = make({ reducedMotion: true });
+    const before = still.wild.animals.map((m) => [m.x, m.z]);
+    for (let i = 0; i < 200; i++) still.update(0.1, { x: -2, z: 14 });
+    expect(still.wild.animals.map((m) => [m.x, m.z])).toEqual(before);
+    still.dispose();
+    const live = make();
+    for (let i = 0; i < 600; i++) live.update(0.1, i % 100 < 50 ? { x: -2, z: 15 } : null);
+    for (const m of live.wild.animals) expect(wildFree(m.x, m.z)).toBe(true);
+    live.dispose();
+  });
+  it('leaves nothing in the scene when it goes, and is wired through stage c', async () => {
+    const sc = scene(), w = createSnowvilleWild({ scene: sc, tier: { rung: 0, name: 'high' } });
+    expect(sc.getObjectByName('snowville:wild')).toBeTruthy();
+    w.dispose();
+    expect(sc.getObjectByName('snowville:wild')).toBeFalsy();
+    const { ST } = await import('../src/world/snowvillestages.js');
+    await import('../src/world/snowvillestagec.js');
+    expect(typeof ST.c?.wild).toBe('function');
+  });
+});
+
+describe('Snowville: the undergrowth (beauty pass, 2026-12-22): winter meadow tufts and ferns in drifts by the square and the lane foot', async () => {
+  const UG = await import('../src/world/snowvilleundergrowth.js');
+  const { readSource: uSrc } = await import('./helpers/readsrc.js');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  const ugOf = async (tier, reduced = false) => { const scene = new THREE.Scene(); const a = __d12.build(scene); const handle = UG.attachUndergrowth({ scene, ground: a.ground, tier, reducedMotion: reduced }); await handle.ready; return { scene, handle, grp: scene.getObjectByName('snowville:undergrowth') }; };
+  it('adds one named group with two instanced draws (the meadow and the ferns) and at most 2,500 triangles on HIGH, and tears down clean', async () => {
+    const o = await ugOf(null);
+    expect(o.grp).toBeTruthy();
+    let draws = 0; o.grp.traverse((c) => { if (c.isMesh) draws++; });
+    expect(draws).toBe(2);
+    expect(trisOf(o.grp)).toBeLessThanOrEqual(2500);
+    o.handle();
+    expect(o.scene.getObjectByName('snowville:undergrowth')).toBeUndefined();
+  });
+  it('draws about half on LOW (at most half plus one) and less again on LITE', async () => {
+    const hiT = trisOf((await ugOf(null)).grp), loT = trisOf((await ugOf({ name: 'low', rung: 3 })).grp), liteT = trisOf((await ugOf({ bare: true, rung: 7 })).grp);
+    expect(loT).toBeLessThanOrEqual(hiT / 2 + 1);
+    expect(liteT).toBeLessThan(loT);
+  });
+  it('is the same picture every time (seeded, no random or clock), and builds its meshes with local uuids', async () => {
+    const inst = (g) => { const out = []; g.traverse((c) => { if (c.isInstancedMesh) out.push(Array.from(c.instanceMatrix.array)); }); return JSON.stringify(out); };
+    expect(inst((await ugOf(null)).grp)).toBe(inst((await ugOf(null)).grp));
+    expect(uSrc('src/world/snowvilleundergrowthkit.js')).toMatch(/withLocalUuids\(/);
+    expect(uSrc('src/world/snowvilleundergrowthkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('the loader defers the kit: its own file has no builder imports, and the kit is a dynamic import', () => {
+    expect(uSrc('src/world/snowvilleundergrowth.js')).toMatch(/import\('\.\/snowvilleundergrowthkit\.js'\)/);
+    expect(uSrc('src/world/snowvilleundergrowth.js')).not.toMatch(/natureplantmeadow|natureplantflora/);
+  });
+  it('the meadow tufts stay at height 1 (never enlarged) and the grass is dry winter straw, not a lawn green', () => {
+    const k = uSrc('src/world/snowvilleundergrowthkit.js');
+    expect(k).toMatch(/MEADOW = Object\.freeze\(\{[^}]*height: 1\b/);
+    expect(k).toMatch(/WINTER_GRASS = 0xb3a878/);
+    expect(k).not.toMatch(/0x7e8f5c/);
+  });
+  it('no tuft or fern is placed within reach of a cottage door or the notice board', () => {
+    const k = uSrc('src/world/snowvilleundergrowthkit.js');
+    expect(k).toMatch(/const DOORS = P\.COTTAGES\.map/);
+    expect(k).toMatch(/Math\.hypot\(x - dx, z - dz\) < 1\.8 \+ extra/);
+    expect(k).toMatch(/Math\.hypot\(x - P\.BOARD\.x, z - P\.BOARD\.z\) < 1\.8 \+ extra/);
   });
 });
