@@ -711,6 +711,63 @@ describe('first view: the boardwalk deck and the sand ripples', () => {
 // ---- Seaside beauty pass: the undergrowth (src/world/seasideundergrowth.js): two dune-plant drifts by the boardwalk's west kerb, the nature kit's meadow and sea hollies ----
 const U = await import('../src/world/seasideundergrowth.js');
 const KIT = await import('../src/world/natureplant.js');
+// Seaside beauty pass, first view (round 2): the kit's dune grass on the open sand west of the boardwalk (seasidefirstview.js).
+const FV = await import('../src/world/seasidefirstview.js');
+const { readSource } = await import('./helpers/readsrc.js');
+
+describe('first view: dune grass on the open sand (seasidefirstview.js)', () => {
+  it('places a few seeded clumps, all on the open sand and clear of the corner stump', () => {
+    const a = FV.grassPlaces(), b = FV.grassPlaces();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThanOrEqual(3);
+    expect(a.length).toBeLessThanOrEqual(FV.GRASS_COUNT);
+    for (const p of a) {
+      expect(p.x).toBeGreaterThanOrEqual(FV.GRASS_AREA.minX);
+      expect(p.x).toBeLessThanOrEqual(FV.GRASS_AREA.maxX);
+      expect(p.z).toBeGreaterThanOrEqual(FV.GRASS_AREA.minZ);
+      expect(p.z).toBeLessThanOrEqual(FV.GRASS_AREA.maxZ);
+      expect(Math.hypot(p.x - 13.4, p.z - 37.6)).toBeGreaterThan(0.3 + 0.9);
+    }
+  });
+
+  it('adds one draw call of kit grass on high, nothing on LITE, and stays under the triangle ceiling', async () => {
+    const { Scene } = await import('three');
+    const scene = new Scene();
+    const high = FV.createSeasideFirstView({ scene, tier: { name: 'high', rung: 0 } });
+    await high.ready;
+    expect(scene.children.length).toBe(1);
+    const grassMesh = scene.children[0];
+    let tris = 0;
+    grassMesh.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    expect(tris).toBeLessThanOrEqual(1500);
+    high.dispose();
+    expect(scene.children.length).toBe(0);
+
+    const lite = new Scene();
+    const off = FV.createSeasideFirstView({ scene: lite, tier: { name: 'lite', rung: 6 } });
+    await off.ready;
+    expect(lite.children.length).toBe(0);
+  });
+
+  it('carries no light and no collider of its own, and reads no clock (the kit moves the tips)', () => {
+    const src = readSource('src/world/seasidefirstview.js');
+    expect(src).not.toMatch(/Light\(/);
+    expect(src).not.toMatch(/colliders\.push/);
+    expect(src).not.toMatch(/Date\.now|performance\.now/);
+  });
+
+  it('holds still under reduced motion (the update does not throw and the object stays in place)', async () => {
+    const { Scene } = await import('three');
+    const scene = new Scene();
+    const still = FV.createSeasideFirstView({ scene, tier: { name: 'high', rung: 0 }, reducedMotion: true });
+    await still.ready;
+    const before = scene.children[0].position.clone();
+    still.update(1.5, { x: 12, z: 40 });
+    expect(scene.children[0].position.equals(before)).toBe(true);
+    still.dispose();
+  });
+});
+
 describe('the undergrowth drifts', () => {
   const triangles = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; };
   const meadowOpts = (/** @type {string} */ tier) => ({ area: { minX: 14.9, maxX: 17.5, minZ: 24, maxZ: 43.8 }, ok: U.inDrift, count: 50, edge: 0.7, flowers: 0.6, height: 0.76, seed: U.SEED, tier, reducedMotion: false, grass: U.COLOURS.grass });
