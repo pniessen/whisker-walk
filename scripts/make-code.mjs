@@ -10,7 +10,7 @@
 //   --cat ID       a cat id from CATALOG (repeatable)
 //   --area ID      an area id from CATALOG, unlocked outright (repeatable)
 //   --event ID     a gift event id from src/giftevents.js (repeatable): the
-//                  party it switches on (the birthday: bday-2026-11-21)
+//                  party it switches on (the birthday: bday-party)
 //   --confetti yes a one-time confetti burst on home when it is opened
 //   --label TEXT   your private note about the code (optional; it ships in the
 //                  table, so never put the code in it)
