@@ -4,7 +4,7 @@
 //      hollows, and a cool soft shade on the ground where each tree's and house's shadow falls. Every change keeps the ground's own hue: pink stays pink, gold stays gold; the lit side lifts and the
 //      shaded side sinks by the same few percent, so the whole view keeps the brightness it had.
 //   2. ONE soft decal mesh (a draw call, no collider, no light, no shadow): a faint dark touch where each olive and cypress trunk meets the ground, a long faint strip along the east face of each house
-//      and the press house (the side the sun's shadow falls on), a little leaf shade and a few warm sun patches on the path under the grove. Round soft fans of twelve sides, alpha melting to nothing at the rim.
+//      and the press house (the side the sun's shadow falls on). (Round two dropped the leaf shade and sun patches on the path.) Round soft fans of twelve sides, alpha melting to nothing at the rim.
 // Plants and light are the dry Mediterranean hill's: the sun comes low from the north-west, so shade falls east and south of a thing. HIGH draws all, LOW every second decal, LITE no decal (the baked
 // colour stays: it is free). Reduced motion: nothing moves, so the still frame is the same frame.
 // =============================================================================
@@ -14,7 +14,7 @@ import * as P from './silverleafplan.js';
 import * as H from './silverleafheight.js';
 import { vnoise } from './silverleafgroundtex.js';
 
-export const LIGHT = Object.freeze({ sides: 12, triCap: 500, draws: 1, lift: 0.07, hamlet: 5, trees: 24, pathSun: 4, pathShade: 5 });
+export const LIGHT = Object.freeze({ sides: 12, triCap: 500, draws: 1, lift: 0.07, hamlet: 5, trees: 24, pathSun: 0, pathShade: 0 });
 /** The way a shadow falls on the ground (away from the sun at the north-west, rig.js SUN_POSITION -36, -24): east and a little south. Unit. */
 export const SHADOW_DIR = Object.freeze({ x: 0.832, z: 0.555 });
 const SUN = Object.freeze({ x: -0.832, z: -0.555, y: 0.5 }); // toward the sun, the slope's lit side (a low sun)
@@ -102,7 +102,7 @@ export function lightDecals() {
   const yaw = Math.atan2(SHADOW_DIR.x, SHADOW_DIR.z); // the long axis along the shadow
   const olives = trees().olives;
   olives.slice(0, LIGHT.trees).forEach((t, i) => { // where the trunk meets the ground: a faint dark touch, leaning east
-    out.push({ x: t.x + SHADOW_DIR.x * 0.35 * t.s, z: t.z + SHADOW_DIR.z * 0.35 * t.s, rx: 1.0 * t.s, rz: 1.6 * t.s, yaw, a: 0.28 + 0.05 * hash01(i, 3, 91), rgb: 0x3d3220, key: `olive${i}` });
+    out.push({ x: t.x + SHADOW_DIR.x * 0.35 * t.s, z: t.z + SHADOW_DIR.z * 0.35 * t.s, rx: 1.0 * t.s, rz: 1.6 * t.s, yaw, a: 0.21 + 0.02 * hash01(i, 3, 91), rgb: 0x3d3220, key: `olive${i}` });
   });
   P.HAMLET.slice(0, LIGHT.hamlet).forEach((h, i) => { // the east face's foot: a long faint strip
     out.push({ x: h.x + h.w / 2 + 0.5, z: h.z, rx: 0.7, rz: h.w * 0.58, yaw: 0, a: 0.3, rgb: 0x3d3524, key: `house${i}` });
@@ -110,17 +110,6 @@ export function lightDecals() {
   });
   const pr = P.PRESS_HOUSE;
   out.push({ x: pr.x + pr.w / 2 + 0.55, z: pr.z, rx: 0.7, rz: pr.d * 0.58, yaw: 0, a: 0.3, rgb: 0x3d3524, key: 'press' });
-  // the path under the grove: leaf shade where a crown's shadow reaches it, a warm sun patch where light comes through the leaves
-  const reach = (/** @type {{ x: number, z: number, s: number }} */ t, /** @type {number} */ dir) => { // the nearest point on a path along (dir > 0: the shadow's way, else the sun's) from a tree, 1 to 4.5 m out
-    for (let d = 1; d <= 4.5; d += 0.5) { const x = t.x + SHADOW_DIR.x * d * dir, z = t.z + SHADOW_DIR.z * d * dir; if (P.pathGap(x, z) < -0.45 && !paved(x, z)) return { x, z }; }
-    return null;
-  };
-  let nShade = 0, nSun = 0;
-  for (const [i, t] of olives.entries()) {
-    const sh = nShade < LIGHT.pathShade ? reach(t, 1) : null, su = nSun < LIGHT.pathSun ? reach(t, -1) : null;
-    if (sh) { out.push({ x: sh.x, z: sh.z, rx: 0.9 * t.s, rz: 1.5 * t.s, yaw, a: 0.2, rgb: 0x4a4228, key: `leaf${i}` }); nShade++; }
-    if (su) { out.push({ x: su.x, z: su.z, rx: 0.55 * t.s, rz: 0.95 * t.s, yaw, a: 0.22, rgb: 0xfff0c4, key: `sun${i}` }); nSun++; }
-  }
   const T = P.TEMPLE; // the temple's east foot and the two benches' east side: the shadow side of a thing that stands on the ground
   out.push({ x: T.x + T.w / 2 + 1.4, z: T.z, rx: 0.8, rz: T.d * 0.6, yaw: 0, a: 0.24, rgb: 0x3d3524, key: 'temple' });
   for (const [i, [bx, bz]] of P.BENCHES.entries()) out.push({ x: bx + 0.9, z: bz + 0.1, rx: 0.5, rz: 1.1, yaw, a: 0.26, rgb: 0x3d3524, key: `bench${i}` });

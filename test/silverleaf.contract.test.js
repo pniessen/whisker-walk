@@ -664,7 +664,7 @@ describe('Silverleaf: light and colour (baked sun and shade, soft contact decals
     expect(pos(light.buildLight('high').geo)).toBe(pos(light.buildLight('high').geo));
     expect(readSource('src/world/silverleaflight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
   });
-  it('keeps every decal inside the hill; a trunk\'s or wall\'s touch lies off every path, the path\'s leaf shade and sun patches on one', () => {
+  it('keeps every decal inside the hill and off every path; no leaf or sun decals lie on the paths', () => {
     const ds = light.lightDecals();
     expect(ds.length).toBeGreaterThan(20);
     for (const d of ds) {
@@ -672,8 +672,8 @@ describe('Silverleaf: light and colour (baked sun and shade, soft contact decals
       expect(d.x, d.key).toBeLessThan(B.maxX);
       expect(d.z, d.key).toBeGreaterThan(B.minZ);
       expect(d.z, d.key).toBeLessThan(B.maxZ);
-      if (/^(leaf|sun)/.test(d.key)) expect(P.pathGap(d.x, d.z), d.key).toBeLessThan(0);
-      else expect(P.pathGap(d.x, d.z), d.key).toBeGreaterThan(-0.3);
+      expect(d.key, d.key).not.toMatch(/^(leaf|sun)/);
+      expect(P.pathGap(d.x, d.z), d.key).toBeGreaterThan(-0.3);
     }
     expect(area.colliders.length).toBe(P.greeceColliders().length);
   });
