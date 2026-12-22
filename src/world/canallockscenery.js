@@ -6,6 +6,7 @@ import * as P from './canallockplan.js';
 import * as G from './canallockground.js';
 import { box, flat } from './canallockkit.js';
 import { hash01 } from './hashmath.js';
+import { isHeroWillow } from './canallockplants.js'; // the seventeen nearest willows wear the nature kit's crowns (canallockplants.js)
 
 /** @typedef {import('./canallockkit.js').Mats} Mats */
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => G.CANALLOCK_GROUND.y(x, z);
@@ -83,6 +84,7 @@ function drawWillows(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   for (const t of P.willows()) {
     const y = gy(t.x, t.z), s = t.s, tone = (hash01(t.x, t.z, 101) - 0.5) * 1.4;
     kit.put('bark', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 2.0 * s, 7), t.x, y + 1.0 * s, t.z), 0x6b5a46, tone));
+    if (isHeroWillow(t)) continue; // the trunk stays (the bark wear is on it); the crown and fronds are the kit's
     for (let i = 0; i < 3; i++) kit.put('crown', M.paint, K.paint(K.blob(t.x + (i - 1) * 0.5 * s, y + (2.3 + (i % 2) * 0.25) * s, t.z + ((i * 7) % 3 - 1) * 0.3 * s, 0.85 * s, 120 + i, { detail: 1, squash: 0.75 }), t.colour, tone));
     for (let i = 0; i < 9; i++) { // the whips
       const a = (i / 9) * Math.PI * 2, r = (0.85 + 0.2 * hash01(i, t.x, 103)) * s, h = (1.5 + hash01(i, t.z, 104) * 0.6) * s;
