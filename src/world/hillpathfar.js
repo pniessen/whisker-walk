@@ -131,12 +131,16 @@ vec3 cloudShade(vec2 p, float t) {
 
 /** Lets one lit material take the cloud shadows: its colour is multiplied by a soft moving pattern of the ground's own (x, z). No extra mesh, no texture. */
 export function takeCloudShade(/** @type {THREE.Material} */ mat, /** @type {{ value: number }} */ clock) {
-  mat.onBeforeCompile = (sh) => {
+  if (mat.userData.cloudShade) return; // one material can ride two meshes (the painted ground and the path ribbons): take the shade once
+  mat.userData.cloudShade = true;
+  const own = mat.onBeforeCompile.bind(mat); // a painted ground's own patch (the nature kit) runs first
+  mat.onBeforeCompile = (sh, r) => {
+    own(sh, r);
     sh.uniforms.uCloudT = clock;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCloudXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloudXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${SHADE_GLSL}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= cloudShade(vCloudXZ, uCloudT);');
   };
-  mat.customProgramCacheKey = () => 'hillpath-cloudshade';
+  mat.customProgramCacheKey = () => (/** @type {THREE.Material & { isPaintedGround?: boolean }} */ (mat).isPaintedGround ? 'hillpath-cloudshade-ng' : 'hillpath-cloudshade');
   mat.needsUpdate = true;
 }
 

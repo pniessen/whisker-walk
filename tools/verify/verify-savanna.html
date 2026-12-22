@@ -40,7 +40,8 @@
   const cat = buildCat('tabby');
   scene.add(cat);
   const bare = new URLSearchParams(location.search).get('bare') === '1'; // ?bare=1: the bottom rung (every other cut-out, no far dots)
-  const life = area.life({ reducedMotion: false, tier: { bare } });
+  const life = area.life({ reducedMotion: false, tier: { bare }, nature: new URLSearchParams(location.search).get('nature') !== '0' }); // ?nature=0: without the water and weather pass
+  if (new URLSearchParams(location.search).get('before') === '1') { life.group.getObjectByName('savanna:ground').visible = false; life.grass?.dispose(); } // ?before=1: the world as main has it (no ground skin, the old lawn)
   if (bare) life.group.getObjectByName('savanna:far').visible = false; // the game hides every pooled Points draw on this rung (render/baregate.js)
 
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
@@ -53,9 +54,14 @@
     'hole-side': [-14, 6, -75, 0],
     'tall-grass': [34, 28, -60, 0],
     'trail-east': [38, 10, N + 20, 0],
+    'ground-close': [-31.5, 24.5, -62, 0], // beside the first gravel cluster of the trail's edge (the ground pass)
+    'mud-close': [5.5, 12.4, -20, 0], // on the cracked-mud bank
+    'acacia-litter': [-36, 37.8, -28, 0], // the leaf litter under an acacia (ground pass, round two)
+    'acacia-litter-2': [22, -5.2, N, 0],
     // slice 2a: the herds
     'hole-herd': [-8, 17, -25, 0],
     'hole-drinkers': [6, 21, 8, 0],
+    'hole-close': [3, 13.2, -8, 0],
     'lookout-plain': [-30.1, -25.4, -140, 2.4],
     'plain-wildebeest': [-14, 30, -75, 0],
     'north-zebra': [10, -26, N, 0], // (replaced by the herd's own place in __shot)
@@ -67,6 +73,12 @@
     'trail-north': [-8, -12, N + 40, 0],
     'acacia-close': [-16.2, 32.2, 152, 0],
     'acacia-under': [-16.5, 35, 135, 0],
+    // first-view pass: arrival along the spur, then the two next path views
+    'first-a': [-40, 45, -45, 0],
+    'first-b': [-33, 38, -45, 0],
+    'first-c': [-23.4, 28.4, 50, 0],
+    'first-wide': [-42, 47, -30, 0],
+    'first-close': [-35.2, 41.6, 35, 0], // the arrival log and the grass beside the track, near
   };
   const T_STEPS = { 'hole-herd': 0, 'north-zebra': 0 }; // seconds of herd time the picture runs on from the still frame (a different moment of the same route)
   window.__spots = Object.keys(SPOTS);

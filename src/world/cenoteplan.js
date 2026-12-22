@@ -70,10 +70,13 @@ function wallCircles(/** @type {number} */ x0, /** @type {number} */ z0, /** @ty
   for (let i = 0; i <= n; i++) out.push({ x: r2(x0 + ((x1 - x0) * i) / n), z: r2(z0 + ((z1 - z0) * i) / n), r });
   return out;
 }
-/** Everything solid: the plan's colliders, the rim, the doorway wall, the iguana wall between its ends, the bench and the plaza's two trees. Nothing stands on a path or within 0.5 m of the apron. */
+/** The nature corners' two tall things beside the arrival lane (cenotecorners.js): the limestone outcrop (0.7 m high) and the west fallen branch (0.55 m): a small circle each, 1.3 m and 1.1 m clear of the lane's edge. */
+export const CORNER_COLLIDERS = Object.freeze([Object.freeze({ x: 3.5, z: 22.4, r: 0.7 }), Object.freeze({ x: -2.95, z: 24.6, r: 0.3 })]);
+/** Everything solid: the plan's colliders, the rim, the doorway wall, the iguana wall between its ends, the bench, the plaza's two trees and the two corner circles. Nothing stands on a path or within 0.5 m of the apron. */
 export function cenoteColliders() {
   const W = DOORWAY_WALL, I = Q.IGUANA_WALL;
   return [
+    ...CORNER_COLLIDERS.map((c) => ({ ...c })),
     ...Q.cenotePuebloColliders(),
     ...rimColliders(),
     ...wallCircles(W.x, W.z - W.len / 2, W.x, W.z + W.len / 2),

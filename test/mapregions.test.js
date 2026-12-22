@@ -67,7 +67,7 @@ describe('the landscape map data', () => {
       expect(n, r).toBeGreaterThanOrEqual(1);
       expect(n, r).toBeLessThanOrEqual(13);
     }
-    expect(ids.length).toBe(61);
+    expect(ids.length).toBe(62);
   });
 
   it('water places are near water', () => {
@@ -75,7 +75,7 @@ describe('the landscape map data', () => {
       const [, x, y] = PLACES[id];
       expect(distToLine([x, y], coastLine), id).toBeLessThanOrEqual(260);
     }
-    for (const id of ['river', 'bamboo', 'floatingmarket', 'mangrove']) {
+    for (const id of ['river', 'bamboo', 'floatingmarket', 'mangroveboardwalk']) {
       const [, x, y] = PLACES[id];
       const d = Math.min(distToLine([x, y], coastLine), ...RIVERS.map((r) => distToLine([x, y], r)));
       expect(d, id).toBeLessThanOrEqual(420);

@@ -1,10 +1,12 @@
 // The Jungle lodge, milestone J4: the friendly life (macaws, a toucan, frogs), the rain's patter, a frog's croak, a bird's call, three live life pages (jw1, jw2, jw5), the music theme.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { readSource } from './helpers/readsrc.js';
+
+afterAll(async () => { await import('../src/world/natureplant.js'); }); // the life loads the plant kit in the background: let it arrive before the environment goes
 
 stubCanvasDocument();
 

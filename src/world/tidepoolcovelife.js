@@ -13,6 +13,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './tidepoolcovelifeplan.js';
 import * as Q from './tidepoolcovelifepose.js';
+import { makeBubble } from './tidepoolcovebubble.js';
 
 const TAU = Math.PI * 2;
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
@@ -48,19 +49,31 @@ function crabGeo() {
     ball(0.02, -0.05, 0.14, 0.08, 0x1c1410, {}, [4, 2]), ball(0.02, 0.05, 0.14, 0.08, 0x1c1410, {}, [4, 2]),
   ]);
 }
-/** Button's shell: a pale whorl (a leaning cone and two balls) with a rose stripe. */
+/** A thin limb from point `a` to point `b` (a leg, an eye stalk, an arm), `r` thick. */
+const limb = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ r, /** @type {number} */ hex) => {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = new THREE.CylinderGeometry(r * 0.8, r, d.length(), 4, 1);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  return K.paint(g, hex, 0);
+};
+/** Button's shell: a spiral whorl, cream and rose turns climbing smaller up and back to the tip, its dark mouth open toward +z. */
 function buttonShellGeo() {
+  const turns = [[0.13, 0, 0.13, -0.03, 0xefdcc4], [0.09, 0.035, 0.24, -0.1, 0xd99a86], [0.06, 0.01, 0.31, -0.145, 0xf3e4d0], [0.038, -0.02, 0.355, -0.165, 0xcf8a78], [0.02, -0.03, 0.385, -0.17, 0xf3e4d0]];
   return merged([
-    K.paint(K.place(new THREE.ConeGeometry(0.13, 0.3, 7), 0, 0.2, -0.04, { pitch: -0.35 }), 0xefdcc4, 0),
-    ball(0.13, 0, 0.12, 0.0, 0xe6c8a8, { sy: 0.9 }, [7, 4]), ball(0.075, 0, 0.28, -0.1, 0xd9a58c, {}, [6, 3]),
+    ...turns.map(([r, x, y, z, hex], i) => ball(r, x, y, z, hex, { sy: 0.85, roll: i * 0.3 }, i ? [6, 4] : [8, 5])),
+    K.paint(K.place(new THREE.TorusGeometry(0.12, 0.016, 3, 10), 0, 0.15, -0.035, { pitch: 1.1 }), 0xd99a86, 0), // the rose band round the big turn
+    K.paint(K.place(new THREE.CylinderGeometry(0.075, 0.08, 0.02, 8), 0, 0.12, 0.085, { pitch: Math.PI / 2 }), 0x5a3a2c, 0), // the mouth
   ]);
 }
-/** Button himself, facing +z: a soft red-orange body in the shell's mouth, two claws and two eyes on stalks (the head's own pivot is at the shell's mouth). */
+/** Button himself, facing +z: a red-orange body coming out of the shell's mouth (one piece with it), a big claw and a small one, eyes on stalks, four legs with feet on the sand. */
 function buttonBodyGeo() {
-  return merged([
-    ball(0.1, 0, 0.1, 0.12, 0xe0825a, { sy: 0.8, sz: 1.2 }), ball(0.04, -0.12, 0.08, 0.26, 0xd96a46, {}, [4, 3]), ball(0.04, 0.12, 0.08, 0.26, 0xd96a46, {}, [4, 3]),
-    ball(0.022, -0.04, 0.2, 0.2, 0x1c1410, {}, [4, 2]), ball(0.022, 0.04, 0.2, 0.2, 0x1c1410, {}, [4, 2]),
-  ]);
+  const O = 0xe0825a, D = 0xc8603e, I = 0x1c1410, parts = [ball(0.08, 0, 0.1, 0.11, O, { sy: 0.85, sz: 1.25 }), ball(0.055, 0, 0.12, 0.17, 0xe89068, { sy: 0.8 }, [6, 4])];
+  for (const s of [-1, 1]) {
+    parts.push(limb([s * 0.03, 0.15, 0.19], [s * 0.045, 0.235, 0.205], 0.011, O), ball(0.022, s * 0.047, 0.245, 0.207, I, {}, [5, 3]), ball(0.007, s * 0.052, 0.252, 0.226, 0xffffff, {}, [3, 2])); // eye stalks and eyes, a glint each
+    const big = s > 0, cr = big ? 0.058 : 0.04;
+    parts.push(limb([s * 0.05, 0.1, 0.17], [s * 0.085, 0.085, 0.235], 0.022, D), ball(cr, s * 0.085, 0.085, 0.235 + cr * 0.6, D, { sx: 0.8, sy: 0.7, sz: 1.3 }, [6, 4])); // the arm and the claw on it
+    for (let k = 0; k < 2; k++) parts.push(limb([s * 0.05, 0.09, 0.13 - k * 0.05], [s * 0.12, 0.07, 0.15 - k * 0.05], 0.013, O), limb([s * 0.12, 0.07, 0.15 - k * 0.05], [s * 0.16, 0, 0.17 - k * 0.07], 0.011, O)); // a leg, knee up, foot on the sand
+  }
+  return merged(parts);
 }
 /** A gull standing (facing +z): white body, tail, head, a yellow beak, grey folded wings, two orange legs. */
 function gullGeo() {
@@ -158,6 +171,26 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
   jelly.rotation.y = 0.35;
   group.add(jelly);
 
+  // ---- what the story asks of the life (src/placestory/tidepoolcove/): where Button waits, his picture over his head, and the swap of his shell for a new one (his old shell stays in the pool, a tiny crab in it).
+  // All of it is made on first use, so a walk without the story draws none of it. -------------------------------------------------------------------
+  /** @type {{ x: number, z: number, yaw: number } | undefined} */ let standAt;
+  /** @type {keyof typeof import('./tidepoolcovebubble.js').BUBBLE_ICON | null} */ let icon = null;
+  /** @type {ReturnType<typeof makeBubble> | null} */ let bubble = null;
+  /** @type {{ old: THREE.Mesh, tiny: THREE.Mesh } | null} */ let moved = null;
+  let fade = 0;
+  const shellMesh = /** @type {THREE.Mesh} */ (button.children[0]);
+  function swapShell(/** @type {number | null} */ tint) {
+    if (tint === null) return;
+    const home = L.BUTTON_SPOT, k = 2.3;
+    const old = mesh(buttonShellGeo(), body, 'button:oldshell'), tiny = mesh(crabGeo(), body, 'button:tiny');
+    old.position.set(home.x + 0.9, 0.03, -11.2); old.scale.setScalar(k); old.rotation.y = -0.6; // in his pool, at its rim
+    tiny.position.set(home.x + 0.9, 0.05, -10.85); tiny.scale.setScalar(1.4); tiny.rotation.y = Math.PI;
+    group.add(old, tiny);
+    moved = { old, tiny };
+    const mine = lit({ color: tint });
+    shellMesh.material = mine; shellMesh.scale.setScalar(1.35); // his new house: bigger than the old one, in the colour of the shell she brought
+  }
+
   // ---- per frame --------------------------------------------------------------------------------------------------------------------------
   const cp = { x: 0, z: 0, yaw: 0, w: 0 }, fp = { x: 0, z: 0 }, bp = { x: 0, z: 0, yaw: 0, go: false }, gp = { x: 0, y: 0, z: 0, yaw: 0, air: 0, flap: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
@@ -186,11 +219,21 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
     }
     // Button: waits, then walks his short wander (the cat only changes where he looks and how far he peeks out)
     Q.routePose(Q.BUTTON_PATH, Q.SPEED.button, T, bp);
+    if (standAt) { bp.x = standAt.x; bp.z = standAt.z; bp.yaw = standAt.yaw; bp.go = false; } // (the story has him wait where she can find him)
     const bw = Q.notice(bp.x, bp.z, cat, Q.NOTICE.button);
     peek = still ? 0 : peek + (bw - peek) * Math.min(1, step * 3);
     button.position.set(bp.x, 0, bp.z);
     button.rotation.y = cat && bw > 0 ? Q.turnToward(bp.yaw, Math.atan2(cat.x - bp.x, cat.z - bp.z), bw * 0.7) : bp.yaw;
     bodyMesh.position.z = 0.05 * peek; bodyMesh.scale.set(1, 1 + 0.12 * peek, 1 + 0.2 * peek);
+    if (bubble) { // his picture shows once she is near, and fades in and out
+      const want = icon && bw > 0 ? 1 : 0;
+      if (icon) bubble.show(icon);
+      fade = still ? want : fade + Math.sign(want - fade) * Math.min(Math.abs(want - fade), step * 3);
+      bubble.sprite.visible = fade > 0.01;
+      bubble.sprite.material.opacity = fade;
+      bubble.sprite.position.set(bp.x, 1.5 + (still ? 0 : Math.sin(T * 3) * 0.03), bp.z);
+    }
+    if (moved && !still) moved.tiny.position.y = 0.05 + Math.abs(Math.sin(T * 2.2)) * 0.015; // the tiny crab fidgets in its new house
     gulls.forEach((gl, i) => {
       Q.gullPose(i, T, gp);
       gl.g.position.set(gp.x, gp.y, gp.z);
@@ -214,12 +257,20 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
   return {
     update,
     group,
+    /** The story's hooks: where Button waits (or undefined: his own wander), his picture (or null), and his new shell (a tint: the old shell stays in the pool, a tiny crab in it; once only). */
+    story: {
+      stand(/** @type {typeof standAt} */ at) { standAt = at; },
+      icon(/** @type {typeof icon} */ name) { icon = name; if (name && !bubble) { bubble = makeBubble(); group.add(bubble.sprite); } },
+      swap(/** @type {number | null} */ tint) { if (!moved) swapShell(tint); },
+      bare(/** @type {boolean} */ on) { shellMesh.visible = !on; }, // (his own shell off him while he tries another on)
+    },
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({
       frames, counts: { anemones: anemones.count, starfish: stars.length, crabs: crabs.count, fish: fishN, gulls: gulls.length, button: 1, jellyfish: 1 },
       button: { x: button.position.x, z: button.position.z, yaw: button.rotation.y, peek },
       gulls: gulls.map((gl) => ({ x: gl.g.position.x, y: gl.g.position.y, z: gl.g.position.z })),
       jelly: { x: jelly.position.x, z: jelly.position.z },
+      bubble: bubble && bubble.sprite.visible ? icon : null, moved: !!moved,
     }),
     dispose() {
       if (disposed) return;
@@ -228,6 +279,7 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
       for (const im of instanced) im.dispose();
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.splice(0)) m.dispose();
+      bubble?.dispose();
     },
   };
 }

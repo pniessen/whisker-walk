@@ -15,6 +15,7 @@
   import { build } from '/src/world/wattle.js';
   const addBark = await import('/src/world/wattlebark.js').then((m) => m.addBark, () => null); // (absent on main: the "before" run)
   import * as PL from '/src/world/wattleplan.js';
+  const withGround = await import(/* @vite-ignore */ '/src/world/wattle' + 'ground.js').then((m) => m.withWattleGround, () => null); // (absent on main: the "before" run; the page does not run the life, so it adds the stones itself)
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   document.body.append(renderer.domElement);
@@ -24,7 +25,9 @@
   const scene = new THREE.Scene();
   const area = build(scene);
   addBark?.({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums()); // the life stage's bark ribbons (the page does not run the life)
+  withGround?.({ dispose() {} }, { scene }, null);
   if (!new URLSearchParams(location.search).has('before')) (await import('/src/world/wattlewalls.js').then((m) => m.addWalls, () => null))?.({ dispose() {} }, { scene }); // the life stage's stone and walls
+  if (!new URLSearchParams(location.search).has('before')) (await import('/src/world/wattlelight.js').then((m) => m.addLight, () => null))?.({ dispose() {} }, { scene }); // the life stage's light and shade
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
@@ -65,6 +68,9 @@
     'mound-plain': [8, 2, S],
     'mound-close': { eye: [-24.8, 1.0, 6.6], look: [-24.8, 0.9, 9.9] },
     'boulder-close': { eye: [-27, 1.1, -13], look: [-24.2, 0.8, -19] },
+    'tussock-close': { eye: [-30, 0.7, 9.5], look: [-31.5, 0.4, 6.2] },
+    'ground-close': { eye: [-6, 1.0, -2], look: [-3.5, 0.0, -5.2] }, // the red earth close: clods, stones, the track's shoulder
+    'creek-close': { eye: [-30, 0.7, -8.5], look: [-26, 0.0, -11] }, // the creek bed's sand and its bank
     'from-above': { eye: [55, 62, 75], look: [-5, 0, 0] },
     'rock-vs-dome': { eye: [-25, 4, 14], look: [-23, 8, -28] },
     'plan-view': { eye: [0, 150, 8], look: [0, 0, 0] },

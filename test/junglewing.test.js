@@ -2,13 +2,15 @@
 // golden mouse, reached on foot, the low branch's one hop), the story's steps 3 to 7 (the machine, the room's credit, the wire), the wing on a walk (the banana over the log bridge, the
 // cacao from the branch, set the table, the Rain Supper on the room clock, the pay once, the Rain Lily Charm), reduced motion (the end state), the lower rungs, the one light, the seeded
 // room rain, the journal's two story pages and both word sets.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { floodFrom } from './helpers/flood.js';
+
+afterAll(async () => { await import('../src/world/natureplant.js'); }); // the life loads the plant kit in the background: let it arrive before the environment goes
 
 stubCanvasDocument();
 

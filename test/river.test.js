@@ -435,11 +435,16 @@ describe('the River: things to find, climb and race', () => {
     for (const [x, z] of [[4.51, 19.42], [6, 20], [7.49, 20.58]]) expect(collider(x, z)?.r, `(${x}, ${z})`).toBe(0.4);
   });
 
+  // The tall rock is a layered rock (src/world/riverrocks.js), one mesh, where a plain cylinder stood: its foot is
+  // as wide as its collider and its walked top is flat at the perch's height. The two boulders are main's.
+  const rockBox = (name) => { const m = scene.getObjectByName(name); m.updateMatrixWorld(); return { m, box: new THREE.Box3().setFromObject(m) }; };
   it('the tall rock is as wide at its foot as its collider', () => {
-    const pillar = scene.children.find((o) => o.position.x === 33 && o.position.z === -27 && o.geometry?.type === 'CylinderGeometry');
-    expect(pillar).toBeTruthy();
-    expect(pillar.geometry.parameters.radiusBottom).toBe(0.9);
-    expect(pillar.geometry.parameters.radiusTop).toBe(0.75);
+    const { m, box } = rockBox('warmRock');
+    expect([m.position.x, m.position.z]).toEqual([33, -27]);
+    expect(box.max.y).toBeCloseTo(1.9, 5);
+    const foot = Math.max(box.max.x - 33, 33 - box.min.x, box.max.z + 27, -27 - box.min.z);
+    expect(foot).toBeGreaterThan(0.8 * 0.9);
+    expect(foot).toBeLessThanOrEqual(0.9 * 1.12);
   });
 
   it('the two chain boulders share one material', () => {

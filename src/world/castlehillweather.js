@@ -34,6 +34,7 @@ function fits(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   if (COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r * 2.2 + 0.6)) return false;
   const w = wildPlan(), spots = [...w.rabbits, ...w.rabbits.map((q) => q.to), w.mound, w.hog, w.toad]; // the wild animals' own ground (round two): keep a puddle off every one of their spots
   if (spots.some((q) => Math.hypot(x - q.x, z - q.z) < r * 1.5 + 1.4)) return false;
+  if (P.GROVES.some((g) => Math.hypot(x - g[0], z - g[1]) < g[2] * 1.2 + r * 2.2 + 1)) return false; // clear of every grove's trunk and its crown's drip line (round two)
   return Math.hypot(x - P.BENCH.x, z - P.BENCH.z) > r * 2.2 + 1.2 && Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z) > r * 2.2 + 2.2;
 }
 
@@ -46,9 +47,11 @@ export function puddleSpots() {
     for (let d = 2.5; d < len - 1.5; d += 1.5) {
       const h = hash01(d, leg, 71);
       if (h > 0.8) continue;
-      const side = hash01(leg, d, 72) < 0.5 ? -1 : 1, r = 0.8 + hash01(d, leg, 73) * 0.8, off = P.PATHS[0].w / 2 + r * 2.2 + 0.3 + hash01(d, leg, 74) * 1.4;
+      for (let a = 0; a < 4; a++) { // a few tries at each stop, either side, so a grove in the way moves the puddle and does not lose it (round two)
+      const side = hash01(leg + a * 7, d, 72) < 0.5 ? -1 : 1, r = 0.8 + hash01(d, leg + a, 73) * 0.8, off = P.PATHS[0].w / 2 + r * 2.2 + 0.3 + hash01(d, leg + a * 5, 74) * 2.6;
       const x = ax + ((bx - ax) * d) / len + nx * off * side, z = az + ((bz - az) * d) / len + nz * off * side;
-      if (fits(x, z, r) && !out.some((q) => Math.hypot(q.x - x, q.z - z) < (q.r + r) * 2.2 + 1) && out.length < 7) out.push({ x, z, r, yaw: hash01(x, z, 75) * 6.283 });
+      if (fits(x, z, r) && !out.some((q) => Math.hypot(q.x - x, q.z - z) < (q.r + r) * 2.2 + 1) && out.length < 7) { out.push({ x, z, r, yaw: hash01(x, z, 75) * 6.283 }); break; }
+      }
     }
   });
   return out;

@@ -1,7 +1,7 @@
 // =============================================================================
 // STAR OBSERVATORY (slice 1: the place). Behind ?starobservatory=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky and
 // its light, the hill, the paths and the mirror pond; the dome, the lamp stones, the gate, the hut, the chart table, the hedge and the trees are the lazy stage (starobservatorystageb.js).
-// Walkable and quiet: no life, no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids. The numbers are starobservatoryplan.js.
+// Walkable, with its ambient life (slice 2, lazy: starobservatorylife.js): no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids. The numbers are starobservatoryplan.js.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -28,9 +28,9 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
   return withLocalUuids('starobservatory-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = NIGHT_LIGHT.fogNear; scene.fog.far = NIGHT_LIGHT.fogFar; }
-    scene.add(b.ground(300, P.LOOK.hill, { surface: 'grass' }));
+    scene.add(b.ground(300, P.LOOK.hill, { surface: 'grass', segs: 24 })); // flat: the meadow is painted on it (starobservatorymeadow.js), so it needs few faces
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs.map((s) => [...s]) })), { surface: 'sand', color: P.LOOK.path }, 'starobservatory', { edge: P.STAROBSERVATORY_BOUNDS.maxZ, extend: 2 });
-    const fx = createWater(POND_WATER, { y: 0.04, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [POND_WATER] });
+    const fx = createWater(POND_WATER, { y: 0.04, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [POND_WATER], glare: 0.12, specCap: 0.25, foam: 0 }); // still: a calm pond that mirrors the stars, not a glittering one
     scene.add(fx.mesh);
     ST.b?.draw?.(scene);
     return {
@@ -56,7 +56,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       duskLight: { ...NIGHT_LIGHT },
       evening: true,
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} }, // slice 2: Quill, fireflies, moths, hedgehog, shooting star, cloud, sound spots (starobservatorylife.js, lazy)
     };
   });
 }
