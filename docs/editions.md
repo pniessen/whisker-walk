@@ -107,7 +107,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
 | daily-race |  | on | on | on | on | on | on |
 | race-week | ?raceweek (off) | flag | flag | flag | flag | flag | missing |
-| birthday-surprise | ?bday (ended: a gift code switched it on until 2026-11-23; ?bday=1 no longer does anything) | flag | flag | flag | flag | flag | missing |
+| birthday-surprise | ?bday (ended: a gift code switched it on; with no window set in src/giftevents.js, ?bday=1 does nothing) | flag | flag | flag | flag | flag | missing |
 | first-week | ?firstweek (off) | flag | flag | flag | flag | flag | missing |
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |
