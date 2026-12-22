@@ -444,3 +444,60 @@ describe('light and color (skyreachlight.js)', () => {
     expect(lightMesh(scene)).toBeUndefined();
   });
 });
+
+// Row 7: nature corners (src/world/skyreachcorners.js): a fallen spruce log with bracket fungi, a lichen boulder with a cushion plant, a skylark's nest; kit ferns.
+describe('nature corners (skyreachcorners.js)', () => {
+  const NC = /** @type {Promise<typeof import('../src/world/skyreachcorners.js')>} */ (import('../src/world/skyreachcorners.js'));
+  const find = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (/^skyreach:corner/.test(o.name) && /** @type {THREE.Mesh} */ (o).isMesh) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const triOf = (/** @type {THREE.Mesh} */ m) => (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3 * (/** @type {THREE.InstancedMesh} */ (m).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (m).count : 1);
+  const all = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if ((o.name === 'skyreach:corners' || o.parent?.name === 'skyreach:corner-ferns' || o.name === 'skyreach:corner-ferns') && /** @type {THREE.Mesh} */ (o).isMesh) n += triOf(/** @type {THREE.Mesh} */ (o)); }); return n; };
+  const draws = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if ((o.name === 'skyreach:corners' || o.parent?.name === 'skyreach:corner-ferns' || o.name === 'skyreach:corner-ferns') && /** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+
+  it('the same seed gives the same result', async () => {
+    const N = await NC;
+    const a = Array.from(N.cornerGeometry(1).getAttribute('position').array);
+    expect(Array.from(N.cornerGeometry(1).getAttribute('position').array)).toEqual(a);
+    expect(N.cornerSpots()).toEqual(N.cornerSpots());
+  });
+
+  it('is capped: at most 2 draw calls and 2,500 triangles in all (ferns included)', async () => {
+    const N = await NC;
+    const { scene } = walk();
+    expect(draws(scene)).toBeLessThanOrEqual(N.CORNER_CAPS.drawCalls);
+    expect(all(scene)).toBeGreaterThan(800);
+    expect(all(scene)).toBeLessThanOrEqual(N.CORNER_CAPS.triangles);
+  });
+
+  it('stays inside the island, off the path, the pads, the story spots, the first view\'s stones and the rim, and adds no collider', async () => {
+    const N = await NC;
+    const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.WISP_SPOT, P.BELL_SPOT, P.CUSHION_SPOT, P.SKYREACH_SPAWN];
+    for (const s of N.cornerSpots()) {
+      expect(Math.abs(s.z) - s.r, 'off the path').toBeGreaterThan(F.PATH_HALF + 0.3);
+      expect(Math.hypot(s.x / P.ISLAND_A.rx, s.z / P.ISLAND_A.rz), 'clear of the rim').toBeLessThan(0.8);
+      for (const k of keep) expect(Math.hypot(s.x - k.x, s.z - k.z) - s.r).toBeGreaterThan(0.6);
+    }
+    expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length);
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = all(walk().scene), low = all(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(find(walk({ name: 'lite' }).scene).filter((m) => triOf(m) > 0)).toHaveLength(0);
+  });
+
+  it('adds no light and no shadow; reduced motion holds one steady frame; dispose takes it away', () => {
+    const w = walk(null, true);
+    let lights = 0;
+    w.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    const m = /** @type {THREE.Mesh} */ (w.scene.getObjectByName('skyreach:corners'));
+    expect(m.userData.noCast).toBe(true);
+    const before = Array.from(m.geometry.getAttribute('position').array).join();
+    for (let i = 0; i < 30; i++) w.life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(Array.from(m.geometry.getAttribute('position').array).join()).toBe(before);
+    w.life.dispose();
+    expect(w.scene.getObjectByName('skyreach:corners')).toBeUndefined();
+    expect(w.scene.getObjectByName('skyreach:corner-ferns')).toBeUndefined();
+  });
+});
