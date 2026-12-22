@@ -13,7 +13,7 @@ import { hillpathOn } from '../hillpathflag.js';
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 /** @typedef {{ id: string, at: [number, number], spur: number[][] }} Isle */
 /** @type {(id: string) => [number, number]} */
-const where = (id) => [LAYOUT[id][0] * S, LAYOUT[id][1] * S];
+const where = (id) => { const p = /** @type {Record<string, number[]>} */ (LAYOUT)[id]; return [p[0] * S, p[1] * S]; };
 /** @type {Isle[]} */
 export const BATCH = [];
 // The Star Observatory (?starobservatory=1): far out in the Sky, north of Bamboo Mist; its spur is the Cold North's kind, north of the coast's top edge (z 2), east of Geyser Basin's.
