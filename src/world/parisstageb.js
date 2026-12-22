@@ -7,7 +7,7 @@ import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
-import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js';
+import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import { paintParisGround, withGround } from './parisground.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -153,8 +153,12 @@ function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   box(kit, M, 'stone', B.minX - 1.0, 0, 0, 0.8, 1.2, 2 * B.maxZ + 8, 0xb7a98c);
 }
 
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintParisGround>>>} */ const painted = new WeakMap(); // each build's painted lawn (parisground.js), tiered and dressed by that scene's life
+
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const paint = paintParisGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = parisMaterials();
     const kit = K.createKit('parisb');
     drawTrees(kit, M);
@@ -171,5 +175,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(createParisLife(ctx), ctx), // the life, and the far view's cloud shadows on top
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => withGround(addAir(createParisLife(ctx), ctx), ctx, painted.get(ctx.scene) ?? null), // the life, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js)
 });
