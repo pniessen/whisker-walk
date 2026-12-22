@@ -405,7 +405,7 @@ describe('Wattle Creek: the big plants (beauty pass)', () => {
     const m = gumsOf(scene);
     expect(m, 'the gums mesh').toBeTruthy();
     expect(scene.children.filter((o) => o.name === 'wattle-gums')).toHaveLength(1);
-    expect(tris(m)).toBeGreaterThan(6000);
+    expect(tris(m)).toBeGreaterThan(5000); // (round two thinned the far trees to fit the world's 40,000 triangles)
     const again = W.makeGums(1);
     expect(again.geometry.attributes.position.array).toEqual(m.geometry.attributes.position.array);
     expect(again.geometry.attributes.color.array).toEqual(m.geometry.attributes.color.array);
@@ -437,6 +437,14 @@ describe('Wattle Creek: the big plants (beauty pass)', () => {
       const ys = W.ghostRingHeights(t.s);
       for (let i = 1; i < ys.length; i++) expect(ys[i], `tree ${t.x}, ${t.z} ring ${i}`).toBeGreaterThan(ys[i - 1] + 0.05);
     }
+  });
+  it('starts each koala limb on the trunk\'s own centre line (inside the bark, no blunt butt beside it), and thins far trees only', async () => {
+    const W = await import('../src/world/wattlegums.js');
+    /** @type {[number, number, number][]} */ const tp = [[0, 0, 0], [1, 2, 0], [1, 4, 2]];
+    expect(W.trunkCentreAt(tp, 1)).toEqual([0.5, 1, 0]);
+    expect(W.trunkCentreAt(tp, 3)).toEqual([1, 3, 1]);
+    const near = P.groveGums().filter((t) => P.pathGap(t.x, t.z) <= 5).length;
+    expect(near, 'some grove gums stand close to a path and keep full detail').toBeGreaterThan(0);
   });
   it('keeps each trunk inside its collider and puts a limb through every koala fork', async () => {
     const m = gumsOf(scene);

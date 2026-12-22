@@ -72,8 +72,8 @@ function tube(a, pts, rad, sides, colourOf, wob, salt) {
 
 const DARK = col(0x3a5236), LIGHT = col(0xbcc98f);
 /** A drooping leaf pad: bottom centre, a jagged skirt, a rim, a shoulder and a crown (42 triangles at 7 sides). `bronze` tints it with new growth. */
-function pad(/** @type {Acc} */ a, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {() => number} */ rnd, /** @type {THREE.Color} */ base, /** @type {boolean} */ bronze) {
-  const n = 7, yaw = rnd() * 6.28, ax = 1.1 + rnd() * 0.2, az = 0.85 + rnd() * 0.15, sy = 0.8 + rnd() * 0.25;
+function pad(/** @type {Acc} */ a, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {() => number} */ rnd, /** @type {THREE.Color} */ base, /** @type {boolean} */ bronze, /** @type {number} */ n = 7) {
+  const yaw = rnd() * 6.28, ax = 1.1 + rnd() * 0.2, az = 0.85 + rnd() * 0.15, sy = 0.8 + rnd() * 0.25;
   const top = mix(base, col(bronze ? 0xb89a68 : 0xb5c48a), bronze ? 0.3 : 0.28), mid = bronze ? mix(base, col(0x9a7a50), 0.3) : base, low = mix(base, col(0x2e3a26), 0.5);
   const at = (/** @type {number} */ k, /** @type {number} */ rr, /** @type {number} */ h, /** @type {THREE.Color} */ c) => {
     const ang = yaw + (k / n) * Math.PI * 2, dx = Math.cos(ang) * rr * ax, dz = Math.sin(ang) * rr * az;
@@ -104,14 +104,16 @@ function path(/** @type {V3} */ from, /** @type {V3} */ dir, /** @type {number} 
 }
 const lerpR = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ n) => Array.from({ length: n + 1 }, (_, i) => r0 + ((r1 - r0) * i) / n);
 
+/** Trees further than this from every path (metres) are drawn with fewer sides and smaller pads: the walk never sees them close. */
+const FAR_GAP = 5;
 const GHOST = Object.freeze({ cream: 0xeae5d5, pink: 0xd9b090, grey: 0xbcc2b8, foot: 0x4a4034, limb: 0xdcd9c8, leaf: 0x667f52 });
 const BLUE = Object.freeze({ cream: 0xd9d4c2, grey: 0xa3aaa0, olive: 0xb4b28a, stock: 0x564d40, stockLight: 0x7b6f5d, limb: 0xc6c4b2, leaf: 0x7f9a8a });
 
 /** A pad that LOW thins to every other one (`tick` counts them). */
-function leaf(/** @type {Acc} */ a, /** @type {{ n: number }} */ tick, /** @type {number} */ level, /** @type {V3} */ p, /** @type {number} */ r, /** @type {() => number} */ rnd, /** @type {THREE.Color} */ base) {
+function leaf(/** @type {Acc} */ a, /** @type {{ n: number, far: boolean }} */ tick, /** @type {number} */ level, /** @type {V3} */ p, /** @type {number} */ r, /** @type {() => number} */ rnd, /** @type {THREE.Color} */ base) {
   const bronze = rnd() < 0.1;
   if (level < 1 && tick.n++ % 2) return;
-  pad(a, p[0], p[1], p[2], r, rnd, base, bronze);
+  pad(a, p[0], p[1], p[2], r, rnd, base, bronze, tick.far ? 5 : 7);
 }
 
 /** The six ring heights of a ghost gum's trunk, always rising (foot sunk in the ground, up to the fork). @param {number} s */
@@ -122,13 +124,13 @@ export function ghostRingHeights(s) {
 
 /** @param {Acc} a @param {{ x: number, z: number, s: number, colour: number }} t @param {number} level */
 function ghostGum(a, t, level) {
-  const rnd = mulberry32(Math.floor(hash01(t.x, t.z, 9101) * 2 ** 30)), s = t.s, salt = Math.floor(hash01(t.x, t.z, 9102) * 90), tick = { n: 0 };
+  const rnd = mulberry32(Math.floor(hash01(t.x, t.z, 9101) * 2 ** 30)), s = t.s, salt = Math.floor(hash01(t.x, t.z, 9102) * 90), tick = { n: 0, far: P.pathGap(t.x, t.z) > FAR_GAP };
   const H = 3.3 * s, fork = 0.36 * H, lean = rnd() * 6.28, leanAmt = 0.1 + rnd() * 0.12;
   const cream = col(GHOST.cream), pink = col(GHOST.pink), grey = col(GHOST.grey), foot = col(GHOST.foot), limbC = col(GHOST.limb), leafC = col(GHOST.leaf);
   const ys = ghostRingHeights(s);
   const rr = [0.33 * s, 0.28 * s, 0.24 * s, 0.22 * s, 0.2 * s, 0.18 * s];
   /** @type {V3[]} */ const tp = ys.map((y, i) => [t.x + Math.cos(lean) * leanAmt * (y + 0.2) * (i ? 1 : 0) + Math.sin(i * 1.7 + salt) * 0.06 * s, y, t.z + Math.sin(lean) * leanAmt * (y + 0.2) * (i ? 1 : 0) + Math.cos(i * 1.3 + salt) * 0.06 * s]);
-  tube(a, tp, rr, 8, (i, k) => {
+  tube(a, tp, rr, tick.far ? 6 : 8, (i, k) => {
     const m = hash01(i * 3 + k, salt, 34), q = hash01(k, i + salt, 35);
     if (i === 0) return foot;
     if (i <= 3) return mix(foot, cream, (i - 1) * 0.42 + 0.04 + m * 0.2);
@@ -138,24 +140,35 @@ function ghostGum(a, t, level) {
   for (let k = 0; k < nLimb; k++) {
     const ang = lean + (k / nLimb) * 6.28 + (rnd() - 0.5) * 0.7, el = 0.6 + rnd() * 0.3, len = (0.62 + rnd() * 0.18) * H;
     const L = path(top, [Math.sin(el) * Math.cos(ang), Math.cos(el), Math.sin(el) * Math.sin(ang)], len, 4, 0.17, 0.3, rnd);
-    tube(a, L.pts, lerpR(0.135 * s, 0.04 * s, 4), 5, (i, kk) => mix(mix(limbC, pink, hash01(kk, i + k, 43) * 0.3), grey, i * 0.1 + hash01(kk, i + k, 36) * 0.2), 0.08, salt + 10 + k);
+    tube(a, L.pts, lerpR(0.135 * s, 0.04 * s, 4), tick.far ? 4 : 5, (i, kk) => mix(mix(limbC, pink, hash01(kk, i + k, 43) * 0.3), grey, i * 0.1 + hash01(kk, i + k, 36) * 0.2), 0.08, salt + 10 + k);
     const tip = L.pts[4], mid = L.pts[2];
-    leaf(a, tick, level, [mid[0], mid[1] + 0.25 * s, mid[2]], (0.62 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
+    if (!tick.far) leaf(a, tick, level, [mid[0], mid[1] + 0.25 * s, mid[2]], (0.62 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
     leaf(a, tick, level, [tip[0], tip[1] + 0.15 * s, tip[2]], (0.95 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
-    if (k % 2 === 0) leaf(a, tick, level, [tip[0] + Math.cos(ang) * 0.9 * s, tip[1] - 0.15 * s, tip[2] + Math.sin(ang) * 0.9 * s], (0.7 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
+    if (k % 2 === 0 && !tick.far) leaf(a, tick, level, [tip[0] + Math.cos(ang) * 0.9 * s, tip[1] - 0.15 * s, tip[2] + Math.sin(ang) * 0.9 * s], (0.7 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
   }
+}
+
+/** The point on a trunk's centre line (the ring centres `tp`, rising) at height `y`. @param {V3[]} tp @param {number} y @returns {V3} */
+export function trunkCentreAt(tp, y) {
+  for (let i = 1; i < tp.length; i++) {
+    if (y <= tp[i][1] || i === tp.length - 1) {
+      const u = (y - tp[i - 1][1]) / ((tp[i][1] - tp[i - 1][1]) || 1);
+      return [tp[i - 1][0] + (tp[i][0] - tp[i - 1][0]) * u, y, tp[i - 1][2] + (tp[i][2] - tp[i - 1][2]) * u];
+    }
+  }
+  return [tp[0][0], y, tp[0][2]];
 }
 
 /** @param {Acc} a @param {{ x: number, z: number, s: number, colour: number }} t @param {number} level @param {number} index @param {boolean} rich */
 function blueGum(a, t, level, index, rich) {
-  const rnd = mulberry32(Math.floor(hash01(t.x, t.z, 9111) * 2 ** 30)), s = t.s, salt = Math.floor(hash01(t.x, t.z, 9112) * 90), tick = { n: 0 };
+  const rnd = mulberry32(Math.floor(hash01(t.x, t.z, 9111) * 2 ** 30)), s = t.s, salt = Math.floor(hash01(t.x, t.z, 9112) * 90), tick = { n: 0, far: P.pathGap(t.x, t.z) > FAR_GAP };
   const H = 5.6 * s, lean = rnd() * 6.28, leanAmt = 0.03 + rnd() * 0.05;
   const cream = col(BLUE.cream), grey = col(BLUE.grey), olive = col(BLUE.olive), stock = col(BLUE.stock), stockL = col(BLUE.stockLight), limbC = col(BLUE.limb), leafC = col(BLUE.leaf);
   const fr = [-0.02, 0.03, 0.1, 0.2, 0.36, 0.66];
   const stockTop = (/** @type {number} */ k) => 0.15 + 0.12 * hash01(k, salt, 37); // the dark stocking ends raggedly, higher on one side of the trunk
   /** @type {V3[]} */ const tp = fr.map((f, i) => [t.x + Math.cos(lean) * leanAmt * f * H + Math.sin(i * 1.9 + salt) * 0.05 * s, f * H, t.z + Math.sin(lean) * leanAmt * f * H + Math.cos(i * 1.1 + salt) * 0.05 * s]);
   const rr = fr.map((f) => 0.18 * s * (1 + 0.5 * Math.exp(-f * H / 0.8)) * (1 - 0.42 * f));
-  tube(a, tp, rr, 8, (i, k) => {
+  tube(a, tp, rr, tick.far ? 6 : 8, (i, k) => {
     const f = fr[i], m = hash01(i * 5 + k, salt, 38), st = stockTop(k);
     if (f < st) return mix(stock, stockL, m * 0.8);
     if (f < st + 0.14) return mix(stockL, cream, (f - st) / 0.14 + m * 0.15);
@@ -165,17 +178,17 @@ function blueGum(a, t, level, index, rich) {
   for (let k = 0; k < nL; k++) {
     const ang = lean + (k / nL) * 6.28 + (rnd() - 0.5) * 0.6, e0 = 0.45 + rnd() * 0.35;
     const L = path(top, [Math.sin(e0) * Math.cos(ang), Math.cos(e0), Math.sin(e0) * Math.sin(ang)], (0.3 + rnd() * 0.1) * H, 3, 0.1, 0.25, rnd);
-    tube(a, L.pts, lerpR(0.115 * s, 0.04 * s, 3), 5, (i, kk) => mix(limbC, grey, i * 0.1 + hash01(kk, i + salt, 41) * 0.25), 0.08, salt + 30 + k);
+    tube(a, L.pts, lerpR(0.115 * s, 0.04 * s, 3), tick.far ? 4 : 5, (i, kk) => mix(limbC, grey, i * 0.1 + hash01(kk, i + salt, 41) * 0.25), 0.08, salt + 30 + k);
     const tip = L.pts[3], mid = L.pts[1];
     leaf(a, tick, level, [tip[0], tip[1] + 0.1 * s, tip[2]], (0.75 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.6));
-    if (k === 0 || (rich && k === 1)) leaf(a, tick, level, [mid[0] + Math.cos(ang) * 0.5 * s, mid[1] + 0.35 * s, mid[2] + Math.sin(ang) * 0.5 * s], (0.55 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.6));
+    if (!tick.far && (k === 0 || (rich && k === 1))) leaf(a, tick, level, [mid[0] + Math.cos(ang) * 0.5 * s, mid[1] + 0.35 * s, mid[2] + Math.sin(ang) * 0.5 * s], (0.55 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.6));
   }
   if (index >= 0 && index < 4) { // the koala's fork: a limb running out through the sleeper's spot, a little under it, then up into the crown
     const f = koalaFork(index), dx = f.x - t.x, dz = f.z - t.z, d = Math.hypot(dx, dz) || 1, ang = Math.atan2(dz, dx);
-    const from = /** @type {V3} */ ([t.x + (dx / d) * 0.02 * s, f.y - 0.55, t.z + (dz / d) * 0.1 * s]);
+    const from = trunkCentreAt(tp, f.y - 0.55); // starts INSIDE the trunk, on its real centre line at that height, so no blunt butt shows beside the bark
     const out = /** @type {V3} */ ([f.x, f.y - 0.14, f.z]);
     const far = /** @type {V3} */ ([t.x + Math.cos(ang) * 1.7 * s, f.y + 1.3, t.z + Math.sin(ang) * 1.7 * s]);
-    tube(a, [from, [(from[0] + out[0]) / 2, (from[1] + out[1]) / 2 + 0.12, (from[2] + out[2]) / 2], out, far], [0.11 * s, 0.115 * s, 0.08 * s, 0.04 * s], 6, (i, kk) => mix(limbC, grey, hash01(kk, i, 42) * 0.4), 0.06, salt + 50);
+    tube(a, [from, [(from[0] + out[0]) / 2, (from[1] + out[1]) / 2 + 0.12, (from[2] + out[2]) / 2], out, far], [0.14 * s, 0.12 * s, 0.08 * s, 0.04 * s], 6, (i, kk) => (i === 0 ? stockL : i === 1 ? mix(stockL, limbC, 0.1) : mix(limbC, grey, hash01(kk, i, 42) * 0.4)), 0.06, salt + 50);
     leaf(a, tick, level, [far[0], far[1] + 0.4 * s, far[2]], 0.7 * s, rnd, mix(base, leafC, 0.3));
   }
 }
