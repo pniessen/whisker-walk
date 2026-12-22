@@ -85,7 +85,7 @@ describe('Greece: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(area.life).toBeUndefined(); // nothing alive: no goats, owl or gulls (slice 2)
+    expect(typeof area.life).toBe('function'); // the birds and insects (the beauty pass of 2026-12-22); no goats or owl yet
   });
   it('rises about 7 m from the quay to the court, with no slope on the open hill over 10 degrees', () => {
     expect(H.greeceY(0, 36)).toBeCloseTo(H.QUAY_Y, 1);
@@ -152,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(48500); // (was 40000; the rock-and-bark and ground passes made it 43,800 (43,397 measured); the big-plants pass adds about 4,400 net: 48,500; 1.25 x 40000 = 50000 is the ceiling)
+    expect(tris, `triangles ${tris}`).toBeLessThan(49500); // big plants, birds and the landmark-and-walls pass together measure 49,263 (2026-12-22); the 1.25 x limit is 50,000
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -516,12 +516,140 @@ describe('Greece: big plants (olives with limbs and clumps, flame cypresses, umb
     const names = (/** @type {THREE.Scene} */ sc) => new Set(sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => c.name));
     const lite = new THREE.Scene();
     build(lite, { water: { quality: { bare: true, rung: 8 } } });
-    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather', n).toBe(true); // (the same meshes: the big plants add none)
+    for (const n of names(scene)) expect(names(lite).has(n) || n === 'silverleaf:weather' || n === 'silverleaf:built', n).toBe(true); // (the same meshes: the big plants add none; 'built' is the landmark-and-walls pass, not on LITE)
   });
   it('keeps its added triangles under 5,000 against the plain old shapes, LOW draws at most half of the added, LITE none', async () => {
     const hi = await drawn('high'), lo = await drawn('low'), lite = await drawn('lite');
     expect(hi.tris - lite.tris, `added ${hi.tris - lite.tris}`).toBeLessThanOrEqual(5000);
     expect(hi.tris - lite.tris).toBeGreaterThan(1000);
     expect(lo.tris - lite.tris, `low ${lo.tris} lite ${lite.tris} high ${hi.tris}`).toBeLessThanOrEqual((hi.tris - lite.tris) / 2);
+  });
+});
+
+// ---- the beauty pass: birds and insects (src/world/silverleaflife.js, silverleafflowers.js; built from the nature kit, docs/nature-kit/birds.md) -----------------------------------------------
+describe('Silverleaf: birds and insects (the first life of the hill)', () => {
+  /** @type {typeof import('../src/world/silverleaflife.js')} */ let L;
+  /** @type {typeof import('../src/world/silverleafflowers.js')} */ let F;
+  beforeAll(async () => { L = await import('../src/world/silverleaflife.js'); F = await import('../src/world/silverleafflowers.js'); });
+  const make = (/** @type {{ tier?: { bare?: boolean, rung?: number } | null, reducedMotion?: boolean }} */ o = {}) => { const sc = new THREE.Scene(); const life = L.createSilverleafLife({ scene: sc, ...o }); return { sc, life }; };
+  const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const positions = (/** @type {THREE.Object3D} */ g) => { /** @type {number[]} */ const out = []; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) out.push(...Array.from(m.geometry.attributes.position.array).slice(0, 600)); }); return out; };
+
+  it('gives the world a life (the card says so) made of three meshes: the birds, the insects and the flowers, none solid, lit or casting a shadow', () => {
+    expect(typeof area.life).toBe('function');
+    const { sc, life } = make();
+    expect(sc.children.map((c) => c.name).sort()).toEqual(['silverleaf:birds', 'silverleaf:flowers', 'silverleaf:insects']);
+    expect(life.birds.info.drawCalls + life.insects.info.drawCalls + life.flowers.drawCalls).toBe(3);
+    let lights = 0; sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; if ((/** @type {THREE.Mesh} */ (o)).isMesh) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    expect(lights).toBe(0);
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    life.dispose();
+  });
+  it('places the same flowers and birds every time, inside the hill, off every path, collider, olive trunk and story spot, with the counts capped', () => {
+    expect(F.flowerClumps()).toEqual(F.flowerClumps());
+    expect(L.birdPlaces(F.flowerClumps())).toEqual(L.birdPlaces(F.flowerClumps()));
+    const clumps = F.flowerClumps();
+    expect(clumps.length).toBeGreaterThan(3);
+    expect(clumps.length).toBeLessThanOrEqual(F.FLOWER_SPEC.clumps);
+    const birds = L.birdPlaces(clumps), insects = L.insectPlaces(clumps);
+    expect(birds.length).toBeLessThanOrEqual(L.LIFE_SPEC.birds);
+    expect(insects.length).toBeLessThanOrEqual(L.LIFE_SPEC.insects);
+    const solid = P.greeceColliders();
+    for (const p of [...clumps, ...birds.filter((b) => b.kind !== 'soarer'), ...insects]) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${p.x}, ${p.z} off the paths`).toBeGreaterThan(0.3);
+      expect(solid.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r), `${p.x}, ${p.z} off a collider`).toBe(true);
+      expect(P.GREECE_POIS.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 1.5)).toBe(true);
+    }
+    for (const s of F.flowerSites(clumps)) expect(Number.isFinite(s[0] + s[1] + s[2])).toBe(true);
+  });
+  it('draws the same thing from the same seed, keeps the whole life inside its triangle ceiling, and LOW draws at most half of HIGH, LITE nothing', () => {
+    const a = make(), b = make(), low = make({ tier: { rung: 3 } }), lite = make({ tier: { bare: true } });
+    a.life.update(0.1, 0, { x: 0, z: 36 }); b.life.update(0.1, 0, { x: 0, z: 36 });
+    expect(positions(a.sc)).toEqual(positions(b.sc));
+    const high = tris(a.sc);
+    expect(high, `triangles ${high}`).toBeLessThanOrEqual(L.LIFE_SPEC.triCap); // the second round: the whole pass under 4,000 net new triangles (four birds at the kit LOW body, three insects, the plants kit tulip clumps)
+    expect(tris(low.sc), `low ${tris(low.sc)} of ${high}`).toBeLessThanOrEqual(high / 2);
+    expect(lite.sc.children.every((c) => tris(c) === 0)).toBe(true);
+    for (const x of [a, b, low, lite]) x.life.dispose();
+  });
+  it('holds one steady frame under reduced motion (the same positions at any time), and moves the birds otherwise', () => {
+    const s = make({ reducedMotion: true });
+    s.life.update(0.1, 0, { x: 0, z: 36 });
+    const first = positions(s.sc);
+    for (let i = 1; i < 40; i++) s.life.update(0.1, i * 0.1, { x: 0, z: 36 });
+    expect(positions(s.sc)).toEqual(first);
+    const m = make();
+    m.life.update(0.1, 0, { x: 0, z: 36 });
+    const before = positions(m.sc);
+    for (let i = 1; i < 60; i++) m.life.update(0.1, i * 0.1, { x: 0, z: 36 });
+    expect(positions(m.sc)).not.toEqual(before);
+    s.life.dispose(); m.life.dispose();
+  });
+  it('draws no random number and reads no wall clock (the walk\'s own time moves it), and a life disposed twice is harmless', () => {
+    for (const f of ['src/world/silverleaflife.js', 'src/world/silverleafflowers.js']) expect(readSource(f)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+    const { life } = make();
+    life.dispose(); life.dispose();
+  });
+});
+
+describe('Silverleaf: the landmark and the walls (the temple roof and gables, the hamlet windows and parapets, the steps\' faces)', () => {
+  /** @type {typeof import('../src/world/silverleafbuilt.js')} */ let built;
+  const trisOf = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0);
+  const fingerprint = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.map((g) => `${g.attributes.position.count}:${Array.from(g.attributes.position.array.slice(0, 9)).map((v) => v.toFixed(4)).join(',')}`).join('|');
+  beforeAll(async () => { built = await import('../src/world/silverleafbuilt.js'); });
+
+  it('is the same every time (hash01 of the place, no random draw, no clock), so reduced motion shows the same still frame', () => {
+    const a = built.buildBuilt('high'), b = built.buildBuilt('high');
+    expect(fingerprint(a.geos)).toBe(fingerprint(b.geos));
+    expect(a.anchors).toEqual(b.anchors);
+    const calm = new THREE.Scene();
+    build(calm, { water: { quality: null, reducedMotion: true } });
+    const sig = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => c.name === 'silverleaf:built').map((c) => /** @type {THREE.Mesh} */ (c).geometry.attributes.position.count).join();
+    expect(sig(calm)).toBe(sig(scene));
+    expect(readSource('src/world/silverleafbuilt.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('stays inside the place, off every path and every collider, and adds no collider', () => {
+    const a = built.buildBuilt('high');
+    expect(a.anchors.length).toBeGreaterThan(5);
+    for (const p of a.anchors) {
+      expect(p.x, `x ${p.x}`).toBeGreaterThan(B.minX);
+      expect(p.x, `x ${p.x}`).toBeLessThan(B.maxX);
+      expect(p.z, `z ${p.z}`).toBeGreaterThan(B.minZ);
+      expect(p.z, `z ${p.z}`).toBeLessThan(B.maxZ);
+      expect(P.onPath(p.x, p.z), `on a path at ${p.x}, ${p.z}`).toBe(false);
+    }
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+  });
+  it('adds under 1,500 triangles on HIGH, at most half of that on LOW and nothing on LITE', () => {
+    const hi = trisOf(built.buildBuilt('high').geos), lo = trisOf(built.buildBuilt('low').geos);
+    expect(hi, `high ${hi}`).toBeLessThanOrEqual(1500);
+    expect(hi).toBeGreaterThan(800);
+    expect(lo, `low ${lo} of ${hi}`).toBeLessThanOrEqual(hi / 2);
+    expect(built.buildBuilt('lite').geos.length + built.buildBuilt('lite').anchors.length).toBe(0);
+  });
+  it('is one new draw call (a mesh that does not cast), gone on LITE and thinner on LOW', () => {
+    const mine = scene.children.filter((c) => c.name === 'silverleaf:built');
+    expect(mine.length).toBe(1);
+    expect(/** @type {THREE.Mesh} */ (mine[0]).castShadow).toBe(false);
+    const lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    build(lowScene, { water: { quality: { name: 'low', shadows: false, rung: 3 } } });
+    build(liteScene, { water: { quality: { bare: true, rung: 8 } } });
+    const count = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.children.find((c) => c.name === 'silverleaf:built'))?.geometry.attributes.position.count ?? 0;
+    expect(count(liteScene)).toBe(0);
+    expect(count(lowScene)).toBeGreaterThan(0);
+    expect(count(lowScene)).toBeLessThanOrEqual(count(scene) / 2);
+  });
+  it('lays the temple\'s roof with its eaves low and its ridge high (the slabs were turned the other way, a valley)', () => {
+    const roof = /** @type {THREE.Mesh} */ (scene.children.find((c) => c.name === 'silverleaf:roof'));
+    const p = roof.geometry.attributes.position, T = P.TEMPLE;
+    let eave = -Infinity, ridge = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getX(i) - T.x) > T.w / 2 + 1 || Math.abs(p.getZ(i) - T.z) > T.d / 2 + 1) continue;
+      const dz = Math.abs(p.getZ(i) - T.z);
+      if (dz > 3.3) eave = Math.max(eave, p.getY(i));
+      if (dz < 0.3) ridge = Math.max(ridge, p.getY(i));
+    }
+    expect(ridge, `ridge ${ridge} eave ${eave}`).toBeGreaterThan(eave + 0.4);
   });
 });
