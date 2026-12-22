@@ -1,20 +1,14 @@
-// THE SECRET GARDEN: ROCK AND BARK (beauty pass). The texture of what stands there, painted on from the outside as ONE merged
-// non-casting mesh of vertex colours, laid over what already stands (nothing here is solid, nothing moves):
-//   the brick walls: a damp, mossy foot that fades up into the brick, rain streaks running from the coping, soft moss fans on the shaded
-//     (north and west) walls, lichen rosettes, the footing, and a footing of field stones sunk in the ground along the wall
-//   the apple trees: a ridged, furrowed bark sleeve that flares into the roots, lichen on the ridges, moss on the shaded side of the foot
-//   the gate: stone courses on the posts, voussoir joints on the arch, plank seams and iron straps on the door, moss at the foot
-//   the fountain: a damp, green foot and rim, algae streaks, lichen on the basin; the raised beds: damp foot and mossy corners
-// Why these: an old walled garden of English brick holds red brick weathering with lime stain, moss on the shaded side and field stones at the
-// foot; apple trees have dark, fissured bark with grey-green lichen; limestone ages to pale lichen and green stain where water runs. The sun stands
-// north-west in the walk's rig, so the north and west walls' garden faces (turned away from it) carry the moss; the east wall stays dry and bright.
-// Every patch fades into the colour under it (its rim is the surface's own colour), so none has a hard edge. Seeded (hash01), no random draw,
-// no collider, no light; the frame is the same under reduced motion. LOW keeps every other piece of each kind, LITE (bare, rung 7+) none.
+// THE SECRET GARDEN: ROCK AND BARK (beauty pass, round two). Solid pieces of stone and brick, as ONE merged non-casting mesh of
+// vertex colours, laid over what already stands (nothing here is solid, nothing moves):
+//   field stones sunk in the ground along the walls; twelve-course brick piers (buttresses) with a stone cap and a plinth;
+//   the gate: stone courses on the posts, voussoir joints on the arch, plank seams and iron straps on the door; the raised beds' damp foot.
+// Round two took off the painted marks of round one (moss blots, rain streaks, the brown foot band on the brick, the trunk sleeves and the
+// fountain stains): the brick, the trunks and the basin keep their own colour. The sun stands north-west in the walk's rig.
+// Seeded (hash01), no random draw, no collider, no light; the frame is the same under reduced motion. LOW keeps every other piece, LITE (bare, rung 7+) none.
 // Part of the garden's lazy chunk: garden.js's life adds it, nothing runs at start-up.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { canopyKind } from './plants.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {[number, number, number]} V3 */
@@ -24,8 +18,6 @@ import { canopyKind } from './plants.js';
 const BRICK = 0xa9775e; // the brick's rendered colour, measured in the walk's light (the wall is 0xa8745c under the tile)
 const WALL_FACE = 9.8; // the garden-side face of the walls (centre 10, 0.4 thick)
 const COPING_Y = 2.8;
-const TREES = Object.freeze([{ x: -7, z: -6.6, s: 1.15 }, { x: 7.6, z: 6.4, s: 1.0 }, { x: 7.5, z: -3.2, s: 0.95 }]);
-const FOUNT = Object.freeze({ x: 0, z: 0, r: 1.3 });
 const BEDS = Object.freeze([{ x: -4.2, z: -2.8 }, { x: -4.2, z: 3.0 }, { x: 4.2, z: -2.8 }, { x: 4.2, z: 3.0 }]);
 const FLAP_Z = 5.5;
 
@@ -46,36 +38,16 @@ export function rockBarkLevel(/** @type {Tier} */ tier) {
 const keep = (/** @type {string} */ level, /** @type {number} */ i) => level === 'high' || (level === 'low' && i % 2 === 0);
 const rnd = (/** @type {number} */ i, /** @type {number} */ salt) => hash01(i * 1.37 + salt, i * 0.73 - salt * 0.5, salt);
 
-/** The pieces, as lists the tests read: per wall face the moss, streaks, lichen and footing stones; the trees, gate, fountain and beds. */
+/** The pieces, as lists the tests read: per wall face the field stones; the piers, the gate and the beds. */
 export function rockBarkPlan(/** @type {string} */ level = 'high') {
-  const plan = { level, moss: /** @type {{ f: string, u: number, y: number, rx: number, ry: number, i: number }[]} */ ([]), streaks: /** @type {{ f: string, u: number, y: number, len: number, i: number }[]} */ ([]),
-    lichen: /** @type {{ f: string, u: number, y: number, r: number, i: number }[]} */ ([]), piers: /** @type {{ f: string, u: number }[]} */ ([]), wash: /** @type {{ f: string, u: number, y: number, rx: number, ry: number, i: number }[]} */ ([]), stones: /** @type {{ f: string, u: number, r: number, i: number }[]} */ ([]),
-    foot: /** @type {{ f: string, u: number }[]} */ ([]), trees: /** @type {typeof TREES[number][]} */ ([]), gate: false, fountain: false, beds: /** @type {typeof BEDS[number][]} */ ([]) };
+  const plan = { level, piers: /** @type {{ f: string, u: number }[]} */ ([]), stones: /** @type {{ f: string, u: number, r: number, i: number }[]} */ ([]), gate: false, beds: /** @type {typeof BEDS[number][]} */ ([]) };
   if (level === 'lite') return plan;
-  const COUNTS = { N: [8, 12, 0], W: [5, 9, 0], E: [3, 8, 0], S: [0, 0, 0] }; // moss, streaks, lichen
   let seq = 0;
-  for (const [f, [nm, ns, nl]] of Object.entries(COUNTS)) {
-    const F = FACES[f], span = F.hi - F.lo, wall = f !== 'S';
-    for (let k = 0; k < nm; k++) {
-      const i = seq++, low = rnd(i, 3) < 0.6;
-      const m = { f, u: F.lo + ((k + 0.2 + rnd(i, 1) * 0.6) / nm) * span, y: low ? 0.18 + rnd(i, 2) * 0.45 : (wall ? 1.1 + rnd(i, 2) * 1.4 : 0.2), rx: 0.45 + rnd(i, 4) * 0.6, ry: 0.28 + rnd(i, 5) * 0.32, i };
-      if (!F.skip(m.u, m.y) && keep(level, k)) plan.moss.push(m);
-    }
-    for (let k = 0; k < ns; k++) {
-      const i = seq++, s = { f, u: F.lo + ((k + 0.15 + rnd(i, 6) * 0.7) / ns) * span, y: COPING_Y - 0.02, len: 0.7 + rnd(i, 7) * 1.1, i };
-      if (!F.skip(s.u, 1.2) && keep(level, k)) plan.streaks.push(s);
-    }
-    for (let k = 0; wall && k < 6; k++) { // broad soft tone washes, a metre or more across: bricks fired and aged unevenly, damp and sun-baked
-      const i = seq++, w = { f, u: F.lo + ((k + 0.3 + rnd(i, 15) * 0.4) / 6) * span, y: 0.5 + rnd(i, 16) * 2, rx: 0.9 + rnd(i, 17) * 0.9, ry: 0.45 + rnd(i, 18) * 0.4, i };
-      if (!F.skip(w.u, w.y) && keep(level, k)) plan.wash.push(w);
-    }
-    for (let k = 0; k < nl; k++) {
-      const i = seq++, l = { f, u: F.lo + ((k + 0.1 + rnd(i, 8) * 0.8) / nl) * span, y: wall ? 0.5 + rnd(i, 9) * 2.1 : 0.12 + rnd(i, 9) * 0.25, r: 0.09 + rnd(i, 10) * 0.09, i };
-      if (!F.skip(l.u, l.y) && keep(level, k)) plan.lichen.push(l);
-    }
-    // the footing: a damp skirt in 1.25 m runs, and field stones in clusters of two or three
-    for (let k = 0; k * 1.25 + F.lo < F.hi; k++) { const u = F.lo + k * 1.25; if (!F.skip(u + 0.6, 0.1) && keep(level, k)) plan.foot.push({ f, u }); }
-    if (wall) for (let k = 0; k < 5; k++) {
+  const SKIP = { N: 26, W: 20, E: 17 }; // the seeds the removed marks used, so each stone stays where round one put it
+  for (const f of /** @type {('N' | 'W' | 'E')[]} */ (['N', 'W', 'E'])) {
+    const F = FACES[f], span = F.hi - F.lo;
+    seq += SKIP[f];
+    for (let k = 0; k < 5; k++) { // field stones in clusters of two or three
       const cu = F.lo + 1.2 + k * ((span - 2.4) / 4) + (rnd(k + seq, 12) - 0.5) * 0.9, n = 2 + (rnd(k + seq, 13) > 0.5 ? 1 : 0);
       for (let j = 0; j < n; j++) {
         const st = { f, u: cu + j * 0.55 - (n - 1) * 0.27, r: j === 0 ? 0.3 + rnd(k + seq, 14) * 0.12 : 0.17 + rnd(k * 3 + j + seq, 15) * 0.1, i: seq++ };
@@ -85,9 +57,7 @@ export function rockBarkPlan(/** @type {string} */ level = 'high') {
   }
   const PIERS = [['N', -5.5], ['N', 5.5], ['W', -5], ['W', 1.2], ['E', -5.5], ['E', 0.5]];
   PIERS.forEach(([f, u], k) => { if (keep(level, k)) plan.piers.push({ f: /** @type {string} */ (f), u: /** @type {number} */ (u) }); });
-  plan.trees = TREES.filter((_, i) => keep(level, i));
-  plan.gate = level === 'high'; // LOW draws half: the gate and the fountain are the pieces it leaves out
-  plan.fountain = level === 'high';
+  plan.gate = level === 'high'; // LOW draws half: the gate is the piece it leaves out
   plan.beds = BEDS.filter((_, i) => keep(level, i));
   return plan;
 }
@@ -143,43 +113,6 @@ function fan(/** @type {Paint} */ P, /** @type {(a: number, r: number, k: number
   }
 }
 
-function mossOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number, y: number, rx: number, ry: number, i: number }} */ m) {
-  const f = FACES[m.f], up = f.shade, wet = mix(C.mossD, C.moss, 0.3 + rnd(m.i, 40) * 0.4);
-  const core = mix(C.mossL, C.moss, 1 - up * 0.6), rim = mix(C.brick, C.stain, 0.15);
-  fan(P, (a, r) => at(f, m.u + Math.cos(a) * m.rx * r, Math.max(0.01, m.y + Math.sin(a) * m.ry * r * (Math.sin(a) < 0 ? 1.5 : 1)), 0.02), 8, [clear(core, 1), clear(mix(wet, C.mossD, 0.25), 0.88), clear(rim, 0)], rnd(m.i, 41) * 3, faceN(f));
-}
-
-function washOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number, y: number, rx: number, ry: number, i: number }} */ w) {
-  const f = FACES[w.f], dark = rnd(w.i, 45) < 0.6 + f.shade * 0.2, n = 7, tone = dark ? mix(C.brick, C.stain, 0.42 + rnd(w.i, 46) * 0.2) : mix(C.brick, C.lichenY, 0.3 + rnd(w.i, 46) * 0.1), cen = at(f, w.u, w.y, 0.016);
-  for (let k = 0; k < n; k++) {
-    const p = (/** @type {number} */ j) => { const a = (j / n) * Math.PI * 2 + rnd(w.i, 47), r = 0.8 + rnd(w.i * 11 + (j % n), 48) * 0.4; return at(f, w.u + Math.cos(a) * w.rx * r, Math.min(2.7, Math.max(0.02, w.y + Math.sin(a) * w.ry * r)), 0.016); };
-    P.tri(cen, clear(tone, 0.5), p(k), clear(C.brick, 0), p(k + 1), clear(C.brick, 0), faceN(f));
-  }
-}
-
-function lichenOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number, y: number, r: number, i: number }} */ l) {
-  const f = FACES[l.f], k = rnd(l.i, 50), core = k < 0.45 ? C.lichenG : k < 0.8 ? C.lichenY : C.lichenO, base = l.f === 'S' ? C.lime : C.brick;
-  fan(P, (a, r) => at(f, l.u + Math.cos(a) * l.r * r, l.y + Math.sin(a) * l.r * r * 0.9, 0.026), 7, [core, mix(core, base, 0.6), mix(base, C.stain, 0.1)], rnd(l.i, 51) * 3, faceN(f));
-}
-
-function streakOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number, y: number, len: number, i: number }} */ s) {
-  const f = FACES[s.f], w = 0.09 + rnd(s.i, 60) * 0.1, wob = (rnd(s.i, 61) - 0.5) * 0.2, N = faceN(f), e = 0.02;
-  const rows = [[0, 0.62], [0.3, 0.48], [0.65, 0.28], [1, 0]]; // [how far down, how much of the stain is left]
-  const pt = (/** @type {number} */ k, /** @type {number} */ side) => at(f, s.u + wob * rows[k][0] + side * w * (k === 0 ? 0.9 : 1 - rows[k][0] * 0.25 + 0.1 * rnd(s.i + k, 62)), s.y - s.len * rows[k][0], e);
-  const tone = (/** @type {number} */ k) => clear(C.streak, rows[k][1]);
-  for (let k = 0; k < 3; k++) P.quad(pt(k, -1), tone(k), pt(k, 1), tone(k), pt(k + 1, 1), tone(k + 1), pt(k + 1, -1), tone(k + 1), N);
-}
-
-/** The damp skirt at a wall's foot: dark and mossy at the ground, fading up into the brick, uneven in height. */
-function footOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number }} */ p) {
-  const f = FACES[p.f], u0 = p.u, u1 = Math.min(p.u + 1.25, 9.8), tall = p.f === 'S' ? 0.16 : 0.34, rim = clear(p.f === 'S' ? mix(C.lime, C.stain, 0.1) : C.brick, 0);
-  const hgt = (/** @type {number} */ k) => tall * (0.55 + rnd(Math.round((u0 + 20) * 4) + k, 70) * 0.9);
-  const wet = clear(mix(mix(C.damp, C.brick, 0.3), C.mossD, f.shade * 0.55), 0.78), midc = clear(mix(C.stain, C.moss, f.shade * 0.45), 0.6);
-  const h0 = hgt(0), h1 = hgt(5), hm = (h0 + h1) / 2 * 0.5;
-  P.quad(at(f, u0, 0.0), wet, at(f, u1, 0.0), wet, at(f, u1, h1 * 0.5 + hm * 0.3), midc, at(f, u0, h0 * 0.5 + hm * 0.3), midc, faceN(f));
-  P.quad(at(f, u0, h0 * 0.5 + hm * 0.3), midc, at(f, u1, h1 * 0.5 + hm * 0.3), midc, at(f, u1, h1), rim, at(f, u0, h0), rim, faceN(f));
-}
-
 /** A field stone sunk in the ground against the wall: a squashed seven-sided boulder, lichen on the top and moss on its shaded side. */
 function stoneOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number, r: number, i: number }} */ s) {
   const f = FACES[s.f], N = 6, hgt = s.r * (0.7 + rnd(s.i, 80) * 0.5), tone = mix(C.stone, C.stoneL, rnd(s.i, 81));
@@ -219,30 +152,6 @@ function pierOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number }} */ 
   slab(0, 0.28, hw + 0.06, D + 0.05, mix(C.lime, C.mossD, 0.35), mix(C.lime, C.moss, 0.45)); // the plinth, damp and mossy
 }
 
-// ---- the apple trees -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** The trunk's radius at height h (unscaled), as plants.js draws it: a birch's thin trunk or the wider ones. */
-const trunkR = (/** @type {string} */ kind, /** @type {number} */ h) => (kind === 'birch' ? 0.24 - 0.04 * h : 0.35 - 0.05 * h);
-
-function treeOn(/** @type {Paint} */ P, /** @type {typeof TREES[number]} */ t) {
-  const kind = canopyKind(t.x, t.z), N = 10, H = [0, 0.2, 0.55, 0.95, 1.4, 1.85], j = rnd(Math.round(t.x * 10 + t.z), 90);
-  const grid = H.map((h, r) => Array.from({ length: N }, (_, k) => {
-    const ridge = k % 2 === 0, flare = 1 + 0.34 * Math.exp(-h / 0.2) * (0.55 + 0.45 * (ridge ? 1 : 0.2) + rnd(k + r, 91 + j) * 0.2);
-    const rad = (trunkR(kind, h) * flare + (r === H.length - 1 ? 0.012 : ridge ? 0.034 : 0.012) + (rnd(k * 5 + r, 92) - 0.5) * 0.016) * t.s;
-    const ang = (k / N) * Math.PI * 2 + h * 0.18 * (j - 0.3);
-    const p = /** @type {V3} */ ([t.x + Math.sin(ang) * rad, h * t.s, t.z + Math.cos(ang) * rad]);
-    const sh = shadeOf(Math.sin(ang), Math.cos(ang)), up = r / (H.length - 1);
-    let c = ridge ? mix(C.ridge, C.furrow, 0.15) : C.furrow;
-    c = mix(c, C.lichenG, rnd(k * 7 + r, 93) > 0.72 && ridge ? 0.55 * (1 - up * 0.3) : 0);
-    c = mix(c, C.moss, sh * Math.max(0, 0.75 - up * 0.9));
-    c = mix(c, mix(C.ridge, C.furrow, 0.4), up * up * 0.5);
-    return /** @type {[V3, THREE.Color]} */ ([p, c]);
-  }));
-  for (let r = 0; r + 1 < H.length; r++) for (let k = 0; k < N; k++) {
-    const k2 = (k + 1) % N, a = grid[r][k], b = grid[r][k2], c = grid[r + 1][k2], d = grid[r + 1][k];
-    P.quad(a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], [Math.sin(((k + 0.5) / N) * Math.PI * 2), 0, Math.cos(((k + 0.5) / N) * Math.PI * 2)]);
-  }
-}
-
 // ---- the gate, the fountain and the beds ----------------------------------------------------------------------------------------------------------------------------------------------
 function gateOn(/** @type {Paint} */ P) {
   const zf = -9.9 + 0.275 + 0.014, line = mix(C.damp, C.lime, 0.35), N = /** @type {[number, number, number]} */ ([0, 0, 1]);
@@ -272,30 +181,6 @@ function gateOn(/** @type {Paint} */ P) {
   for (const y of [0.45, 1.6]) P.quad([-1.1, y, zd + 0.008], C.iron, [1.1, y, zd + 0.008], C.iron, [1.1, y + 0.1, zd + 0.008], C.iron, [-1.1, y + 0.1, zd + 0.008], C.iron, N);
 }
 
-function fountainOn(/** @type {Paint} */ P) {
-  const N = 12, rAt = (/** @type {number} */ y) => FOUNT.r + 0.1 * (1 - y / 0.5) + 0.016; // the basin: 1.4 at the foot to 1.3 at the rim
-  const vert = (/** @type {number} */ k, /** @type {number} */ y, /** @type {number} */ rr = 0) => { const a = (k / N) * Math.PI * 2; return /** @type {V3} */ ([FOUNT.x + Math.sin(a) * (rAt(y) + rr), y, FOUNT.z + Math.cos(a) * (rAt(y) + rr)]); };
-  const stone = clear(C.lime, 0);
-  for (let k = 0; k < N; k++) {
-    const k2 = (k + 1) % N, a = ((k + 0.5) / N) * Math.PI * 2, face = /** @type {[number, number, number]} */ ([Math.sin(a), 0, Math.cos(a)]);
-    const sh = shadeOf(Math.sin(a), Math.cos(a)), foot = clear(mix(C.damp, C.algae, 0.35 + 0.4 * sh), 0.9), hy = 0.14 + rnd(k, 110) * 0.14, hy2 = 0.14 + rnd(k + 1, 110) * 0.14, lichen = mix(stone, C.lichenG, 0.3 + 0.3 * rnd(k, 111));
-    P.quad(vert(k, 0), foot, vert(k2, 0), foot, vert(k2, hy2), mix(foot, stone, 0.6), vert(k, hy), mix(foot, stone, 0.6), face);
-    P.quad(vert(k, hy), mix(foot, stone, 0.6), vert(k2, hy2), mix(foot, stone, 0.6), vert(k2, 0.3), stone, vert(k, 0.3), stone, face);
-    P.quad(vert(k, 0.38), stone, vert(k2, 0.38), stone, vert(k2, 0.5, 0.0), lichen, vert(k, 0.5, 0.0), lichen, face); // the rim, stained by the water's edge
-    if (rnd(k, 112) > 0.35) { // an algae stain running down from the rim, wide and fading into the stone (never a point)
-      const lerp = (/** @type {V3} */ p, /** @type {V3} */ q, /** @type {number} */ t) => /** @type {V3} */ ([p[0] + (q[0] - p[0]) * t, p[1], p[2] + (q[2] - p[2]) * t]);
-      const cs = 0.5, w = 0.2 + rnd(k, 114) * 0.1, ys = [0.5, 0.38, 0.27, 0.17 + rnd(k, 113) * 0.06], tones = [0.55, 0.4, 0.22, 0];
-      const row = (/** @type {number} */ r, /** @type {number} */ s) => { const t0 = vert(k, ys[r], 0.006), t1 = vert(k2, ys[r], 0.006); return lerp(t0, t1, cs + s * w * (1 - r * 0.12)); };
-      for (let r = 0; r < 3; r++) P.quad(row(r, -1), mix(stone, C.algae, tones[r]), row(r, 1), mix(stone, C.algae, tones[r]), row(r + 1, 1), mix(stone, C.algae, tones[r + 1]), row(r + 1, -1), mix(stone, C.algae, tones[r + 1]), face);
-    }
-  }
-  // the pillar's foot: moss, and the bowl's underside stained where it drips (pillar r 0.24 at the foot, base y 0.45)
-  for (let k = 0; k < 8; k++) {
-    const a0 = (k / 8) * Math.PI * 2, a1 = ((k + 1) / 8) * Math.PI * 2, am = (a0 + a1) / 2, r0 = 0.245, r1 = 0.215;
-    P.quad([Math.sin(a0) * r0, 0.47, Math.cos(a0) * r0], clear(mix(C.mossD, C.algae, 0.3), 0.9), [Math.sin(a1) * r0, 0.47, Math.cos(a1) * r0], clear(mix(C.mossD, C.algae, 0.3), 0.9), [Math.sin(a1) * r1, 0.78, Math.cos(a1) * r1], clear(C.lime, 0), [Math.sin(a0) * r1, 0.78, Math.cos(a0) * r1], clear(C.lime, 0), [Math.sin(am), 0, Math.cos(am)]);
-  }
-}
-
 function bedOn(/** @type {Paint} */ P, /** @type {typeof BEDS[number]} */ b) {
   // the frame is 2.4 x 1.3, 0.26 high: a damp, mossy foot all round, and a mossy corner at each of the two shaded (south-east) corners
   const hx = 1.2 + 0.012, hz = 0.65 + 0.012, wet = clear(mix(C.damp, C.mossD, 0.5), 0.9), top = clear(C.brick, 0), P0 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => /** @type {V3} */ ([b.x + x, y, b.z + z]);
@@ -309,16 +194,9 @@ function bedOn(/** @type {Paint} */ P, /** @type {typeof BEDS[number]} */ b) {
 /** The merged geometry of every sleeve, smudge and stone (vertex colours, one mesh). */
 export function rockBarkGeometry(/** @type {ReturnType<typeof rockBarkPlan>} */ plan) {
   const P = new Paint();
-  for (const p of plan.foot) footOn(P, p);
   for (const s of plan.stones) stoneOn(P, s);
-  for (const w of plan.wash) washOn(P, w);
-  for (const m of plan.moss) mossOn(P, m);
-  for (const s of plan.streaks) streakOn(P, s);
-  for (const l of plan.lichen) lichenOn(P, l);
   for (const p of plan.piers) pierOn(P, p);
-  for (const t of plan.trees) treeOn(P, t);
   if (plan.gate) gateOn(P);
-  if (plan.fountain) fountainOn(P);
   for (const b of plan.beds) bedOn(P, b);
   return P.pos.length ? P.geometry() : new THREE.BufferGeometry();
 }

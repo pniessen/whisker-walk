@@ -202,30 +202,25 @@ describe('The Secret Garden: rock and bark (beauty pass)', () => {
     expect(M.rockBarkLevel({ bare: true })).toBe('lite');
     expect(M.rockBarkLevel({ rung: 7 })).toBe('lite');
     const hi = M.rockBarkGeometry(M.rockBarkPlan('high')), lo = M.rockBarkGeometry(M.rockBarkPlan('low')), lite = M.rockBarkGeometry(M.rockBarkPlan('lite'));
-    expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(hi)).toBeGreaterThan(800);
     expect(tris(hi)).toBeLessThanOrEqual(2500);
     expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 1);
     expect(tris(lite)).toBe(0);
     expect(M.rockBarkPlan('high')).toEqual(M.rockBarkPlan('high'));
     expect(Array.from(M.rockBarkGeometry(M.rockBarkPlan('high')).attributes.position.array).join()).toBe(Array.from(hi.attributes.position.array).join());
     const p = M.rockBarkPlan('high');
-    for (const [k, cap] of [['moss', 24], ['streaks', 40], ['stones', 50], ['foot', 70], ['piers', 8]]) expect(p[k].length, k).toBeLessThanOrEqual(cap);
+    for (const [k, cap] of [['stones', 50], ['piers', 8], ['beds', 4]]) expect(p[k].length, k).toBeLessThanOrEqual(cap);
+    // round two: no painted marks on the brick, the trunks or the basin
+    for (const k of ['moss', 'streaks', 'lichen', 'wash', 'foot', 'trees', 'fountain']) expect(p[k], k).toBeUndefined();
   });
   it('stays inside the garden and off the walkable ground: the wall work is beyond her bounds, the trunk sleeves hug their trees, the beds and fountain are painted where they stand', async () => {
     const M = await load();
     const g = M.rockBarkGeometry(M.rockBarkPlan('high')), pos = g.attributes.position;
-    const trees = GARDEN_COLLIDERS.filter((c) => c.r === 0.4);
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
       expect(Math.abs(x) <= 10.3 && Math.abs(z) <= 10.3 && y >= -0.06 && y <= 3.6, 'vertex ' + i + ' inside the walls').toBe(true);
       if (Math.abs(x) > 9.1 || Math.abs(z) > 9.1) continue; // the wall foot, outside the cat's bounds
       expect(GARDEN_COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r + 0.2) || (Math.abs(x) <= 6.6 && y < 0.3) || y < 0.12, 'vertex ' + i + ' on a solid thing or flat on the ground').toBe(true);
-    }
-    for (const t of trees) {
-      const one = M.rockBarkPlan('high').trees.find((q) => q.x === t.x && q.z === t.z);
-      expect(one, 'a sleeve for the tree at ' + t.x).toBeTruthy();
-      const s = M.rockBarkGeometry({ ...M.rockBarkPlan('lite'), trees: [one] }).attributes.position;
-      for (let i = 0; i < s.count; i++) expect(Math.hypot(s.getX(i) - t.x, s.getZ(i) - t.z)).toBeLessThanOrEqual(0.5 * one.s + 0.1);
     }
     for (const f of ['N', 'W', 'E']) for (const m of M.rockBarkPlan('high').stones.filter((q) => q.f === f)) expect(M.FACES[f].skip(m.u, 0.2)).toBe(false);
   });
