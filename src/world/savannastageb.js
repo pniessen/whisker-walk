@@ -7,13 +7,19 @@ import { createSavannaLife } from './savannalife.js';
 import { drawLight } from './savannalight.js';
 import { addGround } from './savannaground.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
+import { drawCorners, cornerColliders } from './savannacorners.js';
+
 import * as First from './savannafirst.js'; // the first-view pass: grass clumps along the arrival track and rebuilt logs (drawn into the landing's own buckets)
 import { createSavannaWater } from './savannawater.js';
+/** @type {ReturnType<typeof drawCorners> | null} */ let corners = null; // the nature corners' grass (savannacorners.js), moved by the life's update
 
 ST.b = Object.freeze({
   first: First,
-  /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle), then lays the soft ground shade (savannalight.js). */
-  draw(/** @type {THREE.Scene} */ scene) {
+  /** The nature corners' solid-looking pieces (a log, two lumps of granite) as colliders, where they are drawn. */
+  cornerColliders,
+  /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle), lays the soft ground shade (savannalight.js) and draws the nature corners (savannacorners.js). */
+  draw(/** @type {THREE.Scene} */ scene, /** @type {'high' | 'low' | 'lite'} */ rung = 'high', /** @type {boolean} */ reducedMotion = false) {
+    corners = drawCorners(scene, rung, reducedMotion);
     const u = windUniforms();
     for (const n of ['savanna:leaf', 'savanna:tuft', 'savanna:decorsoft', 'savanna:pole']) { const m = scene.getObjectByName(n); if (m instanceof THREE.Mesh && addSway(m, u) && n === 'savanna:pole') m.receiveShadow = false; } // (the cloth is thin and double-faced: no shadow acne on it)
     drawLight(scene);
@@ -23,7 +29,7 @@ ST.b = Object.freeze({
     let clock = 0;
     const life = {
       ...herds,
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); if (wild) { clock += ctx.reducedMotion ? 0 : Math.min(dt, 0.1); wild.update(clock, cat); } water?.update(t, cat); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); if (wild) { clock += ctx.reducedMotion ? 0 : Math.min(dt, 0.1); wild.update(clock, cat); } water?.update(t, cat); corners?.update(t, cat); },
       wind, wild,
       dispose() { water?.dispose(); wild?.dispose(); wind.dispose(); herds.dispose(); },
     };

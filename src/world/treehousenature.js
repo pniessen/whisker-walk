@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './treehouseplan.js';
+import { buildTree } from './treehousetrees.js';
 import { paint, placed, post, slab, beam } from './treehouseparts.js';
 
 /** @typedef {ReturnType<typeof import('./treehouseparts.js').createKit>} Kit */
@@ -93,46 +94,7 @@ function stamp(/** @type {import('three').BufferGeometry} */ g, /** @type {numbe
 }
 
 // ---- trees: four variants, each { wood, crown } at the origin, one metre of trunk base to a crown about 7 m up (scaled by the tree's own size) -------------------------------------
-const TREE_SEEDS = Object.freeze([0x74726531, 0x74726532, 0x74726533, 0x74726534]);
-const _trees = new Map();
-export function treeVariant(/** @type {number} */ i) {
-  if (_trees.has(i)) return _trees.get(i);
-  const rng = mulberry32(TREE_SEEDS[i]);
-  const lean = (rng() - 0.5) * 0.7; const leanZ = (rng() - 0.5) * 0.5;
-  const wood = [tube([
-    { x: 0, y: -0.05, z: 0, r: 0.72 }, { x: 0, y: 0.18, z: 0, r: 0.5 }, { x: lean * 0.25, y: 1.0, z: leanZ * 0.25, r: 0.37 },
-    { x: lean * 0.6, y: 2.4, z: leanZ * 0.6, r: 0.28 }, { x: lean, y: 3.8, z: leanZ, r: 0.2 }], 6, L.trunkDark, L.trunk)];
-  for (let r = 0; r < 3; r++) { // the root flare: three short roots, wide and low
-    const a = r * 2.09 + rng() * 0.6;
-    wood.push(tube([{ x: Math.cos(a) * 0.3, y: 0.28, z: Math.sin(a) * 0.3, r: 0.17 }, { x: Math.cos(a) * 0.72, y: 0.05, z: Math.sin(a) * 0.72, r: 0.1 }], 3, L.trunk, L.trunkDark));
-  }
-  const forks = 2 + (i % 2);
-  const tips = [];
-  for (let f = 0; f < forks; f++) { // the forked limbs
-    const a = (f / forks) * 6.28 + rng() * 1.2; const y0 = 2.5 + rng() * 1.0; const out = 0.9 + rng() * 0.8;
-    const x0 = lean * (y0 / 3.8); const z0 = leanZ * (y0 / 3.8);
-    const mid = { x: x0 + Math.cos(a) * out * 0.5, y: y0 + 0.6, z: z0 + Math.sin(a) * out * 0.5, r: 0.12 };
-    const tip = { x: x0 + Math.cos(a) * out, y: y0 + 1.4 + rng() * 0.6, z: z0 + Math.sin(a) * out, r: 0.06 };
-    wood.push(tube([{ x: x0, y: y0, z: z0, r: 0.17 }, mid, tip], 4, L.trunk, L.trunkDark));
-    tips.push(tip);
-  }
-  const crown = [];
-  const n = 4 + (i % 3);
-  const autumn = i === 1 || i === 3;
-  for (let k = 0; k < n; k++) {
-    const t = k < tips.length ? tips[k] : { x: lean + (rng() - 0.5) * 1.6, y: 4.6, z: leanZ + (rng() - 0.5) * 1.6 };
-    const rx = 1.0 + rng() * 0.9; const ry = rx * (0.62 + rng() * 0.25);
-    const cx = t.x + (rng() - 0.5) * 0.9; const cy = Math.max(t.y + 0.5, 4.3) + rng() * 1.5; const cz = t.z + (rng() - 0.5) * 0.9;
-    const tint = autumn && k % 3 === 2;
-    const hex = tint ? AUTUMN[Math.floor(rng() * AUTUMN.length)] : GREENS[Math.floor(rng() * 3)];
-    crown.push(lump(rng, cx, cy, cz, rx, ry, rx * (0.85 + rng() * 0.3), hex, rng() * 2 - 1, (rng() - 0.5) * 0.5, rng() * 6.28));
-    if (k % 2 === 0) crown.push(droop(cx + Math.cos(k * 2) * rx * 0.7, cy - ry * 0.55, cz + Math.sin(k * 2) * rx * 0.7, 0.26, 0.7 + rng() * 0.4, tint ? hex : L.leafDark)); // a drooping tip at the edge
-  }
-  crown.push(lump(rng, lean, 6.3, leanZ, 0.9, 0.6, 0.9, L.leafLight, 1, 0, 0)); // the sunny top
-  const v = { wood: mergeGeometries(wood), crown: mergeGeometries(crown) };
-  _trees.set(i, v);
-  return v;
-}
+export function treeVariant(/** @type {number} */ i) { return buildTree(i); } // the whole tree is drawn in treehousetrees.js (round two of the big-plants pass)
 
 // The rim's trees: { x, z, s, yaw, v } (the same stream the plan's scatterRim gives; no new random draw touches it).
 export function rimTrees() { return P.scatterRim().map((t) => ({ x: t.x, z: t.z, s: t.s * 0.95, yaw: t.yaw, v: Math.floor(t.yaw * 3.1) % 4 })); }

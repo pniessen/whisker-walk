@@ -1275,6 +1275,21 @@ describe('Dune Oasis story: on a walk', () => {
     expect(dunesCue(f({ beat: SR.BEAT.MEND, given: 3 }))).toBeNull();
     expect(dunesCue(f({ beat: SR.BEAT.DAWN }))).toBeNull();
   });
+  it('says what to do at every open step (play-test 2026-12-22): an action word first, and the thing and where in plain words', () => {
+    const f = (o) => ({ beat: 0, held: 0, given: 0, mounds: RUN_IDS, ...o });
+    for (const o of [{ beat: SR.BEAT.CRACK }, { beat: SR.BEAT.SHADOW }, { beat: SR.BEAT.STAR }, { beat: SR.BEAT.MEND, held: 1 }, { beat: SR.BEAT.MEND }]) {
+      expect(dunesCue(f(o)).cueText, JSON.stringify(o)).toMatch(/^(Follow|Walk|Take|Slide|Dig)\b.{12,}/);
+    }
+  });
+  it('shows that the story ends: state.told is false until the dawn line is said, then true', () => {
+    const rig = storyRig({ areaLife: { board: fakeBoard() } });
+    const story = startStory(rig.host);
+    expect(story.state.told).toBe(false);
+    story.dispose();
+    const { story: played } = playThrough();
+    expect(played.state.told).toBe(true);
+    played.dispose();
+  });
   it('stays small: a handful of flat things and two small shapes, nothing that casts a shadow, under 3,000 triangles', () => {
     const rig = storyRig({ areaLife: { board: fakeBoard() } });
     const story = startStory(rig.host);
