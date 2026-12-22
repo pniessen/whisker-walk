@@ -59,6 +59,7 @@ export const POSTCARD_ROWS = Object.freeze({
   lavender: { look: 'Look for the farmhouse with blue shutters.', fact: 'Honeybees do a dance to tell other bees where the flowers are.' },
   paris: { look: 'Look for the pink carousel in the garden.', fact: 'When the Sun is low, its light turns golden after travelling through more air.' },
   hillpath: { look: 'Look for the tea house at the foot of the path.', fact: 'Tea is made from the leaves of a bush that stays green all year.' },
+  kettlequay: { look: 'Look for the last ferry, tied up at the end of the quay.' },
 });
 
 // The labels on the card (the same in every word set).
