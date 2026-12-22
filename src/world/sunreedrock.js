@@ -51,6 +51,7 @@ function topQuad(/** @type {number} */ x0,/** @type {number} */ x1, /** @type {n
 }
 
 /** The leaf-base scars of a date palm's trunk, painted into it: many faint, close, uneven rings in a tile of 64 rows (1.28 m), a little darker than the bark, light and dark in the trunk's own colour. No geometry. */
+/** @type {THREE.DataTexture | null} */
 let ringTex = null;
 export function palmRingTexture() {
   if (ringTex) return ringTex;
@@ -64,13 +65,14 @@ export function palmRingTexture() {
     r += 4 + Math.floor(hash01(k, 2, 302) * 3);
   }
   for (let r = 0; r < rows; r++) for (let c = 0; c < 2; c++) { const o = (r * 2 + c) * 4, v = Math.round(255 * dim[r]); data[o] = data[o + 1] = data[o + 2] = v; }
-  ringTex = new THREE.DataTexture(data, 2, rows, THREE.RGBAFormat);
-  ringTex.wrapS = ringTex.wrapT = THREE.RepeatWrapping;
-  ringTex.magFilter = THREE.LinearFilter;
-  ringTex.minFilter = THREE.LinearMipmapLinearFilter;
-  ringTex.generateMipmaps = true;
-  ringTex.needsUpdate = true;
-  return ringTex;
+  const tex = new THREE.DataTexture(data, 2, rows, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  ringTex = tex;
+  return tex;
 }
 
 /** The palm trunk's material: the kit's own, with the ring tile multiplied into its colour. */
