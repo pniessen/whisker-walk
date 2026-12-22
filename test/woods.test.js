@@ -14,8 +14,7 @@ const { GOLD_MICE } = await import('../src/goldmice.js');
 const { canReach, BASE_CLIMB_BUDGET } = await import('../src/climbing.js');
 const { clearSpot } = await import('../src/world/spots.js');
 const { raceCourse } = await import('../src/race.js');
-const { seedFromCode } = await import('../src/rng.js');
-const { ISLAND_WOODS } = await import('../src/world/lake.js');
+const { seedFromCode } = await import('../src/rng.js');const { ISLAND_WOODS } = await import('../src/world/lake.js');
 
 const { build, SPAWN, WOODS_WATERS, WOODS_PATHS, woodsTreeSpots, woodsUndergrowth } = woods;
 
@@ -683,5 +682,65 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     expect(Math.min(...glow)).toBeGreaterThan(0);
     const q = hi.pts[0]; const a0 = Array.from(q.geometry.attributes.position.array); q.userData.fireflies.update(20);
     expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
+  });
+});
+
+describe('Woods dew webs: one pooled Points, no mesh, no light, no collider', () => {
+  const buildWith = (quality, reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    const a = build(sc, { water: { quality, reducedMotion } });
+    return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:webs') };
+  };
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
+  const hi = buildWith('high');
+  const lite = buildWith({ name: 'lite', rung: 5 });
+  const low = buildWith('low');
+
+  it('adds exactly one Points and no mesh, light, triangle or collider', () => {
+    expect(hi.pts).toHaveLength(1);
+    expect(lite.pts).toHaveLength(0);
+    expect(buildWith({ name: 'bare', rung: 7 }).pts).toHaveLength(0);
+    expect(count(hi.sc, (o) => o.isMesh)).toBe(count(lite.sc, (o) => o.isMesh));
+    expect(tris(hi.sc)).toBe(tris(lite.sc));
+    expect(count(hi.sc, (o) => o.isLight)).toBe(count(lite.sc, (o) => o.isLight));
+    expect(hi.a.colliders).toEqual(lite.a.colliders);
+    expect(hi.pts[0].userData).toMatchObject({ noCast: true, noContactShadow: true, noMerge: true });
+  });
+
+  it('has five to eight webs on high, at most half as many on low', () => {
+    const h = hi.pts[0].userData.webs.spots.length; const l = low.pts[0].userData.webs.spots.length;
+    expect(h).toBeGreaterThanOrEqual(5); expect(h).toBeLessThanOrEqual(8);
+    expect(l).toBeLessThanOrEqual(h / 2); expect(l).toBeGreaterThan(0);
+    expect(low.pts[0].geometry.attributes.position.count).toBeLessThanOrEqual(hi.pts[0].geometry.attributes.position.count / 2);
+    expect(hi.pts[0].geometry.attributes.position.count).toBeLessThan(1000);
+  });
+
+  it('puts the same webs in the same places on every build', () => {
+    const again = buildWith('high');
+    expect(Array.from(again.pts[0].geometry.attributes.position.array)).toEqual(Array.from(hi.pts[0].geometry.attributes.position.array));
+    expect(again.pts[0].userData.webs.spots).toEqual(hi.pts[0].userData.webs.spots);
+  });
+
+  it('keeps every web clear of colliders, paths, water and the clearing, beside a bramble thicket', () => {
+    const { brambles } = woods.woodsUndergrowth();
+    for (const w of hi.pts[0].userData.webs.spots) {
+      for (const c of hi.a.colliders) expect(Math.hypot(w.x - c.x, w.z - c.z) - c.r).toBeGreaterThanOrEqual(1);
+      for (const s of woods.WOODS_PATHS) expect(segDist(w.x, w.z, s)).toBeGreaterThanOrEqual(2.5);
+      for (const wt of woods.WOODS_WATERS) expect(waterGap(wt, w.x, w.z)).toBeGreaterThan(0);
+      expect(Math.hypot(w.x - woods.CLEARING.x, w.z - woods.CLEARING.z)).toBeGreaterThan(woods.CLEARING.r);
+      expect(Math.min(...brambles.map((p) => Math.hypot(w.x - p.x, w.z - p.z)))).toBeLessThan(1.2);
+      expect(w.y - w.r).toBeGreaterThan(0);
+    }
+  });
+
+  it('holds one fixed glint under reduced motion, and sparkles otherwise', () => {
+    const p = buildWith('high', true).pts[0];
+    const pos = Array.from(p.geometry.attributes.position.array); const col = Array.from(p.geometry.attributes.color.array);
+    p.userData.webs.update(5); p.userData.webs.update(50);
+    expect(Array.from(p.geometry.attributes.position.array)).toEqual(pos);
+    expect(Array.from(p.geometry.attributes.color.array)).toEqual(col);
+    const q = hi.pts[0]; const c0 = Array.from(q.geometry.attributes.color.array); q.userData.webs.update(20);
+    expect(Array.from(q.geometry.attributes.color.array)).not.toEqual(c0);
   });
 });

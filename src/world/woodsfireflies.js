@@ -31,7 +31,7 @@ export function fireflyCount(q) {
 }
 
 let _dot = /** @type {THREE.DataTexture | null} */ (null);
-function softDot() {
+export function softDot() {
   if (_dot) return _dot;
   const n = 32; const data = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
