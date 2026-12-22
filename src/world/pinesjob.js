@@ -3,7 +3,6 @@ import { createFirstView } from './pinesfirstview.js';
 import { addWind } from './pineswind.js';
 import { createPinesWater } from './pineswater.js';
 import { createIslandRock, rockDetail } from './islandrock.js';
-import { createIslandAnimals } from './islandanimals.js';
 import { createIslandNature } from './islandnature.js';
 
 // The Pines' area life: the stand fade's and the sun shafts' (Beauty PIN-1: LOW/LITE hide the shafts, reduced motion holds them), and, while a place job
@@ -17,10 +16,38 @@ const BACK_AFTER_DONE = 6;
 /** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean, tier?: { name?: string, rung?: number, bare?: boolean, shadows?: boolean } | null, nature?: boolean }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
+// The island's wild animals (islandanimals.js, the nature kit's skink and turtle) come in their own lazy chunk, so the Pines' download does not carry the kit. It is fetched on the first
+// frame where the cat has walked off its start (the walk has started); until the chunk lands the layer is empty, and the chunk is never awaited by the area loader.
+/** @param {import('three').Scene} scene @param {{ reducedMotion?: boolean, tier?: { name?: string, rung?: number } | null }} o */
+function lazyIslandAnimals(scene, o) {
+  /** @type {{ update: (...a: unknown[]) => void, dispose: () => void } | null} */ let inner = null;
+  let started = false;
+  let gone = false;
+  /** @type {{ x: number, z: number } | null} */ let start = null;
+  return {
+    update(/** @type {unknown} */ _dt, /** @type {unknown} */ t, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
+      if (cat && !start) start = { x: cat.x, z: cat.z };
+      if (!started && cat && start && Math.hypot(cat.x - start.x, cat.z - start.z) > 0.5) {
+        started = true;
+        import('./islandanimals.js').then(({ createIslandAnimals }) => {
+          if (gone) return;
+          inner = createIslandAnimals(scene, o);
+        });
+      }
+      inner?.update(_dt, t, cat);
+    },
+    dispose() {
+      gone = true;
+      inner?.dispose();
+      inner = null;
+    },
+  };
+}
+
 /** @param {{ scene: import('three').Scene, standFade: Parameters<typeof createStandFade>[1] | null | undefined, shafts: ReturnType<typeof import('./pinesshafts.js').addPinesShafts> | null | undefined, moments: { id: string }[], fits?: (x: number, z: number) => boolean, waters?: readonly unknown[], drifts?: ((ctx: LifeCtx) => Life) | null }} o */
 export function pinesLife({ scene, standFade, shafts, moments, fits, waters, drifts = null }, /** @type {import('./pineswind.js').LeafRules | undefined} */ leaf) {
   const base = (/** @type {LifeCtx} */ ctx) => {
-    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null, createIslandRock(scene, rockDetail(ctx?.tier)), createIslandAnimals(scene, { reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }), (standFade || shafts) && ctx?.nature !== false ? islandBank(scene, ctx) : null].filter(Boolean)));
+    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null, createIslandRock(scene, rockDetail(ctx?.tier)), lazyIslandAnimals(scene, { reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }),(standFade || shafts) && ctx?.nature !== false ? islandBank(scene, ctx) : null].filter(Boolean)));
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
