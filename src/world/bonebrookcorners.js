@@ -330,7 +330,7 @@ function mergeAll(/** @type {THREE.BufferGeometry[]} */ parts) {
   return out;
 }
 
-/** Rides on the life (as the birds do): moves with its update, goes with its dispose. @template {{ update: (dt: number, t: number, cat: any, ...rest: any[]) => void, dispose: () => void, group?: THREE.Object3D }} L @param {L} life @param {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: any }} ctx */
+/** Rides on the life (as the birds do): moves with its update, goes with its dispose. @template {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined, ...rest: unknown[]) => void, dispose: () => void, group?: THREE.Object3D }} L @param {L} life @param {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: import("./natureplantbase.js").TierLike }} ctx */
 export function withCorners(life, ctx) {
   const corners = createBonebrookCorners({ ...ctx, scene: life.group ?? ctx.scene }), update = life.update, done = life.dispose;
   let clock = 0;
