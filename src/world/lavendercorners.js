@@ -1,17 +1,16 @@
-// LAVENDER VALLEY: NATURE CORNERS (a beauty pass). Three small scenes beside the arrival track and the lane, each one composed group a child can name, as they occur on the dry limestone hills of the south:
+// LAVENDER VALLEY: NATURE CORNERS (a beauty pass). Two small scenes beside the arrival track and the lane, each one composed group a child can name, as they occur on the dry limestone hills of the south:
 //   THE FALLEN OLIVE LIMB  (left of the track, in the open lawn between the track and the lane): a gnarled limb 2.6 m long lying in the grass, bark furrowed and lichened (ochre and grey-green painted into it), two cut
-//     stubs, a pale sawn end, bracket fungi shelved on the side that faces the walk, a snail on top, a few fallen olives, and dry grass tufts rooted against both ends.
+//     stubs, a pale sawn end, bracket fungi shelved on the side that faces the walk, a few fallen olives, and dry grass tufts rooted against both ends.
 //   THE FIELD-STONE HEAP  (right of the spawn, at the foot of the big cypress): stones cleared from the terraces and tipped in a heap, pale limestone with lichen on their tops, acorns of the holm oak lying by it, grass at its foot.
-//   THE LARK'S NEST  (by the lane): a woven ring of dry stems, a dark cup and four speckled eggs among tufts of grass: the small surprise.
 // One merged mesh of our own (flat colours painted per corner, no texture) and one call of the shared nature kit (makeGrassClump, dry tufts the colour of the lawn they stand on); two draw calls, no collider (every piece is at most
 // 0.55 m high, a thing she steps over), no light, no words. Seeded by hash01 only; the sites are fixed numbers, clear of every path (1.5 m), the lavender rows, the colliders and the spawn pad. Reduced motion is the same still frame
-// (the kit holds one frame; nothing here moves). LOW draws about half (the smaller finds go, the limb and the blocks are plainer, the nest goes; the kit halves its own tufts), LITE (bare, rung 7 or more) none of it.
+// (the kit holds one frame; nothing here moves). LOW draws about half (the smaller finds go, the limb and the blocks are plainer; the kit halves its own tufts), LITE (bare, rung 7 or more) none of it.
 // Part of the lazy stage (lavenderstageb.js wraps the life slot with addCorners); nothing here runs at start-up.
 import * as THREE from 'three';
 import { Soup } from './lavenderfirst.js';
 import { farLevel } from './lavenderfar.js';
 import { makeGrassClump } from './natureplant.js';
-import { limb, stub, bracket, snail, fruit, block, nest } from './lavendercornershape.js';
+import { limb, stub, bracket, fruit, block } from './lavendercornershape.js';
 import { hash01 } from './hashmath.js';
 
 /** @typedef {Parameters<typeof farLevel>[0]} Tier */
@@ -24,12 +23,11 @@ export const MAX_HEIGHT = 0.55; // nothing here stands higher than this: no coll
 export const CORNERS = Object.freeze([
   Object.freeze({ id: 'limb', x: 43.5, z: 35.9, r: 1.2 }),
   Object.freeze({ id: 'heap', x: 46.7, z: 37.5, r: 0.7 }),
-  Object.freeze({ id: 'nest', x: 38.0, z: 44.4, r: 0.7 }),
 ]);
 const LIMB_YAW = Math.atan2(-0.1, 1); // along the lawn pocket, its far end toward the first bend
-/** The dry grass tufts rooted where a corner meets the ground: ends of the limb, the foot of the heap, round the nest. Scale 1 (the kit's own size, never enlarged). */
+/** The dry grass tufts rooted where a corner meets the ground: ends of the limb, the foot of the heap. Scale 1 (the kit's own size, never enlarged). */
 export const TUFTS = Object.freeze([
-  { x: 45.5, z: 36.7 }, { x: 43.0, z: 35.3 }, { x: 47.6, z: 38.7 }, { x: 47.7, z: 36.9 }, { x: 37.1, z: 44.3 }, { x: 38.9, z: 44.8 },
+  { x: 45.5, z: 36.7 }, { x: 43.0, z: 35.3 }, { x: 47.6, z: 38.7 }, { x: 47.7, z: 36.9 },
 ].map((p) => Object.freeze(p)));
 const BLADE = 0x98a054; // the lawn's own olive-straw (the ground is 0xa3ad62): the tufts take their colour from the ground they stand on
 
@@ -44,8 +42,6 @@ function drawCorner(/** @type {Soup} */ s, /** @type {typeof CORNERS[number]} */
       bracket(s, at(0.3, 0.85), nx, nz, 0.12, 9); // a small one above the first
       stub(s, at(0.55, 1.35), [c.x + ux * 0.1 - nx * 0.28, 0.5, c.z + uz * 0.1 - nz * 0.28], 0.07, 0.045, 11);
       stub(s, at(0.78, 1.2), [c.x + ux * 0.62 - nx * 0.05, 0.42, c.z + uz * 0.62 - nz * 0.05], 0.06, 0.04, 12);
-      const top = at(0.7, Math.PI / 2);
-      snail(s, [top[0], top[1] - 0.01, top[2]], LIMB_YAW + 0.5, 0.22, 4);
       for (let i = 0; i < 5; i++) { // fallen olives on the grass at the limb's foot, on the walk's side
         const along = -0.9 + 1.9 * hash01(i, 1, SEED), off = 0.34 + 0.5 * hash01(i, 2, SEED);
         fruit(s, [c.x + ux * along + nx * off, 0.0, c.z + uz * along + nz * off], hash01(i, 3, SEED) * 6, 0.028 + 0.006 * hash01(i, 4, SEED), false, i);
@@ -55,8 +51,6 @@ function drawCorner(/** @type {Soup} */ s, /** @type {typeof CORNERS[number]} */
     const B = [[0, 0, 1.2, 0.46, 0, 1], [0.78, 0.3, 0.9, 0.38, 1.2, 2], [-0.4, 0.42, 0.66, 0.3, 2.1, 3], [0.15, -0.68, 0.62, 0.27, 0.6, 4], [0.12, 0.1, 0.55, 0.55, 0.3, 5], [-0.2, -0.3, 0.42, 0.2, 1.5, 6], [0.5, -0.5, 0.36, 0.17, 2.6, 7]];
     (detail ? B : B.slice(0, 5)).forEach(([dx, dz, w, h, yaw, seed], i) => block(s, { x: c.x + dx * 0.75, z: c.z + dz * 0.75, w: w * 0.75, h: h * 0.8, yaw, seed: seed + 40, lean: i === 4 ? 0.1 : 0 }));
     if (detail) for (let i = 0; i < 3; i++) fruit(s, [c.x - 0.7 + 0.28 * i, 0.0, c.z + 0.72 + 0.1 * hash01(i, 8, SEED)], hash01(i, 9, SEED) * 6, 0.03, true, i);
-  } else if (detail) {
-    nest(s, { x: c.x, z: c.z, r: 0.21, seed: 2 });
   }
 }
 

@@ -848,7 +848,7 @@ describe('Lavender Valley: the nature corners (beauty pass)', () => {
     const C = await import('../src/world/lavendercorners.js');
     const { onRow } = await import('../src/world/lavenderfirst.js');
     const g = P.createLavenderGround(), sol = P.lavenderColliders();
-    expect(C.CORNERS.length).toBe(3); // three good corners, not eight weak ones
+    expect(C.CORNERS.length).toBe(2); // two good corners (the nest and the snail went in round two)
     for (const c of C.CORNERS) {
       expect(g.y(c.x, c.z), `${c.id} on the valley floor`).toBe(0);
       expect(P.terraceAt(c.x, c.z)?.id).toBe('T1');
