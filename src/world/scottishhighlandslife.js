@@ -283,7 +283,7 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
       moveSheep(step, cat);
       moveHeron(step, cat);
       const watched = greeted === 'deer' || deerDist(cat) < Q.NOTICE.deer;
-      deer.forEach((h, i) => { const lift = still ? (watched ? 1 : Q.deerLiftAt(i, Q.STILL_T)) : (watched ? 1 : Q.deerLiftAt(i, T)); h.rotation.z = -1.25 * (1 - lift); });
+      deer.forEach((h, i) => { const lift = still ? (watched ? 1 : Q.deerLiftAt(i, Q.STILL_T)) : (watched ? 1 : Q.deerLiftAt(i, T)); h.rotation.z = -1.9 * (1 - lift); });
       moveAir(camera?.position);
       moveFire();
       heart.visible = greeted !== null;
