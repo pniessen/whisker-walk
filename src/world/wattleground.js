@@ -33,7 +33,9 @@ const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => { const t
 
 /** A small mesh builder: flat triangles with a colour at each corner. `up` faces always point up (a decal); the others face away from `from`. */
 function createBuilder() {
-  /** @type {number[]} */ const pos = [], nor = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const col = [];
   let tris = 0;
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
   return {
