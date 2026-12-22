@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lavender Valley: the painted ground, before and after</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Lavender Valley from the cat's eye (the walk camera) and wide. Imports nothing of the ground kit, so the same page runs on origin/main for the 'before' pictures
+     (node tools/verify/lavender-ground-shot.mjs <out-dir> --tag before). A spot is [x, z, yaw degrees] (the cat's eye) or { eye, look, cat } for a free camera with the cat standing at `cat`. ?tier=low|lite. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+
+  const q = new URLSearchParams(location.search);
+  const tier = q.get('tier') ?? 'high';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await (await import('/src/world/lavenderstages.js')).loadLavenderStages();
+  const { build } = await import('/src/world/lavender.js');
+  const scene = new THREE.Scene();
+  const t0 = performance.now();
+  const area = build(scene);
+  const buildMs = Math.round(performance.now() - t0);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const tiers = { high: { name: 'high', rung: 0 }, low: { name: 'low', rung: 3 }, lite: { name: 'low', label: 'lite', rung: 5 } };
+  const life = area.life({ scene, reducedMotion: q.get('still') === '1', tier: tiers[tier] ?? tiers.high, camera });
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'eye-spawn': [44, 40, 45],
+    'eye-track': [26, 29, 70],
+    'eye-bridge': [8, 22, 20],
+    'eye-terrace': [-10, 2, N + 15],
+    'eye-top': [10, -26, N - 25],
+    'eye-lane': [20, 42, W],
+    'close-track': { eye: [16.2, 1.1, 25.6], look: [13.2, 0.1, 23.4], cat: [14.6, 24.4] },
+    'close-rows': { eye: [-8, 1.5, 6], look: [-10, 1.3, 0], cat: [-9.2, 3] },
+    'wide-valley': { eye: [66, 26, 62], look: [0, 1, 0], cat: [44, 40] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    let cx, cz;
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+      cx = x; cz = z;
+    } else {
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+      cx = s.cat[0]; cz = s.cat[1];
+      cat.position.set(cx, area.ground.y(cx, cz), cz); cat.rotation.y = Math.PI;
+    }
+    cat.visible = true;
+    const at = { x: cx, y: cat.position.y, z: cz };
+    try { life.update(0, 5, at, camera, null); life.update(0.5, 5.5, at, camera, null); } catch (e) { console.warn(e); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs, tier });
+  window.__ready = true;
+</script>

@@ -144,7 +144,7 @@ export function drawPaths(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @ty
 }
 
 /** True where a lavender row may run: on a terrace's own flat top, clear of the paths, the stream and its banks, the ramps, the buildings and the trees. */
-function rowClear(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {{ x: number, z: number, r: number }[]} */ solids) {
+export function rowClear(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {{ x: number, z: number, r: number }[]} */ solids) {
   const B = P.LAVENDER_BOUNDS;
   if (x < B.minX + 2 || x > B.maxX - 2 || z < B.minZ + 2 || z > B.maxZ - 2) return false;
   if (Math.abs(x) < P.BED_HW + P.BANK_RUN + 2.5 && P.BANK_RAMPS.some((r) => Math.abs(r.z - z) < 4.5)) return false;
