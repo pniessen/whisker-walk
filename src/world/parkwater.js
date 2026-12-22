@@ -1,8 +1,7 @@
-// City Park, water and weather beauty pass (docs/nature-kit/water.md): the duck pond gets a damp, uneven bank with a few broken wisps of foam where the lawn meets the water (the lawn used to stop
-// in a hard line at a pale ring), and the water itself gets a lily pond's life: ribbon weed streaming in the shallows and groups of lily pads, some in flower (frogbit and white water-lily are
-// what a town duck pond really grows). Built from the shared kit's builders, coloured for the Park's day light; two meshes, no light, no collider, no Points. Seeded; the clock is the walk's
+// City Park, water and weather beauty pass (docs/nature-kit/water.md): the duck pond gets a lily pond's life: ribbon weed streaming in the shallows and groups of lily pads, some in flower (frogbit and white water-lily are
+// what a town duck pond really grows). Built from the shared kit's builders, coloured for the Park's day light; one mesh, no light, no collider, no Points. Seeded; the clock is the walk's
 // own; reduced motion holds one still frame; LOW draws half and LITE nothing (the kit's own rules). The pond record (`waters`) stays the one source of where water is.
-import { makeShoreline, makeWaterPlants, shallowSpots } from './naturewater.js';
+import { makeWaterPlants, shallowSpots } from './naturewater.js';
 import { hash01 } from './hashmath.js';
 /** @import * as THREE from 'three' */
 
@@ -39,9 +38,8 @@ export function parkWeed() {
 export function createParkWater(/** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) {
   if (!ctx || !ctx.scene) return { pieces: [], update() {}, dispose() {} };
   const base = { seed: PARK_WATER_SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
-  const shore = makeShoreline({ ...base, waters: [POND], y: SURFACE + 0.004, ground: 0.014, water: 0x6fa6b0, light: 0xe3f2ee, wet: 0x3a3f1f, strength: 0.25, wetWidth: 1.5 });
   const plants = makeWaterPlants({ ...base, weed: parkWeed(), pads: parkPads(), y: SURFACE, bed: 0, weedColor: 0x7aa844, padColor: 0x6cb257, flowerColor: 0xfff2f6 });
-  const pieces = [shore, plants];
+  const pieces = [plants];
   for (const p of pieces) { if (!(/** @type {THREE.Mesh} */ (p.object).isMesh)) continue; p.object.userData.noMerge = true; ctx.scene.add(p.object); } // (a LITE tier gives an empty group: nothing to add)
   return {
     pieces,

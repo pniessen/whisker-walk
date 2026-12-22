@@ -929,19 +929,19 @@ describe('cut scenes: Park', () => {
   });
 });
 
-// Water and weather pass (src/world/parkwater.js, the shared nature kit): the pond's damp bank and foam wisps, and lily pads and ribbon weed. Two meshes, made by the area's life.
+// Water and weather pass (src/world/parkwater.js, the shared nature kit): lily pads and ribbon weed on the pond. One mesh, made by the area's life.
 describe('City Park — the pond\'s water and weather dressing', async () => {
   const { parkPads, parkWeed, PARK_PAD_MAX } = await import('../src/world/parkwater.js');
   const { PARK_PATHS } = await import('../src/world/park.js');
-  const NAMES = ['naturewater:shoreline', 'naturewater:plants'];
+  const NAMES = ['naturewater:plants'];
   const lifeScene = (ctx = {}) => { const { scene, area } = built(); const before = scene.children.length; const life = area.life({ scene, ...ctx }); return { scene, area, life, added: scene.children.length - before }; };
   const snap = (scene) => NAMES.map((n) => { const m = scene.getObjectByName(n); return m ? Array.from(m.geometry.attributes.position.array) : null; });
   const triOf = (scene) => NAMES.reduce((n, k) => { const m = scene.getObjectByName(k); return n + (m ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0); }, 0);
   const lowTier = { name: 'low', rung: 3 };
 
-  it('adds two meshes (the bank and the plants), the same every time, and takes them away on dispose', () => {
+  it('adds one mesh (the plants), the same every time, and takes it away on dispose', () => {
     const a = lifeScene(), b = lifeScene();
-    expect(a.added).toBe(2);
+    expect(a.added).toBe(1);
     for (const n of NAMES) expect(a.scene.getObjectByName(n), n).toBeTruthy();
     expect(JSON.stringify(snap(a.scene))).toBe(JSON.stringify(snap(b.scene)));
     a.life.update(0.05, 12, { x: 0, z: 25 });
@@ -1006,7 +1006,7 @@ describe('City Park — the pond\'s water and weather dressing', async () => {
 
   it('adds nothing to the build itself: the area has no new light or collider (the life does the drawing)', () => {
     const { scene, area } = built();
-    expect(scene.getObjectByName('naturewater:shoreline')).toBeUndefined();
+    expect(scene.getObjectByName('naturewater:plants')).toBeUndefined();
     expect(area.colliders.length).toBe(built().area.colliders.length);
     expect(area.waters[0]).toMatchObject({ id: 'pond', kind: 'circle', x: -14, z: 2, r: 7 }); // the record parkwater.js copies
   });
