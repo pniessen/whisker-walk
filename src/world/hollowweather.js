@@ -20,14 +20,14 @@ export function weatherPlan() {
 }
 
 /** The one kit group for the hollow. `tier`: the walk's tier object (or 'high' | 'low' | 'lite'). */
-export function createHollowWeather(/** @type {{ reducedMotion?: boolean, tier?: any }} */ ctx) {
+export function createHollowWeather(/** @type {{ reducedMotion?: boolean, tier?: import('./naturewatercore.js').KitBase['tier'] }} */ ctx) {
   const plan = weatherPlan(), still = !!ctx.reducedMotion, tier = ctx.tier ?? 'high';
   const leaves = makeDrift({ kind: 'leaf', sources: plan.crowns, count: 200, size: 0.55, colors: [...LEAF_COLOURS], wind: { ...WIND }, seed: 23, tier, reducedMotion: still });
   const parts = [leaves];
   return {
     objects: parts.map((p) => p.object), leaves, plan,
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of parts) p.update(t, cat); },
-    info: () => ({ triangles: parts.reduce((n, p) => n + ((/** @type {any} */ p.object).geometry?.index?.count ?? 0) / 3, 0), drawCalls: parts.length }),
+    info: () => ({ triangles: parts.reduce((n, p) => n + ((/** @type {{ geometry?: { index?: { count: number } } }} */ (/** @type {unknown} */ (p.object))).geometry?.index?.count ?? 0) / 3, 0), drawCalls: parts.length }),
     dispose() { for (const p of parts) p.dispose(); },
   };
 }
