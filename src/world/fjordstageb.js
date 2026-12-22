@@ -9,7 +9,7 @@ import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js'; import { drawLandmark, settleLandmark } from './fjordlandmark.js';
 import { drawGround } from './fjordground.js';
-import { drawFjordTrees, withFjordTrees } from './fjordtrees.js';
+import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { withFjordWild } from './fjordwild.js';
 /** The trees of the world now standing (drawn with the place, moved by its life). */
 let trees = /** @type {ReturnType<typeof drawFjordTrees> | null} */ (null);
 
@@ -125,5 +125,5 @@ ST.b = Object.freeze({
     trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } });
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordTrees(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), trees),
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordWild(withFjordTrees(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), trees), ctx),
 });
