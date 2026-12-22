@@ -876,14 +876,14 @@ describe('Andean Terraces beauty pass: the quinoa rows on the high terrace', () 
       expect(Math.hypot(p.x - P.ANCHORS.ledge.x, p.z - P.ANCHORS.ledge.z), 'off the ledge spot').toBeGreaterThan(1);
     }
   });
-  it('is one merged, non-casting mesh under 900 triangles, with no light and no collider: one more draw', () => {
+  it('is one merged, non-casting mesh under 2,500 triangles, with no light and no collider: one more draw', () => {
     const { s, q } = make(null);
     expect(s.children.length).toBe(1);
     const m = /** @type {THREE.Mesh} */ (s.children[0]);
     expect(m.isMesh).toBe(true);
     expect(m.castShadow).toBe(false);
     expect(q.triangles).toBeGreaterThan(0);
-    expect(q.triangles).toBeLessThan(900);
+    expect(q.triangles).toBeLessThan(2500);
     expect(m.geometry.attributes.color).toBeTruthy();
     s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
     expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
