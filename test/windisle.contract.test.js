@@ -642,3 +642,120 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: wind and motion (beauty pass: crowns, reeds and tufts sway in travelling gusts, the pennant ripples, the boat rocks, the rope and lantern swing, a few leaves drift)', () => {
+  const windOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const W = import('../src/world/windislewind.js');
+  const named = (root, n) => { let c = 0; root.traverse((o) => { if (o.name === n) c++; }); return c; };
+  it('plans the same leaves every time, and every one lands on flat dry grass off the paths, clear of every trunk and collider', async () => {
+    const { leafPlan, leafAt } = await W;
+    const a = leafPlan(12), b = leafPlan(12);
+    expect(a).toEqual(b);
+    expect(a.length).toBe(12);
+    const o = [0, 0, 0, 0, 0, 0];
+    for (const l of a) {
+      expect(l.len).toBeGreaterThanOrEqual(0.12);
+      expect(l.len).toBeLessThanOrEqual(0.15);
+      for (let t = 0; t < 2 * l.period; t += 0.5) {
+        leafAt(l, t, o);
+        expect(o[1], 'never under the ground').toBeGreaterThanOrEqual(G.y(o[0], o[2]) - 1e-6);
+      }
+      const x = l.x + l.dx, z = l.z + l.dz;
+      expect(P.inSea(x, z) || P.inWater(x, z)).toBe(false);
+      expect(P.pathGap(x, z)).toBeGreaterThan(0.4);
+      expect(G.y(x, z)).toBeLessThan(0.01);
+      for (const c of rocks) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.3);
+      leafAt(l, (0.85 - l.phase) * l.period, o); // lying on the ground
+      expect(o[1]).toBeCloseTo(l.ground + 0.012, 3);
+    }
+  });
+  it('gives crowns and trunks one weight by height (so a crown never parts from its trunk), holds the foot, the rocks and the ground, and the boat, rope and lantern are rigid or pinned', async () => {
+    const { crownWeight, trunkWeight, heightWeight, ropeWeight, inBoat, inLantern, reedWeight, thriftWeight } = await W;
+    const t = P.trees()[0];
+    expect(crownWeight(t.x, 0.05, t.z)).toBe(0);
+    expect(crownWeight(t.x, 2.9 * t.s, t.z)).toBeCloseTo(1, 5);
+    expect(crownWeight(t.x, 1.7 * t.s, t.z)).toBeCloseTo(heightWeight(1.7 * t.s, t.s), 5); // trunk top and the crown round it use the same function
+    expect(heightWeight(1.2 * t.s, t.s)).toBeLessThan(heightWeight(2.4 * t.s, t.s));
+    expect(crownWeight(P.HUT.x, 2, P.HUT.z)).toBe(0);
+    expect(trunkWeight(t.x + 3 * t.s, 1.5, t.z)).toBe(0);
+    expect(reedWeight(0.12)).toBe(0);
+    expect(thriftWeight(0)).toBe(0);
+    const D = P.JETTY.deck, zs = [D.minZ + 0.3, (D.minZ + D.maxZ) / 2, D.maxZ - 0.3];
+    for (const z of zs) expect(ropeWeight(D.minX - 0.04, 0.6, z), 'still at a post').toBeCloseTo(0, 5);
+    expect(ropeWeight(D.minX - 0.04, 0.6, (zs[0] + zs[1]) / 2)).toBeCloseTo(1, 5);
+    expect(ropeWeight(D.minX - 0.04, 0.1, (zs[0] + zs[1]) / 2)).toBe(0);
+    expect(inBoat(P.BOAT.x, 0.4, P.BOAT.z)).toBe(true);
+    expect(inBoat(D.minX, 0.1, D.maxZ)).toBe(false); // the jetty's end is not the boat
+    expect(inBoat(P.BOAT.x, 0.4, P.BOAT.z - 1.45)).toBe(true);
+    expect(inLantern(P.HUT.x + 0.95, 1.65, P.HUT.z + P.HUT.d / 2 + 0.26)).toBe(true);
+    expect(inLantern(P.HUT.x, 1.65, P.HUT.z + P.HUT.d / 2 + 0.26)).toBe(false);
+  });
+  it('makes a gentle breeze: the gust stays in range, the boat rocks a few degrees at most, the lantern a little', async () => {
+    const { windAt, boatPose, lanternPose } = await W;
+    const b = { roll: 0, pitch: 0, heave: 0 }, l = { roll: 0, pitch: 0 };
+    let moved = 0;
+    for (let s = 0; s < 240; s += 0.37) {
+      expect(windAt(s)).toBeGreaterThan(0.05);
+      expect(windAt(s)).toBeLessThanOrEqual(1);
+      boatPose(s, b); lanternPose(s, l);
+      expect(Math.abs(b.roll)).toBeLessThan(0.09);
+      expect(Math.abs(b.pitch)).toBeLessThan(0.035);
+      expect(Math.abs(b.heave)).toBeLessThan(0.015);
+      expect(Math.abs(l.roll)).toBeLessThan(0.2);
+      moved = Math.max(moved, Math.abs(b.roll));
+    }
+    expect(moved).toBeGreaterThan(0.03);
+  });
+  it('draws the pennant again with the same outline: both faces, ten columns, the hoist edge pinned (weight 0), the fly end free', async () => {
+    const { pennantGeometry } = await W;
+    const g = pennantGeometry(), p = g.attributes.position, w = g.attributes.aWind, pole = P.PENNANT;
+    expect(p.count / 3).toBeLessThanOrEqual(60);
+    let minX = Infinity, maxX = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      minX = Math.min(minX, p.getX(i)); maxX = Math.max(maxX, p.getX(i));
+      if (Math.abs(p.getX(i) - (pole.x + 0.06)) < 1e-6) expect(w.getX(i)).toBe(0);
+    }
+    expect(minX).toBeCloseTo(pole.x + 0.06, 5);
+    expect(maxX).toBeCloseTo(pole.x + 0.06 + 1.7, 5);
+    const again = pennantGeometry();
+    expect(Array.from(again.attributes.position.array)).toEqual(Array.from(p.array));
+  });
+  it('moves what is there: crowns, trunks, reeds, tufts, the pennant, the boat, the lantern and the rope get the shader, one new draw (the leaves) and a few tens of triangles, nothing on LITE', async () => {
+    const H = await windOf(null), L = await windOf({ name: 'low' }), N = await windOf({ bare: true }), S = await windOf(null, true);
+    const moving = (r) => { const out = []; r.s.traverse((o) => { if (o.userData.windy) out.push(o.name); }); return out; };
+    for (const n of ['windisleb:leaves', 'windisleb:bark', 'windisleb:reed', 'windisle:thrift', 'windisleb:hull', 'windisleb:inside', 'windisleb:trim', 'windisleb:seat', 'windisle:works', 'windisle:pennant']) expect(moving(H), n).toContain(n);
+    expect(moving(N), 'LITE: nothing moves').toEqual([]);
+    expect(N.life.wind).toBeUndefined();
+    expect(named(H.s, 'windisle:leaves')).toBe(1);
+    expect(named(N.s, 'windisle:leaves')).toBe(0);
+    expect(H.life.wind.leaves.count).toBe(12);
+    expect(L.life.wind.leaves.count).toBeLessThanOrEqual(6);
+    expect(S.life.wind.leaves).toBeNull();
+    expect(H.life.wind.flag.visible).toBe(true);
+    expect(H.s.getObjectByName('windisleb:cloth').visible, 'the flat cloth stands down').toBe(false);
+    expect(H.life.wind.flag.geometry.attributes.position.count / 3 + 12 * 4, 'about 100 triangles at most').toBeLessThanOrEqual(120);
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N, S]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('holds one steady frame under reduced motion (no sway, no leaves) and moves by the clock otherwise, the same every run', async () => {
+    const run = async (rm) => { const x = await windOf(null, rm), u = x.life.wind?.uniforms; const seen = []; for (let i = 0; i < 40; i++) { x.life.update(0.1, i * 0.7, { x: 0, z: 30 }); seen.push(u ? [u.uWindT.value, u.uWindAmp.value, u.uBoat.value.x].join() : ''); } x.life.dispose(); return seen.join('|'); };
+    expect(await run(false)).toBe(await run(false));
+    const s = await windOf(null, true);
+    for (let i = 0; i < 20; i++) s.life.update(0.1, i * 3, { x: 0, z: 30 });
+    expect(s.life.wind.uniforms.uWindAmp.value).toBe(0);
+    expect(s.life.wind.uniforms.uFlap.value).toBe(0);
+    expect(s.life.wind.uniforms.uBoat.value.toArray()).toEqual([0, 0, 0]);
+    s.life.dispose();
+    const m = await windOf(null, false);
+    m.life.update(0.1, 10, undefined);
+    expect(m.life.wind.uniforms.uWindT.value).toBe(10);
+    expect(m.life.wind.uniforms.uWindAmp.value).toBeGreaterThan(0.3);
+    m.life.dispose();
+  });
+  it('draws no random number and no clock of its own', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislewind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
