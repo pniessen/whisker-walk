@@ -1,5 +1,5 @@
-// THE GREAT WALL: BIG PLANTS (a beauty pass). The shoulder's pines were stacked cones, all alike and in a row. Here seven of them become old pines from the nature kit (a bark trunk, drooping star-edged
-// tiers of needles with sky and shade between, 6.5 to 10.8 m tall, no two the same size or turn) and one a hill oak (forked limbs, leaf clusters with gaps) stands at the wall's foot. True to the place: a
+// THE GREAT WALL: BIG PLANTS (a beauty pass). The shoulder's pines were stacked cones, all alike and in a row. Here six of them become old pines from the nature kit (a bark trunk, drooping star-edged
+// tiers of needles with sky and shade between, 8 to 12.5 m tall, no two the same size or turn) and one a hill oak (forked limbs, leaf clusters with gaps) stands at the wall's foot. True to the place: a
 // pine-and-oak ridge in northern China, where pines hold the slope and a broadleaf stands out of the lee of the stones. The trees stand on the plan's own pines (greatwallplantspots.js: they already have colliders),
 // so no collider, light or path is added, and the old cone pines there are hidden while this layer lives. Two draws (conifers, oak), at most 2,500 triangles on HIGH, LOW about half, LITE none; the wind moves
 // leaves and crown tips only (the kit), and reduced motion holds one still frame. Part of the lazy life stage (greatwallstagelife.js).

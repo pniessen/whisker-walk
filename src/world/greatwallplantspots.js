@@ -1,5 +1,5 @@
 // THE GREAT WALL: BIG PLANTS, WHERE THEY STAND (plain numbers; no three.js, so the first stage can read it). Each spot is one of the plan's own pines (they already have a collider), so the layer adds none:
-// a taller kit tree is stood on the spot and the old stacked-cone pine there is hidden (greatwallparts.js draws it in its own meshes). Old chir-style pines, a lone hill oak at the wall's foot.
+// a taller kit tree is stood on the spot and the old stacked-cone pine there is hidden (greatwallparts.js draws it in its own meshes). Six old pines in clumps and a lone hill oak at the wall's foot.
 import { PINES, FACE_PINES } from './greatwallplan.js';
 
 /** Which of the plan's pines get a taller tree: three clumps of two (one old giant and a younger neighbour each, set where the walk looks along the shoulder) with gaps between them, and the face pine at the wall's foot, west of the Gate, as an oak. Scale 1 is the kit's own size. */
