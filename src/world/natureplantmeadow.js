@@ -12,7 +12,7 @@ import { hash01 } from './hashmath.js';
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
 /**
  * @typedef {{ area: { minX: number, maxX: number, minZ: number, maxZ: number }, ok?: (x: number, z: number) => boolean, count?: number, density?: number, back?: [number, number], edge?: number,
- *   flowers?: number, grass?: number, seedColours?: number[], height?: number, y?: (x: number, z: number) => number }} MeadowOptions
+ *   flowers?: number, spots?: Placement[], grass?: number, seedColours?: number[], height?: number, y?: (x: number, z: number) => number }} MeadowOptions
  */
 const TAU = Math.PI * 2;
 const SEED_HEADS = [0xd6cf9a, 0xbfc48a, 0xc9b98a]; // the grass's own seed heads: straw and pale green
@@ -86,7 +86,7 @@ export function meadowPlacements(o) {
  * @param {Omit<PlantOptions, 'placements'> & MeadowOptions} o
  */
 export function makeMeadow(o) {
-  const tier = tierName(o.tier), all = meadowPlacements(o);
+  const tier = tierName(o.tier), all = o.spots ?? meadowPlacements(o); // spots: a world that lays several drifts itself (meadowPlacements for each) hands in the joined list
   const placements = tier === 'lite' ? all.filter((_, i) => i % 7 === 3) : all; // LITE: one tuft in seven, spread over the whole patch
   return assemble({ ...o, placements, keep: tier === 'lite' ? 'all' : undefined, kind: 'meadow', geometry: tuft(tier === 'high', o.seed ?? 1, o.grass ?? 0x6a9a4c), amp: 0.13, push: 0.14, reach: 0.7 });
 }
