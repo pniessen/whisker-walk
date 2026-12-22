@@ -8,6 +8,7 @@ import { addBark } from './wattlebark.js';
 import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
 import { draw as drawGums, thin as thinGums } from './wattlegums.js'; // the big-plants beauty pass: the sixteen gums
+import { draw as drawFirst, thin as thinFirst } from './wattlefirst.js'; // the first-view pass: tussocks, shrubs, pebbles, ruts (one mesh)
 
 const SOFT = new Set(['tussock', 'shrub']); // the parts that go in the soft bucket
 
@@ -20,6 +21,7 @@ ST.b = Object.freeze({
     drawRock(kit, M);
     drawTrees(kit, M, false); // the gums are wattlegums.js's (the big-plants pass), the simple ones come back on LITE
     drawGums(scene);
+    drawFirst(scene);
     drawScatter(kit, M);
     drawStation(kit, M);
     drawFences(kit, M);
@@ -27,5 +29,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
+  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); thinFirst(ctx.scene, ctx.tier); return addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
 });

@@ -43,18 +43,9 @@ export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, gums = 
   for (const l of P.leafLitter()) kit.put('litter', M.paint, paint(place(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), l.x, 0.018, l.z, { sx: l.s * 2.2, sz: l.s * 1.5 }), 0x8f6a3e, hash01(l.x, l.z, 13) - 0.5), { noCast: true });
 }
 
-/** The grey-green tussocks (two crossed quads of blades), the termite mounds (tapered red-earth towers) and the dry shrubs. */
+/** The termite mounds (tapered red-earth towers); the tussocks and the dry shrubs are wattlefirst.js's (the first-view pass). */
 export function drawScatter(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.tussocks()) {
-    for (let i = 0; i < 3; i++) { // three leaning spikes of blades, a clump
-      const a = hash01(t.x, t.z, 14) * 6.28 + i * 2.1, h = (0.8 + 0.3 * i) * t.s * 1.5;
-      kit.put('tussock', M.paint, paint(place(new THREE.ConeGeometry(0.2 * t.s * 1.6, h, 4, 1, true).translate(0, h / 2, 0), t.x + Math.cos(a) * 0.12, 0, t.z + Math.sin(a) * 0.12, { roll: Math.cos(a) * 0.35, pitch: Math.sin(a) * 0.35 }), t.colour, hash01(t.x, t.z, 15) - 0.5 + i * 0.3), { noCast: true });
-    }
-  }
-  for (const m of P.mounds()) {
-    kit.put('mound', M.paint, moundGeo(m)); // fluted, two shelves and a blunt top
-  }
-  for (const s of P.shrubs()) kit.put('shrub', M.paint, paint(blob(s.x, 0.4 * s.s * 1.6, s.z, 0.7 * s.s * 1.6, 71, { detail: 1, squash: 0.7 }), s.colour, hash01(s.x, s.z, 18) - 0.5));
+  for (const m of P.mounds()) kit.put('mound', M.paint, moundGeo(m)); // fluted, two shelves and a blunt top
 }
 
 /** The Station corner: the tin-roofed homestead with its veranda on the west side (no door), the windmill, the round water tank, the trough and the drum letter box on its post. */
