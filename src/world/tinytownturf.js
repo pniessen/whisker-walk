@@ -2,6 +2,7 @@
 // sponge bushes, tiny white fences and flower dots, merged by bucket in the toy kit. Stage b only (tinytownstageb.js); every spot is seeded, so the table is the same every time.
 import * as THREE from 'three';
 import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing } from './naturegrounddress.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './tinytownplan.js';
 import { paint, place, slab } from './tinytownkit.js';
@@ -84,6 +85,22 @@ export function drawTurfDressing(/** @type {ReturnType<typeof import('./tinytown
     }
   }
   dot.dispose();
+}
+
+const GRASS = [0x7aa85a, 0x8fb862, 0x6a9a4e, 0xa8b46a]; // static-grass greens, with a dry tuft now and then
+/** Model-railway static grass: a few dozen seeded tufts and pebbles on the turf (the nature kit's dressing, its own module), one unshadowed mesh. */
+export function drawStaticGrass(/** @type {THREE.Scene} */ scene) {
+  const rnd = mulberry32(613);
+  /** @type {import('./naturegrounddress.js').DressPlacement[]} */ const spots = [];
+  for (let t = 0; t < 1500 && spots.length < 90; t++) {
+    const x = B.minX + rnd() * (B.maxX - B.minX), z = B.minZ + rnd() * (B.maxZ - B.minZ);
+    if (!free(x, z, 0.3)) continue;
+    spots.push({ x, z, y: 0.02, kind: spots.length % 3 === 2 ? 'pebble' : 'tuft', scale: 0.7 + rnd() * 0.5, yaw: rnd() * 6 });
+  }
+  const grass = makeGroundDressing({ placements: spots, tuftColours: GRASS, seed: 613 });
+  grass.object.name = 'tinytown:grass';
+  scene.add(grass.object);
+  return grass;
 }
 
 /** Short white picket runs along the paths' verges (a post every 0.4 m and two rails), only where the whole run is clear. */

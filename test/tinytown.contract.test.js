@@ -185,9 +185,11 @@ describe('Tinytown: the built place', () => {
   });
   it('lays model-railway turf on the felt (the nature kit, its own module, no barrels), with sponge bushes, fences and flower dots', () => {
     const names = scene.children.map((c) => c.name);
-    for (const n of ['tinytown:sponge', 'tinytown:fences', 'tinytown:dots']) expect(names, n).toContain(n);
+    for (const n of ['tinytown:sponge', 'tinytown:fences', 'tinytown:dots', 'tinytown:grass']) expect(names, n).toContain(n);
+    expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('tinytown:grass')).castShadow).toBe(false); // static grass: no shadow
     const turf = readSource('src/world/tinytownturf.js'), stage = readSource('src/world/tinytownstageb.js');
     expect(turf).toMatch(/from '\.\/naturegroundmat\.js'/);
+    expect(turf).toMatch(/from '\.\/naturegrounddress\.js'/);
     expect(turf).toMatch(/onto: felt/); // the felt's own material is swapped: no new draw
     for (const src of [turf, stage]) expect(src).not.toMatch(/render\/grass\.js|natureplant\.js|naturewater\.js|natureground\.js'/);
     expect(stage).toMatch(/withTurf\(createTinytownLife\(ctx\), ctx/);

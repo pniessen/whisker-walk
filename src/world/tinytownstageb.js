@@ -7,7 +7,7 @@ import { createKit, toyMaterial } from './tinytownkit.js';
 import * as D from './tinytownparts.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { createTinytownLife } from './tinytownlife.js';
-import { paintTinytownTurf, withTurf, drawTurfDressing } from './tinytownturf.js';
+import { paintTinytownTurf, withTurf, drawTurfDressing, drawStaticGrass } from './tinytownturf.js';
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintTinytownTurf>>>} */ const turfs = new WeakMap(); // each build's flock turf, tiered and disposed by that scene's life
 
@@ -31,6 +31,7 @@ ST.b = Object.freeze({
     D.drawPondEdge(kit, m);
     drawTurfDressing(kit, m);
     for (const mesh of kit.meshes()) scene.add(mesh);
+    drawStaticGrass(scene); // static-grass tufts and pebbles (the nature kit's dressing): one mesh, no shadow
     drawRoom(scene);
     const w = P.WATERS[0];
     const pond = createWater({ ...w }, { y: 0.03, ...PARK_POND_LOOK, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.2 });
