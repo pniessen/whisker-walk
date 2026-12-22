@@ -271,10 +271,10 @@ export function addRockBark(scene, { trees, paths, quality }) {
     const S = new Soup();
     const detail = level >= 1 ? RB.boulderDetail : 1;
     const boulder = new THREE.DodecahedronGeometry(0.5, 0);
-    for (const o of scene.children) {
+    for (const o of scene.children ?? []) {
       if (o.name === 'lookoutRock') lookoutSkin(S, /** @type {THREE.Mesh} */ (o));
     }
-    const rocks = scene.children.filter((o) => o instanceof THREE.Mesh && o.geometry instanceof THREE.DodecahedronGeometry && Math.abs(o.position.y - 0.3) < 1e-6);
+    const rocks = (scene.children ?? []).filter((o) => o instanceof THREE.Mesh && o.geometry instanceof THREE.DodecahedronGeometry && Math.abs(o.position.y - 0.3) < 1e-6);
     rocks.forEach((o, i) => boulderSkin(S, boulder, o.position.x, o.position.y, o.position.z, detail, 3 + i));
     boulder.dispose();
     if (S.n) {
