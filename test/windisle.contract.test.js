@@ -737,3 +737,53 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: undergrowth (beauty pass)', () => {
+  const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const growthOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const snap = (m) => Array.from(m.object.children[0].geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join();
+  it('is the same every time, inside its two drifts, off every path, collider, water, story spot and animal', async () => {
+    const W = await import('../src/world/windislegrowth.js');
+    const L = await import('../src/world/easterislandlifeplan.js');
+    const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
+    const a = meadowPlacements(W.meadowOptions()), b = meadowPlacements(W.meadowOptions());
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(40);
+    const solid = rocks.filter((c) => c.r > 0.3 && Math.abs(Math.hypot(c.x / 42, c.z / 34) - 1) > 0.02);
+    for (const p of a) {
+      expect(W.DRIFTS.some((d) => p.x >= d.minX && p.x <= d.maxX && p.z >= d.minZ && p.z <= d.maxZ), `${p.x},${p.z} in a drift`).toBe(true);
+      expect(P.inSea(p.x, p.z)).toBe(false);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} path`).toBeGreaterThan(0.7);
+      expect(Math.hypot(p.x - P.WINDISLE_SPAWN.x, p.z - P.WINDISLE_SPAWN.z)).toBeGreaterThan(5);
+      expect(solid.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.5)).toBe(false);
+      for (const g of [...L.GULLS.map((g) => g.spot), L.CRAB.spot, L.PUMICE.spot]) expect(Math.hypot(p.x - g.x, p.z - g.z), 'animal').toBeGreaterThan(2);
+      expect(p.scale).toBeLessThan(1.35); // the kit's tuft, never enlarged
+    }
+  });
+  it('is one draw, capped at 2,500 triangles, LOW the kit-thinned half (not halved twice), LITE none', async () => {
+    const W = await import('../src/world/windislegrowth.js');
+    const H = await growthOf(null), Lo = await growthOf({ name: 'low' }), N = await growthOf({ bare: true });
+    expect(H.life.meadow.stats.draws).toBe(1);
+    expect(W.LIMITS.draws).toBe(1);
+    expect(tris(H.life.meadow.object)).toBeLessThanOrEqual(W.LIMITS.tris);
+    expect(Lo.life.meadow.stats.count).toBeLessThanOrEqual(H.life.meadow.stats.count / 2 + 8);
+    expect(Lo.life.meadow.stats.count).toBeGreaterThan(0);
+    expect(N.life.meadow).toBeUndefined();
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, Lo, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('holds one still frame under reduced motion', async () => {
+    const h = await growthOf(null, true), before = snap(h.life.meadow);
+    for (let i = 0; i < 60; i++) h.life.update(0.1, i * 0.1, { x: -5, z: 17 });
+    expect(snap(h.life.meadow)).toBe(before);
+    h.life.dispose();
+  });
+  it('draws no random number and no clock, and the base file stays lazy about it', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislegrowth.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/windisle.js')).not.toMatch(/windislegrowth/);
+  });
+});
