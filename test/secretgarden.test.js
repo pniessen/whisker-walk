@@ -258,3 +258,64 @@ describe('the Secret Garden: big plants (the kit trees)', () => {
     expect(crowns(sc2)).toEqual([]);
   });
 });
+
+const { makeGardenWater } = await import('../src/world/gardenwater.js');
+const { buildFountain } = await import('../src/world/gardenfountain.js');
+const { inspect } = await import('../src/world/naturewatercore.js');
+
+describe('the fountain\'s water and weather (the nature kit, gardenwater.js)', () => {
+  const AT = { x: 0, z: 0, r: 1.3 };
+  const make = (o = {}) => makeGardenWater({ seed: 0x6a2d, ...AT, reducedMotion: false, tier: 'high', ...o });
+  const positions = (w) => { const out = []; w.object.traverse((m) => { if (m.isMesh) out.push(Float32Array.from(m.geometry.attributes.position.array)); }); return out; };
+  it('is the same for the same seed, and stays inside the pass budget (2,500 triangles net, 2 new draws)', () => {
+    const a = make(), b = make();
+    a.update(4.2); b.update(4.2);
+    expect(positions(a)).toEqual(positions(b));
+    const stone = inspect(buildFountain(1.3)), water = inspect(a.object);
+    expect(stone.tris + water.tris - 190).toBeLessThanOrEqual(2500); // (the old fountain it replaces drew about 190)
+    expect(water.draws).toBe(2);
+    a.dispose(); b.dispose();
+  });
+  it('plays only over the basin and the paving round it, and the damp band stays under the water\'s height', () => {
+    const w = make();
+    w.update(3.3);
+    w.object.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    w.object.traverse((m) => { // (the kit's rings are drawn in a scaled holder: look at where they land in the world)
+      if (!m.isMesh) return;
+      const a = m.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld);
+        expect(Math.hypot(v.x - AT.x, v.z - AT.z), 'reach').toBeLessThan(2.45);
+        expect(v.y, 'height').toBeLessThan(2.6);
+      }
+    });
+    let damp = 0;
+    w.object.traverse((m) => { if (m.isMesh && m.name === 'garden:water') { const a = m.geometry.attributes.position.array; for (let i = 0; i < 51; i++) damp = Math.max(damp, a[i * 3 + 1]); } }); // (the first vertices are the damp band)
+    expect(damp).toBeLessThan(0.43); // under the basin's water
+    w.dispose();
+  });
+  it('LOW draws about half, LITE nothing, and reduced motion holds one steady frame', () => {
+    const hi = inspect(make().object).tris, low = inspect(make({ tier: 'low' }).object).tris;
+    expect(low).toBeLessThanOrEqual(Math.ceil(hi * 0.55));
+    expect(inspect(make({ tier: 'lite' }).object)).toEqual({ tris: 0, draws: 0 });
+    const still = make({ reducedMotion: true }), first = positions(still);
+    still.update(1); still.update(9.7);
+    expect(positions(still)).toEqual(first);
+    for (const arr of first) for (const v of arr) expect(Number.isFinite(v)).toBe(true);
+  });
+  it('is carried by the walk\'s life only when the walk hands over a tier, and is freed again', () => {
+    const sc = new THREE.Scene();
+    const life = createGardenLife({ scene: sc, tier: { name: 'high' }, reducedMotion: true, dusk: false });
+    expect(sc.children.length).toBe(1); // the water; the old sparkles' squares are gone where the water plays
+    expect(sc.children[0].name).toBe('garden:water-group');
+    life.update(0.016, 2, { x: 0, z: 6 });
+    life.dispose();
+    expect(sc.children.length).toBe(0);
+  });
+  it('rebuilds the fountain as two meshes (stone, water) and leaves its collider alone', () => {
+    const g = buildFountain(1.3);
+    expect(g.children.map((c) => c.name)).toEqual(['garden:fountain-stone', 'garden:fountain-water']);
+    expect(GARDEN_COLLIDERS[0]).toMatchObject({ x: 0, z: 0, r: 1.3 });
+  });
+});

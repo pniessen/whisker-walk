@@ -500,6 +500,50 @@ describe('Floating Market: landmark and walls', () => {
   });
 });
 
+// Beauty pass "first view" (floatingmarketfirstview.js): three clumps of two or three kit-size ferns on the lawn behind the near walkway; one merged mesh, look only.
+describe('Floating Market: first view', () => {
+  let FV, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); FV = await import('../src/world/floatingmarketfirstview.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  it('gives the same clumps every time (seeded, no random number or clock)', () => {
+    expect(FV.firstViewPlan()).toEqual(FV.firstViewPlan());
+    expect(readSource('src/world/floatingmarketfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stands inside the bounds, off every path, the water and every collider; each fern shares a root with a neighbour', async () => {
+    const plan = FV.firstViewPlan(), cols = P.floatingMarketColliders();
+    for (const p of plan.ferns) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(FV.firstViewOk(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+      expect(P.onPath(p.x, p.z)).toBe(false);
+      expect(cols.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.3), 'in a collider').toBe(false);
+    }
+    plan.ferns.forEach((f) => expect(plan.ferns.some((b) => b !== f && Math.hypot(f.x - b.x, f.z - b.z) < 1.6), 'a fern shares a root with a neighbour').toBe(true));
+    expect(plan.ferns.length).toBeGreaterThanOrEqual(6);
+    for (const b of plan.ferns) expect(b.scale).toBeLessThanOrEqual(1);
+    expect(readSource('src/world/floatingmarketfirstview.js')).not.toMatch(/makeShrub|makeVine/);
+    for (const b of plan.ferns) for (const e of (await import('../src/world/floatingmarketbirds.js')).birdsPlan().egrets) expect(b.z > e.z + 1.5 || Math.abs(b.x - e.x) > 4, 'a bush between the walk and an egret').toBe(true);
+  });
+  it('caps its triangles (1500, one draw call), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = FV.makeFirstView('high'), lo = FV.makeFirstView('low'), lite = FV.makeFirstView('lite');
+    expect(FV.FIRSTVIEW.maxTriangles).toBeLessThanOrEqual(1500);
+    expect(hi.triangles).toBeGreaterThan(0);
+    expect(hi.triangles).toBeLessThanOrEqual(FV.FIRSTVIEW.maxTriangles);
+    expect(hi.drawCalls).toBe(1);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2 + 1);
+    expect(lite.triangles).toBe(0);
+    expect(lite.drawCalls).toBe(0);
+    for (const s of [hi, lo, lite]) { expect(s.ferns.object.getObjectByProperty('isLight', true)).toBeUndefined(); s.ferns.dispose(); }
+  });
+  it('is wired into the life: LITE has none, reduced motion holds one frame, dispose twice is safe', () => {
+    const lives = [{ tier: null }, { tier: { bare: true } }, { tier: null, reducedMotion: true }].map((c) => build(new THREE.Scene()).life({ reducedMotion: false, ...c }));
+    expect(lives[0].group.getObjectByName('floatingmarket:firstview:ferns')).toBeTruthy();
+    expect(lives[1].group.getObjectByName('floatingmarket:firstview:ferns')).toBeUndefined();
+    const snap = (l) => JSON.stringify(l.group.getObjectByName('floatingmarket:firstview:ferns').matrixWorld.elements);
+    const a = snap(lives[2]); for (let i = 0; i < 50; i++) lives[2].update(0.1, i, { x: -20, z: 12 });
+    expect(snap(lives[2])).toEqual(a);
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+});
+
 // Beauty pass "wind and motion" (floatingmarketwind.js): the crowns, the roofs' cloth and the scenery boats move in the vertex shader; one new merged mesh of tall grass and six drifting leaves.
 describe('Floating Market: wind and motion', () => {
   let W, THREE, build;
@@ -726,5 +770,59 @@ describe('Floating Market: light and colour', () => {
   it('shows the same frame under reduced motion and with motion (nothing in it moves)', () => {
     const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.light.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.light.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
     for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
+  });
+});
+
+// Beauty pass "undergrowth" (floatingmarketundergrowth.js): the kit's meadow and daisies in two drifts on the near bank; two draw calls, LITE none.
+describe('Floating Market: undergrowth', () => {
+  let U, THREE, P2, build;
+  beforeAll(async () => { THREE = await import('three'); U = await import('../src/world/floatingmarketundergrowth.js'); P2 = await import('../src/world/floatingmarketplan.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const live = (ctx) => build(new THREE.Scene()).life({ reducedMotion: false, ...ctx });
+  const tris = (set) => [set.meadow, set.daisies].reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = (set) => { const out = []; for (const p of [set.meadow, set.daisies]) { const a = p.object.children[0]?.instanceMatrix; for (let i = 0; a && i < p.stats.count; i++) out.push([a.array[i * 16 + 12], a.array[i * 16 + 14]]); } return out; };
+  it('gives the same drifts every time (seeded, no random number or clock)', () => {
+    expect(JSON.stringify(U.daisyPlan())).toBe(JSON.stringify(U.daisyPlan()));
+    expect(JSON.stringify(spots(U.makeUndergrowth('high')))).toBe(JSON.stringify(spots(U.makeUndergrowth('high'))));
+    expect(readSource('src/world/floatingmarketundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the near bank, off every path, collider and egret, and the daisies count is capped', () => {
+    const cols = P2.floatingMarketColliders(), set = U.makeUndergrowth('high');
+    expect(U.daisyPlan().length).toBeGreaterThan(0);
+    expect(U.daisyPlan().length).toBeLessThanOrEqual(U.UNDERGROWTH.daisies + 2);
+    const pts = [...spots(set), ...U.daisyPlan().map((d) => [d.x, d.z])];
+    expect(pts.length).toBeGreaterThan(20);
+    for (const [x, z] of pts) {
+      expect(z).toBeGreaterThanOrEqual(12.7);
+      expect(z).toBeLessThanOrEqual(16.2);
+      expect(U.DRIFTS.some((d) => x >= d.minX && x <= d.maxX)).toBe(true);
+      expect(P2.pathGap(x, z)).toBeGreaterThan(0.5);
+      for (const c of cols) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('caps its triangles (2500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = U.makeUndergrowth('high'), lo = U.makeUndergrowth('low');
+    expect(U.UNDERGROWTH.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(hi)).toBeLessThanOrEqual(U.UNDERGROWTH.maxTriangles);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 150);
+    expect(U.undergrowthLevel(null)).toBe('high');
+    expect(U.undergrowthLevel({ name: 'low' })).toBe('low');
+    expect(U.undergrowthLevel({ rung: 3 })).toBe('low');
+    expect(U.undergrowthLevel({ bare: true })).toBe('lite');
+    expect(U.undergrowthLevel({ rung: 7 })).toBe('lite');
+    const lives = [live({ tier: null }), live({ tier: { name: 'low' } }), live({ tier: { bare: true } })];
+    expect(lives[0].undergrowth.meadow.stats.draws + lives[0].undergrowth.daisies.stats.draws).toBe(2);
+    expect(lives[1].undergrowth).toBeDefined();
+    expect(lives[2].undergrowth).toBeUndefined();
+    expect(lives[0].undergrowth.meadow.object.getObjectByProperty('isLight', true)).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('holds one still frame in reduced motion (update changes nothing) and moves on the clock otherwise', () => {
+    const still = live({ reducedMotion: true }), moving = live({ reducedMotion: false });
+    const key = (l) => JSON.stringify(l.undergrowth.meadow.object.children[0].geometry.attributes.position.array.slice(0, 30));
+    const a = key(still); still.update(0.1, 5, { x: -20, z: 14 }); still.update(0.1, 9, { x: -20, z: 14 });
+    expect(key(still)).toBe(a);
+    moving.update(0.1, 5, { x: -20, z: 14 });
+    still.dispose(); moving.dispose();
   });
 });

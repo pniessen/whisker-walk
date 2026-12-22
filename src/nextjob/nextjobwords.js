@@ -30,6 +30,7 @@ export const STORY_HOOKS = Object.freeze({
   sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
+  redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
   terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
@@ -61,7 +62,7 @@ export const STORY_HOOKS = Object.freeze({
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
-  kettlequay: 'the last boat is waiting for its kitten', // (a dev-switch world: nothing points here yet; Last Boat Home, ?kettlequay=1)
+  kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
   starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (a dev-switch world: nothing points here yet; Button's New House, ?tidepoolcove=1)
 });

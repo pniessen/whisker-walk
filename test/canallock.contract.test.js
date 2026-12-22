@@ -230,7 +230,7 @@ describe('Canal Lock: the life (slice 2)', () => {
   it('places six ducks, the heron, Tansy and the keeper in the world, on their plan, and disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the wild animals' one mesh (canallockwild.js)
     expect(life.group.children.map((c) => c.name).filter((n) => !n.startsWith('natureplant:'))).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
@@ -940,4 +940,133 @@ describe('Canal Lock: light and color', async () => {
     for (let i = 0; i < n.count; i++) { const k = n.getX(i) * -0.79 + n.getZ(i) * -0.53, warm = col.getX(i) / col.getZ(i); if (k > 0.7) lit = Math.max(lit, warm); if (k < -0.7) dark = Math.max(dark, warm); }
     expect(lit).toBeGreaterThan(dark);
     expect(area.colliders).toEqual(GR.canalLockSolids());  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "nature corners" (canallockcorners.js): a fallen willow log with bracket fungi, a mossy stump, a fairy ring round a fallen stone. One merged mesh of its own (canallock:corners) plus the kit's ferns (one
+// instanced draw), no collider, nothing solid. Seeded; the ferns breathe on the walk's clock and hold one still frame under reduced motion; LOW at most half; LITE none.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: nature corners (log, stump, fairy ring)', async () => {
+  const C = await import('../src/world/canallockcorners.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const make = (/** @type {unknown} */ tier) => {
+    /** @type {THREE.BufferGeometry[]} */ const got = [];
+    const n = C.drawCorners(/** @type {any} */ ({ put: (/** @type {string} */ k, /** @type {unknown} */ _m, /** @type {THREE.BufferGeometry} */ g) => { expect(k).toBe('corners'); got.push(g); } }), /** @type {any} */ ({ paint: null }), tier);
+    return { n, got };
+  };
+  const ferns = (/** @type {THREE.Scene} */ scene) => /** @type {any[]} */ (scene.children.filter((o) => o.name === 'natureplant:fern'));
+  it('lays the same corners every time (seeded, no random number, no clock)', () => {
+    const a = make(null), b = make(null);
+    expect(a.got).toHaveLength(1);
+    expect(Array.from(a.got[0].attributes.position.array)).toEqual(Array.from(b.got[0].attributes.position.array));
+    expect(Array.from(a.got[0].attributes.color.array)).toEqual(Array.from(b.got[0].attributes.color.array));
+    expect(C.fernPlacements()).toEqual(C.fernPlacements());
+    expect(readSource('src/world/canallockcorners.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('stands 1.5 to 3 m beside the way, clear of every path, the water, the spawn, the willows and every collider', () => {
+    const solids = GR.canalLockSolids();
+    for (const c of C.CORNERS) {
+      expect(P.pathGap(c.x, c.z)).toBeGreaterThan(1.2); expect(P.pathGap(c.x, c.z)).toBeLessThan(3.2);
+      expect(P.inWater(c.x, c.z)).toBe(false);
+      expect(Math.hypot(c.x - P.CANALLOCK_SPAWN.x, c.z - P.CANALLOCK_SPAWN.z)).toBeGreaterThan(4);
+      for (const t of P.willows()) expect(Math.hypot(c.x - t.x, c.z - t.z)).toBeGreaterThan(0.7 * t.s + c.r);
+      for (const s of solids) expect(Math.hypot(c.x - s.x, c.z - s.z)).toBeGreaterThan(s.r + c.r);
+    }
+    for (const f of C.fernPlacements()) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.8); expect(P.inWater(f.x, f.z)).toBe(false); expect(inside(f.x, f.z)).toBe(true); }
+    const p = make(null).got[0].attributes.position;
+    for (let i = 0; i < p.count; i++) { // every vertex is at a corner, near the ground: nothing hovers, nothing strays onto a path
+      expect(P.pathGap(p.getX(i), p.getZ(i))).toBeGreaterThan(0.5);
+      expect(p.getY(i)).toBeGreaterThan(-0.35); expect(p.getY(i)).toBeLessThan(1.0);
+      expect(C.CORNERS.some((c) => Math.hypot(p.getX(i) - c.x, p.getZ(i) - c.z) < 2.2)).toBe(true);
+    }
+  });
+  it('keeps to the triangle cap (geometry and ferns together), LOW at most half, LITE none', () => {
+    const scene = new THREE.Scene(), lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    const hi = make(null), lo = make(LOW), lite = make(LITE);
+    C.drawCornerFerns(scene, null); const hiFern = C.fernTriangles();
+    C.drawCornerFerns(lowScene, LOW); const loFern = C.fernTriangles();
+    C.drawCornerFerns(liteScene, LITE); const liteFern = C.fernTriangles();
+    expect(hi.n).toBeGreaterThan(900);
+    expect(hi.n + hiFern).toBeLessThanOrEqual(2500);
+    expect(lo.n + loFern).toBeLessThanOrEqual((hi.n + hiFern) / 2 + 1);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(lite.got).toHaveLength(0); expect(liteFern).toBe(0);
+    expect(hiFern).toBeGreaterThan(0);
+    expect(ferns(scene)).toHaveLength(1); expect(ferns(liteScene)).toHaveLength(0);
+    expect(C.cornersTriangles(null)).toBe(hi.n);
+    C.drawCornerFerns(new THREE.Scene(), LITE);
+  });
+  it('is in the built place as one more mesh and one more instanced draw, with no new collider', () => {
+    const scene = new THREE.Scene(), area = build(scene, {});
+    const mesh = /** @type {THREE.Mesh} */ (scene.children.find((o) => o.name === 'canallock:corners'));
+    expect(scene.children.filter((o) => o.name === 'canallock:corners')).toHaveLength(1);
+    expect(mesh.geometry.attributes.position.count / 3).toBe(C.cornersTriangles(null));
+    expect(mesh.castShadow).toBe(false);
+    expect(ferns(scene)).toHaveLength(1);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(STAGE.b.colliders()).toEqual([]);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:corners')).toHaveLength(0);
+    expect(ferns(lite)).toHaveLength(0);
+    const low = new THREE.Scene();
+    build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:corners')).toHaveLength(1); // the log and the stump stay on LOW (plainer), never a hole
+  });
+  it('moves the ferns with the walk\'s clock and holds one still frame under reduced motion', () => {
+    const uni = (/** @type {THREE.Scene} */ scene) => { /** @type {any} */ let m; scene.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name === 'natureplant:fern' && !m) m = o; }); return m.material.userData.plantUniforms; };
+    const live = new THREE.Scene(), a = build(live, {}), l = a.life({ reducedMotion: false });
+    l.update(0.1, 2, { x: -52, z: 28 }); l.update(0.1, 9, { x: -52, z: 27 });
+    expect(uni(live).uTime.value).toBe(9);
+    l.dispose();
+    const held = new THREE.Scene(), b = build(held, {}), h = b.life({ reducedMotion: true });
+    h.update(0.1, 2, { x: -52, z: 28 });
+    const still = uni(held).uTime.value;
+    h.update(0.1, 9, { x: -52, z: 27 });
+    expect(uni(held).uTime.value).toBe(still);
+    h.dispose();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "wild animals" (canallockwild.js): two otters and a hedgehog, the nature kit's bodies. One draw call (canallock:wild), nothing solid, clock-driven.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: wild animals (the nature kit\'s otter and toads)', async () => {
+  const W = await import('../src/world/canallockwild.js');
+  const wildOf = (/** @type {unknown} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); const w = W.createCanalLockWild({ tier, reducedMotion }); scene.add(w.object); return w; };
+  it('stands the same animals every time, in the place, 1 to 4 m off the paths, clear of water, zones, trees, reeds and colliders', () => {
+    expect(W.WILD.length).toBeLessThanOrEqual(4);
+    expect(new Set(W.WILD.map((w) => w.kind))).toEqual(new Set(['otter', 'hedgehog']));
+    for (const w of W.WILD) {
+      expect(inside(w.x, w.z)).toBe(true);
+      expect(P.pathGap(w.x, w.z)).toBeGreaterThan(1);
+      expect(P.pathGap(w.x, w.z)).toBeLessThan(4);
+      expect(W.wildFree(w.x, w.z), `${w.kind} ${w.x},${w.z}`).toBe(true);
+    }
+    expect(wildOf('high').animals.map((a) => [a.x, a.z])).toEqual(wildOf('high').animals.map((a) => [a.x, a.z]));
+  });
+  it('is one draw call under 2,500 triangles, LOW at most half, LITE none', () => {
+    const hi = wildOf('high'), lo = wildOf('low'), lite = wildOf('lite');
+    expect(hi.info.drawCalls).toBe(1);
+    expect(hi.info.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.info.count).toBeGreaterThan(0);
+    expect(lo.info.count).toBeLessThan(hi.info.count);
+    expect(lo.info.triangles).toBeLessThanOrEqual(hi.info.triangles / 2 + 1);
+    expect(lite.info.count).toBe(0);
+  });
+  it('moves with the clock, holds one still frame under reduced motion, adds no collider, and uses no random number or clock of its own', () => {
+    const moved = wildOf('high'), held = wildOf('high', true);
+    const spot = (/** @type {any} */ w) => w.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw]);
+    const before = JSON.stringify(spot(held));
+    for (let t = 0; t < 60; t += 0.5) { moved.update(t, null); held.update(t, null); }
+    expect(JSON.stringify(spot(held))).toBe(before);
+    for (const w of [moved, held]) for (const a of w.animals) expect(W.wildFree(a.x, a.z)).toBe(true);
+    expect(readSource('src/world/canallockwild.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+    moved.dispose(); held.dispose();
+  });
+  it('is in the built place on its own clock (life), and gone at LITE', () => {
+    const count = (/** @type {string} */ q) => { const scene = new THREE.Scene(); const a = build(scene, { water: { quality: q } }); const l = a.life({ reducedMotion: false, tier: q === 'lite' ? { bare: true } : { name: q, rung: q === 'low' ? 3 : 0 } }); const n = !!scene.getObjectByName('canallock:wild'); l.dispose(); return n && !scene.getObjectByName('canallock:wild'); };
+    expect(count('high')).toBe(true);
+  });
 });

@@ -14,7 +14,7 @@ import { PARK } from './holidayspots.js';
 //   * the fountain: two flower beds in the lawn round it, kept clear of the
 //     three walks, the scenic spot and the holiday ring;
 //   * the pond: pebbles on the shore, reed clumps, lily pads;
-//   * the big trees: a mulch ring and root flares at the foot;
+//   * the big trees: soft shade at the foot, parkshade.js (the light-and-colour pass);
 //   * the north meadow: wildflower clumps.
 // Everything near a holiday prop (the tree and the menorah, holidayspots.js)
 // is left out, so the decor sits clean.
@@ -168,23 +168,7 @@ function pond(k, rnd) {
   }
 }
 
-const TREES = [[-24, 30], [-30, 10], [-26, -14], [-16, -34], [8, -38], [22, -22], [28, 0], [24, 24], [12, 36], [-6, 34], [6, -8], [16, -6]];
-/** @param {PartKit} k @param {() => number} rnd */
-function treeFeet(k, rnd) {
-  for (const [x, z] of TREES) {
-    if (nearHoliday(x, z)) continue;
-    const scale = 1.2 + ((x + z) % 4) * 0.15;
-    const r = 0.55 + 0.55 * scale;
-    k.add(new THREE.CircleGeometry(r, 10), TONES.mulch, x, 0.014, z, { rx: -Math.PI / 2 });
-    const a0 = rnd() * 6;
-    for (let i = 0; i < 4; i++) {
-      const a = a0 + (i * Math.PI) / 2 + (rnd() - 0.5) * 0.5;
-      const len = 0.7 + 0.2 * scale;
-      k.add(new THREE.ConeGeometry(0.14 * scale, len, 4, 1, true), TONES.bark, x + Math.cos(a) * (len * 0.5 + 0.28 * scale), 0.07, z + Math.sin(a) * (len * 0.5 + 0.28 * scale),
-        { rz: -Math.PI / 2, yaw: -a, sx: 0.6 });
-    }
-  }
-}
+// The tree feet (a mulch disc and four root flares) were replaced by soft shade, parkshade.js.
 
 /** @param {PartKit} k @param {() => number} rnd */
 function meadow(k, rnd) {
@@ -210,7 +194,7 @@ export function addParkBeauty(scene, extra = []) {
   const k = kit();
   const rnd = mulberry32(seedFromCode('park-beauty'));
   const mesh = withLocalUuids('park-beauty', () => {
-    benches(k); lamps(k); fountainBeds(k, rnd); pond(k, rnd); treeFeet(k, rnd); meadow(k, rnd);
+    benches(k); lamps(k); fountainBeds(k, rnd); pond(k, rnd); meadow(k, rnd);
     k.parts.push(...extra);
     const m = dressMesh([mergeGeometries(k.parts, false)], { name: 'parkBeauty', side: THREE.FrontSide, roughness: 0.9 });
     m.userData.noMerge = true;
