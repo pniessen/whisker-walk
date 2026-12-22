@@ -7,7 +7,6 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
-import { sweepArch } from '../src/world/archesspan.js';
 import { cliffWall } from '../src/world/archeswall.js';
 import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
 
@@ -491,27 +490,6 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     expect(max).toBeLessThan(0.95); expect(min).toBeGreaterThan(0.01);
     expect(triOf(g)).toBeLessThan(900);
   });
-  it('builds each arch as bedded squarish stone in a foot, a crown and a foot, the same every time, on the ground and never thicker than the old tube', () => {
-    const mk = () => sweepArch(10, 5, 5, 6.5, 0.62, { depth: 1.5, yaw: Math.PI / 2 }), a = mk(), b = mk();
-    expect(a.length).toBe(3);
-    a.forEach((g, i) => expect(Array.from(g.attributes.position.array)).toEqual(Array.from(b[i].attributes.position.array)));
-    const all = new THREE.Box3(); a.forEach((g) => all.union(box(g)));
-    expect(all.min.y).toBeLessThan(0); expect(all.min.y).toBeGreaterThan(-0.4); // both feet sit in the ground
-    expect(all.max.y).toBeLessThan(6.5 + 0.62 * 1.3 + 0.1);
-    expect(all.max.z - all.min.z).toBeLessThan(2 * 0.62 * 1.5 * 1.1 + 5.2); // a leg is no thicker than the tube it replaced (the span runs along z after the turn)
-    const ys = a.map((g) => box(g).max.y); expect(ys[1]).toBeGreaterThan(ys[0]);
-    a.forEach((g) => expect(triOf(g)).toBeLessThan(1000));
-  });
-  it('winds every arch piece outward: the signed volume of each piece (foot, crown, foot) is positive, so near faces are drawn', () => {
-    for (const [span, h, tube] of [[5, 6.5, 0.62], [9, 5, 0.7]]) sweepArch(0, 0, span, h, tube, { depth: 1.5 }).forEach((g) => {
-      const p = g.attributes.position.array; let vol = 0;
-      for (let i = 0; i < p.length; i += 9) {
-        const [ax, ay, az, bx, by, bz, cx, cy, cz] = [p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], p[i + 6], p[i + 7], p[i + 8]];
-        vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
-      }
-      expect(vol).toBeGreaterThan(0);
-    });
-  });
   it('builds the north wall as one continuous cliff of beds: south of nothing, five beds high, in a few thousand triangles, the same every time', () => {
     const a = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12), c = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12);
     expect(Array.from(a.attributes.position.array)).toEqual(Array.from(c.attributes.position.array));
@@ -523,11 +501,11 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const col = weather(a, 0xb5623e, 0x8f4a30, 12, { band: 0.88 }).attributes.color;
     for (let i = 0; i < col.array.length; i++) expect(Number.isFinite(col.array[i])).toBe(true);
   });
-  it('spends at most 4,200 triangles more than the smooth stone did (about 29,600 triangles in all before this pass; the 0.5 m beds of the arches cost the rest) and adds no mesh', () => {
+  it('spends at most 3,200 triangles more than the smooth stone did (about 29,600 triangles in all before this pass; the layered north wall costs most of it) and adds no mesh', () => {
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(33800);
+    expect(tris).toBeLessThan(32800);
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
 });
