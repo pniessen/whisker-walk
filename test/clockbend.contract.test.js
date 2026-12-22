@@ -573,3 +573,38 @@ describe('Clockbend: big plants (beauty pass)', () => {
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/leafy: crowned\(done, t\) \? -1 : 4/);
   });
 });
+
+describe('Clockbend: light and color (beauty pass)', () => {
+  const Lt = () => import('../src/world/clockbendlight.js');
+  const tris = (m) => (m ? m.geometry.index.count / 3 : 0);
+  it('is seeded, and every fan stands inside the bounds and off the water', async () => {
+    const { lightPlan } = await Lt();
+    expect(lightPlan()).toEqual(lightPlan());
+    for (const f of lightPlan()) {
+      expect(inside(f.x, f.z)).toBe(true);
+      expect(P.inWater(f.x, f.z)).toBe(false);
+    }
+  });
+  it('keeps to its budget: one draw, at most 500 triangles, LOW at most half, LITE none', async () => {
+    const { fansFor, buildLight, MAX_TRIANGLES } = await Lt();
+    const full = buildLight(fansFor(1)), low = buildLight(fansFor(0.5)), lite = buildLight(fansFor(0));
+    expect(full.isMesh).toBe(true);
+    expect(tris(full)).toBeLessThanOrEqual(MAX_TRIANGLES);
+    expect(tris(full)).toBeGreaterThan(300);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) / 2 + 12);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(lite).toBeNull();
+  });
+  it('is one soft, unlit, shadowless mesh: no light, no collider, no random number, no clock, nothing that moves', async () => {
+    const { fansFor, buildLight } = await Lt();
+    const m = buildLight(fansFor(1));
+    expect(m.castShadow).toBe(false); expect(m.receiveShadow).toBe(false);
+    expect(m.material.transparent).toBe(true); expect(m.material.depthWrite).toBe(false);
+    const a = m.geometry.getAttribute('color');
+    expect(a.itemSize).toBe(4);
+    for (let i = 0; i < a.count; i++) expect(a.getW(i)).toBeLessThanOrEqual(0.65); // a soft touch, never a solid patch
+    const src = readSource('src/world/clockbendlight.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders|requestAnimationFrame/);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawLight\(scene, quality\)/);
+  });
+});
