@@ -140,7 +140,7 @@ describe('Clockbend: the life (slice 2)', () => {
   it('draws Tuppence, five ravens, two swans, two ducks and the two passengers, in a handful of meshes, and disposes twice cleanly', async () => {
     const build = await mk();
     const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
-    expect(s.children.length).toBe(before + 2); // the life's group, and the kit birds' one mesh beside it (clockbendbirds.js)
+    expect(s.children.length).toBe(before + 3); // the life's group, the kit birds' one mesh beside it (clockbendbirds.js), and the ground dressing's one mesh (clockbendground.js)
     expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1); // (+1: the terrace smoke's one mesh)
     let meshes = 0;
     life.group.traverse((o) => { if (o.isMesh) meshes++; });
@@ -627,5 +627,57 @@ describe('Clockbend: big plants (beauty pass)', () => {
     const bare = P.parkTrees().filter((t) => !crowned(done, t));
     expect(bare.length).toBeGreaterThan(0);
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/leafy: crowned\(done, t\) \? -1 : 4/);
+  });
+});
+
+describe('Clockbend: the painted ground (beauty pass, second round)', () => {
+  const G = () => import('../src/world/clockbendground.js');
+  const buildIn = async (tier, reducedMotion = false) => {
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const scene = new THREE.Scene(), area = build(scene, {});
+    const life = area.life({ scene, tier, reducedMotion });
+    return { scene, life };
+  };
+  const tris = (scene) => { const d = scene.getObjectByName('natureground:dressing'); return d?.isMesh ? d.geometry.attributes.position.count / 3 : 0; };
+  it('paints the lawn mesh itself, edge to edge (no new sheet), and puts the flat floors into it: slabs on the paving, calm tarmac on the street', async () => {
+    const { CLOCKBEND_GROUND_RECIPE: R } = await G();
+    expect(R.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 });
+    expect(R.size).toBeLessThanOrEqual(1024);
+    const { scene, life } = await buildIn(null);
+    const lawn = scene.children.find((c) => c.isMesh && c.userData.ground && !c.userData.trail);
+    expect(lawn.material.isPaintedGround).toBe(true);
+    expect(scene.children.filter((c) => c.name.startsWith('natureground') && c.name !== 'natureground:dressing')).toEqual([]);
+    const { paintBytes } = await import('../src/world/natureground.js');
+    const b = paintBytes(R), at = (x, z) => b.data[(Math.floor(((z - R.box.minZ) / 120) * b.h) * b.w + Math.floor(((x - R.box.minX) / 120) * b.w)) * 4 + 3] / 255;
+    expect(at(-30, 10.5)).toBeGreaterThan(0.4); // paving: the flagstone pattern
+    expect(at(-30, 17.3)).toBeLessThan(0.25); // the street: calm
+    expect(at(-10, -25)).toBeLessThan(0.25); // the lawn: calm tone and grain
+    life.dispose();
+    expect(lawn.material.isPaintedGround).toBeFalsy();
+  });
+  it('strews the dressing in the park lawns only: same every time, capped, off paths, colliders and water; half or less on LOW, none on LITE; steady under reduced motion', async () => {
+    const { clockbendDressingPlacements: plan } = await G();
+    const a = plan();
+    expect(plan()).toEqual(a);
+    expect(a.length).toBeLessThanOrEqual(80);
+    for (const p of a) {
+      expect(P.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(p.z).toBeLessThan(-10);
+      expect(colliders().every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= c.r), `${p.kind} ${p.x},${p.z}`).toBe(true);
+    }
+    const hi = await buildIn(null), lo = await buildIn({ name: 'low', rung: 3 }), lite = await buildIn({ name: 'low', label: 'lite', rung: 5 }), still = await buildIn(null, true);
+    expect(tris(hi.scene)).toBeGreaterThan(1000);
+    expect(tris(hi.scene)).toBeLessThanOrEqual(2500);
+    expect(tris(lo.scene)).toBeLessThanOrEqual(tris(hi.scene) * 0.7);
+    expect(tris(lo.scene)).toBeGreaterThan(0);
+    expect(tris(lite.scene)).toBe(0);
+    expect(tris(still.scene)).toBe(tris(hi.scene));
+    for (const x of [hi, lo, lite, still]) x.life.dispose();
+    expect(hi.scene.getObjectByName('natureground:dressing')).toBeUndefined();
+  });
+  it('reads no clock or random number', () => {
+    expect(readSource('src/world/clockbendground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
   });
 });
