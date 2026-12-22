@@ -1266,3 +1266,60 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
     life.dispose();
   });
 });
+
+const VW = await import('../src/world/venicewaterlife.js');
+describe('Venice: beauty pass "water and weather" (weed along the quay, rings round the poles and where the cat wades)', () => {
+  const make = (extra = {}) => { const scene = new THREE.Scene(); return { scene, w: VW.createVeniceWaterLife({ scene, ...extra }) }; };
+  const tris = (w) => w.info.triangles();
+  const snap = (w) => [...w.weed.object.geometry.attributes.position.array.slice(0, 60), ...w.rings.object.geometry.attributes.position.array.slice(0, 60)].map((v) => Math.round(v * 1e4) / 1e4);
+  it('is two draw calls and at most 2,500 triangles at the top rung, and goes with the life', () => {
+    const { scene, w } = make();
+    expect(scene.children).toHaveLength(2);
+    expect(tris(w)).toBeLessThanOrEqual(2500);
+    expect(w.weed.counts.weed).toBeGreaterThanOrEqual(8);
+    w.dispose();
+    expect(scene.children).toHaveLength(0);
+    const life = town.life({ scene: new THREE.Scene() });
+    expect(life.wlife).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+  });
+  it('is the same weed for the same seed, and every clump is in open water, off the decks, the poles, the boats, the paths and the colliders', () => {
+    expect(VW.weedSpots()).toEqual(VW.weedSpots());
+    const spots = VW.weedSpots();
+    expect(spots.length).toBeGreaterThanOrEqual(8);
+    expect(spots.length).toBeLessThanOrEqual(VW.WEED_MAX);
+    for (const s of spots) {
+      expect(waterClearance(P.WATERS, s.x, s.z), 'in water').toBeLessThan(0);
+      expect(onAnyDeck(P.WATERS, s.x, s.z), 'no deck').toBe(false);
+      expect(P.pathGap(s.x, s.z), 'off the paths').toBeGreaterThan(0);
+      expect(Math.abs(s.x)).toBeLessThanOrEqual(P.VENICE_BOUNDS.maxX);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - s.x, c.z - s.z) - c.r, 'off colliders').toBeGreaterThan(0);
+    }
+    for (const r of VW.ringSpots()) expect(waterClearance(P.WATERS, r.x, r.z)).toBeLessThan(0);
+  });
+  it('holds one still frame under reduced motion, and moves with the clock otherwise', () => {
+    const a = make({ reducedMotion: true }), b = make({ reducedMotion: true });
+    a.w.update(0.1, { x: 0, z: 5 });
+    for (let i = 0; i < 300; i++) b.w.update(0.1, { x: 4, z: 5 });
+    expect(snap(a.w)).toEqual(snap(b.w));
+    const c = make(), d = make();
+    for (let i = 0; i < 300; i++) d.w.update(0.1, null);
+    c.w.update(0.1, null);
+    expect(snap(c.w)).not.toEqual(snap(d.w));
+    for (const x of [a, b, c, d]) x.w.dispose();
+  });
+  it('draws about half on LOW, nothing on LITE', () => {
+    const high = tris(make().w), low = tris(make({ tier: { rung: 3 } }).w);
+    expect(low).toBeLessThanOrEqual(high / 2 + 1);
+    expect(tris(make({ tier: { rung: 6 } }).w)).toBe(0);
+    expect(tris(make({ tier: { bare: true } }).w)).toBe(0);
+  });
+  it('puts a ring where the cat wades, and none on dry land', () => {
+    const none = make().w, dry = make().w, wet = make().w; // (the ambient rings are on the clock alone: the same in all three)
+    for (const [w, a, b] of [[none, null, null], [dry, { x: 0, z: 20 }, { x: 0.5, z: 20 }], [wet, { x: 4.8, z: 5 }, { x: 5.3, z: 5 }]]) { w.update(0.1, a); w.update(0.1, b); w.update(0.1, b); } // (a ring is born at an age of nothing and shows from the next frame)
+    expect(dry.rings.active()).toBe(none.rings.active());
+    expect(wet.rings.active()).toBeGreaterThan(none.rings.active());
+    for (const w of [none, dry, wet]) w.dispose();
+  });
+});

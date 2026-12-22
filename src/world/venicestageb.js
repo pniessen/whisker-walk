@@ -13,7 +13,7 @@ import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
-import { createVeniceBirds } from './venicebirds.js';
+import { createVeniceBirds } from './venicebirds.js'; import { createVeniceWaterLife } from './venicewaterlife.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
 import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
@@ -142,20 +142,20 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
-  const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
+  const birds = createVeniceBirds(ctx); const wlife = createVeniceWaterLife(ctx); // the gulls and the swan: venicebirds.js; the weed and the rings on the water: venicewaterlife.js
   return {
     ...gondola,
     pigeons,
-    birds,
+    birds, wlife,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
-      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2])); wlife.update(args[0], /** @type {{ x: number, z: number } | null} */ (args[2]));
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
-      birds.dispose();
+      birds.dispose(); wlife.dispose();
       stone?.dispose();
       landmark?.dispose();
     },
