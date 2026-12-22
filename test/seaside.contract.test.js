@@ -661,6 +661,44 @@ describe('the undergrowth drifts', () => {
   });
 });
 
+// Birds and insects (src/world/seasidenature.js): three oystercatcher-style waders on the wet strip and two butterflies over the sea hollies, from the nature kit.
+const NAT = await import('../src/world/seasidenature.js');
+describe('the birds and insects (seasidenature.js)', () => {
+  const triangles = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; };
+  const run = async (/** @type {number} */ rung, /** @type {boolean} */ still) => {
+    const scene = new THREE.Scene(), n = NAT.createSeasideNature({ scene, tier: { rung }, reducedMotion: still });
+    await n.ready;
+    const tris = triangles(scene), calls = scene.children.length;
+    n.update(1, { x: 17, z: 40 }); n.update(5, { x: 17, z: 40 });
+    const info = n.info;
+    n.dispose();
+    return { tris, calls, left: scene.children.length, info };
+  };
+  it('the same seed gives the same birds and insects, and no random number is used', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(NAT.NATURE_SEED).toBe(5231);
+    expect(readSource('src/world/seasidenature.js')).not.toMatch(/Math\.random|Date\.now/);
+    expect(readSource('src/world/seasidelife.js')).toMatch(/createSeasideNature/);
+  });
+  it('the waders stand on the wet strip (east of the boardwalk) and the butterflies sit over the holly drifts', () => {
+    for (const w of NAT.WADERS) expect(w.x).toBeGreaterThan(22);
+    const area = build(new THREE.Scene(), {});
+    for (const w of NAT.WADERS) for (const c of area.colliders) expect(Math.hypot(w.x - c.x, w.z - c.z)).toBeGreaterThan(c.r);
+    expect(NAT.BUTTERFLY_HEIGHT).toBeGreaterThan(0.3);
+    expect(NAT.BUTTERFLY_HEIGHT).toBeLessThan(1.2);
+  });
+  it('is two new draw calls, under the triangle ceiling, LOW about half, LITE nothing, and reduced motion holds one still frame', async () => {
+    const hi = await run(0, false), lo = await run(3, false), lite = await run(6, false), still = await run(0, true);
+    expect(hi.calls).toBe(2);
+    expect(hi.info.drawCalls).toBe(2);
+    expect(hi.tris).toBeLessThanOrEqual(2500);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris * 0.75);
+    expect(lite.tris).toBe(0); expect(lite.calls).toBe(0);
+    expect(still.tris).toBe(hi.tris);
+    expect(hi.left).toBe(0);
+  });
+});
+
 // Wind and motion (src/world/seasidewind.js): the breeze moves what already stands there; one new mesh of blown blades.
 const WIND = await import('../src/world/seasidewind.js');
 describe('wind and motion (seasidewind.js)', () => {

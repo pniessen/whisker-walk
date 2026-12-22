@@ -8,7 +8,7 @@
 // Placement is fixed (the wet strip and the drifts are the same on every walk, so the pictures and the walk agree); the seed only sets each bird's phase.
 // No collider, no light, no find, prompt, perch or word. Reduced motion holds the kit's still frame. LOW draws the kit's every other bird and insect (the
 // kit's own rule), LITE none. The kit modules load lazily here (dynamic import), so nothing joins the start-up code.
-// Seeds: NATURE_SEED only. No Math.random, no Date.now.
+// Seeds: NATURE_SEED only; no random-number or clock calls.
 // =============================================================================
 import { footY } from './seasideplan.js';
 import { hollyPlaces } from './seasideundergrowth.js';
@@ -43,7 +43,7 @@ export function createSeasideNature(ctx = {}) {
     const holly = hollyPlaces().slice(0, 2);
     const flying = insects.makeInsects({ seed: NATURE_SEED, quality: tier, reducedMotion, name: 'seasideButterflies', insects: holly.map((p) => ({ kind: 'butterfly', x: p.x, z: p.z, y: BUTTERFLY_HEIGHT })) });
     parts = [wading, flying];
-    for (const p of parts) scene.add(p.object);
+    for (const p of parts) if (p.info.count > 0) scene.add(p.object); // LITE draws nothing: an empty group is not added
   }).catch(() => {}) : Promise.resolve();
   return {
     ready,
