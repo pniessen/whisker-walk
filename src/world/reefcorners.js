@@ -21,7 +21,7 @@ const SALT = 0x72636f72;
 export const CORNER_TRIS_MAX = 2500; // the brief's cap on this pass's triangles (the test reads it)
 /** The corners: where each stands on the seabed (x, z), which way it faces (yaw), and how far its pieces reach (r, metres). Clear of every collider, find and story spot. */
 export const CORNERS = Object.freeze([
-  Object.freeze({ id: 'brain', x: 1.1, z: 33.9, yaw: 0.7, s: 1.5, r: 0.9 }),
+  Object.freeze({ id: 'brain', x: 5.0, z: 33.9, yaw: 0.7, s: 1.5, r: 0.9 }),
   Object.freeze({ id: 'log', x: -6.4, z: 27.4, yaw: 0.9, s: 1.35, r: 1.6 }),
   Object.freeze({ id: 'sponge', x: 6.0, z: 25.8, yaw: 0.4, s: 1.2, r: 1.1 }),
 ]);

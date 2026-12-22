@@ -1,7 +1,6 @@
 // =============================================================================
 // THE REEF: NATURE CORNERS, THE SHAPES (beauty pass 8). Small composed scenes of what really lives together on a sunlit coral-sand reef flat: a brain coral
-// crowned with Christmas-tree worms, a giant clam among rubble, a drift log crusted with oysters beside a sea fan, tube sponges leaning over a rock, a conch
-// among shells in a scoop of sand. Every piece is a closed, vertex-coloured body (the colour is painted INTO the surface: grooves, ribs, crust, algae), made
+// crowned with Christmas-tree worms, a drift log, tube sponges leaning over a rock. Every piece is a closed, vertex-coloured body (the colour is painted INTO the surface: grooves, ribs, crust, algae), made
 // of a smooth sphere or tube that is displaced and painted per vertex; nothing is a loose part. Pure functions of the plan (no clock, no Math.random, no
 // canvas); reefcorners.js places them and merges them into one mesh. `lod` 1 is the full piece, about 0.68 the lower rungs' (about half the triangles).
 // =============================================================================

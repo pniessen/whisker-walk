@@ -1095,7 +1095,7 @@ describe('pass 8: nature corners', () => {
       expect(c.z - c.r).toBeGreaterThan(P.REEF_BOUNDS.minZ); expect(c.z + c.r).toBeLessThan(P.REEF_BOUNDS.maxZ);
       for (const k of [...P.reefColliders(), ...S8.storyColliders()]) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} / collider`).toBeGreaterThan(c.r + k.r);
       for (const [x, z, gap] of [[P.LADDER_FOOT.x, P.LADDER_FOOT.z, 0.6], [S8.MARLO.start.x, S8.MARLO.start.z, 1.0], ...S8.SHELLS.map((s) => [s.x, s.z, 1.5]), ...P.REEF_POIS.map((p) => [p.x, p.z, 1])]) expect(Math.hypot(c.x - x, c.z - z) - c.r, `${c.id} / spot`).toBeGreaterThan(gap);
-      if (c.z > 26) expect(Math.abs(c.x) - c.r, `${c.id} / walk line`).toBeGreaterThan(0.2); // the line from the spawn up to the arch
+      if (c.z > 26) expect(Math.abs(c.x) - c.r, `${c.id} / walk line`).toBeGreaterThan(1.0); // the line from the spawn up to the arch
     }
   });
   it('every vertex is finite and rests on the seabed (nothing hangs or sinks away)', () => {
