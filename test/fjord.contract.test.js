@@ -127,7 +127,7 @@ describe('Fjord Harbour: the built place', () => {
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
     expect(tris).toBeLessThan(26000);
-    expect(scene.children.length).toBeLessThan(32);
+    expect(scene.children.length).toBeLessThan(33); // (the landmark pass adds its one mesh)
   });
   it('draws the ridges without fog (their haze is painted in) and the falls and spray transparent; the windows are unlit', () => {
     const by = (n) => /** @type {THREE.Mesh} */ (scene.getObjectByName(n));
@@ -431,5 +431,285 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
       expect(line, id).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet)\b/i);
     }
     expect(readSource('src/placestory/fjord/words.js')).not.toMatch(/innerHTML/);
+  });
+});
+
+// ---- beauty pass: the ground's texture (src/world/fjordground.js, fjordgroundtex.js) -------------------------------------------------------------------------------------------------
+import * as GR from '../src/world/fjordground.js';
+import * as GX from '../src/world/fjordgroundtex.js';
+
+describe('Fjord Harbour: the ground texture (beauty pass)', () => {
+  const tris = (/** @type {THREE.Scene} */ s, prefix = 'fjordg:') => { let n = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.startsWith(prefix)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const built = (/** @type {object | undefined} */ opts) => { const s = new THREE.Scene(); build(s, opts); return s; };
+  const plan = GR.groundPlan();
+  const pieces = [...plan.tufts, ...plan.cushions, ...plan.stones, ...plan.pebbles];
+  const sum = (/** @type {Uint8Array} */ d) => { let h = 0; for (let i = 0; i < d.length; i += 7) h = (Math.imul(h, 31) + d[i]) | 0; return h; };
+
+  it('is the same ground every walk: the plan and the colour map are seeded and nothing reads a clock or a random number', () => {
+    expect(JSON.stringify(GR.groundPlan())).toBe(JSON.stringify(plan));
+    expect(sum(GX.groundMapBytes(0.25).data)).toBe(sum(GX.groundMapBytes(0.25).data));
+    expect(sum(GX.detailBytes(32).data)).toBe(sum(GX.detailBytes(32).data));
+    for (const f of ['fjordground', 'fjordgroundtex']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/fjordgroundtex.js')).not.toMatch(/from 'three'/);
+  });
+  it('keeps every small solid piece inside the bounds, off every path, collider, yard and the water, and clear of the story and life spots', () => {
+    expect(pieces.length).toBeGreaterThan(150);
+    for (const p of pieces) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z} inside`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} on a path`).toBeGreaterThan(0.3);
+      expect(P.inChannel(p.x, p.z), `${p.x},${p.z} in the water`).toBe(false);
+      expect(GR.standOk(p.x, p.z, 0), `${p.x},${p.z} not a free spot`).toBe(true);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${p.x},${p.z} on collider ${c.x},${c.z}`).toBeGreaterThan(0);
+      for (const q of LP.LIFE_POINTS) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.x},${p.z} on a life spot`).toBeGreaterThan(1);
+    }
+  });
+  it('is under its caps: at most 2 new draw calls, 2,500 triangles, and each list within its own cap', () => {
+    const s = built(undefined);
+    const names = s.children.map((c) => c.name).filter((n) => n.startsWith('fjordg:'));
+    expect(names.sort()).toEqual(['fjordg:floor', 'fjordg:ground']);
+    expect(tris(s)).toBeLessThanOrEqual(GR.GROUND_CAPS.triangles);
+    for (const k of ['tufts', 'cushions', 'stones', 'pebbles']) expect(plan[k].length, k).toBeLessThanOrEqual(GR.GROUND_CAPS[k]);
+    expect(s.getObjectByName('fjordg:floor').material.map.image.width).toBe(GX.GT.w);
+    expect(s.getObjectByName('fjordg:ground').userData.noCast).toBe(true);
+  });
+  it('draws about half on LOW and nothing on LITE (not even the colour map)', () => {
+    const full = tris(built(undefined));
+    const low = tris(built({ water: { quality: { name: 'low' } } }));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(built({ water: { quality: { name: 'low' } } }).getObjectByName('fjordg:floor').material.map.image.width).toBe(Math.round(GX.GT.w / 2));
+    const lite = built({ water: { quality: { name: 'lite', rung: 5 } } });
+    expect(tris(lite)).toBe(0);
+    expect(lite.getObjectByName('fjordg:floor')).toBeUndefined();
+    expect(GR.groundScale({ rung: 4, shadows: false })).toBe(0.5);
+    expect(GR.groundScale(null)).toBe(1);
+  });
+  it('holds a still frame: nothing moves (no update, no animated material), so reduced motion and full motion draw the same ground', () => {
+    const a = built(undefined).getObjectByName('fjordg:ground'), b = built({ water: {} }).getObjectByName('fjordg:ground');
+    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
+    for (const n of ['fjordg:floor', 'fjordg:ground']) expect(built(undefined).getObjectByName(n).onBeforeRender === THREE.Object3D.prototype.onBeforeRender).toBe(true);
+    expect(readSource('src/world/fjordground.js')).not.toMatch(/requestAnimationFrame|\.update\s*=|uTime|clock/i);
+  });
+  it('keeps every piece narrow or low (a blade is thin, a stone under 0.3 m: the solid-props rule), and the map shows the shore, the walls and the worn paths in different colours', () => {
+    const g = built(undefined).getObjectByName('fjordg:ground').geometry.attributes.position;
+    let top = 0; for (let i = 0; i < g.count; i++) top = Math.max(top, g.getY(i));
+    expect(top).toBeLessThan(0.9); // (the tallest thing is a tussock's blade, a thin sliver; stones are drawn under 0.3 m)
+    const at = (x, z) => { const c = [0, 0, 0, 0]; GX.groundColour(x, z, 10, 10, c); return c.slice(0, 3); };
+    const meadow = at(8, 30), shore = at(P.halfWidth(10) + 0.4, 10), wall = at(33.5, 0), path = at(0, 50);
+    for (const [a, b] of [[meadow, shore], [meadow, wall], [meadow, path]]) expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeGreaterThan(12);
+  });
+});
+
+describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
+  const R = await import('../src/world/fjordrock.js');
+  const trisOf = (g) => (g.attributes.position ? g.attributes.position.count / 3 : 0);
+  const pts = (g) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+  const withLife = (ctx) => { const s = new THREE.Scene(), area = build(s), life = area.life({ ...ctx }); return { s, life, mesh: s.getObjectByName('fjord:rockbark') }; };
+  it('draws the same geometry every time (no random number): same seed, same triangles', () => {
+    const a = R.rockBarkGeometry('high'), b = R.rockBarkGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(JSON.stringify(R.driftwoodPlan())).toBe(JSON.stringify(R.driftwoodPlan()));
+  });
+  it('is one non-casting mesh under the triangle cap, and every vertex is finite and inside the place', () => {
+    const { s, life, mesh } = withLife({});
+    expect(mesh).toBeTruthy();
+    expect(s.children.filter((c) => c.name === 'fjord:rockbark')).toHaveLength(1);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.userData.noCast).toBe(true);
+    expect(trisOf(mesh.geometry)).toBeGreaterThan(1500);
+    expect(trisOf(mesh.geometry), JSON.stringify(R.counts)).toBeLessThanOrEqual(R.CAP);
+    for (const [x, y, z] of pts(mesh.geometry)) {
+      expect([x, y, z].every(Number.isFinite)).toBe(true);
+      expect(Math.abs(x)).toBeLessThanOrEqual(36);
+      expect(z).toBeGreaterThanOrEqual(B.minZ - 1);
+      expect(z).toBeLessThanOrEqual(B.maxZ + 1);
+      expect(y).toBeGreaterThanOrEqual(-0.01);
+      expect(y).toBeLessThanOrEqual(18);
+    }
+    life.dispose();
+    expect(s.getObjectByName('fjord:rockbark')).toBe(mesh); // (the place's own, like every kit mesh: the life does not take it away)
+  });
+  it('lays the driftwood off every path, out of the water and clear of every collider', () => {
+    const logs = R.driftwoodPlan();
+    expect(logs.length).toBeGreaterThanOrEqual(3);
+    expect(logs.length).toBeLessThanOrEqual(6);
+    for (const l of logs) {
+      expect(P.pathGap(l.x, l.z)).toBeGreaterThan(l.len / 2);
+      expect(P.inWater(l.x, l.z)).toBe(false);
+      expect(inside(l.x, l.z, 2)).toBe(true);
+      for (const c of colliders) expect(Math.hypot(l.x - c.x, l.z - c.z)).toBeGreaterThan(c.r + l.len / 2);
+    }
+  });
+  it('keeps the walkable edge bare of anything big: nothing stands out of the walls below 2.3 m', () => {
+    for (const [x, y] of pts(R.rockBarkGeometry('high'))) if (Math.abs(x) > 34.2 && Math.abs(x) < 34.9) expect(y).toBeGreaterThanOrEqual(2.3);
+  });
+  it('puts a moss crown only on the shore boulders the stage draws, and none under the jetty', () => {
+    const drawn = new Set(P.shoreChain().map((c, i) => (i % 2 ? null : `${c.x},${c.z}`)).filter(Boolean));
+    for (const r of R.mossRocks()) { expect(drawn.has(`${r.x},${r.z}`)).toBe(true); expect(Math.abs(r.x) < 2.6 && r.z > 40).toBe(false); }
+  });
+  it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
+    const high = trisOf(R.rockBarkGeometry('high')), low = trisOf(R.rockBarkGeometry('low'));
+    expect(low).toBeLessThanOrEqual(high * 0.6);
+    expect(low).toBeGreaterThan(high * 0.3);
+    expect(trisOf(R.rockBarkGeometry('lite'))).toBe(0);
+    expect(R.rockBarkLevel({ bare: true })).toBe('lite');
+    expect(R.rockBarkLevel({ rung: 7 })).toBe('lite');
+    expect(R.rockBarkLevel({ name: 'low' })).toBe('low');
+    expect(withLife({ tier: { bare: true } }).mesh).toBeUndefined();
+    expect(trisOf(withLife({ tier: { name: 'low' } }).mesh.geometry)).toBe(low);
+    const still = withLife({ reducedMotion: true }), move = withLife({ reducedMotion: false });
+    still.life.update(5, 0, undefined); move.life.update(5, 0, undefined);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(move.mesh.geometry.attributes.position.array));
+  });
+  it('dresses the cliffs as layers that run along the face: the first half metre bare, nothing hung out more than 0.7 m, nothing over 18 m', () => {
+    const g = R.rockBarkGeometry('high');
+    R.rockBarkGeometry('high');
+    expect(R.counts.faces).toBeGreaterThan(900);
+    for (const [x, y] of pts(g)) if (Math.abs(x) > 34.2 && Math.abs(x) < 36) { expect(y).toBeGreaterThanOrEqual(0.45); expect(Math.abs(x)).toBeGreaterThan(34.3); }
+  });
+  it('adds no light and no collider', () => {
+    const { s } = withLife({});
+    let lights = 0;
+    s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
+  });
+});
+
+describe('Fjord Harbour: the landmark and the walls (beauty pass)', async () => {
+  const L = await import('../src/world/fjordlandmark.js');
+  const trisOf = (g) => (g.attributes.position ? g.attributes.position.count / 3 : 0);
+  const withLife = (ctx) => { const s = new THREE.Scene(), area = build(s), life = area.life({ ...ctx }); return { s, life, mesh: s.getObjectByName('fjord:landmark') }; };
+  it('draws the same geometry every time (no random number): same seed, same triangles', () => {
+    expect(Array.from(L.landmarkGeometry('high').attributes.position.array)).toEqual(Array.from(L.landmarkGeometry('high').attributes.position.array));
+  });
+  it('is one non-casting mesh under the triangle cap, every vertex finite and inside the place', () => {
+    const { s, mesh } = withLife({});
+    expect(mesh).toBeTruthy();
+    expect(s.children.filter((c) => c.name === 'fjord:landmark')).toHaveLength(1);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.userData.noCast).toBe(true);
+    expect(trisOf(mesh.geometry)).toBeGreaterThan(1000);
+    expect(trisOf(mesh.geometry), JSON.stringify(L.counts)).toBeLessThanOrEqual(L.CAP);
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)).toBe(true);
+      expect(Math.abs(p.getX(i))).toBeLessThanOrEqual(36);
+      expect(p.getZ(i)).toBeGreaterThanOrEqual(B.minZ - 1);
+      expect(p.getZ(i)).toBeLessThanOrEqual(B.maxZ + 1);
+      expect(p.getY(i)).toBeGreaterThanOrEqual(-0.01);
+      expect(p.getY(i)).toBeLessThanOrEqual(25);
+    }
+  });
+  it('leaves the Great Fall and its pool as they are: nothing on the head wall\'s face, nothing over the plunge pool, no collider', () => {
+    const p = L.landmarkGeometry('high').attributes.position, zf = B.minZ - 0.05;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getZ(i) - zf) > 0.5 || p.getY(i) < 3, `${p.getX(i)},${p.getY(i)}`).toBe(true);
+      expect(p.getZ(i) > -69 && p.getZ(i) < -62 && p.getY(i) < 0.5 && Math.abs(p.getX(i)) < 11, `pool ${p.getX(i)},${p.getZ(i)}`).toBe(false);
+    }
+    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
+  });
+  it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
+    const high = trisOf(L.landmarkGeometry('high')), low = trisOf(L.landmarkGeometry('low'));
+    expect(low).toBeLessThanOrEqual(high * 0.55);
+    expect(low).toBeGreaterThan(high * 0.3);
+    expect(trisOf(L.landmarkGeometry('lite'))).toBe(0);
+    expect(withLife({ tier: { bare: true } }).mesh).toBeUndefined();
+    expect(trisOf(withLife({ tier: { name: 'low' } }).mesh.geometry)).toBe(low);
+    const still = withLife({ reducedMotion: true }), move = withLife({ reducedMotion: false });
+    still.life.update(5, 0, undefined); move.life.update(5, 0, undefined);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(move.mesh.geometry.attributes.position.array));
+  });
+  it('adds no light', () => {
+    let lights = 0;
+    withLife({}).s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+});
+
+describe('Fjord Harbour: the big plants (beauty pass, spruce groves beside the paths)', () => {
+  /** @type {any} */ let T;
+  /** @type {any} */ let createFjordLife;
+  beforeAll(async () => { T = await import('../src/world/fjordtrees.js'); ({ createFjordLife } = await import('../src/world/fjordlife.js')); });
+  const lifeOf = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const trees = T.drawFjordTrees(scene, { water: { quality: tier, reducedMotion } }), life = T.withFjordTrees(createFjordLife({ scene, tier, reducedMotion }), trees);
+    return { scene, life, trees: trees.object.children.filter((c) => c.isInstancedMesh), standIn: trees.standIn.children.filter((c) => c.isInstancedMesh) };
+  };
+  const tri = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
+  it('plans the same trees every time, 18 at most, in groups: each inside the box, off every path, the water and the colliders, each trunk a collider itself', () => {
+    const a = P.fjordTreePlan();
+    expect(JSON.stringify(P.fjordTreePlan())).toBe(JSON.stringify(a));
+    expect(a.length).toBeGreaterThanOrEqual(16);
+    expect(a.length).toBeLessThanOrEqual(18);
+    expect(new Set(a.map((s) => s.scale)).size).toBeGreaterThan(10); // several sizes and ages, not copies
+    expect(Math.max(...a.map((s) => s.scale))).toBeLessThanOrEqual(2.3);
+    const trunks = P.treeColliders(), others = colliders.filter((c) => !trunks.some((t) => t.x === c.x && t.z === c.z && t.r === c.r)); // the walk's own proofs above already run with the trunks in
+    expect(trunks).toHaveLength(a.length);
+    for (const t of trunks) expect(colliders.some((c) => c.x === t.x && c.z === t.z && c.r === t.r), 'a trunk the cat can reach is a collider').toBe(true);
+    for (const s of a) {
+      expect(inside(s.x, s.z, 1.5), `${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.2);
+      expect(P.inChannel(s.x, s.z)).toBe(false);
+      for (const c of others) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z}`).toBeGreaterThan(c.r + 0.5);
+      for (const p of P.FJORDHARBOUR_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(3);
+    }
+    // the groves stand where the walk looks: a trio beside the landing (the signpost side stays clear), groves beside the shelf path and the east shore path
+    expect(a.filter((s) => s.z > 44 && s.x < -4 && s.x > -10).length).toBeGreaterThanOrEqual(3);
+    expect(a.filter((s) => s.x < -20 && s.z > 10 && s.z < 40).length).toBeGreaterThanOrEqual(7);
+    expect(a.filter((s) => s.x > 20 && s.z > 28 && s.z < 45).length).toBeGreaterThanOrEqual(6);
+  });
+  it('is one kit draw under the triangle budget; LOW draws half the kit crowns and a stand-in for the rest, LITE only stand-ins; every trunk keeps a crown; reduced motion holds still', () => {
+    const high = lifeOf('high'), low = lifeOf('low'), lite = lifeOf('lite'), n = P.fjordTreePlan().length;
+    expect(high.trees).toHaveLength(1);
+    expect(high.standIn).toHaveLength(0);
+    expect(tri(high.trees[0])).toBeLessThanOrEqual(5000);
+    expect(high.trees[0].count).toBe(n);
+    expect(low.trees[0]?.count ?? 0).toBeLessThanOrEqual(Math.ceil(n * 0.6)); // the kit keeps about half, by a hash of each place
+    expect(lite.trees.reduce((c, m) => c + m.count, 0)).toBe(0);
+    for (const x of [high, low, lite]) expect(x.trees.reduce((c, m) => c + m.count, 0) + x.standIn.reduce((c, m) => c + m.count, 0), 'a crown on every trunk').toBe(n);
+    expect(low.standIn[0].count).toBeGreaterThan(0);
+    expect(tri(low.standIn[0]) + tri(low.trees[0])).toBeLessThanOrEqual(tri(high.trees[0]) * 0.75); // LOW draws well under the high triangles
+    expect(tri(lite.standIn[0])).toBeLessThanOrEqual(n * 52);
+    const still = lifeOf('high', true), cat = { x: 0, z: 46 };
+    const before = Array.from(still.trees[0].instanceMatrix.array).join();
+    still.life.update(1 / 30, 1, cat); still.life.update(1 / 30, 9, cat);
+    expect(Array.from(still.trees[0].instanceMatrix.array).join()).toBe(before);
+    for (const x of [high, low, lite, still]) x.life.dispose();
+    expect(still.scene.children).toHaveLength(2); // the trees' two groups stay, as the place's own pieces do
+  });
+});
+
+describe('Fjord Harbour: light and colour (beauty pass)', async () => {
+  const L = await import('../src/world/fjordlight.js');
+  const GT = await import('../src/world/fjordgroundtex.js');
+  const spruce = P.fjordTreePlan();
+  const lit = (x, z) => L.shadeGround(x, z, [120, 150, 90]);
+  it('paints the same light every time (no random number, no clock)', () => {
+    for (const s of spruce) expect(lit(s.x + 0.7, s.z + 0.4)).toEqual(lit(s.x + 0.7, s.z + 0.4));
+    const a = GT.groundMapBytes(0.1), b = GT.groundMapBytes(0.1);
+    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+  });
+  it('shades under each spruce and leaves open ground and the paths away from trees and houses untouched', () => {
+    for (const s of spruce) {
+      const under = lit(s.x + 0.5, s.z + 0.3);
+      expect(under[1], 'darker under the crown').toBeLessThan(150 * 0.95);
+      expect(under[2] / under[1], 'cooler, not grey').toBeGreaterThan(90 / 150);
+    }
+    for (const [x, z] of [[0, 20], [0, -30], [-10, 10], [20, -10]]) expect(lit(x, z)).toEqual([120, 150, 90]);
+    for (const g of P.PATHS) for (const [ax, az] of g.segs) if (az < 40 && !spruce.some((s) => Math.hypot(s.x - ax, s.z - az) < 10)) expect(lit(ax, az)).toEqual([120, 150, 90]);
+  });
+  it('keeps every spruce inside the place and off the paths, and every trunk a collider', () => {
+    for (const s of spruce) { expect(inside(s.x, s.z, 1)).toBe(true); expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0.5); }
+    expect(P.treeColliders()).toHaveLength(spruce.length);
+  });
+  it('adds no triangle and no draw: the ground map is still one two-triangle plane, LOW has it too, LITE none (as before), no clock is read', () => {
+    const plane = (tier) => { const s = new THREE.Scene(); build(s, tier ? { water: { quality: { name: tier } } } : {}); return s.getObjectByName('fjordg:floor'); };
+    const p = plane();
+    expect(p).toBeTruthy();
+    expect(p.geometry.index ? p.geometry.index.count / 3 : p.geometry.attributes.position.count / 3).toBe(2);
+    expect(plane('low')).toBeTruthy();
+    expect(plane('lite')).toBeFalsy();
+    expect(readSource('src/world/fjordlight.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
 });

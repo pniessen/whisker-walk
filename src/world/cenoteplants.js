@@ -7,6 +7,8 @@
 // wind from the walk's own clock (the cat's life object calls update), reduced motion holds one still frame; LOW draws about half of the kit's crowns and the old blob stays on the rest; LITE draws none and the world is as before.
 // Lives in the lazy stage (cenotestageb.js calls drawBigPlants inside its draw).
 import { makeTreeCrown } from './natureplantwoody.js';
+import { makeVine } from './natureplantvine.js';
+import { shadowShape } from './natureplantfar.js';
 import { assemble, tierName } from './natureplantbase.js';
 import { createMesher, rgb, clamp } from './natureplantgeo.js';
 import * as P from './cenoteplan.js';
@@ -15,12 +17,13 @@ import { hash01 } from './hashmath.js';
 import { paint, blob } from './hollowkit.js';
 
 /** The pass's own numbers: the cap is on NEW triangles minus the old leaf blobs they replace (the draw's real cost). */
-export const PLANTS = Object.freeze({ netTriangles: 2500, newDrawCalls: 2, nearTrees: 2 });
+export const PLANTS = Object.freeze({ netTriangles: 5000, newDrawCalls: 2, nearTrees: 2, nearVines: 2 }); // (HQ's big-plants budget: 5,000 net, both rounds together)
 const FIG = [0x3f7a3a, 0x4f8a3e, 0x5a9444, 0x477f3c]; // dark, full, glossy leaves
 const TAMARIND = [0x7a9f56, 0x8cb062, 0x6b9250, 0x84a85c]; // paler and finer
 const MIX = [FIG[1], TAMARIND[0], FIG[2], TAMARIND[1], FIG[0]]; // the further trees: fig and tamarind tones mixed in each crown
 const FIG_OLD = new Set([0x6f8f56, 0x7d9c64]); // the plan's fig greens (cenotepuebloplan.js)
 const TRUNK = 0x7a5a42;
+const BRACT = [0xd8408f, 0xe0609f]; // the vine's papery bracts: a stronger magenta and a lighter pink (the plan's dusty pinks vanish against green leaves)
 /** @typedef {{ x: number, z: number, y: number, s: number, fig: boolean }} TreeSpot */
 /** @typedef {{ object: import('three').Object3D, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} Handle */
 
@@ -53,12 +56,39 @@ export function palmSpots() {
   return out;
 }
 
+/** @type {Set<string>} */ let vineCovered = new Set();
+/** Has this wall's old pink heap been replaced by the kit's hanging vine? (bougainvilleaParts asks.) */
+export const vineCovers = (/** @type {number} */ x, /** @type {number} */ z) => vineCovered.has(key(x, z));
+
 /**
- * A bougainvillea over its low wall, as parts for the stage's own meshes (no new draw): a heap of pink and magenta lumps along the wall top, two spilling down the front face, green leaf lumps under and behind. `b` is the plan's
+ * The bougainvillea, round two: the shared kit's hanging vine (twisting stem, woody arms along the wall top, an uneven mass of leaf lumps and small papery bract clusters, loose ends trailing), one draw for the near walls
+ * (the two by the lane on the top rung's full vine) and one for the far ones (the kit's lighter shape, all of them, as HQ's rule allows for far plants). The vine's own wall plane (local z 0) is the wall's middle, so its arms
+ * lie along the coping, its mass straddles the front face and nothing floats; its height is the wall's own (a smaller size than the kit's 2.6 m, never bigger), its width the wall's. Returns the handles' stats.
+ */
+function drawVines(/** @type {import('three').Scene} */ scene, /** @type {'high' | 'low' | 'lite'} */ t, /** @type {boolean} */ reducedMotion, /** @type {{ crowns: number, palms: number, draws: number, vines: number, vineTris: number }} */ stats) {
+  const walls = Q.bougainvillea();
+  const order = walls.map((b, i) => ({ i, d: Q.pathGap(b.x, b.z) })).sort((a, b) => a.d - b.d || a.i - b.i), near = new Set(order.slice(0, PLANTS.nearVines).map((o) => o.i));
+  /** @param {typeof walls} list @param {'high' | 'low'} shape @param {boolean} all @param {number} sd */
+  const vines = (list, shape, all, sd) => {
+    if (!list.length) return;
+    const avg = list.reduce((n, b) => n + b.s, 0) / list.length; // one height and width for the draw; each wall's own size is its instance scale (0.8 to 1.2 of the average, so never past the kit's 2.6 m)
+    const h = makeVine({ placements: list.map((b) => ({ x: b.x, z: b.z, y: P.hillY(b.z), yaw: 0, scale: b.s / avg, colour: BRACT[(Math.round(b.x * 10) & 1) ^ (b.colour === 0xc46a9a ? 0 : 1)] })), colours: [BRACT[0]], height: avg + 0.14, width: 1.6 * avg, tier: shape === 'high' ? t : t === 'high' ? 'low' : t, keep: all ? 'all' : undefined, seed: sd, reducedMotion });
+    handles.push(h); scene.add(h.object);
+    stats.vines += h.stats.count; stats.vineTris += h.stats.count * h.stats.trianglesEach; stats.draws += h.stats.draws;
+    for (const b of list) if (t === 'high' || keptOnLow(b.x, b.z, sd)) vineCovered.add(key(b.x, b.z));
+  };
+  vines(walls.filter((_, i) => near.has(i)), 'high', false, 53);
+  vines(walls.filter((_, i) => !near.has(i)), 'low', t === 'high', 54);
+}
+
+/**
+ * A bougainvillea over its low wall, as parts for the stage's own meshes (no new draw): ONLY for a wall the kit's vine does not cover (LITE, and on LOW the walls the kit leaves out): a heap of pink and magenta lumps
+ * along the wall top, two spilling down the front face, green leaf lumps under and behind. `b` is the plan's
  * { x, z, s, colour }; `y` the ground under it. Returns [mesh key, painted geometry] pairs. The wall is 1.6 s wide and s high (the stage draws it).
  * @returns {[string, import('three').BufferGeometry][]}
  */
 export function bougainvilleaParts(/** @type {{ x: number, z: number, s: number, colour: number }} */ b, /** @type {number} */ y) {
+  if (vineCovers(b.x, b.z)) return [];
   const s = b.s, top = y + 1.0 * s, tone = [b.colour, 0xd0558f, 0xc46a9a, 0xe07aa8, 0xb85f8e];
   /** @type {[string, import('three').BufferGeometry][]} */ const out = [];
   if (rung === 'lite') return [['bloom', paint(blob(b.x, y + 1.05 * s, b.z, 0.8 * s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1)]]; // LITE: the world as it was
@@ -95,7 +125,7 @@ function makeMidCrown(o) {
     }
   }
   m.blob([0, 3.4, 0], [0.95, 0.7, 0.95], 99, rgb(g[0], 1.25), rgb(g[0], 0.45), bendOf, { detail: 0, jitter: 0.3, lowest: 0.7 });
-  return assemble({ placements: o.placements, colours: o.colours, tier: o.tier, reducedMotion: o.reducedMotion, seed: o.seed, kind: 'cenote-crown', geometry: m.build(), amp: 0.2, push: 0, reach: 0 });
+  return assemble({ placements: o.placements, colours: o.colours, tier: o.tier, reducedMotion: o.reducedMotion, seed: o.seed, kind: 'cenote-crown', geometry: m.build(), amp: 0.2, push: 0, reach: 0, shadow: true, shadowGeometry: shadowShape('broadleaf') }); // shade: the kit's one low stand-in per tree (HIGH only)
 }
 
 /** One huano palm: a ringed, gently leaning trunk (leaf scars), a crown of arching, folded fronds with a few young upright ones, a dark dry skirt under them. Scale 1: 6 m. @param {{ placements: import('./natureplantbase.js').Placement[], tier: string, reducedMotion: boolean, seed: number }} o */
@@ -123,8 +153,8 @@ function makePalms(o) {
 /** Draws the pass into the scene and returns its numbers. `tier` is 'high' | 'low' | 'lite' (quality.js's name); LITE draws nothing and covers nothing. */
 export function drawBigPlants(/** @type {import('three').Scene} */ scene, /** @type {string | undefined} */ tier, reducedMotion = false) {
   const t = tierName(tier);
-  covered = new Set(); handles = []; rung = t;
-  const stats = { crowns: 0, palms: 0, crownTris: 0, palmTris: 0, replaced: 0, draws: 0 };
+  covered = new Set(); vineCovered = new Set(); handles = []; rung = t;
+  const stats = { crowns: 0, palms: 0, crownTris: 0, palmTris: 0, replaced: 0, draws: 0, vines: 0, vineTris: 0 };
   if (t === 'lite') return { ...stats, covered: 0 };
   const spots = treeSpots(), seed = 31;
   const order = spots.map((s, i) => ({ i, d: Q.pathGap(s.x, s.z) + (i < 2 ? -99 : 0) })).sort((a, b) => a.d - b.d || a.i - b.i);
@@ -134,7 +164,7 @@ export function drawBigPlants(/** @type {import('three').Scene} */ scene, /** @t
   /** @param {TreeSpot[]} list @param {boolean} kit @param {number} sd */
   const crowns = (list, kit, sd) => {
     if (!list.length) return;
-    const h = kit ? makeTreeCrown({ kind: 'broadleaf', placements: list.map(place), colours: FIG, trunk: TRUNK, seed: sd, tier: t, reducedMotion })
+    const h = kit ? makeTreeCrown({ kind: 'broadleaf', placements: list.map(place), colours: FIG, trunk: TRUNK, seed: sd, tier: t, reducedMotion, shadow: true })
       : makeMidCrown({ placements: list.map(place), colours: MIX, tier: t, reducedMotion, seed: sd });
     handles.push(h); scene.add(h.object);
     stats.crowns += h.stats.count; stats.crownTris += h.stats.count * h.stats.trianglesEach; stats.draws += h.stats.draws;
@@ -145,6 +175,7 @@ export function drawBigPlants(/** @type {import('three').Scene} */ scene, /** @t
   const palms = makePalms({ placements: palmSpots().map((p) => ({ x: p.x, z: p.z, y: p.y, scale: p.s })), tier: t, reducedMotion, seed: 7 });
   handles.push(palms); scene.add(palms.object);
   stats.palms = palms.stats.count; stats.palmTris = palms.stats.count * palms.stats.trianglesEach; stats.draws += palms.stats.draws;
+  drawVines(scene, t, reducedMotion, stats);
   stats.replaced = covered.size;
   return { ...stats, covered: covered.size };
 }

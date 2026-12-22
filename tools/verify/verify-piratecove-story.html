@@ -1,0 +1,144 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pirate Cove slice 3: the story (Old Marrow's Map), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Pirate Cove slice 3 (the story). The built place and its life, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it start to end:
+     the gull's map bubble, the chart table with its rolled map, the open map, the first cross in the sand, the shell on the old bench, the glowing cross on the deck, the rope bridge with the gull on its rail,
+     the last cross on the lookout stack, the picture board and the wooden cat, the three finds on the bench. Driven by tools/verify/piratecove-story-shot.mjs: window.__shot(name) plays the script forward to the
+     named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadPiratecoveStages } from '/src/world/piratecovestages.js';
+  import { build } from '/src/world/piratecove.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as FB from '/src/placestory/piratecove/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadPiratecoveStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+  const life = area.life({ scene, ground: area.ground });
+
+  const state = { placeStories: {}, walks: { piratecove: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry: null, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('piratecove', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'piratecove', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for piratecove');
+  const { running } = await import('/src/placestory/piratecove/index.js');
+
+  let clock = 0, fixed = null;
+  const place = () => { if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); } };
+  const frame = (dt) => { life.update(dt, clock, cat.position); place(); story.update(dt, (clock += dt), cat.position); };
+  const wait = (secs) => { for (let i = 0; i < secs * 30; i++) frame(1 / 30); };
+  const toward = (p) => { cat.rotation.y = Math.atan2(p.x - cat.position.x, p.z - cat.position.z) + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  // a camera: where it stands and what it looks at (on a narrow screen it stands further back)
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const TB = { x: FB.TABLE.x + 1.4, z: FB.TABLE.z };
+  const X = FB.X_SPOTS;
+  const SHOTS = {
+    'arrival': () => { // she arrives on the beach: the whole cove, the map bubble over the ship's deck
+      catAt({ x: -4, z: 28 }, { x: 0, z: -10 }, 0.5);
+      cam([-9, 4.4, 36], [1, 5, -8], false);
+    },
+    'table': () => { // on the deck by the chart table: the rolled map, its glow and the bubble
+      catAt({ x: 0, z: -1.5 }, FB.TABLE, 0.5);
+      cam([-0.6, 4.2, 3.6], [FB.TABLE.x, 2.9, FB.TABLE.z]);
+    },
+    'map-open': () => { // the map unrolled and standing on the table: a picture of the cove, the crosses lit
+      catAt(TB, FB.TABLE, 0.3); press(); wait(0.8);
+      cam([-1.8, 3.9, -2.1], [FB.TABLE.x, 3.1, FB.TABLE.z]);
+    },
+    'x1-sand': () => { // the first cross glints in the sand by the biggest tide pool, the bubble with one dot over it
+      catAt({ x: -20, z: 16 }, X[0], 0.5);
+      cam([-17.5, 3.1, 19], [X[0].x, 0.9, X[0].z]);
+    },
+    'x1-found': () => { // the first find: she looks at the sand; the shell goes on the old bench
+      catAt({ x: X[0].x + 1, z: X[0].z + 1 }, X[0], 0.3); press(); wait(0.8);
+      cam([-18, 2.4, 17], [X[0].x, 0.5, X[0].z]);
+    },
+    'bench': () => { // the old bench with the shell, and the hat on its post with the carved gull
+      catAt({ x: 6, z: 27 }, { x: 8, z: 30.6 }, 0.4);
+      cam([5.2, 1.7, 26.2], [8.6, 0.7, 30.6]);
+    },
+    'x2-deck': () => { // the second cross on the deck by the glowing hatch: the bubble with two dots
+      catAt({ x: 0, z: -6 }, X[1], 0.5);
+      cam([-3, 5.3, -3.6], [X[1].x, 3.6, X[1].z]);
+    },
+    'x2-found': () => { // the second find: the button goes on the bench; the last cross is far off on the rock
+      catAt({ x: X[1].x - 0.4, z: X[1].z + 0.9 }, X[1], 0.3); press(); wait(0.8);
+      cam([-3.4, 5.6, -8.4], [X[1].x + 0.8, 3.6, X[1].z]);
+    },
+    'lookout-view': () => { // from the deck: the rope bridge and the lookout stack with its glowing cross and bubble
+      fixed = null;
+      cam([8, 6.2, -6], [24, 6.5, -22], false);
+    },
+    'bridge': () => { // on the rope bridge: the gull on the rail makes room
+      const b = FB.RAIL_MID, c = { x: b.x + 0.9, z: b.z - 0.3 };
+      catAt({ x: 21.4, z: -22.6 }, { x: 26, z: -24.6 }, 0.6);
+      cam([20.5, 6.1, -18.6], [23.4, 4.6, -23.6]);
+    },
+    'x3-top': () => { // on the lookout stack: the barrel on its mast and the last glowing cross
+      catAt({ x: 25.4, z: -23.8 }, X[2], 0.5);
+      cam([23.2, 8.3, -19.8], [28, 7.2, -25]);
+    },
+    'x3-found': () => { // the last find: a gold coin, and the picture board of a gull and a paw
+      catAt({ x: X[2].x - 1, z: X[2].z + 1 }, X[2], 0.3); press(); wait(1.5);
+      cam([25.4, 7.3, -21.4], [28.2, 6.3, -24.6], false);
+    },
+    'told': () => { // the wooden cat turns on the lookout mast, the cove below
+      wait(2);
+      cam([24.4, 7.3, -20.4], [27.8, 8.2, -24.6], false);
+    },
+    'bench-told': () => { // the three finds shine on Old Marrow's bench
+      fixed = null;
+      catAt({ x: 6.2, z: 27.4 }, { x: 8, z: 30.6 }, 0.4);
+      cam([5.4, 1.5, 26.6], [8.1, 0.7, 30.6]);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'piratecove', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>

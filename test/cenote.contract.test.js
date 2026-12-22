@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 1 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -422,6 +422,69 @@ describe('Cenote Pueblo: the story (The Bell Has No Rope, slice 3)', () => {
   });
 });
 
+describe('Cenote Pueblo: the ground texture pass (src/world/cenoteground.js)', async () => {
+  const G = await import('../src/world/cenoteground.js');
+  const tier = (quality, reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    build(sc, { water: { quality, reducedMotion } });
+    const meshes = sc.children.filter((o) => o.name?.startsWith('cenoteground:'));
+    const tris = meshes.reduce((s, m) => s + m.geometry.attributes.position.count / 3, 0);
+    return { sc, meshes, tris, placed: meshes.find((m) => m.userData.placed)?.userData.placed ?? [] };
+  };
+  const high = tier('high');
+  it('draws the same ground every time (seeded, no clock)', () => {
+    const again = tier('high');
+    expect(again.placed).toEqual(high.placed);
+    expect(again.tris).toBe(high.tris);
+    expect(Array.from(again.meshes[1].geometry.attributes.position.array.slice(0, 600))).toEqual(Array.from(high.meshes[1].geometry.attributes.position.array.slice(0, 600)));
+  });
+  it('lies inside the bounds and keeps every loose thing off the paths, the colliders, the houses, the water and the paving', () => {
+    expect(high.placed.length).toBeGreaterThan(150);
+    for (const p of high.placed) {
+      expect(inside(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBe(true);
+      expect(hit(p.x, p.z, p.r), `${p.kind} ${p.x},${p.z} on a collider`).toBeUndefined();
+      expect(inPool(p.x, p.z), `${p.kind} ${p.x},${p.z} in the water`).toBe(false);
+      if (p.kind === 'leaf' || p.kind === 'moss') continue; // leaves fall anywhere dry (the plaza's too); moss lies in the damp before the rim
+      expect(P.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z} on a path`).toBeGreaterThan(0);
+      expect(G.groundFree(p.x, p.z, 0, 0, colliders), `${p.kind} ${p.x},${p.z}`).toBe(true);
+    }
+    for (const p of high.placed.filter((q) => q.kind === 'moss')) { const d = Math.hypot(p.x - Q.CENOTE.x, p.z - Q.CENOTE.z); expect(d).toBeGreaterThan(Q.APRON.rMax + 0.2); expect(d + p.r).toBeLessThan(P.RIM.inner); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.4); }
+    for (const p of high.placed.filter((q) => q.kind === 'stone')) expect(p.r).toBeLessThanOrEqual(0.3); // nothing a cat could mistake for a solid
+  });
+  it('keeps its counts and its triangles under the cap, in two draw calls, one textured sheet and one of vertex colour, casting no shadow', () => {
+    const n = (kind) => high.placed.filter((p) => p.kind === kind).length;
+    expect(n('tuft')).toBeLessThanOrEqual(G.GROUND.tuftsMax);
+    expect(n('stone')).toBeLessThanOrEqual(G.GROUND.stonesMax);
+    expect(n('leaf')).toBeLessThanOrEqual(G.GROUND.leavesMax);
+    expect(n('moss')).toBeLessThanOrEqual(G.GROUND.mossMax);
+    expect(high.tris).toBeLessThanOrEqual(G.GROUND.trisMax);
+    expect(high.meshes.map((m) => m.name)).toEqual(['cenoteground:earth', 'cenoteground:bits']);
+    expect(high.meshes.every((m) => !m.castShadow)).toBe(true);
+    // round 2: the lawn takes no shadow, so the earth skin laid in it takes none either (its shadow edges were the pale bars across the lane)
+    expect(high.meshes.map((m) => m.receiveShadow)).toEqual([false, true]);
+  });
+  it('lays the earth as a skin on the lawn: its outermost nodes carry the lawn\'s own colour, its edge wanders, and no plaza slab is dropped beside a solid unless its middle is under it', () => {
+    const e = high.meshes[0].geometry, pos = e.attributes.position, col = e.attributes.color;
+    let minX = 99, maxX = -99;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getZ(i) - 5) < 1.2) { minX = Math.min(minX, pos.getX(i)); maxX = Math.max(maxX, pos.getX(i)); }
+    expect(maxX - minX).toBeGreaterThan(3); expect(maxX - minX).toBeLessThan(8);
+    for (let i = 0; i < col.count; i++) for (const c of [col.getX(i), col.getY(i), col.getZ(i)]) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThan(1.2); }
+    expect(high.meshes[1].geometry.attributes.position.count / 3).toBeGreaterThan(1200);
+  });
+  it('draws about half on LOW, nothing on LITE (and leaves the lawn untinted there), and is the same still frame under reduced motion', () => {
+    const low = tier('low'), lite = tier('lite');
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
+    expect(lite.meshes).toEqual([]);
+    const lawnColours = (t) => Array.from(t.sc.children.find((o) => o.userData.ground).geometry.attributes.color.array.slice(0, 900));
+    expect(lawnColours(lite)).not.toEqual(lawnColours(high));
+    const still = tier('high', true);
+    expect(still.tris).toBe(high.tris);
+    expect(still.placed).toEqual(high.placed);
+    expect(high.meshes.every((m) => !m.userData.update)).toBe(true);
+  });
+});
+
 const W = await import('../src/world/cenotebeauty.js');
 const { TILES } = await import('../src/world/cenotebeautytex.js');
 describe('Cenote Pueblo: beauty pass "rock and bark" (the weathering layer)', () => {
@@ -484,7 +547,6 @@ describe('Cenote Pueblo: beauty pass "big plants" (fig and tamarind crowns, cour
   const natureMeshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('natureplant:'));
   const sceneAt = (/** @type {string} */ quality, reducedMotion = false) => { const s = new THREE.Scene(); build(s, { water: { quality, reducedMotion } }); return s; };
   const tris = (/** @type {THREE.Object3D} */ o) => /** @type {THREE.InstancedMesh} */ (o).count * (/** @type {THREE.InstancedMesh} */ (o).geometry.attributes.position.count / 3);
-  const bougTris = () => Q.bougainvillea().reduce((n, b) => n + BP.bougainvilleaParts(b, 0).reduce((k, [, g]) => k + g.attributes.position.count / 3, 0), 0);
   it('is the same every time (seeded, no clock, no random number)', () => {
     const a = natureMeshes(sceneAt('high')), b = natureMeshes(sceneAt('high'));
     expect(a.map((m) => m.name)).toEqual(b.map((m) => m.name));
@@ -507,6 +569,7 @@ describe('Cenote Pueblo: beauty pass "big plants" (fig and tamarind crowns, cour
       expect(h?.roof).not.toBe('terracotta');
       expect(Math.hypot(p.x - /** @type {any} */ (h).x, p.z - /** @type {any} */ (h).z), 'inside the house collider circle').toBeLessThan(/** @type {any} */ (h).w / 2 - 0.2);
     }
+    BP.drawBigPlants(new THREE.Scene(), 'lite'); // (the old heap is the only one drawn on LITE: its bounds are what this checks)
     for (const b of Q.bougainvillea()) {
       const parts = BP.bougainvilleaParts(b, 0);
       for (const [, g] of parts) { g.computeBoundingBox(); const box = /** @type {THREE.Box3} */ (g.boundingBox); expect(box.min.x).toBeGreaterThan(b.x - 1.6 * b.s); expect(box.max.x).toBeLessThan(b.x + 1.6 * b.s); expect(Math.abs((box.min.z + box.max.z) / 2 - b.z)).toBeLessThan(0.6 * b.s); }
@@ -518,12 +581,27 @@ describe('Cenote Pueblo: beauty pass "big plants" (fig and tamarind crowns, cour
     expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
     expect(scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
     const mine = natureMeshes(scene), meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('cenote:') || c.name.startsWith('natureplant:')).length;
-    expect(mine.length).toBe(3); expect(meshes(scene) - meshes(lite)).toBeLessThanOrEqual(2 + (lite.children.some((c) => c.name === 'cenoteb:leaves') ? 1 : 0) + 2 /* the weathering layer (two draws) is on the top rung only */ - 0);
+    expect(mine.length).toBe(5); // two crown draws (near, far), the palms, two vines (near, far); each crown draw also holds the kit's one shade stand-in (shadow map only)
+    expect(meshes(scene) - meshes(lite)).toBeLessThanOrEqual(5 + (lite.children.some((c) => c.name === 'cenoteb:leaves') ? 1 : 0) + 2 /* the weathering layer (two draws) is on the top rung only */ - 0);
     expect(scene.children.some((c) => c.name === 'cenoteb:leaves'), 'every old leaf blob replaced on the top rung').toBe(false);
-    const added = mine.reduce((n, m) => n + tris(m.children[0]), 0) + bougTris();
+    const added = mine.reduce((n, m) => n + tris(m.children[0]), 0);
     const removed = (BP.treeSpots().length * 4 + Q.bougainvillea().length) * 80; // each old tree: four 80-face blobs; each old heap: one
     expect(added - removed, `net ${added - removed}`).toBeLessThanOrEqual(BP.PLANTS.netTriangles);
     expect(added).toBeGreaterThan(2000); // (a rich pass, not a dot)
+  });
+  it('dresses every wall with the kit\'s hanging vine on the top rung (the old pink heap is gone), shades the crowns, and keeps the old heap only where the kit leaves a wall out', () => {
+    const scene = new THREE.Scene(), st = BP.drawBigPlants(scene, 'high');
+    expect(st.vines).toBe(Q.bougainvillea().length);
+    for (const b of Q.bougainvillea()) { expect(BP.vineCovers(b.x, b.z)).toBe(true); expect(BP.bougainvilleaParts(b, 0)).toEqual([]); }
+    const proxies = scene.children.flatMap((g) => g.children).filter((c) => c.name.endsWith(':shadow'));
+    expect(proxies.length, 'a shade stand-in for each crown draw').toBe(2); expect(proxies.every((p) => p.castShadow)).toBe(true);
+    const low = new THREE.Scene(), ls = BP.drawBigPlants(low, 'low');
+    expect(ls.vines).toBeLessThan(Q.bougainvillea().length); expect(ls.vines).toBeGreaterThan(0);
+    const bare = Q.bougainvillea().filter((b) => !BP.vineCovers(b.x, b.z));
+    expect(bare.length + ls.vines).toBe(Q.bougainvillea().length);
+    for (const b of bare) expect(BP.bougainvilleaParts(b, 0).length, 'the old heap stays on a wall with no vine').toBeGreaterThan(0);
+    BP.drawBigPlants(new THREE.Scene(), 'lite'); for (const b of Q.bougainvillea()) expect(BP.vineCovers(b.x, b.z)).toBe(false);
+    BP.drawBigPlants(new THREE.Scene(), 'high');
   });
   it('LOW draws at most half of the crowns and palms, keeping the old blob on every tree it leaves bare; LITE draws none and is the world as it was', () => {
     const high = natureMeshes(sceneAt('high')), low = natureMeshes(sceneAt('low')), lite = sceneAt('lite');
@@ -547,5 +625,108 @@ describe('Cenote Pueblo: beauty pass "big plants" (fig and tamarind crowns, cour
     l1.dispose(); l2.dispose();
     const a = natureMeshes(still), b = natureMeshes(moving);
     for (let i = 0; i < a.length; i++) expect(Array.from(/** @type {THREE.Mesh} */ (a[i].children[0]).geometry.attributes.position.array)).toEqual(Array.from(/** @type {THREE.Mesh} */ (b[i].children[0]).geometry.attributes.position.array));
+  });
+});
+
+describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the nature kit)', () => {
+  /** @param {{ reducedMotion?: boolean, rung?: number, bare?: boolean }} o */
+  const make = async (o = {}) => {
+    const M = await import('../src/world/cenotewings.js');
+    const scene = new THREE.Scene();
+    const layer = M.createCenoteWings({ scene, reducedMotion: !!o.reducedMotion, tier: { rung: o.rung ?? 0, bare: !!o.bare } });
+    return { M, scene, layer };
+  };
+  const pos = (/** @type {any} */ l) => JSON.stringify([l.birds.birds.map((/** @type {any} */ b) => [b.x, b.z]), l.insects.insects.map((/** @type {any} */ b) => [b.x, b.y, b.z])]);
+  it('is seeded: the same homes and the same flowers every time, inside the place, off the paths, the solids and the points of interest', async () => {
+    const M = await import('../src/world/cenotewings.js');
+    expect(M.grackleHomes()).toEqual(M.grackleHomes());
+    expect(M.flowerSites()).toEqual(M.flowerSites());
+    expect(M.grackleHomes().length).toBe(2);
+    expect(M.flowerSites().length).toBeGreaterThan(0);
+    for (const h of M.grackleHomes()) {
+      expect(inside(h.x, h.z)).toBe(true);
+      expect(Q.pathGap(h.x, h.z)).toBeGreaterThan(0.5);
+      expect(hit(h.x, h.z, 0.5)).toBeUndefined();
+      for (const p of P.CENOTE_POIS) expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeGreaterThan(2);
+    }
+    for (const [x, , z] of M.flowerSites()) expect(inside(x, z)).toBe(true);
+  });
+  it('draws at most 2,500 triangles in two draw calls; LOW at most half; LITE none; no light, no collider', async () => {
+    const hi = await make(), lo = await make({ rung: 3 }), lite = await make({ bare: true });
+    const tris = (/** @type {any} */ l) => l.birds.info.triangles + l.insects.info.triangles, calls = (/** @type {any} */ l) => l.birds.info.drawCalls + l.insects.info.drawCalls;
+    expect(tris(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1500);
+    expect(calls(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.drawCalls);
+    expect(tris(lo.layer)).toBeLessThanOrEqual(tris(hi.layer) / 2);
+    expect(tris(lite.layer)).toBe(0); expect(calls(lite.layer)).toBe(0);
+    expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('holds one still frame under reduced motion (nothing moves) and moves otherwise', async () => {
+    const a = await make({ reducedMotion: true }), before = pos(a.layer);
+    for (let i = 0; i < 200; i++) a.layer.update(0.1, i * 0.1, { x: 0, z: 0 });
+    expect(pos(a.layer)).toBe(before);
+    const m = await make(), s0 = pos(m.layer);
+    for (let i = 0; i < 300; i++) m.layer.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(pos(m.layer)).not.toBe(s0);
+  });
+  it('is part of the life (one update, one dispose) and reads no random number and no clock', async () => {
+    expect(readSource('src/world/cenotewings.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withWings\(createCenoteLife\)/);
+  });
+});
+
+const LT = await import('../src/world/cenotelight.js');
+describe('Cenote Pueblo beauty pass: light and colour (cenotelight.js)', () => {
+  const pts = (/** @type {THREE.BufferGeometry | null} */ g) => Array.from(/** @type {ArrayLike<number>} */ (g ? g.attributes.position.array : []));
+  const high = LT.buildLight('high'), low = LT.buildLight('low'), lite = LT.buildLight('lite');
+  const wallColours = (/** @type {string} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); return Array.from(/** @type {THREE.Mesh} */ (s.getObjectByName('cenoteb:walls')).geometry.attributes.color.array); };
+  it('is the same every time (seeded, no clock, no random number)', () => {
+    expect(pts(LT.buildLight('high').geometry)).toEqual(pts(high.geometry));
+    expect(LT.lightPlan()).toEqual(LT.lightPlan());
+    expect(readSource('src/world/cenotelight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('keeps every pool inside the place, on the ground, off the water, and its middle off the lane, the colliders and the points of interest (sun patches lie on the lane on purpose)', () => {
+    for (const p of high.pools) {
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(45); expect(p.z).toBeGreaterThanOrEqual(-50); expect(p.z).toBeLessThanOrEqual(50);
+      if (p.kind === 'sun') { expect(Q.pathGap(p.x, p.z), `sun ${p.x},${p.z}`).toBeLessThanOrEqual(0); expect(hit(p.x, p.z, 0), `sun ${p.x},${p.z}`).toBeUndefined(); }
+      else if (p.kind !== 'prop') { expect(hit(p.x, p.z, 0), `${p.kind} ${p.x},${p.z}`).toBeUndefined(); expect(Q.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThan(0); }
+      for (const poi of P.CENOTE_POIS) expect(Math.hypot(p.x - poi.x, p.z - poi.z), `poi ${poi.x},${poi.z}`).toBeGreaterThan(0.9);
+    }
+    const a = pts(high.geometry);
+    for (let i = 0; i < a.length; i += 3) {
+      expect(a[i + 1] - P.hillY(a[i + 2])).toBeGreaterThan(0.05); expect(a[i + 1] - P.hillY(a[i + 2])).toBeLessThan(0.12);
+      expect(Math.hypot(a[i] - Q.CENOTE.x, a[i + 2] - Q.CENOTE.z)).toBeGreaterThan(Q.APRON.rMax);
+    }
+  });
+  it('counts: at most 500 triangles in one draw call, round 12-sided pools; LOW at most half; LITE none, and no collider or light is added', () => {
+    expect(high.tris).toBeLessThanOrEqual(LT.LIGHT.maxTriangles); expect(high.tris).toBeGreaterThan(300);
+    expect(high.tris % LT.LIGHT.sides).toBe(0); expect(LT.LIGHT.sides).toBeGreaterThanOrEqual(12);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2); expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0); expect(lite.geometry).toBeNull();
+    const s = new THREE.Scene(), area = build(s);
+    expect(area.colliders).toEqual(P.cenoteColliders());
+    expect(s.children.filter((c) => c.name === 'cenote:light').length).toBe(1);
+    expect(s.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    const m = /** @type {THREE.Mesh} */ (s.getObjectByName('cenote:light'));
+    expect(m.castShadow).toBe(false); expect(m.userData.noMerge).toBe(true); expect(/** @type {any} */ (m).update).toBeUndefined(); expect(LT.LIGHT.drawCalls).toBe(1);
+    const lowScene = new THREE.Scene(); build(lowScene, { water: { quality: 'low' } });
+    expect(/** @type {THREE.Mesh} */ (lowScene.getObjectByName('cenote:light')).geometry.attributes.position.count / 3).toBeLessThanOrEqual(high.tris / 2);
+    const liteScene = new THREE.Scene(); build(liteScene, { water: { quality: 'lite' } });
+    expect(liteScene.getObjectByName('cenote:light')).toBeUndefined();
+  });
+  it('re-lights the village\'s colours (warm and cool sides, a deeper foot) on high and LOW, and leaves them alone on LITE', () => {
+    const h = wallColours('high'), l = wallColours('lite'), lo = wallColours('low');
+    expect(h.length).toBe(l.length);
+    expect(h).not.toEqual(l); expect(lo).toEqual(h);
+    let darker = 0, warm = 0, cool = 0;
+    for (let i = 0; i < h.length; i += 3) { if (h[i] < l[i] * 0.9) darker++; if (h[i] > h[i + 2]) warm++; if (h[i + 2] > h[i]) cool++; }
+    expect(darker).toBeGreaterThan(100); expect(warm).toBeGreaterThan(50); expect(cool).toBeGreaterThan(50);
+    for (const v of h) expect(v).toBeLessThanOrEqual(1);
+  });
+  it('holds one still frame: reduced motion draws exactly the same pools and colours', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    build(a, { water: { quality: 'high', reducedMotion: false } }); build(b, { water: { quality: 'high', reducedMotion: true } });
+    const get = (/** @type {THREE.Scene} */ s) => Array.from(/** @type {THREE.Mesh} */ (s.getObjectByName('cenote:light')).geometry.attributes.position.array).join();
+    expect(get(a)).toBe(get(b));
   });
 });

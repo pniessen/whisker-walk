@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bamboo Mist: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bamboo Mist slice 1 (the layout). The built place drawn with the game's renderer settings, a clear-day sun and fill, sky, fog, cat and follow camera (src/player.js, headless).
+     Driven by tools/verify/bamboo-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera (the whole stack). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBambooStages } from '/src/world/bamboostages.js';
+  import { build } from '/src/world/bamboo.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBambooStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = area.life({ reducedMotion: true }); // the still frame, so before and after match; ?before hides the falling leaves
+  const before = new URLSearchParams(location.search).has('before'); // ?before hides the birds and insects (src/world/bamboobirds.js), so one page makes both pictures
+  scene.traverse((o) => { if (o.name.startsWith('bamboo-birds:')) o.visible = !before; });
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'bridge-east': [-16.5, 4.2, E + 4],
+    'bridge-west': [-27, 8, E + 22],
+    'pond-east': [24, 11, W - 10],
+    'pond-south': [20, 22, N + 30],
+    'chime-b': [11, 3, E - 20],
+    'egret-close': { eye: [-9.5, 0.9, 6.2], look: [-7.5, 0.6, 3.4], fogged: true },
+    'grebe-close': { eye: [19, 1.0, 20], look: [13.5, 0.3, 15.5], fogged: true },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) || s.fogged ? fog : null;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    { const c = Array.isArray(s) ? { x: s[0], z: s[1] } : undefined; for (let i = 0; i < 3; i++) life.update(0.1, 0, c); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
