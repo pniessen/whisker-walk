@@ -6,10 +6,8 @@
 // =============================================================================
 
 import * as THREE from 'three';
-import { makePaintedGround } from './naturegroundmat.js';
-import { makeGroundDressing } from './naturegrounddress.js';
+import { makePaintedGround, makeGroundDressing, tierName } from './natureground.js'; // the kit's one door, as every other world: importing its parts directly split the shared chunk and left natureground-*.js a 40-byte stub
 import { makeFlowers } from './natureplantflora.js';
-import { tierName } from './naturegroundpaint.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './starobservatoryplan.js';
 import { softDot, points } from './starobservatorynight.js';
