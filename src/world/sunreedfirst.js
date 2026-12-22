@@ -61,7 +61,7 @@ export function drawBeanRows(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) 
       /** @type {V3[][]} */ const prof = [];
       xs.forEach((x, i) => {
         const end = i === 0 || i === xs.length - 1 ? 0.6 : 1;
-        const h = (0.3 + 0.2 * hash01(x * 7, z, 41)) * end, w = (0.2 + 0.09 * hash01(x * 5, z, 42)) * end, sw = (hash01(x * 3, z, 43) - 0.5) * 0.12;
+        const h = (0.2 + 0.085 * hash01(x * 7, z, 41)) * end, w = (0.2 + 0.09 * hash01(x * 5, z, 42)) * end, sw = (hash01(x * 3, z, 43) - 0.5) * 0.12;
         prof.push([[x, 0.03, z - w], [x, h * 0.72, z - w * 0.66 + sw], [x, h, z + w * 0.1 + sw], [x, h * 0.66, z + w * 0.7 + sw * 0.5], [x, 0.03, z + w]]);
       });
       const tone = (/** @type {number} */ i, /** @type {number} */ j) => {
@@ -95,7 +95,7 @@ export function reedClumps() {
   for (let z = P.REED_BANK.minZ + 0.5; z < P.REED_BANK.maxZ; z += 0.7) {
     if (clear(z)) continue;
     for (let k = 0; k < 2; k++) {
-      out.push({ x: 21.55 + hash01(z, k, 91) * 0.8, z: z + (hash01(z, k, 92) - 0.5) * 0.6, h: 1.1 + hash01(z, k, 93) * 0.9, yaw: hash01(z, k, 94) * Math.PI * 2, lean: 0.15 + 0.35 * hash01(z, k, 96), k, plume: k === 0 && hash01(z, 9, 97) < 0.4 });
+      out.push({ x: 21.55 + hash01(z, k, 91) * 0.8, z: z + (hash01(z, k, 92) - 0.5) * 0.6, h: 1.1 + hash01(z, k, 93) * 0.9, yaw: (hash01(z, k, 94) - 0.5) * Math.PI * 0.9, /* leans toward the river, never over the path */ lean: 0.15 + 0.35 * hash01(z, k, 96), k, plume: k === 0 && hash01(z, 9, 97) < 0.4 });
     }
   }
   return out;
@@ -133,7 +133,7 @@ export function drawReedBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) 
   const s = soup();
   for (const r of reedClumps()) {
     const dry = hash01(r.x, r.z, 98) < 0.25;
-    const t = blade(s, [r.x, 0, r.z], r.h, r.yaw, r.lean, 0.06, REED_BASE, dry ? REED_DRY : REED_TIP);
+    const t = blade(s, [r.x, 0, r.z], r.h, r.yaw, r.lean, 0.085, REED_BASE, dry ? REED_DRY : REED_TIP);
     if (r.plume) plume(s, [t[0], t[1] - 0.02, t[2]], r.yaw, r.z);
   }
   kit.put('solid', M.paint, s.geometry());

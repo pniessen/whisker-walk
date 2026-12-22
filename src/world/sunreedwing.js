@@ -36,7 +36,7 @@ export function beanSites(seed = 1) {
   for (const f of P.BEAN_FIELDS) {
     for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) {
       const half = (f.maxX - f.minX - 1) / 2 - 0.4, cx = (f.minX + f.maxX) / 2;
-      out.push([cx + (hash01(z, seed, 61) * 2 - 1) * half, 0.5, z]);
+      out.push([cx + (hash01(z, seed, 61) * 2 - 1) * half, 0.34, z]);
     }
   }
   return out;
