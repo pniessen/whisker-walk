@@ -110,7 +110,8 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
     // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
     // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
-    expect(meshes).toBe(63);
+    // GRG-4 look pass: +3 meshes, all noCast (gorge:mouthDripShapes, gorge:mouthDropBeads, gorge:mouthDripRings)
+    expect(meshes).toBe(66);
     expect(casters).toBe(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
@@ -763,9 +764,21 @@ describe('cave-mouth drips (beauty GRG-4)', () => {
     moving.dispose();
   });
 
+  it('has real shapes: stalactites and puddles, a teardrop and a ring per bead, none casting, no light', () => {
+    for (const n of ['gorge:mouthDripShapes', 'gorge:mouthDropBeads', 'gorge:mouthDripRings']) {
+      const m = scene.getObjectByName(n);
+      expect(m.isMesh).toBe(true);
+      expect(m.userData.noCast).toBe(true);
+      expect(m.castShadow).toBe(false);
+    }
+    expect(scene.getObjectByName('gorge:mouthDropBeads').count).toBe(slots.length);
+    expect(scene.getObjectByName('gorge:mouthDripShapes').geometry.getAttribute('position').count).toBeGreaterThan(slots.length * 20);
+  });
+
   it('is hidden at night', () => {
     const night = walk({ night: true }); night.update(0.016, 1, cat);
     expect(drips.visible).toBe(false);
+    expect(scene.getObjectByName('gorge:mouthDropBeads').visible).toBe(false);
     night.dispose();
   });
 });

@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorge cave-mouth drips: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Gorge GRG-4: each cave mouth seen from the cat's eye height and close up. ?drips=0 hides the drips (the 'before' pictures).
+     Driven by tools/verify/gorge-drips-shot.mjs: window.__shot(name), window.__spots, window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { createWind } from '/src/render/wind.js';
+  import { build, GORGE_MOUTH_ARCHES } from '/src/world/gorge.js';
+
+  const Q = new URLSearchParams(location.search);
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer); scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun(); scene.add(sun);
+  const wind = createWind({ reducedMotion: false });
+  const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
+  const fill = createFill(area.groundBounce); scene.add(fill);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+  const withDrips = Q.get('drips') !== '0';
+  const life = area.life({ scene, sun, fill, ground: area.ground, reducedMotion: false });
+  for (let i = 0; i < 40; i++) life.update(0.1, 10 + i * 0.1, new THREE.Vector3(0, 0, 0));
+  if (!withDrips) { const p = scene.getObjectByName('gorge:mouthDrips'); if (p) p.visible = false; }
+  const dripGroup = scene.getObjectByName('gorge:mouthDrips');
+  if (!withDrips) scene.traverse((o) => { if (o.name && o.name.startsWith('gorge:mouthDrip')) o.visible = false; });
+
+  // [arch id, distance out from the mouth, camera height above the mouth floor]: 'eye' ~ a cat's eye, 'close' near the lip
+  const SPOTS = {};
+  for (const a of GORGE_MOUTH_ARCHES) {
+    SPOTS[`${a.id}-eye`] = [a, 5.0, 0.6, 0.0];
+    SPOTS[`${a.id}-close`] = [a, 2.4, 0.5, 1.0];
+  }
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [a, d, h, up] = SPOTS[name];
+    // pick the moment with the most beads in the air (one per mouth shows at an arbitrary time)
+    const beads = scene.getObjectByName('gorge:mouthDropBeads'), m = new THREE.Matrix4(), v = new THREE.Vector3();
+    const inAir = () => { let n = 0; if (beads) for (let i = 0; i < beads.count; i++) { beads.getMatrixAt(i, m); if (v.setFromMatrixPosition(m) && m.elements[0] > 0.001 && Math.hypot(v.x - a.x, v.z - a.z) < 4) n++; } return n; };
+    if (withDrips && beads) { let best = -1, bt = 10; for (let t = 10; t < 20; t += 0.1) { life.update(0.1, t, new THREE.Vector3()); const n = inAir(); if (n > best) { best = n; bt = t; } } life.update(0.1, bt, new THREE.Vector3()); window.__air = { best, bt, now: inAir() }; }
+    const x = a.x + a.nx * d, z = a.z + a.nz * d;
+    camera.position.set(x, a.y + h, z);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(a.x, a.y + (a.headroom ?? 1.8) * (up ? 0.85 : 0.6), a.z);
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    shadows.update(); renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drips: withDrips, air: window.__air });
+  window.__ready = true;
+</script>

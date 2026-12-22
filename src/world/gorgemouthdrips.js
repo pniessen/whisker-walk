@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hash01 } from './builder.js';
 import { withLocalUuids } from './localuuids.js';
+import { SHAPES, shapesGeometry, dropGeometry } from './gorgemouthshapes.js';
 
 // Beauty GRG-4: water dripping from the lip of each cave mouth. One pooled Points: every mouth
 // has two or three slots; a slot lets a bead fall from the arch's lip every few seconds, and where
@@ -21,7 +22,7 @@ export function dripCap(q) {
 }
 
 /** @typedef {{ x: number, z: number, y: number, nx: number, nz: number, half: number, headroom?: number }} DripArch */
-/** @typedef {{ x: number, z: number, y0: number, y1: number, period: number, phase: number }} DripSlot */
+/** @typedef {{ x: number, z: number, y0: number, y1: number, nx: number, nz: number, period: number, phase: number }} DripSlot */
 
 // The slots in a fixed order (first slot of every mouth, then the second, then the third), capped.
 export function dripSlots(/** @type {readonly DripArch[]} */ arches, /** @type {(x: number, z: number) => number} */ groundY, /** @type {number} */ cap = DRIPS.max) {
@@ -33,7 +34,7 @@ export function dripSlots(/** @type {readonly DripArch[]} */ arches, /** @type {
       const u = (hash01(k, slot, SALT) * 2 - 1) * DRIPS.spread * a.half;
       const x = a.x - a.nz * u + a.nx * DRIPS.inset, z = a.z + a.nx * u + a.nz * DRIPS.inset;
       const g = groundY(x, z);
-      out.push({ x, z, y0: Math.abs(g - a.y) < 0.1 ? g : a.y, y1: a.y + (a.headroom ?? 1.8) * DRIPS.lip, period: 3.2 + 2.4 * hash01(k, 20 + slot, SALT), phase: hash01(k, 30 + slot, SALT) * 6 });
+      out.push({ x, z, nx: a.nx, nz: a.nz, y0: Math.abs(g - a.y) < 0.1 ? g : a.y, y1: a.y + (a.headroom ?? 1.8) * DRIPS.lip, period: 3.2 + 2.4 * hash01(k, 20 + slot, SALT), phase: hash01(k, 30 + slot, SALT) * 6 });
     }
   }
   return out.slice(0, Math.min(cap, DRIPS.max));
@@ -72,17 +73,36 @@ export function addMouthDrips(/** @type {THREE.Object3D} */ scene, /** @type {re
     const points = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot(), alphaTest: 0.02, size: DRIPS.size, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
     points.name = 'gorge:mouthDrips'; points.frustumCulled = false; points.renderOrder = 3;
     Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
+    // The real shapes: stalactites, wet streaks and puddles (one static mesh), a teardrop per slot and a ring per slot.
+    const noShadow = { noCast: true, noContactShadow: true, noMerge: true };
+    const still = new THREE.Mesh(shapesGeometry(slots, (i) => hash01(i, 5, SALT)), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    still.name = 'gorge:mouthDripShapes'; still.castShadow = false; still.receiveShadow = false; still.frustumCulled = false; Object.assign(still.userData, noShadow);
+    const drops = new THREE.InstancedMesh(dropGeometry(), new THREE.MeshStandardMaterial({ color: 0xcfeaff, emissive: 0x3d6f99, emissiveIntensity: 0.6, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.92 }), slots.length);
+    drops.name = 'gorge:mouthDropBeads'; drops.castShadow = false; drops.frustumCulled = false; Object.assign(drops.userData, noShadow);
+    const ringGeo = new THREE.RingGeometry(0.72, 1, 20); ringGeo.rotateX(-Math.PI / 2);
+    const rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: true }), slots.length);
+    rings.name = 'gorge:mouthDripRings'; rings.castShadow = false; rings.frustumCulled = false; rings.renderOrder = 3; Object.assign(rings.userData, noShadow);
+    const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c3 = new THREE.Color();
     const set = (/** @type {number} */ day, /** @type {number} */ t, /** @type {boolean} */ reduced) => {
-      points.visible = day > 0;
+      points.visible = drops.visible = rings.visible = day > 0;
       slots.forEach((s, i) => {
-        const f = dripFrame(s, t, reduced), k = f.k * Math.min(1, day + 0.3);
+        const f = dripFrame(s, t, reduced), k = f.k * Math.min(1, day + 0.3), falling = f.k === 1;
         pos[i * 3] = s.x; pos[i * 3 + 1] = f.y; pos[i * 3 + 2] = s.z;
-        col[i * 3] = TINT[0] * k; col[i * 3 + 1] = TINT[1] * k; col[i * 3 + 2] = TINT[2] * k;
+        col[i * 3] = TINT[0] * k * 0.5; col[i * 3 + 1] = TINT[1] * k * 0.5; col[i * 3 + 2] = TINT[2] * k * 0.5;
+        // the teardrop, stretched the longer it has fallen; hidden once it lands
+        const stretch = falling ? 1 + 1.4 * (1 - (f.y - s.y0) / Math.max(0.01, s.y1 - s.y0)) : 0, r = SHAPES.dropR * (falling ? 1 : 0);
+        m4.compose(v.set(s.x, f.y, s.z), q0, sc.set(r, r * 0.9 * stretch, r)); drops.setMatrixAt(i, m4);
+        // the ring: grows and fades on the puddle after the landing
+        const p = falling ? 1 : 1 - f.k / 0.6, rr = falling || f.k <= 0 ? 0 : SHAPES.ringR * (0.25 + 0.75 * p);
+        m4.compose(v.set(s.x, s.y0 + 0.02, s.z), q0, sc.set(rr, 1, rr)); rings.setMatrixAt(i, m4);
+        rings.setColorAt(i, c3.setRGB(0.7 * k, 0.88 * k, 1 * k));
       });
       geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      drops.instanceMatrix.needsUpdate = rings.instanceMatrix.needsUpdate = true;
+      if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
     };
     set(1, 0, true);
-    scene.add(points);
-    return { points, slots, set };
+    scene.add(still, drops, rings, points);
+    return { points, slots, set, still, drops, rings };
   });
 }
