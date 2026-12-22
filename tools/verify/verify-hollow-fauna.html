@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Harvest Hollow: birds and insects, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Harvest Hollow beauty pass (birds and insects): like verify-hollow.html, with views of the robin, the crow, the admiral and the bee; ?fauna=0 hides the kit's two groups (the "before" pictures).
+     Driven by tools/verify/hollow-fauna-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHollowStages } from '/src/world/hollowstages.js';
+  import { build } from '/src/world/hollow.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHollowStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const q = new URLSearchParams(location.search);
+  if (q.get('fauna') === '0') for (const o of life.fauna.objects) o.visible = false;
+
+  const W = 90, E = -90;
+  // [x, z, view yaw deg, close-up target: null | 'robin' | 'crow' | 'insect0' | 'insect1']
+  const SPOTS = {
+    'orchard-path': [-3.5, 0.4, W + 4, null, 'robin', 0],
+    'orchard-deep': [-7, 0.6, W - 3, null, 'robin', 10],
+    'patch-crow': [8, -0.4, E + 4, null, 'crow', -6],
+    'robin-close': [-9.5, 0.6, W, 'robin'],
+    'crow-close': [10.5, -0.8, E, 'crow'],
+    'admiral-close': [-9.5, 0.6, W, 'insect0'],
+    'bee-close': [-9.5, 0.6, W, 'insect1'],
+  };
+  window.__spots = Object.keys(SPOTS);
+  const tmp = new THREE.Vector3();
+  window.__shot = (name) => {
+    let [x, z, deg, target, aim, turnDeg] = SPOTS[name];
+    if (aim) { // an ordinary path view turned toward where that bird is, so it is in the picture (the cat does not move)
+      cat.position.set(x, 0, z);
+      for (let k = 0; k < 80; k++) life.update(0.1, 0, cat.position, camera);
+      const bd = life.fauna.birds.birds[aim === 'robin' ? 0 : 1];
+      deg = (Math.atan2(-(bd.x - x), -(bd.z - z)) * 180) / Math.PI + turnDeg;
+    }
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    for (let k = 0; k < 80; k++) life.update(0.1, 0, cat.position, camera);
+    life.update(0, 0, cat.position, camera);
+    if (target) {
+      const list = target.startsWith('insect') ? life.fauna.insects.insects : life.fauna.birds.birds;
+      const b = list[target.startsWith('insect') ? Number(target.slice(6)) : target === 'robin' ? 0 : 1];
+      const away = Math.atan2(b.x - x, b.z - z), d = target.startsWith('insect') ? 1.3 : 1.8;
+      camera.position.set(b.x - Math.sin(away + (target === "insect1" ? -0.7 : 0.5)) * d, b.y + 0.5, b.z - Math.cos(away + (target === "insect1" ? -0.7 : 0.5)) * d);
+      camera.lookAt(tmp.set(b.x, b.y + 0.12, b.z));
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, birds: life.fauna.birds.birds.map((b) => [b.x, b.y, b.z].map((v) => +v.toFixed(1))), insects: life.fauna.insects.insects.map((b) => [b.x, b.y, b.z].map((v) => +v.toFixed(1))) });
+  window.__ready = true;
+</script>

@@ -1,0 +1,204 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Temple Garden slice 3: the story (Moss Sees the Koi), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}#say{position:fixed;left:50%;bottom:4%;transform:translateX(-50%);max-width:80%;text-align:center;font:700 20px/1.3 system-ui,sans-serif;color:#fff;background:rgba(20,26,38,0.66);border-radius:12px;padding:8px 14px;text-shadow:0 1px 1px rgba(0,0,0,0.6)}#say:empty{display:none}@media(max-width:600px){#say{font-size:16px;max-width:92%}}</style>
+<div id="say"></div>
+<!-- Temple Garden slice 3 (the story). The built place with its life (Moss, the heron, the koi), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it start to end:
+     Moss and her picture bubble, the walk to the bank with Moss at her heels, the sit (what to press), the koi gathered and the heron back on its rock, the fallen leaf, Moss riding it among the koi,
+     the veranda with its cushion and the lanterns' late glow, and Moss asleep. The line at the bottom is the story's own prompt or its last spoken line (the real HUD is not drawn here).
+     Driven by tools/verify/templegarden-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTemplegardenStages } from '/src/world/templegardenstages.js';
+  import { build } from '/src/world/templegarden.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SR from '/src/placestory/templegarden/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTemplegardenStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+  const sayEl = document.getElementById('say');
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { templegarden: 0 } };
+  let lastLine = '', lineAge = 99;
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { lastLine = text; lineAge = 0; opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('templegarden', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'templegarden', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for templegarden');
+  const { running } = await import('/src/placestory/templegarden/index.js');
+
+  let clock = 0, heading = 0, fixed = null, prompt = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position);
+    story.update(dt, (clock += dt), cat.position);
+    story.afterCamera?.(dt);
+    const s = { cat: { position: cat.position }, prompt: null };
+    story.offer(s, (t) => { prompt = t; });
+    if (!s.prompt) prompt = null;
+    lineAge += dt;
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const stroll = (p, speed = 1.6) => { // a walk to a place, the camera behind her
+    fixed = null;
+    const n = Math.max(1, Math.ceil(Math.hypot(p.x - cat.position.x, p.z - cat.position.z) / (speed / 30)));
+    const x0 = cat.position.x, z0 = cat.position.z;
+    toward(p);
+    for (let i = 1; i <= n; i++) { put({ x: x0 + (p.x - x0) * i / n, z: z0 + (p.z - z0) * i / n }); frame(1 / 30); }
+  };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const mossP = () => { const m = running.now.moss; return m.mode === 'idle' ? life.state().moss : m; };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const SHOTS = {
+    'moss-calls': () => { // Moss in the moss garden: the blue picture over her head, her look at the far pond
+      fixed = null;
+      const m = mossP();
+      catAt({ x: m.x - 4.2, z: m.z + 4.4 }, m, 0.6);
+      cam([m.x - 3.4, gy(m.x, m.z) + 2.2, m.z + 4.2], [m.x + 0.2, gy(m.x, m.z) + 0.8, m.z - 0.4]);
+    },
+    'follows': () => { // she nods and falls in behind: part way along the pond's east path, Moss at her heels
+      const m = mossP();
+      stroll({ x: m.x - 1.6, z: m.z + 0.8 });
+      wait(1.5);
+      stroll({ x: 20, z: 9.5 });
+      stroll({ x: 14.6, z: 9.1 });
+      fixed = null; wait(0.6);
+    },
+    'bank': () => { // at the south bank, Moss beside her: the water picture and what to press
+      stroll({ x: 5, z: 8.8 });
+      stroll(SR.BANK);
+      wait(3, () => running.now.state.arrived);
+      const m = mossP();
+      cam([SR.BANK.x + 5.0, gy(SR.BANK.x, SR.BANK.z) + 2.3, SR.BANK.z - 0.6], [SR.BANK.x - 1.4, gy(SR.BANK.x, SR.BANK.z) + 0.8, SR.BANK.z + 0.4]);
+      wait(0.5);
+    },
+    'sitting': () => { // she presses, and sits very still
+      press(); wait(2.5);
+      cam([SR.BANK.x + 3.2, gy(SR.BANK.x, SR.BANK.z) + 1.5, SR.BANK.z + 2.4], [SR.FLOAT.x, 0.3, SR.FLOAT.z - 0.5]);
+    },
+    'koi-come': () => { // the koi have come, the heron is back on its rock
+      wait(18, () => running.now.state.koi);
+      wait(4);
+      cam([SR.BANK.x + 5.5, 2.6, SR.BANK.z + 3.6], [SR.FLOAT.x - 3, 0.3, SR.FLOAT.z - 3.5]);
+    },
+    'heron': () => { // the heron on its rock, turned away
+      cam([-4.5, 2.2, 1.0], [-10, 0.8, -3.2]);
+      wait(0.5);
+    },
+    'leaf': () => { // the fallen leaf by the grove path, glowing, with its picture
+      fixed = null;
+      catAt({ x: SR.LEAF.x + 3.6, z: SR.LEAF.z - 3.2 }, SR.LEAF, 0.6);
+      cam([SR.LEAF.x + 3.0, gy(SR.LEAF.x, SR.LEAF.z) + 1.9, SR.LEAF.z - 3.4], [SR.LEAF.x - 0.3, gy(SR.LEAF.x, SR.LEAF.z) + 0.3, SR.LEAF.z + 0.2]);
+    },
+    'carry': () => { // the leaf in her mouth, back to the water
+      fixed = null;
+      const it = things.get('story-templegarden-leaf');
+      put(it.mesh.position); mouth.held = { id: it.id }; toward(SR.BANK); wait(0.6);
+      stroll({ x: -9, z: 9.4 }); stroll({ x: SR.BANK.x - 1, z: SR.BANK.z + 0.2 });
+      fixed = null; wait(1.0);
+    },
+    'float-prompt': () => { // at the bank with the leaf: what to press
+      cam([SR.BANK.x + 3.2, gy(SR.BANK.x, SR.BANK.z) + 1.9, SR.BANK.z + 3.0], [SR.BANK.x - 1.4, gy(SR.BANK.x, SR.BANK.z) + 0.8, SR.BANK.z - 1.4]);
+      wait(0.3);
+    },
+    'floats': () => { // the leaf floats and Moss goes in
+      press(); mouth.held = null; wait(2.0);
+      cam([SR.BANK.x + 2.2, 1.7, SR.BANK.z + 1.6], [SR.FLOAT.x, 0.1, SR.FLOAT.z]);
+    },
+    'swim': () => { // Moss rides the leaf among the koi
+      wait(5);
+      cam([SR.BANK.x + 3.0, 2.0, SR.BANK.z + 1.0], [SR.SWIM.x, 0.1, SR.SWIM.z]);
+      wait(0.4);
+    },
+    'out': () => { // she climbs out again
+      wait(SR.SWIM_S + 6, () => running.now.state.swum);
+      fixed = null; wait(0.6);
+    },
+    'veranda': () => { // at the veranda: the cushion, the glowing lanterns, what to press
+      stroll({ x: 14.6, z: 9.1 }); stroll({ x: 14.6, z: -7.1 }); stroll({ x: 15.2, z: -9.0 });
+      wait(2, () => !!prompt);
+      cam([SR.CUSHION.x + 3.6, 1.9, SR.CUSHION.z + 5.0], [SR.CUSHION.x - 0.6, 0.7, SR.CUSHION.z - 0.4]);
+      wait(1);
+    },
+    'lanterns': () => { // the lanterns' late glow along the path
+      cam([4, 2.4, -2.6], [9.5, 0.8, -9.5]);
+      wait(0.3);
+    },
+    'asleep': () => { // Moss asleep on the cushion
+      fixed = null; press(); wait(8, () => running.now.state.sleeping); wait(2);
+      cam([SR.CUSHION.x + 2.6, 1.5, SR.CUSHION.z + 3.2], [SR.CUSHION.x, 0.55, SR.CUSHION.z]);
+    },
+    'told': () => { // the whole veranda in the late light
+      cam([9.2, 2.2, -6.6], [SR.CUSHION.x + 1.5, 0.7, SR.CUSHION.z]);
+      wait(0.3);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    SHOTS[name]();
+    for (const w of area.waterFx) w.update?.(2);
+    sayEl.textContent = prompt ?? (lineAge < 6 ? lastLine : '');
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, moss: running.now.moss, state: running.now.state, prompt, line: lastLine.slice(0, 60) });
+  window.__ready = true;
+</script>

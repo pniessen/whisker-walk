@@ -7,7 +7,9 @@ import * as P from './bambooplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createBambooLife } from './bamboomistlife.js';
-import * as RB from './bamboorockbark.js'; import * as LW from './bamboolandmark.js'; // the beauty passes: rock-and-bark (texture of the culms, boards, hut and stones), landmark-and-walls (board seams, the hut's build, the bridge logs)
+import * as RB from './bamboorockbark.js'; // the rock-and-bark beauty pass (texture of the culms, boards, hut and stones)
+import * as BP from './bamboobigplants.js'; // the big-plants beauty pass (leaf sprays, arching clumps, young shoots)
+import * as LW from './bamboolandmark.js'; // the landmark-and-walls beauty pass (board seams, the hut's build, the bridge logs)
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -94,9 +96,9 @@ function drawPosts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 /** One bamboo stalk of height `h`: a thin culm with a ring at each joint and a tuft of leaves near the top (a tuft on one in two). */
 function stalk(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ colour, /** @type {number} */ r, wall = false) {
-  RB.noteStalk(x, z, h, r, colour, wall);
+  RB.noteStalk(x, z, h, r, colour, wall); BP.note(x, z, h, r, colour, wall);
   kit.put('culms', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r * 0.8, r, h, 5, 1, true), x, h / 2, z), colour, hash01(x, z, 7) - 0.5));
-  if (hash01(x, z, 8) < 0.5) kit.put('leaves', M.paint, K.paint(K.blob(x, h * 0.88, z, 0.9 + hash01(x, z, 9) * 0.5, Math.round(x * 7 + z * 3), { detail: 0, squash: 0.45 }), LEAF, hash01(x, z, 10) - 0.5));
+  if (hash01(x, z, 8) < 0.1) kit.put('leaves', M.paint, K.paint(K.blob(x, h * 0.88, z, 0.5 + hash01(x, z, 9) * 0.3, Math.round(x * 7 + z * 3), { detail: 0, squash: 0.45 }), LEAF, hash01(x, z, 10) - 0.5));
 }
 
 function drawBamboo(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -122,7 +124,7 @@ function drawWet(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 function draw(scene) {
   const M = K.hollowMaterials();
   const kit = K.createKit('bamboo');
-  RB.begin();
+  RB.begin(); BP.begin();
   drawBoards(kit, M);
   drawPad(kit, M, P.LOOKOUT.x, P.LOOKOUT.z, P.LOOKOUT.platform.w, P.LOOKOUT.platform.d);
   drawPad(kit, M, P.FOG_PAD.x, P.FOG_PAD.z, P.FOG_PAD.w, P.FOG_PAD.w);
@@ -132,7 +134,7 @@ function draw(scene) {
   drawBamboo(kit, M);
   drawWet(kit, M);
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  RB.draw(scene); LW.draw(scene);
+  RB.draw(scene); BP.draw(scene); LW.draw(scene);
 }
 
-ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LW.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
