@@ -1,6 +1,6 @@
 // ALPINE VILLAGE, beauty pass "rock and bark": the TEXTURE of what stands there. Real flat shapes laid a finger's width over the existing walls, roofs and rocks, painted by vertex colour into ONE mesh (one draw call):
-// the rock wall's strata (bands, ledges with shadow, cracks, lichen, moss at the foot), the chalets' and the dairy's weathering (damp grime at the base, mottled plaster, hairline cracks, plank seams and silvered boards,
-// shingle courses with moss and pale patches, mortared plinth blocks), and moss and lichen laid on the boulders' own faces. Nothing here is a collider, a light or a clock: it is still, so reduced motion is already a pleasant still frame.
+// the rock wall's courses (one skin of coloured vertices: layers that run its whole length, uneven edges and joints, a broken top line, soft shade under each course, moss strongest at the foot; boulders are coloured per vertex by boulder(), no triangles added), the chalets' and the dairy's weathering (damp grime at the base, mottled plaster, hairline cracks, plank seams and silvered boards,
+// shingle courses with moss and pale patches, mortared plinth blocks), and nothing laid on the boulders. Nothing here is a collider, a light or a clock: it is still, so reduced motion is already a pleasant still frame.
 // Seeded only (hash01 of the piece's place). LOW keeps every other piece (about half the triangles); LITE (no shadows) draws none. The world's own files do not change.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -28,6 +28,7 @@ export function makeAcc(/** @type {boolean} */ low) {
   let unit = 0;
   const api = {
     /** True when the next piece is drawn (LOW drops every other one). */
+    low,
     keep() { return !(low && unit++ % 2); },
     tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {number} */ hex, /** @type {V3} */ hint, tone = 0) {
       let nx = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), ny = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), nz = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
@@ -38,6 +39,15 @@ export function makeAcc(/** @type {boolean} */ low) {
       c.setHex(hex);
       if (tone) c.offsetHSL(0, 0, tone);
       for (const p of [a, b, d]) { pos.push(p[0], p[1], p[2]); nor.push(nx, ny, nz); col.push(c.r, c.g, c.b); }
+    },
+    /** A triangle with a colour in each corner (r, g, b), so the stone's tone, shade and moss blend softly across it. */
+    triv(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {V3} */ ca, /** @type {V3} */ cb, /** @type {V3} */ cd, /** @type {V3} */ hint) {
+      let nx = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), ny = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), nz = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+      const len = Math.hypot(nx, ny, nz);
+      if (len < 1e-9) return;
+      nx /= len; ny /= len; nz /= len;
+      if (nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = d; d = t; const u = cb; cb = cd; cd = u; nx = -nx; ny = -ny; nz = -nz; }
+      [[a, ca], [b, cb], [d, cd]].forEach(([p, q]) => { pos.push(p[0], p[1], p[2]); nor.push(nx, ny, nz); col.push(q[0], q[1], q[2]); });
     },
     quad(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {V3} */ e, /** @type {number} */ hex, /** @type {V3} */ hint, tone = 0) { api.tri(a, b, d, hex, hint, tone); api.tri(a, d, e, hex, hint, tone); },
     triangles: () => pos.length / 9,
@@ -91,57 +101,69 @@ const east = (/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
 const west = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ hw, /** @type {number} */ hd) => /** @type {Face} */ ({ o: [x - hw, 0, z - hd], u: [0, 0, 1], v: [0, 1, 0], n: [-1, 0, 0], w: 2 * hd });
 
 // ---- the rock wall ---------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** The north wall's south face: horizontal strata of lighter and darker rock, ledges that throw a shadow, cracks, lichen, and moss in the damp at the foot. */
+const rgb = (/** @type {number} */ hex, tone = 0) => { const c = new THREE.Color(hex); if (tone) c.offsetHSL(0, 0, tone); return [c.r, c.g, c.b]; };
+const mixc = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => a.map((v, i) => v + (b[i] - v) * t);
+const clamp01 = (/** @type {number} */ t) => Math.max(0, Math.min(1, t));
+/** Smooth 1D value noise in [0, 1]: the same everywhere along the wall, so a layer line runs on unbroken. */
+const sn = (/** @type {number} */ x, /** @type {number} */ s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash01(i, s, 5) * (1 - u) + hash01(i + 1, s, 5) * u; };
+const COURSES = 5;
+
+/** The soft colour of the wall's stone at a point: the course's own tone, darker under the ledge above and lighter on the lit lip, with moss that is strongest at the foot and thins out up the face. */
+function stoneColour(/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ up, /** @type {number} */ rise, /** @type {number} */ seed) {
+  const base = rgb(ROCK[(k * 2 + Math.floor(sn(x * 0.05, 3) * 3)) % 3], [0.03, -0.07, 0.06, -0.04, 0.07][k % 5] + (sn(x * 0.6, 17 + k) - 0.5) * 0.1);
+  let c = mixc(base, rgb(0x2e2a22), 0.5 * up * up); // under the next course's overhang: soft shade, no black line
+  c = mixc(c, rgb(0xb4aa96), 0.14 * (1 - up) * (1 - up)); // the lit lip of its own face
+  const damp = clamp01(1 - rise / 1.5) ** 1.4 * (0.45 + 0.85 * sn(x * 0.7, 9)); // moss: strongest in the damp foot
+  const patch = clamp01((sn(x * 0.45 + k * 7, 11) - 0.66) * 5) * clamp01(1 - rise / 2.6) * 0.7; // and a few mossy patches higher up
+  const m = clamp01(Math.max(damp, patch) * (0.8 + 0.3 * hash01(seed, k, 19)));
+  return mixc(c, mixc(rgb(MOSS_DARK), rgb(MOSS), clamp01(rise / 1.6 + 0.3 * sn(x, 13))), m * 0.85);
+}
+
+/** The north wall's south face: five courses of stone that run along its whole length (the same wavy layer lines for every block), each cell its own width and its own depth so the joints and edges are uneven; the top line is broken into teeth. All one skin of coloured vertices over the stage's blocks: no stickers. */
 export function weatherWall(/** @type {Acc} */ acc) {
-  const W = P.ROCK_WALL, step = 4;
-  for (let x = W.minX; x < W.maxX; x += step) {
-    const j = hash01(x, 1, 21), top = W.h + 0.5 * j, g0 = gy(x, W.z);
-    const f = /** @type {Face} */ ({ o: [0, 0, W.z], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1], w: 0 });
-    const xa = x + 0.1, xb = x + step - 0.1;
-    const lay = (/** @type {number} */ k, /** @type {number} */ xx) => (k === 3 ? top - 0.08 : k * 0.95 + 0.06 + 0.2 * Math.sin(xx * 0.31 + k * 2.1)); // strata run on across the blocks: the same wavy layer lines for every block
-    for (let k = 0; k < 3; k++) { // three layers of rock (limestone, a darker seam, a pale one), each its own tone, continuous along the whole wall
-      if (!acc.keep()) continue;
-      const p = (/** @type {number} */ xx, /** @type {number} */ kk) => [xx, g0 + Math.min(lay(kk, xx), top - 0.08), W.z + 0.03];
-      acc.quad(p(x, k), p(x + step, k), p(x + step, k + 1), p(x, k + 1), ROCK[k], [0, 0, 1], [0.02, -0.07, 0.05][k] + (hash01(x, k, 23) - 0.5) * 0.04);
+  const W = P.ROCK_WALL, cw = acc.low ? 2.6 : 1.5, z0 = W.z + 0.03, hint = [0, 0, 1];
+  for (let k = 0; k < COURSES; k++) {
+    if (!acc.keep()) continue; // LOW leaves every other course out: the stage's own blocks show between the layers
+    let x = W.minX - (k % 2) * cw * 0.5, ci = 0;
+    while (x < W.maxX) {
+      const xa = Math.max(W.minX, x), nx = x + cw * (0.7 + 0.6 * hash01(k, ci++, 71)), xb = Math.min(W.maxX, nx);
+      x = nx;
+      if (xb - xa < 0.2) continue;
+      const bx = W.minX + Math.floor(((xa + xb) / 2 - W.minX) / 4) * 4, top = W.h + 0.5 * hash01(bx, 1, 21), g0 = gy(bx, W.z);
+      const line = (/** @type {number} */ kk, /** @type {number} */ xx) => (kk === 0 ? g0 - 0.3 : kk >= COURSES ? g0 + top : g0 + top * (kk / COURSES + 0.07 * (sn(xx * 0.35, kk) - 0.5) * 2)); // the layer lines: continuous in x
+      const rough = hash01(xa, k, 73), ob = 0.1 + 0.14 * hash01(xa, k, 74), ot = ob * 0.3;
+      const ytA = line(k + 1, xa) - (k + 1 === COURSES ? 0.05 + 0.3 * (rough > 0.55 ? rough : 0.1) : 0), ytB = line(k + 1, xb) - (k + 1 === COURSES ? 0.05 + 0.3 * (hash01(xb, k, 73) > 0.55 ? hash01(xb, k, 73) : 0.1) : 0);
+      const ybA = line(k, xa), ybB = line(k, xb), j = (/** @type {number} */ s) => (hash01(xa + s, k, 75) - 0.5) * 0.06;
+      const pA = [xa, ybA, z0 + ob + j(1)], pB = [xb, ybB, z0 + ob + j(2)], pC = [xb, ytB, z0 + ot + j(3)], pD = [xa, ytA, z0 + ot + j(4)];
+      const cA = stoneColour(k, xa, 0, ybA - g0, bx).map((v) => v * 0.94), cB = stoneColour(k, xb, 0, ybB - g0, bx);
+      const cC = stoneColour(k, xb, 1, ytB - g0, bx), cD = stoneColour(k, xa, 1, ytA - g0, bx).map((v) => v * 0.95); // the joint edge a shade darker
+      if (hash01(xa, k, 76) > 0.5) { acc.triv(pA, pB, pC, cA, cB, cC, hint); acc.triv(pA, pC, pD, cA, cC, cD, hint); } else { acc.triv(pA, pB, pD, cA, cB, cD, hint); acc.triv(pB, pC, pD, cB, cC, cD, hint); }
+      if (k + 1 === COURSES && hash01(xa, 2, 77) > 0.4) { // a broken top line: a chipped tooth standing up out of the face, leaning back
+        const w = xb - xa, a0 = xa + w * (0.1 + 0.2 * hash01(xa, 3, 77)), a1 = xb - w * (0.1 + 0.3 * hash01(xa, 5, 77)), hh = 0.12 + 0.22 * hash01(xa, 4, 77), lit = mixc(cC, rgb(0xb4aa96), 0.2);
+        const t0 = [a0, ytA + hh * 0.8, z0], t1 = [a1, ytB + hh, z0], b0 = [a0, ytA - 0.02, z0 + ot], b1 = [a1, ytB - 0.02, z0 + ot];
+        acc.triv(b0, b1, t1, cD, cC, lit, hint); acc.triv(b0, t1, t0, cD, lit, lit, hint);
+      }
     }
-    for (let k = 0; k < 2; k++) { // ledges: a slab standing out with a lit top, a front, two ends and a dark shadow under it
-      if (k === 0 ? hash01(x, 3, 24) < 0.4 : j < 0.8) continue;
-      if (!acc.keep()) continue;
-      const y0 = g0 + 0.8 + k * 1.1 + hash01(x, k, 24) * 0.5, len = 1.4 + hash01(x, k, 25) * 1.8, a0 = xa + hash01(x, k, 26) * (step - len - 0.2), a1 = a0 + len, d = 0.16 + 0.14 * hash01(x, k, 27), t = 0.14 + 0.1 * hash01(x, k, 28), hex = ROCK[(k + 1) % 3];
-      const s = (/** @type {number} */ a, /** @type {number} */ y, /** @type {number} */ dz) => [a, y, W.z + dz];
-      acc.quad(s(a0, y0, d), s(a1, y0, d), s(a1, y0 + t, d), s(a0, y0 + t, d), hex, [0, 0, 1], 0.03);
-      acc.quad(s(a0, y0 + t, d), s(a1, y0 + t, d), s(a1, y0 + t, 0.02), s(a0, y0 + t, 0.02), hex, [0, 1, 0], 0.12);
-      acc.quad(s(a0, y0, 0.02), s(a0, y0, d), s(a0, y0 + t, d), s(a0, y0 + t, 0.02), hex, [-1, 0, 0], -0.06);
-      acc.quad(s(a1, y0, d), s(a1, y0, 0.02), s(a1, y0 + t, 0.02), s(a1, y0 + t, d), hex, [1, 0, 0], -0.06);
-      rect(acc, f, 0x4a4338, a0 + 0.1, y0 - 0.1, a1 - 0.1, y0, 0.032, 0); // the shadow it throws on the face below
-      if (hash01(x, k, 29) > 0.5) patch(acc, f, MOSS, (a0 + a1) / 2, y0 + t + 0.02, 0.4, 0.04, 0.2, x + k * 5, 4); // moss in the damp lip of a ledge
-    }
-    if (j > 0.3) crack(acc, f, x + 0.5 + hash01(x, 5, 30) * 3, g0 + top - 0.2, 3, -0.6, x, 0x2c2822, 0.07, 0.035);
-    for (let k = 0; k < 1; k++) patch(acc, f, LICHEN[Math.floor(hash01(x, k, 31) * 3)], x + 0.4 + hash01(x, k, 32) * 3.2, g0 + 0.8 + hash01(x, k, 33) * 1.8, 0.28 + 0.2 * hash01(x, k, 34), 0.22, 0.036, x + k, 5);
-    patch(acc, f, MOSS_DARK, x + 0.5 + hash01(x, 7, 35) * 3, g0 + 0.15, 0.7 + 0.5 * hash01(x, 8, 35), 0.3, 0.038, x + 3, 5); // moss in the damp foot
   }
 }
 
 // ---- boulders --------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** Lays moss on the up-turned faces of a boulder and lichen on its side faces, as slightly shrunk copies of the boulder's own triangles (so they sit exactly on it). The blob is rebuilt with the same numbers as the stage's. */
-export function weatherRock(/** @type {Acc} */ acc, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, /** @type {{ detail: number, squash: number }} */ o) {
-  const g = K.blob(x, y, z, r, salt, o), p = g.attributes.position;
-  for (let i = 0; i + 2 < p.count; i += 3) {
-    const v = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]);
-    const e1 = [v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]], e2 = [v[2][0] - v[0][0], v[2][1] - v[0][1], v[2][2] - v[0][2]];
-    let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
-    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const cx = (v[0][0] + v[1][0] + v[2][0]) / 3, cy = (v[0][1] + v[1][1] + v[2][1]) / 3, cz = (v[0][2] + v[1][2] + v[2][2]) / 3;
-    const h = hash01(cx, cz, salt + 3);
-    let hex = 0, shrink = 0.8;
-    if (ny > 0.6 && h < 0.34) { hex = h < 0.17 ? MOSS : MOSS_DARK; shrink = 0.9; }
-    else if (ny > 0.0 && ny <= 0.6 && h < 0.1) { hex = LICHEN[Math.floor(hash01(cx, cz, salt) * 3)]; shrink = 0.6; }
-    else if (ny <= 0.6 && cy < y + r * 0.1 && h < 0.25) hex = MOSS_DARK; // the damp foot
-    if (!hex || cz < P.ROCK_WALL.z + 0.3 || !acc.keep()) continue; // (a face inside the wall is never seen)
-    const off = 0.014 + 0.01 * r, q = v.map((a) => [cx + (a[0] - cx) * shrink + nx * off, cy + (a[1] - cy) * shrink + ny * off, cz + (a[2] - cz) * shrink + nz * off]);
-    acc.tri(q[0], q[1], q[2], hex, [nx, ny, nz]);
+/** A boulder for the stage: the same lumpy blob as before, its colour painted per vertex: stone with its own mottling, a darker underside, moss that creeps over the up-turned faces and strongest in the damp foot. No triangles laid on top. */
+export function boulder(/** @type {{ kit: { put: (key: string, mat: THREE.Material, geo: THREE.BufferGeometry) => void }, M: { paint: THREE.Material } }} */ c, /** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, /** @type {{ detail?: number, squash?: number }} */ o, jitter = 0) {
+  const g = K.paint(K.blob(x, y, z, r, salt, o), hex, jitter), p = g.attributes.position, col = g.attributes.color, sq = o.squash ?? 0.85;
+  const base = rgb(hex, jitter * 0.05);
+  for (let i = 0; i < p.count; i++) {
+    const dx = p.getX(i) - x, dy = (p.getY(i) - y) / sq, dz = p.getZ(i) - z, l = Math.hypot(dx, dy, dz) || 1, up = dy / l;
+    const n1 = hash01(Math.round(p.getX(i) * 4), Math.round(p.getZ(i) * 4), salt + Math.round(p.getY(i) * 4)), n2 = hash01(Math.round(p.getX(i) * 1.5), Math.round(p.getZ(i) * 1.5), salt + 5);
+    let c3 = mixc(base, rgb(0x2f2b24), clamp01(-up) * 0.4); // the underside in shade
+    c3 = mixc(c3, rgb(0xa89e8a), clamp01(up) * 0.16 + (n1 - 0.5) * 0.14); // lit top, and the stone's own mottling
+    const foot = clamp01(1 - (p.getY(i) - (y - 0.1 * r)) / (0.9 * r)) * 0.6; // damp at the foot
+    const cap = clamp01((up - 0.2) / 0.5) * (0.3 + 0.9 * n2); // moss on the up-turned faces
+    const m = clamp01(Math.max(foot * (0.5 + n2), cap)) * 0.85;
+    c3 = mixc(c3, mixc(rgb(MOSS_DARK), rgb(MOSS), clamp01(up * 0.9 + n1 * 0.4)), m);
+    col.setXYZ(i, c3[0], c3[1], c3[2]);
   }
-  g.dispose();
+  c.kit.put('rock', c.M.paint, g);
 }
 
 // ---- houses ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -233,13 +255,7 @@ export function houses() {
 export function weatherAll(/** @type {Acc} */ acc) {
   weatherWall(acc);
   for (const s of houses()) house(acc, s);
-  const W = P.ROCK_WALL;
-  for (const r of P.slopeRocks()) weatherRock(acc, r.x, gy(r.x, r.z) + r.r * 0.25, r.z, r.r * 1.2, 61, { detail: 1, squash: 0.65 });
-  for (let x = W.minX; x < W.maxX; x += 4) {
-    const j = hash01(x, 1, 21);
-    if (j > 0.35) weatherRock(acc, x + 2 + (j - 0.5) * 2, gy(x + 2, W.z) + 0.2, W.z + 0.1, 0.55 + j * 0.5, 31, { detail: 0, squash: 0.7 });
-  }
-}
+} // (the boulders are coloured in the stage itself by boulder(), at no extra triangles)
 
 /** Adds the stone pass to the world's life object (same object back): its dispose also takes the weathering away. */
 export function withStone(/** @type {{ dispose: () => void }} */ life, /** @type {{ scene: THREE.Scene, tier?: Parameters<typeof stoneRung>[0] }} */ ctx) {

@@ -485,11 +485,24 @@ describe('Alpine Village: the rock and bark pass (weathering laid on the rock wa
     high.life.dispose();
     expect(high.scene.getObjectByName('alpine:weather')).toBeUndefined();
   });
-  it('lays moss and lichen on the boulders\' own faces, and covers the six chalets and the dairy', () => {
-    const acc = S.makeAcc(false);
-    S.weatherRock(acc, 0, 0, 0, 1, 61, { detail: 1, squash: 0.65 });
-    expect(acc.triangles()).toBeGreaterThan(0);
-    expect(acc.triangles()).toBeLessThan(40);
+  it('colours the boulders in their own vertices (moss on top and at the foot, no triangles laid on), and covers the six chalets and the dairy', () => {
+    /** @type {THREE.BufferGeometry[]} */ const got = [];
+    const c = { kit: { put: (/** @type {string} */ _k, /** @type {THREE.Material} */ _m, /** @type {THREE.BufferGeometry} */ g) => { got.push(g); } }, M: { paint: new THREE.MeshBasicMaterial() } };
+    S.boulder(c, 0x7d7466, 0, 0, 0, 1, 61, { detail: 1, squash: 0.65 });
+    expect(got).toHaveLength(1);
+    expect(got[0].attributes.position.count / 3).toBe(80); // the icosahedron's own faces and nothing more
+    const col = got[0].attributes.color, pos = got[0].attributes.position;
+    let mossy = 0, plain = 0;
+    for (let i = 0; i < col.count; i++) { if (col.getY(i) > col.getX(i) * 1.03) mossy++; else plain++; }
+    expect(mossy).toBeGreaterThan(5);
+    expect(plain).toBeGreaterThan(5); // moss in places, bare stone between
     expect(S.houses()).toHaveLength(P.CHALETS.length + 1);
+  });
+  it('the wall is courses that run its whole length: no cracks, loose shelves or flat lichen triangles', () => {
+    expect(readSource('src/world/alpinestone.js')).not.toMatch(/weatherRock|LICHEN\[Math|ledges: a slab/);
+    const acc = S.makeAcc(false);
+    S.weatherWall(acc);
+    expect(acc.triangles()).toBeGreaterThan(300);
+    expect(acc.triangles()).toBeLessThan(1000);
   });
 });

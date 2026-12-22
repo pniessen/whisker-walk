@@ -8,7 +8,7 @@ import { hash01 } from './hashmath.js';
 import { gy, box, bar, post, lump } from './alpinekit.js';
 import { drawBuildings } from './alpinebuildings.js';
 import { createAlpineLife } from './alpinelife.js';
-import { withStone } from './alpinestone.js';
+import { withStone, boulder } from './alpinestone.js';
 import { addWoodpiles } from './alpinewoodpile.js';
 
 /** @typedef {import('./alpinekit.js').Ctx} Ctx */
@@ -38,7 +38,7 @@ function drawWall(/** @type {Ctx} */ c) {
     const j = hash01(x, 1, 21), top = W.h + 0.5 * j;
     box(c, 'wall', ROCK[Math.floor(j * 3) % 3], [step + 0.05, top + 0.6, 2.4], x + step / 2, gy(x, W.z) - 0.6, W.z - 1.2 + 0.0, 0, j - 0.5);
     box(c, 'rock', ROCK[(Math.floor(j * 3) + 1) % 3], [step * 0.8, 0.4, 2.2], x + step / 2, gy(x, W.z) + top - 0.2, W.z - 1.2, 0, 0.6);
-    if (j > 0.35) lump(c, 'rock', ROCK[Math.floor(j * 7) % 3], x + step / 2 + (j - 0.5) * 2, gy(x, W.z) + 0.2, W.z + 0.1, 0.55 + j * 0.5, 31, { detail: 0, squash: 0.7 }, j);
+    if (j > 0.35) boulder(c, ROCK[Math.floor(j * 7) % 3], x + step / 2 + (j - 0.5) * 2, gy(x, W.z) + 0.2, W.z + 0.1, 0.55 + j * 0.5, 31, { detail: 0, squash: 0.7 }, j);
   }
 }
 
@@ -69,7 +69,7 @@ function drawScatter(/** @type {Ctx} */ c) {
       c.kit.put('pine', c.M.paint, K.paint(K.place(new THREE.ConeGeometry(r * s * 0.55, h * s * 0.85, 8, 1), t.x, y + up * s * 0.95 + h * s * 0.425, t.z, { yaw: t.x }), t.colour, hash01(t.x, t.z, 50 + k) * 2 - 1));
     });
   }
-  for (const r of P.slopeRocks()) lump(c, 'rock', ROCK[Math.floor(hash01(r.x, r.z, 60) * 3)], r.x, gy(r.x, r.z) + r.r * 0.25, r.z, r.r * 1.2, 61, { detail: 1, squash: 0.65 }, hash01(r.x, r.z, 62) - 0.5);
+  for (const r of P.slopeRocks()) boulder(c, ROCK[Math.floor(hash01(r.x, r.z, 60) * 3)], r.x, gy(r.x, r.z) + r.r * 0.25, r.z, r.r * 1.2, 61, { detail: 1, squash: 0.65 }, hash01(r.x, r.z, 62) - 0.5);
   for (const f of P.flowers()) {
     for (let k = 0; k < 2; k++) {
       const dx = (hash01(f.x, f.z, 70 + k) - 0.5) * 0.7, dz = (hash01(f.x, f.z, 80 + k) - 0.5) * 0.7;
