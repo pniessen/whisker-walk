@@ -42,7 +42,7 @@ const trailHalf = (/** @type {number} */ x, /** @type {number} */ z) => { // the
 };
 /** How far outside the trail's own width (x, z) is (negative: on the trail). */
 export const offTrail = (/** @type {number} */ x, /** @type {number} */ z) => P.trailDistance(x, z) - trailHalf(x, z);
-const even = (/** @type {readonly any[]} */ a) => a.slice(0, a.length - (a.length % 2));
+/** @template T @param {readonly T[]} a @returns {T[]} */ const even = (a) => a.slice(0, a.length - (a.length % 2));
 
 /** The cracked-mud plates: a jittered ring-and-spoke grid on the bank (9.5 to 13.6 m from the middle), plates smaller and darker near the water, thinning out toward the grass. */
 export function platePlan() {
@@ -148,7 +148,9 @@ function tri(pos, nor, colr, /** @type {number[]} */ a, /** @type {number[]} */ 
 
 /** The opaque geometry (plates and pebbles), non-indexed with vertex colours. */
 export function solidGeometry(/** @type {Plate[]} */ plates, /** @type {Pebble[]} */ pebbles) {
-  /** @type {number[]} */ const pos = [], nor = [], colr = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const colr = [];
   if (plates.length) { // the dark of the cracks: a dried-mud floor under the plates (dark by the water, fading out to the bank's own earth); its segments follow the plate count
     const seg = Math.max(8, Math.round(plates.length * 0.3)), radii = [P.HOLE.r, P.HOLE.mudR - 0.6, P.HOLE.mudR + 0.9], y = 0.024;
     const base = [shade(P.LOOK.mudWet, 0.85), shade(0x8a6e48, 1), shade(P.LOOK.mud, 1)];
@@ -191,11 +193,14 @@ export function solidGeometry(/** @type {Plate[]} */ plates, /** @type {Pebble[]
 
 /** The soft layer: 10-sided blobs, opaque-ish in the middle and clear at the rim (vertex alpha), a hand's breadth over the ground. */
 export function softGeometry(/** @type {Patch[]} */ patches) {
-  /** @type {number[]} */ const pos = [], nor = [], colr = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const colr = [];
   const n = 8;
   const push = (/** @type {number[]} */ q, /** @type {number[]} */ cc) => { pos.push(q[0], q[1], q[2]); nor.push(0, 1, 0); colr.push(cc[0], cc[1], cc[2], cc[3]); };
   for (const p of patches) { // two rings: a solid core out to 0.55 of the radius, then a fade to clear at the rim
-    const y = 0.02 + 0.004 * hash01(p.x, p.z, 101), inner = [], outer = [], ca = Math.cos(p.yaw), sa = Math.sin(p.yaw);
+    const y = 0.02 + 0.004 * hash01(p.x, p.z, 101), /** @type {number[][]} */ inner = [], ca = Math.cos(p.yaw), sa = Math.sin(p.yaw);
+    /** @type {number[][]} */ const outer = [];
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2, rr = p.r * (0.75 + 0.45 * hash01(p.x, p.z, 110 + k));
       for (const [ring, f] of /** @type {const} */ ([[inner, 0.55], [outer, 1]])) {
@@ -224,7 +229,7 @@ export function groundPlan(level = 'high') {
   if (level === 'lite') return { plates: [], pebbles: [], patches: [] };
   const all = { plates: platePlan(), pebbles: pebblePlan(), patches: patchPlan() };
   if (level === 'high') return all;
-  const half = (/** @type {any[]} */ a) => a.filter((_, i) => i % 2 === 0);
+  /** @template T @param {T[]} a @returns {T[]} */ const half = (a) => a.filter((_, i) => i % 2 === 0);
   return { plates: half(all.plates), pebbles: half(all.pebbles), patches: half(all.patches) };
 }
 
