@@ -23,7 +23,7 @@ const LEGS = Object.freeze([[0, 4], [5, 3]]);
 /** @typedef {{ x: number, z: number, kind: keyof typeof CAPS, s: number }} Site */
 
 /** True where a row of the drawn lavender runs (the valley floor's rows, lavenderland.js: z0 = minZ + 2.4 + k * 3.6, a gentle curve): a clump must not stand on one. */
-function onRow(/** @type {number} */ x, /** @type {number} */ z, /** @type {Parameters<typeof rowClear>[2]} */ ground, /** @type {Parameters<typeof rowClear>[3]} */ solids) {
+export function onRow(/** @type {number} */ x, /** @type {number} */ z, /** @type {Parameters<typeof rowClear>[2]} */ ground, /** @type {Parameters<typeof rowClear>[3]} */ solids) {
   const t = P.TERRACES[0];
   for (let k = 0, z0 = t.minZ + 2.4; z0 < t.maxZ - 1.5; k++, z0 += P.ROW_PITCH * 3) {
     const rz = z0 + (1.1 + 0.8 * hash01(k, t.y, 18)) * Math.sin(x * 0.06 + hash01(k, t.y, 17) * 6);
@@ -69,7 +69,7 @@ export function firstViewSites() {
 
 const _c = new THREE.Color();
 /** Collects flat-shaded triangles with a colour at each corner. */
-class Soup {
+export class Soup {
   /** @type {number[]} */ pos = [];
   /** @type {number[]} */ col = [];
   /** @param {number[]} a @param {number[]} b @param {number[]} c @param {number} ca @param {number} cb @param {number} cc */
@@ -86,7 +86,7 @@ class Soup {
     return g;
   }
 }
-const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => { _c.setHex(a).lerp(new THREE.Color(b), t); return _c.getHex(); };
+export const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => { _c.setHex(a).lerp(new THREE.Color(b), t); return _c.getHex(); };
 const ring = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number} */ a0) =>
   Array.from({ length: n }, (_, k) => [x + Math.cos(a0 + (k / n) * Math.PI * 2) * r, y, z + Math.sin(a0 + (k / n) * Math.PI * 2) * r]);
 
