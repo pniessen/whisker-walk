@@ -1,0 +1,48 @@
+// =============================================================================
+// HIMALAYAN TRAIL. Behind ?himalayantrail=1 only: no catalog row, no map place, no gate, no walk count. Draws no random number and reads no clock; builds in
+// withLocalUuids. The plan's numbers are himalayantrailplan.js; the drawn pieces come from the lazy stage (himalayantrailstages.js).
+// =============================================================================
+
+import * as THREE from 'three';
+import * as b from './builder.js';
+import { withLocalUuids } from './localuuids.js';
+import * as P from './himalayantrailplan.js';
+import { ST } from './himalayantrailstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
+
+export { HIMALAYANTRAIL_NAME, HIMALAYANTRAIL_BOUNDS, HIMALAYANTRAIL_SPAWN } from './himalayantrailplan.js';
+
+
+const FLOOR = 0x85705c; // the gorge floor: darker and cooler than the trail, so the trail stands up out of it
+
+export function build(/** @type {import('three').Scene} */ scene) {
+  return withLocalUuids('himalayantrail-build', () => {
+    b.applySky(scene, P.LOOK.top, P.LOOK.horizon);
+    if (scene.fog instanceof THREE.Fog) { scene.fog.near = 80; scene.fog.far = 260; } // thin clear air: the far ridges stay sharp
+    const floor = b.ground(360, FLOOR, { surface: 'sand' }); // the gorge floor, far below the trail (PIT): nobody stands on it
+    floor.position.y = P.PIT;
+    scene.add(floor);
+    ST.b?.draw?.(scene);
+    return {
+      name: P.HIMALAYANTRAIL_NAME,
+      bounds: { ...P.HIMALAYANTRAIL_BOUNDS },
+      spawn: { ...P.HIMALAYANTRAIL_SPAWN },
+      colliders: [...P.himalayantrailColliders(), ...(ST.b?.colliders?.() ?? [])],
+      ground: P.HIMALAYANTRAIL_GROUND, // the trail's legs, landings, bridge and village: every edge a rim, nothing she can fall from
+      waters: [],
+      waterFx: [],
+      perches: [],
+      pois: P.HIMALAYANTRAIL_POIS.map((p) => ({ ...p })),
+      collectibles: [],
+      scenics: [],
+      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
+      tippables: [],
+      boxes: [],
+      critterSpawns: [],
+      moments: [],
+      puddles: [],
+      groundBounce: FLOOR,
+      skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
+      life: () => ({ update() {}, dispose() {} }),
+    };
+  });
+}
