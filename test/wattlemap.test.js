@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?wattle=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -32,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Wattle Creek on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('?wattle=0');
+    const { gw, wm, CATALOG, regions, icons, model } = await load(alone('?wattle=0'));
     expect(gw.GATEWAY_ENDS.wattle).toBeUndefined();
     expect(gw.GATEWAY_ENDS.savanna.map((e) => e.id)).toEqual(['savanna-river']);
     expect(wm.LAYOUT.wattle).toBeUndefined();
@@ -49,7 +50,7 @@ describe('Wattle Creek on the maps: switch off (nothing changes)', () => {
 
 describe('Wattle Creek on the maps: ?wattle=1', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from Sunset Savanna; open after two Savanna walks', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?wattle=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?wattle=1'));
     const [x, y] = wm.LAYOUT.wattle;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'wattle' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(Math.hypot(x - 100, y - 150), 'the fixture world of test/newworld.test.js').toBeGreaterThan(2 * 84);
@@ -68,7 +69,7 @@ describe('Wattle Creek on the maps: ?wattle=1', () => {
   });
 
   it('Sunset Savanna has a named signpost to it, the creek a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?wattle=1');
+    const { gw, CATALOG } = await load(alone('?wattle=1'));
     expect(gw.liveEndsFor('savanna', CATALOG).map((e) => e.id)).toContain('savanna-wattle');
     expect(gw.liveEndsFor('savanna', CATALOG).find((e) => e.id === 'savanna-wattle')).toMatchObject({ to: 'wattle', look: 'signpost', sign: true, faces: 'south' });
     expect(gw.liveEndsFor('wattle', CATALOG)).toMatchObject([{ id: 'wattle-savanna', to: 'savanna', look: 'signpost', faces: 'west' }]);
@@ -92,7 +93,7 @@ describe('Wattle Creek on the maps: ?wattle=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Sunset Savanna; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?wattle=1');
+    const { CATALOG, model, graph } = await load(alone('?wattle=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'wattle');
     const from = m.stops.find((s) => s.id === 'savanna');
@@ -109,7 +110,7 @@ describe('Wattle Creek on the maps: ?wattle=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?wattle=1');
+    await load(alone('?wattle=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

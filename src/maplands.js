@@ -7,6 +7,8 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
+import { kettleOn } from './kettleflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
@@ -40,9 +42,9 @@ export const MAPLANDS = Object.freeze({
     slots: [
       [650, -400], // Aurora Ice Bay slot
       [1100, -350], // Fjord Harbour slot (was spare 1)
-      [1500, -450], // spare 2
+      [1500, -450], // Geyser Basin slot (was spare 2)
     ],
-    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : [])], // Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
+    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : []), ...(kettleOn() ? ['kettle'] : [])], // Geyser Basin takes the third (?kettle=1: geysers are a northern volcanic-plateau place, so the Cold North, and the atlas is virtual);  Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
   }),
   sky: Object.freeze({
     name: 'The Sky',
@@ -63,8 +65,9 @@ export const MAPLANDS = Object.freeze({
       [100, 1250], // Sunreed slot (was spare 1: the Pyramids' river land, the west end of the Sunlands, clear of Cenote Pueblo's slot)
       [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
       [1650, 1250], // Chimney Valley's: a free position at the Sunlands' east end (the spares were taken), across the water from the Seaside, 300 from the red-rock slot and 450 from Cenote Pueblo, inside the bounds with the name's room
+      [780, 1340], // Kettle Quay's: a free position out at sea in the middle of the Sunlands (the spares were taken), a harbour city on a strait between Sunreed's island and Cenote Pueblo's: 400 from Cenote Pueblo, 660 from Sunreed, 430 from Rock Canyon, 250 or more from the reserved slots either side, and south-east of Sunreed's causeway, so its own road from the Docks keeps east of it
     ],
-    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
