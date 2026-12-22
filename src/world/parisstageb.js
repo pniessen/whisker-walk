@@ -7,7 +7,7 @@ import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
-import { createParisLife } from './parislife.js';
+import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -171,5 +171,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: createParisLife,
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(createParisLife(ctx), ctx), // the life, and the far view's cloud shadows on top
 });
