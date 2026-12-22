@@ -328,6 +328,17 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
+  templegarden(k) { // Stillwater Garden (Temple Garden): a low walled garden with a round koi pond and its stepping stones, a bamboo grove, a tea house with a hipped roof and a stone lantern (a garden, no shrine and no gate of meaning)
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xb9c9a0, 20);
+    k.box(x, y + 0.2, z - 4.4, 8.8, 0.4, 0.3, 0xd9cdb2); k.box(x - 4.4, y + 0.2, z, 0.3, 0.4, 8.8, 0xd9cdb2); k.box(x + 4.4, y + 0.2, z, 0.3, 0.4, 8.8, 0xd9cdb2); // (the low wall, three sides; the south is open to the path)
+    k.disc(x - 0.4, y + 0.06, z + 0.4, 2.2, 0x5f9fb4, 16); // (the koi pond)
+    for (let i = 0; i < 4; i++) k.disc(x - 1.4 + i * 0.9, y + 0.12, z + 1.4 - i * 0.9, 0.3, 0x9a9a8c, 6); // (stepping stones across it)
+    k.ball(x - 0.2, y + 0.1, z + 0.2, 0.25, 0xe9743a, 3, 6, 1.5); // (a koi)
+    for (let i = 0; i < 6; i++) k.box(x - 3.6 + (i % 2) * 0.5, y + 1.3, z - 3 + i * 0.55, 0.12, 2.6, 0.12, i % 2 ? 0x6a9a4a : 0x7fb05a); // (the bamboo grove, slim stems along the west wall)
+    k.box(x + 2.4, y + 0.9, z - 2.4, 2.4, 1.8, 1.8, 0xe9dcc2); k.cone(x + 2.4, y + 1.8, z - 2.4, 2.1, 1.0, 0x5a6a62, 4); k.box(x + 2.4, y + 0.1, z - 1.2, 2.4, 0.2, 0.6, 0x8a6a4a); // (the tea house, its roof and its veranda)
+    k.box(x + 3.2, y + 0.4, z + 2.4, 0.5, 0.8, 0.5, 0x9a9a8c); k.box(x + 3.2, y + 0.95, z + 2.4, 0.7, 0.3, 0.7, 0xb0b0a0); k.ball(x + 3.2, y + 1.3, z + 2.4, 0.22, 0xf6d98a, 3, 6); // (a stone lantern)
+  },
   lavender(k) { // Lavender Valley: terraces of purple lavender rows climbing a pale hillside, a stone farmhouse with blue shutters, a drying barn and a stone bridge over the dry stream
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0xb9c47e, 20);
@@ -486,6 +497,86 @@ export const BOARD_LANDMARKS = {
     k.box(x - 3.6, y + 0.35, z - 0.6, 0.9, 0.08, 1.5, 0xf2ece0); // (the footbridge)
     k.box(x + 3.6, y + 0.6, z + 2.6, 2.2, 1.2, 1.5, 0xe8dcc0); k.cone(x + 3.6, y + 1.5, z + 2.6, 1.7, 0.8, 0x8a4a3a, 4); // (the cottage)
     k.tree(x - 4.4, z + 2.6, 0.9, 0x7fa86a); k.tree(x - 4.6, z - 2.4, 0.8, 0x7fa86a); // (the willows)
+  },
+  tidepoolcove(k) { // Tidepool Cove: a grey rock shelf with three bright pools, a stack of weed-green stones, a starfish, and a small red-roofed house on the shingle
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9a9890, 20);
+    k.water(x - 1.8, z + 0.8, 1.5, 0x4f9fb0, 1.0); k.water(x + 1.6, z + 1.4, 1.1, 0x4f9fb0, 1.0); k.water(x + 0.2, z - 1.4, 0.9, 0x5aa8b6, 1.0);
+    k.cone(x + 3.2, y + 0.1, z - 2.2, 1.3, 2.6, 0x6e6a64, 7); k.cone(x + 4.1, y + 0.1, z - 1.2, 0.8, 1.6, 0x7a766e, 6);
+    k.ball(x - 3.4, y + 0.4, z - 1.2, 0.8, 0x5f8a62, 3, 6, 0.6); k.ball(x - 2.6, y + 0.35, z - 2.2, 0.55, 0x6b9a6a, 3, 6, 0.6);
+    k.box(x - 0.6, y + 0.12, z + 3.0, 0.5, 0.08, 0.14, 0xe8844a); k.box(x - 0.6, y + 0.12, z + 3.0, 0.14, 0.08, 0.5, 0xe8844a); // (a starfish)
+    k.house(x - 0.4, z - 3.0, 2.2, 1.6, 1.2, 0xe9dcc2, 0xb5593a);
+  },
+  mangroveboardwalk(k) { // Mangrove Boardwalk: a shallow tea-brown lagoon, a long plank boardwalk on stilts, three mangrove trees on prop roots and a lantern post
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x7aa07a, 20);
+    k.water(x + 0.4, z + 0.4, 3.4, 0x5d7f62, 1.0);
+    k.box(x, y + 0.7, z, 9.0, 0.14, 1.1, 0xb98a5a); // (the boardwalk)
+    for (let i = 0; i < 5; i++) for (const dz of [-0.4, 0.4]) k.box(x - 3.6 + i * 1.8, y + 0.35, z + dz, 0.12, 0.7, 0.12, 0x6a5238); // (its stilts)
+    for (const [dx, dz, r] of [[-3.2, -2.4, 1.2], [1.2, -2.8, 1.4], [3.4, 2.2, 1.1]]) {
+      k.ball(x + dx, y + 1.8, z + dz, r, 0x3f7a4a, 3, 6, 0.8);
+      for (let a = 0; a < 3; a++) k.box(x + dx + (a - 1) * 0.5, y + 0.6, z + dz, 0.1, 1.2, 0.1, 0x5a4630); // (the prop roots)
+    }
+    k.lamp(x + 4.2, z - 0.2, 2.2);
+  },
+  starobservatory(k) { // The Star Observatory: a pale round tower with a domed top and a slit for the telescope, a ring of lamp stones, a bench and a small telescope on the lawn
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x6f8f6a, 20);
+    k.drum(x, y, y + 2.6, z, 1.7, null, 0xe9e6f2, 12);
+    k.ball(x, y + 2.6, z, 1.75, 0xcfd2ea, 5, 12, 0.85);
+    k.box(x, y + 3.5, z + 1.2, 0.35, 1.0, 0.3, 0x2f3550, 0); // (the dome's slit)
+    k.box(x + 0.2, y + 0.9, z + 1.75, 0.7, 1.4, 0.1, 0x6b4426); // (the door)
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.cone(x + Math.cos(a) * 3.8, y, z + Math.sin(a) * 3.8, 0.28, 0.5, 0xbfc4e8, 5); } // (the lamp stones)
+    k.bench(x - 3.0, z + 2.0, 0.4);
+    k.box(x + 2.6, y + 0.55, z + 2.4, 0.08, 1.1, 0.08, 0x3a3f4a); k.box(x + 2.6, y + 1.15, z + 2.4, 0.9, 0.12, 0.12, 0x8a8f9a, 0.6); // (the little telescope)
+  },
+  redwoodfog(k) { // The Redwood Hollow: a ground of fern green, four tall red-brown redwood trunks with dark crowns, a lantern hook and a little ranger cabin in the fog
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x6f8a5c, 20);
+    for (const [dx, dz, h] of [[-2.8, -1.6, 5.2], [-0.6, -2.8, 6.0], [2.4, -1.4, 5.4], [3.6, 1.8, 4.8]]) {
+      k.drum(x + dx, y, y + h, z + dz, 0.45, null, 0x7a4a36, 7, 0.32);
+      k.cone(x + dx, y + h - 1.4, z + dz, 1.3, 2.6, 0x2f5a46, 7);
+    }
+    k.house(x - 1.2, z + 2.2, 2.2, 1.7, 1.2, 0x8a6a46, 0x4a3a2a);
+    k.box(x + 1.0, y + 1.4, z + 3.2, 0.08, 1.6, 0.08, 0x3a3a3a); k.glow(() => k.ball(x + 1.0, y + 1.1, z + 3.2, 0.2, 0xffe9a0, 3, 6)); // (the lantern on its hook)
+  },
+  redrockdesert(k) { // Long Shadow Flats: a red-sand flat with a stepped sandstone mesa, a natural arch, a fin of rock casting a long shadow and a dry wash
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xd9a07a, 20);
+    for (let i = 0; i < 3; i++) k.box(x - 2.4, y + 0.5 + i * 0.9, z - 1.6, 3.4 - i * 0.7, 1.0, 2.2 - i * 0.4, i % 2 ? 0xb5523a : 0xc4623f); // (the stepped mesa)
+    for (const dx of [-0.8, 0.8]) k.box(x + 2.4 + dx, y + 1.0, z - 1.0, 0.6, 2.0, 0.8, 0xb5523a); k.box(x + 2.4, y + 2.15, z - 1.0, 2.4, 0.5, 0.9, 0xc4623f); // (the arch)
+    k.box(x + 3.6, y + 1.2, z + 2.4, 0.5, 2.4, 1.6, 0xa84a34, 0.3); // (the fin, and its shadow:)
+    k.box(x + 1.6, y + 0.03, z + 3.4, 3.4, 0.02, 0.6, 0x8a5a44, 0.3);
+    k.box(x - 1.0, y + 0.03, z + 1.8, 5.0, 0.02, 0.5, 0xc08a66); // (the dry wash)
+  },
+  himalayantrail(k) { // Himalayan Trail: a snow ridge with three white-capped peaks, and a line of prayer flags
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xe4ecf1, 20);
+    for (const [dx, dz, r, h] of [[-2.6, -1.4, 2.0, 4.6], [0.4, -2.6, 2.4, 5.8], [3.0, -0.8, 1.8, 4.0]]) {
+      k.cone(x + dx, y + 0.1, z + dz, r, h, 0x7d8794, 6); k.cone(x + dx, y + h * 0.55, z + dz, r * 0.5, h * 0.45, 0xffffff, 6); // (a peak and its snow cap)
+    }
+    k.box(x - 0.4, y + 1.9, z + 2.2, 2.4, 0.4, 0.04, 0xd8473a); // (the prayer flags)
+  },
+  scottishhighlands(k) { // Scottish Highlands: a heather moor with a still loch, two grey crags, and a small stone cottage
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x7f7a5a, 20);
+    k.water(x + 0.2, z + 0.6, 2.6, 0x4a6f86, 1.0);
+    k.cone(x - 3.0, y + 0.1, z - 2.0, 1.8, 3.6, 0x6e7077, 6); k.cone(x - 1.2, y + 0.1, z - 3.0, 1.2, 2.4, 0x7a7c82, 5); // (the crags)
+    k.house(x + 3.2, z - 1.8, 2.0, 1.4, 1.2, 0xb4b0a4, 0x5d6a52);
+  },
+  steppe(k) { // The Steppe: a wide straw-gold grassland with a round felt tent, a standing stone and a grazing horse
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xc8bd6e, 20);
+    k.drum(x - 1.0, y, y + 1.3, z - 0.6, 1.5, null, 0xece4cc, 10); k.cone(x - 1.0, y + 1.3, z - 0.6, 1.7, 1.0, 0xb2503a, 10); // (the tent)
+    k.box(x + 2.8, y + 1.0, z - 2.0, 0.6, 2.0, 0.5, 0x8d8f94); // (the standing stone)
+    k.box(x + 1.8, y + 0.8, z + 2.0, 1.2, 0.5, 0.4, 0x7a4a2c); k.box(x + 2.5, y + 1.2, z + 2.0, 0.3, 0.6, 0.3, 0x7a4a2c); // (a horse)
+  },
+  tumbleford(k) { // Tumbleford: a dusty street of two small wooden houses and a tall water tower on legs
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xd8bf8e, 20);
+    k.house(x - 2.8, z - 1.4, 2.0, 1.5, 1.2, 0xb88a5a, 0x7a4a32); k.house(x - 0.2, z - 2.2, 2.2, 1.8, 1.2, 0xc99a68, 0x6e4430);
+    for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) k.box(x + 3.0 + dx, y + 1.2, z + 2.2 + dz, 0.12, 2.4, 0.12, 0x6a4a30); // (the tower's legs)
+    k.drum(x + 3.0, y + 2.4, y + 3.6, z + 2.2, 0.9, null, 0x8a5a3c, 10); // (its tank)
   },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
