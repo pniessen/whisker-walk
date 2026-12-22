@@ -22,7 +22,7 @@ const SHADE = 0xb98a54, WARM = 0xffe9b0; // the deeper tan of the same paving, a
 /** The plan: every decal, most visible first, in groups of one (so the lower rung keeps every other one). */
 export function shadePlan() {
   /** @type {Decal[]} */ const out = [];
-  const put = (/** @type {Omit<Decal, 'g' | 'hex'> & { hex?: number }} */ d) => { if (shadeTris([...out, d]) <= SH.maxTris) out.push({ hex: SHADE, ...d, g: out.length }); };
+  const put = (/** @type {Omit<Decal, 'g' | 'hex'> & { hex?: number }} */ d) => { if (shadeTris([...out, { hex: SHADE, ...d, g: out.length }]) <= SH.maxTris) out.push({ hex: SHADE, ...d, g: out.length }); };
   const yaw = Math.atan2(TOWARD.x, TOWARD.z);
   /** A long shade thrown to the south-east from something of radius r and height h, starting at its foot. */
   const cast = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ a, /** @type {number} */ k = 1) => {
