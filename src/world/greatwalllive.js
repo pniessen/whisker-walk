@@ -24,6 +24,7 @@ import * as K from './greatwalllifeparts.js';
 import * as Lt from './greatwalllights.js';
 import { setWall, clearWall } from './greatwalllink.js';
 import './greatwallwords.js';
+import { createGroundDetail } from './greatwallground.js';
 
 export const SKY_LEVELS = 8;
 export const SKY_GOLD = Object.freeze({ top: 0xf0a860, horizon: 0xf8c98a, mix: 0.8 });
@@ -61,6 +62,7 @@ export function createGreatwallLive(ctx, area) {
   const lite = ctx.tier?.shadows === false || ctx.tier?.name === 'low';
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ctx.ground?.y ?? area.ground.y)(x, z);
   const sound = createWallSound(ctx.audio);
+  const groundTex = createGroundDetail(scene, ctx.tier); // the ground's stones, tussocks and drifts (greatwallground.js): none on the bare rung
   const glow = Lt.softDisc();
   const lamps = Lt.createLamps(scene, glow, lite);
   const flames = Lt.createFlames(scene, glow);
@@ -271,6 +273,7 @@ export function createGreatwallLive(ctx, area) {
     dispose() {
       clearWall(wall);
       sound.dispose();
+      groundTex?.dispose();
       glow.dispose();
       for (const o of [lamps.mesh, lamps.halo, ...flames.layers, flames.halo, far.mesh, props.fixed, props.scroll, props.gate, magpie.group, ...hares.map((h) => h.group), chimes.mesh, pennants.poles, pennants.flags]) {
         o.removeFromParent();

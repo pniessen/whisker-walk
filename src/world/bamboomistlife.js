@@ -13,6 +13,7 @@ import * as L from './bamboomistlifeplan.js';
 import * as M from './bamboomistlifemove.js';
 import { BOARD_Y, HERON_POST } from './bamboomistplan.js';
 import * as LV from './bamboomistleaves.js';
+import * as GR from './bamboomistground.js';
 import { createBambooBirds } from './bamboobirds.js';
 import { createBambooCorners } from './bamboocorners.js'; // the nature-corners beauty pass (a log, old cut culms, a nest, driftwood)
 
@@ -114,6 +115,8 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
 
   const nLeaves = LV.leafCount(ctx.tier), leaves = nLeaves ? LV.createLeaves(nLeaves, still) : null; // falling bamboo leaves (bamboomistleaves.js): one merged mesh, none on the bare rung
   if (leaves) group.add(leaves.mesh);
+  const ground = GR.createGroundDetail(GR.groundKind(ctx.tier)); // the ground's litter, moss, mud and stones (bamboomistground.js): two still meshes, none on the bare rung
+  for (const m of ground.meshes) scene.add(m);
   const wild = createBambooBirds({ reducedMotion: still, tier: ctx.tier }); scene.add(wild.birds.object, wild.insects.object); // the egret, the grebe and the dragonflies (bamboobirds.js): in the scene beside the life's group
   const corners = createBambooCorners({ reducedMotion: still, tier: ctx.tier }); scene.add(corners.object); // the four nature corners (bamboocorners.js)
   // ---- per frame ----
@@ -177,7 +180,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of [...geos, frogGeo, wispGeo]) g.dispose();
-      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); wild.birds.dispose(); wild.insects.dispose(); scene.remove(corners.object); corners.dispose();
+      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); wild.birds.dispose(); wild.insects.dispose(); scene.remove(corners.object); corners.dispose(); for (const m of ground.meshes) scene.remove(m); ground.dispose();
     },
   };
 }

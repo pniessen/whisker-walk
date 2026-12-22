@@ -25,6 +25,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { onTrail, trailColliders } from './snowvilletrailsplan.js';
 
 export const CATSKIAREA_NAME = 'The Cat Ski Area';
 export const CATSKIAREA_BOUNDS = Object.freeze({ minX: -40, maxX: 40, minZ: -96, maxZ: -36 });
@@ -77,6 +78,8 @@ function treeRoom(/** @type {number} */ x, /** @type {number} */ z, /** @type {{
   if (Math.hypot(x - TRAIL_BOARD.x, z - TRAIL_BOARD.z) < 2) return false; // clear of the board
   if (Math.hypot(x - SUMMIT_HUT.x, z - SUMMIT_HUT.z) < 3) return false; // clear of the summit hut
   if (Math.abs(x - CHAIRLIFT.x) < 3 && z < CHAIRLIFT.z0 + 2 && z > CHAIRLIFT.z1 - 2) return false; // clear of the chairlift's line (slice 2 hangs the chairs there; a fir on it would hide the towers)
+  if (onTrail(x, z, TREES.r + 1.8)) return false; // clear of the ski trails (slices 3 and 4): their lanes stay open
+  if (trailColliders().some((c) => Math.hypot(x - c.x, z - c.z) < 2.4)) return false; // and of the three signs at their tops
   return !taken.some((t) => Math.hypot(x - t.x, z - t.z) < TREES.minGap);
 }
 /** The firs: seeded (mulberry32), never Math.random; a ring round the hill, the base and the paths left open. */
@@ -100,6 +103,7 @@ export function catskiareacolliders() {
     ...[-1.8, 0, 1.8].map((dx) => ({ x: LODGE.x + dx, z: LODGE.z, r: LODGE.h / 2 })), // the lodge: three circles along its 6 m wall (one circle left a metre of each end open, so she walked into the walls)
     { x: TRAIL_BOARD.x, z: TRAIL_BOARD.z, r: 0.5 },
     { x: SUMMIT_HUT.x, z: SUMMIT_HUT.z, r: SUMMIT_HUT.r },
+    ...trailColliders(), // the three trail signs' posts
   ];
 }
 
