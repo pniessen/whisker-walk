@@ -131,7 +131,7 @@ function stone(/** @type {number} */ x, /** @type {number} */ z, /** @type {numb
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const k = 0.82 + 0.36 * hash01(Math.round(p.getX(i) * 50) + x * 7, Math.round(p.getZ(i) * 50) + z * 7, salt + Math.round(p.getY(i) * 30));
-    p.setXYZ(i, p.getX(i) * k * (1 + 0.25 * hash01(salt, 1, 2)), p.getY(i) * k * 0.72, p.getZ(i) * k);
+    p.setXYZ(i, p.getX(i) * k * (1 + 0.25 * hash01(salt, 1, 2)), p.getY(i) * k * (cobble ? 0.5 : 0.72), p.getZ(i) * k);
   }
   g.rotateY(hash01(x, z, salt) * Math.PI * 2);
   g.translate(x, r * 0.3, z);
@@ -146,7 +146,7 @@ function pavementStones(/** @type {{ x: number, z: number, len: number }} */ s, 
   for (let k = 0; k < n; k++) {
     const a = hash01(idx, k, 61) * Math.PI * 2, d = Math.sqrt(hash01(idx, k, 62)) * s.len * 0.34, h = hash01(idx, k, 63);
     const hex = k === 0 ? pick(DARK, h) : h < 0.55 ? pick(DARK, h * 1.8) : h < 0.92 ? pick(BUFF, h) : PALE[0];
-    const r = k === 0 ? 0.3 + hash01(idx, k, 64) * 0.12 : 0.12 + hash01(idx, k, 64) * 0.1;
+    const r = k === 0 ? 0.26 + hash01(idx, k, 64) * 0.05 : 0.12 + hash01(idx, k, 64) * 0.1;
     put(stone(s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, r, 700 + idx * 20 + k, hex, k === 0));
   }
 }
@@ -193,14 +193,14 @@ export function drawGroundBeauty(/** @type {import("three").Scene} */ scene) {
   groundToneFrom(scene);
   const M = K.hollowMaterials(), kit = K.createKit('archesground');
   const relief = (/** @type {THREE.BufferGeometry} */ g) => kit.put('relief', M.paint, g, { noCast: true });
-  const stones = (/** @type {THREE.BufferGeometry} */ g) => kit.put('stones', M.paint, g);
+  const stones = (/** @type {THREE.BufferGeometry} */ g) => kit.put('stones', M.paint, g, { noCast: true }); // no shadow caster: the walk's caster count stays as it was
   groundSites().forEach((s, i) => {
     if (s.kind === 'ripple') relief(rippleDrift(s, 3 + i * 2.3));
     else { relief(pavementPad(s, 40 + i)); pavementStones(s, i, stones); }
   });
   mudFlakes(relief);
   edgeChips(stones);
-  return kit.meshes();
+  return kit.meshes().map((m) => { m.userData.noCast = true; return m; }); // flat dressing: the walk's shadow sweep leaves it out (the caster count stays as it was)
 }
 
 /** How much of the ground detail a tier draws: all, half on the low rung, none on the lite or bare one. */
