@@ -434,6 +434,87 @@ describe('Marrakech Souk: the story (The Blue Skein, slice 3)', () => {
   });
 });
 
+// Rock and bark (beauty pass): the walls' rubble footing and plaster skin (src/world/soukrock.js), one merged mesh in the life.
+describe('Marrakech Souk: rock and bark (beauty pass)', () => {
+  const tris = (g) => g.attributes.position.count / 3;
+  const rock = async () => ({ R: await import('../src/world/soukrock.js'), THREE: await import('three') });
+  it('is the same every time, and capped at 2,500 triangles (the slowest device designed for is an M1 iPad Air)', async () => {
+    const { R } = await rock();
+    const a = R.rockGeometry('high'), b = R.rockGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(tris(a)).toBeGreaterThan(1500);
+    expect(tris(a)).toBeLessThanOrEqual(R.TRI_CAP);
+    expect(R.TRI_CAP).toBeLessThanOrEqual(2500);
+  });
+  it('keeps every vertex within 15 cm in front of the face of a wall, inside its length and height, and the face itself stands at the walls\' colliders (no new collider)', async () => {
+    const { R } = await rock();
+    const faces = R.wallFaces('high'), p = R.rockGeometry('high').attributes.position.array, colliders = P.marrakechSoukColliders();
+    const local = (F, i) => { const dx = p[i] - F.ox, dz = p[i + 2] - F.oz; return { u: dx * F.ax + dz * F.az, off: dx * F.nx + dz * F.nz, side: Math.abs(dx * F.ax * F.nx + dz * F.az * F.nz) }; };
+    for (let i = 0; i < p.length; i += 3) {
+      expect(p[i + 1]).toBeGreaterThanOrEqual(-0.001);
+      expect(p[i + 1]).toBeLessThanOrEqual(4.001);
+      expect(faces.some((F) => { const { u, off } = local(F, i); return u >= -0.05 && u <= F.len + 0.05 && off >= -0.001 && off <= 0.15; }), `vertex ${i / 3}`).toBe(true);
+    }
+    for (const F of faces) for (let u = 0.3; u < F.len - 0.3; u += 0.6) {
+      const x = F.ox + F.ax * u, z = F.oz + F.az * u;
+      expect(colliders.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r + 0.12), `the face at u ${u}`).toBe(true);
+    }
+  });
+  it('stays off the paths: no vertex lies on a path\'s centreline strip, and the skin never reaches the fountain, a pot, the stair or the plank', async () => {
+    const { R } = await rock();
+    const p = R.rockGeometry('high').attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) {
+      expect(P.onPath(p[i], p[i + 2]) && Math.abs(p[i]) < 3.0 && p[i + 2] > -9, `vertex ${i / 3} on a path`).toBe(false);
+      expect(Math.hypot(p[i] - P.FOUNTAIN.x, p[i + 2] - P.FOUNTAIN.z)).toBeGreaterThan(P.FOUNTAIN.r + 1);
+    }
+    for (const t of P.orangeTrees()) for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i] - t.x, p[i + 2] - t.z)).toBeGreaterThan(0.5 * t.s);
+  });
+  it('draws half as many on LOW and none on LITE, from the tier the walk passes', async () => {
+    const { R } = await rock();
+    expect(R.rockLevel(null)).toBe('high');
+    expect(R.rockLevel({ name: 'low' })).toBe('low');
+    expect(R.rockLevel({ shadows: false })).toBe('low');
+    expect(R.rockLevel({ rung: 3 })).toBe('low');
+    expect(R.rockLevel({ bare: true })).toBe('lite');
+    expect(R.rockLevel({ rung: 7 })).toBe('lite');
+    expect(tris(R.rockGeometry('low'))).toBeLessThanOrEqual(tris(R.rockGeometry('high')) / 2);
+    expect(R.wallFaces('lite')).toEqual([]);
+    expect(R.rockGeometry('lite').attributes.position.count).toBe(0);
+  });
+  it('is ONE non-casting mesh with no light and no collider; LITE has none; reduced motion shows the same still frame; disposes twice', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const frames = [];
+    for (const [reducedMotion, tier] of [[false, undefined], [true, undefined], [false, { bare: true }], [false, { name: 'low' }]]) {
+      const scene = new THREE.Scene();
+      const area = build(scene);
+      const colliders = area.colliders.length;
+      const life = area.life({ scene, reducedMotion, tier });
+      if (tier?.bare) { expect(life.rock).toBeUndefined(); life.dispose(); continue; }
+      expect(life.rock.isMesh).toBe(true);
+      expect(life.rock.castShadow).toBe(false);
+      let lights = 0, rocks = 0;
+      scene.traverse((o) => { if (o.isLight) lights++; if (o.name === 'souk:rock') rocks++; });
+      expect(lights).toBe(0);
+      expect(rocks).toBe(1);
+      expect(area.colliders.length).toBe(colliders);
+      const before = Array.from(life.rock.geometry.attributes.position.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 20 });
+      expect(Array.from(life.rock.geometry.attributes.position.array).join()).toBe(before);
+      frames.push(before.length);
+      expect(() => { life.dispose(); life.dispose(); }).not.toThrow();
+    }
+    expect(frames[0]).toBe(frames[1]);
+    expect(frames[2]).toBeLessThan(frames[0]);
+  });
+  it('reads no clock and draws no random number', async () => {
+    expect(readSource('src/world/soukrock.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
 describe('Marrakech Souk: the ground texture (beauty pass)', () => {
   const rungs = async () => { const G = await import('../src/world/soukground.js'); return { G, high: G.buildGround('high'), low: G.buildGround('low'), lite: G.buildGround('lite') }; };
   const wallKey = new Set(P.wallCircles().map((c) => `${c.x},${c.z}`));
