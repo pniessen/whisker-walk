@@ -88,8 +88,9 @@ export function addUndergrowth(/** @type {{ update?: (dt: number, t: number, cat
   return {
     ...life,
     undergrowth: { meadow, daisies },
-    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
-      life.update?.(dt, t, cat);
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown} */ cat0) {
+      const cat = /** @type {{ x: number, z: number } | undefined} */ (cat0);
+      life.update?.(dt, t, cat0);
       if (still) return;
       meadow.update(t, cat);
       daisies.update(t, cat);
