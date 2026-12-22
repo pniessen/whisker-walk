@@ -146,3 +146,47 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+describe('Red Rock Desert: the painted ground (beauty pass, 2026-12-22): the nature kit\'s floor under the sand, and its stones and tufts', async () => {
+  const GK = await import('../src/world/redrockdesertgroundkit.js');
+  const lifeOf = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion, tier }); return { scene, life }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every path, the pool, the potholes and the colliders', () => {
+    const a = GK.redrockdesertDressingPlacements();
+    expect(a.length).toBeGreaterThan(80);
+    expect(JSON.stringify(GK.redrockdesertDressingPlacements())).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(hit(p.x, p.z, 0)).toBeUndefined();
+      expect(Math.hypot(p.x - P.CRUST.x, p.z - P.CRUST.z)).toBeGreaterThan(P.CRUST.r);
+    }
+  });
+  it('paints the sand\'s own material (no new draw) and adds one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose(); lite.life.dispose();
+    expect(lo.scene.children.length).toBeLessThan(before);
+  });
+  it('has no flat sheets on the floor any more for the wash, the pool rim, the potholes, the crust or the shade (the floor carries them), and the kit is only in the stage', () => {
+    const src = readSource('src/world/redrockdesert.js') + readSource('src/world/redrockdesertstageb.js');
+    expect(src).not.toMatch(/ribbon\(|CircleGeometry/);
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertgroundkit\.js/);
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/redrockdesertgroundkit/);
+    expect(readSource('src/world/redrockdesertgroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

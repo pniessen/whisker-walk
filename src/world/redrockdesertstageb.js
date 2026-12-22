@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
+import { paintRedrockdesertGround, withRedrockdesertGround } from './redrockdesertgroundkit.js'; // the painted floor (the kit's ground) and its stones and tufts
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
 const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
@@ -98,7 +99,6 @@ function drawPlants(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('plants', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.28, 0.42, 1.8, 6), J.x, 0.9, J.z), 0x5e4230, 0));
   kit.put('plants', M.paint, K.paint(K.blob(J.x, 2.5, J.z, 1.9, 850, { detail: 1, squash: 0.8 }), P.LOOK.juniper, 0));
   kit.put('plants', M.paint, K.paint(K.blob(J.x - 1.0, 2.0, J.z + 0.5, 1.2, 851, { detail: 0, squash: 0.85 }), P.LOOK.juniper, 0.3));
-  kit.put('plants', M.paint, K.paint(K.place(new THREE.CircleGeometry(2.6, 10, 0, Math.PI * 2), J.x, 0.035, J.z, { pitch: -Math.PI / 2 }), 0xb68f66), { noCast: true }); // the shade on the ground
 }
 
 /** The far skyline: flat-topped mesas only, ringed round the place beyond its edges, in haze (fog is off on these: the haze is painted). No spire, no pinnacle. */
@@ -128,8 +128,9 @@ ST.b = Object.freeze({
     drawCairns(kit, M);
     drawPlants(kit, M);
     drawFar(kit);
+    paintRedrockdesertGround(scene); // the sand plane's own material, painted; the life tiers it and adds the stones
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => createRedrockdesertLife(ctx),
+  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => withRedrockdesertGround(createRedrockdesertLife(ctx), ctx),
 });
