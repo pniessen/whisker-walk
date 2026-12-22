@@ -11,6 +11,7 @@ import { addParkDapple } from './parkdapple.js';
 import { addParkGlint } from './parkglint.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
 import { picnicParts } from './parkpicnic.js';
 import { createUndergrowthLife } from './parkundergrowthlife.js'; // the meadow drifts (lazy kit)
+import { createParkWater } from './parkwater.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
 
@@ -500,7 +501,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     moments,
     // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so WHILE a job runs the picnic-thief moment sits out
     // (jobQuiet: the walk says when, and the moment is back after).
-    life: (/** @type {Parameters<typeof createUndergrowthLife>[0]} */ ctx) => ({ ...createUndergrowthLife(ctx), jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }),
+    life: (/** @type {Parameters<typeof createUndergrowthLife>[0] & Parameters<typeof createParkWater>[0]} */ ctx) => { const ug = createUndergrowthLife(ctx), pw = createParkWater(ctx); return { ...ug, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { ug.update(dt, t, cat); pw.update(t, cat); }, dispose() { pw.dispose(); ug.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }; },
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is

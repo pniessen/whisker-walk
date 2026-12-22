@@ -1064,3 +1064,86 @@ describe('City Park: the undergrowth (beauty pass)', async () => {
     expect(instanced(early).length).toBe(0);
   });
 });
+
+// Water and weather pass (src/world/parkwater.js, the shared nature kit): lily pads and ribbon weed on the pond. One mesh, made by the area's life.
+describe('City Park — the pond\'s water and weather dressing', async () => {
+  const { parkPads, parkWeed, PARK_PAD_MAX } = await import('../src/world/parkwater.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const NAMES = ['naturewater:plants'];
+  const lifeScene = (ctx = {}) => { const { scene, area } = built(); const before = scene.children.length; const life = area.life({ scene, ...ctx }); return { scene, area, life, added: scene.children.length - before }; };
+  const snap = (scene) => NAMES.map((n) => { const m = scene.getObjectByName(n); return m ? Array.from(m.geometry.attributes.position.array) : null; });
+  const triOf = (scene) => NAMES.reduce((n, k) => { const m = scene.getObjectByName(k); return n + (m ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0); }, 0);
+  const lowTier = { name: 'low', rung: 3 };
+
+  it('adds one mesh (the plants), the same every time, and takes it away on dispose', () => {
+    const a = lifeScene(), b = lifeScene();
+    expect(a.added).toBe(1);
+    for (const n of NAMES) expect(a.scene.getObjectByName(n), n).toBeTruthy();
+    expect(JSON.stringify(snap(a.scene))).toBe(JSON.stringify(snap(b.scene)));
+    a.life.update(0.05, 12, { x: 0, z: 25 });
+    expect(snap(a.scene).every((p) => p.every(Number.isFinite))).toBe(true);
+    a.life.dispose();
+    for (const n of NAMES) expect(a.scene.getObjectByName(n), n).toBeUndefined();
+    expect(() => a.life.dispose()).not.toThrow();
+    expect(() => area0().life().update(0, 0)).not.toThrow(); // a bare life call (no scene) draws nothing and does nothing
+  });
+  const area0 = () => built().area;
+
+  it('keeps the pads in open pond water, apart from each other, and the weed in the shallows: never on the lawn, a path or a collider', () => {
+    const pads = parkPads();
+    expect(pads.length).toBeGreaterThan(8);
+    expect(pads.length).toBeLessThanOrEqual(PARK_PAD_MAX);
+    expect(parkPads()).toEqual(pads);
+    expect(parkWeed()).toEqual(parkWeed());
+    const { area } = built();
+    for (const p of pads) {
+      expect(Math.hypot(p.x + 14, p.z - 2) + p.r, `${p.x},${p.z}`).toBeLessThan(7 - 1.2);
+      expect(p.r).toBeLessThanOrEqual(0.5);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r ?? 0);
+      for (const [x1, z1, x2, z2] of PARK_PATHS) {
+        const L = Math.hypot(x2 - x1, z2 - z1), t = Math.max(0, Math.min(1, ((p.x - x1) * (x2 - x1) + (p.z - z1) * (z2 - z1)) / (L * L)));
+        expect(Math.hypot(p.x - (x1 + (x2 - x1) * t), p.z - (z1 + (z2 - z1) * t))).toBeGreaterThan(2);
+      }
+    }
+    for (const w of parkWeed()) { const d = Math.hypot(w.x + 14, w.z - 2); expect(d).toBeLessThan(7); expect(d).toBeGreaterThan(5); }
+    const sp = pads.filter((_, i) => i % 1 === 0);
+    for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) expect(Math.hypot(sp[i].x - sp[j].x, sp[i].z - sp[j].z)).toBeGreaterThan(0.7);
+  });
+
+  it('stays inside its triangle budget (2,500), at the pond\'s height, and sits inside the pond\'s rim', () => {
+    const { scene } = lifeScene();
+    expect(triOf(scene)).toBeLessThanOrEqual(2500);
+    expect(triOf(scene)).toBeGreaterThan(800);
+    const p = scene.getObjectByName('naturewater:plants').geometry.attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.count; i++) { top = Math.max(top, p.getY(i)); expect(Math.hypot(p.getX(i) + 14, p.getZ(i) - 2)).toBeLessThan(7.2); }
+    expect(top).toBeLessThan(0.2);
+  });
+
+  it('draws half or less on the low tier, nothing at the lite rung, and holds still under reduced motion', () => {
+    const hi = triOf(lifeScene().scene), lo = triOf(lifeScene({ tier: lowTier }).scene);
+    expect(lo).toBeLessThanOrEqual(hi * 0.55);
+    const lite = lifeScene({ tier: { name: 'low', rung: 5 } });
+    for (const n of NAMES) expect(lite.scene.getObjectByName(n), n).toBeUndefined();
+    const still = lifeScene({ reducedMotion: true }), first = JSON.stringify(snap(still.scene));
+    for (const t of [0, 7, 90]) still.life.update(0.05, t, { x: 4, z: 20 });
+    expect(JSON.stringify(snap(still.scene))).toBe(first);
+  });
+
+  it('moves with the clock (the weed streams, the pads bob) when motion is allowed, and draws from no random stream', () => {
+    const spy = vi.spyOn(Math, 'random');
+    const { scene, life } = lifeScene();
+    const a = JSON.stringify(snap(scene));
+    life.update(0.05, 3.3, undefined);
+    spy.mockRestore();
+    expect(spy).not.toHaveBeenCalled();
+    expect(JSON.stringify(snap(scene))).not.toBe(a);
+  });
+
+  it('adds nothing to the build itself: the area has no new light or collider (the life does the drawing)', () => {
+    const { scene, area } = built();
+    expect(scene.getObjectByName('naturewater:plants')).toBeUndefined();
+    expect(area.colliders.length).toBe(built().area.colliders.length);
+    expect(area.waters[0]).toMatchObject({ id: 'pond', kind: 'circle', x: -14, z: 2, r: 7 }); // the record parkwater.js copies
+  });
+});
