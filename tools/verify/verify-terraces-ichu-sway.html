@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Andean Terraces: the ichu in the wind, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Andean Terraces ichu sway pass: the tufts at rest (mode before: amplitude 0) and in a gust (mode after), at the cat's eye. Driven by terraces-ichu-sway-shots.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTerracesStages } from '/src/world/terracesstages.js';
+  import { build } from '/src/world/terraces.js';
+  import { windAt } from '/src/world/dunessway.js';
+  import { SLABS } from '/src/world/terracesplan.js';
+  import { applyDusk, duskEnv } from '/src/render/dusk.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTerracesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(0.5, look);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  let life = area.life({ reducedMotion: false, tier: null });
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // the tufts' tips (weight near 1), read back from the drawn mesh; a spot picks the tip nearest the middle of a slab and stands the cat `dist` metres south of it, looking at it
+  const mesh = scene.getObjectByName('terraces:tufts');
+  const tips = [];
+  { const p = mesh.geometry.attributes.position, w = mesh.geometry.attributes.aSway; for (let i = 0; i < p.count; i++) if (w && w.getX(i) > 0.9) tips.push([p.getX(i), p.getY(i), p.getZ(i)]); }
+  const tipNear = (id, ox = 0, oz = 0) => { const k = SLABS.find((s) => s.id === id); const cx = (k.x0 + k.x1) / 2 + ox, cz = (k.z0 + k.z1) / 2 + oz; return tips.filter((t) => Math.abs(t[1] - k.y) < 1.2).sort((p, q) => Math.hypot(p[0] - cx, p[2] - cz) - Math.hypot(q[0] - cx, q[2] - cz))[0]; };
+  const SPOTS = {
+    wide: { tuft: 't2', dist: 5, ox: 0, oz: 0 },
+    close: { tuft: 't2', dist: 1.0, eye: 0.3, ox: 0, oz: 0 },
+    'wide-high': { tuft: 't4', dist: 5, ox: 0, oz: 0 },
+    'close-high': { tuft: 't4', dist: 1.0, eye: 0.3, ox: 0, oz: 0 },
+  };
+  window.__spots = Object.keys(SPOTS);
+  let gust = 0, best = -1;
+  for (let t = 0; t < 120; t += 0.5) if (windAt(t) > best) { best = windAt(t); gust = t; }
+  const dt = 1 / 30;
+  window.__shot = (name, mode = 'after') => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    const tip = tipNear(s.tuft, s.ox, s.oz);
+    const x = tip[0], z = tip[2] + s.dist, y = area.ground.y(x, z);
+    cat.position.set(x, y, z);
+    cat.rotation.y = Math.PI;
+    player.setAvatar(cat, 3.5); player.setGround(area.ground); cat.visible = true; player.setViewYaw(0); player.enable();
+    for (let i = 0; i < 90; i++) { player.update(dt, area.colliders, area.bounds, area.waters); cat.position.set(x, y, z); life.update(dt, gust, { x, z }); }
+    const wind = mesh.userData.wind;
+    if (mode === 'before') wind.uWindAmp.value = 0;
+    if (s.eye) { cat.visible = false; camera.position.set(tip[0] + 0.3, y + s.eye, tip[2] + s.dist); camera.lookAt(tip[0], tip[1] - 0.15, tip[2]); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tips: tips.length, gust, amp: mesh.userData.wind?.uWindAmp.value });
+  window.__ready = true;
+</script>
