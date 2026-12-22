@@ -219,7 +219,7 @@ export function addParkRockBark(/** @type {THREE.Scene} */ scene, /** @type {{ n
   if (level <= 0) return 0;
   let added = 0;
   withLocalUuids('park-rock-and-bark', () => {
-    for (const o of scene.children) {
+    for (const o of scene.children ?? []) {
       const trunk = /** @type {THREE.Mesh | undefined} */ (o.userData?.canopyKind && o.userData.canopyKind !== 'birch' ? o.children[0] : undefined);
       const prm = /** @type {{ radiusTop?: number, radiusBottom?: number } | undefined} */ (/** @type {THREE.CylinderGeometry | undefined} */ (trunk?.geometry)?.parameters);
       if (trunk && prm?.radiusTop !== undefined && prm.radiusBottom !== undefined) {
@@ -248,6 +248,6 @@ export function addParkRockBark(/** @type {THREE.Scene} */ scene, /** @type {{ n
       }
     }
   });
-  scene.userData.rockBarkTris = added; // a tier's share, for the tests that compare tiers
+  if (scene.userData) scene.userData.rockBarkTris = added; // a tier's share, for the tests that compare tiers
   return added;
 }
