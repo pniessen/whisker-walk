@@ -91,13 +91,10 @@ function drawGateWall(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 /** The far ridge: grey rocks in a line, and the three red deer standing behind them (flat dark shapes: they never come near). */
 function drawRidge(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.DEER_RIDGE.rocks.forEach((r, i) => kit.put('rock', M.paint, K.paint(K.place(new THREE.DodecahedronGeometry(r.r, 0), r.x, r.r * 0.45, r.z, { sy: 0.8, yaw: i }), P.LOOK.stone, hash01(i, 1, 51) * 2 - 1)));
-  P.DEER_RIDGE.deer.forEach((d, i) => {
+  P.DEER_RIDGE.deer.forEach((d) => {
     kit.put('deer', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.3, 0.6, 0.4), d.x, 1.1, d.z, { yaw: 0.2 }), DEER, 0));
     for (const lx of [-0.5, 0.5]) kit.put('deer', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.1, 0.85, 0.12), d.x + lx, 0.45, d.z), DEER, -0.5));
-    kit.put('deer', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.2, 0.7, 0.2), d.x + 0.7, 1.5, d.z, { roll: -0.4 }), DEER, 0));
-    kit.put('deer', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.4, 0.2, 0.2), d.x + 0.95, 1.85, d.z), DEER, 0.3));
-    kit.put('deer', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.12, 0.5, 4), d.x + 0.9 + (i % 2) * 0.05, 2.15, d.z), 0x4a3a2c, 0)); // antlers, low and plain
-  });
+  }); // (their necks, heads and antlers lift slowly: scottishhighlandslife.js)
 }
 
 /** The few birches (white trunks, soft green crowns) and the scattered boulders. */
@@ -108,6 +105,8 @@ function drawScatter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
   P.boulders().forEach((t, i) => kit.put('boulder', M.paint, K.paint(K.place(new THREE.DodecahedronGeometry(0.55 * t.s, 0), t.x, 0.25 * t.s, t.z, { sy: 0.7, yaw: t.yaw }), P.LOOK.stone, hash01(i, 1, 131) * 2 - 1)));
 }
+
+import { createScottishhighlandsLife } from './scottishhighlandslife.js';
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
@@ -124,4 +123,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createScottishhighlandsLife,
 });
