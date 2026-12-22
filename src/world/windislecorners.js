@@ -101,9 +101,9 @@ function limb(/** @type {number} */ r0, /** @type {number} */ r1, /** @type {num
 /** A weathered-wood paint: silver driftwood (`bleach` 1) or dark bark (0) with grain, cracks and knots; the underside dimmer, the cut ends pale. */
 const driftPaint = /** @type {Paint} */ ((x, y, z, nx, ny, nz, u, v) => {
   const grain = vn(u * 3, v * 14, 3), crack = Math.abs(vn(u * 9, v * 6, 5) - 0.5) < 0.04 || Math.abs(vn(u * 20, v * 3, 15) - 0.5) < 0.016;
-  let c = mix(rgb(0xb0a48a), rgb(0x5f5545), Math.min(1, grain * 1.5 + Math.sin(v * TAU * 11 + u * 5 + grain * 4) * 0.22));
+  let c = mix(rgb(0xc2b79c), rgb(0x7e7361), Math.min(1, grain * 1.5 + Math.sin(v * TAU * 11 + u * 5 + grain * 4) * 0.22));
   c = mix(c, rgb(0xd6cbb0), (ny - 0.5) * 0.35); // the sunny top bleaches
-  if (crack) c = rgb(0x3e362a);
+  if (crack) c = rgb(0x544b3b);
   if (Math.hypot((u - 0.55) * 8, (v - 0.3) * 14) < 1) c = mix(c, rgb(0x6f5a40), 0.8 - Math.hypot((u - 0.55) * 8, (v - 0.3) * 14) * 0.6); // a knot
   if (u < 0.03 || u > 0.97) c = mix(c, rgb(0xe9ddc2), 0.7); // sawn or snapped ends
   return dim(c, ny < -0.15 ? 0.72 : 1);
