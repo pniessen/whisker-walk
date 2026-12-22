@@ -20,7 +20,7 @@ function drawPlant(m, s) {
   const S = s.scale, c = Math.cos(s.yaw), n = Math.sin(s.yaw), rnd = stream(s.seed * 7 + 3), far = s.far;
   /** @param {number} px @param {number} py @param {number} pz @returns {V3} */
   const T = (px, py, pz) => [s.x + (c * px + n * pz) * S, s.y + py * S, s.z + (-n * px + c * pz) * S];
-  const lean = (/** @type {number} */ top) => (/** @type {number} */ _x, /** @type {number} */ y) => clamp((y - s.y) / (top * S), 0, 1) * 0.55;
+  const lean = (/** @type {number} */ top) => (/** @type {number} */ _x, /** @type {number} */ y) => clamp((y - s.y) / (top * S), 0, 1) * 0.95;
   /** A leaf mass at local (px, py, pz). */
   const mass = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ r, /** @type {number} */ hex, /** @type {number} */ salt, top = 3.6, flat = 0.78, detail = 0) =>
     m.blob(T(px, py, pz), [r * S, r * flat * S, r * S], salt + s.seed, rgb(hex, 1.25), rgb(hex, 0.4), lean(top), { detail, jitter: 0.24, lowest: 0.6 });
@@ -88,7 +88,7 @@ export function makeArchesPlants(o) {
   const m = createMesher();
   for (const s of spots) drawPlant(m, s);
   // One placement at the origin: the trees are already where they stand (the tier was cut above, so the kit gets 'high').
-  const r = assemble({ placements: [{ x: 0, z: 0, yaw: 0 }], seed: 5, tier: 'high', reducedMotion: !!o.reducedMotion, geometry: m.build(), kind: 'arches-plants', amp: 0.34, push: 0, reach: 0 });
+  const r = assemble({ placements: [{ x: 0, z: 0, yaw: 0 }], seed: 5, tier: 'high', reducedMotion: !!o.reducedMotion, geometry: m.build(), kind: 'arches-plants', amp: 0.3, push: 0, reach: 0 });
   return { ...r, stats: { ...r.stats, count: spots.length, trianglesEach: r.stats.trianglesEach } };
 }
 
