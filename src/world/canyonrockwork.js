@@ -80,14 +80,8 @@ function facade(/** @type {Soup} */ s, /** @type {{ row: string, x: number, z: n
   const xs = [-2.5, -0.9, 0.9, 2.5], top = xs.map((_, i) => 0.45 + 0.55 * h(1 + i)), damp = shade(STONE, 0.58); // rising damp: dark at the ground, ragged on top
   for (let i = 0; i < 3; i++) s.quad([at(xs[i], 0.2, zf), at(xs[i + 1], 0.2, zf), at(xs[i + 1], top[i + 1], zf), at(xs[i], top[i], zf)], [damp, damp, STONE, STONE], out);
   for (const [x, y, len] of [[-1.52, 4.4, 1.3 + 0.9 * h(6)], [0.1 + 0.2 * h(7), 4.4, 1.0 + 0.5 * h(8)], [1.52, 4.4, 1.2 + 0.9 * h(9)]]) streak(s, at, out, x, y, len, 0.12 + 0.07 * h(10), zf, STONE); // rain off the cornice
-  const side = h(11) < 0.5 ? -1 : 1; // where the plaster has come away to the stone beneath: ragged patches in the gaps between the columns
-  const patch = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ r, /** @type {number} */ k) => {
-    const c = [at(cx - r, cy - 0.5 * r, zf), at(cx + r * 0.5, cy - r, zf), at(cx + r, cy + 0.2 * r, zf), at(cx - 0.1 * r, cy + r, zf), at(cx - r * 0.9 + 0.1 * h(k), cy + 0.6 * r, zf)];
-    for (let i = 0; i < 3; i++) s.tri(c[0], c[i + 1], c[i + 2], BARE, shade(BARE, 0.9), shade(BARE, 1.05), out);
-  };
-  patch(1.52 * side, 2.0 + 1.2 * h(12), 0.3 + 0.12 * h(13), 14);
     const lc = mixHex(STONE, 0xb89050, 0.55); // a little crustose lichen high on the panel
-  const lx = 1.5 * -side, ly = 3.4 + 0.4 * h(17);
+  const lx = 1.5, ly = 3.4 + 0.4 * h(17);
   s.quad([at(lx, ly, zf), at(lx + 0.22, ly + 0.05, zf), at(lx + 0.15, ly + 0.25, zf), at(lx - 0.05, ly + 0.18, zf)], [lc, lc, mixHex(STONE, 0xb89050, 0.3), lc], out);
   void fi;
 }
@@ -99,10 +93,6 @@ function hall(/** @type {Soup} */ s) {
   for (let i = 0; i < 3; i++) s.quad([at(xs[i], 0.0, zf), at(xs[i + 1], 0.0, zf), at(xs[i + 1], tops[i + 1], zf), at(xs[i], tops[i], zf)], [cols[i], cols[i + 1], STONE, STONE], out);
   s.quad([at(-2.5, 3.4, zf), at(2.5, 3.4, zf), at(2.5, 3.0, zf), at(-2.5, 3.0, zf)], [shade(STONE, 0.55), shade(STONE, 0.55), STONE, STONE], out); // the shadow under the cap
   for (const [x, len] of [[-2.15, 1.7], [-1.6, 1.1], [0.0, 0.5], [1.65, 1.4], [2.2, 2.1]]) streak(s, (a, b, c) => at(a, b, c + zf), out, x, 3.0, len, 0.1, 0, STONE);
-  for (const [x, y, r] of [[-1.8, 1.4, 0.3], [1.9, 2.3, 0.22]]) {
-    const c = [at(x - r, y - 0.5 * r, zf), at(x + r * 0.5, y - r, zf), at(x + r, y + 0.2 * r, zf), at(x - 0.1 * r, y + r, zf), at(x - r * 0.9, y + 0.6 * r, zf)];
-    for (let i = 0; i < 3; i++) s.tri(c[0], c[i + 1], c[i + 2], BARE, shade(BARE, 0.9), shade(BARE, 1.05), out);
-  }
   zigzag(s, at, out, -1.32, 2.7, -1, zf, 3, STONE); zigzag(s, at, out, 1.32, 2.7, 1, zf, 4, STONE);
   const lc = mixHex(STONE, 0xa9a47a, 0.5);
   for (const [x, y] of [[-1.5, 3.05], [1.1, 1.4]]) s.quad([at(x, y, zf), at(x + 0.2, y + 0.04, zf), at(x + 0.14, y + 0.22, zf), at(x - 0.04, y + 0.15, zf)], [lc, lc, lc, lc], out);

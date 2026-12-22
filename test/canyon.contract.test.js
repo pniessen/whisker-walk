@@ -274,7 +274,7 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonspring.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     full.life.dispose(); low.life.dispose();
   });
-  it('rock and bark: the walls\' ledges, streaks, cracks, lichen, moss and fallen stone and the facades\' and hall\'s weathering are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
+  it('rock and bark: the walls\' layered rock skin (courses of blocks end to end, no loose shelves or cracks), the fallen stone and the facades\' and hall\'s weathering are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
     const R = await import('../src/world/canyonrock.js'), W = await import('../src/world/canyonrockwork.js');
     const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
     const full = mk(null), again = mk(null, true), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
@@ -301,7 +301,7 @@ describe('Rock Canyon: the life (slice 2)', () => {
     full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:rock-detail') { rocks++; expect(o.castShadow).toBe(false); } });
     expect(rocks).toBe(1);
     expect(lights).toBe(0);
-    const src = ['canyonrock', 'canyonrockwork', 'canyonsoup'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
+    const src = ['canyonrock', 'canyonrockwork', 'canyonwall', 'canyonsoup'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, again, low, lite]) m.life.dispose();
   });
