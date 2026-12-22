@@ -11,6 +11,7 @@ import {
   RIVER_MEADOW, RIVER_REEDBED, RIVER_FALLEN_LOG, SPAWN, WATER_LOOK, riverTrees, riverLilyPads,
 } from './river.js';
 import { riverBeautyParts } from './riverbeauty.js';
+import { addRiverCorners } from './rivercorners.js';
 import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './riverclumps.js';
 
 // =============================================================================
@@ -584,7 +585,7 @@ export const riverBankClumps = once(() => riverClumps(RIVER_WATERS, riverTussock
 // Builds the two meshes and adds them to the scene. The caller wraps this in
 // withLocalUuids('river-dressing', ...): every Three object made here draws
 // Math.random for its uuid.
-export function addRiverDressing(/** @type {import('three').Object3D} */ scene, /** @type {string | { name?: string } | null | undefined} */ quality) {
+export function addRiverDressing(/** @type {import('three').Object3D} */ scene, /** @type {string | { name?: string } | null | undefined} */ quality, /** @type {boolean | undefined} */ reducedMotion = false) {
   const low = (typeof quality === 'string' ? quality : quality?.name) === 'low';
   // the low tier draws every other bank clump
   const clumps = low ? riverBankClumps().filter((/** @type {unknown} */ _, /** @type {number} */ i) => i % 2 === 0) : riverBankClumps();
@@ -601,5 +602,6 @@ export function addRiverDressing(/** @type {import('three').Object3D} */ scene, 
   const paint = paintMesh(paintParts(), { name: 'groundPaint' });
   scene.add(paint);
   scene.add(dressing);
-  return { dressing, paint };
+  const corners = addRiverCorners(scene, quality, reducedMotion); // the three nature corners (rivercorners.js): one mesh and the kit's ferns
+  return { dressing, paint, corners };
 }

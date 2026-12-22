@@ -364,7 +364,7 @@ export function riverDragonflyHomes() {
 // Lavender-grey at dusk, warm at sunset. Dragonflies by day and out of the
 // rain; calm (hovering, wings still) with reduced motion, and the mist does
 // not drift then either.
-export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh, dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, quality?: unknown }} */ { mist, flies, dusk = false, weather = /** @type {{ condition?: string, isRaining?: () => boolean } | null} */ (null), reducedMotion = false, quality = 'high' }) {
+export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh, corners?: { update(t: number, cat?: { x: number, z: number }): void, dispose(): void } | null, dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, quality?: unknown }} */ { mist, flies, corners = null, dusk = false, weather = /** @type {{ condition?: string, isRaining?: () => boolean } | null} */ (null), reducedMotion = false, quality = 'high' }) {
   const mu = mist.userData.marshMist;
   const fu = flies.userData.dragonflies;
   const sunset = () => weather?.condition === 'sunset';
@@ -383,7 +383,7 @@ export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh
   fu.uShow.value = show;
   flies.visible = show > 0.001;
   return {
-    update(/** @type {number} */ dt) {
+    update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       if (!(dt > 0)) return;
       const goal = target();
       const step = MIST_RATE * dt;
@@ -392,6 +392,7 @@ export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh
       mist.visible = strength > 0.001;
       time += dt;
       fu.uTime.value = time;
+      if (!reducedMotion) corners?.update(time, cat); // the corners' ferns (rivercorners.js)
       if (!reducedMotion) mu.uTime.value += dt;
       const want = fliesOut() ? 1 : 0;
       const fstep = FLY_FADE * dt;

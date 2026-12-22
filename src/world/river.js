@@ -719,7 +719,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
   // stones: two noCast meshes, looks only. Its uuids come from a local stream
   // so the build's Math.random draws stay what they were.
-  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality));
+  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality, water.reducedMotion));
 
   // --- the marsh's life -----------------------------------------------------------
   // A soft low mist over the water at dusk and sunset, and dragonflies darting
@@ -729,7 +729,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     const mist = marshMist(waters, bounds);
     const flies = dragonflies(riverDragonflyHomes());
     scene.add(mist, flies);
-    return { mist, flies };
+    return { mist, flies, corners: dress.corners };
   });
 
   // --- the west strip (bigger areas) ----------------------------------------------

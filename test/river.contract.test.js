@@ -186,8 +186,9 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
-    expect(stats.triangles).toBeLessThanOrEqual(64200);
+    // 2026-12-22, the nature corners (rivercorners.js, at most 2,500 net new): 63,500 -> 65,700, 64,200 -> 66,400 (well under 1.25 times the 2026-12-21 cap)
+    expect(stats.triangles - life).toBeLessThanOrEqual(65700);
+    expect(stats.triangles).toBeLessThanOrEqual(66400);
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {
@@ -1948,5 +1949,89 @@ describe('River contract: cloud shadows (G-2)', async () => {
     const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
     g.material.clone().onBeforeCompile(shader, {});
     expect(shader.uniforms.uShade).toBeTruthy();
+  });
+});
+
+// ---------- the River's nature corners (2026-12-22, src/world/rivercorners.js) ----------
+describe('River nature corners: an alder log, a mossy stump with a nest, river boulders', async () => {
+  const { addRiverCorners, CORNERS, CORNER_FERNS, MAX_CORNER_TRIANGLES } = await import('../src/world/rivercorners.js');
+  const river = await import('../src/world/river.js');
+  const { inWater } = await import('../src/world/builder.js');
+  const segD = (x, z, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+  };
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const make = (quality, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const c = addRiverCorners(scene, quality, reducedMotion);
+    const fernTris = c.ferns ? c.ferns.stats.count * c.ferns.stats.trianglesEach : 0;
+    return { scene, c, own: c.mesh ? tris(c.mesh.geometry) : 0, fernTris, total: (c.mesh ? tris(c.mesh.geometry) : 0) + fernTris };
+  };
+  const hash = (m) => createHash('sha1').update(Buffer.from(m.geometry.attributes.position.array.buffer)).digest('hex');
+
+  it('is the same every time (seeded, no Math.random)', () => {
+    const spy = vi.spyOn(Math, 'random').mockImplementation(() => 0.123456); // only three.js's uuids draw it; the shapes must not
+    const a = make('high');
+    spy.mockImplementation(() => 0.987654);
+    const b = make('high');
+    expect(hash(a.c.mesh)).toBe(hash(b.c.mesh));
+    expect(a.total).toBe(b.total);
+    spy.mockRestore();
+  });
+
+  it('adds one merged non-casting mesh and one kit draw, at most 2,500 triangles together', () => {
+    const { scene, c, total } = make('high');
+    expect(scene.children.length).toBe(2);
+    expect(c.mesh.name).toBe('natureCorners');
+    expect(c.mesh.userData.noCast).toBe(true);
+    expect(c.mesh.castShadow).toBe(false);
+    expect(total).toBeGreaterThan(1200);
+    expect(total).toBeLessThanOrEqual(MAX_CORNER_TRIANGLES);
+  });
+
+  it('LOW draws at most half, LITE nothing', () => {
+    const hi = make('high'), lo = make('low'), lite = make('lite');
+    expect(lo.total).toBeLessThanOrEqual(hi.total / 2);
+    expect(lo.total).toBeGreaterThan(0);
+    expect(lite.scene.children.length).toBe(0);
+    expect(lite.total).toBe(0);
+  });
+
+  it('stays in the River, off the paths, the water, the finds, the trees, the spawn and every collider; a few metres from a path edge', () => {
+    const { c } = make('high');
+    const p = c.mesh.geometry.attributes.position;
+    const trees = river.riverTrees();
+    const trunks = [...trees.willows, ...trees.alders, ...trees.pines];
+    const area = river.build(new THREE.Scene(), {});
+    const spots = [...CORNER_FERNS];
+    for (let i = 0; i < p.count; i++) spots.push([p.getX(i), p.getZ(i)]);
+    for (const [x, z] of spots) {
+      expect(Math.abs(x) < 50 && Math.abs(z) < 50).toBe(true);
+      expect(Math.min(...river.RIVER_PATHS.map((s) => segD(x, z, s)))).toBeGreaterThan(1.5);
+      expect(inWater(river.RIVER_WATERS, x, z)).toBe(false);
+      expect(river.RIVER_KEEP_CLEAR.some(([kx, kz]) => Math.hypot(x - kx, z - kz) < 1.2)).toBe(false);
+      expect(Math.hypot(x - river.SPAWN.x, z - river.SPAWN.z)).toBeGreaterThan(3.5);
+      expect(trunks.some((t) => Math.hypot(x - t.x, z - t.z) < 0.8 * t.scale)).toBe(false);
+      expect(area.colliders.some((k) => Math.hypot(x - k.x, z - k.z) < k.r)).toBe(false);
+    }
+    for (const [x, z] of [CORNERS.log.a, CORNERS.log.b, [CORNERS.stump.x, CORNERS.stump.z], [CORNERS.stones.x, CORNERS.stones.z]]) {
+      const edge = Math.min(...river.RIVER_PATHS.map((s) => segD(x, z, s))) - 1.5;
+      expect(edge).toBeGreaterThan(0.2);
+      expect(edge).toBeLessThan(4.2);
+    }
+  });
+
+  it('is built into the River once, in its dressing, and its ferns hold still under reduced motion', () => {
+    const scene = new THREE.Scene();
+    river.build(scene, { water: { quality: 'high', reducedMotion: true } });
+    expect(scene.getObjectsByProperty('name', 'natureCorners').length).toBe(1);
+    const still = make('high', true);
+    const u = still.c.ferns.object.children[0].material.userData.plantUniforms;
+    const before = u.uTime.value;
+    still.c.update(5, { x: 0, z: 0 });
+    still.c.update(9, { x: 0, z: 0 });
+    expect(u.uTime.value).toBe(before);
   });
 });
