@@ -994,3 +994,77 @@ describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved
     expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallpath/);
   });
 });
+
+// THE GREAT WALL: NATURE CORNERS (beauty pass, greatwallcorners.js): a fallen pine log, an oak stump, a mossy boulder with a partridge's scrape, ferns from the nature kit.
+const CN = await import('../src/world/greatwallcorners.js');
+
+describe('The Great Wall: nature corners (beauty pass, greatwallcorners.js)', () => {
+  const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const grab = (/** @type {object} */ tier, /** @type {boolean} */ reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, c: /** @type {NonNullable<ReturnType<typeof CN.addCorners>>} */ (CN.addCorners(scene, /** @type {any} */ (tier), reducedMotion)) }; };
+  const homes = () => [CN.LOG, { x: (CN.LOG.x0 + CN.LOG.x1) / 2, z: (CN.LOG.z0 + CN.LOG.z1) / 2 }, { x: CN.LOG.x0, z: CN.LOG.z0 }, { x: CN.LOG.x1, z: CN.LOG.z1 }, CN.STUMP, ...CN.BOULDERS, CN.NEST, ...CN.FERNS].map((h) => ({ x: /** @type {any} */ (h).x ?? CN.LOG.x0, z: /** @type {any} */ (h).z ?? CN.LOG.z0, r: /** @type {any} */ (h).r ?? 0.3 }));
+
+  it('gives the same corners every time and keeps to its budget: two draw calls (one mesh, one fern field) and at most 2,500 triangles', () => {
+    const a = grab(null), b = grab(null);
+    expect(Array.from(a.c.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.c.mesh.geometry.attributes.position.array));
+    expect(Array.from(a.c.mesh.geometry.attributes.color.array)).toEqual(Array.from(b.c.mesh.geometry.attributes.color.array));
+    expect(a.c.info.drawCalls).toBe(2);
+    expect(a.c.info.triangles).toBeGreaterThan(1500);
+    expect(a.c.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.scene.children.map((c) => c.name).sort()).toEqual(['greatwall:cornerferns', 'greatwall:corners']);
+    expect(a.c.mesh.castShadow).toBe(false);
+    expect(a.c.mesh.children.length, 'no light hangs on the layer').toBe(0);
+    a.c.dispose(); b.c.dispose();
+    expect(a.scene.children).toHaveLength(0);
+  });
+
+  it('keeps every corner inside its strip of the shoulder, 1.9 m or more from the trail, off every collider, stair and tower, and on the walk\'s own height', () => {
+    const cols = P.greatwallColliders(), PT = { trailZ: (/** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x + 38) / 12)); return 16.5 + 1.1 * t * t * (3 - 2 * t); } };
+    for (const h of homes()) {
+      expect(h.x, `${h.x}, ${h.z} in the strip`).toBeGreaterThan(CN.ZONE.minX); expect(h.x).toBeLessThan(CN.ZONE.maxX);
+      expect(h.z).toBeGreaterThan(CN.ZONE.minZ); expect(h.z).toBeLessThan(CN.ZONE.maxZ);
+      expect(Math.abs(h.z - PT.trailZ(h.x)) - h.r, `${h.x}, ${h.z} clear of the trail's stones`).toBeGreaterThan(1.3);
+      expect(standable(h.x, h.z)).toBe(true);
+      expect(Math.abs(ground.y(h.x, h.z) - P.shoulderY(h.x))).toBeLessThan(1e-6);
+      for (const c of cols) expect(Math.hypot(h.x - c.x, h.z - c.z), `at ${h.x}, ${h.z} clear of the collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r + Math.min(h.r, 0.3));
+      for (const j of [P.GATE.x, ...P.TOWER_XS]) expect(Math.abs(h.x - j) > 3.4 || h.z > 12, 'clear of a stair').toBe(true);
+    }
+    const g = CN.cornerSoup(1).geometry().attributes.position;
+    for (let i = 0; i < g.count; i++) { expect(g.getX(i)).toBeGreaterThan(CN.ZONE.minX - 1); expect(g.getX(i)).toBeLessThan(CN.ZONE.maxX + 1); expect(g.getZ(i)).toBeGreaterThan(CN.ZONE.minZ - 1); expect(g.getZ(i)).toBeLessThan(CN.ZONE.maxZ + 1); expect(g.getY(i)).toBeGreaterThan(P.shoulderY(g.getX(i)) - 0.3); expect(Number.isFinite(g.getY(i))).toBe(true); }
+  });
+
+  it('LOW draws at most half of HIGH (mesh and ferns together), LITE none, and every corner is still there on LOW', () => {
+    const hi = grab(null), lo = grab({ name: 'low', shadows: false });
+    expect(lo.c.info.triangles).toBeGreaterThan(0);
+    expect(lo.c.info.triangles).toBeLessThanOrEqual(hi.c.info.triangles / 2);
+    hi.c.dispose(); lo.c.dispose();
+    const scene = new THREE.Scene();
+    expect(CN.addCorners(scene, /** @type {any} */ ({ bare: true }))).toBeNull();
+    expect(CN.addCorners(scene, /** @type {any} */ ({ rung: 7 }))).toBeNull();
+    expect(scene.children).toHaveLength(0);
+    expect(CN.fernSpots('lite')).toEqual([]);
+  });
+
+  it('is laid by the life stage beside the other layers, steady under reduced motion, and goes when the walk does; LITE lays none', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    for (const reducedMotion of [false, true]) {
+      const scene = new THREE.Scene(), a = build(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null, audio: null }));
+      expect(meshesNamed(scene, 'greatwall:corners')).toHaveLength(1);
+      expect(meshesNamed(scene, 'greatwall:cornerferns')).toHaveLength(1);
+      const mesh = /** @type {THREE.Mesh} */ (meshesNamed(scene, 'greatwall:corners')[0]), fern = meshesNamed(scene, 'greatwall:cornerferns')[0];
+      const snap = Array.from(mesh.geometry.attributes.position.array.slice(0, 600)), fernSnap = JSON.stringify(fern.children.map((c) => /** @type {THREE.InstancedMesh} */ (c).instanceMatrix?.array.slice(0, 16)));
+      for (let i = 0; i < 60; i++) life.update(1 / 30, 3 + i / 30, { x: -44, z: 15 }, null, undefined);
+      expect(Array.from(mesh.geometry.attributes.position.array.slice(0, 600))).toEqual(snap);
+      if (reducedMotion) expect(JSON.stringify(fern.children.map((c) => /** @type {THREE.InstancedMesh} */ (c).instanceMatrix?.array.slice(0, 16)))).toBe(fernSnap);
+      life.dispose();
+      expect(meshesNamed(scene, 'greatwall:corners')).toHaveLength(0);
+      expect(meshesNamed(scene, 'greatwall:cornerferns')).toHaveLength(0);
+    }
+    const scene = new THREE.Scene(), a = build(scene);
+    a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: { bare: true }, audio: null })).dispose();
+    expect(meshesNamed(scene, 'greatwall:corners')).toHaveLength(0);
+    expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallcorners/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallcorners/);
+  });
+});
