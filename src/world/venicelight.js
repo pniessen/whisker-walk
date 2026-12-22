@@ -17,7 +17,7 @@ import { hash01 } from './hashmath.js';
 
 export const SUN_AZ = Object.freeze({ x: 36 / Math.hypot(36, 24), z: 24 / Math.hypot(36, 24) }); // the way the sun lies from the middle of the place (render/rig.js SUN_POSITION is (-36, 15, -24): it sits north-west)
 export const SHADE_Y = 0.036; // over the square's stone (0.02) and its inlay (0.024), under the kerbs
-const WARM = 0xffc98a, COOL = 0xaaa6d8, DEEP = 0x34294a, COOL_MIX = 0;
+const WARM = 0xffc98a, COOL = 0xaaa6d8, DEEP = 0x3a2c20, COOL_MIX = 0;
 
 /** 'lite' (bare or rung 7+): nothing; 'low' (name low, no shadows, rung 3+): half; else 'high'. */
 export function lightLevel(/** @type {Tier} */ tier) {
