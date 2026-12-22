@@ -1635,3 +1635,53 @@ describe('Venice: beauty pass "undergrowth" (wall-foot grass and wall flowers be
     expect(scene.getObjectByName('venice:undergrowth-grass')).toBeUndefined();
   });
 });
+
+describe('Venice: beauty pass (wild animals)', () => {
+  const make = async (extra = {}) => { const VW = await import('../src/world/venicewild.js'); const scene = new THREE.Scene(); return { VW, scene, w: VW.createVeniceWild({ scene, ...extra }) }; };
+  const state = (w) => w.wild.animals.map((a) => [a.x, a.z].map((v) => Math.round(v * 1e4) / 1e4));
+  const run = async (extra, steps = 240) => { const { w } = await make(extra); for (let i = 0; i < steps; i++) w.update(1 / 30, { x: 0, z: 24 }); const out = { s: state(w), info: w.info }; w.dispose(); return out; };
+  it('draws a crab and two lizards as one mesh, one draw call, under 2,500 triangles', async () => {
+    const { VW, scene, w } = await make();
+    expect(w.info.count).toBe(3);
+    expect(w.info.drawCalls).toBe(1);
+    expect(w.info.triangles).toBeLessThanOrEqual(2500);
+    expect(VW.WILD.map((a) => a.kind)).toEqual(['lizard', 'crab', 'lizard']);
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:wild']);
+    w.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same animals for the same seed, and a still frame under reduced motion that does not move', async () => {
+    expect(await run({})).toEqual(await run({}));
+    const a = await run({ reducedMotion: true }, 1), c = await run({ reducedMotion: true }, 300);
+    expect(a.s).toEqual(c.s);
+  });
+  it('keeps every animal inside the town, off the paths, the water and every collider, however long it walks', async () => {
+    const { VW } = await make();
+    const { s } = await run({}, 900);
+    s.forEach(([x, z], i) => {
+      expect(x).toBeGreaterThan(P.VENICE_BOUNDS.minX);
+      expect(x).toBeLessThan(P.VENICE_BOUNDS.maxX);
+      expect(P.pathGap(x, z), `animal ${i}`).toBeGreaterThan(0.3);
+      expect(P.WATERS.some((q) => x > q.minX && x < q.maxX && z > q.minZ && z < q.maxZ), `animal ${i} in water`).toBe(false);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - x, c.z - z) - c.r, `animal ${i}`).toBeGreaterThan(0.1);
+    });
+    for (const a of VW.WILD) {
+      expect(P.pathGap(a.x, a.z)).toBeGreaterThan(0.5);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - a.x, c.z - a.z) - c.r).toBeGreaterThan(0.2);
+    }
+  });
+  it('draws two lizards (a half) on LOW, nothing on LITE', async () => {
+    const high = (await make()).w.info.triangles, low = await make({ tier: { rung: 3 } }), lite = await make({ tier: { rung: 6 } }), bare = await make({ tier: { bare: true } });
+    expect(low.w.info.triangles).toBeLessThanOrEqual(high / 2);
+    expect(lite.w.info.count).toBe(0);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(bare.w.info.count).toBe(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    expect(scene.getObjectByName('venice:wild')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:wild')).toBeUndefined();
+  });
+});
