@@ -353,6 +353,50 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonplants.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
+  it('undergrowth: dry-grass and wildflower drifts on three banks and ferns at the water, from the kit, seeded, off paths, water, colliders, story spots and animals, capped, LOW about half, LITE none, steady, two draws', async () => {
+    const U = await import('../src/world/canyonundergrowth.js');
+    const { channelGap } = await import('../src/world/canyonsoil.js');
+    const SS = await import('../src/placestory/canyon/spots.js');
+    const { CAMEL_CALF } = await import('../src/world/rockcanyonlifeplan.js');
+    expect(U.tuftSpots()).toEqual(U.tuftSpots());
+    expect(U.fernSpots()).toEqual(U.fernSpots());
+    const tufts = U.tuftSpots(), ferns = U.fernSpots();
+    expect(tufts.length).toBeGreaterThan(40); // a bank that is plainly planted
+    expect(ferns.length).toBe(U.UNDERGROWTH.ferns.length); // every planned fern found room
+    const drifts = U.UNDERGROWTH.drifts;
+    for (const t of tufts) {
+      expect(drifts.some((d) => t.x >= d.minX && t.x <= d.maxX && t.z >= d.minZ && t.z <= d.maxZ), `tuft ${t.x},${t.z} outside the drifts`).toBe(true);
+      expect(P.onFloor(t.x, t.z)).toBe(true);
+      expect(P.pathGap(t.x, t.z), 'nothing on the path').toBeGreaterThan(0.5);
+      expect(channelGap(t.x, t.z)).toBeGreaterThan(0.4);
+      expect(inCollider(t.x, t.z)).toBe(false);
+      expect(t.scale).toBeLessThanOrEqual(1.6);
+      expect(Math.hypot(t.x - CAMEL_CALF.spot.x, t.z - CAMEL_CALF.spot.z), 'clear of the calf').toBeGreaterThan(2.5);
+      for (const s of [...SS.GLINT_SPOTS, SS.RIM, SS.DOOR, SS.SHELF, SS.JAR_SPOT, SS.JAR_DOWN, SS.LAMP]) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(1.2);
+    }
+    for (const f of ferns) {
+      expect(P.onFloor(f.x, f.z)).toBe(true);
+      expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.5);
+      expect(channelGap(f.x, f.z), 'a fern never stands in the channel').toBeGreaterThan(0.4);
+      expect(Math.hypot(f.x - P.SPRING.x, f.z - P.SPRING.z)).toBeGreaterThan(P.SPRING.r + 0.5);
+      expect(inCollider(f.x, f.z)).toBe(false);
+      expect(f.scale, 'kit size or smaller').toBeLessThanOrEqual(1);
+    }
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(full.life.under.triangles()).toBeLessThanOrEqual(U.UNDERGROWTH.maxTris);
+    expect(full.life.under.triangles()).toBeGreaterThan(1500);
+    expect(low.life.under.triangles()).toBeLessThanOrEqual(full.life.under.triangles() * 0.6);
+    expect(lite.life.under).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:meadow')).toBeUndefined();
+    const names = []; full.s.traverse((o) => { if (o.name === 'canyon:meadow' || o.name === 'canyon:ferns') { names.push(o.name); expect(o.children.length).toBe(1); expect(o.children[0].castShadow).toBe(false); } if (o.isLight) throw new Error('a light'); });
+    expect(names.sort()).toEqual(['canyon:ferns', 'canyon:meadow']);
+    const pos = (l) => [...l.life.under.parts[0].object.children[0].geometry.attributes.position.array];
+    still.life.update(0.1, 3, { x: -45, z: 4 }); still.life.update(0.1, 90, { x: -40, z: 5 });
+    expect(pos(still)).toEqual(pos(full)); // the wind lives in the shader; reduced motion holds the kit's one still frame
+    expect(readSource('src/world/canyonundergrowth.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
   it('rock and bark: the walls\' layered rock skin (courses of blocks end to end, no loose shelves or cracks), the fallen stone and the facades\' and hall\'s weathering are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
     const R = await import('../src/world/canyonrock.js'), W = await import('../src/world/canyonrockwork.js');
     const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
