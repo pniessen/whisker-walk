@@ -151,8 +151,12 @@ export function leafAt(/** @type {ReturnType<typeof leafPlan>[number]} */ l, /**
   return out;
 }
 
-/** Adds the wind to a life object: the sway on the crowns and tufts, the boat's rock and the leaves; chains update and dispose, keeps every other member. */
-export function addWind(/** @type {{ update?: (dt: number, t: number, cat?: unknown) => unknown, dispose: () => void }} */ life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: Tier } | undefined} */ ctx) {
+/**
+ * Adds the wind to a life object: the sway on the crowns and tufts, the boat's rock and the leaves; chains update and dispose, keeps every other member.
+ * @template {{ update?: Function, dispose: () => void }} L
+ * @param {L} life
+ */
+export function addWind(life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: Tier } | undefined} */ ctx) {
   if (!ctx?.scene || ctx.reducedMotion || windTier(ctx.tier) === 'lite') return life;
   const scene = ctx.scene, uniforms = makeUniforms();
   /** @type {THREE.Material[]} */ const mats = [];
