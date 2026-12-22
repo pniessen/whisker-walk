@@ -17,19 +17,21 @@ export const UG = Object.freeze({ maxTris: 2500, tussockTris: 180, flowerTris: 4
 const FLOWER_COLOURS = Object.freeze([0xa24fd0, 0xe070a8, 0xf4f4ff, 0xf2d24a, 0xa24fd0, 0xe070a8]); // purple saxifrage and moss campion twice as common as avens and poppy
 
 /** Each drift: [x, z, the tussocks' scales (the first stands on the anchor, the rest beside it), flowers round them]. The anchor is clear of everything (the test checks every plant). */
+/** @type {readonly (readonly [number, number, readonly number[], number])[]} */
 const DRIFTS = Object.freeze([
   [-3.4, 22.9, [3.1, 2.2], 3], [3.5, 21.6, [2.8, 2.0], 0], // the lamp posts' feet
   [3.9, 27.0, [2.9, 2.0], 0], // the arrival trail's edge, by the cat's first steps
   [-4.0, 16.6, [3.0, 2.2], 3], [4.2, 13.4, [2.6, 1.9], 0], // the arrival trail's edge, further on
   [14.8, 17.6, [2.8], 1], // the east trail to the slide
   [-28.4, 7.0, [2.8], 1], // the outer side of the colony's ledges
-].map((d) => Object.freeze(d)));
+].map((d) => Object.freeze(/** @type {[number, number, number[], number]} */ (d))));
 
 /** @typedef {{ x: number, z: number, scale: number, colour?: number }} Spot */
 
 /** The plan: every tussock and every flower, in metres. Pure data. */
 export function undergrowthPlan() {
-  /** @type {Spot[]} */ const tussocks = [], flowers = [];
+  /** @type {Spot[]} */ const tussocks = [];
+  /** @type {Spot[]} */ const flowers = [];
   DRIFTS.forEach(([x, z, scales, n], i) => {
     scales.forEach((sc, k) => { // the first on the anchor, the others close by and a little different in size
       const a = hash01(i, k, 311) * 6.2832, r = k ? 0.65 + 0.35 * hash01(i, k, 312) : 0;
