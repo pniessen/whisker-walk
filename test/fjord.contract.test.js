@@ -601,6 +601,16 @@ describe('Fjord Harbour: the landmark and the walls (beauty pass)', async () => 
       expect(p.getY(i)).toBeLessThanOrEqual(25);
     }
   });
+  it('paints the Great Fall\'s streaks into the sheet: none rises above the lip of the column it hangs in', () => {
+    const p = L.landmarkGeometry('high').attributes.position, zf = B.minZ - 0.05;
+    let streaks = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getZ(i) - zf) > 0.01 || p.getY(i) < 3) continue;
+      streaks++;
+      expect(p.getY(i), `${p.getX(i)}`).toBeLessThanOrEqual(L.lipAt(p.getX(i)));
+    }
+    expect(streaks).toBeGreaterThan(100);
+  });
   it('keeps the pool dressing over the pool (water), and adds no collider', () => {
     const p = L.landmarkGeometry('high').attributes.position;
     for (let i = 0; i < p.count; i++) {

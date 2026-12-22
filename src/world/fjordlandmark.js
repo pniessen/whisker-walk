@@ -1,5 +1,5 @@
 // FJORD HARBOUR: THE LANDMARK AND THE WALLS. One merged non-casting mesh (one draw call), no collider, no light, no words, no random draw (hash01 of the place):
-//   the Great Fall: four stepped ledges of dark wet rock across the head with white water spilling over each, white streaks on the sheet between them, foam and boulders in the plunge pool;
+//   the Great Fall: soft streaks painted into the sheet, each starting at its column's lip and swelling and thinning down to the foot, foam and boulders in the plunge pool;
 //   the houses: eave boards, framed windows with shutters, rain stains under the sills, a window and lap boards on the end walls, a framed door with its stone step;
 //   the boathouse: a framed door of planks with a brace and straps, a step, battens on the end walls; the jetty: boards of uneven length with seams and nails, rim boards, weed on the piles, rope round the bollards.
 // A Nordic harbour's real look: a river falling over stepped gneiss ledges into a pool; clapboard cottages with painted shutters; tarred pile jetties greened at the waterline. Nothing moves; reduced motion shows the same frame.
@@ -42,25 +42,26 @@ function boulder(/** @type {Acc} */ A, /** @type {number} */ x, /** @type {numbe
 }
 
 // ---- the Great Fall ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-const TIERS = [4.4, 9.8, 15.2, 20.6]; // the heights where the sheet is split into bands
+/** The height of the sheet's lip at `x`: fjordwall.js's fall() hangs one column per 1.6 m, each shorter by 0.4 m for every column from the middle. */
+export function lipAt(/** @type {number} */ x) {
+  const w = P.GREAT_FALL.wide, cols = Math.max(3, Math.round(w / 1.6)), i = Math.min(cols - 1, Math.max(0, Math.floor(((x + w / 2) / w) * cols)));
+  return P.EDGES.wallHeightMax - Math.abs(i - (cols - 1) / 2) * 0.4;
+}
 function greatFall(/** @type {Acc} */ A, /** @type {() => boolean} */ ok) {
-  const zf = P.FJORDHARBOUR_BOUNDS.minZ - 0.3, fh = P.GREAT_FALL.wide / 2; // zf: the head's wall face (the strata skip the fall's span and leave it flat)
-  for (let i = 0; i < 6; i++) { // the wet rock showing between the strands: a long ribbon from the foot to the crest, narrow below and opening above, kinked once
+  const zf = P.FJORDHARBOUR_BOUNDS.minZ - 0.3, fh = P.GREAT_FALL.wide / 2, cols = Math.max(3, Math.round(P.GREAT_FALL.wide / 1.6)), cw = P.GREAT_FALL.wide / cols; // zf: the head's wall face
+  // soft streaks painted into the sheet: each starts at its column's own lip (a hair under it, never above), a thread at the top, swelling into a plume, thinning to the foot; the colour steps from the sheet's own white or pale blue toward a bluer or whiter tone and back, so no edge is hard
+  const SHEET = [0xf4f8fb, 0xcfe4f0], TONE = [0xffffff, 0x86a9c2, 0xffffff, 0x7c9fb8], N = 5;
+  for (let c = 0; c < cols; c++) for (let m = 0; m < (c % 4 ? 1 : 2); m++) {
     if (!ok()) continue;
-    const c0 = -fh + 1.6 + ((i + 0.5 * h(i, 35)) / 6) * (fh * 2 - 3.2), c1 = c0 + (h(i, 38) - 0.5) * 1.6, c2 = c1 + (h(i, 40) - 0.5) * 1.6;
-    const w0 = lerp(0.14, 0.3, h(i, 36)), w1 = w0 + lerp(0.15, 0.3, h(i, 37)), w2 = w1 + lerp(0.2, 0.5, h(i, 41)), hex = shade(0x56606e, 0.85 + 0.35 * h(i, 39));
-    const q = (/** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ ca, /** @type {number} */ wa, /** @type {number} */ cb, /** @type {number} */ wb) => A.quad([ca - wa / 2, ya, zf + 0.2], [ca + wa / 2, ya, zf + 0.2], [cb + wb / 2, yb, zf + 0.2], [cb - wb / 2, yb, zf + 0.2], hex, [0, 0, 1]);
-    q(0.3, 12.5, c0, w0, c1, w1); q(12.5, 23.6, c1, w1, c2, w2);
-  }
-  // the water between the tiers: white and pale blue streaks, wider toward the foot
-  [0.3, ...TIERS].forEach((Y, k) => {
-    const y1 = Y + (k ? 0.5 : 0), y2 = (TIERS[k] ?? 24) - 0.5 + (k === TIERS.length ? 0.5 : 0);
-    for (let i = 0; i < 8; i++) {
-      if (!ok()) continue;
-      const cx = -fh + 0.9 + ((i + 0.5 * h(i + k * 9, 25)) / 8) * (fh * 2 - 1.8), w = lerp(0.16, 0.5, h(i + k * 9, 26)), lean = (h(i + k * 9, 27) - 0.5) * 0.5;
-      fq(A, 'z', zf + 0.25, cx - w / 2 + lean, cx + w / 2 + lean, y1, y2, [0xf4f8fb, 0xcfe4f0, 0xe2eef5][(i + k) % 3], 1, cx - w * 0.8, cx + w * 0.8);
+    const k = c * 2 + m, cx = -fh + cw * (c + 0.5) + (m ? 0.3 : -0.25) * (h(k, 35) - 0.2), wmax = lerp(0.5, 0.95, h(k, 36)), lean = (h(k, 38) - 0.5) * 0.5;
+    const top = lipAt(cx) - 0.12, foot = lerp(0.4, 3.2, h(k, 39)), tone = TONE[(c + m) % 4], base = SHEET[(c + m) % 2], len = top - foot;
+    for (let j = 0; j < N; j++) {
+      const t0 = j / N, t1 = (j + 1) / N, wd = (/** @type {number} */ t) => wmax * (0.18 + 0.82 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95))) * (t > 0.7 ? 1 - (t - 0.7) * 0.9 : 1);
+      const x0 = cx + lean * t0, x1 = cx + lean * t1, w0 = wd(t0), w1 = wd(t1), mix = Math.sin(Math.PI * (t0 + t1) / 2) * 0.85 + 0.1;
+      const hex = new THREE.Color(base).lerp(new THREE.Color(tone), mix).getHex();
+      fq(A, 'z', zf + 0.25, x1 - w1 / 2, x1 + w1 / 2, top - len * t1, top - len * t0, hex, 1, x0 - w0 / 2, x0 + w0 / 2);
     }
-  });
+  }
   // the plunge pool: foam in broken patches on the water, boulders the water breaks on
   for (let i = 0; i < 9; i++) {
     if (!ok()) continue;
