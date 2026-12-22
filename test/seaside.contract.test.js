@@ -111,7 +111,7 @@ describe('beach paint', () => {
     dressBeach(fresh, rec, { ground: first.children.find((c) => c.isMesh && c.userData.ground && c.geometry?.parameters?.width === 140) });
     expect(JSON.parse(plain(rec))).toEqual(copy);
     // And the record is what seaside.js has always returned (pinned; re-pinned for the four vendor colliders appended by seaside-colliders).
-    expect(rec.colliders).toHaveLength(31); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now)
+    expect(rec.colliders).toHaveLength(32); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now), then the corner stump's
     expect(createHash('sha256').update(JSON.stringify(rec.colliders.slice(0, 19))).digest('hex'))
       .toBe('0154feefb1d696b2352c5bd7d8079002ef44d958d0ffd89af6c31c0e6880d6d4');
     expect(rec.bounds).toEqual({ minX: -48, maxX: 36, minZ: -34, maxZ: 48 });
@@ -558,13 +558,13 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
   });
 });
 
-// Seaside beauty pass (2026-12-22): the nature corners (src/world/seasidecorners.js): a driftwood log, a root stump and a gull's nest in marram, a few metres from the boardwalk.
-const { SEASIDE_CORNERS, CORNER_REACH, cornerParts, makeSeasideCorners } = await import('../src/world/seasidecorners.js');
+// Seaside beauty pass (2026-12-22): the nature corners (src/world/seasidecorners.js): a driftwood log, a root stump and a short log in marram, a few metres from the boardwalk.
+const { SEASIDE_CORNERS, CORNER_REACH, STUMP_COLLIDER, cornerParts, makeSeasideCorners } = await import('../src/world/seasidecorners.js');
 const { seasideSpots, BOARDWALK } = await import('../src/world/seasideplan.js');
 
 describe('nature corners', () => {
   const area = build(new THREE.Scene());
-  const keep = [...beachKeepOut(area), ...seasideSpots(), ...area.colliders, { x: area.spawn.x, z: area.spawn.z, r: 1 }, ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 1 })), { x: BEACH_SPOTS.towel.x, z: BEACH_SPOTS.towel.z, r: 1.1 }];
+  const keep = [...beachKeepOut(area), ...seasideSpots(), ...area.colliders.filter((k) => k !== STUMP_COLLIDER && !(k.x === STUMP_COLLIDER.x && k.z === STUMP_COLLIDER.z)), { x: area.spawn.x, z: area.spawn.z, r: 1 }, ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 1 })), { x: BEACH_SPOTS.towel.x, z: BEACH_SPOTS.towel.z, r: 1.1 }];
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const make = (/** @type {any} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); const r = makeSeasideCorners({ scene, tier, reducedMotion }); return { scene, ...r }; };
 
@@ -590,6 +590,11 @@ describe('nature corners', () => {
         }
       }
     }
+  });
+
+  it('the stump has a small collider, and stands 1 m clear of every other collider and spot', () => {
+    expect(area.colliders.some((k) => k.x === STUMP_COLLIDER.x && k.z === STUMP_COLLIDER.z && k.r > 0.2 && k.r <= 0.4)).toBe(true);
+    for (const k of [...seasideSpots(), ...area.colliders.filter((o) => o.r !== STUMP_COLLIDER.r || o.x !== STUMP_COLLIDER.x)]) expect(Math.hypot(STUMP_COLLIDER.x - k.x, STUMP_COLLIDER.z - k.z) - k.r - STUMP_COLLIDER.r, JSON.stringify(k)).toBeGreaterThanOrEqual(1);
   });
 
   it('keeps off the paths, the colliders, the finds, the towel and the castles', () => {

@@ -4,8 +4,8 @@
 //   driftwood  a long bleached log half sunk in the sand, grain painted into its surface (silver, with dark cracks), its root end split into
 //              stubs, a few barnacle cones and cockle shells where it meets the sand
 //   stump      an upright weathered root-stump with buttress roots running out into the sand
-//   nest       a gull's nest in the marram: a woven bowl of dry grass and weed with three speckled eggs, a short log beside it, shells at its foot
-// Everything is ONE merged vertex-coloured mesh (one draw call) plus the kit's one grass draw; no light, no collider, nothing hangs: every piece is
+//   nest       (round two: the gull's nest is gone) a short log in the marram with shells at its foot
+// Everything is ONE merged vertex-coloured mesh (one draw call) plus the kit's one grass draw; no light, one small collider (the stump), nothing hangs: every piece is
 // sunk into the sand or rests on it. Seeded only (hash01 of the place), no Math.random, no clock of its own. LOW draws the first rank (driftwood and nest), LITE
 // none; the kit grass thins itself. Reduced motion: the kit holds one still frame, the wood and eggs never move.
 // Part of the Seaside's chunk (seasidelife.js makes it with the walk's life, so the world's own files stay as they were).
@@ -21,13 +21,15 @@ import { withLocalUuids } from './localuuids.js';
 /** The three corners, hand-placed 1.5 to 4 m from the boardwalk's kerb (x 18), clear of the towel, the umbrella, the billboard and the castles. Yaw turns the log's long axis (local +x). */
 export const SEASIDE_CORNERS = Object.freeze(/** @type {readonly Corner[]} */ ([
   { id: 'driftwood', rank: 0, x: 15.9, z: 39.7, yaw: 0.64, len: 2.5, marram: [[14.75, 41.0], [17.1, 38.35]] },
-  { id: 'stump', rank: 1, x: 13.9, z: 37.0, yaw: 0.3, marram: [[14.45, 36.6]] },
+  { id: 'stump', rank: 1, x: 13.4, z: 37.6, yaw: 0.3, marram: [[13.95, 37.2]] },
   { id: 'nest', rank: 0, x: 14.75, z: 31.1, yaw: 1.3, len: 1.5, marram: [[15.9, 31.3], [13.9, 31.5]] },
 ]));
 /** The sand's dusk tint (seaside.js SAND_DUSK_TINT, copied: that file imports this one's life), so the pale wood dims with the beach and never glows under a night sky. */
 const DUSK_TINT = Object.freeze({ desat: 0.3, dark: 0.54, cool: Object.freeze([0.9, 0.97, 1.1]) });
 /** Where a corner's own pieces reach, for the checks (metres from its x, z). */
 export const CORNER_REACH = 1.6;
+/** The stump's small collider (r 0.3 reaches its trunk, not the buttress roots): the cat walks round it. */
+export const STUMP_COLLIDER = Object.freeze({ x: 13.4, z: 37.6, r: 0.3 });
 
 const _c = new THREE.Color();
 /** @param {number} hex @param {number} k */
@@ -183,37 +185,6 @@ function stumpPieces(c) {
   return parts.map((g) => place(g, c.yaw, c.x, 0, c.z));
 }
 
-/** @param {Corner} c @returns {THREE.BufferGeometry[]} */
-function nestPieces(c) {
-  const parts = driftwoodPieces({ ...c, x: c.x - 1.05, z: c.z - 0.1 }, false);
-  // the nest: a woven bowl of dry grass and weed, rim a little rolled; colours by thread (the same angle keeps its tone), straw to weed-brown
-  const seed = 5, around = 14, straw = shade(0xc7b078, 1), weed = shade(0x8a7448, 1), dark = shade(0x4c3f2a, 1);
-  const bowl = lathe([[0.12, -0.02], [0.21, 0.03], [0.235, 0.09], [0.2, 0.115], [0.13, 0.07], [0.0001, 0.05]], around, (j, k) => {
-    const thread = hash01(k, 1.7, seed), ring = hash01(j, k * 0.5, seed + 2);
-    let col = lerp3(weed, straw, 0.4 + 0.6 * thread * (0.6 + 0.4 * ring));
-    if (j <= 1) col = lerp3(col, dark, 0.35);
-    if (j >= 4) col = lerp3(col, dark, 0.45); // the cup's inside is in shade
-    return col;
-  });
-  parts.push(place(bowl, 0, c.x, 0, c.z));
-  // straws and weed ends sticking out of the rim
-  for (let k = 0; k < 3; k++) {
-    const a = k * 2.1 + hash01(c.x, c.z, 20 + k) * 0.5, r = 0.2 + 0.03 * hash01(c.x, c.z, 30 + k), len = 0.12 + 0.07 * hash01(c.x, c.z, 40 + k);
-    const from = [Math.cos(a) * r, 0.08, Math.sin(a) * r], to = [Math.cos(a) * (r + len), 0.1 + len * 0.5 * (k % 2), Math.sin(a) * (r + len)];
-    parts.push(place(tube([from, to], 3, (i) => 0.011 * (1 - i * 0.4), () => (k % 2 ? straw : weed), straw), 0, c.x, 0, c.z));
-  }
-  // three speckled eggs resting in the cup, one tilted: buff-olive with dark freckles painted by vertex
-  for (let k = 0; k < 3; k++) {
-    const a = k * 2.1 + 0.4, egg = lathe([[0.0001, 0], [0.036, 0.03], [0.036, 0.075], [0.0001, 0.112]], 7, (j, v) => {
-      const fleck = hash01(j * 7 + v, k, seed + 9) > 0.7;
-      return fleck ? shade(0x4e4026, 1) : lerp3(shade(0xbfae7f, 1), shade(0xa3996a, 1), hash01(j, v, k));
-    });
-    egg.translate(0, -0.056, 0).rotateZ(Math.PI / 2 - 0.35 * (k - 1)).rotateY(a + 1.2);
-    parts.push(place(egg, 0, c.x + Math.cos(a) * 0.06, 0.09, c.z + Math.sin(a) * 0.06));
-  }
-  return parts;
-}
-
 /** Shells and barnacles by a corner: seeded spots round and on the wood. @param {Corner} c @param {number} count */
 function shellPieces(c, count) {
   const out = /** @type {THREE.BufferGeometry[]} */ ([]);
@@ -241,7 +212,7 @@ function barnaclePieces(c, count) {
 export function cornerParts(c) {
   const parts = c.id === 'driftwood' ? [...driftwoodPieces(c), ...barnaclePieces(c, 7), ...shellPieces({ ...c, x: c.x + 0.2, z: c.z + 0.65 }, 4)]
     : c.id === 'stump' ? [...stumpPieces(c), ...shellPieces(c, 3)]
-    : [...nestPieces(c), ...shellPieces({ ...c, x: c.x - 0.1, z: c.z + 0.2 }, 3)];
+    : [...driftwoodPieces({ ...c, x: c.x - 1.05, z: c.z - 0.1 }, false), ...shellPieces({ ...c, x: c.x - 0.1, z: c.z + 0.2 }, 3)]; // the second log, small, in the marram
   return parts;
 }
 
