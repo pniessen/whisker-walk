@@ -1,6 +1,6 @@
 // Skyreach beauty pass "light and color": the sunlit, solid look of the near grass. One soft-edged, vertex-coloured decal mesh laid a hair above the ground (one draw call, about 450 triangles,
 // no light, no shadow map, no collider, nothing moves, so reduced motion shows the same frame). The morning sun stands north-west (render/rig.js SUN_POSITION), so shade falls south-east.
-//   * Warm sun swathes and cool hollows on the big flat grass, so the island is lit and has some form.
+//   * Warm sun swathes on the big flat grass (no cool hollows: those read as dark clouds on open grass).
 //   * A cool, soft shade on the grass inboard of every spruce and alpenrose (they grow on the rim) and under every low stone, and under the arch posts and each sky-flower.
 //   * The packed-earth path: a lighter worn centre, soft grass-shaded edges,.
 //   * The cloud rim's own cool shade, laid on the grass only on the sun-facing (north-west) arc, fading out at both ends.
@@ -66,8 +66,7 @@ export function lightPieces(/** @type {{ kind: string, x: number, z: number, sca
   // sun swathes and hollows on the big grass: [x, z, rx, rz, rot, warm]; off the path and the story spots by the test's rule
   for (const [x, z, rx, rz, rot, warm] of /** @type {[number, number, number, number, number, boolean][]} */ ([
     [-10, 7, 5.5, 3.4, 0.3, true], [-3.5, -7.2, 5, 3, -0.2, true], [8, 7.5, 4.6, 2.8, 0.1, true], [34.5, 4.6, 3.2, 2.2, 0.2, true],
-    [-7.5, -9.2, 4.2, 2.6, 0.4, false], [4.5, 4.4, 4.2, 2.4, -0.3, false], [-1.5, 8.2, 3.8, 2.4, 0.2, false], [-13, 0.4, 2.6, 3.6, 0.1, false], [37, -4.2, 3.6, 2.2, 0, false],
-  ])) out.push(fan(x, z, rx, rz, rot, 16, warm ? WARM : SHADE, warm ? 0.24 : 0.24));
+  ])) out.push(fan(x, z, rx, rz, rot, 16, warm ? WARM : SHADE, 0.24));
   // the path: worn centre, grass-shaded edges
   const x0 = P.SKYREACH_SPAWN.x, x1 = P.PAD_A.x - P.PAD_R + 0.3;
   out.push(strip(x0, x1, 0, 0.8, WORN, 0.34, 0));
