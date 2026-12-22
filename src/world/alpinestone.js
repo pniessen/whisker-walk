@@ -21,7 +21,9 @@ export const stoneRung = (/** @type {{ shadows?: boolean, name?: string, rung?: 
 
 /** The accumulator: flat-shaded triangles into plain arrays, oriented by an outward hint. */
 export function makeAcc(/** @type {boolean} */ low) {
-  /** @type {number[]} */ const pos = [], nor = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const col = [];
   const c = new THREE.Color();
   let unit = 0;
   const api = {
@@ -55,11 +57,11 @@ export function makeAcc(/** @type {boolean} */ low) {
 
 const at = (/** @type {Face} */ f, /** @type {number} */ a, /** @type {number} */ b, off = 0) => [f.o[0] + f.u[0] * a + f.v[0] * b + f.n[0] * off, f.o[1] + f.u[1] * a + f.v[1] * b + f.n[1] * off, f.o[2] + f.u[2] * a + f.v[2] * b + f.n[2] * off];
 /** A rectangle on a face: a in [a0, a1] along u, b in [b0, b1] along v, `off` metres out. */
-function rect(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ hex, /** @type {number} */ a0, /** @type {number} */ b0, /** @type {number} */ a1, /** @type {number} */ b1, off, tone = 0) {
+function rect(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ hex, /** @type {number} */ a0, /** @type {number} */ b0, /** @type {number} */ a1, /** @type {number} */ b1, /** @type {number} */ off, tone = 0) {
   acc.quad(at(f, a0, b0, off), at(f, a1, b0, off), at(f, a1, b1, off), at(f, a0, b1, off), hex, f.n, tone);
 }
 /** A ragged round patch (moss, lichen, a stain): a fan of k triangles with a seeded rim. */
-function patch(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ hex, /** @type {number} */ ca, /** @type {number} */ cb, /** @type {number} */ ra, /** @type {number} */ rb, off, /** @type {number} */ seed, k = 6, tone = 0) {
+function patch(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ hex, /** @type {number} */ ca, /** @type {number} */ cb, /** @type {number} */ ra, /** @type {number} */ rb, /** @type {number} */ off, /** @type {number} */ seed, k = 6, tone = 0) {
   if (!acc.keep()) return;
   const mid = at(f, ca, cb, off), ring = [];
   for (let i = 0; i < k; i++) {
@@ -69,12 +71,12 @@ function patch(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number}
   for (let i = 0; i < k; i++) acc.tri(mid, ring[i], ring[(i + 1) % k], hex, f.n, tone);
 }
 /** A thin line on a face from (a0, b0) to (a1, b1), `t` wide. */
-function line(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ hex, /** @type {number} */ a0, /** @type {number} */ b0, /** @type {number} */ a1, /** @type {number} */ b1, /** @type {number} */ t, off, tone = 0) {
+function line(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ hex, /** @type {number} */ a0, /** @type {number} */ b0, /** @type {number} */ a1, /** @type {number} */ b1, /** @type {number} */ t, /** @type {number} */ off, tone = 0) {
   const da = a1 - a0, db = b1 - b0, l = Math.hypot(da, db) || 1, pa = (-db / l) * (t / 2), pb = (da / l) * (t / 2);
   acc.quad(at(f, a0 - pa, b0 - pb, off), at(f, a1 - pa, b1 - pb, off), at(f, a1 + pa, b1 + pb, off), at(f, a0 + pa, b0 + pb, off), hex, f.n, tone);
 }
 /** A hairline crack: a zigzag of `n` short lines from (a, b), wandering by `dir` (-1 left, 1 right) and always down or up by `step`. */
-function crack(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n, /** @type {number} */ step, /** @type {number} */ seed, hex, t = 0.025, off = 0.03) {
+function crack(/** @type {Acc} */ acc, /** @type {Face} */ f, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n, /** @type {number} */ step, /** @type {number} */ seed, /** @type {number} */ hex, t = 0.025, off = 0.03) {
   if (!acc.keep()) return;
   let ca = a, cb = b;
   for (let i = 0; i < n; i++) {
