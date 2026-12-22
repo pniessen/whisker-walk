@@ -2670,3 +2670,60 @@ describe('cut scenes: the Lighthouse', () => {
     }
   });
 });
+
+// Lighthouse Point, wild animals pass (2026-12-22): two otters on the cove's sand and a rabbit on the plateau's turf, from the shared nature kit.
+import * as WILD_THREE from 'three';
+import { createLighthouseWild, WILD_ANIMALS, wildFree } from '../src/world/lighthousewild.js';
+import { POOLS as WILD_POOLS, LIGHTHOUSE_COLLIDERS as WILD_COLLIDERS, LIGHTHOUSE_SPAWN as WILD_SPAWN, lighthouseGround as WILD_GROUND } from '../src/world/lighthouseplan.js';
+describe('Lighthouse wild animals pass', () => {
+  const ground = WILD_GROUND();
+  const make = (o = {}) => { const scene = new WILD_THREE.Scene(); const w = createLighthouseWild({ scene, ground, colliders: [...WILD_COLLIDERS], ...o }); return { scene, w }; };
+  const sig = (w) => w.animals.map((a) => `${a.x.toFixed(3)},${a.z.toFixed(3)},${a.yaw.toFixed(3)}`).join('|');
+  const run = (w, secs, cat = null) => { for (let t = 0; t < secs; t += 0.1) w.update(t, cat); };
+  it('is three animals of two kinds in one draw call, under 2,500 triangles', () => {
+    const { w } = make();
+    expect(w.animals.length).toBe(3);
+    expect(WILD_ANIMALS.map((a) => a.kind).sort()).toEqual(['otter', 'otter', 'rabbit']);
+    expect(w.info.drawCalls).toBe(1);
+    expect(w.info.triangles).toBeGreaterThan(1500);
+    expect(w.info.triangles).toBeLessThanOrEqual(2500);
+  });
+  it('same seed, same animals and same movement', () => {
+    const a = make().w, b = make().w; run(a, 30); run(b, 30);
+    expect(sig(a)).toBe(sig(b));
+  });
+  it('every home is clear of pools, colliders, paths and the spawn, on its own level', () => {
+    for (const p of WILD_ANIMALS) {
+      expect(wildFree(p.x, p.z, [...WILD_COLLIDERS])).toBe(true);
+      for (const q of WILD_POOLS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r + 1);
+      for (const c of WILD_COLLIDERS) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + 0.5);
+      expect(Math.hypot(p.x - WILD_SPAWN.x, p.z - WILD_SPAWN.z)).toBeGreaterThan(2);
+      expect(Math.abs(ground.y(p.x, p.z) - (p.kind === 'rabbit' ? 6 : 0))).toBeLessThan(0.2); // the otters on the sand, the rabbit on the plateau
+    }
+  });
+  it('they keep to their own ground for a long time and while she stands by them', () => {
+    const { w } = make();
+    run(w, 120, { x: WILD_ANIMALS[0].x + 1, z: WILD_ANIMALS[0].z + 1 });
+    for (const a of w.animals) expect(wildFree(a.x, a.z, [...WILD_COLLIDERS])).toBe(true);
+  });
+  it('LOW draws about half, LITE none', () => {
+    const hi = make().w.info.triangles, low = make({ tier: { name: 'low', rung: 3 } }).w, lite = make({ tier: { bare: true } }).w;
+    expect(low.animals.length).toBeLessThan(3); expect(low.info.triangles).toBeLessThanOrEqual(hi * 0.7);
+    expect(lite.animals.length).toBe(0); expect(lite.info.drawCalls).toBe(0);
+  });
+  it('reduced motion holds one still frame', () => {
+    const { w } = make({ reducedMotion: true }), before = sig(w);
+    run(w, 60, { x: WILD_ANIMALS[0].x + 1, z: WILD_ANIMALS[0].z });
+    expect(sig(w)).toBe(before);
+  });
+  it('adds no light and no collider, casts no shadow, and frees itself', () => {
+    const { scene, w } = make();
+    let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; if (o.isMesh) expect(o.castShadow).toBe(false); });
+    expect(lights).toBe(0);
+    w.dispose(); expect(scene.children.length).toBe(0);
+  });
+  it('draws no random number and reads no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/lighthousewild.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

@@ -125,6 +125,7 @@ export const STAGED_AREAS = Object.freeze([
     ['housestory', 'story', ['src/world/housestagestory.js']], // the glow, the seasons' surprises, the sound and the air: the walk's ambient side, out of the landing
   ] },
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['lighthousewild', 'wild', ['src/world/lighthousestagewild.js']], // the wild animals (the nature kit's otters and rabbit, lighthousewild.js), their own chunk
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
   ] },
   { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 150, stages: [

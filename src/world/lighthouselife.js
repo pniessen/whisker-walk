@@ -194,7 +194,7 @@ export function createLighthouseLife(ctx = {}) {
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
-  const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
+  const wild = ST.wild?.createLighthouseWild({ scene, ground, reducedMotion: !!ctx.reducedMotion, tier, colliders: ctx.colliders }) ; const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
   const cats = createKeeperCats({ jobActive: quiet, audio, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
   // her own meow button (game/interactions.js doMeow tells the bus): the cave's echo answers it
   let meowed = false;
@@ -365,7 +365,7 @@ export function createLighthouseLife(ctx = {}) {
       wx.update(dt, t, camera, catPos, sound, beamAngle(t, seed), lit);
       vistas.update(dt, t, catPos, wx, sound);
       placeBeam(glowK, catPos, camera);
-      alive.update(dt, t, camera, beamAngle(t, seed), glowK, catPos);
+      alive.update(dt, t, camera, beamAngle(t, seed), glowK, catPos); wild?.update(t, catPos);
       sound.beds?.(dt, catPos);
       voice.update(dt, t, catPos, camera, session);
       tide.update(dt, t, { beam: beamAngle(t, seed), lit: glowK, cam: camera?.position ?? null });
@@ -401,7 +401,7 @@ export function createLighthouseLife(ctx = {}) {
       if (disposed) return;
       disposed = true;
       sound.dispose();
-      alive.dispose();
+      alive.dispose(); wild?.dispose();
       vistas.dispose();
       voice.dispose();
       tide.dispose();

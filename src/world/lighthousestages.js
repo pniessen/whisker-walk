@@ -2,8 +2,9 @@
 // start; the story stage chunk fills ST when it loads, so it is always in before the life runs (the area loader awaits it with the base chunk, in parallel). No change of behaviour: the code moved, nothing else did.
 //   lighthousestory: the headland's life side: the sound (lighthousesound.js), the weather as events (pass 6), the vistas (pass 7), the alive creatures and wonders (lighthousealive.js), the find looks and the keeper's cats
 export const ST = /** @type {import('../types/stages.js').LighthouseStages} */ ({});
+//   lighthousewild: the wild animals (the nature kit's otters and rabbit), their own chunk so the story stage keeps its budget (lighthousestagewild.js)
 
-export const LIGHTHOUSE_STAGE_MODULES = Object.freeze(['src/world/lighthousestagestory.js']);
+export const LIGHTHOUSE_STAGE_MODULES = Object.freeze(['src/world/lighthousestagestory.js', 'src/world/lighthousestagewild.js']);
 
 /** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the stage; the same promise every time. */
@@ -13,4 +14,4 @@ export function loadLighthouseStages() {
 }
 
 /** The story stage alone (vitest loads it with lighthouselife.js; the loader above loads it with the base chunk); the same chunk either way. */
-export const loadLighthouseStoryStage = () => import('./lighthousestagestory.js');
+export const loadLighthouseStoryStage = () => Promise.all([import('./lighthousestagestory.js'), import('./lighthousestagewild.js')]);

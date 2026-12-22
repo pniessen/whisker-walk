@@ -620,6 +620,15 @@
       aerialnorth: { at: [14, 36], face: [0, -1], secs: 0, lit: true, warm: 1.5, cam: { pos: [10, 22, -46], look: [-22, 12, -20], fov: 60 } },
       aerialstacks: { at: [14, 36], face: [0, -1], secs: 0, cam: { pos: [-70, 14, -22], look: [-42, 4, -20], fov: 55 } },
       aerialstair: { at: [14, 36], face: [0, -1], secs: 0, cam: { pos: [-8, 17, -2], look: [-22, 10, -22], fov: 62 } },
+      // wild animals pass (2026-12-22): two otters on the cove's sand, a rabbit on the plateau's turf (?nowild=1 is BEFORE)
+      wa_start: { at: [14, 37], face: [0, -1], secs: 0 },
+      wa_walk: { at: [14.5, 34.5], face: [0.15, -1], secs: 0 },
+      wa_pools: { at: [20.5, 31], face: [-0.2, -1], secs: 0 },
+      wa_plateau: { at: [-24.3, 2.2], face: [0.22, -1], secs: 0 },
+      wa_plateau2: { at: [-22.5, 3.5], face: [0, -1], secs: 0 },
+      wa_otterA: { at: [14.5, 34.5], face: [0.15, -1], secs: 0, keepCat: true, cam: { pos: [14.7, 0.75, 32.4], look: [15.5, 0.25, 30.4], fov: 50 } },
+      wa_otterB: { at: [14.5, 34.5], face: [0.15, -1], secs: 0, keepCat: true, cam: { pos: [13.9, 0.75, 36.2], look: [12.7, 0.25, 34.2], fov: 50 } },
+      wa_rabbit: { at: [-24.2, 1.5], face: [0.35, -1], secs: 0, keepCat: true, cam: { pos: [-22.9, 6.7, -1.4], look: [-21.9, 6.25, -3.7], fov: 50 } },
       // beauty pass 38 (2026-12-11): dust motes drifting through the lamp's beam on clear nights; dust_* shots
       dust_cliff: { at: [-10, 16], face: [1, -0.1], secs: 0, lit: true, warm: 6, keepCat: true, cam: { pos: [-8, 1.8, 16], look: [-22, 10, -20], fov: 55 } },
       dust_beach: { at: [30, 22], face: [1, -0.3], secs: 0, lit: true, warm: 6, keepCat: true, cam: { pos: [30, 2.6, 22], look: [-22, 12, -20], fov: 55 } },
@@ -662,6 +671,7 @@
       cat.visible = !!s.keepCat;
       camHold = s.keepCat ? s.cam : null;
     } else { cat.visible = true; camera.fov = 70; camera.updateProjectionMatrix(); }
+    if (params.get('nowild') === '1') { const wl = scene.getObjectByName('lighthouse:wild'); if (wl) wl.visible = false; }
     if (params.get('nothrift') === '1') { const th = scene.getObjectByName('lighthouse:thrift'); if (th) th.visible = false; }
     if (params.get('noshine') === '1') for (const h of area.waterFx ?? []) if (h.shine) h.shine.uniforms.uShinePath.value = h.shine.uniforms.uShineCap.value = 0;
     render();
