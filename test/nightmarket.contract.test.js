@@ -656,3 +656,59 @@ describe('Night Market: birds and insects (beauty pass, the nature kit)', () => 
     expect(readSource('src/world/nightmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+describe('Night Market: the first view (beauty pass: second storeys, shutters, banners, gate footings)', () => {
+  const load = async () => {
+    const F = await import('../src/world/nightmarketfront.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    return { F, THREE, build };
+  };
+  it('is seeded, inside the place, off the lanes and the freestanding solids, capped and rich', async () => {
+    const { F } = await load();
+    const a = F.frontPieces(), b = F.frontPieces();
+    expect(a.map((p) => [p.set, p.glow, p.x, p.y, p.z, p.pos.join()])).toEqual(b.map((p) => [p.set, p.glow, p.x, p.y, p.z, p.pos.join()])); // same seed, same result
+    expect(F.triCount(a)).toBeLessThanOrEqual(F.FRONT_MAX_TRIS);
+    expect(F.triCount(a)).toBeGreaterThan(800);
+    const solids = P.nightMarketColliders().filter((c) => !P.BLOCKS.some((bl) => c.x > bl.x0 - 0.5 && c.x < bl.x1 + 0.5 && c.z > bl.z0 - 0.5 && c.z < bl.z1 + 0.5));
+    for (const p of a) {
+      expect(p.x >= B.minX && p.x <= B.maxX && p.z >= B.minZ && p.z <= B.maxZ, `${p.x},${p.z}`).toBe(true); // inside the place
+      if (p.y < 2.0) { // what stands near the cat's height is the gate's footings only: on the gate's own posts, which already have colliders
+        expect(Math.hypot(p.x - P.GATE.x, p.z - P.GATE.z), `low piece at ${p.x},${p.y},${p.z}`).toBeLessThan(2);
+      }
+      for (let i = 0; i < p.pos.length; i += 3) if (p.pos[i + 1] < 1.5) expect(p.pos[i + 1]).toBeGreaterThanOrEqual(0);
+      if (p.y >= 2.0 && p.y < 3.0 && Math.hypot(p.x - P.GATE.x, p.z - P.GATE.z) > 2) for (const c of solids) if (c.r > 0.2) expect(Math.hypot(p.x - c.x, p.z - c.z), 'banner or shutter inside a solid').toBeGreaterThan(0.2);
+    }
+  });
+  it('draws two meshes, casts nothing, adds no light or collider; LOW draws half, LITE none, reduced motion is one still frame', async () => {
+    const { F, THREE, build } = await load();
+    const draw = (tier, reducedMotion = false) => {
+      const s = new THREE.Scene();
+      const area = build(s, {});
+      const before = area.colliders.length;
+      const life = area.life({ reducedMotion, tier });
+      const ms = ['nightmarket:front', 'nightmarket:frontglow'].map((n) => s.getObjectByName(n));
+      const out = { n: ms.filter(Boolean).length, vis: ms.map((m) => m.visible), range: ms.map((m) => m.geometry.drawRange.count), all: ms.map((m) => m.userData.front.all), casts: ms.map((m) => m.castShadow), noCast: ms.map((m) => m.userData.noCast), lights: 0, colliders: before, sig: ms.map((m) => m.geometry.attributes.position.array.join()).join('|') };
+      s.traverse((o) => { if (o.isLight) out.lights++; });
+      life.update(1 / 30, 1, undefined); life.update(1 / 30, 5, undefined);
+      out.after = ms.map((m) => m.geometry.attributes.position.array.join()).join('|');
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), rung = draw({ rung: 3 }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.n).toBe(2); // at most two new draw calls
+    expect(full.vis).toEqual([true, true]);
+    expect(full.casts).toEqual([false, false]); expect(full.noCast).toEqual([true, true]);
+    expect(full.lights).toBe(0);
+    expect(full.colliders).toBe(lite.colliders); // no collider added
+    expect(full.range[0]).toBe(full.all[0]);
+    expect(low.range[0]).toBeLessThanOrEqual(full.all[0] / 2 + 3 * 3 * 40); expect(low.range[0]).toBeGreaterThan(full.all[0] / 4); // about half, cut at a piece's edge
+    expect(rung.range).toEqual(low.range);
+    expect(lite.vis).toEqual([false, false]); // LITE draws none
+    expect(still.sig).toBe(still2.sig); expect(still.after).toBe(still.sig); expect(full.after).toBe(full.sig); // reduced motion, and the clock, change nothing
+    expect(readSource('src/world/nightmarketfront.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(F.FRONT_MAX_TRIS).toBeLessThanOrEqual(1500);
+  });
+});
