@@ -16,6 +16,7 @@ const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 const { isWalkableAt } = await import('../src/player.js');
 const FAUNA = await import('../src/world/hollowfauna.js');
+const WEATHER = await import('../src/world/hollowweather.js');
 
 const inside = (x, z, m = 0) => x >= P.HOLLOW_BOUNDS.minX + m && x <= P.HOLLOW_BOUNDS.maxX - m && z >= P.HOLLOW_BOUNDS.minZ + m && z <= P.HOLLOW_BOUNDS.maxZ - m;
 
@@ -196,7 +197,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
     const s = new THREE.Scene(), life = build(s).life({});
     let draws = 0;
     life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
-    expect(draws).toBeLessThanOrEqual(10); // leaves, Burdock (2), bubble, branch, squirrel (2), and the nature kit's birds and insects (2)
+    expect(draws).toBeLessThanOrEqual(11); // leaves, Burdock (2), bubble, branch, squirrel (2), the nature kit's birds and insects (2), and its drifting leaves (1)
     life.dispose();
   });
 });
@@ -248,6 +249,41 @@ describe('Harvest Hollow: birds and insects (beauty pass, the nature kit)', () =
     const f = kitDraws(life);
     for (const g of f) for (const v of /** @type {THREE.Mesh} */ (g.children[0]).geometry.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
     life.dispose();
+  });
+});
+
+describe('Harvest Hollow: water and weather (beauty pass, the nature kit: drifting leaves)', () => {
+  const W = WEATHER;
+  const make = (o = {}) => { const s = new THREE.Scene(), life = build(s).life(o); return { s, life }; };
+  const kit = (life) => life.group.children.filter((c) => c.name === 'naturewater:drift' && c.isMesh);
+  const dump = (life) => kit(life).map((m) => Array.from(m.geometry.attributes.position.array).join()).join('|');
+  const tris = (life) => kit(life).reduce((n, m) => n + (m.geometry ? m.geometry.index.count / 3 : 0), 0);
+  it('plans the same crowns every time, inside the bounds, off every path and collider', () => {
+    const a = W.weatherPlan(), b = W.weatherPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.crowns.length).toBeGreaterThan(10);
+    for (const c of a.crowns) { // a crown stands over its own trunk (leaves are not solid): only the paths and the bounds matter
+      expect(inside(c.x, c.z, 2)).toBe(true);
+      expect(P.pathGap(c.x, c.z)).toBeGreaterThan(1);
+    }
+  });
+  it('counts: one draw and under 2,500 triangles on high; LOW at most half; LITE none', () => {
+    const at = (tier) => { const { life } = make({ tier }); const out = { d: kit(life).length, t: tris(life) }; life.dispose(); return out; };
+    const high = at({ rung: 0 }), low = at({ rung: 4 }), lite = at({ rung: 7 });
+    expect(high.d).toBe(1);
+    expect(high.t).toBeGreaterThan(0);
+    expect(high.t).toBeLessThanOrEqual(2500);
+    expect(low.t).toBeLessThanOrEqual(high.t / 2);
+    expect(lite.d).toBe(0);
+    expect(lite.t).toBe(0);
+  });
+  it('is the same picture for the same seed, moves with the clock, and holds one steady frame under reduced motion', () => {
+    const run = (reducedMotion) => { const { life } = make({ reducedMotion }); const first = dump(life); for (let i = 0; i < 80; i++) life.update(0.1, i * 0.1, { x: 0, z: 20 }); const out = { first, last: dump(life) }; life.dispose(); return out; };
+    const a = run(false), b = run(false), held = run(true);
+    expect(a.first).toBe(b.first);
+    expect(a.last).not.toBe(a.first);
+    expect(held.last).toBe(held.first);
+    for (const v of a.last.split(/[,|]/)) expect(Number.isFinite(Number(v))).toBe(true);
   });
 });
 

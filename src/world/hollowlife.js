@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './hollowlifeplan.js';
-import { createHollowFauna } from './hollowfauna.js';
+import { createHollowFauna } from './hollowfauna.js'; import { createHollowWeather } from './hollowweather.js'; // the kit's birds and insects; the kit's leaves and mist
 
 const BUBBLE_ICON = Object.freeze({ apple: '\u{1F34E}', acorn: '\u{1F330}', leaf: '\u{1F342}' });
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -140,7 +140,7 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
   squirrel.scale.setScalar(1.6);
   group.add(squirrel);
   const fauna = createHollowFauna({ reducedMotion: still, tier: ctx.tier }); // the robin, the crow, the admiral and the bee (hollowfauna.js: two kit draws)
-  group.add(...fauna.objects);
+  group.add(...fauna.objects); const weather = createHollowWeather({ reducedMotion: still, tier: ctx.tier }); group.add(...weather.objects); // the drifting leaves and the low mist (hollowweather.js: one kit draw)
 
   // ---- per frame ----------------------------------------------------------------------------------------------------------------------------
   const lp = { x: 0, y: 0, z: 0 }, bp = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, look: 0, near: false, bubble: /** @type {string | null} */ (null) };
@@ -171,12 +171,12 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
     squirrel.position.set(sp.x, sp.y, sp.z);
     squirrel.rotation.y = sp.yaw;
     tail.rotation.set(-sp.lift, sp.flick, 0);
-    fauna.update(T, cat);
+    fauna.update(T, cat); weather.update(T, cat);
   }
   update(0, 0, undefined); // the first frame is already drawn
 
   return {
-    update, group, fauna,
+    update, group, fauna, weather,
     /** The story's hooks: Burdock's spot (or undefined: her own), her picture (or null), the squirrel's errand spot (or null: back on its branch). */
     story: {
       stand(/** @type {typeof stand} */ at) { stand = at; },
@@ -191,7 +191,7 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
       scene.remove(group);
       for (const g of [leafGeo, bodyGeo, headGeo, branchGeo, sqGeo, tailGeo]) g.dispose();
       for (const m of [mat, leafMat]) m.dispose();
-      bubble.dispose(); fauna.dispose();
+      bubble.dispose(); fauna.dispose(); weather.dispose();
     },
   };
 }
