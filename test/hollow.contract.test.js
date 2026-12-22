@@ -196,7 +196,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
     const s = new THREE.Scene(), life = build(s).life({});
     let draws = 0;
     life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
-    expect(draws).toBeLessThanOrEqual(10); // leaves, Burdock (2), bubble, branch, squirrel (2), and the nature kit's birds and insects (2)
+    expect(draws).toBeLessThanOrEqual(12); // leaves, Burdock (2), bubble, branch, squirrel (2), the nature kit's birds and insects (2), the painted ground's dressing, and the nature corners' two (10 to 12, the corners pass)
     life.dispose();
   });
 });
@@ -882,5 +882,56 @@ describe('Harvest Hollow: the painted ground (beauty pass, the nature kit)', asy
       expect(Math.hypot(p.x - P.BURROW.x, p.z - P.BURROW.z), 'off the burrow').toBeGreaterThan(P.BURROW.r);
     }
     expect(readSource('src/world/hollowground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "nature corners" (src/world/hollowcorners.js): three composed groups beside the cart lane and the orchard path (an oak limb with brackets and bracken, a stump with a snail and honey fungus, a fieldstone with windfall apples),
+// one merged mesh and the kit's ferns, in the life. No collider, no light; the ferns sway on the life's clock.
+describe('Harvest Hollow: nature corners (beauty pass)', async () => {
+  const HC = await import('../src/world/hollowcorners.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const lifeOf = (/** @type {any} */ o) => {
+    const s = new THREE.Scene(), a = build(s), life = /** @type {{ dispose: () => void }} */ (a.life({ scene: s, ...o }));
+    const g = /** @type {THREE.Object3D | undefined} */ (s.getObjectByName('hollow:corners'));
+    /** @type {THREE.Object3D[]} */ const ms = []; g?.traverse((c) => { if (/** @type {THREE.Mesh} */ (c).isMesh) ms.push(c); });
+    return { s, a, life, g, tris: ms.reduce((n, c) => n + trisOf(c), 0), draws: ms.length };
+  };
+  const storySpots = [{ x: -9, z: -1.9 }, { x: -10.7, z: -3.6 }, { x: -11.3, z: -1.5 }, { x: -12.9, z: -1.3 }, { x: 3.3, z: -20.3 }];
+  it('adds at most 2 draws and 2,500 triangles, not casting, and no collider', () => {
+    const r = lifeOf(undefined);
+    expect(r.draws).toBe(2);
+    expect(r.tris, `corner triangles ${r.tris}`).toBeLessThanOrEqual(2500);
+    expect(r.tris).toBeGreaterThan(1200);
+    expect(/** @type {THREE.Mesh} */ (r.g?.children[0]).castShadow).toBe(false);
+    expect(r.a.colliders).toEqual(P.hollowColliders());
+    r.life.dispose(); r.life.dispose();
+    expect(r.g?.parent).toBeNull();
+  });
+  it('sets every corner and its ferns inside the place, close beside a path, clear of every collider, spot and story point', () => {
+    const colliders = P.hollowColliders(), spots = [...P.HOLLOW_POIS, ...storySpots];
+    expect(HC.HOLLOW_CORNERS.map((c) => c.id)).toEqual(['log', 'stump', 'windfall']);
+    for (const c of HC.HOLLOW_CORNERS) {
+      for (const p of [{ x: c.x, z: c.z }, ...HC.cornerFerns(c)]) {
+        expect(inside(p.x, p.z, 1), `${c.id} inside`).toBe(true);
+        expect(P.pathGap(p.x, p.z), `${c.id} off the paths`).toBeGreaterThan(0.6);
+        for (const k of colliders) expect(Math.hypot(p.x - k.x, p.z - k.z), `${c.id} off the colliders`).toBeGreaterThan(k.r + 0.4);
+        for (const k of spots) expect(Math.hypot(p.x - k.x, p.z - k.z), `${c.id} clear of the spots`).toBeGreaterThan(1.4);
+      }
+      expect(P.pathGap(c.x, c.z), `${c.id} close to a path`).toBeLessThan(3.5);
+      for (const f of HC.cornerFerns(c)) expect(f.scale, 'the kit size, never enlarged').toBeLessThanOrEqual(1);
+    }
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const hi = lifeOf(undefined), again = lifeOf(undefined), low = lifeOf({ tier: { name: 'low', rung: 3 } }), lite = lifeOf({ tier: { bare: true } }), still = lifeOf({ reducedMotion: true });
+    expect(again.tris).toBe(hi.tris);
+    expect(still.tris).toBe(hi.tris);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris, `LOW ${low.tris} of ${hi.tris}`).toBeLessThanOrEqual(hi.tris * 0.62);
+    expect(lite.tris).toBe(0);
+    expect(JSON.stringify(HC.cornerTriangles())).toBe(JSON.stringify(HC.cornerTriangles()));
+    for (const r of [hi, again, low, lite, still]) r.life.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowcorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
