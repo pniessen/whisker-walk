@@ -59,30 +59,43 @@ export function deckBoards() {
   return out;
 }
 
-/** @param {number[]} pos @param {number[]} uv @param {number[]} col @param {number} x0 @param {number} x1 @param {number} z0 @param {number} z1 @param {number} tone @param {number} [y] */
+/** The walk mesh's centre x: seaside.js puts the plane at (DECK_CX, DECK.y, 0) with rotation.x = -PI/2. */
+export const DECK_CX = (DECK.minX + DECK.maxX) / 2;
+
+/**
+ * Pushes one quad in the PLANE's own local frame (the 4 x 90 PlaneGeometry that seaside.js rotates
+ * -PI/2 about x and places at DECK_CX, DECK.y, 0): local x = world x - DECK_CX, local y = -world z,
+ * local z = world y - DECK.y. That rotation is a proper one, so the winding below still faces up.
+ * @param {number[]} pos @param {number[]} uv @param {number[]} col @param {number} x0 @param {number} x1 @param {number} z0 @param {number} z1 @param {number} tone @param {number} [y]
+ */
 function quad(pos, uv, col, x0, x1, z0, z1, tone, y = DECK.y) {
   const U = (/** @type {number} */ x) => (x - DECK.minX) / (DECK.maxX - DECK.minX);
   const V = (/** @type {number} */ z) => (DECK.maxZ - z) / (DECK.maxZ - DECK.minZ);
   // z0 is the +z (near) edge, z1 the -z edge; wound so the face looks up (+y)
   const A = [x0, z0]; const B = [x0, z1]; const C = [x1, z1]; const D = [x1, z0];
   for (const [p, q, r] of [[A, C, B], [A, D, C]]) {
-    for (const v of [p, q, r]) { pos.push(v[0], y, v[1]); uv.push(U(v[0]), V(v[1])); col.push(tone, tone, tone); }
+    for (const v of [p, q, r]) { pos.push(v[0] - DECK_CX, -v[1], y - DECK.y); uv.push(U(v[0]), V(v[1])); col.push(tone, tone, tone); }
   }
 }
 
-/** The deck's geometry: one quad per board. */
+/**
+ * The deck's geometry: one quad per board, in the plane's own local frame. It starts from
+ * new PlaneGeometry(4, 90), so grass.js flatFootprints and pawprints.js groundStrips still see
+ * a flat 4 x 90 strip (they read geometry.type and .parameters), and the world places are unchanged.
+ */
 export function deckGeometry() {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const uv = [];
   /** @type {number[]} */ const col = [];
   for (const [c, z0, z1, tone] of deckBoards()) quad(pos, uv, col, DECK.minX + c * COL_W, DECK.minX + (c + 1) * COL_W, z0, z1, tone);
   quad(pos, uv, col, DECK.minX, DECK.maxX, DECK.maxZ, DECK.minZ, 1, DECK.y - UNDER); // one plain deck-coloured quad under the boards: no pale pinhole shows through a seam
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.PlaneGeometry(DECK.maxX - DECK.minX, DECK.maxZ - DECK.minZ);
+  g.setIndex(null);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const n = new Float32Array(pos.length);
-  for (let i = 1; i < n.length; i += 3) n[i] = 1;
+  for (let i = 2; i < n.length; i += 3) n[i] = 1; // local +z is world up
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   return g;
 }

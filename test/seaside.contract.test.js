@@ -563,25 +563,45 @@ const { deckBoards, deckGeometry, deckJointParts, DECK } = await import('../src/
 const { rippleParts, RIPPLE_DRIFTS, RIPPLE_PER_DRIFT_MAX, PAINTED_SPOTS } = await import('../src/world/seasideripple.js');
 const { part } = await import('../src/world/seasidedecor.js');
 const beachSpots = await import('../src/world/beachdress.js');
+const { groundStrips } = await import('../src/render/pawprints.js');
 
 describe('first view: the boardwalk deck and the sand ripples', () => {
   const posOf = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.position.array);
   const centres = (/** @type {THREE.BufferGeometry[]} */ parts) => parts.map((g) => { g.computeBoundingBox(); const c = new THREE.Vector3(); g.boundingBox.getCenter(c); return [c.x, c.z]; });
 
+  // The deck's geometry is in the 4 x 90 plane's own frame; seaside.js rotates it -PI/2 about x and
+  // places it at (20, 0.03, 0). These rows read it where the cat sees it, so they apply that same placement.
+  const worldOf = (/** @type {THREE.BufferGeometry} */ g) => g.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(20, DECK.y, 0));
+
   it('lays the deck the same on every build, one geometry, inside the old plane, facing up', () => {
     const a = deckGeometry(); const b = deckGeometry();
     expect(posOf(a)).toEqual(posOf(b));
-    a.computeBoundingBox();
-    expect(a.boundingBox.min.x).toBeCloseTo(18, 5); expect(a.boundingBox.max.x).toBeCloseTo(22, 5);
-    expect(a.boundingBox.min.z).toBeCloseTo(-45, 5); expect(a.boundingBox.max.z).toBeCloseTo(45, 5);
-    expect(a.boundingBox.min.y).toBeCloseTo(DECK.y - 0.015, 5); // the plain quad 1.5 cm under the boards expect(a.boundingBox.max.y).toBeCloseTo(DECK.y, 5);
-    const n = a.attributes.normal; for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBe(1);
+    const w = worldOf(a);
+    w.computeBoundingBox();
+    expect(w.boundingBox.min.x).toBeCloseTo(18, 5); expect(w.boundingBox.max.x).toBeCloseTo(22, 5);
+    expect(w.boundingBox.min.z).toBeCloseTo(-45, 5); expect(w.boundingBox.max.z).toBeCloseTo(45, 5);
+    expect(w.boundingBox.min.y).toBeCloseTo(DECK.y - 0.015, 5); // the plain quad 1.5 cm under the boards
+    expect(w.boundingBox.max.y).toBeCloseTo(DECK.y, 5);
+    const n = w.attributes.normal; for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBe(1);
     // winding: every triangle's face looks up
-    const p = a.attributes.position;
+    const p = w.attributes.position;
     for (let t = 0; t < p.count; t += 3) {
       const u = [p.getX(t + 1) - p.getX(t), p.getZ(t + 1) - p.getZ(t)]; const v = [p.getX(t + 2) - p.getX(t), p.getZ(t + 2) - p.getZ(t)];
       expect(u[1] * v[0] - u[0] * v[1]).toBeGreaterThan(0);
     }
+  });
+
+  it('is a flat 4 x 90 PlaneGeometry in the scene, so groundStrips (paw prints) sees the strip at x 20, z 0', () => {
+    const scene = new THREE.Scene();
+    build(scene);
+    const deck = scene.children.find((o) => o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width === 4 && o.geometry.parameters.height === 90);
+    expect(deck).toBeTruthy();
+    expect(deck.position.x).toBe(20);
+    expect(deck.position.z).toBe(0);
+    const s = groundStrips(scene).find((g) => Math.abs(g.x - 20) < 1e-6 && Math.abs(g.z) < 1e-6);
+    expect(s).toBeTruthy();
+    expect(s.halfW).toBeCloseTo(2, 6);
+    expect(s.halfL).toBeCloseTo(45, 6);
   });
 
   it('covers the whole deck with no gap and no overlap, and its tones average 1 (as bright as the plain deck)', () => {

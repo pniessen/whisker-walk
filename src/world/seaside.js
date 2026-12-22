@@ -604,8 +604,9 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // so the boards run ALONG the walk rather than across it. That is one of the
   // two ways decking is really laid, and it is the one available without
   // rotating the mesh — which would move geometry this pass may not move.
-  const walk = new THREE.Mesh(deckGeometry(), litMaterial(0xa08050, { surface: 'wood', repeat: repeatFor('wood', 4, 90), vertexColors: true })); // seasidedeck.js: boards laid one by one
-  walk.position.set(0, 0, 0); // the geometry is in world coordinates (x 18..22, y 0.03)
+  const walk = new THREE.Mesh(deckGeometry(), litMaterial(0xa08050, { surface: 'wood', repeat: repeatFor('wood', 4, 90), vertexColors: true })); // seasidedeck.js: boards laid one by one, in the 4 x 90 plane's own frame
+  walk.rotation.x = -Math.PI / 2; // as on main: a flat 4 x 90 PlaneGeometry, so the ground readers see it
+  walk.position.set(20, 0.03, 0);
   scene.add(walk);
   // The boardwalk's +z end (polish-places): it used to stop dead in the sand
   // behind the spawn. A low step board across the end and a short post at

@@ -68,8 +68,8 @@ describe('Seaside — surfaces', () => {
     build(scene);
     const plank = tileMetres('wood');
     // boardwalk: 4 x 90 => 4 tiles across, i.e. sixteen 0.25m boards.
-    // (since the first-view pass the deck is laid board by board in one geometry, seasidedeck.js: found by its 4 x 90 footprint)
-    const walk = scene.children.find((o) => { if (!o.isMesh) return false; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; return Math.abs(bb.max.x - bb.min.x - 4) < 1e-4 && Math.abs(bb.max.z - bb.min.z - 90) < 1e-4 && o.material.map; });
+    // (the deck is laid board by board in one geometry, seasidedeck.js, on a 4 x 90 PlaneGeometry: found by its size)
+    const walk = planeOf(scene, 4, 90);
     expect(walk.material.map?.name).toBe('surface:plank');
     expect(walk.material.roughness).toBe(surfaceProps('wood').roughness);
     expect([walk.material.map.repeat.x, walk.material.map.repeat.y]).toEqual([4 / plank, 90 / plank]);
