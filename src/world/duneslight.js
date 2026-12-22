@@ -13,7 +13,7 @@ import { meshY } from './dunesground.js';
 export const LIGHT_LIFT = 0.07; // a hand above the sand, under a cat's paw
 export const MAX_TRIANGLES = 500;
 export const SIDES = 12;
-const TONE = [0.92, 0.91, 0.895]; // what the heart of a shade multiplies the ground by: a soft neutral-warm, 8-10% darker, blue a touch more than red
+const TONE = [0.8, 0.8, 0.8]; // what the heart of a shade multiplies the ground by: plain black at 0.2 alpha, 20% darker, the same in r, g and b
 const STRONG = 0.24; // the plan's strongest fan
 const SUN_DX = 0.83, SUN_DZ = 0.56; // the way shade falls: away from the key light at (-36, 15, -24)
 const lin = (/** @type {number} */ w) => (w <= 0.04045 ? w / 12.92 : Math.pow((w + 0.055) / 1.055, 2.4)); // the screen's encoding undone, so a fan's heart darkens by exactly its share
