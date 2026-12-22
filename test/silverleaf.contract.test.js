@@ -152,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(49500); // big plants, birds and the landmark-and-walls pass together measure 49,263 (2026-12-22); the 1.25 x limit is 50,000
+    expect(tris, `triangles ${tris}`).toBeLessThan(50000); // big plants, birds, the landmark-and-walls pass and the first-view quay (about 530) measure about 49,800 (2026-12-22); the 1.25 x limit is 50,000, never above
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -651,5 +651,40 @@ describe('Silverleaf: the landmark and the walls (the temple roof and gables, th
       if (dz < 0.3) ridge = Math.max(ridge, p.getY(i));
     }
     expect(ridge, `ridge ${ridge} eave ${eave}`).toBeGreaterThan(eave + 0.4);
+  });
+});
+
+// ---- the first-view pass (2026-12-22): the quay laid in slabs with a kerb (src/world/silverleafarrival.js) -----------------------------------------------------------------------
+describe('Silverleaf first view: the quay paving', async () => {
+  const A = await import('../src/world/silverleafarrival.js');
+  const tris = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const fingerprint = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.map((g) => Array.from(g.attributes.position.array).map((v) => v.toFixed(3)).join(',')).join('|');
+  it('draws the same slabs and kerb every time (no random number)', () => {
+    expect(fingerprint(A.buildArrival('high').geos)).toBe(fingerprint(A.buildArrival('high').geos));
+    expect(A.slabRects()).toEqual(A.slabRects());
+    expect(A.kerbBlocks()).toEqual(A.kerbBlocks());
+  });
+  it('keeps every slab and block on the quay, off the boat slip, and the kerb open where the path leaves', () => {
+    for (const r of A.slabRects()) {
+      expect(r.x - r.w / 2, 'west edge').toBeGreaterThanOrEqual(A.ARRIVAL.x0 - 0.01);
+      expect(r.x + r.w / 2, 'east edge').toBeLessThanOrEqual(A.ARRIVAL.x1 + 0.01);
+      expect(r.z - r.d / 2).toBeGreaterThanOrEqual(A.ARRIVAL.z0 - 0.01);
+      expect(r.z + r.d / 2).toBeLessThanOrEqual(A.ARRIVAL.z1 + 0.01);
+      expect(r.z + r.d / 2 < 34.9 || r.x + r.w / 2 <= P.BOAT.x - 2.49 || r.x - r.w / 2 >= P.BOAT.x + 2.49, `slab over the slip at ${r.x}, ${r.z}`).toBe(true);
+    }
+    for (const k of A.kerbBlocks()) expect(Math.abs(k.x) - k.w / 2, `kerb across the path at ${k.x}`).toBeGreaterThanOrEqual(A.ARRIVAL.pathGap - 0.01);
+    expect(area.colliders.length).toBe(P.greeceColliders().length); // no collider of its own
+  });
+  it('adds under 700 triangles on HIGH, at most half of that on LOW and nothing on LITE', () => {
+    const hi = tris(A.buildArrival('high').geos), lo = tris(A.buildArrival('low').geos);
+    expect(hi, `high ${hi}`).toBeLessThanOrEqual(A.ARRIVAL.triCap);
+    expect(hi).toBeGreaterThan(300);
+    expect(lo, `low ${lo} of ${hi}`).toBeLessThanOrEqual(hi / 2 + 20); // (the grout strips are whole on LOW; the slabs and blocks are halved)
+    expect(A.buildArrival('lite').geos.length).toBe(0);
+  });
+  it('is no new draw call (it joins the landmark pass bucket) and nothing in it moves, so reduced motion shows the same frame', () => {
+    expect(scene.children.filter((c) => c.name === 'silverleaf:built').length).toBe(1);
+    expect(scene.children.some((c) => c.name.includes('arrival'))).toBe(false);
+    expect(readSource('src/world/silverleafarrival.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
   });
 });
