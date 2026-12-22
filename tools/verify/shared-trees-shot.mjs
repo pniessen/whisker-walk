@@ -12,7 +12,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 /** @param {string} flag @param {string} fallback */
 const take = (flag, fallback) => { const i = args.indexOf(flag); return i < 0 ? fallback : args.splice(i, 2)[1]; };
-const treesArg = take('--trees', 'old,new'), sizesArg = take('--sizes', '1280x800,390x844'), viewsArg = take('--views', 'walk,eye,wide'), tier = take('--tier', 'high');
+const treesArg = take('--trees', 'old,new'), sizesArg = take('--sizes', '1280x800,390x844'), viewsArg = take('--views', 'walk,eye,wide'), tier = take('--tier', 'high'), holiday = take('--holiday', '');
 const [out = 'tools/verify/shared-trees-pics', only] = args;
 const worlds = only ? only.split(',') : ['park', 'woods', 'pines', 'river', 'farm', 'neighborhood', 'seaside', 'castlehill', 'lineup'];
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +28,7 @@ try {
       for (const trees of treesArg.split(',')) {
         const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? (process.platform === 'darwin' ? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell` : undefined)), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
         try {
-          const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-shared-trees.html?world=${world}&trees=${trees}&tier=${tier}`;
+          const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-shared-trees.html?world=${world}&trees=${trees}&tier=${tier}${holiday ? `&holiday=${holiday}` : ''}`;
           const tab = await openTab(chrome.port, url);
           const errors = /** @type {string[]} */ ([]);
           tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
@@ -44,7 +44,7 @@ try {
           for (const view of viewsArg.split(',')) {
             await evalIn(tab, `window.__shot(${JSON.stringify(view)})`);
             const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-            writeFileSync(join(out, size, `${world}-${trees}-${view}${tier === 'high' ? '' : `-${tier}`}.png`), Buffer.from(shot.data, 'base64'));
+            writeFileSync(join(out, size, `${world}${holiday ? `-${holiday}` : ''}-${trees}-${view}${tier === 'high' ? '' : `-${tier}`}.png`), Buffer.from(shot.data, 'base64'));
             const stats = JSON.stringify(await evalIn(tab, 'window.__stats()'));
             console.log(`${size} ${world} ${trees} ${view} ${stats}`);
             appendFileSync(join(out, 'stats.txt'), `${size} ${world} ${trees} ${view} ${tier} ${stats}\n`);

@@ -66,7 +66,7 @@ export function barkTrunkGeometry(x, z, kind, low = false) {
   // limbs: leave the trunk under the crown and reach out and up into it (inside the crown's occluder, so the fight camera needs no change)
   const nLimbs = birch ? 0 : low ? 1 : old ? 3 : 2, a0 = hash01(x, z, 4204) * TAU;
   for (let i = 0; i < nLimbs; i++) {
-    const a = a0 + (i / nLimbs) * TAU + (hash01(x, z, 4240 + i) - 0.5) * 0.7, y0 = 0.95 + 0.2 * hash01(x, z, 4250 + i), reach = 0.5 + 0.25 * hash01(x, z, 4260 + i);
+    const a = a0 + (i / nLimbs) * TAU + (hash01(x, z, 4240 + i) - 0.5) * 0.7, y0 = 0.95 + 0.2 * hash01(x, z, 4250 + i), reach = 0.32 + 0.2 * hash01(x, z, 4260 + i);
     const base = axis(y0), ca = Math.cos(a), sa = Math.sin(a);
     const path = [[base[0], y0, base[1]], [base[0] + ca * reach * 0.5, y0 + 0.4, base[1] + sa * reach * 0.5], [base[0] + ca * reach, y0 + 0.78, base[1] + sa * reach]];
     const sides = 4, r0 = old ? 0.15 : 0.13;

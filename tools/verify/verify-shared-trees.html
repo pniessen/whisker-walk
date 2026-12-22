@@ -39,6 +39,7 @@
     castlehill: () => import('/test/budgetworlds/castlehill.js'),
   };
   /** @type {{ x: number, z: number }[]} */ let spots = [];
+  /** @type {{ x: number, z: number }[]} */ let holidayTrees = [];
   let ground = null;
   if (world === 'lineup') {
     ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6cb058, roughness: 0.95 }));
@@ -50,8 +51,15 @@
     row.forEach(([, make], i) => { const g = make(i * 6.5 - 20 + 2.3 + (i % 3) * 0.7); g.position.z += 6; g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(g); });
   } else {
     const { build } = await LOAD[world]();
-    build(scene, { wind });
+    const area = await build(scene, { wind });
     mergeStaticProps(scene);
+    if (q.get('holiday')) { // one holiday tree with its bulbs: ?holiday=christmas on the Park, the cat beside the first lit tree
+      const hd = await import('/src/world/holidaydecor.js'), ht = await import('/src/world/holidaytrees.js');
+      hd.bind(hd.NEEDS.map((k) => THREE[k]));
+      const decor = hd.dress(world, scene, area, { pick: q.get('holiday') });
+      if (decor) hd.setLit(decor, 3, { reducedMotion: true });
+      holidayTrees = ht.treesOf(world);
+    }
     scene.traverse((o) => {
       const u = o.userData;
       if (o.type === 'Group' && (u.canopyKind || u.mapCrown)) spots.push({ x: o.position.x, z: o.position.z });
@@ -67,6 +75,7 @@
   const score = (cx, cz, a) => { const [fx, fz] = fwd(a); return spots.filter((s) => { const dx = s.x - cx, dz = s.z - cz, d = Math.hypot(dx, dz); return d > 1.5 && d < 24 && (dx * fx + dz * fz) / d > 0.82; }).length; };
   let best = { cx: 0, cz: 0, yaw: 0 };
   if (world === 'lineup') best = { cx: -24, cz: 4.5, yaw: Math.PI / 2 };
+  else if (holidayTrees.length) { const t = holidayTrees[0]; best = { cx: t.x + 3.2, cz: t.z, yaw: -Math.PI / 2 }; spots = [{ x: t.x, z: t.z }]; }
   else {
     const cands = [];
     for (const s of spots) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, cx = s.x + Math.sin(a) * 3.2, cz = s.z + Math.cos(a) * 3.2; for (let j = 0; j < 8; j++) { const yaw = (j / 8) * Math.PI * 2; cands.push({ cx, cz, yaw, n: score(cx, cz, yaw) }); } }

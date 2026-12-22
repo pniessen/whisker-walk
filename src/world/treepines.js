@@ -49,7 +49,7 @@ export function leafyPineParts(x = 0, z = 0) {
   const turn = H(2105) * Math.PI * 2;
   rings.forEach((ring, k) => {
     for (let i = 0; i < S; i++) {
-      const a = turn + (i / S) * Math.PI * 2, r = ring.r(i), s = ring.s * (0.93 + 0.14 * H(2110 + k * 13 + i)) * (i % 2 === 0 ? 1 : 0.8), warm = k === 3 ? [1.12, 0.96, 0.82] : [1, 1, 1];
+      const a = turn + (i / S) * Math.PI * 2, r = ring.r(i), s = ring.s * (0.93 + 0.14 * H(2110 + k * 13 + i)) * (i % 2 === 0 ? 0.92 : 0.6), warm = k === 3 ? [1.04, 0.92, 0.8] : [0.96, 0.94, 0.92];
       T.v(...at(Math.cos(a) * r, ring.y, Math.sin(a) * r), [s * warm[0], s * warm[1], s * warm[2]]);
     }
   });

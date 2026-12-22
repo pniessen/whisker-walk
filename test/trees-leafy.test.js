@@ -42,6 +42,22 @@ describe('shared trees: same build every time, same objects as before', () => {
     }
   });
 
+  it('shadows: wherever the old tree cast one the new one does, as many casting meshes, from the same meshes (HQ 2026-12-22)', async () => {
+    const { assignShadowCastersFor } = await import('../src/render/rig.js');
+    const things = {
+      oak: () => b.tree(3, 4, 1, { kind: 'oak' }), birch: () => b.tree(3, 4, 1, { kind: 'birch' }), old: () => b.tree(3, 4, 1, { kind: 'old' }),
+      willow: () => b.willow(3, 4, 1, {}), pine: () => b.pine(3, 4, 1, {}), stand: () => b.pineStand([{ x: 1, z: 2, scale: 1 }, { x: 5, z: 2, scale: 1 }], 3),
+    };
+    const casters = (/** @type {() => THREE.Object3D} */ make) => { const g = make(); assignShadowCastersFor(g); let n = 0, all = 0; g.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) { all++; if (o.castShadow) n++; } }); return [n, all]; };
+    for (const [name, make] of Object.entries(things)) {
+      setTreesOld(true);
+      const was = casters(make);
+      setTreesOld(false);
+      expect(casters(make), name).toEqual(was);
+      expect(was[0], `${name} casts at all`).toBeGreaterThan(0);
+    }
+  });
+
   it('the same spot gives the same geometry, byte for byte, and no Math.random is read for the shape', () => {
     for (const kind of KINDS) {
       for (const [x, z] of SPOTS) {
