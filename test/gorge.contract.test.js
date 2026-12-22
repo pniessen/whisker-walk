@@ -109,7 +109,8 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
     // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
     // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
-    expect(meshes).toBe(63);
+    // far view: +1 mesh, gorgeFarRidges (three smooth foothill ranges before the horizon band, one draw call, gorgefar.js)
+    expect(meshes).toBe(64);
     expect(casters).toBe(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
@@ -773,5 +774,41 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     const pos = geo.getAttribute('position');
     const tris = pos.count / 3;
     expect(tris).toBeLessThan(1000);
+  });
+});
+
+describe('beauty far view: foothills before the horizon band (gorgefar.js)', async () => {
+  const far = await import('../src/world/gorgefar.js');
+  const opens = [[-8.75, -80, -8.75, 80, 2], [-58, -11, -130, -11, 16]];
+  const hash = (g) => createHash('sha1').update(Buffer.from(g.getAttribute('position').array.buffer)).digest('hex');
+  it('is one merged mesh, named, uncast, in the scene, within the triangle cap', () => {
+    const meshes = scene.children.filter((c) => c.name === 'gorgeFarRidges');
+    expect(meshes.length).toBe(1);
+    expect(meshes[0].castShadow).toBe(false);
+    expect(meshes[0].geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    expect(far.farTriangles('high')).toBeLessThanOrEqual(2500);
+  });
+  it('gives the same geometry for the same seed', () => {
+    expect(hash(far.farGeometry('high', { opens }))).toBe(hash(far.farGeometry('high', { opens })));
+  });
+  it('stays outside the walkable bounds and the stream exit, and open over the Narrows', () => {
+    const pos = far.farGeometry('high', { opens }).getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      expect(Math.max(Math.abs(x), Math.abs(z))).toBeGreaterThanOrEqual(62 - 1e-6);
+      if (Math.abs(x + 8.75) <= 2) expect(pos.getY(i)).toBeLessThan(0.3);
+    }
+    expect(far.ridgeHeight(0, 0.5, 0.7, -80, -11, opens)).toBe(0);
+  });
+  it('LOW draws at most half, LITE none', () => {
+    expect(far.farTriangles('low')).toBeLessThanOrEqual(far.farTriangles('high') / 2);
+    expect(far.addFarRidges(new THREE.Scene(), { tier: { name: 'low' } }).triangles).toBeLessThanOrEqual(far.farTriangles('high') / 2);
+    expect(far.addFarRidges(new THREE.Scene(), { tier: { name: 'lite', shadows: false } }).mesh).toBeNull();
+  });
+  it('has nothing that moves, so reduced motion is the same frame', () => {
+    const m = scene.getObjectByName('gorgeFarRidges');
+    expect(m.userData.update).toBeUndefined();
+    expect(m.matrixAutoUpdate).toBe(true);
+    expect(far.farGeometry('high', { opens }).getAttribute('position').array).toEqual(far.farGeometry('high', { opens }).getAttribute('position').array);
   });
 });
