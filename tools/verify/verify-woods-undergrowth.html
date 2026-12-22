@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Woods undergrowth, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built Woods drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/woods-undergrowth-shot.mjs: window.__shot(name), window.__stats(). ?tier=low draws the low setting. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/woods.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const tierName = new URLSearchParams(location.search).get('tier') || 'high';
+  const area = build(scene, { water: { quality: tierName } });
+  const ground = area.ground ?? { y: () => 0 };
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  // [x, z, view yaw in degrees (0 looks north, -z, 90 west, -90 east)]
+  const SPOTS = { arrival: [44, 12, 80], 'path-mid': [32, 8, 80], 'path-glade': [14, 10, 85], 'long-path': [30, 43, 90], 'north-path': [46, -8, 0], 'east-path': [20, 43, -90] };
+  const CAMS = { close: [38, 0.7, 9.5, 33, 0.3, 7.6], overview: [40, 14, 22, 30, 0, 8] };
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [px, py, pz, tx, ty, tz] = CAMS[name];
+      camera.position.set(px, ground.y(px, pz) + py, pz); camera.lookAt(tx, ground.y(tx, tz) + ty, tz);
+      if (scene.fog) scene.fog.far = 2000;
+      cat.position.set(-100, 0, -100);
+    } else {
+      const [x, z, deg] = SPOTS[name];
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground ?? null);
+      cat.position.set(x, ground.y(x, z), z);
+      cat.rotation.y = (deg * Math.PI) / 180;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = ground.y(cat.position.x, cat.position.z); }
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  await new Promise((r) => setTimeout(r, 4000)); // the nature kit loads lazily after the build
+  window.__ready = true;
+</script>
