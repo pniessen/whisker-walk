@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay beauty pass: water and weather, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Kettle Quay water and weather pass. The built place with its life (and the pass's water dressing, when it is there), drawn with the game's renderer settings at dusk; the same spots before and after.
+     Driven by tools/verify/kettlequay-water-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: false, tier: null, audio: null, people: null, lodNear: () => 1 });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  if (innerWidth < innerHeight) { camera.fov = 88; camera.updateProjectionMatrix(); }
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = area.ground;
+
+  // the walk's camera sits about 3.4 m behind the cat and 1.9 m up, looking a little ahead of her
+  const walk = (x, z, yaw) => ({ cat: [x, z, yaw], cam: [x - Math.sin(yaw) * 3.4, 1.9, z - Math.cos(yaw) * 3.4], at: [x + Math.sin(yaw) * 2, 0.5, z + Math.cos(yaw) * 2] });
+  const SPOTS = {
+    'path-spawn-west': walk(20, 33, -Math.PI / 2),
+    'path-rail-south': walk(2, 33.6, 0.25),
+    'path-ferry-west': walk(-6, 34, -Math.PI / 2 - 0.35),
+    'path-east-along': walk(30, 34, Math.PI / 2 + 0.3),
+    'close-rail': { cat: [8, 34.5, 0.2], cam: [7.2, 0.55, 33.2], at: [8.4, 0.35, 37] },
+    'close-edge': { cat: [-3, 30, 0], cam: [13.6, 0.7, 34.6], at: [11.4, 0.25, 36.4] },
+    'wide-quay': { cat: [14, 33, -Math.PI / 2], cam: [40, 7, 27], at: [0, 0, 36] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    const catAt = { x: s.cat[0], z: s.cat[1] };
+    // run to a moment when a ring is on the water in front of the camera (the kit's ambient touches are a pure function of the clock; its formula is copied here)
+    const seed = 0x4b51, every = 1.8, SP = [[6, 39.4], [13.5, 38.6], [21, 40.2], [29, 39], [38, 40.6], [-42.5, 37.5], [-30, 37.6], [-18, 37.5]];
+    const dirx = s.at[0] - s.cam[0], dirz = s.at[2] - s.cam[2], dl = Math.hypot(dirx, dirz);
+    const seen = (sp) => { const vx = sp[0] - s.cam[0], vz = sp[1] - s.cam[2], d = Math.hypot(vx, vz); return d > 1.5 && d < 14 && (vx * dirx + vz * dirz) / (d * dl) > 0.8; };
+    const wanted = (t) => { for (let a = 0; a < 2; a++) { const kk = Math.floor(t / every) - a, h = Math.sin(kk * 12.9898 + seed * 78.233) * 43758.5453, f = h - Math.floor(h), born = kk * every + f * every * 0.5; if (seen(SP[Math.floor(f * SP.length)]) && t - born > 0.8 && t - born < 1.8) return true; } return false; };
+    let T0 = 8; while (!wanted(T0) && T0 < 200) T0 += 0.1;
+    for (let t = Math.max(0, T0 - 3); t < T0; t += 0.1) life.update(0.1, t, catAt);
+    cat.visible = true; cat.position.set(catAt.x, ground.y(catAt.x, catAt.z), catAt.z); cat.rotation.y = s.cat[2];
+    camera.position.set(...s.cam); camera.lookAt(...s.at);
+    life.update(0.1, T0, catAt);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
