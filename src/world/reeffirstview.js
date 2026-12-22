@@ -1,10 +1,9 @@
 // =============================================================================
 // THE REEF: THE FIRST VIEW (a finishing pass on what a child sees in the first ten seconds: the spawn, the return arch and the way north). ONE merged,
 // vertex-coloured mesh 'reef:firstview' (one draw, no caster, no collider, no light, no motion: nothing of it ever moves, so reduced motion shows the same).
-//   * THE ARCH GROWS: both pillars wear colonies of round coral lumps (pink, orange, violet, gold) climbing from the foot, each lump sunk into the stone;
-//     the lintel has a crown of low lumps between the five crayons and a fringe of sea-lettuce hanging from its front face; rubble lies at each foot.
+//   * THE ARCH: bare stone with a little rubble at each foot (round two took away the moss, the coral domes, the lintel crown and the fringe).
 //   * THE WAY IS FRAMED: low reef outcrops (a rock sunk in the sand, coral lumps on it, a tuft of eelgrass from ONE root) stand to the sides of the way,
-//     never on it; two anemones and a rock pile sit at the ladder's foot, so the ladder stands in something.
+//     never on it; an anemone and a rock pile sit at the ladder's foot, so the ladder stands in something.
 // Nature is true: a warm shallow sand-and-rock reef: brain and bubble corals, eelgrass and sea anemones all live together on a sunlit rocky sand rim.
 // Placement is fixed numbers plus hash01 (no random draw, no clock). High: all pieces; low rung: every second piece; lite rung: nothing.
 // =============================================================================
@@ -17,7 +16,7 @@ import { hash01 } from './reefhash.js';
 import { paint, shadePaint, COL, STONES } from './reefparts.js';
 
 const SALT = 0x66697673;
-export const FIRSTVIEW = Object.freeze({ maxTriangles: 1500, pillarLumps: 8, crown: 4, fringe: 18, wayClear: 2.6 });
+export const FIRSTVIEW = Object.freeze({ maxTriangles: 1500, wayClear: 2.6 });
 /** The outcrops beside the way: [x, z, scale]. Every one is well off the middle line of the way (|x| >= 3.6) and away from the spawn, the ladder foot's landing and the arch's pillars. */
 export const OUTCROPS = Object.freeze([
   [-4.4, 33.4, 1.25], [-4.2, 26.6, 1.45], [4.3, 27.0, 1.5], [-8.4, 20.2, 1.5], [7.6, 21.0, 1.4],
@@ -98,46 +97,15 @@ function anemone(x, z, k) {
 export function firstViewPieces() {
   /** @type {THREE.BufferGeometry[][]} */ const pieces = [];
   const A = P.ARCH; const px = A.w / 2 - 0.35;
-  // ---- the pillars: colonies of lumps climbing the front and the outer side, sunk into the stone
+  // ---- rubble at each pillar's foot (the arch itself stays bare: no moss, domes, crown or fringe)
   for (const sx of [-1, 1]) {
     const cx = A.x + sx * px;
-    const base = gy(cx, A.z);
-    const rad = (/** @type {number} */ y) => 0.65 - 0.15 * (y / A.h); // the pillar's radius at a height (it tapers)
-    // moss sleeves: ragged bands of green round the pillar's front and outer side (a partly open ring, a hair outside the stone)
-    for (let i = 0; i < 3; i++) { // three long, overlapping, different-greens bands (so there are no even stripes), high ones thinner
-      const y0 = 0.05 + i * 1.0 + hash01(i + sx * 7, SALT + 16) * 0.25; const hgt = 0.95 - 0.1 * i + 0.3 * hash01(i + sx * 3, SALT + 17);
-      const mid = (hash01(i * 5 + sx, SALT + 18) - 0.5) * 0.9 + sx * 0.8; // from straight at the path (+z) toward the outer side
-      const arc = 2.6 + 1.0 * hash01(i + 60, SALT + 19);
-      const g = new THREE.CylinderGeometry(rad(y0 + hgt) * 1.01 + 0.01, rad(y0) * 1.01 + 0.01, hgt, 7, 1, true, mid - arc / 2, arc);
-      pieces.push([paint(g.translate(cx, base + y0 + hgt / 2, A.z), [0x4a7a50, 0x6a8f5a, 0x3f7048][i])]);
-    }
-    // the colonies: low domes of coral that grow out of the stone and the moss, big low down and smaller up, each colour in a pair
-    for (let i = 0; i < FIRSTVIEW.pillarLumps; i++) {
-      const y = 0.35 + (i / (FIRSTVIEW.pillarLumps - 1)) * 2.45 + (hash01(i + sx * 2, SALT + 7) - 0.5) * 0.2;
-      const ph = (hash01(i * 3 + sx, SALT + 8) - 0.5) * 1.5 + sx * 0.6; // from straight at the path (+z) out toward the outer side
-      const r = (0.34 - 0.14 * (y / 3.0)) * (0.8 + 0.4 * hash01(i + 40, SALT + 9));
-      const R = rad(y) * 0.92;
-      const pick = LUMP[(Math.floor(i / 2) + (sx > 0 ? 2 : 0)) % LUMP.length];
-      pieces.push([dome(cx + Math.sin(ph) * R, base + y, A.z + Math.cos(ph) * R, r, pick, ph)]);
-    }
-    // rubble at the foot (the pillar's collider is r 0.5: these are small, and lie just outside it)
+    // the pillar's collider is r 0.5: these are small, and lie just outside it
     for (let j = 0; j < 2; j++) {
       const a = 0.3 + j * 0.9;
       const x = cx + Math.sin(a * sx) * 0.8; const z = A.z + Math.cos(a) * 0.8;
       pieces.push([rock(x, z, 0.2 + 0.1 * hash01(j + sx * 5, SALT + 10), j + (sx > 0 ? 4 : 0))]);
     }
-  }
-  // ---- the lintel: a crown of low lumps on its top, and sea-lettuce hanging from its front face
-  const top = gy(A.x, A.z) + A.h + 0.1 + 0.3;
-  for (let i = 0; i < FIRSTVIEW.crown; i++) {
-    const x = A.x - 2.35 + (i + 0.5) * (4.7 / FIRSTVIEW.crown);
-    const z = A.z + (hash01(i, SALT + 11) - 0.5) * 0.5;
-    pieces.push([dome(x, top, z, 0.14 + 0.1 * hash01(i, SALT + 12), LUMP[(i + 2) % LUMP.length])]);
-  }
-  for (let i = 0; i < FIRSTVIEW.fringe; i++) {
-    const x = A.x - 2.35 + (i + 0.5) * (4.7 / FIRSTVIEW.fringe);
-    const h = 0.6 + 0.9 * hash01(i, SALT + 13);
-    pieces.push([ribbon(x, top - 0.5, A.z + A.depth / 2 + 0.02, -h, 0.11, 0.05 * Math.sin(i * 2.1), -0.2, 0x2f7a46, 0x7fc070, 2)]);
   }
   // ---- the outcrops beside the way
   OUTCROPS.forEach(([x, z, s], k) => {
