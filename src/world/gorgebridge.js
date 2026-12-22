@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { mulberry32, seedFromCode } from '../rng.js';
+import { plankTris, strandTone } from './gorgebridgegrain.js';
 import { BRIDGE, BRIDGE_NODES, PLANKS, bridgeY } from './gorgehighlands.js';
 
 // =============================================================================
@@ -24,6 +25,7 @@ const PLANK_T = 0.07;
 const WOOD_A = new THREE.Color(0xb08655);
 const WOOD_B = new THREE.Color(0x82603c);
 const ROPE = new THREE.Color(0xd2b784);
+const KNOT = new THREE.Color(0xa08c62);
 const POST = new THREE.Color(0x5f4429);
 
 // Palette for worn planks: aged browns, greys, and two replacement planks
@@ -58,6 +60,7 @@ function wetTone(u) {
 /** @typedef {number[]} P3 */
 
 function builder() {
+  let length = 0; // ropes laid so far, for the strands' twist
   const pos = /** @type {number[]} */ ([]);
   const col = /** @type {number[]} */ ([]);
   /** @param {THREE.Color} c @param {P3[]} pts three corners per triangle */
@@ -82,13 +85,15 @@ function builder() {
       const cs = Math.cos(a) * r, sn = Math.sin(a) * r;
       return [at[0] + u.x * cs + v.x * sn, at[1] + u.y * cs + v.y * sn, at[2] + u.z * cs + v.z * sn];
     };
-    for (let k = 0; k < 3; k++) tris(c, ring(p, k), ring(q, k), ring(p, k + 1), ring(p, k + 1), ring(q, k), ring(q, k + 1));
+    const tone = new THREE.Color();
+    length++;
+    for (let k = 0; k < 3; k++) tris(strandTone(tone, c, k, length), ring(p, k), ring(q, k), ring(p, k + 1), ring(p, k + 1), ring(q, k), ring(q, k + 1));
   };
   return { pos, col, tris, box, rope };
 }
 
 export function bridgeGeometry() {
-  const { pos, col, box, rope } = builder();
+  const { pos, col, tris, box, rope } = builder();
   const Z = BRIDGE.z;
   const wood = new THREE.Color();
   for (let idx = 0; idx < PLANKS.length; idx++) {
@@ -104,9 +109,7 @@ export function bridgeGeometry() {
     pColor.r = Math.min(pColor.r, 1);
     pColor.g = Math.min(pColor.g, 1);
     pColor.b = Math.max(pColor.b, 0);
-    /** @param {number} drop */
-    const ring = (drop) => [[w, yw - drop, Z - half], [e, ye - drop, Z - half], [e, ye - drop, Z + half], [w, yw - drop, Z + half]];
-    box(pColor, ring(0), ring(PLANK_T));
+    plankTris(tris, pColor, idx, w, e, yw, ye, Z - half, Z + half, PLANK_T);
   }
   const ends = [
     { x: BRIDGE.x0 - HAND.postBack, y: BRIDGE.yWest, back: -1 },
@@ -134,6 +137,7 @@ export function bridgeGeometry() {
     for (let k = 1; k <= HAND.ties; k++) {
       const x = BRIDGE.x0 + ((BRIDGE.x1 - BRIDGE.x0) * k) / (HAND.ties + 1);
       rope(ROPE, [x, bridgeY(x) - 0.09, Z + side * ROPE_Z], [x, bridgeY(x) + HAND.height, Z + side * HAND.z], 0.025);
+      rope(KNOT, [x, bridgeY(x) + HAND.height - 0.05, Z + side * HAND.z], [x, bridgeY(x) + HAND.height + 0.02, Z + side * HAND.z], 0.05); // the lashing where a tie meets the handrail
     }
     for (const p of ends) {
       /** @param {number} y */

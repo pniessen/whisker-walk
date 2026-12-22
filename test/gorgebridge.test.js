@@ -121,8 +121,8 @@ describe('the hanging bridge: drawn', () => {
     expect(east).toBeGreaterThan(0);
   });
 
-  it('costs no more than the fallen pine did (991 triangles), one draw', () => {
-    expect(mesh.geometry.attributes.position.count / 3).toBeLessThanOrEqual(991);
+  it('costs no more than 1,238 triangles (the fallen pine 991 raised by the 2026-12-22 grain pass, 1.25 times), one draw', () => {
+    expect(mesh.geometry.attributes.position.count / 3).toBeLessThanOrEqual(1238);
   });
 
   const run = (reducedMotion) => {

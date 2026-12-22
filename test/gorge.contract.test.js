@@ -768,10 +768,41 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     expect(unique.size).toBeGreaterThan(1);
   });
 
-  it('stays under 1,000 triangles (Gorge budget)', () => {
+  it('stays under 1,240 triangles (Gorge budget: 1,000 raised once by the 2026-12-22 grain pass, 1.25 times)', () => {
     const geo = bridgeGeometry();
     const pos = geo.getAttribute('position');
     const tris = pos.count / 3;
-    expect(tris).toBeLessThan(1000);
+    expect(tris).toBeLessThan(1240);
+  });
+});
+
+describe('bridge grain pass (boards of uneven width, twisted rope)', () => {
+  it('lays every plank top on the walked line, none higher (the cat is never lifted)', async () => {
+    const { BRIDGE, PLANKS, bridgeY } = await import('../src/world/gorgehighlands.js');
+    const pos = bridgeGeometry().getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (Math.abs(z - BRIDGE.z) > 0.76 || x < BRIDGE.x0 || x > BRIDGE.x1) continue;
+      if (pos.getY(i) - bridgeY(x) > 0.5) continue; // rope and posts above the deck
+      expect(pos.getY(i) - bridgeY(x), `vertex ${i}`).toBeLessThan(0.003);
+    }
+    expect(PLANKS.length).toBe(40);
+  });
+
+  it('cuts each plank top into three boards of different shade, the same every build', () => {
+    const col = bridgeGeometry().getAttribute('color').array;
+    const shade = (v) => col[v * 3] + col[v * 3 + 1] + col[v * 3 + 2];
+    // plank 0: the first three boards are 6 vertices each
+    expect(new Set([shade(0), shade(6), shade(12)]).size).toBe(3);
+    expect(Array.from(bridgeGeometry().getAttribute('color').array)).toEqual(Array.from(col));
+  });
+
+  it('keeps the planks in a woody brightness range (the mean stays the plank palette)', () => {
+    const col = bridgeGeometry().getAttribute('color').array;
+    let sum = 0, n = 0;
+    for (let p = 0; p < 40; p++) for (let v = 0; v < 18; v++) { const i = (p * 42 + v) * 3; sum += col[i] + col[i + 1] + col[i + 2]; n++; }
+    expect(n).toBe(720);
+    expect(sum / n / 3).toBeGreaterThan(0.1);
+    expect(sum / n / 3).toBeLessThan(0.4);
   });
 });
