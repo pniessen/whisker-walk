@@ -508,7 +508,7 @@ describe('Floating Market: first view', () => {
     expect(FV.firstViewPlan()).toEqual(FV.firstViewPlan());
     expect(readSource('src/world/floatingmarketfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
-  it('stands inside the bounds, off every path, the water and every collider; each fern shares its bush\'s root', () => {
+  it('stands inside the bounds, off every path, the water and every collider; each fern shares its bush\'s root', async () => {
     const plan = FV.firstViewPlan(), cols = P.floatingMarketColliders();
     for (const p of [...plan.shrubs, ...plan.ferns]) {
       expect(inside(p.x, p.z)).toBe(true);
@@ -516,7 +516,10 @@ describe('Floating Market: first view', () => {
       expect(P.onPath(p.x, p.z)).toBe(false);
       expect(cols.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.3), 'in a collider').toBe(false);
     }
-    plan.ferns.forEach((f, i) => expect(Math.hypot(f.x - plan.shrubs[i].x, f.z - plan.shrubs[i].z)).toBeLessThan(1.6));
+    plan.ferns.forEach((f) => expect(plan.shrubs.some((b) => Math.hypot(f.x - b.x, f.z - b.z) < 1.6), 'a fern shares a root with a bush').toBe(true));
+    expect(plan.shrubs.length).toBeGreaterThanOrEqual(6);
+    for (const b of plan.shrubs) expect(b.scale).toBeLessThanOrEqual(1);
+    for (const b of plan.shrubs) for (const e of (await import('../src/world/floatingmarketbirds.js')).birdsPlan().egrets) expect(b.z > e.z + 1.5 || Math.abs(b.x - e.x) > 4, 'a bush between the walk and an egret').toBe(true);
   });
   it('caps its triangles (1500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
     const hi = FV.makeFirstView('high'), lo = FV.makeFirstView('low'), lite = FV.makeFirstView('lite');
