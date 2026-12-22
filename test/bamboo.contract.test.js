@@ -68,7 +68,7 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
     expect(area.spawn).toEqual(P.BAMBOOMIST_SPAWN);
     expect(area.ground).toBe(P.BAMBOOMIST_GROUND);
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(P.bambooMistColliders());
+    expect(area.colliders.slice(0, P.bambooMistColliders().length)).toEqual(P.bambooMistColliders()); // the hut first; the rock-and-bark pass appends its boulders
     expect(area.pois).toEqual(P.BAMBOOMIST_POIS);
     expect(area.waters).toEqual([]); // wadeable shallows: no swimming
     expect(area.perches).toEqual([]);
@@ -149,7 +149,7 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
   });
 });
 
-// Beauty pass "rock and bark" (src/world/bamboorockbark.js): culm joints and mossy feet, grain and knots on the planks, the hut's wall and thatch lines, mossy river boulders. Two merged meshes, no collider, no motion.
+// Beauty pass "rock and bark" (src/world/bamboorockbark.js): culm joints and mossy feet, grain and knots on the planks, the hut's wall and thatch lines, mossy river boulders. Two merged meshes, colliders only for the boulders, no motion.
 describe('Bamboo Mist: rock and bark (beauty pass)', async () => {
   const RBK = await import('../src/world/bamboorockbark.js');
   const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
@@ -161,7 +161,8 @@ describe('Bamboo Mist: rock and bark (beauty pass)', async () => {
     const tris = ms.reduce((n, m) => n + trisOf(m), 0);
     expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length);
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length); // only the boulders, as circles of the stones' own size (the solid-props test: she cannot stand inside a knee-high rock)
+    expect(RBK.stoneColliders().length).toBe(RBK.RB.boulders);
   });
   it('draws the same stones every time, all inside the place, off the boards, the posts and the hut', () => {
     const a = JSON.stringify(RBK.stonePlan()), b = JSON.stringify(RBK.stonePlan());

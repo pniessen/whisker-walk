@@ -127,6 +127,9 @@ export function stonePlan() {
   return out;
 }
 
+/** The boulders' colliders ({ x, z, r } circles, as the hut's): a boulder is as tall as a knee, so she walks round it and cannot stand inside it. Pebbles are low and stay walkable. */
+export function stoneColliders() { return stonePlan().filter((s) => s.big).map((s) => ({ x: s.x, z: s.z, r: Math.round(s.r * 1.25 * 100) / 100 })); }
+
 /** @param {K.Kit} kit @param {K.Mats} M @param {number} level */
 function drawStones(kit, M, level) {
   const GREY = [0x646c68, 0x706f66, 0x5a6460, 0x756e60]; // slate, river-grey, wet green-grey, a warm sandstone

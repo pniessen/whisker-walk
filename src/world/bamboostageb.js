@@ -135,4 +135,4 @@ function draw(scene) {
   RB.draw(scene);
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [], life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
