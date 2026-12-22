@@ -32,10 +32,14 @@ export function wallFaces(level = 'high') {
   /** @type {Face[]} */ const out = [];
   /** @type {(ox: number, oz: number, ax: number, az: number, nx: number, nz: number, len: number, hex: number, step: number, brackets?: boolean) => void} */
   const add = (ox, oz, ax, az, nx, nz, len, hex, step, brackets = false) => { out.push({ ox, oz, ax, az, nx, nz, len, hex, seed: out.length * 7 + 3, step: step * m, top: 3.98, brackets }); };
-  for (const [z0, z1] of [[12.2, 25.8], [-7.6, -2.7], [-1.3, 9.8]]) add(-3.2, z0, 0, 1, 1, 0, z1 - z0, WEST, 0.95, true); // the lane's west wall, between its doorways
-  add(3.2, -7.6, 0, 1, -1, 0, 33.4, EAST, 0.95, true); // the lane's east wall
+  for (const [z0, z1] of [[12.2, 25.8], [-8, -2.7], [-1.3, 9.8]]) add(-3.2, z0, 0, 1, 1, 0, z1 - z0, WEST, 1.35, true); // the lane's west wall, between its doorways (the mouth's end now reaches the wall's real end at z -8)
+  add(3.2, -8, 0, 1, -1, 0, 33.8, EAST, 1.35, true); // the lane's east wall
   add(-11.7, -7.4, 0, -1, 1, 0, 22.2, COURT_W, 1.7); // the arcade's back walls
   add(11.7, -7.4, 0, -1, -1, 0, 22.2, COURT_E, 1.7);
+  add(-11.7, -29.1, 1, 0, 0, 1, 23.4, NORTH, 2.8); // round 2: the courtyard's back wall, facing the player, corner to corner
+  add(3.2, -8, 1, 0, 0, -1, 8.5, COURT_E, 2.6); // the south wall's courtyard face either side of the lane's mouth, from the wall's end at the mouth round the corner
+  add(-11.7, -8, 1, 0, 0, -1, 8.5, COURT_W, 2.6);
+  for (const [z, nz] of [[-2.7, 1], [-1.3, -1], [9.8, 1], [12.2, -1]]) add(-4, z, 1, 0, 0, nz, 0.8, WEST, 0.95); // the west wall's ends at its doorways
   return out;
 }
 
@@ -100,7 +104,7 @@ function footTop(/** @type {ReturnType<typeof footing>} */ blocks, /** @type {nu
 function emitFooting(/** @type {ReturnType<typeof createSink>} */ S, /** @type {Face} */ F, /** @type {ReturnType<typeof footing>} */ blocks) {
   const n3 = (/** @type {number} */ k) => /** @type {V3} */ ([F.nx * k, 1 - k, F.nz * k]);
   blocks.forEach((b, i) => {
-    const mid = b.p * (0.9 + 0.2 * hash01(i, F.seed, 17)), ym = 0.5 * mix(b.h0, b.h1, 0.5) * (0.85 + 0.3 * hash01(i, F.seed, 18)), c = rgb(b.hex, 0.86 + 0.28 * hash01(i, F.seed, 19));
+    const mid = Math.min(0.148, b.p * (0.9 + 0.2 * hash01(i, F.seed, 17))), ym = 0.5 * mix(b.h0, b.h1, 0.5) * (0.85 + 0.3 * hash01(i, F.seed, 18)), c = rgb(b.hex, 0.86 + 0.28 * hash01(i, F.seed, 19));
     const dark = scale3(tint(c, DAMP, 0.35), 0.8), mid3 = c, lite = scale3(tint(c, PALE, 0.08), 1.06);
     const ua = b.u0, ub = b.u1;
     const A = at(F, ua, 0, b.p * 0.75), B = at(F, ub, 0, b.p * 0.75), Am = at(F, ua + 0.02, ym, mid), Bm = at(F, ub - 0.02, ym, mid), At = at(F, ua + 0.03, b.h0, b.p * 0.5), Bt = at(F, ub - 0.03, b.h1, b.p * 0.5);
