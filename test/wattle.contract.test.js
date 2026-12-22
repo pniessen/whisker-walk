@@ -826,3 +826,61 @@ describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Ro
     expect(readSource('src/world/wattlewalls.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: ground texture (beauty pass, round 2: the nature kit\'s painted red earth and ironstone stones)', () => {
+  const G = /** @type {Promise<any>} */ (import('../src/world/wattleground.js'));
+  const dress = async (/** @type {any} */ tier, /** @type {boolean} */ still = false) => { const m = await G, sc = new THREE.Scene(), life = m.withWattleGround({ dispose() {} }, { scene: sc, tier, reducedMotion: still }, null); return { sc, life, mesh: /** @type {THREE.Mesh | undefined} */ (sc.children.find((o) => o.name === 'natureground:dressing')) }; };
+  const trisOf = (/** @type {THREE.Mesh | undefined} */ m) => (m?.geometry ? m.geometry.attributes.position.count / 3 : 0);
+  it('swaps the world\'s own ground for the painted red earth (no new draw, no new triangle) and puts the old material back on dispose', async () => {
+    const m = await G, sc = new THREE.Scene();
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 4, 4), new THREE.MeshStandardMaterial());
+    lawn.userData.ground = true;
+    sc.add(lawn);
+    const old = lawn.material, p = m.paintWattleGround(sc);
+    expect(/** @type {any} */ (lawn.material).isPaintedGround).toBe(true);
+    expect(p.stats).toMatchObject({ draws: 0, triangles: 0 });
+    p.dispose(); p.dispose();
+    expect(lawn.material).toBe(old);
+    expect(m.paintWattleGround(new THREE.Scene())).toBeNull();
+    const built = scene.children.find((o) => o.userData.ground && !o.userData.trail);
+    expect(/** @type {any} */ (/** @type {THREE.Mesh} */ (built).material).isPaintedGround, 'the built place\'s ground is the painted one').toBe(true);
+  });
+  it('places the same stones every time, inside the place, off every path, collider, pool, the bluff, the yard and every place of interest', async () => {
+    const m = await G;
+    const a = m.wattleDressingPlacements(), b = m.wattleDressingPlacements();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThan(60);
+    for (const p of a) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.1);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(P.wattleColliders().every((/** @type {any} */ c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r + 0.2)).toBe(true);
+      expect(Math.hypot(p.x - L.x, (p.z - L.z) * 1.4) > 6 || !inBluff(p.x, p.z)).toBe(true);
+      expect(Math.abs(p.x - P.STATION.x) < P.STATION.yardW / 2 && Math.abs(p.z - P.STATION.z) < P.STATION.yardD / 2).toBe(false);
+      for (const q of P.WATTLE_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.5);
+    }
+    for (const k of ['stone', 'pebble', 'tuft']) expect(a.filter((/** @type {any} */ p) => p.kind === k).length).toBeLessThanOrEqual(m.WATTLE_DRESS[k + 's'] ?? 80);
+  });
+  it('draws the stones as ONE merged mesh within 2,500 triangles on HIGH, about half on LOW, nothing on LITE', async () => {
+    const hi = await dress(null), lo = await dress({ name: 'low' }), lite = await dress({ bare: true });
+    expect(hi.sc.children.filter((o) => o.name === 'natureground:dressing')).toHaveLength(1);
+    expect(trisOf(hi.mesh)).toBeGreaterThan(1200);
+    expect(trisOf(hi.mesh)).toBeLessThanOrEqual(2500);
+    expect(trisOf(lo.mesh)).toBeLessThanOrEqual(trisOf(hi.mesh) / 2 + 60);
+    expect(trisOf(lo.mesh)).toBeGreaterThan(0);
+    expect(trisOf(lite.mesh)).toBe(0);
+  });
+  it('holds still (reduced motion is the same picture), adds no light and no collider, and disposes cleanly twice', async () => {
+    const a = await dress(null, false), b = await dress(null, true);
+    expect(/** @type {THREE.Mesh} */ (a.mesh).geometry.attributes.position.array).toEqual(/** @type {THREE.Mesh} */ (b.mesh).geometry.attributes.position.array);
+    expect(a.sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    a.life.dispose(); a.life.dispose();
+    expect(a.sc.children.filter((o) => o.name === 'natureground:dressing')).toHaveLength(0);
+  });
+  it('is part of the lazy stage (not start-up) and reads no clock or random number', () => {
+    expect(readSource('src/world/wattle.js')).not.toMatch(/wattleground/);
+    expect(readSource('src/world/wattlestageb.js')).toMatch(/wattleground/);
+    expect(readSource('src/world/wattleground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
