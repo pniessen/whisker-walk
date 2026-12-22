@@ -43,3 +43,216 @@ describe('The Cat Ski Area: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if ((P.inWater ?? (() => false))(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Slice 1 in Snowville: the hill grows out of the village's north edge behind ?skihill=1 (src/skihillflag.js). Rows below build the real place both ways.
+// ---------------------------------------------------------------------------------------------------------------------------------
+import * as THREE from 'three';
+import { vi, afterEach } from 'vitest';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { floodFrom } from './helpers/flood.js';
+import { withOffWords, bannedIn } from './helpers/offwords.js';
+
+stubCanvasDocument({ measureText: 30, pointerLock: true });
+const { isWalkableAt, createPlayer } = await import('../src/player.js');
+const { loadSnowvilleStages } = await import('../src/world/snowvillestages.js');
+await loadSnowvilleStages();
+await import('../src/world/snowvillestagehill.js'); // (the switch decides whether a build uses it)
+const { build } = await import('../src/world/snowville.js');
+const { setSkihill, skihillOn } = await import('../src/skihillflag.js');
+const SV = await import('../src/world/snowvilleplan.js');
+const HP = await import('../src/world/snowvillehillplan.js');
+const HL = await import('../src/world/snowvillehilllive.js');
+const { clearSpot } = await import('../src/world/spots.js');
+const { createRemoteCats } = await import('../src/remotecats.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { CAT_LOOK_Y } = await import('../src/cat/model.js');
+const { MAX_GRADE } = await import('../src/ground.js');
+
+afterEach(() => setSkihill(null));
+const buildBoth = (on) => { setSkihill(on); try { return build(new THREE.Scene()); } finally { setSkihill(null); } };
+
+describe('Snowville with the ski hill: the switch', () => {
+  it('is off by default and only ?skihill=1 turns it on', () => {
+    expect(skihillOn()).toBe(false);
+    setSkihill(true); expect(skihillOn()).toBe(true);
+  });
+  it('with it off the village is as it was: today\'s bounds, ground, firs, pois and haze', () => {
+    const a = buildBoth(false);
+    expect(a.bounds).toEqual(SV.SNOWVILLE_BOUNDS);
+    expect(a.ground.y(0, -60)).toBe(SV.snowY(0, -36));
+    expect(a.duskLight.fogFar).toBe(SV.SNOW_LOOK.fogFar);
+    expect(a.pois.length).toBe(SV.SNOWVILLE_POIS.length);
+    const firs = SV.scatterFirs();
+    expect(firs.length).toBe(SV.FIR_COUNT.wood + SV.FIR_COUNT.scatter + SV.FIR_COUNT.rim - (SV.FIR_COUNT.rim - firs.filter((k) => k.rim).length));
+    expect(firs.filter((k) => k.rim && k.z < SV.SNOWVILLE_BOUNDS.minZ).length).toBeGreaterThan(8); // (the north rim stands)
+  });
+  it('with it on the walk reaches the strip, the haze is longer, the north firs step aside and no fir stands in the gap', () => {
+    const a = buildBoth(true);
+    expect(a.bounds).toEqual(HP.HILL_BOUNDS);
+    expect(a.bounds.minZ).toBe(P.CATSKIAREA_BOUNDS.minZ);
+    expect(a.duskLight.fogFar).toBe(HP.HILL_FOG_FAR);
+    setSkihill(true);
+    const firs = SV.scatterFirs();
+    expect(firs.filter((k) => k.z < SV.SNOWVILLE_BOUNDS.minZ).length).toBe(0);
+    expect(firs.filter((k) => k.z < SV.HILL_GAP.z && Math.abs(k.x) < SV.HILL_GAP.halfW).length).toBe(0);
+    expect(firs.length).toBeLessThan(SV.FIR_COUNT.wood + SV.FIR_COUNT.scatter + SV.FIR_COUNT.rim);
+    expect(SV.firColliders().every((c) => !(c.z < SV.HILL_GAP.z && Math.abs(c.x) < SV.HILL_GAP.halfW))).toBe(true); // (a fir that is not drawn is not solid)
+  });
+  it('keeps every old consumer of SNOWVILLE_BOUNDS on today\'s edge (the sled, the skis and the snowmobile measure from it)', () => {
+    expect(SV.SNOWVILLE_BOUNDS).toEqual({ minX: -40, maxX: 40, minZ: -36, maxZ: 36 });
+    expect(HP.HILL_BOUNDS).toEqual({ minX: -40, maxX: 40, minZ: -96, maxZ: 36 });
+  });
+});
+
+describe('Snowville with the ski hill: the ground', () => {
+  it('is today\'s snow to the old edge, then flat base, an 11 m rise, a summit flat; never steeper than the walk allows', () => {
+    for (let x = -40; x <= 40; x += 4) for (let z = -36; z <= 36; z += 4) expect(HP.hillY(x, z)).toBe(SV.snowY(x, z));
+    expect(Math.abs(HP.hillY(0, -36) - SV.snowY(0, -36))).toBeLessThan(1e-9);
+    expect(HP.hillY(0, -94)).toBeGreaterThan(10.8); expect(HP.hillY(0, -94)).toBeLessThan(11.4);
+    expect(Math.abs(HP.hillY(0, -40))).toBeLessThan(0.4); // the flat base
+    let steep = 0;
+    for (let x = -40; x <= 40; x += 0.5) for (let z = -96; z <= -30; z += 0.5) steep = Math.max(steep, Math.hypot((HP.hillY(x + 0.25, z) - HP.hillY(x - 0.25, z)) / 0.5, (HP.hillY(x, z + 0.25) - HP.hillY(x, z - 0.25)) / 0.5));
+    expect(steep).toBeLessThan(0.4); expect(steep).toBeLessThan(MAX_GRADE);
+  });
+  it('can be stepped across, edge to edge, along its whole length', () => {
+    const g = HP.createHillGround();
+    for (const x of [-38, -20, 0, 14, 38]) expect(g.canStep(x, 34, x, -95)).toBe(true);
+    expect(g.canStep(-38, -60, 38, -60)).toBe(true);
+  });
+  it('has one ground mesh with a grain over all of it, and the world\'s build holds the hill\'s pieces in the same merged buckets', () => {
+    setSkihill(true);
+    const scene = new THREE.Scene(); build(scene);
+    const grounds = scene.children.filter((m) => m.userData?.ground);
+    expect(grounds.length).toBe(1);
+    expect(grounds[0].material.map).toBeTruthy();
+    expect(grounds[0].geometry.attributes.uv.count).toBe(grounds[0].geometry.attributes.position.count);
+    const meshes = scene.children.filter((m) => m.isMesh);
+    const off = (() => { setSkihill(false); const s = new THREE.Scene(); build(s); return s.children.filter((m) => m.isMesh); })();
+    expect(meshes.length).toBe(off.length); // the hill's pieces join the village's buckets: no new mesh (the ground replaces the village's)
+  });
+});
+
+describe('Snowville with the ski hill: walkable, flood tested', () => {
+  it('walks from the spawn to the lodge door, the board, the summit hut, every point of interest and every open cell of the strip', () => {
+    const a = buildBoth(true);
+    const walk = (x, z) => isWalkableAt(a, x, z);
+    const { reaches, reachesWithin } = floodFrom(a, SV.SNOWVILLE_SPAWN, walk);
+    for (const p of HP.hillPois()) expect(reachesWithin(p.x, p.z, 0.6), `poi ${p.x},${p.z}`).toBe(true);
+    expect(a.pois.length).toBe(SV.SNOWVILLE_POIS.length + HP.hillPois().length);
+    for (const s of HL.HILL_SPOTS) expect(reachesWithin(s.x, s.z, 1.5), s.id).toBe(true);
+    expect(reaches(0, -37)).toBe(true);
+    expect(reaches(0, -92)).toBe(true);
+    let open = 0, got = 0;
+    for (let x = -39.5; x <= 39.5; x += 0.5) for (let z = -95.5; z <= -36; z += 0.5) if (walk(x, z)) { open++; if (reaches(x, z)) got++; }
+    expect(open).toBeGreaterThan(8000);
+    expect(got / open).toBeGreaterThan(0.995); // no pocket of the strip she cannot get out of
+    for (const side of [-1, 1]) for (let z = -94; z <= -38; z += 8) expect(reachesWithin(side * 38, z, 3), `edge ${side} ${z}`).toBe(true);
+  });
+  it('keeps the old village\'s open ground open: the same cells are walkable with the hill off and on, but the gap in the wood', () => {
+    const off = buildBoth(false); const on = buildBoth(true);
+    let lost = 0;
+    for (let x = -39; x <= 39; x += 1) for (let z = -35; z <= 35; z += 1) if (isWalkableAt(off, x, z) && !isWalkableAt(on, x, z)) lost++;
+    expect(lost).toBe(0); // (the hill only removes colliders from the village, never adds one)
+  });
+  it('a walk that ends on the hill resumes safely: inside whatever bounds the load has, clear of everything solid', () => {
+    const on = buildBoth(true); const off = buildBoth(false);
+    for (const [x, z] of [[0, -70], [-13, -40], [0, -94], [-5, -38.5], [39, -95], [20, -60]]) {
+      const s = clearSpot({ x, z }, on.colliders, on.bounds, on.waters, 0.6);
+      expect(isWalkableAt(on, s.x, s.z), `on ${x},${z}`).toBe(true);
+      expect(Math.hypot(s.x - x, s.z - z)).toBeLessThan(6);
+      const o = clearSpot({ x, z }, off.colliders, off.bounds, off.waters, 0.6); // (the same note, read by a build without the hill)
+      expect(isWalkableAt(off, o.x, o.z), `off ${x},${z}`).toBe(true);
+      expect(o.z).toBeGreaterThanOrEqual(SV.SNOWVILLE_BOUNDS.minZ);
+      expect(Number.isFinite(off.ground.y(o.x, o.z))).toBe(true);
+    }
+  });
+  it('a partner without the switch stays inside today\'s edge; with the switch the partner stands where she is', () => {
+    const on = buildBoth(true); const off = buildBoth(false);
+    const drawn = (area) => {
+      const rc = createRemoteCats({ add() {}, remove() {} }, { ground: area.ground });
+      rc.upsert({ playerId: 'p', petName: 'Pip', breed: 'tabby', accessories: {} }, 0);
+      rc.applyState({ id: 'p', pos: [5, -70], yaw: 0, pose: 'follow', speed: 0 }, 0);
+      return rc.list[0].group.position;
+    };
+    expect(off.ground.clip(5, -70)).toEqual([5, SV.SNOWVILLE_BOUNDS.minZ]);
+    expect(off.ground.clip(50, 0)).toEqual([40, 0]);
+    expect(on.ground.clip(5, -70)).toEqual([5, -70]);
+    expect(on.ground.clip(5, -120)).toEqual([5, -96]);
+    expect(drawn(off).z).toBe(SV.SNOWVILLE_BOUNDS.minZ); // she is drawn at today's edge, not out in the haze
+    expect(drawn(on).z).toBe(-70); expect(drawn(on).y).toBeGreaterThan(5); // up the slope, at her height there
+  });
+});
+
+describe('Snowville with the ski hill: the camera on the 11 m slope', () => {
+  const walkRun = (dirZ) => {
+    const camera = new THREE.PerspectiveCamera();
+    const player = createPlayer(camera, { addEventListener() {} });
+    const g = HP.createHillGround();
+    const cat = new THREE.Group();
+    const startZ = dirZ < 0 ? -38 : -92;
+    cat.position.set(0, g.y(0, startZ), startZ);
+    player.setAvatar(cat, 3.5);
+    player.setGround(g);
+    player.setViewYaw(dirZ < 0 ? 0 : Math.PI);
+    player.setCameraZoom(0, { instant: true });
+    player.enable();
+    player.setTouchMove({ x: 0, z: dirZ < 0 ? -1 : 1, mag: 1 });
+    const rows = [];
+    for (let i = 0; i < 1500; i++) {
+      player.update(1 / 60, [], null, []);
+      rows.push({ cam: camera.position.clone(), cat: cat.position.clone() });
+    }
+    return rows;
+  };
+  for (const [name, dz] of [['uphill, from the base to the summit', -1], ['downhill, from the summit to the base', 1]]) {
+    it(`keeps the cat in view and the camera above the snow, ${name}`, () => {
+      const rows = walkRun(dz);
+      const moved = Math.abs(rows[rows.length - 1].cat.z - rows[0].cat.z);
+      expect(moved).toBeGreaterThan(40);
+      for (const { cam, cat } of rows) {
+        expect(cam.y).toBeGreaterThan(HP.hillY(cam.x, cam.z) + 0.15); // never under the snow
+        const d = Math.hypot(cam.x - cat.x, cam.y - (cat.y + CAT_LOOK_Y), cam.z - cat.z);
+        expect(d).toBeGreaterThan(1.2); expect(d).toBeLessThan(9);
+      }
+    });
+  }
+});
+
+describe('Snowville with the ski hill: what to press', () => {
+  it('says what to press at the board, the lodge door and the hut, from a generous reach, and every press answers with a line and a glow', () => {
+    const scene = new THREE.Scene();
+    const live = HL.createHillLive({ scene, reducedMotion: false });
+    for (const s of HL.HILL_SPOTS) {
+      expect(live.promptAt({ x: s.x + HL.HILL_REACH - 0.3, z: s.z })).toBe(phrase(s.prompt));
+      expect(live.promptAt({ x: s.x + HL.HILL_REACH + 0.3, z: s.z })).toBeNull();
+      expect(live.promptAt({ x: s.x, z: s.z })).toBe(phrase(s.prompt));
+      expect(live.interact()).toBe(s.id);
+      expect(live.state.glowing).toBe(true);
+      live.update(HL.HILL_GLOW_SECONDS + 0.1);
+      expect(live.state.glowing).toBe(false);
+    }
+    expect(live.interact()).toBeNull(); // nothing wanted, nothing happens
+    live.dispose();
+  });
+  it('shows the glow without growing it under reduced motion', () => {
+    const scene = new THREE.Scene();
+    const live = HL.createHillLive({ scene, reducedMotion: true });
+    live.promptAt({ x: HL.HILL_SPOTS[0].x, z: HL.HILL_SPOTS[0].z }); live.interact();
+    const glow = scene.children[0];
+    const s0 = glow.scale.x; live.update(0.3);
+    expect(glow.visible).toBe(true); expect(glow.scale.x).toBe(s0);
+    live.dispose();
+  });
+  it('every hill line reads the same in both word sets and has no banned word', () => {
+    const { HILL_LINES } = HL.__lines ?? {};
+    for (const s of HL.HILL_SPOTS) for (const id of [s.prompt, s.said]) {
+      const on = phrase(id);
+      expect(on).not.toBe(id);
+      expect(withOffWords(() => phrase(id))).toBe(on);
+      expect(withOffWords(() => bannedIn(on))).toBeNull();
+      expect(/dark|lost|trapped|stuck|collapse|scary|fall|crash/i.test(on), id).toBe(false);
+    }
+    expect(HILL_LINES).toBeUndefined();
+  });
+});

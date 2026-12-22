@@ -3,16 +3,18 @@
 // stage is empty but valid); the later milestones fill them. Each piece grows under its own budget (scripts/buildjson.mjs, SNOWVILLE_STAGE_ENTRY_MODULES).
 //   snowvilleb: the pond, the sled hill and Lantern Night (V5)
 //   snowvillestory: the village's life side moved out of the landing chunk (2026-11, same behaviour): beauty passes 4 to 8 (wonder, living, weather, vista, reactions, the alive creatures) and the sound beds (ST.story)
+//   snowvillehill: the ski hill north of the village (cat ski area, slice 1): fetched only with ?skihill=1, so a walk without the switch never downloads it
 //   snowvillec: the sled run (a later milestone; V7 has no ride, so it stays empty. Tilly's errand of the day is stage b's)
 // A slot with nothing in it answers null, so a later milestone never edits snowville.js.
+import { skihillOn } from '../skihillflag.js';
 export const ST = /** @type {import('../types/stages.js').SnowvilleStages} */ ({});
 
-export const SNOWVILLE_STAGE_MODULES = Object.freeze(['src/world/snowvillestageb.js', 'src/world/snowvillestagec.js', 'src/world/snowvillestagestory.js']);
+export const SNOWVILLE_STAGE_MODULES = Object.freeze(['src/world/snowvillestageb.js', 'src/world/snowvillestagec.js', 'src/world/snowvillestagestory.js', 'src/world/snowvillestagehill.js']);
 
 /** @type {Promise<typeof ST> | null} */ let loading = null;
-/** Loads the three stages together; the same promise every time. */
+/** Loads the stages together (the hill's only with ?skihill=1); the same promise every time. */
 export function loadSnowvilleStages() {
-  loading ??= Promise.all([import('./snowvillestageb.js'), import('./snowvillestagec.js'), loadSnowvilleStoryStage()]).then(() => ST).catch((e) => { loading = null; throw e; });
+  loading ??= Promise.all([import('./snowvillestageb.js'), import('./snowvillestagec.js'), loadSnowvilleStoryStage(), skihillOn() ? import('./snowvillestagehill.js') : null]).then(() => ST).catch((e) => { loading = null; throw e; });
   return loading;
 }
 
