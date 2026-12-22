@@ -2737,3 +2737,68 @@ describe('the dusk bats are bats, not pairs of dots', () => {
     life.dispose();
   });
 });
+
+// Beauty pass "big plants" (treehousetrees.js): the forest rim's trees are the nature kit's oaks, whole trees (no old trunk or lumps), on every setting.
+describe('Treehouse: big plants (beauty pass)', () => {
+  const T = () => import('../src/world/treehousetrees.js');
+  const P = M_treehouseplan;
+  const rimGroups = (scene) => scene.children.filter((g) => g.name.startsWith('natureplant:'));
+  const meshesOf = (scene) => rimGroups(scene).flatMap((g) => g.children);
+  const OLD_TRIS = () => M_treehousenature.rimTrees().reduce((n, t) => { const v = M_treehousenature.treeVariant(t.v); return n + (v.wood.attributes.position.count + v.crown.attributes.position.count) / 3; }, 0);
+  it('is seeded, and every tree stands outside the walk, clear of the signpost gap and of the colliders', async () => {
+    const { rimPlan, NEAR, FAR_MAX } = await T();
+    const a = rimPlan(), b = rimPlan();
+    expect(a).toEqual(b);
+    const all = [...a.near, ...a.far], B = P.TREEHOUSE_BOUNDS;
+    expect(a.near).toHaveLength(NEAR);
+    expect(a.far.length).toBeLessThanOrEqual(FAR_MAX);
+    expect(all.length).toBeGreaterThan(P.scatterRim().length); // groups, not one tree a spot
+    for (const t of all) {
+      expect(t.x < B.minX || t.x > B.maxX || t.z < B.minZ || t.z > B.maxZ).toBe(true); // off the walk, so on no path and no collider
+      expect(P.treehouseColliders().every((c) => Math.hypot(t.x - c.x, t.z - c.z) > c.r + 1)).toBe(true);
+      expect(Math.hypot(t.x, t.z - 33)).toBeGreaterThan(5);
+      expect(t.scale).toBeGreaterThanOrEqual(0.85); expect(t.scale).toBeLessThanOrEqual(1.15); // the kit's natural size, never enlarged
+    }
+    expect(new Set(all.map((t) => t.scale.toFixed(2))).size).toBeGreaterThan(10); // many sizes
+  });
+  it('keeps to its budget: two draws, at most 5,000 triangles net over the old rim, LOW at most half, LITE keeps a crown on every tree', async () => {
+    const { drawRimTrees, rimTriangles, disposeRimTrees, rimPlan } = await T();
+    const tri = (tier) => { const scene = new THREE.Scene(); drawRimTrees(scene, tier); return { tris: rimTriangles(), meshes: meshesOf(scene).length, scene }; };
+    const full = tri('high'), low = tri('low'), lite = tri('lite');
+    const n = rimPlan().near.length + rimPlan().far.length;
+    expect(full.meshes).toBe(2);
+    expect(full.tris - OLD_TRIS()).toBeLessThanOrEqual(5000);
+    expect(full.tris).toBeGreaterThan(OLD_TRIS() * 0.9);
+    expect(low.tris).toBeLessThanOrEqual(full.tris / 2);
+    expect(lite.tris).toBeGreaterThan(0); expect(lite.tris).toBeLessThanOrEqual(low.tris); // every tree has a crown on every setting
+    expect(lite.tris / n).toBeLessThan(60); // the kit's smallest shape
+    disposeRimTrees(lite.scene); expect(rimGroups(lite.scene)).toHaveLength(0);
+  });
+  it('is the nature kit, with no light, no collider, no random number and no clock of its own, and casts no shadow', async () => {
+    const { drawRimTrees } = await T();
+    const scene = new THREE.Scene();
+    drawRimTrees(scene, 'high');
+    for (const m of meshesOf(scene)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
+    scene.traverse((o) => expect(o.isLight).toBeFalsy());
+    const src = readSource('src/world/treehousetrees.js');
+    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).toMatch(/keep: 'all'/);
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light/);
+  });
+  it('sways with the walk clock, and holds one still frame under reduced motion', async () => {
+    const { drawRimTrees, tickRimTrees } = await T();
+    const uTime = (scene) => meshesOf(scene).map((m) => m.material.userData.plantUniforms.uTime.value);
+    const moving = new THREE.Scene(); drawRimTrees(moving, 'high', false);
+    tickRimTrees(3, undefined); tickRimTrees(9.5, undefined);
+    expect(uTime(moving).every((v) => v === 9.5)).toBe(true);
+    const still = new THREE.Scene(); drawRimTrees(still, 'high', true);
+    const held = uTime(still);
+    tickRimTrees(3, undefined); tickRimTrees(9.5, { x: 0, z: 0 });
+    expect(uTime(still)).toEqual(held);
+  });
+  it('replaces the whole tree: the old trunk and lumps are no longer stamped, and the life hook builds the kit trees', () => {
+    expect(readSource('src/world/treehousenature.js')).not.toMatch(/for \(const t of rimTrees\(\)\)/);
+    expect(readSource('src/world/treehouse.js')).toMatch(/ST\.lift\?\.rim\?\.\(ctx\)/);
+    expect(readSource('src/world/treehousestagelift.js')).toMatch(/drawRimTrees\(ctx\.scene, ctx\.tier/);
+  });
+});

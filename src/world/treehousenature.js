@@ -138,12 +138,7 @@ export function treeVariant(/** @type {number} */ i) {
 export function rimTrees() { return P.scatterRim().map((t) => ({ x: t.x, z: t.z, s: t.s * 0.95, yaw: t.yaw, v: Math.floor(t.yaw * 3.1) % 4 })); }
 
 export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of rimTrees()) {
-    const v = treeVariant(t.v);
-    const tone = 0.92 + ((t.yaw * 13) % 1) * 0.16;
-    kit.put('paint', M.paint, stamp(v.wood, t.x, 0, t.z, { yaw: t.yaw, s: t.s }));
-    kit.put('leaves', M.leaves, stamp(v.crown, t.x, 0, t.z, { yaw: t.yaw, s: t.s, tone }), { noCast: true });
-  }
+  // (the forest rim's trees are the nature kit's, whole: treehousetrees.js, built by the life hook; the old trunk and lumps are no longer stamped)
   // the great oak: forked sub-limbs at the end of each great limb, and a lick of moss on the roots
   const O = P.OAK;
   const rng = mulberry32(0x6f616b32); // 'oak2'
