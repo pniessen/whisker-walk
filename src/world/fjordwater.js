@@ -70,7 +70,7 @@ export function makeWindRipples(/** @type {{ tier?: unknown, reducedMotion?: boo
 
 export function createFjordWater(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) {
   const base = { seed: SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
-  const shore = makeShoreline({ ...base, waters: channelWaters(), ids: ['fjord'], y: Y, ground: 0.012, water: P.LOOK.water, light: 0x9fb4d8, wet: 0x1c2a30, strength: 0.7, width: 2.2, wetWidth: 1.2, minAcross: 0 });
+  const shore = makeShoreline({ ...base, waters: channelWaters(), ids: ['fjord'], y: Y, ground: 0.012, water: P.LOOK.water, light: 0x9fb4d8, wet: 0x1c2a30, strength: 0.3, width: 0.45, wetWidth: 1.2, minAcross: 0 });
   const wind = makeWindRipples(base);
   const pieces = [shore, wind];
   const host = ctx.scene.getObjectByName('fjord:water') ?? ctx.scene; // hung on the water's own mesh (both lie at the origin): the scene's child count has a ceiling (fjord.contract.test.js) that the other passes already fill
