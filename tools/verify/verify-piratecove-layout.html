@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pirate Cove slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Pirate Cove slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/piratecove-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadPiratecoveStages } from '/src/world/piratecovestages.js';
+  import { build } from '/src/world/piratecove.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadPiratecoveStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [-4, 28, 0], 'arrival-up': [-4, 28, 0, 0.2], 'beach-east': [4, 24, -70, 0.1], 'beach-west': [-10, 22, 90, 0.1], 'ramp-foot': [0, 7, 0, 0.15], 'ramp-mid': [0, 2.5, 0, 0.1], 'deck-stern': [0, -2, 0, 0.1],
+    'deck-hatch': [0, -8, 0, 0.1], 'deck-bow': [0, -24, 0, 0.1], 'deck-back': [0, -14, 180, 0.1], 'deck-mast': [-1, -18, 0, 0.3], 'ship-side': [-16, -8, -80, 0.2], 'ship-from-east': [8, 4, 0, 0.1],
+    'walk-foot': [14, 12, 0, 0.1], 'walk-mid': [14, -4, 0, 0.1], 'gull-top': [14.5, -20, -70, 0.1], 'bridge-mid': [20.5, -22.7, -70, 0.1], 'lookout-top': [27, -25, -70, 0.1], 'lookout-back': [26, -24.5, 110, 0.1],
+    'bridge-from-below': [10, -10, -40, 0.3], pools: [-24, 14, 0, 0.1], 'pools-west': [-22, 10, 90, 0.1], bench: [8, 28.6, 180, 0.05], dock: [18, 29.5, 0, 0.05], 'cliff-se': [26, 20, -80, 0.1], 'cliff-west': [-26, 4, 90, 0.2],
+  };
+
+
+  const life = area.life({ scene, ground: area.ground });
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

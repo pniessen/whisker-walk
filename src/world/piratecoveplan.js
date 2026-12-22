@@ -11,7 +11,7 @@
 //          (LOOKOUT STACK (27,-25), barrel on a mast)          (GULL STACK (14,-20))
 //                    \___ the rope bridge (14,-20)..(27,-25) ___/
 //          ####   __,-=[ WRECKED SHIP: stern (0,0), bow (0,-28), 8 m wide ]=-,__
-//          ####  /   driftwood ramp .. deck .. hatch (1.5,-10) .. two masts .. \
+//          ####  /   driftwood ramp .. deck .. hatch (2.3,-10) .. two masts .. \
 //          ####   ~~~~~ waterline z -18 ~~~~~   (the shallows, never a drowning screen)
 //          ####   (pool 5x3)(pool 3x2)   ........ soft sand, driftwood ........
 //   z  0   ####    X tide pools (west)                                  (cliffs SE)
@@ -20,6 +20,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { createGround } from '../ground.js';
 
 export const PIRATECOVE_NAME = 'Pirate Cove';
 export const PIRATECOVE_BOUNDS = Object.freeze({ minX: -40, maxX: 40, minZ: -32, maxZ: 32 });
@@ -36,12 +37,13 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 }
 
 // ---- the landmarks, positions only (the spec's section 2 table) ------------------------------------------------------------------------------------------------
-export const SHIP = freeze({ x: 0, sternZ: 0, bowZ: -28, w: 8, len: 28, tiltDeg: 12, hatch: freeze({ x: 1.5, z: -10, r: 0.7 }), masts: freeze([freeze({ x: 2.4, z: -6, broken: true }), freeze({ x: -2.4, z: -20, broken: false })]), barrels: freeze([freeze({ x: 2.6, z: -4, r: 0.5 }), freeze({ x: -2.6, z: -8, r: 0.5 }), freeze({ x: 2.6, z: -22, r: 0.5 })]) }); // the wrecked ship: 28 m long, 8 m wide, bow north, half sunk in 0.8 m of shallows, deck tilted 10 to 14 degrees (12 here), a hatch with a bright rim (solid, no open holes), two masts (one broken, one standing), barrels
-export const GULL_STACK = freeze({ x: 14, z: -20, r: 4.5, h: 3.5 }); // the gull stack: 9 m across, 3.5 m high, east of the ship, a flat top (the gulls' perch, a later slice)
-export const LOOKOUT_STACK = freeze({ x: 27, z: -25, r: 4, h: 5.5 }); // the lookout stack: 8 m across, 5.5 m high, north-east; the lookout barrel is a later slice
-export const BRIDGE = freeze({ fromX: GULL_STACK.x, fromZ: GULL_STACK.z, toX: LOOKOUT_STACK.x, toZ: LOOKOUT_STACK.z, w: 1.4, len: 13.89 }); // the rope bridge: about 14 m between the two tops, 1.4 m wide, solid-planked with rope rails both sides (the rails are collision walls; the sway is cosmetic, a later slice)
+export const SHIP = freeze({ x: 0, sternZ: 0, bowZ: -28, w: 8, len: 28, tiltDeg: 12, hatch: freeze({ x: 2.3, z: -10, r: 0.7 }), masts: freeze([freeze({ x: 2.4, z: -6, broken: true }), freeze({ x: -2.4, z: -20, broken: false })]), barrels: freeze([freeze({ x: 2.6, z: -4, r: 0.5 }), freeze({ x: -2.6, z: -8, r: 0.5 }), freeze({ x: 2.6, z: -22, r: 0.5 })]) }); // the wrecked ship: 28 m long, 8 m wide, bow north, half sunk in 0.8 m of shallows, deck tilted 10 to 14 degrees (12 here), a hatch with a bright rim (solid, no open holes), two masts (one broken, one standing), barrels
+export const GULL_STACK = freeze({ x: 14, z: -20, r: 4.5, h: 3.5, top: 3.6 }); // the gull stack: 9 m across at its foot, 3.5 m high, east of the ship, a flat top 3.6 m in radius (the gulls' perch, a later slice)
+export const LOOKOUT_STACK = freeze({ x: 27, z: -25, r: 4, h: 5.5, top: 3 }); // the lookout stack: 8 m across at its foot, 5.5 m high, north-east, a flat top 3 m in radius; the lookout barrel is a later slice
+// (layout build: the tops are narrower than the feet so the bridge between them has 7.3 m to climb its 2 m, 1 in 3.6, under the ground's 1 in 3 cap; the old plan had 5.4 m, 1 in 2.7)
+export const BRIDGE = freeze({ fromX: GULL_STACK.x, fromZ: GULL_STACK.z, toX: LOOKOUT_STACK.x, toZ: LOOKOUT_STACK.z, w: 1.4, len: Math.hypot(LOOKOUT_STACK.x - GULL_STACK.x, LOOKOUT_STACK.z - GULL_STACK.z) }); // the rope bridge: about 14 m between the two tops (13.93; the plan said 13.89), 1.4 m wide, solid-planked with rope rails both sides (the rails are collision walls; the sway is cosmetic, a later slice)
 export const TIDE_POOLS = freeze([freeze({ x: -24, z: 8, w: 5, d: 3, depth: 0.25 }), freeze({ x: -31, z: 3, w: 3, d: 2, depth: 0.2 }), freeze({ x: -18, z: 4, w: 3, d: 2, depth: 0.2 })]); // the three tide pools, west: the largest 5 x 3 m and 0.25 m deep; crabs and a starfish are a later slice
-export const BENCH = freeze({ x: 8, z: 30 }); // the old sailor's bench on the beach (the hat on a post is a later slice; the sailor himself is never seen)
+export const BENCH = freeze({ x: 8, z: 30.6 }); // (30.6, not 30: at 30 its 0.55 m collider overlapped the spine's edge) the old sailor's bench on the beach (the hat on a post is a later slice; the sailor himself is never seen)
 export const DINGHY_DOCK = freeze({ x: 18, z: 31, w: 3, d: 2 }); // the dinghy dock: flat and low, walkable, not solid; the dinghy ride is a later slice
 export const CLIFFS = freeze([freeze({ id: 'west', x1: -38, z1: -14, x2: -38, z2: 26 }), freeze({ id: 'southeast', x1: 33, z1: 10, x2: 38, z2: 30 })]); // the cliffs: the walls of the cove, west and south-east; scenery and the box's own edge keep the cat in, they add no colliders here
 
@@ -119,17 +121,38 @@ export function deckRails() {
   }
   return out;
 }
-/** The rope bridge's rails: posts along both sides of the bridge, 1 m apart, only where the cat can stand (between the two stacks' colliders). */
+/** The rope bridge's rails: posts along both sides of the bridge, 1 m apart, from one stack top's edge to the other's. They stand 1 m off the centre line (the plan had 0.85, which left the cat a 0.6 m corridor; the ground's own edge already keeps her on the planks), so she has 0.9 m. */
 export function bridgeRails() {
   /** @type {{ x: number, z: number, r: number }[]} */
   const out = [];
   const len = BRIDGE.len;
   const ux = (BRIDGE.toX - BRIDGE.fromX) / len, uz = (BRIDGE.toZ - BRIDGE.fromZ) / len; // the unit direction along the bridge
   const nx = -uz, nz = ux; // the unit normal: the two rails stand along it
-  for (let s = GULL_STACK.r + 0.5; s <= len - LOOKOUT_STACK.r - 0.5; s += 1) { // from 5 to about 9.4: outside both stacks' colliders
-    for (const sgn of [1, -1]) out.push(freeze({ x: round2(BRIDGE.fromX + ux * s + nx * 0.85 * sgn), z: round2(BRIDGE.fromZ + uz * s + nz * 0.85 * sgn), r: 0.2 }));
+  for (let s = GULL_STACK.top + 0.4; s <= len - LOOKOUT_STACK.top - 0.4; s += 1) { // from 4 to about 10.5: between the two tops' edges
+    for (const sgn of [1, -1]) out.push(freeze({ x: round2(BRIDGE.fromX + ux * s + nx * 1 * sgn), z: round2(BRIDGE.fromZ + uz * s + nz * 1 * sgn), r: 0.2 }));
   }
   return out;
+}
+
+// ---- the sea's soft wall and the cliffs: chains of solid circles, 0.8 m apart (the plan had none: the sea and the cliffs were "not solid", so she could walk out to sea and through the rock) ----
+/** @param {number} x1 @param {number} z1 @param {number} x2 @param {number} z2 */
+function chain(x1, z1, x2, z2) {
+  /** @type {{ x: number, z: number, r: number }[]} */
+  const out = [];
+  const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.8));
+  for (let i = 0; i <= n; i++) out.push(freeze({ x: round2(x1 + ((x2 - x1) * i) / n), z: round2(z1 + ((z2 - z1) * i) / n), r: 0.9 }));
+  return out;
+}
+/** The shallows' soft wall along the waterline (z -18), the ship's hull gap left open: the sea is drawn beyond it and she is turned back at the sand's edge. */
+export function shoreChain() {
+  const z = WATERS[0].maxZ - 0.9; // each circle's face stands on the waterline
+  const apart = (/** @type {{ x: number, z: number }} */ c) => [GULL_STACK, LOOKOUT_STACK].every((s) => Math.hypot(c.x - s.x, c.z - s.z) >= s.top + 0.2); // where a stack stands the chain stops: its top is ground she walks on
+  return [...chain(-39.5, z, -(SHIP.w / 2 + 0.6), z), ...chain(SHIP.w / 2 + 0.6, z, 39.5, z)].filter(apart);
+}
+/** The two cliffs' feet: a chain of circles along each cliff's line (the rock is drawn behind it). */
+export function cliffChains() {
+  const [w, se] = CLIFFS;
+  return [...chain(w.x1 - 0.2, w.z1, w.x2 - 0.2, w.z2), ...chain(se.x1, se.z1, se.x2, se.z2)];
 }
 
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -142,11 +165,41 @@ export function pirateCoveColliders() {
     ...SHIP.barrels.map((b) => ({ x: b.x, z: b.z, r: 0.5 })),
     ...deckRails().map((r) => ({ x: r.x, z: r.z, r: r.r })),
     ...bridgeRails().map((r) => ({ x: r.x, z: r.z, r: r.r })),
-    { x: GULL_STACK.x, z: GULL_STACK.z, r: GULL_STACK.r }, // the gull stack: solid rock
-    { x: LOOKOUT_STACK.x, z: LOOKOUT_STACK.z, r: LOOKOUT_STACK.r }, // the lookout stack: solid rock
+    // the stacks are solid by their own height (the ground's rim is a wall from every side but the ramp and the bridge), so they have no circle: the plan's two circles stood ON the tops and ramp and made them unreachable
     { x: BENCH.x, z: BENCH.z, r: 0.55 }, // the old sailor's bench
+    ...shoreChain(),
+    ...cliffChains(),
   ];
 }
+
+// ---- the ground the walk reads: the raised things (the ship's ramp and tilted deck, the gull stack's boardwalk, the two tops, the bridge) -------------------------------------
+export const DECK_STERN_Y = 1; // the deck at the stern, level with the top of the driftwood ramp
+const DECK_SLOPE = Math.tan((SHIP.tiltDeg * Math.PI) / 180); // the deck climbs 12 degrees toward the bow
+/** The deck's height at z (the stern at 1 m, rising 0.21 m for every metre toward the bow). */
+export const deckY = (/** @type {number} */ z) => round2(DECK_STERN_Y + (SHIP.sternZ - z) * DECK_SLOPE);
+export const DECK_END_Z = SHIP.bowZ + 0.5; // the deck and its last rail post end 0.5 m short of the bow
+const BRIDGE_UX = (BRIDGE.toX - BRIDGE.fromX) / BRIDGE.len, BRIDGE_UZ = (BRIDGE.toZ - BRIDGE.fromZ) / BRIDGE.len;
+/** A point s metres along the bridge from the gull stack's centre. */
+export const bridgeAt = (/** @type {number} */ s) => ({ x: BRIDGE.fromX + BRIDGE_UX * s, z: BRIDGE.fromZ + BRIDGE_UZ * s });
+const BRIDGE_A = bridgeAt(GULL_STACK.top), BRIDGE_B = bridgeAt(BRIDGE.len - LOOKOUT_STACK.top); // from one top's edge to the other's, each at its top's own height
+export const GULL_RAMP = freeze({ x: GULL_STACK.x, z0: 4, z1: GULL_STACK.z + GULL_STACK.top, w: 2.4 }); // the boardwalk climbs from the sand at z 4 to the gull top's edge
+export function pirateCoveGroundSpec() {
+  return {
+    base: 0,
+    strips: [
+      { x0: SHIP.x, z0: 5, y0: 0, x1: SHIP.x, z1: SHIP.sternZ, y1: DECK_STERN_Y, width: 3 }, // the driftwood ramp
+      { x0: SHIP.x, z0: SHIP.sternZ, y0: DECK_STERN_Y, x1: SHIP.x, z1: DECK_END_Z, y1: deckY(DECK_END_Z), width: SHIP.w - 0.2 }, // the tilted deck, rail to rail
+      { x0: GULL_RAMP.x, z0: GULL_RAMP.z0, y0: 0, x1: GULL_RAMP.x, z1: GULL_RAMP.z1, y1: GULL_STACK.h, width: GULL_RAMP.w }, // the boardwalk up to the gull stack
+      { x0: BRIDGE_A.x, z0: BRIDGE_A.z, y0: GULL_STACK.h, x1: BRIDGE_B.x, z1: BRIDGE_B.z, y1: LOOKOUT_STACK.h, width: BRIDGE.w }, // the rope bridge
+    ],
+    discs: [
+      { x: GULL_STACK.x, z: GULL_STACK.z, r: GULL_STACK.top, y: GULL_STACK.h },
+      { x: LOOKOUT_STACK.x, z: LOOKOUT_STACK.z, r: LOOKOUT_STACK.top, y: LOOKOUT_STACK.h },
+    ],
+    ceilings: [],
+  };
+}
+export const PIRATECOVE_GROUND = createGround(pirateCoveGroundSpec());
 
 // ---- the look (start: a pale cove at morning) ------------------------------------------------------------------------------------------------------------------------
 export const LOOK = freeze({
@@ -163,6 +216,6 @@ export const PIRATECOVE_POIS = freeze(/** @type {{ x: number, z: number }[]} */ 
   freeze({ x: 14, z: -20 }), // the gull stack's top, in the shallows (a water point: the selfcheck skips it)
   freeze({ x: 27, z: -25 }), // the lookout stack's top, in the shallows (a water point: the selfcheck skips it)
   freeze({ x: -24, z: 8 }), // the largest tide pool, on the west beach
-  freeze({ x: 8, z: 30 }), // the old sailor's bench
+  freeze({ x: 8, z: 30.6 }), // the old sailor's bench
   freeze({ x: 18, z: 31 }), // the dinghy dock
 ]));
