@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Great Wall, big plants pass: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the game's renderer settings, sun, sky, fog, cat and follow camera (src/player.js, headless), one frame per picture. Same page before and after (the before pictures are taken on the checkout before the pass).
+     Driven by tools/verify/greatwall-big-plants-shots.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGreatwallStages } from '/src/world/greatwallstages.js';
+  import { build } from '/src/world/greatwall.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGreatwallStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const off = new URLSearchParams(location.search).get('off') === '1';
+  const life = area.life({ player, scene, tier: null });
+  if (off) scene.traverse((o) => { if (o.name.startsWith('natureplant:')) o.visible = false; if (o.name.endsWith(':big')) o.visible = true; }); // the before pictures: the old cone pines back, the new trees away
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw, lookUp]; or { eye: [px, pz, lx, lz, eyeHeightOverGround, lookHeightOverGround] }
+  const SPOTS = {
+    'path-east': [-44, 16, E],
+    'path-south': [-10, 15, S],
+    'path-mid': [0, 16, E],
+    'cat-court': [14, 14, E],
+    'close-pines': { eye: [-2, 16.5, -10.5, 21, 1.0, 2.8] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const spot = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (!Array.isArray(spot)) {
+      const [px, pz, lx, lz, h, ly] = spot.eye;
+      camera.position.set(px, area.ground.y(px, pz) + h, pz); camera.up.set(0, 1, 0); camera.lookAt(lx, area.ground.y(px, pz) + ly, lz);
+      cat.position.set(0, -50, 0);
+      renderer.render(scene, camera);
+      return name;
+    }
+    const [x, z, deg] = spot;
+    const y = area.ground.y(x, z);
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.set(x, y, z);
+    }
+    life.update?.(1 / 30, 1, cat.position, camera, null);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
