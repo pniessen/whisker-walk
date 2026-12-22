@@ -19,6 +19,7 @@ import { targetFor, wispSpot, createNudge, HELP } from './skyreachnudge.js';
 import './skyreachwords.js';
 import { createRockAndBark, rockDetail } from './skyreachrock.js';
 import { createSkyWings } from './skyreachwings.js';
+import { withLandmark } from './skyreachlandmark.js';
 
 export const REACH = Object.freeze({ flower: 2.2, bell: 2.5, wisp: 2.4, cushion: 2.0 }); // metres: generous
 export const HOP = Object.freeze({ sec: 0.5, h: 0.8 }); // the E hop under the bell
@@ -105,7 +106,7 @@ export function createSkyreachLife(ctx, createGlide) {
   const bow = createRainbow(scene);
   const wind = createWind(scene, lite);
   const far = createFarView(ctx);
-  const stone = createRockAndBark(scene, rockDetail(tier)); // the layered rock under each island, the tors on the rim, the bell arch as weathered timber (skyreachrock.js)
+  const stone = withLandmark(createRockAndBark(scene, rockDetail(tier)), scene, rockDetail(tier)); // the layered rock under each island, the tors on the rim, the bell arch as weathered timber (skyreachrock.js)
   const wings = createSkyWings(scene, tier, still); // three swallows over the islands, butterflies and a bee on the sky-flowers (skyreachwings.js)
   const puffs = /** @type {import('three').Mesh | undefined} */ (scene.getObjectByName('skyreach:sea-puffs'));
   if (lite && puffs) puffs.geometry.setDrawRange(0, Math.floor((puffs.geometry.index?.count ?? 0) / 2)); // half the cloud sea's puffs
