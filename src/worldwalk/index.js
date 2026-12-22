@@ -373,6 +373,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
       Promise.all([
         import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
         want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
+        landscapeOn() && !want ? import('./landscape/index.js').then((m) => m.install(), (err) => note('ui', err)) : undefined, // (?landscape=1, today's look only; a failed fetch: today's map)
       ]).then(([landmarks, createScene]) => make(landmarks, createScene));
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */

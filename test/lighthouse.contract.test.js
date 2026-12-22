@@ -2670,3 +2670,59 @@ describe('cut scenes: the Lighthouse', () => {
     }
   });
 });
+
+// Lighthouse Point, beauty pass (2026-12-22): the painted ground. The nature kit's sand under the cove, a painted turf on the plateau, one merged mesh of stones and tufts.
+describe('Lighthouse Point: the painted ground (lighthousegroundkit.js)', async () => {
+  const GK = await import('../src/world/lighthousegroundkit.js');
+  const { seasonData } = await import('../src/world/lighthouseseason.js');
+  const P11 = __s11, T = __s0;
+  const G = P11.lighthouseGround();
+  const rigOf = (tier, rm = false) => { const scene = new T.Scene(); const placed = __s38.build(scene); const life = placed.life({ scene, ground: placed.ground, reducedMotion: rm, tier, roomSeed: 1, wx: 'off' }); return { scene, life, placed }; };
+  const named = (scene, n) => scene.children.find((c) => c.name === n);
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, off every path, pool, collider and spot, on level ground', () => {
+    const sd = seasonData('summer'), a = GK.lighthouseDressingPlacements(G, sd);
+    expect(a.length).toBeGreaterThan(100);
+    expect(JSON.stringify(GK.lighthouseDressingPlacements(P11.lighthouseGround(), sd))).toBe(JSON.stringify(a));
+    const gap = (paths, x, z) => paths.reduce((m, g) => g.segs.reduce((mm, s) => { const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz))); return Math.min(mm, Math.hypot(x - s[0] - t * dx, z - s[1] - t * dz) - g.w / 2); }, m), 99);
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(P11.LIGHTHOUSE_BOUNDS.minX); expect(p.x).toBeLessThan(P11.LIGHTHOUSE_BOUNDS.maxX);
+      expect(p.z).toBeGreaterThan(P11.LIGHTHOUSE_BOUNDS.minZ); expect(p.z).toBeLessThan(P11.LIGHTHOUSE_BOUNDS.maxZ);
+      expect(Math.min(gap(GK.SAND_PATHS, p.x, p.z), gap(GK.TURF_PATHS, p.x, p.z))).toBeGreaterThan(0);
+      expect([0, P11.PLATEAU_Y]).toContain(G.y(p.x, p.z));
+      for (const q of P11.POOLS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r + 0.5);
+      for (const c of P11.LIGHTHOUSE_COLLIDERS) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is one painted sand sheet (no new draw), one flat turf and one merged dressing mesh, at most 2,500 triangles together, none casting, on HIGH', () => {
+    const o = rigOf(null);
+    const turf = named(o.scene, 'natureground:floor'), dress = named(o.scene, 'natureground:dressing');
+    expect(turf && dress).toBeTruthy();
+    expect(trisOf(turf) + trisOf(dress)).toBeLessThanOrEqual(2500);
+    expect(turf.castShadow || dress.castShadow).toBeFalsy();
+    const sheet = o.scene.children.find((c) => c.isMesh && c.userData.ground);
+    expect(sheet.material.name).toBe('natureground:sand');
+    o.life.dispose();
+    expect(sheet.material.name).not.toBe('natureground:sand'); // the old sheet's material comes back
+  });
+  it('draws about half the dressing on LOW and none on LITE; reduced motion is the same picture; dispose takes both meshes away', () => {
+    const hi = trisOf(named(rigOf(null).scene, 'natureground:dressing')), lo = rigOf({ name: 'low', rung: 3 }), lite = rigOf({ bare: true, rung: 7 });
+    expect(trisOf(named(lo.scene, 'natureground:dressing'))).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(named(lite.scene, 'natureground:dressing') ? trisOf(named(lite.scene, 'natureground:dressing')) : 0).toBe(0);
+    expect(trisOf(named(rigOf(null, true).scene, 'natureground:dressing'))).toBe(hi);
+    lo.life.dispose();
+    expect(named(lo.scene, 'natureground:floor')).toBeUndefined(); expect(named(lo.scene, 'natureground:dressing')).toBeUndefined();
+  });
+  it('paints the paths, the wet sand and the pool shelves wide halos into the floors: no flat strips or patches are laid on them any more', () => {
+    const parts = CUTS_LIGHTHOUSE_read('src/world/lighthouseparts.js'), det = CUTS_LIGHTHOUSE_read('src/world/lighthousedetail.js');
+    expect(parts).not.toMatch(/drawPlateauPaths|kit\.put\('path'|kit\.put\('wet'/);
+    expect(det).not.toMatch(/the trodden ring at the tower foot: bare earth|damp-sand patches left by the last tide, darker/);
+    expect(parts).toMatch(/CylinderGeometry\(p\.r \+ 0\.42/); // (the shelf under the rim stones is small now; its soft halo is painted)
+    expect(GK.TURF_PATHS.length).toBe(3);
+  });
+  it('is only in its own stage: the kit file is imported by it, never by the start-up place, and draws no random number', () => {
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousestageground.js')).toMatch(/lighthousegroundkit\.js/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouse.js')).not.toMatch(/lighthousegroundkit/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
