@@ -120,7 +120,7 @@ const TIERS = /** @type {const} */ ([[1.9, 1.5, 2.3], [3.1, 1.15, 2.1], [4.2, 0.
 function bakeCedars(/** @type {THREE.Object3D | undefined} */ obj) {
   const trees = stuff().trees;
   bake(obj, (p) => {
-    let best = null, bd = 1e9;
+    /** @type {ReturnType<typeof P.hillTrees>[number] | null} */ let best = null; let bd = 1e9;
     for (const t of trees) { const d = (p.x - t.x) ** 2 + (p.z - t.z) ** 2; if (d < bd) { bd = d; best = t; } }
     if (!best) return null;
     const y0 = terrainY(best.x, best.z), s = best.s, rho = Math.sqrt(bd);
@@ -143,7 +143,7 @@ function bakeCedars(/** @type {THREE.Object3D | undefined} */ obj) {
 function bakeTrunks(/** @type {THREE.Object3D | undefined} */ obj) {
   const trees = stuff().trees;
   bake(obj, (p) => {
-    let best = null, bd = 1e9;
+    /** @type {ReturnType<typeof P.hillTrees>[number] | null} */ let best = null; let bd = 1e9;
     for (const t of trees) { const d = (p.x - t.x) ** 2 + (p.z - t.z) ** 2; if (d < bd) { bd = d; best = t; } }
     if (!best || bd > 1) return null;
     mix3(tmp, COOL, WARM, 0.5 + 0.5 * sideOf(p.x - best.x, p.z - best.z));
@@ -156,7 +156,7 @@ function bakeTrunks(/** @type {THREE.Object3D | undefined} */ obj) {
 function bakeRocks(/** @type {THREE.Object3D | undefined} */ stone, /** @type {THREE.Object3D | undefined} */ moss) {
   const rocks = stuff().rocks;
   const one = (/** @type {number} */ mossy) => (/** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n) => {
-    let best = null, bd = 1e9;
+    /** @type {ReturnType<typeof P.hillRocks>[number] | null} */ let best = null; let bd = 1e9;
     for (const k of rocks) { const d = (p.x - k.x) ** 2 + (p.z - k.z) ** 2; if (d < bd) { bd = d; best = k; } }
     if (!best) return null;
     const rel = clamp01((p.y - terrainY(best.x, best.z) + 0.1) / (best.r * 1.0)); // 0 at the foot, 1 at the crown
