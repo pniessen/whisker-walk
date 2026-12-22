@@ -26,7 +26,7 @@ export function createSeasideNature(/** @type {{ scene: THREE.Object3D, reducedM
   const shore = makeShoreline({ ...base, waters: WATERS, ids: ['sea'], y: SEA_Y, ground: 0.012, strength: 1, width: 3, wetWidth: 1, foam: 0xf3f8fb, wet: 0x5a4a30, minAcross: 0 }); // a sea beach: wide damp sand, foam along most of it
   const all = shallowSpots({ waters: WATERS, ids: ['sea'], count: 50, seed: SEED, near: 0.6, far: 2.1, clump: 2 }).filter(clearOfThings).sort((a, b) => a.z - b.z);
   const spots = Array.from({ length: Math.min(STONES, all.length) }, (_, i) => all[Math.floor((i * all.length) / STONES)]); // spread evenly along the beach, so some are always in view from the path
-  const stones = makeStones({ ...base, spots, y: SEA_Y, size: 0.34, top: 0.13, colors: WET_STONES }); // wet flint and granite: dark, with a few pale ones
+  const stones = makeStones({ ...base, spots, y: SEA_Y, size: 0.34, top: 0.13, colors: [...WET_STONES] }); // wet flint and granite: dark, with a few pale ones
   const pieces = [shore, stones];
   for (const p of pieces) { if (!(/** @type {THREE.Mesh} */ (p.object).isMesh)) continue; p.object.userData.noMerge = true; ctx.scene.add(p.object); } // (a LITE tier gives an empty group: nothing to add)
   return {

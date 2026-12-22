@@ -57,7 +57,8 @@ export function createSeasideLife(ctx = {}) {
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
-  const nature = scene && ctx.nature !== false ? createSeasideNature({ scene: gulls.mesh ?? scene, reducedMotion, tier: ctx.tier }) : null; // the water pass (seasidenature.js); it rides on the gulls' mesh (which sits at the origin), so the scene gains no extra child
+  const opt = /** @type {{ nature?: boolean, tier?: { name?: string, rung?: number } }} */ (ctx);
+  const nature = scene && opt.nature !== false ? createSeasideNature({ scene: gulls.mesh ?? scene, reducedMotion, tier: opt.tier }) : null; // the water pass (seasidenature.js); it rides on the gulls' mesh (which sits at the origin), so the scene gains no extra child
   let gone = false;
   return {
     folk, gulls,
