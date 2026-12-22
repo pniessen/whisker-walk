@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import * as P from './canallockplan.js';
 import * as G from './canallockground.js';
-import { canalLockGroundTint } from './canallock.js';
+import { canalLockGroundTint } from './canallocktint.js';
 import { smoothstep } from './dressing.js';
 import { dirtLevel, dirtPlan } from './canallockdirtplan.js';
 
