@@ -51,7 +51,7 @@ export const BUILDINGS = freeze(/** @type {{ id: string, x: number, z: number, w
 ])); // each is a false-front timber box with a porch roof the cat walks under (never onto: no roof walk)
 export const TIN_STAR = freeze({ x: 16, z: -16.4, note: 'a plain six-point tin star, no lettering, no circle tips, on a hook over the Lost-and-Found: a town trophy, not a badge; the cat may be given it only as a keepsake (an owner decision)' });
 export const DEPOT = freeze({ x: -32, z: 28, w: 6, d: 3 }); // the small station platform where the balloon lands (a later slice); a bench is a rest
-export const TANK = freeze({ x: -34, z: 22, r: 2.2, h: 6 }); // the tall timber water tank on stilts: seen, not climbed; its spout drips (a later slice)
+export const TANK = freeze({ x: -36, z: 22, r: 2.2, h: 6 }); // (x was -34: its collider sat 0.6 m into the Depot footpath at x=-32) // the tall timber water tank on stilts: seen, not climbed; its spout drips (a later slice)
 export const SIDING = freeze({ fromX: -29, toX: 1, z: 31 }); // the straight rail siding, 30 m, Depot to a buffer stop; the handcar (a stretch slice) runs it; rails are decoration, never colliders
 export const CORRAL = freeze({ x: 4, z: 16, w: 20, d: 12, gate: freeze({ x: -6, z: 12 }) }); // the 20 x 12 m rail fence ring with its gate gap at the west corner: the ride starts there; she is never walled in
 export const STABLE = freeze({ x: 11, z: 13.5, r: 1.2 }); // the stable lean-to inside the ring
@@ -65,7 +65,7 @@ export const MESA_CARDS = freeze({ note: 'far flat red-orange mesa cards in haze
 // ---- the zones ---------------------------------------------------------------------------------------------------------------
 const Z = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {string} */ name) => freeze({ id, x, z, r, name });
 export const ZONES = freeze(/** @type {{ id: string, x: number, z: number, r: number, name: string }[]} */ ([
-  Z('street', -6, -16, 24, 'Main Street'),
+  Z('street', -6, -11, 24, 'Main Street'),
   Z('depot', -32, 26, 9, 'The Depot'),
   Z('corral', 4, 16, 12, 'The Corral'),
   Z('flats', 24, 14, 14, 'The Tumbleweed Flats'),
@@ -75,17 +75,17 @@ export const ZONES = freeze(/** @type {{ id: string, x: number, z: number, r: nu
 export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) ----------------------------------------------------------------------------
-const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
+const group = (/** @type {number} */ w, /** @type {number[][]} */ segs, role = /** @type {'street' | 'boards' | 'arroyo' | 'longtrail' | 'trail'} */ ('trail')) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))), role }); // role: how the builder draws it
 export const PATHS = freeze([
-  group(8, [[-42, -16, 40, -16]]), // Main Street: the dust spine, 8 m wide, east to west (no kerb, no drop)
-  group(1.5, [[-32, -22.2, 20, -22.2]]), // the short boardwalk footpath along the north building fronts
-  group(1.6, [[-32, -22.2, -32, 28]]), // the footpath from the boardwalk down to the Depot platform
-  group(2, [[-6, 12, -20, 20], [-20, 20, -32, 28]]), // the way from the corral gate out to the Depot
-  group(1.2, [[-6, 16, -6, 12]]), // the track from the corral gate to its spur
-  group(2, [[4, 12, 20, 2], [20, 2, 30, -2]]), // the Long Trail's first leg: the corral gate east, past the flats, up to the Lookout
-  group(2, [[30, -4, 14, -10], [14, -10, -2, -10], [-2, -10, -6, 4], [-6, 4, -6, 12]]), // the Long Trail home: back west along the north edge and down to the gate
-  group(1.5, [[-12, -16, -12, 37]]), // the path down to the arroyo ramp
-  group(2, [[-40, 37, 40, 37]]), // the walkable bed of the arroyo itself: a ramped, dry channel, 3 m wide
+  // (Layout fix: Main Street was at z=-16, straight through the three buildings' wall rows; it is now z=-11, just south of their porches, which face it)
+  group(8, [[-42, -11, 40, -11]], 'street'),// Main Street: the dust spine, 8 m wide, east to west (no kerb, no drop)
+  group(1.5, [[-32, -14.9, 20, -14.9]], 'boards'),// the short boardwalk footpath along the building fronts (was behind them at z=-22.2, on their back walls)
+  group(1.6, [[-32, -14.9, -32, 28]]), // the footpath from the boardwalk down to the Depot platform
+  group(2, [[-6, 12, -20, 20], [-20, 20, -32, 28]]), // the way from the corral gate out to the Depot (the 4 m track [-6,16]-[-6,12] along the west rail is removed: it only ran down the fence line)
+  group(2, [[4, 12, 20, 2], [20, 2, 28, -0.6], [28, -0.6, 33.5, -1.5], [33.5, -1.5, 34, -5], [34, -5, 31, -7]], 'longtrail'),// the Long Trail's first leg: the corral east, past the flats, round the windmill's east side (it ended on the tower)
+  group(2, [[31, -7, 14, -10], [14, -10, -2, -10], [-2, -10, -6, 4], [-6, 4, -6, 12]], 'longtrail'), // the Long Trail home: back west along the north edge and down to the gate (began on the windmill's collider)
+  group(1.5, [[-12, -11, -12, 37]]), // the path down to the arroyo ramp
+  group(2, [[-40, 37, 40, 37]], 'arroyo'),// the walkable bed of the arroyo itself: a ramped, dry channel, 3 m wide
   group(1.5, [[-32, 28, -20, 36]]), // the link from the Depot down to the arroyo walk
 ]);
 
@@ -135,9 +135,11 @@ export function tumblefordColliders() {
   const rows = [];
   for (const b of BUILDINGS) {
     const half = b.d / 2;
-    for (let i = 0; i < 3; i++) {
-      rows.push({ x: round2(b.x - b.w / 2 + 1.2 + i * (b.w - 2.4) / 2), z: round2(b.z - half + 0.6), r: 1.1 });
-      rows.push({ x: round2(b.x - b.w / 2 + 1.2 + i * (b.w - 2.4) / 2), z: round2(b.z + half - 0.6), r: 1.1 });
+    // (Layout fix: two rows left a 1.6 m open corridor between them and 1.1 m gaps between circles on the 9 m Milk Bar: she could walk into the walls. Now three rows, circles never more than 2.4 m apart.)
+    const n = Math.ceil((b.w - 2.4) / 2.4) + 1;
+    for (let i = 0; i < n; i++) {
+      const x = round2(b.x - b.w / 2 + 1.2 + i * (b.w - 2.4) / (n - 1));
+      for (const z of [b.z - half + 0.6, b.z, b.z + half - 0.6]) rows.push({ x, z: round2(z), r: 1.1 });
     }
   }
   return [
@@ -153,7 +155,7 @@ export function tumblefordColliders() {
 // ---- the look (start: sand, dust-orange, timber brown, sky-blue; red only on the far mesas and flags) -------------------------------------------------
 export const LOOK = freeze({
   top: 0xa9c4d8, horizon: 0xf0e4c8, // a huge pale sky over the plain
-  sand: 0xd8c49a, dust: 0xcbb488, path: 0xc4ae84, // the dry plain; the street's dust; the trails
+  sand: 0xd8c49a, dust: 0xb99a68, path: 0xc0a074, // the dry plain; the street's dust; the trails
   timber: 0x8a6a4a, roof: 0x6f5a42, rock: 0xb08858, // the false fronts and porch roofs; the cactus garden's ground
   mesa: 0xc06a3e, flag: 0xb8362a, cactus: 0x7a9a5e, // the far mesa cards; the red trail flags (an accent only); the rounded cacti
 });
@@ -163,7 +165,7 @@ export const TUMBLEFORD_POIS = freeze(/** @type {{ x: number, z: number }[]} */ 
   [-26, -15], // the General Store porch
   [16, -15], // the Lost-and-Found, with the tin star on its hook
   [4, 16], // the Corral, where the Long Trail starts
-  [30, -4], // the Windmill Lookout, the best view
+  [31, -7], // the Windmill Lookout, the best view (was (30, -4): the tower's own collider; this is the trail's joint at its foot)
   [-12, 37], // the arroyo ramp, the dry creek bed
   [32, 12], // the cactus garden, on the flats
 ].map(([x, z]) => freeze({ x, z }))));
