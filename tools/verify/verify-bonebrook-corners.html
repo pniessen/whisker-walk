@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bonebrook Valley beauty pass: nature corners, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bonebrook Valley beauty pass (nature corners). The built place and its life (which carries the corners), drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture.
+     Driven by tools/verify/bonebrook-corners-shot.mjs: window.__shot(name), window.__stats(). ?nocorners=1 leaves the corners out (the "before" pictures: main as it is); ?tier=low|lite; ?reduced=1.
+     A spot with a sixth number is a close view: [x, z, yaw, secs, true] then CLOSE[name] = camera x, y, z and look-at x, y, z. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBonebrookStages } from '/src/world/bonebrookstages.js';
+  import { build } from '/src/world/bonebrook.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBonebrookStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const q = new URLSearchParams(location.search), reduced = q.get('reduced') === '1', none = q.get('nocorners') === '1', tierName = q.get('tier');
+  const tier = tierName === 'lite' ? { bare: true, rung: 5, name: 'low' } : tierName === 'low' ? { rung: 3, name: 'low' } : null;
+  // [x, z, view yaw degrees (0 looks north, 90 west, -90 east, 180 south), seconds to run first, close view]
+  const SPOTS = {
+    'arrival': [0, 25, 0, 2], 'trail-mid': [0, 22.5, 0, 2], 'trail-back': [0, 12.5, 180, 2], 'west-path': [-6, -0.8, 90, 2], 'crossroads-west': [-2.5, -3.2, 70, 2],
+    'cat-log': [-0.5, 20.2, 45, 2], 'cat-fossil': [0.8, 20, -45, 2],
+    'log-close': [0, 0, 0, 1, true], 'fossil-close': [0, 0, 0, 1, true], 'stump-close': [0, 0, 0, 1, true], 'brackets-close': [0, 0, 0, 1, true],
+  };
+  const CLOSE = {
+    'log-close': [0.9, 0.8, 22.4, -3.1, 0.2, 17.6], 'fossil-close': [1.6, 0.75, 19.9, 3.8, 0.1, 17.4], 'stump-close': [-7.4, 0.8, 5.6, -11.4, 0.2, 2.3], 'brackets-close': [1.2, 0.9, 13.4, -2.7, 0.25, 17.4],
+  };
+  const makeLife = () => { const l = area.life({ reducedMotion: reduced, tier }); if (none) l.corners?.dispose(); return l; };
+  let life = makeLife();
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    life.dispose();
+    life = makeLife();
+    const [x, z, deg, secs, close] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, 0, z); cat.rotation.y = (deg * Math.PI) / 180; player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    let clock = 0;
+    for (let i = 0; i < Math.round(secs * 30); i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; clock += 1 / 30; life.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z }, camera); }
+    if (close) {
+      const [cx, cy, cz, tx, ty, tz] = CLOSE[name];
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(tx, ty, tz);
+      cat.visible = false;
+    } else cat.visible = true;
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, corners: life.corners?.info?.() });
+  window.__ready = true;
+</script>
