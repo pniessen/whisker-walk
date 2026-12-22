@@ -1,45 +1,54 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
-  BDAY_EVENT, BDAY_AREA, BDAY_START, BRIDGE_FOOT, BRIDGE_ISLAND_END, bdayEndsAt, birthdayActive, setBdaySwitch,
+  BDAY_EVENT, BDAY_AREA, BDAY_START, BRIDGE_FOOT, BRIDGE_ISLAND_END, birthdayActive, setBdaySwitch,
   candlesBlownToday, noteCandlesBlown, birthdayDue, speakerClan, speakerFor, birthdayCatName, bdayCountsWalk, localDay,
 } from '../src/birthday.js';
 import { createProgression } from '../src/progression.js';
+import { BIRTHDAY_EVENT, eventEndsAt, setEventWindow } from '../src/giftevents.js';
 import { nextThing, nextThingHtml } from '../src/ui/nextthing.js';
 import { withOffWords } from './helpers/offwords.js';
 import { memStorage } from './helpers/walkharness.js';
 import { bridgeEnds } from '../src/world/lake.js';
 import { phrase } from '../src/clanphrases.js';
 
-// Her birthday (2026-11-21): the start-up half of the Gathering. The event is
+// Her birthday: the start-up half of the Gathering. The event is
 // on from the gift code (progression.hasEvent, the birthday-ui branch) or the
-// ?bday=1 dev switch, until the end of 2026-11-22 local time; the candles go
+// ?bday=1 dev switch, until the end of 2000-01-02 local time; the candles go
 // out once a day; the home line points at it.
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h, 0, 0).getTime();
 const withEvent = (on = true) => ({ hasEvent: (id) => on && id === BDAY_EVENT });
 
-afterEach(() => setBdaySwitch(null));
+beforeEach(() => setEventWindow(BIRTHDAY_EVENT, [2000, 1, 2]));
+afterEach(() => { setBdaySwitch(null); setEventWindow(BIRTHDAY_EVENT, undefined); });
 
 describe('the event window', () => {
-  it('is on with the gift code until the end of 2026-11-22, local time', () => {
-    expect(birthdayActive(withEvent(), at(2026, 11, 21, 15))).toBe(true);
-    expect(birthdayActive(withEvent(), at(2026, 11, 22, 23))).toBe(true);
-    expect(birthdayActive(withEvent(), new Date(2026, 10, 22, 23, 59, 59).getTime())).toBe(true);
-    expect(birthdayActive(withEvent(), bdayEndsAt())).toBe(false);
-    expect(birthdayActive(withEvent(), at(2026, 11, 23, 9))).toBe(false);
+  it('is on with the gift code until the end of 2000-01-02, local time', () => {
+    expect(birthdayActive(withEvent(), at(2000, 1, 1, 15))).toBe(true);
+    expect(birthdayActive(withEvent(), at(2000, 1, 2, 23))).toBe(true);
+    expect(birthdayActive(withEvent(), new Date(2000, 0, 2, 23, 59, 59).getTime())).toBe(true);
+    expect(birthdayActive(withEvent(), /** @type {number} */ (eventEndsAt(BDAY_EVENT)))).toBe(false);
+    expect(birthdayActive(withEvent(), at(2000, 1, 3, 9))).toBe(false);
   });
 
   it('is off without the code, and with a save that has no hasEvent yet', () => {
-    expect(birthdayActive(withEvent(false), at(2026, 11, 21))).toBe(false);
-    expect(birthdayActive({}, at(2026, 11, 21))).toBe(false);
-    expect(birthdayActive(null, at(2026, 11, 21))).toBe(false);
-    expect(birthdayActive({ hasEvent: () => { throw new Error('x'); } }, at(2026, 11, 21))).toBe(false);
+    expect(birthdayActive(withEvent(false), at(2000, 1, 1))).toBe(false);
+    expect(birthdayActive({}, at(2000, 1, 1))).toBe(false);
+    expect(birthdayActive(null, at(2000, 1, 1))).toBe(false);
+    expect(birthdayActive({ hasEvent: () => { throw new Error('x'); } }, at(2000, 1, 1))).toBe(false);
   });
 
   it('the dev switch turns it on without the code, inside the window only', () => {
     setBdaySwitch(true);
-    expect(birthdayActive({}, at(2026, 11, 21))).toBe(true);
-    expect(birthdayActive({}, at(2026, 11, 23))).toBe(false);
+    expect(birthdayActive({}, at(2000, 1, 1))).toBe(true);
+    expect(birthdayActive({}, at(2000, 1, 3))).toBe(false);
+  });
+
+  it('with no window set it is not on now, with the code or the switch', () => {
+    setEventWindow(BIRTHDAY_EVENT, undefined);
+    expect(birthdayActive(withEvent())).toBe(false);
+    setBdaySwitch(true);
+    expect(birthdayActive({}, at(2000, 1, 1))).toBe(false);
   });
 });
 
@@ -47,18 +56,18 @@ describe('the candles, once a day', () => {
   it('a day whose candles are out is not due; the next day is', () => {
     const store = memStorage();
     const p = withEvent();
-    expect(birthdayDue(p, { store, now: at(2026, 11, 21, 15) })).toBe(true);
-    noteCandlesBlown({ store, now: at(2026, 11, 21, 15) });
-    expect(candlesBlownToday({ store, now: at(2026, 11, 21, 20) })).toBe(true);
-    expect(birthdayDue(p, { store, now: at(2026, 11, 21, 20) })).toBe(false);
-    expect(birthdayDue(p, { store, now: at(2026, 11, 22, 9) })).toBe(true);
-    expect(localDay(at(2026, 11, 21, 23))).toBe('2026-11-21');
+    expect(birthdayDue(p, { store, now: at(2000, 1, 1, 15) })).toBe(true);
+    noteCandlesBlown({ store, now: at(2000, 1, 1, 15) });
+    expect(candlesBlownToday({ store, now: at(2000, 1, 1, 20) })).toBe(true);
+    expect(birthdayDue(p, { store, now: at(2000, 1, 1, 20) })).toBe(false);
+    expect(birthdayDue(p, { store, now: at(2000, 1, 2, 9) })).toBe(true);
+    expect(localDay(at(2000, 1, 1, 23))).toBe('2000-01-01');
   });
 
   it('a store that throws never stops the day', () => {
     const store = { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } };
     expect(() => noteCandlesBlown({ store })).not.toThrow();
-    expect(birthdayDue(withEvent(), { store, now: at(2026, 11, 21) })).toBe(true);
+    expect(birthdayDue(withEvent(), { store, now: at(2000, 1, 1) })).toBe(true);
   });
 });
 
@@ -142,12 +151,12 @@ describe('the birthday photo', () => {
     const { saveBirthdayPhoto, BDAY_PHOTO_KEY } = await import('../src/birthday.js');
     const album = createAlbum(memStorage());
     const thumb = 'data:image/jpeg;base64,AAAA';
-    expect(saveBirthdayPhoto(album, { thumb, area: 'The Pines and Swamp', now: at(2026, 11, 21, 15) })).toBe(true);
+    expect(saveBirthdayPhoto(album, { thumb, area: 'The Pines and Swamp', now: at(2000, 1, 1, 15) })).toBe(true);
     expect(album.has(BDAY_PHOTO_KEY)).toBe(true);
     const photo = album.photos.find((p) => p.key === BDAY_PHOTO_KEY);
-    expect(photo).toMatchObject({ label: 'My birthday 2026', thumb, date: '2026-11-21' });
+    expect(photo).toMatchObject({ label: 'My birthday 2026', thumb, date: '2000-01-01' });
     // once: a second blow-out (the next day) takes no second photo
-    expect(saveBirthdayPhoto(album, { thumb, area: 'x', now: at(2026, 11, 22, 10) })).toBe(false);
+    expect(saveBirthdayPhoto(album, { thumb, area: 'x', now: at(2000, 1, 2, 10) })).toBe(false);
     expect(album.photos.filter((p) => p.key === BDAY_PHOTO_KEY)).toHaveLength(1);
     // a missing album or thumb takes nothing
     expect(saveBirthdayPhoto(null, { thumb })).toBe(false);
