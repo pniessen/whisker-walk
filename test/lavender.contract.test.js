@@ -434,13 +434,36 @@ describe('Lavender Valley, big plants (cypresses, olives, the plane tree)', () =
       expect(solids.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.05), `a collider under the tree at ${t.x},${t.z}`).toBe(true);
     }
   });
-  it('draws at most two new meshes and a capped number of triangles on HIGH, and every tree has a new crown', () => {
+  it('draws at most three new meshes and a capped number of triangles on HIGH, and every tree has a new crown', () => {
     const { sc, done } = built('high');
     const meshes = /** @type {unknown[]} */ ([]); sc.traverse((o) => { if (/** @type {import('three').InstancedMesh} */ (o).isInstancedMesh) meshes.push(o); });
-    expect(meshes.length).toBe(2);
+    expect(meshes.length).toBe(3); // the spires, the near spreading trees and the far ones (fewer triangles)
     expect(done.size).toBe(trees().length);
     expect(T.crownTriangles()).toBeGreaterThan(0);
-    expect(T.crownTriangles()).toBeLessThanOrEqual(9000);
+    expect(T.crownTriangles()).toBeLessThanOrEqual(5000);
+  });
+  it('draws the cypress as a slim straight spire: widest just above the ground, foot buried, a point on top, every face turned outward, and far trees with fewer triangles', async () => {
+    const S = await import('../src/world/lavenderspire.js');
+    const g = S.spireGeometry(), p = g.attributes.position, n = g.attributes.normal;
+    let top = -9, bottom = 9, widest = 0, widestY = 0, inward = 0;
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i);
+      top = Math.max(top, y); bottom = Math.min(bottom, y);
+      if (r > widest) { widest = r; widestY = y; }
+      if (n.getX(i) * p.getX(i) + n.getZ(i) * p.getZ(i) < -1e-6) inward++;
+    }
+    expect(inward, 'a face that looks inward').toBe(0);
+    expect(bottom, 'the foot is below the ground').toBeLessThan(-0.2);
+    expect(top).toBeCloseTo(S.SPIRE_HEIGHT, 3);
+    expect(widestY, 'widest just above the ground').toBeLessThan(0.15 * S.SPIRE_HEIGHT);
+    expect(widest * 2 / S.SPIRE_HEIGHT, 'slim').toBeLessThan(0.25);
+    const { sc } = built('high');
+    const tris = /** @type {Record<string, number>} */ ({});
+    sc.traverse((o) => { const m = /** @type {import('three').InstancedMesh} */ (o); if (m.isInstancedMesh) tris[m.name] = m.geometry.attributes.position.count / 3; });
+    expect(tris['natureplant:crown-spreader-far']).toBeLessThan(0.7 * tris['natureplant:crown-spreader']);
+    const [near, far] = T.splitByDistance(T.treePlan().spread);
+    expect(near.length + far.length).toBe(P.oliveTerraces().length + 1);
+    expect(near.some((c) => c.x === P.planeTree().x && c.z === P.planeTree().z), 'the plane tree beside the path is a near tree').toBe(true);
   });
   it('draws about half of them on LOW and leaves the old drawing on every tree it drops (none is bare)', () => {
     const all = built('high').done.size, { done } = built('low');
