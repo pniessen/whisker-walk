@@ -1074,6 +1074,53 @@ describe('Marrakech Souk: the nature corners (beauty pass)', () => {
     out.dispose();
   });
   it('is drawn once by the built place (the solid mesh and the grass; none on LITE)', async () => {
+  });
+});
+
+// Wild animals (beauty pass): a tortoise and a hedgehog from the shared nature kit, in the courtyard's open middle (src/world/soukwild.js).
+describe('Marrakech Souk: wild animals (beauty pass)', () => {
+  const mk = async (tier, reducedMotion = false) => { const S = await import('../src/world/soukwild.js'); return { S, w: S.createSoukWild({ tier, reducedMotion }) }; };
+  const snap = (w) => JSON.stringify(w.animals.map((q) => [q.x, q.z, q.yaw]));
+  it('is seeded: the same animals twice; no clock and no random number in the file', async () => {
+    const { w: a } = await mk(), { w: b } = await mk();
+    for (let i = 0; i < 300; i++) { a.update(i * 0.2, { x: 0, z: -11 }); b.update(i * 0.2, { x: 0, z: -11 }); }
+    expect(snap(a)).toBe(snap(b));
+    expect(readSource('src/world/soukwild.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|addCollider|colliders\.push|PointLight|SpotLight/);
+    a.dispose(); b.dispose();
+  });
+  it('keeps a tortoise and a hedgehog (one kind each, never in water) inside the courtyard\'s middle, off every path and solid, all along their rounds, with the cat near and away', async () => {
+    const { S, w } = await mk();
+    expect(S.WILD_PLACES.map((p) => p.kind).sort()).toEqual(['hedgehog', 'turtle']);
+    const solid = P.marrakechSoukColliders().filter((c) => c.z < -9 && c.z > -29 && Math.abs(c.x) < 10 && c.r < 3);
+    for (const p of S.WILD_PLACES) { expect(S.wildOk(p.x, p.z), p.kind).toBe(true); expect(P.pathGap(p.x, p.z), p.kind).toBeGreaterThan(1); expect(P.inWater(p.x, p.z)).toBe(false); }
+    for (let i = 0; i < 1500; i++) {
+      w.update(i * 0.2, i % 400 < 200 ? { x: 0, z: -11 } : undefined);
+      for (const q of w.animals) {
+        expect(S.wildOk(q.x, q.z), `animal ${i}`).toBe(true);
+        expect(P.pathGap(q.x, q.z)).toBeGreaterThan(0);
+        expect(solid.find((c) => Math.hypot(q.x - c.x, q.z - c.z) < c.r), `solid ${i}`).toBeUndefined();
+      }
+    }
+    expect(S.wildOk(0, -9)).toBe(false);
+    expect(S.wildOk(0, -19)).toBe(false); // (the fountain)
+    w.dispose();
+  });
+  it('stays within 2,500 triangles and one draw call, LOW draws about half, LITE none', async () => {
+    const h = (await mk(undefined)).w, l = (await mk({ rung: 3 })).w, z = (await mk({ rung: 7 })).w, bare = (await mk({ bare: true })).w;
+    expect(h.info.triangles).toBeLessThanOrEqual(2500);
+    expect(h.info.triangles).toBeGreaterThan(1000);
+    expect(h.info.drawCalls).toBe(1);
+    expect(l.info.triangles).toBeLessThanOrEqual(h.info.triangles * 0.65);
+    expect(l.info.triangles).toBeGreaterThan(0);
+    expect(z.info.triangles + z.info.drawCalls + bare.info.triangles + bare.info.drawCalls).toBe(0);
+    for (const x of [h, l, z, bare]) x.dispose();
+  });
+  it('holds one still frame under reduced motion, moves otherwise, and the life draws it as one named mesh', async () => {
+    const run = async (reducedMotion) => { const { w } = await mk(undefined, reducedMotion); w.update(0, { x: 0, z: -11 }); const first = snap(w); for (let i = 1; i < 300; i++) w.update(i * 0.3, { x: 0, z: -11 }); const out = [first, snap(w)]; w.dispose(); return out; };
+    const [r0, r1] = await run(true);
+    expect(r1).toBe(r0);
+    const [m0, m1] = await run(false);
+    expect(m1).not.toBe(m0);
     const { loadSoukStages } = await import('../src/world/soukstages.js');
     await loadSoukStages();
     const THREE = await import('three');
@@ -1085,5 +1132,10 @@ describe('Marrakech Souk: the nature corners (beauty pass)', () => {
       expect(scene.getObjectsByProperty('name', 'souk:corners:grass').length, quality).toBe(quality === 'lite' ? 0 : 1);
       life.dispose();
     }
+    const life = build(new THREE.Scene()).life({ reducedMotion: false });
+    const names = [];
+    life.group.traverse((o) => names.push(o.name));
+    expect(names.filter((k) => k.startsWith('souk:wild')).length).toBeGreaterThan(0);
+    life.dispose();
   });
 });
