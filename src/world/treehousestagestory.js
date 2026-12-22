@@ -4,5 +4,6 @@
 import { ST } from './treehousestages.js';
 import { createTreehouseCritters } from './treehousecritters.js';
 import { createTreehouseCats } from './treehousecats.js';
+import { createTreehouseDamp } from './treehousedamp.js'; // the puddles and the real oak leaves (water and weather pass)
 
-Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: createTreehouseCats }) });
+Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: createTreehouseCats, damp: createTreehouseDamp }) });

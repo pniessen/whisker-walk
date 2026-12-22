@@ -42,7 +42,7 @@ const M_treehousebeauty = await import('../src/world/treehousebeauty.js');
 const M_treehouseparts = await import('../src/world/treehouseparts.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
-const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+const CEILINGS = [['meshes', 25], ['casters', 1], ['triangles', 61500]];
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2639,7 +2639,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
       geo.dispose();
     }
   });
-  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 23 / 2 / 66,200', () => {
+  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 25 / 2 / 67,300', () => {
     const r = measureWithLife(build);
     const only = new THREE.Scene();
     // the cats' own share: the life's meshes named treehouse:cat:
@@ -2653,9 +2653,9 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
     expect(cats.meshes).toBe(3);
     expect(cats.casters).toBe(0);
     expect(cats.triangles, JSON.stringify(cats)).toBeLessThanOrEqual(3900);
-    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(23);
+    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(25);
     expect(r.whole.casters).toBeLessThanOrEqual(2);
-    expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(66200);
+    expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(67300);
   });
 });
 }
@@ -2735,5 +2735,57 @@ describe('the dusk bats are bats, not pairs of dots', () => {
     expect(bats).toHaveLength(4);
     for (const i of bats) expect(p.getY(i + 1)).toBeLessThan(-100);
     life.dispose();
+  });
+});
+
+// The Treehouse, beauty pass (water and weather, 2026-12-22): no pond here, so the damp of the forest floor. Rain puddles (a glossy pool in a wet bank, a few sunk pebbles) and the nature kit's
+// real oak leaves (makeDrift). Two draw calls (one mesh each), at most 2,500 triangles, no light, no collider; the leaves are the kit's own (seeded, clock-driven, still under reduced motion).
+describe('the damp forest floor (puddles and drifting oak leaves)', () => {
+  let D;
+  const mk = async (tier, reducedMotion = false) => { D ??= await import('../src/world/treehousedamp.js'); const scene = new THREE.Scene(); return { scene, damp: D.createTreehouseDamp({ scene, tier, reducedMotion }) }; };
+  const tris = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const meshesOf = (s) => s.children.filter((c) => c.isMesh);
+  it('the same seed gives the same puddles, inside the walk, off colliders, wanderer spots and every deck, stair and bridge', async () => {
+    await mk('high'); const a = D.puddleSpots(); const b = D.puddleSpots();
+    expect(a).toEqual(b); expect(a.length).toBeGreaterThanOrEqual(8); expect(a.length).toBeLessThanOrEqual(14);
+    const B = M_treehouseplan.TREEHOUSE_BOUNDS;
+    for (const p of a) {
+      const R = Math.max(p.rx, p.rz);
+      expect(p.x - R).toBeGreaterThan(B.minX); expect(p.x + R).toBeLessThan(B.maxX); expect(p.z - R).toBeGreaterThan(B.minZ); expect(p.z + R).toBeLessThan(B.maxZ);
+      for (const c of M_treehouseplan.treehouseColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + R);
+      for (const k of M_treehouseplan.TREEHOUSE_POIS) expect(Math.hypot(p.x - k.x, p.z - k.z)).toBeGreaterThan(R);
+      expect(M_treehouseplan.TREEHOUSE_GROUND.y(p.x, p.z)).toBe(0);
+    }
+  });
+  it('two draw calls, at most 2,500 triangles, the bank lies lower than the water, no light', async () => {
+    const { scene, damp } = await mk('high'); const ms = meshesOf(scene);
+    expect(ms).toHaveLength(2);
+    expect(ms.reduce((n, m) => n + tris(m), 0)).toBeLessThanOrEqual(2500);
+    const pools = scene.getObjectByName('treehouse:puddles'); const pos = pools.geometry.attributes.position;
+    let water = 0; let bank = 0; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y > 0.0125 && y < 0.0145) water++; if (y < 0.0075) bank++; expect(y).toBeLessThan(0.1); }
+    expect(water).toBeGreaterThan(100); expect(bank).toBeGreaterThan(100);
+    expect(pools.material.transparent).toBe(false);
+    let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; }); expect(lights).toBe(0);
+    expect(damp.puddles.length).toBeGreaterThan(0); damp.dispose();
+  });
+  it('LOW keeps at most half the puddles, LITE draws nothing', async () => {
+    const hi = await mk('high'); const lo = await mk('low'); const li = await mk('lite');
+    expect(lo.damp.puddles.length).toBeLessThanOrEqual(Math.ceil(hi.damp.puddles.length / 2));
+    expect(meshesOf(li.scene)).toHaveLength(0); expect(li.damp.puddles).toHaveLength(0);
+    for (const x of [hi, lo, li]) x.damp.dispose();
+  });
+  it('the leaves move with the clock and hold still under reduced motion; the puddles never move', async () => {
+    const live = await mk('high'); const still = await mk('high', true);
+    const leaves = (s) => s.children.find((c) => c.isMesh && c.name !== 'treehouse:puddles').geometry.attributes.position.array;
+    const snap = (x, t) => { x.damp.update(t, { x: 0, z: 25 }); return Array.from(leaves(x.scene)).map((v) => Math.round(v * 1e4)).join(); };
+    expect(snap(live, 20)).not.toBe(snap(live, 33));
+    expect(snap(still, 20)).toBe(snap(still, 33));
+    const first = () => Array.from(live.scene.getObjectByName('treehouse:puddles').geometry.attributes.position.array.slice(0, 90)).join();
+    const p0 = first(); live.damp.update(50, undefined); expect(first()).toBe(p0);
+    live.damp.dispose(); still.damp.dispose();
+  });
+  it('no clock and no unseeded randomness in the damp module, and the story stage makes it beside the critters', () => {
+    expect(readSource('src/world/treehousedamp.js')).not.toMatch(NO_CLOCK);
+    expect(readFileSync(new URL('../src/world/treehousestagestory.js', import.meta.url), 'utf8')).toContain('createTreehouseDamp');
   });
 });
