@@ -13,7 +13,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { forestFloorMesh, woodsFloorTint } from './forestfloor.js';
-import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js';
+import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js'; import { addWoodsCorners } from './woodscorners.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -890,7 +890,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // --- the camp -------------------------------------------------------------------
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
-  addCamp(scene, { colliders }, 'woods');
+  addCamp(scene, { colliders }, 'woods'); addWoodsCorners(scene, { paths: WOODS_PATHS, ok: besideFits, trees: beautyTrees, quality: water.quality, reducedMotion: water.reducedMotion }); // corners: woodscorners.js
   addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); // dusk fireflies: one Points, 0 triangles (woodsfireflies.js)
   // --- the south strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and

@@ -605,8 +605,10 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     const a = build(sc, { water: { quality, reducedMotion } });
     return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
   };
-  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
-  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  // the nature corners (woodscorners.js) are meshes of their own, drawn on HIGH and not on LITE: this test is about the fireflies, so it leaves them out
+  const corner = (o) => { for (let p = o; p; p = p.parent) if (p.name?.startsWith('woodsCorner')) return true; return false; };
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !corner(o)) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !corner(o)) n++; }); return n; };
   const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
   const hi = buildWith('high');
   const lite = buildWith({ name: 'lite', rung: 5 });
@@ -683,5 +685,53 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     expect(Math.min(...glow)).toBeGreaterThan(0);
     const q = hi.pts[0]; const a0 = Array.from(q.geometry.attributes.position.array); q.userData.fireflies.update(20);
     expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
+  });
+});
+
+// Nature corners (woodscorners.js): a big mossy log, a stump with a snail and a rotten log, one merged mesh and one instanced fern draw beside the first path.
+describe('Woods nature corners', () => {
+  const trisOf = (/** @type {THREE.Scene} */ s) => {
+    let n = 0;
+    for (const name of ['woodsCorners', 'woodsCornerFerns']) s.getObjectByName(name)?.traverse((/** @type {any} */ o) => {
+      if (!o.isMesh) return;
+      n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+    });
+    return n;
+  };
+  const withQuality = (/** @type {string} */ quality, reducedMotion = false) => { const s = new THREE.Scene(); const a = build(s, { water: { quality, reducedMotion } }); return { s, a }; };
+  const hi = withQuality('high'), lo = withQuality('low'), lite = withQuality('lite'), still = withQuality('high', true);
+  const corners = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('woodsCorners'));
+
+  it('draws one merged mesh and one fern draw, at most 2,500 triangles, and adds no collider', () => {
+    expect(corners(hi.s)).toBeTruthy();
+    expect(['woodsCorners', 'woodsCornerFerns'].filter((n) => hi.s.getObjectByName(n)).length).toBe(2);
+    expect(trisOf(hi.s)).toBeGreaterThan(1500);
+    expect(trisOf(hi.s)).toBeLessThanOrEqual(2500);
+    expect(hi.a.colliders.length).toBe(lite.a.colliders.length);
+  });
+  it('gives the same result for the same seed, and holds a steady frame under reduced motion', () => {
+    const a = corners(hi.s).geometry.attributes.position.array, b = corners(still.s).geometry.attributes.position.array, c = corners(withQuality('high').s).geometry.attributes.position.array;
+    expect(Array.from(b)).toEqual(Array.from(a));
+    expect(Array.from(c)).toEqual(Array.from(a));
+  });
+  it('stands 2 to 3.4 m from a path, off every tree, collider and spot of play, and out of the water', () => {
+    const g = corners(hi.s).geometry.attributes.position;
+    expect(new THREE.Box3().setFromBufferAttribute(g).max.y).toBeLessThan(1.3); // nothing tall: a log, a stump, a snail
+    /** @type {{ x: number, z: number, kind: string }[]} */ const sites = corners(hi.s).userData.sites;
+    expect(sites.map((c) => c.kind)).toEqual(['log', 'stump', 'rotlog']);
+    for (const { x, z } of sites) {
+      const near = Math.min(...WOODS_PATHS.map((p) => segDist(x, z, p)));
+      expect(near).toBeGreaterThan(1.9);
+      expect(near).toBeLessThan(3.4);
+      for (const c of hi.a.colliders) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.5);
+      expect(inWater(WOODS_WATERS, x, z)).toBe(false);
+      for (const p of [...hi.a.pois, ...hi.a.collectibles, ...hi.a.scenics, SPAWN]) expect(Math.hypot(x - p.x, z - p.z)).toBeGreaterThan(1.5);
+    }
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    expect(trisOf(lo.s)).toBeGreaterThan(0);
+    expect(trisOf(lo.s)).toBeLessThanOrEqual(trisOf(hi.s) * 0.6);
+    expect(lite.s.getObjectByName('woodsCorners')).toBeFalsy();
+    expect(lite.s.getObjectByName('woodsCornerFerns')).toBeFalsy();
   });
 });
