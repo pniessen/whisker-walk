@@ -91,7 +91,8 @@ export function createTemplegardenLife(/** @type {{ scene: import('three').Scene
 
   // ---- the koi: one instanced draw -----------------------------------------------------------------------------------------------------------
   const koiGeo = koiGeometry(), koiMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.6 });
-  const koi = mark(new THREE.InstancedMesh(koiGeo, koiMat, LIFE_COUNTS.koi));
+  const koi = new THREE.InstancedMesh(koiGeo, koiMat, LIFE_COUNTS.koi);
+  mark(koi);
   koi.name = 'templegarden:koi';
   koi.frustumCulled = false;
   const c = new THREE.Color();
