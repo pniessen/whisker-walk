@@ -8,7 +8,7 @@ import { paint, place } from './tinytownkit.js';
 
 const L = P.LOOK;
 const STICK = 0x8a6038, DARK = 0x3a2a22, FRAME = 0xf8f2e6, GLASS = 0xbfe0ec;
-const BODIES = [L.paintA, L.paintB, L.paintC, L.paintD, L.paintE];
+const BODIES = /** @type {number[]} */ ([L.paintA, L.paintB, L.paintC, L.paintD, L.paintE]);
 const ROOFS = [0x7a4a30, L.paintA, 0x4f6f8f, 0x5d7f48, 0x8a5a6a];
 const GREENS = [0x4f8a45, 0x5f9a4c, 0x3f7a3f, 0x6aa050, 0x4a8650];
 
