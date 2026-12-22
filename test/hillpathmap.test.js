@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?hillpath=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -34,7 +35,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Long Hill on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the hill's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load(alone('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0')); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the hill's absence is judged)
     expect(gw.GATEWAY_ENDS.hillpath).toBeUndefined();
     expect((gw.GATEWAY_ENDS.hollow ?? []).map((e) => e.id)).toEqual(['hollow-river']);
     expect(wm.LAYOUT.hillpath).toBeUndefined();
@@ -53,7 +54,7 @@ describe('The Long Hill on the maps: switch off (nothing changes)', () => {
 
 describe('The Long Hill on the maps: ?hillpath=1', () => {
   it('takes the Wilds\' reserved Hill Path slot, clear of every place, with a land colour, an icon, a region and a road from Harvest Hollow; open after two Hollow walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?hillpath=1');
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?hillpath=1'));
     const [x, y] = wm.LAYOUT.hillpath;
     expect([x, y]).toEqual(lands.MAPLANDS.wilds.slots[3]);
     expect(lands.MAPLANDS.wilds.ids).toEqual(['hillpath']);
@@ -77,7 +78,7 @@ describe('The Long Hill on the maps: ?hillpath=1', () => {
   });
 
   it('the Hollow has a named signpost to it (beside the River\'s way back), the foot of the path a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?hillpath=1');
+    const { gw, CATALOG } = await load(alone('?hillpath=1'));
     expect(gw.liveEndsFor('hollow', CATALOG).map((e) => e.id).sort()).toEqual(['hollow-hillpath', 'hollow-river']);
     expect(gw.liveEndsFor('hollow', CATALOG).find((e) => e.id === 'hollow-hillpath')).toMatchObject({ to: 'hillpath', look: 'signpost', sign: true, x: -27.5, z: 0, faces: 'west' });
     expect(gw.liveEndsFor('hillpath', CATALOG)).toMatchObject([{ id: 'hillpath-hollow', to: 'hollow', look: 'signpost', x: -3.5, z: 62.4, faces: 'south' }]);
@@ -96,7 +97,7 @@ describe('The Long Hill on the maps: ?hillpath=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Harvest Hollow on a raised island; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph, terrain, wm } = await load('?hillpath=1');
+    const { CATALOG, model, graph, terrain, wm } = await load(alone('?hillpath=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'hillpath');
     if (!stop) throw new Error('missing stop');
@@ -118,7 +119,7 @@ describe('The Long Hill on the maps: ?hillpath=1', () => {
   });
 
   it('the land grid reaches the west island and the pan outline has its spur; the whole road stands over land', async () => {
-    const { terrain, wm } = await load('?hillpath=1');
+    const { terrain, wm } = await load(alone('?hillpath=1'));
     expect(terrain.PAN_LAND.some((p) => p[0] <= -88)).toBe(true);
     const road = wm.GATEWAYS.find((g) => g.id === 'hollow-hillpath').road;
     for (let k = 4; k <= 40; k++) {
@@ -129,7 +130,7 @@ describe('The Long Hill on the maps: ?hillpath=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?hillpath=1');
+    await load(alone('?hillpath=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
