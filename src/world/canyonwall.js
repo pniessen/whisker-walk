@@ -68,9 +68,10 @@ export function wallSkin(/** @type {Soup} */ s, /** @type {Edge} */ e, /** @type
       const wall = us.map((u, i) => add(at(u, lo[i]), nrm(u, lo[i]), -0.03)), dk = us.map((u, i) => shade(col(u, lo[i]), 0.7));
       s.quad([wall[0], wall[1], bottom[1], bottom[0]], [dk[0], dk[1], dk[1], dk[0]], DOWN);
       if (!raised) { // a block that ends at a carved front shows its cut end, in shade, where it stands proud of the recess
-        const ends = [[u0, m0 > 0 && facadeSpans.some(([, f1]) => Math.abs(f1 - m0) < 1e-6), -1], [u1, facadeSpans.some(([f0]) => Math.abs(f0 - m1) < 1e-6), 1]];
-        ends.forEach(([uu, isCut, sgn], i) => {
-          if (!isCut) return;
+        const ends = /** @type {number[]} */ ([u0, u1]), cuts = [m0 > 0 && facadeSpans.some(([, f1]) => Math.abs(f1 - m0) < 1e-6), facadeSpans.some(([f0]) => Math.abs(f0 - m1) < 1e-6)];
+        ends.forEach((uu, i) => {
+          if (!cuts[i]) return;
+          const sgn = i === 0 ? -1 : 1;
           const t0 = lo[i], t1 = hi[i], dk2 = shade(col(uu, (t0 + t1) / 2), 0.62), tn = e.tan;
           s.quad([add(at(uu, t0), nrm(uu, t0), -0.03), add(at(uu, t1), nrm(uu, t1), -0.03), add(at(uu, t1), nrm(uu, t1), back), add(at(uu, t0), nrm(uu, t0), pr)], [dk2, dk2, dk2, dk2], [tn[0] * sgn, 0, tn[2] * sgn]);
         });
