@@ -1,14 +1,12 @@
 // BONEBROOK VALLEY, BEAUTY PASS: WIND AND MOTION. A breeze, never a storm. The big crowns already lean in the nature kit's travelling gusts (bonebrookgreen.js); this pass gives the rest of the valley the SAME
 // gust (the kit's own formula: a band of stronger air that crosses the valley along WIND_DIR, so the meadow does not move all at once) and the same clock: the ground ferns round the paths, the horsetail
 // and sedge tufts on the banks, and the cloth (the dig flag at the tent and the red flag on the lookout) lean and flutter in the vertex shader only. Nothing solid, no perch and no path moves: a vertex
-// shifts a few centimetres, the colliders are untouched. Then ONE extra mesh (one draw, under 450 triangles): tall horsetail (Equisetites, the jointed stems that really stood on a Jurassic river bank,
-// with whorls of fine branches) in four clumps on the south bank of the brook, nodding in the same gusts; and 16 fallen tree-fern and conifer sprigs, each 12 to 15 cm, that come off the crowns, tumble down-wind and
-// settle (they shrink to nothing at both ends of their fall, so nothing pops). LOW: half strength and half of the extra; LITE: none (the meshes stay as they were). Reduced motion: one fixed, pleasant lean
-// (the kit's still frame), the horsetail stands in it, and no sprig is drawn (nothing hangs in mid-air). Seeded (hash01), no random number, no clock of its own (the life's `t`). Lazy: stage b wraps the life with addWind.
+// shifts a few centimetres, the colliders are untouched. Then ONE extra mesh (one draw, 64 triangles): 16 fallen tree-fern and conifer sprigs, each 12 to 15 cm, that come off the crowns, tumble down-wind and
+// settle (they shrink to nothing at both ends of their fall, so nothing pops). No new plants (the second round took the horsetail clumps out). LOW: half strength and half of the extra; LITE: none (the meshes stay as they were).
+// Reduced motion: one fixed, pleasant lean (the kit's still frame), and no sprig is drawn (nothing hangs in mid-air). Seeded (hash01), no random number, no clock of its own (the life's `t`). Lazy: stage b wraps the life with addWind.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import * as P from './bonebrookplan.js';
-import { groundRoom } from './bonebrookstones.js';
 import { bigPlants } from './bonebrookgreen.js';
 import { WIND_DIR } from '../render/grass.js';
 
@@ -17,7 +15,7 @@ const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const WIND_MESHES = Object.freeze(['bonebrookb:ferns', 'bonebrook:ground-tufts', 'bonebrookb:canvas']);
 export const DRIFT_MESH = 'bonebrook:breeze';
 export const STILL_T = 7.3, STILL_AMP = 0.6; // reduced motion: the kit's own still frame and one fixed, gentle lean
-export const STEMS_HIGH = 16, LEAVES_HIGH = 16, TRI_CAP = 450, LEAF_TRIS = 4, STEM_TRIS = 24;
+export const LEAVES_HIGH = 16, TRI_CAP = 450, LEAF_TRIS = 4;
 
 /** 'lite' (bare, or rung 5+ as the kit has it): none; 'low': half; else 'high'. */
 export function windLevel(/** @type {Tier} */ tier) {
@@ -83,29 +81,8 @@ export function addMeshSway(/** @type {THREE.Mesh} */ mesh) {
 }
 
 // ---- the extra mesh: horsetail and falling sprigs ---------------------------------------------------------------------------------------------------------------------------------------
-const STEM_COLOURS = [0x7f9a4e, 0x8fa857, 0x73904a].map((h) => new THREE.Color(h));
-const WHORL = [0x5f8e3e, 0x6c9a45].map((h) => new THREE.Color(h));
 const SPRIGS = [0x6d9a46, 0x7fa84c, 0xa9a24a, 0x8c8a3c, 0x2f6a48, 0x3a7a4c].map((h) => new THREE.Color(h)); // tree-fern pinnae going yellow, conifer sprigs green
 const COLLIDERS = P.bonebrookColliders();
-
-/** The horsetail clumps: four on the south bank of the brook between x -13 and 13 (where the trail crosses it), 6.5 m or more apart, off paths, colliders, stones and spots; four stems each, 1.0 to 1.7 m tall. Pure. */
-export function horsetailPlan() {
-  const clumps = /** @type {{ x: number, z: number }[]} */ ([]), pts = P.BROOK.points;
-  for (let k = 0; k < 600 && clumps.length < 4; k++) {
-    const i = 1 + Math.floor(hash01(k, 1, 77) * (pts.length - 1)), t = hash01(k, 2, 77);
-    const x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, z = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t + P.BROOK.half + 0.5 + hash01(k, 3, 77) * 1.0;
-    if (Math.abs(x) > 13 || !groundRoom(x, z, 0.7, 0.8, 0.3) || clumps.some((c) => Math.hypot(c.x - x, c.z - z) < 6.5)) continue;
-    clumps.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 });
-  }
-  const stems = /** @type {{ x: number, z: number, h: number, lean: number, ang: number, col: number }[]} */ ([]);
-  clumps.forEach((c, ci) => {
-    for (let j = 0; j < STEMS_HIGH / 4; j++) {
-      const a = hash01(ci, j, 78) * 6.283, d = 0.12 + hash01(ci, j, 79) * 0.28, n = ci * 4 + j;
-      stems.push({ x: c.x + Math.cos(a) * d, z: c.z + Math.sin(a) * d, h: 1.0 + hash01(ci, j, 80) * 0.7, lean: 0.03 + hash01(ci, j, 81) * 0.08, ang: hash01(ci, j, 82) * 6.283, col: n % STEM_COLOURS.length });
-    }
-  });
-  return { clumps, stems };
-}
 
 /** Where the sprigs come off. The crowns: a tree fern's rosette is on its trunk's top, a conifer's boughs fill the middle of its height; the sprig lands 3 to 6 m down-wind (shortened until it lands off the paths and off the colliders). Pure. @param {number} count */
 export function leafPlan(count) {
@@ -129,29 +106,7 @@ export function driftGeometry(level) {
   const pos = /** @type {number[]} */ ([]), loc = /** @type {number[]} */ ([]), info = /** @type {number[]} */ ([]), land = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
   const push = (/** @type {number[]} */ p, /** @type {number[]} */ l, /** @type {number[]} */ inf, /** @type {number[]} */ ln, /** @type {THREE.Color} */ c) => { pos.push(...p); loc.push(...l); info.push(...inf); land.push(...ln); col.push(c.r, c.g, c.b); };
   if (level !== 'lite') {
-    const { stems } = horsetailPlan(), low = level === 'low';
-    stems.forEach((s, si) => {
-      if (low && si % 2) return;
-      const lx = Math.cos(s.ang) * s.lean, lz = Math.sin(s.ang) * s.lean;
-      // a stem: a three-sided shaft in two joints (12 triangles), narrower at the top, bowing a little; `w` is how freely a ring moves
-      const ring = (/** @type {number} */ u) => ({ y: s.h * u, x: s.x + lx * u * u, z: s.z + lz * u * u, r: 0.032 * (1 - 0.5 * u), w: u * u });
-      const rings = [ring(0), ring(0.6), ring(1)];
-      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) {
-        const a0 = (k * 2 * Math.PI) / 3, a1 = ((k + 1) * 2 * Math.PI) / 3, A = rings[j], B = rings[j + 1], c = STEM_COLOURS[s.col];
-        const v = (/** @type {typeof A} */ q, /** @type {number} */ a) => [[q.x + Math.cos(a) * q.r, q.y, q.z + Math.sin(a) * q.r], q.w];
-        const a = v(A, a0), b = v(A, a1), cc = v(B, a1), d = v(B, a0);
-        for (const [p, w] of [a, b, cc, a, cc, d]) push(/** @type {number[]} */ (p), [/** @type {number} */ (w), 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], c);
-      }
-      // three whorls of fine branches (four thin blades each, 12 triangles): drooping at the lower joints, rising at the top
-      for (const [u, up, ln] of [[0.4, -0.3, 0.32], [0.7, -0.1, 0.28], [1, 0.45, 0.2]]) {
-        const q = ring(u);
-        for (let k = 0; k < 4; k++) {
-          const a = s.ang + (k * 2 * Math.PI) / 4 + u * 2, tip = [q.x + Math.cos(a) * ln, q.y + up * ln, q.z + Math.sin(a) * ln], sd = [-Math.sin(a) * 0.022, 0, Math.cos(a) * 0.022];
-          const base = [q.x, q.y, q.z];
-          for (const v of [[base[0] + sd[0], base[1], base[2] + sd[2]], [base[0] - sd[0], base[1], base[2] - sd[2]], tip]) push(v, [q.w + 0.15, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], WHORL[k % 2]);
-        }
-      }
-    });
+    const low = level === 'low';
     const plan = leafPlan(LEAVES_HIGH);
     for (let i = 0; i < LEAVES_HIGH; i += low ? 2 : 1) {
       const Lf = plan[i], c = SPRIGS[Lf.col];
@@ -184,13 +139,6 @@ const DRIFT_VERT = `#include <begin_vertex>
     l = vec3(l.x * cos(a) - l.z * sin(a), l.y, l.x * sin(a) + l.z * cos(a));
     l = vec3(l.x, l.y * cos(b) - l.z * sin(b), l.y * sin(b) + l.z * cos(b));
     transformed = c + l;
-  } else { // horsetail: the same gust as the crowns, strongest at the top joint
-    float ph = dot(position.xz, wd) * 0.23 - uWindT * ${SPEED.toFixed(2)};
-    float gust = 0.62 + 0.38 * sin(ph) + 0.16 * sin(ph * 2.3 + 1.7);
-    float fl = sin(uWindT * 3.4 + position.x * 1.9 + position.z * 1.3 + position.y * 5.0);
-    vec2 off = (wd * gust + vec2(-wd.y, wd.x) * fl * 0.16) * aLocal.x * 0.2 * uWindAmp;
-    transformed.xz += off;
-    transformed.y -= length(off) * 0.3;
   }
 }`;
 

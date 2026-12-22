@@ -951,19 +951,10 @@ describe('Bonebrook Valley beauty pass: wind and motion (bonebrookwind.js)', asy
   const W = await import('../src/world/bonebrookwind.js');
   const mk = (ctx = {}) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion: false, ...ctx }); return { scene, life }; };
   const tris = (m) => (m ? m.geometry.attributes.position.count / 3 : 0);
-  it('plants horsetail and sprigs that are seeded, inside the walls, off the paths, the brook, the colliders and the story spots, and capped', () => {
-    const a = W.horsetailPlan(), b = W.horsetailPlan();
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  it('plants no new plants (the horsetail is gone) and lets sprigs fall that are seeded, off the paths and the colliders, and capped', () => {
+    expect(W.horsetailPlan).toBeUndefined();
     expect(JSON.stringify(W.leafPlan(W.LEAVES_HIGH))).toBe(JSON.stringify(W.leafPlan(W.LEAVES_HIGH)));
-    expect(a.clumps.length).toBeGreaterThanOrEqual(3);
-    expect(a.stems.length).toBeLessThanOrEqual(W.STEMS_HIGH);
-    for (const s of a.stems) {
-      expect(inside(s.x, s.z, 4)).toBe(true);
-      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0.3);
-      expect(P.brookGap(s.x, s.z)).toBeGreaterThan(0.1);
-      for (const c of P.bonebrookColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), `stem near ${c.x},${c.z}`).toBeGreaterThan(c.r);
-      expect(s.h).toBeLessThan(2);
-    }
+    expect(W.leafPlan(W.LEAVES_HIGH)).toHaveLength(16);
     for (const l of W.leafPlan(W.LEAVES_HIGH)) {
       expect(P.pathGap(l.lx, l.lz), 'a sprig lands on a path').toBeGreaterThanOrEqual(0.3);
       for (const c of P.bonebrookColliders()) expect(Math.hypot(l.lx - c.x, l.lz - c.z)).toBeGreaterThan(c.r);
@@ -974,7 +965,7 @@ describe('Bonebrook Valley beauty pass: wind and motion (bonebrookwind.js)', asy
   it('adds one mesh (one draw call) in at most 450 triangles, LOW at most half of it, LITE none, and takes it out on dispose', () => {
     const full = mk(), low = mk({ tier: { rung: 3 } }), lite = mk({ tier: { rung: 6 } }), bare = mk({ tier: { bare: true } });
     const get = (m) => m.scene.getObjectByName(W.DRIFT_MESH);
-    expect(tris(get(full))).toBeGreaterThan(300);
+    expect(tris(get(full))).toBe(W.LEAVES_HIGH * W.LEAF_TRIS);
     expect(tris(get(full))).toBeLessThanOrEqual(W.TRI_CAP);
     expect(tris(get(low))).toBeGreaterThan(0);
     expect(tris(get(low))).toBeLessThanOrEqual(tris(get(full)) / 2 + 12);
