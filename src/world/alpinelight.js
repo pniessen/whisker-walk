@@ -13,7 +13,7 @@ import { stoneRung } from './alpinestone.js';
 /** @typedef {number[]} V3 */
 /** @typedef {number[]} RGBA */
 
-const SHADE = 0x1c2a22, GRIME = 0x3b3226, EAVE = 0x2a2018, COOL = 0x2c3f66, WARM = 0xffd9a0, ROCKSHADE = 0x262a33; // deep green-blue under the grass, brown grime, dark timber, cool blue, sunlit cream
+const SHADE = 0x1c2a22, GRIME = 0x3b3226, EAVE = 0x2a2018, COOL = 0x8a7550, WARM = 0xffd9a0, ROCKSHADE = 0x262a33; // deep green-blue under the grass, brown grime, dark timber, darker cream (the shaded wall stays cream), sunlit cream
 const WEST = 0.9, NORTH = 0.9, EAST = 2.2, SOUTH = 1.8; // how far a foot's shade reaches each way: little toward the sun, more away from it
 
 const col = (/** @type {number} */ hex, /** @type {number} */ a) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b, a]; };
@@ -76,7 +76,7 @@ function wallFace(/** @type {ReturnType<typeof makeAcc>} */ acc, /** @type {'x' 
 /** One chalet-like house: its foot pool, a grimy plinth and a shaded balcony and eave on the south front, cool shade on the east wall and warm light on the west one. */
 function house(/** @type {ReturnType<typeof makeAcc>} */ acc, /** @type {{ x: number, z: number, bw: number, bd: number, floor: number, plasterH: number, timberH: number }} */ h) {
   const { x, z, bw, bd, floor, plasterH, timberH } = h;
-  if (acc.keep()) footPool(acc, x, z, bw / 2 + 0.05, bd / 2 + 0.05, 0.34);
+  if (acc.keep()) footPool(acc, x, z, bw / 2 + 0.05, bd / 2 + 0.05, 0.255);
   const fz = z + bd / 2 + 0.07, hw = bw / 2 - 0.05; // the plaster's front (just clear of the weathering skin, behind the doors and windows)
   if (acc.keep()) wallFace(acc, 'z', fz, x - hw, x + hw, floor, floor + 1.2, col(GRIME, 0.28), col(GRIME, 0));
   if (timberH > 0) {
@@ -103,7 +103,7 @@ function wall(/** @type {ReturnType<typeof makeAcc>} */ acc) {
     if (!acc.keep()) continue;
     const x1 = x + step, j = 0.7 + 0.3 * hash01(x, 5, 77);
     const a = on(x, W.z + 0.05), b = on(x1, W.z + 0.05), c = on(x1, W.z + 1.7), d = on(x, W.z + 1.7);
-    acc.quad(a, b, c, d, col(SHADE, 0.4 * j), col(SHADE, 0.4 * j), col(SHADE, 0), col(SHADE, 0));
+    acc.quad(a, b, c, d, col(SHADE, 0.3 * j), col(SHADE, 0.3 * j), col(SHADE, 0), col(SHADE, 0));
     const g0 = gy(x, W.z), g1 = gy(x1, W.z);
     acc.face([0, 0, 1]);
     acc.quad([x, g0 + 0.05, W.z + 0.07], [x1, g1 + 0.05, W.z + 0.07], [x1, g1 + 2.6, W.z + 0.07], [x, g0 + 2.6, W.z + 0.07], col(ROCKSHADE, 0.34 * j), col(ROCKSHADE, 0.34 * j), col(ROCKSHADE, 0), col(ROCKSHADE, 0)); acc.face([0, 1, 0]); // the face is turned from the sun: cool and dark at the foot
@@ -111,7 +111,7 @@ function wall(/** @type {ReturnType<typeof makeAcc>} */ acc) {
 }
 
 /** A round soft pool of shade under a spruce (twelve sides, dark in the middle, clear at the rim), a little away from the sun. */
-function treePool(/** @type {ReturnType<typeof makeAcc>} */ acc, /** @type {{ x: number, z: number, scale: number }} */ t, strength = 0.44) {
+function treePool(/** @type {ReturnType<typeof makeAcc>} */ acc, /** @type {{ x: number, z: number, scale: number }} */ t, strength = 0.2) {
   const r = 2.2 * t.scale, cx = t.x + 0.4 * r, cz = t.z + 0.4 * r, mid = on(cx, cz), mc = col(SHADE, strength), rc = col(SHADE, 0);
   for (let i = 0; i < 12; i++) {
     const a0 = (i / 12) * Math.PI * 2, a1 = ((i + 1) / 12) * Math.PI * 2;
@@ -125,9 +125,9 @@ export const lightRocks = () => [...P.slopeRocks()].sort((a, b) => b.r - a.r || 
 /** Everything, into one accumulator. */
 export function lightAll(/** @type {ReturnType<typeof makeAcc>} */ acc) {
   for (const h of lightHouses()) house(acc, h);
-  for (const h of P.HAY_HUTS) if (acc.keep()) treePool(acc, { x: h.x, z: h.z, scale: 0.9 }, 0.4); // the huts on their stone feet: a round pool of shade under and beside
+  for (const h of P.HAY_HUTS) if (acc.keep()) treePool(acc, { x: h.x, z: h.z, scale: 0.9 }, 0.3); // the huts on their stone feet: a round pool of shade under and beside
   wall(acc);
-  for (const r of lightRocks()) if (acc.keep()) treePool(acc, { x: r.x, z: r.z, scale: r.r * 0.9 }, 0.38);
+  for (const r of lightRocks()) if (acc.keep()) treePool(acc, { x: r.x, z: r.z, scale: r.r * 0.9 }, 0.285);
   for (const t of crownPlan()) if (acc.keep()) treePool(acc, t);
 }
 
@@ -138,7 +138,7 @@ export const LIGHT_ZONES = /** @type {const} */ ([
 ]);
 export const treeShadeZone = (/** @type {readonly { x: number, z: number, r: number }[]} */ trees) => ({
   near: (/** @type {number} */ x, /** @type {number} */ z) => { let d = 1e9; for (const t of trees) d = Math.min(d, Math.hypot(x - (t.x + 2.2 * t.r), z - (t.z + 2.2 * t.r)) - 4 * t.r); return d; },
-  within: 2.5, ground: /** @type {const} */ ('moss'), amount: 0.5, wobble: 0.8,
+  within: 2.5, ground: /** @type {const} */ ('moss'), amount: 0.22, wobble: 0.8,
 }); // a pool of cool shade under each crown, a little away from the sun
 
 /** The pass for the world's life(): one transparent mesh (or none on LITE). Still, so `update` does nothing and reduced motion is the same picture. */
