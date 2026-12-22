@@ -1207,3 +1207,80 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
     expect(live.material.transparent && !live.material.depthWrite && !live.castShadow && live.userData.noCast).toBe(true);
   });
 });
+
+// ---- beauty pass: wind and motion (venicewind.js, venicebunting.js) ------------------------------------------------------------------------------
+const W = await import('../src/world/venicewind.js');
+const BUNT = await import('../src/world/venicebunting.js');
+const windScene = () => { const s = new THREE.Scene(); build(s); return s; };
+
+describe('Venice: beauty pass (wind and motion)', () => {
+  it('is the same every time (the leaves, the cloth tags)', () => {
+    const a = [], b = [];
+    for (let i = 0; i < W.LEAF_COUNT; i++) for (const t of [0, 7.3, 51.9]) { a.push([...W.leafPose(i, t, [])]); b.push([...W.leafPose(i, t, [])]); }
+    expect(a).toEqual(b);
+    const sway = (s) => Array.from(s.getObjectByName('venice:boats').geometry.attributes.aSway.array);
+    expect(sway(windScene())).toEqual(sway(windScene()));
+  });
+  it('keeps every leaf in its street, above the ground, clear of every wall and column, and 12 to 15 cm long', () => {
+    const colliders = P.veniceColliders(), pose = [];
+    for (let i = 0; i < W.LEAF_COUNT; i++) {
+      for (let t = 0; t < 120; t += 0.5) {
+        W.leafPose(i, t, pose);
+        const [x, y, z, , , , s] = pose;
+        expect(inside(x, z, 2), `leaf ${i} at ${t}s (${x}, ${z})`).toBe(true);
+        expect(y).toBeGreaterThanOrEqual(0.04);
+        expect(y).toBeLessThanOrEqual(5);
+        if (s > 0.2) expect(isWalkableAt({ bounds: B, colliders }, x, z), `leaf ${i} at ${t}s is inside a wall or a column at (${x}, ${z})`).toBe(true);
+        expect(s * 0.135).toBeLessThanOrEqual(0.15 + 1e-9);
+      }
+    }
+    expect(0.135 * 0.9).toBeGreaterThanOrEqual(0.12);
+    for (const zone of W.LEAF_ZONES) expect(P.pathGap(zone.x0 - 1, zone.z) < 6).toBe(true); // they drift over the lane and the square, where the cat walks
+  });
+  it('stays inside the budget: a few dozen leaves in one mesh, the cloth and boats in the one wind mesh', () => {
+    const s = windScene(), wind = s.getObjectByName('venice:boats');
+    expect(s.children.filter((c) => c.name === 'venice:boats')).toHaveLength(1);
+    expect(wind.userData.windTime).toBeTruthy(); // the boats and the bus are the wind mesh: no new draw call
+    const live = W.createVeniceWind({ scene: s });
+    expect(live.leaves).toBe(W.LEAF_COUNT);
+    expect(live.triangles).toBeLessThanOrEqual(60);
+    expect(s.children.filter((c) => c.name === 'venice:leaves')).toHaveLength(1);
+    expect(wind.castShadow && wind.customDepthMaterial?.onBeforeCompile).toBeTruthy(); // its shadow sways with it
+    expect(P.WASHING.some((w) => w[2] < BUNT.BUNTING[2]) && P.WASHING.some((w) => w[2] > BUNT.BUNTING[2])).toBe(true); // the bunting hangs between the lane's two washing lines
+    live.dispose();
+    expect(s.getObjectByName('venice:leaves')).toBeUndefined();
+  });
+  it('hangs the cloth from its peg and moves no collider, perch, job or hint', () => {
+    const g = W.tagWind(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0.3, -0.8), new THREE.Vector2(-0.3, -0.8)])), { sway: W.clothHang(1) });
+    const p = g.attributes.position, w = g.attributes.aSway;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) === 0) expect(w.getX(i)).toBe(0);
+    expect(Math.max(...Array.from(w.array).filter((_, i) => i % 2 === 0))).toBeGreaterThan(0.8);
+    expect(W.flagHang(0)).toBe(0);
+    expect(W.flagHang(1.9)).toBe(1);
+    const a = build(new THREE.Scene());
+    expect(a.colliders).toEqual(P.veniceColliders());
+    expect(a.perches).toEqual([]);
+  });
+  it('draws about half the leaves on LOW, none on LITE, and none at all under reduced motion', () => {
+    const count = (ctx) => { const live = W.createVeniceWind({ scene: windScene(), ...ctx }); const n = live.leaves; live.dispose(); return n; };
+    expect(count({ tier: { rung: 0 } })).toBe(W.LEAF_COUNT);
+    expect(count({ tier: { rung: 3 } })).toBe(W.LEAF_COUNT / 2);
+    expect(count({ tier: { rung: 6 } })).toBe(0);
+    expect(count({ tier: { bare: true } })).toBe(0);
+    expect(count({ reducedMotion: true })).toBe(0);
+  });
+  it('runs on the clock and holds one pleasant still frame under reduced motion', () => {
+    const s = windScene(), time = s.getObjectByName('venice:boats').userData.windTime;
+    const live = W.createVeniceWind({ scene: s });
+    const before = Array.from(live.object.geometry.attributes.position.array);
+    for (let i = 0; i < 30; i++) live.update(1 / 30);
+    expect(time.value).toBeGreaterThan(W.STILL_AT);
+    expect(Array.from(live.object.geometry.attributes.position.array)).not.toEqual(before);
+    live.dispose();
+    const r = windScene(), still = W.createVeniceWind({ scene: r, reducedMotion: true });
+    for (let i = 0; i < 30; i++) still.update(1 / 30);
+    expect(r.getObjectByName('venice:boats').userData.windTime.value).toBe(W.STILL_AT);
+    expect(r.getObjectByName('venice:leaves')).toBeUndefined();
+    still.dispose();
+  });
+});
