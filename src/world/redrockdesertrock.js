@@ -68,6 +68,7 @@ export function towerGeometry(/** @type {{ x: number, z: number, r: number, h: n
   const jit = Array.from({ length: segs }, (_, i) => hash01(i * 2.3, salt, 4) - 0.5);
   const streakI = Array.from({ length: segs }, (_, i) => hash01(i * 5.9, salt, 6) > 1 - streak);
   const lichI = Array.from({ length: segs }, (_, i) => hash01(i * 5.3, salt, 8) > 1 - lichen);
+  const ledgeOf = /** @type {WeakMap<Vert, number[]>} */ (new WeakMap()); // each vertex's colour as the dusty ledge it also is
   const grid = rings.map((rg, j) => Array.from({ length: segs + 1 }, (_, ii) => {
     const i = ii % segs, a = ((i + jit[i] * 0.45) / segs) * Math.PI * 2, k = rg.layer, lay = hash01(i * 3.1, salt, k + 5);
     let off = ((colN[i] - 0.5) * 0.6 + (lay - 0.5) * 0.4) * 2 * grit * (k > 0 && rg.role !== 'flare' ? 1.7 : 1); // the ribs and gullies stand out most up the face
@@ -83,9 +84,11 @@ export function towerGeometry(/** @type {{ x: number, z: number, r: number, h: n
     tone *= k % 2 ? 1 - band : 1 + band * 0.4; // a darker, softer band between the lighter ones
     const [cr, cg, cb] = col(palette[(phase + k) % palette.length], tone, dust, to, shade);
     const [lr, lg, lb] = col(palette[(phase + k) % palette.length], tone * 1.04, 0.5, SAND, shade > 0.9 ? 1 : 0.9); // the dusty ledge the wall above stands on
-    return /** @type {Vert} */ (Object.assign([x + Math.cos(a) * R, rg.y, z - Math.sin(a) * R, cr, cg, cb], { led: [lr, lg, lb] }));
+    const v = /** @type {Vert} */ ([x + Math.cos(a) * R, rg.y, z - Math.sin(a) * R, cr, cg, cb]);
+    ledgeOf.set(v, [lr, lg, lb]);
+    return v;
   }));
-  const asLedge = (/** @type {Vert} */ v) => /** @type {Vert} */ ([v[0], v[1], v[2], ...(/** @type {number[]} */ (/** @type {any} */ (v).led))]);
+  const asLedge = (/** @type {Vert} */ v) => /** @type {Vert} */ ([v[0], v[1], v[2], ...(ledgeOf.get(v) ?? [v[3], v[4], v[5]])]);
   /** @type {Soup} */ const s = { p: [], c: [] };
   for (let j = 0; j + 1 < rings.length; j++) {
     for (let i = 0; i < segs; i++) {
