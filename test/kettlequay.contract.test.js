@@ -388,6 +388,62 @@ describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () =>
   });
 });
 
+// Beauty pass: the undergrowth (kettlequayundergrowth.js): the weeds at the railing's foot, the garden entry's walls and the plane trees, and the terraces' pots, from the nature kit.
+describe('Kettle Quay: the undergrowth (beauty pass)', () => {
+  const U = /** @type {any} */ ({});
+  beforeAll(async () => { Object.assign(U, await import('../src/world/kettlequayundergrowth.js')); });
+  const all = () => { const s = U.undergrowthSpots(); return [...s.tufts, ...s.flowers]; };
+  const meshesOf = (/** @type {THREE.Object3D} */ root) => { /** @type {any[]} */ const out = []; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) out.push(o); }); return out; };
+  const triangles = (/** @type {any} */ u) => meshesOf(u.object).reduce((n, m) => n + m.count * (m.geometry.attributes.position.count / 3), 0);
+  const make = (/** @type {Record<string, unknown>} */ o = {}) => U.createKettlequayUndergrowth({ scene: new THREE.Scene(), ...o });
+  it('is seeded: the same plants every time, in the same places', () => {
+    expect(JSON.stringify(U.undergrowthSpots())).toBe(JSON.stringify(U.undergrowthSpots()));
+    expect(all().length).toBeGreaterThan(20);
+  });
+  it('keeps every wild plant inside one of its drifts, off every path and collider, clear of every animal, plate and the spawn, and out of the water', () => {
+    for (const p of all()) {
+      expect(U.DRIFTS.some((/** @type {any} */ d) => ('r0' in d ? Math.hypot(p.x - d.cx, p.z - d.cz) <= d.r1 + 1e-9 : p.x >= d.minX && p.x <= d.maxX && p.z >= d.minZ && p.z <= d.maxZ)), `${p.x}, ${p.z} in a drift`).toBe(true);
+      expect(R.pathGap(p.x, p.z), `${p.x}, ${p.z} off paths`).toBeGreaterThanOrEqual(0.5);
+      expect(p.z, 'behind the railing').toBeLessThan(R.RAIL.z);
+      for (const c of area.colliders) if (c.r < 0.95) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x}, ${p.z} clear of ${c.x}, ${c.z}`).toBeGreaterThan(c.r);
+      expect(Math.hypot(p.x - R.ISTANBULCATS_SPAWN.x, p.z - R.ISTANBULCATS_SPAWN.z)).toBeGreaterThan(2.4);
+      for (const c of Q.CATS) expect(Math.hypot(p.x - c.spot.x, p.z - c.spot.z), `${p.x}, ${p.z} clear of ${c.name}`).toBeGreaterThan(1.4);
+      for (const b of Q.BIRDS) expect(Math.hypot(p.x - b.spot.x, p.z - b.spot.z), `${p.x}, ${p.z} clear of ${b.name}`).toBeGreaterThan(1.4);
+      expect(ground.y(p.x, p.z)).toBeCloseTo(p.y, 6); // rooted in the ground
+    }
+    for (const q of U.undergrowthSpots().pots) { const pot = R.FLOWER_POTS.find((k) => k.x === q.x && k.z === q.z); expect(pot, 'a pot').toBeTruthy(); }
+  });
+  it('draws at most two new calls and 2,500 triangles, and nothing is heavier on LOW; LITE draws none', () => {
+    const hi = make({ tier: 'high' }), lo = make({ tier: { name: 'low', rung: 4 } }), lite = make({ tier: { bare: true, rung: 7 } });
+    expect(meshesOf(hi.object).length).toBe(2);
+    expect(triangles(hi)).toBeLessThanOrEqual(2500);
+    expect(triangles(hi)).toBeGreaterThan(1500);
+    expect(triangles(lo)).toBeLessThanOrEqual(triangles(hi) * 0.6);
+    expect(meshesOf(lite.object)).toHaveLength(0);
+    for (const u of [hi, lo, lite]) { u.dispose(); u.dispose(); }
+  });
+  it('holds one still frame under reduced motion, and moves with the clock otherwise', () => {
+    const still = make({ reducedMotion: true }), live = make({ reducedMotion: false });
+    const uni = (/** @type {any} */ u) => meshesOf(u.object)[0].material.userData.plantUniforms;
+    still.update(1, { x: 0, z: 0 }); live.update(1, { x: 0, z: 0 });
+    const a = uni(still).uTime.value, b = uni(live).uTime.value;
+    still.update(30, { x: 5, z: 5 }); live.update(30, { x: 5, z: 5 });
+    expect(uni(still).uTime.value).toBe(a);
+    expect(uni(live).uTime.value).not.toBe(b);
+    still.dispose(); live.dispose();
+  });
+  it('is part of the lazy life (not the start-up), reads no clock and no random number, and writes no collider or light', () => {
+    const src = readSource('src/world/kettlequayundergrowth.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|addCollider/);
+    expect(readSource('src/world/kettlequaylife.js')).toContain('createKettlequayUndergrowth');
+    expect(readSource('src/world/kettlequay.js')).not.toContain('undergrowth');
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    expect(sc.getObjectByName('kettlequay:undergrowth')).toBeTruthy();
+    life.dispose();
+    expect(sc.getObjectByName('kettlequay:undergrowth')).toBeUndefined();
+  });
+});
+
 // Slice 3: the story (Last Boat Home, src/placestory/kettlequay/; spec section 7). Walk-scoped: nothing is saved; the world and its story stay OFF by default behind ?kettlequay=1 until the native reader has seen the pictures.
 describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
   /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod;

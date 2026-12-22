@@ -144,7 +144,7 @@ export function drawTerraces(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** 
   for (const p of R.FLOWER_POTS) {
     const y = ground.y(p.x, p.z);
     kit.put('solid', M.paint, paint(place(cyl(0.3, 0.22, 0.45, 8), p.x, y + 0.22, p.z), 0xb5532f));
-    kit.put('leaves', M.paint, paint(blob(p.x, y + 0.6, p.z, 0.28, 51), [C.red, C.ochre, C.plum, C.cream][Math.round(p.x) % 4 + (Math.round(p.x) % 4 < 0 ? 4 : 0)], 0));
+    kit.put('leaves', M.paint, paint(blob(p.x, y + 0.44, p.z, 0.25, 51, { squash: 0.2 }), 0x4a3a2a, 0)); // the pot's soil; the flower in it is the nature kit's (kettlequayundergrowth.js)
   }
   R.LAUNDRY_LINES.forEach((l, k) => {
     const y = ground.y((l.x1 + l.x2) / 2, (l.z1 + l.z2) / 2) + 2.3, len = l.x2 - l.x1, cx = (l.x1 + l.x2) / 2;
