@@ -1,4 +1,7 @@
 {
-  "names": ["tinytown:tunnelhill"],
-  "reason": "Tinytown's Hill has a real tunnel the spur path runs through: its two sides are solid (colliders), the way between them is open on purpose, and the test sees only the loaf's box"
+  "names": [
+    "tinytown:tunnelhill",
+    "tinytown:sponge"
+  ],
+  "reason": "Tinytown's Hill has a real tunnel the spur path runs through: its two sides are solid (colliders), the way between them is open on purpose, and the test sees only the loaf's box. The sponge bushes are model-railway foam: rounded, soft-coloured clumps drawn as soft on purpose, which the cat brushes through"
 }

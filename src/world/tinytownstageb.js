@@ -7,25 +7,17 @@ import { createKit, toyMaterial } from './tinytownkit.js';
 import * as D from './tinytownparts.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { createTinytownLife } from './tinytownlife.js';
+import { paintTinytownTurf, withTurf, drawTurfDressing, drawStaticGrass } from './tinytownturf.js';
 
-/** The ceiling's lamp (one bright disc far above the north-east, the sun) and the room's floor far below the table (a dim plane the fog fades into the wall). */
-function drawRoom(/** @type {THREE.Scene} */ scene) {
-  const lamp = new THREE.Mesh(new THREE.CircleGeometry(9, 28), new THREE.MeshBasicMaterial({ color: P.LOOK.lamp, fog: false }));
-  lamp.rotation.x = Math.PI / 2; // faces down
-  lamp.position.set(P.LAMP.x, 70, P.LAMP.z);
-  lamp.name = 'tinytown:lamp';
-  lamp.userData.noMerge = true;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ color: 0x8a7866 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -9;
-  floor.name = 'tinytown:room';
-  floor.userData.noMerge = true;
-  scene.add(lamp, floor);
-}
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintTinytownTurf>>>} */ const turfs = new WeakMap(); // each build's flock turf, tiered and disposed by that scene's life
+
+import { drawRoom } from './tinytownroom.js'; // the ceiling lamp and the soft child's room round the table
 
 ST.b = Object.freeze({
   /** Draws the table and returns the pond's water (the walk updates it as a waterFx). */
   draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
+    const turf = paintTinytownTurf(scene);
+    if (turf) turfs.set(scene, turf);
     const m = toyMaterial();
     const kit = createKit('tinytown');
     D.drawRim(kit, m);
@@ -37,12 +29,14 @@ ST.b = Object.freeze({
     D.drawForest(kit, m);
     D.drawBridge(kit, m);
     D.drawPondEdge(kit, m);
+    drawTurfDressing(kit, m);
     for (const mesh of kit.meshes()) scene.add(mesh);
+    drawStaticGrass(scene); // static-grass tufts and pebbles (the nature kit's dressing): one mesh, no shadow
     drawRoom(scene);
     const w = P.WATERS[0];
     const pond = createWater({ ...w }, { y: 0.03, ...PARK_POND_LOOK, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.2 });
     scene.add(pond.mesh);
     return pond;
   },
-  life: createTinytownLife,
+  life: (/** @type {Parameters<typeof createTinytownLife>[0]} */ ctx) => withTurf(createTinytownLife(ctx), ctx, turfs.get(ctx.scene) ?? null), // the life, plus the painted turf's tier
 });
