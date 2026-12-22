@@ -13,7 +13,7 @@ import * as P from './nightmarketplan.js';
 import * as L from './nightmarketlifeplan.js';
 import { washStrength, washPose } from './nightmarketwash.js';
 import { trimGround } from './nightmarketground.js';
-import { createNightmarketUndergrowth } from './nightmarketundergrowth.js'; import { createNightmarketBirds } from './nightmarketbirds.js'; // the beauty pass: sparrows and lantern moths (the nature kit)
+import { createNightmarketUndergrowth } from './nightmarketundergrowth.js'; import { createNightmarketBirds } from './nightmarketbirds.js'; import { createNightmarketCorners } from './nightmarketcorners.js'; // the beauty pass: sparrows and lantern moths (the nature kit)
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -71,7 +71,7 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
   trimGround(scene.getObjectByName('nightmarket:ground'), ctx.tier); // the ground the stage drew (nightmarketground.js): all, half on LOW, none on LITE
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, emissive: 0x3a2a30 });
   const ground = P.NIGHTMARKET_GROUND;
-  const wings = createNightmarketBirds({ scene: group, reducedMotion: still, tier: ctx.tier }); const green = createNightmarketUndergrowth({ scene: group, reducedMotion: still, tier: ctx.tier }); // inside the life's group: one scene child each (the undergrowth: nightmarketundergrowth.js)
+  const wings = createNightmarketBirds({ scene: group, reducedMotion: still, tier: ctx.tier }); const corners = createNightmarketCorners({ scene: group, reducedMotion: still, tier: ctx.tier }); const green = createNightmarketUndergrowth({ scene: group, reducedMotion: still, tier: ctx.tier }); // inside the life's group: one scene child each (the undergrowth: nightmarketundergrowth.js)
   const yAt = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);
 
   // ---- the steam: one Points draw; every puff from steamPose ---------------------------------------------------------------------------
@@ -172,7 +172,7 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
         if (L.soundOk(i, cat)) { const s = L.SOUND_SPOTS[i]; ctx.audio?.[s.call]?.(s.volume); heard[i]++; }
       }
     }
-    wings.update(T, cat); green.update(T, cat);
+    wings.update(T, cat); green.update(T, cat); corners.update(T, cat);
     drawn++;
   }
   update(0, 0, undefined); // the first frame is already drawn
@@ -180,13 +180,13 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
   return {
     update,
     group,
-    wings, green, // the sparrows and moths (nightmarketbirds.js): a test and the picture sheet read them
+    wings, green, corners, // the sparrows and moths (nightmarketbirds.js): a test and the picture sheet read them
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames: drawn, steam: nS, pigeons: nP, people: nF, kumquat: { x: kp.x, z: kp.z, yaw: kp.yaw, look: kp.look, walking: kp.walking }, sounds: [...heard] }),
     dispose() {
       if (disposed) return;
       disposed = true;
-      scene.remove(group); wings.dispose(); green.dispose();
+      scene.remove(group); wings.dispose(); green.dispose(); corners.dispose();
       for (const g of [steamGeo, kBody, kHead, kTail, pGeo, bGeo, hGeo]) g.dispose();
       for (const o of [pigeons, bodies, heads]) o.dispose();
       for (const x of [mat, steamMat]) x.dispose();

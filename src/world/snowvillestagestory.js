@@ -15,5 +15,6 @@ import { createCoherence } from './snowvillecoherence.js';
 import { createMarks } from './snowvillemark.js';
 import { createNight } from './snowvillenight.js';
 import { createSoundBed, createZoneBed } from './snowvillesound.js';
+import { paintSnowvilleGround, attachGround } from './snowvilleground.js'; // beauty pass (ground texture): the kit's painted snow, and its stones and tufts
 
-Object.assign(ST, { story: Object.freeze({ createWonder, createLiving, createWeather, createVista, createReactions, createFestival, createCoherence, createMarks, createNight, createAlive, waveAt, chase, glowNear, SHARED, createSoundBed, createZoneBed, critters: createSnowvilleCritters }) });
+Object.assign(ST, { story: Object.freeze({ createWonder, createLiving, createWeather, createVista, createReactions, createFestival, createCoherence, createMarks, createNight, createAlive, waveAt, chase, glowNear, SHARED, createSoundBed, createZoneBed, critters: createSnowvilleCritters, ground: Object.freeze({ paint: paintSnowvilleGround, attach: attachGround }) }) });

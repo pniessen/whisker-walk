@@ -8,11 +8,11 @@ import { createWater, WATER_TUNING } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
-import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL } from './beachdress.js';
+import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL, beachKeepOut } from './beachdress.js'; import { paintSeasideGround, withGround } from './seasidegroundkit.js';
 import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
-import { createSeasideLife, jobLife } from './seasidelife.js';
+import { createSeasideLife, jobLife } from './seasidelife.js'; import { STUMP_COLLIDER } from './seasidecorners.js';
 
 export { wetness } from './seasidewet.js';
 
@@ -472,7 +472,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   g.updateMatrix();
   tintGround(g, sandTint);
   g.userData.duskLawnTint = SAND_DUSK_TINT;
-  scene.add(g);
+  scene.add(g); withLocalUuids('seaside-ground', () => paintSeasideGround(scene)); // the kit's painted sand (seasidegroundkit.js): no speckle map, so the beach paint below is plain colour
   const wet = wetSandBand();
   wet.userData.duskLawnTint = SAND_DUSK_TINT;
   scene.add(wet);
@@ -760,7 +760,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // waterline and a couple of metres east of the boardwalk.
   const boxes = SEASIDE_BOXES;
   for (const b2 of boxes) scene.add(b.cardboardBox(b2[0], b2[1]));
-  for (const c of [...SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA).map(([x, z]) => ({ x, z, r: 0.45 })), ...SEASIDE_CASTLES.map((k) => ({ x: k.x, z: k.z, r: k.r - 0.15 })), ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 0.45 }))]) addC(c.x, c.z, c.r); // boulders and sand castles are solid
+  for (const c of [...SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA).map(([x, z]) => ({ x, z, r: 0.45 })), ...SEASIDE_CASTLES.map((k) => ({ x: k.x, z: k.z, r: k.r - 0.15 })), ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 0.45 })), STUMP_COLLIDER]) addC(c.x, c.z, c.r); // boulders and sand castles are solid
   const area = {
     name: 'Seaside',
     colliders, floors: [{ x0: PIER.minX, x1: PIER.maxX, z0: PIER.minZ, z1: PIER.maxZ, top: PIER_Y }], // her paws on the pier's boards (src/floors.js)
@@ -874,7 +874,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
   swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
-  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife({ colliders, ...ctx }), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
+  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => withGround(jobLife(area, createSeasideLife({ colliders, ...ctx }), ctx), /** @type {Parameters<typeof withGround>[1]} */ (ctx), [...beachKeepOut(area), ...colliders]); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach
   const paint = scene.getObjectByName?.('beachPaint');
