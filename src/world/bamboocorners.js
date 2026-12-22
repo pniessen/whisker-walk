@@ -1,11 +1,10 @@
 // =============================================================================
-// BAMBOO MIST (beauty pass: nature corners). Four small scenes close beside the boards, each one big thing, a few middle things and a few tiny ones, the way a damp lowland bamboo grove really lays them out:
+// BAMBOO MIST (beauty pass: nature corners). Three small scenes close beside the boards, each one big thing, a few middle things and a few tiny ones, the way a damp lowland bamboo grove really lays them out:
 //   1. A FALLEN LOG beside the landing (the arrival view): old wood half sunk in the ground, moss painted into its upper side, rust-and-cream bracket fungi on the side the boards are, a broken branch stub, a hollow
 //      far end, toadstools at its foot, a snail on top, and the kit's ferns at its ends and behind it.
 //   2. A STAND OF OLD CUT CULMS beside the boards just north of it (also in the arrival view): hollow bamboo stumps of four heights with split sides and mossy feet, a bracket on the tallest, toadstools and a snail
 //      at their foot, a fern behind.
 //   3. A LITTLE GREBE'S NEST on the pond's rim by the south boards: a heap of weed and dead reed stems with three pale eggs, two clumps of reed blades beside it (the grebe paddles on the pond, bamboobirds.js).
-//   4. DRIFTWOOD on the stream's bank by the bridge: a bleached trunk with its root splay and two branches, a second piece across it, freshwater mussel shells and pebbles at the water's edge.
 // One merged mesh (vertex-painted, not casting) plus the kit's ferns (one instanced draw): two draws, no collider, no light. Nothing moves except the ferns' wind (the kit's, clock-driven; reduced motion
 // holds one still frame). LOW keeps about half, LITE none. Seeded only (hash01): no random number, no clock. Part of the lazy stage: bamboomistlife.js builds it and puts it in the scene.
 // =============================================================================
@@ -44,7 +43,6 @@ export const CORNERS = Object.freeze([
   Object.freeze({ id: 'log', x: -37.3, z: 19.6, reach: 2.0 }),
   Object.freeze({ id: 'stumps', x: -33.3, z: 13.5, reach: 1.4 }),
   Object.freeze({ id: 'nest', x: 11.2, z: 22.4, reach: 1.1 }),
-  Object.freeze({ id: 'driftwood', x: -17.8, z: 6.5, reach: 1.8 }),
 ]);
 const at = (/** @type {string} */ id) => /** @type {{ id: string, x: number, z: number, reach: number }} */ (CORNERS.find((c) => c.id === id));
 
@@ -68,7 +66,6 @@ export function fernPlan() {
 }
 
 const keep = (/** @type {number} */ i, /** @type {number} */ level) => level >= 1 || (i % 2 === 0 && level > 0);
-const GREY = [col(0x646c68), col(0x706f66), col(0x5a6460), col(0x756e60)];
 
 /** Corner 1: the fallen log. @param {THREE.BufferGeometry[]} out @param {number} level */
 function drawLog(out, level) {
@@ -179,36 +176,6 @@ function reedClump(x, z, seed) {
   return skin(s.geo(), (_x, y) => mix(lo, hi, ss(0.03, 1.0, y)));
 }
 
-/** Corner 4: the driftwood, shells and pebbles. @param {THREE.BufferGeometry[]} out @param {number} level */
-function drawDriftwood(out, level) {
-  const c = at('driftwood'), look = { bark: col(0xb4ae9c), bark2: col(0x8c8776), moss: 0.08, wet: 0.85, cut: col(0xd5ccb2), heart: col(0xa89878) };
-  const a = [c.x - 0.95, 0.09, c.z + 0.05], b = [c.x + 0.9, 0.07, c.z - 0.1];
-  out.push(rod(a, b, 0.1, 0.06, 81, look, 7, 6)); // the trunk, lying along the bank
-  const roots = [[-0.28, 0.2, 0.22], [-0.34, 0.12, -0.2], [-0.2, 0.3, 0.02]];
-  roots.forEach(([dx, dy, dz], i) => { if (keep(i, level)) out.push(rod([a[0] + 0.05, a[1], a[2]], [a[0] + dx, a[1] + dy, a[2] + dz], 0.045, 0.012, 82 + i, look, 5, 2)); });
-  out.push(rod([c.x + 0.1, 0.1, c.z - 0.02], [c.x + 0.28, 0.46, c.z + 0.2], 0.036, 0.014, 86, look, 5, 3)); // two branches
-  if (level >= 1) out.push(rod([c.x - 0.35, 0.1, c.z + 0.03], [c.x - 0.5, 0.3, c.z - 0.22], 0.03, 0.012, 87, look, 5, 2));
-  if (level < 1) return;
-  out.push(rod([c.x - 0.1, 0.045, c.z + 0.62], [c.x + 0.62, 0.045, c.z + 0.34], 0.05, 0.035, 88, look, 6, 4)); // a shorter piece lying at an angle, its end against the trunk
-  const outer = col(0x353c3b), rimC = col(0x8b8d84), nacre = col(0xc9ccc4);
-  [[0.3, 0.45, 0, 0], [0.5, 0.5, 1, 1], [0.12, 0.62, 0, 2], [0.62, 0.7, 1, 3], [0.38, 0.8, 0, 4]].forEach(([dx, dz, up, i]) => { // freshwater mussel valves at the water's edge: dark outside, pearly inside
-    const g = new THREE.SphereGeometry(0.055, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2);
-    g.scale(1, 0.4, 0.62);
-    const s = skin(g, (x, y, z, _nx, ny) => (ny < 0.2 ? rimC : mix(outer, rimC, 0.35 * ss(0.0, 0.05, y) + 0.3 * vh(x, y, z, 90 + i))));
-    if (up) { s.rotateX(Math.PI); s.translate(0, 0.022, 0); } else s.translate(0, 0.0, 0);
-    s.rotateY(i * 1.3);
-    s.translate(c.x - 0.7 + dx, 0.0, c.z + dz - 0.1);
-    out.push(up ? skin(s, (x, y, z, _nx, ny) => (ny < -0.1 ? mix(nacre, rimC, 0.4 * vh(x, y, z, 95)) : mix(outer, rimC, 0.3))) : s);
-  });
-  for (let i = 0; i < 5; i++) { // pebbles, half sunk
-    const r = 0.035 + 0.03 * hash01(i, 3, 96), g = new THREE.IcosahedronGeometry(r, 0), gc = GREY[i % GREY.length];
-    g.scale(1.25, 0.6, 1);
-    g.rotateY(i * 1.9);
-    g.translate(c.x - 0.8 + 1.5 * hash01(i, 4, 96), r * 0.2, c.z + 0.2 + 0.7 * hash01(i, 5, 96));
-    out.push(skin(g, (x, y, z) => mix(gc, col(0x2a2e2b), 0.35 * ss(0.5 * r, 0, y) + 0.2 * vh(x, y, z, 97))));
-  }
-}
-
 /** All the painted pieces for `level` (1 all, 0.5 about half, 0 none): the corners' geometry before it is merged. @param {number} level */
 export function corners(level) {
   /** @type {THREE.BufferGeometry[]} */ const out = [];
@@ -216,7 +183,6 @@ export function corners(level) {
   drawLog(out, level);
   drawStumps(out, level);
   drawNest(out, level);
-  if (level >= 1) drawDriftwood(out, level);
   return out.map((g) => trim(g, -0.02));
 }
 

@@ -485,7 +485,7 @@ describe('Bamboo Mist: birds and insects (beauty pass)', async () => {
   });
 });
 
-// Beauty pass "nature corners" (src/world/bamboocorners.js, bamboocornergeo.js): a fallen log, old cut culms, a grebe's nest and driftwood, close beside the boards. One painted mesh plus the kit's ferns (two draws), no collider, no light.
+// Beauty pass "nature corners" (src/world/bamboocorners.js, bamboocornergeo.js): a fallen log, old cut culms, a grebe's nest, close beside the boards. One painted mesh plus the kit's ferns (two draws), no collider, no light.
 describe('Bamboo Mist: nature corners (beauty pass)', async () => {
   const NCM = await import('../src/world/bamboocorners.js');
   const FVW = await import('../src/world/bamboofirstview.js');
@@ -511,7 +511,7 @@ describe('Bamboo Mist: nature corners (beauty pass)', async () => {
     expect(s.getObjectByName(NCM.NC.name), 'gone with the life').toBeUndefined();
   });
   it('stands every corner inside the place, off the boards, the posts, the hut, the boulders and the water, with its ferns beside it', () => {
-    expect(NCM.CORNERS.length).toBe(4);
+    expect(NCM.CORNERS.length).toBe(3);
     const places = [...NCM.CORNERS.map((c) => ({ x: c.x, z: c.z, r: c.reach, id: c.id })), ...NCM.fernPlan().map((f) => ({ x: f.x, z: f.z, r: 0.5, id: 'fern' }))];
     for (const c of places) {
       expect(c.x > B.minX + 2 && c.x < B.maxX - 2 && c.z > B.minZ + 2 && c.z < B.maxZ - 2, `${c.id} inside`).toBe(true);
@@ -520,7 +520,7 @@ describe('Bamboo Mist: nature corners (beauty pass)', async () => {
       for (const p of P.CHIME_POSTS) expect(Math.hypot(c.x - p.x, c.z - p.z), `${c.id} off the chime posts`).toBeGreaterThan(1.2);
       for (const k of solid()) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} off the colliders`).toBeGreaterThan(k.r + 0.5);
     }
-    for (const c of NCM.CORNERS) if (c.id !== 'nest' && c.id !== 'driftwood') expect(P.inWater(c.x, c.z), `${c.id} on dry ground`).toBe(false);
+    for (const c of NCM.CORNERS) if (c.id !== 'nest') expect(P.inWater(c.x, c.z), `${c.id} on dry ground`).toBe(false);
     const nest = NCM.CORNERS.find((c) => c.id === 'nest');
     expect(P.pathGap(/** @type {any} */ (nest).x, /** @type {any} */ (nest).z), 'the nest is a stride from the boards').toBeLessThan(3);
     expect(JSON.stringify(NCM.fernPlan())).toBe(JSON.stringify(NCM.fernPlan()));

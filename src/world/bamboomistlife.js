@@ -15,7 +15,7 @@ import { BOARD_Y, HERON_POST } from './bamboomistplan.js';
 import * as LV from './bamboomistleaves.js';
 import * as GR from './bamboomistground.js';
 import { createBambooBirds } from './bamboobirds.js';
-import { createBambooCorners } from './bamboocorners.js'; // the nature-corners beauty pass (a log, old cut culms, a nest, driftwood)
+import { createBambooCorners } from './bamboocorners.js'; // the nature-corners beauty pass (a log, old cut culms, a nest)
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
