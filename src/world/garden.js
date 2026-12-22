@@ -18,7 +18,6 @@ import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
-import { createGardenTrees } from './gardentrees.js'; // every tree is the nature kit's (beauty pass: big plants)
 import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
 
@@ -345,7 +344,7 @@ function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type
   return pts;
 }
 
-/** @param {{ trees?: ReturnType<typeof createGardenTrees>, scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ trees?: { update: (t: number, pos?: { x: number, z: number }) => void, dispose: () => void, ready?: Promise<unknown> }, scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
   const trees = ctx.trees;
   const scene = ctx.scene;
@@ -415,6 +414,18 @@ export function createGardenLife(ctx) {
   };
 }
 
+/** The kit trees load in their own stage (the world is built at once, the trees join the scene a moment later); `ready` settles when they are in. @param {THREE.Scene} scene @param {{ tier?: unknown, reducedMotion?: boolean }} o */
+function lazyTrees(scene, o) {
+  /** @type {{ update: (t: number, pos?: { x: number, z: number }) => void, dispose: () => void } | null} */
+  let real = null;
+  let gone = false;
+  const ready = import('./gardentrees.js').then((m) => {
+    real = m.createGardenTrees(/** @type {Parameters<typeof m.createGardenTrees>[0]} */ ({ scene, ...o }));
+    if (gone) real.dispose();
+  });
+  return { ready, update: (/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ pos) => real?.update(t, pos), dispose() { gone = true; real?.dispose(); } };
+}
+
 /** @param {THREE.Scene} scene @param {{ wind?: object | null, water?: { quality?: unknown, reducedMotion?: boolean } }} [opts] */
 export function build(scene, { wind, water } = {}) {
   b.applySky(scene, SKY.top, SKY.horizon);
@@ -432,12 +443,13 @@ export function build(scene, { wind, water } = {}) {
   scene.add(toadstools());
   const bench = b.bench(BENCH.x, BENCH.z, 0);
   scene.add(bench);
-  const trees = createGardenTrees({ scene, tier: water?.quality, reducedMotion: !!water?.reducedMotion }); // the apple trees, the young quince on the west wall and the tall trees over the walls
+  const trees = lazyTrees(scene, { tier: water?.quality, reducedMotion: !!water?.reducedMotion }); // the apple trees, the young quince and the tall trees over the walls: a lazy stage (gardentrees.js), so the Garden's own chunk stays small
 
   const colliders = GARDEN_COLLIDERS.map((c) => ({ ...c }));
   const ymdOf = () => new Date().toISOString().slice(0, 10);
   return {
     name: 'The Secret Garden',
+    treesReady: trees.ready,
     colliders,
     bounds: { ...GARDEN_BOUNDS },
     spawn: { ...GARDEN_SPAWN },

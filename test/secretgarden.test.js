@@ -241,13 +241,17 @@ describe('the Secret Garden: big plants (the kit trees)', () => {
     expect(lite.trees.stats().triangles).toBeLessThanOrEqual(PLAN.length * 48);
     for (const w of [hi, lo, lite]) expect(crowns(w.scene).reduce((n, m) => n + m.count, 0)).toBe(PLAN.length); // keep: 'all': no tree is bare or missing
   });
-  it('moves with the walk\'s clock, holds one still frame under reduced motion, and adds no collider', () => {
+  it('moves with the walk\'s clock, holds one still frame under reduced motion, and adds no collider', async () => {
     const live = buildGarden(new THREE.Scene(), { water: { quality: 'high', reducedMotion: false } });
-    const sc = new THREE.Scene(), g = buildGarden(sc, { water: { quality: 'high', reducedMotion: false } }), l = g.life({ scene: sc, reducedMotion: false });
+    const sc = new THREE.Scene(), g = buildGarden(sc, { water: { quality: 'high', reducedMotion: false } });
+    await g.treesReady;
+    const l = g.life({ scene: sc, reducedMotion: false });
     l.update(0.1, 2, { x: 0, z: 4 }); l.update(0.1, 9, { x: 1, z: 4 });
     expect(uTime(sc)).toBe(9);
     l.dispose();
-    const sc2 = new THREE.Scene(), g2 = buildGarden(sc2, { water: { quality: 'high', reducedMotion: true } }), h = g2.life({ scene: sc2, reducedMotion: true });
+    const sc2 = new THREE.Scene(), g2 = buildGarden(sc2, { water: { quality: 'high', reducedMotion: true } });
+    await g2.treesReady;
+    const h = g2.life({ scene: sc2, reducedMotion: true });
     h.update(0.1, 2, { x: 0, z: 4 });
     const still = uTime(sc2);
     h.update(0.1, 9, { x: 1, z: 4 });
