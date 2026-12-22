@@ -23,7 +23,7 @@ const LIT_NAME = /^castlehill:(hill|bank|lawn|path|stone|stonelight|leaves|bark|
 /** A colour's change for a surface whose normal has `lit` (-1..1) towards the sun: warmer above 0, deeper and a little cooler below, same hue, at most about 8% darker. @param {number} lit @param {number[]} out */
 export function lightFactor(lit, out = [1, 1, 1]) {
   const t = Math.max(-0.45, Math.min(0.8, lit));
-  if (t >= 0) { out[0] = 1 + 0.12 * t; out[1] = 1 + 0.08 * t; out[2] = 1 - 0.08 * t; } else { const k = -t; out[0] = 1 - 0.15 * k; out[1] = 1 - 0.12 * k; out[2] = 1 - 0.08 * k; }
+  if (t >= 0) { out[0] = 1 + 0.12 * t; out[1] = 1 + 0.08 * t; out[2] = 1 - 0.08 * t; } else { const k = -t; out[0] = 1 - 0.22 * k; out[1] = 1 - 0.18 * k; out[2] = 1 - 0.12 * k; }
   return out;
 }
 
@@ -75,12 +75,12 @@ const TREE_SHADE = new THREE.Color(0x1d3a1c), PROP_SHADE = new THREE.Color(0x2a3
 export function lightDiscs(rung) {
   if (rung === 'lite') return [];
   const every = rung === 'low' ? 2 : 1, out = /** @type {Disc[]} */ ([]);
-  P.meadowTrees().forEach((t, i) => { if (i % every === 0) out.push({ x: t.x + SHADE_DIR.x * 0.45 * t.s, z: t.z + SHADE_DIR.z * 0.45 * t.s, r: 2.0 * t.s, kind: 'shade', a: 0.2 }); });
+  P.meadowTrees().forEach((t, i) => { if (i % every === 0) out.push({ x: t.x + SHADE_DIR.x * 0.45 * t.s, z: t.z + SHADE_DIR.z * 0.45 * t.s, r: 2.0 * t.s, kind: 'shade', a: 0.4 }); });
   const A = P.APPLE_TREE;
-  out.push({ x: A.x + SHADE_DIR.x * 0.45 * A.s, z: A.z + SHADE_DIR.z * 0.45 * A.s, r: 2.0 * A.s, kind: 'shade', a: 0.2 });
-  out.push({ x: P.WELL.x + SHADE_DIR.x * 0.5, z: P.WELL.z + SHADE_DIR.z * 0.5, r: 1.7, kind: 'shade', a: 0.2 });
-  out.push({ x: P.BENCH.x + SHADE_DIR.x * 0.35, z: P.BENCH.z + SHADE_DIR.z * 0.35, r: 1.3, kind: 'shade', a: 0.18 });
-  for (const h of P.HOP_DOWNS) out.push({ x: h.x + SHADE_DIR.x * 0.4, z: h.z + SHADE_DIR.z * 0.4, r: h.onto === 'hay' ? 1.9 : 1.4, kind: 'shade', a: 0.18 });
+  out.push({ x: A.x + SHADE_DIR.x * 0.45 * A.s, z: A.z + SHADE_DIR.z * 0.45 * A.s, r: 2.0 * A.s, kind: 'shade', a: 0.4 });
+  out.push({ x: P.WELL.x + SHADE_DIR.x * 0.5, z: P.WELL.z + SHADE_DIR.z * 0.5, r: 1.7, kind: 'shade', a: 0.4 });
+  out.push({ x: P.BENCH.x + SHADE_DIR.x * 0.35, z: P.BENCH.z + SHADE_DIR.z * 0.35, r: 1.3, kind: 'shade', a: 0.36 });
+  for (const h of P.HOP_DOWNS) out.push({ x: h.x + SHADE_DIR.x * 0.4, z: h.z + SHADE_DIR.z * 0.4, r: h.onto === 'hay' ? 1.9 : 1.4, kind: 'shade', a: 0.36 });
   const rnd = mulberry32(0x11c0);
   let warm = 0, cool = 0;
   const want = rung === 'low' ? 2 : 9;
@@ -124,7 +124,7 @@ function bankFeet(pos, col) {
     if (s.width < 5) continue;
     const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), ux = (s.x1 - s.x0) / len, uz = (s.z1 - s.z0) / len;
     for (const side of [-1, 1]) {
-      const nx = -uz * side, nz = ux * side, away = nx * SHADE_DIR.x + nz * SHADE_DIR.z > 0, a = away ? 0.2 : 0.08, h = s.width / 2;
+      const nx = -uz * side, nz = ux * side, away = nx * SHADE_DIR.x + nz * SHADE_DIR.z > 0, a = away ? 0.4 : 0.16, h = s.width / 2;
       const n = Math.max(1, Math.round(len / 4));
       for (let k = 0; k < n; k++) { // in pieces about 4 m long, so one blocked piece (another bank crossing) leaves the rest
         const t0 = k / n, t1 = (k + 1) / n, at = (/** @type {number} */ t, /** @type {number} */ o) => /** @type {Pt} */ ([s.x0 + (s.x1 - s.x0) * t + nx * (h + 0.02 + o), s.z0 + (s.z1 - s.z0) * t + nz * (h + 0.02 + o)]);
@@ -142,7 +142,7 @@ export function buildLightDecals(rung) {
   const discs = lightDiscs(rung), pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
   if (rung === 'lite') return { geometry: null, tris: 0, discs };
   for (const d of discs) {
-    const n = d.kind === 'shade' ? 12 : 12, c = d.kind === 'shade' ? (d.r > 2.4 || d.a > 0.19 ? TREE_SHADE : PROP_SHADE) : d.kind === 'warm' ? WARM : COOL;
+    const n = d.kind === 'shade' ? 12 : 12, c = d.kind === 'shade' ? (d.r > 2.4 || d.a > 0.37 ? TREE_SHADE : PROP_SHADE) : d.kind === 'warm' ? WARM : COOL;
     const y0 = GROUND.y(d.x, d.z) + 0.03;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;

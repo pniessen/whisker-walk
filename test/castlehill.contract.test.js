@@ -570,7 +570,7 @@ describe('Castle Hill: light and colour', async () => {
     expect(lite.tris).toBe(0);
     expect(lite.geometry).toBeNull();
     const a = high.geometry.attributes.color;
-    for (let i = 0; i < a.count; i++) { expect(a.getW(i)).toBeGreaterThanOrEqual(0); expect(a.getW(i)).toBeLessThanOrEqual(0.3); } // faint: no vertex more than 30% opaque
+    for (let i = 0; i < a.count; i++) { expect(a.getW(i)).toBeGreaterThanOrEqual(0); expect(a.getW(i)).toBeLessThanOrEqual(0.45); } // faint: no vertex more than 45% opaque (round two, HQ: shade about doubled from 0.2 to 0.4)
     expect(high.tris).toBeGreaterThanOrEqual(high.discs.length * 12);
   });
   it('adds one draw call, no light and no shadow; none on LITE; reduced motion is the same still frame (nothing here reads a clock)', async () => {
