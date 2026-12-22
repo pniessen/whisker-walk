@@ -884,3 +884,55 @@ describe('The Zinc Quays: the first view (beauty pass)', () => {
     expect(readSource('src/world/parisfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|eiffel|seine|montmartre/i);
   });
 });
+
+describe('The Zinc Quays: the wild animals (beauty pass, the shared nature kit, parislifewild.js)', async () => {
+  const W = await import('../src/world/parislifewild.js');
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  it('draws three animals (two squirrels, a hedgehog) in ONE draw of at most 2,500 triangles, the same every time, nothing added to the colliders', () => {
+    const a = make({ tier: null }), b = make({ tier: null });
+    expect(a.life.wild.info.count).toBe(3);
+    expect(a.life.wild.info.drawCalls).toBe(1);
+    expect(a.life.wild.info.triangles).toBeGreaterThan(1500);
+    expect(a.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.sc.getObjectByName('paris:wild')).toBeTruthy();
+    expect(a.life.wild.animals.map((n) => [n.x, n.z])).toEqual(b.life.wild.animals.map((n) => [n.x, n.z]));
+    expect(W.WILD.map((n) => n.kind)).toEqual(['squirrel', 'hedgehog', 'squirrel']);
+    expect(P.quaysColliders().length).toBe(colliders().length);
+    a.life.dispose(); b.life.dispose();
+    expect(a.sc.getObjectByName('paris:wild')).toBeUndefined();
+  });
+  it("stands every animal on dry paving or gravel 1 to 4 m off a path, clear of every collider and every story or job spot, and below the cat's height", () => {
+    const cs = colliders();
+    for (const n of W.WILD) {
+      expect(W.wildFree(n.x, n.z), `${n.kind} ${n.x},${n.z}`).toBe(true);
+      expect(P.pathGap(n.x, n.z), `${n.kind} off a path`).toBeGreaterThanOrEqual(1);
+      expect(P.pathGap(n.x, n.z), `${n.kind} near a path`).toBeLessThanOrEqual(4);
+      expect(P.inWater(n.x, n.z)).toBe(false);
+      expect(cs.every((c) => Math.hypot(n.x - c.x, n.z - c.z) >= c.r + 0.7), `${n.kind} clear of solids`).toBe(true);
+      expect(n.scale).toBeLessThanOrEqual(2.4);
+    }
+  });
+  it('keeps every step inside the free ground: the kit never walks an animal where wildFree says no', () => {
+    const m = make({ tier: null });
+    const cat = { x: 0, z: 9 };
+    for (let i = 0; i < 600; i++) {
+      m.life.update(0.1, i * 0.1, cat);
+      for (const n of m.life.wild.animals) expect(W.wildFree(n.x, n.z), `${n.kind} at ${n.x.toFixed(2)},${n.z.toFixed(2)} (step ${i})`).toBe(true);
+    }
+    m.life.dispose();
+  });
+  it('draws the two squirrels on LOW (under half the triangles), none on LITE or when bare, and holds one frame under reduced motion', () => {
+    const hi = make({ tier: null }), low = make({ tier: { name: 'low', rung: 3 } }), lite = make({ tier: { bare: true } }), still = make({ tier: null, reducedMotion: true });
+    expect(low.life.wild.info.count).toBe(2);
+    expect(low.life.wild.info.triangles).toBeLessThanOrEqual(hi.life.wild.info.triangles / 2);
+    expect(lite.life.wild.info.count).toBe(0);
+    const sig = (m) => m.life.wild.animals.map((n) => [n.x, n.z, n.yaw].join()).join('|');
+    const before = sig(still);
+    for (let i = 0; i < 60; i++) still.life.update(0.1, i * 0.1, { x: -3, z: 14 });
+    expect(sig(still)).toBe(before);
+    for (const s of [hi, low, lite, still]) s.life.dispose();
+  });
+  it("keeps the animals' source plain: no random number, no clock, no canvas, no light, no glowing points", () => {
+    expect(readSource('src/world/parislifewild.js')).not.toMatch(/canvas|CanvasTexture|fillText|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|THREE\.Points/i);
+  });
+});
