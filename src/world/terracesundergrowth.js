@@ -54,7 +54,7 @@ export function createTerracesUndergrowth({ scene, tier = null, reducedMotion = 
   let done = false;
   return {
     objects,
-    triangles: (meadow.stats?.triangles ?? 0) + (daisies.stats?.triangles ?? 0),
+    triangles: meadow.stats.count * meadow.stats.trianglesEach + daisies.stats.count * daisies.stats.trianglesEach,
     update(/** @type {number} */ _dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { meadow.update(t, cat); daisies.update(t, cat); },
     dispose() {
       if (done) return;
