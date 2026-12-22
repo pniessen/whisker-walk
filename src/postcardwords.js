@@ -46,6 +46,7 @@ export const POSTCARD_ROWS = Object.freeze({
   canyon: { look: 'Look for the old cistern in the canyon.' },
   bamboo: { look: 'Look for the chime posts among the bamboo.' },
   wattle: { look: 'Look for Leaning Rock, with its layers of stone.' },
+  tinytown: { look: 'Look for the toy train rails that loop round the table.' },
   arches: { look: 'Look for Balanced Rock.' },
   floatingmarket: { look: 'Look for the little market boats on the water.' },
   aurora: { look: 'Look for the penguins on the snow.' },
