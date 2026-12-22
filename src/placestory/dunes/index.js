@@ -201,6 +201,7 @@ export function start(host) {
     },
     // (for the tests)
     get beat() { return beat; },
+    get state() { return { beat, idle, told: beat === BEAT.DAWN }; }, // (the harness sees the end: the dawn line is said)
     get springs() { return springs; },
     get given() { return given; },
     get mended() { return mended; },

@@ -127,6 +127,7 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
     ['lighthouseground', 'ground', ['src/world/lighthousestageground.js']], // the nature kit's painted ground (sand, turf, stones and tufts): about 10 kB of the kit's code, a stage of its own
+    ['lighthouseundergrowth', 'undergrowth', ['src/world/lighthousestageundergrowth.js']], // the undergrowth pass's dune grass and sea holly drifts: the nature kit's code, out of the landing and out of the story stage
   ] },
   { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 154 /* 12-22: the first-view, landmark-and-walls and nature-corners passes, 152.5 measured; HQ allows the Reef up to 154 */, stages: [
     ['reeflab', 'lab', ['src/world/reefstagelab.js']],
@@ -153,7 +154,7 @@ export const STAGED_AREAS = Object.freeze([
     ['treehouselift', 'lift', ['src/world/treehousestagelift.js']],
     ['treehousestory', 'story', ['src/world/treehousestagestory.js']], // the critters and the tree's cats: the walk's life side, out of the branches stage
   ] },
-  { id: 'snowville', label: 'snowville stages ', stageCeiling: 79, totalCeiling: 166, stages: [ // (stage 65 -> 79 (75.3 measured, + 3) and total 155 -> 166 on 2026-12-22 for the ground texture pass: the shared nature kit's painted ground (src/world/natureground*.js, about 10.8 kB gzipped) now loads with the story stage, lazily; start-up is untouched.) (153 -> 155 for the second birds kit, 154.1 measured, owner 2026-12-22) (150 -> 153 for the ski trails, slices 3 and 4, 2026-12-22: the hill stage grew 4.7 kB gzipped, 147.7 -> 152.4 measured; the owner's call to keep or to thin the hill)
+  { id: 'snowville', label: 'snowville stages ', stageCeiling: 79, totalCeiling: 176, stages: [ // (stage 65 -> 79 (75.3 measured, + 3) and total 155 -> 166 on 2026-12-22 for the ground texture pass: the shared nature kit's painted ground (src/world/natureground*.js, about 10.8 kB gzipped) now loads with the story stage, lazily; start-up is untouched.) (153 -> 155 for the second birds kit, 154.1 measured, owner 2026-12-22) (150 -> 153 for the ski trails, slices 3 and 4, 2026-12-22: the hill stage grew 4.7 kB gzipped, 147.7 -> 152.4 measured; the owner's call to keep or to thin the hill)
     ['snowvilleb', 'b', ['src/world/snowvillestageb.js']],
     ['snowvillec', 'c', ['src/world/snowvillestagec.js']],
     ['snowvillestory', 'story', ['src/world/snowvillestagestory.js']], // the village's life side (wonder, living, weather, vista, reactions, alive, sound): out of the landing

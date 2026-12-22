@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Secret Garden: big plants pictures</title>
+<style>
+  body { margin: 0; background: #4e4e58; font: 12px Avenir, sans-serif; }
+  #hud { position: fixed; bottom: 8px; left: 8px; color: #fff; background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 8px; z-index: 5; }
+</style>
+<div id="hud">loading…</div>
+<script type="module">
+  // Pictures of the Secret Garden's big plants (trees), from the walk camera: the same spots before and after.
+  // Run:  node tools/verify/garden-big-plants-shot.mjs <out-dir> [spot,spot|all] [1280x800|390x844] [?tier=low]
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build as buildGarden, GARDEN_SPAWN } from '/src/world/garden.js';
+
+  const q = new URLSearchParams(location.search);
+  const tierName = q.get('tier') || 'high';
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = tierName === 'high';
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: tierName, envIntensity: 0.45 };
+  setTextureTier(tier);
+  const env = buildEnvMap(renderer);
+  const camera = new THREE.PerspectiveCamera(W < H ? 62 : 55, W / H, 0.1, 300);
+  const reducedMotion = q.get('still') === '1';
+  const wind = createWind({ reducedMotion });
+
+  const scene = new THREE.Scene();
+  scene.environment = env;
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const area = buildGarden(scene, { wind, water: { quality: tierName, reducedMotion } });
+  await area.treesReady;
+  scene.add(createFill(area.groundBounce));
+  const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+  const life = area.life({ scene, reducedMotion: true, dusk: false });
+  const cat = buildCat('tabby', {});
+  scene.add(cat);
+
+  // the walk camera: behind the cat, 4.4 m back and 2.2 m up, looking at her back
+  const follow = (x, z, yaw, back = 4.4, up = 2.2) => {
+    cat.position.set(x, 0, z); cat.rotation.y = yaw;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    life.update(0.016, 2.0, { x: 99, z: 99 });
+    camera.position.set(x - fx * back, up, z - fz * back);
+    camera.lookAt(x + fx * 0.4, 0.7, z + fz * 0.4);
+  };
+  const SHOTS = {
+    arrive: () => follow(GARDEN_SPAWN.x, GARDEN_SPAWN.z, 0),
+    'path-east': () => follow(-3, 0.3, -Math.PI / 2),
+    'path-north': () => follow(0, 3, 0),
+    'path-orchard': () => follow(-4, -3.5, 0.77),
+    'path-south': () => follow(4, 7, Math.PI),
+    'path-gate': () => follow(2.5, -3.5, 0.3, 3.4, 1.7),
+    close: () => { cat.position.set(-4, 0, -4); life.update(0.016, 2.0, { x: 99, z: 99 }); camera.position.set(-5, 1.3, -3.6); camera.lookAt(-7, 1.9, -6.6); },
+    'close-cat': () => { cat.position.set(-5.9, 0, -5.2); cat.rotation.y = 2.2; life.update(0.016, 2.0, { x: 99, z: 99 }); camera.position.set(-3.7, 1.0, -3.6); camera.lookAt(-6.7, 1.3, -6.0); },
+    'close-east': () => { cat.position.set(6.2, 0, -2.2); cat.rotation.y = -1.2; life.update(0.016, 2.0, { x: 99, z: 99 }); camera.position.set(4.2, 0.9, -0.6); camera.lookAt(7.6, 1.8, -3.2); },
+    wide: () => { cat.position.set(-7, 0, 5.5); life.update(0.016, 2.0, { x: 99, z: 99 }); camera.position.set(-2, 7.5, 16); camera.lookAt(0, 0.4, -2); },
+    below: () => { cat.position.set(-5.5, 0, -5.0); life.update(0.016, 2.0, { x: 99, z: 99 }); camera.position.set(-6.6, 0.25, -5.8); camera.lookAt(-7, 2.6, -6.6); },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => { SHOTS[name]?.(); shadows.update(); renderer.render(scene, camera); document.getElementById('hud').textContent = name; return name; };
+  window.__stats = () => { let tris = 0, meshes = 0; scene.traverse((o) => { if (!o.isMesh || !o.visible) return; meshes++; const g = o.geometry; const n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); }); return { tris: Math.round(tris), meshes, calls: renderer.info.render.calls }; };
+  window.__ready = true;
+  document.getElementById('hud').textContent = 'ready';
+</script>

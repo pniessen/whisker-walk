@@ -101,7 +101,7 @@ export function drawLane(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 /** The tea garden: its stone walls (with their gaps), tables with stools and tulip glasses, and the plane trees. */
-export function drawGarden(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+export function drawGarden(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ crowned = new Set()) {
   const gy = P.GARDEN_Y;
   for (const [x1, z1, x2, z2] of R.GARDEN_WALLS.map((w) => [w.x1, w.z1, w.x2, w.z2])) {
     const gaps = [[30 - 1.7, 30 + 1.7]];
@@ -120,6 +120,7 @@ export function drawGarden(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     for (const [dx, dz] of [[0.7, 0], [-0.7, 0], [0, 0.7]]) kit.put('solid', M.paint, paint(place(cyl(0.22, 0.24, 0.3, 8), t.x + dx, gy + 0.15, t.z + dz), C.teal));
   }
   for (const t of R.gardenTrees()) {
+    if (crowned.has(`${t.x},${t.z}`)) continue; // kettlequaytrees.js drew this whole tree
     const s = t.s, trunk = 0.4 * s;
     kit.put('bark', M.paint, paint(place(cyl(trunk * 0.7, trunk, 2.6 * s, 8), t.x, gy + 1.3 * s, t.z), 0x9a8f7a));
     [[0, 3.4, 0, 1.7], [0.9, 2.9, 0.4, 1.2], [-0.9, 3.0, -0.5, 1.3], [0.2, 2.7, -1.0, 1.0]].forEach(([dx, dy, dz, r], i) => {
@@ -144,7 +145,7 @@ export function drawTerraces(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** 
   for (const p of R.FLOWER_POTS) {
     const y = ground.y(p.x, p.z);
     kit.put('solid', M.paint, paint(place(cyl(0.3, 0.22, 0.45, 8), p.x, y + 0.22, p.z), 0xb5532f));
-    kit.put('leaves', M.paint, paint(blob(p.x, y + 0.6, p.z, 0.28, 51), [C.red, C.ochre, C.plum, C.cream][Math.round(p.x) % 4 + (Math.round(p.x) % 4 < 0 ? 4 : 0)], 0));
+    kit.put('leaves', M.paint, paint(blob(p.x, y + 0.44, p.z, 0.25, 51, { squash: 0.2 }), 0x4a3a2a, 0)); // the pot's soil; the flower in it is the nature kit's (kettlequayundergrowth.js)
   }
   R.LAUNDRY_LINES.forEach((l, k) => {
     const y = ground.y((l.x1 + l.x2) / 2, (l.z1 + l.z2) / 2) + 2.3, len = l.x2 - l.x1, cx = (l.x1 + l.x2) / 2;

@@ -33,7 +33,7 @@ function edgeDistance(ok, x, z) {
 }
 
 /** One tuft: `blades` broad fanned blades and two flower heads (3 small petals each) on thin stalks. Scale 1 is about 0.5 m tall and 0.9 m across. @param {boolean} hi @param {number} seed @param {number} green */
-function tuft(hi, seed, green) {
+export function tuft(hi, seed, green) {
   const m = createMesher(), rnd = stream(seed * 31 + 7), blades = hi ? 7 : 5, H = 0.5, bend = byHeight(H);
   for (let i = 0; i < blades; i++) { // blades from one tight root (feet within 4 cm, each foot 4 cm wide), widest a third of the way up, arching far out: one tuft still covers most of a metre of ground
     const a = (i / blades) * TAU + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), h = 0.24 + rnd() * 0.26, lean = h * (0.95 + rnd() * 0.75), r = 0.01 + rnd() * 0.03;
