@@ -253,4 +253,4 @@ function draw(/** @type {THREE.Scene} */ scene) {
   addKit(scene, kit);
 }
 
-ST.b = Object.freeze({ draw, life: (ctx) => { rockBarkTier(ctx.scene, ctx.tier); return createNightmarketLife(ctx); } });
+ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof createNightmarketLife>[0]} */ ctx) => { rockBarkTier(ctx.scene, ctx.tier); return createNightmarketLife(ctx); } });
