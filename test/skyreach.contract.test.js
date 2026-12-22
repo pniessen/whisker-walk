@@ -319,7 +319,7 @@ describe('landmark and walls (skyreachlandmark.js)', () => {
 });
 
 // Row 4: light and color (src/world/skyreachlight.js): soft sun swathes, contact shade under the stand, the stones and the arch, the path's worn centre, one decal mesh.
-const L = await import('../src/world/skyreachlight.js');
+const LT = await import('../src/world/skyreachlight.js');
 describe('light and color (skyreachlight.js)', () => {
   const lightMesh = (/** @type {THREE.Object3D} */ root) => /** @type {THREE.Mesh | undefined} */ (root.getObjectByName('skyreach:light'));
   const trisL = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.getAttribute('position').count / 3 : 0);
@@ -329,8 +329,8 @@ describe('light and color (skyreachlight.js)', () => {
     const a = walk(), b = walk();
     expect(Array.from(lightMesh(a.scene)?.geometry.getAttribute('position').array ?? [])).toEqual(Array.from(lightMesh(b.scene)?.geometry.getAttribute('position').array ?? []));
     expect(trisL(lightMesh(a.scene))).toBeGreaterThan(300);
-    expect(trisL(lightMesh(a.scene))).toBeLessThanOrEqual(L.LIGHT_CAPS.triangles);
-    expect(L.LIGHT_CAPS.drawCalls).toBe(1);
+    expect(trisL(lightMesh(a.scene))).toBeLessThanOrEqual(LT.LIGHT_CAPS.triangles);
+    expect(LT.LIGHT_CAPS.drawCalls).toBe(1);
     const meshes = []; a.scene.traverse((o) => { if (o.name === 'skyreach:light') meshes.push(o); });
     expect(meshes).toHaveLength(1);
     expect(/** @type {THREE.Mesh} */ (meshes[0]).userData.noCast).toBe(true);
@@ -353,7 +353,7 @@ describe('light and color (skyreachlight.js)', () => {
   });
 
   it('shade under the stand lies inboard of the rim and off the path, pads and story spots', () => {
-    const pieces = L.lightPieces(SPOTS);
+    const pieces = LT.lightPieces(SPOTS);
     expect(pieces.length).toBeGreaterThan(30);
     const stand = pieces.filter((p) => p.a === 0.5);
     expect(stand).toHaveLength(SPOTS.length);
