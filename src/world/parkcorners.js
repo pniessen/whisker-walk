@@ -36,11 +36,11 @@ function logParts(/** @type {boolean} */ fine) {
   const m = frameAt(C.x, C.z, C.yaw), rows = fine ? 16 : 8, cols = fine ? 14 : 8;
   const dx = Math.cos(C.yaw), dz = -Math.sin(C.yaw), sx = Math.sin(C.yaw), sz = Math.cos(C.yaw); // along the log, and toward the walk
   const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
-  /** The log's bark: grain along it, fissures, grey weathering, moss up top and on the shaded side, a few lichen spots. */
+  /** The log's bark: grain along it, fissures, grey weathering, moss up top and on the shaded side. */
   const bark = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ nz) => {
     const al = x * dx + z * dz, cr = x * sx + z * sz;
     const grain = noise3(al * 0.8, cr * 6, y * 6, seed + 1), fis = noise3(al * 1.1, cr * 15, y * 15, seed + 2);
-    let c = mix(TONE.bark, TONE.barkLight, grain);
+    /** @type {readonly number[]} */ let c = mix(TONE.bark, TONE.barkLight, grain);
     c = mix(c, TONE.barkGrey, smoothstep(0.5, 1, noise3(al * 2, cr * 3, y * 3, seed + 4)) * 0.22 * Math.max(0, ny));
     if (fis < 0.3) c = shade(c, 0.66 + fis);
     const side = Math.max(0, nx * sx + nz * sz);
