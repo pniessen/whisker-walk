@@ -15,6 +15,7 @@ import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
 import { createVeniceBirds } from './venicebirds.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
+import { addLight } from './venicelight.js'; // the soft shade at the feet of the walls and under the parasols, laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
 import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
 
@@ -141,6 +142,7 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
+  const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
   const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
   return {
     ...gondola,
@@ -156,6 +158,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
       pigeons.dispose();
       birds.dispose();
       stone?.dispose();
+      light?.dispose();
     },
   };
 }
