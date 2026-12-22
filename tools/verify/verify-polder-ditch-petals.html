@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tulip Polder: fallen petals on the field ditches, from low over the F4 south ditch</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place (as verify-polder.html) with a still camera low over a field ditch. ?before=1 builds on the lite rung (no petals) so the same view can be compared. Driven by tools/verify/polder-ditch-petals-shot.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { loadPolderStages } from '/src/world/polderstages.js';
+  import { build } from '/src/world/polder.js';
+
+  const before = new URLSearchParams(location.search).has('before');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadPolderStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, { water: { quality: before ? { name: 'lite', shadows: false } : 'high' } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
+  camera.position.set(33, 1.3, 19.5);
+  camera.lookAt(24, 0, 15);
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.render(scene, camera);
+  window.__ready = true;
+</script>

@@ -6,9 +6,10 @@ import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { createPolderLife } from './polderlife.js';
+import { drawPetals } from './polderpetals.js';
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {import('./polderpetals.js').Tier} */ tier) {
     const M = K.polderMaterials();
     const base = createKit('polder');
     // two buckets only (the place's draw count is the scarce thing): what casts a shadow, and the flat painted detail that does not (the pieces name their own parts for readability)
@@ -17,6 +18,7 @@ ST.b = Object.freeze({
     K.drawDyke(kit, M);
     K.drawFields(kit, M);
     K.drawDitches(kit, M);
+    drawPetals(kit, M, tier);
     K.drawReeds(kit, M);
     K.drawPaths(kit, M, ground);
     K.drawFences(kit, M);

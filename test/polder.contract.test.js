@@ -290,6 +290,62 @@ function storyRig({ reducedMotion = true } = {}) {
   return rig;
 }
 
+const PT = await import('../src/world/polderpetals.js');
+describe('Tulip Polder: the fallen petals (beauty pass)', () => {
+  const ring = (/** @type {{ x: number, z: number }} */ p) => P.WATERS.find((w) => /^F\d-[nswe]$/.test(w.id) && p.x > w.minX - 0.16 && p.x < w.maxX + 0.16 && p.z > w.minZ - 0.16 && p.z < w.maxZ + 0.16);
+  const flatMesh = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.children.find((o) => o.name === 'polder:flat'));
+  it('places the same petals every time, capped at 160 (LOW at most half, LITE and bare none)', () => {
+    const hi = PT.petalSpots('high');
+    expect(hi.length).toBeGreaterThan(100);
+    expect(hi.length).toBeLessThanOrEqual(160);
+    expect(PT.petalSpots('high')).toEqual(hi);
+    const lo = PT.petalSpots({ name: 'low', rung: 3 });
+    expect(lo.length).toBeGreaterThan(0);
+    expect(lo.length).toBeLessThanOrEqual(80);
+    expect(PT.petalSpots({ name: 'lite', shadows: false })).toEqual([]);
+    expect(PT.petalSpots('bare')).toEqual([]);
+  });
+  it('keeps every petal on a field ditch or its bank, off the plank bridges, and clear of every collider', () => {
+    for (const p of PT.petalSpots('high')) {
+      const w = ring(p);
+      expect(w, `petal at ${p.x}, ${p.z} is by a field ditch`).toBeTruthy();
+      expect(w?.decks.some((d) => p.x > d.minX && p.x < d.maxX && p.z > d.minZ && p.z < d.maxZ), 'not on a bridge').toBe(false);
+      expect(P.polderColliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r), 'not in a collider').toBe(false);
+    }
+  });
+  it('uses only the stripe colours of the field the ditch belongs to, thickest on the field side', () => {
+    let fieldSide = 0, farSide = 0;
+    for (const p of PT.petalSpots('high')) {
+      const w = /** @type {NonNullable<ReturnType<typeof ring>>} */ (ring(p));
+      const f = P.FIELDS.find((q) => q.id === w.id.slice(0, 2));
+      expect(f?.stripes.map((c) => P.LOOK.tulips[/** @type {keyof typeof P.LOOK.tulips} */ (c)])).toContain(p.hex);
+      const side = w.id.slice(-1);
+      const d = side === 'n' ? w.maxZ - p.z : side === 's' ? p.z - w.minZ : side === 'w' ? w.maxX - p.x : p.x - w.minX; // distance from the field-facing edge
+      if (d < (side === 'n' || side === 's' ? (w.maxZ - w.minZ) : (w.maxX - w.minX)) / 2) fieldSide++; else farSide++;
+    }
+    expect(fieldSide).toBeGreaterThan(farSide);
+  });
+  it('adds no draw, no light, no collider, and builds the same geometry twice, small and flat', () => {
+    const build1 = (/** @type {object} */ opts = {}) => { const sc = new THREE.Scene(); const a = build(sc, /** @type {any} */ (opts)); return { sc, a }; };
+    const one = build1(), two = build1();
+    const pos = (/** @type {THREE.Scene} */ sc) => Array.from(/** @type {ArrayLike<number>} */ (flatMesh(sc).geometry.attributes.position.array));
+    expect(pos(one.sc)).toEqual(pos(two.sc));
+    expect(one.a.colliders.length).toBe(area.colliders.length);
+    expect(one.sc.children.filter((o) => o.name.startsWith('polder:')).map((o) => o.name).sort()).toEqual(['polder:flat', 'polder:solid']);
+    const lights = (/** @type {THREE.Scene} */ sc) => { let n = 0; sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) n++; }); return n; };
+    const lite = build1({ water: { quality: { name: 'lite', shadows: false } } });
+    expect(lights(one.sc)).toBe(lights(lite.sc));
+    expect(lite.sc.children.filter((o) => o.name.startsWith('polder:')).length).toBe(2);
+    const tris = (/** @type {THREE.Scene} */ sc) => { const g = flatMesh(sc).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+    expect(tris(one.sc) - tris(lite.sc)).toBe(PT.petalSpots('high').length * 2);
+    expect(tris(one.sc) - tris(lite.sc)).toBeLessThan(400);
+    expect(pos(build1({ water: { reducedMotion: true } }).sc)).toEqual(pos(one.sc));
+  });
+  it('draws no random number and reads no clock in the petals\' file', () => {
+    expect(readSource('src/world/polderpetals.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
 describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
   it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
     expect(storyRow('polder')).toBeTruthy();

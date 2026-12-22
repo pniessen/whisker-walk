@@ -44,7 +44,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const canal = createWater(P.CANAL, { ...opts, ...look, y: 0.03 });
     const river = createWater(P.RIVER, { ...opts, ...look, y: 1, foamStrength: 0.15 }); // seen from the dyke top only
     scene.add(canal.mesh, river.mesh);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.POLDER_NAME,
       bounds: { ...P.POLDER_BOUNDS },
