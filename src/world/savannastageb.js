@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
+import * as First from './savannafirst.js'; // the first-view pass: grass clumps along the arrival track and rebuilt logs (drawn into the landing's own buckets)
 
 ST.b = Object.freeze({
+  first: First,
   /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle). */
   draw(/** @type {THREE.Scene} */ scene) {
     const u = windUniforms();

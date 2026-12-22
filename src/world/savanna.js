@@ -56,6 +56,7 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 export function build(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
   const opts = /** @type {{ quality?: unknown, water?: { quality?: unknown } }} */ (water); // (a walk passes { water: { quality } }; the picture pages pass { quality })
   return withLocalUuids('savanna-build', () => {
+    const tier = kopjeRung(opts.water?.quality ?? opts.quality); // 'high' | 'low' | 'lite', the same rule as the kopje's
     b.applySky(scene, SKY.top, SKY.horizon);
     const M = K.savannaMaterials();
     const lawn = b.ground(120, P.LOOK.grass, { surface: 'grass' });
@@ -81,8 +82,10 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     K.pole(kit, M, R.x1, R.z1, 2.2);
     K.pole(kit, M, R.x2, R.z2, 2.2);
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
+    const FV = tier === 'lite' ? undefined : ST.b?.first; // first-view pass (savannafirst.js): rebuilt logs; LITE keeps main's tufts and logs
     addTufts(kit, M);
-    addDecor(kit, M);
+    addDecor(kit, M, FV?.skipDecor);
+    FV?.drawFirstView(kit, M, tier);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
     ST.b?.draw?.(scene);
 

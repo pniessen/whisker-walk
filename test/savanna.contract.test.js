@@ -1190,3 +1190,52 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
     expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
   });
 });
+
+describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; main keeps its grass tufts)', () => {
+  const first = async () => import('../src/world/savannafirst.js');
+  const drawn = async (/** @type {string} */ tier) => {
+    const { drawFirstView } = await first();
+    const kit = K.createKit('f');
+    const tris = drawFirstView(kit, K.savannaMaterials(), tier);
+    return { tris, meshes: kit.meshes() };
+  };
+
+  it('draws the same logs every time, only into the kit\'s own decor bucket (no new draw call), each sunk no more than a hand into the ground', async () => {
+    const a = await drawn('high'), b = await drawn('high');
+    expect(a.tris).toBe(b.tris);
+    expect(a.tris).toBeGreaterThan(0);
+    expect(a.tris).toBeLessThan(1500);
+    expect(a.meshes.map((m) => m.name)).toEqual(['f:decor']);
+    expect(a.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60)))).toEqual(b.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60))));
+    for (const m of a.meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { expect(p.getY(i)).toBeLessThan(1.15); expect(p.getY(i)).toBeGreaterThan(-0.25); }
+    }
+  });
+
+  it('LOW draws plainer logs (at most 0.6 of HIGH), LITE none and leaves main\'s logs', async () => {
+    const hi = await drawn('high'), low = await drawn('low'), lite = await drawn('lite');
+    const { skipDecor } = await first();
+    expect(low.tris).toBeLessThanOrEqual(hi.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0);
+    expect(lite.meshes).toHaveLength(0);
+    expect(skipDecor('small-stone')).toBe(false);
+    expect(skipDecor('grass-tuft')).toBe(false); // main's tufts stay
+  });
+
+  it('is plain code with nothing moving: no random number, no clock, no animation hook', () => {
+    expect(readSource('src/world/savannafirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+
+  it('rebuilds every log (never a hole) and leaves the collider list as it was', async () => {
+    const { skipDecor } = await first();
+    const { SAVANNA_DECOR } = await import('../src/world/savannadecor2plan.js');
+    const logs = SAVANNA_DECOR.filter((d) => d.kind === 'dry-log');
+    expect(logs.length).toBeGreaterThan(0);
+    for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
+    for (const d of logs) expect(skipDecor(d.kind)).toBe(true);
+    const w = build(new THREE.Scene());
+    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+  });
+});
