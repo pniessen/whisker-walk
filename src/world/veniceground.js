@@ -2,7 +2,7 @@
 // VENICE, BEAUTY PASS "GROUND TEXTURE" (2026-12-22). The ground was one flat beige with faint joint lines. It is now paved the way Venice really is: big uneven trachyte slabs (every one its
 // own tone, chipped, with sand and a little moss in the joints) over the whole walkable ground, the walks in clay brick (a basket weave) edged with pale Istrian stone, and the square in darker slabs;
 // tint that changes across the place (greener and darker at the water, paler in the open); and the weather's work on such stone: dark damp and green algae along every canal's kerb, salt-stained
-// damp at the foot of every wall, soft stains, small stones, grit, and the little tufts of pellitory-of-the-wall and ivy-leaved toadflax that really grow in Venetian joints.
+// damp at the foot of every wall, small stones, grit, and the little tufts of pellitory-of-the-wall and ivy-leaved toadflax that really grow in Venetian joints.
 //   WHY THESE: a lagoon town of stone and brick on salt water really has trachyte and Istrian stone, brick lanes, rising damp with its white salt, algae at the waterline and wall-plants in the cracks. No sacred site, no sign, no figure.
 // HOW: TWO meshes, no collider, no light, no motion (so reduced motion is the same still frame): "venice:paving" (opaque, laid a few mm over the old ground: slab cells, walk strips, edge bands,
 // the square) and "venice:weather" (thin alpha-cut decals). Every place is seeded (hash01 of the place), none is random. LOW is about half; LITE draws none. Lives in the lazy stage (venicestageb.js).
@@ -274,19 +274,17 @@ export function buildWeather(rung) {
       const x = gx + hash01(gx, gz, 41) * 1.9, z = gz + hash01(gx, gz, 42) * 1.9, r = hash01(gx, gz, 43), yaw = hash01(gx, gz, 44) * 6.28;
       if (!dry(x, z, 0.5)) continue;
       const nearWall = inBuilding(x, z, 2.4), nearKerb = waterDist(x, z) < 2.6;
-      if (r < 0.1 && !inBuilding(x, z, 0.1) && waterDist(x, z) > 1.8) spots.push({ kind: 'stain', x, z, size: 1.8 + hash01(gx, gz, 45) * 1.6, yaw });
       if (!free(x, z) || P.pathGap(x, z) < 0.4) continue;
       const damp = nearWall || nearKerb;
       if (r > 0.1 && r < (damp ? 0.5 : 0.24)) spots.push({ kind: damp && hash01(gx, gz, 46) < 0.55 ? 'sprigs' : 'pebbles', x, z, size: 0.7 + hash01(gx, gz, 47) * 0.45, yaw });
       else if (r > 0.62 && r < (damp ? 0.84 : 0.7) && P.pathGap(x, z) < 3) spots.push({ kind: 'grit', x, z, size: 1.5 + hash01(gx, gz, 48), yaw });
     }
   }
-  const cap = { stain: 60, pebbles: 100, sprigs: 100, grit: 60 };
-  for (const kind of /** @type {const} */ (['stain', 'pebbles', 'sprigs', 'grit'])) {
+  const cap = { pebbles: 100, sprigs: 100, grit: 60 };
+  for (const kind of /** @type {const} */ (['pebbles', 'sprigs', 'grit'])) {
     const mine = spots.filter((q) => q.kind === kind);
     for (const p of thin(mine, Math.round(Math.min(cap[kind], mine.length) * share))) {
-      const name = kind === 'stain' ? (hash01(p.x, p.z, 49) < 0.5 ? 'stain0' : 'stain1') : kind;
-      patch(buf, p.x, p.z, p.size * (kind === 'grit' ? 1.6 : 1), p.size, p.yaw, T(name), hash01(p.x, p.z, 50) < 0.5);
+      patch(buf, p.x, p.z, p.size * (kind === 'grit' ? 1.6 : 1), p.size, p.yaw, T(kind), hash01(p.x, p.z, 50) < 0.5);
       out.push({ kind, x: p.x, z: p.z });
     }
   }

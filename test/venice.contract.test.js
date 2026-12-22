@@ -1000,7 +1000,8 @@ describe('Venice: beauty pass "ground texture" (slab, brick and the weather\'s w
       for (const c of P.veniceColliders()) expect(Math.hypot(q.x - c.x, q.z - c.z), `${q.kind} in a collider at ${q.x},${q.z}`).toBeGreaterThan(c.r);
       for (const s of special) expect(Math.hypot(q.x - s.x, q.z - s.z), `${q.kind} on a place at ${q.x},${q.z}`).toBeGreaterThan(1.2);
     }
-    for (const kind of ['fringe', 'foot', 'stain', 'pebbles', 'sprigs', 'grit']) expect(high.placed.some((q) => q.kind === kind), kind).toBe(true);
+    for (const kind of ['fringe', 'foot', 'pebbles', 'sprigs', 'grit']) expect(high.placed.some((q) => q.kind === kind), kind).toBe(true);
+    expect(high.placed.some((q) => q.kind === 'stain'), 'round two: no large stains lie on the square or the walks').toBe(false);
   });
   it('adds no collider, light or motion: the colliders are the plan\'s, and the layer is two meshes that do not cast and have no update', () => {
     const s = new THREE.Scene(), area = build(s);

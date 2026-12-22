@@ -22,7 +22,7 @@ export const BRICK_M = 2.4;
 export const TILES_A = Object.freeze({ slabs: { x: 0, y: 0, w: 1024, h: 1024 }, bricks: { x: 1024, y: 0, w: 1024, h: 1024 }, band: { x: 0, y: 1024, w: 1024, h: 128 } });
 /** @type {Record<string, Tile>} */
 export const TILES_B = Object.freeze({
-  fringe: { x: 0, y: 0, w: 512, h: 128 }, foot: { x: 512, y: 0, w: 512, h: 128 }, stain0: { x: 0, y: 128, w: 256, h: 256 }, stain1: { x: 256, y: 128, w: 256, h: 256 },
+  fringe: { x: 0, y: 0, w: 512, h: 128 }, foot: { x: 512, y: 0, w: 512, h: 128 },
   pebbles: { x: 512, y: 128, w: 256, h: 256 }, sprigs: { x: 768, y: 128, w: 256, h: 256 }, grit: { x: 0, y: 384, w: 512, h: 128 },
 });
 
@@ -207,13 +207,6 @@ function paintFoot(ctx, rnd, t = TILES_B.foot) {
   }
   ctx.restore();
 }
-/** @param {CanvasRenderingContext2D} ctx @param {() => number} rnd @param {Tile} t @param {boolean} green */
-function paintStain(ctx, rnd, t, green) {
-  ctx.save(); ctx.beginPath(); ctx.rect(t.x, t.y, t.w, t.h); ctx.clip(); ctx.translate(t.x, t.y);
-  for (let k = 0; k < 9; k++) soft(ctx, 128 + (rnd() - 0.5) * 100, 128 + (rnd() - 0.5) * 90, 40 + rnd() * 50, green ? [0.2, 0.3, 0.18] : [0.2, 0.17, 0.14], 0.14 + rnd() * 0.14);
-  blob(ctx, rnd, 128, 128, 52 + rnd() * 20, 40 + rnd() * 20, 11, 0.4); ctx.fillStyle = green ? C(0.22, 0.32, 0.2, 0.2) : C(0.18, 0.15, 0.12, 0.22); ctx.fill();
-  ctx.restore();
-}
 /** @param {CanvasRenderingContext2D} ctx @param {() => number} rnd */
 function paintPebbles(ctx, rnd, t = TILES_B.pebbles) {
   ctx.save(); ctx.beginPath(); ctx.rect(t.x, t.y, t.w, t.h); ctx.clip(); ctx.translate(t.x, t.y);
@@ -231,7 +224,7 @@ function paintSprigs(ctx, rnd, t = TILES_B.sprigs) {
   ctx.save(); ctx.beginPath(); ctx.rect(t.x, t.y, t.w, t.h); ctx.clip(); ctx.translate(t.x, t.y);
   for (let k = 0; k < 7; k++) { // a rosette of small leaves from a crack in the stone, here and there a pale lilac flower
     const cx = 30 + rnd() * 196, cy = 30 + rnd() * 196, n = 6 + Math.floor(rnd() * 5), len = 8 + rnd() * 8;
-    soft(ctx, cx, cy, len * 1.1, [0.05, 0.07, 0.04], 0.35);
+    soft(ctx, cx, cy, len * 1.1, [0.05, 0.07, 0.04], 0.14);
     for (let l = 0; l < n; l++) {
       const a = (l / n) * 6.28 + rnd(), d = len * (0.55 + rnd() * 0.5);
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
@@ -257,7 +250,7 @@ function paintGrit(ctx, rnd, t = TILES_B.grit) {
 
 /** @param {CanvasRenderingContext2D} ctx @param {() => number} rnd */
 export function paintAtlasB(ctx, rnd) {
-  paintFringe(ctx, rnd); paintFoot(ctx, rnd); paintStain(ctx, rnd, TILES_B.stain0, false); paintStain(ctx, rnd, TILES_B.stain1, true);
+  paintFringe(ctx, rnd); paintFoot(ctx, rnd);
   paintPebbles(ctx, rnd); paintSprigs(ctx, rnd); paintGrit(ctx, rnd);
 }
 
