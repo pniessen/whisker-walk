@@ -159,7 +159,7 @@ describe('Sunreed: the life (slice 2)', async () => {
     const area = build(new THREE.Scene());
     expect(typeof area.life).toBe('function');
     expect(area.strayCap).toBe(0);
-    expect(readSource('src/world/sunreedstageb.js')).toMatch(/life: createSunreedLife/);
+    expect(readSource('src/world/sunreedstageb.js')).toMatch(/life: .*createSunreedLife/);
     life.dispose();
   });
   it('walks every route along the plan\'s own points, a pure function of the clock', () => {
@@ -434,5 +434,293 @@ describe('Sunreed: the story (slice 3)', async () => {
     expect(row).toMatchObject({ storyPlace: true, storyRecord: 'sunreed', walksKey: 'sunreed', map: null });
     const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
     expect(STORY_PLACE_IDS).toContain('sunreed');
+  });
+});
+
+// The birds and insects (a beauty pass): two little egrets at the south bean field and three butterflies at its rows, from the nature kit (src/world/sunreedwing.js).
+describe('Sunreed: the birds and insects (beauty pass)', async () => {
+  const W = await import('../src/world/sunreedwing.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => W.createSunreedWing({ scene: new THREE.Scene(), ...o });
+  const solids = PP.pyramidsColliders();
+
+  it('is seeded: the same seed gives the same plan, another seed another one', () => {
+    expect(W.wingPlan(1)).toEqual(W.wingPlan(1));
+    expect(W.wingPlan(2).egrets[0]).not.toEqual(W.wingPlan(1).egrets[0]);
+  });
+  it('keeps every bird and butterfly in the south bean field\'s zone, off every path, collider and the water, and the egrets off the bean mounds', () => {
+    const f = PP.BEAN_FIELDS[0];
+    for (const seed of [1, 2, 3]) for (const s of [...W.wingPlan(seed).egrets, ...W.wingPlan(seed).homes]) {
+      expect(s.x, 'x').toBeGreaterThan(f.minX - 2); expect(s.x, 'x').toBeLessThan(f.maxX + 3);
+      expect(s.z, 'z').toBeGreaterThan(f.minZ - 2); expect(s.z, 'z').toBeLessThan(f.maxZ);
+      expect(PP.pathGap(s.x, s.z), 'off the paths').toBeGreaterThan(0.5);
+      expect(PP.inWater(s.x, s.z)).toBe(false);
+      for (const c of solids) expect(Math.hypot(s.x - c.x, s.z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+    }
+    for (const e of W.wingPlan(1).egrets) expect(W.feedOk(e.x, e.z)).toBe(true);
+  });
+  it('is capped: 2 egrets and 3 butterflies, in 2 draw calls and at most 2,500 triangles', () => {
+    const w = mk();
+    expect(w.birds.birds).toHaveLength(2);
+    expect(w.insects.insects).toHaveLength(3);
+    expect(w.info().drawCalls).toBe(2);
+    expect(w.info().triangles).toBeLessThanOrEqual(2500);
+    w.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE (or on a bare device)', () => {
+    const high = mk().info(), low = mk({ tier: { rung: 4 } }).info(), lite = mk({ tier: { rung: 7 } }), bare = mk({ tier: { bare: true } });
+    expect(low.triangles).toBeLessThanOrEqual(high.triangles / 2);
+    expect(lite.info()).toEqual({ triangles: 0, drawCalls: 0 });
+    expect(bare.info().triangles).toBe(0);
+  });
+  it('holds one still frame under reduced motion, and moves on the clock otherwise (never past its field)', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const at = () => JSON.stringify([...live.birds.birds, ...live.insects.insects].map((b) => [Math.round(b.x * 100), Math.round(b.z * 100)]));
+    const before = JSON.stringify(still.birds.birds.map((b) => [b.x, b.z]));
+    for (let t = 0; t < 40; t += 0.1) still.update(t, { x: 14, z: 25 });
+    expect(JSON.stringify(still.birds.birds.map((b) => [b.x, b.z]))).toBe(before);
+    const start = at();
+    for (let t = 0; t < 40; t += 0.1) live.update(t, { x: 20, z: 27 });
+    expect(at()).not.toBe(start);
+    for (const b of live.birds.birds) { expect(b.x).toBeGreaterThan(5); expect(b.x).toBeLessThan(30); expect(b.z).toBeGreaterThan(15); expect(b.z).toBeLessThan(38); }
+    still.dispose(); live.dispose();
+  });
+  it('is part of the life: its own two meshes beside the nine animals, no Math.random or clock, and nothing imported at start-up', () => {
+    const scene = new THREE.Scene(), life = createSunreedLife({ scene });
+    expect(life.group.children.length).toBe(9);
+    expect(life.wings.info().drawCalls).toBe(2);
+    expect(scene.children.map((c) => c.name)).toEqual(expect.arrayContaining(['sunreed:birds', 'sunreed:butterflies']));
+    life.dispose();
+    expect(scene.children.map((c) => c.name)).not.toContain('sunreed:birds');
+    expect(readSource('src/world/sunreedwing.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/sunreed.js')).not.toMatch(/sunreedwing|naturebirds|natureinsects/);
+  });
+});
+
+describe('Sunreed: beauty pass, the far view and the air', async () => {
+  const F = await import('../src/world/sunreedfar.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); return { scene, far: F.createFarView({ scene, ...o }) }; };
+  const tris = (/** @type {THREE.Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += m.geometry.attributes.position.count / 3; }); return n; };
+  const hash = (/** @type {THREE.Object3D} */ g) => { const out = /** @type {number[]} */ ([]); g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 97) out.push(p[i]); } }); return out.join(','); };
+
+  it('draws the same far view for the same seed, in two draw calls and under the triangle cap', () => {
+    const a = mk(), b = mk();
+    expect(hash(a.far.group)).toBe(hash(b.far.group));
+    expect(a.far.group.children.length).toBe(2); // two draw calls
+    expect(tris(a.far.group)).toBeLessThanOrEqual(F.FAR_RULE.triCap);
+    expect(tris(a.far.group)).toBeLessThanOrEqual(2500);
+    for (const m of a.far.group.children) { expect(m.userData.noCast).toBe(true); expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); }
+    a.far.dispose(); b.far.dispose();
+  });
+  it('keeps the ridges and clouds beyond the walkable place and the shadows inside the camera range, with every number finite', () => {
+    const { far } = mk();
+    const [solid, shade] = far.group.children.map((c) => /** @type {THREE.Mesh} */ (c).geometry.attributes.position.array);
+    expect(Array.from(solid).every(Number.isFinite)).toBe(true);
+    expect(Array.from(shade).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < solid.length; i += 3) expect(Math.hypot(solid[i], solid[i + 2]), 'ridges and clouds beyond the monuments, inside the camera range').toBeGreaterThan(110);
+    for (let i = 0; i < solid.length; i += 3) expect(Math.hypot(solid[i], solid[i + 2])).toBeLessThan(300);
+    for (const p of F.shadowPlan()) expect(Math.abs(p.x) + p.rx).toBeLessThan(80);
+    far.dispose();
+  });
+  it('adds no collider, no light and no new walkable thing: the far view is meshes only', () => {
+    const { scene, far } = mk();
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders.length).toBe(PP.pyramidsColliders().length);
+    expect(readSource('src/world/sunreedfar.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|colliders/);
+    far.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE or the bare rung', () => {
+    const full = mk(), low = mk({ tier: { rung: 3 } });
+    expect(tris(low.far.group)).toBeLessThanOrEqual(tris(full.far.group) * 0.55);
+    expect(tris(low.far.group)).toBeGreaterThan(0);
+    expect(mk({ tier: { rung: 6 } }).far).toBeNull();
+    expect(mk({ tier: { rung: 7 } }).far).toBeNull();
+    expect(mk({ tier: { bare: true } }).far).toBeNull();
+    expect(F.farTriangles(0.5).solid).toBeLessThanOrEqual(F.farTriangles(1).solid * 0.55);
+    full.far.dispose(); low.far.dispose();
+  });
+  it('lets the cloud shadows drift with the clock, and holds one steady frame under reduced motion', () => {
+    const moving = mk(), still = mk({ reducedMotion: true });
+    const z0 = moving.far.group.children[1].position.z, s0 = still.far.group.children[1].position.z;
+    for (let i = 0; i < 100; i++) { moving.far.update(0.1); still.far.update(0.1); }
+    expect(moving.far.group.children[1].position.z).not.toBe(z0);
+    expect(moving.far.group.children[1].position.z).toBeLessThan(F.FAR_RULE.shade.period);
+    expect(still.far.group.children[1].position.z).toBe(s0);
+    moving.far.dispose(); still.far.dispose();
+  });
+  it('is hooked into the village life, goes with it, and leaves the area\'s own meshes alone', () => {
+    expect(readSource('src/world/sunreedstageb.js')).toMatch(/withFarView\(createSunreedLife\(ctx\), ctx\)/);
+    const scene = new THREE.Scene();
+    const a = build(scene);
+    const rest = () => scene.children.filter((c) => c.name !== 'sunreedb:palms').length; // (the life takes the stage's cone palms out for good: sunreedpalms.js)
+    const before = rest();
+    const life = a.life({ reducedMotion: true, tier: null });
+    expect(scene.children.some((c) => c.name === 'sunreed:farview-group')).toBe(true);
+    life.update(0.1, 0, undefined);
+    life.dispose();
+    expect(scene.children.some((c) => c.name === 'sunreed:farview-group')).toBe(false);
+    expect(rest()).toBe(before);
+    const lite = a.life({ tier: { rung: 7 } });
+    expect(scene.children.some((c) => c.name === 'sunreed:farview-group')).toBe(false);
+    lite.dispose();
+  });
+});
+
+// Big plants (beauty pass): the date palms of src/world/sunreedpalms.js, two instanced shapes in place of the old stacked cones.
+describe('Sunreed: the date palms (big-plants pass)', async () => {
+  const { makeSunreedPalms } = await import('../src/world/sunreedpalms.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const tris = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const drawn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) n += (m.geometry.attributes.position.count / 3) * m.count; }); return n; };
+  const spots = (/** @type {THREE.Object3D} */ root) => { /** @type {string[]} */ const out = []; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) for (let i = 0; i < m.count; i++) out.push(`${m.instanceMatrix.array[i * 16 + 12].toFixed(2)},${m.instanceMatrix.array[i * 16 + 14].toFixed(2)}`); }); return out.sort(); };
+
+  it('draws the same palms for the same seed, on the plan\'s own places only (so off the paths, the water and every collider)', () => {
+    const a = makeSunreedPalms(), b = makeSunreedPalms();
+    expect(spots(a.object)).toEqual(spots(b.object));
+    expect(a.stats.trianglesHigh).toBe(b.stats.trianglesHigh);
+    expect(spots(a.object)).toEqual(PP.palms().map((t) => `${t.x.toFixed(2)},${t.z.toFixed(2)}`).sort());
+    for (const t of PP.palms()) {
+      expect(PP.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.5);
+      expect(PP.inWater(t.x, t.z)).toBe(false);
+      expect(PP.pyramidsColliders().some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01), 'its trunk collider is still there').toBe(true);
+    }
+    a.dispose(); b.dispose();
+  });
+  it('is two draw calls, at most 7,500 triangles for all of them (5,000 net of the cones they replace), and LOW draws under half', () => {
+    const hi = makeSunreedPalms(), lo = makeSunreedPalms({ tier: 'low' }), lite = makeSunreedPalms({ tier: 'lite' });
+    expect(hi.stats.draws).toBe(2);
+    expect(hi.stats.palms).toBe(PP.palms().length);
+    expect(drawn(hi.object)).toBeLessThanOrEqual(7500);
+    expect(drawn(hi.object)).toBeGreaterThan(3000); // real palms, not dots
+    expect(drawn(lo.object)).toBeLessThanOrEqual(drawn(hi.object) / 2);
+    expect(lo.stats.palms).toBe(hi.stats.palms); // LOW keeps every palm, with fewer leaves
+    expect(lite.stats.draws).toBe(0);
+    expect(tris(lite.object)).toBe(0);
+    for (const p of [hi, lo, lite]) p.dispose();
+  });
+  it('holds one still frame under reduced motion, and moves otherwise', () => {
+    const uTime = (/** @type {ReturnType<typeof makeSunreedPalms>} */ p) => { /** @type {number[]} */ const v = []; p.object.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) v.push((/** @type {any} */ (m.material)).userData.plantUniforms.uTime.value); }); return v; };
+    const still = makeSunreedPalms({ reducedMotion: true }), live = makeSunreedPalms();
+    const before = uTime(still);
+    still.update(3, { x: 10, z: 0 }); still.update(9.5, { x: 12, z: 3 });
+    expect(uTime(still)).toEqual(before);
+    live.update(3.25);
+    expect(uTime(live)).toEqual([3.25, 3.25]);
+    still.dispose(); live.dispose();
+  });
+  it('swaps for the stage\'s cones in HIGH and LOW, and leaves the cones in LITE', () => {
+    for (const [tier, cones, palmsOn] of /** @type {const} */ ([[undefined, false, true], [{ rung: 3 }, false, true], [{ rung: 5 }, true, false]])) {
+      const scene = new THREE.Scene();
+      build(scene);
+      expect(scene.getObjectByName('sunreedb:palms'), 'the stage draws the cones first').toBeTruthy();
+      const life = createSunreedLife({ scene, tier });
+      expect(!!scene.getObjectByName('sunreedb:palms')).toBe(cones);
+      expect(!!scene.getObjectByName('sunreed:palms')).toBe(palmsOn);
+      life.dispose();
+      expect(scene.getObjectByName('sunreed:palms')).toBeFalsy();
+    }
+  });
+});
+
+// Beauty pass: rock and bark (sunreedrock.js). Palm trunks with leaf-base scars, the wall's courses and capstones, plastered clay stores, more courses on the monuments. Two meshes, still, seeded.
+describe('Sunreed: rock and bark (beauty pass)', async () => {
+  const { createSunreedRock, rockLevel } = await import('../src/world/sunreedrock.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const rock = createSunreedRock({ scene, ...o }); return { scene, rock }; };
+  const verts = (/** @type {THREE.Object3D} */ scene) => { /** @type {number[][]} */ const out = []; scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); } }); return out; };
+  const sum = (/** @type {number[][]} */ v) => v.reduce((a, [x, y, z]) => a + x * 3 + y * 5 + z * 7, 0);
+
+  it('draws the same stones every time: the same seed gives the same result', () => {
+    const a = mk(), b = mk();
+    expect(a.rock?.state()).toEqual(b.rock?.state());
+    expect(sum(verts(a.scene))).toBe(sum(verts(b.scene)));
+  });
+  it('stays inside the place and the sand beyond the wall, off the paths and the solid circles, with two meshes and at most 3,125 triangles', () => {
+    const { scene, rock } = mk();
+    const v = verts(scene);
+    expect(rock?.state().meshes).toBe(2);
+    expect(rock?.state().triangles).toBeLessThanOrEqual(3125);
+    for (const [x, y, z] of v) {
+      expect(x).toBeGreaterThan(-140); expect(x).toBeLessThan(28.5); expect(z).toBeGreaterThan(-40); expect(z).toBeLessThan(40);
+      if (x < 20.5 && x > -39 && y > 0.3) expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(-0.001); // not over a path
+    }
+    const area = build(new THREE.Scene());
+    for (const c of area.colliders.filter((k) => k.x > -40 && k.x < 20 && !P.STORES.some((s) => s.x === k.x && s.z === k.z))) {
+      const inside = v.filter(([x, y, z]) => y > 0.3 && Math.hypot(x - c.x, z - c.z) < c.r * 0.5 && !P.palms().some((t) => t.x === c.x && t.z === c.z)); // a palm's own sleeves are round its trunk by design; nothing else stands in a solid circle's heart
+      expect(inside.length, `${c.x},${c.z}`).toBe(0);
+    }
+  });
+  it('gives LOW about half, LITE none, and holds the same still frame under reduced motion', () => {
+    const full = mk().rock?.state().triangles ?? 0, low = mk({ tier: { name: 'low' } }).rock?.state().triangles ?? 0;
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full * 0.6);
+    for (const tier of [{ bare: true }, { name: 'lite' }, { rung: 7 }]) expect(rockLevel(tier)).toBe(0);
+    expect(mk({ tier: { bare: true } }).rock).toBeNull();
+    const calm = mk({ reducedMotion: true }), live = mk();
+    expect(sum(verts(calm.scene))).toBe(sum(verts(live.scene)));
+    expect(readSource('src/world/sunreedrock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+  });
+  it('rides with the life and goes with it; a LITE life has none', () => {
+    const scene = new THREE.Scene();
+    const life = createSunreedLife({ scene });
+    expect(scene.children.some((c) => c.name === 'sunreedrock:solid')).toBe(true);
+    life.dispose();
+    expect(scene.children.some((c) => c.name.startsWith('sunreedrock'))).toBe(false);
+    const lite = new THREE.Scene();
+    createSunreedLife({ scene: lite, tier: { bare: true } }).dispose();
+    expect(lite.children.some((c) => c.name.startsWith('sunreedrock'))).toBe(false);
+  });
+});
+
+// The first view (a beauty pass): the bean rows, the reed bank and the stall cloths are drawn again (src/world/sunreedfirst.js), static, merged into the kit's own buckets.
+describe('Sunreed: the first view (beauty pass)', async () => {
+  const F = await import('../src/world/sunreedfirst.js');
+  const K = await import('../src/world/hollowkit.js');
+  const M = K.hollowMaterials();
+  const tris = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const meshesOf = (/** @type {(kit: import('../src/world/hollowkit.js').Kit) => number} */ draw) => { const kit = K.createKit('t'); const n = draw(kit); return { n, ms: kit.meshes() }; };
+  const solids = PP.pyramidsColliders();
+
+  it('is seeded: the same plan twice is the same, and the drawn geometry is byte-for-byte the same', () => {
+    expect(F.reedClumps()).toEqual(F.reedClumps());
+    const a = meshesOf((k) => F.drawBeanRows(k, M)), b = meshesOf((k) => F.drawBeanRows(k, M));
+    expect(a.n).toBe(b.n);
+    expect(Array.from(a.ms[0].geometry.attributes.position.array)).toEqual(Array.from(b.ms[0].geometry.attributes.position.array));
+  });
+  it('keeps the reeds in their old band, off the jetties, the paths and every collider; and the bean rows inside their fields, off the paths and every collider', () => {
+    for (const r of F.reedClumps()) {
+      expect(r.x).toBeGreaterThan(P.RAIL.x); expect(r.x).toBeLessThan(P.REED_BANK.maxX + 0.4);
+      expect(P.RAIL.gaps.some(([a, b]) => r.z > a - 1.4 && r.z < b + 1.4), `${r.z} in a jetty gap`).toBe(false);
+      expect(P.pathGap(r.x, r.z)).toBeGreaterThan(0.3); expect(Math.cos(r.yaw)).toBeGreaterThan(0);
+    }
+    for (const f of P.BEAN_FIELDS) {
+      const xs = F.beanStations(f, 0.55);
+      expect(xs[0]).toBeGreaterThanOrEqual(f.minX); expect(xs[xs.length - 1]).toBeLessThanOrEqual(f.maxX);
+      for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) {
+        expect(PP.pathGap(xs[0], z)).toBeGreaterThan(0.3); expect(PP.pathGap(xs[xs.length - 1], z)).toBeGreaterThan(0.3);
+        for (const c of solids) expect(Math.hypot((xs[0] + xs[xs.length - 1]) / 2 - c.x, z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+      }
+    }
+  });
+  it('is capped: well under 1,500 more triangles than the cones, slabs and mounds it replaces, and no draw call of its own', () => {
+    const beans = meshesOf((k) => F.drawBeanRows(k, M)), reeds = meshesOf((k) => F.drawReedBank(k, M));
+    const cloth = meshesOf((k) => PP.STALLS.reduce((n, s) => n + F.drawStallCloth(k, M, s, 1, 0xc9553c), 0));
+    const old = 14 * 12 + F.reedClumps().length * 8 + 6 * 12; // the old mounds, cones (four sides, a cap) and slabs
+    const now = beans.n + reeds.n + cloth.n;
+    expect(now - old).toBeLessThanOrEqual(1500);
+    expect(now - old).toBeGreaterThan(300);
+    expect(tris(beans.ms.map((m) => m.geometry)) + tris(reeds.ms.map((m) => m.geometry)) + tris(cloth.ms.map((m) => m.geometry))).toBe(now);
+    for (const m of [...beans.ms, ...reeds.ms, ...cloth.ms]) expect(['t:solid', 't:flat'], 'only the kit buckets the old pieces were in').toContain(m.name);
+  });
+  it('draws on every setting (a rebuild, never a hole) and holds one still frame: static, no clock, no random number', () => {
+    const src = readSource('src/world/sunreedfirst.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|update\(/);
+    for (const f of ['sunreedparts.js', 'sunreedstageb.js']) expect(readSource(`src/world/${f}`), f).toMatch(/sunreedfirst\.js/);
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(area.life({ tier: { rung: 7 }, reducedMotion: true })).toBeTruthy();
+    const names = new Set(scene.children.map((c) => c.name));
+    expect(names.has('sunreed:solid') && names.has('sunreedb:solid')).toBe(true);
   });
 });

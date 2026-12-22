@@ -1,8 +1,9 @@
-// NATURE KIT, PLANTS: THE SOFT ONES. makeGrassClump, makeFlowers (tulip, daisy, bell, spike heads), makeReeds, makeFern. Each takes { placements, colours, seed, tier, reducedMotion } and returns
+// NATURE KIT, PLANTS: THE SOFT ONES. makeGrassClump, makeFlowers (tulip, bell, spike heads here; the wildflower heads in natureplantheads.js), makeReeds, makeFern. Each takes { placements, colours, seed, tier, reducedMotion } and returns
 // { object, update(t, cat), dispose() } (natureplantbase.js); each is ONE instanced draw. The prototype plant is built once from the seed; every placement is that plant moved, turned and scaled.
 // How to call them, the triangle cost and the species each suits: docs/nature-kit/plants.md.
 import { createMesher, rgb, lerp3, stream, byHeight, arc } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
+import { drawWild, HEAD_HEIGHT } from './natureplantheads.js';
 
 /** @typedef {import('./natureplantbase.js').PlantOptions} PlantOptions */
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
@@ -43,16 +44,19 @@ function petal(m, c, a, len, wid, out, tilt, base, tip, h, segs = 3) {
 }
 
 /**
- * Flowers on a bending stem with leaves, one head kind per call: 'tulip' (a cupped bloom of six petals), 'daisy' (a yellow eye in a ring of white rays, facing the sky and tilting a little), 'bell' (a nodding stem hung
- * with bells), 'spike' (a tall column of small florets, a lupin, foxglove or lavender). `colours` colour the heads (the placement's own `colour` wins). Scale 1: tulip 0.42 m, daisy 0.32, bell 0.38, spike 0.62.
- * @param {PlantOptions & { head?: 'tulip' | 'daisy' | 'bell' | 'spike', leaf?: number }} o
+ * Flowers on a bending stem with leaves, one head kind per call: 'tulip' (a cupped bloom of six petals), 'bell' (a nodding stem hung
+ * with bells), 'spike' (a tall column of small florets, a lupin, foxglove or lavender). `colours` colour the heads (the placement's own `colour` wins). Scale 1: tulip 0.42 m, bell 0.38, spike 0.62, open 0.24, daisy 0.3, sprig 0.4, clover 0.2, thistle 0.62.
+ * Wildflowers (natureplantheads.js): 'open' (5 or 6 round petals and an eye: buttercup, poppy, saxifrage; `petals`, `eye`), 'daisy' (white rays, a golden eye), 'sprig' (a tuft of small spikes: lavender,
+ * heather), 'clover' (a round head over trefoil leaves) and 'thistle' (a coloured brush on a spiny bulb); each carries two heads facing different ways, tilted so they read from the side.
+ * @param {PlantOptions & { head?: 'tulip' | 'daisy' | 'bell' | 'spike' | 'open' | 'sprig' | 'clover' | 'thistle', leaf?: number, petals?: 5 | 6, eye?: number }} o
  */
 export function makeFlowers(o) {
   const head = o.head ?? 'tulip', hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 11 + 3), m = createMesher();
   const green = rgb(o.leaf ?? 0x4f8f3e), stemC = rgb(0x5a9444, 0.9), white = /** @type {V3} */ ([1, 1, 1]), shade = /** @type {V3} */ ([0.78, 0.74, 0.74]);
-  const H = { tulip: 0.42, daisy: 0.32, bell: 0.38, spike: 0.62 }[head];
+  const H = head === 'tulip' || head === 'bell' || head === 'spike' ? { tulip: 0.42, bell: 0.38, spike: 0.62 }[head] : HEAD_HEIGHT[head];
   const lean = H * 0.12, la = rnd() * TAU, [lx, lz] = dir(la), top = /** @type {V3} */ ([lx * lean, H, lz * lean]);
-  if (head === 'tulip') {
+  if (head !== 'tulip' && head !== 'bell' && head !== 'spike') drawWild(head, { m, hi, rnd, green, stemC, H, la, petals: o.petals, eye: o.eye });
+  else if (head === 'tulip') {
     m.tube(arc(H * 0.82, lean * 0.9, lx, lz, 3), (t) => 0.011 - 0.003 * t, 3, stemC, stemC, byHeight(H));
     leaves(m, H, [], 2, green, rnd, 0.62, 3, 0);
     m.tint = 1;
@@ -60,15 +64,6 @@ export function makeFlowers(o) {
     for (let i = 0; i < n; i++) petal(m, c, (i / n) * TAU + 0.3, 0.21, 0.09, 0.42, 1.25, shade, white, H, 2);
     m.tint = 0;
     m.tri([c[0] - 0.02, c[1] + 0.005, c[2]], [c[0] + 0.02, c[1] + 0.005, c[2]], [c[0], c[1] + 0.02, c[2] + 0.02], rgb(0x3a3a2a));
-  } else if (head === 'daisy') {
-    m.tube(arc(H * 0.9, lean, lx, lz, 4), (t) => 0.007 - 0.002 * t, 3, stemC, stemC, byHeight(H));
-    leaves(m, H, [], hi ? 5 : 3, green, rnd, 0.45);
-    const c = /** @type {V3} */ ([lx * lean * 0.9, H * 0.9, lz * lean * 0.9]), n = hi ? 12 : 8;
-    m.tint = 1;
-    for (let i = 0; i < n; i++) petal(m, c, (i / n) * TAU, 0.1, 0.034, 1, 0.2, shade, white, H);
-    m.tint = 0;
-    const gold = rgb(0xf0b820), dark = rgb(0xc88a10), s = 0.04;
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, b = ((i + 1) / 6) * TAU; m.tri([c[0], c[1] + 0.022, c[2]], [c[0] + Math.cos(a) * s, c[1] + 0.006, c[2] + Math.sin(a) * s], [c[0] + Math.cos(b) * s, c[1] + 0.006, c[2] + Math.sin(b) * s], gold, dark, dark, byHeight(H)); }
   } else if (head === 'bell') {
     const stem = arc(H, H * 0.55, lx, lz, 6);
     m.tube(stem, (t) => 0.007 - 0.0035 * t, 3, stemC, stemC, byHeight(H));
@@ -125,21 +120,34 @@ export function makeReeds(o) {
   return assemble({ ...o, kind: `reeds-${head}`, geometry: m.build(), amp: 0.3, push: 0.2, reach: 0.9 });
 }
 
-/** A fern: a rosette of arching fronds, each a stalk with paired leaflets that shorten to the tip. Scale 1 is about 0.5 m tall and 0.9 m across. @param {PlantOptions & { frond?: number }} o */
+/**
+ * A fern: a rosette of arching fronds and a few young curled ones (fiddleheads). Each frond is a rib that rises steeply and arches over, with joined leaflets on both sides that grow to the middle and taper to
+ * the tip (a saw-toothed blade that reads from the path). Scale 1 is about 0.5 m tall and 0.9 m across. @param {PlantOptions & { frond?: number }} o
+ */
 export function makeFern(o) {
   const hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 17 + 7), m = createMesher();
-  const green = rgb(o.frond ?? 0x4a8a3c), fronds = hi ? 9 : 6, pairs = hi ? 6 : 4;
+  const green = rgb(o.frond ?? 0x4a8a3c), fronds = hi ? 9 : 5, segs = hi ? 10 : 7, dark = lerp3(green, rgb(0x000000), 0.5), light = lerp3(green, rgb(0xc4e27a), 0.3);
+  const bend = (/** @type {number} */ x, /** @type {number} */ _y, /** @type {number} */ z) => Math.min(1, Math.hypot(x, z) / 0.5);
   for (let i = 0; i < fronds; i++) {
-    const a = (i / fronds) * TAU + rnd() * 0.4, [dx, dz] = dir(a), h = 0.4 + rnd() * 0.16, lean = 0.26 + rnd() * 0.2, pts = arc(h, lean, dx, dz, pairs + 1, dx * 0.03, dz * 0.03, 0.02);
-    m.ribbon(pts, (t) => 0.018 * (1 - t * 0.7), across(a), lerp3(green, rgb(0x000000), 0.35), green, byHeight(0.6));
-    const [sx, sz] = across(a);
-    for (let k = 1; k <= pairs; k++) {
-      const t = k / (pairs + 1), p = pts[k], len = 0.21 * Math.sin(Math.PI * (0.1 + t * 0.85)) + 0.04, wid = 0.08 * (1 - t * 0.4), c = lerp3(lerp3(green, rgb(0x000000), 0.25), green, t), edge = lerp3(c, rgb(0xa8d070), 0.3);
+    const a = (i / fronds) * TAU + rnd() * 0.5, [dx, dz] = dir(a), [sx, sz] = across(a), L = 0.78 + rnd() * 0.2, e0 = 1.42 + rnd() * 0.1, e1 = -0.35 - rnd() * 0.3;
+    /** @type {V3[]} */ const rib = [[dx * 0.03, 0.02, dz * 0.03]];
+    for (let k = 1; k <= segs; k++) { // the rib: steep at the root, arching over to a drooping tip
+      const e = e0 + (e1 - e0) * ((k - 0.5) / segs), p = rib[k - 1], st = L / segs;
+      rib.push([p[0] + dx * Math.cos(e) * st, p[1] + Math.sin(e) * st, p[2] + dz * Math.cos(e) * st]);
+    }
+    for (let k = 1; k < segs; k++) { // joined leaflets: each spans one stretch of rib, the next starts where it ends (no gaps), longest near the middle
+      const t = (k + 0.5) / segs, u = (t - 0.1) / 0.9, len = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.7) * (1 - 0.25 * t) + 0.015, p = rib[k], q = rib[k + 1];
+      const fx = q[0] - p[0], fy = q[1] - p[1], fz = q[2] - p[2], fl = Math.hypot(fx, fy, fz) || 1, base = lerp3(dark, green, Math.min(1, t * 1.4)), tip = lerp3(green, light, t);
       for (const side of [-1, 1]) {
-        const tip = /** @type {V3} */ ([p[0] + sx * side * len + dx * len * 0.45, p[1] + len * 0.05, p[2] + sz * side * len + dz * len * 0.55]);
-        m.tri([p[0] - dx * wid * 0.5, p[1], p[2] - dz * wid * 0.5], [p[0] + dx * wid, p[1], p[2] + dz * wid], tip, c, c, edge, byHeight(0.6));
+        m.tri(p, q, [(p[0] + q[0]) / 2 + sx * side * len + (fx / fl) * len * 0.5, (p[1] + q[1]) / 2 - len * 0.32, (p[2] + q[2]) / 2 + sz * side * len + (fz / fl) * len * 0.5], base, base, tip, bend);
       }
     }
+  }
+  for (let i = 0; i < (hi ? 3 : 1); i++) { // fiddleheads: a short stalk rolled into a crozier at the top
+    const a = i * 2.2 + rnd(), [dx, dz] = dir(a), h = 0.2 + rnd() * 0.1, rc = 0.06, cx = dx * (0.05 + rc), cz = dz * (0.05 + rc), cyy = h;
+    /** @type {V3[]} */ const pts = [[dx * 0.02, 0.01, dz * 0.02], [dx * 0.04, h * 0.55, dz * 0.04]];
+    for (let k = 0; k <= 6; k++) { const th = (k / 6) * TAU * 0.85, r = rc * (1 - 0.6 * k / 6); pts.push([cx - dx * Math.cos(th) * r, cyy + Math.sin(th) * r, cz - dz * Math.cos(th) * r]); }
+    m.ribbon(pts, (t) => 0.034 - 0.014 * t, across(a), lerp3(dark, green, 0.5), light, bend);
   }
   return assemble({ ...o, kind: 'fern', geometry: m.build(), amp: 0.1, push: 0.12, reach: 0.7 });
 }

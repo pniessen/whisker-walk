@@ -46,6 +46,7 @@ const ALLOWED = {
   'yarddog.js': [['head', 'tail', 'leg'], 'dog parts; the dog group is placed on ground.y'],
   'farmmodels.js': [['head', 'leg', 'tail', 'mouth', 'skull', 'jaw', 'ears', 'e', 'beak'], 'parts of a farm animal (its neck, skull, jaw, ears, beak); its group is placed on ground.y (farmanimals.js)'],
   'placestory/park/birds.js': [['head', 'w'], 'blackbird parts (head, wing) inside the bird group, which is placed on the ground by the scene'],
+  'placestory/kettlequay/props.js': [['head', 'tail'], 'the ferry kitten\'s head and tail inside its body group; the kitten group is placed on ground.y (kettlequay/index.js)'],
   'farmpose.js': [['m'], 'a duckling\'s body inside its group (placed on ground.y): its bob on the water, at rest under reduced motion'],
   'straylegend.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
   'render/playermarks.js': [['d'], 'flatDisc: a disc inside a mark group whose origin is placed on ground.y'],
