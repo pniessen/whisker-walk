@@ -64,7 +64,7 @@ export function doorway() {
   room.visible = false;
   g.add(room);
   const pivot = new THREE.Group();
-  pivot.position.set(-0.5, 0, 0.03);
+  pivot.position.fromArray([-0.5, 0, 0.03]); // (a hinge inside the door group, which the scene places on the ground)
   const leaf = mesh(new THREE.CircleGeometry(0.5, 16), lit(0x9fd3a8, 0.7), 0.5, 0, 0, pivot); // the pale green door: no knob, no writing
   leaf.material.side = THREE.DoubleSide;
   g.add(pivot);

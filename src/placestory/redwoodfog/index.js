@@ -45,7 +45,7 @@ export function start(host) {
   lanternGlow.position.set(LANTERN_AT.x, gy(LANTERN_AT) + 0.4, LANTERN_AT.z);
   lanternGlow.visible = false;
   const hookGlow = host.add(halo(0.5));
-  hookGlow.position.set(HOOK_AT.x, 1.4, HOOK_AT.z);
+  hookGlow.position.set(HOOK_AT.x, gy(HOOK_AT) + 1.4, HOOK_AT.z);
   hookGlow.visible = false;
   const doorGlow = host.add(halo(0.7));
   doorGlow.position.set(DOOR_AT.x, gy(DOOR_AT) + 0.7, DOOR_AT.z);
@@ -90,7 +90,7 @@ export function start(host) {
   function hang(/** @type {boolean} */ byJay) {
     host.removeItem('lantern');
     hung = host.add(makeLantern(true));
-    hung.position.set(HOOK_AT.x, 1.38, HOOK_AT.z);
+    hung.position.set(HOOK_AT.x, gy(HOOK_AT) + 1.38, HOOK_AT.z);
     hungOn = true;
     goldT = reduced ? FADE_S : 0;
     progress();
