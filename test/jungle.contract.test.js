@@ -2287,3 +2287,55 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// Jungle Lodge beauty pass 25: the river's banks and water plants, from the shared nature kit (junglewater.js). Two kit meshes in the lazy story stage; no light, no collider, no word.
+describe('pass 25', () => {
+  const { readFileSync } = __s19;
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const load = async () => import('../src/world/junglewater.js');
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); return { M, scene, w: M.createJungleWater({ scene, tier, reducedMotion }) }; };
+  const tris = (w) => w.pieces.reduce((n, p) => n + (p.object.geometry?.index ? p.object.geometry.index.count / 3 : 0), 0);
+  const snap = (w) => w.pieces.map((p) => (p.object.geometry ? Array.from(p.object.geometry.attributes.position.array) : []));
+  it('adds two meshes, a light-free, collider-free pair under the triangle cap; dispose removes them', async () => {
+    const { M, scene, w } = await make(HIGH); expect(scene.children).toHaveLength(2); expect(scene.children.every((c) => c.isMesh)).toBe(true);
+    expect(scene.children.some((c) => c.isLight)).toBe(false); expect(tris(w)).toBeGreaterThan(900); expect(tris(w)).toBeLessThanOrEqual(M.TRI_CAP25); expect(tris(w)).toBeLessThanOrEqual(2500);
+    w.update(5, { x: 0, z: 0 }); w.dispose(); expect(scene.children).toHaveLength(0);
+  });
+  it('the same seed is the same picture, and the river records are pure', async () => {
+    const a = await make(HIGH); const b = await make(HIGH); expect(snap(a.w)).toEqual(snap(b.w)); expect(a.M.riverWaters25()).toEqual(b.M.riverWaters25());
+    const col = (x) => Array.from(x.w.pieces[0].object.geometry.attributes.color.array); expect(col(a)).toEqual(col(b)); a.w.dispose(); b.w.dispose();
+  });
+  it('the river records follow the plan: a circle every half metre, each as wide as the real water', async () => {
+    const { riverWaters25, ZONE25, riverZ25 } = await load(); const ws = riverWaters25(); expect(ws.length).toBeGreaterThan(40);
+    for (const q of ws) { expect(q.kind).toBe('circle'); expect(q.r).toBeGreaterThanOrEqual(1.4); expect(q.r).toBeLessThanOrEqual(2.7); expect(Math.abs(q.z - riverZ25(q.x))).toBeLessThan(1e-9); }
+    expect(ws[0].x).toBeLessThan(ZONE25.x0); expect(ws[ws.length - 1].x).toBeGreaterThan(ZONE25.x1);
+  });
+  it('the plants stand in the zone, in the water, off the stepping stones, the bridge, the story places and every collider', async () => {
+    const { M, w } = await make(HIGH); const P = await import('../src/world/jungleplan.js'); const pos = w.pieces[1].object.geometry.attributes.position.array; let n = 0;
+    for (let i = 0; i < pos.length; i += 3) { const x = pos[i], z = pos[i + 2]; n++;
+      expect(x).toBeGreaterThan(M.ZONE25.x0); expect(x).toBeLessThan(M.ZONE25.x1); expect(P.riverDist(x, z)).toBeLessThan(P.RIVER_W + 0.6);
+      expect(pos[i + 1]).toBeGreaterThan(M.waterY25(x) - 0.22); expect(pos[i + 1]).toBeLessThan(M.waterY25(x) + 0.12); }
+    expect(n).toBeGreaterThan(200); for (const s of P.STEPPING) for (let i = 0; i < pos.length; i += 3) expect(Math.hypot(pos[i] - s.x, pos[i + 2] - s.z)).toBeGreaterThan(1.1);
+    for (const c of P.jungleColliders()) for (let i = 0; i < pos.length; i += 3) expect(Math.hypot(pos[i] - c.x, pos[i + 2] - c.z)).toBeGreaterThan(c.r);
+    for (let i = 0; i < pos.length; i += 3) expect(Math.hypot(pos[i] - P.LOG_BRIDGE.x, pos[i + 2] - P.LOG_BRIDGE.z)).toBeGreaterThan(1.5); w.dispose();
+  });
+  it('the bank lies on the real ground and fades out at the zone ends', async () => {
+    const { M, w } = await make(HIGH); const P = await import('../src/world/jungleplan.js'); const g = w.pieces[0].object.geometry; const pos = g.attributes.position.array, col = g.attributes.color.array;
+    for (let i = 0; i < pos.length / 3; i++) { const x = pos[i * 3], z = pos[i * 3 + 2]; expect(pos[i * 3 + 1]).toBeGreaterThanOrEqual(Math.min(M.meshY25(x, z), M.waterY25(x)) - 1e-6); expect(pos[i * 3 + 1]).toBeLessThan(Math.max(M.meshY25(x, z), M.waterY25(x)) + 0.05); if (x < M.ZONE25.x0 || x > M.ZONE25.x1) expect(col[i * 4 + 3]).toBe(0); }
+    w.dispose();
+  });
+  it('LOW draws about half or less, LITE nothing and costs nothing', async () => {
+    const h = await make(HIGH); const l = await make(LOW); expect(tris(l.w)).toBeLessThanOrEqual(Math.ceil(tris(h.w) * 0.55)); expect(tris(l.w)).toBeGreaterThan(0);
+    const t = await make(LITE); expect(t.scene.children).toHaveLength(0); expect(tris(t.w)).toBe(0); t.w.update(3, { x: 0, z: 0 }); t.w.dispose(); h.w.dispose(); l.w.dispose();
+  });
+  it('moves with the walk clock; reduced motion holds one still frame whatever t says', async () => {
+    const m = await make(HIGH); const before = snap(m.w); m.w.update(10, undefined); const later = snap(m.w); expect(later).not.toEqual(before); m.w.update(10, undefined); expect(snap(m.w)).toEqual(later);
+    const r = await make(HIGH, true); const still = snap(r.w); for (const t of [0, 3, 77.7]) { r.w.update(t, undefined); expect(snap(r.w)).toEqual(still); } m.w.dispose(); r.w.dispose();
+  });
+  it('reads no clock or random number, makes no light, collider, sound or word', async () => {
+    const src = readFileSync('src/world/junglewater.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|audio|createOscillator|PointLight|SpotLight|DirectionalLight|keepClear/);
+  });
+});
