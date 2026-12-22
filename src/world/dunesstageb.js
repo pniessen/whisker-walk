@@ -38,7 +38,9 @@ ST.b = Object.freeze({
   life(/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) {
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
     const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier)); trimDress(ctx.scene, lifeRung(ctx.tier)); trimArrival(ctx.scene, lifeRung(ctx.tier)); trimLight(ctx.scene, lifeRung(ctx.tier));
-    const life = createDunesLife(ctx); const shrubs = createShrubs(ctx); ctx.scene.add(shrubs.object); const tussock = createFirstGrass(ctx); ctx.scene.add(tussock.object); /** @type {{ update(t: number, cat: { x: number, z: number }): void, dispose(): void } | null} */ let under = null; let gone = false; import('./dunesundergrowth.js').then((m) => { if (!gone) { under = m.createUndergrowth(ctx); shrubs.object.add(under.object); } }); // (the green banks: their own lazy chunk, joined when it arrives) // slice 3's camels, wind and glints (nothing to press); the oasis shrubs
+    const life = createDunesLife(ctx); const shrubs = createShrubs(ctx); ctx.scene.add(shrubs.object); const tussock = createFirstGrass(ctx); ctx.scene.add(tussock.object);
+    /** @type {{ object: THREE.Object3D, update(t: number, cat: { x: number, z: number } | null | undefined): void, dispose(): void } | null} */ let under = null; let gone = false;
+    import('./dunesundergrowth.js').then((m) => { if (!gone) { under = m.createUndergrowth(ctx); shrubs.object.add(under.object); } }); // (the green banks: their own lazy chunk, joined when it arrives) // slice 3's camels, wind and glints (nothing to press); the oasis shrubs
     return withDunesGround({
       board,
       life,

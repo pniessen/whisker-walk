@@ -185,8 +185,7 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Pines, as test/budget.test.js counts it
-    expect(off).toEqual({ meshes: 120, casters: 69, triangles: 68223 }); // 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); -93 for the loose moss cushions and lone grass tufts taken out of the first view (pinesfirstview.js; the kit ferns that replace them are the area life's, not the core's)
-    expect(off).toEqual({ meshes: 121, casters: 69, triangles: 69274 }); // 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); landmark and walls pass: +1 mesh (the bridge's piles and rope rail, non-casting) and +958 triangles net (the bridge mesh, 994)
+    expect(off).toEqual({ meshes: 121, casters: 69, triangles: 69181 }); // bundle 26: the landmark-and-walls pass (69,274) and the -93 for the loose moss together; 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); landmark and walls pass: +1 mesh (the bridge's piles and rope rail, non-casting) and +958 triangles net (the bridge mesh, 994)
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter(reaching).reduce((n, c) => n + trianglesOf(c), 0);
