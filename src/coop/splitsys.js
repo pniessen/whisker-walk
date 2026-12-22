@@ -12,6 +12,7 @@
 //   grass     two patches: grass.view(i, cam) swaps in view i's own instance buffers (re-laid ~1/s per patch).
 //   clouds, stars, moon   slid onto the view's camera (clouds.view): no per-instance work.
 //   rain      the column re-posed round the view's camera (weather.view).
+//   kit plants' view hole   aimed at each view's own camera and cat before its render (world/natureplantclear.js), back on view 0 after.
 //   ambient, treefade, strip tiles, people   take cat two as a second focus (their update runs in the main loop,
 //             so they see it one frame late, which is invisible): setSecond.
 import * as THREE from 'three';
@@ -21,6 +22,7 @@ import { CAT_LOOK_Y } from '../cat/model.js';
 import { assignShadowCastersFor, trimShadowCasters } from '../render/rig.js';
 import { SECOND_ID } from './second.js';
 import { shadowSplitFit, shadowScale } from './splitcentre.js';
+import { aimClear } from '../world/natureplantclear.js';
 
 const secondGroup = (/** @type {import('../types/coop.js').CoopSession | null | undefined} */ session) => session?.remotes?.list?.find((e) => e.playerId === SECOND_ID)?.group ?? null;
 /** Cat two's position (it is drawn as a remote cat), or null. */
@@ -47,6 +49,7 @@ export function createSplitSys(/** @type {{ renderer: THREE.WebGLRenderer }} */ 
   let last = { radius: 0, covered: true }; // for tests and the picture page
   const centreA = new THREE.Vector3(); const centreB = new THREE.Vector3();
   const look2 = { x: 0, y: 0, z: 0 };
+  const lookI = { x: 0, y: 0, z: 0 }; const look0 = new THREE.Vector3();
 
   function findSun(/** @type {THREE.Object3D} */ scene) {
     if (sunScene === scene) return;
@@ -65,7 +68,7 @@ export function createSplitSys(/** @type {{ renderer: THREE.WebGLRenderer }} */ 
     const c2 = cats[1];
     session.stripTiles?.setSecond?.(c2.x, c2.z);
     session.ambient?.setSecond?.(cams[1], c2);
-    look2.x = c2.x; look2.y = c2.y + CAT_LOOK_Y; look2.z = c2.z;
+    look2.x = c2.x; look2.y = c2.y + CAT_LOOK_Y; look2.z = c2.z; look0.set(cats[0].x, cats[0].y + CAT_LOOK_Y, cats[0].z);
     session.treeFade?.setSecond?.(cams[1], look2);
     setSecondCameraAll(cams[1]);
     // shadows
@@ -97,6 +100,7 @@ export function createSplitSys(/** @type {{ renderer: THREE.WebGLRenderer }} */ 
   }
 
   function beforeView(/** @type {number} */ i, /** @type {THREE.Camera} */ camera, /** @type {THREE.Vector3} */ catPos, /** @type {import('../types/coop.js').CoopSession} */ session) {
+    if (catPos) { lookI.x = catPos.x; lookI.y = catPos.y + CAT_LOOK_Y; lookI.z = catPos.z; aimClear(camera.position, lookI); } // the kit plants' hole: this screen's own cat
     session.grass?.view?.(i, camera);
     session.clouds?.view?.(camera);
     session.weather?.view?.(camera);
@@ -106,6 +110,7 @@ export function createSplitSys(/** @type {{ renderer: THREE.WebGLRenderer }} */ 
     if (++views < 2) return;
     // after the last view: everything back on cat one
     if (sess) {
+      if (cam0) aimClear(cam0.position, look0);
       sess.grass?.view?.(0, cam0);
       sess.clouds?.view?.(cam0);
       sess.weather?.view?.(cam0);

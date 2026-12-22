@@ -389,7 +389,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     get active() { return active && !disposed; },
     get done() { return run.done || finished; },
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
-    get rung() { return cue ? cue.rung : clock.rung; },
+    get rung() { return cue ? cue.rung : clock.rung; }, get mover() { return handle?.moverState ?? null; }, // (mover: where a follow step's animal is now; read by the play-test seam)
     recipe, run, premiseText,
     hush: (/** @type {JobPoint} */ cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState), // the walk asks (game/interactions.js): should the bystanders' offers keep quiet where the cat is?
     near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && (jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState) || (!!session.jobLies && Math.hypot(session.jobLies.x - cat.x, session.jobLies.z - cat.z) <= STEP_NEAR)), // an open step's target, or a job thing she put down, in reach (game/stepnear.js)
