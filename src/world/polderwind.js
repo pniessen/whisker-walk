@@ -22,7 +22,7 @@ const SWAY_FREQ = 1.5; // rad/s of the crowns' gusts, a little slower than the g
 const NOD_FREQ = 2.6; // the reeds' own, quicker beat
 
 /** The pieces the wind takes from the kit, by the part name the drawing uses. */
-const PARTS = Object.freeze(['crown', 'reeds']);
+const PARTS = Object.freeze(['reeds']); // the crowns are the big plants' kit trees now (polderbigplants.js)
 
 /** One patched program: vertices lean downwind by their own aBend (metres at a gust's peak), a gust wave travelling along the wind. */
 function windMaterial() {

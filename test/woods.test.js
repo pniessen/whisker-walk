@@ -605,8 +605,8 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     const a = build(sc, { water: { quality, reducedMotion } });
     return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
   };
-  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
-  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && o.name !== 'natureground:dressing' && !o.name.startsWith('natureplant:')) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && o.name !== 'natureground:dressing' && !o.name.startsWith('natureplant:')) n++; }); return n; }; // the ground's dressing (woodsgroundkit.js) and the plant kit's undergrowth are left out: LITE draws none
   const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
   const hi = buildWith('high');
   const lite = buildWith({ name: 'lite', rung: 5 });
