@@ -5,7 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
-import { createLavenderLife } from './lavenderlife.js'; import { addCorners } from './lavendercorners.js'; import { addFarView } from './lavenderfar.js'; import { addLight } from './lavenderlight.js'; import { addFirstView } from './lavenderfirst.js'; import { addStream } from './lavenderstream.js'; // the far ridges, clouds and cloud shadows; the light and colour of the near world; the first view's verge
+import { createLavenderLife } from './lavenderlife.js'; import { addCorners } from './lavendercorners.js'; import { addFarView } from './lavenderfar.js'; import { addLight } from './lavenderlight.js'; import { addFirstView } from './lavenderfirst.js'; import { addStream } from './lavenderstream.js'; import { addWild } from './lavenderwild.js'; // the far ridges, clouds and cloud shadows; the light and colour of the near world; the first view's verge
 import { applyWalls } from './lavenderwalls.js'; // the beauty pass: the terrace walls in stone courses (laid with the life, by tier)
 import { drawCrowns, crownTier } from './lavendertrees.js'; import { drawWind, swayRows } from './lavenderwind.js'; // the big plants: cypresses and the spreading trees; the wind: swaying rows, drifting leaves
 
@@ -41,5 +41,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { applyWalls(ctx.scene, ctx.tier); return addStream(withLavenderGround(addCorners(addFirstView(addLight(addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx), ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx); },
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { applyWalls(ctx.scene, ctx.tier); return addStream(withLavenderGround(addWild(addCorners(addFirstView(addLight(addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx), ctx), ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx); },
 });
