@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import * as L from './clockbendlifeplan.js'; import { createTerraceSmoke } from './clockbendsmoke.js';
+import * as L from './clockbendlifeplan.js'; import { createTerraceSmoke } from './clockbendsmoke.js'; import { tickCrowns } from './clockbendtrees.js';
 
 export const STILL_T = 0;
 /** How close the cat must be (metres) before an animal turns to look, and how fast each strolls (m/s). */
@@ -141,7 +141,7 @@ export function createClockbendLife(/** @type {{ scene: import('three').Scene, r
     const step = Math.min(dt, 0.1);
     S += step;
     if (!still) T += step;
-    frames++; smoke?.update(T);
+    frames++; smoke?.update(T); tickCrowns(T, cat);
     for (const c of cast) {
       routePose(c.route, c.speed, T, c.i, c.pose);
       const w = c.noticed = notice(c.pose.x, c.pose.z, cat, c.reach);
