@@ -45,12 +45,15 @@
     'paw-6m': ['hat', 6, 0.8, 0, 1.0],
     'tug-near': ['tug', 2.8, 1.0, 0, 1.0],
     'tug-6m': ['tug', 6, 0.8, 0, 1.0],
+    'side-6m': ['sit', 6, 0.9, 0, 1.0, 1.57],
+    'side-near': ['sit', 3, 1.0, 0, 1.0, -1.45],
+    'face-close': ['sit', 1.7, 1.45, 0, 1.4, 0.25],
+    'sigh-6m': ['sigh', 6, 0.8, 1, 1.0, -0.6],
   };
   const SPOT = { x: -24, z: 13.6 };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
-    const [pose, dist, camH, withCat, lookH] = SPOTS[name];
-    const yaw = 0.5; // the bear faces +z; look at him a little from his right
+    const [pose, dist, camH, withCat, lookH, yaw = 0.5] = SPOTS[name]; // the bear faces +z; the default looks at him a little from his right
     life.cast.bear.pin({ x: SPOT.x, z: SPOT.z, yaw: 0 }, pose);
     for (let i = 0; i < 20; i++) life.update(1 / 30, 1 + i / 30, null, camera, null);
     const bx = SPOT.x, bz = SPOT.z, by = area.ground.y(bx, bz);

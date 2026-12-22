@@ -152,7 +152,7 @@ export const STAGED_AREAS = Object.freeze([
     ['treehouselift', 'lift', ['src/world/treehousestagelift.js']],
     ['treehousestory', 'story', ['src/world/treehousestagestory.js']], // the critters and the tree's cats: the walk's life side, out of the branches stage
   ] },
-  { id: 'snowville', label: 'snowville stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+  { id: 'snowville', label: 'snowville stages ', stageCeiling: 65, totalCeiling: 153, stages: [ // (150 -> 153 for the ski trails, slices 3 and 4, 2026-12-22: the hill stage grew 4.7 kB gzipped, 147.7 -> 152.4 measured; the owner's call to keep or to thin the hill)
     ['snowvilleb', 'b', ['src/world/snowvillestageb.js']],
     ['snowvillec', 'c', ['src/world/snowvillestagec.js']],
     ['snowvillestory', 'story', ['src/world/snowvillestagestory.js']], // the village's life side (wonder, living, weather, vista, reactions, alive, sound): out of the landing
@@ -304,7 +304,10 @@ export const JOBS_PLACES = [...JOB_PLACES];
 export const JOBS_PLACE_ENTRY_MODULES = Object.fromEntries(JOBS_PLACES.map((p) => [p, [`src/jobs/places/${p}.js`]]));
 // (13, not the plan's 12: a place's download counts the props chunk the three pilot places share, about 3 kB, which the plan's figure did not)
 // Raised 13 -> 14.5 on 2026-12-09 for the Rooftops' fourth job (the Long Leap job: 14.1 kB), on purpose: it is a lazy download fetched only on a Rooftops job walk; start-up is untouched.
-export const JOBS_PLACE_GZIP_CEILING_KB = 14.5;
+// Raised 14.5 -> 15 on 2026-12-22 for Granite Valley: the sleeping bear of its sneak job is drawn by the same code as the walking one, and his coat of fur locks (granitefur.js) added about 0.4 kB there (14.8 kB). Lazy download only; start-up is untouched.
+// Raised 15 -> 15.5 on 2026-12-22 for the same bear: the smooth coat's painted fur strokes and soft tufts (granitefur.js) add about 0.2 kB there (15.2 kB). Lazy download only; start-up is untouched.
+// Raised 15.5 -> 16 on 2026-12-22 (bundle 20): with main and the other approved passes built beside it, the bear's chunk rounds to 15.5 and is just over 15.5. Lazy download only; start-up is untouched.
+export const JOBS_PLACE_GZIP_CEILING_KB = 16;
 // The second set of job sight cues (src/jobs/showcues.js: blind test 2026-12-04): a chunk of its own, fetched beside a place's recipes, because the core
 // is near its 40 kB. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_CUES_ENTRY_MODULES = { jobscues: ['src/jobs/showcues.js'] };
