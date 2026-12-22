@@ -11,7 +11,7 @@ import { farLevel } from './lavenderfar.js';
 import { makeStones } from './naturewater.js';
 
 /** @typedef {Parameters<typeof farLevel>[0]} Tier */
-export const CAPS = Object.freeze({ cobbles: 66, reeds: 10, stones: 9 });
+export const CAPS = Object.freeze({ cobbles: 66, reeds: 0, stones: 9 }); // reed clumps taken out in round two (HQ); the reed code stays dormant
 export const MAX_TRIANGLES = 2400; // the stones (80 each) and the merged mesh together
 export const STILL_T = 6; // the held moment under reduced motion
 const SALT = 131;

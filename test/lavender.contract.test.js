@@ -687,7 +687,7 @@ describe('Lavender Valley: the dry stream (water and weather beauty pass)', () =
   it('stands in the dry bed only, level, off the paths, the bridge, the colliders and the spawn', async () => {
     const S = await import('../src/world/lavenderstream.js');
     const g = P.createLavenderGround(), sol = P.lavenderColliders(), s = S.streamSites();
-    expect(s.cobbles.length).toBeGreaterThan(30); expect(s.reeds.length).toBeGreaterThan(4); expect(s.stones.length).toBeGreaterThan(4);
+    expect(s.cobbles.length).toBeGreaterThan(30); expect(s.reeds.length).toBe(0); expect(s.stones.length).toBeGreaterThan(4);
     for (const p of [...s.cobbles, ...s.reeds, ...s.stones]) {
       expect(Math.abs(p.x), 'inside the bed').toBeLessThan(P.BED_HW);
       expect(p.y, 'on the bed floor').toBeCloseTo(g.y(p.x, p.z) + 0.02, 6);
@@ -704,12 +704,12 @@ describe('Lavender Valley: the dry stream (water and weather beauty pass)', () =
     expect(mesh(lite.sc)).toBeUndefined(); expect(stones(lite.sc)).toBeUndefined();
     for (const x of [full, low, lite]) x.life.dispose();
   });
-  it('holds one still frame under reduced motion, and sways the reeds with the clock otherwise', () => {
+  it('holds one still frame under reduced motion (the cobbles and stones never move)', () => {
     const still = mk({ reducedMotion: true }), live = mk();
     const before = sig(still.sc);
     for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, 3 + i / 30, undefined); }
     expect(sig(still.sc)).toBe(before);
-    expect(sig(live.sc)).not.toBe(before);
+    expect(sig(live.sc)).toBe(before);
     still.life.dispose(); live.life.dispose();
     expect(still.sc.getObjectByName('lavender:stream')).toBeUndefined();
   });
