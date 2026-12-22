@@ -200,7 +200,7 @@ describe('Granite Valley: today\'s errands', () => {
 const L = await import('../src/world/graniteliveplan.js');
 const R = await import('../src/world/graniteraft.js');
 const { createGraniteLife } = await import('../src/world/granitelive.js');
-const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitestagelife'];
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitebear', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitestagelife'];
 const lifeSrc = (f) => readSource(`src/world/${f}.js`);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
@@ -281,6 +281,92 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     for (const f of lifeFiles) expect(lifeSrc(f), f).not.toMatch(/\b(roar|growl|snarl|chase|chasing|bite|claws?|teeth|fangs?|charge|attack|pounce|scare|scary|hurt|injure)\w*/i);
     const { life } = makeLife();
     expect(life.cast.parts.bear.root.name).toBe('granite:bramwell');
+  });
+  // ---- the beauty pass (2026-12-21): Bramwell is a big, shaggy, grumpy-but-soft brown bear of our own, with no hat and no tie ----
+  const bearIn = (pose) => { // a fresh life with the bear pinned at the camp in `pose`, one frame drawn
+    const { scene, life } = makeLife();
+    life.cast.bear.pin({ x: -24, z: 13.6, yaw: 0 }, pose);
+    life.update(FPS, 0, null, null, null);
+    scene.updateMatrixWorld(true);
+    return { scene, life, B: life.cast.parts.bear };
+  };
+  const tris = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; }); return n; };
+  it('draws him with no hat and no tie: the only teal is a low loop round the neck, the old gag hat is a paw, and he costs at most 550 triangles more than the old 1,346', () => {
+    const { B } = bearIn('sit');
+    const names = []; B.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
+    expect(names.sort()).toEqual(['granite:bear-body', 'granite:bear-brow', 'granite:bear-eyes', 'granite:bear-head', 'granite:bear-mouth', 'granite:bear-paw']);
+    expect(B.hat.name).toBe('granite:bear-paw'); // the pose keeps its old name ('hat'), the part is a paw
+    expect(tris(B.root)).toBeLessThanOrEqual(1346 + 550);
+    expect(tris(B.root)).toBeGreaterThan(1346 + 200); // and it is really bigger and shaggier, not the old bear
+    const col = B.body.geometry.attributes.color, pos = B.body.geometry.attributes.position, teal = new THREE.Color(0x2a8c8a);
+    let loop = 0, lowest = 9, highest = 0;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(col.getX(i) - teal.r) < 0.01 && Math.abs(col.getY(i) - teal.g) < 0.01 && Math.abs(col.getZ(i) - teal.b) < 0.01) { loop++; lowest = Math.min(lowest, pos.getY(i)); highest = Math.max(highest, pos.getY(i)); }
+    expect(loop, 'one plain teal loop').toBeGreaterThan(0);
+    expect(loop).toBeLessThanOrEqual(4 * 10 * 2 * 3); // a four-sided tube round ten steps: nothing else is teal
+    expect(lowest, 'no scarf end hangs down his chest').toBeGreaterThan(0.95);
+    expect(highest, 'the loop is low, under the chin').toBeLessThan(1.3);
+  });
+  it('makes him big and heavy but standing in his old place: seat and feet on the ground, a crown near 1.8 m, a pear of a body inside a 2 m footprint', () => {
+    const { B } = bearIn('sit');
+    const box = new THREE.Box3().setFromObject(B.body).translate(B.root.position.clone().negate()), ground = 0; // (relative to where he stands: the camp has its own ground height)
+    expect(box.min.y - ground).toBeGreaterThan(-0.02);
+    expect(box.min.y - ground).toBeLessThan(0.05);
+    expect(box.max.x).toBeLessThan(1.0); expect(box.min.x).toBeGreaterThan(-1.0);
+    expect(box.max.z).toBeLessThan(1.0); expect(box.min.z).toBeGreaterThan(-0.8);
+    expect(box.max.x - box.min.x, 'broader than the old 1.35 m').toBeGreaterThan(1.5);
+    const crown = new THREE.Box3().setFromObject(B.head.getObjectByName('granite:bear-head')).translate(B.root.position.clone().negate());
+    expect(crown.max.y, 'ears and crown').toBeGreaterThan(1.55); expect(crown.max.y).toBeLessThan(1.9);
+    // the pear: the seat is wider than the shoulders
+    const w = (y0, y1) => { let lo = 9, hi = -9; const p = B.body.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 && y < y1) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); } } return hi - lo; };
+    expect(w(0.2, 0.5), 'the seat').toBeGreaterThan(1.2);
+    expect(w(1.3, 1.5), 'above the shoulders is narrower than the seat').toBeLessThan(w(0.2, 0.5));
+  });
+  it('is shaggy by vertex colour and small merged tufts, never a fur shader: a darker saddle and legs, many pieces, one shared lit material', () => {
+    const { B } = bearIn('sit');
+    const col = B.body.geometry.attributes.color, seen = new Map();
+    for (let i = 0; i < col.count; i++) { const k = [col.getX(i), col.getY(i), col.getZ(i)].map((v) => v.toFixed(2)).join(','); seen.set(k, (seen.get(k) ?? 0) + 1); }
+    expect(seen.size, 'a few body colours: fur, light fur, saddle, legs, tummy, soles, pads, teal').toBeGreaterThanOrEqual(8);
+    const lum = (k) => { const [r, g, b] = k.split(',').map(Number); return 0.3 * r + 0.59 * g + 0.11 * b; };
+    const darkest = Math.min(...[...seen.keys()].map(lum)), fur = lum([0x84, 0x50, 0x2e].map((v) => (v / 255).toFixed(2)).join(','));
+    expect(darkest, 'the saddle and legs are darker than the coat').toBeLessThan(fur * 0.75);
+    const tufts = B.body.geometry.attributes.position.count / 3 - 900; // the body's triangles beyond its ~900 smooth pieces are tufts (each a 4-triangle clump)
+    expect(tufts).toBeGreaterThan(100);
+    for (const m of [B.body, ...B.head.children.filter((c) => c.isMesh)]) { expect(m.material.type, m.name).toBe('MeshStandardMaterial'); expect(m.material).toBe(B.body.material); }
+  });
+  it('holds every pose: the paw only for the gag (over both eyes, in front of his face), the brow lifted for the laugh and dropped for the sigh, the eyes shut to a line, the mouth turned over for the laugh', () => {
+    const rest = bearIn('sit').B;
+    expect(rest.hat.visible).toBe(false); expect(rest.brow.position.y).toBe(0); expect(rest.mouth.rotation.z).toBe(0); expect(rest.eyes.scale.y).toBeGreaterThan(0.14);
+    for (const pose of ['nap', 'sit', 'tug', 'walk', 'sigh', 'laugh']) expect(bearIn(pose).B.hat.visible, pose).toBe(false);
+    const laugh = bearIn('laugh').B, sigh = bearIn('sigh').B, tug = bearIn('tug').B, nap = bearIn('nap').B;
+    expect(laugh.brow.position.y).toBeGreaterThan(0.04); expect(laugh.mouth.rotation.z).toBeCloseTo(Math.PI, 5); expect(laugh.eyes.scale.y).toBeLessThanOrEqual(0.12);
+    expect(sigh.brow.position.y).toBeLessThan(-0.03); expect(sigh.mouth.rotation.z).toBe(0);
+    expect(tug.brow.position.y).toBeLessThan(0); expect(nap.brow.position.y).toBeLessThan(0); expect(nap.eyes.scale.y).toBeLessThanOrEqual(0.12);
+    expect(laugh.eyes.position.y, 'the eyes shut where they are: drawn round their own centre').toBeCloseTo(0.31, 5);
+    const paw = bearIn('hat').B;
+    expect(paw.hat.visible).toBe(true); expect(paw.eyes.visible).toBe(false);
+    paw.hat.geometry.computeBoundingBox();
+    const pb = paw.hat.geometry.boundingBox, eb = new THREE.Box3().setFromObject(rest.eyes);
+    const eyesAtHead = { minX: eb.min.x - rest.head.getWorldPosition(new THREE.Vector3()).x, maxX: eb.max.x - rest.head.getWorldPosition(new THREE.Vector3()).x };
+    expect(pb.min.x * 1.12, 'the paw is wider than both eyes').toBeLessThan(eyesAtHead.minX); expect(pb.max.x * 1.12).toBeGreaterThan(eyesAtHead.maxX);
+    expect(pb.min.y).toBeLessThan(0.27); expect(pb.max.y).toBeGreaterThan(0.4); // from below the eyes to above them
+    expect(pb.max.z, 'in front of the eyes (their front is 0.36)').toBeGreaterThan(0.45);
+  });
+  it('seats the three pikas on the napping bear at the picnic, not inside him: each one\'s feet within a hand of his top there', () => {
+    const { scene, life } = makeLife();
+    life.cast.gather('nap');
+    life.update(FPS, 0, null, null, null);
+    scene.updateMatrixWorld(true);
+    const B = life.cast.parts.bear, rc = new THREE.Raycaster(), solid = [];
+    B.root.traverse((o) => { if (o.isMesh && o.visible) solid.push(o); });
+    L.PICNIC.nap.forEach((p, i) => {
+      rc.set(new THREE.Vector3(p.x, 40, p.z), new THREE.Vector3(0, -1, 0));
+      const top = rc.intersectObjects(solid, false)[0]?.point.y;
+      const feet = life.cast.parts.pikas[i].m.root.position.y;
+      expect(top, `pika ${i} is over the bear`).toBeDefined();
+      expect(feet, `pika ${i} sits on him (feet ${feet.toFixed(2)}, his top ${top.toFixed(2)})`).toBeGreaterThan(top - 0.15);
+      expect(feet).toBeLessThan(top + 0.03);
+    });
+    life.cast.gather(null);
   });
 });
 
