@@ -31,7 +31,7 @@ function drawDomeDetail(/** @type {Kit} */ kit) {
   const { x, z, r, h } = P.DOME, sy = h / r;
   for (let k = 0; k < 8; k++) kit.add('seam', place(new THREE.TorusGeometry(r + 0.02, 0.07, 3, 10, 1.35), x, BASE, z, { sy, yaw: Math.PI / 8 + k * Math.PI / 4 }), 0xc9c4d8, { noCast: true }); // the panels' seams, clear of the slit
   kit.add('seam', place(new THREE.TorusGeometry(r * 0.83, 0.06, 3, 40), x, BASE + h * 0.56, z, { pitch: Math.PI / 2 }), 0xc9c4d8, { noCast: true });
-  const e = 0.7, d = new THREE.Vector3(0, Math.sin(e), Math.cos(e)), c = new THREE.Vector3(x, 4.6, z + 3); // the telescope: a pale tube out through the slit, looking up to the south
+  const e = 0.5, d = new THREE.Vector3(0, Math.sin(e), Math.cos(e)), c = new THREE.Vector3(x, 4.6, z + 3); // the telescope: a pale tube out through the slit, looking up to the south
   kit.add('scope', place(new THREE.CylinderGeometry(0.42, 0.36, 7, 14, 1, true), c.x, c.y, c.z, { pitch: Math.PI / 2 - e }), 0xd4cfe6, { noCast: true }); // casts no shadow: the world's caster budget is full
   const tip = c.clone().addScaledVector(d, 3.5);
   kit.add('brass', place(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 14), tip.x, tip.y, tip.z, { pitch: Math.PI / 2 - e }), BRASS);
@@ -56,8 +56,8 @@ function drawStones(/** @type {Kit} */ kit) {
 function drawGate(/** @type {Kit} */ kit) {
   const { x, z, w } = P.GATE;
   for (const sx of [-1, 1]) {
-    kit.add('stone', place(new THREE.BoxGeometry(0.6, 3.2, 0.6), x + sx * w / 2, 1.6, z), L.stone);
-    kit.add('stonetop', place(new THREE.BoxGeometry(0.8, 0.18, 0.8), x + sx * w / 2, 3.25, z), STONE_TOP);
+    kit.add('stone', place(new THREE.BoxGeometry(0.42, 3.2, 0.42), x + sx * w / 2, 1.6, z), L.stone);
+    kit.add('stonetop', place(new THREE.BoxGeometry(0.58, 0.16, 0.58), x + sx * w / 2, 3.25, z), STONE_TOP);
   }
   kit.add('brass', place(new THREE.TorusGeometry(w / 2, 0.12, 5, 18, Math.PI), x, 3.3, z, { sy: 0.32 }), BRASS); // a thin high arch: above the camera, so the first view is the cat, the lamps and the dome
 }
