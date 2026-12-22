@@ -1950,3 +1950,55 @@ describe('River contract: cloud shadows (G-2)', async () => {
     expect(shader.uniforms.uShade).toBeTruthy();
   });
 });
+
+describe('The River: the painted ground (beauty pass, 2026-12-22): the nature kit\'s floor under the marsh meadow, and its stones and tufts', async () => {
+  const { readSource } = await import('./helpers/readsrc.js');
+  const R = await import('../src/world/river.js');
+  const GK = await import('../src/world/riverground.js');
+  const { segDist } = await import('../src/segdist.js');
+  const { inWater } = await import('../src/world/builder.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = R.build(scene); const life = a.life({ scene, reducedMotion: reduced, dusk: false, weather: null, tier }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, off every path, the water, the colliders, the crossings and the finds', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    const world = { waters: R.RIVER_WATERS, paths: R.RIVER_PATHS, trees: R.riverTrees(), reed: R.RIVER_REEDBED, solid: o.a.colliders, keep: R.RIVER_KEEP_CLEAR, decks: R.RIVER_DECKS };
+    const a = GK.riverDressingPlacements(world);
+    expect(a.length).toBeGreaterThan(40);
+    expect(JSON.stringify(GK.riverDressingPlacements(world))).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(-50); expect(p.x).toBeLessThan(50); expect(p.z).toBeGreaterThan(-50); expect(p.z).toBeLessThan(50);
+      for (const s of R.RIVER_PATHS) expect(segDist(p.x, p.z, ...s)).toBeGreaterThan(1.5);
+      expect(inWater(R.RIVER_WATERS, p.x, p.z)).toBe(false);
+      for (const c of o.a.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+      for (const k of R.RIVER_KEEP_CLEAR) expect(Math.hypot(p.x - k[0], p.z - k[1])).toBeGreaterThan(1);
+    }
+    o.life.dispose();
+  });
+  it('is one painted meadow (no new draw) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    expect(o.scene.children.filter((c) => c.name === 'natureground:dressing').length).toBe(1);
+    expect(o.scene.children.find((c) => c.userData.ground && !c.userData.trail).material.name).toBe('natureground:meadow');
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose(); lite.life.dispose();
+    expect(lo.scene.children.length).toBeLessThan(before);
+    expect(lo.scene.children.find((c) => c.userData.ground && !c.userData.trail).material.name).not.toBe('natureground:meadow');
+  });
+  it('is only in the area\'s own lazy chunk (never start-up) and draws no random number', () => {
+    expect(readSource('src/world/river.js')).toMatch(/riverground\.js/);
+    expect(readSource('src/world/riverground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
