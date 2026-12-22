@@ -1266,3 +1266,62 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
     life.dispose();
   });
 });
+
+const UG = await import('../src/world/veniceundergrowth.js');
+
+describe('Venice: undergrowth (beauty pass, veniceundergrowth.js)', () => {
+  const tris = (/** @type {{ stats: { count: number, trianglesEach: number } }} */ m) => m.stats.count * m.stats.trianglesEach;
+  const spots = (/** @type {THREE.Object3D} */ o) => { const out = /** @type {number[][]} */ ([]); o.traverse((c) => { if (/** @type {any} */ (c).isInstancedMesh) { const m = /** @type {THREE.InstancedMesh} */ (c); for (let i = 0; i < m.count; i++) out.push([m.instanceMatrix.array[i * 16 + 12], m.instanceMatrix.array[i * 16 + 14]]); } }); return out; };
+  const lifeFrame = (/** @type {boolean} */ reducedMotion, /** @type {unknown} */ tier = null) => {
+    const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier }));
+    const obj = scene.getObjectByName('venice:undergrowth');
+    return { scene, life, obj };
+  };
+
+  it('is the same drift every time (seeded, no random number, no clock)', () => {
+    const a = spots(UG.buildUndergrowth('high').object), b = spots(UG.buildUndergrowth('high').object);
+    expect(a.length).toBeGreaterThan(30);
+    expect(b).toEqual(a);
+    expect(readSource('src/world/veniceundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+  });
+
+  it('stands inside its zone, off every walk, collider, place she is sent to and the water', () => {
+    const special = [...P.VENICE_POIS, ...P.SCENICS, ...P.FINDS, P.LAMP_HOOK, P.PARCEL_PICKUP];
+    for (const [x, z] of spots(UG.buildUndergrowth('high').object)) {
+      expect(x).toBeGreaterThanOrEqual(UG.AREA.minX); expect(x).toBeLessThanOrEqual(UG.AREA.maxX);
+      expect(z).toBeGreaterThanOrEqual(UG.AREA.minZ); expect(z).toBeLessThanOrEqual(UG.AREA.maxZ);
+      expect(P.pathGap(x, z), `on a walk at ${x},${z}`).toBeGreaterThan(0.4);
+      expect(P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ)).toBe(false);
+      for (const c of P.veniceColliders()) expect(Math.hypot(x - c.x, z - c.z), `in a collider at ${x},${z}`).toBeGreaterThan(c.r);
+      for (const s of special) expect(Math.hypot(x - s.x, z - s.z), `on a place at ${x},${z}`).toBeGreaterThan(1.2);
+    }
+  });
+
+  it('counts: at most 2,500 triangles in one draw call, LOW at most half, LITE a few', () => {
+    const high = UG.buildUndergrowth('high'), low = UG.buildUndergrowth('low'), lite = UG.buildUndergrowth('lite');
+    expect(UG.UNDERGROWTH.drawCalls).toBe(1);
+    expect(high.stats.draws).toBe(1);
+    expect(tris(high)).toBeLessThanOrEqual(UG.UNDERGROWTH.maxTriangles);
+    expect(tris(high)).toBeGreaterThan(1500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(high) / 2);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(tris(lite)).toBeLessThan(tris(low));
+  });
+
+  it('is laid by the life as one mesh with no light, holds one still frame under reduced motion, and goes with the walk', () => {
+    const still = lifeFrame(true), moving = lifeFrame(false);
+    expect(still.obj).toBeTruthy();
+    expect(still.scene.children.filter((c) => c.name === 'venice:undergrowth')).toHaveLength(1);
+    let lights = 0; still.scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(spots(/** @type {THREE.Object3D} */ (still.obj))).toEqual(spots(/** @type {THREE.Object3D} */ (moving.obj)));
+    expect(() => still.life.update(1 / 30, 5, { x: 0, y: 0, z: 24 }, null, null)).not.toThrow();
+    still.life.dispose();
+    expect(still.scene.getObjectByName('venice:undergrowth')).toBeUndefined();
+    moving.life.dispose();
+  });
+
+  it('adds no collider', () => {
+    expect(build(new THREE.Scene()).colliders).toEqual(P.veniceColliders());
+  });
+});
