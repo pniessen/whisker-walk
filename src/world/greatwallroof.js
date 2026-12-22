@@ -115,7 +115,7 @@ export function cornerRoof(/** @type {number} */ cx, /** @type {number} */ y, /*
   const soup = new Soup(), ref = /** @type {V3} */ ([cx, y + h * 0.3, cz]), pts = /** @type {V3[]} */ ([]);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + Math.PI / 4, corner = i % 2 === 0, rr = corner ? r * 1.0 : r * 0.82;
-    pts.push([cx + Math.cos(a) * rr * (corner ? 1.2 : 1), y + (corner ? 0.2 : -0.02) * h, cz + Math.sin(a) * rr * (corner ? 1.2 : 1)]);
+    pts.push([cx + Math.cos(a) * rr * (corner ? 1.1 : 1), y + (corner ? 0.1 : -0.02) * h, cz + Math.sin(a) * rr * (corner ? 1.1 : 1)]); // the corner curl is half what it was
   }
   const mid = pts.map((p, i) => /** @type {V3} */ ([cx + (p[0] - cx) * 0.52, y + (i % 2 === 0 ? 0.36 : 0.4) * h, cz + (p[2] - cz) * 0.52]));
   for (let i = 0; i < 8; i++) {
@@ -123,7 +123,7 @@ export function cornerRoof(/** @type {number} */ cx, /** @type {number} */ y, /*
     soup.quad(pts[i], pts[j], mid[j], mid[i], col, ref);
     soup.tri(mid[i], mid[j], [cx, y + h, cz], shade(col, 1.04), ref);
   }
-  const under = (/** @type {number} */ i) => /** @type {V3} */ ([pts[i][0], y - 0.03 * h, pts[i][2]]); // the underside, closed (a square from the four corners, level with the lowest eave points)
-  soup.quad(under(0), under(2), under(4), under(6), ROOF.soffit, ref);
+  const hub = /** @type {V3} */ ([cx, y - 0.02 * h, cz]); // the underside, closed along the eave's own eight points (a fan from the middle)
+  for (let i = 0; i < 8; i++) soup.tri(pts[i], pts[(i + 1) % 8], hub, ROOF.soffit, ref);
   return soup;
 }
