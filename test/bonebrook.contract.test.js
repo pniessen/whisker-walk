@@ -894,6 +894,68 @@ describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
   });
 });
 
+describe('Bonebrook Valley beauty pass: light and color (bonebrooklight.js)', () => {
+  const mk = (ctx = {}) => { const s = new THREE.Scene(); const a = build(s); const life = a.life({ reducedMotion: false, ...ctx }); return { s, life }; };
+  const found = (s) => { const out = []; s.traverse((o) => { if (o.isMesh && /^bonebrook:light-shade$/.test(o.name)) out.push(o); }); return out; };
+  it('is the same every time, capped, inside the walls and clear of the story points; trees and props keep their own shade, and there is no sun mesh or glade', async () => {
+    const L = await import('../src/world/bonebrooklight.js');
+    const SP = await import('../src/placestory/bonebrook/spots.js');
+    const { bigPlants } = await import('../src/world/bonebrookgreen.js');
+    const plan = L.lightPlan();
+    expect(L.lightPlan()).toEqual(plan);
+    expect(plan.shade.length * 2).toBeLessThanOrEqual(L.LIGHT.maxTris);
+    expect(plan.shade.length).toBeGreaterThan(60); expect(plan.sun).toBeUndefined(); // (round two: no sun mesh, no glades)
+    for (const d of plan.shade) {
+      expect(inside(d.x, d.z, 1), `inside at ${d.x},${d.z}`).toBe(true);
+      expect(d.s).toBeGreaterThan(0); expect(d.s).toBeLessThanOrEqual(1);
+      for (const p of [SP.DIG_SPOT, SP.BONE_SPOT, SP.HIDE, SP.OUT, SP.TREE]) expect(Math.hypot(d.x - p.x, d.z - p.z), `on a story spot at ${d.x},${d.z}`).toBeGreaterThan(1.5);
+    }
+    for (const p of bigPlants()) expect(plan.shade.some((d) => Math.hypot(d.x - p.x, d.z - p.z) < 1.2 && d.rx < 3), `a touch of shade at the tree at ${p.x},${p.z}`).toBe(true);
+  });
+  it('never makes anything more than 22% darker (about 20% at a trunk foot), however many shades overlap, and keeps the colour (ONE factor in r, g and b)', async () => {
+    const L = await import('../src/world/bonebrooklight.js');
+    const { bigPlants } = await import('../src/world/bonebrookgreen.js');
+    const plan = L.lightPlan(), trunks = bigPlants();
+    let worst = 0;
+    for (let x = -32; x <= 32; x += 0.4) for (let z = -30; z <= 30; z += 0.4) {
+      if (trunks.some((p) => Math.hypot(x - p.x, z - p.z) < 0.55)) continue; // (the trunk hides its own foot)
+      worst = Math.max(worst, L.darkAt(plan, x, z));
+    }
+    expect(worst).toBeLessThanOrEqual(L.LIGHT.maxDark);
+    expect(L.LIGHT.maxDark).toBe(0.22); expect(worst).toBeGreaterThan(0.19); // and the shade is really there
+    const [r, g, b] = L.LIGHT.shadeTint;
+    expect(g).toBe(r); expect(b).toBe(r); // one factor: a shaded side keeps its own colour
+    expect(L.LIGHT.sunTint).toBeUndefined(); expect(L.LIGHT.glowTint).toBeUndefined();
+    expect(L.decalFalloff(0, 1, 0)).toBe(0); expect(L.decalFalloff(0, 0, 0)).toBe(1); // soft: full in the middle, nothing at the edge
+    expect(L.decalFalloff(1, 1, 1)).toBe(0);
+    expect(Buffer.from(L.createLightTexture().image.data).equals(Buffer.from(L.createLightTexture().image.data))).toBe(true);
+  });
+  it('draws one mesh (one draw call) in at most 500 triangles, LOW about half, LITE none, no light, and takes everything out on dispose', () => {
+    const full = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } });
+    expect(found(full.s)).toHaveLength(1);
+    expect(full.life.light.drawCalls).toBe(1);
+    expect(full.life.light.triangles).toBeLessThanOrEqual(500);
+    expect(low.life.light.triangles).toBeLessThanOrEqual(full.life.light.triangles * 0.6);
+    expect(low.life.light.triangles).toBeGreaterThan(0);
+    expect(lite.life.light.triangles).toBe(0); expect(found(lite.s)).toHaveLength(0);
+    const lights = []; full.s.traverse((o) => { if (o.isLight) lights.push(o); });
+    expect(lights).toHaveLength(0);
+    for (const m of found(full.s)) { expect(m.castShadow).toBe(false); expect(m.material.depthWrite).toBe(false); expect(m.userData.noContactShadow).toBe(true); }
+    low.life.dispose(); expect(found(low.s)).toHaveLength(0);
+    full.life.dispose(); lite.life.dispose();
+  });
+  it('holds one still frame under reduced motion, and breathes with the clock otherwise', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const u = (m) => m.material.uniforms;
+    const t0 = u(found(still.s)[0]).uTime.value, l0 = u(found(live.s)[0]).uTime.value;
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, { x: 0, z: 25 }); live.life.update(1 / 30, i / 30, { x: 0, z: 25 }); }
+    expect(u(found(still.s)[0]).uTime.value).toBe(t0);
+    expect(u(found(live.s)[0]).uTime.value).not.toBe(l0);
+    for (const m of [still, live]) m.life.dispose();
+    expect(readSource('src/world/bonebrooklight.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
 const W = await import('../src/world/bonebrookwalls.js'), RK = await import('../src/world/bonebrookrock.js');
 describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
   const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };
