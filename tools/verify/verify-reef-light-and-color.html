@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reef light and colour picture page</title>
+<!-- The Reef (real build and life), pictures for the light-and-colour pass. Same spots before (main) and after. window.__spots, window.__shot(name), window.__ready. NOT in the game's page. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  import { buildCat } from '/src/cat/model.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(58, W / H, 0.1, 300);
+  const cat = buildCat('tabby'); scene.add(cat);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: params.get('reduced') === '1', visits: 1, doc: null, season: 'summer', night: false, sun, fill, holidayDecor: 'off' }); } catch (e) { console.warn('no life', e); }
+  if (params.get('before') === '1') { const on = scene.getObjectByName('reef:ground')?.material?.userData?.reefShadeOn; if (on) on.value = 0; } // the BEFORE pictures: main's look (the pass adds only this soft dark in the sand's shader)
+  const session ={ cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); } };
+  // the walk camera: behind and above her, looking a little ahead (the cat faces -z)
+  const play = (x, z, back = 4.6, up = 2.4, ahead = 3, showCat = true) => {
+    cat.visible = showCat; cat.position.set(x, P.reefY(x, z) + 0.3, z); cat.rotation.y = Math.PI;
+    step(60);
+    camera.position.set(x, cat.position.y + up, z + back);
+    camera.lookAt(x, cat.position.y + 0.3, z - ahead); renderer.render(scene, camera);
+  };
+  const close = (x, z, cx, cz, h = 1.1) => { cat.visible = false; cat.position.set(x, P.reefY(x, z), z); step(60); camera.position.set(cx, P.reefY(cx, cz) + h, cz); camera.lookAt(x, P.reefY(x, z) + 0.5, z); renderer.render(scene, camera); };
+  const k0 = P.scatterCoral().filter((k) => k.kind !== 'fan').sort((a, b) => b.s - a.s)[0];
+  const shots = {
+    path1: () => play(10, 14, 4.6, 2.4, 3, false),
+    path2: () => play(-20, 22, 4.6, 2.4, 3, false),
+    path3: () => play(12, -6, 4.6, 2.4, 3, false),
+    path4: () => play(-4, -10, 4.6, 2.4, 3, false),
+    cat1: () => play(14, 6, 3.4, 1.9, 2.5, true),
+    cat2: () => play(-16, 20, 3.4, 1.9, 2.5, true),
+    close1: () => close(k0.x, k0.z, k0.x + 1.8, k0.z + 3.2, 1.0),
+  };
+  window.__spots = Object.keys(shots);
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>
