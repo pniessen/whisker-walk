@@ -9,9 +9,15 @@
 .ls-map .ls-picture { pointer-events: none; }
 .ls-map .ls-coast { fill: none; stroke: #4d6b5c; stroke-opacity: .6; stroke-width: 9; stroke-linejoin: round; }
 .ls-map .ls-peaks, .ls-map .ls-water, .ls-map .ls-board, .ls-map .ls-roads, .ls-map .ls-clouds { pointer-events: none; }
-.ls-map .ls-peak-lit { fill: #cbc3ab; fill-opacity: .9; }
-.ls-map .ls-peak-dark { fill: #827a68; fill-opacity: .9; }
+.ls-map .ls-peak-lit { fill: #d6ccb2; }
+.ls-map .ls-peak-dark { fill: #8a7f69; }
+.ls-map .ls-peak-edge { fill: none; stroke: #5d5444; stroke-width: 2.2; stroke-linejoin: round; stroke-opacity: .55; }
 .ls-map .ls-snowcap { fill: #fbfcfd; }
+.ls-map .ls-snowcap-dark { fill: #c9d3de; }
+.ls-map .ls-mesa-lit { fill: #c97a4a; }
+.ls-map .ls-mesa-dark { fill: #9a5434; }
+.ls-map .ls-mesa-top { fill: #e0a872; }
+.ls-map .ls-mesa-band { stroke: #7f4429; stroke-width: 3; stroke-opacity: .6; fill: none; }
 .ls-map .ls-river-bank { fill: none; stroke: #3a77a6; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: .55; }
 .ls-map .ls-river { fill: none; stroke: #5d9fcf; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
 .ls-map .ls-her-river { stroke-width: 14; }
@@ -57,3 +63,16 @@
 .ls-map .ls-badge:focus-visible .ls-badge-disc, .ls-map .ls-badge:focus-visible .tm-hit { stroke: #fff; stroke-width: 4; }
 /* the tour's own balloon (src/tour/ui.js) stands at today's map's spot: the landscape map has its own badge for it */
 .ls-map [data-tour-balloon] { display: none; }
+/* The little drawn things that tell the regions apart (ui/landscapeglyphs.js): decoration only. */
+.ls-glyphs { pointer-events: none; }
+.ls-g-trunk { fill: #6b4a2e; }
+.ls-g-fir { fill: #2f5e3a; stroke: #1f4029; stroke-width: 3; stroke-linejoin: round; }
+.ls-g-snow { fill: #f4f7fa; }
+.ls-g-tree { fill: #4f8a3c; stroke: #35652a; stroke-width: 3; }
+.ls-g-tree-lit { fill: #7fb257; opacity: .8; }
+.ls-g-hay { fill: #e2bd5a; stroke: #a9822f; stroke-width: 3; }
+.ls-g-hay-line { fill: none; stroke: #a9822f; stroke-width: 3; }
+.ls-g-cactus { fill: none; stroke: #4c8a4a; stroke-linecap: round; stroke-linejoin: round; }
+.ls-g-palm-trunk { fill: none; stroke: #8a6239; stroke-linecap: round; }
+.ls-g-palm { fill: none; stroke: #2f7d3c; stroke-linecap: round; }
+.ls-g-wave { fill: none; stroke: #d9ecf7; stroke-width: 7; stroke-linecap: round; opacity: .5; }
