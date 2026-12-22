@@ -1,5 +1,7 @@
 # Postcard facts: one true fact for each place (for the owner to read)
 
+**Read and approved by the owner on 2026-12-22, except greatwall.**
+
 Collected 2026-12-22 for the Postcard Album (`docs/superpowers/specs/2026-12-10-postcard-album-design.md`, sections 6 and 10). No game code. **Nothing here goes in front of a child until the owner has read it.** Each fact was checked against two pages that were opened on the date shown. The words are ours, not the sources'.
 
 | Place (id) | Fact | Source 1 | Source 2 | Date read | Doubt |
@@ -21,7 +23,7 @@ Collected 2026-12-22 for the Postcard Album (`docs/superpowers/specs/2026-12-10-
 | fair | A wheel turns around a rod through its middle, called an axle. | [link](https://www.ebsco.com/research-starters/engineering/simple-machines-wheel-and-axle) | [link](https://en.wikipedia.org/wiki/Wheel_and_axle) | 2026-12-22 | Replaces the Ferris wheel fact. On some wheels the axle turns with the wheel, on others it stays still. |
 | jungle | Rainforests are home to a huge number of kinds of plants and animals. | [link](https://education.nationalgeographic.org/resource/rain-forest/) | [link](https://en.wikipedia.org/wiki/Rainforest) | 2026-12-22 | True but not very surprising. |
 | park | Ducks spread oil on their feathers to help keep water out. | [link](https://www.kqed.org/science/1968261/what-actually-makes-water-roll-off-a-ducks-back) | [link](https://en.wikipedia.org/wiki/Preening) | 2026-12-22 | The oil helps; the shape of the feathers does much of the work. |
-| roofs | Homing pigeons can find their way home from very far away. | [link](https://www.pbs.org/wgbh/nova/nature/gps-pigeons.html) | [link](https://www.nationalgeographic.com/animals/article/130130-homing-pigeon-navigation-animal-behavior-science) | 2026-12-22 | The second page speaks of their famous way-finding, not of a distance. |
+| roofs | Homing pigeons can find their way home from far away. | [link](https://www.pbs.org/wgbh/nova/nature/gps-pigeons.html) | [link](https://www.nationalgeographic.com/animals/article/130130-homing-pigeon-navigation-animal-behavior-science) | 2026-12-22 | The second page speaks of their famous way-finding, not of a distance. |
 | neighborhood | A cat's whiskers help it feel what is close by. | [link](https://vetmed.tamu.edu/news/pet-talk/a-cats-five-senses) | [link](https://en.wikipedia.org/wiki/Whiskers) | 2026-12-22 |  |
 | market | Bread dough puffs up because tiny living yeast makes bubbles of gas. | [link](https://askdruniverse.wsu.edu/2026/04/30/bread-expand-oven/) | [link](https://www.sciencefocus.com/nature/why-does-yeast-make-bread-rise/) | 2026-12-22 |  |
 | house | A cat can turn each ear on its own to find where a sound is. | [link](https://www.msdvetmanual.com/en-gb/cat-owners/ear-disorders-of-cats/ear-structure-and-function-in-cats) | [link](https://en.wikipedia.org/wiki/Cat_senses) | 2026-12-22 |  |
@@ -45,7 +47,7 @@ Collected 2026-12-22 for the Postcard Album (`docs/superpowers/specs/2026-12-10-
 | fjord | A fjord is a deep valley carved by ice and then filled by the sea. | [link](https://www.earthdate.org/episodes/what-is-a-fjord) | [link](https://www.nps.gov/articles/ushapedvalleysfjordshangingvalleys.htm) | 2026-12-22 |  |
 | floatingmarket | A boat floats because the water pushes up on it from underneath. | [link](https://van.physics.illinois.edu/ask/listing/2174) | [link](https://en.wikipedia.org/wiki/Buoyancy) | 2026-12-22 |  |
 | granite | Little pikas gather piles of plants in summer to eat in winter. | [link](https://animaldiversity.org/accounts/Ochotona_princeps/) | [link](https://en.wikipedia.org/wiki/American_pika) | 2026-12-22 |  |
-| greatwall | A magpie can learn that the bird in the mirror is itself. | [link](https://www.scientificamerican.com/article/magpies-recognize-their-faces/) | [link](https://cordis.europa.eu/article/id/29770-magpies-identify-themselves-in-a-mirror) | 2026-12-22 | WEAK: one small study of European magpies, not all birds passed, and a later study of a related magpie did not repeat it. |
+| greatwall | Baby hares are born with fur and with their eyes already open. | [link](https://ywt.org.uk/node/4573) | [link](https://en.wikipedia.org/wiki/Hare) | 2026-12-22 | new, waits for the owner's read |
 | hillpath | Tea is made from the leaves of a bush that stays green all year. | [link](https://www.horniman.ac.uk/story/all-about-tea-camellia-sinensis/) | [link](https://en.wikipedia.org/wiki/Camellia_sinensis) | 2026-12-22 |  |
 | hollow | Apples float because about a quarter of an apple is air. | [link](https://chippewa.extension.wisc.edu/2025/10/07/fun-apple-facts/) | [link](https://www.nj.gov/agriculture/farmtoschool/documents/seasonality-chart/F2S%20Apples.pdf) | 2026-12-22 | Both are short teaching sheets; neither shows a measurement. |
 | kettle | A geyser shoots up water that has been heated deep under the ground. | [link](https://www.scientificamerican.com/article/what-is-a-geyser/) | [link](https://en.wikipedia.org/wiki/Geyser) | 2026-12-22 |  |
