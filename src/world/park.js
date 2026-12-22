@@ -9,6 +9,7 @@ import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
 import { addParkGlint } from './parkglint.js';
+import { addParkFar } from './parkfar.js';
 import { picnicParts } from './parkpicnic.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
@@ -499,7 +500,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     moments,
     // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so WHILE a job runs the picnic-thief moment sits out
     // (jobQuiet: the walk says when, and the moment is back after).
-    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }),
+    life: (/** @type {any} */ ctx) => addParkFar({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }, ctx),
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is

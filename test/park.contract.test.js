@@ -928,3 +928,68 @@ describe('cut scenes: Park', () => {
     }
   });
 });
+
+// ---- the far view and the air (beauty pass): src/world/parkfar.js ----------------------------------------------------------------
+describe('City Park: the far view and the air (beauty pass)', () => {
+  const mkFar = (opts = {}) => {
+    const { scene, area } = built({ water: { quality: { name: 'high' } } });
+    const life = area.life({ scene, reducedMotion: false, ...opts });
+    return { scene, area, life };
+  };
+  const tris = (o) => { const g = o.geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const far = (sc) => ['park:far-ridges', 'park:far-clouds'].map((n) => sc.getObjectByName(n)).filter(Boolean);
+  const sig = (sc) => far(sc).map((o) => Array.from(o.geometry.attributes.position.array.slice(0, 600)).join(',')).join('|');
+
+  it('draws the same ridges and clouds every time (seeded), in two merged meshes, within the triangle budget', async () => {
+    const F = await import('../src/world/parkfar.js');
+    const a = mkFar(), b = mkFar();
+    expect(sig(a.scene)).toBe(sig(b.scene));
+    expect(far(a.scene)).toHaveLength(2);
+    expect(far(a.scene).reduce((s, o) => s + tris(o), 0)).toBeLessThanOrEqual(2500);
+    expect(a.life.far.ridges).toBe(F.RIDGES.length);
+    for (const o of far(a.scene)) { expect(o.castShadow).toBe(false); expect(o.material.map ?? null).toBeNull(); expect(o.userData.noCast).toBe(true); }
+    a.life.dispose(); b.life.dispose();
+  });
+  it('keeps every ridge and cloud well outside the walk (off the paths, colliders and job spots), low and soft, and the sun quarter lowest', async () => {
+    const F = await import('../src/world/parkfar.js');
+    const { scene, area, life } = mkFar();
+    const B = area.bounds;
+    for (const o of far(scene)) {
+      const p = o.geometry.attributes.position;
+      let m = Infinity;
+      for (let i = 0; i < p.count; i++) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(p.getX(i)) - B.maxX), Math.max(0, Math.abs(p.getZ(i)) - B.maxZ)));
+      expect(m, o.name).toBeGreaterThan(60);
+    }
+    for (const h of F.RIDGES) {
+      expect(F.crestAt(h, Math.atan2(-36, 24))).toBeLessThanOrEqual(h.hi * 0.9);
+      for (let k = 0; k < 72; k++) expect(F.crestAt(h, (k / 72) * Math.PI * 2)).toBeLessThanOrEqual(20); // soft low hills only
+    }
+    life.dispose();
+  });
+  it('is capped by the tier: LOW draws at most half, LITE (bare or rung 7) none', () => {
+    const full = mkFar(), low = mkFar({ tier: { name: 'low', rung: 3 } }), lite = mkFar({ tier: { bare: true, rung: 7 } });
+    const sum = (x) => far(x.scene).reduce((s, o) => s + tris(o), 0);
+    expect(sum(low)).toBeLessThanOrEqual(sum(full) / 2 + 1);
+    expect(sum(low)).toBeGreaterThan(0);
+    expect(far(lite.scene)).toHaveLength(0);
+    expect(lite.life.far.level).toBe('lite');
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds one steady frame under reduced motion, and drifts the clouds and the lawn shadows otherwise', () => {
+    const still = mkFar({ reducedMotion: true }), live = mkFar();
+    const fs = still.life.far, fl = live.life.far, t0 = fs.t, s0 = fl.t;
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, i / 30, undefined); }
+    expect(fs.t).toBe(t0);
+    expect(fs.spin).toBe(0);
+    expect(fl.t).toBeGreaterThan(s0);
+    expect(fl.spin).toBeGreaterThan(0);
+    still.life.dispose(); live.life.dispose();
+  });
+  it('keeps the park own life (jobQuiet) and works with no context at all', () => {
+    const { area } = built({ water: { quality: { name: 'high' } } });
+    const life = area.life();
+    expect(typeof life.jobQuiet).toBe('function');
+    life.update(0.1, 0, undefined);
+    life.dispose();
+  });
+});
