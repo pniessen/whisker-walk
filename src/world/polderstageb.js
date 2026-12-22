@@ -20,7 +20,7 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
-  const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's grass, cow parsley and dandelions (polderverge.js): two more
+  const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's tall grass (polderverge.js): one more
   life.group.add(wings.object, verge.object);
   return {
     ...life,
