@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ST } from './starobservatorystages.js';
 import * as P from './starobservatoryplan.js';
 import { createKit, place } from './starobservatorykit.js';
+import { createStarobservatoryLife } from './starobservatorylife.js';
 
 const L = P.LOOK;
 const BRASS = 0xd9b25f, STONE_TOP = 0xb8b0d0, WOOD_DARK = 0x7a5a3a, ROOF = 0x6a5a8a, HEDGE = [0x4d8089, 0x58909a], LEAF = [0x4d8089, 0x5f93a0], BARK = 0x7a6272, CHART = 0x2f3f86;
@@ -111,4 +112,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: (/** @type {Parameters<typeof createStarobservatoryLife>[0]} */ ctx) => createStarobservatoryLife(ctx), // slice 2: Quill, fireflies, moths, the hedgehog, the sky's streak and cloud, the sound spots (starobservatorylife.js)
 });

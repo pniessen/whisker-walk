@@ -1483,7 +1483,7 @@ describe('Dune Oasis: the painted ground (the shared nature kit, src/world/natur
       expect(local.getObjectByName('natureground:dressing')).toBeUndefined();
     }
     expect(counts.high).toBeGreaterThan(400);
-    expect(counts.high).toBeLessThan(4000);
+    expect(counts.high).toBeLessThan(5600); // (the ground pass added about 2,000 triangles of stones, pebbles and tufts, inside its 2,500 budget)
     expect(counts.low / counts.high).toBeGreaterThan(0.3);
     expect(counts.low / counts.high).toBeLessThan(0.7);
     expect(counts.lite).toBe(0);
