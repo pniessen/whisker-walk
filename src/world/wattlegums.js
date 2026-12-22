@@ -23,7 +23,9 @@ const cross = (/** @type {V3} */ a, /** @type {V3} */ b) => /** @type {V3} */ ([
 
 /** Vertices, colours and triangles for one merged mesh. */
 class Acc {
-  constructor() { /** @type {number[]} */ this.pos = []; /** @type {number[]} */ this.col = []; /** @type {number[]} */ this.idx = []; }
+  /** @type {number[]} */ pos = [];
+  /** @type {number[]} */ col = [];
+  /** @type {number[]} */ idx = [];
   vert(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ c) { this.pos.push(x, y, z); this.col.push(c.r, c.g, c.b); return this.pos.length / 3 - 1; }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -69,9 +71,9 @@ function tube(a, pts, rad, sides, colourOf, wob, salt) {
 }
 
 const DARK = col(0x3a5236), LIGHT = col(0xbcc98f);
-/** A drooping leaf pad: bottom centre, a jagged skirt, a rim, a shoulder and a crown (48 triangles at 8 sides). `bronze` tints it with new growth. */
+/** A drooping leaf pad: bottom centre, a jagged skirt, a rim, a shoulder and a crown (42 triangles at 7 sides). `bronze` tints it with new growth. */
 function pad(/** @type {Acc} */ a, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {() => number} */ rnd, /** @type {THREE.Color} */ base, /** @type {boolean} */ bronze) {
-  const n = 8, yaw = rnd() * 6.28, ax = 1.1 + rnd() * 0.2, az = 0.85 + rnd() * 0.15, sy = 0.8 + rnd() * 0.25;
+  const n = 7, yaw = rnd() * 6.28, ax = 1.1 + rnd() * 0.2, az = 0.85 + rnd() * 0.15, sy = 0.8 + rnd() * 0.25;
   const top = mix(base, col(bronze ? 0xb89a68 : 0xb5c48a), bronze ? 0.3 : 0.28), mid = bronze ? mix(base, col(0x9a7a50), 0.3) : base, low = mix(base, col(0x2e3a26), 0.5);
   const at = (/** @type {number} */ k, /** @type {number} */ rr, /** @type {number} */ h, /** @type {THREE.Color} */ c) => {
     const ang = yaw + (k / n) * Math.PI * 2, dx = Math.cos(ang) * rr * ax, dz = Math.sin(ang) * rr * az;
@@ -134,7 +136,7 @@ function ghostGum(a, t, level) {
     const tip = L.pts[4], mid = L.pts[2];
     leaf(a, tick, level, [mid[0], mid[1] + 0.25 * s, mid[2]], (0.62 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
     leaf(a, tick, level, [tip[0], tip[1] + 0.15 * s, tip[2]], (0.95 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
-    leaf(a, tick, level, [tip[0] + Math.cos(ang) * 0.9 * s, tip[1] - 0.15 * s, tip[2] + Math.sin(ang) * 0.9 * s], (0.7 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
+    if (k % 2 === 0) leaf(a, tick, level, [tip[0] + Math.cos(ang) * 0.9 * s, tip[1] - 0.15 * s, tip[2] + Math.sin(ang) * 0.9 * s], (0.7 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.5));
   }
 }
 
@@ -143,7 +145,7 @@ function blueGum(a, t, level, index, rich) {
   const rnd = mulberry32(Math.floor(hash01(t.x, t.z, 9111) * 2 ** 30)), s = t.s, salt = Math.floor(hash01(t.x, t.z, 9112) * 90), tick = { n: 0 };
   const H = 5.6 * s, lean = rnd() * 6.28, leanAmt = 0.03 + rnd() * 0.05;
   const cream = col(BLUE.cream), grey = col(BLUE.grey), olive = col(BLUE.olive), stock = col(BLUE.stock), stockL = col(BLUE.stockLight), limbC = col(BLUE.limb), leafC = col(BLUE.leaf);
-  const fr = [-0.02, 0.03, 0.1, 0.2, 0.34, 0.5, 0.66];
+  const fr = [-0.02, 0.03, 0.1, 0.2, 0.36, 0.66];
   const stockTop = (/** @type {number} */ k) => 0.15 + 0.12 * hash01(k, salt, 37); // the dark stocking ends raggedly, higher on one side of the trunk
   /** @type {V3[]} */ const tp = fr.map((f, i) => [t.x + Math.cos(lean) * leanAmt * f * H + Math.sin(i * 1.9 + salt) * 0.05 * s, f * H, t.z + Math.sin(lean) * leanAmt * f * H + Math.cos(i * 1.1 + salt) * 0.05 * s]);
   const rr = fr.map((f) => 0.18 * s * (1 + 0.5 * Math.exp(-f * H / 0.8)) * (1 - 0.42 * f));
@@ -160,7 +162,7 @@ function blueGum(a, t, level, index, rich) {
     tube(a, L.pts, lerpR(0.115 * s, 0.04 * s, 3), 5, (i, kk) => mix(limbC, grey, i * 0.1 + hash01(kk, i + salt, 41) * 0.25), 0.08, salt + 30 + k);
     const tip = L.pts[3], mid = L.pts[1];
     leaf(a, tick, level, [tip[0], tip[1] + 0.1 * s, tip[2]], (0.75 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.6));
-    if (rich || k === 0) leaf(a, tick, level, [mid[0] + Math.cos(ang) * 0.5 * s, mid[1] + 0.35 * s, mid[2] + Math.sin(ang) * 0.5 * s], (0.55 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.6));
+    if (k === 0 || (rich && k === 1)) leaf(a, tick, level, [mid[0] + Math.cos(ang) * 0.5 * s, mid[1] + 0.35 * s, mid[2] + Math.sin(ang) * 0.5 * s], (0.55 + rnd() * 0.2) * s, rnd, mix(base, leafC, rnd() * 0.6));
   }
   if (index >= 0 && index < 4) { // the koala's fork: a limb running out through the sleeper's spot, a little under it, then up into the crown
     const f = koalaFork(index), dx = f.x - t.x, dz = f.z - t.z, d = Math.hypot(dx, dz) || 1, ang = Math.atan2(dz, dx);

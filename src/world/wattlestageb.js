@@ -25,5 +25,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => { thinGums(ctx.scene, /** @type {any} */ (ctx).tier); return createWattleLife(ctx); },
+  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return createWattleLife(ctx); },
 });
