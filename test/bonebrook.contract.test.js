@@ -694,6 +694,26 @@ describe('Bonebrook Valley beauty pass: rock and bark (bonebrookrock.js)', () =>
     a.dispose(); b.dispose(); c.dispose();
     expect(full.children).toHaveLength(0);
   });
+  it('carries the layers round the two wall ends that face each other across the ribs gap: same every time, level with the wall layers, inside the colliders, off the path, within the budget', async () => {
+    const M = await RK(), ends = M.rockEnds(), plan = M.rockPlan();
+    expect(JSON.stringify(M.rockEnds())).toBe(JSON.stringify(ends));
+    expect(ends.map((e) => e.id)).toEqual(['dig-end', 'north-end']);
+    expect(M.planTris([...plan, ...ends])).toBeLessThanOrEqual(M.RB.maxTris);
+    const colliders = P.bonebrookColliders();
+    ends.forEach((e, k) => {
+      const wall = plan[k]; // (dig, north)
+      const mine = wall.samples[k ? 0 : wall.samples.length - 1].rows.map((r) => r.y), here = e.samples[1].rows.map((r) => r.y);
+      expect(here.length).toBe(mine.length);
+      mine.forEach((y, i) => { if (i > 0 && i < mine.length - 1) expect(Math.abs(y - here[i]), `layer ${i}`).toBeLessThan(0.45); }); // the same strata, level round the corner
+      for (const q of e.samples) for (const r of q.rows) {
+        const x = e.x1 + e.ax * q.s + e.nx * r.t, z = e.z1 + e.az * q.s + e.nz * r.t;
+        expect(P.pathGap(x, z), `${e.id} ${x},${z}`).toBeGreaterThan(1.5);
+        expect(x >= P.BONEBROOK_BOUNDS.minX && x <= P.BONEBROOK_BOUNDS.maxX && z >= P.BONEBROOK_BOUNDS.minZ && z <= P.BONEBROOK_BOUNDS.maxZ).toBe(true);
+        expect(colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.35), `${e.id} ${x},${z} within a collider`).toBe(true); // the cat cannot stand inside it
+      }
+    });
+    expect(M.planTris(M.rockEnds(true))).toBeLessThanOrEqual(M.planTris(ends) * 0.6);
+  });
   it('holds one still picture: nothing moves, so reduced motion and full motion are the same geometry', async () => {
     const M = await RK();
     const pos = () => Array.from(M.rockGeometry(M.rockPlan()).attributes.position.array.slice(0, 900));

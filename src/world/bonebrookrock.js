@@ -80,10 +80,11 @@ function digFade(/** @type {number} */ x, /** @type {number} */ y) {
   return smooth(0.2, 1.9, d);
 }
 
-/** One wall's columns as hexagons in (along, out) coordinates, one per band, so the face envelope can be read at any point along it. */
-function envelopes(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} */ ax, /** @type {number} */ az) {
-  const len = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
-  const cols = P.wallColumns().filter((c) => c.wall === w.id);
+/** @typedef {{ x1: number, z1: number, ax: number, az: number, nx: number, nz: number, len: number }} Frame a line in the world: where it starts, which way it runs, which way it looks, how long */
+/** @typedef {ReturnType<typeof P.wallColumns>[number]} Column */
+/** Columns as hexagons in (along, out) coordinates of a frame, one per band, so the face envelope can be read at any point along it. */
+function envelopes(/** @type {Frame} */ w, /** @type {Column[]} */ cols) {
+  const { ax, az, len } = w;
   const R = [0.6, 0.6, 0.6]; // (every band's prism is 0.6 at its foot)
   const polys = cols.map((c) => {
     const turn = (c.tone - 0.5) * 0.18, cs = (c.x - w.x1) * ax + (c.z - w.z1) * az, ct = (c.x - w.x1) * w.nx + (c.z - w.z1) * w.nz;
@@ -95,7 +96,8 @@ function envelopes(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} *
       }
       return pts;
     });
-    return { cs, h: c.h, w: c.w, bands };
+    const ext = Math.max(...bands.flat().map((p) => Math.abs(p[0] - cs))) + 0.01; // (how far along the column reaches either side of its middle)
+    return { cs, h: c.h, w: ext, bands };
   });
   /** The front of the stone at `s` in band `b` (the furthest any column reaches). */
   const env = (/** @type {number} */ s, /** @type {number} */ b) => {
@@ -118,13 +120,17 @@ function envelopes(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} *
   };
   /** The top of the column that owns `s`. */
   const top = (/** @type {number} */ s) => polys.reduce((best, q) => (Math.abs(q.cs - s) < Math.abs(best.cs - s) ? q : best), polys[0]).h;
-  return { bridge, top, len };
+  const span = [Math.min(...polys.map((q) => q.cs - q.w)), Math.max(...polys.map((q) => q.cs + q.w))];
+  return { bridge, top, len, span };
 }
 
 /** The wall's own plan: the layers (their heights as fractions, their hardness and their stone), then a profile at every sample along the face. */
-function wallSkin(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} */ wi, /** @type {number} */ spacing, /** @type {number} */ courseH, /** @type {number} */ perCol, /** @type {boolean} */ low) {
-  const len = Math.hypot(w.x2 - w.x1, w.z2 - w.z1), ax = (w.x2 - w.x1) / len, az = (w.z2 - w.z1) / len;
-  const E = envelopes(w, ax, az);
+function wallSkin(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} */ wi, /** @type {number} */ spacing, /** @type {number} */ courseH, /** @type {number} */ perCol, /** @type {boolean} */ low, /** @type {EndFrame | null} */ endOf = null) {
+  const len0 = Math.hypot(w.x2 - w.x1, w.z2 - w.z1), ax0 = (w.x2 - w.x1) / len0, az0 = (w.z2 - w.z1) / len0;
+  /** The line the skin hangs on: the wall's face, or (round its end) the end face, whose along runs back into the rock; `ns` carries the wall's own noise on round the corner, so the layers meet. */
+  const G = endOf ?? { x1: w.x1, z1: w.z1, ax: ax0, az: az0, nx: w.nx, nz: w.nz, len: len0, ns: (/** @type {number} */ s) => s, minWin: 0.9, cap: RB.reach, from: -0.3, to: len0 + 0.3, cols: P.wallColumns().filter((c) => c.wall === w.id) };
+  const { ax, az, len } = G;
+  const E = envelopes(G, G.cols);
   const n = Math.max(1, Math.round(w.h / courseH));
   const wts = Array.from({ length: n }, (_, k) => 0.6 + hash01(wi, k, 41) * 0.9);
   const sum = wts.reduce((a, b) => a + b, 0);
@@ -132,11 +138,11 @@ function wallSkin(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} */
   wts.forEach((v) => L.push(L[L.length - 1] + (v / sum) * w.h * 0.9));
   const stone = Array.from({ length: n }, (_, k) => MIXTURE[Math.floor(hash01(wi, k, 43) * MIXTURE.length)]); // (mostly cream, buff and chalk, with the odd red or sage band, as in the real beds)
   const hard = Array.from({ length: n }, (_, k) => 0.02 + 0.2 * hash01(wi, k, 47)); // how far a layer stands out
-  const end = -0.3, usable = len - 2 * end;
+  const end = G.from, usable = G.to - G.from;
   /** @type {number[]} */ let at = [];
-  if (perCol) { // two or three samples to a prism (both ends, and the middle), so the top line steps where the prisms' heights do and nothing shears
+  if (endOf) { const nn = Math.max(2, Math.round(usable / spacing)); for (let i = 0; i <= nn; i++) at.push(end + (usable * i) / nn); } else if (perCol) { // two or three samples to a prism (both ends, and the middle), so the top line steps where the prisms' heights do and nothing shears
     const cs = P.wallColumns().filter((c) => c.wall === w.id).map((c) => (c.x - w.x1) * ax + (c.z - w.z1) * az).sort((a, b) => a - b);
-    const bs = [end, ...cs.slice(1).map((v, i) => (v + cs[i]) / 2), len - end];
+    const bs = [end, ...cs.slice(1).map((v, i) => (v + cs[i]) / 2), G.to];
     bs.slice(1).forEach((b1, j) => { const b0 = bs[j]; at.push(b0 + (j ? 0.07 : 0)); if (perCol > 2) at.push(b0 + (b1 - b0) * (0.45 + 0.2 * hash01(wi, j, 57))); at.push(b1 - (j === bs.length - 2 ? 0 : 0.07)); });
   } else {
     const count = Math.max(2, Math.round(usable / spacing)), step = usable / count;
@@ -147,24 +153,24 @@ function wallSkin(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} */
   for (let i = 0; i < at.length; i++) {
     const edge = i === 0 || i === at.length - 1;
     const s = at[i];
-    const x = w.x1 + ax * s, z = w.z1 + az * s, H = E.top(s) - 0.02;
-    const win = Math.max(0.9, (at[Math.min(i + 1, at.length - 1)] - at[Math.max(i - 1, 0)]) / 2 + 0.1); // wide enough to reach the next sample on either side: no prism can slip between two
+    const ns = G.ns(s), x = G.x1 + ax * s, z = G.z1 + az * s, H = E.top(s) - 0.02;
+    const win = Math.max(G.minWin, (at[Math.min(i + 1, at.length - 1)] - at[Math.max(i - 1, 0)]) / 2 + 0.1); // wide enough to reach the next sample on either side: no prism can slip between two
     const bands = [0, 1, 2].map((b) => E.bridge(s, b, win));
     const bandAt = (/** @type {number} */ y) => (y < w.h * 0.34 ? 0 : y < w.h * 0.62 ? 1 : 2);
     /** @type {number[]} */ const Y = [];
-    for (let k = 0; k <= n; k++) Y.push(k === 0 ? -0.06 : k === n ? H : Math.min(L[k] + (sn(s * 0.14, 61 + k + wi * 9) - 0.5) * 0.24, H - (n - k) * 0.28));
-    const streak = clamp01((sn(s * 0.85, 71 + wi) - 0.5) * 3.2) * (0.5 + 0.5 * sn(s * 0.23, 73));
+    for (let k = 0; k <= n; k++) Y.push(k === 0 ? -0.06 : k === n ? H : Math.min(L[k] + (sn(ns * 0.14, 61 + k + wi * 9) - 0.5) * 0.24, H - (n - k) * 0.28));
+    const streak = clamp01((sn(ns * 0.85, 71 + wi) - 0.5) * 3.2) * (0.5 + 0.5 * sn(ns * 0.23, 73));
     /** @type {{ y: number, t: number, c: number[] }[]} */ const rows = [];
     /** @type {number[]} */ const T = [];
     for (let k = 0; k < n; k++) {
       const bmax = Math.max(bandAt(Y[k]), bandAt(Y[k + 1]));
       let reach = bands[bmax];
       for (let b = bandAt(Y[k]); b <= bmax; b++) reach = Math.max(reach, bands[b]);
-      const free = Math.max(0.02, RB.reach - reach - 0.03);
-      const stand = (hard[k] + (sn(s * 0.5 + k * 5, 81 + wi) - 0.5) * 0.14 + (hash01(wi * 31 + k, i, 53) - 0.5) * 0.08) * (w.id === 'dig' ? digFade(x, (Y[k] + Y[k + 1]) / 2) : 1);
+      const free = Math.max(0.02, G.cap - reach - 0.03);
+      const stand = (hard[k] + (sn(ns * 0.5 + k * 5, 81 + wi) - 0.5) * 0.14 + (hash01(wi * 31 + k, i, 53) - 0.5) * 0.08) * (w.id === 'dig' ? digFade(x, (Y[k] + Y[k + 1]) / 2) : 1);
       T.push(reach + 0.03 + Math.min(free, Math.max(0, stand)));
     }
-    const tone = (/** @type {number} */ k) => mix(STRATA_LIN[stone[k]], STRATA_LIN[stone[(k + 1) % n]], 0.25 * sn(s * 0.11 + k * 3, 83)).map((v) => v * (0.94 + 0.12 * sn(s * 0.9 + k * 7, 85)));
+    const tone = (/** @type {number} */ k) => mix(STRATA_LIN[stone[k]], STRATA_LIN[stone[(k + 1) % n]], 0.25 * sn(ns * 0.11 + k * 3, 83)).map((v) => v * (0.94 + 0.12 * sn(ns * 0.9 + k * 7, 85)));
     for (let k = 0; k < n; k++) {
       const thick = Y[k + 1] - Y[k], lip = Math.min(0.14 + 0.08 * hash01(wi * 17 + k, i, 55), thick * 0.35);
       const next = k + 1 < n ? T[k + 1] : T[k] - 0.1;
@@ -172,23 +178,38 @@ function wallSkin(/** @type {typeof P.WALLS[number]} */ w, /** @type {number} */
       let a = tone(k).map((v) => v * 1.0), b = tone(k).map((v) => v * shade);
       const v = streak * (0.35 + 0.65 * clamp01(Y[k + 1] / (w.h * 0.9)));
       a = mix(a, VAR, v * 0.3); b = mix(b, VAR, v * 0.62);
-      if (k === 0) { const damp = 0.45 + 0.4 * sn(s * 0.6, 87); a = mix(mix(a, DST, 0.55), ALG, 0.18 * damp * sn(s * 1.3, 89)); b = mix(b, DST, 0.12); }
+      if (k === 0) { const damp = 0.45 + 0.4 * sn(ns * 0.6, 87); a = mix(mix(a, DST, 0.55), ALG, 0.18 * damp * sn(ns * 1.3, 89)); b = mix(b, DST, 0.12); }
       if (k > 0) a = mix(a, LITC, 0.3 * smooth(0.0, 0.14, T[k - 1] - T[k])); // the lit lip where a ledge steps back (a smooth amount: no patch where two neighbours disagree)
       rows.push({ y: Y[k], t: T[k], c: a }, { y: Y[k + 1] - lip, t: T[k], c: b });
     }
     const last = rows[rows.length - 1];
-    rows.push({ y: H + 0.05, t: Math.max(0, bands[2] - 0.12), c: mix(last.c, LITC, 0.35) });
-    if (edge) for (const r of rows) r.t = Math.max(0, Math.min(r.t, bands[bandAt(r.y)]) - 0.1); // the ends sink into the rock
+    rows.push({ y: H + 0.05, t: endOf ? bands[2] - 0.12 : Math.max(0, bands[2] - 0.12), c: mix(last.c, LITC, 0.35) });
+    if (edge) for (const r of rows) r.t = endOf ? Math.min(r.t, bands[bandAt(r.y)]) - 0.1 : Math.max(0, Math.min(r.t, bands[bandAt(r.y)]) - 0.1); // the ends sink into the rock
     samples.push({ s, h: H, rows });
   }
-  return { id: w.id, x1: w.x1, z1: w.z1, ax, az, nx: w.nx, nz: w.nz, len, samples };
+  return { id: endOf ? `${w.id}-end` : w.id, x1: G.x1, z1: G.z1, ax, az, nx: G.nx, nz: G.nz, len, samples };
 }
 
+/** @typedef {Frame & { ns: (s: number) => number, minWin: number, cap: number, from: number, to: number, cols: Column[] }} EndFrame */
 /** The plan: every wall's skin (pure data). `low` samples half as often. */
 export function rockPlan(low = false) {
   const f = low ? 2 : 1;
-  /** @type {Record<string, [number, number, number]>} */ const by = { dig: [1.05, 1.5, 3], north: [1.0, 1.5, 3], west: [2.2, 1.2, 2], east: [2.2, 1.2, 2], southw: [3, 1.6, 0], southe: [3, 1.6, 0] };
+  /** @type {Record<string, [number, number, number]>} */ const by = { dig: [1.05, 1.5, 3], north: [1.0, 1.5, 3], west: [2.0, 1.2, 0], east: [2.0, 1.2, 0], southw: [3, 1.6, 0], southe: [3, 1.6, 0] };
   return P.WALLS.map((w, wi) => wallSkin(w, wi, by[w.id][0] * f, by[w.id][1], by[w.id][2], low));
+}
+
+/** The two wall ends that face each other across the gap by the ribs path (the dig cliff's east end, the north cliff's west end): the same layers carried round the corner and back along the end face, so no pale prism side shows. */
+export function rockEnds(low = false) {
+  const f = low ? 2 : 1, gap = 0.4; // (the frame stands `gap` clear of the wall's end line, so the end stone's tip is a hand's width out)
+  return [['dig', +1, P.PASS.minX, 'last'], ['north', -1, P.PASS.maxX, 'first']].map(([id, dir, edgeX, which]) => {
+    const wi = P.WALLS.findIndex((q) => q.id === id), w = P.WALLS[wi], all = P.wallColumns().filter((c) => c.wall === id);
+    const col = which === 'last' ? all[all.length - 1] : all[0], len0 = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
+    const x1 = Number(edgeX) + Number(dir) * gap, z1 = w.z1; // the front corner, going back into the rock (along = -z)
+    const frame = { x1, z1, ax: 0, az: -1, nx: Number(dir), nz: 0, len: w.depth + 4 }, cols = [col];
+    const [lo, hi] = envelopes(frame, cols).span; // the end stone's reach back into the rock, in this frame
+    const at = which === 'last' ? len0 : 0, up = which === 'last' ? 1 : -1; // where on the wall's line this end sits: the wall's noise carries on from there, so the layers meet round the corner
+    return wallSkin(w, wi, 0.7 * f, 1.5, 0, low, { ...frame, ns: (s) => at + up * s, minWin: 0.4, cap: 0.3, from: lo + 0.1, to: Math.min(hi - 0.1, w.z1 - P.BONEBROOK_BOUNDS.minZ - 0.05), cols });
+  });
 }
 
 /** The triangles a plan makes. */
@@ -242,7 +263,7 @@ export function rockGeometry(/** @type {WallSkin[]} */ plan) {
 export function createRock(/** @type {{ scene: THREE.Scene, parent?: THREE.Object3D | null, tier?: Parameters<typeof rockRung>[0] }} */ ctx) {
   const rung = rockRung(ctx.tier);
   if (rung === 'lite') return { update() {}, dispose() {}, triangles: 0, mesh: null };
-  const geo = rockGeometry(rockPlan(rung === 'low')), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.95, map: rockGrain() });
+  const geo = rockGeometry([...rockPlan(rung === 'low'), ...rockEnds(rung === 'low')]), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.95, map: rockGrain() });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'bonebrook:rock';
   mesh.castShadow = true;
