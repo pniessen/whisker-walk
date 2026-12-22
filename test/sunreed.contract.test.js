@@ -436,3 +436,63 @@ describe('Sunreed: the story (slice 3)', async () => {
     expect(STORY_PLACE_IDS).toContain('sunreed');
   });
 });
+
+// The birds and insects (a beauty pass): two little egrets at the south bean field and three butterflies at its rows, from the nature kit (src/world/sunreedwing.js).
+describe('Sunreed: the birds and insects (beauty pass)', async () => {
+  const W = await import('../src/world/sunreedwing.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => W.createSunreedWing({ scene: new THREE.Scene(), ...o });
+  const solids = PP.pyramidsColliders();
+
+  it('is seeded: the same seed gives the same plan, another seed another one', () => {
+    expect(W.wingPlan(1)).toEqual(W.wingPlan(1));
+    expect(W.wingPlan(2).egrets[0]).not.toEqual(W.wingPlan(1).egrets[0]);
+  });
+  it('keeps every bird and butterfly in the south bean field\'s zone, off every path, collider and the water, and the egrets off the bean mounds', () => {
+    const f = PP.BEAN_FIELDS[0];
+    for (const seed of [1, 2, 3]) for (const s of [...W.wingPlan(seed).egrets, ...W.wingPlan(seed).homes]) {
+      expect(s.x, 'x').toBeGreaterThan(f.minX - 2); expect(s.x, 'x').toBeLessThan(f.maxX + 3);
+      expect(s.z, 'z').toBeGreaterThan(f.minZ - 2); expect(s.z, 'z').toBeLessThan(f.maxZ);
+      expect(PP.pathGap(s.x, s.z), 'off the paths').toBeGreaterThan(0.5);
+      expect(PP.inWater(s.x, s.z)).toBe(false);
+      for (const c of solids) expect(Math.hypot(s.x - c.x, s.z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+    }
+    for (const e of W.wingPlan(1).egrets) expect(W.feedOk(e.x, e.z)).toBe(true);
+  });
+  it('is capped: 2 egrets and 3 butterflies, in 2 draw calls and at most 2,500 triangles', () => {
+    const w = mk();
+    expect(w.birds.birds).toHaveLength(2);
+    expect(w.insects.insects).toHaveLength(3);
+    expect(w.info().drawCalls).toBe(2);
+    expect(w.info().triangles).toBeLessThanOrEqual(2500);
+    w.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE (or on a bare device)', () => {
+    const high = mk().info(), low = mk({ tier: { rung: 4 } }).info(), lite = mk({ tier: { rung: 7 } }), bare = mk({ tier: { bare: true } });
+    expect(low.triangles).toBeLessThanOrEqual(high.triangles / 2);
+    expect(lite.info()).toEqual({ triangles: 0, drawCalls: 0 });
+    expect(bare.info().triangles).toBe(0);
+  });
+  it('holds one still frame under reduced motion, and moves on the clock otherwise (never past its field)', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const at = () => JSON.stringify([...live.birds.birds, ...live.insects.insects].map((b) => [Math.round(b.x * 100), Math.round(b.z * 100)]));
+    const before = JSON.stringify(still.birds.birds.map((b) => [b.x, b.z]));
+    for (let t = 0; t < 40; t += 0.1) still.update(t, { x: 14, z: 25 });
+    expect(JSON.stringify(still.birds.birds.map((b) => [b.x, b.z]))).toBe(before);
+    const start = at();
+    for (let t = 0; t < 40; t += 0.1) live.update(t, { x: 20, z: 27 });
+    expect(at()).not.toBe(start);
+    for (const b of live.birds.birds) { expect(b.x).toBeGreaterThan(5); expect(b.x).toBeLessThan(30); expect(b.z).toBeGreaterThan(15); expect(b.z).toBeLessThan(38); }
+    still.dispose(); live.dispose();
+  });
+  it('is part of the life: its own two meshes beside the nine animals, no Math.random or clock, and nothing imported at start-up', () => {
+    const scene = new THREE.Scene(), life = createSunreedLife({ scene });
+    expect(life.group.children.length).toBe(9);
+    expect(life.wings.info().drawCalls).toBe(2);
+    expect(scene.children.map((c) => c.name)).toEqual(expect.arrayContaining(['sunreed:birds', 'sunreed:butterflies']));
+    life.dispose();
+    expect(scene.children.map((c) => c.name)).not.toContain('sunreed:birds');
+    expect(readSource('src/world/sunreedwing.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/sunreed.js')).not.toMatch(/sunreedwing|naturebirds|natureinsects/);
+  });
+});
