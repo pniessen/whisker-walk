@@ -14,6 +14,7 @@ const R = await import('../src/world/skyreachrock.js');
 const W = await import('../src/world/skyreachwings.js');
 const L = await import('../src/world/skyreachlandmark.js');
 const { build } = await import('../src/world/skyreach.js');
+const F = await import('../src/world/skyreachfirst.js');
 const { skyreachTreeSpots, addSkyreachTrees, TREE_SPREAD } = await import('../src/world/skyreachtrees.js');
 
 const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
@@ -255,6 +256,66 @@ describe('big plants (skyreachtrees.js)', () => {
     expect(matrices(scene)).toEqual(before);
     life.dispose();
     expect(drawn(scene)).toHaveLength(0);
+  });
+});
+
+// Row 4: the first view (src/world/skyreachfirst.js): tussock clumps across the arrival meadow, stones along the path edge and round the first pad.
+describe('first view (skyreachfirst.js)', () => {
+  const meshes = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:tussocks' || o.name === 'skyreach:pebbles') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ root) => meshes(root).reduce((n, m) => n + m.geometry.getAttribute('position').count / 3, 0);
+  const arrays = (/** @type {THREE.Object3D} */ root) => meshes(root).map((m) => Array.from(m.geometry.getAttribute('position').array));
+
+  it('the same seed gives the same result', () => {
+    expect(F.tussockSpots()).toEqual(F.tussockSpots());
+    expect(F.stoneSpots()).toEqual(F.stoneSpots());
+    expect(arrays(walk().scene)).toEqual(arrays(walk().scene));
+  });
+
+  it('is capped: 2 draw calls, at most 1,500 triangles', () => {
+    const { scene } = walk();
+    expect(meshes(scene)).toHaveLength(2);
+    expect(F.FIRST_CAPS.drawCalls).toBe(2);
+    expect(tris(scene)).toBeGreaterThan(900);
+    expect(tris(scene)).toBeLessThanOrEqual(F.FIRST_CAPS.triangles);
+  });
+
+  it('keeps inside its zone and off the path, the pads, the story spots, the stones and the rim', () => {
+    const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.WISP_SPOT, P.BELL_SPOT, P.CUSHION_SPOT];
+    for (const t of F.tussockSpots()) {
+      expect(t.x).toBeGreaterThanOrEqual(F.TUSSOCK_ZONE.minX - 1);
+      expect(t.x).toBeLessThanOrEqual(F.TUSSOCK_ZONE.maxX + 1);
+      expect(Math.abs(t.z), 'off the path').toBeGreaterThan(F.PATH_HALF + 0.9);
+      expect(Math.hypot(t.x / P.ISLAND_A.rx, t.z / P.ISLAND_A.rz), 'clear of the rim').toBeLessThan(0.95);
+      for (const k of keep) expect(Math.hypot(t.x - k.x, t.z - k.z)).toBeGreaterThan(1.2);
+      expect(t.h).toBeLessThan(0.9);
+    }
+    for (const s of F.stoneSpots()) {
+      expect(s.r).toBeLessThan(0.3);
+      expect(P.PADS.every((p) => Math.hypot(p.x - s.x, p.z - s.z) > p.r + 0.2), 'off the pad discs').toBe(true);
+      expect(Math.abs(s.z) > F.PATH_HALF + 0.05 || s.x > P.PAD_A.x, 'off the path').toBe(true);
+      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < c.r + s.r)).toBe(false);
+    }
+    expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // the pass adds none
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = tris(walk().scene), low = tris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(meshes(walk({ name: 'lite' }).scene)).toHaveLength(0);
+  });
+
+  it('adds no light and no shadow; reduced motion holds one steady frame; dispose takes it away', () => {
+    const w = walk(null, true);
+    let lights = 0;
+    w.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const m of meshes(w.scene)) expect(m.userData.noCast).toBe(true);
+    const before = arrays(w.scene);
+    for (let i = 0; i < 40; i++) w.life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(arrays(w.scene)).toEqual(before);
+    w.life.dispose();
+    expect(meshes(w.scene)).toHaveLength(0);
   });
 });
 
