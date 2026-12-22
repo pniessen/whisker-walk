@@ -338,11 +338,10 @@ function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type
   return pts;
 }
 
-/** @param {{ trees?: { update: (t: number, pos?: { x: number, z: number }) => void, dispose: () => void, ready?: Promise<unknown> }, scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 /** The undergrowth's share of its tufts and bluebells for a walk's tier: 1 HIGH, 0.5 LOW, 0 LITE (none). @param {Parameters<typeof tierName>[0]} tier */
 const undergrowthShare = (tier) => ({ high: 1, low: 0.5, lite: 0 })[tierName(tier)] ?? 1;
 
-/** @param {{ scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ trees?: { update: (t: number, pos?: { x: number, z: number }) => void, dispose: () => void, ready?: Promise<unknown> }, scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
   const trees = ctx.trees;
   const scene = ctx.scene;
