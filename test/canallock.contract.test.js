@@ -574,6 +574,59 @@ describe('Canal Lock: big plants (the nature kit\'s willows and alders)', async 
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "first view" (canallockfirst.js): the hay meadow over the arrival lawn. One new draw call (its own mesh, canallock:meadow), nothing solid, nothing moving.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: first view (the arrival meadow)', async () => {
+  const F = await import('../src/world/canallockfirst.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const make = (/** @type {unknown} */ tier) => {
+    /** @type {THREE.BufferGeometry[]} */ const got = [];
+    const n = F.drawFirstView(/** @type {any} */ ({ put: (/** @type {string} */ k, /** @type {unknown} */ _m, /** @type {THREE.BufferGeometry} */ g) => { expect(k).toBe('meadow'); got.push(g); } }), /** @type {any} */ ({ paint: null }), tier);
+    return { n, got };
+  };
+  it('lays the same meadow every time (seeded, no random number, no clock)', () => {
+    const a = make(null), b = make(null);
+    expect(a.got).toHaveLength(1);
+    expect(Array.from(a.got[0].attributes.position.array)).toEqual(Array.from(b.got[0].attributes.position.array));
+    expect(Array.from(a.got[0].attributes.color.array)).toEqual(Array.from(b.got[0].attributes.color.array));
+    expect(readSource('src/world/canallockfirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('stays in its zone, off the paths, the water and the spawn, and the willows keep their ground', () => {
+    const p = make(null).got[0].attributes.position, Z = F.FIRST_ZONE;
+    for (let i = 0; i < p.count; i += 3) { // a triangle's first corner is its foot or its middle: inside the zone (plus a metre of lean)
+      expect(p.getX(i)).toBeGreaterThan(Z.minX - 1); expect(p.getX(i)).toBeLessThan(Z.maxX + 1);
+      expect(p.getZ(i)).toBeGreaterThan(Z.minZ - 1); expect(p.getZ(i)).toBeLessThan(Z.maxZ + 1);
+      expect(p.getY(i)).toBeGreaterThan(-0.1); expect(p.getY(i)).toBeLessThan(1.6);
+    }
+    expect(F.firstRoom(-52, 20)).toBe(false); // the meadow path
+    expect(F.firstRoom(-52, 28)).toBe(false); // the spawn
+    expect(F.firstRoom(-45, 5)).toBe(false); // the towpath and the water
+    expect(F.firstRoom(-45, 20)).toBe(true);
+    expect(F.firstRoom(0, 0)).toBe(false); // outside the zone
+  });
+  it('keeps to the triangle cap, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = make(null), lo = make(LOW), lite = make(LITE);
+    expect(hi.n).toBeGreaterThan(900);
+    expect(hi.n).toBeLessThanOrEqual(1500);
+    expect(lo.n).toBeLessThanOrEqual(hi.n / 2 + 1);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(lite.got).toHaveLength(0);
+    expect(F.firstAmount('low')).toBe(0.5);
+    expect(F.firstTriangles(null)).toBe(hi.n);
+  });
+  it('is in the built place with no new mesh and no new collider', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:meadow')).toHaveLength(1);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:meadow')).toHaveLength(0);
+    expect(/** @type {THREE.Mesh} */ (scene.children.find((o) => o.name === 'canallock:meadow')).geometry.attributes.position.count / 3).toBe(F.firstTriangles(null));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Beauty pass "landmark and walls" (canallocklandmark.js): the cottage's joinery and eaves, the lock gates, coping and pilasters, the boats' bands, the footbridge planks, the shed's battens.
 // One more draw call, flat quads and plain boxes, nothing solid, nothing moving.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------

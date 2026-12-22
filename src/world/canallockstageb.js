@@ -5,7 +5,7 @@ import * as K from './hollowkit.js';
 import { canalLockMaterials, addKit } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js'; import { drawWear } from './canallockwear.js'; import { drawLandmark } from './canallocklandmark.js'; // the weathering: stone, brick, slate and bark (one more draw call)
-import { createCanalLockLife } from './canallocklife.js';
+import { createCanalLockLife } from './canallocklife.js'; import { drawFirstView } from './canallockfirst.js'; // the first view's meadow (its own mesh: one new draw call)
 import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; // the nature kit's willows and alders (beauty pass: big plants)
 
 /** The life, with the kit's trees moving on its clock (the trees stand in the scene from draw; under reduced motion they are rebuilt once as the kit's still frame). */
@@ -20,7 +20,7 @@ ST.b = Object.freeze({
     const M = canalLockMaterials();
     const kit = K.createKit('canallock'), done = drawTrees(scene, tier);
     drawStructures(kit, M);
-    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier);
+    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier); drawFirstView(kit, M, tier);
     addKit(scene, kit);
   },
   colliders: () => [],
