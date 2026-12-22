@@ -6,7 +6,7 @@ import { ST } from './cenotestages.js';
 import * as P from './cenoteplan.js';
 import * as Q from './cenotepuebloplan.js';
 import { paint, place, createKit, blob } from './hollowkit.js';
-import { hash01 } from './hashmath.js';
+import { hash01 } from './hashmath.js'; import { drawGround } from './cenoteground.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { createCenoteLife } from './cenotelife.js';
@@ -111,7 +111,7 @@ ST.b = Object.freeze({
     drawIguanaWall(kit, m);
     const pond = drawCenote(kit, m, scene, water);
     drawEdges(kit, m);
-    drawScatter(kit, m);
+    drawScatter(kit, m); drawGround(scene, water);
     for (const mesh of kit.meshes()) scene.add(mesh);
     return pond;
   },

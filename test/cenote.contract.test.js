@@ -421,3 +421,56 @@ describe('Cenote Pueblo: the story (The Bell Has No Rope, slice 3)', () => {
     expect(Object.keys(lines).every((id) => id.startsWith('cenote.'))).toBe(true);
   });
 });
+
+describe('Cenote Pueblo: the ground texture pass (src/world/cenoteground.js)', async () => {
+  const G = await import('../src/world/cenoteground.js');
+  const tier = (quality, reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    build(sc, { water: { quality, reducedMotion } });
+    const meshes = sc.children.filter((o) => o.name?.startsWith('cenoteground:'));
+    const tris = meshes.reduce((s, m) => s + m.geometry.attributes.position.count / 3, 0);
+    return { sc, meshes, tris, placed: meshes.find((m) => m.userData.placed)?.userData.placed ?? [] };
+  };
+  const high = tier('high');
+  it('draws the same ground every time (seeded, no clock)', () => {
+    const again = tier('high');
+    expect(again.placed).toEqual(high.placed);
+    expect(again.tris).toBe(high.tris);
+    expect(Array.from(again.meshes[1].geometry.attributes.position.array.slice(0, 600))).toEqual(Array.from(high.meshes[1].geometry.attributes.position.array.slice(0, 600)));
+  });
+  it('lies inside the bounds and keeps every loose thing off the paths, the colliders, the houses, the water and the paving', () => {
+    expect(high.placed.length).toBeGreaterThan(150);
+    for (const p of high.placed) {
+      expect(inside(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBe(true);
+      expect(hit(p.x, p.z, p.r), `${p.kind} ${p.x},${p.z} on a collider`).toBeUndefined();
+      expect(inPool(p.x, p.z), `${p.kind} ${p.x},${p.z} in the water`).toBe(false);
+      if (p.kind === 'leaf' || p.kind === 'moss') continue; // leaves fall anywhere dry (the plaza's too); moss lies in the damp before the rim
+      expect(P.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z} on a path`).toBeGreaterThan(0);
+      expect(G.groundFree(p.x, p.z, 0, 0, colliders), `${p.kind} ${p.x},${p.z}`).toBe(true);
+    }
+    for (const p of high.placed.filter((q) => q.kind === 'moss')) { const d = Math.hypot(p.x - Q.CENOTE.x, p.z - Q.CENOTE.z); expect(d).toBeGreaterThan(Q.APRON.rMax + 0.2); expect(d + p.r).toBeLessThan(P.RIM.inner); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.4); }
+    for (const p of high.placed.filter((q) => q.kind === 'stone')) expect(p.r).toBeLessThanOrEqual(0.3); // nothing a cat could mistake for a solid
+  });
+  it('keeps its counts and its triangles under the cap, in two draw calls, one textured sheet and one of vertex colour, casting no shadow', () => {
+    const n = (kind) => high.placed.filter((p) => p.kind === kind).length;
+    expect(n('tuft')).toBeLessThanOrEqual(G.GROUND.tuftsMax);
+    expect(n('stone')).toBeLessThanOrEqual(G.GROUND.stonesMax);
+    expect(n('leaf')).toBeLessThanOrEqual(G.GROUND.leavesMax);
+    expect(n('moss')).toBeLessThanOrEqual(G.GROUND.mossMax);
+    expect(high.tris).toBeLessThanOrEqual(G.GROUND.trisMax);
+    expect(high.meshes.map((m) => m.name)).toEqual(['cenoteground:earth', 'cenoteground:bits']);
+    expect(high.meshes.every((m) => !m.castShadow && m.receiveShadow)).toBe(true);
+  });
+  it('draws about half on LOW, nothing on LITE (and leaves the lawn untinted there), and is the same still frame under reduced motion', () => {
+    const low = tier('low'), lite = tier('lite');
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
+    expect(lite.meshes).toEqual([]);
+    const lawnColours = (t) => Array.from(t.sc.children.find((o) => o.userData.ground).geometry.attributes.color.array.slice(0, 900));
+    expect(lawnColours(lite)).not.toEqual(lawnColours(high));
+    const still = tier('high', true);
+    expect(still.tris).toBe(high.tris);
+    expect(still.placed).toEqual(high.placed);
+    expect(high.meshes.every((m) => !m.userData.update)).toBe(true);
+  });
+});
