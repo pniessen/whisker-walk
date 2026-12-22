@@ -13,7 +13,7 @@ const clearOfTheCamp = (/** @type {{ x: number, z: number }} */ s) => Math.hypot
 export function createLakefenNature(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) {
   const waters = P.lakefenWaters();
   const base = { seed: SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
-  const shore = makeShoreline({ ...base, waters, y: 0.03, ground: 0.012, foam: 0xf2f7f6, wet: 0x2a2822, strength: 1 });
+  const shore = makeShoreline({ ...base, waters, y: 0.03, ground: 0.012, water: P.LOOK.water, light: P.LOOK.hemiSky, wet: 0x1f2a1c }); // a calm lake at dusk: a damp bank, a few faint wisps; the small fen pools get nothing
   const spots = shallowSpots({ waters, count: 120, seed: SEED, near: 0.3, far: 1.7, clump: 3 }).filter(clearOfTheCamp);
   const stones = makeStones({ ...base, spots: spots.filter((_, i) => i % 3 !== 0), y: 0.03, size: 0.16 });
   const plants = makeWaterPlants({ ...base, weed: spots.filter((_, i) => i % 3 === 0), y: 0.03, bed: 0, weedColor: 0x5f8a45 });

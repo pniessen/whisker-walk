@@ -58,7 +58,7 @@
     SPOTS = {
       'shore-eye': [-5, 10.9, N, 'eye', 8], 'shore-eye2': [-17, 10.9, N + 25, 'eye', 8], 'shore-close': [-6.5, 11.0, N + 40, 'close', 8], 'shore-wide': [-2, 17.5, N, 'wide', 8], 'shore-wide-west': [-24, 14, N - 35, 'wide', 8],
       'fen-eye': [-16, -21.2, N, 'eye', 8], 'fen-close': [-15.2, -21.4, N + 20, 'close', 8], 'fen-wide': [-4, -17, N + 20, 'wide', 8],
-      'island-eye': [-9, 0.2, S, 'eye', 8], 'weed-eye': [7.2, 10.9, N + 30, 'eye', 8],
+      'island-eye': [-9, 0.2, S, 'eye', 8], 'bank-top': [-5, 11.6, N, 'top', 8], 'weed-eye': [7.2, 10.9, N + 30, 'eye', 8],
       'leaves-eye': [-6.5, 31.2, W - 6, 'eye', 12], 'leaves-wide': [-3, 29, W + 8, 'wide', 12],
     };
     window.__spots = Object.keys(SPOTS);
@@ -70,6 +70,7 @@
       const lx = -fz, lz = fx; // to her left
       if (mode === 'eye') { camera.position.set(x - fx * 2.8 + lx * 1.3, 0.55, z - fz * 2.8 + lz * 1.3); camera.lookAt(x + fx * 5 + lx * 1.0, 0.1, z + fz * 5 + lz * 1.0); }
       else if (mode === 'close') { camera.position.set(x - fx * 1.6 + lx * 1.5, 0.3, z - fz * 1.6 + lz * 1.5); camera.lookAt(x + fx * 3 + lx * 0.9, 0.03, z + fz * 3 + lz * 0.9); }
+      else if (mode === 'top') { camera.position.set(x - fx * 1.2, 2.2, z - fz * 1.2); camera.lookAt(x + fx * 1.2, 0, z + fz * 1.2); }
       else { camera.position.set(x - fx * 5, 5.5, z - fz * 5); camera.lookAt(x + fx * 7, 0, z + fz * 7); }
       for (const w of waterFx) w.update?.(T);
       renderer.clear(); renderer.render(scene, camera);
@@ -109,7 +110,7 @@
       const wet = !['drift', 'petals', 'seeds'].includes(kind);
       const w = stamp(px, wet);
       let b;
-      if (kind === 'shoreline') b = K.makeShoreline({ ...base, waters: [w], y: 0.03, foam: 0xf1f6f3, strength: 0.9 });
+      if (kind === 'shoreline') b = K.makeShoreline({ ...base, waters: [w], y: 0.03, water: 0x6a94cc, light: 0xf4f6f8, strength: 0.9, minAcross: 0 });
       else if (kind === 'stones') b = K.makeStones({ ...base, spots: K.shallowSpots({ waters: [w], count: 40, seed: 3, near: 0.3, far: 1.4 }), y: 0.03, size: 0.14 });
       else if (kind === 'plants') b = K.makeWaterPlants({ ...base, weed: K.shallowSpots({ waters: [w], count: 14, seed: 4, near: 0.3, far: 1.3 }), pads: K.shallowSpots({ waters: [w], count: 7, seed: 9, near: 0.9, far: 1.7, clump: 1 }).map((p, k) => ({ x: p.x, z: p.z, r: 0.28 + (k % 3) * 0.05, flower: k % 3 === 0 })), y: 0.03, bed: 0 });
       else if (kind === 'ripples') { b = K.makeRipples({ ...base, ambient: [{ x: px - 1.5, z: 0.6 }, { x: px + 1.8, z: 0.9 }, { x: px - 0.3, z: 1.4 }], every: 1.3, max: 8 }); }

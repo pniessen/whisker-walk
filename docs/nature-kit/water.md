@@ -18,7 +18,7 @@ the one door is `src/world/naturewater.js`. Proved in Lantern Lake and Fen (`src
 
 | Builder | What it draws | Triangles (HIGH / LOW) | Draws | Suits |
 |---|---|---|---|---|
-| `makeShoreline` | a wet, darker band on the bank and a bright foam crest with a soft lacy edge, broken in places, breathing in and out with a slow swash; along any `waters` outline | about 16 per metre of shore, capped at 700 samples (5.4k for Lake and Fen's 340 m / 2.6k) | 1 | lakes, ponds, pools, slow rivers, tidal pools; set `foam` and `wet` for the light (dusk: a cool, dim foam) |
+| `makeShoreline` | a soft damp darkening of the bank that fades out over about half a metre with an uneven edge (no line of its own), and foam only in short broken wisps. `strength` 0.3 (the default: calm water, most of the shore with no foam) to 1 (a sea beach: wider damp, foam along most of it). The foam colour is `water` lifted toward `light` (never pure white) unless you pass `foam`. A water narrower than `minAcross` (8 m) gets nothing at all; pass `minAcross: 0` for a narrow river | 8 a sample, a sample every half metre, at most 700 (4.5k for Lake and Fen: its five small fen pools are skipped) | 1 | lakes, ponds, big pools, slow rivers (`minAcross: 0`), beaches (`strength: 1`); set `water`, `light` and `wet` for the place |
 | `makeStones` | pebbles and small rocks lying in shallow water, showing their wet tops | 80 each (the count is yours; LOW takes every other one) | 1 (instanced) | gravel shallows, river fords, lake shores, rocky pools, beaches at low tide |
 | `makeWaterPlants` | ribbon weed that undulates and streams along the surface (`weed`) and lily pads, one in five in flower (`pads`) | weed 84 a clump; pad 48, flower +20 (LOW half of each) | 1 | eelgrass, pondweed, water crowfoot, frogbit, lily and lotus ponds, fens |
 | `makeRipples` | spreading, fading double rings where something touches the water: `touch(x, z, t)` from the world, and `ambient` spots touched now and then (a fish rising) | 240 a ring slot (8 slots; LOW 4) | 1 | any still or slow water; a frog, a dropped leaf, a paddle, rain on a pond |
@@ -34,7 +34,7 @@ Species and settings are only a guide: the colours (`colors`, `foam`, `wet`, `co
 import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, makeMist } from './naturewater.js';
 const base = { seed: 7, tier, reducedMotion }, parts = [];            // tier: 'high' | 'low' | 'lite' or the walk's tier object
 const spots = shallowSpots({ waters, count: 60, seed: 7 });           // seeded places in the shallows, from the world's own waters
-parts.push(makeShoreline({ ...base, waters, y: 0.03, foam: 0xf2f7f6 }));   // y: the water surface's height
+parts.push(makeShoreline({ ...base, waters, y: 0.03, water: LOOK.water, light: LOOK.hemiSky }));   // y: the water surface's height; strength 0.3 (calm) by default
 parts.push(makeStones({ ...base, spots, y: 0.03 }), makeWaterPlants({ ...base, weed: spots.slice(0, 20), pads: [{ x: 3, z: -2, r: 0.3, flower: true }], y: 0.03 }));
 for (const p of parts) scene.add(p.object);                           // each frame: for (const p of parts) p.update(t, cat); at the end: p.dispose()
 ```

@@ -57,7 +57,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       { edge: P.LAKEFEN_BOUNDS.maxZ, extend: 14, decks: P.LAKE.decks, waters: [P.LAKE] });
     const waters = P.lakefenWaters();
     const opts = { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters };
-    const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
+    const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water, foamStrength: 0.18 } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
     for (const f of waterFx) scene.add(f.mesh);
     const M = K.lakefenMaterials();
     const kit = K.createKit('lakefen');

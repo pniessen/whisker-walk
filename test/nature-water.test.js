@@ -171,6 +171,36 @@ describe('the shared nature kit: water and drift', () => {
     k.dispose();
   });
 
+  it('the shoreline on calm water: no foam on most of the shore, never pure white, a damp that fades to nothing, and nothing round a still pool under 8 m across', () => {
+    const foamShare = (/** @type {number} */ strength) => {
+      const k = makeShoreline({ waters, seed: 4, strength, water: P.LOOK.water, light: P.LOOK.hemiSky });
+      const g = /** @type {THREE.Mesh} */ (k.object).geometry, c = g.attributes.color.array, N = k.info.samples;
+      let lit = 0, damp = 0, white = 0, edge = 0;
+      for (let v = 0; v < c.length / 4; v++) { // (per line: 3 damp vertices a sample, then 3 foam vertices a sample; v % 3 is the place across)
+        const bright = c[v * 4] > 0.2, a = c[v * 4 + 3];
+        if (bright && a > 0.04 && (v % 3) === 1) lit++;
+        if (bright && Math.min(c[v * 4], c[v * 4 + 1], c[v * 4 + 2]) > 0.95) white++;
+        if (!bright) { damp++; if ((v % 3) === 2 && a !== 0) edge++; }
+      }
+      k.dispose();
+      return { share: lit / N, white, damp, edge };
+    };
+    const calm = foamShare(0.3), beach = foamShare(1);
+    expect(calm.share).toBeLessThan(0.3); // short wisps, most of the shore bare
+    expect(calm.share).toBeGreaterThan(0); // but not none
+    expect(beach.share).toBeGreaterThan(calm.share * 2);
+    expect(calm.white + beach.white).toBe(0);
+    expect(calm.damp).toBeGreaterThan(0);
+    expect(calm.edge).toBe(0); // the damp's outer row is clear: no line of its own
+    const small = makeShoreline({ waters: P.POOLS, seed: 1 }), all = makeShoreline({ waters, seed: 1 });
+    const kept = P.POOLS.filter((w) => w.r * 2 >= 8).reduce((s, w) => s + 2 * Math.PI * w.r, 0);
+    expect(small.info.length).toBeGreaterThan(kept * 0.95);
+    expect(small.info.length).toBeLessThan(kept * 1.05); // only the pools 8 m or more across
+    expect(makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0 }).info.length).toBeGreaterThan(small.info.length);
+    expect(all.info.length).toBeGreaterThan(small.info.length);
+    for (const k of [small, all]) k.dispose();
+  });
+
   it('a ripple starts where it is touched, spreads and fades away', () => {
     const k = makeRipples({ max: 4, seed: 2 });
     expect(k.active()).toBe(0);
