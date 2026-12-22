@@ -20,7 +20,7 @@ const CREST = Object.freeze([0xc6d6c4, 0xc0d0bc, 0xcdd4b8]); // a streak of dawn
 const TROUGH = Object.freeze([0x7a9086, 0x728a82, 0x7f9288]); // the shadow side of a ruffle
 const Y = 0.058; // above the water (0.03) and its bands (0.04), below the jetty decks
 const COUNT = 150, VERTS = 8, TRIS = 8;
-const X0 = 23, X1 = 58, Z0 = P.RIVER.minZ + 1, Z1 = P.RIVER.maxZ - 1, SPAN = Z1 - Z0; // the strip the streaks lie in (the river from just off the bank to near the far shore)
+const X0 = 32, X1 = 58, Z0 = P.RIVER.minZ + 1, Z1 = P.RIVER.maxZ - 1, SPAN = Z1 - Z0; // the strip the streaks lie in (the river from just off the bank to near the far shore)
 const FLOW = 0.22; // metres a second, to the north (-z)
 const STILL_T = 3.1;
 
@@ -33,7 +33,7 @@ export function streakPlan(seed = 1) {
   for (let i = 0, tries = 0; out.length < COUNT && tries < COUNT * 8; tries++, i++) {
     const u = hash01(i, seed, 31), x = X0 + (X1 - X0) * u ** 1.5, z = Z0 + SPAN * hash01(i, seed, 32);
     if (!streakOk(x, z)) continue;
-    const far = (x - 22) / 36, across = hash01(i, seed, 33) < 0.22; // a few short ones lie across the current
+    const far = (x - 22) / 36, across = false; // none lie across the current (they read as floating paper)
     const len = (1.6 + 4.2 * far) * (0.7 + 0.6 * hash01(i, seed, 34)) * (across ? 0.55 : 1);
     out.push({ x, z, yaw: (across ? Math.PI / 2 : 0) + (hash01(i, seed, 35) - 0.5) * 0.5, len, half: (0.2 + 0.55 * far) * (0.8 + 0.5 * hash01(i, seed, 36)), crest: hash01(i, seed, 37) < 0.6, phase: hash01(i, seed, 38) * 6.28, pick: Math.floor(hash01(i, seed, 39) * 3) });
   }
