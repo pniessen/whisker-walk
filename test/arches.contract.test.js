@@ -206,7 +206,7 @@ describe('Arches: the life (slice 2)', () => {
     life.dispose();
   });
   it('is behind the stage: the life ships in archesstageb, base arches.js has none of it; no people, no rock art, no clock, no random number, no new words', () => {
-    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withWind\()?(withBigPlants\()?createArchesLife/);
+    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withArchesGround\()?(withFirstView\()?(withWind\()?(withBigPlants\()?createArchesLife/);
     expect(readSource('src/world/arches.js')).not.toMatch(/from '\.\/archeslife/);
     for (const f of ['archeslife', 'archeslifepose', 'archeslifeplan']) {
       const src = readSource(`src/world/${f}.js`);
@@ -719,6 +719,71 @@ describe('Arches beauty pass: wind and motion (ricegrass that nods, crowns that 
   });
 });
 
+describe('Arches beauty pass: the painted ground (the nature kit; archesgroundkit.js; nothing moves, so reduced motion is the same still frame)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const G = await import('../src/world/archesgroundkit.js');
+  const plane = (scene) => scene.children.find((c) => c.userData.ground === true && c.geometry?.parameters?.width === 120);
+  const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+
+  it('paints the whole 120 m floor edge to edge onto the plane that was there (no new draw, no new triangle)', () => {
+    const scene = new THREE.Scene();
+    build(scene);
+    const rock = plane(scene);
+    expect(rock.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(rock.material.name).toBe('natureground:redEarth');
+    expect(G.ARCHES_GROUND_RECIPE.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 });
+    expect(scene.children.filter((c) => c.name.startsWith('natureground'))).toEqual([]); // the dressing comes with the life
+  });
+  it('paints the same bytes every time, and the slickrock lines are the calmest, clearest strip (low texture mode on the path)', () => {
+    const a = K.paintBytes(G.ARCHES_GROUND_RECIPE), b = K.paintBytes(G.ARCHES_GROUND_RECIPE);
+    expect(Buffer.from(b.data).equals(Buffer.from(a.data))).toBe(true);
+    const R = G.ARCHES_GROUND_RECIPE.box, at = (x, z) => { const i = (Math.floor((z - R.minZ) / (R.maxZ - R.minZ) * a.h) * a.w + Math.floor((x - R.minX) / (R.maxX - R.minX) * a.w)) * 4; return a.data[i + 3] / 255; };
+    expect(at(0, 0)).toBeLessThan(0.3); // on the fin maze's west line
+  });
+  it('strews stones, pebbles and a few dry tufts the same every time, inside the zone, off the paths and every collider, counts capped', () => {
+    const a = G.archesDressingPlacements(), b = G.archesDressingPlacements();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(60);
+    const cnt = (k) => a.filter((p) => p.kind === k).length;
+    expect(cnt('tuft')).toBeLessThanOrEqual(14);
+    expect(cnt('stone')).toBeLessThanOrEqual(34);
+    expect(cnt('pebble')).toBeLessThanOrEqual(110);
+    for (const p of a) {
+      expect(inside(p.x, p.z), JSON.stringify(p)).toBe(true);
+      expect(P.pathGap(p.x, p.z), JSON.stringify(p)).toBeGreaterThan(0.1);
+      expect(hit(p.x, p.z, 0), JSON.stringify(p)).toBeUndefined();
+      for (const g of P.CRUST_GARDENS) expect(Math.hypot(p.x - g.x, p.z - g.z), JSON.stringify(p)).toBeGreaterThan(g.r);
+      for (const h of P.potholes()) expect(Math.hypot(p.x - h.x, p.z - h.z), JSON.stringify(p)).toBeGreaterThan(h.across / 2);
+    }
+  });
+  it('adds one draw and under 2,500 triangles; LOW draws about half; LITE none; reduced motion the same; the life takes it away again', () => {
+    const run = (tier, reducedMotion = false) => {
+      const scene = new THREE.Scene();
+      const area = build(scene);
+      const life = area.life({ scene, reducedMotion, tier });
+      const d = scene.getObjectByName('natureground:dressing'); // (an empty group on LITE)
+      return { scene, life, d, tris: d?.isMesh ? trisOf(d) : 0 };
+    };
+    const high = run('high'), low = run('low'), lite = run('lite'), still = run('high', true);
+    expect(high.d).toBeTruthy();
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(high.tris).toBeLessThanOrEqual(2500);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.d?.isMesh).toBeFalsy();
+    expect(still.tris).toBe(high.tris);
+    const mat = plane(high.scene).material;
+    expect(() => high.life.update(0.1, 1, { x: 0, z: 0 })).not.toThrow();
+    high.life.dispose();
+    expect(high.scene.getObjectByName('natureground:dressing')).toBeUndefined();
+    expect(plane(high.scene).material).not.toBe(mat); // the old material is back
+    for (const r of [low, lite, still]) r.life.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/archesgroundkit.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
 describe('Arches: birds and insects (beauty pass)', () => {
   /** @type {any} */ let W;
   beforeAll(async () => { W = await import('../src/world/archesbirds.js'); });
@@ -806,7 +871,6 @@ describe('Arches: the nature corners', () => {
   });
   it('builds in two draws and under 2,500 triangles, LOW at most half, LITE nothing, the same twice', () => {
     const hi = CO.makeArchesCorners({ tier: 'high' }), lo = CO.makeArchesCorners({ tier: 'low' }), lo2 = CO.makeArchesCorners({ tier: 'low' }), lite = CO.makeArchesCorners({ tier: 'lite' });
-    console.log('TRIS', tris(hi.object), CP.CORNERS.map((c) => c.id + ':' + CO.cornersGeometry([c]).attributes.position.count / 3).join(' '), 'low', tris(lo.object));
     expect(hi.stats.draws).toBeLessThanOrEqual(2);
     expect(draws(hi.object)).toBeLessThanOrEqual(2);
     expect(tris(hi.object)).toBeGreaterThan(1200);
@@ -839,5 +903,54 @@ describe('Arches: the nature corners', () => {
     let after = 0;
     life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name === 'natureplant:arches-corners') after++; });
     expect(after).toBe(0);
+  });
+});
+
+describe('Arches beauty pass: first view (flagstone drifts and pothole plates, one static draw, no collider)', () => {
+  let FV;
+  beforeAll(async () => { FV = await import('../src/world/archesfirstview.js'); });
+  const tris = (r) => r.stats.triangles;
+  it('lays the same pieces every time, inside its zone, off paths, colliders, potholes and the spawn', () => {
+    const a = FV.firstViewPieces();
+    expect(FV.firstViewPieces()).toEqual(a);
+    expect(a.length).toBeGreaterThan(40);
+    const holes = P.potholes();
+    for (const s of a) {
+      expect(s.x, JSON.stringify(s)).toBeGreaterThanOrEqual(FV.ZONE.minX);
+      expect(s.x).toBeLessThanOrEqual(FV.ZONE.maxX);
+      expect(s.z).toBeGreaterThanOrEqual(FV.ZONE.minZ);
+      expect(s.z).toBeLessThanOrEqual(FV.ZONE.maxZ);
+      expect(s.h, 'low enough to be a flagstone, never a solid thing').toBeLessThanOrEqual(0.4);
+      expect(Math.hypot(s.x - S.x, s.z - S.z)).toBeGreaterThan(3);
+      if (s.kind === 'slab' && !holes.some((p) => Math.hypot(s.x - p.x, s.z - p.z) < p.across / 2 + 0.6)) {
+        expect(P.pathGap(s.x, s.z), JSON.stringify(s)).toBeGreaterThan(0.5);
+        for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), JSON.stringify([s, c])).toBeGreaterThan(c.r);
+      }
+    }
+  });
+  it('is one draw under 1,500 triangles, LOW at most half, LITE none, the same twice', () => {
+    const hi = FV.makeFirstView({ tier: 'high' }), lo = FV.makeFirstView({ tier: 'low' }), lo2 = FV.makeFirstView({ tier: 'low' }), lite = FV.makeFirstView({ tier: 'lite' });
+    expect(hi.stats.draws).toBe(1);
+    expect(hi.object.children.length).toBe(1);
+    expect(tris(hi)).toBeGreaterThan(800);
+    expect(tris(hi)).toBeLessThanOrEqual(1500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 40);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo2)).toBe(tris(lo));
+    expect(lite.object.children.length).toBe(0);
+    expect(() => { lite.update(1, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+    for (const r of [hi, lo, lo2]) r.dispose();
+  });
+  it('is still under reduced motion, rides in the life group, adds no collider and no random number', () => {
+    const a = FV.makeFirstView({ reducedMotion: true }), b = FV.makeFirstView({ reducedMotion: false });
+    expect(a.object.children[0].geometry.attributes.position.array).toEqual(b.object.children[0].geometry.attributes.position.array);
+    a.dispose(); b.dispose();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    expect(area.colliders.length).toBe(P.archesColliders().length);
+    const life = area.life({ reducedMotion: false, tier: 'high' });
+    expect(life.group.children.some((c) => c.name === 'archesfirstview')).toBe(true);
+    life.dispose();
+    expect(readSource('src/world/archesfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
