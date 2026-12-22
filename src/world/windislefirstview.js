@@ -30,10 +30,13 @@ export function clear(/** @type {number} */ x, /** @type {number} */ z, m = 0.35
   return !P.trees().some((t) => Math.hypot(x - t.x, z - t.z) < 0.7 * t.s + 0.5);
 }
 
+/** True on the windy hill's drawn mound (no field stones there). */
+const onHill = (/** @type {number} */ x, /** @type {number} */ z) => P.hillHeight(Math.hypot(x - P.HILL.x, z - P.HILL.z)) > 0.1;
+
 /** One flat stone: a squashed rough rock sunk into the ground (never above 0.3 m). */
 function stone(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ k, /** @type {number} */ hex) {
-  const h = P.hillHeight(Math.hypot(x - P.HILL.x, z - P.HILL.z)), y = h > 0.1 ? h + 0.05 : groundY(x, z); // on the windy hill, on its drawn mound (a hand's breadth above the steps)
-  return K.paint(K.place(new THREE.IcosahedronGeometry(r, 0), x, y + r * 0.25, z, { sx: 1.1 + k * 0.4, sy: 0.34 + k * 0.14, sz: 0.9 + (1 - k) * 0.3, yaw: k * 9 }), hex, k * 2 - 1);
+  const y = groundY(x, z); // its middle at ground level, so only the upper half shows and no dark underside hovers
+  return K.paint(K.place(new THREE.IcosahedronGeometry(r, 0), x, y, z, { sx: 1.1 + k * 0.4, sy: 0.34 + k * 0.14, sz: 0.9 + (1 - k) * 0.3, yaw: k * 9 }), hex, k * 2 - 1);
 }
 
 /** The strand: a quad per slice of the ring, wet nearest the water and dry beyond, each slice its own tone so it does not read as a stripe. */
@@ -98,7 +101,7 @@ export function shoreStones() {
 export function tuftSpots() {
   /** @type {{ x: number, z: number, scale: number }[]} */
   const out = [];
-  const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) => { if (clear(x, z, 0.8) && out.every((o) => Math.hypot(o.x - x, o.z - z) > 1.2)) out.push({ x, z, scale: 1.5 + hash01(x, z, salt) * 0.7 }); };
+  const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) => { if (clear(x, z, 0.8) && out.every((o) => Math.hypot(o.x - x, o.z - z) > 1.2)) out.push({ x, z, scale: 1.2 + hash01(x, z, salt) * 0.3 }); };
   for (let i = 0; i < 60 && out.length < 4; i++) { const a = hash01(i, 5, 61) * Math.PI * 2, r = shoreOuter(a) + 0.45; add(C.cx + Math.cos(a) * r, C.cz + Math.sin(a) * r, 62); }
   for (const [dx, dz] of [[-2.5, 1.9], [2.6, 1.9], [2.7, -1.9], [-2.6, -0.4]]) add(H.x + dx, H.z + dz, 63);
   const [ax, az, bx, bz] = P.PATHS[0].segs[0], L = Math.hypot(bx - ax, bz - az);
@@ -113,8 +116,8 @@ export function firstViewGeometry(/** @type {string} */ level) {
   /** @type {THREE.BufferGeometry[]} */
   const parts = [];
   strand(parts, hi ? 48 : 24);
-  for (const s of shoreStones()) if (keep(s.x, s.z)) parts.push(stone(s.x, s.z, s.r, s.k, STONES[Math.floor(s.k * 4) % 4]));
-  for (const s of pathStones()) if (keep(s.x, s.z)) parts.push(stone(s.x, s.z, s.r, s.k, STONES[Math.floor(s.k * 4) % 4]));
+  for (const s of shoreStones()) if (keep(s.x, s.z) && !onHill(s.x, s.z)) parts.push(stone(s.x, s.z, s.r, s.k, STONES[Math.floor(s.k * 4) % 4]));
+  for (const s of pathStones()) if (keep(s.x, s.z) && !onHill(s.x, s.z)) parts.push(stone(s.x, s.z, s.r, s.k, STONES[Math.floor(s.k * 4) % 4]));
   for (const s of flagstones()) if (keep(s.x, s.z)) parts.push(K.paint(K.place(new THREE.IcosahedronGeometry(s.r * 1.2, 0), s.x, 0.012, s.z, { sx: 1.1 + s.k * 0.4, sy: 0.2 + s.k * 0.05, sz: 1.0 - s.k * 0.25, yaw: s.k * 11 }), FLAG, s.k * 2 - 1)); // irregular flags, flat on top, a hand's breadth thick
   const g = mergeGeometries(parts) ?? new THREE.BufferGeometry();
   for (const p of parts) p.dispose();

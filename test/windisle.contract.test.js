@@ -401,6 +401,101 @@ describe('Gull Crater Isle: the story (Four floats, slice 3)', () => {
   });
 });
 
+// ---- beauty pass: ground texture (grass tussocks, cobbles, the drifts' colours on the lawn and the hill) ----
+describe('Gull Crater Isle: the ground texture (beauty pass)', () => {
+  const GT = () => import('../src/world/windislegroundtex.js');
+
+  it('lays the same ground every time (a seeded plan), inside the island, off every path, collider, water and story spot', async () => {
+    const T = await GT();
+    const a = T.groundPlan(), b = T.groundPlan();
+    expect(b).toEqual(a);
+    expect(a.tussocks.length).toBeGreaterThan(120);
+    expect(a.stones.length).toBeGreaterThan(40);
+    const { FLOATS, FLOAT_EASY, BASKET, NET_AT } = await import('../src/placestory/windisle/spots.js');
+    const o = P.ISLAND.oval, solid = rocks.slice(P.COAST_ROCKS.count);
+    for (const p of [...a.tussocks.map((t) => ({ ...t, r: 0.1 })), ...a.stones]) {
+      expect(Math.hypot((p.x - o.cx) / o.rx, (p.z - o.cz) / o.rz)).toBeLessThan(0.965);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(p.r * 0.5);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(Math.hypot(p.x - P.LAKE.x, p.z - P.LAKE.z)).toBeGreaterThan(P.LAKE.r);
+      expect(Math.abs(Math.hypot(p.x - P.LAKE.x, p.z - P.LAKE.z) - P.LAKE.rimR)).toBeGreaterThan(P.RIM_WIDTH / 2);
+      for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+      for (const q of [...FLOATS, ...FLOAT_EASY, BASKET, NET_AT]) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1);
+      expect(wet(await world().then((w) => w.waters), p.x, p.z)).toBe(false);
+    }
+    for (const s of a.stones) expect(s.h * (1.18 - 0.35)).toBeLessThan(0.3); // paw-high litter (its tallest corner over the ground), never a prop
+    for (const t of a.tussocks) expect(t.h * 1.15).toBeLessThan(0.7);
+  });
+
+  it('stays within its budget: under 2,500 triangles in two meshes, LOW draws half, LITE nothing', async () => {
+    const T = await GT();
+    const high = T.planFor('high'), low = T.planFor('low');
+    expect(T.planTriangles(high)).toBeLessThanOrEqual(T.LIMITS.tris);
+    expect(T.planTriangles(low)).toBeLessThanOrEqual(T.planTriangles(high) / 2 + 20);
+    expect(T.planFor('lite')).toEqual({ tussocks: [], stones: [] });
+    expect(T.groundLevel(undefined)).toBe('high');
+    expect(T.groundLevel({ name: 'low' })).toBe('low');
+    expect(T.groundLevel({ shadows: false })).toBe('low');
+    expect(T.groundLevel({ bare: true })).toBe('lite');
+    expect(T.groundLevel({ rung: 7 })).toBe('lite');
+    const s = new THREE.Scene();
+    expect(T.addGround(s, { bare: true })).toBeNull();
+    expect(s.children).toHaveLength(0);
+    const g = T.addGround(s, undefined);
+    const meshes = s.children.filter((c) => c.isMesh);
+    expect(meshes).toHaveLength(T.LIMITS.draws);
+    expect(meshes.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0)).toBe(T.planTriangles(high));
+    for (const m of meshes) expect(m.castShadow).toBe(false);
+    g.dispose(); g.dispose();
+    expect(s.children).toHaveLength(0);
+  });
+
+  it('lays itself with the life, paints the lawn and the hill from one map in place, holds the same frame under reduced motion, and gives every material back when the walk ends', async () => {
+    const T = await GT();
+    await world();
+    const { build } = await import('../src/world/windisle.js');
+    const scene = new THREE.Scene(), area = build(scene);
+    const hill = scene.getObjectByName('windisle:hill'), lawn = scene.children.find((c) => c.userData.ground && c.geometry.attributes.color);
+    const m0 = [hill.material, lawn.material], n0 = scene.children.length;
+    const live = area.life({ reducedMotion: true });
+    expect(scene.getObjectByName('windisle:grass')).toBeTruthy();
+    expect(scene.getObjectByName('windisle:stones')).toBeTruthy();
+    expect(hill.material).not.toBe(m0[0]);
+    expect(lawn.material).not.toBe(m0[1]);
+    expect(hill.material.name).toBe('natureground:meadow');
+    expect(lawn.material.name).toBe('natureground:meadow');
+    const snap = () => scene.getObjectByName('windisle:grass').geometry.attributes.position.array.join() + scene.getObjectByName('windisle:stones').geometry.attributes.position.array.join();
+    const before = snap();
+    for (let i = 0; i < 60; i++) live.update(0.1, i * 0.1, { x: -40, z: 40 });
+    expect(snap()).toBe(before);
+    expect(T.surfaceY(P.HILL.x, P.HILL.z)).toBeGreaterThan(P.HILL.h);
+    live.dispose();
+    expect(hill.material).toBe(m0[0]);
+    expect(lawn.material).toBe(m0[1]);
+    expect(scene.children.length).toBe(n0);
+    const bare = area.life({ tier: { bare: true } });
+    expect(scene.getObjectByName('windisle:grass')).toBeUndefined();
+    expect(hill.material.name).toBe('natureground:meadow'); // LITE keeps the colours (the kit shows them without the grain)
+    bare.dispose();
+    expect(hill.material).toBe(m0[0]);
+  });
+
+  it('paints the whole floor from one seeded recipe: edge to edge, the hill inside it, the same bytes every time, no new draw', async () => {
+    const { WINDISLE_GROUND_RECIPE: R, paintWindisleGround } = await import('../src/world/windislepaint.js');
+    expect(R.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 });
+    expect(R.box.minX).toBeLessThan(P.HILL.x - P.HILL.r);
+    expect(R.size).toBeLessThanOrEqual(1024);
+    const { paintBytes } = await import('../src/world/naturegroundpaint.js');
+    const a = paintBytes({ ...R, size: 64 }), b = paintBytes({ ...R, size: 64 });
+    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislepaint.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    const scene = new THREE.Scene();
+    expect(paintWindisleGround(scene, undefined)).toBeNull();
+    expect(scene.children).toHaveLength(0);
+  });
+});
+
 describe('Gull Crater Isle: rock and bark (beauty pass)', () => {
   const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const rockOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
