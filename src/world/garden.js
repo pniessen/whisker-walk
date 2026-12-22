@@ -18,6 +18,8 @@ import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
+import { buildFountain } from './gardenfountain.js';
+import { makeGardenWater } from './gardenwater.js';
 
 // ---------------------------------------------------------------------------
 // THE PLAN: the garden's facts as data (the den's flap, its twin, lives in denflap.js). Pure, so the tests read them.
@@ -230,27 +232,7 @@ function roseArch(/** @type {{ x: number, z: number, rot: number }} */ a) {
   return g;
 }
 
-function fountain() {
-  const g = new THREE.Group();
-  const basin = cyl(FOUNTAIN.r, FOUNTAIN.r + 0.1, 0.5, 0xa8a8a0, 12);
-  basin.position.y = 0.25;
-  g.add(basin);
-  // the water: a flat disc (no water surface, no `waters` record)
-  const water = cyl(FOUNTAIN.r - 0.18, FOUNTAIN.r - 0.18, 0.02, 0x7fc4d8, 12, { emissive: 0x2a5a6a, transparent: true, opacity: 0.85 });
-  water.position.y = 0.46;
-  g.add(water);
-  const pillar = cyl(0.16, 0.24, 0.9, 0xb8b4a8, 8);
-  pillar.position.y = 0.9;
-  g.add(pillar);
-  const bowl = cyl(0.5, 0.2, 0.18, 0xb8b4a8, 10);
-  bowl.position.y = 1.35;
-  g.add(bowl);
-  const jet = cyl(0.03, 0.05, 0.4, 0xcfeef6, 5, { transparent: true, opacity: 0.7, emissive: 0x4a7a8a });
-  jet.position.y = 1.62;
-  g.add(jet);
-  g.position.set(FOUNTAIN.x, 0, FOUNTAIN.z);
-  return g;
-}
+const fountain = () => { const g = buildFountain(FOUNTAIN.r); g.position.set(FOUNTAIN.x, 0, FOUNTAIN.z); return g; }; // the rebuilt fountain (gardenfountain.js); its playing water is the life's (gardenwater.js)
 
 function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @type {object | null | undefined} */ wind) {
   const tree = b.tree(t.x, t.z, t.s, { wind });
@@ -377,13 +359,16 @@ function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type
   return pts;
 }
 
-/** @param {{ scene: THREE.Scene, progression?: Parameters<typeof createGrowLife>[0]['progression'], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
   const dusk = !!ctx.dusk;
-  const sparkles = pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
-  scene.add(sparkles);
+  // the fountain plays (veils, jet, rings, a damp band on the paving): the walk gives its tier. The little square sparkles stay only where no tier is given (they were the old fountain's water)
+  const water = ctx.tier === undefined ? null : makeGardenWater({ seed: 0x6a2d, x: FOUNTAIN.x, z: FOUNTAIN.z, r: FOUNTAIN.r, tier: ctx.tier, reducedMotion: still });
+  if (water) scene.add(water.object);
+  const sparkles = water ? null : pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
+  if (sparkles) scene.add(sparkles);
   const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
@@ -395,7 +380,7 @@ export function createGardenLife(ctx) {
     pts.geometry.attributes.position.needsUpdate = true;
   };
   const move = (/** @type {number} */ t) => {
-    place(sparkles, 14, (/** @type {number} */ i, /** @type {Float32Array} */ a) => {
+    if (sparkles) place(sparkles, 14, (/** @type {number} */ i, /** @type {Float32Array} */ a) => {
       const ph = i * 0.9 + (still ? 0 : t * 0.7);
       a[i * 3] = FOUNTAIN.x + Math.cos(i * 2.4) * (0.5 + 0.5 * Math.sin(ph) ** 2) * 1.2;
       a[i * 3 + 1] = 0.7 + ((ph * 0.35) % 1) * 1.1;
@@ -419,6 +404,7 @@ export function createGardenLife(ctx) {
   return {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ pos) {
       move(t);
+      water?.update(t);
       grow?.update(dt, t, pos);
       if (!hopped && pos && inFlap(GARDEN_FLAP, pos.x, pos.z)) {
         hopped = true;
@@ -429,6 +415,7 @@ export function createGardenLife(ctx) {
     interact: () => grow?.interact(),
     dispose() {
       grow?.dispose();
+      if (water) { scene.remove(water.object); water.dispose(); }
       for (const p of [sparkles, flies]) {
         if (!p) continue;
         scene.remove(p);

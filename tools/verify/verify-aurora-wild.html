@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aurora Ice Bay beauty pass: wild animals</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Aurora Ice Bay wild animals pass. The built place and its life with the game's renderer settings and the held-night light, one frame per picture. ?before=1 hides the animals (the place as on main).
+     Driven by tools/verify/aurora-wild-shot.mjs: window.__shot(name), window.__spots, window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { loadAuroraStages, ST } from '/src/world/aurorastages.js';
+  import { build } from '/src/world/aurora.js';
+
+  const before = new URLSearchParams(location.search).has('before');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAuroraStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const L = area.duskLight;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, L.fogNear, L.fogFar);
+  const sun = createSun();
+  sun.color.setHex(L.sunColor);
+  sun.intensity = L.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const phone = innerWidth < innerHeight;
+  const camera = new THREE.PerspectiveCamera(phone ? 62 : 55, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const DT = 1 / 30;
+  const session = { cat, fx: { burst() {} } };
+  const at = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+  let life = null;
+  const run = (secs, where) => { for (let i = 0; i < Math.round(secs * 30); i++) { life.update(DT, 20 + i * DT, where, camera, session); animateCat(cat, 'follow', 10 + i * DT, 0, false); } };
+  const place = (x, z, yaw) => { cat.position.set(x, 0, z); cat.rotation.y = yaw; animateCat(cat, 'follow', 10, 0); };
+  const far = { x: 99, z: 99 };
+  const SPOTS = {
+    // the arrival: she looks up the trail, a fox on the right and the hare on the left
+    'path-1': () => { place(0, 29, Math.PI); run(1, far); at(0, 2.1, 32.5, phone ? 3.6 : 0, phone ? 0.5 : 0.7, phone ? 23 : 20); }, // (on a phone the player turns a little toward the fox: the picture is narrow)
+    // a little further on, the two near the trail seen from behind her
+    'path-2': () => { place(0, 25.5, Math.PI); run(1, far); at(0.4, 2.1, 29, 0, 0.7, 17); },
+    // the west trail to the colony: the second fox beside it
+    'path-3': () => { place(-2.5, 8.7, Math.PI * 1.5); run(1, far); at(1.2, 2.1, 8.6, -12, 0.7, 9.6); },
+    // a close view of the first fox
+    'close': () => { place(0, 29, Math.PI); run(1, far); at(0.9, 0.75, 21.4, 2.9, 0.35, 24); },
+    // with the cat beside the hare, for size
+    'cat': () => { place(-1.2, 24, Math.PI * 1.35); run(1, far); at(0.9, 1.1, 21, -3, 0.35, 26.2); },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    life?.dispose();
+    life = ST.d.life({ scene, slide: null, reducedMotion: false, audio: null });
+    life.update(0, 0, far, camera, session);
+    const w = scene.getObjectByName('aurora:wild');
+    if (w) w.visible = !before;
+    SPOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, wild: !!scene.getObjectByName('aurora:wild') });
+  window.__ready = true;
+</script>
