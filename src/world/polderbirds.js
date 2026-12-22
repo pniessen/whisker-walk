@@ -18,7 +18,7 @@ import { pathGap, inWater, FIELDS } from './tulippolderplan.js';
 /** The lapwing: the kit's 'crow' (a ground walker that pecks), small, with a short dark beak, rounded tail and pink legs; back green-black, belly white, head black, accent (wing tips and tail end) black. */
 export const LAPWING = Object.freeze({ size: 0.95, beak: { len: 0.045, depth: 0.011, curve: 0.04, wide: 0.8 }, tail: { len: 0.12, width: 0.07 }, legLen: 0.085, neck: 0.04, colours: [0x2f4a3c, 0xf5f2ea, 0x16191a, 0x141617], beakColour: 0x2b2a28, legColour: 0xc97a6a });
 /** Where the three lapwings feed: open grass between the entry track (x 50) and the stork pole's meadow, 5 to 7 m from the track's edge. */
-export const LAPWING_HOMES = Object.freeze([{ x: 42.4, z: 21.4, yaw: 2.2 }, { x: 43.6, z: 23.4, yaw: 3.6 }, { x: 41.6, z: 24.2, yaw: 1.4 }]);
+export const LAPWING_HOMES = Object.freeze([{ x: 42.4, z: 21.4, yaw: 2.2 }, { x: 43.2, z: 23.4, yaw: 3.6 }, { x: 41.6, z: 24.2, yaw: 1.4 }]);
 /** The grass they may feed on (the kit keeps them inside it): clear of the paths, the ditches, the pole and the barn. */
 export const LAPWING_GROUND = Object.freeze({ minX: 37.5, maxX: 44.8, minZ: 18.2, maxZ: 29.5 });
 /** The insects' homes, on the white-and-red field's east edge (F4), within sight of the entry track: three butterflies and a bee. Each [kind, x, z, colour index]. */
@@ -44,7 +44,7 @@ export function lapwingOk(/** @type {number} */ x, /** @type {number} */ z, circ
 export function createPolderWings(ctx) {
   const quality = ctx.tier?.bare ? 'lite' : birdTier(ctx.tier?.rung ?? 0), still = !!ctx.reducedMotion, ground = createPolderGround(), circles = solids();
   const birds = makeBirds({
-    birds: LAPWING_HOMES.map((h) => ({ kind: 'crow', x: h.x, z: h.z, y: ground.y(h.x, h.z), yaw: h.yaw, scale: 1.25 })),
+    birds: LAPWING_HOMES.map((h) => ({ kind: 'crow', x: h.x, z: h.z, y: ground.y(h.x, h.z), yaw: h.yaw, scale: 1.5 })),
     look: LAPWING, seed: 17, quality, reducedMotion: still, lean: true, ground: (x, z) => ground.y(x, z), ok: (x, z) => lapwingOk(x, z, circles), name: 'polder:lapwings',
   });
   const sites = insectSites();
