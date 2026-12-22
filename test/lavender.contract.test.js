@@ -501,6 +501,8 @@ describe('Lavender Valley: the landmark and walls beauty pass (the farmhouse and
       expect(bb.min.z).toBeGreaterThanOrEqual(b.z - b.d / 2 - 1.1);
       expect(bb.max.z).toBeLessThanOrEqual(b.z + b.d / 2 + 1.1);
     }
+  });
+});
 
 // ---- the far view and the air (beauty pass): src/world/lavenderfar.js -----------------------------------------------------------------------------------------------------------------------
 describe('Lavender Valley: the far view and the air (beauty pass)', () => {
