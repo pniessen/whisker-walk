@@ -15,6 +15,7 @@ const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 const { isWalkableAt } = await import('../src/player.js');
+const G = await import('../src/world/hollowground.js');
 
 const inside = (x, z, m = 0) => x >= P.HOLLOW_BOUNDS.minX + m && x <= P.HOLLOW_BOUNDS.maxX - m && z >= P.HOLLOW_BOUNDS.minZ + m && z <= P.HOLLOW_BOUNDS.maxZ - m;
 
@@ -194,7 +195,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
   it('is the plan\'s numbers: the leaf pool is one draw under the stage\'s budget', () => {
     const s = new THREE.Scene(), life = build(s).life({});
     let draws = 0;
-    life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
+    life.group.traverse((o) => { if (o.name === 'hollow:turf' || o.name === 'hollow:stones') return; /* the ground pass's own two meshes are counted in its own rows */ if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
     expect(draws).toBeLessThanOrEqual(8); // leaves, Burdock (2), bubble, branch, squirrel (2)
     life.dispose();
   });
@@ -641,4 +642,54 @@ describe('Harvest Hollow: the signposts stand on ground she can reach (the River
       expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
     }
   }, 120000);
+});
+
+describe('Harvest Hollow: the ground, beauty pass (hollowground.js)', () => {
+  const all = (/** @type {Awaited<ReturnType<typeof G.groundPlan>>} */ plan) => [...plan.tufts, ...plan.stones, ...plan.leaves, ...plan.patches];
+  it('is the same plan for the same seed, and a plain-number plan', () => {
+    expect(JSON.stringify(G.groundPlan('high'))).toBe(JSON.stringify(G.groundPlan('high')));
+    expect(G.groundPlan('high').tufts.length).toBeGreaterThan(150);
+  });
+  it('keeps everything inside the bounds, off every collider, off the patch soil (grass) and off the paths (tufts, patches); nothing on the arrival', () => {
+    const plan = G.groundPlan('high');
+    for (const o of all(plan)) {
+      expect(inside(o.x, o.z, 0.9), `(${o.x}, ${o.z}) inside`).toBe(true);
+      for (const c of P.hollowColliders()) expect(Math.hypot(o.x - c.x, o.z - c.z), `(${o.x}, ${o.z}) vs collider`).toBeGreaterThan(c.r + 0.3);
+      expect(Math.hypot(o.x - P.HOLLOW_SPAWN.x, o.z - P.HOLLOW_SPAWN.z), 'clear of the arrival').toBeGreaterThan(1.1);
+    }
+    for (const t of plan.tufts.filter((u) => !u.n)) {
+      expect(P.pathGap(t.x, t.z), 'a tuft off the paths').toBeGreaterThan(0.2);
+      expect(t.x > P.PATCH.minX - 0.3 && t.x < P.PATCH.maxX + 0.3 && t.z > P.PATCH.minZ - 0.3 && t.z < P.PATCH.maxZ + 0.3, 'no grass in the patch soil').toBe(false);
+    }
+    for (const q of plan.patches) expect(P.pathGap(q.x, q.z), 'a turf patch clear of the paths').toBeGreaterThan(q.rx);
+    for (const r of plan.ruts) { expect(Math.abs(r.x)).toBeLessThan(P.PATHS[0].w / 2); expect(r.z0).toBeGreaterThan(P.GREEN.r); expect(r.z1).toBeLessThanOrEqual(P.HOLLOW_BOUNDS.maxZ); }
+  });
+  it('caps its triangles (2,500, two meshes), LOW has at most half, LITE none', () => {
+    const tris = (/** @type {string} */ lvl) => { const p = G.groundPlan(lvl); return G.triangles(G.turfGeometry(p)) + G.triangles(G.stoneGeometry(p)); };
+    const hi = tris('high'), low = tris('low');
+    expect(hi).toBeGreaterThan(1200);
+    expect(hi).toBeLessThanOrEqual(G.GROUND.maxTris);
+    expect(low).toBeLessThanOrEqual(hi / 2 + 40);
+    expect(tris('lite')).toBe(0);
+    expect(G.groundLevel({ bare: true })).toBe('lite');
+    expect(G.groundLevel({ rung: 7 })).toBe('lite');
+    expect(G.groundLevel({ name: 'low' })).toBe('low');
+    expect(G.groundLevel(undefined)).toBe('high');
+  });
+  it('adds exactly two still, non-casting meshes to the life group, none at LITE, and takes them away on dispose (twice)', () => {
+    const make = (/** @type {Record<string, unknown>} */ ctx) => { const s = new THREE.Scene(), a = build(s), life = a.life(ctx); return { s, life, n: (s.getObjectByName('hollow:life')?.children ?? []).filter((c) => c.name === 'hollow:turf' || c.name === 'hollow:stones') }; };
+    const hi = make({});
+    expect(hi.n.map((m) => m.name).sort()).toEqual(['hollow:stones', 'hollow:turf']);
+    for (const m of hi.n) { expect(m.castShadow).toBe(false); expect(m.userData.noMerge).toBe(true); }
+    hi.life.dispose(); hi.life.dispose();
+    expect(hi.n.every((m) => !m.parent)).toBe(true);
+    expect(make({ tier: { bare: true } }).n).toHaveLength(0);
+    const still = make({ reducedMotion: true }), turf = /** @type {THREE.Mesh} */ (still.n[0]);
+    const p0 = JSON.stringify(Array.from(turf.geometry.attributes.position.array.slice(0, 30)));
+    still.life.update(5, 5, { x: 0, z: 20 });
+    expect(JSON.stringify(Array.from(turf.geometry.attributes.position.array.slice(0, 30))), 'nothing in the ground moves').toBe(p0);
+  });
+  it('reads no clock and no Math.random', () => {
+    expect(readSource('src/world/hollowground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
 });

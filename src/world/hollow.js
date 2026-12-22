@@ -28,8 +28,8 @@ const _g = [1, 1, 1];
 
 /** The ground's tint at (x, z): a mottle of dry and green grass, the patch's soil, a drift of fallen leaves round the ring and the orchard. */
 export function hollowGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const m = 0.9 + 0.1 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27 - x * 0.11) + 0.05 * Math.sin(x * 0.9 + z * 0.7);
-  let c = [m, m, m * 0.96];
+  const m = 0.9 + 0.1 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27 - x * 0.11) + 0.05 * Math.sin(x * 0.9 + z * 0.7); const w =Math.sin(x * 0.17 + 1.3 + Math.sin(z * 0.13) * 1.7) * Math.cos(z * 0.21 - x * 0.09) + 0.5 * Math.sin(x * 0.55 - z * 0.43); // patches of straw-gold (w > 0) and of green clover turf (w < 0)
+  let c = [m * (1 + 0.14 * w), m * (1 + 0.03 * w), m * (0.96 - 0.16 * w)];
   const P_ = P.PATCH;
   const d = Math.hypot(Math.max(P_.minX - x, 0, x - P_.maxX), Math.max(P_.minZ - z, 0, z - P_.maxZ));
   const soil = 1 - smoothstep(0, 1.2, d);
