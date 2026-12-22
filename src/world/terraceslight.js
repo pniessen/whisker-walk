@@ -1,6 +1,6 @@
 // Andean Terraces beauty pass: light and colour. The place was lit by one flat colour per terrace; this gives it sun and shade.
 //   One merged, see-through-at-the-edges mesh ('terraces-lc:light', one draw call, no collider, no light, no motion: reduced motion is the same still frame, about 450 triangles):
-//     the cool shade at the foot of every dry-stone face (the sun stands in the north-west, so the faces you climb look south into their own shade), a soft shade round the maize store (longer to the south-east),
+//     a soft shade round the maize store (longer to the south-east),
 //     under the standing stone and round the pen's stones, and broad, soft patches of warm sun and cool hollow on the grass of the terraces. Every piece is a soft fan or band that fades to nothing at its rim.
 //   And a re-colouring of what the stage already drew (no triangle, no vertex moved): warm sunlit faces and cooler shaded ones, a deeper foot on every wall and block, sun-warmed tops, ichu tufts darker at the root and gold at the tip,
 //     and the hard-edged dry-grass discs blended back into the grass so the soft patches carry the variety.
@@ -39,39 +39,6 @@ function fan(/** @type {B} */ B, /** @type {number} */ x, /** @type {number} */ 
     ring.push(B.v(x + u * cs + w * sn, y, z - u * sn + w * cs, rgb, 0));
   }
   for (let i = 0; i < sides; i++) B.tri(c, ring[(i + 1) % sides], ring[i]);
-}
-
-/** Every flight's face and the gap: the x spans of a face where the lower terrace has ground a shade can lie on. */
-function footRuns(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ zFace) {
-  /** @type {number[][]} */
-  let runs = [[x0 + 0.5, x1 - 0.5]];
-  /** @type {number[][]} */
-  const cuts = [];
-  for (const f of P.STAIRS) if (Math.abs(f.z1 - zFace) < 0.01) cuts.push([f.x0 - f.w / 2 - 0.5, f.x0 + f.w / 2 + 0.5]); // the flight, with the rail walls
-  if (zFace === P.GAP.z1 || zFace === P.GAP.z0) cuts.push([P.GAP.x0 - 0.3, P.GAP.x1 + 0.3]); // the gap: no ground
-  for (const [c0, c1] of cuts) runs = runs.flatMap(([a, b]) => (c1 <= a || c0 >= b ? [[a, b]] : [[a, Math.max(a, c0)], [Math.min(b, c1), b]].filter(([p, q]) => q - p > 0.8)));
-  return runs;
-}
-
-/** The cool shade lying on the lower terrace at the foot of a south-facing dry-stone face: darkest at the stone, gone a metre out. */
-function footShades(/** @type {B} */ B, /** @type {number} */ level) {
-  let n = 0;
-  for (const k of P.SLABS) {
-    if (k.id === 't1') continue;
-    const y = k.y - P.RISE + LIFT;
-    for (const [a, b] of footRuns(k.x0, k.x1, k.z1)) {
-      const segs = Math.max(1, Math.round((b - a) / 4.2));
-      /** @type {number[][]} */ const col = [];
-      for (let i = 0; i <= segs; i++) {
-        const x = a + ((b - a) * i) / segs, edge = i === 0 || i === segs, g = (0.62 + 0.38 * hash01(Math.round(x * 4), Math.round(k.y * 10), 301)) * (edge ? 0.35 : 1);
-        col.push([B.v(x, y, k.z1 + 0.02, SHADE, 0.55 * g), B.v(x, y, k.z1 + 0.6 + 0.3 * g, SHADE, 0.26 * g), B.v(x, y, k.z1 + 1.5 + 0.6 * g, SHADE, 0)]);
-      }
-      for (let i = 0; i < segs; i++) {
-        if (!keep(n++, level)) continue;
-        for (let r = 0; r < 2; r++) { B.tri(col[i][r], col[i][r + 1], col[i + 1][r]); B.tri(col[i + 1][r], col[i][r + 1], col[i + 1][r + 1]); }
-      }
-    }
-  }
 }
 
 /** A band round a ring of stone (an arc), darkest on the ring and fading to both sides; shifted to the south-east so the shade falls with the sun. */
@@ -128,7 +95,6 @@ export function patchPlan() {
 export function lightGeometry(/** @type {number} */ level) {
   if (level <= 0) return null;
   const B = builder(), S = P.STORE, T = P.STANDING_STONE, PN = P.PEN;
-  footShades(B, level);
   // the maize store: shade round the whole foot of the wall, longer to the south-east (the door, in the west, stays in the sun)
   const sy = 1.2 + LIFT;
   ringShade(B, S.x, S.z, sy, S.r + 0.15, S.r + 0.55, S.r + 1.0, 0.36, 0, Math.PI * 2, 24, level);

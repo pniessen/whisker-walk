@@ -5,6 +5,7 @@ import * as K from './terracesparts.js';
 import { createTerracesMistSway } from './terracessway.js';
 import { createTerracesQuinoa } from './terracesquinoa.js';
 import * as RB from './terracesrockbark.js'; import * as LC from './terraceslight.js'; // RB: the rock-and-bark beauty pass; LC: the light-and-colour one
+import { createTerracesCaps } from './terracescaps.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -17,7 +18,7 @@ ST.b = Object.freeze({
   colliders: () => [],
   life(/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) {
     RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); LC.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); // the light-and-colour pass goes after the rock-and-bark one
-    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx); // the quinoa rows are static: they only join the mist's dispose
-    return { ...mist, dispose() { mist.dispose(); quinoa.dispose(); } };
+    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), caps = createTerracesCaps(ctx); // the quinoa rows and the capstones are static: they only join the mist's dispose
+    return { ...mist, dispose() { mist.dispose(); quinoa.dispose(); caps.dispose(); } };
   },
 });
