@@ -307,7 +307,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 1 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the animals' group, and the far view's one hill mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -545,5 +545,73 @@ describe("The Zinc Quays (Paris): the story (Zinc's Postcards, slice 3)", () => 
       expect(line, id).not.toMatch(/\b(danger|chase|hurt|scary|fail|lose|lost)\b/i); // (no danger, no chase, no loss)
     }
     expect(Object.keys(lines).every((id) => id.startsWith('paris.'))).toBe(true);
+  });
+});
+
+// ---- beauty pass: the far view and the air (src/world/parisair.js) ------------------------------------------------------------------------------------------------------
+describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
+  const tris = (o) => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+  const hills = (sc) => sc.getObjectByName('paris:far-hills');
+  const sig = (sc) => Array.from(hills(sc).geometry.attributes.position.array.slice(0, 600)).join(',');
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  it('draws four rings of hills as ONE merged mesh of at most 2,500 triangles, unlit, uncast, textureless, and the same every time', async () => {
+    const F = await import('../src/world/parisair.js');
+    const a = make({}), b = make({});
+    expect(hills(a.sc)).toBeTruthy();
+    expect(tris(hills(a.sc))).toBeLessThanOrEqual(2500);
+    expect(a.life.air.hills).toBe(F.HILLS.length);
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    const m = hills(a.sc);
+    expect(m.castShadow).toBe(false); expect(m.material.map ?? null).toBeNull(); expect(m.userData.noCast).toBe(true); expect(m.material.type).toBe('MeshBasicMaterial');
+    expect(a.sc.children.filter((o) => o.isLight)).toHaveLength(0);
+    a.life.dispose();
+    expect(hills(a.sc)).toBeUndefined();
+  });
+  it('keeps every hill far outside the walk (off every path, collider and spot) and leaves the far tower standing against open haze', async () => {
+    const F = await import('../src/world/parisair.js');
+    const B = P.PARIS_BOUNDS;
+    for (const h of F.HILLS) expect(h.r - Math.hypot(B.maxX, B.maxZ)).toBeGreaterThan(90);
+    const pos = hills(make({}).sc).geometry.attributes.position;
+    let top = 0;
+    for (let i = 0; i < pos.count; i++) { top = Math.max(top, pos.getY(i)); expect(Math.hypot(pos.getX(i), pos.getZ(i))).toBeGreaterThan(140); }
+    expect(top).toBeLessThan(40); // low rolling hills, never a wall
+    for (const h of F.HILLS) expect(F.crestAt(h, Math.atan2(P.HORIZON.tower.x, -P.HORIZON.tower.z))).toBeLessThan(h.hi * 0.2); // the tower's window
+  });
+  it('draws half on LOW, none on LITE (the cloud shadows go too), and holds the shadows still under reduced motion', async () => {
+    const F = await import('../src/world/parisair.js');
+    const hi = make({}), low = make({ tier: { name: 'low', shadows: false, rung: 3 } }), lite = make({ tier: { bare: true } });
+    expect(tris(hills(low.sc))).toBeLessThanOrEqual(tris(hills(hi.sc)) / 2);
+    expect(low.life.air.hills).toBe(2);
+    expect(hills(lite.sc)).toBeUndefined();
+    expect(lite.life.air.level).toBe('lite');
+    expect(F.hillsFor('lite')).toEqual([]);
+    const still = make({ reducedMotion: true }), live = make({}), t0 = still.life.air.t, s0 = live.life.air.t;
+    for (let i = 0; i < 40; i++) { still.life.update(0.1, i * 0.1, { x: 0, z: 31 }); live.life.update(0.1, i * 0.1, { x: 0, z: 31 }); }
+    expect(still.life.air.t).toBe(t0);
+    expect(live.life.air.t).toBeGreaterThan(s0);
+  });
+  it('rebuilds the skyline softly: the far cards stay on every setting, and the source stays plain', () => {
+    const sc = new THREE.Scene(); build(sc);
+    expect(sc.getObjectByName('parisb:far')).toBeTruthy();
+    for (const f of ['parisair', 'parisfar']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|montmartre|eiffel|seine/i);
+    expect(readSource('src/world/parisair.js')).not.toMatch(/emissive/);
+  });
+  it('stands the far row as separate tall houses: the same every time, far outside the walk, standing above the hills, about a thousand triangles, no randomness', async () => {
+    const { houseRow, HOUSES } = await import('../src/world/parisrow.js');
+    const a = houseRow(), b = houseRow();
+    expect(a.length).toBe(HOUSES);
+    let tris = 0;
+    a.forEach((g, i) => {
+      expect(Array.from(g.attributes.position.array), 'house ' + i).toEqual(Array.from(b[i].attributes.position.array));
+      g.computeBoundingBox();
+      const box = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(box.max.y, 'tall').toBeGreaterThan(17);
+      expect(box.min.y).toBeCloseTo(-1, 3);
+      for (const [x, z] of [[box.min.x, box.min.z], [box.max.x, box.max.z], [box.min.x, box.max.z], [box.max.x, box.min.z]]) expect(inside(x, z), 'house ' + i).toBe(false);
+      expect(Math.hypot((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2)).toBeLessThan(150); // inside the first hill ring, so it stands in front of the hills
+      tris += g.attributes.position.count / 3;
+    });
+    expect(tris).toBeLessThanOrEqual(1400);
+    expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
   });
 });
