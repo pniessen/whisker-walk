@@ -48,9 +48,10 @@
     arrival: [0, 24, N], promenade: [-14, 23.5, E], lane: [0, 15, N], 'south-quay': [-15, 12, -55], 'square-front': [0, -10, N], 'square-east': [-6, -10, E],
     'west-lane': [-20, 20, N], 'lane-mouth': [0, 21.5, N], 'wall-foot-east': [1, 23.6, -70],
     // close views from low: [x, z, yaw, camera height, pitch down in degrees]
-    'close-promenade': [-9, 23.6, E, 0.55, 22], 'close-square': [2, -9, N, 0.6, 25], 'close-quay': [-12, 12.2, E, 0.55, 20], 'close-verge': [1.2, 20.5, -35, 0.55, 18], 'close-wallfoot': [5.5, 23.4, -60, 0.5, 14],
+    'close-promenade': [-9, 23.6, E, 0.55, 22], 'close-square': [2, -9, N, 0.6, 25], 'close-quay': [-12, 12.2, E, 0.55, 20], 'close-verge': [1.2, 20.5, -35, 0.55, 18], 'close-wallfoot': [5.5, 23.4, -60, 0.5, 14], 'close-west-foot': [-2.5, 18.5, W, 0.55, 16], 'close-east-foot': [2.4, 18.5, E, 0.55, 16],
   };
   const life = area.life({ scene, ground: area.ground });
+  await life.under?.ready;
   // ?off=1 takes the undergrowth away again (the "before" pictures)
   if (new URLSearchParams(location.search).get("off") === "1") for (const m of scene.children.filter((c) => c.name.startsWith("venice:undergrowth"))) scene.remove(m);
   let clock = 0;

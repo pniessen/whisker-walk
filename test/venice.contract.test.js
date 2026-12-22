@@ -1296,6 +1296,8 @@ describe('Venice: beauty pass "undergrowth" (wall-foot grass and wall flowers be
       expect(P.pathGap(s.x, s.z), `(${s.x}, ${s.z}) off paths`).toBeGreaterThanOrEqual(0.5);
       for (const c of P.veniceColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, `(${s.x}, ${s.z}) off colliders`).toBeGreaterThan(0.3);
       expect(VU.undergrowthOk(s.x, s.z)).toBe(true);
+      expect(VU.wallGap(s.x, s.z), `(${s.x}, ${s.z}) within 0.6 m of a wall`).toBeLessThanOrEqual(0.6);
+      for (const d of VU.doors()) expect(Math.hypot(s.x - d.x, s.z - d.z), `(${s.x}, ${s.z}) 1 m clear of a door`).toBeGreaterThanOrEqual(1);
     }
     for (const d of VU.DRIFTS) expect(inside(d.minX, d.minZ) && inside(d.maxX, d.maxZ)).toBe(true);
     for (const d of VU.DRIFTS) for (const s of [...P.FINDS, ...P.SCENICS]) expect(s.x < d.minX || s.x > d.maxX || s.z < d.minZ || s.z > d.maxZ).toBe(true);
