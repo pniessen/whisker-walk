@@ -49,7 +49,7 @@ function softPath(pts) {
   return d + 'Z';
 }
 
-/** Land drawn twice: a pale shore underneath, then the fill, so touching pieces merge. @param {Document} doc @param {Element} svg @param {readonly (readonly number[])[][]} shapes */
+/** Land drawn twice: a pale shore underneath, then the fill, so touching pieces merge. @param {Document} doc @param {Element} svg @param {readonly (readonly (readonly number[])[])[]} shapes */
 function drawLand(doc, svg, shapes) {
   const g = el(doc, 'g');
   const ds = shapes.map(softPath);
@@ -58,12 +58,12 @@ function drawLand(doc, svg, shapes) {
   svg.appendChild(g);
 }
 
-/** One tappable pin: a big invisible hit circle, a small bright dot, a label. @param {Document} doc @param {string} id @param {number} x @param {number} y @param {string} name @param {string} side @param {(id: string) => void} onPick */
-function pin(doc, id, x, y, name, side, onPick) {
+/** One tappable pin: a big invisible hit circle, a small bright dot, a label. @param {Document} doc @param {string} id @param {number} x @param {number} y @param {string} name @param {string} side @param {(id: string) => void} onPick @param {number} [k] */
+function pin(doc, id, x, y, name, side, onPick, k = 1) {
   const g = el(doc, 'g', { 'data-atlas-pin': id, role: 'button', tabindex: 0, 'aria-label': name, style: 'cursor:pointer' });
-  g.appendChild(el(doc, 'circle', { cx: x, cy: y, r: 22, fill: 'transparent' }));
-  g.appendChild(el(doc, 'circle', { cx: x, cy: y, r: 8, fill: '#e8503a', stroke: '#fff', 'stroke-width': 3 }));
-  const t = el(doc, 'text', { x: x + (side === 'l' ? -14 : 14), y: y + 5, 'text-anchor': side === 'l' ? 'end' : 'start', 'font-size': 15, 'font-weight': 800, fill: INK, stroke: '#fff8e8', 'stroke-width': 4, 'paint-order': 'stroke' });
+  g.appendChild(el(doc, 'circle', { cx: x, cy: y, r: 22 * k, fill: 'transparent' }));
+  g.appendChild(el(doc, 'circle', { cx: x, cy: y, r: 8 * k, fill: '#e8503a', stroke: '#fff', 'stroke-width': 3 * k }));
+  const t = el(doc, 'text', { x: x + (side === 'l' ? -14 : 14) * k, y: y + 5 * k, 'text-anchor': side === 'l' ? 'end' : 'start', 'font-size': 15 * k, 'font-weight': 800, fill: INK, stroke: '#fff8e8', 'stroke-width': 4 * k, 'paint-order': 'stroke' });
   t.textContent = name;
   g.appendChild(t);
   g.addEventListener('click', () => onPick(id));
@@ -88,12 +88,13 @@ export function atlasArt(doc, { stops, onPick, words }) {
   drawLand(doc, world, WORLD_LAND.map((s) => s.map(([lon, lat]) => { const p = worldXY(lon, lat); return [p.x, p.y]; })));
   world.appendChild(el(doc, 'circle', { cx: EUROPE_MARK.x, cy: EUROPE_MARK.y, r: 26, fill: 'none', stroke: '#e8503a', 'stroke-width': 3, 'stroke-dasharray': '6 5', 'aria-hidden': 'true' }));
   const inset = sea(doc, EUROPE_VIEW);
-  inset.setAttribute('style', inset.getAttribute('style') + ';margin-top:4px;border-top:3px solid #8b7355');
+  inset.style.marginTop = '4px';
+  inset.style.borderTop = '3px solid #8b7355';
   drawLand(doc, inset, EUROPE_LAND);
   for (const [id, sp] of Object.entries(SPOTS)) {
     if (!here.has(id)) continue;
     const name = words.names[id] ?? id;
-    (sp.map === 'world' ? world : inset).appendChild(pin(doc, id, sp.x, sp.y, name, sp.side ?? (sp.x > WORLD_VIEW.w / 2 ? 'l' : 'r'), onPick));
+    (sp.map === 'world' ? world : inset).appendChild(pin(doc, id, sp.x, sp.y, name, sp.side ?? (sp.x > WORLD_VIEW.w / 2 ? "l" : "r"), onPick, sp.map === "world" ? 2.2 : 1));
   }
   wrap.appendChild(world);
   wrap.appendChild(inset);
