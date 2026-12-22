@@ -13,7 +13,8 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { forestFloorMesh, woodsFloorTint } from './forestfloor.js';
-import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js';
+import { dressWoods } from './woodsgroundkit.js';
+import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js'; import { addUndergrowth } from './woodsundergrowth.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -729,10 +730,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   const G = growOn() ? grownWoods() : null;
   grownTint = G ? southTint() : null;
   b.applySky(scene, 0xa8d8c0, 0xd0ead8);
-  // The ground, shaded under the trees, with leaf litter and moss patches
-  // (forestfloor.js); the clearing stays sunny. A shade deeper and less blue
-  // than the park's lawn green it used to share (0x5f9a4a, still the
-  // groundBounce below).
+  // The ground, shaded under the trees (forestfloor.js); the clearing stays sunny. Painted by woodsgroundkit.js below.
   const groundMesh = b.ground(120, 0x547f3e, { surface: 'grass' });
   tintGround(groundMesh, woodsGroundTint);
   scene.add(groundMesh);
@@ -891,7 +889,8 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
   addCamp(scene, { colliders }, 'woods');
-  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); // dusk fireflies: one Points, 0 triangles (woodsfireflies.js)
+  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); addUndergrowth(scene, { colliders, paths: WOODS_PATHS, keep: KEEP_CLEAR, quality: water.quality, reducedMotion: water.reducedMotion }); // dusk fireflies (woodsfireflies.js); the undergrowth drifts (woodsundergrowth.js, the kit loads lazily)
+  dressWoods(scene, groundMesh, { paths: WOODS_PATHS, trees: beautyTrees, colliders }, water); // the painted floor and its few stones and tufts (woodsgroundkit.js)
   // --- the south strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's

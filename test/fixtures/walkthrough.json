@@ -116,7 +116,8 @@
   "highlandsFloor": 83,
   "fallenPine": 69,
   "gorgeRock>lips": 539,
-  "gorgeBridge": 27
+  "gorgeBridge": 27,
+  "gorge:firstView>natureplant:meadow": 80
  },
  "farm": {
   "BufferGeometry#689349": 78,
@@ -231,7 +232,7 @@
  },
  "reef": {
   "reef:decor": 393,
-  "reef:paint": 1483,
+  "reef:paint": 1514,
   "reef:glow": 4,
   "lab:hatch": 12,
   "ride:racks": 30,
