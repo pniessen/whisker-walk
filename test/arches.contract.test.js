@@ -7,6 +7,8 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
+import { sweepArch } from '../src/world/archesspan.js';
+import { cliffWall } from '../src/world/archeswall.js';
 import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
 
 stubCanvasDocument();
@@ -488,6 +490,28 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     for (let i = 0; i < c.array.length; i++) { expect(Number.isFinite(c.array[i])).toBe(true); max = Math.max(max, c.array[i]); min = Math.min(min, c.array[i]); }
     expect(max).toBeLessThan(0.95); expect(min).toBeGreaterThan(0.01);
     expect(triOf(g)).toBeLessThan(900);
+  });
+  it('builds each arch as bedded squarish stone in a foot, a crown and a foot, the same every time, on the ground and never thicker than the old tube', () => {
+    const mk = () => sweepArch(10, 5, 5, 6.5, 0.62, { depth: 1.5, yaw: Math.PI / 2 }), a = mk(), b = mk();
+    expect(a.length).toBe(3);
+    a.forEach((g, i) => expect(Array.from(g.attributes.position.array)).toEqual(Array.from(b[i].attributes.position.array)));
+    const all = new THREE.Box3(); a.forEach((g) => all.union(box(g)));
+    expect(all.min.y).toBeLessThan(0); expect(all.min.y).toBeGreaterThan(-0.4); // both feet sit in the ground
+    expect(all.max.y).toBeLessThan(6.5 + 0.62 * 1.3 + 0.1);
+    expect(all.max.z - all.min.z).toBeLessThan(2 * 0.62 * 1.5 * 1.1 + 5.2); // a leg is no thicker than the tube it replaced (the span runs along z after the turn)
+    const ys = a.map((g) => box(g).max.y); expect(ys[1]).toBeGreaterThan(ys[0]);
+    a.forEach((g) => expect(triOf(g)).toBeLessThan(1000));
+  });
+  it('builds the north wall as one continuous cliff of beds: south of nothing, five beds high, in a few thousand triangles, the same every time', () => {
+    const a = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12), c = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(c.attributes.position.array));
+    const bb = box(a);
+    expect(bb.max.z).toBeLessThanOrEqual(B.minZ - 0.6 + 0.001); // the toe never stands inside the walkable bounds
+    expect(bb.max.y).toBeGreaterThan(4.3); expect(bb.max.y).toBeLessThan(5);
+    expect(bb.min.y).toBeGreaterThan(-0.2);
+    expect(triOf(a)).toBeLessThan(4200);
+    const col = weather(a, 0xb5623e, 0x8f4a30, 12, { band: 0.88 }).attributes.color;
+    for (let i = 0; i < col.array.length; i++) expect(Number.isFinite(col.array[i])).toBe(true);
   });
   it('spends at most 2,500 triangles more than the smooth stone did (about 29,600 triangles in all before this pass) and adds no mesh', () => {
     const scene = new THREE.Scene(); build(scene);
