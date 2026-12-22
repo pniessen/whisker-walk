@@ -13,20 +13,19 @@ import * as H from './bonebrookherd.js';
 import * as D from './bonebrookdino.js';
 import { TENT } from './bonebrookplan.js';
 import { makeBubble } from './bonebrookbubble.js';
-import { createBigPlants } from './bonebrookgreen.js';
 
 /** Where Digby stands: in front of the tent's mouth, just off the east path, looking west down it until the cat comes. */
 export const DIGBY = Object.freeze({ x: TENT.x - 2.7, z: TENT.z + 1.6, yaw: -1.66, near: 10, turnMax: 1.2 });
 const HEAD_Y = 0.92, FOOT_NEAR = 14;
 const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: { landThump?: () => void } | null, tier?: import('./natureplantbase.js').TierLike }} Ctx */
+/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: { landThump?: () => void } | null, tier?: import('./natureplantbase.js').TierLike, plants?: typeof import('./bonebrookgreen.js').createBigPlants }} Ctx */
 export function createBonebrookLife(/** @type {Ctx} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const group = new THREE.Group();
   group.name = 'bonebrook:life';
   scene.add(group);
-  const green = createBigPlants({ scene: group, tier: ctx.tier, reducedMotion: still }); // the tree ferns' crowns and the edge conifers (nature kit)
+  const green = ctx.plants?.({ scene: group, tier: ctx.tier, reducedMotion: still }) ?? { update() {}, dispose() {} }; // the tree ferns' crowns and the edge conifers (stage b hands in bonebrookgreen.js: the story reads this file for Digby's spot and must not pull the nature kit in)
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   /** @template {THREE.Mesh} M @param {M} m @param {string} name */
   const flag = (m, name) => { m.name = name; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.userData.noMerge = true; m.userData.noCast = true; m.userData.noContactShadow = true; return m; };
