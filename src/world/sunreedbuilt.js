@@ -16,7 +16,6 @@ import { tierName } from './natureplantbase.js';
 /** @typedef {import('./sunreedraw.js').V3} V3 */
 const STONES = [0xdcc594, 0xd0b682, 0xc7ab78, 0xe2cf9f, 0xd5bb8a, 0xcaae80];
 const CORE = 0x9c8458;
-const CLOTH = [0xc9553c, 0x3f7f8a, 0xd9a43a, 0x8a5a8c, 0x5a8f55, 0xc9553c];
 const WOOD = 0x6e5435, WOOD_PALE = 0x8a6a45;
 
 // ---- the wall ----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -156,38 +155,17 @@ function drawGranary(/** @type {Raw} */ r, /** @type {{ x: number, z: number, r:
 /** One market stall at (s.x, s.z) opening toward the lane (`f` = +1 or -1 along x). */
 function drawStall(/** @type {Raw} */ r, /** @type {{ x: number, z: number }} */ s, /** @type {number} */ i, /** @type {boolean} */ lo) {
   const f = s.x < P.MARKET.x ? 1 : -1, cx = s.x, cz = s.z, w = [0.6, 0.55];
-  const wood = (/** @type {number} */ j) => tone(WOOD, j), cloth = tone(CLOTH[i % CLOTH.length], hash01(cx, cz, 3) - 0.5);
-  const hBack = 2.28, hFront = 2.0;
+  const wood = (/** @type {number} */ j) => tone(WOOD, j);
+  const hBack = 2.08, hFront = 1.94; // the rails' tops meet the underside of the striped cloth (sunreedfirst.js: 2.02 m up, tilted 0.12)
   // forked posts and the rails they carry
-  for (const [dx, dz, h] of [[-w[0], -w[1], hBack + 0.1], [-w[0], w[1], hBack + 0.1], [w[0], -w[1], hFront + 0.1], [w[0], w[1], hFront + 0.1]]) {
+  for (const [dx, dz, h] of [[-w[0], -w[1], hBack + 0.03], [-w[0], w[1], hBack + 0.03], [w[0], -w[1], hFront + 0.03], [w[0], w[1], hFront + 0.03]]) {
     r.lathe(cx + f * dx, 0, cz + dz, [[0.06, 0], [0.045, h]], 5, (k, side) => wood(hash01(side, cx + dz, 351) * 2 - 1));
   }
   r.box(cx - f * w[0], hBack - 0.02, cz, 0.08, 0.08, 1.3, wood(1), '+x-x+y-y');
   r.box(cx + f * w[0], hFront - 0.02, cz, 0.08, 0.08, 1.3, wood(-1), '+x-x+y-y');
   const slope = Math.atan2(hBack - hFront, 2 * w[0]);
   for (const dz of [-w[1], w[1]]) r.box(cx, (hBack + hFront) / 2 - 0.02, cz + dz, 2 * w[0] + 0.14, 0.07, 0.07, wood(0.5), '+z-z+y-y', { roll: -f * slope });
-  // the cloth: one colour, sagging between the rails, thin darker seams, a hanging front edge
-  const nu = lo ? 1 : 3, nv = lo ? 1 : 2, W = 0.88, D = 0.8;
-  const sheet = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ drop) => {
-    const t = (v + 1) / 2, sag = 0.07 * (1 - u * u) * (1 - 0.5 * Math.abs(v)); // v -1 back .. +1 front
-    return /** @type {V3} */ ([cx + f * v * D, hBack - (hBack - hFront) * t + 0.07 - sag - drop, cz + u * W]);
-  };
-  const lining = shade(cloth, 0.74), seam = shade(cloth, 0.7);
-  for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) {
-    const u0 = -1 + (2 * a) / nu, u1 = -1 + (2 * (a + 1)) / nu, v0 = -1 + (2 * b) / nv, v1 = -1 + (2 * (b + 1)) / nv;
-    r.flat(sheet(u0, v0, 0), sheet(u1, v0, 0), sheet(u1, v1, 0), sheet(u0, v1, 0), shade(cloth, 1 + 0.04 * (b - 1)), [0, 1, 0]);
-    r.flat(sheet(u0, v0, 0.02), sheet(u1, v0, 0.02), sheet(u1, v1, 0.02), sheet(u0, v1, 0.02), lining, [0, -1, 0]);
-    if (!lo && a > 0) { // a seam along each join, a hair above the cloth
-      const e = 0.014;
-      r.flat([sheet(u0, v0, 0)[0], sheet(u0, v0, 0)[1] + 0.006, sheet(u0, v0, 0)[2] - e], [sheet(u0, v1, 0)[0], sheet(u0, v1, 0)[1] + 0.006, sheet(u0, v1, 0)[2] - e], [sheet(u0, v1, 0)[0], sheet(u0, v1, 0)[1] + 0.006, sheet(u0, v1, 0)[2] + e], [sheet(u0, v0, 0)[0], sheet(u0, v0, 0)[1] + 0.006, sheet(u0, v0, 0)[2] + e], seam, [0, 1, 0]);
-    }
-  }
-  for (let a = 0; a < nu; a++) { // the valance hanging from the front edge, its hem a darker band
-    const u0 = -1 + (2 * a) / nu, u1 = -1 + (2 * (a + 1)) / nu, p0 = sheet(u0, 1, 0), p1 = sheet(u1, 1, 0), p2 = sheet(u1, 1, 0.2), p3 = sheet(u0, 1, 0.2);
-    r.quad(p3, p2, p1, p0, shade(cloth, 0.9), shade(cloth, 0.9), cloth, cloth, [f, 0, 0]);
-    r.quad(p0, p1, p2, p3, lining, lining, lining, lining, [-f, 0, 0]);
-    if (!lo) r.flat(sheet(u0, 1, 0.2), sheet(u1, 1, 0.2), [p2[0] + f * 0.003, p2[1] - 0.045, p2[2]], [p3[0] + f * 0.003, p3[1] - 0.045, p3[2]], seam, [f, 0, 0]);
-  }
+  // no cloth here: the striped one of sunreedfirst.js (the first view) rests on these rails; it is drawn by stage b and stays
   // the counter: a plank top of uneven boards on a framed front of upright planks
   const ox = cx + f * 0.1, top = 0.82;
   r.box(ox, 0.4, cz, 0.6, 0.8, 1.04, tone(0x6e5538), '+x+z-z-x');

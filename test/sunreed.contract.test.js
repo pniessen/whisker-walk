@@ -759,3 +759,84 @@ describe('Sunreed: rock and bark (beauty pass)', async () => {
     expect(lite.children.some((c) => c.name.startsWith('sunreedrock'))).toBe(false);
   });
 });
+
+// The first view (a beauty pass): the bean rows, the reed bank and the stall cloths are drawn again (src/world/sunreedfirst.js), static, merged into the kit's own buckets.
+describe('Sunreed: the first view (beauty pass)', async () => {
+  const F = await import('../src/world/sunreedfirst.js');
+  const K = await import('../src/world/hollowkit.js');
+  const M = K.hollowMaterials();
+  const tris = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const meshesOf = (/** @type {(kit: import('../src/world/hollowkit.js').Kit) => number} */ draw) => { const kit = K.createKit('t'); const n = draw(kit); return { n, ms: kit.meshes() }; };
+  const solids = PP.pyramidsColliders();
+
+  it('is seeded: the same plan twice is the same, and the drawn geometry is byte-for-byte the same', () => {
+    expect(F.reedClumps()).toEqual(F.reedClumps());
+    const a = meshesOf((k) => F.drawBeanRows(k, M)), b = meshesOf((k) => F.drawBeanRows(k, M));
+    expect(a.n).toBe(b.n);
+    expect(Array.from(a.ms[0].geometry.attributes.position.array)).toEqual(Array.from(b.ms[0].geometry.attributes.position.array));
+  });
+  it('keeps the reeds in their old band, off the jetties, the paths and every collider; and the bean rows inside their fields, off the paths and every collider', () => {
+    for (const r of F.reedClumps()) {
+      expect(r.x).toBeGreaterThan(P.RAIL.x); expect(r.x).toBeLessThan(P.REED_BANK.maxX + 0.4);
+      expect(P.RAIL.gaps.some(([a, b]) => r.z > a - 1.4 && r.z < b + 1.4), `${r.z} in a jetty gap`).toBe(false);
+      expect(P.pathGap(r.x, r.z)).toBeGreaterThan(0.3); expect(Math.cos(r.yaw)).toBeGreaterThan(0);
+    }
+    for (const f of P.BEAN_FIELDS) {
+      const xs = F.beanStations(f, 0.55);
+      expect(xs[0]).toBeGreaterThanOrEqual(f.minX); expect(xs[xs.length - 1]).toBeLessThanOrEqual(f.maxX);
+      for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) {
+        expect(PP.pathGap(xs[0], z)).toBeGreaterThan(0.3); expect(PP.pathGap(xs[xs.length - 1], z)).toBeGreaterThan(0.3);
+        for (const c of solids) expect(Math.hypot((xs[0] + xs[xs.length - 1]) / 2 - c.x, z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+      }
+    }
+  });
+  it('is capped: well under 1,500 more triangles than the cones, slabs and mounds it replaces, and no draw call of its own', () => {
+    const beans = meshesOf((k) => F.drawBeanRows(k, M)), reeds = meshesOf((k) => F.drawReedBank(k, M));
+    const cloth = meshesOf((k) => PP.STALLS.reduce((n, s) => n + F.drawStallCloth(k, M, s, 1, 0xc9553c), 0));
+    const old = 14 * 12 + F.reedClumps().length * 8 + 6 * 12; // the old mounds, cones (four sides, a cap) and slabs
+    const now = beans.n + reeds.n + cloth.n;
+    expect(now - old).toBeLessThanOrEqual(1500);
+    expect(now - old).toBeGreaterThan(300);
+    expect(tris(beans.ms.map((m) => m.geometry)) + tris(reeds.ms.map((m) => m.geometry)) + tris(cloth.ms.map((m) => m.geometry))).toBe(now);
+    for (const m of [...beans.ms, ...reeds.ms, ...cloth.ms]) expect(['t:solid', 't:flat'], 'only the kit buckets the old pieces were in').toContain(m.name);
+  });
+  it('draws on every setting (a rebuild, never a hole) and holds one still frame: static, no clock, no random number', () => {
+    const src = readSource('src/world/sunreedfirst.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|update\(/);
+    for (const f of ['sunreedparts.js', 'sunreedstageb.js']) expect(readSource(`src/world/${f}`), f).toMatch(/sunreedfirst\.js/);
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(area.life({ tier: { rung: 7 }, reducedMotion: true })).toBeTruthy();
+    const names = new Set(scene.children.map((c) => c.name));
+    expect(names.has('sunreed:solid') && names.has('sunreedb:solid')).toBe(true);
+  });
+});
+
+// Second round of the landmark pass: the stalls wear the first view's striped cloth and no second one; it rests on the rails.
+describe('Sunreed: one cloth for each stall (landmark round two)', () => {
+  it('has exactly one cloth over every stall, resting on its rails, on LOW and HIGH', async () => {
+    for (const tier of [undefined, { rung: 3 }]) {
+      const scene = new THREE.Scene();
+      build(scene);
+      const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+      const life = createSunreedLife({ scene, reducedMotion: true, tier });
+      /** @type {THREE.Mesh[]} */ const meshes = [];
+      scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.visible) { m.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.updateMatrixWorld(true); meshes.push(m); } });
+      const ray = new THREE.Raycaster();
+      const ys = (/** @type {number} */ x, /** @type {number} */ z) => { ray.set(new THREE.Vector3(x, 3, z), new THREE.Vector3(0, -1, 0)); return ray.intersectObjects(meshes, false).map((h) => h.point.y).filter((y) => y > 1.7 && y < 2.5).filter((y, i, a) => a.findIndex((q) => Math.abs(q - y) < 0.02) === i); }; // a cloth is drawn from both sides: the same height twice is one cloth
+      for (const s of PP.STALLS) {
+        for (const [dx, dz] of [[0, 0], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]]) {
+          const hits = ys(s.x + dx, s.z + dz);
+          expect(hits.length, `one cloth at ${s.x},${s.z} +${dx},${dz}: ${hits}`).toBe(1);
+        }
+        const rail = ys(s.x, s.z + 0.55); // the side rail's top, with the cloth over it
+        expect(rail.length).toBe(2);
+        expect(Math.abs(rail[0] - rail[1]), 'no gap between the cloth and its rail').toBeLessThan(0.1);
+      }
+      life.dispose();
+    }
+  });
+  it('has no cloth of its own in the rebuilt stalls', () => {
+    expect(readSource('src/world/sunreedbuilt.js')).not.toMatch(/CLOTH|valance/);
+    expect(readSource('src/world/sunreedstageb.js')).toMatch(/drawStallCloth\(kit, M, s, face, CLOTH\[i\]\)/);
+  });
+});
