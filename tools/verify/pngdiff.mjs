@@ -1,39 +1,38 @@
-// Tiny helper for the picture passes: how much of the picture changed between two PNGs, and how bright each is.
-//   node tools/verify/pngdiff.mjs a.png b.png      -> mean brightness of each, and the share of pixels that differ by more than 24 (of 255)
-//   node tools/verify/pngdiff.mjs a.png            -> mean brightness only
-// (8-bit RGB or RGBA PNGs, not interlaced: what Chrome writes. No packages.)
-import { readFileSync } from 'node:fs';
+#!/usr/bin/env node
+// Compares same-named PNGs of two folders: mean brightness of each and the mean per-pixel difference (8-bit, non-interlaced PNGs only, as Chrome writes them).
+//   node tools/verify/pngdiff.mjs <before-dir> <after-dir>
+import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
+import { join } from 'node:path';
 
-export function readPng(file) {
+function decode(/** @type {string} */ file) {
   const b = readFileSync(file);
-  let p = 8; let w = 0; let h = 0; let ct = 0; const idat = [];
-  while (p < b.length) {
-    const len = b.readUInt32BE(p); const type = b.toString('latin1', p + 4, p + 8); const d = b.subarray(p + 8, p + 8 + len);
-    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; }
-    if (type === 'IDAT') idat.push(d);
-    p += 12 + len;
+  let o = 8, w = 0, h = 0, ch = 3;
+  const idat = [];
+  while (o < b.length) {
+    const len = b.readUInt32BE(o), type = b.toString('ascii', o + 4, o + 8), d = b.subarray(o + 8, o + 8 + len);
+    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ch = d[9] === 6 ? 4 : 3; } else if (type === 'IDAT') idat.push(d);
+    o += 12 + len;
   }
-  const bpp = ct === 6 ? 4 : 3; const raw = inflateSync(Buffer.concat(idat)); const px = Buffer.alloc(w * h * bpp);
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * ch, px = Buffer.alloc(stride * h);
   for (let y = 0; y < h; y++) {
-    const f = raw[y * (w * bpp + 1)]; const row = raw.subarray(y * (w * bpp + 1) + 1, (y + 1) * (w * bpp + 1));
-    for (let x = 0; x < w * bpp; x++) {
-      const a = x >= bpp ? px[y * w * bpp + x - bpp] : 0; const up = y ? px[(y - 1) * w * bpp + x] : 0; const c = x >= bpp && y ? px[(y - 1) * w * bpp + x - bpp] : 0;
-      let v = row[x];
-      if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1;
-      else if (f === 4) { const pa = Math.abs(up - c); const pb = Math.abs(a - c); const pc = Math.abs(a + up - 2 * c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
-      px[y * w * bpp + x] = v & 255;
+    const f = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const v = raw[y * (stride + 1) + 1 + x], a = x >= ch ? px[y * stride + x - ch] : 0, up = y ? px[(y - 1) * stride + x] : 0, c = x >= ch && y ? px[(y - 1) * stride + x - ch] : 0;
+      const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c);
+      px[y * stride + x] = (v + (f === 0 ? 0 : f === 1 ? a : f === 2 ? up : f === 3 ? (a + up) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? up : c)) & 255;
     }
   }
-  return { w, h, bpp, px };
+  return { w, h, ch, px };
 }
-const bright = (i) => { let s = 0; for (let k = 0; k < i.w * i.h; k++) s += (i.px[k * i.bpp] + i.px[k * i.bpp + 1] + i.px[k * i.bpp + 2]) / 3; return s / (i.w * i.h); };
-const [fa, fb] = process.argv.slice(2);
-if (fa) {
-  const a = readPng(fa); console.log('brightness', fa, bright(a).toFixed(2));
-  if (fb) {
-    const b = readPng(fb); console.log('brightness', fb, bright(b).toFixed(2));
-    let n = 0; for (let k = 0; k < a.w * a.h; k++) { let d = 0; for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a.px[k * a.bpp + c] - b.px[k * b.bpp + c])); if (d > 24) n++; }
-    console.log('pixels that differ', ((100 * n) / (a.w * a.h)).toFixed(2) + '%');
+const [da, db] = process.argv.slice(2);
+for (const f of readdirSync(da).filter((n) => n.endsWith('.png') && readdirSync(db).includes(n))) {
+  const A = decode(join(da, f)), B = decode(join(db, f));
+  let la = 0, lb = 0, diff = 0;
+  const n = A.w * A.h;
+  for (let i = 0; i < n; i++) {
+    const ya = 0.2126 * A.px[i * A.ch] + 0.7152 * A.px[i * A.ch + 1] + 0.0722 * A.px[i * A.ch + 2], yb = 0.2126 * B.px[i * B.ch] + 0.7152 * B.px[i * B.ch + 1] + 0.0722 * B.px[i * B.ch + 2];
+    la += ya; lb += yb; diff += Math.abs(ya - yb);
   }
+  console.log(`${f}: brightness ${(la / n).toFixed(1)} -> ${(lb / n).toFixed(1)} (${(((lb - la) / la) * 100).toFixed(1)}%), mean difference ${(diff / n).toFixed(2)} of 255`);
 }
