@@ -534,8 +534,6 @@ describe('Cenote Pueblo beauty pass: landmark and walls (cenotelandmark.js)', ()
     const a = L.buildLandmark('high'), b = L.buildLandmark('high');
     expect(a.tris).toBe(b.tris);
     expect(pts(a.geo)).toEqual(pts(b.geo));
-    expect(L.rootAngles()).toEqual(L.rootAngles());
-    expect(L.rootAngles().length).toBe(L.LANDMARK.roots);
     expect(readSource('src/world/cenotelandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
   it('stays inside the place and off the lane, the paths and the points of interest', () => {
@@ -558,7 +556,7 @@ describe('Cenote Pueblo beauty pass: landmark and walls (cenotelandmark.js)', ()
     expect(scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
     expect(L.LANDMARK.drawCalls).toBeLessThanOrEqual(2);
   });
-  it('counts: the net gain (the layer, less the 38 root sticks it replaces) is at most 1,500 triangles; LOW at most half of high; LITE none, and LITE keeps the plain root sticks', () => {
+  it('counts: the net gain (the whole layer, nothing taken away) is at most 1,500 triangles; LOW at most half of high; LITE none; main\'s root sticks stay on every setting', () => {
     const hi = L.buildLandmark('high'), lo = L.buildLandmark('low'), li = L.buildLandmark('lite');
     expect(hi.tris - L.LANDMARK.removedTriangles).toBeLessThanOrEqual(1500);
     expect(hi.tris).toBeLessThanOrEqual(L.LANDMARK.maxTriangles);
@@ -566,7 +564,7 @@ describe('Cenote Pueblo beauty pass: landmark and walls (cenotelandmark.js)', ()
     expect(li.tris).toBe(0); expect(li.geo).toBeNull();
     const s = new THREE.Scene(); build(s, { water: { quality: 'lite' } });
     expect(s.children.some((c) => c.name === 'cenote:landmark')).toBe(false);
-    expect(readSource('src/world/cenotestageb.js')).toContain("water.quality === 'lite'"); // the plain root sticks stay on LITE
+    expect(readSource('src/world/cenotestageb.js')).not.toContain("water.quality === 'lite'"); // the root sticks are drawn on every setting, as on main
     const low = new THREE.Scene(); build(low, { water: { quality: 'low' } });
     expect(low.children.some((c) => c.name === 'cenote:landmark')).toBe(true);
   });

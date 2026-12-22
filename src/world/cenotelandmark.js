@@ -1,12 +1,10 @@
 // =============================================================================
 // CENOTE PUEBLO, BEAUTY PASS "LANDMARK AND WALLS" (2026-12-22). Lazy (cenotestageb.js calls addLandmark inside its draw); nothing here is in the start-up chunk.
-//   THE LANDMARK is the cenote's limestone rim: it stood as a plain stack of boxes with 38 straight dark sticks for roots. Now (1) two continuous bedding ledges run round the whole inner face (strata that follow the circle, in honey and grey
-//   limestone), and (2) the sticks are gone: eight fig-root curtains pour over the rim's top, down its face and almost to the ground, each a thick tapering tube with a thinner twin that branches off it and hangs free.
+//   THE LANDMARK is the cenote's limestone rim: two continuous bedding ledges run round the whole inner face (strata that follow the circle, in honey and grey limestone). The roots of main are kept exactly as they were.
 //   THE WALLS: the village houses (adobe, lime-wash, flat roofs of packed earth behind a low parapet, barrel tile) get the build that real ones have: a parapet round each flat roof, round roof-beam ends (vigas) poking through
 //   the lane wall under the eave, a stone sill under each shutter, a stone lintel over it, a lintel, jambs and a worn step at each door, and on three roofs a water tank (a plain round one, no logo).
 //   WHY THESE: a village on karst in the warm lowlands (the design's made-up composite, no real place) really has bedded limestone, strangler-fig roots over a sinkhole's lip, adobe with timber roof beams, and roof tanks.
-// One mesh (the second draw call is not used), vertex colours, no collider, no light, no motion (reduced motion is the same still frame). Seeded only (hash01). The root sticks are drawn by the stage on LITE (plainer, never a hole);
-// this layer draws nothing on LITE. LOW keeps the rim ledge, the roots (one strand each) and the doors and sills, no parapets, vigas, tanks or lintels.
+// One mesh (the second draw call is not used), vertex colours, no collider, no light, no motion (reduced motion is the same still frame). Seeded only (hash01). This layer draws nothing on LITE. LOW keeps the rim ledge and the doors and sills, no parapets, vigas, tanks or lintels.
 // =============================================================================
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -14,11 +12,8 @@ import { hash01 } from './hashmath.js';
 import * as P from './cenoteplan.js';
 import * as Q from './cenotepuebloplan.js';
 import { Buf, wearRung } from './cenotebeauty.js';
-import { figRoots, rootAngles, ROOTS } from './cenoteroots.js';
 
-export { rootAngles };
-
-export const LANDMARK = Object.freeze({ maxTriangles: 2300, removedTriangles: 760, drawCalls: 1, roots: ROOTS }); // the layer's own cap; the old root sticks it replaces drew about 760 (so the net is the layer minus that)
+export const LANDMARK = Object.freeze({ maxTriangles: 1500, removedTriangles: 0, drawCalls: 1 }); // the layer's own cap; nothing is taken away (main's root sticks stay as they are)
 const hy = P.hillY;
 const STONE = 0xcfc6ae, SILL = 0xbdb39b, LINTEL = 0xd2c9b0, VIGA = 0x6b4a2e, PARAPET = 0xe9e2cf, TANK = 0x2f4252;
 const LEDGES = [{ y: 0.55, hex: [0xd9c08a, 0xc9bfa6, 0xd2b97e] }, { y: 1.3, hex: [0xc8bea4, 0xd9c08a, 0xbfb59b] }];
@@ -42,7 +37,7 @@ function slab(B, x, y, z, hx, h, hz, hex, skip = '') {
 
 /** The ledges and the root curtains of the rim. @param {Buf} B @param {boolean} all */
 function rim(B, all) {
-  const cx = Q.CENOTE.x, cz = Q.CENOTE.z, rIn = P.RIM.inner + 0.05, a0 = P.RIM.from, a1 = P.RIM.to, step = 6;
+  const cx = Q.CENOTE.x, cz = Q.CENOTE.z, rIn = P.RIM.inner + 0.05, a0 = P.RIM.from, a1 = P.RIM.to, step = 7;
   (all ? LEDGES : LEDGES.slice(0, 1)).forEach((L, k) => {
     const n = Math.round((a1 - a0) / step), at = (/** @type {number} */ i, /** @type {number} */ out) => {
       const a = ((a0 + (i * (a1 - a0)) / n) * Math.PI) / 180, r = rIn - out, y = L.y + (hash01(i, k, 52) - 0.5) * 0.12;
@@ -58,7 +53,6 @@ function rim(B, all) {
     for (const [i, s] of [[0, 1], [n, -1]]) { const A = at(i, 0.2), t = [-A.s * s, 0, A.c * s]; const q = [cx + A.c * rIn, 0, cz + A.s * rIn]; // the arc's two ends
       B.quad([cx + A.c * A.r, A.y, cz + A.s * A.r], [q[0], A.y, q[2]], [q[0], A.y + 0.22, q[2]], [cx + A.c * A.r, A.y + 0.22, cz + A.s * A.r], t, darker(L.hex[0], 0.9)); }
   });
-  figRoots(B, all); // the fig-root curtains (cenoteroots.js)
 }
 
 /** The walls' own build. @param {Buf} B @param {boolean} all */
@@ -80,7 +74,7 @@ function houses(B, all) {
       slab(B, h.x, y, h.z - hd, hw, 0.3, t, PARAPET, '+z+x-x'); slab(B, h.x, y, h.z + hd, hw, 0.3, t, PARAPET, '-z+x-x'); // (the ends that meet the other walls are not drawn)
       slab(B, h.x - hw, y, h.z, t, 0.3, hd - t, PARAPET, '+x+z-z'); slab(B, h.x + hw, y, h.z, t, 0.3, hd - t, PARAPET, '-x+z-z');
       if (i % 5 === 1) { // a round roof tank
-        const g = new THREE.CylinderGeometry(0.5, 0.55, 0.95, 10, 1); g.translate(h.x - f * 0.9, y + 0.48, h.z - 1.2); B.geo(g, TANK);
+        const g = new THREE.CylinderGeometry(0.5, 0.55, 0.95, 8, 1); g.translate(h.x - f * 0.9, y + 0.48, h.z - 1.2); B.geo(g, TANK);
       }
     }
   });

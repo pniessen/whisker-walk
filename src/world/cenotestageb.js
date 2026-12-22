@@ -71,7 +71,7 @@ function drawCenote(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m, /**
   const apron = new THREE.RingGeometry(Q.APRON.rMin - 0.05, Q.APRON.rMax, 48);
   kit.put('stone', m, paint(place(apron, C.x, 0.04, C.z, { pitch: -Math.PI / 2 }), STONE, 0.2), { noCast: true });
   P.rimBlocks().forEach((b, i) => box(kit, m, 'limestone', b.x, -0.3, b.z, b.d, b.h + 0.3, b.w, LIMESTONE, b.yaw, hash01(b.x, b.z, 9 + (i % 3)) * 2 - 1)); // limestone blocks, 2 to 3.5 m, in three steps (local x is the radial way)
-  for (let a = P.RIM.from; a <= P.RIM.to && water.quality === 'lite'; a += 4) { // hanging roots over the inner face (the plain sticks only on LITE: cenotelandmark.js draws the real ones)
+  for (let a = P.RIM.from; a <= P.RIM.to; a += 4) { // hanging roots over the inner face
     const h = 1.2 + hash01(a, 5, 6) * 1.6, r = P.RIM.inner - 0.05;
     kit.put('roots', m, paint(place(new THREE.CylinderGeometry(0.04, 0.07, h, 5), C.x + Math.cos(rad(a)) * r, 2 + hash01(a, 4, 7) * 1.4 - h / 2, C.z + Math.sin(rad(a)) * r), 0x5a4630, 0));
   }
