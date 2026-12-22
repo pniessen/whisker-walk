@@ -2,13 +2,11 @@ import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { Tris, lin, scale3, dressMesh } from './dressing.js';
 import { segDist } from '../segdist.js';
-import { canopyKind } from './builder.js';
 
 // The River's rock-and-bark beauty pass: the TEXTURE of what stands there. One merged, non-casting mesh (one draw call), about 1,900 triangles, no collider, no light, no motion
 // (so reduced motion is the same still frame). What it draws, biggest first:
-//   * the trunks of the willows and alders nearest the paths (the biggest things in a path view): dark bark furrows, three buttress roots at the foot, damp moss on the shaded
-//     (north) side that fades into the bark, and a pale lichen patch on the lit side. A real alder or willow on a wet bank has exactly these;
-//   * the Sun-warmed Rocks (a plain pillar before): layered ledges, iron-stained bands, cracks, orange and grey crustose lichen, damp moss at the foot, a mossy cap;
+//   * the trunks of the willows nearest the paths (the biggest things in a path view): dark bark furrows, three buttress roots at the foot, damp moss on the shaded
+//     (north) side that fades into the bark, and a pale lichen patch on the lit side. A real willow on a wet bank has exactly these;
 //   * the two mossy boulders: moss fading over the up-facing faces and the shaded side, lichen specks;
 //   * the fallen log: bark furrows, moss along the top, growth rings on both cut ends, three bracket fungi (a few centimetres), as a dead log in a marsh carries.
 // Everything sits ON the shape it dresses (a hair outside the faceted surface, ledges closed at their ends), the colours fade into the base colour rather than ending in a hard patch,
@@ -126,49 +124,6 @@ function barkTrunk(E, x, z, rt, full) {
   if (h(163) < 0.6) patch(E, C, th + 0.4, 0.9 + 0.3 * h(164), 0.045, rAt(1), LICHEN_GOLD, mix(LICHEN_GOLD, BARK, 0.7), x * 3 + z * 5, 0.02);
 }
 
-// --- the Sun-warmed Rocks ----------------------------------------------------------------------------------------------------------------------------
-/** @param {Emit} E @param {{ x: number, z: number, y: number, rTop: number, rBottom: number }} W @param {boolean} lite LOW: every other ledge, crack and lichen patch */
-function warmRocks(E, W, lite) {
-  const SIDES = 7, seg = TAU / SIDES, H = W.y, rAt = (/** @type {number} */ y) => W.rBottom + (W.rTop - W.rBottom) * (y / H), C = column(SIDES, rAt);
-  const h = (/** @type {number} */ a, /** @type {number} */ b = 0) => hash01(W.x + a, W.z + b, 500);
-  const rockAt = (/** @type {number} */ k) => scale3(ROCK, k);
-  const has = (/** @type {number} */ lv, /** @type {number} */ f) => h(lv, f) > 0.14 && !(lite && (lv + f) % 2);
-  for (let lv = 0; lv < 6; lv++) { // layered beds: a ledge on most faces at each level, so the courses read right round the rock (a few missing, each a little off in height)
-    for (let f = 0; f < SIDES; f++) {
-      if (!has(lv, f)) continue;
-      const y0 = 0.18 + lv * 0.29 + (h(lv + 20, f) - 0.5) * 0.08, hh = 0.08 + 0.06 * h(lv + 40, f), L = 0.016 + 0.022 * h(lv + 60, f);
-      const a = f * seg + 0.01, b = (f + 1) * seg - 0.01, mid = (f + 0.5) * seg, out = C.out(mid);
-      const fb = (/** @type {number} */ th) => C.pt(th, y0, L), ft = (/** @type {number} */ th) => C.pt(th, y0 + hh, L), wb = (/** @type {number} */ th) => C.pt(th, y0 - 0.005, 0), wt = (/** @type {number} */ th) => C.pt(th, y0 + hh + 0.025, 0);
-      const bed = [lin(0x958a78), lin(0x7c7a70), lin(0x9c8868), lin(0x847e72)][(lv + (f % 2)) % 4], tone = 0.8 + 0.25 * h(lv + 120, f);
-      E.quad(fb(a), fb(b), ft(b), ft(a), out, scale3(bed, tone));
-      E.quad(ft(a), ft(b), wt(b), wt(a), [0, 1, 0], scale3(bed, tone * 1.12));
-      E.quad(wb(a), wb(b), fb(b), fb(a), [0, -1, 0], scale3(ROCK, 0.38));
-      if (!has(lv, (f + SIDES - 1) % SIDES)) E.tri(fb(a), ft(a), wt(a), [-Math.cos(mid), 0, Math.sin(mid)], scale3(ROCK, 0.6));
-      if (!has(lv, (f + 1) % SIDES)) E.tri(fb(b), ft(b), wt(b), [Math.cos(mid), 0, -Math.sin(mid)], scale3(ROCK, 0.6));
-    }
-  }
-  for (let i = 0; i < (lite ? 3 : 6); i++) { // iron-stained bands
-    const f = Math.floor(h(200 + i) * SIDES), y0 = 0.15 + 1.5 * h(210 + i), a = f * seg + seg * 0.05, b = (f + 1) * seg - seg * 0.05, mid = (f + 0.5) * seg;
-    const rust = mix(ROCK, lin(0x9a6a3a), 0.45 + 0.2 * h(220 + i)), hh = 0.1 + 0.12 * h(230 + i);
-    E.quad(C.pt(a, y0, 0.006), C.pt(b, y0, 0.006), C.pt(b, y0 + hh, 0.006), C.pt(a, y0 + hh, 0.006), C.out(mid), [rust, rust, mix(rust, ROCK, 0.7), mix(rust, ROCK, 0.7)]);
-  }
-  for (let i = 0; i < (lite ? 3 : 5); i++) { // cracks: thin, dark, tapering to nothing at both ends
-    const f = (i * 3 + 1) % SIDES, th0 = (f + 0.2 + 0.6 * h(300 + i)) * seg, y1 = 1.2 + 0.6 * h(310 + i), y0 = y1 - 0.6 - 0.5 * h(320 + i), mid = (f + 0.5) * seg;
-    const ys = [y1, y1 - (y1 - y0) * 0.35, y0 + (y1 - y0) * 0.2, y0], dx = [0, 0.04, -0.03, 0.02].map((v) => (v + (h(330 + i) - 0.5) * 0.04) / W.rBottom), ws = [0.002, 0.011, 0.008, 0.002];
-    for (let j = 0; j < 3; j++) E.quad(C.pt(th0 + dx[j] - ws[j] / W.rBottom, ys[j], 0.008), C.pt(th0 + dx[j] + ws[j] / W.rBottom, ys[j], 0.008), C.pt(th0 + dx[j + 1] + ws[j + 1] / W.rBottom, ys[j + 1], 0.008), C.pt(th0 + dx[j + 1] - ws[j + 1] / W.rBottom, ys[j + 1], 0.008), C.out(mid), scale3(ROCK, 0.22));
-  }
-  for (let i = 0; i < (lite ? 6 : 12); i++) { // lichen: orange and pale grey-green, in clusters
-    const th = (0.3 + i * 0.52 + (h(400 + i) - 0.5) * 0.4) % TAU, y = 0.35 + 1.4 * h(410 + i), gold = i % 3 !== 0;
-    patch(E, C, th, y, 0.04 + 0.06 * h(420 + i), W.rBottom, gold ? LICHEN_GOLD : LICHEN, mix(gold ? LICHEN_GOLD : LICHEN, ROCK, 0.75), i * 31 + W.x);
-  }
-  const th0 = Math.PI + 0.1, rowOf = (/** @type {number} */ j, /** @type {number} */ k) => C.pt(th0 + (j - 3) * 0.2, [0.0, 0.3, 0.55][k] * (0.7 + 0.5 * hash01(j, 7, 501)) * (j === 0 || j === 6 ? 0.5 : 1), 0.012); // damp moss at the foot, shaded side
-  const mcol = (/** @type {number} */ j, /** @type {number} */ k) => mix(MOSS_DARK, ROCK, k === 2 ? 1 : (j === 0 || j === 6 ? 0.55 : 0.12 + 0.3 * k));
-  for (let j = 0; j < 6; j++) for (let k = 0; k < 2; k++) E.quad(rowOf(j, k), rowOf(j + 1, k), rowOf(j + 1, k + 1), rowOf(j, k + 1), C.out(th0), [mcol(j, k), mcol(j + 1, k), mcol(j + 1, k + 1), mcol(j, k + 1)]);
-  // the cap: a ragged moss patch on the flat top, a little to one side
-  const ox = (h(600) - 0.5) * 0.3, oz = (h(601) - 0.5) * 0.3, n = 9, ring = (/** @type {number} */ i) => { const a = (i / n) * TAU, rr = 0.34 * (0.6 + 0.5 * hash01(i, 5, 502)); return [ox + Math.cos(a) * rr, H + 0.004, oz + Math.sin(a) * rr]; };
-  for (let i = 0; i < n; i++) E.tri([ox, H + 0.004, oz], ring(i), ring((i + 1) % n), [0, 1, 0], [mix(MOSS, ROCK, 0.1), mix(MOSS, ROCK, 0.75), mix(MOSS, ROCK, 0.75)]);
-}
-
 // --- the mossy boulders ------------------------------------------------------------------------------------------------------------------------------
 /** @param {Emit} E @param {number} bx @param {number} bz @param {number} by */
 function boulder(E, bx, bz, by) {
@@ -244,17 +199,17 @@ export function tierLevel(tier) {
   return q.name === 'low' || q.shadows === false || rung >= 3 ? 0.5 : 1;
 }
 
-/** The trees that get bark: the willows and (round-crowned, not birch) alders nearest the paths. Pure and seeded: the same records give the same list. @param {{ willows: TreeRec[], alders: TreeRec[] }} trees @param {readonly (readonly number[])[]} paths */
+/** The trees that get bark: the willows nearest the paths. Pure and seeded: the same records give the same list. @param {{ willows: TreeRec[] }} trees @param {readonly (readonly number[])[]} paths */
 export function barkTrees(trees, paths) {
   const gap = (/** @type {TreeRec} */ t) => Math.min(...paths.map((s) => segDist(t.x, t.z, s[0], s[1], s[2], s[3])));
-  const all = [...trees.willows.map((t) => ({ ...t, rt: 0.25 })), ...trees.alders.filter((t) => canopyKind(t.x, t.z) !== 'birch').map((t) => ({ ...t, rt: 0.25 }))];
+  const all = trees.willows.map((t) => ({ ...t, rt: 0.25 }));
   return all.sort((a, b) => gap(a) - gap(b) || a.x - b.x).slice(0, RB.trees);
 }
 
 /**
  * Builds the pass's one mesh. `spec` is the River's own records (nothing here reads river.js).
  * @param {import('three').Object3D} scene
- * @param {{ quality?: Parameters<typeof tierLevel>[0], trees: { willows: TreeRec[], alders: TreeRec[] }, oldWillow: TreeRec, rocks: Item[], warm: { x: number, z: number, y: number, rTop: number, rBottom: number }, log: { x: number, z: number, length: number, yaw: number }, paths: readonly (readonly number[])[] }} spec
+ * @param {{ quality?: Parameters<typeof tierLevel>[0], trees: { willows: TreeRec[] }, oldWillow: TreeRec, rocks: Item[], log: { x: number, z: number, length: number, yaw: number }, paths: readonly (readonly number[])[] }} spec
  * @returns {{ mesh: import('three').Mesh, items: Item[] } | null}
  */
 export function addRockAndBark(scene, spec) {
@@ -264,7 +219,6 @@ export function addRockAndBark(scene, spec) {
   let trees = [{ ...spec.oldWillow, rt: 0.25 }, ...barkTrees(spec.trees, spec.paths)];
   if (level < 1) trees = trees.filter((_, i) => i % 2 === 0);
   for (const [i, tr] of trees.entries()) { barkTrunk(new Emit(t, tr.x, tr.z, tr.scale), tr.x, tr.z, tr.rt, i < (level < 1 ? 1 : RB.full)); items.push({ x: tr.x, z: tr.z, r: 0.6 * tr.scale + 0.3 }); }
-  warmRocks(new Emit(t, spec.warm.x, spec.warm.z), spec.warm, level < 1); items.push({ x: spec.warm.x, z: spec.warm.z, r: 1.2 });
   spec.rocks.forEach((r, i) => { if (level >= 1 || i === 0) { boulder(new Emit(t, 0, 0), r.x, r.z, 0.3); items.push({ x: r.x, z: r.z, r: 0.8 }); } });
   const L = spec.log;
   fallenLog(new Emit(t, L.x, L.z, 1, L.yaw), L.length, level < 1);

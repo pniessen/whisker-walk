@@ -1953,7 +1953,7 @@ describe('River contract: cloud shadows (G-2)', async () => {
   });
 });
 
-// The River's rock-and-bark beauty pass (src/world/riverrockbark.js): bark furrows, buttress roots and moss on the trunks nearest the paths, layered ledges, cracks and lichen on the Sun-warmed Rocks,
+// The River's rock-and-bark beauty pass (src/world/riverrockbark.js): bark furrows, buttress roots and moss on the trunks nearest the paths,
 // moss on the two boulders, bark, moss, growth rings and bracket fungi on the fallen log. One merged mesh, no collider, no light, no motion (so reduced motion is the same still frame).
 describe('River: rock and bark (beauty pass)', async () => {
   const RBK = await import('../src/world/riverrockbark.js');
@@ -1979,8 +1979,8 @@ describe('River: rock and bark (beauty pass)', async () => {
     const again = make({ name: 'high' });
     expect(Array.from(again.mesh.geometry.attributes.position.array)).toEqual(Array.from(full.mesh.geometry.attributes.position.array));
     const t = riverTrees();
-    const spots = [...t.willows, ...t.alders].map((q) => [q.x, q.z, 0.75 * q.scale + 0.2]);
-    spots.push([-12.4, -23.1, 1.4], [33, -27, 1.2], [-14, -24.5, 0.8], [34, -26, 0.8]);
+    const spots = t.willows.map((q) => [q.x, q.z, 0.75 * q.scale + 0.2]);
+    spots.push([-12.4, -23.1, 1.4], [-14, -24.5, 0.8], [34, -26, 0.8]);
     for (const [x, z, y] of pointsOf(full.mesh).map((p) => [p[0], p[2], p[1]])) {
       const near = spots.some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) <= r) || segDist(x, z, RIVER_FALLEN_LOG) <= 0.7;
       expect(near, `piece at ${x.toFixed(2)},${z.toFixed(2)} stands on something it dresses`).toBe(true);
@@ -1989,7 +1989,7 @@ describe('River: rock and bark (beauty pass)', async () => {
       for (const s of RIVER_PATHS) expect(segDist(x, z, s)).toBeGreaterThanOrEqual(1.5);
     }
   });
-  it('keeps the counts capped: at most 30 dressed trees and the old willow', () => {
+  it('keeps the counts capped: at most 30 dressed willows and the old willow', () => {
     const t = riverTrees();
     const picked = RBK.barkTrees(t, RIVER_PATHS);
     expect(picked.length).toBeLessThanOrEqual(RBK.RB.trees);
