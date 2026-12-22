@@ -13,7 +13,7 @@ import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
-import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
+import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addWear } from './venicewear.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -154,7 +154,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
 
 ST.b = Object.freeze({
   life,
-  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean, tier?: unknown }} */ { reducedMotion = false, tier = null } = {}) {
     const kit = createKit();
     drawWaterside(kit);
     drawHouses(kit);
@@ -170,6 +170,7 @@ ST.b = Object.freeze({
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
     drawLampGlow(scene);
+    addWear(scene, /** @type {Parameters<typeof addWear>[1]} */ (typeof tier === 'string' ? { name: tier } : tier)); // the wear of the walls, stone and brick (venicewear.js)
   },
   colliders: () => [],
 });

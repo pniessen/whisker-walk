@@ -47,7 +47,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       scene.add(h.mesh);
       return h;
     });
-    ST.b?.draw?.(scene, { reducedMotion: water.reducedMotion });
+    ST.b?.draw?.(scene, { reducedMotion: water.reducedMotion, tier: water.quality });
     const ground = createGround({ strips: P.bridgeStrips() }); // flat but for the two bridges the gondola goes under
     return {
       name: P.VENICE_NAME,

@@ -23,6 +23,7 @@ const { CATALOG } = await import('../src/progression.js');
 const { PLACE_STORIES } = await import('../src/placestory/list.js');
 const { teleKit } = await import('./helpers/tele.js');
 const T = await teleKit();
+const W = await import('../src/world/venicewear.js');
 
 const B = P.VENICE_BOUNDS;
 const inside = (x, z, m = 0) => x >= B.minX + m && x <= B.maxX - m && z >= B.minZ + m && z <= B.maxZ - m;
@@ -958,5 +959,52 @@ describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only 
     expect(readSource('src/ui/homebaseclick.js')).toContain('onStartWalk({ duskMode: false, watch:');
     expect(readSource('src/main.js')).toContain('requestReplay(place, opts.watch)');
     expect(readSource('src/ui/homebase.js')).toContain("e.code === 'KeyE'");
+  });
+});
+
+describe('Venice: beauty pass (rock and bark: the wear of walls, stone and brick)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3;
+  const high = W.wearGeometry('high'), low = W.wearGeometry('low');
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { let n = 0; root.traverse((o) => { if (o.name === name) n++; }); return n; };
+  it('is the same every time (no random number, no clock)', () => {
+    const again = W.wearGeometry('high');
+    expect(Array.from(again.attributes.position.array)).toEqual(Array.from(high.attributes.position.array));
+    expect(Array.from(again.attributes.color.array)).toEqual(Array.from(high.attributes.color.array));
+    expect(readSource('src/world/venicewear.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(W.wearFaces('high')).toEqual(W.wearFaces('high'));
+  });
+  it('keeps to the place and to its walls: inside the bounds, the house faces off every path, nothing under the ground', () => {
+    const p = high.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(inside(p.getX(i), p.getZ(i), -0.8), `vertex ${i}`).toBe(true);
+      expect(p.getY(i)).toBeGreaterThanOrEqual(0);
+    }
+    for (const f of W.wearFaces('high')) expect(P.pathGap(f.x, f.z), `face at ${f.x},${f.z}`).toBeGreaterThan(-0.6);
+  });
+  it('counts: under 2,500 triangles in all, LOW at most half the house faces and no tower or bridge, LITE nothing', () => {
+    expect(tris(high)).toBeLessThan(2500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(high) / 2 + 40);
+    expect(W.wearFaces('low').length).toBeLessThanOrEqual(W.wearFaces('high').length / 2 + 1);
+    expect(W.wearFaces('lite')).toEqual([]);
+    expect(tris(W.wearGeometry('lite'))).toBe(0);
+    expect(W.wearLevel(null)).toBe('high');
+    expect(W.wearLevel({ name: 'low' })).toBe('low');
+    expect(W.wearLevel({ rung: 3 })).toBe('low');
+    expect(W.wearLevel({ bare: true })).toBe('lite');
+    expect(W.wearLevel({ rung: 7 })).toBe('lite');
+  });
+  it('is one non-casting mesh, no light and no collider; LITE builds none; reduced motion draws the same still frame', () => {
+    const mk = (/** @type {any} */ tier, reducedMotion = false) => { const s = new THREE.Scene(); const a = build(s, { water: { quality: tier, reducedMotion } }); return { s, a }; };
+    const hi = mk(null), lite = mk({ bare: true }), still = mk(null, true), lo = mk({ name: 'low' });
+    expect(named(hi.s, 'venice:wear')).toBe(1);
+    expect(named(lo.s, 'venice:wear')).toBe(1);
+    expect(named(lite.s, 'venice:wear')).toBe(0);
+    const wear = /** @type {THREE.Mesh} */ (hi.s.getObjectByName('venice:wear'));
+    expect(wear.castShadow).toBe(false);
+    let lights = 0; hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(hi.a.colliders).toEqual(P.veniceColliders());
+    expect(tris(/** @type {THREE.Mesh} */ (still.s.getObjectByName('venice:wear')).geometry)).toBe(tris(wear.geometry));
+    expect(tris(/** @type {THREE.Mesh} */ (lo.s.getObjectByName('venice:wear')).geometry)).toBeLessThan(tris(wear.geometry));
   });
 });
