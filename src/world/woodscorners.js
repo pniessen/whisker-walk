@@ -9,7 +9,7 @@ import { tierName } from './natureplantbase.js';
 //   * a big fallen oak log, moss painted into its bark, a peeled patch, bracket fungi on the path side, ferns at its ends, acorns;
 //   * a mossy stump with a few toadstools at its foot and acorns in the litter;
 // All of it is ONE merged vertex-coloured mesh (one draw call) plus the plant kit's ferns (one instanced draw). No collider, no light, no Math.random: every place comes
-// from hash01 of the anchor, and the same seed gives the same result. LOW draws about half; LITE draws none. Nothing moves, so reduced motion is the same picture.
+// from hash01 of the anchor, and the same seed gives the same result. LOW draws about half; LITE draws none and adds no colliders. Nothing moves, so reduced motion is the same picture.
 
 /** @typedef {{ kind: 'log' | 'stump', side: number, x: number, z: number, yaw: number, len: number, rad: number, salt: number }} Corner */
 /** @typedef {number[]} V */
@@ -260,8 +260,8 @@ export function cornersGeometry(sites, detail) {
  */
 export function addWoodsCorners(scene, { paths, ok, trees, quality, reducedMotion = false, colliders }) {
   const tier = tierName(quality), sites = cornerSites({ paths, ok, trees });
-  if (colliders) colliders.push(...cornerColliders(sites)); // solid on every device, LITE too
-  if (tier === 'lite' || !sites.length) return { sites, mesh: null, ferns: null };
+  if (tier === 'lite' || !sites.length) return { sites, mesh: null, ferns: null }; // LITE draws nothing, so nothing solid either
+  if (colliders) colliders.push(...cornerColliders(sites));
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   bothSidesLit(material);
   const mesh = new THREE.Mesh(cornersGeometry(sites, tier === 'high' ? 1 : 0.5), material);

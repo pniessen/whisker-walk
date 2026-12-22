@@ -703,12 +703,13 @@ describe('Woods nature corners', () => {
   const hi = withQuality('high'), lo = withQuality('low'), lite = withQuality('lite'), still = withQuality('high', true);
   const corners = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('woodsCorners'));
 
-  it('draws one merged mesh and one fern draw, at most 2,500 triangles (about 600 counted once, 750 drawn: the Woods is near its 70,000-triangle ceiling in test/budget.test.js), and its colliders are the same on every device', () => {
+  it('draws one merged mesh and one fern draw, at most 2,500 triangles (about 600 counted once, 750 drawn: the Woods is near its 70,000-triangle ceiling in test/budget.test.js), and on LITE, which draws neither, they are not solid either', () => {
     expect(corners(hi.s)).toBeTruthy();
     expect(['woodsCorners', 'woodsCornerFerns'].filter((n) => hi.s.getObjectByName(n)).length).toBe(2);
     expect(trisOf(hi.s)).toBeGreaterThan(400);
     expect(trisOf(hi.s)).toBeLessThanOrEqual(2500);
-    expect(hi.a.colliders.length).toBe(lite.a.colliders.length); // the log and the stump are solid on every device
+    // Counts differ by design: the log and the stump are solid only where they are drawn (a solid thing nobody can see would be a trap on LITE).
+    expect(hi.a.colliders.length - lite.a.colliders.length).toBe(cornerColliders(corners(hi.s).userData.sites).length);
   });
   it('makes the log (three circles of 0.36 m along it) and the stump (one of 0.5 m) solid', () => {
     /** @type {{ x: number, z: number, kind: string }[]} */ const sites = corners(hi.s).userData.sites;
