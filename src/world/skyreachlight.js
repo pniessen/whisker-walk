@@ -117,7 +117,7 @@ export function lightGeometry(spots, half = false) {
 
 /** Build the light into the scene (lite builds nothing). @param {THREE.Object3D} scene @param {unknown} tier @param {{ kind: string, x: number, z: number, scale: number }[]} spots (the rim stand: skyreachTreeSpots()) */
 export function createSkyLight(scene, tier, spots) {
-  const detail = rockDetail(/** @type {any} */ (tier));
+  const detail = rockDetail(/** @type {Parameters<typeof rockDetail>[0]} */ (tier));
   if (detail <= 0) return { mesh: null, triangles: 0, dispose() {} };
   const geo = lightGeometry(spots, detail < 1);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
