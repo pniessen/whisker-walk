@@ -12,6 +12,7 @@ import { paint, place } from './hollowkit.js';
 import * as L from './pyramidslifeplan.js';
 import * as M from './sunreedlifemove.js';
 import { sandY } from './pyramidsplan.js';
+import { createSunreedGround } from './sunreedground.js'; // the ground's detail (beauty pass): two meshes, by tier
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -92,6 +93,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       if (pick && M.heard(spot, cat)) audio?.[pick[0]]?.(pick[1], pick[2]);
     });
   }
+  const groundDetail = createSunreedGround(ctx); // the ripples, pebbles, silt and fronds (not alive: they live and go with the life)
   update(0, 0, undefined); // the first frame is already drawn
 
   return {
@@ -105,6 +107,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      groundDetail.dispose();
       for (const g of Object.values(geos)) g.dispose();
       mat.dispose();
     },

@@ -436,3 +436,82 @@ describe('Sunreed: the story (slice 3)', async () => {
     expect(STORY_PLACE_IDS).toContain('sunreed');
   });
 });
+
+describe('Sunreed: the ground texture (beauty pass)', async () => {
+  const G = await import('../src/world/sunreedground.js');
+  const { ST } = await import('../src/world/sunreedstages.js');
+  const SL = await import('../src/placestory/sunreed/layout.js');
+  const gArea = build(new THREE.Scene());
+  const all = () => [...G.rippleCrests().flat(), ...G.pathBerms().flat(), ...G.fronds().flat(), ...G.pebbles(), ...G.siltPlates(), ...G.chaff()];
+  const meshTris = (/** @type {THREE.Object3D[]} */ ms) => ms.reduce((s, m) => s + /** @type {THREE.Mesh} */ (m).geometry.attributes.position.count / 3, 0);
+  const made = (/** @type {Record<string, unknown> | null} */ tier) => { const sc = new THREE.Scene(); const g = G.createSunreedGround({ scene: sc, tier }); const out = { meshes: g.meshes, tris: meshTris(g.meshes) }; g.dispose(); return out; };
+  const groundMeshes = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => c.name.startsWith('sunreedg:'));
+  it('gives the same ground twice (seeded: no clock, no random draw) and draws it in two meshes and at most 2,500 triangles', () => {
+    const plan = () => JSON.stringify([G.rippleCrests(), G.pathBerms(), G.pebbles(), G.siltPlates(), G.fronds(), G.chaff()]);
+    expect(plan()).toBe(plan());
+    const a = made(null), b = made(null);
+    expect(a.meshes.map((m) => m.name).sort()).toEqual(['sunreedg:ripples', 'sunreedg:stones']);
+    expect(a.tris).toBe(b.tris);
+    expect(a.tris).toBeGreaterThan(1500);
+    expect(a.tris).toBeLessThanOrEqual(2500);
+    for (const m of a.meshes) expect(m.castShadow).toBe(false);
+    const src = readSource('src/world/sunreedground.js').replace(/^\s*\/\/.*$/gm, '');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|PointLight|SpotLight/);
+  });
+  it('lies inside the bounds, out of the river, off the paths, clear of every collider, point of interest and story point', () => {
+    for (const p of all()) {
+      expect(p.x, 'inside the west bound').toBeGreaterThan(B.minX + 1);
+      expect(p.x, 'before the rail').toBeLessThan(21.3);
+      expect(p.z).toBeGreaterThan(B.minZ + 1);
+      expect(p.z).toBeLessThan(B.maxZ - 1);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of gArea.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z} on a collider`).toBeGreaterThan(c.r);
+      for (const k of [...P.SUNREED_POIS, SL.MAT, SL.NEST, SL.REEDS_AT, SL.HOME, SL.BASKET, SL.LOOKOUT, ...SL.TRAIL, ...SL.LAMPS]) expect(Math.hypot(p.x - k.x, p.z - k.z), `${p.x},${p.z} on a spot`).toBeGreaterThan(1);
+    }
+    for (const p of [...G.rippleCrests().flat(), ...G.fronds().flat(), ...G.siltPlates(), ...G.chaff()]) expect(P.pathGap(p.x, p.z), `${p.x},${p.z} on a path`).toBeGreaterThan(0.1);
+    for (const p of [...G.pathBerms().flat(), ...G.pebbles()]) expect(P.pathGap(p.x, p.z), 'beside the path, never on it').toBeGreaterThan(0);
+  });
+  it('keeps each kind in its own place: ripples on the sand, silt on the damp bank, chaff in the grain yard, fronds by a palm, pebbles small', () => {
+    for (const p of G.rippleCrests().flat()) { expect(p.x).toBeLessThan(-2.5); expect(p.h).toBeLessThan(0.11); }
+    for (const s of G.siltPlates()) { expect(s.x).toBeGreaterThan(13); expect(s.x).toBeLessThan(19); }
+    for (const c of G.chaff()) expect(Math.hypot(c.x - P.GRAIN_YARD.x, c.z - P.GRAIN_YARD.z)).toBeLessThan(P.GRAIN_YARD.r);
+    for (const f of G.fronds()) expect(Math.min(...P.palms().map((t) => Math.hypot(f[0].x - t.x, f[0].z - t.z)))).toBeLessThan(3);
+    for (const s of G.pebbles()) expect(s.r, 'a pebble, never a boulder the cat could stand in').toBeLessThanOrEqual(0.17);
+  });
+  it('draws about half on the low rung and nothing on the bare one', () => {
+    const full = made(null).tris, low = made({ name: 'low' }).tris;
+    expect(low).toBeLessThanOrEqual(full * 0.6);
+    expect(low).toBeGreaterThan(full * 0.35);
+    expect(made({ bare: true }).meshes).toHaveLength(0);
+    expect(made({ rung: 7 }).meshes).toHaveLength(0);
+    expect(G.groundShare({ rung: 3 })).toBe(0.5);
+    expect(G.groundShare(undefined)).toBe(1);
+  });
+  it('is the same still picture under reduced motion, comes and goes with the life, and adds no light', () => {
+    const lights = (/** @type {THREE.Scene} */ sc) => { let n = 0; sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) n++; }); return n; };
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    const la = ST.b?.life?.({ scene: a, reducedMotion: true }), lb = ST.b?.life?.({ scene: b, reducedMotion: false });
+    expect(groundMeshes(a)).toHaveLength(2);
+    const before = meshTris(groundMeshes(a));
+    expect(before).toBe(meshTris(groundMeshes(b)));
+    expect(lights(a)).toBe(0);
+    la?.update?.(1, 3, undefined);
+    expect(meshTris(groundMeshes(a))).toBe(before);
+    la?.dispose?.(); lb?.dispose?.();
+    expect(groundMeshes(a)).toHaveLength(0);
+    const c = new THREE.Scene();
+    const lc = ST.b?.life?.({ scene: c, tier: { bare: true } });
+    expect(groundMeshes(c)).toHaveLength(0);
+    lc?.dispose?.();
+  });
+  it('tints the ground so that no main view is one flat colour: sand bands and gravel, dry and lush turf, silt', () => {
+    const at = (/** @type {number} */ x, /** @type {number} */ z) => [...G.groundTint(x, z)];
+    expect(at(-20, -10)).toEqual(at(-20, -10));
+    const sand = [[-30, -4], [-26, 6], [-34, -20], [-12, 0], [-38, 10]].map(([x, z]) => at(x, z)[0]);
+    expect(Math.max(...sand) - Math.min(...sand)).toBeGreaterThan(0.03);
+    const turf = [[10, -10], [12, 14], [4, -20], [14, 0]].map(([x, z]) => at(x, z)[2]);
+    expect(Math.max(...turf) - Math.min(...turf)).toBeGreaterThan(0.03);
+    const s = G.SILT_PATCHES[0];
+    expect(at(s.x, s.z)[2], 'silt is browner (less blue) than the turf beside it').toBeLessThan(at(s.x - 8, s.z)[2]);
+  });
+});
