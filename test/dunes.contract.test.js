@@ -207,7 +207,7 @@ describe('Dune Oasis: the built place', () => {
   it('has a life of its own (the board and the dig, slice 2, and the camels, glints and blown sand in one group, slice 3; no Sahar or story yet) and disposes cleanly', () => {
     const s2 = new THREE.Scene();
     const life = area.life({ scene: s2, reducedMotion: false, tier: null });
-    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains', 'dunes:life', 'dunes:shrubs']);
+    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:fauna', 'dunes:grains', 'dunes:life', 'dunes:shrubs']);
     expect(() => { life.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); life.dispose(); }).not.toThrow();
     expect(s2.children.length).toBe(0);
   });
@@ -1439,6 +1439,65 @@ describe('Dune Oasis: the camels\' round prints (beauty pass)', async () => {
     expect(PR.printsShown(total, 'lite')).toBe(0);
     const rm = draws(null, true);
     expect(rm.pos).toEqual(hi.pos); expect(rm.after).toEqual(rm.pos); expect(hi.after).toEqual(hi.pos);
+  });
+});
+
+// ---- beauty pass: birds and insects (the nature kit: a great egret at the pool, a laughing dove on the sand north of the court, two dragonflies over the reeds) -------------------------
+const FA = await import('../src/world/dunesfauna.js');
+const faunaRun = (tier = null, reducedMotion = false) => { const sc = new THREE.Scene(); const a = build(sc); const l = a.life({ scene: sc, reducedMotion, tier }); return { sc, a, l, f: l.life.fauna }; };
+const faunaSpots = (f) => [...f.birds.birds.map((b) => [b.x, b.z]), ...f.insects.insects.map((b) => [b.x, b.z])];
+describe('Dune Oasis beauty pass: birds and insects', () => {
+  it('are placed the same every time, inside the walk, dry, and clear of every collider, the pool and the places of interest', () => {
+    expect(JSON.stringify(FA.faunaPlaces())).toBe(JSON.stringify(FA.faunaPlaces()));
+    const ok = FA.dryOpen();
+    for (const b of FA.faunaPlaces().birds) {
+      expect(inside(b.x, b.z, 4), `bird at ${b.x},${b.z}`).toBe(true);
+      expect(ok(b.x, b.z), `bird at ${b.x},${b.z} on open dry sand`).toBe(true);
+      for (const c of solidsAll()) expect(Math.hypot(b.x - c.x, b.z - c.z) - c.r, `bird near a solid at ${c.x},${c.z}`).toBeGreaterThan(0.9);
+      for (const q of P.DUNES_POIS) expect(Math.hypot(b.x - q.x, b.z - q.z), 'a place of interest').toBeGreaterThan(3);
+      for (const q of BP.HOP_SPOTS) expect(Math.hypot(b.x - q.x, b.z - q.z), 'a hop-off spot').toBeGreaterThan(3);
+      expect(Math.hypot(b.x - P.DUNES_SPAWN.x, b.z - P.DUNES_SPAWN.z), 'the arrival').toBeGreaterThan(5);
+    }
+    for (const i of FA.faunaPlaces().insects) { expect(inside(i.x, i.z, 2)).toBe(true); expect(i.y).toBeGreaterThan(0.5); expect(i.y).toBeLessThan(2); }
+  });
+  it('stay under 2,500 triangles in two draw calls on the high rung, add no collider and no light, and keep the life group\'s own triangles as they were', () => {
+    const { sc, a, l, f } = faunaRun();
+    expect(f.triangles).toBeLessThanOrEqual(2500);
+    expect(f.drawCalls).toBeLessThanOrEqual(2);
+    expect(f.birds.birds.length).toBeLessThanOrEqual(16);
+    expect(f.insects.insects.length).toBeLessThanOrEqual(12);
+    let meshes = 0, lights = 0; sc.getObjectByName('dunes:fauna').traverse((o) => { if (o.isMesh) { meshes++; expect(o.castShadow).toBe(false); expect(o.userData.noCast).toBe(true); } if (o.isLight) lights++; });
+    expect(meshes).toBeLessThanOrEqual(2); expect(lights).toBe(0);
+    expect(a.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    l.dispose();
+    expect(sc.getObjectByName('dunes:fauna')).toBeUndefined();
+  });
+  it('three minutes with the cat wandering: every number stays finite, the birds stay on open dry sand, and the same seed gives the same walk', () => {
+    const run = () => {
+      const { l, f } = faunaRun(); const cam = new THREE.PerspectiveCamera(); const cat = new THREE.Vector3(); let t = 0;
+      for (let i = 0; i < 30 * 180; i++) {
+        t += 1 / 30; cat.set(Math.sin(t * 0.13) * 30, 0, Math.cos(t * 0.11) * 30);
+        l.update(1 / 30, t, cat, cam, null);
+        if (i % 90 === 0) for (const b of f.birds.birds) { expect(Number.isFinite(b.x + b.y + b.z)).toBe(true); if (b.y < 1.5) { expect(P.inPool(b.x, b.z, -2.5), `a bird wading deeper than the shallows at ${b.x},${b.z}`).toBe(false); expect(inside(b.x, b.z, 2)).toBe(true); } }
+      }
+      const out = JSON.stringify(faunaSpots(f)); l.dispose(); return out;
+    };
+    expect(run()).toBe(run());
+  });
+  it('LOW draws about half, LITE none, and reduced motion holds one steady frame', () => {
+    const hi = faunaRun(); const total = hi.f.birds.birds.length + hi.f.insects.insects.length; const tris = hi.f.triangles; hi.l.dispose();
+    const lo = faunaRun({ name: 'low' }); const nLow = lo.f.birds.birds.length + lo.f.insects.insects.length;
+    expect(nLow).toBeLessThanOrEqual(Math.ceil(total / 2)); expect(nLow).toBeGreaterThan(0); expect(lo.f.triangles).toBeLessThan(tris); lo.l.dispose();
+    const lite = faunaRun({ name: 'lite', shadows: false });
+    expect(lite.f.birds.birds.length + lite.f.insects.insects.length).toBe(0); expect(lite.f.triangles).toBe(0); expect(lite.f.drawCalls).toBe(0); lite.l.dispose();
+    const rm = faunaRun(null, true); const before = JSON.stringify(faunaSpots(rm.f));
+    for (let i = 1; i <= 120; i++) rm.l.update(1 / 30, i / 30, new THREE.Vector3(20, 0, 14), new THREE.PerspectiveCamera(), null);
+    expect(JSON.stringify(faunaSpots(rm.f))).toBe(before); rm.l.dispose();
+  });
+  it('is drawn in its own small file from the kit, with no random number, no clock and no sound', () => {
+    const src = readSource('src/world/dunesfauna.js');
+    expect(src).toMatch(/from '\.\/naturebirds\.js'/); expect(src).toMatch(/from '\.\/natureinsects\.js'/);
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|Audio|playSound/);
   });
 });
 
