@@ -88,7 +88,7 @@ export function undergrowthPlan() {
 /** The two kit draws as one group; `update(t, cat)` every frame. LITE draws nothing (the kit's own rule). */
 export function createUndergrowth(/** @type {{ tier?: unknown, reducedMotion?: boolean }} */ ctx) {
   const plan = undergrowthPlan();
-  const common = { tier: /** @type {any} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion, near: NEAR };
+  const common = { tier: /** @type {import('./natureplantbase.js').TierLike} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion, near: NEAR };
   const grass = makeGrassClump({ ...common, placements: plan.grass, seed: 31, blade: 0x6f9a4e, dry: 0.35 });
   const flowers = makeFlowers({ ...common, near: 10, placements: plan.flowers, seed: 37, head: 'tulip', colours: [...FLOWER_COLOURS], leaf: 0x56903f });
   grass.object.name = 'canallock:undergrowth-grass'; flowers.object.name = 'canallock:undergrowth-flowers';
