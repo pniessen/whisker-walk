@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Granite Valley: Bramwell the bear, look pass (no loop at the neck, flat cheek ruffs)</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the bear pinned in a pose, drawn with the game's renderer settings, sun and sky; the camera stands at a distance in front of him, the cat beside.
+     Driven by tools/verify/granite-bear-look-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGraniteStages } from '/src/world/granitestages.js';
+  import { build } from '/src/world/granite.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGraniteStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, ground: area.ground, reducedMotion: false, dusk: false, tier: null, doc: null, player: null });
+
+  // [pose, distance from the bear, camera height, cat beside (1/0), look-at height]
+  const SPOTS = {
+    'laugh-near': ['laugh', 2.6, 1.0, 1, 1.1],
+    'laugh-6m': ['laugh', 6, 0.8, 1, 1.0],
+    'nap-near': ['nap', 2.8, 1.0, 0, 0.9],
+    'nap-6m': ['nap', 6, 0.8, 0, 0.9],
+    'sit-near': ['sit', 2.6, 1.0, 1, 1.1],
+    'sit-6m': ['sit', 6, 0.8, 1, 1.0],
+    'paw-near': ['hat', 2.6, 1.0, 0, 1.1],
+    'paw-6m': ['hat', 6, 0.8, 0, 1.0],
+    'tug-near': ['tug', 2.8, 1.0, 0, 1.0],
+    'tug-6m': ['tug', 6, 0.8, 0, 1.0],
+  };
+  const SPOT = { x: -24, z: 13.6 };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [pose, dist, camH, withCat, lookH] = SPOTS[name];
+    const yaw = 0.5; // the bear faces +z; look at him a little from his right
+    life.cast.bear.pin({ x: SPOT.x, z: SPOT.z, yaw: 0 }, pose);
+    for (let i = 0; i < 20; i++) life.update(1 / 30, 1 + i / 30, null, camera, null);
+    const bx = SPOT.x, bz = SPOT.z, by = area.ground.y(bx, bz);
+    const cx = bx + Math.sin(yaw) * dist, cz = bz + Math.cos(yaw) * dist;
+    camera.position.set(cx, area.ground.y(cx, cz) + camH, cz);
+    camera.lookAt(bx, by + lookH, bz);
+    cat.visible = !!withCat;
+    if (withCat) {
+      const px = bx + Math.sin(yaw) * dist * 0.5 + Math.cos(yaw) * 0.6, pz = bz + Math.cos(yaw) * dist * 0.5 - Math.sin(yaw) * 0.6;
+      cat.position.set(px, area.ground.y(px, pz), pz);
+      cat.rotation.y = Math.atan2(bx - px, bz - pz);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

@@ -34,6 +34,8 @@ const { build: buildTreehouse } = await import('../src/world/treehouse.js');
 const { loadSnowvilleStages } = await import('../src/world/snowvillestages.js');
 await loadSnowvilleStages(); // stage B's drawing (the pond, hill, hearth, Great Fir) is part of Snowville's build from milestone V5
 const { build: buildSnowville } = await import('../src/world/snowville.js');
+await import('../src/world/snowvillestagehill.js'); // the ski hill's stage (its own row below; the switch decides whether a build uses it)
+const { setSkihill } = await import('../src/skihillflag.js');
 const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
@@ -520,6 +522,25 @@ describe('Wave 3.1 — per-area budget as the renderer actually sees it', () => 
       expect(after.triangles).toBe(before.triangles);
     });
   }
+});
+
+// The ski hill's own row (cat ski area, slice 1, 2026-12-22): Snowville built with ?skihill=1. The village's row above is untouched (measured with the switch off). The hill adds no mesh (its
+// ground replaces the village's; the lodge, board, hut, firs and ridge join the same merged buckets): measured 6 / 2 / 54,337 built (46,627 with the switch off, +7,710), +3%: 6 / 3 / 56,000.
+describe('The ski hill: Snowville with ?skihill=1 has its own row', () => {
+  const stats = () => {
+    setSkihill(true);
+    try { const scene = new THREE.Scene(); buildSnowville(scene); return budgetStats(scene); } finally { setSkihill(null); }
+  };
+  it('stays under 6 meshes, 3 casters and 56,000 triangles', () => {
+    const { meshes, casters, triangles } = stats();
+    expect(meshes).toBeLessThanOrEqual(6);
+    expect(casters).toBeLessThanOrEqual(3);
+    expect(triangles).toBeLessThanOrEqual(56000);
+  });
+  it('merged, stays under the village\'s own merged ceilings', () => {
+    setSkihill(true);
+    try { const scene = new THREE.Scene(); buildSnowville(scene); mergeStaticProps(scene); const { meshes, casters } = budgetStats(scene); expect(meshes).toBeLessThanOrEqual(6); expect(casters).toBeLessThanOrEqual(3); } finally { setSkihill(null); }
+  });
 });
 
 describe('Wave 3.4 — per-area draw-call budget', () => {

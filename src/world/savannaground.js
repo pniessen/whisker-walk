@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import * as P from './savannaplan.js';
 import { decorColliders } from './savannadecor.js';
+import { addSavannaKit } from './savannagroundkit.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {{ x: number, z: number, r: number, hex: number, rim: number, wet: number }} Plate */
@@ -108,10 +109,10 @@ export function patchPlan() {
     const t = hash01(i, 7, 61), len = Math.hypot(q.x - p.x, q.z - p.z) || 1, side = i % 2 ? 1 : -1, off = 1.6 + 1.3;
     const x = p.x + (q.x - p.x) * t + (-(q.z - p.z) / len) * side * off, z = p.z + (q.z - p.z) * t + ((q.x - p.x) / len) * side * off;
     if (!inBounds(x, z, 3) || offTrail(x, z) < 0.9 || near(x, z, hole, P.HOLE.mudR + 4) || !clearOfSolids(x, z, 1.5)) continue;
-    out.push({ x, z, r: 1.5, sx: 2.2, core: true, hex: 0xdcc58e, a: 0.85, yaw: Math.atan2(q.z - p.z, q.x - p.x) });
+    out.push({ x, z, r: 1.5, sx: 2.2, core: true, hex: 0xdcc58e, a: 0.45, yaw: Math.atan2(q.z - p.z, q.x - p.x) });
   }
   // the arrival: the first ground a child sees gets a ring of patches round the gate, so the foreground is never bare
-  const gate = P.SAVANNA_SPAWN, ringKinds = [[0xdcc58e, 0.9], [0x7c8238, 0.8], [0xe6d6a6, 0.85], [0xa8703e, 0.8]];
+  const gate = P.SAVANNA_SPAWN, ringKinds = [[0xdcc58e, 0.4], [0x7c8238, 0.34], [0xe6d6a6, 0.38], [0xa8703e, 0.34]];
   for (let i = 0, tries = 0; i < 8 && tries < 160; tries++) {
     const ang = i * 0.79 + hash01(tries, 51, 1) * 0.5, d = 3.6 + hash01(tries, 52, 2) * 6, x = gate.x + Math.cos(ang) * d, z = gate.z + Math.sin(ang) * d, r = 1.7 + hash01(tries, 53, 3) * 0.9;
     if (!inBounds(x, z, 3) || offTrail(x, z) < r * 0.6 || !clearOfSolids(x, z, r * 0.6) || out.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r * o.sx + r) * 0.8)) continue;
@@ -120,7 +121,7 @@ export function patchPlan() {
     i++;
   }
   // dust, olive sward, straw and red earth, most of them within a few strides of the trail (where a walker looks)
-  const kinds = [[0xdcc58e, 0.9, 1.9], [0x7c8238, 0.8, 2.6], [0xe6d6a6, 0.85, 2.1], [0xa8703e, 0.8, 1.8]]; // [hex, alpha, radius]
+  const kinds = [[0xdcc58e, 0.4, 1.9], [0x7c8238, 0.34, 2.6], [0xe6d6a6, 0.38, 2.1], [0xa8703e, 0.34, 1.8]]; // [hex, alpha, radius] (see-through enough for the painted grass grain to show)
   for (let i = 0, tries = 0; out.length < CAPS.patches && tries < 2500; tries++) {
     const j = Math.floor(hash01(tries, 41, 1) * P.TRAIL_LOOP.length), p = P.TRAIL_LOOP[j], q = P.TRAIL_LOOP[(j + 1) % P.TRAIL_LOOP.length], t = hash01(tries, 45, 5);
     const len = Math.hypot(q.x - p.x, q.z - p.z) || 1, off = (hash01(tries, 46, 6) > 0.5 ? 1 : -1) * (3 + hash01(tries, 42, 2) * 13);
@@ -235,9 +236,11 @@ export function groundPlan(level = 'high') {
 }
 
 /** Adds the ground skin to a life object by chaining dispose onto it and keeping every other member. LITE adds nothing. */
-export function addGround(/** @type {ReturnType<typeof import('./savannalife.js').createSavannaLife> & { ground?: THREE.Group }} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx) {
+export function addGround(/** @type {ReturnType<typeof import('./savannalife.js').createSavannaLife> & { ground?: THREE.Group }} */ life, /** @type {{ tier?: Tier, scene?: THREE.Scene, reducedMotion?: boolean } | undefined} */ ctx) {
+  const grass = ctx?.scene ? addSavannaKit(ctx.scene, ctx) : null; // round two: the whole plain's painted grain (the colours only on LITE)
+  const withGrass = (/** @type {typeof life} */ l) => { if (!grass) return l; const d = l.dispose; return { ...l, grass, dispose() { grass.dispose(); d.call(l); } }; };
   const plan = groundPlan(groundLevel(ctx?.tier));
-  if (!life.group || !(plan.plates.length + plan.pebbles.length + plan.patches.length)) return life;
+  if (!life.group || !(plan.plates.length + plan.pebbles.length + plan.patches.length)) return withGrass(life);
   const group = new THREE.Group();
   group.name = 'savanna:ground';
   const solidGeo = solidGeometry(plan.plates, plan.pebbles), softGeo = softGeometry(plan.patches);
@@ -248,7 +251,7 @@ export function addGround(/** @type {ReturnType<typeof import('./savannalife.js'
   for (const m of [solid, soft]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true }); group.add(m); }
   life.group.add(group);
   let done = false;
-  return {
+  return withGrass({
     ...life,
     ground: group,
     dispose() {
@@ -258,5 +261,5 @@ export function addGround(/** @type {ReturnType<typeof import('./savannalife.js'
       life.group.remove(group);
       for (const o of [solidGeo, softGeo, solidMat, softMat]) o.dispose();
     },
-  };
+  });
 }

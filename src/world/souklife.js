@@ -10,14 +10,14 @@ import { litMaterial } from '../render/materials.js';
 import { MARRAKECHSOUK_GROUND } from './marrakechsoukplan.js';
 import * as L from './marrakechsouklifeplan.js';
 import * as Z from './soukpose.js';
-import { createSoukFolk } from './soukfolk.js';
+import { createSoukFolk } from './soukfolk.js'; import { createSoukBirds } from './soukbirds.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const COATS = Object.freeze([0xd9a05b, 0x8d8f96, 0xe8d9b8, 0x6b4a36]); // Cumin sandy ginger; then a grey, a cream, a tortoiseshell brown
 const NOSE = 0xd88f8f, DARK = 0x2a1c14;
 
-export function createSoukLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((...a: number[]) => void) | undefined> | null }} */ ctx) {
+export function createSoukLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null, audio?: Record<string, ((...a: number[]) => void) | undefined> | null }} */ ctx) {
   const { scene, audio } = ctx, still = !!ctx.reducedMotion;
   const group = new THREE.Group();
   group.name = 'souk:life';
@@ -65,7 +65,8 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
     group.add(root);
     return { root, wings };
   });
-  const folk = createSoukFolk({ scene: group, reducedMotion: still });
+  const folk = createSoukFolk({ scene: group, reducedMotion: still }), wild = createSoukBirds({ tier: ctx.tier, reducedMotion: still }); // the stork on its nest, the dove, the butterfly and the bee (soukbirds.js)
+  group.add(...wild.objects);
 
   const G = MARRAKECHSOUK_GROUND;
   const cp = { x: 0, z: 0, yaw: 0, awake: 0, moving: false }, rp = { x: 0, z: 0, yaw: 0, breath: 0 }, dp = { x: 0, y: 0, z: 0, yaw: 0, flap: 0 };
@@ -110,7 +111,7 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
       d.root.rotation.y = dp.yaw;
       d.wings.forEach((w, k) => { w.rotation.z = (k ? -1 : 1) * (still ? 0.2 : dp.flap * 0.6); });
     });
-    folk.update(step, cat);
+    folk.update(step, cat); wild.update(S, cat);
     L.SOUND_SPOTS.forEach((spot, i) => {
       const k = Z.soundBeat(i, S);
       if (k === beat[i]) return;
@@ -124,13 +125,13 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
   return {
     update,
     group,
-    folk,
+    folk, wild,
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames, cumin: { x: cumin.root.position.x, z: cumin.root.position.z, yaw: cumin.root.rotation.y, awake: cp.awake, noticed: noticed[0] }, roofCats: roof.map((c, i) => ({ x: c.root.position.x, y: c.root.position.y, z: c.root.position.z, noticed: noticed[i + 1] })), doves: doves.map((d) => ({ x: d.root.position.x, y: d.root.position.y, z: d.root.position.z })) }),
     dispose() {
       if (disposed) return;
       disposed = true;
-      folk.dispose();
+      folk.dispose(); wild.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
