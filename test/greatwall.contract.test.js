@@ -467,6 +467,100 @@ describe('The Great Wall slice 3: the story (Momo and the Cold Beacons)', () => 
   });
 });
 
+// ---- beauty pass: the ground (src/world/greatwallground.js) -----------------------------------------------------------------------------------------------------------------
+describe('The Great Wall: the ground pass (stones, tussocks, drifts, paving)', async () => {
+  const G = await import('../src/world/greatwallground.js');
+  const triangles = (/** @type {{ bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null} */ tier) => G.drawGround(G.planFor(tier), P.terrainY).triangles;
+  const pos = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.position.array);
+  it('is the same every time: the plan, the drawing and the hillside colour', () => {
+    expect(JSON.parse(JSON.stringify(G.GROUND_PLAN))).toEqual(JSON.parse(JSON.stringify(G.planFor(null))));
+    expect(pos(G.drawGround(G.planFor(null), P.terrainY).geometry())).toEqual(pos(G.drawGround(G.planFor(null), P.terrainY).geometry()));
+    const a = new THREE.Color(), b = new THREE.Color();
+    G.shoulderTint(a, 7.5, 12.5); G.shoulderTint(b, 7.5, 12.5);
+    expect(a.getHex()).toBe(b.getHex());
+    const tints = new Set(Array.from({ length: 40 }, (_, i) => G.shoulderTint(new THREE.Color(), -50 + i * 2.5, 12 + (i % 5)).getHex()));
+    expect(tints.size, 'the hillside is not one flat colour').toBeGreaterThan(20);
+  });
+  it('stays inside the shoulder, the deck and the court, and off every collider, tower, stair and hare spot', () => {
+    const cols = P.greatwallColliders(), hares = LP.HARE_SPOTS.flat();
+    const solid = [...G.GROUND_PLAN.stones, ...G.GROUND_PLAN.cushions, ...G.GROUND_PLAN.tufts];
+    for (const it of [...solid, ...G.GROUND_PLAN.flags]) {
+      expect(it.x).toBeGreaterThan(-52.5); expect(it.x).toBeLessThan(52.5); expect(it.z).toBeGreaterThan(0.6); expect(it.z).toBeLessThan(23.4);
+      for (const c of cols) expect(Math.hypot(it.x - c.x, it.z - c.z), `a ground item clear of a collider at ${c.x},${c.z}`).toBeGreaterThan(c.r);
+      for (const cx of P.TOWER_XS) expect(Math.abs(it.x - cx) > 3.9 || it.z > 16.7, 'clear of a tower and its stair').toBe(true);
+    }
+    for (const it of solid) for (const h of hares) expect(Math.hypot(it.x - h.x, it.z - h.z)).toBeGreaterThan(1.3);
+    for (const it of solid) expect(Math.abs(it.z - G.pathZ(it.x)), 'nothing solid in the middle of the path').toBeGreaterThan(G.PATH_HALF - 0.75);
+    for (const it of [...G.GROUND_PLAN.drifts, ...G.GROUND_PLAN.pebbles.filter((p) => p.z < 0), ...G.GROUND_PLAN.deckTufts]) expect(Math.abs(it.z - P.DECK.z), 'on the deck, inside its parapets').toBeLessThan(2);
+    for (const t of G.GROUND_PLAN.tiles) { expect(t.x - t.w / 2).toBeGreaterThanOrEqual(P.COURT.minX); expect(t.x + t.w / 2).toBeLessThanOrEqual(P.COURT.maxX); expect(t.z + t.d / 2).toBeLessThanOrEqual(P.COURT.maxZ); expect(Math.hypot(t.x - P.COURT.pond.x, t.z - P.COURT.pond.z)).toBeGreaterThan(P.COURT.pond.r); }
+  });
+  it('counts and triangles are capped; every stone is under 0.3 m and every tuft is thin blades', () => {
+    const total = Object.values(G.GROUND_PLAN).reduce((/** @type {number} */ a, /** @type {any[]} */ v) => a + v.length, 0);
+    expect(total).toBeLessThanOrEqual(G.GROUND_CAPS.items * 2);
+    expect(G.GROUND_PLAN.tufts.length).toBeGreaterThan(12); // (round two: the cap pays for the court and a few tussocks only)
+    expect(G.GROUND_PLAN.stones.length).toBe(0); // (round two: stones are painted into the floor by the kit, none lie loose)
+    expect(G.GROUND_PLAN.tiles.length).toBeGreaterThan(40);
+    expect(triangles(null)).toBeLessThanOrEqual(G.GROUND_CAPS.triangles);
+    const g = G.drawGround(G.planFor(null), () => 0).geometry(), p = g.attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) top = Math.max(top, p.getY(i) - P.shoulderY(p.getX(i)));
+    expect(top, "no piece over the cat's knee").toBeLessThan(0.7);
+    for (const s of G.GROUND_PLAN.stones) expect(s.r * s.ry * 1.2, 'a stone stands under 0.3 m').toBeLessThanOrEqual(0.28);
+  });
+  it('LOW draws about half, the bare rung draws nothing, one draw only, no light, built into the scene by the life', () => {
+    const full = triangles(null), low = triangles({ name: 'low', rung: 3 });
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(low).toBeGreaterThan(full * 0.25);
+    expect(triangles({ bare: true })).toBe(0);
+    const lights = (/** @type {THREE.Scene} */ sc) => { let n = 0; sc.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const make = (/** @type {any} */ tier) => { const sc = new THREE.Scene(), live = createGreatwallLive({ scene: sc, reducedMotion: true, tier }, { ground }), found = /** @type {THREE.Mesh[]} */ ([]); sc.traverse((o) => { if (o.name === 'greatwall:groundtex') found.push(/** @type {THREE.Mesh} */ (o)); }); return { sc, live, found }; };
+    const a = make(null), b = make({ bare: true });
+    expect(a.found.length).toBe(1);
+    expect(b.found.length).toBe(0);
+    expect(a.found[0].geometry.attributes.position.count / 3).toBeLessThanOrEqual(G.GROUND_CAPS.triangles);
+    expect(lights(a.sc)).toBe(lights(b.sc));
+    a.live.dispose(); b.live.dispose();
+    expect(a.found[0].parent).toBeNull();
+  });
+  it('is one still picture: no clock, no random number, so reduced motion changes nothing', () => {
+    expect(readSource('src/world/greatwallground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|requestAnimationFrame/);
+  });
+});
+
+const K = await import('../src/world/greatwallgroundkit.js');
+const G = await import('../src/world/greatwallground.js');
+
+describe('The Great Wall: the hillside floor from the nature kit, round two (greatwallgroundkit.js)', () => {
+  it('keeps no cat-sized stone on or against the path, and no stepper stones', () => {
+    expect(G.GROUND_PLAN.flags.length).toBe(0);
+    for (const s of G.GROUND_PLAN.stones.filter((t) => t.z > 5)) {
+      expect(s.r, 'small').toBeLessThanOrEqual(0.26);
+      expect(Math.abs(s.z - G.pathZ(s.x)) - s.r, 'clear of the path').toBeGreaterThan(G.PATH_HALF);
+    }
+  });
+  it('paints the whole hill with the kit: same triangles, no new draw, the hill keeps its colours, still, and LITE keeps only colour', () => {
+    const sc = new THREE.Scene(), hill = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ vertexColors: true }));
+    hill.name = 'greatwall:hill';
+    sc.add(hill);
+    const before = hill.geometry.attributes.position.count, old = hill.material;
+    const a = K.paintWallGround(sc, null), n = sc.children.length;
+    expect(a).not.toBeNull();
+    expect(a?.stats.draws).toBe(0);
+    expect(a?.stats.triangles).toBe(0);
+    expect(hill.geometry.attributes.position.count).toBe(before);
+    expect(/** @type {any} */ (hill.material).vertexColors, 'the hill keeps its own colour patches').toBe(true);
+    expect(sc.children.length).toBe(n);
+    a?.setTier({ bare: true });
+    expect(/** @type {any} */ (a?.material).ngUniforms.ngAmt.value.z, 'LITE: no grain').toBe(0);
+    a?.dispose();
+    expect(hill.material).toBe(old);
+    expect(K.paintWallGround(new THREE.Scene(), null)).toBeNull();
+  });
+  it('is seeded only: no clock, no random number', () => {
+    expect(readSource('src/world/greatwallgroundkit.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|requestAnimationFrame/);
+  });
+});
+
 const M = await import('../src/world/greatwallstone.js');
 
 describe('The Great Wall: rock and bark (beauty pass, greatwallstone.js)', () => {
@@ -817,5 +911,86 @@ describe('The Great Wall: the landmark and the walls (beauty pass, greatwallland
     const roof = /** @type {THREE.Mesh} */ (meshesNamed(scene, 'greatwall:tile')[0]);
     roof.geometry.computeBoundingBox();
     expect(/** @type {THREE.Box3} */ (roof.geometry.boundingBox).max.y, 'the Gate\'s hip roof is there with nothing else laid').toBeGreaterThan(P.shoulderY(P.GATE.x) + 6.3);
+  });
+});
+
+const PT = await import('../src/world/greatwallpath.js');
+
+describe('The Great Wall: the first view (beauty pass, greatwallpath.js: a paved trail and edge stones)', () => {
+  const grab = (/** @type {any} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, t: PT.addPath(scene, tier, reducedMotion) }; };
+  const pieces = (/** @type {ReturnType<typeof PT.pathPlan>} */ plan) => [...plan.slabs.map((s) => ({ ...s, reach: s.r * 1.4 })), ...plan.stones.map((s) => ({ ...s, reach: s.r * 1.2 }))];
+
+  it('lays the same trail every time, one draw call, at most 1,500 triangles, nothing see-through, and none of its source draws a random number or reads a clock', () => {
+    expect(PT.pathPlan('high')).toEqual(PT.pathPlan('high'));
+    const a = grab(null), b = grab(null);
+    expect(a.t?.info.drawCalls).toBe(1);
+    expect(a.t?.info.triangles).toBeGreaterThan(900);
+    expect(a.t?.info.triangles).toBeLessThanOrEqual(1500);
+    expect(Array.from(a.t?.mesh.geometry.attributes.position.array ?? [])).toEqual(Array.from(b.t?.mesh.geometry.attributes.position.array ?? []));
+    expect(/** @type {THREE.Material} */ (a.t?.mesh.material).transparent).toBe(false);
+    expect(a.t?.mesh.castShadow).toBe(false);
+    expect(a.scene.children.map((c) => c.name)).toEqual(['greatwall:firstview']);
+    expect(readSource('src/world/greatwallpath.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    a.t?.dispose(); b.t?.dispose();
+    expect(a.scene.children).toHaveLength(0);
+  });
+
+  it('keeps every piece in its zone on the shoulder, flush with the hill, off every collider, stair, tower, pine and place of interest, and leaves the cat room to walk', () => {
+    const cols = P.greatwallColliders(), plan = PT.pathPlan('high');
+    expect(plan.slabs.length).toBeGreaterThan(30);
+    expect(plan.stones.length).toBeGreaterThan(8);
+    for (const p of pieces(plan)) {
+      expect(p.x, 'inside the trail\'s run').toBeGreaterThanOrEqual(PT.TRAIL.x0 - 1);
+      expect(p.x).toBeLessThanOrEqual(PT.TRAIL.x1 + 1);
+      expect(p.z - PT.trailZ(p.x), 'within two metres of its middle').toBeLessThan(2.1);
+      expect(p.z - PT.trailZ(p.x)).toBeGreaterThan(-2.1);
+      expect(standable(p.x, p.z), `walkable ground at ${p.x}, ${p.z}`).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z) - P.shoulderY(p.x)), 'on the shoulder, not a stair or a platform').toBeLessThan(1e-6);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `clear of the collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r + p.reach * 0.6);
+      for (const j of P.TOWER_XS) if (Math.abs(p.x - j) < 3.2) expect(p.z, 'south of a tower\'s platform').toBeGreaterThan(P.TOWER.platZ1 + 0.2);
+      expect(p.z, 'south of the Gate\'s stair and arch').toBeGreaterThan(P.GATE.zFoot + 3);
+      for (const q of P.GREATWALL_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z), 'off the places of interest').toBeGreaterThan(2.5);
+    }
+    for (let i = 0; i < plan.slabs.length; i++) for (let j = i + 1; j < plan.slabs.length; j++) expect(Math.hypot(plan.slabs[i].x - plan.slabs[j].x, plan.slabs[i].z - plan.slabs[j].z), 'slabs do not overlap').toBeGreaterThan(0.7);
+  });
+
+  it('sits no higher than 4 cm over the hill, and every vertex is finite', () => {
+    const plan = PT.pathPlan('high'), slabsOnly = PT.pathGeometry({ slabs: plan.slabs, stones: [] }).attributes.position;
+    let slabTop = -Infinity;
+    for (let i = 0; i < slabsOnly.count; i++) {
+      expect(Number.isFinite(slabsOnly.getX(i) + slabsOnly.getY(i) + slabsOnly.getZ(i))).toBe(true);
+      slabTop = Math.max(slabTop, slabsOnly.getY(i) - P.shoulderY(slabsOnly.getX(i)));
+    }
+    expect(slabTop).toBeLessThanOrEqual(PT.TRAIL.lift + 1e-6);
+    const stones = PT.pathGeometry({ slabs: [], stones: plan.stones }).attributes.position;
+    for (let i = 0; i < stones.count; i++) expect(stones.getY(i) - P.shoulderY(stones.getX(i)), 'an edge stone is a hand high at most').toBeLessThan(0.3);
+  });
+
+  it('draws about half of that on LOW, nothing on LITE, and the same frame under reduced motion', () => {
+    const hi = PT.pathPlan('high'), low = PT.pathPlan('low'), lite = PT.pathPlan('lite');
+    for (const k of /** @type {const} */ (['slabs', 'stones'])) expect(low[k].length).toBe(Math.ceil(hi[k].length / 2));
+    const h = grab(null), l = grab({ name: 'low' }), e = grab({ bare: true }), r = grab(null, true);
+    expect(/** @type {any} */ (l.t).info.triangles).toBeLessThanOrEqual(/** @type {any} */ (h.t).info.triangles / 2 + 40);
+    expect(/** @type {any} */ (l.t).info.drawCalls).toBe(1);
+    expect(lite.slabs.length + lite.stones.length).toBe(0);
+    expect(e.t).toBeNull();
+    expect(e.scene.children).toHaveLength(0);
+    expect(Array.from(/** @type {any} */ (r.t).mesh.geometry.attributes.position.array)).toEqual(Array.from(/** @type {any} */ (h.t).mesh.geometry.attributes.position.array));
+    for (const x of [h, l, r]) x.t?.dispose();
+  });
+
+  it('is laid and taken away by the life stage, and the world\'s own file does not name it', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const names = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name === 'greatwall:firstview').length;
+    const scene = new THREE.Scene(), a = build(scene), lf = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: null, audio: null }));
+    expect(names(scene)).toBe(1);
+    lf.dispose();
+    expect(names(scene)).toBe(0);
+    const lite = new THREE.Scene(), b = build(lite), lf2 = b.life(/** @type {any} */ ({ scene: lite, ground: b.ground, reducedMotion: false, tier: { bare: true }, audio: null }));
+    expect(names(lite)).toBe(0);
+    lf2.dispose();
+    expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallpath/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallpath/);
   });
 });
