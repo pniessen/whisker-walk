@@ -129,7 +129,8 @@ export function dirtPlan(level = 'high') {
       }
     }
   }
-  return { level, aprons: halve(aprons, level), tufts: halve(tufts, level), stones: halve(stones, level), leaves: halve(leaves, level), flecks: halve(flecks, level), mud: halve(mud, level) };
+  return { level, aprons: /** @type {typeof aprons} */ ([]), // the willows' bare feet are painted into the ground now (canallockgroundkit.js: the kit's leaf-litter zone round every trunk), no polygon laid on it
+     tufts: halve(tufts, level), stones: halve(stones, level), leaves: halve(leaves, level), flecks: halve(flecks, level), mud: halve(mud, level) };
 }
 
 /** How many triangles a plan comes to. */

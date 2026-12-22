@@ -506,6 +506,19 @@ describe('Canal Lock: the ground texture (beauty pass)', () => {
     const a = Array.from(dirt.geometry.attributes.position.array).join();
     expect(Array.from(named('high')[0].geometry.attributes.position.array).join()).toBe(a);
   });
+  it('paints the whole floor with the shared ground kit (round two): the lawn and the terrace grass wear the painted meadow, no new draw call, the same every build', async () => {
+    const { paintCanalLockGround, CANALLOCK_GROUND_RECIPE } = await import('../src/world/canallockgroundkit.js');
+    const painted = (/** @type {any} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); const names = []; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && String(m.material.name).startsWith('natureground:')) names.push(m.name + '|' + m.material.name); }); return { s, names }; };
+    const { names } = painted('high');
+    expect(names.length).toBe(2); // the lawn and the terrace's grass: each has its own mesh already, so the kit adds none
+    expect(names.every((n) => n.endsWith('natureground:meadow'))).toBe(true);
+    expect(names.some((n) => n.startsWith('canallock:grass'))).toBe(true);
+    expect(painted('high').names).toEqual(names);
+    expect(painted({ bare: true }).names.length).toBe(2); // LITE: still the colours, the grain is off (the kit's tier)
+    expect(paintCanalLockGround(new THREE.Scene(), 'high')).toEqual([]); // nothing to paint in an empty scene
+    expect(CANALLOCK_GROUND_RECIPE.grain).toBeGreaterThan(0.4); // a medium grass grain
+    expect(readSource('src/world/canallockgroundkit.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
