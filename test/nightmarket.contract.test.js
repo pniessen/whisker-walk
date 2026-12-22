@@ -264,7 +264,7 @@ describe('Night Market: the life (slice 2)', () => {
       return out;
     };
     const live = run(false), still = run(true);
-    expect(live.draws).toBeLessThanOrEqual(9); // 8 before the birds-and-insects pass, which adds one draw (the moths) inside the life's group
+    expect(live.draws).toBeLessThanOrEqual(11); // 8 before the birds pass (one draw, the moths) and the nature-corners pass (two draws: the merged mesh and the ferns), both inside the life group
     expect(live.moved).toBe(true);
     expect(live.calls).toBeGreaterThan(0);
     for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
@@ -718,5 +718,52 @@ describe('Night Market: birds and insects (beauty pass, the nature kit)', () => 
     expect(snap(live)).not.toBe(l0); // clock-driven
     for (const r of [still, live]) { r.scene.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); }); r.wings.dispose(); expect(() => r.wings.dispose()).not.toThrow(); }
     expect(readSource('src/world/nightmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Night Market: nature corners (beauty pass, the nature kit)', () => {
+  const NC = () => import('../src/world/nightmarketcorners.js');
+  const rig = async (tier, reducedMotion = false) => {
+    const THREE = await import('three');
+    const { createNightmarketCorners } = await NC();
+    const scene = new THREE.Scene();
+    return { scene, corners: createNightmarketCorners({ scene, reducedMotion, tier }) };
+  };
+  it('plans the same corners every time, inside the place, off every lane, clear of the spawn and the points of interest, clear of every collider', async () => {
+    const { CORNERS, fernSpots } = await NC();
+    expect(fernSpots()).toEqual(fernSpots()); // same seed, same result
+    expect(CORNERS.length).toBe(5);
+    const solids = P.nightMarketColliders();
+    for (const c of CORNERS) {
+      expect(inside(c.x, c.z)).toBe(true);
+      expect(P.pathGap(c.x, c.z), c.id).toBeGreaterThan(0.8); // beside the lane, never on it
+      expect(P.pathGap(c.x, c.z), c.id).toBeLessThan(3.2); // close beside it
+      expect(Math.hypot(c.x - S.x, c.z - S.z)).toBeGreaterThan(1.5);
+      for (const p of P.NIGHTMARKET_POIS) expect(Math.hypot(c.x - p.x, c.z - p.z), c.id).toBeGreaterThan(1.5);
+      if (c.id !== 'bed') expect(solids.every((s) => Math.hypot(c.x - s.x, c.z - s.z) >= 0.55), `${c.id} sits inside a collider`).toBe(true); // beside the walls, never inside a stall or the pole
+    }
+    for (const f of fernSpots()) { expect(inside(f.x, f.z)).toBe(true); expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.5); expect(f.scale ?? 1).toBeLessThanOrEqual(1); } // no kit plant enlarged
+  });
+  it('caps the cost: two draw calls, 2,500 triangles at most with the ferns, LOW about half, LITE none', async () => {
+    const full = await rig(null), low = await rig({ name: 'low' }), lowRung = await rig({ rung: 3 }), lite = await rig({ bare: true }), top = await rig({ rung: 7 });
+    const f = full.corners.info(), l = low.corners.info();
+    expect(f.drawCalls).toBeLessThanOrEqual(2); expect(f.triangles).toBeGreaterThan(1500); expect(f.triangles).toBeLessThanOrEqual(2500);
+    expect(l.triangles).toBeLessThanOrEqual(f.triangles / 2 + 120); expect(l.triangles).toBeGreaterThan(0); expect(lowRung.corners.info().triangles).toBe(l.triangles);
+    expect(lite.corners.info().triangles).toBe(0); expect(top.corners.info().triangles).toBe(0); expect(lite.corners.info().drawCalls).toBe(0);
+    for (const r of [full, low, lowRung, lite, top]) r.corners.dispose();
+  });
+  it('holds one still frame under reduced motion, casts nothing, adds no light, reads no clock or random number, disposes twice', async () => {
+    const still = await rig(null, true), live = await rig(null, false);
+    const sig = (r) => r.scene.children[0].children.map((o) => (o.isMesh ? Array.from(o.geometry.attributes.position.array).slice(0, 90).join() : o.children.map((m) => Array.from(m.matrixWorld.elements).join()).join('|'))).join('#');
+    const s0 = sig(still); still.corners.update(3, { x: 0, z: 20 }); still.corners.update(9, { x: -2.9, z: 26 });
+    expect(sig(still)).toBe(s0); // steady
+    live.corners.update(2.5, { x: 0, z: 20 }); live.corners.update(5, undefined); // clock-driven: runs without throwing
+    for (const r of [still, live]) {
+      r.scene.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); expect(o.isLight).not.toBe(true); });
+      r.corners.dispose(); expect(() => r.corners.dispose()).not.toThrow(); expect(r.scene.children.length).toBe(0);
+    }
+    const src = readSource('src/world/nightmarketcorners.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/makeShrub|makeVine/); // HQ: the shared kit's shrub and vine are not for worlds yet
   });
 });
