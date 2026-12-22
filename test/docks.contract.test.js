@@ -727,6 +727,49 @@ describe('docks dressing', () => {
     expect(shader.vertexShader).toContain('objectNormal = gTurn * objectNormal;');
     expect(shader.vertexShader).toContain('transformed.y += gullLift(aGull);');
   });
+
+  it('canal mist (docksmist.js): one pooled dusk Points, deterministic, clear of lamps and bridges, capped, none on LITE', async () => {
+    const mist = await import('../src/world/docksmist.js');
+    const mk = (water) => { const s = new THREE.Scene(); WORLDS.docks.build(s, { water }); return s; };
+    const pointsOf = (s) => s.children.filter((c) => c.name === 'docks:mist');
+    const high = pointsOf(mk({ quality: 'high' }));
+    expect(high.length).toBe(1);
+    const p = high[0];
+    expect(p.isPoints).toBe(true);
+    expect(p.visible).toBe(false);
+    expect(p.userData.duskFireflies).toBe(true);
+    expect(p.userData.noCast).toBe(true);
+    const homes = mist.mistHomes(10);
+    expect(homes).toEqual(mist.mistHomes(10));
+    expect(homes.length).toBeGreaterThanOrEqual(5);
+    expect(homes.length).toBeLessThanOrEqual(10);
+    expect(mist.mistHomes(5)).toEqual(homes.slice(0, 5));
+    for (const h of homes) {
+      expect(Math.abs(h.z)).toBeLessThan(2.4);
+      for (const lx of [-28, -12, 4, 22]) expect(Math.abs(h.x - lx)).toBeGreaterThan(3);
+      expect(Math.abs(h.x)).toBeGreaterThan(3);
+      expect(Math.abs(h.x + 24)).toBeGreaterThan(2);
+    }
+    expect(p.geometry.attributes.position.count).toBeLessThanOrEqual(10);
+    expect(pointsOf(mk({ quality: 'low' }))[0].geometry.attributes.position.count).toBeLessThanOrEqual(5);
+    expect(pointsOf(mk({ quality: 'lite' })).length).toBe(0);
+    expect(pointsOf(mk({ quality: 'bare' })).length).toBe(0);
+    expect(p.isLight).toBeUndefined();
+    const a = pointsOf(mk({ reducedMotion: true }))[0], b = pointsOf(mk({ reducedMotion: true }))[0];
+    expect(a.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect([...a.geometry.attributes.position.array]).toEqual([...b.geometry.attributes.position.array]);
+    // the real shape: one merged mesh of mist banks (docksmistbank.js), dusk-only, no shadow, none on LITE
+    const bankOf = (s) => s.children.filter((c) => c.name === 'docks:mistbank');
+    const bank = bankOf(mk({ quality: 'high' }));
+    expect(bank.length).toBe(1);
+    expect(bank[0].isMesh).toBe(true);
+    expect(bank[0].visible).toBe(false);
+    expect(bank[0].userData.duskFireflies).toBe(true);
+    expect(bank[0].userData.noCast).toBe(true);
+    expect(bank[0].geometry.attributes.position.count).toBe(homes.length * 12);
+    expect(bankOf(mk({ quality: 'lite' })).length).toBe(0);
+    expect(bankOf(mk({ reducedMotion: true }))[0].onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+  }, 120_000);
 });
 
 // Harbour things at cat height (src/world/docksharbour.js, DCK-3 and DCK-4).
