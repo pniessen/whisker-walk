@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Railway Halt: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Railway Halt slice 1 (the layout). The built place drawn with the game's renderer settings, a clear-day sun and fill, sky, fog, cat and follow camera (src/player.js, headless).
+     Driven by tools/verify/railwayhalt-layout-shot.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera (the whole stack). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRailwayhaltStages } from '/src/world/railwayhaltstages.js';
+  import { build } from '/src/world/railwayhalt.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRailwayhaltStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    spawn: [-2, -2, E],
+    'platform-west': [-16, -2, E],
+    'platform-east': [12, -2, W],
+    'shelter-office': [-9, -1.5, N + 30],
+    'signal-box': [10, -1, N + 20],
+    veranda: { eye: [13, 3.2, -1.5], look: [7, 1.6, -6] },
+    'veranda-cat': [9.5, -5.4, W],
+    'board': [12, -1.5, E + 25],
+    crossing: [26, -8, S + 10],
+    'crossing-lane': [21, 8, N],
+    'far-end': [31, -5, S],
+    pond: [30, -5.5, E],
+    meadow: [5, 8, S],
+    'meadow-oak': [4, 12.5, W + 20],
+    'train-side': { eye: [-12, 2, 9], look: [-2, 1.5, 2.4] },
+    'train-front': { eye: [14, 2.5, 0], look: [-2, 1.5, 2.4] },
+    'from-above': { eye: [-18, 30, 38], look: [4, 0, -2] },
+    'from-east': { eye: [48, 14, 20], look: [0, 0, -2] },
+    'plan-view': { eye: [0, 110, 6], look: [0, 0, 0] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

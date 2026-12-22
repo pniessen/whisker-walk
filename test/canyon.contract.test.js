@@ -246,6 +246,34 @@ describe('Rock Canyon: the life (slice 2)', () => {
     for (const [vol] of calls) expect(vol).toBeLessThanOrEqual(0.2);
     expect(moving.sounds).toBe(calls.length);
   });
+  it('spring rings: deterministic, inside the spring clear of the rim stones and colliders, capped, LOW half, LITE none, still frame fixed, no light, no collider, one draw', async () => {
+    const S = await import('../src/world/canyonspring.js');
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    expect(full.life.rings.mesh.count).toBeLessThanOrEqual(3);
+    expect(low.life.rings.mesh.count).toBe(1);
+    expect(lite.life.rings).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:spring-rings')).toBeUndefined();
+    for (const T of [0, 0.4, 1.3, 2.69, 9.9, 123.4]) {
+      full.life.rings.update(T);
+      const a = full.life.rings.state(); full.life.rings.update(T);
+      expect(full.life.rings.state()).toEqual(a);
+      for (const r of a) {
+        expect(Math.hypot(r.x - P.SPRING.x, r.z - P.SPRING.z) + r.r, `ring ${r.k} at ${T}`).toBeLessThan(P.SPRING.r);
+        expect(inCollider(r.x, r.z)).toBe(false);
+      }
+    }
+    expect(S.ringOrigin(5, 1)).toEqual(S.ringOrigin(5, 1));
+    const frame = (T) => { const m = mk(null, true); m.life.update(0.1, T, undefined); m.life.update(0.1, T + 5, undefined); return [...m.life.rings.mesh.instanceMatrix.array, ...m.life.rings.mesh.instanceColor.array]; };
+    expect(frame(1)).toEqual(frame(40));
+    const lights = []; let rings = 0, tris = 0;
+    full.s.traverse((o) => { if (o.isLight) lights.push(o); if (o.name === 'canyon:spring-rings') { rings++; tris += o.geometry.index.count / 3 * o.count; expect(o.castShadow).toBe(false); expect(o.material.depthWrite).toBe(false); } });
+    expect(lights).toHaveLength(0);
+    expect(rings).toBe(1);
+    expect(tris).toBeLessThan(100);
+    expect(readSource('src/world/canyonspring.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    full.life.dispose(); low.life.dispose();
+  });
   it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
     for (const f of ['src/world/canyonlifepose.js', 'src/world/canyonlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/canyonlifepose.js')).not.toMatch(/from 'three'/);

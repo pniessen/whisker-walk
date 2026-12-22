@@ -1,0 +1,4 @@
+{
+  "names": ["railwayhalt:ramp"],
+  "reason": "Railway Halt's platform ramps: the one step up onto each platform is a wedge she climbs by design (the ground's own slope under her paws, src/world/railwayhaltground.js)"
+}

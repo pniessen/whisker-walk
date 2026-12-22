@@ -7,7 +7,7 @@ import { asFiniteNonNeg, asFiniteNonNegInt, REDEEMED_MAX, REDEEM_HASH_RE } from 
 import { cartOpen } from './cart.js';
 import { areaShown } from './edition.js';
 import { shelfOpen } from './holidays.js';
-import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
+import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventKey, eventPresent } from './giftevents.js';
 import { areaOffer } from './areaoffer.js';
 
 /** @typedef {{ name: string, price: number, slot: string, prize?: boolean, code?: boolean, season?: string, cart?: string, requires?: { area: string, walks: number } }} Item */
@@ -46,7 +46,7 @@ export function shopApi(ctx) {
       // Gift events (src/giftevents.js): known ids only, each kept once. An
       // event's own outfits are owned from now (and rebuilt on every load).
       const events = Array.isArray(reward?.events) ? [...new Set(reward.events.filter(isEventId))] : [];
-      const opened = events.filter((ev) => !ctx.state.events.includes(ev));
+      const opened = events.filter((ev) => !ctx.state.events.some((had) => eventKey(had) === eventKey(ev)));
       if (events.length) ctx.state.events = sanitizeEvents([...ctx.state.events, ...events]);
       for (const ev of events) {
         for (const id of eventWear(ev)) {
@@ -78,12 +78,12 @@ export function shopApi(ctx) {
     // Whether its window is still open is giftevents.js eventWindowOpen's.
     /** @param {string} id @returns {boolean} */
     hasEvent(id) {
-      return isEventId(id) && ctx.state.events.includes(id);
+      return isEventId(id) && ctx.state.events.some((had) => eventKey(had) === eventKey(id));
     },
     // openPresent(eventId) -> the cat id it gave, or null. Event `eventId`'s
     // present, once per save: the save must have the event and not own the
     // cat yet. She owns the cat from now; the cat she plays as stays the same
-    // (the owner, 2026-11-21: the kitten joins her cats, nothing is swapped).
+    // (the owner: the kitten joins her cats, nothing is swapped).
     /** @param {string} eventId @returns {string | null} */
     openPresent(eventId) {
       const cat = ctx.api.hasEvent(eventId) ? eventPresent(eventId) : null;
