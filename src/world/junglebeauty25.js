@@ -48,7 +48,7 @@ export function cloudAt(/** @type {number} */ a, /** @type {number} */ t, /** @t
 export function ridgeParts(/** @type {string} */ rung) {
   const N = segs25(rung); if (N <= 0) return null;
   const nv = LAYERS25.length * N * 3; const pos = new Float32Array(nv * 3); const base = new Float32Array(nv * 3); const ang = new Float32Array(nv); const lay = new Uint8Array(nv); const row = new Uint8Array(nv);
-  const index = []; const c0 = new THREE.Color(); const c1 = new THREE.Color(); const haze = new THREE.Color(V25.haze);
+  /** @type {number[]} */ const index = []; const c0 = new THREE.Color(); const c1 = new THREE.Color(); const haze = new THREE.Color(V25.haze);
   LAYERS25.forEach((L, k) => {
     for (let i = 0; i < N; i++) {
       const a = (i / N) * TAU; const h = crestAt(k, a); const x = Math.sin(a) * L.r; const z = -Math.cos(a) * L.r;
