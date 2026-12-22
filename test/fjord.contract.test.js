@@ -126,7 +126,7 @@ describe('Fjord Harbour: the built place', () => {
     for (const k of ['fjord:wall', 'fjord:falls', 'fjord:mist', 'fjord:water', 'fjord:far', 'fjordb:village', 'fjordb:glow', 'fjordb:jetty', 'fjordb:rocks', 'fjordb:shore', 'fjordb:beach']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(26000);
+    expect(tris).toBeLessThan(26126); // 1.25 times the 20,900 of 2026-12-21 (26,125): the water pass (a shoreline and wind ripples, 1,500 triangles) raised it from 26,000
     expect(scene.children.length).toBeLessThan(33); // (the landmark pass adds its one mesh)
   });
   it('draws the ridges without fog (their haze is painted in) and the falls and spray transparent; the windows are unlit', () => {
@@ -777,5 +777,57 @@ describe('Fjord Harbour: the undergrowth (beauty pass, two meadow drifts on the 
     let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
     expect(readSource('src/world/fjordundergrowth.js')).not.toMatch(/Light\(|addCollider|colliders\.push/);
+  });
+});
+
+describe('Fjord Harbour: water and weather (beauty pass)', async () => {
+  const W = await import('../src/world/fjordwater.js');
+  const lifeOf = (opts = {}) => { const s = new THREE.Scene(); const area = build(s, { water: { quality: opts.tier, reducedMotion: opts.reducedMotion } }); const life = area.life({ scene: s }); return { s, life }; };
+  const tris = (s, prefix) => { let n = 0, draws = 0; s.traverse((o) => { if (o.isMesh && o.name.startsWith(prefix)) { n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; draws++; } }); return { n, draws }; };
+  const mine = (s) => { let n = 0, draws = 0; for (const p of ['naturewater:shoreline', 'fjord:wind']) { const t = tris(s, p); n += t.n; draws += t.draws; } return { n, draws }; };
+  const plan = W.windPlan();
+  it('is the same water every walk: the wind plan is seeded and nothing reads a clock or a random number', () => {
+    expect(JSON.stringify(W.windPlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBe(W.WIND.count);
+    expect(readSource('src/world/fjordwater.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every wind ripple wholly inside the water, off the banks, the shore chain and every path', () => {
+    for (const p of plan) {
+      for (const dz of [-W.WIND.slide / 2, 0, W.WIND.slide / 2]) for (const e of [-1, 0, 1]) {
+        const x = p.x + e * p.len / 2, z = p.z + dz;
+        expect(P.inChannel(x, z), `${x},${z} in the water`).toBe(true);
+        expect(Math.abs(x), `${x},${z} off the bank`).toBeLessThan(P.halfWidth(z) - 1);
+        expect(P.pathGap(x, z), `${x},${z} off the paths`).toBeGreaterThan(0);
+        for (const c of colliders) expect(Math.hypot(x - c.x, z - c.z) - c.r, `${x},${z} clear of collider ${c.x},${c.z}`).toBeGreaterThan(0);
+      }
+    }
+  });
+  it('is at most 2 new draw calls and 2,500 triangles, and the shoreline covers the channel from the village end', () => {
+    const { s, life } = lifeOf();
+    const m = mine(s);
+    expect(m.draws).toBe(2);
+    expect(m.n).toBeLessThanOrEqual(2500);
+    expect(W.channelWaters().map((w) => w.id)).toEqual(['fjord', 'beyond']);
+    life.dispose();
+  });
+  it('LOW draws about half, LITE none', () => {
+    const hi = lifeOf(), lo = lifeOf({ tier: { name: 'low' } }), li = lifeOf({ tier: { name: 'lite' } });
+    expect(mine(lo.s).n).toBeLessThanOrEqual(mine(hi.s).n * 0.55);
+    expect(mine(lo.s).n).toBeGreaterThan(0);
+    expect(mine(li.s)).toEqual({ n: 0, draws: 0 });
+    for (const x of [hi, lo, li]) x.life.dispose();
+  });
+  it('holds one still frame under reduced motion and moves otherwise', () => {
+    const snap = (reducedMotion, t) => { const { s, life } = lifeOf({ reducedMotion }); const m = s.getObjectByName('fjord:wind'); life.update(0.03, t, undefined, undefined); const a = Array.from(m.geometry.attributes.position.array.slice(0, 60)).concat(Array.from(m.geometry.attributes.color.array.slice(0, 80))); life.dispose(); return JSON.stringify(a); };
+    expect(snap(true, 1)).toBe(snap(true, 50));
+    expect(snap(false, 1)).not.toBe(snap(false, 6));
+  });
+  it('is drawn with the place (the scene keeps its children when the life goes) and the kit pieces dispose cleanly', () => {
+    const { s, life } = lifeOf();
+    const before = s.children.length - 1; // (the life's own group goes; the place's pieces stay)
+    life.dispose();
+    expect(s.children.length).toBe(before);
+    expect(mine(s).draws).toBe(2);
+    expect(() => { for (const p of W.createFjordWater({ scene: new THREE.Scene() }).pieces) p.dispose(); }).not.toThrow();
   });
 });

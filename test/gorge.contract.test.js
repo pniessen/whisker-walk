@@ -25,6 +25,8 @@ const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, GORGE_DENS,
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
 const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
+const fv = await import('../src/world/gorgefirstview.js');
+const { segDist } = await import('../src/segdist.js');
 
 // One Gorge build shared by every row below.
 const scene = new THREE.Scene();
@@ -109,7 +111,8 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
     // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
     // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
-    expect(meshes).toBe(63);
+    // first view: +1 mesh, gorge:firstView (the Narrows grass, one noCast-free kit InstancedMesh; casters unchanged)
+    expect(meshes).toBe(64);
     expect(casters).toBe(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
@@ -773,5 +776,107 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     const pos = geo.getAttribute('position');
     const tris = pos.count / 3;
     expect(tris).toBeLessThan(1000);
+  });
+});
+
+describe('first view: the Narrows grass tufts (gorgefirstview.js)', () => {
+  const { GORGE_PATHS } = gorge;
+  const ctx = { ok: (x, z) => GORGE_PATHS.every((s) => segDist(x, z, ...s) >= 1.9), y: () => 0 };
+  const spots = fv.firstViewPlacements(ctx);
+  const made = (tier, reducedMotion = false) => fv.addFirstView(new THREE.Scene(), { ...ctx, tier, reducedMotion });
+
+  it('gives the same tufts every time, inside the Narrows and off the path', () => {
+    expect(fv.firstViewPlacements(ctx)).toEqual(spots);
+    expect(spots.length).toBeGreaterThan(10);
+    for (const p of spots) {
+      expect(p.x).toBeGreaterThan(fv.FIRST_VIEW.minX - 1.5);
+      expect(p.x).toBeLessThan(fv.FIRST_VIEW.maxX + 1.5);
+      expect(Math.min(...GORGE_PATHS.map((s) => segDist(p.x, p.z, ...s)))).toBeGreaterThanOrEqual(1.9);
+      expect(p.scale).toBeLessThanOrEqual(1.1); // kit size, never enlarged
+    }
+  });
+
+  it('is capped and stays inside the triangle allowance', () => {
+    expect(spots.length).toBeLessThanOrEqual(fv.FIRST_VIEW.maxTufts);
+    const hi = made('high');
+    expect(hi.triangles).toBeLessThanOrEqual(1500);
+    expect(hi.tufts).toBe(spots.length);
+  });
+
+  it('LOW draws at most about half, LITE none', () => {
+    const hi = made('high'), low = made('low'), lite = made('lite');
+    expect(low.tufts).toBeLessThanOrEqual(Math.ceil(hi.tufts * 0.65));
+    expect(lite.tufts).toBe(0);
+  });
+
+  it('is one instanced draw in the built Gorge, and reduced motion holds a still frame', () => {
+    const group = scene.getObjectByName('gorge:firstView');
+    expect(group).toBeTruthy();
+    let meshes = 0; group.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThanOrEqual(2);
+    const still = made('high', true), life = { update: () => {} };
+    expect(still.wrap(life)).toBe(life);
+    life.update(0.016, 3);
+    expect(still.tufts).toBe(spots.length);
+  });
+});
+
+describe('the painted floor and its stones (beauty: ground texture, gorgegroundkit.js)', () => {
+  const dressOf = (ctx = {}) => {
+    const s = new THREE.Scene();
+    const life = area.life({ scene: s, sun: new THREE.DirectionalLight(0xffffff, 3), fill: new THREE.HemisphereLight(0xffffff, 0x5f5d52, 1), ground: area.ground, reducedMotion: false, ...ctx });
+    const mesh = s.getObjectByName('natureground:dressing');
+    const at = mesh?.geometry ? mesh.geometry.getAttribute('position') : null;
+    const out = { mesh, tris: at ? at.count / 3 : 0, pos: at ? Array.from(at.array) : [] };
+    life.dispose();
+    return out;
+  };
+  const high = dressOf();
+
+  it('lays the kit\'s painted material on the floor plane, keeping its vertex colours, and adds one merged mesh in the life', () => {
+    expect(plane.material.isPaintedGround).toBe(true);
+    expect(plane.material.vertexColors).toBe(true);
+    expect(plane.geometry.getAttribute('color')).toBeTruthy();
+    expect(high.mesh.isMesh).toBe(true);
+    expect(scene.getObjectsByProperty('name', 'natureground:dressing').length).toBe(0); // the life adds it to its own walk's scene only
+  });
+
+  it('draws the same stones every time, capped at 2,500 triangles', () => {
+    const again = dressOf();
+    expect(again.pos).toEqual(high.pos);
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(high.tris).toBeLessThanOrEqual(2500);
+  });
+
+  it('keeps every stone on the floor, off the paths, the stream and the colliders', () => {
+    const g = gorgeGround();
+    const stones = [];
+    for (let i = 0; i < high.pos.length; i += 9) stones.push([high.pos[i], high.pos[i + 1], high.pos[i + 2]]);
+    expect(stones.length).toBeGreaterThan(0);
+    for (const [x, y, z] of stones) {
+      expect(g.y(x, z)).toBe(0);
+      expect(y).toBeLessThan(0.6);
+      expect(x < -9.5 - 0.1 || x > -8 + 0.1).toBe(true);
+      for (const [x1, z1, x2, z2] of gorge.GORGE_PATHS) {
+        const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(x - x1 - dx * t, z - z1 - dz * t)).toBeGreaterThan(1.5 - 0.35);
+      }
+      for (const c of area.colliders) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r * 0.6);
+    }
+  });
+
+  it('LOW draws about half, LITE none, and reduced motion is the same picture', () => {
+    const low = dressOf({ tier: { name: 'low', rung: 3 } });
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(dressOf({ tier: { bare: true, rung: 7 } }).tris).toBe(0);
+    expect(dressOf({ reducedMotion: true }).pos).toEqual(high.pos);
+  });
+
+  it('no longer lays flat bank and talus cells over the floor (the map paints them)', () => {
+    const pos = scene.getObjectByName('gorgeMeadow').geometry.getAttribute('position');
+    let flatOnFloor = 0;
+    for (let i = 0; i + 2 < pos.count; i += 3) if ([0, 1, 2].every((k) => Math.abs(pos.getY(i + k) - 0.006) < 1e-6)) flatOnFloor++;
+    expect(flatOnFloor).toBe(0);
   });
 });
