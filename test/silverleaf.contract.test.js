@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ pointerLock: true });
 
@@ -151,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(42000); // 40000 until the ground beauty pass (2026-12-22) added its 2,400 triangles of tufts and stones; one raise, 1.05 times the first cap
+    expect(tris, `triangles ${tris}`).toBeLessThan(43800); // (was 40000: the rock-and-bark pass and the ground beauty pass of 2026-12-22 together measure 43,397)
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -410,5 +411,64 @@ describe('Silverleaf: the ground beauty pass (tufts, stones, tile and colour)', 
     }
     expect(n).toBeGreaterThan(50);
     expect(hi - lo, 'the open turf is no longer one flat colour').toBeGreaterThan(0.05);
+  });
+});
+
+// ---- the beauty pass: rock and bark (src/world/silverleafweather.js, silverleafrock.js, silverleafweathkit.js) ----------------------------------------------------------------------
+describe('Greece: rock and bark (the weathered stone, plaster and bark)', () => {
+  /** @type {typeof import('../src/world/silverleafweather.js')} */ let weather;
+  /** @type {typeof import('../src/world/silverleafrock.js')} */ let rock;
+  const trisOf = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0);
+  const fingerprint = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.map((g) => `${g.attributes.position.count}:${Array.from(g.attributes.position.array.slice(0, 9)).map((v) => v.toFixed(4)).join(',')}`).join('|');
+  const boulders = () => { const out = []; for (let z = -38; z <= 30; z += 6) out.push(...rock.outcrop(B.maxX + 1.5, H.surfaceY(B.maxX + 1.5, z), z, 2.4, 70 + z)); return out; };
+  beforeAll(async () => { weather = await import('../src/world/silverleafweather.js'); rock = await import('../src/world/silverleafrock.js'); });
+
+  it('is the same every time (hash01 of the place, no random draw, no clock), so reduced motion has nothing to hold still', () => {
+    const a = weather.buildRockAndBark('high'), b = weather.buildRockAndBark('high');
+    expect(fingerprint(a.weather)).toBe(fingerprint(b.weather));
+    expect(fingerprint(a.rock)).toBe(fingerprint(b.rock));
+    expect(a.anchors).toEqual(b.anchors);
+    const calm = new THREE.Scene(), loud = new THREE.Scene();
+    build(calm, { water: { quality: null, reducedMotion: true } }); build(loud);
+    const sig = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => `${c.name}:${/** @type {THREE.Mesh} */ (c).geometry.attributes.position.count}`).join();
+    expect(sig(calm)).toBe(sig(loud));
+    for (const f of ['silverleafweather', 'silverleafrock', 'silverleafweathkit']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('stays inside the place and its east face, off every path, and adds no collider', () => {
+    const a = weather.buildRockAndBark('high');
+    expect(a.anchors.length).toBeGreaterThan(40);
+    for (const p of a.anchors) {
+      expect(p.x, `x ${p.x}`).toBeGreaterThan(B.minX - 1);
+      expect(p.x, `x ${p.x}`).toBeLessThan(B.maxX + 8);
+      expect(p.z, `z ${p.z}`).toBeGreaterThan(B.minZ - 1);
+      expect(p.z, `z ${p.z}`).toBeLessThan(B.maxZ + 1);
+      if (p.x < B.maxX) expect(P.onPath(p.x, p.z), `on a path at ${p.x}, ${p.z}`).toBe(false);
+    }
+    expect(area.colliders.length).toBe(P.greeceColliders().length); // (the stage adds none, and this pass moved none)
+  });
+  it('keeps its triangles under 2,500 (the boulders, which replace the old ones, counted in), and LOW draws at most half of HIGH, LITE nothing', () => {
+    const hi = weather.buildRockAndBark('high'), lo = weather.buildRockAndBark('low'), lite = weather.buildRockAndBark('lite');
+    const high = trisOf(hi.weather) + trisOf(hi.rock), low = trisOf(lo.weather) + trisOf(lo.rock);
+    expect(high + trisOf(boulders()), `high ${high}`).toBeLessThanOrEqual(2500);
+    expect(low, `low ${low} of ${high}`).toBeLessThanOrEqual(high / 2);
+    expect(lite.weather.length + lite.rock.length + lite.anchors.length).toBe(0);
+    expect(weather.weatherLevel(null)).toBe('high');
+    expect(weather.weatherLevel({ name: 'low' })).toBe('low');
+    expect(weather.weatherLevel({ rung: 3 })).toBe('low');
+    expect(weather.weatherLevel({ bare: true })).toBe('lite');
+    expect(weather.weatherLevel({ rung: 7 })).toBe('lite');
+  });
+  it('is one new draw call (one skin mesh that does not cast, the solid rock in the rock mesh that was there), and the tiers change what is drawn', () => {
+    const skin = scene.children.filter((c) => c.name === 'silverleaf:weather');
+    expect(skin.length).toBe(1);
+    expect(/** @type {THREE.Mesh} */ (skin[0]).castShadow).toBe(false);
+    const lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    build(lowScene, { water: { quality: { name: 'low', shadows: false, rung: 3 } } });
+    build(liteScene, { water: { quality: { bare: true, rung: 8 } } });
+    const count = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.children.find((c) => c.name === 'silverleaf:weather'))?.geometry.attributes.position.count ?? 0;
+    expect(count(liteScene)).toBe(0);
+    expect(count(lowScene)).toBeGreaterThan(0);
+    expect(count(lowScene)).toBeLessThanOrEqual(count(scene) / 2);
+    expect(liteScene.children.length).toBeLessThan(scene.children.length);
   });
 });
