@@ -41,8 +41,9 @@ export function wildTier(/** @type {{ bare?: boolean, rung?: number, name?: stri
 }
 
 /** @typedef {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void } & Record<string, any>} Life */
-/** Adds the wild animals to the place's life: one mesh into the scene, their clock into the life's update. Returns the same life, grown. */
-export function addWild(/** @type {Life} */ life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null }} */ ctx) {
+/** Adds the wild animals to the place's life: one mesh into the scene, their clock into the life's update. Returns the same life, grown. @template {{ dispose: () => void }} T */
+export function addWild(/** @type {T} */ given, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null }} */ ctx) {
+  const life = /** @type {Life} */ (/** @type {unknown} */ (given));
   const scene = ctx?.scene, W = ST.c, still = !!ctx?.reducedMotion, quality = wildTier(ctx?.tier);
   const none = { object: new THREE.Group(), update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }), animals: /** @type {import('./natureanimalmove.js').Animal[]} */ ([]) };
   const wild = W && scene ? W.makeAnimals({ animals: WILD.map((a) => ({ ...a })), seed: 17, quality, reducedMotion: still, ground: P.PARIS_GROUND.y, ok: wildFree, name: 'paris:wild' }) : none;
@@ -55,9 +56,10 @@ export function addWild(/** @type {Life} */ life, /** @type {{ scene?: THREE.Sce
     wild.update(T, cat ?? null);
   }
   const dispose = life.dispose;
-  return Object.assign(life, {
+  Object.assign(life, {
     update,
     wild,
     dispose() { scene?.remove(wild.object); wild.dispose(); dispose(); },
   });
+  return /** @type {T & { wild: typeof wild }} */ (/** @type {unknown} */ (life));
 }
