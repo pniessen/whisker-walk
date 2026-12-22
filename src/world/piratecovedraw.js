@@ -1,5 +1,5 @@
 // PIRATE COVE: THE DRAWING (slice 1, layout only). Every number is piratecoveplan.js's: the ship's deck line, the stacks, the bridge, the pools, the bench, the dock, the driftwood, the cliffs.
-// Flat-shaded pieces painted one colour each (vertex colours), gathered into four merged meshes (wood, rock, props, sea). No canvas, no Math.random, no clock: the small jitters are hash01 of
+// Flat-shaded pieces painted one colour each (vertex colours), gathered into four merged meshes (wood, rock, props with the sea, and the fog-free sky). No canvas, no Math.random, no clock: the small jitters are hash01 of
 // the piece's own place, so the cove is the same cove every walk.
 import * as THREE from 'three';
 import { paint, place, blob, createKit, hollowMaterials } from './hollowkit.js';
@@ -170,5 +170,5 @@ export function drawCove(/** @type {import('three').Scene} */ scene) {
   drawBridge(kit, M);
   drawCliffs(kit, M, scene); // layered stone, grassy ledges, wet feet, the cave mouth, the far crags and the cliff pines (piratecovecliffs.js)
   drawBeach(kit, M); drawSky(kit); // the far clouds, island, sail and gulls (piratecovesky.js)
-  for (const m of kit.meshes()) { if (m.name.endsWith(':props') || m.name.endsWith(':sea')) m.castShadow = false; scene.add(m); }
+  for (const m of kit.meshes()) { if (/:(props|sky)$/.test(m.name)) { m.castShadow = false; m.userData.noCast = true; } scene.add(m); }
 }

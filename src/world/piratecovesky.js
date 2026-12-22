@@ -21,9 +21,9 @@ function shadeUp(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ lo
 
 /** A soft cloud: a few flattened puffs side by side, white on top, a warm grey underneath. */
 function cloud(/** @type {Kit} */ kit, /** @type {THREE.Material} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ salt) {
-  const n = 4 + Math.floor(hash01(salt, 1, 2) * 3);
+  const n = 3 + Math.floor(hash01(salt, 1, 2) * 3);
   for (let i = 0; i < n; i++) {
-    const u = (i / (n - 1) - 0.5) * w, r = w * (0.2 + 0.14 * Math.sin((Math.PI * i) / (n - 1)) + hash01(i, salt, 3) * 0.06);
+    const u = (i / (n - 1) - 0.5) * w, r = w * (0.23 + 0.14 * Math.sin((Math.PI * i) / (n - 1)) + hash01(i, salt, 3) * 0.06);
     const g = paint(place(blob(0, 0, 0, r, salt + i, { detail: 1, squash: 1 }), x + u, y + r * 0.12 + hash01(i, salt, 4) * r * 0.2, z + hash01(i, salt, 5) * 4, { sy: 0.42, sz: 0.5 }), 0xfbf7ef);
     kit.put('sky', M, shadeUp(g, 0xcfc7bb, y - r * 0.4, y + r * 0.3), { noCast: true });
   }
