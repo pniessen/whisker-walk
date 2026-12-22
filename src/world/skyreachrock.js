@@ -118,13 +118,11 @@ export function cloudPuff(p, seed) {
   const g = new THREE.SphereGeometry(1, 8, 4);
   const pos = g.getAttribute('position');
   const colr = new Float32Array(pos.count * 3);
-  const memo = new Map();
+  const ph = seed * 1.37;
   for (let v = 0; v < pos.count; v++) {
-    const key = `${pos.getX(v).toFixed(3)},${pos.getY(v).toFixed(3)},${pos.getZ(v).toFixed(3)}`; // shared corners move together: no cracks
-    if (!memo.has(key)) memo.set(key, 0.9 + 0.2 * hash01(seed * 7 + memo.size));
-    const k = memo.get(key);
-    const ny = pos.getY(v);
-    pos.setXYZ(v, pos.getX(v) * p.r * k, ny * p.r * 0.7 * (ny < 0 ? 0.8 : 1), pos.getZ(v) * p.r * k);
+    const ux = pos.getX(v), ny = pos.getY(v), uz = pos.getZ(v);
+    const k = 1 + 0.07 * Math.sin(2 * ux + ph) + 0.06 * Math.sin(2.6 * uz + ph * 1.7) + 0.04 * Math.sin(3 * ny + ux + ph); // a smooth function of the place: the seam and the poles agree, so the shape stays closed
+    pos.setXYZ(v, ux * p.r * k, ny * p.r * 0.7 * (ny < 0 ? 0.8 : 1), uz * p.r * k);
     const t = Math.min(1, Math.max(0, (ny + 0.75) / 1.35)); // 0 at the underside, 1 on top
     mix(col(0x8496bd), col(0xfdfdff), t * t * (3 - 2 * t)).toArray(colr, v * 3);
   }
@@ -161,11 +159,8 @@ export function stone(s, k) {
   const g = new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
   g.deleteAttribute('uv');
   const pos = g.getAttribute('position');
-  const memo = new Map();
   for (let v = 0; v < pos.count; v++) {
-    const key = `${pos.getX(v).toFixed(3)},${pos.getY(v).toFixed(3)},${pos.getZ(v).toFixed(3)}`;
-    if (!memo.has(key)) memo.set(key, 0.88 + 0.24 * hash01(k * 13 + memo.size));
-    const m = memo.get(key);
+    const m = 1 + 0.1 * Math.sin(2.3 * pos.getX(v) + k * 3.1) + 0.08 * Math.sin(2.9 * pos.getZ(v) + k * 1.3); // smooth by place: no cracks at the seam
     pos.setXYZ(v, pos.getX(v) * r * 1.2 * m, Math.max(0, pos.getY(v)) * r * 0.62 * (0.85 + 0.3 * hash01(k + 3)), pos.getZ(v) * r * m);
   }
   g.rotateY(hash01(k * 5) * 6);
@@ -197,23 +192,32 @@ export function timber(a, b, r, seed, post, half = false) {
     const flare = post ? Math.max(0, 1 - t / 0.25) ** 2 * 0.05 : 0; // the roots spread at the foot
     const burl = Math.abs(t - 0.55) < 0.12 ? 0.018 : 0; // a knot
     for (let k = 0; k < sides; k++) {
-      const ang = (k / sides) * Math.PI * 2 + t * 0.5 + seed; // the grain twists a little
-      const ridge = k % 2 === 0 ? 1.0 : 0.95; // faint furrows: round, not ribbed
-      const rad = (r * (half ? 1.12 : 1.05) + flare + burl + 0.014 * (hash01(seed + j * 7 + k) - 0.5)) * ridge * (1 - t * 0.12);
+      const ang = (k / sides) * Math.PI * 2 + seed; // a true round section: every side the same radius, the grain only shows in the colour
+      const rad = (r * (half ? 1.1 : 1.04) + flare + burl) * (1 - t * 0.1);
       const p = a.clone().addScaledVector(up, t * len).addScaledVector(side1, Math.cos(ang) * rad).addScaledVector(side2, Math.sin(ang) * rad);
       pos.push(p.x, p.y, p.z);
-      let c = col(k % 2 === 0 ? 0x86705a : 0x5e4b38).multiplyScalar(0.85 + 0.3 * hash01(seed * 2 + j * 5 + k));
-      if (post) c = mix(c, MOSS, Math.max(0, 1 - t / 0.5) * (0.35 + 0.4 * hash01(seed + k * 3))); // moss climbs from the foot
-      if (hash01(seed * 9 + j * 3 + Math.floor(k / 2)) > 0.72) c = mix(c, col(0xb8c29a), 0.55); // lichen, in grey-green crusts
-      if (j === 0 || j === rows - 1) c.multiplyScalar(0.7); // weathered end grain
+      const grain = 0.5 + 0.5 * Math.sin(ang * 2 + t * 3 + seed * 5); // smooth bands of paler and darker wood round the stem, no hard stripes
+      let c = mix(col(0x6a563f), col(0x8d7860), grain).multiplyScalar(0.92 + 0.16 * Math.sin(seed * 9 + j * 2 + k * 0.9));
+      if (post) c = mix(c, MOSS, Math.max(0, 1 - t / 0.5) * (0.3 + 0.3 * Math.sin(ang + seed) ** 2)); // moss climbs from the foot
+      const lich = Math.max(0, Math.sin(ang * 3 + t * 5 + seed * 2) - 0.6) * 1.2; // lichen, in soft grey-green patches
+      c = mix(c, col(0xb8c29a), Math.min(0.45, lich));
       colr.push(c.r, c.g, c.b);
     }
   }
   for (let j = 0; j + 1 < rows; j++) {
     for (let k = 0; k < sides; k++) {
       const p = j * sides + k, q = j * sides + ((k + 1) % sides), n = (j + 1) * sides + k, m = (j + 1) * sides + ((k + 1) % sides);
-      idx.push(p, n, q, q, n, m);
+      idx.push(p, q, n, q, m, n); // outward-facing
     }
+  }
+  // close both ends with a fan to the centre, so no open tube shows
+  /** @type {[number, THREE.Vector3, boolean][]} */ const ends = [[0, a, true], [rows - 1, b, false]];
+  for (const [row, end, flip] of ends) {
+    const ci = pos.length / 3;
+    pos.push(end.x, end.y, end.z);
+    const o = row * sides * 3;
+    colr.push(colr[o] * 0.7, colr[o + 1] * 0.7, colr[o + 2] * 0.7);
+    for (let k = 0; k < sides; k++) { const p = row * sides + k, q = row * sides + ((k + 1) % sides); if (flip) idx.push(ci, q, p); else idx.push(ci, p, q); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
