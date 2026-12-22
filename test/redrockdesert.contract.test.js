@@ -169,7 +169,7 @@ describe('Red Rock Desert: the water and weather pass', () => {
     const paint = paintedKit().find((m) => m.name === 't:paint'), q = paint.geometry.attributes.position;
     let tall = 0;
     for (let i = 0; i < q.count; i++) tall = Math.max(tall, q.getY(i));
-    expect(tall).toBeLessThan(1.6); // rushes the tallest; boulders stay under 0.3 so none needs a collider
+    expect(tall).toBeLessThan(1.1); // rushes the tallest; boulders stay under 0.3 so none needs a collider
   });
   it('puts every wash stone inside the bounds, off every path, collider and the pool', () => {
     const stones = washStones();

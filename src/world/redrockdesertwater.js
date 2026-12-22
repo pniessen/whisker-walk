@@ -24,7 +24,8 @@ const col = (/** @type {number} */ hex) => { const c = new THREE.Color(hex); ret
 
 /** A flat ring-grid of triangles facing up: `rings` is [[fraction of the radius, hex, extra metres]...] from the middle out (the first fraction 0 is the middle point). */
 function disc(/** @type {number} */ y, /** @type {number} */ seg, /** @type {[number, number, number][]} */ rings) {
-  /** @type {number[]} */ const pos = [], rgb = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const rgb = [];
   const at = (/** @type {number} */ i, /** @type {number} */ k) => { const a = (i / seg) * Math.PI * 2, [f, , add] = rings[k], r = f * rim(a) + add; return [CX + Math.cos(a) * r, CZ + Math.sin(a) * r, rings[k][1]]; };
   const push = (/** @type {number[]} */ p) => { pos.push(p[0], y, p[1]); rgb.push(...col(p[2])); };
   for (let i = 0; i < seg; i++) {
@@ -66,7 +67,7 @@ function drawPool(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (let i = 0; i < 4; i++) { // rush clumps on the bank beside the wash's mouth, off every path
     const a = ENTRY + (i - 1.5) * 0.45 + (hash01(i, 19, 79) - 0.5) * 0.2, out = rim(a) + 0.4 + hash01(i, 21, 80) * 0.3, x = CX + Math.cos(a) * out, z = CZ + Math.sin(a) * out;
     for (let k = 0; k < 8; k++) {
-      const h = 0.7 + hash01(i, k, 81) * 0.7, lean = 0.1 + hash01(i, k, 82) * 0.3, dir = hash01(i, k, 83) * Math.PI * 2;
+      const h = 0.6 + hash01(i, k, 81) * 0.4, lean = 0.06 + hash01(i, k, 82) * 0.18, dir = hash01(i, k, 83) * Math.PI * 2;
       const blade = new THREE.ConeGeometry(0.03, h, 3, 1, true);
       blade.translate(0, h / 2, 0);
       kit.put('paint', M.paint, K.paint(K.place(blade, x + (hash01(i, k, 84) - 0.5) * 0.3, 0.03, z + (hash01(i, k, 85) - 0.5) * 0.3, { pitch: Math.cos(dir) * lean, roll: Math.sin(dir) * lean }), k % 3 ? 0x7a9548 : 0x94a45a, hash01(i, k, 86) - 0.5), { noCast: true });
