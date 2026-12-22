@@ -14,7 +14,7 @@ import { withLocalUuids } from './localuuids.js';
 import {
   addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones, fitsMoor, MOOR_RULES, sheepPathLines,
 } from './moordress.js';
-import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js'; import { paintMoorGround, dressMoorGround } from './moorground.js';
+import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js'; import { paintMoorGround, dressMoorGround } from './moorground.js'; import { addFarView } from './moorfar.js'; // the far ridges (moorfar.js)
 import { growOn } from '../grow.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -604,7 +604,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     return fx;
   });
   // MOR-2: cloud shadows slide over the ground (a patch on its own material, clocked by the lake)
-  addCloudShade(groundMesh, waterFx[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false });
+  addCloudShade(groundMesh, waterFx[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false }); addFarView(scene, waterFx[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false }); // far ridges, and their shade on the same clock
 
   // --- the crossings ----------------------------------------------------------
   const bridge = b.logBridge(LOG_X, LOG_BRIDGE.minZ, LOG_X, LOG_BRIDGE.maxZ, LOG_W, LOG_TOP, LOG_FLAT);

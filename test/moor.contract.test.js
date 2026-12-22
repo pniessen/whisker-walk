@@ -238,8 +238,8 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(66400); // ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
-    expect(stats.meshes).toBe(85 + 2 + 1 + 1); // +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
+    expect(stats.triangles).toBeLessThanOrEqual(68300); // + the far ridges (moorfar.js): +1,296, measured 67,600; ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
+    expect(stats.meshes).toBe(85 + 2 + 1 + 1 + 1); // +1 the far ridges; +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
     expect(stats.casters).toBe(48);
   }, 120_000);
 
@@ -299,7 +299,7 @@ describe('the Moor dressing', () => {
     const counts = (s) => {
       let meshes = 0, tris = 0;
       s.traverse((o) => {
-        if (!o.isMesh || o.name === 'natureground:dressing') return; // (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
+        if (!o.isMesh || o.name === 'natureground:dressing' || o.name.startsWith('moor:far')) return; // the far ridges scale with the tier on purpose (moorfar.js, tested in its own block); (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
         meshes++;
         const g = o.geometry;
         tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -498,4 +498,56 @@ describe('the painted ground', () => {
   it('holds still: reduced motion builds the same picture (nothing moves)', () => {
     expect(tris(dressOf(buildAt('high', true).scene))).toBe(tris(dressOf(HIGH.scene)));
   }, 120_000);
+});
+
+// The far view and the air (moorfar.js): three hazed ridges beyond the horizon hills, one merged mesh, their cloud shade on the lake's clock.
+describe('the Moor far view (moorfar.js)', () => {
+  let F;
+  beforeAll(async () => { F = await import('../src/world/moorfar.js'); });
+  const farOf = (scene) => scene.children.filter((o) => o.name.startsWith('moor:far'));
+  const buildWith = (water) => { const scene = new THREE.Scene(); const area = build(scene, { water }); return { scene, area }; };
+
+  it('imports without building any geometry, and the same seed gives the same ridges', () => {
+    const g1 = F.ridgeGeometry(F.RIDGES, F.SEGS, 0xe4e6d8), g2 = F.ridgeGeometry(F.RIDGES, F.SEGS, 0xe4e6d8);
+    expect(Array.from(g1.attributes.position.array)).toEqual(Array.from(g2.attributes.position.array));
+    expect(Array.from(g1.attributes.color.array)).toEqual(Array.from(g2.attributes.color.array));
+  });
+
+  it('lies far beyond the walk and its horizon hills, off every path, job spot and collider, and crests stay low and soft', () => {
+    const g = F.ridgeGeometry(F.RIDGES, F.SEGS, 0xe4e6d8), p = g.attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.hypot(p.getX(i), p.getZ(i))).toBeGreaterThan(130);
+      expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(215);
+      top = Math.max(top, p.getY(i));
+    }
+    expect(top).toBeLessThanOrEqual(30);
+    for (const h of F.RIDGES) for (let k = 0; k < 360; k++) {
+      const a = (k / 360) * Math.PI * 2, d = Math.abs(F.crestAt(h, a) - F.crestAt(h, a + 0.0175));
+      expect(d, `a degree of ridge ${h.r}`).toBeLessThan(2); // no spikes
+    }
+  });
+
+  it('is one non-casting mesh inside the triangle allowance, LOW at most half, LITE none, and adds no collider', () => {
+    const hi = buildWith({ quality: 'high' }), lo = buildWith({ quality: 'low' }), lite = buildWith({ quality: { name: 'low', rung: 7 } });
+    const [m] = farOf(hi.scene);
+    expect(farOf(hi.scene)).toHaveLength(1);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    const tris = triCount(m.geometry), low = triCount(farOf(lo.scene)[0].geometry);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(low).toBeLessThanOrEqual(tris / 2 + 1);
+    expect(farOf(lite.scene)).toHaveLength(0);
+    expect(hi.area.colliders).toEqual(lo.area.colliders);
+    expect(lite.area.colliders).toEqual(hi.area.colliders);
+  });
+
+  it('moves its shade with the lake clock, and holds one steady frame under reduced motion', () => {
+    const live = buildWith({ quality: 'high' }), still = buildWith({ quality: 'high', reducedMotion: true });
+    const tOf = (s) => { const m = farOf(s.scene)[0].material; const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' }; m.onBeforeCompile(sh); return sh.uniforms.uFarT; };
+    const l = tOf(live), s = tOf(still), l0 = l.value, s0 = s.value;
+    for (let i = 0; i < 60; i++) { live.area.waterFx[0].update(1 / 30); still.area.waterFx[0].update(1 / 30); }
+    expect(l.value).toBeGreaterThan(l0);
+    expect(s.value).toBe(s0);
+  });
 });
