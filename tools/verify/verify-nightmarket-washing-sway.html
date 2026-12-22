@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Night Market slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Night Market slice 1 (the layout). The built place drawn with the game's renderer settings, the always-evening grade (render/dusk.js with the area's own duskLight), cat and follow camera (src/player.js),
+     one frame per picture. Driven by tools/verify/nightmarket-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadNightmarketStages } from '/src/world/nightmarketstages.js';
+  import { build } from '/src/world/nightmarket.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadNightmarketStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = new URLSearchParams(location.search).has('nolife') ? null : area.life({ reducedMotion: false, tier: null }); // before = no life, the washing hangs stiff
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [0, 26, N], 'gate-lane': [0, 17, N], 'gate-back': [0, 10, S], 'main-east': [-6, 6, E], 'noodle-row': [3, 6, E], 'main-west': [8, 6, W],
+    square: [-4, 6, W], 'tree': [-14, 8, W], 'steam-lane': [-14, 2, N], 'steam-top': [-14, -14, N], 'stair-foot': [-12, -11, W], 'stair-mid': [-17.5, -16, N], 'stair-top': [-17.5, -24, N],
+    'roof-wash': [-22, -18, W], 'roof-wash-high': [-22, -14, W], roof: [-21.5, -26, W], 'roof-tanks': [-23, -22, W], 'roof-back': [-30, -16, E], alley: [16, 2, N], 'alley-mid': [16, -10, N], corner: [16, -17, E], temple: [20.5, -21.5, E], 'temple-top': [24, -21.5, E], 'temple-doors': [30, -21.5, N],
+  };
+
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life?.update(1 / 30, clock, undefined);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes: scene.children.length });
+  window.__ready = true;
+</script>
