@@ -16,7 +16,7 @@ import { createPigeons } from './venicepigeons.js';
 import { createVeniceBirds } from './venicebirds.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
-import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { drawFirstView } from './venicefirstview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -175,7 +175,7 @@ ST.b = Object.freeze({
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
     drawDistance(kit);
-    drawFarSolids(kit, detail);
+    drawFarSolids(kit, detail); drawFirstView(kit, detail);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
