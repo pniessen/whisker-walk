@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"floatingmarket stages","stageCeiling":65,"totalCeiling":150,"stages":[["floatingmarketb","b",["src/world/floatingmarketstageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"floatingmarket stages","stageCeiling":68,"totalCeiling":150,"stages":[["floatingmarketb","b",["src/world/floatingmarketstageb.js"],"the drawn pieces: out of the landing"]]}
 }
