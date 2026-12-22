@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SEASIDE_CASTLES, SEASIDE_VENDORS } from './seasideplan.js';
+import { SEASIDE_CASTLES, SEASIDE_VENDORS, RANK_FOR_RUNG } from './seasideplan.js';
 import * as b from './builder.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
@@ -11,7 +11,7 @@ import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL, beachKeepOut } from './beachdress.js'; import { paintSeasideGround, withGround } from './seasidegroundkit.js';
 import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
-import { dressSeasideLife } from './seasidedecor.js';
+import { dressSeasideLife } from './seasidedecor.js'; import { deckGeometry } from './seasidedeck.js';
 import { createSeasideLife, jobLife } from './seasidelife.js'; import { STUMP_COLLIDER } from './seasidecorners.js';
 import { strata, dropFaces, weatherBoulder, stoneMaterial } from './seasiderock.js';
 
@@ -458,8 +458,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // so the boards run ALONG the walk rather than across it. That is one of the
   // two ways decking is really laid, and it is the one available without
   // rotating the mesh — which would move geometry this pass may not move.
-  const walk = new THREE.Mesh(new THREE.PlaneGeometry(4, 90), surfMat(0xa08050, 'wood', 4, 90));
-  walk.rotation.x = -Math.PI / 2;
+  const walk = new THREE.Mesh(deckGeometry(), litMaterial(0xa08050, { surface: 'wood', repeat: repeatFor('wood', 4, 90), vertexColors: true })); // seasidedeck.js: boards laid one by one, in the 4 x 90 plane's own frame
+  walk.rotation.x = -Math.PI / 2; // as on main: a flat 4 x 90 PlaneGeometry, so the ground readers see it
   walk.position.set(20, 0.03, 0);
   scene.add(walk);
   // The boardwalk's +z end (polish-places): it used to stop dead in the sand
@@ -727,7 +727,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   dressBeach(scene, area, { ground: g });
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
-  swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
+  swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT, rank: RANK_FOR_RUNG(water.quality?.rung ?? 0) }).sandwork, sea, water); // SEA-2
   /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => withGround(jobLife(area, createSeasideLife({ colliders, ...ctx }), ctx), /** @type {Parameters<typeof withGround>[1]} */ (ctx), [...beachKeepOut(area), ...colliders]); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach
