@@ -53,6 +53,7 @@ const __d45 = await import('../src/world/snowvillesmall27.js');
 const __d46 = await import('../src/world/snowvillesmall28.js');
 const __d47 = await import('../src/world/snowvillesmall29.js');
 const __night = await import('../src/world/snowvillenight.js');
+const __wild = await import('../src/world/snowvillewild.js');
 const __small = __d33;
 const THREE = await import('three');
 const __plan = await import('../src/world/snowvilleplan.js');
@@ -2527,5 +2528,56 @@ describe('cut scenes: Snowville', () => {
       expect(seen).toEqual([...seen].sort((a, b) => a - b));
       expect(s.skipTo).toBe('end');
     }
+  });
+});
+
+describe('snowville beauty pass: wild animals (the nature kit: two hares and a red squirrel)', () => {
+  const { createSnowvilleWild, WILD_SPOTS, wildFree } = __wild;
+  const scene = () => new THREE.Scene();
+  const make = (/** @type {object} */ o = {}) => createSnowvilleWild({ scene: scene(), tier: { rung: 0, name: 'high' }, ...o });
+  const spots = () => WILD_SPOTS.map((s) => ({ x: s.x, z: s.z }));
+  it('the same seed gives the same animals, and the kinds live in a fir wood village', () => {
+    const a = make(), b = make();
+    expect(a.wild.animals.map((m) => [m.x, m.z, m.yaw])).toEqual(b.wild.animals.map((m) => [m.x, m.z, m.yaw]));
+    expect(WILD_SPOTS.map((s) => s.kind).sort()).toEqual(['hare', 'hare', 'squirrel']);
+    a.dispose(); b.dispose();
+  });
+  it('every spot is inside the walk, off the keep-out spots, cottages, firs, rocks and colliders, and near the village middle she walks', () => {
+    const cols = __plan.snowvilleColliders();
+    for (const s of spots()) {
+      expect(wildFree(s.x, s.z)).toBe(true);
+      expect(s.x).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minX + 2); expect(s.x).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxX - 2);
+      expect(s.z).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minZ + 2); expect(s.z).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxZ - 2);
+      for (const c of cols) if (c.r) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.3);
+      expect(Math.abs(s.x)).toBeLessThan(5.5); // the two roads she walks run down the village's middle
+    }
+  });
+  it('three animals, one draw call, under 2,500 triangles; LOW draws at most half; LITE none', () => {
+    const hi = make(), low = make({ tier: { rung: 3, name: 'low' } }), lite = make({ tier: { rung: 6, name: 'low' } }), bare = make({ tier: { bare: true } });
+    expect(hi.wild.info.count).toBe(3); expect(hi.wild.info.drawCalls).toBe(1);
+    expect(hi.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(low.wild.info.count).toBeLessThanOrEqual(Math.ceil(hi.wild.info.count / 2)); expect(low.wild.info.triangles).toBeLessThanOrEqual(hi.wild.info.triangles / 2 + 400);
+    expect(lite.wild.info.count).toBe(0); expect(bare.wild.info.count).toBe(0);
+    for (const w of [hi, low, lite, bare]) w.dispose();
+  });
+  it('reduced motion holds one steady frame; moving, they never step onto a blocked place', () => {
+    const still = make({ reducedMotion: true });
+    const before = still.wild.animals.map((m) => [m.x, m.z]);
+    for (let i = 0; i < 200; i++) still.update(0.1, { x: -2, z: 14 });
+    expect(still.wild.animals.map((m) => [m.x, m.z])).toEqual(before);
+    still.dispose();
+    const live = make();
+    for (let i = 0; i < 600; i++) live.update(0.1, i % 100 < 50 ? { x: -2, z: 15 } : null);
+    for (const m of live.wild.animals) expect(wildFree(m.x, m.z)).toBe(true);
+    live.dispose();
+  });
+  it('leaves nothing in the scene when it goes, and is wired through stage c', async () => {
+    const sc = scene(), w = createSnowvilleWild({ scene: sc, tier: { rung: 0, name: 'high' } });
+    expect(sc.getObjectByName('snowville:wild')).toBeTruthy();
+    w.dispose();
+    expect(sc.getObjectByName('snowville:wild')).toBeFalsy();
+    const { ST } = await import('../src/world/snowvillestages.js');
+    await import('../src/world/snowvillestagec.js');
+    expect(typeof ST.c?.wild).toBe('function');
   });
 });
