@@ -3,9 +3,8 @@
 import * as THREE from 'three';
 import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
-import { hash01 } from './hashmath.js';
+import { houseRow } from './parisrow.js';
 
-const HAZE = [0xdccdb2, 0xd6c9b3, 0xd2c8b4, 0xdacdb8]; // warm stone in golden haze: close to the horizon's own colour, so the skyline sits in the sky and does not cover it
 const TOWER = 0xa89888; // iron in haze
 
 /** The tower's outline (unit height, centred on x 0): a flared foot with its arch, three waists, a narrow top. A flat shape with two holes cut through it. */
@@ -24,12 +23,7 @@ export function towerShape() {
 }
 
 export function drawFar(/** @type {K.Kit} */ kit, /** @type {import('./pariskit.js').PMats} */ M) {
-  const S = P.HORIZON.skyline;
-  for (let i = 0; i < S.count; i++) { // the skyline: flat cards with a zinc mansard top, in fog
-    const x = -105 + i * 30 + (hash01(i, 1, 90) - 0.5) * 8, z = S.minZ + hash01(i, 2, 91) * (S.maxZ - S.minZ), w = 24 + hash01(i, 3, 92) * 10, h = 9 + hash01(i, 4, 93) * 7;
-    const sh = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(w / 2, h), new THREE.Vector2(w / 2 - 3, h + 4), new THREE.Vector2(-w / 2 + 3, h + 4), new THREE.Vector2(-w / 2, h)]);
-    kit.put('far', M.far, K.paint(K.place(new THREE.ShapeGeometry(sh), x, 0, z), HAZE[i % HAZE.length], 0), { noCast: true });
-  }
+  for (const g of houseRow()) kit.put('far', M.far, g, { noCast: true }); // the skyline: separate tall zinc-roofed houses of uneven height (parisrow.js)
   const T = P.HORIZON.tower;
   const g = new THREE.ShapeGeometry(towerShape());
   g.scale(T.h, T.h, 1);
