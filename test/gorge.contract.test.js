@@ -775,3 +775,74 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     expect(tris).toBeLessThan(1000);
   });
 });
+
+describe('undergrowth beauty pass (kit meadow and harebells in drifts)', async () => {
+  const U = await import('../src/world/gorgeundergrowth.js');
+  const { GORGE_PATHS, GORGE_KEEP_CLEAR } = gorge;
+  const area = build(new THREE.Scene());
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => GORGE_KEEP_CLEAR.every(([px, pz]) => Math.hypot(x - px, z - pz) >= 1.5) && area.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > (c.r ?? 0) + 0.6)
+    && GORGE_PATHS.every(([x1, z1, x2, z2]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x1 - t * dx, z - z1 - t * dz) >= 2.25; });
+  /** @param {unknown} tier @param {boolean} [reducedMotion] */
+  const grow = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    let updates = 0;
+    const life = { update() { updates++; }, dispose() {} };
+    const out = U.withUndergrowth(life, { scene, tier, reducedMotion }, { ok });
+    const groups = scene.children.slice();
+    let tris = 0;
+    for (const g of groups) g.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) tris += (m.geometry.attributes.position.count / 3) * (m.count ?? 1); });
+    return { scene, life: out, groups, tris, updates: () => updates };
+  };
+  /** @param {{ groups: THREE.Object3D[] }} r */
+  const matrices = (r) => r.groups.map((g) => { let s = ''; g.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) s += Array.from(m.instanceMatrix.array).join(','); }); return s; }).join('|');
+
+  it('is deterministic: the same plants on every build', () => {
+    const a = grow('high'), b = grow('high');
+    expect(a.tris).toBe(b.tris);
+    expect(createHash('sha1').update(matrices(a)).digest('hex')).toBe(createHash('sha1').update(matrices(b)).digest('hex'));
+  });
+
+  it('stays inside its drifts, off the paths, finds and colliders, within 2,500 triangles and 2 draws', () => {
+    const r = grow('high');
+    let draws = 0;
+    r.scene.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) draws++; });
+    expect(draws).toBeLessThanOrEqual(2);
+    expect(r.tris).toBeGreaterThan(1200);
+    expect(r.tris).toBeLessThanOrEqual(2500);
+    r.scene.traverse((o) => {
+      const m = /** @type {THREE.InstancedMesh} */ (o);
+      if (!m.isInstancedMesh) return;
+      const p = new THREE.Vector3();
+      for (let i = 0; i < m.count; i++) {
+        p.setFromMatrixPosition(new THREE.Matrix4().fromArray(m.instanceMatrix.array, i * 16));
+        expect(U.inDrift(p.x, p.z)).toBe(true);
+        expect(ok(p.x, p.z)).toBe(true);
+        expect(p.y).toBeCloseTo(0, 5);
+      }
+    });
+  });
+
+  it('draws at most half as many triangles on LOW, nothing on LITE', () => {
+    const hi = grow('high').tris;
+    expect(grow({ name: 'low' }).tris).toBeLessThanOrEqual(hi * 0.5 + 1);
+    const lite = grow({ bare: true });
+    expect(lite.groups.length).toBe(0);
+    expect(lite.tris).toBe(0);
+  });
+
+  it('holds one still frame under reduced motion (no update of its own), and moves with the clock otherwise', () => {
+    const still = grow('high', true), moving = grow('high', false);
+    still.life.update(0.1, 1, { x: 0, z: 0 });
+    expect(still.updates()).toBe(1);
+    moving.life.update(0.1, 1, { x: -43, z: -8 });
+    expect(moving.updates()).toBe(1);
+    moving.life.dispose();
+    expect(moving.scene.children.length).toBe(0);
+  });
+
+  it('draws its numbers from seeds, never Math.random, and keeps the grass olive', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/gorgeundergrowth.js')).not.toMatch(/Math\.random/);
+    expect(U.GRASS).toBe(0x82884a);
+  });
+});

@@ -22,7 +22,7 @@ import { caveRoom, caveTunnel, crystalClusters, CLUSTER_SPREAD, CORNER_R, caveMo
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
-import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
+import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js'; import { withUndergrowth } from './gorgeundergrowth.js';
 import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
 import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
@@ -1506,7 +1506,7 @@ export function paintGorgeDay(/** @type {THREE.Object3D} */ scene) {
 
 export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const ground = gorgeGround();
-  const colliders = [];
+  const colliders = /** @type {import('../types/gorge.js').Disc[]} */ ([]);
   const perches = [];
   b.applySky(scene, GORGE_SKY.top, GORGE_SKY.horizon);
   /** @type {THREE.Fog} */ (scene.fog).near = GORGE_FOG.near;
@@ -1692,7 +1692,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx);
+      return withUndergrowth(bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx), /** @type {never} */ (ctx), { ok: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 1.5 && pathDist(x, z) >= 2.25 && mouthDist(x, z) >= 2 && colliders.every((/** @type {{ x: number, z: number, r?: number }} */ c) => Math.hypot(x - c.x, z - c.z) > (c.r ?? 0) + 0.6), groundY: (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z) });
     },
     skyBirdY: GORGE_BIRD_Y,
   };
