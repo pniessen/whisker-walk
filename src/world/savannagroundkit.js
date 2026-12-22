@@ -49,7 +49,7 @@ export function fadeMudRing(/** @type {import('three').Scene} */ scene) {
     a.set([oldCol.getX(i), oldCol.getY(i), oldCol.getZ(i), 1 - k * k * (3 - 2 * k)], i * 4); // smoothstep: solid out to 45 % of the width, clear at the rim
   }
   const mat = oldMat.clone();
-  Object.assign(mat, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  Object.assign(mat, { transparent: true, depthWrite: false });
   g.setAttribute('color', new BufferAttribute(a, 4));
   mud.material = mat; mud.renderOrder = 1;
   return () => { g.setAttribute('color', oldCol); mud.material = oldMat; mud.renderOrder = 0; mat.dispose(); };
