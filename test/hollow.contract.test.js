@@ -195,7 +195,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
     const s = new THREE.Scene(), life = build(s).life({});
     let draws = 0;
     life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
-    expect(draws).toBeLessThanOrEqual(8); // leaves, Burdock (2), bubble, branch, squirrel (2)
+    expect(draws).toBeLessThanOrEqual(11); // 8 and the wild animals' 3 instanced draws (beauty pass 2026-12-21): leaves, Burdock (2), bubble, branch, squirrel (2)
     life.dispose();
   });
 });
@@ -641,4 +641,93 @@ describe('Harvest Hollow: the signposts stand on ground she can reach (the River
       expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
     }
   }, 120000);
+});
+
+// BEAUTY PASS: WILD ANIMALS (2026-12-21): two rabbits in the orchard, three wood mice on the pumpkin patch, three toads by the leaf heaps (hollowwildplan.js, hollowwild.js).
+describe('Harvest Hollow: the wild animals (beauty pass)', async () => {
+  const WP = await import('../src/world/hollowwildplan.js');
+  const WD = await import('../src/world/hollowwild.js');
+  const SP = await import('../src/placestory/hollow/spots.js');
+  const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const mk = (opts) => { const s = new THREE.Scene(), life = build(s).life(opts); return { s, life, wild: () => life.group.children.filter((c) => c.name.startsWith('hollow:wild:')) }; };
+  const mats = (m) => Array.from(m.instanceMatrix.array).join();
+  it('plans the same animals every time, a few of each, in their own zones, off every path, collider, story spot and the green', () => {
+    const plan = WP.wildPlan();
+    expect(JSON.stringify(WP.wildPlan())).toBe(JSON.stringify(plan));
+    for (const kind of ['rabbit', 'mouse', 'toad']) expect(plan.filter((w) => w.kind === kind), kind).toHaveLength(WP.WILD_COUNTS[kind][0]);
+    expect(plan.length).toBeLessThanOrEqual(8);
+    const story = [SP.CART, SP.BURDOCK_AT_TREE, SP.BURDOCK_AT_SHELF, SP.SHELF, ...SP.APPLE_SPOTS, ...SP.ACORN_SPOTS, ...SP.trailMarks(), SP.SQUIRREL_FROM];
+    for (const w of plan) {
+      const Z = WP.WILD_ZONES[w.kind];
+      expect(Math.hypot(w.x - Z.x, w.z - Z.z), `${w.kind} ${w.i} in its zone`).toBeLessThanOrEqual(Z.r);
+      expect(inside(w.x, w.z, 1), `${w.kind} ${w.i} inside the bounds`).toBe(true);
+      expect(P.pathGap(w.x, w.z), `${w.kind} ${w.i} off the paths`).toBeGreaterThan(0.4);
+      for (const c of P.hollowColliders()) expect(Math.hypot(w.x - c.x, w.z - c.z), `${w.kind} ${w.i} clear of a collider`).toBeGreaterThan(c.r);
+      for (const s of story) expect(Math.hypot(w.x - s.x, w.z - s.z), `${w.kind} ${w.i} clear of a story spot`).toBeGreaterThan(1);
+      expect(Math.hypot(w.x - P.GREEN.x, w.z - P.GREEN.z)).toBeGreaterThan(P.GREEN.r - 1);
+    }
+  });
+  it('draws three instanced meshes (three draws) and under 2,500 triangles, drawing nothing solid, no light and no shadow', () => {
+    const { s, life, wild } = mk({});
+    const ms = wild();
+    expect(ms.map((m) => m.name).sort()).toEqual(['hollow:wild:mouse', 'hollow:wild:rabbit', 'hollow:wild:toad']);
+    let tris = 0, lights = 0;
+    for (const m of ms) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); tris += tri(m.geometry) * m.count; }
+    s.traverse((o) => { if (o.isLight) lights++; });
+    expect(tris).toBeGreaterThan(1200);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(lights).toBe(0);
+    expect(life.wild.count).toBe(8);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hollowColliders()); // no new collider
+    life.dispose();
+  });
+  it('draws half on LOW (at most half of each, rounded up) and none on LITE or a bare tier', () => {
+    const plan = WP.wildPlan(), low = WP.wildFor(plan, { name: 'low' }), rung = WP.wildFor(plan, { rung: 3 });
+    for (const kind of ['rabbit', 'mouse', 'toad']) expect(low.filter((w) => w.kind === kind).length, kind).toBeLessThanOrEqual(Math.ceil(plan.filter((w) => w.kind === kind).length / 2));
+    expect(low.length).toBeLessThan(plan.length);
+    expect(low.length).toBeGreaterThan(0);
+    expect(rung).toEqual(low);
+    for (const tier of [{ name: 'lite', bare: true }, { rung: 7 }, { bare: true }]) {
+      const { life, wild } = mk({ tier });
+      expect(wild(), JSON.stringify(tier)).toHaveLength(0);
+      life.dispose();
+    }
+    const a = mk({ tier: { name: 'low' } });
+    expect(a.wild().reduce((n, m) => n + m.count, 0)).toBe(low.length);
+    a.life.dispose();
+  });
+  it('moves with the clock and holds one still frame under reduced motion; disposes cleanly, twice', () => {
+    const run = (reducedMotion) => {
+      const { s, life, wild } = mk({ reducedMotion }), before = s.children.length;
+      const first = wild().map(mats).join('|');
+      for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x: 0, z: 26 });
+      const last = wild().map(mats).join('|');
+      life.dispose(); life.dispose();
+      expect(wild()).toHaveLength(0);
+      return { first, last, groups: s.children.length, before };
+    };
+    const live = run(false), held = run(true);
+    expect(live.last).not.toBe(live.first);
+    expect(held.last).toBe(held.first);
+    expect(held.groups).toBe(held.before - 1);
+  });
+  it('is calm: near the cat each looks at her and sits up or squats, stays on its spot, and wanders at most a hand\'s breadth when she is far', () => {
+    for (const w of WP.wildPlan()) {
+      const pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, sx: 1, sy: 1, sz: 1, alert: 0 };
+      const cat = { x: w.x + 1.5, z: w.z };
+      let maxMove = 0;
+      for (let T = 0; T < 60; T += 0.37) { WP.wildPose(w, T, cat, pose); maxMove = Math.max(maxMove, Math.hypot(pose.x - w.x, pose.z - w.z)); expect(pose.alert).toBeGreaterThan(0.99); }
+      expect(maxMove, `${w.kind} ${w.i} stays put near the cat`).toBeLessThan(0.01);
+      WP.wildPose(w, 5, cat, pose);
+      expect(Math.sin(pose.yaw)).toBeGreaterThan(0.75); // turned toward her (+x)
+      let far = 0;
+      for (let T = 0; T < 60; T += 0.37) { WP.wildPose(w, T, { x: w.x + 40, z: w.z }, pose); far = Math.max(far, Math.hypot(pose.x - w.x, pose.z - w.z)); expect(pose.alert).toBe(0); }
+      expect(far, `${w.kind} ${w.i} wanders only a hand's breadth`).toBeLessThan(0.2);
+    }
+  });
+  it('is plain: no clock, no Math.random and no THREE in the plan; no random number in the drawing; each shape is a few hundred triangles', () => {
+    expect(readSource('src/world/hollowwildplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/hollowwild.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const g of [WD.rabbitGeometry(), WD.mouseGeometry(), WD.toadGeometry()]) { expect(tri(g)).toBeGreaterThan(150); expect(tri(g)).toBeLessThan(600); g.dispose(); }
+  });
 });

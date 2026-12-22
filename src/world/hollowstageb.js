@@ -6,6 +6,7 @@ import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHollowLife } from './hollowlife.js';
+import { addWild } from './hollowwild.js';
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
@@ -96,5 +97,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createHollowLife,
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => addWild(createHollowLife(ctx), ctx),
 });
