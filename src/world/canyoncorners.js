@@ -21,7 +21,7 @@ export const CORNERS = Object.freeze({
 });
 const FERN = 0x5f9a48;
 
-/** @typedef {{ x: number, y: number, z: number }} V */
+/** @typedef {{ x: number, z: number }} V */
 /** @typedef {(x: number, y: number, z: number, nx: number, ny: number, nz: number, face: number, c: THREE.Color) => void} Paint */
 
 const gy = (/** @type {number} */ x, /** @type {number} */ z) => P.relief(x, z);
@@ -47,7 +47,7 @@ function finish(/** @type {THREE.BufferGeometry} */ geo, /** @type {Paint} */ pa
 }
 
 /** A tube along `rings` ([x, y, z, radius]), `sides` round, each corner pushed in or out by a hash of where it is (bark ridges), both ends closed with a fan. */
-function tube(/** @type {number[][]} */ rings, sides, /** @type {number} */ jit, /** @type {number} */ salt) {
+function tube(/** @type {number[][]} */ rings, /** @type {number} */ sides, /** @type {number} */ jit, /** @type {number} */ salt) {
   const pos = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
   rings.forEach((r, i) => {
     const a = rings[Math.max(0, i - 1)], b = rings[Math.min(rings.length - 1, i + 1)];
