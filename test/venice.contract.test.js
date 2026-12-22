@@ -1208,7 +1208,7 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
   });
 });
 
-describe('Venice: first view pass (lemon trees and pots at the lane\'s mouth)', async () => {
+describe('Venice: first view pass (lemon trees at the lane\'s mouth)', async () => {
   const V = await import('../src/world/venicefirstview.js');
   const { createKit } = await import('../src/world/venicekit.js');
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -1221,11 +1221,11 @@ describe('Venice: first view pass (lemon trees and pots at the lane\'s mouth)', 
     expect(drawn(1).map((m) => Array.from(m.geometry.attributes.position.array))).toEqual(drawn(1).map((m) => Array.from(m.geometry.attributes.position.array)));
     expect(readSource('src/world/venicefirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
   });
-  it('keeps every tree and pot inside the bounds, off the paths and the colliders, and the creeper on the house corners', () => {
+  it('keeps every tree inside the bounds, off the paths and the colliders, with no pots and no creeper', () => {
     const plan = V.firstViewPlan(1);
     expect(plan.trees).toHaveLength(2);
-    expect(plan.pots.length).toBeGreaterThan(3);
-    for (const p of [...plan.trees, ...plan.pots]) {
+    expect(plan).not.toHaveProperty('pots'); // the promenade pots read as green boulders with loose gems in front of doors
+    for (const p of plan.trees) {
       expect(inside(p.x, p.z, 1), `(${p.x}, ${p.z})`).toBe(true);
       expect(P.pathGap(p.x, p.z), `on a path at (${p.x}, ${p.z})`).toBeGreaterThan(0.4);
       for (const c of free) expect(Math.hypot(c.x - p.x, c.z - p.z), `inside a collider at (${p.x}, ${p.z})`).toBeGreaterThan(c.r * 0.5);
@@ -1244,7 +1244,7 @@ describe('Venice: first view pass (lemon trees and pots at the lane\'s mouth)', 
     expect(total(0.5)).toBeLessThanOrEqual(total(1) * 0.6);
     expect(total(0.5)).toBeGreaterThan(0);
     expect(total(0)).toBe(0);
-    expect(V.firstViewPlan(0)).toEqual({ trees: [], pots: [] });
+    expect(V.firstViewPlan(0)).toEqual({ trees: [] });
   });
   it('stands still: nothing in it moves, so reduced motion is the same frame', () => {
     expect(readSource('src/world/venicefirstview.js')).not.toMatch(/onBeforeRender|update\(|clock/);
