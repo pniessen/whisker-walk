@@ -120,7 +120,7 @@ function knuckleGeo(/** @type {() => number} */ rng) {
   }
   return g;
 }
-function knuckle(rng, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number} */ yaw, /** @type {number} */ hex, /** @type {number} */ tone) {
+function knuckle(/** @type {() => number} */ rng, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number} */ yaw, /** @type {number} */ hex, /** @type {number} */ tone) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const p = g.attributes.position; const push = new Map();
   for (let i = 0; i < p.count; i++) {
