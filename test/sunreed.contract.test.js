@@ -436,3 +436,59 @@ describe('Sunreed: the story (slice 3)', async () => {
     expect(STORY_PLACE_IDS).toContain('sunreed');
   });
 });
+
+// Big plants (beauty pass): the date palms of src/world/sunreedpalms.js, two instanced shapes in place of the old stacked cones.
+describe('Sunreed: the date palms (big-plants pass)', async () => {
+  const { makeSunreedPalms } = await import('../src/world/sunreedpalms.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const tris = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const drawn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) n += (m.geometry.attributes.position.count / 3) * m.count; }); return n; };
+  const spots = (/** @type {THREE.Object3D} */ root) => { /** @type {string[]} */ const out = []; root.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) for (let i = 0; i < m.count; i++) out.push(`${m.instanceMatrix.array[i * 16 + 12].toFixed(2)},${m.instanceMatrix.array[i * 16 + 14].toFixed(2)}`); }); return out.sort(); };
+
+  it('draws the same palms for the same seed, on the plan\'s own places only (so off the paths, the water and every collider)', () => {
+    const a = makeSunreedPalms(), b = makeSunreedPalms();
+    expect(spots(a.object)).toEqual(spots(b.object));
+    expect(a.stats.trianglesHigh).toBe(b.stats.trianglesHigh);
+    expect(spots(a.object)).toEqual(PP.palms().map((t) => `${t.x.toFixed(2)},${t.z.toFixed(2)}`).sort());
+    for (const t of PP.palms()) {
+      expect(PP.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.5);
+      expect(PP.inWater(t.x, t.z)).toBe(false);
+      expect(PP.pyramidsColliders().some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01), 'its trunk collider is still there').toBe(true);
+    }
+    a.dispose(); b.dispose();
+  });
+  it('is two draw calls, at most 7,500 triangles for all of them (5,000 net of the cones they replace), and LOW draws under half', () => {
+    const hi = makeSunreedPalms(), lo = makeSunreedPalms({ tier: 'low' }), lite = makeSunreedPalms({ tier: 'lite' });
+    expect(hi.stats.draws).toBe(2);
+    expect(hi.stats.palms).toBe(PP.palms().length);
+    expect(drawn(hi.object)).toBeLessThanOrEqual(7500);
+    expect(drawn(hi.object)).toBeGreaterThan(3000); // real palms, not dots
+    expect(drawn(lo.object)).toBeLessThanOrEqual(drawn(hi.object) / 2);
+    expect(lo.stats.palms).toBe(hi.stats.palms); // LOW keeps every palm, with fewer leaves
+    expect(lite.stats.draws).toBe(0);
+    expect(tris(lite.object)).toBe(0);
+    for (const p of [hi, lo, lite]) p.dispose();
+  });
+  it('holds one still frame under reduced motion, and moves otherwise', () => {
+    const uTime = (/** @type {ReturnType<typeof makeSunreedPalms>} */ p) => { /** @type {number[]} */ const v = []; p.object.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) v.push((/** @type {any} */ (m.material)).userData.plantUniforms.uTime.value); }); return v; };
+    const still = makeSunreedPalms({ reducedMotion: true }), live = makeSunreedPalms();
+    const before = uTime(still);
+    still.update(3, { x: 10, z: 0 }); still.update(9.5, { x: 12, z: 3 });
+    expect(uTime(still)).toEqual(before);
+    live.update(3.25);
+    expect(uTime(live)).toEqual([3.25, 3.25]);
+    still.dispose(); live.dispose();
+  });
+  it('swaps for the stage\'s cones in HIGH and LOW, and leaves the cones in LITE', () => {
+    for (const [tier, cones, palmsOn] of /** @type {const} */ ([[undefined, false, true], [{ rung: 3 }, false, true], [{ rung: 5 }, true, false]])) {
+      const scene = new THREE.Scene();
+      build(scene);
+      expect(scene.getObjectByName('sunreedb:palms'), 'the stage draws the cones first').toBeTruthy();
+      const life = createSunreedLife({ scene, tier });
+      expect(!!scene.getObjectByName('sunreedb:palms')).toBe(cones);
+      expect(!!scene.getObjectByName('sunreed:palms')).toBe(palmsOn);
+      life.dispose();
+      expect(scene.getObjectByName('sunreed:palms')).toBeFalsy();
+    }
+  });
+});
