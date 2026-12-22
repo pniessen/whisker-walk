@@ -140,7 +140,7 @@ function drawStone(/** @type {Sink} */ s) {
   dome(s, { x: 0, y: -0.05, z: 0, rx: 0.5, ry: 0.4, rz: 0.36, cols: 10, rows: 5, bottom: 0.02, wob: 0.12, seed: 51, tint: (i, j, _p, v) => dim(blend(mix(GRANITE[1], GRANITE[3], 0.5 + 0.5 * wob(i, j, 52)), mix(MOSS[1], MOSS[0], 0.5 + 0.5 * wob(i, j, 54)), (1.6 - v * 1.5) + 0.25 * wob(i, j, 53)), 0.86 + 0.14 * (1 - v)) });
   stone(s, 0.62, -0.25, 0.13, 56); stone(s, -0.62, 0.34, 0.09, 57);
   pineCone(s, 0.35, 0.55, 0.4, 58); pineCone(s, -0.1, 0.62, 2.6, 59);
-  toadstool(s, -0.62, 0.62, 0.1, 0.07, true, 82); toadstool(s, -0.8, 0.48, 0.065, 0.045, true, 83); toadstool(s, -0.42, 0.78, 0.125, 0.095, true, 85);
+  toadstool(s, -0.62, 0.62, 0.1, 0.07, true, 82); toadstool(s, -0.8, 0.48, 0.065, 0.045, true, 83); toadstool(s, -0.42, 0.78, 0.095, 0.085, true, 85);
 }
 /** A pine stump (0.33 m, flared, a broken top with a hollow middle), a snail on its rim and two boletes at its foot. */
 function drawStump(/** @type {Sink} */ s) {
@@ -179,14 +179,14 @@ export function cornersFor(/** @type {'high' | 'low' | 'lite'} */ tier) {
 function tierOf(/** @type {TierLike | undefined} */ t) {
   return /** @type {'high' | 'low' | 'lite'} */ (!t ? 'high' : typeof t === 'string' ? (t === 'lite' || t === 'low' ? t : 'high') : t.bare || (t.rung ?? 0) >= 5 ? 'lite' : t.name === 'low' || (t.rung ?? 0) >= 3 ? 'low' : 'high');
 }
-/** Small colliders for the solid pieces (circles in metres, world): five along the log, one on the stump, one on the stone (the same corners the setting draws). The cat walks round them; each stands 2 m or more from a path. */
+/** Small colliders for the solid pieces (circles in metres, world): four along the log (0.6 m rounds that cover its width, brackets and both ends), one on the stone (the same corners the setting draws). The cat walks round them; each stands 2 m or more from a path. */
 export function cornerColliders(/** @type {TierLike | undefined} */ quality) {
   const ids = cornersFor(tierOf(quality));
   /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
   for (const c of PINES_CORNERS) {
     if (!ids.includes(c.id)) continue;
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-    /** @type {[number, number, number][]} */ const spots = c.id === 'log' ? [-1.8, -0.9, 0, 0.9, 1.8].map((lx) => [lx, 0.03, 0.4]) : c.id === 'stump' ? [[0, 0, 0.5]] : [[0, 0, 0.6]];
+    /** @type {[number, number, number][]} */ const spots = c.id === 'log' ? [-1.15, -0.38, 0.38, 1.15].map((lx) => [lx, 0, 0.6]) : c.id === 'stump' ? [[0, 0, 0.5]] : [[0, 0, 0.6]];
     for (const [lx, lz, r] of spots) out.push({ x: c.x + (lx * cs + lz * sn) * c.k, z: c.z + (lz * cs - lx * sn) * c.k, r });
   }
   return out;
