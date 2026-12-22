@@ -104,11 +104,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-<<<<<<< HEAD
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {{ bare?: boolean, rung?: number } | null} */ (ctx?.tier ?? null), audio: /** @type {{ landThump?: () => void } | null} */ (ctx?.audio ?? null) }) ?? { update() {}, dispose() {} },
-=======
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {{ rung?: number } | null} */ (ctx?.tier ?? null), audio: /** @type {{ landThump?: () => void } | null} */ (ctx?.audio ?? null) }) ?? { update() {}, dispose() {} },
->>>>>>> origin/main
     };
   });
 }
