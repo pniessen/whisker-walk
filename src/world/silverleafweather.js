@@ -16,15 +16,6 @@ export { weatherLevel };
 /** @typedef {import('./silverleafweathkit.js').Frame} Frame */
 
 const MOSS = [0x7d8c58, 0x8a9a5e, 0x6f7f4e];
-const BED = 0x8e8670; // the rubble bed under fallen plaster
-const STONE = 0xd2c9b1;
-
-/** Plaster that has come away: a shadowed rim, a dark bed and a few rubble stones, centred (u, v), size s. */
-function loss(/** @type {Frame} */ f, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ s, /** @type {number} */ seed, /** @type {number} */ wall) {
-  patch(f, u, v, 0.98 * s, 0.5 * s, 9, 0.012, shade(wall, 0.86), seed, (hash01(seed, 1, 2) - 0.5) * 0.3);
-  patch(f, u, v, 0.86 * s, 0.41 * s, 9, 0.018, BED, seed + 1, (hash01(seed, 2, 2) - 0.5) * 0.3);
-  ashlar(f, u - 0.5 * s, u + 0.5 * s, v - 0.18 * s, v + 0.18 * s, 0.18 * s, 0.38 * s, 0.026, STONE, seed, undefined, 0.3);
-}
 /** A little moss on a shaded face, low down. */
 function moss(/** @type {Frame} */ f, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ r, /** @type {number} */ seed) {
   patch(f, u, v, r, r * 0.7, 5, 0.03, MOSS[Math.floor(hash01(seed, 5, 6) * 3)], seed, hash01(seed, 7, 8) * 3);
@@ -43,23 +34,43 @@ function crack(/** @type {Frame} */ f, /** @type {number} */ u, /** @type {numbe
   }
 }
 
+const SHADE_BLUE = 0x8f9db3; // the faint blue-grey of limewash in shade
+
+/** Soft rounded corners of a limewashed cube: three narrow bands at each vertical edge, each a little darker towards the edge, so the corner reads as turned away from the light, not sharp. All of it lies ON the wall. */
+function softCorners(/** @type {Sink} */ s, /** @type {Frame} */ f, /** @type {number} */ W, /** @type {number} */ H, /** @type {number} */ wall) {
+  for (const sd of [-1, 1]) for (let b = 0; b < 2; b++) {
+    const wdt = 0.09 + 0.03 * b, edge = W / 2 - [0, 0.09][b] - wdt / 2; // bands from the edge inwards
+    quad(f, sd * edge, 0, wdt, H, 0.012 + 0.001 * b, mix(wall, SHADE_BLUE, [0.28, 0.12][b]));
+  }
+}
+/** A stone door step on the ground in front of a south door: a thick lower slab and a narrower upper one. */
+function doorStep(/** @type {Sink} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ zWall, /** @type {number} */ seed) {
+  const tone = 0xbfb8a4;
+  const slab = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ zc, /** @type {number} */ hex) => {
+    const g = K.paint(new THREE.BoxGeometry(w, h + 0.1, d).translate(0, (h - 0.1) / 2, 0), hex, 0.2 * (hash01(seed, 1, 3) - 0.5));
+    s.w.push(K.place(g, x, y, zc));
+  };
+  slab(1.5, 0.08, 0.75, zWall + 0.375, shade(tone, 0.94));
+  slab(1.15, 0.2, 0.42, zWall + 0.21, tone);
+}
+
 function hamlet(/** @type {Sink} */ s) {
   P.HAMLET.forEach((h, i) => {
     const hw = h.w / 2, wall = jittered(WHITE, hash01(h.x, h.z, 2) - 0.5), W = h.w - 0.1;
     const top = greeceY(h.x, h.z - hw) + 2.9 + (i % 3) * 0.35;
     const south = frame(s, h.x, greeceY(h.x, h.z + hw), h.z + hw - 0.05, 0), H = top - south.y;
     s.pts.push({ x: h.x, z: h.z + hw });
-    quad(south, 0, 0, W, 0.75, 0.01, wall, mix(wall, 0x8c846c, 0.55)); // the damp foot
-    const lowL = -W / 2 + 0.55, lowR = W / 2 - 0.5;
-    if (keep(s, 0)) loss(south, lowL, 0.8, 1.25 + 0.3 * hash01(h.x, h.z, 3), 11 + i, wall);
-    if (keep(s, 1)) loss(south, lowR, 0.65, 1.05 + 0.3 * hash01(h.x, h.z, 4), 21 + i, wall);
+    quad(south, 0, 0, W, 0.8, 0.01, wall, mix(wall, SHADE_BLUE, 0.4)); // the foot: a faint blue-grey shade, no tan
+    if (keep(s, i)) quad(south, 0, H - 0.45, W, 0.45, 0.01, mix(wall, SHADE_BLUE, 0.22), wall); // under the roof edge
+    if (keep(s, i)) softCorners(s, south, W, H, wall);
+    if (keep(s, i)) doorStep(s, h.x - h.w * 0.12, south.y, h.z + hw - 0.05, i);
     for (let k = 0; k < 3; k++) if (keep(s, k + 1)) streak(south, -W / 2 + (k + 0.5) * W / 3 + (hash01(h.x, k, 6) - 0.5) * 0.4, H, 0.1 + 0.14 * hash01(h.x, k, 7), 0.5 + 0.9 * hash01(h.z, k, 8), wall);
     for (let k = 0; k < 1; k++) if (keep(s, k + 2)) moss(south, -W / 2 + 0.3 + hash01(h.x, k, 9) * (W - 0.6), 0.16 + 0.08 * k, 0.16 + 0.14 * hash01(h.z, k, 10), 51 + k + i * 3);
     for (const side of [-1, 1]) { // the two side walls: a damp foot and one fallen patch, a streak or two
-      const x = h.x + side * (hw - 0.05), f = frame(s, x, greeceY(x, h.z), h.z, side * Math.PI / 2), zOf = (/** @type {number} */ u) => h.z - side * u;
-      const rise = (/** @type {number} */ u) => greeceY(x, zOf(u)) - f.y;
-      quad(f, 0, -0.2, W, 1.1, 0.01, wall, mix(wall, 0x8c846c, 0.5));
-      if (side < 0 && keep(s, i)) loss(f, -W * 0.22, rise(-W * 0.22) + 0.8, 1.2, 61 + i, wall);
+      const x = h.x + side * (hw - 0.05), f = frame(s, x, greeceY(x, h.z), h.z, side * Math.PI / 2);
+      if (keep(s, i)) quad(f, 0, -0.2, W, 1.1, 0.01, wall, mix(wall, SHADE_BLUE, 0.4));
+      if (keep(s, i)) quad(f, 0, top - f.y - 0.45, W, 0.45, 0.01, mix(wall, SHADE_BLUE, 0.22), wall);
+      if (keep(s, i)) softCorners(s, f, W, top - f.y, wall);
       if (keep(s, i + 1 + (side > 0 ? 1 : 0))) streak(f, W * 0.25, H + 0.3, 0.16, 0.9 + 0.5 * hash01(h.x, side, 11), wall);
     }
   });

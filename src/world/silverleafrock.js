@@ -79,9 +79,9 @@ function olives(/** @type {Sink} */ s) {
     if (!keep(s, i)) return;
     const y = greeceY(t.x, t.z), sc = t.s, lean = (hash01(t.x, t.z, 7) - 0.5) * 0.4, a0 = hash01(t.x, t.z, 90) * Math.PI * 2;
     s.pts.push({ x: t.x, z: t.z });
-    for (let k = 0; k < 3; k++) { // a root: a thin cone from the trunk's side down into the ground
-      const g = new THREE.ConeGeometry(0.1 * sc, 0.85 * sc, 4, 1, true).translate(0, 0.425 * sc, 0).rotateZ(-(Math.PI / 2 + 0.5)).translate(0.05 * sc, 0, 0);
-      out.push(K.paint(K.place(g, t.x, y + 0.4 * sc, t.z, { yaw: a0 + k * 2.1 + (hash01(t.x, k, 91) - 0.5) * 0.7 }), 0x73654f));
+    for (let k = 0; k < 4; k++) { // a root: a short, thick, blunt cone from the trunk's foot, its outer half sunk in the ground
+      const g = new THREE.ConeGeometry(0.15 * sc, 0.5 * sc, 6, 1, true).translate(0, 0.25 * sc, 0).rotateZ(-(Math.PI / 2 + 0.4)).translate(0.04 * sc, 0, 0);
+      out.push(K.paint(K.place(g, t.x, y + 0.15 * sc, t.z, { yaw: a0 + k * 1.57 + (hash01(t.x, k, 91) - 0.5) * 0.6 }), 0x73654f));
     }
     const k0 = Math.floor(hash01(t.x, t.z, 92) * 6), yb = -0.7 * sc, yt = 0.5 * sc, rAt = (/** @type {number} */ yy) => (0.24 - 0.1 * (yy + 0.75 * sc) / (1.5 * sc)) * sc; // trunk (a 6-sided cone): radius over the height
     for (const f of [0, 3]) { // a furrow lies on a flat face of the six: from the trunk's foot to about the first fork
