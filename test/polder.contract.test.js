@@ -408,3 +408,56 @@ describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*
     for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
   });
 });
+
+const BP = await import('../src/world/polderbigplants.js');
+describe('Tulip Polder: the big plants are the nature kit\'s poplars and willows (src/world/polderbigplants.js)', () => {
+  const treeMeshes = (/** @type {any} */ l) => { /** @type {THREE.InstancedMesh[]} */ const out = []; l.group.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && /^natureplant:crown-/.test(o.name)) out.push(o); }); return out; };
+  const tris = (/** @type {THREE.InstancedMesh} */ m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count;
+  const all = [...P.poplars(), ...P.willows()];
+  it('is two more draws in the life\'s group (poplars, willows), seeded, and every tree near her is one of the plan\'s trees', () => {
+    const a = area.life({ reducedMotion: false }), b = area.life({ reducedMotion: false });
+    expect(treeMeshes(a).length).toBe(2);
+    a.update(0.1, 1, { x: 53, z: -20 }); b.update(0.1, 1, { x: 53, z: -20 });
+    const [pa] = treeMeshes(a), [pb] = treeMeshes(b);
+    expect(pa.count).toBeGreaterThan(3);
+    expect(Array.from(pa.instanceMatrix.array.slice(0, pa.count * 16))).toEqual(Array.from(pb.instanceMatrix.array.slice(0, pb.count * 16)));
+    for (let i = 0; i < pa.count; i++) {
+      const x = pa.instanceMatrix.array[i * 16 + 12], z = pa.instanceMatrix.array[i * 16 + 14];
+      expect(P.poplars().some((t) => Math.abs(t.x - x) < 0.01 && Math.abs(t.z - z) < 0.01)).toBe(true);
+      expect(Math.hypot(x - 53, z + 20)).toBeLessThanOrEqual(BP.NEAR.poplar + 0.01);
+    }
+    for (const l of [a, b]) l.dispose();
+  });
+  it('keeps the trees off paths, water and the other solid things, on the plan\'s own places (its colliders still fit), and draws at most 3,000 triangles at once', () => {
+    for (const t of all) { expect(P.onPath(t.x, t.z)).toBe(false); expect(P.inWater(t.x, t.z)).toBe(false); }
+    const cols = P.polderColliders();
+    for (const t of all) expect(cols.some((c) => Math.abs(c.x - t.x) < 0.01 && Math.abs(c.z - t.z) < 0.01)).toBe(true);
+    let worst = 0;
+    const l = area.life({ reducedMotion: false });
+    for (let x = -48; x <= 58; x += 6) for (let z = -48; z <= 48; z += 6) { l.update(0.1, 1, { x: x + 0.1, z: z + 0.1 }); worst = Math.max(worst, treeMeshes(l).reduce((n, m) => n + tris(m), 0)); }
+    expect(worst).toBeGreaterThan(200);
+    expect(worst).toBeLessThanOrEqual(3000);
+    l.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
+    const cat = { x: 53, z: -20 }, count = (/** @type {string} */ tier) => { const l = area.life({ tier, reducedMotion: false }); l.update(0.1, 1, cat); const n = treeMeshes(l).reduce((s, m) => s + tris(m), 0); l.dispose(); return n; };
+    const high = count('high'), low = count('low'), lite = count('lite');
+    expect(high).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(high * 0.6);
+    expect(lite).toBe(0);
+    const held = area.life({ reducedMotion: true });
+    held.update(0.1, 1, cat);
+    const u = (/** @type {any} */ m) => m.material.userData.plantUniforms.uTime.value;
+    const still = treeMeshes(held).map(u);
+    held.update(0.1, 9, cat);
+    expect(treeMeshes(held).map(u)).toEqual(still);
+    held.dispose();
+  });
+  it('keeps a plain stand-in for every tree in the place\'s own buckets (the far rows stay whole)', () => {
+    const s = new THREE.Scene(), a = build(s);
+    let crowns = 0;
+    s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.geometry && !(/** @type {any} */ (m).isInstancedMesh)) crowns += m.geometry.attributes.position.count; });
+    expect(crowns).toBeGreaterThan(P.poplars().length * 5 * 12);
+    expect(typeof a.life).toBe('function');
+  });
+});

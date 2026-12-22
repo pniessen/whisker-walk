@@ -8,21 +8,25 @@ import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { createPolderLife } from './polderlife.js';
 import { makeFlowers } from './natureplantflora.js';
+import { makePolderTrees, drawFarTrees } from './polderbigplants.js'; // the big plants: the kit's poplars and willows near the cat, plain stand-ins always
 
 /** The polder's life and its tulips as one. */
 function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) {
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
-  life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
+  const trees = makePolderTrees(ctx);
+  life.group.add(tulips.object, trees.object); // more draws in the life's own group: they go and come with the life
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
+      trees.update(t, cat);
     },
     dispose() {
-      life.group.remove(tulips.object);
+      life.group.remove(tulips.object, trees.object);
       tulips.dispose();
+      trees.dispose();
       life.dispose();
     },
   };
@@ -47,7 +51,7 @@ ST.b = Object.freeze({
     S.drawLanding(kit, M);
     S.drawMill(kit, M);
     S.drawBarn(kit, M);
-    S.drawTrees(kit, M);
+    drawFarTrees(kit, M);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
