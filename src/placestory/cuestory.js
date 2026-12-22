@@ -223,7 +223,7 @@ export function createStoryCues(host) {
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     if (!card || card.isConnected === false) card = globalThis.document?.querySelector?.('[data-story-card]');
     const cardUp = !!(card && /** @type {HTMLElement} */ (card).style.display !== 'none');
-    if (c.cueText && !cardUp && c.cueText !== cueShown) showCueCard(c.cueText); // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
+    if (c.cueText && !cardUp && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || cardUp);
     frame.event = event; frame.paused = paused;
     me.h.update(dt, cat, frame);
