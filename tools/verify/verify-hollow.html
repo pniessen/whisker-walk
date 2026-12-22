@@ -36,15 +36,30 @@
   const player = createPlayer(camera, null, { headless: true });
   const cat = buildCat('tabby');
   scene.add(cat);
-  const noLife = new URLSearchParams(location.search).get('life') === '0'; // ?life=0: the layout only (slice 1)
+  if (new URLSearchParams(location.search).get('fv') === '0') for (const o of [...scene.children]) if (o.name.startsWith('hollow-fv:')) scene.remove(o); // ?fv=0: without the first-view pass (as on main)
+  if (new URLSearchParams(location.search).get('rb') === '0') for (const o of [...scene.children]) if (o.name.startsWith('hollow-rb:')) scene.remove(o); // ?rb=0: the world as on main (before the rock-and-bark pass)
+  const noLife =new URLSearchParams(location.search).get('life') === '0'; // ?life=0: the layout only (slice 1)
   const life = noLife ? { update() {}, dispose() {} } : area.life({ reducedMotion: false });
 
   const N = 0, W = 90; // view yaw in degrees (0 looks north, -z)
   // [x, z, yaw, y of the cat]
   const SPOTS = {
+    'fv-arrive': [0, 26, N, 0], // the first view: arrival on the cart lane
+    'fv-lane': [0, 17, N, 0], // the lane, a few steps on
+    'fv-green': [0, 8, N, 0], // nearing the green
+    'fv-close': [-2.2, 20, N + 15, 0], // close beside the lane
     'green-leaves': [0, 22, N, 0], // from the cart lane, up to the green
     'burdock-oak': [-2, -14, N + 8, 0], // at the great oak, Burdock ahead with her bubble
     'squirrel-orchard': [-3.5, 1.5, W + 12, 0], // on the west path, the squirrel's tree ahead
+    'trunk-close': [-9, 1.5, W + 25, 0], // close to the orchard's east column of trunks
+    'oak-close': [-1.5, -19, N + 55, 0], // beside the great oak's foot, the burrow door near
+    'mound-close': [0.4, -19.2, N, 0], // close to the burrow's door, straight on (landmark and walls pass)
+    'oak-swing': [-8.5, -19, N - 10, 0], // the oak's rope swing and the mound's west flank
+    'scarecrow': [17, -2.5, N + 20, 0], // the patch's scarecrow
+    'east-path': [3, 0.4, -90, 0], // the east path to the pumpkin patch (ground pass)
+    'north-path': [0.5, -3, N, 0], // the north path to the burrow (ground pass)
+    'ring-litter': [-14, 19, 40, 0], // the leaf drift under the ring, close (ground pass)
+    'patch-edge': [8, 5, -60, 0], // the patch's turned earth beside the path (ground pass)
   };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {

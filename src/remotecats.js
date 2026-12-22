@@ -234,7 +234,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     const entry = remotes.get(state.id);
     if (!entry) return; // state before roster upsert — drop it, roster wins the race in practice
 
-    entry.toPos.set(state.pos[0], ground.y(state.pos[0], state.pos[1]), state.pos[1]);
+    const at = ground.clip?.(state.pos[0], state.pos[1]) ?? state.pos; entry.toPos.set(at[0], ground.y(at[0], at[1]), at[1]); // (a ground may hold a partner inside its edge: Snowville without the ski hill)
     // The first state puts a new co-walker straight where it is. Sliding it in
     // from the origin would carry it through any water on the way (the Moor's
     // river-west holds the origin), and it would dip there on arrival.
