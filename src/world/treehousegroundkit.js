@@ -13,7 +13,7 @@ const GROUND_BOX = Object.freeze({ minX: -80, maxX: 80, minZ: -80, maxZ: 80 }); 
 const TRUNK = TRACK.slice(0, 5), SPUR = TRACK.slice(5);
 const line = (/** @type {readonly (readonly number[])[]} */ pts) => pts.slice(1).map((p, i) => [pts[i][0], pts[i][1], p[0], p[1]]);
 /** The worn track as the kit's paths: the way to the Bakery stair, and the way on to the roots (it starts at the first, joined by the spawn's track). */
-export const TREEHOUSE_PATHS = Object.freeze([{ w: 1.3, segs: [...line(TRUNK), [-3, 18, -1.6, 13], ...line(SPUR)] }]);
+export const TREEHOUSE_PATHS = Object.freeze([{ w: 1.5, segs: [...line(TRUNK), [-3, 18, -1.6, 13], ...line(SPUR)] }]);
 /** Distance to the nearest deck's footprint (negative under it): the shade under the decks. */
 const deckGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...P.DECKS.map((k) => Math.max(Math.abs(x - k.x) - k.w / 2, Math.abs(z - k.z) - k.d / 2)));
 
@@ -23,14 +23,15 @@ export const TREEHOUSE_GROUND_RECIPE = Object.freeze({
   box: GROUND_BOX,
   size: 1024,
   seed: 57,
-  colours: [0x628c47, 0x56803f, 0x6b9449, 0x5d8943], // the floor's own green (0x5f8a45) in four near tones
+  colours: [0x69934c, 0x5a8644, 0x719a4e, 0x628f48], // the floor's own green (0x5f8a45) in four near tones
   paths: TREEHOUSE_PATHS,
   trees: TREES,
   zones: /** @type {Zone[]} */ ([
     { near: 'noise', scale: 7, within: 0.62, ground: 'meadow', amount: 0.4, modeAmount: 0, wobble: 3 }, // sunnier, drier clearings of long grass
     { near: 'noise', scale: 5, within: 0.45, ground: 'moss', amount: 0.35, modeAmount: 0.2, wobble: 2 }, // damp moss in the hollows
     { near: deckGap, from: 0, within: 2.2, colour: 0x3f6a38, amount: 0.5, modeAmount: 0.2, wobble: 1.2 }, // the cool shade under each deck
-    { near: (x, z) => Math.hypot(x - P.OAK.x, z - P.OAK.z) - P.OAK.r - 2, within: 5, ground: 'litter', amount: 0.75, modeAmount: 0.4, wobble: 2 }, // the great oak's carpet of leaves
+    { near: (x, z) => Math.hypot(x - P.OAK.x, z - P.OAK.z) - P.OAK.r - 2, within: 5, ground: 'litter', amount: 0.5, modeAmount: 0.4, wobble: 2 }, // the great oak's carpet of leaves
+    { near: 'path', from: -0.3, within: 0.55, colour: 0xa07c4c, amount: 0.45, modeAmount: 0, wobble: 0.3 }, // the track's own warm clay, a shade deeper
   ]),
   key: 'treehouse',
 });

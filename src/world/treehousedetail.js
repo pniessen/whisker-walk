@@ -12,9 +12,9 @@ import * as P from './treehouseplan.js';
 import { TRACK } from './treehousebeauty.js';
 
 const AUTUMN = Object.freeze([0xd9a040, 0xc8683a, 0xb8502e, 0xe8c85a, 0x9a7a3a, 0x8a5a30]);
-const STONE = Object.freeze([0x9a9588, 0x857f72, 0xa8a090]);
+const STONE = Object.freeze([0x6f6a5e, 0x5f5a50, 0x7a7466]);
 const TAU = Math.PI * 2;
-const Y_FLAT = 0.04; // over every ground layer (the track tops out at 0.034)
+const Y_FLAT = 0.012; // just over the painted floor (the flat sheets that once lay under it are gone)
 
 const col = new THREE.Color();
 const clr = (hex, k = 1) => col.clone().setHex(hex).multiplyScalar(k);
@@ -35,7 +35,7 @@ export function planDetail() {
   for (let i = 0, tries = 0; i < 400 && tries++ < 2800;) {
     const [x, z] = rng() < 0.6 ? nearWood(rng, 1.8) : [(rng() - 0.5) * 58, (rng() - 0.5) * 58];
     if (!ok(x, z, 0.1)) continue;
-    leaves.push({ x, z, yaw: rng() * TAU, s: 0.1 + rng() * 0.1, hex: AUTUMN[Math.floor(rng() * AUTUMN.length)], k: 1.05 + rng() * 0.35 });
+    leaves.push({ x, z, yaw: rng() * TAU, s: 0.065 + rng() * 0.015, hex: AUTUMN[Math.floor(rng() * AUTUMN.length)], k: 1.05 + rng() * 0.35 });
     i++;
   }
   const patches = [];
@@ -95,14 +95,14 @@ export function drawDetail(a, blade) {
   for (const p of plan.patches) { // daisies in a clover patch (the clover is painted into the floor now)
     for (const d of p.daisies) {
       const r = 0.06; const bloom = d.pink ? pink : white; const centre = clr(0xf4c93a);
-      const ring = [0, 1, 2, 3].map((k) => [d.x + Math.cos(k * 1.5708 + 0.4) * r, 0.05, d.z + Math.sin(k * 1.5708 + 0.4) * r]);
-      for (let k = 0; k < 4; k++) a.tri(ring[(k + 1) % 4], ring[k], [d.x, 0.075, d.z], bloom, bloom, centre);
+      const ring = [0, 1, 2, 3].map((k) => [d.x + Math.cos(k * 1.5708 + 0.4) * r, 0.035, d.z + Math.sin(k * 1.5708 + 0.4) * r]);
+      for (let k = 0; k < 4; k++) a.tri(ring[(k + 1) % 4], ring[k], [d.x, 0.06, d.z], bloom, bloom, centre);
     }
   }
   for (const s of plan.pebbles) { // a pebble: a squashed four-sided stone
     const c = clr(s.hex); const dk = clr(s.hex, 0.75);
-    const ring = [0, 1, 2].map((k) => [s.x + Math.cos(s.yaw + (k / 3) * TAU) * s.r, 0.03, s.z + Math.sin(s.yaw + (k / 3) * TAU) * s.r]);
-    const top = [s.x, 0.03 + s.r * 0.7, s.z];
+    const ring = [0, 1, 2].map((k) => [s.x + Math.cos(s.yaw + (k / 3) * TAU) * s.r, 0.0, s.z + Math.sin(s.yaw + (k / 3) * TAU) * s.r]);
+    const top = [s.x, 0.005 + s.r * 0.7, s.z];
     for (let k = 0; k < 3; k++) a.tri(ring[(k + 1) % 3], ring[k], top, dk, dk, c);
     a.tri(ring[0], ring[1], ring[2], dk, dk, dk); // under: never seen, but it keeps the stone closed under any tilt of the view
   }
