@@ -1,7 +1,7 @@
 // =============================================================================
 // THE NIGHT MARKET'S GROUND (beauty pass): THE DRAWING of nightmarketgroundplan.js. Two merged meshes, nothing else:
 //   'nightmarket:paving'  the lane stones (four triangles each: four corners and a raised middle, so each stone is a soft pillow with a dark grimy joint) and the leaf litter (four triangles each, folded along the rib), one rough material;
-//   'nightmarket:wet'     the puddles (an uneven twelve-sided pool, dark at the rim with a warm lantern gleam in the middle) and the gutter channels, one glossy material.
+//   'nightmarket:wet'     the gutter channels (no puddles: round one drew hard pale lozenges), one glossy material.
 // Neither casts, receives a contact decal, is merged away or is solid. Static: the same still frame under reduced motion. Drawn by the stage; the life trims it by tier (trimGround): all, the even half on LOW, none on LITE.
 // Part of the lazy stage; nothing here runs at start-up.
 // =============================================================================
@@ -42,8 +42,8 @@ function slab(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @typ
   const hw = s.w / 2, hd = s.d / 2, Y = G.GROUND.slabY;
   const at = (/** @type {number} */ lx, /** @type {number} */ lz, /** @type {number} */ lift = 0) => [s.x + lx, Y + s.tx * lx + s.tz * lz + lift, s.z + lz];
   const corner = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, lz], i) => at(lx + s.j[i * 2 % 8] * 0.4, lz + s.j[(i * 2 + 1) % 8] * 0.4));
-  const mid = at(0, 0, s.pillow);
-  const body = rgb(s.colour, s.dark), rim = [0, 1, 2, 3].map((i) => rgb(s.colour, s.dark * (0.5 + 0.34 * Math.abs(s.j[(i * 2 + 1) % 8] * 11)))); // each corner takes its own grime: a stain, not a flat tone
+  const mid = at(0, 0, s.pillow * 0.4); // a low pillow: a steep one drew a pale X across each stone
+  const body = rgb(s.colour, s.dark), rim = [0, 1, 2, 3].map((i) => rgb(s.colour, s.dark * (0.84 + 0.12 * Math.abs(s.j[(i * 2 + 1) % 8] * 11)))); // each corner takes its own faint grime: a stain, not a flat tone
   for (let i = 0; i < 4; i++) tri(pos, nor, col, [corner[i], corner[(i + 1) % 4], mid], [rim[i], rim[(i + 1) % 4], body]);
 }
 
@@ -55,14 +55,6 @@ function leaf(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @typ
   const edge = rgb(l.colour, 0.86), rib = rgb(l.colour, 1.15);
   tri(pos, nor, col, [base, L, M], [edge, edge, rib]); tri(pos, nor, col, [L, tip, M], [edge, edge, rib]);
   tri(pos, nor, col, [tip, R, M], [edge, edge, rib]); tri(pos, nor, col, [R, base, M], [edge, edge, rib]);
-}
-
-/** One puddle: an uneven twelve-sided fan, dark at the rim, with a warm gleam of lantern light in the middle. */
-function puddle(/** @type {number[]} */ pos, /** @type {number[]} */ nor, /** @type {number[]} */ col, /** @type {import('./nightmarketgroundplan.js').Puddle} */ p) {
-  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), Y = 0.062; // over the highest stone (0.056)
-  const N = p.wob.length, ring = p.wob.map((w, i) => { const a = (i / N) * Math.PI * 2, u = Math.cos(a) * p.r * w * p.stretch, v = Math.sin(a) * p.r * w; return [p.x + u * c - v * s, Y, p.z + u * s + v * c]; });
-  const mid = [p.x, Y, p.z], dark = rgb(0x403a4c), gleam = rgb(0xb89272, 0.95);
-  for (let i = 0; i < N; i++) tri(pos, nor, col, [mid, ring[i], ring[(i + 1) % N]], [gleam, dark, dark]);
 }
 
 /** One gutter piece: a long dark channel with a paler lip on each side (a wet runnel at the foot of a wall). */
@@ -83,12 +75,11 @@ export function createNightmarketGround() {
   group.name = 'nightmarket:ground';
   const counts = { slabs: 0, leaves: 0, puddles: 0, gutters: 0, triangles: 0 };
   const pave = { pos: /** @type {number[]} */ ([]), nor: /** @type {number[]} */ ([]), col: /** @type {number[]} */ ([]) }, wet = { pos: /** @type {number[]} */ ([]), nor: /** @type {number[]} */ ([]), col: /** @type {number[]} */ ([]) };
-  const [sE, sO] = evensFirst(G.slabPlan()), [lE, lO] = evensFirst(G.litterPlan()), [pE, pO] = evensFirst(G.puddlePlan()), [gE, gO] = evensFirst(G.gutterPlan());
+  const [sE, sO] = evensFirst(G.slabPlan()), [lE, lO] = evensFirst(G.litterPlan()), [gE, gO] = evensFirst(G.gutterPlan());
   const half = [0, 0];
   for (const part of [0, 1]) {
     for (const s of part ? sO : sE) { slab(pave.pos, pave.nor, pave.col, s); counts.slabs++; }
     for (const l of part ? lO : lE) { leaf(pave.pos, pave.nor, pave.col, l, l.onSlab ? 0.062 : 0.02); counts.leaves++; }
-    for (const p of part ? pO : pE) { puddle(wet.pos, wet.nor, wet.col, p); counts.puddles++; }
     for (const g of part ? gO : gE) { gutter(wet.pos, wet.nor, wet.col, g); counts.gutters++; }
     if (!part) { half[0] = pave.pos.length / 3; half[1] = wet.pos.length / 3; }
   }
