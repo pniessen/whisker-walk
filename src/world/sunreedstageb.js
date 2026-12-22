@@ -7,6 +7,7 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
+import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
 const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
@@ -119,5 +120,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: createSunreedLife,
+  life: (/** @type {any} */ ctx) => withFarView(createSunreedLife(ctx), ctx),
 });
