@@ -125,12 +125,13 @@ const SEED_COLORS = [0xe9dcc0, 0xd8c8a0, 0xf0e6cf];
 
 /**
  * Adds the puddles and the drifting seed to the life object (chaining update and dispose onto it, keeping every other member). LITE adds nothing.
- * @template {{ group: import('three').Object3D, dispose: () => void, update: (dt: number, t: number, cat?: { x: number, z: number, y?: number }) => void }} L
+ * @template {{ group?: import('three').Object3D, dispose: () => void, update: (dt: number, t: number, cat?: { x: number, z: number, y?: number }) => void }} L
  * @param {L} life @param {{ tier?: Tier, reducedMotion?: boolean } | undefined} ctx
  */
 export function addWeather(life, ctx) {
   const level = weatherLevel(ctx?.tier);
-  if (level === 'lite' || !life.group) return life;
+  const parent = life.group;
+  if (level === 'lite' || !parent) return life;
   const built = puddleGeometry(level), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(/** @type {THREE.BufferGeometry} */ (built.geometry), mat);
   mesh.name = PUDDLE_MESH;
@@ -138,8 +139,8 @@ export function addWeather(life, ctx) {
   mesh.receiveShadow = true;
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   const seed = makeDrift({ seed: 0x5eed, tier: level, reducedMotion: !!ctx?.reducedMotion, kind: 'seed', sources: [...SEED_SOURCES], count: 30, size: 0.9, colors: SEED_COLORS, wind: { x: 0.5, z: 0.33 }, ground: 0.014 });
-  if (/** @type {import('three').Mesh} */ (seed.object).isMesh) { seed.object.userData.noMerge = true; life.group.add(seed.object); }
-  life.group.add(mesh);
+  if (/** @type {import('three').Mesh} */ (seed.object).isMesh) { seed.object.userData.noMerge = true; parent.add(seed.object); }
+  parent.add(mesh);
   const still = !!ctx?.reducedMotion;
   let T = 0, done = false;
   return {
@@ -157,7 +158,7 @@ export function addWeather(life, ctx) {
       if (done) return;
       done = true;
       seed.dispose();
-      life.group.remove(mesh);
+      parent.remove(mesh);
       mesh.geometry.dispose();
       mat.dispose();
     },
