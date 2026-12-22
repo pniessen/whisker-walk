@@ -642,3 +642,56 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: undergrowth (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const grow = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const spots = (g) => { const out = []; g.object.traverse((o) => { if (o.isInstancedMesh) { const m = new THREE.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); out.push(Array.from(m.elements).map((v) => Math.round(v * 1000)).join()); } } }); return out; };
+  const trisOf = (g) => { let n = 0; g.object.traverse((o) => { if (o.isInstancedMesh) n += tris(o.geometry) * o.count; }); return n; };
+  it('is the same every time, and holds the same frame under reduced motion', async () => {
+    const U = await import('../src/world/windisleundergrowth.js');
+    expect(U.flowerPlacements()).toEqual(U.flowerPlacements());
+    const a = await grow(null), b = await grow(null);
+    expect(spots(a.life.undergrowth.meadow)).toEqual(spots(b.life.undergrowth.meadow));
+    expect(spots(a.life.undergrowth.meadow).length).toBeGreaterThan(10);
+    const h = await grow(null, true), before = spots(h.life.undergrowth.meadow).join('|');
+    for (let i = 0; i < 40; i++) h.life.update(0.1, i * 0.1, { x: -5, z: 17 });
+    expect(spots(h.life.undergrowth.meadow).join('|')).toBe(before);
+    for (const r of [a, b, h]) r.life.dispose();
+  });
+  it('grows only inside its drifts, on dry ground off every path, tree, collider and thrift cushion', async () => {
+    const U = await import('../src/world/windisleundergrowth.js');
+    const W = await import('../src/world/windislebirds.js');
+    const solid = rocks.filter((c) => c.r > 0.3 && Math.abs(Math.hypot(c.x / 42, c.z / 34) - 1) > 0.02);
+    const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
+    const area = { minX: -33, maxX: 13, minZ: -2, maxZ: 22.5 };
+    const all = [...U.flowerPlacements(), ...meadowPlacements({ area, ok: (x, z) => U.growsAt(x, z) && U.DRIFTS.some((d) => Math.hypot(x - d.x, z - d.z) < d.r), count: U.MEADOW_COUNT, edge: 1.4, seed: 14 })];
+    expect(all.length).toBeGreaterThan(U.FLOWER_COUNT);
+    for (const p of all) {
+      expect(U.DRIFTS.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < d.r), `${p.x},${p.z} drift`).toBe(true);
+      expect(P.inSea(p.x, p.z) || P.inWater(p.x, p.z)).toBe(false);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} path`).toBeGreaterThan(1);
+      expect(solid.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.2), `${p.x},${p.z} collider`).toBe(false);
+      expect(W.THRIFT.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < 1), `${p.x},${p.z} thrift`).toBe(false);
+      expect(Math.hypot(p.x - P.HILL.x, p.z - P.HILL.z)).toBeGreaterThan(P.HILL.r);
+    }
+    expect(U.FLOWER_COUNT).toBeLessThanOrEqual(9);
+  });
+  it('is two draws, at most 2,500 triangles, LOW at most half, LITE none, no light, no new collider', async () => {
+    const H = await grow(null), L = await grow({ name: 'low' }), N = await grow({ bare: true });
+    expect(H.life.undergrowth.meadow.object.children.length + H.life.undergrowth.flowers.object.children.length).toBe(2);
+    const total = (r) => trisOf(r.life.undergrowth.meadow) + trisOf(r.life.undergrowth.flowers);
+    expect(total(H)).toBeLessThanOrEqual(2500);
+    expect(total(H)).toBeGreaterThan(1000);
+    expect(total(L)).toBeLessThanOrEqual(total(H) / 2 + 100);
+    expect(N.life.undergrowth).toBeUndefined();
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windisleundergrowth.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
