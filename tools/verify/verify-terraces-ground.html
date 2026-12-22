@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Andean Terraces: the ground, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Andean Terraces ground pass: views along the trail, over open ground, at a wall foot and the pool, at the cat's eye. Driven by terraces-ground-shots.mjs. ?tier=low or ?tier=lite for the lower tiers. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTerracesStages } from '/src/world/terracesstages.js';
+  import { build } from '/src/world/terraces.js';
+  import { applyDusk, duskEnv } from '/src/render/dusk.js';
+
+  const q = new URLSearchParams(location.search);
+  const tierName = q.get('tier');
+  const tier = tierName ? { name: tierName, shadows: tierName === 'high', rung: tierName === 'lite' ? 5 : tierName === 'low' ? 3 : 0, label: tierName } : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTerracesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(0.5, look);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, tier });
+  // x, z: where the cat stands; yaw in degrees (0 looks north, -z; 90 west; -90 east; 180 south); eye: a low camera (no cat) that many metres over the ground, looking at (lx, lz)
+  const SPOTS = {
+    start: { x: 0, z: 26, yaw: 38 },
+    'path-pool': { x: -5.5, z: 20.3, yaw: 62 },
+    'path-bend': { x: -10, z: 16.9, yaw: 72 },
+    'path-t2': { x: -14, z: 6, yaw: -80 },
+    long: { x: 26, z: 28, yaw: 78 },
+    'wall-foot': { x: 4, z: 3.4, yaw: 0 },
+    pool: { x: -8, z: 24, yaw: 90 },
+    close: { x: -5.5, z: 20.3, eye: 0.35, lx: -8.5, lz: 18.9 },
+    'close-cat': { x: -8.4, z: 18.8, yaw: 54, near: true },
+  };
+  window.__spots = Object.keys(SPOTS);
+  const dt = 1 / 30;
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    const y = area.ground.y(s.x, s.z);
+    cat.position.set(s.x, y, s.z);
+    cat.rotation.y = ((s.yaw ?? 0) * Math.PI) / 180;
+    player.setAvatar(cat, 3.5); player.setGround(area.ground); cat.visible = true; player.setViewYaw(((s.yaw ?? 0) * Math.PI) / 180); player.enable();
+    for (let i = 0; i < 90; i++) { player.update(dt, area.colliders, area.bounds, area.waters); cat.position.set(s.x, y, s.z); life.update(dt, 3, { x: s.x, z: s.z }); }
+    if (s.eye) { cat.visible = false; camera.position.set(s.x, y + s.eye, s.z); camera.lookAt(s.lx, area.ground.y(s.lx, s.lz), s.lz); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
