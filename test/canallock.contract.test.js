@@ -774,6 +774,107 @@ describe('Canal Lock: landmark and walls', async () => {
   });
 });
 
+describe('Canal Lock: wind and motion', async () => {
+  const WI = await import('../src/world/canallockwind.js');
+  const K = await import('../src/world/hollowkit.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
+  const { WIND_DIR } = await import('../src/render/grass.js');
+  /** One place and its life at a time (the reeds and the leaves are the world's, not the scene's). */
+  const alive = (/** @type {string} */ quality, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality } });
+    const life = STAGE.b.life({ scene, reducedMotion, tier: quality });
+    /** @type {any[]} */ const reeds = [], leaves = [];
+    scene.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:reeds')) reeds.push(o); if (o.isInstancedMesh && o.name === 'natureplant:leaves') leaves.push(o); });
+    return { scene, life, reeds, leaves };
+  };
+  const tri = (/** @type {any[]} */ list) => list.reduce((n, m) => n + m.count * (m.geometry.attributes.position.count / 3), 0);
+  const cloth = () => { const kit = K.createKit('t'); WI.drawCloth(kit, { paint: /** @type {any} */ (null) }); return kit.meshes().map((m) => m.geometry); };
+
+  it('is seeded: the same reeds, leaves and cloth every time, and no random number or clock of its own', () => {
+    expect(WI.heroReeds()).toEqual(WI.heroReeds());
+    expect(WI.leafSpots()).toEqual(WI.leafSpots());
+    const a = cloth()[0], b = cloth()[0];
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(readSource('src/world/canallockwind.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('an old reed head moves exactly as its stalk top does (no shearing off)', () => {
+    /** @type {Record<string, THREE.BufferGeometry>} */ const got = {};
+    const wk = WI.windKit(/** @type {any} */ ({ put: (/** @type {string} */ key, /** @type {any} */ _m, /** @type {THREE.BufferGeometry} */ geo) => { got[key] = geo; } }));
+    wk.put('reed', /** @type {any} */ (null), new THREE.BoxGeometry(0.05, 1.2, 0.05).translate(0, 0.6, 0), undefined);
+    wk.put('reedhead', /** @type {any} */ (null), new THREE.BoxGeometry(0.09, 0.28, 0.09).translate(0, 1.18, 0), undefined);
+    const w = (/** @type {THREE.BufferGeometry} */ g) => Array.from(g.attributes.uv.array).filter((_, i) => i % 2 === 0);
+    const stalkTop = Math.max(...w(got.reed));
+    for (const v of w(got.reedhead)) expect(v).toBeCloseTo(stalkTop, 6);
+  });
+  it('stands inside the place, off the paths and the colliders', () => {
+    const all = new Set(P.reeds().map((r) => `${r.x},${r.z}`));
+    for (const r of WI.heroReeds()) { expect(all.has(`${r.x},${r.z}`)).toBe(true); expect(P.pathGap(r.x, r.z)).toBeGreaterThanOrEqual(0.5); }
+    const L = WI.LINE;
+    for (const x of [L.x0, L.x1]) { // the two posts of the washing line: inside the bounds, clear of every path and of the cottage's colliders
+      expect(x).toBeGreaterThan(B.minX); expect(x).toBeLessThan(B.maxX - 0.5);
+      expect(P.pathGap(x, L.z)).toBeGreaterThan(1);
+      for (const c of P.canalLockColliders()) expect(Math.hypot(x - c.x, L.z - c.z)).toBeGreaterThan(c.r + 0.3);
+    }
+    for (const g of cloth()) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { expect(p.getX(i)).toBeGreaterThan(B.minX); expect(p.getX(i)).toBeLessThan(B.maxX); expect(p.getZ(i)).toBeGreaterThan(B.minZ); expect(p.getZ(i)).toBeLessThan(B.maxZ); }
+    }
+    for (const s of WI.leafSpots()) { expect(s.x).toBeGreaterThan(B.minX); expect(s.x).toBeLessThan(B.maxX); expect(s.z).toBeGreaterThan(B.minZ); expect(s.z).toBeLessThan(B.maxZ); expect(s.y - G.y(s.x, s.z)).toBeGreaterThan(1.5); expect(s.size).toBeGreaterThanOrEqual(0.12); expect(s.size).toBeLessThanOrEqual(0.15); }
+  });
+  it('keeps to its counts: two new draws (the reeds, the leaves), cloth in an existing mesh, no collider or light, LOW at most half, LITE none', () => {
+    const hi = alive('high'), reedsHi = tri(hi.reeds), leavesHi = WI.leafTriangles();
+    expect(hi.reeds).toHaveLength(1); expect(hi.leaves).toHaveLength(1);
+    expect(reedsHi).toBeGreaterThan(300); expect(reedsHi).toBeLessThanOrEqual(1400);
+    expect(leavesHi).toBe(WI.LEAF_COUNT * 8); expect(leavesHi).toBeLessThanOrEqual(160);
+    expect(cloth()).toHaveLength(1); // the 'hedge' bucket: no mesh of its own
+    expect(cloth()[0].attributes.position.count / 3).toBeLessThanOrEqual(200);
+    expect(STAGE.b.colliders()).toEqual([]);
+    expect(/** @type {any} */ (hi.leaves[0]).isLight).toBeUndefined(); expect(hi.leaves[0].castShadow).toBe(false);
+    hi.life.dispose();
+    const lo = alive('low');
+    expect(tri(lo.reeds)).toBeGreaterThan(0); expect(tri(lo.reeds)).toBeLessThanOrEqual(reedsHi / 2);
+    expect(WI.leafTriangles()).toBeGreaterThan(0); expect(WI.leafTriangles()).toBeLessThanOrEqual(leavesHi / 2);
+    lo.life.dispose();
+    const lite = alive('lite');
+    expect(lite.reeds).toHaveLength(0); expect(lite.leaves).toHaveLength(0); expect(WI.leafTriangles()).toBe(0);
+    lite.life.dispose();
+  });
+  it('never leaves a hole: the clumps the kit does not draw keep their old stems, on every setting', () => {
+    for (const q of ['high', 'low', 'lite']) {
+      const scene = new THREE.Scene();
+      build(scene, { water: { quality: q } });
+      const stems = /** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:reed')).geometry.attributes.position.count / 3;
+      let kit = 0;
+      scene.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:reeds')) kit += o.count; });
+      expect(Math.round(stems / 60) + kit).toBe(P.reeds().length); // the 'reed' mesh holds five stems a clump, five boxes of 12 triangles
+    }
+  });
+  it('holds one steady frame under reduced motion: no drifting leaf, the reeds do not move with the clock', () => {
+    const a = alive('high', true);
+    expect(a.leaves).toHaveLength(0); expect(WI.leafTriangles()).toBe(0);
+    const at = () => a.reeds.map((m) => Array.from(m.instanceMatrix.array.slice(0, 32)).join());
+    const before = at();
+    a.life.update(0.1, 3, { x: -52, z: 28 }); a.life.update(0.1, 11, { x: -52, z: 28 });
+    expect(at()).toEqual(before);
+    a.life.dispose();
+  });
+  it('moves with the clock when it may: the breeze, the boats and the cloth ride on one wind material, driven by the walk\'s time', () => {
+    const scene = new THREE.Scene();
+    build(scene, {});
+    const wind = ['hedge', 'crown', 'whips', 'boat', 'reed'].map((k) => /** @type {THREE.Mesh} */ (scene.getObjectByName(`canallock:${k}`)));
+    for (const m of wind) { expect(m).toBeTruthy(); expect(m.material).toBe(wind[0].material); }
+    expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:stone')).material).not.toBe(wind[0].material); // the stone and the walls stand still
+    const hedge = /** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:hedge')).geometry.attributes.uv;
+    let max = 0;
+    for (let i = 0; i < hedge.count; i++) max = Math.max(max, hedge.getX(i));
+    expect(max).toBeGreaterThan(0); expect(max).toBeLessThanOrEqual(0.2); // a small push at the top of a bush: roots stay put
+    expect(Math.hypot(WIND_DIR[0], WIND_DIR[1])).toBeCloseTo(1, 5);
+    expect(() => WI.tickWind(12.5, { x: -52, z: 28 })).not.toThrow();
+  });
+});
+
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Beauty pass "light and color" (canallocklight.js, canallocklawn.js): sunlit patches on the meadow, warm and cool baked into the drawn pieces, soft pools of shade. One more draw call, nothing solid, nothing moving.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -838,6 +939,5 @@ describe('Canal Lock: light and color', async () => {
     let lit = 0, dark = 0; // a face toward the sun is warmer (red over blue) than one turned away
     for (let i = 0; i < n.count; i++) { const k = n.getX(i) * -0.79 + n.getZ(i) * -0.53, warm = col.getX(i) / col.getZ(i); if (k > 0.7) lit = Math.max(lit, warm); if (k < -0.7) dark = Math.max(dark, warm); }
     expect(lit).toBeGreaterThan(dark);
-    expect(area.colliders).toEqual(GR.canalLockSolids());
-  });
+    expect(area.colliders).toEqual(GR.canalLockSolids());  });
 });

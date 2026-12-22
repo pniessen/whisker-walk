@@ -1,4 +1,4 @@
 {
-  "names": ["castlehill:tufts"],
-  "reason": "Castle Hill's grass clumps (mesh castlehill:tufts): single-triangle blades of meadow grass, up to a metre tall and a hand's width across, that a cat walks through like any tall grass; the stones are a separate mesh (castlehill:verge) and stay under the solid check"
+  "names": ["castlehill:tufts", "castlehill:firstview"],
+  "reason": "Castle Hill's grass clumps (mesh castlehill:tufts): single-triangle blades of meadow grass, up to a metre tall and a hand's width across, that a cat walks through like any tall grass; the stones are a separate mesh (castlehill:verge) and stay under the solid check. castlehill:firstview is the same kind of thing: clumps of wild flowers on hair-thin stems (ox-eye daisy, hawkbit, knapweed) with their leaves and grass blades, up to a metre tall and a hand's width across, that she walks through like tall grass; it holds no stone"
 }
