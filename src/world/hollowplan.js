@@ -115,6 +115,10 @@ export function ringTrees() {
   return out;
 }
 
+/** Trees the big-plants pass redraws with the nature kit (hollowtrees.js): indexes into ringTrees() and orchardTrees() (not the squirrel's, at -12, 3). The great oak is redrawn too. */
+export const KIT_RING = Object.freeze([32]);
+export const KIT_ORCHARD = Object.freeze([3, 4, 5, 7]);
+
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 /** Trunks, the great oak, the burrow's mound, the scarecrow's post, every pumpkin (the smallest is knee high on a cat) and the leaf piles, as { x, z, r } circles (the walk's colliders). Apples and litter are not solid. */

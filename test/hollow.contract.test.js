@@ -112,7 +112,7 @@ describe('Harvest Hollow: the built place', () => {
   it('has life (slice 2) that disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the big-plants pass's group
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -641,4 +641,51 @@ describe('Harvest Hollow: the signposts stand on ground she can reach (the River
       expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
     }
   }, 120000);
+});
+
+const T = await import('../src/world/hollowtrees.js');
+describe('Harvest Hollow: the big plants pass (hollowtrees.js)', () => {
+  const draws = (tier, reducedMotion = false) => {
+    const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion });
+    const g = s.getObjectByName('hollow:bigplants');
+    let tris = 0, calls = 0;
+    g?.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) { calls++; tris += (m.geometry.attributes.position.count / 3) * m.count; } });
+    const spare = /** @type {THREE.Object3D[]} */ ([]);
+    s.traverse((o) => { if (/^hollowb?spare/.test(o.name)) spare.push(o); });
+    return { s, a, life, g, tris, calls, spare };
+  };
+  it('plans the same trees every call, inside the bounds, off the paths, on a collider of the same tree, capped', () => {
+    const plan = T.bigTreePlan();
+    expect(JSON.stringify(T.bigTreePlan())).toBe(JSON.stringify(plan));
+    const all = [...plan.autumn, ...plan.apple];
+    expect(all.length).toBeLessThanOrEqual(8);
+    const cols = P.hollowColliders();
+    for (const t of all) {
+      expect(inside(t.x, t.z, 1), `(${t.x}, ${t.z}) inside`).toBe(true);
+      expect(P.pathGap(t.x, t.z), `(${t.x}, ${t.z}) off the paths`).toBeGreaterThan(0.5);
+      expect(cols.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01), `(${t.x}, ${t.z}) has its collider`).toBe(true);
+    }
+    expect(P.KIT_ORCHARD.map((i) => P.orchardTrees()[i]).some((t) => t.x === -12 && t.z === 3), "not the squirrel's tree").toBe(false);
+  });
+  it('HIGH draws two instanced meshes and hides the plain trees; LOW at most half the trees; LITE none and keeps the plain ones', () => {
+    const hi = draws('high'), lo = draws('low'), lite = draws('lite');
+    expect(hi.calls).toBe(2);
+    expect(hi.tris).toBeGreaterThan(0);
+    expect(hi.tris).toBeLessThan(6000);
+    expect(hi.spare.length).toBeGreaterThan(0);
+    expect(hi.spare.every((o) => !o.visible)).toBe(true);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris / 2);
+    expect(/** @type {THREE.InstancedMesh} */ (lo.g?.children[0].children[0]).count, 'LOW keeps the great oak and the near tree (the plain ones are hidden)').toBe(2);
+    expect(lite.tris).toBe(0);
+    expect(lite.spare.every((o) => o.visible)).toBe(true);
+    for (const r of [hi, lo, lite]) r.life.dispose();
+    expect(hi.s.getObjectByName('hollow:bigplants')).toBeUndefined();
+  });
+  it('is steady under reduced motion and moves with the clock otherwise', () => {
+    const still = draws('high', true), live = draws('high');
+    const clock = (/** @type {ReturnType<typeof draws>} */ r) => /** @type {any} */ (r.g?.children[0].children[0]).material.userData.plantUniforms.uTime.value;
+    for (const r of [still, live]) { r.life.update(0.1, 3, { x: 0, z: 20 }); r.life.update(0.1, 9, { x: 0, z: 20 }); }
+    expect(clock(still)).toBe(7.3);
+    expect(clock(live)).toBe(9);
+  });
 });

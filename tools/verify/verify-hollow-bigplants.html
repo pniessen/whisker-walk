@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Harvest Hollow: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Harvest Hollow slice 2 (the life): the built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture; ?life=0 draws the layout only (slice 1).
+     Driven by tools/verify/hollow-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHollowStages } from '/src/world/hollowstages.js';
+  import { build } from '/src/world/hollow.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHollowStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const noLife = new URLSearchParams(location.search).get('life') === '0'; // ?life=0: the layout only (slice 1)
+  const life = noLife ? { update() {}, dispose() {} } : area.life({ reducedMotion: false });
+
+  const N = 0, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw, y of the cat]
+  const SPOTS = {
+    'lane-green': [0, 24, N, 0],
+    'oak-north': [-1, -10, N + 10, 0],
+    'orchard-west': [-3.5, 1.2, W + 8, 0],
+    'patch-east': [4, 0.5, -W + 5, 0],
+    'orchard-close': [-9, -1.4, W + 35, 0],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, y] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = y;
+    }
+    for (let k = 0; k < 60; k++) life.update(0.1, 0, cat.position, camera);
+    life.update(0, 0, cat.position, camera);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

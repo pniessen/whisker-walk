@@ -6,14 +6,16 @@ import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHollowLife } from './hollowlife.js';
+import { withBigTrees } from './hollowtrees.js';
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
 
-function drawOrchard(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+function drawOrchard(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {K.Kit} */ spare) {
   P.orchardTrees().forEach((t, i) => {
-    K.autumnTree(kit, M, t.x, t.z, t.s, i % 3 === 1 ? 0x8aa23c : 0x9bae44, hash01(t.x, t.z, 3), { leafy: 3 }); // green-gold: not yet turned
-    for (let a = 0; a < P.ORCHARD.apples; a++) {
+    const k = P.KIT_ORCHARD.includes(i) ? spare : kit; // the spare: the plain tree (its hanging apples are not drawn), hidden where the nature kit draws the tree (hollowtrees.js)
+    K.autumnTree(k, M, t.x, t.z, t.s, i % 3 === 1 ? 0x8aa23c : 0x9bae44, hash01(t.x, t.z, 3), { leafy: 3 }); // green-gold: not yet turned
+    for (let a = 0; a < (k === spare ? 0 : P.ORCHARD.apples); a++) {
       const ang = hash01(t.x, t.z, 40 + a) * Math.PI * 2, rr = (0.8 + hash01(t.x, t.z, 60 + a) * 1.1) * t.s, y = (2.5 + hash01(t.x, t.z, 80 + a) * 1.0) * t.s;
       kit.put('apples', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(0.1, 0), t.x + Math.cos(ang) * rr, y, t.z + Math.sin(ang) * rr), APPLE, hash01(t.x, a, 5) * 2 - 1));
     }
@@ -50,7 +52,7 @@ function drawScarecrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('dark', M.paint, K.paint(at(new THREE.SphereGeometry(0.035, 5, 4), 0.08, 2.18, 0.2), 0x2a1c14, 0));
 }
 
-function drawBurrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+function drawBurrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {K.Kit} */ spare) {
   const B = P.BURROW, O = P.GREAT_OAK;
   kit.put('mound', M.paint, K.paint(K.place(new THREE.SphereGeometry(B.r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), B.x, 0, B.z, { sy: 0.72 }), 0x8a9a3e, 0));
   kit.put('mound', M.paint, K.paint(K.blob(B.x + 1.1, 0.5, B.z - 0.6, 1.0, 11), 0x9aa648, 0.5)); // grass tufts and roots over it
@@ -60,7 +62,7 @@ function drawBurrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('wood', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.5, 0.08, 0.5), B.x, 0.04, dz + 0.55), 0x7a5430, 0)); // a doorstep plank
   for (let i = 0; i < 5; i++) kit.put('acorns', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.08, 6, 4), B.x + 0.95 + (i % 3) * 0.17, 0.08, dz + 0.6 + Math.floor(i / 3) * 0.18), 0x9a6a30, 0)); // acorns on the step
   // the great oak: gold, tall and broad, a trunk too wide to see round
-  K.autumnTree(kit, M, O.x, O.z, O.s, 0xe0a830, 0.3, { leafy: 4 });
+  K.autumnTree(spare, M, O.x, O.z, O.s, 0xe0a830, 0.3, { leafy: 4 }); // the spare (hollowtrees.js hides it where the nature kit draws the oak)
 }
 
 function drawLeafPiles(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -84,17 +86,18 @@ function drawLeafLitter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ spare) {
     const M = K.hollowMaterials();
     const kit = K.createKit('hollowb');
-    drawOrchard(kit, M);
+    drawOrchard(kit, M, spare);
     drawPatch(kit, M);
     drawScarecrow(kit, M);
-    drawBurrow(kit, M);
+    drawBurrow(kit, M, spare);
     drawLeafPiles(kit, M);
     drawLeafLitter(kit, M);
     for (const m of kit.meshes()) scene.add(m);
+    for (const m of spare.meshes()) { m.castShadow = false; scene.add(m); } // never drawn on HIGH or LOW (hollowtrees.js), so no shadow either
   },
   colliders: () => [],
-  life: createHollowLife,
+  life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => withBigTrees(ctx, createHollowLife(ctx)),
 });

@@ -50,10 +50,10 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(lawn);
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'hollow', { edge: P.HOLLOW_BOUNDS.maxZ, extend: 14 });
     const M = K.hollowMaterials();
-    const kit = K.createKit('hollow');
-    for (const t of P.ringTrees()) K.autumnTree(kit, M, t.x, t.z, t.s, t.colour, t.hue);
+    const kit = K.createKit('hollow'), spare = K.createKit('hollowspare'); // the spare: the plain trees the nature kit's replace (hollowtrees.js hides them); LITE keeps them
+    P.ringTrees().forEach((t, i) => K.autumnTree(P.KIT_RING.includes(i) ? spare : kit, M, t.x, t.z, t.s, t.colour, t.hue));
     for (const m of kit.meshes()) scene.add(m);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, spare); // the stage adds the spare's meshes with its own
     return {
       name: P.HOLLOW_NAME,
       bounds: { ...P.HOLLOW_BOUNDS },
