@@ -177,6 +177,12 @@ export const STORY_CARDS = {
     preview: 'The grove is very quiet. Three posts hold three empty hooks.',
     done: ['Three chimes hang in the grove, and the wind plays them.'],
   },
+  // Clack's Grand Opening (Tiny Town, behind ?tinytown=1): walk-scoped, so the card is the same at every start.
+  tinytown: {
+    title: 'Clack’s Grand Opening',
+    preview: 'Clack, the little wind-up engine, has run down. He shows a picture of a big brass key.',
+    done: ['The whole table lit up, and Clack is running again.'],
+  },
   // The Boat That Must Reach the Top (Canal Lock, only with ?canallock=1): walk-scoped, so the card is the same at every start.
   canallock: {
     title: 'The Boat That Must Reach the Top',
@@ -219,6 +225,12 @@ export const STORY_CARDS = {
     preview: 'Tangle, the otter by the boathouse, points at the empty drying racks. The morning boat has come in.',
     done: ['The racks are full, the floats shine on the rail, and the fjord answers.'],
   },
+  // Old Marrow's Map (Pirate Cove, ?piratecove=1): walk-scoped, so the card is the same at every start.
+  piratecove: {
+    title: 'Old Marrow\'s Map',
+    preview: 'The gulls in their paper hats all look up at the old ship. An old map is waiting on its deck.',
+    done: ['Three red crosses found, three little treasures on the old bench, and a wooden cat turning on the lookout mast.'],
+  },
   // The Tea Tray (The Long Hill, ?hillpath=1): walk-scoped, so the card is the same at every start.
   hillpath: {
     title: 'The Tea Tray',
@@ -231,11 +243,23 @@ export const STORY_CARDS = {
     preview: 'Ranger Ivy waves from the hut door. The big geyser goes when three small vents have all said hello.',
     done: ['The three vents said hello, and the big one went up, warm and puffy.'],
   },
+  // Last Boat Home (Kettle Quay, ?kettlequay=1, off by default): walk-scoped, so the card is the same at every start.
+  kettlequay: {
+    title: 'Last Boat Home',
+    preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
+    done: ['The kitten is home on the deck, and the lamps are lit.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
+  },
+  // Moss Sees the Koi (Temple Garden, ?templegarden=1): walk-scoped, so the card is the same at every start.
+  templegarden: {
+    title: 'Moss Sees the Koi',
+    preview: 'Moss, a small turtle, has never seen the pond. The path is long for a turtle, and a grey heron stands by the water.',
+    done: ['Moss rode a leaf among the koi, and now she is asleep on the veranda.'],
   },
   // The Slow Afternoon (Lavender Valley, ?lavender=1): walk-scoped, so the card is the same at every start.
   lavender: {
@@ -254,6 +278,12 @@ export const STORY_CARDS = {
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
+  // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
+  railwayhalt: {
+    title: 'The Ticket Cat',
+    preview: 'The stationmaster has dropped a little paper ticket. It blew under the shelter bench.',
+    done: ['The ticket is stamped and posted, the hen has seen the pond, and the flag is green.'],
+  },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
     title: 'Zinc\'s Postcards',
@@ -265,6 +295,12 @@ export const STORY_CARDS = {
     title: 'Four Floats',
     preview: 'Pumice, an old grey cat, waits on the jetty. A windy night blew four cork floats off her boat.',
     done: ['The net is out, the floats bob in the cove, and the supper boat can sail.'],
+  },
+  // Button's New House (Tidepool Cove, ?tidepoolcove=1): walk-scoped, so the card is the same at every start.
+  tidepoolcove: {
+    title: 'Button’s New House',
+    preview: 'Button, a hermit crab, waits by his rock pool. His shell has got too tight.',
+    done: ['Button has a new house, and a tiny crab has his old one.'],
   },
 };
 

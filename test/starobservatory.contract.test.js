@@ -43,3 +43,138 @@ describe('Star Observatory: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if ((P.inWater ?? (() => false))(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---- slice 1 layout rows (the world builder reads the plan; these hold the plan's own promises) ----
+describe('Star Observatory: the layout', () => {
+  const free = (x, z) => inside(x, z) && !P.inWater(x, z) && !hit(x, z);
+  it('reaches every free point inside the hedge from the spawn (no pocket she cannot leave or enter)', () => {
+    const { seen, step } = flood();
+    const lost = [];
+    for (let x = -33.5; x <= 33.5; x += 0.5) for (let z = -33.5; z <= 33.5; z += 0.5) if (free(x, z) && !seen.has(Math.round(x / step) + ',' + Math.round(z / step))) lost.push([x, z]);
+    expect(lost).toEqual([]);
+  });
+  it('lets her walk the whole lamp path from the gate to the dome, and the ring walk, with no gap', () => {
+    const { seen, near } = flood();
+    for (const s of P.LAMP_STONES) { expect(P.onPath(s.x, s.z)).toBe(true); expect(near(s.x, s.z, 0.3)).toBe(true); expect(P.inWater(s.x, s.z)).toBe(false); }
+    expect(P.LAMP_STONES).toHaveLength(24);
+    const [gate, lamp, ring] = P.PATHS;
+    for (const g of [lamp, ring]) g.segs.forEach((s, i) => { if (i) expect(Math.hypot(s[0] - g.segs[i - 1][2], s[1] - g.segs[i - 1][3])).toBeLessThan(0.02); }); // each chord starts where the last ended
+    expect(Math.hypot(gate.segs[0][2] - lamp.segs[0][0], gate.segs[0][3] - lamp.segs[0][1])).toBeLessThan(0.02); // the gate path meets the first stone
+    const end = P.LAMP_STONES[23];
+    expect(Math.abs(Math.hypot(end.x - P.DOME.x, end.z - P.DOME.z) - P.DOME.r)).toBeLessThan(0.01); // the last stone is at the dome's wall
+    expect(seen.size).toBeGreaterThan(4000);
+    for (let a = 0; a < 360; a += 5) { const x = P.DOME.x + P.RING_WALK.r * Math.cos(a * Math.PI / 180), z = P.DOME.z + P.RING_WALK.r * Math.sin(a * Math.PI / 180); expect(seen.has(Math.round(x / 0.25) + ',' + Math.round(z / 0.25))).toBe(true); }
+  });
+  it('is flat: the plan has no heights, so the stairs (the spiral) cannot drop her', () => {
+    for (const k of Object.keys(P)) expect(k).not.toMatch(/^(STAIR|RAMP|HEIGHT|GROUND_Y)/i);
+    for (const s of P.LAMP_STONES) expect(P.pathGap(s.x, s.z)).toBeLessThan(-0.6); // every stone sits in the middle of the 1.6 m path (within 0.2 m of its line)
+  });
+  it('puts every point of interest on ground she can stand on (none inside a solid, none in the water)', () => {
+    for (const p of P.STAROBSERVATORY_POIS) { expect(hit(p.x, p.z), `(${p.x}, ${p.z})`).toBeUndefined(); expect(P.inWater(p.x, p.z)).toBe(false); }
+  });
+  it('stands nothing on a path: every solid is clear of every path surface', () => {
+    for (const c of colliders()) expect(P.pathGap(c.x, c.z) - c.r).toBeGreaterThanOrEqual(0);
+  });
+  it('closes the dome and the hut (their walls and corners are solid, the wall is clear of the path)', () => {
+    expect(hit(P.DOME.x, P.DOME.z - P.DOME.r + 1, 0)).toBeDefined(); // a metre inside the north wall
+    expect(hit(P.DOME.x + P.DOME.r - 1, P.DOME.z, 0)).toBeDefined();
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) expect(hit(P.HUT.x + sx * (P.HUT.w / 2 - 0.1), P.HUT.z + sz * (P.HUT.h / 2 - 0.1), 0)).toBeDefined();
+  });
+  it('keeps the hedge whole (no gap wider than the cat) and the gate open', () => {
+    const edge = P.hillEdge();
+    for (const c of edge) expect(Math.max(Math.abs(c.x), Math.abs(c.z))).toBeCloseTo(P.HILL_EDGE.line, 5);
+    for (let x = -34; x <= 34; x += 0.1) { if (Math.abs(x) < P.GATE.w / 2 + 0.2) continue; expect(edge.some((c) => Math.hypot(x - c.x, P.HILL_EDGE.line - c.z) < c.r)).toBe(true); } // the south hedge
+    for (let z = -34; z <= 34; z += 0.1) { expect(edge.some((c) => Math.hypot(P.HILL_EDGE.line - c.x, z - c.z) < c.r)).toBe(true); expect(edge.some((c) => Math.hypot(-P.HILL_EDGE.line - c.x, z - c.z) < c.r)).toBe(true); }
+    expect(edge.some((c) => Math.hypot(c.x, c.z - P.HILL_EDGE.line) < c.r + CAT_R)).toBe(false);
+  });
+});
+
+// ---- Slice 2: the life (Quill, fireflies, moths, the hedgehog, the shooting star, the cloud, the sound spots) ----
+const THREE = await import('three');
+const { readSource } = await import('./helpers/readsrc.js');
+const { loadStarobservatoryStages } = await import('../src/world/starobservatorystages.js');
+const { build } = await import('../src/world/starobservatory.js');
+const LP = await import('../src/world/starobservatorylifeplan.js');
+const Q = await import('../src/world/starobservatorylifepose.js');
+await loadStarobservatoryStages();
+const at = (x, z) => ({ x, z });
+
+describe('Star Observatory: the life (slice 2)', () => {
+  it('builds a life that updates and disposes cleanly, twice', () => {
+    const life = build(new THREE.Scene()).life({});
+    expect(() => { life.update(0.016, 0, at(0, 30)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+  });
+  it('places the plan\'s counts: one owl, the fireflies, six moths, one hedgehog', () => {
+    const scene = new THREE.Scene(), life = build(scene).life({});
+    const s = life.state();
+    expect([s.quill, s.fireflies, s.moths]).toEqual([LP.LIFE_COUNTS.quill, LP.LIFE_COUNTS.fireflies, LP.LIFE_COUNTS.moths]);
+    expect(LP.FIREFLIES.clouds.reduce((a, c) => a + c.n, 0)).toBe(LP.LIFE_COUNTS.fireflies);
+    for (const n of ['quill', 'hedgehog', 'fireflies', 'moths', 'shooting-star', 'cloud']) expect(life.group.getObjectByName('starobservatory:' + n), n).toBeTruthy();
+    life.dispose();
+  });
+  it('keeps every walked and sat-on spot inside the bounds, off every collider and the water, and reachable on foot', () => {
+    const { near } = flood();
+    const walked = [];
+    LP.HEDGEHOG.route.forEach((a, i) => { const b = LP.HEDGEHOG.route[(i + 1) % LP.HEDGEHOG.route.length]; for (let t = 0; t <= 1; t += 0.02) walked.push([a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t]); });
+    for (const s of LP.SOUND_SPOTS) walked.push([s.x, s.z]);
+    for (const [x, z] of walked) { expect(inside(x, z), `${x}, ${z}`).toBe(true); expect(hit(x, z, 0.6), `${x}, ${z}`).toBeUndefined(); expect(P.inWater(x, z)).toBe(false); expect(near(x, z, 0.5), `reach ${x}, ${z}`).toBe(true); }
+    const h = LP.QUILL; // Quill sits on the hut's roof ridge, above the hut and inside it
+    expect(Math.hypot(h.x - P.HUT.x, h.z - P.HUT.z)).toBeLessThan(P.HUT.w / 2);
+    for (const m of LP.mothCentres()) expect(P.onPath(m.x, m.z)).toBe(true); // the moths' stones
+  });
+  it('turns Quill\'s head to the cat within his radius and leaves him idling when she is far', () => {
+    const o = { x: 0, z: 0, y: 0, yaw: 0, look: 0 }, q = LP.QUILL;
+    Q.quillPose(Q.STILL_T, at(q.x + 6, q.z + 3), o);
+    expect(o.look).toBe(1);
+    expect(o.yaw).toBeCloseTo(Math.atan2(6, 3), 5);
+    Q.quillPose(Q.STILL_T, at(q.x + 60, q.z + 60), o);
+    expect(o.look).toBe(0);
+  });
+  it('keeps the fireflies inside their clouds, low, and the moths close round their stones', () => {
+    const f = { x: 0, y: 0, z: 0, glow: 0 }, m = { x: 0, y: 0, z: 0, flap: 0 };
+    for (let T = 0; T < 300; T += 7) {
+      for (let i = 0; i < LP.FIREFLIES.n; i++) { Q.fireflyPose(i, T, f); expect(f.y).toBeGreaterThanOrEqual(LP.FIREFLIES.y.lo - 1e-9); expect(f.y).toBeLessThanOrEqual(LP.FIREFLIES.y.hi + 1e-9); expect(f.glow).toBeGreaterThan(0); }
+      const cs = LP.mothCentres();
+      for (let i = 0; i < cs.length; i++) { Q.mothPose(i, T, m); expect(Math.hypot(m.x - cs[i].x, m.z - cs[i].z)).toBeLessThanOrEqual(LP.MOTHS.r + 1e-9); }
+    }
+  });
+  it('trots the hedgehog round its loop, tucks it in a little near the cat, and never turns it toward her', () => {
+    const o = { x: 0, z: 0, yaw: 0, curl: 0 }, o2 = { x: 0, z: 0, yaw: 0, curl: 0 };
+    Q.hedgehogPose(50, undefined, o);
+    Q.hedgehogPose(50, at(o.x + 1, o.z), o2);
+    expect(o2.curl).toBe(1); expect(o2.x).toBe(o.x); expect(o2.z).toBe(o.z); expect(o2.yaw).toBe(o.yaw); // the same place, the same way
+    Q.hedgehogPose(50, at(o.x + 30, o.z), o2);
+    expect(o2.curl).toBe(0);
+    Q.hedgehogPose(0, undefined, o); Q.hedgehogPose(Q.LOOP_LENGTH / LP.HEDGEHOG.speed, undefined, o2);
+    expect(Math.hypot(o.x - o2.x, o.z - o2.z)).toBeLessThan(1e-6); // the loop closes
+  });
+  it('streaks a shooting star now and then, soft and never lit at the still frame, and crosses one cloud', () => {
+    const s = { on: false, u: 0, x: 0, y: 0, z: 0, fade: 0 };
+    Q.shootingStar(Q.STILL_T, s); expect(s.on).toBe(false);
+    Q.shootingStar(LP.SHOOTING_STAR.every * 3 + 0.7, s); expect(s.on).toBe(true); expect(s.fade).toBeGreaterThan(0.9);
+    Q.shootingStar(LP.SHOOTING_STAR.every * 3 + 5, s); expect(s.on).toBe(false);
+    expect(Q.cloudX(0)).toBe(LP.CLOUD.fromX);
+    expect(Q.cloudX(LP.CLOUD.secs / 2)).toBeCloseTo((LP.CLOUD.fromX + LP.CLOUD.toX) / 2, 5);
+  });
+  it('plays only existing sounds, only near a spot, and holds still under reduced motion', () => {
+    const src = readSource('src/audiosounds.js');
+    expect(Q.SOUND_CALLS).toHaveLength(LP.SOUND_SPOTS.length);
+    for (const s of Q.SOUND_CALLS) expect(src, s.call).toMatch(new RegExp(`\\b${s.call}\\(volume`));
+    const heard = [], audio = { peep: (v) => heard.push(['peep', v]), creak: (v) => heard.push(['creak', v]), tick: (v) => heard.push(['tick', v]) };
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(0, 30));
+    expect(heard).toHaveLength(0);
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(LP.SOUND_SPOTS[1].x, LP.SOUND_SPOTS[1].z));
+    expect(heard.length).toBeGreaterThan(0);
+    life.dispose();
+    const run = (reducedMotion) => { const l = build(new THREE.Scene()).life({ reducedMotion }), first = JSON.stringify(l.state().hedgehog) + l.state().cloudX; for (let i = 0; i < 40; i++) l.update(0.1, i * 0.1, at(0, 30)); const r = { first, last: JSON.stringify(l.state().hedgehog) + l.state().cloudX }; l.dispose(); return r; };
+    const still = run(true), moving = run(false);
+    expect(still.last).toBe(still.first);
+    expect(moving.last).not.toBe(moving.first);
+  });
+  it('keeps the life pure and kind: no clock, no random, no three in the plan or the poses, no person, nothing gold', () => {
+    for (const f of ['starobservatorylifeplan', 'starobservatorylifepose', 'starobservatorylife']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of ['starobservatorylifeplan', 'starobservatorylifepose']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/starobservatorylife.js')).not.toMatch(/0xf2cf6b|0xffd|0xf5c542/i); // the cue's gold stays the cue's
+  });
+});

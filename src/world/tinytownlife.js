@@ -93,6 +93,7 @@ export function createTinytownLife(/** @type {{ scene: import('three').Scene, re
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
   let T = Q.STILL_T, S = 0, frames = 0, disposed = false;
+  /** @type {{ x: number, z: number, yaw: number, rock: number } | null} */ let driven = null; // where Clack's story puts him (null: his own spot and his look at the cat)
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
@@ -100,9 +101,10 @@ export function createTinytownLife(/** @type {{ scene: import('three').Scene, re
     S += step;
     if (!still) T += step;
     frames++;
-    const cw = noticed.clack = Q.notice(L.CLACK_SPOT.x, L.CLACK_SPOT.z, cat, Q.NOTICE.clack);
-    clack.rotation.y = cat && cw > 0 ? Q.turnToward(Math.PI / 2, Math.atan2(cat.x - L.CLACK_SPOT.x, cat.z - L.CLACK_SPOT.z), cw * 0.8) : Math.PI / 2;
-    clack.rotation.z = still ? 0 : Q.clackRock(T);
+    const cw = noticed.clack = driven ? 0 : Q.notice(L.CLACK_SPOT.x, L.CLACK_SPOT.z, cat, Q.NOTICE.clack);
+    if (driven) { clack.position.set(driven.x, 0, driven.z); clack.rotation.y = driven.yaw; } // (the story drives him: Clack's story)
+    else clack.rotation.y = cat && cw > 0 ? Q.turnToward(Math.PI / 2, Math.atan2(cat.x - L.CLACK_SPOT.x, cat.z - L.CLACK_SPOT.z), cw * 0.8) : Math.PI / 2;
+    clack.rotation.z = still ? 0 : Q.clackRock(T) * (driven?.rock ?? 1);
     key.rotation.y = still ? 0 : T * (1 - cw * 0.7) * 1.5; // the wind-up key turns, slower when he looks at the cat
     pegs.forEach((p, i) => {
       const s = L.TOY_PASSENGERS[i], w = noticed['passenger' + i] = Q.notice(s.x, s.z, cat, Q.NOTICE.passenger);
@@ -129,6 +131,13 @@ export function createTinytownLife(/** @type {{ scene: import('three').Scene, re
   return {
     update,
     group,
+    /** Clack's story (src/placestory/tinytown/): `clack(pose)` drives him (rock 0 still .. 1 his own sway), `clack(null)` gives him back to the life. */
+    story: {
+      clack(/** @type {{ x: number, z: number, yaw: number, rock?: number } | null} */ p) {
+        driven = p ? { x: p.x, z: p.z, yaw: p.yaw, rock: p.rock ?? 1 } : null;
+        if (!p) { clack.position.set(L.CLACK_SPOT.x, 0, L.CLACK_SPOT.z); clack.rotation.y = Math.PI / 2; }
+      },
+    },
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames, mouse: { x: pose.x, z: pose.z, yaw: pose.yaw }, noticed: { ...noticed } }),
     dispose() {

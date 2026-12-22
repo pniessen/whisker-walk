@@ -172,10 +172,20 @@ export const PLACE_STORIES = {
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
+  // Button's New House (Tidepool Cove, a dev-switch world: ?tidepoolcove=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card. The tide picks where the shells lie.
+  tidepoolcove: {
+    module: 'src/placestory/tidepoolcove/index.js',
+    load: () => import('./tidepoolcove/index.js'),
+  },
   // The Slow Afternoon (Lavender Valley, a dev-switch world: ?lavender=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   lavender: {
     module: 'src/placestory/lavender/index.js',
     load: () => import('./lavender/index.js'),
+  },
+  // Last Boat Home (Kettle Quay, a dev-switch world: ?kettlequay=1; the world stays OFF by default until the native reader has seen the pictures). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard.
+  kettlequay: {
+    module: 'src/placestory/kettlequay/index.js',
+    load: () => import('./kettlequay/index.js'),
   },
   // The Creek Runs (Wattle Creek, a dev-switch world: ?wattle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card.
   wattle: {
@@ -186,6 +196,11 @@ export const PLACE_STORIES = {
   kettle: {
     module: 'src/placestory/kettle/index.js',
     load: () => import('./kettle/index.js'),
+  },
+  // Moss Sees the Koi (Temple Garden, a dev-switch world: ?templegarden=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  templegarden: {
+    module: 'src/placestory/templegarden/index.js',
+    load: () => import('./templegarden/index.js'),
   },
   // The Jar in the Thread Garden (Silverleaf, a dev-switch world: ?silverleaf=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   silverleaf: {
@@ -232,6 +247,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/bamboo/index.js',
     load: () => import('./bamboo/index.js'),
   },
+  // Clack's Grand Opening (Tiny Town, a dev-switch world: ?tinytown=1). Seven beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  tinytown: {
+    module: 'src/placestory/tinytown/index.js',
+    load: () => import('./tinytown/index.js'),
+  },
   // The Boat That Must Reach the Top (Canal Lock: only with ?canallock=1, which the story's own start checks). Four stages, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   canallock: {
     module: 'src/placestory/canallock/index.js',
@@ -266,6 +286,16 @@ export const PLACE_STORIES = {
   chimneyvale: {
     module: 'src/placestory/chimneyvale/index.js',
     load: () => import('./chimneyvale/index.js'),
+  },
+  // Old Marrow's Map (Pirate Cove, a dev-switch world: ?piratecove=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written) and the three finds are not kept. No journal page, no keepsake.
+  piratecove: {
+    module: 'src/placestory/piratecove/index.js',
+    load: () => import('./piratecove/index.js'),
+  },
+  // The Ticket Cat (Hazel Halt, a dev-switch world: ?railwayhalt=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  railwayhalt: {
+    module: 'src/placestory/railwayhalt/index.js',
+    load: () => import('./railwayhalt/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

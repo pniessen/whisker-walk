@@ -4,6 +4,9 @@ import { createKit } from './hollowkit.js';
 import * as K from './terracesparts.js';
 import { createTerracesMistSway } from './terracessway.js';
 import { createTerracesQuinoa } from './terracesquinoa.js';
+import { createTerracesFirstView } from './terracesfirstview.js';
+import * as RB from './terracesrockbark.js'; // RB: the rock-and-bark beauty pass
+import { createTerracesCaps } from './terracescaps.js';
 import { createTerracesBigPlants } from './terracesbigplants.js';
 
 ST.b = Object.freeze({
@@ -16,7 +19,8 @@ ST.b = Object.freeze({
   },
   colliders: () => [],
   life(/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) {
-    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), big = createTerracesBigPlants(ctx); // the quinoa rows are static; the big plants move with the walk's clock
-    return { ...mist, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { mist.update(dt, t, cat); big.update(t, cat); }, dispose() { mist.dispose(); quinoa.dispose(); big.dispose(); } };
+    RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier);
+    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), caps = createTerracesCaps(ctx), big = createTerracesBigPlants(ctx), first = createTerracesFirstView(ctx); // the quinoa rows, the capstones and the first view's tussocks are static: they only join the mist's dispose
+    return { ...mist, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { mist.update(dt, t, cat); big.update(t, cat); }, dispose() { mist.dispose(); quinoa.dispose(); caps.dispose(); big.dispose(); first.dispose(); } };
   },
 });

@@ -6,7 +6,7 @@ import { litMaterial } from '../render/materials.js';
 
 export const STONE = 0xe6dfd0, PALE = 0xf0e9da, SHADE = 0xcfc4ae, GLASS = 0x33485c, SHUTTER = 0x4f7260, ROOF = 0xb5533c, WOOD = 0x7a5434, BLACK = 0x23252b,
   BRICK = 0xb4654a, LEAD = 0x8f9aa2, COPPER = 0x6fa596, GOLD = 0xe0b04a, RED = 0xc0453a, WHITE = 0xf4efe4, GREEN = 0x4f8a4a, BLUE = 0x3d6590,
-  LAMPLIT = 0xffc46e;
+  LAMPLIT = 0xffc46e, MORTAR = 0x9a9282;
 
 const _c = new THREE.Color();
 export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, tone = 0) {
