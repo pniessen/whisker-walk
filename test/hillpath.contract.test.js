@@ -838,3 +838,83 @@ describe('The Long Hill: landmark and walls (beauty pass)', () => {
     for (const f of ['src/world/hillpathwalls.js', 'src/world/hillpathgate.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
   });
 });
+
+// ---- the wind and motion beauty pass (src/world/hillpathwind.js): bamboo and cedars sway, silver-grass clumps, a few drifting leaves ---------------------------------------------------------------
+describe('The Long Hill: wind and motion (beauty pass)', () => {
+  const sceneOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathwind.js'));
+  it('plans the same clumps and leaves every time, inside the hill, off every path, collider, grove and the spawn, counts capped', async () => {
+    const R = await load();
+    const hi = R.windPlan('high');
+    expect(R.windPlan('high')).toEqual(hi);
+    expect(hi.tufts.length).toBeGreaterThan(R.TUFTS - 8);
+    expect(hi.tufts.length).toBeLessThanOrEqual(R.TUFTS);
+    expect(hi.leaves.length).toBeGreaterThan(R.LEAVES - 3);
+    expect(hi.leaves.length).toBeLessThanOrEqual(R.LEAVES);
+    const hard = P.hillPathColliders();
+    for (const t of [...hi.tufts, ...hi.leaves]) {
+      expect(inside(t.x, t.z)).toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the path').toBeGreaterThan(0.8);
+      for (const c of hard) expect(Math.hypot(t.x - c.x, t.z - c.z), 'off colliders').toBeGreaterThan(c.r);
+    }
+    for (const t of hi.tufts) expect(P.pathGap(t.x, t.z), 'a clump is clear of the path by its reach').toBeGreaterThan(1.05);
+  });
+  it('counts: HIGH at most 500 triangles in two draw calls, LOW at most half of what it adds, LITE none; the same on a rung under 6', () => {
+    const hi = sceneOf(null), lo = sceneOf({ name: 'low' }), lite = sceneOf({ bare: true }), rung6 = sceneOf({ rung: 6 }), rung3 = sceneOf({ rung: 3 });
+    expect(hi.life.wind.triangles).toBeGreaterThan(300);
+    expect(hi.life.wind.triangles).toBeLessThanOrEqual(500);
+    expect(hi.life.wind.drawCalls).toBe(2);
+    expect(lo.life.wind.triangles).toBeLessThanOrEqual(hi.life.wind.triangles / 2 + 14);
+    expect(lo.life.wind.tufts).toBeLessThanOrEqual(hi.life.wind.tufts / 2 + 0.5);
+    expect(lo.life.wind.leaves).toBeLessThanOrEqual(hi.life.wind.leaves / 2 + 0.5);
+    for (const r of [lite, rung6]) {
+      expect(r.life.wind.triangles).toBe(0);
+      expect(r.s.getObjectByName('hillpath:windgrass')).toBeUndefined();
+      expect(r.s.getObjectByName('hillpath:windleaves')).toBeUndefined();
+      expect((/** @type {THREE.Mesh} */ (r.s.getObjectByName('hillpath:bamboo'))).geometry.attributes.aSway, 'LITE leaves the bamboo alone').toBeUndefined();
+    }
+    expect(rung3.life.wind.drawCalls).toBe(2);
+    for (const r of [hi, lo, lite, rung6, rung3]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('adds two non-casting meshes, no light and no collider, makes the bamboo and the cedars sway, and frees what it made', () => {
+    const hi = sceneOf(null);
+    const names = hi.s.children.map((c) => c.name);
+    for (const k of ['hillpath:windgrass', 'hillpath:windleaves']) expect(names, k).toContain(k);
+    expect(hi.life.wind.swaying).toEqual(['bamboo', 'cedar']);
+    let lights = 0;
+    hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const k of ['hillpath:windgrass', 'hillpath:windleaves']) expect(/** @type {THREE.Mesh} */ (hi.s.getObjectByName(k)).castShadow).toBe(false);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    const cedar = /** @type {THREE.Mesh} */ (hi.s.getObjectByName('hillpathb:cedar'));
+    const w = cedar.geometry.attributes.aSway, p = cedar.geometry.attributes.position;
+    let lowMax = 0, topMax = 0;
+    for (let i = 0; i < p.count; i++) { if (p.getY(i) < 0.9) lowMax = Math.max(lowMax, w.getX(i)); topMax = Math.max(topMax, w.getX(i)); }
+    expect(lowMax, 'the trunks and the ground-level parts stand still').toBe(0);
+    expect(topMax).toBeGreaterThan(0.8);
+    hi.life.dispose(); hi.life.dispose();
+    expect(hi.s.children.map((c) => c.name)).not.toContain('hillpath:windgrass');
+    expect(hi.s.getObjectByName('hillpathb:cedar')).toBe(cedar);
+  });
+  it('lets the gust travel (a different strength in another place and at another time) and keeps it between 0 and 1', async () => {
+    const R = await load();
+    expect(R.gustAt(0, 0, 5)).not.toBeCloseTo(R.gustAt(30, 20, 5), 3);
+    expect(R.gustAt(0, 0, 5)).not.toBeCloseTo(R.gustAt(0, 0, 9), 3);
+    for (let i = 0; i < 200; i++) { const g = R.gustAt(i * 0.7 - 30, i * 1.3 - 60, i * 0.37); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+  });
+  it('holds one steady frame under reduced motion (the clock stays, the leaves are hidden, a gentle lean is held), and moves with the clock otherwise', () => {
+    const still = sceneOf(null, true), moving = sceneOf(null, false);
+    const t0 = still.life.wind.t;
+    for (let i = 0; i < 100; i++) { still.life.update(0.1, i, { x: 2.7, z: 61 }); moving.life.update(0.1, i, { x: 2.7, z: 61 }); }
+    expect(still.life.wind.t).toBe(t0);
+    expect(moving.life.wind.t).toBeGreaterThan(t0 + 5);
+    expect(/** @type {THREE.Mesh} */ (still.s.getObjectByName('hillpath:windleaves')).visible, 'a leaf would hang in mid-air').toBe(false);
+    expect(/** @type {THREE.Mesh} */ (moving.s.getObjectByName('hillpath:windleaves')).visible).toBe(true);
+    expect(still.life.wind.t).toBe(W.STILL_T);
+    still.life.dispose(); moving.life.dispose();
+  });
+  it('keeps the respect rules: no clock or random draw in the drawing, no text, nothing glowing', () => {
+    expect(readSource('src/world/hillpathwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper|emissive/i);
+  });
+});
