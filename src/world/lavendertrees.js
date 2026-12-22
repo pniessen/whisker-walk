@@ -92,7 +92,7 @@ export function tickCrowns(/** @type {number} */ t, /** @type {{ x: number, z: n
 export function crownTriangles() { return live.reduce((n, p) => n + (p.object.children[0] ? /** @type {import('three').InstancedMesh} */ (p.object.children[0]).count * p.stats.trianglesEach : 0), 0); }
 
 /** The clock each live crown mesh shows (a test reads it: reduced motion holds one value). */
-export function liveClocks() { return live.map((p) => /** @type {{ plantUniforms: { uTime: { value: number } } }} */ (/** @type {import('three').Mesh} */ (p.object.children[0]).material.userData).plantUniforms.uTime.value); }
+export function liveClocks() { return live.map((p) => /** @type {{ plantUniforms: { uTime: { value: number } } }} */ (/** @type {import('three').Material} */ (/** @type {import('three').Mesh} */ (p.object.children[0]).material).userData).plantUniforms.uTime.value); }
 
 /** The tier a quality value stands for (a name, or quality.js's tier object). */
 export const crownTier = (/** @type {unknown} */ quality) => tierName(/** @type {never} */ (quality));
