@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 /** How far a tip may lean at a gust's peak, metres, per kind of piece (the weight grows with the square of the height up the piece). */
 export const LEAN = Object.freeze({ crown: 0.9, reeds: 0.35 });

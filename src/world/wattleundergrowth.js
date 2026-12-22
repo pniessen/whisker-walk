@@ -8,7 +8,7 @@
 // tuft in seven there). Seeded placement only (hash01); the kit's own wind and its parting for the cat; reduced motion holds the kit's one still frame. Part of the lazy stage (wattlestageb.js).
 // =============================================================================
 
-import { makeMeadow, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
 import { makeFlowers } from './natureplantflora.js';
 import { hash01 } from './hashmath.js';
 import * as P from './wattleplan.js';

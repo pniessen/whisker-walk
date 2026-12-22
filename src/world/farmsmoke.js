@@ -6,7 +6,7 @@
 // still. A low tier draws fewer puffs; the lite one none.
 import { hash01 } from './warehouselook.js';
 import { puffMesh, puffShape, writePuff } from './smokepuffs.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 /** @typedef {import('./smokepuffs.js').Pos3} Pos3 */ /** @typedef {import('./smokepuffs.js').Puff} Puff */
 /** @typedef {{ name?: string, rung?: number, shadows?: boolean }} Tier */

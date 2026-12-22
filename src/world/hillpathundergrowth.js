@@ -4,7 +4,7 @@
 // The kit's shrub, vine, fern and willow are left out on purpose (docs/nature-kit/plants.md: being remade).
 // Seeded only (the kit's own hash01 and streams; no random draw), clear of the paths, every collider, the groves, the tea house and the spawn; the kit's clock-driven motion; reduced motion holds the kit's still frame; LOW draws about half, LITE none.
 // Nothing here is solid, lit, glowing or see-through. Part of the lazy stage (hillpathstageb.js wraps the life slot with addUndergrowth); nothing runs at start-up.
-import { makeMeadow, makeFlowers, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js'; import { makeFlowers } from './natureplantflora.js';
 import * as P from './hillpathplan.js';
 import { terrainY } from './hillpathground.js';
 import { birdLevel } from './hillpathbirds.js';
