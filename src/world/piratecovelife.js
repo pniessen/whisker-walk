@@ -12,33 +12,14 @@ import { paint, place } from './hollowkit.js';
 import { GULLS, CRABS, POOL_PROPS, SOUND_SPOTS } from './piratecovelifeplan.js';
 import { PIRATECOVE_GROUND, WATERS, LOOK } from './piratecoveplan.js';
 import * as Q from './piratecovelifepose.js';
+import { crewGull, GULL_NECK } from './piratecovegull.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.SphereGeometry(r, 7, 5), x, y, z, o), hex);
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.ConeGeometry(r, h, 6), x, y, z, o), hex);
-const GULL_SCALE = 1.7, CRAB_SCALE = 1.4;
+const CRAB_SCALE = 1.4;
 
-/** A gull's body, facing +z: white chest, grey wings folded, a dark-tipped tail and two yellow-orange feet. */
-function gullBody() {
-  return merged([
-    ball(0.2, 0, 0.3, 0, 0xf4f1ea, { sy: 0.9, sz: 1.6 }), // the body
-    ball(0.12, 0, 0.36, 0.22, 0xf4f1ea), // the breast
-    paint(place(new THREE.BoxGeometry(0.34, 0.05, 0.4), 0, 0.42, -0.05, { pitch: -0.12 }), 0x9aa4ad), // the folded wings
-    cone(0.08, 0.28, 0, 0.32, -0.42, 0xf4f1ea, { pitch: -Math.PI / 2 - 0.3 }), // the tail
-    paint(place(new THREE.BoxGeometry(0.04, 0.12, 0.04), -0.07, 0.06, 0.02), 0xe69a3a), paint(place(new THREE.BoxGeometry(0.04, 0.12, 0.04), 0.07, 0.06, 0.02), 0xe69a3a),
-  ]);
-}
-/** A gull's head, pivoting at its neck: round and white, a yellow beak, two dark eyes and a little paper hat (cream, folded like a boat). */
-function gullHead() {
-  return merged([
-    ball(0.11, 0, 0, 0.02, 0xf4f1ea),
-    cone(0.04, 0.2, 0, -0.01, 0.17, 0xf0b73a, { pitch: Math.PI / 2 }), // the beak
-    ball(0.02, -0.065, 0.03, 0.08, 0x1c1c22), ball(0.02, 0.065, 0.03, 0.08, 0x1c1c22),
-    paint(place(new THREE.BoxGeometry(0.22, 0.1, 0.07), 0, 0.12, 0, { yaw: 0 }), 0xeee3c4), // the hat's brim, side to side
-    cone(0.1, 0.1, 0, 0.19, 0, 0xf4ead0, { sz: 0.45 }), // the hat's peak
-  ]);
-}
 /** A crab, facing +z (its claws forward): a flat orange-red shell, two claws, two eye stalks and four stubby legs a side. */
 function crabBody() {
   const parts = [ball(0.11, 0, 0.07, 0, 0xd8583a, { sy: 0.55, sz: 0.8, sx: 1.2 }), ball(0.05, -0.15, 0.09, 0.14, 0xe46a46), ball(0.05, 0.15, 0.09, 0.14, 0xe46a46), ball(0.018, -0.04, 0.17, 0.08, 0x1c1c22), ball(0.018, 0.04, 0.17, 0.08, 0x1c1c22)];
@@ -67,14 +48,14 @@ export function createPiratecoveLife(/** @type {{ scene: import('three').Scene, 
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
   // ---- the gull crew ----
-  const bodyGeo = gullBody(), headGeo = gullHead();
+  const { body: bodyGeo, head: headGeo } = crewGull(); // the kit's herring gull at its real size, wings folded, a paper hat
   const gulls = GULLS.map((g, i) => {
     const y = PIRATECOVE_GROUND.y(g.x, g.z), root = mark(new THREE.Group());
     root.name = `piratecove:gull-${i}`;
-    root.position.set(g.x, y, g.z); root.scale.setScalar(GULL_SCALE);
+    root.position.set(g.x, y, g.z);
     root.add(mark(new THREE.Mesh(bodyGeo, mat)));
     const head = mark(new THREE.Mesh(headGeo, mat));
-    head.position.set(0, 0.52, 0.2);
+    head.position.set(GULL_NECK[0], GULL_NECK[1], GULL_NECK[2]);
     root.add(head);
     group.add(root);
     return { root, head, yaw: Math.PI };
