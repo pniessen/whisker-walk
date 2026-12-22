@@ -9,7 +9,7 @@ import { ST } from './venicestages.js';
 /** Where they live: the kind, the spot (off the paths, clear of the water), the way it faces, and its size on the kit's body. The order matters: LOW draws every other one (the two lizards). */
 export const WILD = Object.freeze([
   { kind: 'lizard', x: 2.5, z: 21.5, yaw: 2.4, scale: 3.2 }, // the lane's east strip, by the first house front
-  { kind: 'crab', x: 2.7, z: 10.1, yaw: 0, scale: 4 }, // on the south bank's kerb, by the hump bridge's foot, facing the quay
+  { kind: 'crab', x: 6.6, z: 10.1, yaw: 0, scale: 4 }, // on the south bank's kerb, out in the open east of the hump bridge (at the bridge's foot the parapet hid half of it)
   { kind: 'lizard', x: -2.5, z: 14.8, yaw: -0.8, scale: 3.2 }, // the lane's west strip, below the washing
 ].map((w) => Object.freeze(w)));
 /** A wall lizard (bright green, pale belly) stands out of the grey-gold stone; the shore crab is a dark reddish brown against the pale kerb. */
