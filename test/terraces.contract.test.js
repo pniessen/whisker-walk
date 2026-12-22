@@ -476,7 +476,7 @@ describe('Andean Terraces slice 2: the life', () => {
     expect(c.meshes).toBe(10);
     expect(c.draws).toBe(12);
     expect(c.triangles).toBeGreaterThan(900);
-    expect(c.triangles).toBeLessThanOrEqual(1400);
+    expect(c.triangles).toBeLessThanOrEqual(1750); // (1,400 on 2026-12-21; raised to 1.25 times that for the wild-animals pass: the llamas are rounded, ~300 triangles each instead of ~210; the wild animals themselves are counted apart, below)
     const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
     const casters = own.children.filter((o) => /** @type {any} */ (o).castShadow).map((o) => o.name);
     expect(casters).toEqual(['terraces:llama-torso']);
@@ -914,5 +914,99 @@ describe('Andean Terraces: the ichu sways in the mountain wind', () => {
   it('reads no random number and no clock', () => {
     const src = readSource('../src/world/terracessway.js');
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+  });
+});
+
+// ================================================================================================================================
+// The wild animals (beauty pass): three vizcachas on the wall feet, five lizards, three frogs; one InstancedMesh each (terraceswild.js, seeded by terraceswildplan.js); rounded llamas (terraceswildshapes.js).
+// ================================================================================================================================
+const WP = await import('../src/world/terraceswildplan.js');
+const { createTerracesWild } = await import('../src/world/terraceswild.js');
+const WS = await import('../src/world/terraceswildshapes.js');
+describe('Andean Terraces: the wild animals', () => {
+  const fresh = (/** @type {boolean} */ reduced = false, /** @type {any} */ tier = null) => { const s = new THREE.Scene(); return { s, w: createTerracesWild({ scene: s, reducedMotion: reduced, tier }) }; };
+  const meshCount = (/** @type {THREE.Scene} */ s) => { let n = 0; s.traverse((o) => { if (/** @type {any} */ (o).isInstancedMesh) n += /** @type {THREE.InstancedMesh} */ (o).count; }); return n; };
+  it('puts the same animals in the same places every time, each on its own terrace, in its zone, off every path, collider, flight and story point; counts capped', async () => {
+    const again = await import('../src/world/terraceswildplan.js?again');
+    expect(JSON.stringify(again.CREATURES)).toBe(JSON.stringify(WP.CREATURES));
+    expect(WP.COUNTS).toEqual({ viscacha: 3, lizard: 5, frog: 3 });
+    const D = await import('../src/jobs/places/terracesdata.js');
+    const story = [D.PEN_LISTEN, D.TROUGH_AT, D.MAIZE_AT, D.STORE_LISTEN, D.DOOR_AT, D.DOOR_LISTEN, D.STONE_SPOT, D.GROOVE_END, D.HERD_HOME, L.VIZCACHA, ...L.LLAMAS.map((l) => l.home)];
+    for (const c of WP.CREATURES) {
+      expect(Math.abs(ground.y(c.x, c.z) - c.y), `${c.kind} stands on ground`).toBeLessThan(0.06);
+      if (c.kind !== 'frog') expect(WP.clearAt(c.x, c.z, c.y), `${c.kind} at ${c.x}, ${c.z} is clear`).toBe(true);
+      for (const o of area.colliders) expect(Math.hypot(c.x - o.x, c.z - o.z), `${c.kind} off a collider`).toBeGreaterThan(o.r + 0.3);
+      for (const p of story) expect(Math.hypot(c.x - p.x, c.z - p.z), `${c.kind} off a story point`).toBeGreaterThan(1.5);
+      expect(Math.abs(c.x)).toBeLessThan(30);
+      if (c.kind === 'frog') expect(Math.hypot((c.x - P.POOL.x) / 1.25, c.z - P.POOL.z)).toBeLessThan(P.POOL.r * 1.05);
+    }
+    for (const a of WP.CREATURES) for (const b of WP.CREATURES) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(1);
+  });
+  it('is three instanced draws, a measured number of triangles (under 2,500 with the rounded llamas), no collider, no light, nothing added to the place', () => {
+    const colliders = area.colliders.length;
+    const { s, w } = fresh();
+    const c = w.cost();
+    expect(c.draws).toBe(3);
+    expect(c.count).toBe(11);
+    const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+    const llama = 5 * (tris(WS.llamaTorso()) + tris(WS.llamaHead()) + 2 * tris(WS.llamaLegs(1)));
+    expect(c.triangles + llama - 5 * 210).toBeLessThanOrEqual(2500); // (a box llama was about 210 triangles)
+    expect(c.triangles).toBeGreaterThan(800);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(area.colliders.length).toBe(colliders);
+    w.dispose();
+    expect(s.children.length).toBe(0);
+  });
+  it('LOW draws about half, LITE draws none, reduced motion holds one still frame whatever the cat does', () => {
+    const full = fresh(), low = fresh(false, { name: 'low', shadows: false }), lite = fresh(false, { name: 'mid', shadows: false, rung: 4 });
+    const liteReal = fresh(false, { name: 'lite' });
+    expect(meshCount(low.s)).toBeLessThanOrEqual(Math.ceil(meshCount(full.s) / 2) + 3);
+    expect(meshCount(low.s)).toBeLessThan(meshCount(full.s));
+    expect(meshCount(liteReal.s)).toBe(0);
+    expect(liteReal.w.cost().draws).toBe(0);
+    expect(meshCount(lite.s)).toBeGreaterThan(0); // (a tier that is only 'no shadows' is LOW, not LITE)
+    const still = fresh(true);
+    still.w.update(1 / 30, 0, { x: 0, z: 26 });
+    const a = JSON.stringify(still.w.state().at);
+    for (let i = 0; i < 90; i++) still.w.update(1 / 30, i / 30, { x: -10 + i * 0.2, z: 20 });
+    expect(JSON.stringify(still.w.state().at)).toBe(a);
+    for (const x of [full, low, lite, liteReal, still]) x.w.dispose();
+  });
+  it('is calm: nothing runs from the cat or comes at her; a vizcacha sits low when she is close, a lizard stays put, a frog hops a short way to the water; the same twice', () => {
+    const run = () => {
+      const { w } = fresh();
+      const home = w.state().at.map((p) => ({ ...p }));
+      const viz = WP.CREATURES.find((c) => c.kind === 'viscacha');
+      const frogs = WP.CREATURES.filter((c) => c.kind === 'frog');
+      for (let i = 0; i < 240; i++) w.update(1 / 30, i / 30, { x: (viz?.x ?? 0), z: (viz?.z ?? 0) + 1.2 });
+      const near = w.state();
+      for (let i = 0; i < 240; i++) w.update(1 / 30, i / 30, { x: frogs[0].x, z: frogs[0].z + 1.5 });
+      const nearFrog = w.state();
+      w.dispose();
+      return { home, near, nearFrog };
+    };
+    const a = run(), b = run();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    for (let i = 0; i < a.home.length; i++) {
+      const kind = a.home[i].kind;
+      const d = Math.hypot(a.nearFrog.at[i].x - a.home[i].x, a.nearFrog.at[i].z - a.home[i].z);
+      if (kind === 'frog') expect(d, 'a frog hops a short way').toBeLessThanOrEqual(0.31);
+      else expect(d, `${kind} holds its place`).toBeLessThan(0.01);
+    }
+    expect(Math.max(...a.nearFrog.frogK)).toBeGreaterThan(0.9);
+    expect(WP.viscachaPose(0, 0, 1).sy).toBeLessThan(WP.viscachaPose(0, 0, 5).sy);
+    expect(WP.viscachaPose(0, 0, 5).sy).toBeGreaterThan(WP.viscachaPose(0, 0, 30).sy);
+    expect(WP.lizardPose(0.5, 0, 2).lift).toBeGreaterThanOrEqual(0);
+  });
+  it('the rounded shapes keep the old pivots (the neck from the shoulder, the legs from the hip, 0.78 m tall), are painted, and read no random number or clock', () => {
+    const box = (/** @type {THREE.BufferGeometry} */ g) => { g.computeBoundingBox(); return /** @type {THREE.Box3} */ (g.boundingBox); };
+    const legs = box(WS.llamaLegs(1));
+    expect(legs.min.y).toBeCloseTo(-0.78, 1);
+    expect(legs.max.y).toBeLessThan(0.01);
+    expect(box(WS.llamaTorso()).min.y).toBeGreaterThan(0.6);
+    expect(box(WS.llamaHead()).max.y).toBeGreaterThan(0.85);
+    for (const g of [WS.llamaTorso(), WS.llamaHead(), WS.vizcachaGeometry(true), WS.lizardGeometry(), WS.frogGeometry()]) { expect(g.attributes.color).toBeTruthy(); expect(g.attributes.normal).toBeTruthy(); }
+    for (const f of ['src/world/terraceswild.js', 'src/world/terraceswildplan.js', 'src/world/terraceswildshapes.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

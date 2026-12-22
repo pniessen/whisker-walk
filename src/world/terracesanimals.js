@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paint, place } from './hollowkit.js';
+import { vizcachaGeometry as wildViz } from './terraceswildshapes.js';
 
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ l, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, opts = {}) =>
   paint(place(new THREE.BoxGeometry(w, h, l), x, y, z, opts), hex);
@@ -13,49 +14,10 @@ const merge = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = merge
 /** The size of a full-grown llama: the shoulder (where the neck leaves) and the hip (where the legs swing from), in metres. */
 export const LLAMA = Object.freeze({ hipY: 0.78, shoulder: Object.freeze({ y: 1.28, z: 0.42 }), length: 1.1, height: 1.95 });
 
-const WOOL = 0xffffff, SOCK = 0xe8dfd0, FACE = 0xefe3d3, DARK = 0x4a3a30;
-
-/** The torso: body, belly fleece, tail, and a bright woven blanket (so the family reads as kept llamas). */
-export function llamaTorso() {
-  return merge([
-    box(0.5, 0.52, 1.02, 0, 1.0, 0, WOOL),
-    box(0.44, 0.14, 0.9, 0, 0.7, 0, SOCK), // the belly
-    box(0.52, 0.06, 0.34, 0, 1.28, 0.02, 0xc8503f), // the blanket, red
-    box(0.53, 0.04, 0.06, 0, 1.285, -0.12, 0xf1c04a), // its yellow edge
-    box(0.12, 0.2, 0.1, 0, 1.1, -0.56, WOOL, { pitch: 0.5 }), // the tail
-  ]);
-}
-/** The neck and head, with the shoulder at the origin (its pivot): a long neck rising forward, a small head with banana ears and a topknot. */
-export function llamaHead() {
-  return merge([
-    box(0.24, 0.62, 0.22, 0, 0.3, 0.08, WOOL, { pitch: -0.28 }), // the neck
-    box(0.22, 0.26, 0.34, 0, 0.7, 0.26, FACE, { pitch: 0.18 }), // the head
-    box(0.14, 0.12, 0.14, 0, 0.64, 0.46, DARK), // the muzzle
-    box(0.05, 0.22, 0.07, -0.08, 0.92, 0.14, FACE, { roll: 0.22 }), // the ears
-    box(0.05, 0.22, 0.07, 0.08, 0.92, 0.14, FACE, { roll: -0.22 }),
-    box(0.16, 0.1, 0.16, 0, 0.86, 0.2, WOOL), // the topknot
-  ]);
-}
-/** One diagonal pair of legs, hips at the origin: `side` 1 is front-left with hind-right, -1 is front-right with hind-left. */
-export function llamaLegs(/** @type {1 | -1} */ side) {
-  const leg = (/** @type {number} */ x, /** @type {number} */ z) => [box(0.12, 0.66, 0.12, x, -0.33, z, SOCK), box(0.14, 0.1, 0.16, x, -0.72, z + 0.02, DARK)];
-  return merge([...leg(-0.16 * side, 0.36), ...leg(0.16 * side, -0.36)]);
-}
-
-/** The vizcacha, sitting up: a grey-brown body, a rounded head with long whiskers and tall ears, a pale belly, a long tail behind. About 0.5 m tall. */
-export function vizcachaGeometry() {
-  const fur = 0x8d8272, pale = 0xd8d0c0, dark = 0x3d3631;
-  return merge([
-    box(0.3, 0.32, 0.42, 0, 0.26, 0, fur, { pitch: -0.35 }),
-    box(0.22, 0.2, 0.2, 0, 0.12, 0.08, pale, { pitch: -0.35 }),
-    box(0.22, 0.2, 0.24, 0, 0.48, 0.14, fur),
-    box(0.07, 0.07, 0.07, 0, 0.45, 0.28, dark), // the nose
-    box(0.07, 0.16, 0.04, -0.07, 0.65, 0.1, fur, { roll: 0.12 }), // ears
-    box(0.07, 0.16, 0.04, 0.07, 0.65, 0.1, fur, { roll: -0.12 }),
-    box(0.3, 0.03, 0.03, 0, 0.44, 0.27, pale), // the whiskers
-    box(0.08, 0.08, 0.4, 0, 0.1, -0.34, fur, { pitch: 0.3 }), // the tail
-  ]);
-}
+// The shapes are the beauty pass's rounded ones (terraceswildshapes.js): the same four parts, pivots and facing as the boxes they replace.
+export { llamaTorso, llamaHead, llamaLegs } from './terraceswildshapes.js';
+/** The vizcacha in its hole: head, chest and ears (the walls hide the rest). */
+export const vizcachaGeometry = () => wildViz(false);
 
 /** The trough: a low wooden box with maize heaped in it. */
 export function troughGeometry(/** @type {number} */ w, /** @type {number} */ d) {
