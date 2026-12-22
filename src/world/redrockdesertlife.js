@@ -12,6 +12,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as M from './redrockdesertlifemove.js';
 import { LIFE_COUNTS } from './redrockdesertlifeplan.js';
+import { createRedrockdesertWings } from './redrockdesertwings.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -96,6 +97,7 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     make('wren', 'wren', (T, cat, o) => M.stayPose(M.WREN_SPOT, 1.6, 3, T, cat, o)),
   ];
 
+  const wings = createRedrockdesertWings({ parent: scene, reducedMotion: still, tier: ctx.tier }); // the kit's jays, hawk, butterflies, bee and flowers (outside `group`: its children are the nine animals)
   let T = M.STILL_T, drawn = 0, disposed = false;
   const lastCall = M.SOUND_SPOTS.map((_, i) => M.callIndex(i, T));
   const played = { creak: 0, peep: 0 };
@@ -104,6 +106,7 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
     drawn++;
+    wings.update(T, cat);
     for (const a of cast) {
       const p = a.hold ? Object.assign(a.pose, a.hold, { y: 0, watching: false }) : a.where(T, cat, a.pose); // (the story's hold, or its own way)
       const hop = a.kind === 'jackrabbit' ? (p.walking ? Math.abs(Math.sin(p.step * 1.1)) * 0.28 : 0) : p.walking ? Math.abs(Math.sin(p.step)) * 0.02 : 0;
@@ -146,7 +149,7 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     dispose() {
       if (disposed) return;
       disposed = true;
-      scene.remove(group);
+      scene.remove(group); wings.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },

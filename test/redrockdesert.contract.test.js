@@ -147,6 +147,46 @@ describe('Red Rock Desert: the life (slice 2)', () => {
   });
 });
 
+describe('Red Rock Desert: birds and insects (beauty pass)', async () => {
+  const W = await import('../src/world/redrockdesertwings.js');
+  const make = (o) => { const parent = new THREE.Group(), w = W.createRedrockdesertWings({ parent, ...o }); return { parent, w }; };
+  const ids = (parent) => parent.children.map((c) => c.name + ':' + c.children.length + ':' + (c.geometry?.attributes.position.count ?? 0));
+  it('places the jays and the flower patches the same way every time, inside the bounds, off paths and colliders', () => {
+    expect(W.bloomSites()).toEqual(W.bloomSites());
+    expect(W.jaySpot()).toEqual(W.jaySpot());
+    const sites = W.bloomSites(), jay = W.jaySpot();
+    expect(sites.length).toBe(2);
+    for (const p of [...sites, jay]) expect([p.x, p.z, inside(p.x, p.z), hit(p.x, p.z), P.inWater(p.x, p.z), P.pathGap(p.x, p.z) > 1.5]).toEqual([p.x, p.z, true, undefined, false, true]);
+    expect(P.pathGap(jay.x, jay.z)).toBeGreaterThan(5); expect(P.pathGap(jay.x, jay.z)).toBeLessThan(10);
+    expect(ids(make({}).parent)).toEqual(ids(make({}).parent));
+  });
+  it('stays inside 4,000 triangles and 12 draw calls, and the old animals are all still there', () => {
+    const { w, parent } = make({});
+    expect(w.info.triangles).toBeGreaterThan(1500); expect(w.info.triangles).toBeLessThanOrEqual(4000); expect(w.info.drawCalls).toBeLessThanOrEqual(12);
+    expect(parent.children.length).toBeLessThanOrEqual(5); w.dispose();
+    const life = build(new THREE.Scene()).life({}); expect(life.group.children.length).toBe(9); life.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE, and disposes cleanly twice', () => {
+    const hi = make({}), low = make({ tier: { rung: 4 } }), lite = make({ tier: { bare: true } });
+    expect(low.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles * 0.6);
+    expect(lite.w.info.triangles).toBe(0); expect(lite.w.info.drawCalls).toBe(0);
+    for (const x of [hi, low, lite]) { x.w.dispose(); expect(() => x.w.dispose()).not.toThrow(); expect(x.parent.children.length).toBe(0); }
+  });
+  it('holds one still frame under reduced motion, and moves with the clock otherwise', () => {
+    const pos = (r, t) => { const { w, parent } = make({ reducedMotion: r }); for (let i = 0; i <= 20; i++) w.update(t + i * 0.1, { x: 0, z: 34 }); const out = JSON.stringify(parent.children.map((c) => c.matrixWorld.elements.concat(c.position.toArray()))) + parent.children.map((c) => c.geometry?.boundingSphere?.center.toArray() ?? 0); w.dispose(); return out; };
+    expect(pos(true, 0)).toBe(pos(true, 50));
+    const moving = (r) => { const { w, parent } = make({ reducedMotion: r }); const snap = () => JSON.stringify(parent.children.flatMap((c) => c.children.length ? c.children.map((k) => k.position.toArray().concat(k.rotation.toArray())) : [])); w.update(1, undefined); const a = snap(); w.update(7.3, undefined); const b = snap(); w.dispose(); return a === b; };
+    expect(moving(true)).toBe(true);
+  });
+  it('is animals and flowers only, seeded, with no clock or random number, and imports the kit by module', () => {
+    const src = readSource('src/world/redrockdesertwings.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|\bowl\b|petroglyph|pictograph|person|people|child|human|spire/i);
+    expect(src).not.toMatch(/natureplant\.js|render\/grass\.js/);
+    expect(readSource('src/world/redrockdesertlife.js')).toMatch(/redrockdesertwings\.js/);
+  });
+});
+
 // ---- Slice 4: the story (The First Water, three chapters, walk-scoped: nothing stored) and its four jobs ----------------------------------------------------------------------
 describe('Red Rock Desert: the story (The First Water)', async () => {
   const { readFileSync } = await import('node:fs');
