@@ -48,7 +48,8 @@ const hazed = (/** @type {number} */ hex, /** @type {number} */ R, /** @type {TH
 
 /** Growing lists of triangles with a colour each corner. */
 function sink() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const v = (/** @type {number[]} */ p, /** @type {THREE.Color} */ c) => { pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); };
   return {
     tri(/** @type {number[]} */ a, /** @type {THREE.Color} */ ca, /** @type {number[]} */ b, /** @type {THREE.Color} */ cb, /** @type {number[]} */ c, /** @type {THREE.Color} */ cc) { v(a, ca); v(b, cb); v(c, cc); },
@@ -103,7 +104,7 @@ function ridgeLayer(/** @type {ReturnType<typeof sink>} */ s, /** @type {(typeof
     const pa = plainY(a.x), pb = plainY(b.x);
     if (L.kind === 'strata') {
       const rows = [0, 0.2, 0.42, 0.64, 0.84, 1], tones = [0xb98a58, 0xdcc08c, 0xc49a62, 0xdfc08f, 0xb88858, 0xe4cc9c];
-      const pa0 = (r) => [a.x * (1 - 0.1 * (1 - r)), pa + a.h * r, a.z * (1 - 0.1 * (1 - r))], pb0 = (r) => [b.x * (1 - 0.1 * (1 - r)), pb + b.h * r, b.z * (1 - 0.1 * (1 - r))];
+      const pa0 = (/** @type {number} */ r) => [a.x * (1 - 0.1 * (1 - r)), pa + a.h * r, a.z * (1 - 0.1 * (1 - r))], pb0 = (/** @type {number} */ r) => [b.x * (1 - 0.1 * (1 - r)), pb + b.h * r, b.z * (1 - 0.1 * (1 - r))];
       for (let k = 0; k < rows.length - 1; k++) {
         const j = (hash01(i, k, 61) - 0.5) * 0.12, base = hazed(tones[k], Rm, fog), top = k === rows.length - 2 ? 1.04 : 1;
         const ca = base.clone().multiplyScalar(0.7 + 0.3 * a.lit + j), cb = base.clone().multiplyScalar(0.7 + 0.3 * b.lit + j), cc = ca.clone().multiplyScalar(top), cd = cb.clone().multiplyScalar(top);
@@ -159,7 +160,8 @@ const groundY = (/** @type {number} */ x) => Math.max(0, SAND_RISE.y * clamp01((
 
 function shadowGeometry(/** @type {number} */ detail) {
   const S = FAR_RULE.shade, plan = shadowPlan(), tiles = Math.max(2, Math.round(S.tiles * (detail < 1 ? 0.5 : 1)));
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const tint = new THREE.Color(0x5b4a6e);
   const put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ a) => { pos.push(x, groundY(x), z); col.push(tint.r, tint.g, tint.b, a); };
   for (let t = -tiles + 2; t < 2; t++) {
@@ -229,11 +231,17 @@ export function createFarView(/** @type {{ scene: THREE.Scene, reducedMotion?: b
 }
 
 /** Wraps the village's life so the far view moves and goes with it; the life's own object is returned. */
-export function withFarView(/** @type {any} */ life, /** @type {any} */ ctx) {
+/** @typedef {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void }} LifeLike */
+/** Wraps the village's life so the far view moves and goes with it; the life's own object is returned.
+ * @template {LifeLike} T
+ * @param {T} life
+ * @param {Parameters<typeof createFarView>[0]} ctx
+ * @returns {T} */
+export function withFarView(life, ctx) {
   const far = createFarView(ctx);
   if (!far) return life;
   const upd = life.update, dis = life.dispose;
-  life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {any} */ cat) => { far.update(dt); return upd(dt, t, cat); };
+  life.update = (dt, t, cat) => { far.update(dt); return upd(dt, t, cat); };
   life.dispose = () => { far.dispose(); dis(); };
   return life;
 }
