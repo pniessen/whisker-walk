@@ -18,12 +18,13 @@ ST.b = Object.freeze({
     drawLight(scene);
   },
   life(/** @type {Parameters<typeof createSavannaLife>[0]} */ ctx) {
-    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);
+    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx), wild = ST.c?.createSavannaWild(ctx); // (stage c: the small wild animals; absent in a landing-only test)
+    let clock = 0;
     const life = {
       ...herds,
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); },
-      wind,
-      dispose() { wind.dispose(); herds.dispose(); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); if (wild) { clock += ctx.reducedMotion ? 0 : Math.min(dt, 0.1); wild.update(clock, cat); } },
+      wind, wild,
+      dispose() { wild?.dispose(); wind.dispose(); herds.dispose(); },
     };
     return addGround(life, ctx);
   },
