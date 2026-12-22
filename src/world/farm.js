@@ -14,6 +14,7 @@ import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
 import { addDadShow } from './dadshow.js';
 import { createFarmSmoke } from './farmsmoke.js';
+import { createSeedFluff } from './farmseedfluff.js';
 import { createFarmVane } from './farmvane.js';
 
 // =============================================================================
@@ -625,9 +626,10 @@ export const FARMHOUSE_SMOKE_AT = Object.freeze({ ...world(FARMHOUSE_AT, EAST, C
 function farmLife(jobFlags, { scene, reducedMotion, dusk, tier } = {}) {
   const smoke = scene ? createFarmSmoke(scene, FARMHOUSE_SMOKE_AT, { reducedMotion, dusk, tier }) : null;
   const vane = scene ? createFarmVane(scene, BARN_AT, { reducedMotion, tier }) : null;
+  const fluff = scene ? createSeedFluff(scene, WHEAT_FIELD, { reducedMotion, dusk, tier, avoid: [{ x: SCARECROW_AT.x, z: SCARECROW_AT.z, r: 1.5 }] }) : null;
   return {
-    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); vane?.update(t); },
-    dispose() { smoke?.dispose(); vane?.dispose(); },
+    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); vane?.update(t); fluff?.update(t); },
+    dispose() { smoke?.dispose(); vane?.dispose(); fluff?.dispose(); },
     jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = on; jobFlags.nest = on; },
   };
 }

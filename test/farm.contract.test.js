@@ -15,6 +15,7 @@ stubCanvasDocument();
 const { build, FARMHOUSE_SMOKE_AT, BARN_AT } = await import('../src/world/farm.js');
 const { BARN } = await import('../src/world/farmparts.js');
 const { FARM_SMOKE, farmPuffAt } = await import('../src/world/farmsmoke.js');
+const { FLUFF, fluffLanes, fluffAt } = await import('../src/world/farmseedfluff.js');
 const { VANE_REST, vaneMode } = await import('../src/world/farmvane.js');
 const { WIND_DIR } = await import('../src/render/grass.js');
 const { createTreeFade, findFadeOccluders } = await import('../src/treefade.js');
@@ -1233,6 +1234,80 @@ describe('FRM-4: smoke curls from the farmhouse chimney (world/farmsmoke.js)', (
     expect(day.opacity).toBeLessThan(dusk.opacity);
     const warmth = (mat) => mat.color.r - mat.color.b + (mat.emissive.r - mat.emissive.b);
     expect(warmth(dusk)).toBeGreaterThan(warmth(day));
+  });
+});
+
+describe('FRM: seed fluff drifts over the wheat field (world/farmseedfluff.js)', () => {
+  const FIELD = { minX: -16, maxX: 22, minZ: -41, maxZ: -23.5 };
+  const AVOID = [{ x: 6, z: -31, r: 1.5 }];
+  const make = (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const life = area.life({ scene, ...opts });
+    return { scene, area, life, fluff: scene.getObjectByName('farmSeedFluff') };
+  };
+  const pos = (f) => [...f.geometry.attributes.position.array];
+  const count = (f) => f.geometry.attributes.position.count;
+
+  it('is one Points, capped at 30, no shadow, no light, no new collider, and goes with the life', () => {
+    const { scene, area, life, fluff } = make();
+    expect(fluff.isPoints).toBe(true);
+    expect(count(fluff)).toBe(FLUFF.max);
+    expect(FLUFF.max).toBeLessThanOrEqual(30);
+    expect(fluff.castShadow).toBe(false);
+    expect(scene.children.filter((o) => o.name === 'farmSeedFluff')).toHaveLength(1);
+    let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(area.colliders).toEqual(build(new THREE.Scene(), {}).colliders);
+    life.dispose();
+    expect(scene.getObjectByName('farmSeedFluff')).toBeUndefined();
+  });
+
+  it('places the same lanes every time, inside the field and clear of every collider', () => {
+    const a = fluffLanes(FIELD, FLUFF.max, AVOID);
+    expect(fluffLanes(FIELD, FLUFF.max, AVOID)).toEqual(a);
+    expect(a).toHaveLength(FLUFF.max);
+    for (const d of a) for (const t of [0, 5, 17, 40, 123]) {
+      const o = fluffAt(d, t, { x: 0, y: 0, z: 0, a: 0 });
+      expect(o.x).toBeGreaterThan(FIELD.minX); expect(o.x).toBeLessThan(FIELD.maxX);
+      expect(o.z).toBeGreaterThan(FIELD.minZ); expect(o.z).toBeLessThan(FIELD.maxZ);
+      expect(o.y).toBeGreaterThan(0.5); expect(o.y).toBeLessThan(2.5);
+      expect(o.a).toBeGreaterThanOrEqual(0); expect(o.a).toBeLessThanOrEqual(1);
+    }
+    for (const c of build(new THREE.Scene(), {}).colliders) {
+      if (c.x < FIELD.minX || c.x > FIELD.maxX || c.z < FIELD.minZ || c.z > FIELD.maxZ) continue;
+      for (const d of a) expect(Math.hypot(d.x - c.x, d.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+
+  it('drifts downwind, writing into the same buffer', () => {
+    const { life, fluff } = make();
+    const buf = fluff.geometry.attributes.position.array;
+    const was = pos(fluff);
+    life.update(DT, 4);
+    expect(pos(fluff)).not.toEqual(was);
+    expect(fluff.geometry.attributes.position.array).toBe(buf);
+    const d = fluffLanes(FIELD, 1, AVOID)[0];
+    const p = fluffAt(d, 0.5, { x: 0, y: 0, z: 0, a: 0 }), q = fluffAt(d, 1.0, { x: 0, y: 0, z: 0, a: 0 });
+    expect((q.x - p.x) * WIND_DIR[0] + (q.z - p.z) * WIND_DIR[1]).toBeGreaterThan(0);
+  });
+
+  it('holds the same frame every time under reduced motion', () => {
+    const a = make({ reducedMotion: true }), b = make({ reducedMotion: true });
+    const was = pos(a.fluff);
+    a.life.update(DT, 9);
+    expect(pos(a.fluff)).toEqual(was);
+    expect(pos(b.fluff)).toEqual(was);
+  });
+
+  it('draws half on the low tier, none on lite or bare or at dusk', () => {
+    expect(count(make({ tier: { name: 'high' } }).fluff)).toBe(FLUFF.max);
+    const low = count(make({ tier: { name: 'low' } }).fluff);
+    expect(low).toBe(FLUFF.low);
+    expect(low).toBeLessThanOrEqual(FLUFF.max / 2);
+    expect(make({ tier: { name: 'lite', shadows: false } }).fluff).toBeUndefined();
+    expect(make({ tier: { name: 'bare' } }).fluff).toBeUndefined();
+    expect(make({ dusk: true }).fluff).toBeUndefined();
   });
 });
 
