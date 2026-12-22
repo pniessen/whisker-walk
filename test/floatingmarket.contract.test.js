@@ -447,3 +447,55 @@ describe('Floating Market: birds and insects', () => {
     for (const l of lives) { l.dispose(); l.dispose(); }
   });
 });
+
+// Beauty pass "landmark and walls" (floatingmarketlandmark.js): the bridge's planks, cleats, rails, newels and braces, the boat roofs' sheets and valances, the stilt houses' frames and shutters; one merged look-only mesh in the lazy stage.
+describe('Floating Market: landmark and walls', () => {
+  let build;
+  beforeAll(async () => { await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  it('gives the same geometry every time (hash01 of the place, no random number or clock)', async () => {
+    const LM = await import('../src/world/floatingmarketlandmark.js');
+    expect(Array.from(LM.landmarkGeometry('high').attributes.position.array)).toEqual(Array.from(LM.landmarkGeometry('high').attributes.position.array));
+    expect(readSource('src/world/floatingmarketlandmark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the bounds, and anything over land stands off every path and within reach of a house', async () => {
+    const LM = await import('../src/world/floatingmarketlandmark.js');
+    const p = LM.landmarkGeometry('high').attributes.position, cols = P.floatingMarketColliders();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(inside(x, z)).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(-0.4); // (the bridge's fascia board hangs 0.3 m below the deck's ends, into the bank's edge)
+      expect(y).toBeLessThan(6);
+      if (y > 0.1 && !P.inWater(x, z) && Math.abs(x - P.BRIDGE.x) > P.BRIDGE.w / 2 + 0.2) { // (the bridge itself is the one path it dresses: its ends reach a hand past the canal edge)
+        expect(P.onPath(x, z), `${x},${y},${z} on a path`).toBe(false);
+        expect(cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.2), `${x},${y},${z} off every collider`).toBe(true);
+      }
+    }
+  });
+  it('caps its triangles (1500), keeps LOW to half, draws nothing in LITE, and is one non-casting mesh with no light', async () => {
+    const LM = await import('../src/world/floatingmarketlandmark.js');
+    const hi = tris(LM.landmarkGeometry('high'));
+    expect(hi).toBeGreaterThan(900);
+    expect(hi).toBeLessThanOrEqual(LM.LANDMARK.maxTriangles);
+    expect(LM.LANDMARK.maxTriangles).toBeLessThanOrEqual(1500);
+    expect(tris(LM.landmarkGeometry('low'))).toBeLessThanOrEqual(hi / 2);
+    expect(tris(LM.landmarkGeometry('lite'))).toBe(0);
+    expect(LM.landmarkLevel(null)).toBe('high');
+    expect(LM.landmarkLevel({ name: 'low' })).toBe('low');
+    expect(LM.landmarkLevel({ rung: 3 })).toBe('low');
+    expect(LM.landmarkLevel({ bare: true })).toBe('lite');
+    expect(LM.landmarkLevel({ rung: 7 })).toBe('lite');
+    const THREE = await import('three');
+    const lives = ['high', 'lite'].map((name) => { const tier = name === 'lite' ? { bare: true } : null; return build(new THREE.Scene()).life({ reducedMotion: false, tier }); });
+    expect(lives[0].landmark.castShadow).toBe(false);
+    expect(lives[0].landmark.userData.noCast).toBe(true);
+    expect(lives[0].landmark.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].landmark).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('shows the same frame under reduced motion and with motion (nothing in it moves)', async () => {
+    const THREE = await import('three');
+    const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.landmark.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.landmark.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
+  });
+});
