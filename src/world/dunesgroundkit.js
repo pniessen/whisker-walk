@@ -6,12 +6,13 @@
 import * as P from './dunesplan.js';
 import { TRACKS, poolEdgeDist } from './dunesground.js';
 import { runDist, RUNS } from './dunesboardplan.js';
+import { kerbPlan } from './dunesfirst.js'; // the first view's kerb of stones beside the tracks that leave the court
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.DUNES_BOUNDS, H = P.GROUND_SIZE / 2;
 /** The trodden tracks as the kit's paths (groups of [x1, z1, x2, z2] segments): about 1.4 m of packed sand. */
-export const DUNES_TRACK_PATHS = Object.freeze(TRACKS.map((line) => Object.freeze({ w: 1.4, segs: Object.freeze(line.slice(1).map((p, i) => Object.freeze([line[i][0], line[i][1], p[0], p[1]]))) })));
+export const DUNES_TRACK_PATHS = Object.freeze(TRACKS.map((line) => Object.freeze({ w: 1.8, segs: Object.freeze(line.slice(1).map((p, i) => Object.freeze([line[i][0], line[i][1], p[0], p[1]]))) })));
 /** The three slide runs as lines (the kit rasterises them over their own boxes). */
 const RUN_LINES = RUNS.map((r) => ({ w: 0, segs: r.path.slice(1).map((p, i) => [r.path[i].x, r.path[i].z, p.x, p.z]) }));
 const outside = (/** @type {number} */ x, /** @type {number} */ z) => Math.max(B.minX - x, x - B.maxX, B.minZ - z, z - B.maxZ);
@@ -58,7 +59,7 @@ export function dunesDressingPlacements() {
     seed: 31, tufts: 40, stones: 34, pebbles: 80,
     paths: DUNES_TRACK_PATHS, water: (x, z) => poolEdgeDist(x, z), heightAt: P.duneY, edge: 0.6,
     avoid: (x, z, r) => SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) || Math.hypot(x - P.CAMP.x, z - P.CAMP.z) < P.CAMP.r || runDist(x, z) < 2.2,
-  });
+  }).concat(kerbPlan().map((k) => ({ ...k, y: P.duneY(k.x, k.z) })));
 }
 export const SANDSTONE = Object.freeze([0xb89870, 0xa88660, 0xc4a47c, 0x9a7a58, 0xd0b48c, 0x8c6e50]);
 export const DRY_TUFTS = Object.freeze([0xb2a46a, 0x9c9d5c, 0xc2b27a, 0xa8985e]);
