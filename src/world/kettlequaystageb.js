@@ -6,6 +6,18 @@ import * as K from './kettlequayland.js';
 import * as S from './kettlequayparts.js';
 import * as P from './kettlequayplan.js';
 import { createKettlequayLife } from './kettlequaylife.js';
+import { createKettlequayWater } from './kettlequaywater.js';
+
+/** The life (animals, boats, shopkeepers) and the water pass's dressing (kettlequaywater.js: the damp quay edge, rings on the strait) as one thing to update and dispose. */
+function createKettlequayLifeWithWater(/** @type {Parameters<typeof createKettlequayLife>[0]} */ ctx) {
+  const life = createKettlequayLife(ctx), dress = createKettlequayWater(ctx);
+  const update = life.update, dispose = life.dispose;
+  return Object.assign(life, {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { update(dt, t, cat); dress?.update(t, cat); },
+    dispose() { dress?.dispose(); dispose(); },
+    dressing: dress,
+  });
+}
 
 /** The buckets of their own: the ground's pieces (paving, paths, the tops and walls of every raised level: tagged `ground`, as the dusk tint and the solid-prop test read it) and the leaves. The rest are `solid` (casts a shadow), `flat` (painted detail) and `glow` (the lamps). */
 const BUCKETS = new Set(['ground', 'levels', 'leaves']);
@@ -35,6 +47,6 @@ ST.b = Object.freeze({
       scene.add(m);
     }
   },
-  life: createKettlequayLife,
+  life: createKettlequayLifeWithWater,
   colliders: () => [],
 });
