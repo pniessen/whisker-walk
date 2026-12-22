@@ -28,7 +28,7 @@ Every item is played three times. The two newcomers are on Sonnet and are told n
 |---|---|---|
 | careful | `player.md` | a child who reads everything, likes stories, likes to help and to try what the game offers, and keeps at it |
 | impatient | `player-impatient.md` | a child who skims (the screen's words reach it cut to their first five), goes for the nearest interesting thing, and gives up (`give_up`, saying why) after about ten tries with nothing new |
-| control | `player-control.md` | **not a newcomer.** After each action it is given a GUIDE. Its first line, NEXT MOVE, is one move: turn so many degrees, hold w so many seconds (a winding way is given 6 m at a time). Then the step now (the story's own cue words, the job's own line, the errand's kind) and where its goal is. The way comes from the game's own route-finder (`src/pathfind.js`, as the sniff errand uses it), a world's way up (`APPROACHES`: Castle Hill's winding path) and, for a raised goal, the walkthrough's waypoints. An unnoticed job's goal is where its trouble waits (`troubleAnchor`); a search step's spots and a race's next hoop are walked in turn |
+| control | `player-control.md` | **not a newcomer.** After each action it is given a GUIDE. Its first line, NEXT MOVE, is one move: turn so many degrees, hold w so many seconds (a winding way is given 6 m at a time). Then the step now (the story's own cue words, the job's own line, the errand's kind) and where its goal is. The way comes from the game's own route-finder (`src/pathfind.js`, as the sniff errand uses it), a world's way up (`APPROACHES`: Castle Hill's winding path) and, for a raised goal, the walkthrough's waypoints. An unnoticed job's goal is where its trouble waits (`troubleAnchor`); a search step's spots, a race's next hoop and a sniff trail's end are walked in turn; a follow step's animal is kept 3.5 m ahead. It alone has a `go` tool, which makes the NEXT MOVE from a fresh reading of where the cat is |
 
 **The control decides what a newcomer's barrier means.** A step the control cannot finish is a harness fault or a broken game: find out which
 (the pilot, the CLI, the code), and mend the harness if it is the harness. Only a step the control finished itself and a newcomer did not is an
@@ -62,6 +62,7 @@ By hand: `node scripts/playtest/cli.mjs serve castlehill-story` in one terminal,
 player's page fetches it and start-up is unchanged. It captions sounds, reports the job's step, the running story's cue and state
 (`placestory/host.js` `live()`), the errands' states and the awards paid, finds a route for the control's guide, and, when the judge asks, moves a
 job on or puts the cat at a spot. `window.__ptOnly` (set by the harness only) keeps a walk to one job or one errand (`src/jobs/index.js`, `src/errands/index.js`).
+A job's `mover` getter (`src/jobs/live.js`, `src/jobs/notice.js`) and the story host's `live()` are there for the seam only.
 
 ## Limits
 

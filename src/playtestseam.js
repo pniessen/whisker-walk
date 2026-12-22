@@ -112,7 +112,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
       const mouth = /** @type {{ held?: { id?: string } | null } | undefined} */ (/** @type {{ mouth?: unknown } | undefined} */ (/** @type {unknown} */ (s?.carry))?.mouth);
       return {
         gate: [...owners], holding: mouth?.held?.id ?? null,
-        awards: awards.slice(), save: saved(), errands: errandStates(s), raceNext: raceNext(s), story: storyNow(s), view: player.viewYaw?.() ?? null,
+        awards: awards.slice(), save: saved(), errands: errandStates(s), raceNext: raceNext(s), sniffTo: spot(/** @type {{ sniff?: { target?: () => Pt | null } }} */ (/** @type {unknown} */ (s?.errands ?? {})).sniff?.target?.()), story: storyNow(s), view: player.viewYaw?.() ?? null,
         walking: !!s, cat: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 10) / 10 } : null,
         job: j?.recipe?.id ?? null, index, steps: j?.recipe?.steps?.map((x) => x.kind ?? '?') ?? null, done: !!j?.done,
         meant: j?.recipe?.steps?.map((x) => x.kidSays ?? '') ?? null, // what a child is meant to think at each step, for the report

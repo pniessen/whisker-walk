@@ -179,6 +179,12 @@ describe('the control player\'s guide', () => {
     expect(aim.to.x).toBeGreaterThan(4); // along the path's first leg, east, not straight up the bank
     expect(walkTarget(item, { ...raw, cat: { x: 0, y: 6, z: 3 } }, new Map()).to).toMatchObject({ x: 4, z: -11.6 });
   });
+  it('takes Granite\'s climb to a race hoop on the lookout, and not once she is up', () => {
+    const item = { id: 'granite-errand-race', place: 'granite', world: 'granite', watch: { type: 'errand', kind: 'race' } };
+    const raw = { cat: { x: -10, y: 0, z: -29 }, view: 0, errands: { race: 'running' }, raceNext: { x: -3, z: -34.5 } };
+    expect(walkTarget(item, raw, new Map()).via).toMatchObject({ n: 1, x: -32, z: -27 });
+    expect(walkTarget(item, { ...raw, cat: { x: -10, y: 7, z: -35 } }, new Map()).via).toBe(null);
+  });
   it('keeps 3.5 m behind a follow step\'s animal, and creeps', () => {
     const item = { id: 'venice-pigeons', place: 'venice', world: 'venice', watch: { type: 'job', job: 'venice-pigeons' } };
     const raw = { job: 'venice-pigeons', index: 1, steps: ['listen', 'follow'], cat: { x: 0, y: 0, z: 0 }, view: 0, aim: { x: 30, z: 0 }, mover: { x: 10, z: 0 } };

@@ -61,6 +61,7 @@ export function goalFor(/** @type {import('./items.mjs').Item} */ item, /** @typ
     const spot = /** @type {any} */ (ERRAND_SPOTS)[item.place]?.[item.watch.kind];
     const state = raw.errands?.[item.watch.kind];
     if (state === 'running' && item.watch.kind === 'race' && raw.raceNext) return raw.raceNext; // (the race's hoops are laid out at its start: the next one)
+    if (state === 'running' && item.watch.kind === 'sniff' && raw.sniffTo) return raw.sniffTo; // (the trail's end, picked at its start)
     return (state === 'running' || state === 'carrying') ? spot?.to ?? null : spot ?? null;
   }
   return null;
@@ -132,7 +133,7 @@ export function guideFor(item, raw, route = null, via = null, aim = /** @type {{
 export function walkTarget(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw, /** @type {Map<string, number>} */ memo) {
   const goal = goalFor(item, raw);
   const key = item.watch.type === 'story' ? raw.story?.key : item.watch.type === 'job' ? `${raw.job}.${raw.index}` : null;
-  const list = goal && raw.cat ? waypointsFor(item.world ?? item.place, key) : null;
+  const list = goal && raw.cat ? waypointsFor(item.world ?? item.place, key, goal, raw.cat) : null;
   // a search step (three ripples) is several spots, all to be walked up to: they count as waypoints, in the recipe's own order
   const spots = item.watch.type === 'job' && raw.job && raw.items?.length && raw.cat ? raw.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, what: `spot ${i + 1} to walk up to` })) : null;
   // a follow step (the pigeons, the pika): the animal moves on only while she keeps behind it, so she aims 3.5 m short of where it is now

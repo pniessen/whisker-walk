@@ -21,9 +21,8 @@ const CASTLEHILL = Object.freeze({
 
 // Granite Valley (src/world/graniteplan.js): the lookout is a ledge 7 m up the wall, reached only by the climb's ramps and rests, which zig-zag
 // along the wall's foot. Read from the plan's own CLIMB, so a moved ramp moves the walkthrough. (The first control run met its barrier here.)
-const GRANITE = Object.freeze({
-  '4.climb': [...CLIMB.map((k, i) => pt(k.x0, k.z0, `the start of the climb's ${k.kind} ${i + 1}`)), pt(CLIMB.at(-1)?.x1 ?? GR_LOOKOUT.x, CLIMB.at(-1)?.z1 ?? GR_LOOKOUT.z, 'the gallery\'s east end'), pt(GR_LOOKOUT.x, GR_LOOKOUT.z, 'the lookout')],
-});
+const GR_CLIMB = Object.freeze([...CLIMB.map((k, i) => pt(k.x0, k.z0, `the start of the climb's ${k.kind} ${i + 1}`)), pt(CLIMB.at(-1)?.x1 ?? GR_LOOKOUT.x, CLIMB.at(-1)?.z1 ?? GR_LOOKOUT.z, 'the gallery\'s east end'), pt(GR_LOOKOUT.x, GR_LOOKOUT.z, 'the lookout')]);
+const GRANITE = Object.freeze({ '4.climb': GR_CLIMB });
 
 export const WALKTHROUGHS = Object.freeze({ castlehill: CASTLEHILL, granite: GRANITE });
 
@@ -39,8 +38,16 @@ export const approachFor = (/** @type {string} */ world, /** @type {{ y?: number
   return a && cat && (cat.y ?? 0) < a.under ? a : null;
 };
 
-/** The waypoints for the step now, or null. */
-export const waypointsFor = (/** @type {string} */ world, /** @type {string | null | undefined} */ key) => (key ? /** @type {Record<string, Record<string, readonly { x: number, z: number, what: string }[]>>} */ (WALKTHROUGHS)[world]?.[key] ?? null : null);
+// A raised spot any item may aim at (a race hoop on Granite's lookout): its walkthrough, while she is below it. (The race's control met it, 2026-12-22.)
+const RAISED = Object.freeze({ granite: [{ x: GR_LOOKOUT.x, z: GR_LOOKOUT.z, r: 4, below: GR_LOOKOUT.y - 1, via: GR_CLIMB }] });
+
+/** The waypoints for the step now, or null: the step's own walkthrough, else a raised spot's when the goal is on it and she is below. */
+export const waypointsFor = (/** @type {string} */ world, /** @type {string | null | undefined} */ key, /** @type {{ x: number, z: number } | null} */ goal = null, /** @type {{ y?: number } | null} */ cat = null) => {
+  const own = key ? /** @type {Record<string, Record<string, readonly { x: number, z: number, what: string }[]>>} */ (WALKTHROUGHS)[world]?.[key] : null;
+  if (own) return own;
+  const spot = goal ? (/** @type {Record<string, { x: number, z: number, r: number, below: number, via: readonly { x: number, z: number, what: string }[] }[]>} */ (RAISED)[world] ?? []).find((s) => Math.hypot(s.x - goal.x, s.z - goal.z) <= s.r && (cat?.y ?? 0) < s.below) : null;
+  return spot?.via ?? null;
+};
 
 /**
  * The next waypoint not yet reached on this step. `memo` keeps, per step key, how many are passed (one counts when she is within 1.2 m of it).
