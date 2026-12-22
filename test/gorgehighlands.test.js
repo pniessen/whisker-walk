@@ -226,7 +226,7 @@ describe('the budgets stay under their caps, with the margin they had', () => {
     let tris = 0;
     let meshes = 0;
     scene.traverse((o) => { if (o.isMesh && o.geometry) { meshes++; tris += trisOf(o); } });
-    expect(tris).toBeLessThanOrEqual(70800 - 400);
+    expect(tris).toBeLessThanOrEqual(72700 - 400 /* far view: +2,016 triangles, the cap raised 70,800 -> 72,700 in test/fixtures/area-budgets.json */);
     expect(meshes).toBeLessThanOrEqual(450);
   });
 

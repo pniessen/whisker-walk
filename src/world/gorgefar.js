@@ -59,7 +59,7 @@ export function ridgeHeight(/** @type {number} */ k, /** @type {number} */ t, /*
 export function farGeometry(/** @type {'high' | 'low'} */ rung, /** @type {{ opens?: number[][], haze?: number }} */ { opens = [], haze = 0xeed8b8 } = {}) {
   const N = FAR.around[rung], R = FAR.radial;
   const hz = new THREE.Color(haze).lerp(new THREE.Color(0xa88868), 0.65), c = new THREE.Color(), foot = new THREE.Color();
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   FAR.layers.forEach((L, k) => {
     const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
     const crest = new THREE.Color(L.color).lerp(hz, L.haze);
@@ -114,7 +114,7 @@ function mergeParts(/** @type {THREE.BufferGeometry[]} */ parts) {
  * Adds the foothills to the scene (none on the lite rung). Returns { mesh, triangles }.
  * ctx: { tier, opens: capsules to leave open, haze }
  */
-export function addFarRidges(/** @type {THREE.Scene} */ scene, /** @type {{ tier?: any, opens?: number[][], haze?: number }} */ { tier, opens = [], haze } = {}) {
+export function addFarRidges(/** @type {THREE.Scene} */ scene, /** @type {{ tier?: Parameters<typeof farRung>[0], opens?: number[][], haze?: number }} */ { tier, opens = [], haze } = {}) {
   const rung = farRung(tier);
   if (rung === 'lite') return { mesh: null, triangles: 0 };
   const mesh = withLocalUuids('gorge-far', () => {
