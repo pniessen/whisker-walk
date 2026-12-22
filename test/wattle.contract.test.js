@@ -683,3 +683,61 @@ describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Ro
     expect(readSource('src/world/wattlewalls.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: light and colour (beauty pass: shade where things meet the ground, sun patches among the gums)', () => {
+  const K = import('../src/world/wattlelight.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const sig = (/** @type {THREE.BufferGeometry} */ g) => { let a = 0; const p = g.attributes.position.array, c = g.attributes.color.array; for (let i = 0; i < p.length; i++) a += p[i] * (1 + (i % 7)); for (let i = 0; i < c.length; i++) a += c[i] * (1 + (i % 5)); return Math.round(a * 1000); };
+
+  it('plans the same pools from the same seed, at most 500 triangles, LOW at most about half, LITE none', async () => {
+    const { lightPlan, lightGeometry, lightLevel } = await K;
+    const hi = lightGeometry(lightPlan('high')), lo = lightGeometry(lightPlan('low'));
+    expect(sig(hi)).toBe(sig(lightGeometry(lightPlan('high'))));
+    expect(tris(hi)).toBeGreaterThan(300);
+    expect(tris(hi)).toBeLessThanOrEqual(500);
+    expect(tris(lo)).toBeLessThanOrEqual(0.55 * tris(hi));
+    expect(lightPlan('lite')).toEqual([]);
+    expect(lightLevel({ bare: true })).toBe('lite');
+    expect(lightLevel({ rung: 7 })).toBe('lite');
+    expect(lightLevel({ name: 'low' })).toBe('low');
+  });
+  it('keeps every pool soft (a strong centre, a rim that fades to nothing), round (12 sides) and no stronger than 0.8', async () => {
+    const { lightPlan, lightGeometry } = await K;
+    const plan = lightPlan('high'), c = lightGeometry(plan).attributes.color;
+    for (const p of plan) expect(p.alpha).toBeLessThanOrEqual(0.8);
+    for (let i = 0; i < c.count; i += 3) { expect(c.getW(i)).toBeGreaterThan(0); expect(c.getW(i + 1)).toBe(0); expect(c.getW(i + 2)).toBe(0); }
+    expect(c.count / 3 / plan.length).toBe(12);
+  });
+  it('keeps every pool in the place, and the sun patches off the paths, the water and every collider', async () => {
+    const { lightPlan } = await K;
+    const B = P.WATTLE_BOUNDS, solid = P.wattleColliders();
+    for (const p of lightPlan('high')) {
+      expect(p.x, p.kind).toBeGreaterThan(B.minX); expect(p.x, p.kind).toBeLessThan(B.maxX);
+      expect(p.z, p.kind).toBeGreaterThan(B.minZ); expect(p.z, p.kind).toBeLessThan(B.maxZ);
+      if (p.kind !== 'sun') continue;
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const q of solid) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r);
+    }
+  });
+  it('adds one still, non-casting mesh (nothing moves, so reduced motion shows the same frame), none on LITE, no collider or light, and takes it away on dispose', async () => {
+    const { addLight } = await K;
+    const sc = new THREE.Scene();
+    let gone = 0;
+    const life = addLight({ dispose() { gone++; } }, { scene: sc, tier: null });
+    const meshes = sc.children.filter((o) => o.name === 'wattle:light');
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).castShadow).toBe(false);
+    const before = JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry);
+    expect(/** @type {{ update?: (dt: number) => void }} */ (life).update?.(1)).toBeUndefined();
+    expect(JSON.stringify(meshes[0].matrix.elements) + sig(/** @type {THREE.Mesh} */ (meshes[0]).geometry)).toBe(before);
+    life.dispose(); life.dispose();
+    expect(gone).toBe(2);
+    expect(sc.children.filter((o) => o.name === 'wattle:light')).toHaveLength(0);
+    const bare = new THREE.Scene();
+    addLight({ dispose() {} }, { scene: bare, tier: { bare: true } });
+    expect(bare.children).toHaveLength(0);
+    expect(sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(readSource('src/world/wattlelight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

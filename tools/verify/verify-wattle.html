@@ -25,6 +25,7 @@
   const area = build(scene);
   addBark?.({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums()); // the life stage's bark ribbons (the page does not run the life)
   if (!new URLSearchParams(location.search).has('before')) (await import('/src/world/wattlewalls.js').then((m) => m.addWalls, () => null))?.({ dispose() {} }, { scene }); // the life stage's stone and walls
+  if (!new URLSearchParams(location.search).has('before')) (await import('/src/world/wattlelight.js').then((m) => m.addLight, () => null))?.({ dispose() {} }, { scene }); // the life stage's light and shade
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
