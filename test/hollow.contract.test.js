@@ -196,7 +196,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
     const s = new THREE.Scene(), life = build(s).life({});
     let draws = 0;
     life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
-    expect(draws).toBeLessThanOrEqual(10); // leaves, Burdock (2), bubble, branch, squirrel (2), and the nature kit's birds and insects (2)
+    expect(draws).toBeLessThanOrEqual(11); // the undergrowth pass's two kit draws (HQ's rule: +2 per approved pass), measured 11: leaves, Burdock (2), bubble, branch, squirrel (2), and the nature kit's birds and insects (2)
     life.dispose();
   });
 });
@@ -1010,5 +1010,52 @@ describe('Harvest Hollow: wind and motion', () => {
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/hollowwind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "undergrowth" (src/world/hollowundergrowth.js): the kit's meadow of goldenrod, asters and seeding grass on the lane's banks and beside the north path. One kit draw, no collider, no light.
+describe('Harvest Hollow: undergrowth (beauty pass)', async () => {
+  const UGR = await import('../src/world/hollowundergrowth.js');
+  const { meadowPlacements } = await import('../src/world/natureplant.js');
+  const mk = (/** @type {any} */ o) => UGR.createHollowUndergrowth(o);
+  const tri = (/** @type {any} */ o) => { const g = mk(o); const out = { t: g.info().triangles, d: g.info().drawCalls, n: g.objects.length }; g.dispose(); return out; };
+  it('plans the same tufts every time, inside the place, off the paths, the green, the doorstep and every collider, in a capped number', () => {
+    const a = meadowPlacements(UGR.meadowOptions()), b = meadowPlacements(UGR.meadowOptions());
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThan(30);
+    expect(a.length).toBeLessThanOrEqual(UGR.UG.tufts);
+    const cols = P.hollowColliders();
+    for (const t of a) {
+      expect(inside(t.x, t.z, 2), 'inside').toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.4);
+      expect(Math.hypot(t.x - P.GREEN.x, t.z - P.GREEN.z), 'off the green').toBeGreaterThan(P.GREEN.r);
+      expect(Math.hypot(t.x - P.BURROW.x, t.z - (P.BURROW.z + P.BURROW.r * 0.86 + 0.55)), 'off the doorstep').toBeGreaterThan(1.2);
+      for (const c of cols) expect(Math.hypot(t.x - c.x, t.z - c.z), 'off colliders').toBeGreaterThan(c.r + 0.4);
+    }
+    expect(a.filter((t) => t.z > 10).length, 'the arrival banks are the thickest drift').toBeGreaterThan(a.length * 0.5);
+  });
+  it('is one kit draw under 2,500 triangles, in the life, with no collider; LOW at most half; LITE none', () => {
+    const hi = tri(undefined), low = tri({ tier: { name: 'low', rung: 3 } }), lite = tri({ tier: { bare: true } });
+    expect(hi.d).toBe(1);
+    expect(hi.t, `undergrowth triangles ${hi.t}`).toBeLessThanOrEqual(UGR.UG.maxTriangles);
+    expect(low.t).toBeLessThanOrEqual(hi.t * 0.55);
+    expect(low.t).toBeGreaterThan(0);
+    expect(lite).toEqual({ t: 0, d: 0, n: 0 });
+    const s = new THREE.Scene(), a = build(s), life = a.life({});
+    expect(life.group.children.filter((c) => c.name === UGR.UG.name)).toHaveLength(1);
+    expect(a.colliders).toEqual(P.hollowColliders());
+    life.dispose();
+  });
+  it('holds one still frame under reduced motion, and the same plants on a second build', () => {
+    const pos = (/** @type {any} */ o) => { const g = mk(o); const m = /** @type {THREE.Mesh} */ (g.objects[0].children[0]); const out = Array.from(m.geometry.attributes.position.array).join(); g.dispose(); return out; };
+    expect(pos({})).toBe(pos({}));
+    const g = mk({ reducedMotion: true }), mesh = /** @type {THREE.Mesh} */ (g.objects[0].children[0]);
+    const before = Array.from(mesh.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) g.update(i * 0.5, { x: 3, z: 20 });
+    expect(Array.from(mesh.geometry.attributes.position.array).join()).toBe(before);
+    g.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

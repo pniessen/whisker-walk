@@ -189,7 +189,7 @@ describe('the Woods floor', () => {
     // instead of 7 leaves (+1,036)
     // beauty round (woodsbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned
-    expect(tris).toBeLessThanOrEqual(69_480);
+    expect(tris).toBeLessThanOrEqual(70_650); // 12-22, HQ (Woods up to 73,000): the ground-texture pass, 69,973 measured +1%
 
     const places = keep(area);
     expect(places.some((p) => p.x === SPAWN.x && p.z === SPAWN.z)).toBe(true);
