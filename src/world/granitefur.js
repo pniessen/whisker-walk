@@ -14,7 +14,7 @@ export function furTexture() {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  if (!g) return null;
+  if (!g || !g.createLinearGradient(0, 0, 1, 1)) return null; // (no canvas, or a stand-in with no gradients: the plain coat)
   const BASE = [222, 208, 196];
   g.fillStyle = `rgb(${BASE})`;
   g.fillRect(0, 0, W, H);

@@ -107,7 +107,7 @@ export function planFor(tier) {
 // ---- the drawing -----------------------------------------------------------------------------------------------------------------------------------
 const col = new THREE.Color();
 const rgb = (/** @type {number} */ hex, /** @type {number} */ k = 1) => { col.set(hex); return [col.r * k, col.g * k, col.b * k]; };
-const ICO = new THREE.IcosahedronGeometry(1, 0).attributes.position.array;
+/** @type {ArrayLike<number> | null} */ let ico = null; // made on first use: a geometry at load time would draw random numbers (test/areaimport.test.js)
 
 /** Triangles gathered flat, each corner its own colour. */
 function createSink() {
@@ -129,6 +129,7 @@ function createSink() {
 
 /** A rough stone: the 20-face solid, each corner pushed in or out by its own hash, flattened, turned, set on the ground with its lower half buried (faces that look down are never drawn). Top faces are lit, moss on the shaded ones. */
 function drawStone(/** @type {Sink} */ s, /** @type {StoneP} */ st, /** @type {number} */ y0, aspect = 0) {
+  const ICO = (ico ??= new THREE.IcosahedronGeometry(1, 0).attributes.position.array);
   const flat = aspect > 0, cy =Math.cos(st.yaw), sy = Math.sin(st.yaw), rx = st.r, rz = st.r * (flat ? aspect : 0.85 + hash01(st.seed, 1, 9) * 0.35), ry = flat ? st.ry : st.r * st.ry;
   const pt = (/** @type {number} */ k) => {
     const x = ICO[k * 3], y = ICO[k * 3 + 1], z = ICO[k * 3 + 2], j = 0.82 + hash01(x * 5 + st.seed, z * 7 + y, 17) * 0.4;
