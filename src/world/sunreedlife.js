@@ -15,6 +15,8 @@ import { sandY } from './pyramidsplan.js';
 import { createSunreedWing } from './sunreedwing.js';
 import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
+import { createSunreedWild } from './sunreedwild.js'; // the nature kit's hares and hedgehog (stage c)
+import { ST } from './sunreedstages.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -61,6 +63,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
 
   const wings = createSunreedWing({ scene, reducedMotion: still, tier: ctx.tier }); // the egret, the kite and the butterflies (sunreedwing.js): their own two draws, beside the group
 
+  const wild = createSunreedWild({ kit: ST.c, reducedMotion: still, tier: ctx.tier }); // two hares and a hedgehog: one draw call per kind, beside the group
+  for (const o of wild.objects) scene.add(o);
   const pose = { x: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -72,6 +76,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
     frames++;
     wings.update(T, cat);
+    wild.update(T, cat);
     palmsDrawn.update(_t, cat);
     for (const k of Object.keys(noticed)) noticed[k] = 0;
     for (const f of folk) {
@@ -113,6 +118,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     update,
     group,
     wings,
+    wild,
     /** The story's call: the three mice (mother first) stand where it says, or null gives them back to their rounds. */
     setFamily(/** @type {readonly { x: number, z: number, yaw: number }[] | null} */ spots) { family = spots; },
     /** What the last frame shows (a test and the picture sheet read it): how strongly each kind has noticed the cat, and the frame count. */
@@ -121,6 +127,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       if (disposed) return;
       disposed = true;
       wings.dispose();
+      for (const o of wild.objects) scene.remove(o);
+      wild.dispose();
       scene.remove(group);
       rock?.dispose();
       scene.remove(palmsDrawn.object);

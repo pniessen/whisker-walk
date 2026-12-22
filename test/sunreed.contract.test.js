@@ -855,3 +855,61 @@ describe('Sunreed: the painted ground (the shared nature kit, src/world/naturegr
     still.life.dispose(); live.life.dispose();
   });
 });
+
+// The wild animals (a beauty pass): two Cape hares on the bank lawn and a desert hedgehog on the sand, from the nature kit (src/world/sunreedwild.js, stage c).
+describe('Sunreed: the wild animals (beauty pass)', async () => {
+  const Wd = await import('../src/world/sunreedwild.js');
+  const { ST } = await import('../src/world/sunreedstages.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => Wd.createSunreedWild({ kit: ST.c, ...o });
+  const solids = PP.pyramidsColliders();
+  const spots = [...Wd.HARES, ...Wd.HEDGEHOGS];
+
+  it('is loaded with the lazy stage, never at start-up', () => {
+    expect(ST.c).toBeTruthy();
+    expect(readSource('src/world/sunreedstages.js')).toMatch(/sunreedstagec/);
+    expect(readSource('src/world/sunreed.js')).not.toMatch(/sunreedwild|natureanimals/);
+  });
+  it('draws the same animals for the same seed', () => {
+    const a = mk(), b = mk();
+    expect(JSON.stringify(a.animals.map((x) => [x.x, x.z, x.yaw]))).toBe(JSON.stringify(b.animals.map((x) => [x.x, x.z, x.yaw])));
+    a.dispose(); b.dispose();
+  });
+  it('keeps them within 4 m of a path, inside the place, dry, off every collider, the bean fields and the jetties', () => {
+    for (const s of spots) {
+      expect(Wd.wildOk(s.x, s.z), `${s.kind} at ${s.x},${s.z}`).toBe(true);
+      expect(PP.pathGap(s.x, s.z)).toBeGreaterThan(0.6); expect(PP.pathGap(s.x, s.z)).toBeLessThan(4);
+      expect(PP.inWater(s.x, s.z)).toBe(false);
+      expect(s.x).toBeLessThan(20);
+      for (const c of solids) expect(Math.hypot(s.x - c.x, s.z - c.z), 'off the colliders').toBeGreaterThan(c.r + 0.5);
+      for (const f of PP.BEAN_FIELDS) expect(s.x > f.minX && s.x < f.maxX && s.z > f.minZ && s.z < f.maxZ).toBe(false);
+    }
+    expect(spots.length).toBeLessThanOrEqual(3);
+  });
+  it('is capped: two hares and a hedgehog, in 2 draw calls and at most 2,500 triangles; LOW at most half, LITE none', () => {
+    const w = mk(), low = mk({ tier: { rung: 4 } }), lite = mk({ tier: { rung: 7 } }), bare = mk({ tier: { bare: true } });
+    expect(w.animals).toHaveLength(3);
+    expect(w.stats.draws).toBe(2);
+    expect(w.stats.triangles).toBeLessThanOrEqual(2500);
+    expect(low.stats.triangles).toBeLessThanOrEqual(w.stats.triangles / 2 + 1);
+    expect(lite.stats.triangles).toBe(0);
+    expect(bare.stats.triangles).toBe(0);
+    for (const x of [w, low, lite, bare]) x.dispose();
+  });
+  it('holds one still frame under reduced motion; on the clock they stay on dry ground off the paths', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const at = (/** @type {{ animals: { x: number, z: number }[] }} */ g) => JSON.stringify(g.animals.map((a) => [Math.round(a.x * 100), Math.round(a.z * 100)]));
+    const before = at(still);
+    for (let t = 0; t < 60; t += 0.1) { still.update(t, { x: 18, z: 22 }); live.update(t, t > 30 ? { x: 17, z: 8 } : { x: 18, z: 23 }); }
+    expect(at(still)).toBe(before);
+    for (const a of live.animals) expect(Wd.wildOk(a.x, a.z), 'kept to dry ground off the paths').toBe(true);
+    still.dispose(); live.dispose();
+  });
+  it('is part of the life: its meshes beside the group, gone with it, and no Math.random or clock', () => {
+    const scene = new THREE.Scene(), life = createSunreedLife({ scene });
+    expect(scene.children.map((c) => c.name)).toEqual(expect.arrayContaining(['sunreed:hares', 'sunreed:hedgehogs']));
+    life.dispose();
+    expect(scene.children.map((c) => c.name)).not.toContain('sunreed:hares');
+    expect(readSource('src/world/sunreedwild.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
