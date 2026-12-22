@@ -4,7 +4,7 @@
 // of the hill and the lawn to red scoria, the hill is a shade deeper than the lawn, and the paths are the calmest strip. Every edge is wobbled by noise.
 // No new draw (the two meshes' own materials are swapped and come back on dispose), no light, no collider, nothing moves. LITE shows the colours only. Lazy stage only.
 import * as P from './windisleplan.js';
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround, pathGap } from './natureground.js';
 import { dryness, field, surfaceY } from './windislegroundtex.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
@@ -30,7 +30,7 @@ export const WINDISLE_GROUND_RECIPE = Object.freeze({
     { near: (x, z) => patch(bareness(x, z), 0.83), from: 0, within: 1.8, ground: 'redEarth', amount: 0.48, wobble: 1.8 }, // the wind has stripped the turf to red scoria
     { near: (x, z) => Math.hypot(x - H.x, z - H.z) - H.r, from: -1, within: 2.5, ground: 'turf', amount: 0.15, modeAmount: 0, wobble: 2 }, // the hill a shade deeper than the lawn
     { near: P.PATHS.slice(0, 2), from: 0.2, within: 2.6, ground: 'turf', amount: 0.55, modeAmount: 0, wobble: 0.9 }, // round two: the grass beside the trails a little deeper (the pale gravel apron at the lake is gone: its shore is the lawn)
-    { near: P.PATHS.slice(0, 2), from: -0.25, within: 0.45, colour: 0xb59a6e, amount: 0.92, mode: 0, wobble: 0.35 }, // the worn path, the colour of the trail laid over the lawn, so the hill's stretch of it joins that one with no step
+    { near: (x, z) => Math.max(pathGap(P.PATHS.slice(0, 2), x, z), Math.hypot(x - H.x, z - H.z) - H.r), from: -0.25, within: 0.45, colour: 0xb59a6e, amount: 0.92, mode: 0, wobble: 0.35 }, // the worn path, only inside the hill's circle (round three: the pale rim round the lake path end is gone)
   ]),
   key: 'windisle',
 });
