@@ -929,37 +929,37 @@ describe('cut scenes: Park', () => {
   });
 });
 
-// PRK-5 (park beauty pass: a few leaves drifting down from the big crowns, src/world/parkleaves.js): one pooled Points, at most 24
-// (12 on low, none on lite), fixed by hash, clear of colliders, a day look, one fixed frame under reduced motion. No mesh, light or collider.
+// PRK-5 (park beauty pass: a few leaves drifting down from the big crowns, src/world/parkleaves.js): one InstancedMesh of real leaf shapes, at most
+// 24 falling (12 on low, none on lite) plus a few lying under each, fixed by hash, clear of colliders, a day look, one fixed frame under reduced motion. No light or collider.
 describe('City Park — leaves drifting from the big trees (PRK-5)', async () => {
   const { LEAVES, leafCount, leafAt } = await import('../src/world/parkleaves.js');
   const { dappleTrees } = await import('../src/world/parkdapple.js');
   const { applyDusk } = await import('../src/render/dusk.js');
   const leaves = (scene) => scene.children.find((o) => o.name === 'parkLeaves');
   const withQ = (water) => built({ water });
-  const count = (m) => m.geometry.attributes.position.count;
+  const count = (m) => m.userData.leaves.spots.length;
   const lights = (s) => { let n = 0; s.traverse((o) => { if (o.isLight) n++; }); return n; };
 
-  it('is one Points: no mesh, light or collider added, 0 triangles, noCast, additive', () => {
+  it('is one InstancedMesh: one child, no light or collider added, a real leaf shape, noCast, opaque', () => {
     const { scene, area } = built();
     const rest = built();
     rest.scene.remove(leaves(rest.scene));
     const m = leaves(scene);
-    expect(m.isPoints).toBe(true);
+    expect(m.isInstancedMesh).toBe(true);
+    expect(m.geometry.attributes.position.count).toBeGreaterThanOrEqual(30); // a folded leaf, not a dot
     expect(scene.children.length - rest.scene.children.length).toBe(1);
     expect(lights(scene)).toBe(lights(rest.scene));
-    expect(m.geometry.index).toBeNull();
-    expect(m.userData.noCast).toBe(true);
+        expect(m.userData.noCast).toBe(true);
     expect(m.castShadow).toBe(false);
-    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    expect(m.material.blending).toBe(THREE.NormalBlending);
     expect(area.colliders).toEqual(rest.area.colliders);
     expect(area.perches).toEqual(rest.area.perches);
   });
 
   it('is the same leaves on every build, drawn from no random stream, capped at 24', () => {
-    const a = Array.from(leaves(built().scene).geometry.attributes.position.array);
+    const a = Array.from(leaves(built().scene).instanceMatrix.array);
     const spy = vi.spyOn(Math, 'random');
-    const b = Array.from(leaves(built().scene).geometry.attributes.position.array);
+    const b = Array.from(leaves(built().scene).instanceMatrix.array);
     spy.mockRestore();
     expect(b).toEqual(a);
     expect(count(leaves(built().scene))).toBeGreaterThan(0);
@@ -996,13 +996,13 @@ describe('City Park — leaves drifting from the big trees (PRK-5)', async () =>
   it('drifts with a clock, and holds one identical frame under reduced motion', () => {
     const live = leaves(built().scene);
     expect(live.onBeforeRender).not.toBe(THREE.Object3D.prototype.onBeforeRender);
-    const before = Array.from(live.geometry.attributes.position.array);
+    const before = Array.from(live.instanceMatrix.array);
     live.userData.leaves.update(3);
-    expect(Array.from(live.geometry.attributes.position.array)).not.toEqual(before);
+    expect(Array.from(live.instanceMatrix.array)).not.toEqual(before);
     const a = leaves(withQ({ quality: 'high', reducedMotion: true }).scene), b = leaves(withQ({ quality: 'high', reducedMotion: true }).scene);
     expect(a.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
-    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
-    expect(Array.from(a.geometry.attributes.color.array)).toEqual(Array.from(b.geometry.attributes.color.array));
+    expect(Array.from(a.instanceMatrix.array)).toEqual(Array.from(b.instanceMatrix.array));
+    expect(Array.from(a.instanceColor.array)).toEqual(Array.from(b.instanceColor.array));
   });
 
   it('is a day look: hidden at dusk', () => {

@@ -127,6 +127,20 @@
   const glint = scene.children.find((o) => o.name === 'parkGlint');
   if (glint && Q.get('glint') === '0') glint.visible = false;
   if (glint && Q.get('gt')) { glint.onBeforeRender = () => {}; glint.userData.glint.uGlintTime.value = Number(Q.get('gt')); }
+  // PRK-5 leaves: ?leaves=0 hides them (the before picture); ?lt=N holds their clock at N seconds; views leafwide / leafclose
+  // look at the leaf nearest the middle of the lawn from the cat's height (wide) and from 1.6 m (close).
+  const leavesPts = scene.children.find((o) => o.name === 'parkLeaves');
+  if (leavesPts && Q.get('leaves') === '0') leavesPts.visible = false;
+  if (leavesPts) {
+    const L = leavesPts.userData.leaves;
+    if (Q.get('lt')) { leavesPts.onBeforeRender = () => {}; L.update(Number(Q.get('lt'))); }
+    const me = leavesPts.instanceMatrix.array;
+    const pick = Number(Q.get('leaf') || 0);
+    const px = me[pick * 16 + 12], py = me[pick * 16 + 13], pz = me[pick * 16 + 14];
+    VIEWS.leafwide = { pos: [px + 2.4, 1.1, pz + 5.2], look: [px, Math.max(1.2, py), pz] };
+    VIEWS.leafclose = { pos: [px + 0.9, Math.max(0.5, py + 0.1), pz + 1.4], look: [px, py, pz] };
+    VIEWS.leafunder = { pos: [px + 3, 0.9, pz + 3], look: [px, 2.2, pz] };
+  }
   // scripts/record-page.mjs: window.__ready, then window.__shot(name) per picture
   window.__shot = (name) => __view(name);
   window.__ready = true;
