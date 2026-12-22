@@ -11,6 +11,7 @@ import { createSilverleafLife } from './silverleaflife.js';
 import { addWind } from './silverleafwind.js';
 import { drawBuilt } from './silverleafbuilt.js';
 import { drawArrival } from './silverleafarrival.js';
+import { drawLight } from './silverleaflight.js';
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
@@ -22,7 +23,7 @@ function draw(scene, ctx) {
   drawBuilt(kit, M, weatherLevel(ctx?.water?.quality)); // the landmark and the walls (silverleafbuilt.js): LOW half, LITE none
   drawArrival(kit, M, weatherLevel(ctx?.water?.quality)); // the quay's slabs and kerb (silverleafarrival.js): LOW half, LITE none; joins the 'built' draw call
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
+  dressGround(scene); drawLight(scene, weatherLevel(ctx?.water?.quality)); // the ground beauty pass (silverleafgroundtex.js), then the baked light and soft decals over it (silverleaflight.js)
 }
 
 ST.b = Object.freeze({ draw, colliders: () => [], life: (/** @type {Parameters<typeof createSilverleafLife>[0]} */ ctx) => addWind(createSilverleafLife(ctx), ctx) }); // the birds and insects, plus the wind (silverleafwind.js)
