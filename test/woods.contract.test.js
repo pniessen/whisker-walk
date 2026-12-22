@@ -58,6 +58,27 @@ describe('The Woods beauty pass: rock and bark, round two (woodsrockbark.js): ba
     expect(RB.rockBarkLevel(null)).toBe(1);
   });
 
+  it('paints the south strip\'s oaks (z 50 to 90) with the same map and lift, a birch never, and none on LITE, at the same triangle count', async () => {
+    const south = await import('../src/world/woodssouth.js');
+    const oaks = south.southTrees().filter((t) => t.kind !== 'birch');
+    expect(oaks.length).toBeGreaterThan(5);
+    expect(oaks.every((t) => t.z >= 50 && t.z <= 90)).toBe(true);
+    built(undefined); // a full tier: the strip follows it
+    const tr = (/** @type {any} */ t) => /** @type {THREE.Mesh} */ (south.buildSouthTree(t, {}).children[0]);
+    const core = painted(full.scene)[0], mat = (/** @type {THREE.Mesh} */ m) => /** @type {THREE.MeshStandardMaterial} */ (m.material);
+    const first = tr(oaks[0]), other = tr(oaks[1]);
+    expect(mat(first).map).toBe(mat(core).map); // one shared map: no new texture, no new upload
+    expect(mat(other).map).toBe(mat(first).map);
+    expect(first.userData.barkPainted).toBe(core.userData.barkPainted);
+    const tri = (/** @type {THREE.Mesh} */ m) => m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
+    const paintedTris = tri(first);
+    built({ name: 'lite' }); // LITE: nothing painted
+    const bare = tr(oaks[0]);
+    expect(mat(bare).map).toBeFalsy();
+    expect(tri(bare)).toBe(paintedTris);
+    built(undefined); // leave the strip as a full tier finds it
+  });
+
   it('is still: nothing moves or is clocked, so reduced motion shows the same frame', () => {
     const src = readSource('src/world/woodsrockbark.js');
     expect(src).not.toMatch(/requestAnimationFrame|clock|\.update\s*=|onBeforeRender|reducedMotion/);

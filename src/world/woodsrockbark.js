@@ -84,19 +84,38 @@ export function oakTrunks(/** @type {THREE.Object3D[]} */ children) {
  * @param {{ quality?: unknown }} o
  */
 export function addRockBark(scene, { quality }) {
-  if (rockBarkLevel(quality) <= 0) return [];
+  stripPaint = rockBarkLevel(quality) > 0; // the south strip's oaks follow the same tier
+  if (!stripPaint) return [];
   return withLocalUuids('woods-rock-bark-uuids', () => {
     const trunks = oakTrunks(scene.children ?? []);
     if (!trunks.length) return trunks;
-    const { d, W, Ht, mean } = barkPixels();
-    const map = barkTexture(d, W, Ht), lift = 1 / Math.max(0.3, mean);
-    for (const t of trunks) {
-      const m = /** @type {THREE.MeshStandardMaterial} */ (t.material);
-      m.map = map;
-      m.color.multiplyScalar(lift); // the map's mean is below 1: lift the plain colour by it, so the trunk is as bright as it was
-      m.needsUpdate = true;
-      t.userData.barkPainted = lift;
-    }
+    for (const t of trunks) paintTrunk(t);
     return trunks;
   });
+}
+
+/** @type {{ map: THREE.DataTexture, lift: number } | null} */
+let shared = null;
+let stripPaint = true; // false once addRockBark has seen a LITE tier
+/** The one bark map and its colour lift, made once (under its own uuid stream) and shared by the core's and the south strip's oaks. */
+function sharedBark() {
+  if (!shared) shared = withLocalUuids('woods-rock-bark-map', () => { const { d, W, Ht, mean } = barkPixels(); return { map: barkTexture(d, W, Ht), lift: 1 / Math.max(0.3, mean) }; });
+  return shared;
+}
+
+/** Paints the shared bark map into one oak trunk's own material (once). */
+function paintTrunk(/** @type {THREE.Mesh} */ t) {
+  if (t.userData.barkPainted) return;
+  const { map, lift } = sharedBark(), m = /** @type {THREE.MeshStandardMaterial} */ (t.material);
+  m.map = map;
+  m.color.multiplyScalar(lift); // the map's mean is below 1: lift the plain colour by it, so the trunk is as bright as it was
+  m.needsUpdate = true;
+  t.userData.barkPainted = lift;
+}
+
+/** Paints one freshly built tree group's oak trunk (the south strip builds its trees one by one, then frees them). Returns the group. */
+export function paintOakBark(/** @type {THREE.Group} */ g) {
+  if (!stripPaint) return g;
+  for (const t of oakTrunks([g])) paintTrunk(t);
+  return g;
 }
