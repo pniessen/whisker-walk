@@ -153,7 +153,7 @@ function lanePlan(/** @type {Poly[]} */ out, /** @type {boolean} */ low) {
     foot(out, f, doorU, low);
     if (low) continue;
     step(out, f, doorU);
-    for (let i = 0; i < cols; i++) sill(out, f, ((i + 0.5) / cols - 0.5) * wide, 2.35);
+    if (2.35 + 1.55 < unit.h) for (let i = 0; i < cols; i++) sill(out, f, ((i + 0.5) / cols - 0.5) * wide, 2.35);
   }
 }
 
@@ -252,7 +252,7 @@ export function stoneGeometry(/** @type {ReturnType<typeof stonePlan>} */ plan) 
 export function addStone(/** @type {THREE.Scene} */ scene, /** @type {Tier} */ tier) {
   const level = stoneLevel(tier);
   if (level === 'lite') return null;
-  const geo = stoneGeometry(stonePlan(level)), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+  const geo = stoneGeometry(stonePlan(level)), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'venice:rockbark';
   mesh.castShadow = false;

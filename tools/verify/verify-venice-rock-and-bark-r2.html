@@ -20,6 +20,7 @@
   document.body.append(renderer.domElement);
   const env = setUpRenderer(renderer, true);
   renderer.setPixelRatio(1);
+  // ?before: the world as on origin/main is drawn by checking out main; this page only draws what the code lays
   await loadVeniceStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
