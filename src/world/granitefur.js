@@ -61,7 +61,7 @@ export function grade(/** @type {THREE.BufferGeometry} */ g, /** @type {number} 
 /** Soft tufts on an ellipsoid (centre c, radii r): each a three-sided, drooping lock of nine triangles, its root sunk in the body, its shading blended with the body's normal there so it melts into the surface.
  *  `az` 0 faces +z, 1.57 is +x; `el` is the elevation; `flow` is the way it leans (plus a little droop). One non-indexed geometry. */
 export function tufts(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {Tuft[]} */ list) {
-  const pos = [], nor = [], col = [], uvs = [], tmp = new THREE.Vector3();
+  const /** @type {number[]} */ pos = [], /** @type {number[]} */ nor = [], /** @type {number[]} */ col = [], /** @type {number[]} */ uvs = [], tmp = new THREE.Vector3();
   list.forEach((t, k) => {
     const nx = Math.cos(t.el) * Math.sin(t.az), ny = Math.sin(t.el), nz = Math.cos(t.el) * Math.cos(t.az);
     const n = new THREE.Vector3(nx / r[0], ny / r[1], nz / r[2]).normalize();

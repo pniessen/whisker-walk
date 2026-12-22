@@ -40,9 +40,9 @@ export function drawBramwell() {
   head.position.set(0, 1.08, 0.14);
   head.scale.setScalar(1.12); // a big head, set low between the shoulders
   head.add(mesh('granite:bear-head', [
-    fur(0.4, 0.34, 0.36, 0, 0.3, 0, BACK, 0x9a6a40, {}, 11), // the big skull
+    fur(0.4, 0.34, 0.36, 0, 0.3, 0, BACK, 0x9a6a40, {}, 10), // the big skull
     fur(0.19, 0.14, 0.2, -0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 8), fur(0.19, 0.14, 0.2, 0.27, 0.1, 0.1, 0x9a6a40, 0xa77648, {}, 8), // jowls
-    fur(0.12, 0.08, 0.1, -0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 8), fur(0.12, 0.08, 0.1, 0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 8), // soft cheeks under the eyes
+    fur(0.12, 0.08, 0.1, -0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 6), fur(0.12, 0.08, 0.1, 0.2, 0.2, 0.3, FUR_LIGHT, 0xa77648, {}, 6), // soft cheeks under the eyes
     fur(0.21, 0.15, 0.3, 0, 0.14, 0.36, 0xd2ae7c, 0xe0c394, {}, 8), // the long, broad muzzle, lighter
     fur(0.12, 0.08, 0.12, 0, 0.0, 0.4, TAN, 0xe0c394, {}, 6), // a soft chin
     plain(ell(0.105, 0.07, 0.07, 0, 0.225, 0.64, 0x3d2b25, {}, 8)), // the big nose
