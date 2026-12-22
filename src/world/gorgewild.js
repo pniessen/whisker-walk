@@ -9,7 +9,8 @@ import { segDist } from '../segdist.js';
 import { makeAnimals, animalTier } from './natureanimals.js';
 
 /** A rock squirrel's look: the kit's squirrel with a grey-brown coat, a dusty tail with a pale rim and dark tip, and grey ears (the kit's own marks are the red squirrel's). */
-const SQUIRREL = (/** @type {number} */ coat) => Object.freeze({
+const SQUIRREL = (/** @type {number} */ coat, /** @type {number} */ size) => Object.freeze({
+  size,
   colours: Object.freeze([coat, 0xcdbb9c]),
   marks: Object.freeze([{ on: 'trunk', a: Object.freeze([0.6, 1]), hex: 0xcdbb9c, soft: 0.1 }, { on: 'head', u: Object.freeze([0.5, 1]), a: Object.freeze([0.55, 1]), hex: 0xcdbb9c, soft: 0.1 }, { on: 'tail', hex: 0x8d7d68 }, { on: 'tail', u: Object.freeze([0.6, 1]), hex: 0x4e4236, soft: 0.15 }, { on: 'ear', hex: 0x6b5d4c }]),
 });
@@ -18,9 +19,9 @@ const SQUIRREL = (/** @type {number} */ coat) => Object.freeze({
 export const WILD = Object.freeze({
   seed: 'gorge-wild', tries: 60, pathMin: 2.2, pathMax: 2.7, hold: 0.7,
   kinds: Object.freeze([
-    Object.freeze({ kind: 'squirrel', zone: Object.freeze({ minX: -2.9, maxX: 0.2, minZ: -5, maxZ: 8 }), scale: 3.4, look: SQUIRREL(0x7d6a55) }),
-    Object.freeze({ kind: 'squirrel', zone: Object.freeze({ minX: -1.2, maxX: 2.2, minZ: 13, maxZ: 25 }), scale: 3.4, look: SQUIRREL(0x6b5a4a) }),
-    Object.freeze({ kind: 'lizard', zone: Object.freeze({ minX: -43, maxX: -36, minZ: -14.4, maxZ: -12.8 }), scale: 2.7, look: Object.freeze({ colours: Object.freeze([0x3f9a72, 0xf0d56a]) }) }),
+    Object.freeze({ kind: 'squirrel', zone: Object.freeze({ minX: -2.9, maxX: 0.2, minZ: -5, maxZ: 8 }), look: SQUIRREL(0x7d6a55, 3.4) }),
+    Object.freeze({ kind: 'squirrel', zone: Object.freeze({ minX: -1.2, maxX: 2.2, minZ: 13, maxZ: 25 }), look: SQUIRREL(0x6b5a4a, 3.4) }),
+    Object.freeze({ kind: 'lizard', zone: Object.freeze({ minX: -43, maxX: -36, minZ: -14.4, maxZ: -12.8 }), look: Object.freeze({ size: 2.7, colours: Object.freeze([0x3f9a72, 0xf0d56a]) }) }),
   ]),
 });
 
@@ -49,7 +50,7 @@ export function wildPlaces(/** @type {WildDeps} */ d) {
       const near = Math.min(...d.paths.map((s) => segDist(x, z, s[0], s[1], s[2], s[3])));
       if (near >= WILD.pathMin && near <= WILD.pathMax && wildFits(d, x, z)) found = { x, z, yaw: uy * Math.PI * 2 };
     }
-    return found ? [{ kind: k.kind, x: found.x, z: found.z, yaw: found.yaw, scale: k.scale, look: { colours: [...k.look.colours], ...('marks' in k.look ? { marks: k.look.marks.map((m) => ({ ...m })) } : {}) } }] : [];
+    return found ? [{ kind: k.kind, x: found.x, z: found.z, yaw: found.yaw, scale: 1, look: { size: k.look.size, colours: [...k.look.colours], ...('marks' in k.look ? { marks: k.look.marks.map((m) => ({ ...m })) } : {}) } }] : [];
   });
 }
 
