@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Cenote Pueblo on the maps: ?cenote=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0&hillpath=0');
     expect(gw.GATEWAY_ENDS.cenote).toBeUndefined();
     expect((gw.GATEWAY_ENDS.seaside ?? []).map((e) => e.id)).not.toContain('seaside-cenote');
     expect(wm.LAYOUT.cenote).toBeUndefined();
@@ -52,7 +52,7 @@ describe('Cenote Pueblo on the maps: ?cenote=0 (switched off, nothing changes)',
 
 describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   it('takes the last Sunlands slot, clear of every place, with a land colour, an icon, a region and a road from the Seaside; open after two Seaside walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?cenote=1&wattle=1&sunreed=0');
+    const { wm, CATALOG, regions, icons, lands } = await load('?cenote=1&wattle=1&sunreed=0&hillpath=0');
     const [x, y] = wm.LAYOUT.cenote;
     expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[5]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['cenote']);
@@ -110,7 +110,7 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the cenote signposts are in no list without the switch, and the live list drops them', async () => {
-    const off = await load('?cenote=0&sunreed=0');
+    const off = await load('?cenote=0&sunreed=0&hillpath=0');
     expect(off.gw.liveEndsFor('seaside', off.CATALOG).map((e) => e.id)).toEqual(['seaside-docks', 'seaside-lighthouse']);
   });
 
@@ -137,12 +137,12 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the 3-D land reaches the island: ground under the village, its causeway, and the pan outline with a spur; without the switch, none', async () => {
-    await load('?cenote=1&aurora=0&nightmarket=0&windisle=0&sunreed=0');
+    await load('?cenote=1&aurora=0&nightmarket=0&windisle=0&sunreed=0&hillpath=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.groundH(120, 128)).toBeGreaterThan(0.3); // (the island lifts the village out of the sea)
     expect(t.groundH(120, 148)).toBeLessThan(0.3);
     expect(t.PAN_LAND.length).toBeGreaterThan(t.COAST.length);
-    await load('?cenote=0&aurora=0&nightmarket=0&fjord=0&windisle=0&sunreed=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
+    await load('?cenote=0&aurora=0&nightmarket=0&fjord=0&windisle=0&sunreed=0&hillpath=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
     const off = await import('../src/worldwalk/terrain.js');
     expect(off.groundH(120, 128)).toBeLessThan(0.3);
     expect(off.PAN_LAND).toBe(off.COAST);

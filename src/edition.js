@@ -108,7 +108,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: on for everyone; ?cenote=0 turns it off (src/cenoteflag.js)
   if (entry && entry.flag === 'paris' && !parisOn()) return false; // The Zinc Quays (Paris): behind ?paris=1 (src/parisflag.js)
   if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: on for everyone; ?windisle=0 turns it off (src/windisleflag.js)
-  if (entry && entry.flag === 'hillpath' && !hillpathOn()) return false; // The Long Hill: behind ?hillpath=1 (src/hillpathflag.js)
+  if (entry && entry.flag === 'hillpath' && !hillpathOn()) return false; // The Long Hill: on for everyone; ?hillpath=0 turns it off (src/hillpathflag.js)
   if (entry && entry.flag === 'lavender' && !lavenderOn()) return false; // Lavender Valley: behind ?lavender=1 (src/lavenderflag.js)
   if (entry && entry.flag === 'kettlequay' && !kettlequayOn()) return false; // Kettle Quay: behind ?kettlequay=1 (src/kettlequayflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)

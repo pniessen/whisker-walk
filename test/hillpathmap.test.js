@@ -1,5 +1,5 @@
 // The Long Hill (Hill Path) on the maps and its way in (the map step): its reserved Wilds slot, road, icon, land, catalog row, region, Harvest Hollow's west signpost and the path foot's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?hillpath=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?hillpath=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Long Hill on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the hill's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the hill's absence is judged)
     expect(gw.GATEWAY_ENDS.hillpath).toBeUndefined();
     expect((gw.GATEWAY_ENDS.hollow ?? []).map((e) => e.id)).toEqual(['hollow-river']);
     expect(wm.LAYOUT.hillpath).toBeUndefined();
@@ -137,5 +137,21 @@ describe('The Long Hill on the maps: ?hillpath=1', () => {
     expect(hill.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(hill.tris).toBeLessThan(1500);
     expect(hill.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('The Long Hill on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?hillpath=0, a forced value wins, off with no address bar', async () => {
+    const { hillpathOn, setHillpath } = await import('../src/hillpathflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return hillpathOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?hillpath=0')).toBe(false);
+      expect(at('?hillpath=1')).toBe(true);
+      setHillpath(false); expect(at('?hillpath=1')).toBe(false);
+      setHillpath(true); expect(at('?hillpath=0')).toBe(true);
+    } finally { setHillpath(null); vi.unstubAllGlobals(); }
+    expect(hillpathOn()).toBe(false);
   });
 });
