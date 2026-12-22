@@ -20,10 +20,10 @@ try {
   }
   for (const size of SIZES) {
     for (const which of WHICH) {
-      const q = `?leaves=${which === 'after' ? 1 : 0}&lt=6&sun=noon&leaf=${arg('--leaf', '0')}`;
+      const q = `?leaves=${which === 'after' ? 1 : 0}&lt=6&sun=noon&leaf=${arg('--leaf', '0')}&cat=${arg('--cat', '0')}&lit=${arg('--lit', '0')}`;
       const dir = `${OUT}/${size}-${which}`;
       mkdirSync(dir, { recursive: true });
-      const r = spawnSync('node', ['scripts/record-page.mjs', '--url', `http://localhost:${PORT}/tools/verify/verify-park.html${q}`, '--out', dir, '--shots', 'leafwide,leafclose,leafunder', '--size', size], { stdio: 'inherit' });
+      const r = spawnSync('node', ['scripts/record-page.mjs', '--url', `http://localhost:${PORT}/tools/verify/verify-park.html${q}`, '--out', dir, '--shots', arg('--shots', 'leafwide,leafclose,leafunder'), '--size', size], { stdio: 'inherit' });
       if (r.status !== 0) throw new Error(`record-page failed for ${dir}`);
     }
   }

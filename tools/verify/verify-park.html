@@ -17,6 +17,7 @@
   import { createShadowFit } from '/src/render/shadowfit.js';
   import { applyDusk } from '/src/render/dusk.js';
   import { build } from '/src/world/park.js';
+  import { buildCat } from '/src/cat/model.js';
 
   // ?dapple=0 hides the PRK-2 leaf-light (the before picture), ?dusk=1 lights the dusk look, ?view=oak|cluster|... picks the first view
   const Q = new URLSearchParams(location.search);
@@ -139,6 +140,14 @@
     const px = me[pick * 16 + 12], py = me[pick * 16 + 13], pz = me[pick * 16 + 14];
     VIEWS.leafwide = { pos: [px + 2.4, 1.1, pz + 5.2], look: [px, Math.max(1.2, py), pz] };
     VIEWS.leafclose = { pos: [px + 0.9, Math.max(0.5, py + 0.1), pz + 1.4], look: [px, py, pz] };
+    // the carpet under the tree of the pick-th resting leaf: a view from the cat's eye (0.35 m) across it, and a wider one; ?cat=1 stands a real cat in it for size
+    const LT = L.litter[Math.min(L.litter.length - 1, Number(Q.get('lit') || 0))];
+    if (LT) {
+      const cat = Q.get('cat') === '1' ? buildCat('tabby') : null;
+      if (cat) { cat.position.set(LT.x + 0.5, 0, LT.z + 0.4); cat.rotation.y = -0.6; scene.add(cat); }
+      VIEWS.carpetclose = { pos: [LT.x + 1.6, 0.4, LT.z + 2.2], look: [LT.x - 0.2, 0.05, LT.z - 0.5] };
+      VIEWS.carpetwide = { pos: [LT.x + 3.6, 0.55, LT.z + 4.6], look: [LT.x, 0.1, LT.z - 0.8] };
+    }
     VIEWS.leafunder = { pos: [px + 3, 0.9, pz + 3], look: [px, 2.2, pz] };
   }
   // scripts/record-page.mjs: window.__ready, then window.__shot(name) per picture

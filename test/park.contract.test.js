@@ -946,7 +946,7 @@ describe('City Park — leaves drifting from the big trees (PRK-5)', async () =>
     rest.scene.remove(leaves(rest.scene));
     const m = leaves(scene);
     expect(m.isInstancedMesh).toBe(true);
-    expect(m.geometry.attributes.position.count).toBeGreaterThanOrEqual(30); // a folded leaf, not a dot
+    expect(m.geometry.attributes.position.count).toBeGreaterThanOrEqual(24); // a folded leaf of 8 triangles, not a dot (the 2,500-triangle budget for 300 leaves)
     expect(scene.children.length - rest.scene.children.length).toBe(1);
     expect(lights(scene)).toBe(lights(rest.scene));
         expect(m.userData.noCast).toBe(true);
@@ -1003,6 +1003,28 @@ describe('City Park — leaves drifting from the big trees (PRK-5)', async () =>
     expect(a.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
     expect(Array.from(a.instanceMatrix.array)).toEqual(Array.from(b.instanceMatrix.array));
     expect(Array.from(a.instanceColor.array)).toEqual(Array.from(b.instanceColor.array));
+  });
+
+  it('is leaf-sized (0.16 to 0.24 m), a loose carpet of 25 to 35 under each tree, and under 2,500 triangles in one draw', () => {
+    const { scene } = built();
+    const m = leaves(scene), { spots, litter } = m.userData.leaves;
+    const trees = dappleTrees(scene);
+    const g = m.geometry, tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    expect(tris * m.count).toBeLessThanOrEqual(2500);
+    expect(m.count).toBe(spots.length + litter.length);
+    expect(litter.length).toBeGreaterThanOrEqual(25 * trees.length);
+    expect(litter.length).toBeLessThanOrEqual(35 * trees.length);
+    g.computeBoundingBox();
+    const len = g.boundingBox.max.x - g.boundingBox.min.x;
+    const o = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let i = 0; i < m.count; i++) {
+      m.getMatrixAt(i, o); o.decompose(p, q, sc);
+      if (i >= spots.length) { expect(sc.x * len).toBeGreaterThanOrEqual(0.159); expect(sc.x * len).toBeLessThanOrEqual(0.241); }
+    }
+    // uneven: the carpet is thicker near the trunks than far out, and some leaves lie beyond the crowns
+    const dist = (l) => Math.min(...trees.map((t) => Math.hypot(l.x - t.x, l.z - t.z) / t.R));
+    expect(litter.filter((l) => dist(l) < 0.9).length).toBeGreaterThan(litter.filter((l) => dist(l) >= 0.9 && dist(l) < 1.05).length * 1.5);
+    expect(litter.some((l) => dist(l) > 1.1)).toBe(true);
   });
 
   it('is a day look: hidden at dusk', () => {
