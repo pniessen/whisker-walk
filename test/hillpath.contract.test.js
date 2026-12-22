@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(40000); // bundle 22: the ground-texture and first-view passes together measure 39,670 (HQ's rule: up to 40,000); 30000 until the 2026-12-22 passes (38300 after them: 37,964 measured); the ground-texture pass adds about 1,160 (39,128 measured, under 40,000); rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
+    expect(tris).toBeLessThan(42500); // bundle 27: the undergrowth on top; HQ allows 42,500 for Hillpath; bundle 22: the ground-texture and first-view passes together measure 39,670 (HQ's rule: up to 40,000); 30000 until the 2026-12-22 passes (38300 after them: 37,964 measured); the ground-texture pass adds about 1,160 (39,128 measured, under 40,000); rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -1061,5 +1061,69 @@ describe('The Long Hill: first view (beauty pass)', () => {
     expect(Array.from(lifeOf(null, false).life.firstView.geometry.attributes.position.array).join()).toBe(a);
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
     expect(readSource('src/world/hillpathfirst.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
+  });
+});
+
+// ---- the undergrowth beauty pass (src/world/hillpathundergrowth.js): the nature kit's meadow and asters on the banks beside the arrival ---------------------------------------------------------------
+describe('The Long Hill: undergrowth (beauty pass)', () => {
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  const trisOf = (/** @type {any} */ life) => life.meadow.stats.count * life.meadow.stats.trianglesEach + life.asters.stats.count * life.asters.stats.trianglesEach;
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathundergrowth.js'));
+  it('plans the same drift every time, inside the hill, off every path, collider, grove and the spawn', async () => {
+    const R = await load();
+    const hi = R.undergrowthPlan('high');
+    expect(R.undergrowthPlan('high').asters).toEqual(hi.asters);
+    expect(R.undergrowthPlan('lite')).toEqual({ level: 'lite', meadow: null, asters: [] });
+    expect(hi.asters.length).toBeGreaterThanOrEqual(3);
+    const { meadowPlacements } = await import('../src/world/natureplant.js');
+    const spots = [...meadowPlacements(hi.meadow), ...hi.asters];
+    expect(spots.length).toBeGreaterThan(30);
+    const hard = P.hillPathColliders();
+    for (const p of spots) {
+      expect(R.undergrowthOk(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z), 'off the path').toBeGreaterThan(1.2);
+      for (const c of hard) expect(Math.hypot(p.x - c.x, p.z - c.z), 'off colliders').toBeGreaterThan(c.r);
+    }
+  });
+  it('counts: HIGH under 2,500 triangles in two draw calls, LOW at most half, LITE none', () => {
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true }), rung6 = lifeOf({ rung: 6 });
+    expect(trisOf(hi.life)).toBeGreaterThan(1500);
+    expect(trisOf(hi.life)).toBeLessThanOrEqual(2500);
+    expect(hi.life.meadow.stats.draws + hi.life.asters.stats.draws).toBe(2);
+    expect(lo.life.meadow.stats.count).toBeLessThanOrEqual(hi.life.meadow.stats.count / 2 + 1);
+    expect(lo.life.asters.stats.count).toBeLessThanOrEqual(hi.life.asters.stats.count / 2 + 1);
+    expect(lite.life.meadow).toBeUndefined();
+    expect(rung6.life.meadow).toBeUndefined();
+    for (const r of [hi, lo, lite, rung6]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('adds two non-casting groups, no light, no collider, and leaves the other life alone', () => {
+    const hi = lifeOf(null), lite = lifeOf({ bare: true });
+    const names = hi.s.children.map((c) => c.name);
+    expect(names).toContain('hillpath:meadow');
+    expect(names).toContain('hillpath:asters');
+    expect(lite.s.children.map((c) => c.name)).not.toContain('hillpath:meadow');
+    let lights = 0;
+    hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh && /hillpath:(meadow|asters)/.test(o.parent?.name ?? '')) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    for (const k of ['update', 'state', 'dispose', 'group', 'birds', 'rockbark']) expect(hi.life, k).toHaveProperty(k);
+    hi.life.dispose(); hi.life.dispose(); lite.life.dispose();
+    expect(hi.s.children.map((c) => c.name)).not.toContain('hillpath:meadow');
+  });
+  it('holds one still frame under reduced motion, moves when it may, and never draws a random number', () => {
+    const frame = (/** @type {boolean} */ rm, /** @type {number} */ secs) => {
+      const { life } = lifeOf(null, rm);
+      const read = () => Array.from(life.meadow.object.children[0].geometry.attributes.position.array.slice(0, 600)).join();
+      const a = read();
+      for (let i = 0; i < secs * 10; i++) life.update(0.1, i, { x: 2.7, z: 61 });
+      const b = read();
+      life.dispose();
+      return [a, b];
+    };
+    const [a, b] = frame(true, 30), [c, d] = frame(true, 30);
+    for (const x of [b, c, d]) expect(x).toBe(a);
+    expect(readSource('src/world/hillpathundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
   });
 });

@@ -15,6 +15,7 @@ import { createReefBeauty4 } from './reefbeauty4.js';
 import { createReefBeauty5, nightOn } from './reefbeauty5.js';
 import { createReefBeauty6 } from './reefbeauty6.js';
 import { reefY } from './reefplan.js';
+import { tuneWind } from './reefwind.js';
 import { placeBelow } from './guideroom.js';
 
 export const LINE_SECONDS = 4.5; // how long a soft line stays up
@@ -52,6 +53,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
   const decor = scene.getObjectByName('reef:decor');
   if (lowTier && tufts) tufts.count = tufts.userData.baseCount;
   if (lowTier && decor) decor.geometry.setDrawRange(0, decor.userData.baseVerts);
+  tuneWind(scene, critters.counts.rung, lowTier); // the fans, the buoy and the drifting scraps (reefwind.js): half the scraps on the low rung, none on the lite
   const gauge = mountLine(doc);
   let lineLeft = 0;
   let clock = 0;

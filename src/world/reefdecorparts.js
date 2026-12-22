@@ -8,8 +8,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { paint, at, nudge, shadePaint, kelpMaterial } from './reefparts.js';
-import { reefY } from './reefplan.js';
+import { paint, at, nudge, shadePaint, kelpMaterial, COL } from './reefparts.js';
+import { drawWind, swayFan, hangBuoy } from './reefwind.js';
+import { reefY, RING_BUOY } from './reefplan.js';
 import * as D from './reefdecor.js';
 
 const ACCENT = [0xff7aa8, 0xffb347, 0x7ad7ff, 0xb58cff]; // beauty pass 1: now and then a head in a bright accent colour, so no garden is one tone
@@ -146,6 +147,8 @@ export function decorGeometries() {
   const d = D.scatterDecor();
   const a = /** @type {THREE.BufferGeometry[]} */ ([]);
   const b = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const fansA = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const fansB = /** @type {THREE.BufferGeometry[]} */ ([]);
   const put = (/** @type {import('../types/reefdecor.js').DecorItem} */ it, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ dy, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number | null} */ hex) => (it.half ? b : a).push(shadePaint(hex === null ? at(geo, x, z, dy, ry, rz) : paint(at(geo, x, z, dy, ry, rz), hex)));
   const pairOf = (/** @type {Readonly<Record<import('../types/reefdecor.js').DecorZone, number[][]>>} */ table, /** @type {import('../types/reefdecor.js').DecorItem} */ it) => { const l = table[it.zone]; return l[it.c % l.length]; };
   const jit = (/** @type {number} */ hex, /** @type {import('../types/reefdecor.js').DecorItem} */ it, k = 1) => nudge(hex, (it.t - 0.5) * 0.07 * k, (it.s - 0.5) * 0.14 * k, (it.t * 3 % 1 - 0.5) * 0.1 * k);
@@ -184,7 +187,7 @@ export function decorGeometries() {
   for (const it of d.fan) {
     const [c1, c2] = pairOf(D.FAN_PAIRS, it);
     const sc = 0.4 + 0.45 * it.s;
-    put(it, fanGeo(sc, jit(c1, it), jit(c2, it), 9), it.x, it.z, 0.1 * sc, it.yaw, 0, null);
+    (it.half ? fansB : fansA).push(shadePaint(at(swayFan(fanGeo(sc, jit(c1, it), jit(c2, it), 9), sc), it.x, it.z, 0.1 * sc, it.yaw, 0))); // the fan itself is the current's (reefwind.js); its stem stays
     put(it, cyl(0.03, 0.05, 0.14 * sc + 0.08, 4).translate(0, 0.05, 0), it.x, it.z, 0, it.yaw, 0, c2);
   }
   for (const it of d.head) {
@@ -243,12 +246,18 @@ export function decorGeometries() {
     put(it, cyl(0.07, 0.07, L, 3, true).rotateZ(Math.PI / 2).scale(1, 0.36, 1), it.x, it.z, 0.0, ry, rz, 0xdcc98c);
     put(it, cyl(0.045, 0.045, L * 0.7, 3, true).rotateZ(Math.PI / 2).scale(1, 0.34, 1).translate(L * 0.05, 0, 0.2), it.x, it.z, 0.0, ry, rz, 0xf2e6b6); // a thinner, paler crest beside it (open 3-sided ridges: no caps)
   }
-  return { a, b };
+  return { a, b, fansA, fansB };
+}
+
+/** The ring buoy on the ladder: four red and white arcs, swinging from its hanging point (reefwind.js). */
+export function buoyParts() {
+  const R = RING_BUOY;
+  return [0, 1, 2, 3].map((i) => hangBuoy(shadePaint(paint(at(new THREE.TorusGeometry(R.r, 0.1, 6, 8, Math.PI / 2).rotateZ((i * Math.PI) / 2), R.x, R.z, R.y), i % 2 ? COL.white : COL.red)), reefY(R.x, R.z) + R.y + R.r + 0.1));
 }
 
 /** @param {{ paint: THREE.Material }} M */
-export function drawDecor(M) {
-  const { a, b } = decorGeometries();
+export function drawDecor(M, /** @type {Parameters<typeof drawWind>[3]} */ time = { value: 0 }) {
+  const { a, b, fansA, fansB } = decorGeometries();
   const all = [...a, ...b];
   const geo = mergeGeometries(all);
   const mesh = new THREE.Mesh(geo, M.paint);
@@ -256,5 +265,6 @@ export function drawDecor(M) {
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   Object.assign(mesh.userData, { noCast: true, noContactShadow: true, noMerge: true, baseVerts: a.reduce((n, g) => n + g.attributes.position.count, 0) });
+  mesh.add(drawWind(fansA, fansB, buoyParts(), time)); // the fans, the buoy and the drifting scraps: one more draw call, a child of this mesh
   return mesh;
 }

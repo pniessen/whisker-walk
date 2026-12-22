@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gull Crater Isle undergrowth: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture. ?before=1 hides the undergrowth (the same view as main).
+     Driven by tools/verify/windisle-undergrowth-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWindisleStages } from '/src/world/windislestages.js';
+  import { build } from '/src/world/windisle.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWindisleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const SPOTS = { // [x, z, view yaw in degrees (0 looks north, -z)]
+    arrival: [2, 30, 0], 'path-cove': [0, 18.5, -40], 'path-hill': [6, 18.5, -75], 'path-hill-2': [10, 17.5, -40], 'path-west': [-26, 1, 40], 'west-bank': [-31, -2, 160], 'cat-bank': [-1, 21, 90],
+  };
+  const CAMS = { // [camera x, y, z, look x, y, z]
+    'close-bank': [-1.5, 0.55, 23.5, -6, 0.2, 20], 'close-flowers': [-9, 0.5, 23.5, -5.5, 0.2, 20], 'over-bank': [-4, 9, 30, -5, 0, 18], 'over-hill-bank': [3, 7, 22, 5, 0, 14.5],
+  };
+  const life = area.life({});
+  if (new URLSearchParams(location.search).get('before')) scene.traverse((o) => { if (o.name.startsWith('windisle:undergrowth')) o.visible = false; });
+  let clock = 0;
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [cx, cy, cz, lx, ly, lz] = CAMS[name];
+      cat.position.set(2, 0, 30);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      life.update(1 / 30, clock += 1 / 30, { x: 2, z: 30 }, camera, null);
+      for (const w of area.waterFx) w.update?.(2);
+      render();
+      return name;
+    }
+    const [x, z, deg] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
