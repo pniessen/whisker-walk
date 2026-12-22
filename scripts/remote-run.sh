@@ -46,8 +46,8 @@ LOCKED=1
 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ControlPath=$TMP/cm" git push -q --no-verify "$BOX:builds/ww.git" "+HEAD:refs/heads/rr/$SLUG"
 
 # 3. Uncommitted edits and new files (not ignored ones), and deleted files.
-git ls-files -z -m -o --exclude-standard | while IFS= read -r -d '' f; do { [ -e "$f" ] || [ -L "$f" ]; } && printf '%s\0' "$f"; done > "$TMP/files"
-git ls-files -z -d > "$TMP/deleted"
+{ git diff -z --name-only --no-renames HEAD; git ls-files -z -o --exclude-standard; } | while IFS= read -r -d '' f; do { [ -e "$f" ] || [ -L "$f" ]; } && printf '%s\0' "$f"; done > "$TMP/files"
+git diff -z --name-only --no-renames --diff-filter=D HEAD > "$TMP/deleted"
 tar -cf "$TMP/overlay.tar" --null -T "$TMP/files"
 EDITS=$(tr -cd '\0' < "$TMP/files" | wc -c | tr -d ' ')
 "${SSH[@]}" "$BOX" "cat > builds/$SLUG.overlay.tar" < "$TMP/overlay.tar"

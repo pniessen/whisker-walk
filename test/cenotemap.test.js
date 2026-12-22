@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?cenote=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Cenote Pueblo on the maps: ?cenote=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0&hillpath=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load(alone('?cenote=0&sunreed=0&hillpath=0'));
     expect(gw.GATEWAY_ENDS.cenote).toBeUndefined();
     expect((gw.GATEWAY_ENDS.seaside ?? []).map((e) => e.id)).not.toContain('seaside-cenote');
     expect(wm.LAYOUT.cenote).toBeUndefined();
@@ -52,7 +53,7 @@ describe('Cenote Pueblo on the maps: ?cenote=0 (switched off, nothing changes)',
 
 describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   it('takes the last Sunlands slot, clear of every place, with a land colour, an icon, a region and a road from the Seaside; open after two Seaside walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?cenote=1&wattle=1&sunreed=0&hillpath=0');
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?cenote=1&wattle=1&sunreed=0&hillpath=0'));
     const [x, y] = wm.LAYOUT.cenote;
     expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[5]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['cenote']);
@@ -78,7 +79,7 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the road keeps clear of the places it passes (Wattle Creek, Seaside, Reef, Lake and Fen)', async () => {
-    const { wm } = await load('?cenote=1&wattle=1');
+    const { wm } = await load(alone('?cenote=1&wattle=1'));
     const road = wm.GATEWAYS.find((g) => g.id === 'seaside-cenote')?.road ?? [];
     const bez = (/** @type {number} */ t) => { const u = 1 - t; return [0, 1].map((i) => u ** 3 * road[0][i] + 3 * u * u * t * road[1][i] + 3 * u * t * t * road[2][i] + t ** 3 * road[3][i]); };
     for (let t = 0.1; t < 0.9; t += 0.05) {
@@ -88,7 +89,7 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the Seaside has a named signpost to it, the village a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?cenote=1');
+    const { gw, CATALOG } = await load(alone('?cenote=1'));
     expect(gw.liveEndsFor('seaside', CATALOG).find((e) => e.id === 'seaside-cenote')).toMatchObject({ to: 'cenote', look: 'signpost', sign: true, x: -4, z: 45, faces: 'south' });
     expect(gw.liveEndsFor('cenote', CATALOG)).toMatchObject([{ id: 'cenote-seaside', to: 'seaside', look: 'signpost', x: -4, z: 27, faces: 'south' }]);
     expect(gw.arrivalFor('seaside-cenote')?.areaId).toBe('cenote');
@@ -110,12 +111,12 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the cenote signposts are in no list without the switch, and the live list drops them', async () => {
-    const off = await load('?cenote=0&sunreed=0&hillpath=0');
+    const off = await load(alone('?cenote=0&sunreed=0&hillpath=0'));
     expect(off.gw.liveEndsFor('seaside', off.CATALOG).map((e) => e.id)).toEqual(['seaside-docks', 'seaside-lighthouse']);
   });
 
   it('is a stop of the 3-D map joined to the Seaside; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?cenote=1');
+    const { CATALOG, model, graph } = await load(alone('?cenote=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'cenote');
     const sea = m.stops.find((s) => s.id === 'seaside');
@@ -137,19 +138,19 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the 3-D land reaches the island: ground under the village, its causeway, and the pan outline with a spur; without the switch, none', async () => {
-    await load('?cenote=1&aurora=0&nightmarket=0&windisle=0&sunreed=0&hillpath=0');
+    await load(alone('?cenote=1&aurora=0&nightmarket=0&windisle=0&sunreed=0&hillpath=0'));
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.groundH(120, 128)).toBeGreaterThan(0.3); // (the island lifts the village out of the sea)
     expect(t.groundH(120, 148)).toBeLessThan(0.3);
     expect(t.PAN_LAND.length).toBeGreaterThan(t.COAST.length);
-    await load('?cenote=0&aurora=0&nightmarket=0&fjord=0&windisle=0&sunreed=0&hillpath=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
+    await load(alone('?cenote=0&aurora=0&nightmarket=0&fjord=0&windisle=0&sunreed=0&hillpath=0')); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
     const off = await import('../src/worldwalk/terrain.js');
     expect(off.groundH(120, 128)).toBeLessThan(0.3);
     expect(off.PAN_LAND).toBe(off.COAST);
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?cenote=1');
+    await load(alone('?cenote=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
