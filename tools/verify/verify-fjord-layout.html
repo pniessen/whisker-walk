@@ -20,7 +20,8 @@
   renderer.setPixelRatio(1);
   await loadFjordStages();
   const scene = new THREE.Scene();
-  const area = build(scene, {});
+  const tierName = new URLSearchParams(location.search).get('tier') ?? 'high';
+  const area = build(scene, { water: { quality: tierName, reducedMotion: false } });
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
@@ -44,7 +45,7 @@
 
 
   applyDusk({ scene, sun, fill, areaData: area });
-  const life = area.life({ scene, ground: area.ground });
+  const life = area.life({ scene, ground: area.ground, tier: tierName });
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
