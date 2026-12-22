@@ -16,7 +16,7 @@ import { groundShare } from './bonebrookstones.js';
 // The rock pass's own plan and grain, handed in by the stage (bonebrookstageb.js) so this file does not pull the rock module into the place story's download. */
 /** @typedef {{ rockPlan: (low?: boolean) => import('./bonebrookrock.js').WallSkin[], digFade: (x: number, y: number) => number, rockGrain: () => THREE.Texture | null }} Rock */
 
-export const WALL_DETAIL = Object.freeze({ maxTris: 2400, tall: Object.freeze(['dig', 'north']) });
+export const WALL_DETAIL = Object.freeze({ maxTris: 2400, tall: Object.freeze(['dig']) });
 const BONE = P.LOOK.bone;
 const RUST = 0x9a6a48, LIT = 0xf0e4c4, SOIL = 0xb99566;
 const BEDS = Object.freeze([0xe6d3a4, 0xdaae76, 0xeadfbd, 0xc08550, 0xb0a981, 0xdaae76, 0xe6d3a4, 0xb07858]); // cream, buff, chalk, ochre, sage, buff, cream, rosy mudstone (as the rock pass's strata)
@@ -24,7 +24,7 @@ const SCREE = Object.freeze([0xcdb48a, 0xbf9f70, 0xd9c49b, 0xa88c64, 0xb9ab8e]);
 const MATRIX = Object.freeze([0xb08d62, 0xa6825a, 0xbb9a6e, 0x9d7b55]);
 /** Per wall: the gap between the layers' sample points, how many beds, and how hard the hardest stands out at most. */
 const SPEC = /** @type {Record<string, { gap: number, beds: number, out: number }>} */ (Object.freeze({
-  dig: { gap: 1.5, beds: 6, out: 0.62 }, north: { gap: 1.5, beds: 5, out: 0.6 }, west: { gap: 2.4, beds: 3, out: 0.5 }, east: { gap: 2.4, beds: 3, out: 0.5 },
+  dig: { gap: 1.5, beds: 6, out: 0.62 }, west: { gap: 2.4, beds: 3, out: 0.5 }, east: { gap: 2.4, beds: 3, out: 0.5 },
 }));
 
 /** @typedef {{ x: number, z: number, nx: number, nz: number, yb: number, tb: number, yt: number, tt: number, tl: number }} Node one place along a bed: the face line's point, the way out, the bed's foot and top heights, how far out its foot, its top edge and its ledge's back stand */
@@ -114,7 +114,8 @@ export function boneExtras() {
   const spine = [[1.3, 0.3], [2.5, 1.2], [3.7, 2.1], [5.1, 2.65], [6.6, 2.8], [8.1, 2.55], [9.6, 2], [10.9, 1.25], [12, 0.4]]; // (stage b's spine)
   spine.forEach(([dx, dy], i) => {
     const tall = 0.62 - Math.abs(i - 4) * 0.04; // the tallest over the hips
-    out.push({ g: i % 2, kind: 'spine', x: x + dx, y: y + dy + 0.4, z: z + 0.55, a: tall, b: (dx - (i ? spine[i - 1][0] : 0.5)) * 0.04, c: 0.17 });
+    const ball = 0.55 - (i > 5 ? (i - 5) * 0.09 : 0), seat = ball * 0.55; // (its foot sits inside the vertebra's ball, which shrinks toward the tail)
+    out.push({ g: i % 2, kind: 'spine', x: x + dx, y: y + dy + seat, z: z + 0.55, a: tall, b: (dx - (i ? spine[i - 1][0] : 0.5)) * 0.04, c: 0.17 });
   });
   for (const k of [3, 4, 5, 6]) for (const [ex, ey] of [[-0.4, -1.8], [-0.05, -3.1]]) out.push({ g: k % 2, kind: 'knob', x: x + spine[k][0] + ex, y: y + spine[k][1] + ey, z: z + 0.68, a: 0, b: 0, c: 0 }); // the rib's elbow and foot
   out.push({ g: 0, kind: 'jaw', x: x - 1.15, y: y - 0.95, z: z + 0.52, a: 0, b: 0, c: 0 });
