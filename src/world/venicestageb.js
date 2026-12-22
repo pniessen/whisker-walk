@@ -20,7 +20,7 @@ import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone p
 import { addLight } from './venicelight.js'; // the soft shade at the feet of the walls and under the parasols, laid with the life
 import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
-import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { drawFirstView } from './venicefirstview.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { addUndergrowth } from './veniceundergrowth.js'; import { drawFirstView } from './venicefirstview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -147,18 +147,18 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
   const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
-  const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
+  const birds = createVeniceBirds(ctx), under = addUndergrowth(/** @type {Parameters<typeof addUndergrowth>[0]} */ (ctx)); // the gulls and the swan: venicebirds.js
   const wind = createVeniceWind(ctx); // the breeze: the clock of the swaying cloth and boats (venicewind.js)
   const green = createGreenery(ctx); // the big plants: venicegreen.js
   return {
     ...gondola,
     pigeons,
-    birds,
+    birds, under,
     wind,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
-      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2])); under.update(args[0], /** @type {{ x: number, z: number } | null} */ (args[2]));
       wind.update(args[0]);
       green.update(args[1], /** @type {{ x: number, z: number } | null} */ (args[2]));
     },
@@ -170,7 +170,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
       green.dispose();
       stone?.dispose();
       light?.dispose();
-      landmark?.dispose();
+      landmark?.dispose(); under.dispose();
     },
   };
 }
