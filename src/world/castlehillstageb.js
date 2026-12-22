@@ -3,7 +3,7 @@ import { ST } from './castlehillstages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import * as K from './castlehillparts.js';
 import { createCastleHillLife } from './castlehilllife.js'; import { addGroundDetail } from './castlehillground.js';
-import { addRockAndBark } from './castlehillrock.js';
+import { addRockAndBark } from './castlehillrock.js'; import { addLandmark } from './castlehilllandmark.js';
 import { addBigPlants } from './castlehilltrees.js';
 import { createCastleHillWild } from './castlehillwild.js';
 
@@ -28,5 +28,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m); addGroundDetail(scene, water.quality);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addBigPlants(addRockAndBark(withWild(ctx), ctx), ctx, K.tree), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js) and the kit trees (castlehilltrees.js)
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addLandmark(addBigPlants(addRockAndBark(withWild(ctx), ctx), ctx, K.tree), ctx), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js), the kit trees (castlehilltrees.js) and the landmark (castlehilllandmark.js)
 });
