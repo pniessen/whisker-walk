@@ -282,8 +282,8 @@ describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => 
     g.dispose();
     const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
     const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ bare: true }, false);
-    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group), 'one new draw').toBe(1);
-    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
+    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group) - 1, 'one new draw (the other is the ground texture\'s)').toBe(1);
+    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group) - 1).toBe(1);
     expect(lights(hi.s)).toBe(0);
     expect(hi.life.woodpiles.castShadow).toBe(false);
     expect(lite.life.woodpiles).toBeUndefined();

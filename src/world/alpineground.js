@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import * as P from './alpinevillageplan.js';
-import { alpineGroundTint } from './alpine.js';
+import { alpineGroundTint } from './alpinetint.js';
 import { woodpileLevel } from './alpinewoodpile.js';
 /** @typedef {ReturnType<typeof import('./alpinelife.js').createAlpineLife>} AlpineLife */
 /** @typedef {import('./alpinewoodpile.js').Tier} Tier */
@@ -48,7 +48,7 @@ function runs() {
 const fromPath = (/** @type {number} */ x, /** @type {number} */ z) => P.pathGap(x, z);
 const colliders = P.alpineVillageColliders();
 /** True when (x, z) is inside the lawn's walkable room, clear of every collider by `pad` and every path by `gap`. */
-function clear(/** @type {number} */ x, /** @type {number} */ z, pad, gap) {
+function clear(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ pad, /** @type {number} */ gap) {
   const B = P.ALPINEVILLAGE_BOUNDS;
   if (x < B.minX + 1.5 || x > B.maxX - 1.5 || z < R_WALL + 0.8 || z > B.maxZ - 1.5) return false;
   if (fromPath(x, z) < gap) return false;
@@ -150,7 +150,9 @@ function lawn(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE
 
 /** The merged geometry: vertex colours, flat parts lying just over the lawn, the tufts standing, the stones low and faceted. */
 export function groundGeometry(/** @type {ReturnType<typeof groundPlan>} */ plan) {
-  /** @type {number[]} */ const pos = [], col = [], nor = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const nor = [];
   const rimC = new THREE.Color(), mid = new THREE.Color(), tmp = new THREE.Color();
   const sand = new THREE.Color(0xd8caa6), deep = new THREE.Color(), soft = new THREE.Color();
   for (const r of plan.runs) { // two wheel ruts along every path run: soft bands, darker in the middle, a little wavy, running out to a point at a path's loose end
