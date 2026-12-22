@@ -839,7 +839,7 @@ describe('The Long Hill: landmark and walls (beauty pass)', () => {
   });
 });
 
-// ---- the first-view beauty pass (src/world/hillpathfirst.js): hydrangeas, silver grass and stepping stones at the foot of the climb -----------------------------------------------------------------
+// ---- the first-view beauty pass (src/world/hillpathfirst.js): silver grass and stepping stones at the foot of the climb -----------------------------------------------------------------
 describe('The Long Hill: first view (beauty pass)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
   const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name === 'hillpath:firstview') n++; }); return n; };
@@ -853,23 +853,22 @@ describe('The Long Hill: first view (beauty pass)', () => {
     expect(lite.items).toEqual([]);
     expect(lo.items.length).toBeLessThanOrEqual(hi.items.length / 2 + 0.5);
     const gHi = m.firstViewGeometry(hi), gLo = m.firstViewGeometry(lo);
-    expect(tris(gHi)).toBeGreaterThan(300); // (grass and stones; the shrubs are the plant kit's, counted below)
+    expect(tris(gHi)).toBeGreaterThan(300); // (grass and stones)
     expect(tris(gHi), 'the first view: under the 1,500 triangle budget').toBeLessThanOrEqual(1500);
     expect(tris(gLo)).toBeLessThanOrEqual(tris(gHi) / 2 + 1);
     expect(Array.from(m.firstViewGeometry(m.firstViewPlan('high')).attributes.position.array).join()).toBe(Array.from(gHi.attributes.position.array).join());
-    expect(hi.items.filter((/** @type {any} */ o) => o.kind === 'bush').length, 'two kit shrubs').toBe(2);
-    expect(lo.items.filter((/** @type {any} */ o) => o.kind === 'bush').length).toBe(1);
+    expect(hi.items.filter((/** @type {any} */ o) => o.kind === 'bush').length, 'no shrubs: the hand-made and the kit ones are both out').toBe(0);
     expect(m.firstViewLevel(null)).toBe('high');
     expect(m.firstViewLevel({ name: 'low' })).toBe('low');
     expect(m.firstViewLevel({ bare: true })).toBe('lite');
     const kinds = new Set(hi.items.map((/** @type {any} */ o) => o.kind));
-    expect([...kinds].sort()).toEqual(['bush', 'stone', 'tuft']);
+    expect([...kinds].sort()).toEqual(['stone', 'tuft']);
   });
   it('stands inside the first two legs and the yard, off every path, collider, grove and the spawn, with its counts capped', async () => {
     const m = await load();
     const { items } = m.firstViewPlan('high');
     const hard = P.hillPathColliders().filter((c) => c.r > 0.2);
-    expect(items.filter((/** @type {any} */ o) => o.kind === 'bush').length).toBeLessThanOrEqual(6);
+    expect(items.filter((/** @type {any} */ o) => o.kind === 'bush').length).toBe(0);
     expect(items.filter((/** @type {any} */ o) => o.kind === 'tuft').length).toBeLessThanOrEqual(10);
     expect(items.filter((/** @type {any} */ o) => o.kind === 'stone').length).toBeLessThanOrEqual(6);
     for (const o of items) {
@@ -886,10 +885,10 @@ describe('The Long Hill: first view (beauty pass)', () => {
   it('is one non-casting mesh, no light, no collider, no random draw, in the life slot; LITE has none; the frame is held under reduced motion', async () => {
     await load();
     const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
-    expect(meshesIn(hi.life.group), 'two new draws: the pass mesh and the kit shrubs').toBe(2);
-    expect(meshesIn(lo.life.group), 'LOW: the pass mesh, and the kit thins its own shrub').toBeLessThanOrEqual(2);
+    expect(meshesIn(hi.life.group), 'one new draw: the pass mesh').toBe(1);
+    expect(meshesIn(lo.life.group), 'LOW: the pass mesh').toBeLessThanOrEqual(1);
     expect(meshesIn(lo.life.group)).toBeGreaterThanOrEqual(1);
-    expect(lite.life.firstShrubs).toBeUndefined();
+    expect(lite.life.firstShrubs, "no shrubs on any setting").toBeUndefined();
     expect(meshesIn(lite.life.group)).toBe(0);
     expect(lite.life.firstView).toBeUndefined();
     expect(hi.life.firstView.castShadow).toBe(false);

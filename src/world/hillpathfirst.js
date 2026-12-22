@@ -1,7 +1,7 @@
 // THE LONG HILL: THE FIRST VIEW (beauty pass). What a child sees in the first ten seconds: the foot of the climb, with the red gates leading in. The two banks beside it were plain green slopes and the tea house stood in bare grass.
-// ONE merged non-casting mesh (vertex colours, one draw call) plus the kit's shrubs (one more draw), laid in the life slot:
-//   two hydrangea shrubs (ajisai) on the verge of the first leg, made by the shared plant kit's makeShrub (leaf lumps under leaf shingles; the kit's blossom made loose pale triangles, so it is left off and the leaves carry the shape): nothing is modelled by hand (second round: the hand-made bushes with their flower balls are gone)
-//   tufts of silver grass (susuki): arching blades that go from dark green at the foot to pale straw at the tip, beside the bushes and along the verge
+// ONE merged non-casting mesh (vertex colours, one draw call), laid in the life slot:
+//   (third round: no shrubs here; the hand-made bushes and the kit shrubs were both taken out. The planner still lays them out in its head so the grass and stones stay exactly where they were, but none is drawn)
+//   tufts of silver grass (susuki): arching blades that go from dark green at the foot to pale straw at the tip, along the verge
 //   stepping stones (tobi-ishi): six flat, sunk, six-sided stones from the tea house's yard to the path, so the yard is joined to the way in
 // Why these: a Japanese hill village's tea house and cedar slope carry hydrangea hedges along the path edge (June to July), silver grass on the open banks and flat stepping stones in the garden; all grow and lie together there.
 // Sizes are the real ones: a bush about a metre across, a tuft of grass 55 to 80 cm tall, a stone 55 to 75 cm across.
@@ -13,14 +13,12 @@ import * as P from './hillpathplan.js';
 import { terrainY } from './hillpathground.js';
 import { hash01 } from './hashmath.js';
 import { rockBarkLevel } from './hillpathrock.js';
-import { makeShrub } from './natureplant.js'; // the shared plant kit's shrub (docs/nature-kit/plants.md)
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {{ kind: 'bush' | 'tuft' | 'stone', x: number, z: number, size: number, hue: number }} Item */
 
 export const firstViewLevel = rockBarkLevel;
 
-const LEAVES = [0x4a7a43, 0x5a8a4b, 0x3f6b3c, 0x67944f]; // the shrubs' leaf greens
 const STONE = 0x8f8a7c;
 const B = P.HILLPATH_BOUNDS;
 const blockers = () => P.hillPathColliders().filter((c) => c.r > 0.2);
@@ -87,8 +85,7 @@ export function firstViewPlan(/** @type {string} */ level = 'high') {
   let tufts = 0;
   const lead = all.find((o) => o.kind === 'bush'), at = [3.3, 54.6]; // the first shrub stands on the left verge ahead of the cat, so the phone's narrow arrival view holds one (the right verge is out of its frame)
   if (lead && firstOk(at[0], at[1], lead.size + 0.1, hard, 3.2) && !all.some((o) => o !== lead && Math.hypot(o.x - at[0], o.z - at[1]) < 1.4)) { lead.x = at[0]; lead.z = at[1]; }
-  let shrubs = 0;
-  const items = all.filter((o) => { if (o.kind === 'bush') return ++shrubs <= 2 && (level === 'high' || shrubs === 2); if (o.kind === 'tuft' && ++tufts > 10) return false; const i = (n[o.kind] = (n[o.kind] ?? -1) + 1); return level === 'high' || (level === 'low' && i % 2 === 1); });
+  const items = all.filter((o) => { if (o.kind === 'bush') return false; if (o.kind === 'tuft' && ++tufts > 10) return false; const i = (n[o.kind] = (n[o.kind] ?? -1) + 1); return level === 'high' || (level === 'low' && i % 2 === 1); });
   return { level, items };
 }
 
@@ -146,7 +143,7 @@ function stone(/** @type {ReturnType<typeof soup>} */ s, /** @type {Item} */ o) 
 /** The merged geometry of the plan (vertex colours, one mesh). */
 export function firstViewGeometry(/** @type {ReturnType<typeof firstViewPlan>} */ plan) {
   const s = soup();
-  for (const o of plan.items) if (o.kind !== 'bush') (o.kind === 'tuft' ? tuft : stone)(s, o); // (the shrubs are the shared kit's, in their own draw)
+  for (const o of plan.items) (o.kind === 'tuft' ? tuft : stone)(s, o);
   return s.geometry();
 }
 
@@ -162,22 +159,16 @@ export function addFirstView(/** @type {{ group: THREE.Group, dispose: () => voi
   mesh.receiveShadow = true;
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   life.group.add(mesh);
-  const shr = plan.items.filter((o) => o.kind === 'bush');
-  const shrubs = shr.length ? makeShrub({ placements: shr.map((o) => ({ x: o.x, z: o.z, y: terrainY(o.x, o.z) - 0.05, scale: Math.round(o.size * 190) / 100 })), colours: LEAVES, seed: 17, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null;
-  shrubs?.object.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) o.name = 'hillpath:firstview'; }); // (named like the pass's own mesh, so the other passes' counts leave both out)
-  if (shrubs) life.group.add(shrubs.object);
-  let done = false;
+    let done = false;
   return {
     ...life,
     firstView: mesh,
-    firstShrubs: shrubs,
-    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update?.(dt, t, cat); shrubs?.update(t, cat); },
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update?.(dt, t, cat); },
     dispose() {
       life.dispose();
       if (done) return;
       done = true;
       life.group.remove(mesh);
-      if (shrubs) { life.group.remove(shrubs.object); shrubs.dispose(); }
       geo.dispose();
       mat.dispose();
     },
