@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { extractAssets, hasAppRoot, contentTypeOk, commitMatches, parseArgs, precacheProblems, runChecks, wholeStub } from '../scripts/smoke.mjs';
+import { extractAssets, hasAppRoot, contentTypeOk, commitMatches, parseArgs, precacheProblems, runChecks, wholeStub, importOnly } from '../scripts/smoke.mjs';
 import { buildInfo } from '../scripts/buildjson.mjs';
 
 const BASE = 'https://example.github.io/whisker-walk/';
@@ -55,6 +55,11 @@ describe('smoke: small checks', () => {
     expect(wholeStub('function e(e){return{}}export{e as cre')).toBe(false);
     expect(wholeStub('')).toBe(false);
     expect(wholeStub('<!doctype html>')).toBe(false);
+  });
+  it('tells an import-only script from a cut-off one', () => {
+    expect(importOnly('import"./naturegrounddress-Bi6_tB7N.js";\n')).toEqual(['./naturegrounddress-Bi6_tB7N.js']);
+    expect(importOnly('import"./a.js";import "./b.js"')).toEqual(['./a.js', './b.js']);
+    for (const cut of ['import"./naturegrou', 'import"./a.js";impo', 'import"./a.js";var x', 'import', '', '<!doctype html>']) expect(importOnly(cut), cut).toBeNull();
   });
   it('parses arguments and adds the trailing slash', () => {
     expect(parseArgs(['http://x/y', '--commit', 'abc1234', '--retry-seconds', '0'])).toMatchObject({
@@ -112,6 +117,36 @@ describe('smoke: runChecks reads precache.json', () => {
     expect(problems[0]).toMatch(/woods-x\.js.*404/);
     site({ '': page, 'assets/index-abc.js': js, 'sw.js': js });
     expect((await runChecks({ base: 'https://example.github.io/whisker-walk/' })).join('\n')).toMatch(/precache\.json/);
+  });
+});
+
+describe('smoke: a tiny import-only script', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const run = async (stub, target) => {
+    const files = {
+      '': ['text/html', '<div id="app"></div><script type="module" src="/whisker-walk/assets/index-abc.js"></script>' + ' '.repeat(600)],
+      'assets/index-abc.js': ['text/javascript', ' '.repeat(600)],
+      'sw.js': ['text/javascript', ' '.repeat(600)],
+      'assets/stub.js': ['text/javascript', stub],
+      'precache.json': ['application/json', JSON.stringify({ build: 'b', files: ['assets/stub.js'] })],
+      ...(target === null ? {} : { 'assets/dress.js': ['text/javascript', target] }),
+    };
+    vi.stubGlobal('fetch', async (u) => {
+      const hit = files[new URL(u).pathname.replace('/whisker-walk/', '')];
+      return hit ? new Response(hit[1], { status: 200, headers: { 'content-type': hit[0] } }) : new Response('nope', { status: 404, headers: { 'content-type': 'text/html' } });
+    });
+    return runChecks({ base: 'https://example.github.io/whisker-walk/' });
+  };
+  const stub = 'import"./dress.js";';
+
+  it('passes when the file it names is whole', async () => {
+    expect(await run(stub, ' '.repeat(60))).toEqual([]);
+    expect(await run(stub, 'var a=1;export{a as b};')).toEqual([]);
+  });
+  it('fails on a missing target, a cut-off target and a cut-off import', async () => {
+    expect((await run(stub, null)).join()).toMatch(/stub\.js: only 19 bytes/);
+    expect((await run(stub, 'var a')).join()).toMatch(/stub\.js: only/);
+    expect((await run('import"./dre', ' '.repeat(60))).join()).toMatch(/stub\.js: only/);
   });
 });
 
