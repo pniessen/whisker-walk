@@ -27,6 +27,7 @@ const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** @typedef {{ pos: number[], col: number[], idx: number[] }} Bag */
+/** @typedef {{ x: number, z: number, yaw: number, s: number, id: number }} Corner */
 
 /** Finishes indexed arrays as a smooth-shaded, painted, non-indexed geometry. */
 function finish(/** @type {Bag} */ b) {
@@ -128,7 +129,7 @@ export function lump(o) {
  * @param {{ x: number, y: number, z: number, yaw: number, R: number, salt: number }} o
  */
 export function shelf(o) {
-  const N = 8, drop = o.R * 0.2, pos = [], col = [], idx = [];
+  const N = 8, drop = o.R * 0.2, /** @type {number[]} */ pos = [], /** @type {number[]} */ col = [], /** @type {number[]} */ idx = [];
   const top = (/** @type {number} */ th, /** @type {number} */ f, /** @type {number} */ dy) => [Math.sin(th) * o.R * f, dy, Math.cos(th) * o.R * f];
   const add = (/** @type {number[]} */ p, /** @type {number} */ hex) => { pos.push(...p); pushColour({ pos, col, idx }, hex); return pos.length / 3 - 1; };
   const back = add([0, o.R * 0.16, -0.02], 0x3e2a20), under = add([0, -0.005, -0.02], 0xe6d8b4);
@@ -160,10 +161,10 @@ const BARK = Object.freeze([0x80705c, 0x6a5946]);
 const MOSS = 0x587a3e, LICHEN = 0xa9b79b;
 
 /** One piece placed: rotated about its own origin by the corner's yaw, then moved to the corner. */
-const placed = (/** @type {THREE.BufferGeometry} */ g, /** @type {{ x: number, z: number, yaw: number }} */ c) => { g.scale(c.s, c.s, c.s); g.rotateY(c.yaw); g.translate(c.x, 0, c.z); return g; };
+const placed = (/** @type {THREE.BufferGeometry} */ g, /** @type {{ x: number, z: number, yaw: number, s: number }} */ c) => { g.scale(c.s, c.s, c.s); g.rotateY(c.yaw); g.translate(c.x, 0, c.z); return g; };
 
 /** Corner 0: the fallen spruce log (local +x along the log, +z toward the path). */
-function logCorner(/** @type {boolean} */ low, /** @type {{ x: number, z: number, yaw: number, id: number }} */ c) {
+function logCorner(/** @type {boolean} */ low, /** @type {Corner} */ c) {
   const s = NC.seed, r0 = 0.21, L = 1.5, yc = 0.17;
   const out = [];
   const bark = (/** @type {number} */ u, /** @type {number} */ k, /** @type {number} */ up, /** @type {number} */ j) => {
@@ -196,7 +197,7 @@ function logCorner(/** @type {boolean} */ low, /** @type {{ x: number, z: number
 }
 
 /** Corner 1: the squirrel's feeding stump with its midden of cone scales. */
-function stumpCorner(/** @type {boolean} */ low, /** @type {{ x: number, z: number, yaw: number, id: number }} */ c) {
+function stumpCorner(/** @type {boolean} */ low, /** @type {Corner} */ c) {
   const s = NC.seed + 11, h = 0.5;
   const out = [];
   const wood = (/** @type {number} */ u, /** @type {number} */ k, /** @type {number} */ up, /** @type {number} */ j) => mix(mix(BARK[k % 2], MOSS, smooth(0.5, 0.8, hash01(k * 0.7, j, s)) * smooth(0.3, 0.0, u) * 0.9), 0x8d7458, smooth(0.2, 0.0, hash01(j, k, s + 2) - 0.1) * 0.2);
@@ -232,7 +233,7 @@ function stumpCorner(/** @type {boolean} */ low, /** @type {{ x: number, z: numb
 }
 
 /** Corner 2: the lichen boulder, its snow cap, a crowberry cushion with lingonberries and pebbles. */
-function boulderCorner(/** @type {boolean} */ low, /** @type {{ x: number, z: number, yaw: number, id: number }} */ c) {
+function boulderCorner(/** @type {boolean} */ low, /** @type {Corner} */ c) {
   const s = NC.seed + 23;
   const out = [];
   const rock = (/** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ nz, /** @type {number} */ hh) => {
