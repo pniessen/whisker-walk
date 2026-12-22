@@ -720,9 +720,9 @@ describe('Clockbend: nature corners (beauty pass)', () => {
   const C = () => import('../src/world/clockbendcorners.js');
   const verts = (m) => { const a = m.geometry.getAttribute('position'); return Array.from({ length: a.count }, (_, i) => [a.getX(i), a.getY(i), a.getZ(i)]); };
   const drawn = async (quality) => { const { drawCorners, cornersDrawn } = await C(); const scene = new THREE.Scene(); drawCorners(scene, quality); return { scene, n: cornersDrawn() }; };
-  it('is seeded: the same corners twice give the same triangles, and the plan names five', async () => {
+  it('is seeded: the same corners twice give the same triangles, and the plan names three', async () => {
     const { cornerTriangles, CORNERS, buildCorners, cornersFor } = await C();
-    expect(CORNERS).toHaveLength(5);
+    expect(CORNERS).toHaveLength(3);
     expect(cornerTriangles()).toEqual(cornerTriangles());
     const a = buildCorners(cornersFor(1)).geometry.getAttribute('position').array, b = buildCorners(cornersFor(1)).geometry.getAttribute('position').array;
     expect(Array.from(a)).toEqual(Array.from(b));
@@ -748,7 +748,7 @@ describe('Clockbend: nature corners (beauty pass)', () => {
     const full = await drawn(1), low = await drawn('low'), lite = await drawn('lite');
     expect(full.n.draws).toBe(2);
     expect(full.n.own + full.n.grass).toBeLessThanOrEqual(2500);
-    expect(full.n.own).toBeGreaterThan(1000);
+    expect(full.n.own).toBeGreaterThan(600); // was 1000 with five corners; HQ took out two (round 2)
     expect(low.n.own).toBeLessThanOrEqual(full.n.own / 2);
     expect(low.n.own).toBeGreaterThan(0);
     expect(low.n.grass).toBeLessThanOrEqual(full.n.grass / 2 + 108); // the kit halves its own tufts (and thins the blades): nothing is halved again here
@@ -767,7 +767,7 @@ describe('Clockbend: nature corners (beauty pass)', () => {
     const before = JSON.stringify(Array.from(grass.children[0].instanceMatrix.array.slice(0, 16)));
     tickCorners(0, { x: 2, z: 12 }); tickCorners(9.7, { x: -13, z: 6 });
     expect(JSON.stringify(Array.from(grass.children[0].instanceMatrix.array.slice(0, 16)))).toBe(before);
-    expect(CORNERS.map((c) => c.id)).toEqual(['driftwood', 'limb', 'nest', 'stump', 'wrack']);
+    expect(CORNERS.map((c) => c.id)).toEqual(['nest', 'stump', 'wrack']);
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawCorners\(scene, quality\)/);
     expect(readSource('src/world/clockbendlife.js')).toMatch(/tickCorners\(T, cat\)/);
   });
