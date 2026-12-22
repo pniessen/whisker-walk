@@ -302,6 +302,12 @@ export const STORY_CARDS = {
     preview: 'Pumice, an old grey cat, waits on the jetty. A windy night blew four cork floats off her boat.',
     done: ['The net is out, the floats bob in the cove, and the supper boat can sail.'],
   },
+  // Button's New House (Tidepool Cove, ?tidepoolcove=1): walk-scoped, so the card is the same at every start.
+  tidepoolcove: {
+    title: 'Button’s New House',
+    preview: 'Button, a hermit crab, waits by his rock pool. His shell has got too tight.',
+    done: ['Button has a new house, and a tiny crab has his old one.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose

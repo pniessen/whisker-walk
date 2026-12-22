@@ -105,17 +105,17 @@ const YARD_SE = /** @type {Frame} */ ({ ox: 0, oz: -8, ux: 1, uz: 0, nx: 0, nz: 
 const TOP = 3.5; // the cornice's top: under the beams and the slats (3.6 m)
 
 /** The lane: its stretches of wall (the west wall is open at the alley and at the plank's doorway). */
-const LANE_STRETCH = /** @type {[Frame, number, number][]} */ ([[LANE_W, 12.3, 25.8], [LANE_W, -1.2, 9.7], [LANE_W, -7.6, -2.8], [LANE_E, -7.6, 25.8]]);
+export const LANE_STRETCH = /** @type {[Frame, number, number][]} */ ([[LANE_W, 12.3, 25.8], [LANE_W, -1.2, 9.7], [LANE_W, -7.6, -2.8], [LANE_E, -7.6, 25.8]]);
 const SHOP_U = P.SHOPS.map((k) => /** @type {[Frame, number]} */ ([k.side === 'W' ? LANE_W : LANE_E, k.z]));
 /** The windows: [wall, along, height of the opening's foot, side of the shutter]; clear of every shop mouth, doorway and pilaster. */
-const WINDOWS = /** @type {[Frame, number, number, number][]} */ ([
+export const WINDOWS = /** @type {[Frame, number, number, number][]} */ ([
   [LANE_W, 22.4, 1.9, 1], [LANE_W, 17.8, 1.9, -1], [LANE_W, 6.2, 1.9, 1],
   [LANE_E, 22, 1.9, -1], [LANE_E, 16.6, 1.9, 1], [LANE_E, 2.2, 1.9, 1],
 ]);
 
 /** Pilasters along a stretch: one at each end (the wall's corner stones) and one about every 4.3 m between, never within 1.5 m of a shop mouth or a window.
  * @param {Frame} F @param {number} u0 @param {number} u1 @param {boolean} low */
-function pilastersFor(F, u0, u1, low) {
+export function pilastersFor(F, u0, u1, low) {
   const n = Math.max(1, Math.round((u1 - u0) / (low ? 10 : 5.2))), out = [];
   const near = (/** @type {number} */ u) => SHOP_U.some(([f, z]) => f === F && Math.abs(z - u) < 1.55) || WINDOWS.some(([f, z]) => f === F && Math.abs(z - u) < 0.9);
   for (let i = 0; i <= n; i++) { const u = i === 0 ? u0 + 0.3 : i === n ? u1 - 0.3 : u0 + ((u1 - u0) * i) / n; if (!near(u)) out.push(u); }
