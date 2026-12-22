@@ -756,18 +756,11 @@ describe('Harvest Hollow: light and colour (beauty pass)', async () => {
     expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
     expect(a.colliders).toEqual(P.hollowColliders());
   });
-  it('shades trees that stand inside the place, and puts the patches on the paths, off the colliders, the same every time', () => {
-    expect(JSON.stringify([LCM.treeShades(), LCM.pathPatches()])).toBe(JSON.stringify([LCM.treeShades(), LCM.pathPatches()]));
+  it('shades trees that stand inside the place, the same every time, and leaves the paths clear of ovals', () => {
+    expect(JSON.stringify(LCM.treeShades())).toBe(JSON.stringify(LCM.treeShades()));
     expect(LCM.treeShades().length).toBeLessThanOrEqual(LCM.LC.trees);
     for (const t of LCM.treeShades()) expect(inside(t.x, t.z), 'tree inside').toBe(true);
-    const ps = LCM.pathPatches();
-    expect(ps.length).toBeGreaterThan(6);
-    expect(ps.length).toBeLessThanOrEqual(LCM.LC.sunPatches + LCM.LC.pathShades);
-    for (const p of ps) {
-      expect(inside(p.x, p.z, 1), 'inside').toBe(true);
-      expect(P.onPath(p.x, p.z), 'on a path').toBe(true);
-      for (const c of P.hollowColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z), 'off colliders').toBeGreaterThan(c.r);
-    }
+    expect(LCM.pathPatches).toBeUndefined();
   });
   it('is about half on LOW, nothing on LITE, and the same under reduced motion', () => {
     const full = trisOf(meshes(build1(undefined))[0]);
