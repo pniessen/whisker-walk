@@ -459,7 +459,17 @@ describe('Cenote Pueblo: the ground texture pass (src/world/cenoteground.js)', a
     expect(n('moss')).toBeLessThanOrEqual(G.GROUND.mossMax);
     expect(high.tris).toBeLessThanOrEqual(G.GROUND.trisMax);
     expect(high.meshes.map((m) => m.name)).toEqual(['cenoteground:earth', 'cenoteground:bits']);
-    expect(high.meshes.every((m) => !m.castShadow && m.receiveShadow)).toBe(true);
+    expect(high.meshes.every((m) => !m.castShadow)).toBe(true);
+    // round 2: the lawn takes no shadow, so the earth skin laid in it takes none either (its shadow edges were the pale bars across the lane)
+    expect(high.meshes.map((m) => m.receiveShadow)).toEqual([false, true]);
+  });
+  it('lays the earth as a skin on the lawn: its outermost nodes carry the lawn\'s own colour, its edge wanders, and no plaza slab is dropped beside a solid unless its middle is under it', () => {
+    const e = high.meshes[0].geometry, pos = e.attributes.position, col = e.attributes.color;
+    let minX = 99, maxX = -99;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getZ(i) - 5) < 1.2) { minX = Math.min(minX, pos.getX(i)); maxX = Math.max(maxX, pos.getX(i)); }
+    expect(maxX - minX).toBeGreaterThan(3); expect(maxX - minX).toBeLessThan(8);
+    for (let i = 0; i < col.count; i++) for (const c of [col.getX(i), col.getY(i), col.getZ(i)]) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThan(1.2); }
+    expect(high.meshes[1].geometry.attributes.position.count / 3).toBeGreaterThan(1200);
   });
   it('draws about half on LOW, nothing on LITE (and leaves the lawn untinted there), and is the same still frame under reduced motion', () => {
     const low = tier('low'), lite = tier('lite');

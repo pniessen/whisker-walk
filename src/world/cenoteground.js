@@ -13,9 +13,9 @@ import { tintGround } from './dressing.js';
 /** The pass's own numbers (the contract test reads them). */
 export const GROUND = Object.freeze({
   trisMax: 2500, // the budget: an M1 iPad Air
-  tuftsMax: 290, stonesMax: 30, leavesMax: 24, mossMax: 8,
+  tuftsMax: 250, stonesMax: 30, leavesMax: 24, mossMax: 8,
   plazaSlab: Object.freeze({ cols: 8, rows: 6 }), apronSlabs: 34,
-  seed: 0x6e07, tile: 2.2, // the lane's earth texture covers 2.2 m a tile
+  seed: 0x6e07, match: 1, tile: 2.2, // the lane's earth texture covers 2.2 m a tile
 });
 
 const EARTH = 0xd8b57e, GRASS_EDGE = 0xaeb264;
@@ -90,11 +90,13 @@ function plazaSlabs(/** @type {ReturnType<typeof pile>} */ k, /** @type {() => n
   k.tri([R.x0, y + 0.012, R.z0], [R.x1, y + 0.012, R.z1], [R.x0, y + 0.012, R.z1], dark, dark, dark);
   for (let j = 0; j < rows; j++) {
     const shift = (j % 2) * 0.5 * w + (rnd() - 0.5) * 0.3; // courses are staggered
+    const edge = /** @type {number[]} */ ([]); // one edge shared by two neighbours, so a joint is a joint and not a gap
+    for (let i = -1; i <= cols + 1; i++) edge.push(R.x0 + (i + (rnd() - 0.5) * 0.1) * w + shift);
     for (let i = -1; i <= cols; i++) {
-      const x0 = Math.max(R.x0, R.x0 + (i + (rnd() - 0.5) * 0.1) * w + shift), x1 = Math.min(R.x1, R.x0 + (i + 1 + (rnd() - 0.5) * 0.1) * w + shift);
+      const x0 = Math.max(R.x0, edge[i + 1]), x1 = Math.min(R.x1, edge[i + 2]);
       if (x1 - x0 < 0.5) continue;
       const z0 = R.z0 + j * d, z1 = z0 + d, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-      if (PLAZA_SOLIDS.some((s) => Math.hypot(Math.max(x0, Math.min(s.x, x1)) - s.x, Math.max(z0, Math.min(s.z, z1)) - s.z) < s.r)) { rnd(); rnd(); rnd(); continue; }
+      if (PLAZA_SOLIDS.some((s) => Math.hypot(cx - s.x, cz - s.z) < s.r * 0.75)) { rnd(); rnd(); rnd(); continue; }
       const jx = (rnd() - 0.5) * 0.06;
       slab(k, [[x0 + gap, z0 + gap], [x1 - gap + jx, z0 + gap], [x1 - gap, z1 - gap], [x0 + gap + jx, z1 - gap]], y + 0.012, rnd);
     }
@@ -150,16 +152,35 @@ function leaf(/** @type {ReturnType<typeof pile>} */ k, /** @type {number} */ x,
   k.tri(at(0, -W, lift), at(0.5, 0, 0.004 + lift * 0.4), at(0, W, 0.004), c, c, c);
 }
 
-/** The earth overlay: rows of nodes (z, xs) on the hill, the outermost nodes the colour of the verge so the edge melts into the turf; the middle shows two worn tracks and a dusty crown. */
-function earth(/** @type {ReturnType<typeof pile>} */ k, /** @type {{ z: number, xs: number[] }[]} */ rows, /** @type {() => number} */ rnd, lane = false, join = false, lift = 0.025) {
-  const verge = k.col(GRASS_EDGE), base = k.col(EARTH), last = rows.length - 1;
+/** The lawn's own colour at (x, z) as it is drawn (vertex colour times the material colour, read off its 2 m grid), so the earth's outer nodes can match what they lie on. */
+function lawnSampler(/** @type {THREE.Object3D | undefined} */ lawn) {
+  const mesh = /** @type {THREE.Mesh | undefined} */ (lawn), at = mesh?.geometry?.attributes?.color, base = /** @type {THREE.MeshStandardMaterial | undefined} */ (mesh?.material)?.color;
+  const out = new THREE.Color(GRASS_EDGE);
+  if (!at || !base) return () => out;
+  const n = Math.round(Math.sqrt(at.count)), cell = 120 / (n - 1), t0 = new THREE.Color(), t1 = new THREE.Color(), t2 = new THREE.Color(), t3 = new THREE.Color();
+  const px = (/** @type {THREE.Color} */ c, /** @type {number} */ i, /** @type {number} */ j) => c.setRGB(at.getX(j * n + i), at.getY(j * n + i), at.getZ(j * n + i));
+  return (/** @type {number} */ x, /** @type {number} */ z) => { // plane vertex (i, j) lies at world x = i cell - 60, z = j cell - 60
+    const fx = Math.min(n - 1.001, Math.max(0, (x + 60) / cell)), fz = Math.min(n - 1.001, Math.max(0, (z + 60) / cell)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    px(t0, i, j).lerp(px(t1, i + 1, j), u);
+    px(t2, i, j + 1).lerp(px(t3, i + 1, j + 1), u);
+    return out.copy(t0).lerp(t2, v).multiply(base).multiplyScalar(GROUND.match);
+  };
+}
+
+/**
+ * The earth: rows of nodes (z, xs) on the hill. It is a skin on the ground, not a patch: the outermost nodes take the lawn's own colour (and sit at a ragged, wandering edge) and the next ones
+ * are half grass, so the lane melts into the turf; the middle shows two worn tracks and a dusty crown.
+ */
+function earth(/** @type {ReturnType<typeof pile>} */ k, /** @type {{ z: number, xs: number[] }[]} */ rows, /** @type {() => number} */ rnd, /** @type {(x: number, z: number) => THREE.Color} */ turf, lane = false, join = false, lift = 0.025) {
+  const base = k.col(EARTH), last = rows.length - 1;
   const pos = /** @type {number[][][]} */ ([]);
   const nodes = rows.map((r, j) => r.xs.map((x, i) => {
-    const side = i === 0 || i === r.xs.length - 1, end = !join && (j === 0 || j === last) && Math.abs(x) > 2.6, u = Math.abs((i / (r.xs.length - 1)) * 2 - 1);
-    const z = r.z + (side || end ? (rnd() - 0.5) * 0.5 : 0), px = x + (side ? (rnd() - 0.5) * 0.5 : 0);
+    const m = r.xs.length - 1, side = i === 0 || i === m, near = i === 1 || i === m - 1, end = !join && (j === 0 || j === last) && Math.abs(x) > 1.8, u = Math.abs((i / m) * 2 - 1);
+    const z = r.z + (side || end ? (rnd() - 0.5) * 0.6 : 0), px = x + (side ? (rnd() - 0.5) * 0.9 : near ? (rnd() - 0.5) * 0.35 : 0);
     (pos[j] ??= [])[i] = [px, gy(z) + lift, z];
-    const track = lane && u > 0.25 && u < 0.5, kk = 0.92 + rnd() * 0.16 + (lane && u < 0.2 ? 0.06 : 0) - (track ? 0.08 : 0);
-    return base.clone().multiplyScalar(kk).lerp(verge, side || end ? 0.8 : lane && u > 0.6 ? 0.2 + rnd() * 0.25 : 0);
+    const track = lane && u > 0.2 && u < 0.45, kk = 0.92 + rnd() * 0.16 + (lane && u < 0.2 ? 0.06 : 0) - (track ? 0.08 : 0);
+    const mixGrass = side || end ? 1 : near ? 0.5 + rnd() * 0.3 : lane && u > 0.5 ? 0.12 + rnd() * 0.2 : 0;
+    return base.clone().multiplyScalar(kk).lerp(turf(px, z), mixGrass);
   }));
   const at = (/** @type {number} */ j, /** @type {number} */ i) => pos[j][i];
   for (let j = 0; j < last; j++) {
@@ -170,13 +191,13 @@ function earth(/** @type {ReturnType<typeof pile>} */ k, /** @type {{ z: number,
   }
 }
 
-/** The lane's rows from the apron to the plaza: a ragged edge about 1.5 m out from the middle. */
+/** The lane's rows from the apron to the plaza: about every 2.2 m (4.4 m on LOW), a ragged edge that wanders about 1.5 m out from the middle and fades out over another metre. */
 function laneRows(/** @type {() => number} */ rnd, /** @type {number} */ step) {
-  const zs = [28.8], breaks = [-4, -14, -18, -28, -32]; // rows at the hill's own corners and about every 3 m between (the ground is straight between corners, so the overlay lies on it)
-  for (let z = 28.8, b = 0; z > -32;) { const next = Math.max(z - 3 * step, breaks[b]); zs.push(next); if (next === breaks[b]) b++; z = next; }
-  return zs.map((z) => {
-    const l = 1.5 + rnd() * 0.35, r = 1.5 + rnd() * 0.35;
-    return { z, xs: [-l - 0.4, -l * 0.7, -l * 0.33, 0, r * 0.33, r * 0.7, r + 0.4] };
+  const zs = [28.8], breaks = [-4, -14, -18, -28, -32]; // rows at the hill's own corners (the ground is straight between corners, so the skin lies on it)
+  for (let z = 28.8, b = 0; z > -32;) { const next = Math.max(z - 2.2 * step, breaks[b]); zs.push(next); if (next === breaks[b]) b++; z = next; }
+  return zs.map((z, j) => {
+    const w = 1.45 + 0.35 * Math.sin(j * 0.9 + 1) + rnd() * 0.3, l = w + (rnd() - 0.5) * 0.4, r = w + (rnd() - 0.5) * 0.4;
+    return { z, xs: [-l - 1.1, -l - 0.35, -l * 0.62, -l * 0.3, 0, r * 0.3, r * 0.62, r + 0.35, r + 1.1] };
   });
 }
 
@@ -192,11 +213,12 @@ export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {{ qualit
   if (lawn) { tintGround(/** @type {THREE.Mesh} */ (lawn), groundTint2); }
 
   const e = pile(), k = pile(), placed = /** @type {{ kind: string, x: number, z: number, r: number }[]} */ ([]); // where the loose things lie (the contract test reads it)
-  earth(e, laneRows(rnd, div), rnd, true);
-  earth(e, [28.8, 30, 31.2].map((z) => ({ z, xs: [-15.2, -11, -7, -3.6, 0, 3.6, 7, 11, 15.2] })), rnd); // the north terrace
+  const turf = lawnSampler(lawn);
+  earth(e, laneRows(rnd, div), rnd, turf, true);
+  earth(e, [28.8, 30, 31.2].map((z) => ({ z, xs: [-15.2, -11, -7, -3.6, 0, 3.6, 7, 11, 15.2] })), rnd, turf); // the north terrace
   for (const s of [-1, 1]) {
-    earth(e, [31.2, 38.8].map((z) => ({ z, xs: [12.8, 14, 15.2].map((x) => s * x).sort((a, b) => a - b) })), rnd, false, true); // down to the root stair
-    earth(e, [38.8, 41.2].map((z) => ({ z, xs: [9.2, 12.2, 15.2].map((x) => s * x).sort((a, b) => a - b) })), rnd, false, true);
+    earth(e, [31.2, 38.8].map((z) => ({ z, xs: [12.8, 14, 15.2].map((x) => s * x).sort((a, b) => a - b) })), rnd, turf, false, true); // down to the root stair
+    earth(e, [38.8, 41.2].map((z) => ({ z, xs: [9.2, 12.2, 15.2].map((x) => s * x).sort((a, b) => a - b) })), rnd, turf, false, true);
   }
 
   // each door's threshold stone (a worn limestone step, level with the door's foot)
@@ -263,7 +285,7 @@ export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {{ qualit
     const m = new THREE.Mesh(geo, mat);
     m.name = `cenoteground:${name}`;
     m.castShadow = false;
-    m.receiveShadow = true;
+    m.receiveShadow = name === 'bits'; // the lawn takes no shadow, so the earth skin must not: its shadow edges were the pale bars across the lane
     m.frustumCulled = false;
     Object.assign(m.userData, { noContactShadow: true, noMerge: true, ...(name === 'bits' ? { placed } : {}) });
     scene.add(m);
