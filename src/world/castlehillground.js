@@ -20,7 +20,7 @@ export function groundRung(tier) {
 }
 
 export const GROUND_TRI_CAP = 2500;
-const TILE_M = { grass: 6, path: 3.5 }; // the metres one painted tile covers
+const TILE_M = { grass: 6, path: 4.5 }; // the metres one painted tile covers
 const GROUND = P.createCastleHillGround();
 const COLLIDERS = P.castleHillColliders();
 const STONE_TONES = [0xc9bfa8, 0xb8ae98, 0xd2c7ac, 0xa59d8a, 0x8d887c, 0xbfae88]; // limestone, a little flint-grey, a little iron-stained
@@ -75,25 +75,33 @@ function paintGrass(S) {
   }
   return c;
 }
-/** The path: tamped gravel and loam. Pebbles of every size with a shadow under each, darker trodden hollows, sandy patches, a little moss. Seamless. @param {number} S */
+/** The path, the calmest strip on the screen: tamped fine gravel of one family of sandy tones, medium grain, no outlines, no shadows under the grains, and only very faint, very wide shifts of tone (nothing that repeats as a blotch). Seamless. @param {number} S */
 function paintPath(S) {
   const c = document.createElement('canvas'); c.width = c.height = S;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   const rnd = mulberry32(0x9a7c);
-  g.fillStyle = 'rgb(240,230,208)'; g.fillRect(0, 0, S, S);
-  soft(g, S, rnd, 16, [196, 166, 124], 0.5, 36, 88); // trodden, darker loam
-  soft(g, S, rnd, 14, [255, 246, 222], 0.55, 30, 70); // dry sandy patches
-  soft(g, S, rnd, 8, [178, 196, 128], 0.32, 14, 34); // a little moss where it stays damp
-  const tones = [[190,170,138], [208,190,158], [228,214,186], [248,242,224], [172,154,126], [216,196,160], [240,230,204]];
-  for (let i = 0; i < 1500; i++) { // the gravel
-    const r = i < 1300 ? 1.8 + rnd() * 3.6 : 5 + rnd() * 5, col = tones[Math.floor(rnd() * tones.length)], sq = 0.6 + rnd() * 0.4, a = rnd() * 3.14;
-    wrapped(S, rnd() * S, rnd() * S, r + 2, (x, y) => {
-      g.fillStyle = 'rgba(120,98,70,0.2)'; g.beginPath(); g.ellipse(x, y, r + 1, r * sq + 1, a, 0, 6.3); g.fill();
-      g.fillStyle = `rgb(${col})`; g.beginPath(); g.ellipse(x, y, r, r * sq, a, 0, 6.3); g.fill();
-      g.fillStyle = 'rgba(255,252,240,0.3)'; g.beginPath(); g.ellipse(x - r * 0.2, y - r * 0.25, r * 0.55, r * sq * 0.45, a, 0, 6.3); g.fill();
+  g.fillStyle = 'rgb(238,230,212)'; g.fillRect(0, 0, S, S);
+  soft(g, S, rnd, 10, [226, 212, 186], 0.22, S * 0.25, S * 0.5); // a barely-there slow drift between a slightly darker and a slightly lighter sand
+  soft(g, S, rnd, 10, [250, 244, 228], 0.2, S * 0.25, S * 0.5);
+  const tones = [[214, 200, 174], [230, 218, 194], [248, 242, 224], [224, 210, 184], [206, 192, 166], [242, 234, 214]]; // all close to the base
+  for (let i = 0; i < 9000; i++) { // the grain: small, flat, soft-edged, every one about the colour of what is round it
+    const r = 2.6 + rnd() * 3.2, col = tones[Math.floor(rnd() * tones.length)], sq = 0.65 + rnd() * 0.35, a = rnd() * 3.14;
+    wrapped(S, rnd() * S, rnd() * S, r + 1, (x, y) => {
+      g.fillStyle = `rgba(${col},${0.35 + rnd() * 0.3})`; g.beginPath(); g.ellipse(x, y, r, r * sq, a, 0, 6.3); g.fill();
     });
   }
   return c;
+}
+
+/** Where the vertex colour is the path's tan rather than green (the courtyard's worn lane, the gateway floor), shows the turf tile blurred to its average instead of its blades: a calm floor, a soft join into the turf. @param {THREE.MeshStandardMaterial} mat */
+function calmUnderTan(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+      float calm = smoothstep(-0.1, 0.06, vColor.r - vColor.g);
+      diffuseColor *= mix(texture2D(map, vMapUv), mix(texture2D(map, vMapUv, 3.0), vec4(0.94, 0.9, 0.8, 1.0), 0.55), calm);
+    #endif`);
+  };
+  mat.customProgramCacheKey = () => 'castlehill-calm-tan';
 }
 
 /** @param {HTMLCanvasElement} canvas @param {number} rep */
@@ -123,7 +131,7 @@ export function paintGroundSurfaces(scene) {
   if (typeof document === 'undefined') return 0;
   const probe = /** @type {Partial<CanvasRenderingContext2D> | null} */ (document.createElement('canvas').getContext?.('2d'));
   if (!probe || typeof probe.createRadialGradient !== 'function' || typeof probe.ellipse !== 'function' || typeof probe.quadraticCurveTo !== 'function') return 0; // a headless stub canvas
-  const grass = paintGrass(512), path = paintPath(512);
+  const grass = paintGrass(512), path = paintPath(1024);
   let n = 0;
   /** @type {THREE.CanvasTexture | null} */ let grassTex = null;
   /** @type {THREE.CanvasTexture | null} */ let pathTex = null;
@@ -140,6 +148,7 @@ export function paintGroundSurfaces(scene) {
       const isPath = mesh.name.endsWith('path');
       const mat = old.clone();
       mat.map = isPath ? pt() : gt(); mat.vertexColors = true;
+      if (!isPath) calmUnderTan(mat);
       mesh.material = mat;
       worldUV(mesh.geometry, isPath ? TILE_M.path : TILE_M.grass);
       if (mesh.name.endsWith('bank')) { // the bank's own green was dark beside the meadow's: lift it, the turf's strokes darken it again
