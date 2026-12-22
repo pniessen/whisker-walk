@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { WIND_DIR } from '../render/grass.js';
 import { hash01 } from './hashmath.js';
+import { clearShader, LOW_PLANT } from './natureplantclear.js';
 
 /** @typedef {{ x: number, z: number, y?: number, yaw?: number, scale?: number, colour?: number }} Placement */
 /** @typedef {{ x: number, z: number } | null | undefined} CatSpot */
@@ -36,10 +37,12 @@ export function plantMaterial({ amp, push }) {
     uCat: { value: new THREE.Vector3(0, 0, 0) }, // x, z of the cat, then how far her push reaches (0 = off)
     uFocus: { value: new THREE.Vector2(0, 0) }, // the cat's true spot (where the near-fade centres)
     uNear: { value: new THREE.Vector2(0, 0) }, // plants shrink away between these two distances from the cat (0, 0 = no fade)
+    uClearTall: { value: 1 }, // 1: clears on the camera-to-cat line (natureplantclear.js); 0: a low plant, clears only round the camera (assemble sets it)
   };
   material.userData.plantUniforms = uniforms;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
+    clearShader(shader, uniforms.uClearTall); // trees never hide the cat (natureplantclear.js)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 uniform float uTime; uniform vec2 uWind; uniform float uAmp; uniform float uPush; uniform vec3 uCat; uniform vec2 uFocus; uniform vec2 uNear;
@@ -136,6 +139,8 @@ export function assemble(o) {
   }
   const material = plantMaterial({ amp: o.amp, push: o.push ?? 0 });
   const uni = material.userData.plantUniforms;
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  uni.uClearTall.value = /** @type {THREE.Box3} */ (o.geometry.boundingBox).max.y * keep.reduce((m, p) => Math.max(m, p.scale ?? 1), 0) > LOW_PLANT ? 1 : 0; // a low plant keeps off the line (natureplantclear.js)
   const mesh = new THREE.InstancedMesh(o.geometry, material, capacity);
   mesh.name = `natureplant:${o.kind}`;
   mesh.castShadow = false;
