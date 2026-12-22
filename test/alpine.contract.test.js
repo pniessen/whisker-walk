@@ -15,6 +15,7 @@ const { build } = await import('../src/world/alpine.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const W = await import('../src/world/alpinewoodpile.js');
+const T = await import('../src/world/alpinetrees.js');
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const G = P.ALPINE_GROUND;
@@ -581,5 +582,69 @@ describe('Alpine Village: the rock and bark pass (weathering laid on the rock wa
     S.weatherWall(acc);
     expect(acc.triangles()).toBeGreaterThan(300);
     expect(acc.triangles()).toBeLessThan(1000);
+  });
+});
+
+describe('Alpine Village: the big plants (the slope\'s spruce and fir, src/world/alpinetrees.js)', () => {
+  const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const scene = new THREE.Scene(), life = /** @type {any} */ (build(scene).life({ reducedMotion, tier })); return { scene, life }; };
+  const trisOf = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  it('is the same plan every time, drawn only at the plan\'s own trunks (so on no path and on a collider), inside the bounds, 4.6 m apart', () => {
+    const a = T.crownPlan();
+    expect(T.crownPlan()).toEqual(a);
+    expect(a.length).toBeGreaterThanOrEqual(8);
+    expect(a.length).toBeLessThanOrEqual(11); // counts capped
+    for (const c of a) {
+      expect(colliders.some((k) => k.x === c.x && k.z === c.z), 'a crown stands on a collider trunk').toBe(true);
+      expect(P.pathGap(c.x, c.z)).toBeGreaterThan(1);
+      expect(c.x).toBeGreaterThan(B.minX); expect(c.x).toBeLessThan(B.maxX); expect(c.z).toBeGreaterThan(B.minZ); expect(c.z).toBeLessThan(B.maxZ);
+      expect(c.y).toBeCloseTo(P.slopeY(c.x, c.z) - 0.05, 6);
+    }
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(Math.hypot(a[i].x - a[j].x, a[i].z - a[j].z)).toBeGreaterThanOrEqual(4.6);
+    expect(a.some((c) => c.mix) && a.some((c) => !c.mix)).toBe(true); // two shapes, spruce and fir
+  });
+  it('draws two kit crown groups (two draws), the young spruces in the old pine mesh, within about 2500 new triangles, and no new collider', () => {
+    const { scene, life } = mk(null, false);
+    expect(life.trees).toHaveLength(2);
+    for (const g of life.trees) { expect(g.stats.draws).toBe(1); expect(g.object.parent).toBe(scene); }
+    const pine = /** @type {THREE.Mesh} */ (scene.getObjectByName('alpine:pine'));
+    const stems = T.stemGeometry();
+    expect(pine.geometry.attributes.position.count).toBe(stems.attributes.position.count);
+    const crowns = life.trees.reduce((/** @type {number} */ n, /** @type {any} */ g) => n + g.stats.count * g.stats.trianglesEach, 0);
+    const old = P.slopeTrees().length * 48; // the three cones (16 triangles each) it replaces; the trunks stay
+    expect(crowns + trisOf(stems) - old).toBeLessThanOrEqual(2500);
+    expect(P.alpineVillageColliders()).toEqual(build(new THREE.Scene()).colliders);
+    life.dispose();
+  });
+  it('draws the young spruces right side out: every upper face points up and out of the tree, every underside down (not a hollow tent)', () => {
+    const g = T.stemGeometry(), p = g.attributes.position, n = p.count / 3;
+    let up = 0, down = 0;
+    for (let f = 0; f < n; f++) {
+      const v = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, f * 3 + k));
+      const normal = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize(), centre = v[0].clone().add(v[1]).add(v[2]).divideScalar(3);
+      // the first corner is on the tree's axis (the tier's apex, or the post under it)
+      if (normal.y > 0) { up++; expect(normal.x * (centre.x - v[0].x) + normal.z * (centre.z - v[0].z), 'an upper face leans outward').toBeGreaterThan(0); } else down++;
+    }
+    expect(up).toBe(down); // 12 upper and 12 under faces a tier, all the right way round
+    g.dispose();
+  });
+  it('LOW and LITE add nothing and keep the old cones (at most half of HIGH, and the trees still stand)', () => {
+    const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ shadows: false, bare: true }, false);
+    for (const x of [lo, lite]) { expect(x.life.trees).toBeUndefined(); expect(trisOf(/** @type {THREE.Mesh} */ (x.scene.getObjectByName('alpine:pine')).geometry)).toBeGreaterThan(P.slopeTrees().length * 40); }
+    const geo = (/** @type {any} */ x) => /** @type {THREE.Mesh} */ (x.scene.getObjectByName('alpine:pine')).geometry;
+    expect(geo(lo)).not.toBe(geo(hi));
+    hi.life.dispose(); lo.life.dispose(); lite.life.dispose();
+  });
+  it('puts the old cones back on dispose, and under reduced motion holds one still frame', () => {
+    const { scene, life } = mk(null, true);
+    const pine = /** @type {THREE.Mesh} */ (scene.getObjectByName('alpine:pine')), young = pine.geometry;
+    const uni = life.trees.map((/** @type {any} */ g) => g.object.children[0].material.userData.plantUniforms.uTime.value);
+    for (let i = 0; i < 20; i++) life.update(1 / 30, i / 3, { x: -40, z: 25 });
+    expect(life.trees.map((/** @type {any} */ g) => g.object.children[0].material.userData.plantUniforms.uTime.value)).toEqual(uni);
+    life.dispose();
+    expect(pine.geometry).not.toBe(young);
+    expect(life.trees[0].object.parent).toBeNull();
+  });
+  it('is seeded and clock-free: no random number, no clock', () => {
+    expect(readSource('src/world/alpinetrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
