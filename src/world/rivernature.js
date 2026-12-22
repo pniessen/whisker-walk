@@ -7,7 +7,10 @@
 // pictures). LOW draws half, LITE nothing, reduced motion holds one still frame.
 import { makeShoreline, makeStones, shallowSpots } from './naturewater.js';
 /** @import * as THREE from 'three' */
-/** @typedef {{ waters: readonly any[], decks: readonly any[] }} RiverRecords */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
+/** @typedef {{ id?: string, kind?: string, minX?: number, maxX?: number, minZ?: number, maxZ?: number, decks?: readonly Rect[] }} WaterRec */
+/** @typedef {{ waters: readonly WaterRec[], decks: readonly Rect[] }} RiverRecords */
+/** @typedef {{ scene?: THREE.Scene, nature?: boolean, reducedMotion?: boolean, tier?: import('./naturewatercore.js').KitBase['tier'] }} NatureCtx */
 
 const SEED = 0x7f31;
 export const RIVER_WATER_Y = 0.04; // between the rivers' 0.035 and the pond's 0.045 (WATER_LOOK in river.js)
@@ -16,20 +19,20 @@ const STONE_COUNT = 12;
 
 /** The standing waters (closed outlines, no ends) that get the damp bank. */
 export function riverRoundWaters(/** @type {RiverRecords} */ R) {
-  return Object.freeze(R.waters.filter((w) => ROUND_IDS.includes(w.id)));
+  return Object.freeze(R.waters.filter((w) => ROUND_IDS.includes(w.id ?? '')));
 }
 
 /** Where stones may lie: windows of the real waters (same id, shallow band and decks) at the log bridge and the stepping stones, and the pond. The kit never puts one under a deck. */
 export function riverStoneWaters(/** @type {RiverRecords} */ R) {
   const byId = (/** @type {string} */ id) => R.waters.find((w) => w.id === id);
-  const decks = (/** @type {any} */ w) => R.decks.filter((d) => d.minX >= w.minX && d.maxX <= w.maxX && d.minZ >= w.minZ && d.maxZ <= w.maxZ + 2.5);
-  const win = (/** @type {any} */ w, /** @type {number} */ minX, /** @type {number} */ maxX) => Object.freeze({ ...w, minX, maxX, decks: Object.freeze(decks(w)) });
+  const decks = (/** @type {WaterRec} */ w) => R.decks.filter((d) => d.minX >= (w.minX ?? 0) && d.maxX <= (w.maxX ?? 0) && d.minZ >= (w.minZ ?? 0) && d.maxZ <= (w.maxZ ?? 0) + 2.5);
+  const win = (/** @type {WaterRec | undefined} */ w0, /** @type {number} */ minX, /** @type {number} */ maxX) => ((w) => Object.freeze({ ...w, minX, maxX, decks: Object.freeze(decks(w)) }))(w0 ?? {});
   return Object.freeze([win(byId('river-west'), -29, -15), win(byId('river-east'), 17, 39), byId('pond'), byId('pool-1')]);
 }
 
 /** The two kit meshes of the River's water; `scene` is the walk's. */
-export function createRiverNature(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | string | null }} */ ctx, /** @type {RiverRecords} */ R) {
-  const base = { seed: SEED, tier: /** @type {any} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion };
+export function createRiverNature(/** @type {NatureCtx & { scene: THREE.Scene }} */ ctx, /** @type {RiverRecords} */ R) {
+  const base = { seed: SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
   const shore = makeShoreline({ ...base, waters: riverRoundWaters(R), y: RIVER_WATER_Y, ground: 0.022, water: 0x5f98a8, light: 0xdde8dc, wet: 0x26331e, minAcross: 0, strength: 0.8, width: 1.1, wetWidth: 0.9 });
   const spots = shallowSpots({ waters: riverStoneWaters(R), count: STONE_COUNT, seed: SEED, near: 0.3, far: 1.2, clump: 3 });
   const stones = makeStones({ ...base, spots, y: RIVER_WATER_Y, size: 0.3 });
@@ -43,8 +46,8 @@ export function createRiverNature(/** @type {{ scene: THREE.Scene, reducedMotion
 }
 
 /** The River's life plus the nature kit as one thing to update and dispose (the walk's hook calls update(dt, t, cat, camera)). */
-export function withRiverNature(/** @type {any} */ marsh, /** @type {any} */ ctx, /** @type {RiverRecords} */ R) {
-  const nature = ctx?.scene && ctx.nature !== false ? createRiverNature(ctx, R) : null;
+export function withRiverNature(/** @type {{ update(dt: number, t?: number, cat?: unknown, camera?: unknown): void, dispose(): void }} */ marsh, /** @type {NatureCtx | undefined} */ ctx, /** @type {RiverRecords} */ R) {
+  const nature = ctx?.scene && ctx.nature !== false ? createRiverNature({ ...ctx, scene: ctx.scene }, R) : null;
   let T = 0;
   return {
     ...marsh,
