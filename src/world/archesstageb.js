@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
 import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
+import { cliffWall } from './archeswall.js';
 import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
 const L = P.LOOK;
@@ -91,11 +92,7 @@ function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 /** The edges: a 4 m north wall, shoulder-high rim rocks along the south and east, a long gentle slope up the west. Each stands just outside the walkable bounds. */
 function drawEdges(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const B = P.ARCHES_BOUNDS;
-  const wall = layeredFin(0, -65, 65, 3.8, 4, 12, { band: 0.8, amp: 0.14, one: true, step: 5 }); // the half-wall along x: 4 m high, in beds, a rise at the foot, never a drop
-  wall.rotateY(-Math.PI / 2); // its worn face toward the south
-  K.place(wall, 0, 0, B.minZ - 4.4);
-  kit.put('wall', M.paint, weather(wall, L.rock, L.rockShade, 12, { band: 0.8 }));
-  for (let x = -54; x <= 54; x += 6.9) kit.put('wall', M.paint, weather(layeredColumn(x, B.minZ - 3.1, 1, 0.5, 3.4 + hash01(x, 2, 2) * 1.4, 12 + x, { band: 1.5, amp: 0.12, sides: 8, rx: 2.7 + hash01(x, 1, 2), rz: 2.2, ctrl: 0.9 }), L.rock, L.rockShade, 12 + x, { band: 0.8 })); // buttresses against the wall, in beds
+  kit.put('wall', M.paint, weather(cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12), L.rock, L.rockShade, 12, { band: 0.88 })); // the north wall: one cliff of 5 beds, 4.4 m, its buttresses grown out of the face (archeswall.js); its toe stays outside the walkable bounds, never a drop
   for (let x = -52; x <= 52; x += 3.1) { const rz = B.maxZ + 1.5 + hash01(x, 3, 4); kit.put('rim', M.paint, weather(chipRock(rockBlob(x, rz, 1.2 + hash01(x, 5, 6) * 0.7, 200 + x, 1.15), x, rz, 200 + x), L.rock, L.rockShade, 200 + x, { band: 0.4 })); } // south rim
   for (let z = -38; z <= 38; z += 3.1) { const rx = B.maxX + 1.5 + hash01(z, 3, 4); kit.put('rim', M.paint, weather(chipRock(rockBlob(rx, z, 1.2 + hash01(z, 5, 6) * 0.7, 300 + z, 1.15), rx, z, 300 + z), L.rock, L.rockShade, 300 + z, { band: 0.4 })); } // east rim
   const slope = new THREE.PlaneGeometry(14, 100, 1, 1); // the west slope: a long gentle rise, about 11 degrees

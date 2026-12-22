@@ -4,6 +4,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './archesplan.js';
 import { weather, chipRock } from './archesrock.js';
+import { sweepArch } from './archesspan.js';
 
 const _c = new THREE.Color();
 const _d = new THREE.Color();
@@ -36,11 +37,7 @@ export function finGeometries(/** @type {number} */ x, /** @type {number} */ z0,
 /** A sweep along a half-ellipse (span `span`, height `h`) with a round section of radius `tube`, standing with both feet on the ground at (cx, cz); `depth` squashes it sideways into a slab; `yaw` turns it.
  *  Returned as three pieces (a foot, the crown, a foot) so the crown's underside is clear overhead (she walks under it) and each foot is its own solid thing with its collider. */
 export function archGeometry(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ span, /** @type {number} */ h, /** @type {number} */ tube, { depth = 1.4, yaw = 0 } = {}) {
-  const N = 24, pts = [];
-  for (let i = 0; i <= N; i++) { const t = (i / N) * Math.PI; pts.push(new THREE.Vector3(Math.cos(t) * span / 2, Math.max(-0.2, Math.sin(t) * h - (i === 0 || i === N ? 0.2 : 0)), 0)); }
-  const k = pts.findIndex((p) => p.y >= 0.55 + tube); // the first point whose tube clears 0.55 m of air
-  const cuts = k > 0 && k < N / 2 ? [pts.slice(0, k + 1), pts.slice(k, N - k + 1), pts.slice(N - k)] : [pts];
-  return cuts.map((c, i) => K.place(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), c.length * 2, i === 1 && cuts.length === 3 ? tube * 1.04 : tube, 10, false), cx, 0, cz, { sz: depth, yaw }).toNonIndexed()); // the crown a hair fatter: it caps the feet and shares no vertex with them
+  return sweepArch(cx, cz, span, h, tube, { depth, yaw }); // archesspan.js: squarish beds, the cuts where the tube's were
 }
 
 /** A lumpy rock sitting on the ground at (x, z): radius `r`, flattened to `squash`. */
