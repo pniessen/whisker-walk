@@ -189,7 +189,7 @@ describe('the Woods floor', () => {
     // instead of 7 leaves (+1,036)
     // beauty round (woodsbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned
-    expect(tris).toBeLessThanOrEqual(69_480);
+    expect(tris).toBeLessThanOrEqual(70_650); // 12-22, HQ (Woods up to 73,000): the ground-texture pass, 69,973 measured +1%
 
     const places = keep(area);
     expect(places.some((p) => p.x === SPAWN.x && p.z === SPAWN.z)).toBe(true);
@@ -293,7 +293,7 @@ describe('the Pines floor', () => {
     }
   });
 
-  it('builds one forestFloor mesh out of the shadow pass, inside the 68,400 triangle budget', () => {
+  it('builds one forestFloor mesh out of the shadow pass, inside the 68,900 triangle budget', () => {
     const scene = new THREE.Scene();
     const area = P.build(scene);
     const meshes = [];
@@ -318,7 +318,8 @@ describe('the Pines floor', () => {
     // beauty round (pinesbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+910, no new mesh), 67,403 -> 68,313; cap re-pinned
     // ISL-1: the island's bridge leaves are one more mesh (+3 triangles), 68,313 -> 68,316
-    expect(tris).toBeLessThanOrEqual(68_400);
+    // light and colour (pineslight.js): one mesh of 40 soft shade fans (+480, one draw), 68,316 -> 68,796; cap 68,400 -> 68,900, under 1.25 times the 2026-12-21 cap
+    expect(tris).toBeLessThanOrEqual(68_900);
 
     // the ground carries pinesGroundTint: its colours over an untinted twin's
     const ground = scene.children.find((o) => o.userData?.ground && o.isMesh);

@@ -56,11 +56,24 @@ try {
     await run('import("/src/tourflag.js").then((m) => { window.__seam = m.tourSeam; return true; })');
     await until('!!(window.__seam && window.__seam.open)', 'the tour balloon seam');
     await run('window.__seam.open(); true');
+    await until('!!document.getElementById("tour-atlas")', 'the atlas', 20000);
+    await sleep(600);
+    await shotTo(`${name}-atlas`);
+    await run('window.__seam.close && window.__seam.close(); true');
+    // the stop card, with every stop on it (the balloon itself opens the atlas)
+    await run('Promise.all([import("/src/tour/ui.js"), import("/src/tour/stops.js"), import("/src/tour/words.js")]).then(([u, s, w]) => { u.openCard({ doc: document, words: w.tourWords("off"), stops: s.STOPS, onPick: () => {} }); return true; })');
     await until('!!document.getElementById("tour-card")', 'the stop card', 20000);
     await sleep(600);
     await shotTo(`${name}-card`);
-    const boxes = JSON.parse(await run('JSON.stringify([...document.querySelectorAll("[data-tour-stop]")].map((b) => { const r = b.querySelector("svg").getBoundingClientRect(); return { id: b.getAttribute("data-tour-stop"), x: r.left, y: r.top, width: r.width, height: r.height }; }))'));
-    for (const b of boxes) await shotTo(`${name}-stop-${b.id}`, { x: b.x, y: b.y, width: b.width, height: b.height, scale: 2 });
+    const ids = JSON.parse(await run('JSON.stringify([...document.querySelectorAll("[data-tour-stop]")].map((b) => b.getAttribute("data-tour-stop")))'));
+    const boxes = [];
+    for (const id of ids) {
+      // the card scrolls: bring each picture into view, then take its box
+      const b = JSON.parse(await run(`(() => { const s = document.querySelector('[data-tour-stop="${id}"] svg'); s.scrollIntoView({ block: 'center' }); const r = s.getBoundingClientRect(); return JSON.stringify({ id: "${id}", x: r.left, y: r.top, width: r.width, height: r.height }); })()`));
+      await sleep(150);
+      boxes.push(b);
+      await shotTo(`${name}-stop-${id}`, { x: b.x, y: b.y, width: b.width, height: b.height, scale: 2 });
+    }
     console.log(name, JSON.stringify(boxes.map((b) => [b.id, Math.round(b.width), Math.round(b.height)])));
     await run('window.__seam.close && window.__seam.close(); true');
   }

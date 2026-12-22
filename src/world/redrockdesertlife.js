@@ -56,6 +56,16 @@ const SPECIES = {
 
 /** @typedef {keyof typeof SPECIES} Kind */
 
+/** One animal's drawing (body, head, tail and where the head and tail pivot), for the place jobs' own actors (src/jobs/places/redrockdesertacts.js): the same shapes as the life's. */
+export const drawCritter = (/** @type {Kind} */ kind) => SPECIES[kind]();
+// The little shapes the place jobs (a lazy chunk with no three.js of its own) draw with: a lit clay material, a stacked-stone cylinder, a half ring, a flat dish.
+export const jobShapes = {
+  clay: (/** @type {number} */ c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }),
+  stone: (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ seg) => new THREE.CylinderGeometry(rt, rb, h, seg),
+  halfRing: (/** @type {number} */ r, /** @type {number} */ tube) => new THREE.TorusGeometry(r, tube, 6, 14, Math.PI),
+  dish: (/** @type {number} */ r, /** @type {number} */ seg) => new THREE.CircleGeometry(r, seg),
+};
+
 export function createRedrockdesertLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null, audio?: Record<string, ((v?: number) => void) | undefined> | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
@@ -74,7 +84,7 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     const head = mark(new THREE.Mesh(s.head, mat)); head.position.fromArray(s.neck); root.add(head);
     const tail = mark(new THREE.Mesh(s.tail, mat)); tail.position.fromArray(s.root); root.add(tail);
     group.add(root);
-    return { id, kind, root, head, tail, where, pose: /** @type {M.Pose} */ ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }), phase: id.length * 1.7 + id.charCodeAt(id.length - 1) };
+    return { id, kind, root, head, tail, where, hold: /** @type {{ x: number, z: number, yaw: number, walking: boolean, step: number, head: number } | null} */ (null), pose: /** @type {M.Pose} */ ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }), phase: id.length * 1.7 + id.charCodeAt(id.length - 1) };
   };
   const cast = [
     make('mosey', 'tortoise', (T, cat, o) => M.poseAt(M.MOSEY_LOOP, T, cat, o)),
@@ -95,7 +105,7 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     if (!still) T += Math.min(dt, 0.1);
     drawn++;
     for (const a of cast) {
-      const p = a.where(T, cat, a.pose);
+      const p = a.hold ? Object.assign(a.pose, a.hold, { y: 0, watching: false }) : a.where(T, cat, a.pose); // (the story's hold, or its own way)
       const hop = a.kind === 'jackrabbit' ? (p.walking ? Math.abs(Math.sin(p.step * 1.1)) * 0.28 : 0) : p.walking ? Math.abs(Math.sin(p.step)) * 0.02 : 0;
       a.root.position.set(p.x, hop, p.z);
       a.root.rotation.set(a.kind === 'jackrabbit' && p.walking ? -0.25 * Math.cos(p.step * 1.1) : 0, p.yaw, 0);
@@ -119,9 +129,18 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
   }
   update(0, 0, undefined); // the first frame is already drawn
 
+  const byId = new Map(cast.map((a) => [a.id, a]));
   return {
     update,
     group,
+    /** What the story asks of the life (src/placestory/redrockdesert/): stand(id, at) holds Mosey, Skitter or the wren where the story puts them (at null: back to their own way); where(id) says where one is now. */
+    story: {
+      stand(/** @type {string} */ id, /** @type {{ x: number, z: number, yaw?: number, walking?: boolean, step?: number, head?: number } | null} */ at) {
+        const a = byId.get(id);
+        if (a) a.hold = at ? { x: at.x, z: at.z, yaw: at.yaw ?? 0, walking: !!at.walking, step: at.step ?? 0, head: at.head ?? 0 } : null;
+      },
+      where(/** @type {string} */ id) { const a = byId.get(id); return a ? { x: a.pose.x, z: a.pose.z } : null; },
+    },
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames: drawn, T, count: cast.length, counts: { ...LIFE_COUNTS }, sounds: { ...played }, animals: Object.fromEntries(cast.map((a) => [a.id, { x: a.pose.x, y: a.pose.y, z: a.pose.z, yaw: a.pose.yaw, head: a.pose.head, walking: a.pose.walking }])) }),
     dispose() {

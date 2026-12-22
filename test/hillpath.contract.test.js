@@ -1127,3 +1127,62 @@ describe('The Long Hill: undergrowth (beauty pass)', () => {
     expect(readSource('src/world/hillpathundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
   });
 });
+
+// ---- the water and weather beauty pass (src/world/hillpathweather.js): bamboo leaves on the hill wind, the nature kit's drift (round two took the mist out) ------------------------------------------------
+describe('The Long Hill: water and weather (beauty pass)', () => {
+  const tris = (/** @type {any} */ m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathweather.js'));
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  const parts = (/** @type {THREE.Scene} */ s) => ({ leaves: /** @type {any} */ (s.getObjectByName('naturewater:drift')), mist: /** @type {any} */ (s.getObjectByName('naturewater:mist')) });
+  it('picks the level by tier and plans the same sources every time, inside the hill', async () => {
+    const R = await load();
+    expect(R.weatherLevel(null)).toBe('high');
+    expect(R.weatherLevel({ name: 'low' })).toBe('low');
+    expect(R.weatherLevel({ rung: 3 })).toBe('low');
+    expect(R.weatherLevel({ bare: true })).toBe('lite');
+    expect(R.weatherLevel({ rung: 7 })).toBe('lite');
+    const hi = R.weatherPlan('high');
+    expect(R.weatherPlan('high')).toEqual(hi);
+    expect(R.weatherPlan('lite')).toEqual({ level: 'lite', leaves: [] });
+    expect(hi.mist, 'no mist: HQ took it out in round two').toBeUndefined();
+    for (const s of hi.leaves) expect(inside(s.x, s.z), 'leaf source inside the hill').toBe(true);
+  });
+  it('draws one kit mesh under the triangle budget and no mist: HIGH all, LOW at most half, LITE none', async () => {
+    await load();
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    const H = parts(hi.s), L = parts(lo.s), N = parts(lite.s);
+    expect(H.leaves, 'one new draw').toBeTruthy();
+    expect(H.mist, 'no mist').toBeUndefined();
+    expect(N.leaves, 'LITE draws none').toBeUndefined();
+    expect(tris(H.leaves), 'under the 2,500 triangle budget').toBeLessThanOrEqual(2500);
+    expect(tris(L.leaves)).toBeLessThanOrEqual(tris(H.leaves) / 2 + 1);
+    expect(hi.life.leaves).toBeDefined();
+    expect(lite.life.leaves).toBeUndefined();
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    expect(parts(hi.s).leaves, 'freed from the scene').toBeUndefined();
+  });
+  it('lays the leaves on the slope, the same every time, and under reduced motion none hangs in the air', async () => {
+    await load();
+    const a = lifeOf(null), b = lifeOf(null);
+    const pos = a.life.leaves.object.geometry.attributes.position;
+    expect(Array.from(pos.array).join()).toBe(Array.from(b.life.leaves.object.geometry.attributes.position.array).join());
+    for (let i = 0; i < a.life.leaves.count; i++) { // a settled leaf's midrib base lies within a hand of the ground under it
+      const x = pos.getX(i * 10), y = pos.getY(i * 10), z = pos.getZ(i * 10);
+      expect(Math.abs(y - G.terrainY(x, z)), `leaf ${i} on the ground`).toBeLessThan(0.15);
+    }
+    a.life.dispose(); b.life.dispose();
+  });
+  it('holds one steady frame under reduced motion and moves with the clock otherwise; no random draw, no light, no collider', async () => {
+    await load();
+    const frame = (/** @type {boolean} */ rm) => { const { s, life } = lifeOf(null, rm); const p = parts(s); const a = Array.from(p.leaves.geometry.attributes.position.array).join(); for (let i = 1; i <= 30; i++) life.update(0.1, i, { x: 0, z: 60 }); const b = Array.from(p.leaves.geometry.attributes.position.array).join(); life.dispose(); return { a, b }; };
+    const still = frame(true), live = frame(false);
+    expect(still.b).toEqual(still.a);
+    expect(live.b).not.toBe(live.a);
+    expect(readSource('src/world/hillpathweather.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|Points|THREE\.\w*Light/i);
+    const { s } = lifeOf(null);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+});

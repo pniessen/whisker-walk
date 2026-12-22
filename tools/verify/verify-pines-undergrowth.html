@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pines beauty pass: undergrowth, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Pines beauty pass (undergrowth): the built place drawn with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture; 'plan' is a high view straight down.
+     ?before=1 leaves the area's life (the undergrowth) off; ?tier=low|lite; ?still=1 reduced motion. Driven by tools/verify/pines-undergrowth-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createWind } from '/src/render/wind.js';
+  import { build } from '/src/world/pines.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const q = new URLSearchParams(location.search);
+  const tierName = q.get('tier') ?? 'high', still = q.get('still') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const tier = { name: tierName, envIntensity: 0.45 };
+  const wind = createWind({ reducedMotion: still });
+  const area = build(scene, { water: { quality: tier, reducedMotion: still }, wind });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const life = q.get('before') === '1' ? null : area.life?.({ scene, reducedMotion: still, tier });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw]; 'plan' is [x, z, 'plan', height]; a fifth number is the follow camera's distance
+  const SPOTS = {
+    arrival: [-26, 44, N], 'path-a': [-26, 37, N], 'path-b': [-18, 26, -45], 'path-c': [-8, 12, -15], 'path-d': [2, 2.3, E],
+    close: [-26, 43, N], plan: [-20, 30, 'plan', 60],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, h] = SPOTS[name];
+    if (deg === 'plan') {
+      cat.visible = false;
+      scene.fog = null;
+      camera.fov = 50; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      camera.position.set(x, h, z + 0.01);
+      camera.up.set(0, 0, -1);
+      camera.lookAt(x, 0, z);
+      renderer.render(scene, camera);
+      return name;
+    }
+    cat.visible = true;
+    camera.up.set(0, 1, 0);
+    camera.fov = 70; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    if (life) for (let i = 0; i < 150; i++) life.update(0.1, i * 0.1, { x, z });
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    if (name === 'close') { // a low look from beside the cat, at the drift's foot
+      camera.position.set(x + 1.9, 0.5, z + 0.5);
+      camera.lookAt(x + 4.2, 0.2, z - 4.8);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

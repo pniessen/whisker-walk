@@ -59,7 +59,7 @@ export function build(scene, opts) {
     scene.add(K.drawGround());
     const M = K.reefMaterials();
     const kit = K.createKit('reef');
-    K.drawSpawn(kit, M);
+    K.drawSpawn(kit, M); ST.story.drawArch(kit, M, { low: opts?.water?.quality?.name === 'low' });
     K.drawCoral(kit, M);
     K.drawPebbles(kit, M);
     K.drawSeabedLife(kit, M); // round 6: seagrass, starfish and sea urchins
