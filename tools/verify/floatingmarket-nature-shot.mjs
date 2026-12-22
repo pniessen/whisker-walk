@@ -9,7 +9,7 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const off = process.argv[5] === 'off' ? '?off=1' : '';
+const off = process.argv[5] === 'before' ? '?before' : '';
 const [out = 'tools/verify/floatingmarket-nature-corners-pics/after', only, dims = '1280x800'] = process.argv.slice(2);
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };

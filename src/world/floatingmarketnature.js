@@ -46,16 +46,17 @@ const _c = new THREE.Color();
 function soup() {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const nor = [];
   /** One triangle, wound to face away from `from` (a point inside the shape) or along `from` as a direction when `dir`. */
-  function tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {number} */ hex, /** @type {V3} */ from, dir = false, jit = 0.04) {
+  function tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {number} */ hex, /** @type {V3} */ from, dir = false, jit = 0.04, /** @type {number[] | undefined} */ vc = undefined, /** @type {V3[] | undefined} */ vn = undefined) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const hx = dir ? from[0] : (a[0] + b[0] + c[0]) / 3 - from[0], hy = dir ? from[1] : (a[1] + b[1] + c[1]) / 3 - from[1], hz = dir ? from[2] : (a[2] + b[2] + c[2]) / 3 - from[2];
-    if (nx * hx + ny * hy + nz * hz < 0) [b, c] = [c, b];
+    if (nx * hx + ny * hy + nz * hz < 0) { [b, c] = [c, b]; if (vc) vc = [vc[0], vc[2], vc[1]]; if (vn) vn = [vn[0], vn[2], vn[1]]; }
     _c.setHex(hex);
     const j = (hash01(Math.round(a[0] * 97) + Math.round(c[2] * 31), Math.round(a[1] * 89) + Math.round(b[0] * 53), Math.round(b[2] * 71)) - 0.5) * jit;
     _c.offsetHSL(0, 0, j);
-    for (const v of [a, b, c]) { pos.push(v[0], v[1], v[2]); col.push(_c.r, _c.g, _c.b); }
+    [a, b, c].forEach((v, i) => { pos.push(v[0], v[1], v[2]); if (vc) _c.setHex(vc[i]); col.push(_c.r, _c.g, _c.b); const n = vn?.[i]; nor.push(n ? n[0] : NaN, n ? n[1] : 0, n ? n[2] : 0); });
   }
   return {
     tri,
@@ -65,6 +66,8 @@ function soup() {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.computeVertexNormals();
+      const na = g.getAttribute('normal');
+      for (let i = 0; i < nor.length / 3; i++) if (!Number.isNaN(nor[i * 3])) na.setXYZ(i, nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]);
       g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
       return g;
     },
@@ -81,7 +84,7 @@ const frame = (/** @type {{ x: number, z: number, yaw: number }} */ c) => {
 const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => { _c.setHex(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t))); return _c.getHex(); };
 const sstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const MOSS = [0x6a8a42, 0x5c7c3a, 0x738f48];
+const MOSS = [0x7c9c52, 0x6e8e48, 0x84a05a];
 const SHELF_TOP = [0xd9bd8c, 0xc99a5c, 0xb9814a, 0xe3d2a8];
 
 /**
@@ -101,17 +104,23 @@ function trunk(/** @type {Soup} */ s, /** @type {Tf} */ T, /** @type {{ len: num
     }
     pts.push(row); ctr.push(c);
   }
-  for (let j = 0; j < rings; j++) for (let k = 0; k < sides; k++) {
-    const k2 = (k + 1) % sides, a = pts[j][k], b = pts[j + 1][k], c = pts[j + 1][k2], d = pts[j][k2], mid = ctr[j], ny = o.vertical ? 0 : ((a[1] + c[1]) / 2 - mid[1]) / o.r, nz = ((a[2] + c[2]) / 2 - mid[2]) / o.r;
-    const up = o.vertical ? 0.95 - 1.3 * (j / rings) : ny, side = o.vertical ? ((a[2] + c[2]) / 2) / o.r * -o.mossSide : -nz * o.mossSide;
-    const scar = !o.vertical && j % 3 === 2, h = hash01(o.vertical ? 0 : j, k, o.salt + 9);
-    let hex = mix(o.bark, o.scar, scar ? 0.7 : (o.vertical ? 0.3 : 0.05) * h);
-    const wetTop = (o.wet ?? 0), wetness = wetTop > 0 ? sstep(wetTop, wetTop * 0.2, (a[1] + c[1]) / 2 - (o.vertical ? 0 : o.rise - o.r)) : 0;
+  // one colour and one outward normal per ring point, so the bark, the damp skirt and the moss blend softly over the faces (no flat patches)
+  const vcol = pts.map((row, j) => row.map((p, k) => {
+    const mid = ctr[j], ny = o.vertical ? 0 : (p[1] - mid[1]) / o.r, nz = (p[2] - mid[2]) / o.r;
+    const up = o.vertical ? 0.95 - 1.3 * (j / rings) : ny, side = o.vertical ? (p[2] / o.r) * -o.mossSide : -nz * o.mossSide, h = hash01(o.vertical ? 0 : j, k, o.salt + 9);
+    const band = o.vertical ? 0.3 * h : Math.max(0, Math.cos(((j - 2) * TAU) / 3)) ** 2 * 0.4 + 0.05 * h;
+    let hex = mix(o.bark, o.scar, band);
+    const wetTop = o.wet ?? 0, wetness = wetTop > 0 ? sstep(wetTop, wetTop * 0.2, p[1] - (o.vertical ? 0 : o.rise - o.r)) : 0;
     if (wetness > 0) hex = mix(hex, o.wetColour ?? 0x5c7a3a, wetness * 0.75);
-    const m = sstep(0.42, 0.9, up + 0.3 * side) * (0.75 + 0.25 * h) * o.moss;
-    if (m > 0.1) hex = mix(hex, MOSS[(j + (k >> 1)) % 3], Math.min(0.8, m));
-    const out = /** @type {V3} */ ([mid[0], mid[1], mid[2]]);
-    s.tri(T(...a), T(...b), T(...c), hex, T(...out), false, 0.012); s.tri(T(...a), T(...c), T(...d), hex, T(...out), false, 0.012);
+    const m = sstep(0.1, 1.0, up + 0.3 * side) * (0.8 + 0.2 * h) * o.moss;
+    if (m > 0.04) hex = mix(hex, mix(MOSS[0], MOSS[1], h), Math.min(0.85, m));
+    return hex;
+  }));
+  const vnor = pts.map((row, j) => row.map((p) => { const mid = ctr[j], n = /** @type {V3} */ (o.vertical ? [p[0] - mid[0], 0, p[2] - mid[2]] : [0, p[1] - mid[1], p[2] - mid[2]]), l = Math.hypot(n[0], n[1], n[2]) || 1, w0 = T(0, 0, 0), w1 = T(n[0] / l, n[1] / l, n[2] / l); return /** @type {V3} */ ([w1[0] - w0[0], w1[1] - w0[1], w1[2] - w0[2]]); }));
+  for (let j = 0; j < rings; j++) for (let k = 0; k < sides; k++) {
+    const k2 = (k + 1) % sides, a = pts[j][k], b = pts[j + 1][k], c = pts[j + 1][k2], d = pts[j][k2], out = ctr[j];
+    s.tri(T(...a), T(...b), T(...c), vcol[j][k], T(...out), false, 0, [vcol[j][k], vcol[j + 1][k], vcol[j + 1][k2]], [vnor[j][k], vnor[j + 1][k], vnor[j + 1][k2]]);
+    s.tri(T(...a), T(...c), T(...d), vcol[j][k], T(...out), false, 0, [vcol[j][k], vcol[j + 1][k2], vcol[j][k2]], [vnor[j][k], vnor[j + 1][k2], vnor[j][k2]]);
   }
   return { pts, ctr };
 }
@@ -216,7 +225,7 @@ function hyacinthMat(/** @type {Soup} */ s, /** @type {Tf} */ T, /** @type {'hig
 /** The fallen palm trunk: ringed bark, moss painted on its upper skin, a splintered end and a sawn end, shelf fungi on the walk side, toadstools and river stones at its foot. */
 function palmLog(/** @type {Soup} */ s, /** @type {Tf} */ T, /** @type {'high' | 'low'} */ level) {
   const hi = level === 'high', len = 3.6, r = 0.29, rise = r * 0.8;
-  trunk(s, T, { len, r, rise, rings: hi ? 11 : 6, sides: hi ? 10 : 6, bark: 0x8a6f4d, scar: 0x4f3d28, taper: 0.1, moss: 0.95, mossSide: 1, salt: 11 });
+  trunk(s, T, { len, r, rise, rings: hi ? 11 : 6, sides: hi ? 10 : 6, bark: 0xae9268, scar: 0x76603f, taper: 0.1, moss: 0.8, mossSide: 1, salt: 11 });
   const ex = len, rr = r * 0.9;
   for (let k = 0; k < (hi ? 10 : 6); k++) { const a = (k / (hi ? 10 : 6)) * TAU, a2 = ((k + 1) / (hi ? 10 : 6)) * TAU; s.tri(T(ex, rise, 0), T(ex + 0.012, rise + Math.sin(a) * rr, Math.cos(a) * rr), T(ex + 0.012, rise + Math.sin(a2) * rr, Math.cos(a2) * rr), k % 2 ? 0xc9ac7a : 0xb99a68, [1, 0, 0], true); }
   for (let k = 0; k < (hi ? 6 : 4); k++) { const a = k * 2.1 + 0.3; s.tri(T(0.02, rise + Math.sin(a) * r * 0.95, Math.cos(a) * r * 0.95), T(0.02, rise + Math.sin(a + 0.9) * r * 0.95, Math.cos(a + 0.9) * r * 0.95), T(-0.2 - 0.1 * (k % 3), rise + Math.sin(a + 0.45) * r * 0.45, Math.cos(a + 0.45) * r * 0.45), 0xb59468, [-1, 0, 0], true); }
@@ -233,7 +242,7 @@ function palmLog(/** @type {Soup} */ s, /** @type {Tf} */ T, /** @type {'high' |
 /** The rotted palm stump: a fibrous-topped column with its moss painted up the shaded side, two shelf fungi, a ring of toadstools and an empty shell. */
 function stump(/** @type {Soup} */ s, /** @type {Tf} */ T, /** @type {'high' | 'low'} */ level) {
   const hi = level === 'high', h = 0.72, r = 0.36, sides = hi ? 10 : 6;
-  const { pts } = trunk(s, T, { len: h, r, rise: 0, rings: hi ? 5 : 3, sides, bark: 0x7a6040, scar: 0x4f3d28, taper: -0.0, moss: 0.9, mossSide: 1, vertical: true, salt: 31 });
+  const { pts } = trunk(s, T, { len: h, r, rise: 0, rings: hi ? 5 : 3, sides, bark: 0x7a6040, scar: 0x4f3d28, taper: -0.0, moss: 0.6, mossSide: 1, vertical: true, salt: 31 });
   const top = pts[pts.length - 1], cy = h;
   for (let k = 0; k < sides; k++) { // the broken top: jagged fibres, alternating high and low, round a paler heart
     const k2 = (k + 1) % sides, up = k % 2 ? 0.1 + 0.05 * hash01(k, 1, 33) : 0.03;
@@ -279,9 +288,10 @@ export function addNature(/** @type {FmLife} */ life, /** @type {{ scene?: THREE
   scene.add(mesh);
   /** @type {{ object: THREE.Object3D, update(t: number, at?: { x: number, z: number }): void, dispose(): void } | null} */ let ferns = null;
   let gone = false;
-  import('./natureplant.js').then(({ makeFern }) => { // the kit's ferns come in a lazy chunk of their own (the stage stays under its size ceiling)
+  import('./natureplantflora.js').then(({ makeFern }) => { // the kit's ferns come in a lazy chunk of their own (the stage stays under its size ceiling)
     if (gone) return;
     ferns = makeFern({ placements: fernSpots(level), seed: 5, tier: level, keep: 'all', reducedMotion: !!ctx?.reducedMotion });
+    ferns.object.name = 'floatingmarket:ferns';
     scene.add(ferns.object);
   });
   const still = !!ctx?.reducedMotion;
