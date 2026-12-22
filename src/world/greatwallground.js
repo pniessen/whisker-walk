@@ -147,7 +147,8 @@ const ICO = new THREE.IcosahedronGeometry(1, 0).attributes.position.array;
 
 /** Triangles gathered flat, each corner its own colour. */
 function createSink() {
-  /** @type {number[]} */ const pos = [], cs = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const cs = [];
   return {
     tri(/** @type {number[][]} */ p, /** @type {number[][]} */ c) { for (let k = 0; k < 3; k++) { pos.push(...p[k]); cs.push(...c[k]); } },
     get triangles() { return pos.length / 9; },
