@@ -492,6 +492,17 @@ describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Ro
     expect(wallsLevel({ name: 'low' })).toBe('low');
     expect(wallsLevel(null)).toBe('high');
   });
+  it('round two: nothing is stuck on the rock\'s face, only the fallen blocks at its foot (low and half sunk), and the homestead keeps its windows, chimney and gutter', async () => {
+    const { wallsPlan } = await K;
+    const kinds = new Set(wallsPlan('high').map((p) => p.kind));
+    expect(kinds.has('knob')).toBe(false);
+    expect(kinds.has('stack')).toBe(false);
+    for (const k of ['block', 'window', 'chimney', 'eave']) expect(kinds.has(k), k).toBe(true);
+    for (const p of wallsPlan('high').filter((q) => q.kind === 'block')) {
+      const b = new THREE.Box3().setFromBufferAttribute(/** @type {THREE.BufferAttribute} */ (p.geo().attributes.position));
+      expect(b.max.y, 'a fallen block stays low').toBeLessThan(1.3);
+    }
+  });
   it('keeps every piece inside its zone (the stone inside the bluff\'s wall of colliders, the rest at the Station) and off every path', async () => {
     const { wallsPlan, wallsGeometry } = await K;
     const p = wallsGeometry(wallsPlan('high')).attributes.position, S = P.STATION;
