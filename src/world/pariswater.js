@@ -29,7 +29,9 @@ const lin = (/** @type {number} */ hex) => { _c.setHex(hex); return [_c.r, _c.g,
 
 /** The river's quads, written into growing arrays: `v(x, z, hex, a)` adds a vertex, `tri` an index triple. Every layer is flat at one height. */
 function sink() {
-  /** @type {number[]} */ const pos = [], col = [], idx = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const idx = [];
   return {
     pos, col, idx,
     v(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, /** @type {number} */ a) { const c = lin(hex); pos.push(x, y, z); col.push(c[0], c[1], c[2], a); return pos.length / 3 - 1; },
