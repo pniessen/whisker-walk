@@ -1,4 +1,5 @@
 import { createStandFade } from './pinesstrips.js';
+import { createIslandRock, rockDetail } from './islandrock.js';
 
 // The Pines' area life: the stand fade's and the sun shafts' (Beauty PIN-1: LOW/LITE hide the shafts, reduced motion holds them), and, while a place job
 // runs (src/jobs/places/pines.js), the quiet the job asks for. Not a start-up file: the Pines' own download carries it.
@@ -8,19 +9,20 @@ import { createStandFade } from './pinesstrips.js';
 // they are back a few seconds after the job is done (its finish scene is over), and always with the life's end.
 const BACK_AFTER_DONE = 6;
 /** @typedef {{ type: string, hidden?: boolean, spottable?: boolean, group: { visible: boolean } }} Critter */
-/** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean }} LifeCtx */
+/** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean, tier?: { name?: string, shadows?: boolean, rung?: number } | null }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
 export function pinesLife({ scene, standFade, shafts, moments }) {
-  const base = standFade || shafts ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null].filter(Boolean);
+  const base = (/** @type {LifeCtx} */ ctx) => {
+    // the island's rock and bark (islandrock.js): swaps the stone's and the wood's shapes, draws nothing more, still under reduced motion; none on LITE
+    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, createIslandRock(scene, rockDetail(ctx?.tier))].filter(Boolean);
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
       dispose: () => { for (const p of parts) p.dispose?.(); },
     };
-  } : null;
-  return (/** @type {LifeCtx} */ ctx) => jobHush(ctx, moments, base ? base(ctx) : null);
+  };
+  return (/** @type {LifeCtx} */ ctx) => jobHush(ctx, moments, base(ctx));
 }
 
 function jobHush(/** @type {LifeCtx} */ ctx, /** @type {{ id: string }[]} */ moments, /** @type {Life | null} */ base) {
