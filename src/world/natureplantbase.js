@@ -5,7 +5,7 @@
 // Seeded only (hash01 of the position), no random number, no clock of its own (the walk's time comes in through update). The mesh must stay at the world origin (the shader reads the instance's own place).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { hash01 } from './hashmath.js';
 import { clearShader, LOW_PLANT } from './natureplantclear.js';
 
