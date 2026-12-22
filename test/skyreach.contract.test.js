@@ -517,3 +517,104 @@ describe('ground texture (skyreachground.js)', () => {
     expect(Array.from(dressOf(still.scene)[0].geometry.getAttribute('position').array)).toEqual(before);
   });
 });
+
+// Row 3: undergrowth (src/world/skyreachundergrowth.js): an alpine meadow and harebells on the banks beside the path, built with the nature kit.
+const U = await import('../src/world/skyreachundergrowth.js');
+
+describe('undergrowth (skyreachundergrowth.js)', () => {
+  const meshesOf = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.InstancedMesh[]} */ const m = []; root.traverse((o) => { if (/** @type {any} */ (o).isInstancedMesh && o.parent?.name.match(/^natureplant:(meadow|flowers)/)) m.push(/** @type {THREE.InstancedMesh} */ (o)); }); return m; };
+  const mats = (/** @type {THREE.Object3D} */ root) => meshesOf(root).map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
+  const stats = (/** @type {any} */ life) => /** @type {{ count: number, trianglesEach: number, draws: number }[]} */ (life.undergrowth);
+  const all = () => [...U.undergrowthTufts(), ...U.harebellSpots()];
+
+  it('the same seed gives the same places and the same plants', () => {
+    expect(U.undergrowthTufts()).toEqual(U.undergrowthTufts());
+    expect(U.harebellSpots()).toEqual(U.harebellSpots());
+    expect(mats(walk().scene)).toEqual(mats(walk().scene));
+    expect(U.undergrowthTufts().length).toBeGreaterThan(10);
+    expect(U.harebellSpots().length).toBeGreaterThan(2);
+  });
+
+  it('every plant is on island A, off the path, the spawn, the pad, Wisp, the flowers, the stones and the colliders', () => {
+    const keep = [...P.PADS, ...P.FLOWER_SPOTS, P.WISP_SPOT, P.SKYREACH_SPAWN];
+    for (const s of all()) {
+      expect(P.insideIsland(P.ISLAND_A, s.x, s.z)).toBe(true);
+      expect(Math.abs(s.z) < 1.9 && s.x < P.PAD_A.x + 2.5).toBe(false);
+      for (const k of keep) expect(Math.hypot(s.x - k.x, s.z - k.z)).toBeGreaterThan(1.5);
+      for (const st of R.STONES) if (st[0] === 'A') expect(Math.hypot(s.x - /** @type {number} */ (st[1]), s.z - /** @type {number} */ (st[2]))).toBeGreaterThan(/** @type {number} */ (st[3]));
+      for (const c of P.SKYREACH_COLLIDERS) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+
+  it('counts are capped: at most two draws and 2,500 triangles', () => {
+    const parts = stats(walk().life);
+    expect(parts.length).toBeLessThanOrEqual(2);
+    expect(parts.reduce((n, p) => n + p.draws, 0)).toBeLessThanOrEqual(U.UNDERGROWTH_CAPS.drawCalls);
+    expect(parts.reduce((n, p) => n + p.count * p.trianglesEach, 0)).toBeLessThanOrEqual(U.UNDERGROWTH_CAPS.triangles);
+    expect(parts.reduce((n, p) => n + p.count, 0)).toBeGreaterThan(20);
+  });
+
+  it('LOW draws at most about half, LITE nothing', () => {
+    const n = (/** @type {any} */ life) => stats(life).reduce((s, p) => s + p.count, 0);
+    const high = n(walk().life);
+    const low = n(walk('low').life);
+    expect(low).toBeLessThanOrEqual(Math.ceil(high * 0.6));
+    expect(low).toBeLessThan(high);
+    const lite = walk('lite');
+    expect(n(lite.life)).toBe(0);
+    expect(meshesOf(lite.scene)).toHaveLength(0);
+  });
+
+  it('reduced motion holds one still frame, and dispose takes it all away', () => {
+    const { scene, life } = walk(null, true);
+    const before = mats(scene);
+    expect(before.length).toBe(2);
+    life.update(0.1, 1, { x: 0, z: 0 });
+    life.update(0.1, 9, { x: 1, z: 1 });
+    expect(mats(scene)).toEqual(before);
+    life.dispose();
+    expect(meshesOf(scene)).toHaveLength(0);
+  });
+});
+
+// Row 5: water and weather (src/world/skyreachweather.js): the spruce's winged seeds, made with the nature kit, one draw.
+const WX = await import('../src/world/skyreachweather.js');
+describe('water and weather (skyreachweather.js)', () => {
+  const pieces = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if ((o.name === 'naturewater:drift') && /** @type {THREE.Mesh} */ (o).isMesh) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ root) => pieces(root).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3, 0);
+
+  it('same seed, same result; one draw call, at most 2,500 triangles, no light', () => {
+    const a = walk(), b = walk();
+    expect(pieces(a.scene)).toHaveLength(1);
+    expect(WX.WEATHER_CAPS.drawCalls).toBe(1);
+    expect(tris(a.scene)).toBeGreaterThan(100);
+    expect(tris(a.scene)).toBeLessThanOrEqual(WX.WEATHER_CAPS.triangles);
+    expect(pieces(a.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join())).toEqual(pieces(b.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join()));
+    let lights = 0; a.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+
+  it('the seeds come from over the grass, and no collider is added', () => {
+    const src = WX.weatherSources();
+    expect(src.length).toBeGreaterThan(3);
+    for (const s of src) expect(P.ISLANDS.some((i) => ((s.x - i.x) / i.rx) ** 2 + ((s.z - i.z) / i.rz) ** 2 < 1.2), 'at an island').toBe(true);
+    expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // no collider added
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = tris(walk().scene), low = tris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(pieces(walk({ name: 'lite' }).scene)).toHaveLength(0);
+  });
+
+  it('holds still under reduced motion, and dispose takes it away', () => {
+    const { scene, life } = walk(null, true);
+    const key = () => pieces(scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join()).join('|');
+    const before = key();
+    for (let i = 0; i < 30; i++) life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(key()).toBe(before);
+    life.dispose();
+    expect(pieces(scene)).toHaveLength(0);
+  });
+});

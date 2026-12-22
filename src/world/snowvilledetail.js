@@ -225,7 +225,7 @@ function lane(/** @type {Kit} */ kit, /** @type {Mats} */ M) { // snow banked al
   for (let s = 0; s < LANE.length - 1; s++) for (let u = 0; u < 4; u++) {
     const [ax, az] = LANE[s]; const [bx, bz] = LANE[s + 1]; const t = (u + 0.5) / 4; const px = ax + (bx - ax) * t; const pz = az + (bz - az) * t;
     const a = Math.atan2(bx - ax, bz - az); const nx = Math.cos(a); const nz = -Math.sin(a);
-    for (const sd of [-1, 1]) kit.put(FINE, M.paint, paint(stand(ball(0.34, 5, 3).scale(1, 0.4, 2.2), px + sd * nx * 1.45, pz + sd * nz * 1.45, -0.05, a), COL.roofSnow, sd + u), { noCast: true });
+    for (const sd of [-1, 1]) kit.put(FINE, M.paint, paint(stand(ball(0.34, 5, 3).scale(1, 0.4, 2.2), px + sd * nx * 1.45, pz + sd * nz * 1.45, -0.05, a), COL.snow, sd + u), { noCast: true });
     for (const k of [0, 1]) kit.put(FINE, M.paint, stand(paint(new THREE.CircleGeometry(0.1, 5).rotateX(-Math.PI / 2).scale(1, 1, 1.7), 0x93a6c4), px + (k - 0.5) * nx * 0.4 - nx * 0.1 * (u % 2), pz + (k - 0.5) * nz * 0.4 - nz * 0.1 * (u % 2), 0.03, a + 0.08 * (k - 0.5)), { noCast: true });
   }
 }

@@ -1,4 +1,4 @@
 {
-  "names": ["tidepoolcove:stones"],
-  "reason": "Tidepool Cove's seven tall hop stones (mesh tidepoolcove:stones), 0.35 m high and dry at every tide, in a row on the main path: the plan makes them walk-over on purpose (they are stepping stones, not walls, and a collider would stop her crossing the cove); the real hop is tuned in a later slice. The headlands and the Skerry are solid (bounds and a collider)."
+  "names": ["tidepoolcove:stones", "tidepoolcove:poolstones"],
+  "reason": "Tidepool Cove's seven tall hop stones (mesh tidepoolcove:stones), 0.35 m high and dry at every tide, in a row on the main path: the plan makes them walk-over on purpose (they are stepping stones, not walls, and a collider would stop her crossing the cove); the real hop is tuned in a later slice. tidepoolcove:poolstones are the pebbles on the floors of the rock pools (the water kit's instanced stones, a few cm high under the water; their box is one cluster per pool): she wades over them like any pool bed. The headlands and the Skerry are solid (bounds and a collider)."
 }

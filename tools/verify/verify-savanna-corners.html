@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sunset Savanna nature corners: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the game's renderer settings, sun, sky, cat and follow camera; one frame per picture.
+     Driven by tools/verify/savanna-corners-shot.mjs: window.__shot(x, z, deg, y, close), window.__stats(). ?quality=low|lite for the other rungs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSavannaStages } from '/src/world/savannastages.js';
+  import { build } from '/src/world/savanna.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { eveningWater } from '/src/render/water.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadSavannaStages();
+  const scene = new THREE.Scene();
+  const q = new URLSearchParams(location.search).get('quality') ?? undefined;
+  const area = build(scene, { quality: q, reducedMotion: new URLSearchParams(location.search).get('reduced') === '1' });
+  if (new URLSearchParams(location.search).get('nocorners') === '1') for (const n of ['savanna:corners', 'savanna:corner-grass']) scene.getObjectByName(n)?.removeFromParent(); // the before pictures: main without the corners
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  eveningWater(area.waterFx, 'dusk');
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const noCat = new URLSearchParams(location.search).get('nocat') === '1';
+  window.__shot = (x, z, deg, y = 0, close = 0) => {
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = y; }
+    for (const w of area.waterFx) w.update?.(2);
+    if (close) { // a free close-up: the camera at (x, z) 0.6 m up, looking `close` metres ahead and a little down (the cat is hidden)
+      const a = (deg * Math.PI) / 180;
+      camera.position.set(x, 0.6, z);
+      camera.lookAt(x - Math.sin(a) * close, 0.2, z - Math.cos(a) * close);
+    }
+    cat.visible = !noCat && !close;
+    renderer.render(scene, camera);
+    return true;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

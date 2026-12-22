@@ -28,7 +28,7 @@ export function tidepoolcoveGroundTint(/** @type {number} */ x, /** @type {numbe
   const m = 0.94 + 0.06 * Math.sin(x * 0.9 + Math.sin(z * 0.7) * 2) * Math.cos(z * 0.8 - x * 0.5) + 0.04 * Math.sin(x * 2.3 + z * 1.9);
   const shingle = 1 - smoothstep(-12, -8, z); // the top band is stones, greyer than sand
   const rock = Math.max(smoothstep(19.5, 23.5, Math.abs(x)), 1 - smoothstep(-23, -19, z)); // the headlands' feet
-  const wet = (1 - smoothstep(-2.4, 0.6, z - shore)) * smoothstep(-6, -0.6, z - shore) * 0.9 + (z > shore ? 0.9 : 0); // the strip just north of the water (and the seabed under it, darker still)
+  const wet = smoothstep(-7, -0.4, z - shore) * (0.55 + 0.45 * smoothstep(-2.5, -0.4, z - shore)) + (z > shore ? 0.35 : 0); // the sand darkens as it nears the water, darkest at its edge (and the seabed under it)
   const k = Math.min(1, Math.max(shingle * 1.0, rock));
   for (let i = 0; i < 3; i++) _g[i] = m * (1 + (ROCKY[i] - 1) * k) * (1 + (WET[i] - 1) * Math.min(1, wet));
   return _g;
@@ -45,10 +45,11 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     tintGround(sand, (x, z) => tidepoolcoveGroundTint(x, z, cove.shore));
     scene.add(sand);
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: PATH_COLOR }, 'tidepoolcove');
-    // the sea: drawn from its record, straight into the scene (the Lighthouse's way); it ends at the headlands, so only its north edge is a shore
-    const sea = createWater(cove.waters[0], { y: 0.05, color: P.LOOK.water, style: 'sea', glare: WATER_TUNING.GLARE_SEA * 0.55, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, shores: ['minZ'] });
+    // the sea: drawn from its record, straight into the scene (the Lighthouse's way); it ends at the headlands, so only its north edge is a shore. It is wadeable everywhere (shallow 90),
+    // so it is drawn as what it is: clear shallow water over sand (a long shelf, the sand's colour seen through it, a soft glare), deepening only far out past the Skerry
+    const sea = createWater(cove.waters[0], { y: 0.05, color: P.LOOK.water, style: 'sea', glare: WATER_TUNING.GLARE_SEA * 0.3, shelf: 16, foam: 1.1, colors: { shallow: [178, 190, 160], deep: [92, 138, 146] }, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, shores: ['minZ'] });
     scene.add(sea.mesh);
-    ST.b?.draw?.(scene, cove);
+    ST.b?.draw?.(scene, cove, { quality: water.quality });
     return {
       name: P.TIDEPOOLCOVE_NAME,
       bounds: { ...P.TIDEPOOLCOVE_BOUNDS },

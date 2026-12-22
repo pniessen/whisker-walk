@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Island (Pines lake): rock and bark, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Pines built with the game's renderer settings, sun, cat and follow camera (src/player.js), one frame per picture. ?tier=lite draws without the pass (the "before"), ?tier=low about half.
+     Driven by tools/verify/island-rock-and-bark-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/pines.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 260 });
+  sun.position.setLength(100);
+  sun.target.position.set(28, 0, 28);
+  scene.add(sun.target);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // [x, z, view yaw in degrees (0 looks north, -z; -90 east, 180 south, 90 west), look up/down in radians]
+  const SPOTS = {
+    'path-landing': [22, 20.5, -135, 0.05], 'path-ring': [30.5, 25.5, -80, 0.08], 'path-south': [28, 37, 5, 0.1],
+    'path-lake': [18, 29, -50, 0.08], 'path-watch': [33, 31, -75, 0.12],
+    'close-watch': [35.4, 30, -70, 0.2], 'close-boulder': [26, 34.5, 25, 0.0], 'close-log': [35, 35.5, -45, 0.0],
+    'cat-ring': [29.5, 28.8, 100, 0.05], 'cat-watch': [36.1, 31, -60, 0.1],
+    'plan-top': { cam: [28, 24, 30, 28, 0, 28.01] },
+  };
+
+  const tierName = new URLSearchParams(location.search).get('tier');
+  const reduced = new URLSearchParams(location.search).get('reduced') === '1';
+  const life = area.life({ scene, ground: area.ground, reducedMotion: reduced, tier: tierName === 'lite' ? { name: 'lite', shadows: false } : tierName === 'low' ? { name: 'low' } : null });
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const spot = SPOTS[name];
+    if (!Array.isArray(spot)) { const [px, py, pz, lx, ly, lz] = spot.cam; camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz); if (name === 'plan-top') { camera.up.set(0, 0, -1); camera.lookAt(28, 0, 28); } cat.position.set(0, -50, 0); render(); return name; }
+    const [x, z, deg, up] = spot;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground ? area.ground.y(x, z) : 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, [], area.bounds, []);
+      cat.position.y = area.ground ? area.ground.y(cat.position.x, cat.position.z) : 0;
+      clock += 1 / 30;
+      life.update?.(1 / 30, clock, cat.position, camera, null);
+    }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  const small = document.createElement('canvas'); small.width = 64; small.height = 40;
+  const mean = () => { const c = small.getContext('2d'); c.drawImage(renderer.domElement, 0, 0, 64, 40); const d = c.getImageData(0, 0, 64, 40).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return Math.round((t / (d.length / 4)) * 100) / 100; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, brightness: mean() });
+  window.__ready = true;
+</script>

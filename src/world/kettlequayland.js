@@ -52,7 +52,7 @@ function tiledTop(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {numb
     const tone = (hash01(Math.round(x * 2), Math.round(z * 2), 13) - 0.5) * (roof ? 1.8 : 1.2) + ((i + j) % 2 ? 0.6 : -0.3); // (paint's jitter is a twentieth of a lightness step)
     kit.put('ground', M.paint, paint(place(flat(w / nx, d / nz), x, y, z), hex, tone), { noCast: true });
     if (roof && j % 2 === 0) kit.put('ground', M.paint, paint(place(flat(w / nx, 0.18), x, y + 0.004, z - d / nz / 2 + 0.3), 0x8a4a34), { noCast: true }); // a ridge line
-    if (roof && (i * 7 + j * 3) % 5 === 0) kit.put('ground', M.paint, paint(place(flat(1.4, 1.0), x + 0.8, y + 0.006, z + 0.6), 0x4a4658), { noCast: true }); // a flush skylight
+    if (roof && (i * 7 + j * 3) % 5 === 0) kit.put('flat', M.paint, paint(place(flat(1.4, 1.0), x + 0.8, y + 0.006, z + 0.6), 0x4a4658), { noCast: true }); // a flush skylight
   }
 }
 
@@ -61,7 +61,7 @@ export function drawQuay(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const Q = R.QUAY;
   kit.put('ground', M.paint, paint(place(flat(Q.maxX - Q.minX, Q.maxZ - Q.minZ), 0, 0.012, (Q.minZ + Q.maxZ) / 2), R.LOOK.quay), { noCast: true });
   for (let x = Q.minX + 2; x < Q.maxX; x += 4) kit.put('ground', M.paint, paint(place(flat(0.06, Q.maxZ - Q.minZ), x, 0.016, (Q.minZ + Q.maxZ) / 2), 0xb7a678), { noCast: true }); // paving joints
-  kit.put('solid', M.paint, paint(place(box(Q.maxX - Q.minX, 0.2, 0.3), 0, 0.1, Q.maxZ + 0.35), 0x9a8d74)); // the kerb under the railing, seen from the water
+  kit.put('solid', M.paint, paint(place(box(Q.maxX - Q.minX, 0.2, 0.5), 0, 0.1, Q.maxZ + 0.25), 0x9a8d74)); // the kerb under the railing, seen from the water (it meets the paving: no pale gap of water)
 }
 
 /** The paths: short quads along every segment at the ground's height (a tilted one on a ramp). */

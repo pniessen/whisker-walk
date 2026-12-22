@@ -1,6 +1,6 @@
 // =============================================================================
 // TUMBLEFORD (slice 1: the place). A made-up frontier town on a dry plain, about 90 x 78 m: one street of false-front timber boxes, the Depot and its tall water tank, the Corral, the Long Trail out over the
-// flats past the cactus garden to the Windmill Lookout, and a dry creek bed (the arroyo) walkable at the south. Behind ?tumbleford=1 only: no catalog row, no map place, no gate, no walk count, nothing alive.
+// flats past the cactus garden to the Windmill Lookout, and a dry creek bed (the arroyo) walkable at the south. Behind ?tumbleford=1 only: no catalog row, no map place, no gate, no walk count. Slice 2 adds the animals (tumblefordlife.js, lazy).
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are tumblefordplan.js; the ground and trails are tumblefordground.js; the drawn pieces come from the lazy stage (tumblefordstages.js).
 // =============================================================================
 
@@ -43,7 +43,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.sand,
       skyDusk: { top: 0x3b4a6c, horizon: 0xe0a070 }, // the golden hour's sky, for the day's own dusk (no later slice's sundown yet)
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, visits: ctx?.visits }) ?? { update() {}, dispose() {} }, // slice 2: the animals (lazy)
     };
   });
 }

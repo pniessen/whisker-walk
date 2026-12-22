@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Scent Meadow, the three trails: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with its trails' life, drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture. ?tier=low|lite|high, ?reduced=1, ?cues=0.
+     A fake walk session drives the life (her stillness, her nose); the cat's own pose is not played (no avatar.js). Driven by tools/verify/scentmeadow-trails-shot.mjs: window.__shot(name), window.__stats().
+     Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { setCuesForced } from '/src/cues.js';
+  import { loadScentmeadowStages } from '/src/world/scentmeadowstages.js';
+  import { build } from '/src/world/scentmeadow.js';
+  import * as T from '/src/world/scentmeadowtrailplan.js';
+
+  const q = new URLSearchParams(location.search), tier = q.get('tier') ?? 'high', reduced = q.get('reduced') === '1';
+  if (q.get('cues') === '0') setCuesForced(false);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadScentmeadowStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, { water: { quality: tier, reducedMotion: reduced } });
+  const audio = new Proxy({}, { get: () => () => {} });
+  const life = area.life({ reducedMotion: reduced, tier: null, audio });
+  const tl = life.trails; // (absent in the "before" build: the slice without trails)
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = look.envScale;
+  const fogFar = scene.fog.far;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const session = { sniffTime: 0, idleTime: 0, perched: null, rest: null, cat: { position: cat.position, userData: { breed: 'plain' } }, fx: { burst() {} }, areaLife: life };
+  let clock = 0;
+  const run = (secs, { still = true } = {}) => { for (let t = 0; t < secs; t += 1 / 30) { clock += 1 / 30; session.idleTime = still ? session.idleTime + 1 / 30 : 0; session.cat.position = cat.position; life.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z }, camera, session); if (session.sniffTime > 0) session.sniffTime -= 1 / 30; } };
+  const yawTo = (ax, az, bx, bz) => (Math.atan2(-(bx - ax), -(bz - az)) * 180) / Math.PI; // degrees, 0 looks north (-z), east is -90
+  const tr = (i, k) => T.TRAILS[i].pts[k];
+  const toward = (x, z, i, k) => yawTo(x, z, tr(i, k).x, tr(i, k).z);
+
+  // name -> [x, z, yaw degrees, what happens before the picture, camera distance]
+  const SPOTS = {
+    gate: [0, 29, 0, () => run(1.5, { still: false })],
+    'hedgehog-walk': [-9, 22, toward(-9, 22, 0, 2), () => run(1, { still: false })],
+    'hedgehog-sniff': [-9, 22, toward(-9, 22, 0, 2), () => { run(0.5, { still: false }); session.sniffTime = 1; run(0.6, { still: false }); }],
+    'hedgehog-close': [-7.2, 14, toward(-7, 14, 0, 3), () => { run(0.5, { still: false }); session.sniffTime = 1; run(0.8, { still: false }); }, 1.9],
+    'mouse-walk': [2.5, 18, toward(2.5, 18, 1, 2), () => run(1, { still: false })],
+    'basket-walk': [4.5, 17, toward(4.5, 17, 2, 2), () => run(1, { still: false })],
+    log: [-2, 3.2, 0, () => { run(0.5, { still: false }); session.sniffTime = 1; run(0.7, { still: false }); }],
+    'log-close': [-3.5, 3.5, 0, () => { run(0.5, { still: false }); session.sniffTime = 1; run(0.7, { still: false }); }, 1.9],
+    'nest-wait': [-27.2, -22, 90, () => run(0.6)],
+    'nest-hoglets': [-27.2, -22, 90, () => run(6.5), 2.4],
+    'mouse-wait': [26.6, 19.6, -62, () => run(0.6)],
+    'mouse-seed': [26.6, 19.6, -62, () => run(4.2), 2.4],
+    'basket-wait': [23.4, -16.9, -48, () => run(0.6)],
+    'basket-open': [23.4, -16.9, -48, () => { run(0.3); if (tl) { tl.state.lidWant = 1; tl.state.found.basket = true; } run(1.6); }, 2.4],
+    gathered: [24, -15, 0, () => { if (tl) for (const k of Object.keys(tl.state.found)) tl.state.found[k] = true; run(8); }],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, before, dist = 3.5] = SPOTS[name];
+    cat.visible = true;
+    scene.fog.far = fogFar;
+    player.setAvatar(cat, dist);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground?.y?.(x, z) ?? 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+    cat.position.set(x, 0, z);
+    if (tl) { tl.mother.visible = tl.mouse.visible = true; tl.hogA.visible = tl.hogB.visible = false; tl.mother.position.set(-29.8, 0, -22); tl.mouse.scale.setScalar(0.0001); tl.mouse.position.set(28.4, 0, 18.6); tl.seed.visible = false; }
+    if (tl) { tl.state.peek = 0; tl.state.mouse = 'in'; tl.state.mouseArmed = true; tl.state.lidWant = 0; tl.state.lid = 0; tl.state.gathered = false; tl.state.gatherT = 0; for (const k of Object.keys(tl.state.found)) tl.state.found[k] = false; tl.state.met = [false, false, false]; }
+    run(0.2, { still: false });
+    before();
+    life.update(0, clock, { x: cat.position.x, z: cat.position.z }, camera, session);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => { let meshes = 0, tris = 0; scene.traverse((o) => { if (o.isMesh && o !== cat && !cat.getObjectById(o.id)) { meshes += 1; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); return { tier, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, placeMeshes: meshes, placeTriangles: Math.round(tris) }; };
+  window.__ready = true;
+</script>

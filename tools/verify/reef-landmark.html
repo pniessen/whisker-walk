@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reef landmark picture page</title>
+<!-- The Reef arch (the arrival landmark), real build, cameras only. window.__shot(name). Shots: arrive path1 path2 close cat side -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const Y = (x, z) => P.reefY(x, z);
+  const A = P.ARCH;
+  const look = (cx, cy, cz, tx, ty, tz, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(cx, cy, cz); camera.lookAt(tx, ty, tz); renderer.render(scene, camera); };
+  // a stand-in for the cat: a small orange box, 0.35 m high, so the size can be judged
+  const catBox = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.35, 0.6), new THREE.MeshBasicMaterial({ color: 0xff9a3c }));
+  const shots = {
+    arrive: () => look(0, Y(0, 36) + 1.4, 38.5, 0, 2, 31, 60),
+    path1: () => look(-5, Y(-5, 36) + 1.2, 37, 0, 1.8, 31, 60),
+    path2: () => look(4.5, Y(4.5, 35) + 1.2, 35.5, 0, 1.8, 31, 60),
+    close: () => look(1.2, Y(1.2, 33.4) + 1.3, 33.6, -1, 2.6, 31, 62),
+    cat: () => { catBox.position.set(-1.2, Y(-1.2, 34.2) + 0.18, 34.2); scene.add(catBox); look(0.6, Y(0.6, 37.2) + 1.6, 37.6, 0, 1.9, 31, 58); },
+    side: () => look(-5.5, Y(-5.5, 29) + 1.6, 28, 0, 1.8, 31, 60),
+    behind: () => look(3, Y(3, 27) + 1.6, 27.5, 0, 1.8, 31, 60),
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__area = area;
+  window.__ready = true;
+</script>
+</body>
+</html>
