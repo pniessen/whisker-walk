@@ -202,7 +202,9 @@ export function addSoukWind(/** @type {ReturnType<typeof import('./souklife.js')
     const mesh = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName(name));
     if (!mesh || Array.isArray(mesh.material)) continue;
     const pos = mesh.geometry.attributes.position, w = new Float32Array(pos.count);
-    for (let i = 0; i < pos.count; i++) w[i] = swayWeight(name, pos.getX(i), pos.getY(i), pos.getZ(i));
+    let any = false;
+    for (let i = 0; i < pos.count; i++) { w[i] = swayWeight(name, pos.getX(i), pos.getY(i), pos.getZ(i)); if (w[i] > 0) any = true; }
+    if (!any) continue; // nothing in this mesh to sway (the orange crowns are the plant pass's own, soukplants.js: they carry the kit's wind)
     mesh.geometry.setAttribute('aSway', new THREE.BufferAttribute(w, 1));
     const mine = patched(mesh.material, `souk-sway-${name}`, uni, 'attribute float aSway;', SWAY);
     swapped.push({ mesh, was: mesh.material, mine });

@@ -115,6 +115,9 @@ export function ringTrees() {
   return out;
 }
 
+/** The big-plants pass (hollowtrees.js) redraws every tree with the nature kit: the full broadleaf where the path looks (the orchard, the great oak, ring trees within NEAR_PATH m of a path), the kit's cheap shape further back. */
+export const NEAR_PATH = 8;
+
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 /** Trunks, the great oak, the burrow's mound, the scarecrow's post, every pumpkin (the smallest is knee high on a cat) and the leaf piles, as { x, z, r } circles (the walk's colliders). Apples and litter are not solid. */

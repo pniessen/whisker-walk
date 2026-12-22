@@ -117,7 +117,7 @@ describe('the lit lamp', () => {
       return { meshes, tris, casters };
     };
     const inCat = (o) => { for (let p = o; p; p = p.parent) if (p.name === 'lighthouse:keeper' || p.name === 'lighthouse:kitten') return true; return false; };
-    const rest = count((o) => !inCat(o));
+    const rest = count((o) => !inCat(o) && !o.name.startsWith('natureground:')); // (the painted ground's floor and dressing have their own 2,500-triangle cap: lighthouse.contract.test.js)
     const cats = count(inCat);
     expect(rest.meshes).toBeLessThanOrEqual(20);
     expect(rest.casters).toBe(0);
