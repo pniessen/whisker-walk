@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bonebrook Valley big plants: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bonebrook Valley, the big-plants beauty pass. The built place and its life (the herd, Digby and the plants, bonebrooklife.js), the game's renderer settings, sun, sky, cat and follow camera, one frame per picture.
+     Driven by tools/verify/bonebrook-big-plants-shot.mjs: window.__shot(name), window.__stats(). ?reduced=1 holds the life still; ?tier=low|lite picks the quality tier. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBonebrookStages } from '/src/world/bonebrookstages.js';
+  import { build } from '/src/world/bonebrook.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBonebrookStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const q = new URLSearchParams(location.search), reduced = q.get('reduced') === '1', tier = q.get('tier') ?? 'high';
+  // [x, z, view yaw degrees (0 looks north, 90 west, -90 east, 180 south), seconds to let the walk run first]
+  const SPOTS = {
+    'trail-south': [0, 25, 0, 2], 'trail-mid': [0, 15, 0, 2], 'crossroads-nw': [0, -1, 28, 2], 'west-path': [-5, -2, 80, 2], 'east-path': [6, -4.5, -75, 2],
+    'ribs-ne': [5, -8, -35, 2], 'dig-path': [-8, -11, 35, 2], 'close-fern': [-3.5, 8, 70, 2], 'close-grove': [-8, -19, 45, 2],
+  };
+  let life = null;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    life?.dispose();
+    life = area.life({ reducedMotion: reduced, tier: { name: tier, rung: tier === 'low' ? 3 : tier === 'lite' ? 5 : 0, bare: tier === 'lite' } });
+    let [x, z, deg, secs] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, 0, z); cat.rotation.y = (deg * Math.PI) / 180; player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < Math.round(secs * 30); i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; life.update(1 / 30, 7.3 + i / 30, { x: cat.position.x, z: cat.position.z }, camera); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

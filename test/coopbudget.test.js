@@ -131,7 +131,7 @@ const SCENES = [
   ['moor', buildMoor, 95350, 207, 162],
   ['pines', buildPines, 98800, 244, 186],
   ['den', buildDen, 45400, 420, 297], // the hidden cat flap (world/denflap.js) added about 230 triangles and a few meshes
-  ['farm', buildFarm, 84850, 371, 297], // 84300 -> 84850: the FRM-3 ground wear (flat sheets in farmCrops, 0 meshes), measured 84,815; 84,281 with the hayloft door run's three more posts, hay stack and door ledge (skill trials slice 2 keyed rewards); 84,061 with the paddock fence run's five posts and the egg's nest (skill trials slice 2); 83,940 before
+  ['farm', buildFarm, 86470, 371, 297], // 84850 -> 86470: the Farm look pass wheat ears (+1,625 net; measured 86,462); 84300 -> 84850: the FRM-3 ground wear (flat sheets in farmCrops, 0 meshes), measured 84,815; 84,281 with the hayloft door run's three more posts, hay stack and door ledge (skill trials slice 2 keyed rewards); 84,061 with the paddock fence run's five posts and the egg's nest (skill trials slice 2); 83,940 before
   ['market', buildMarket, 77940, 267, 148],
   ['gorge', buildGorge, 97900, 180, 150],
   ['roofs', buildRoofs, 67900, 238, 183], // ceiling 67,250 -> 67,900 for ROF-4's string lights (+616 triangles, +1 mesh, 67,773 measured now; still under the place's own 70,000); 64,019 / 226 / 174 measured earlier: the whole scene (no zone culling) with both dressed cats, under the 70,000 of the place alone,
@@ -146,7 +146,7 @@ const SCENES = [
   ['crystal', buildCrystal, 46850, 126, 111], // 46,782 / 122 / 107 measured: the whole scene with both dressed cats
   ['reef', buildReef, 72557, 136, 111], // 72,507 / 132 / 107 measured: the whole scene (all three lazy stages loaded) with both dressed cats; over the 70,000 soft couch line by 2,507 (place alone 45,823)
   ['moon', buildMoon, 66700, 141, 118], // 63,500 / 134 / 112 measured: the whole scene (all stages loaded) with both dressed cats, under the 70,000 of the place alone
-  ['venice', buildVenice, 81000, 140, 123], // 80,936 / 136 / 119 measured: the whole scene with both dressed cats (the gondola is the place's life, not counted here)
+  ['venice', buildVenice, 84000, 142, 123], // 82,512 / 141 / 119 measured (far-view pass: +2,070 triangles, +1 mesh (the haze, a see-through one); caps raised 81000 to 84000 and 140 to 142): the whole scene with both dressed cats (the gondola is the place's life, not counted here)
 ];
 
 const markScene = (withPuff = false) => {

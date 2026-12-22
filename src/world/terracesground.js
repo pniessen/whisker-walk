@@ -25,7 +25,8 @@ function vnoise(/** @type {number} */ x, /** @type {number} */ z, /** @type {num
 // ---- the paths (the same lines the plan's flights and bridge join): spawn to the first flight, flight to flight, the bridge to its east flight --------------------------------------
 const [F1, F2, F3, F4] = P.STAIRS;
 export const PATHS = Object.freeze([
-  { x0: P.TERRACES_SPAWN.x, z0: P.TERRACES_SPAWN.z, x1: F1.x0, z1: F1.z0, y: 0 },
+  { x0: P.TERRACES_SPAWN.x, z0: P.TERRACES_SPAWN.z, x1: -8, z1: 15.3, y: 0 }, // (bent south of the pool: the straight line ran into its edge)
+  { x0: -8, z0: 15.3, x1: F1.x0, z1: F1.z0, y: 0 },
   { x0: F1.x1, z0: F1.z1 - 0.2, x1: F2.x0, z1: F2.z0, y: 1.2 },
   { x0: F2.x1, z0: F2.z1 - 0.2, x1: P.BRIDGE.x0, z1: P.BRIDGE.z, y: 2.4 },
   { x0: P.BRIDGE.x1, z0: P.BRIDGE.z, x1: F3.x0, z1: F3.z0, y: 2.4 },
@@ -148,8 +149,9 @@ function trailStrip(/** @type {(typeof PATHS)[number]} */ p, /** @type {boolean}
     const wide = 0.9 + 0.25 * vnoise(t * len * 0.5, p.x0, 9);
     for (let o = 0; o < 5; o++) {
       const edge = o === 0 || o === 4;
-      const u = offs[o] * wide * taper + wob;
-      const x = p.x0 + dx * t * len + nx * u, z = p.z0 + dz * t * len + nz * u;
+      let u = offs[o] * wide * taper + wob;
+      let x = p.x0 + dx * t * len + nx * u, z = p.z0 + dz * t * len + nz * u;
+      for (let it = 0; it < 8 && poolDist(x, z) < 0.45; it++) { u *= 0.75; x = p.x0 + dx * t * len + nx * u; z = p.z0 + dz * t * len + nz * u; } // the water keeps its whole edge: the trail narrows away from it
       pos.push(x, p.y + (edge ? TURF_Y + 0.005 : 0.045), z);
       uv.push(x / TILE_M, z / TILE_M);
       if (edge) turfColour(x, z, k, _c, true);

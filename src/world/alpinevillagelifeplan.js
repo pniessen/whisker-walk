@@ -50,6 +50,11 @@ export const SWALLOWS = freeze([
 export const EAGLE = freeze({ x: 0, z: -10 }); // the centre of a wide high circle over the whole village
 /** The marmot: sits up near the north rock wall, never within 3 m of a path, never chased. { x, z } metres. */
 export const MARMOT = freeze({ x: 10, z: -38 });
+// ---- The nature kit's proof (src/world/naturebirds.js, natureinsects.js): a small flock of alpine choughs on the east meadow, and butterflies over the wild flowers of the east and mid meadows. Not counted in LIFE_COUNTS (the story's creatures). ----
+/** The choughs' places on the east meadow: x, z. They hop and walk about it, look up at her within 6 m, flutter off at 3 m and come back. */
+export const CHOUGHS = freeze([freeze({ x: 31, z: -9 }), freeze({ x: 33, z: -10.5 }), freeze({ x: 30, z: -11.5 }), freeze({ x: 34.5, z: -8 }), freeze({ x: 32, z: -13 })]);
+/** The butterflies' homes: three over the east meadow's flowers, three over the mid meadow's (each visits the four flowers nearest to it). x, z. */
+export const BUTTERFLY_HOMES = freeze([freeze({ x: 30, z: -6 }), freeze({ x: 32, z: -5 }), freeze({ x: 27, z: -8 }), freeze({ x: -8, z: -19 }), freeze({ x: -10, z: -21 }), freeze({ x: -6, z: -17 })]);
 // ---- Cheesemakers: two people, the villagers' pattern from the Market and Fair; one at the dairy turning a cheese, one at the fountain. They greet her; neither gives orders. (In Series-on mode the greeting is one of PLACE_WORDS entries.) ----
 /** The cheesemaker at the dairy: a spot beside it plus a short turning-about route. { x, z } metres. */
 export const CHEESEMAKER_DAIRY = freeze({
