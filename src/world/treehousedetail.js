@@ -91,12 +91,8 @@ export function drawDetail(a, blade) {
     a.tri(p(-l.s, 0), p(0, w), p(0, -w), d, c, c);
     a.tri(p(l.s, 0), p(0, -w), p(0, w), c, c, c);
   }
-  const clover = clr(0x5aa04a); const cloverDark = clr(0x3f8040); const white = clr(0xf4f0e6); const pink = clr(0xf0a6c0);
-  for (const p of plan.patches) { // a clover disc of five triangles, daisies standing on it
-    for (let k = 0; k < 5; k++) {
-      const a0 = p.yaw + (k / 5) * TAU; const a1 = p.yaw + ((k + 1) / 5) * TAU;
-      a.tri([p.x, 0.036, p.z], [p.x + Math.cos(a1) * p.r, 0.036, p.z + Math.sin(a1) * p.r], [p.x + Math.cos(a0) * p.r, 0.036, p.z + Math.sin(a0) * p.r], cloverDark, clover, clover);
-    }
+  const white = clr(0xf4f0e6); const pink = clr(0xf0a6c0);
+  for (const p of plan.patches) { // daisies in a clover patch (the clover is painted into the floor now)
     for (const d of p.daisies) {
       const r = 0.06; const bloom = d.pink ? pink : white; const centre = clr(0xf4c93a);
       const ring = [0, 1, 2, 3].map((k) => [d.x + Math.cos(k * 1.5708 + 0.4) * r, 0.05, d.z + Math.sin(k * 1.5708 + 0.4) * r]);
