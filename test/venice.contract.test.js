@@ -1208,6 +1208,49 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
   });
 });
 
+describe('Venice: first view pass (lemon trees at the lane\'s mouth)', async () => {
+  const V = await import('../src/world/venicefirstview.js');
+  const { createKit } = await import('../src/world/venicekit.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const drawn = (detail) => { const kit = createKit(); V.drawFirstView(kit, detail); return kit.meshes(); };
+  const total = (detail) => drawn(detail).reduce((n, m) => n + tris(m.geometry), 0);
+  const free = [...P.veniceColliders()];
+
+  it('is the same every time (plain numbers, no random draw, no clock)', () => {
+    expect(V.firstViewPlan(1)).toEqual(V.firstViewPlan(1));
+    expect(drawn(1).map((m) => Array.from(m.geometry.attributes.position.array))).toEqual(drawn(1).map((m) => Array.from(m.geometry.attributes.position.array)));
+    expect(readSource('src/world/venicefirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+  });
+  it('keeps every tree inside the bounds, off the paths and the colliders, with no pots and no creeper', () => {
+    const plan = V.firstViewPlan(1);
+    expect(plan.trees).toHaveLength(2);
+    expect(plan).not.toHaveProperty('pots'); // the promenade pots read as green boulders with loose gems in front of doors
+    for (const p of plan.trees) {
+      expect(inside(p.x, p.z, 1), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `on a path at (${p.x}, ${p.z})`).toBeGreaterThan(0.4);
+      for (const c of free) expect(Math.hypot(c.x - p.x, c.z - p.z), `inside a collider at (${p.x}, ${p.z})`).toBeGreaterThan(c.r * 0.5);
+    }
+    expect(plan).not.toHaveProperty('vines'); // no hand-modelled creeper: it read as loose diamonds across the windows
+  });
+  it('adds at most 1,500 triangles and no new draw call (it joins the walls and trim meshes)', () => {
+    expect(total(1)).toBeLessThanOrEqual(1500);
+    const s0 = new THREE.Scene(), s1 = new THREE.Scene();
+    build(s0);
+    build(s1);
+    expect(s1.children.length).toBe(s0.children.length);
+    expect(drawn(1).map((m) => m.name).sort().every((n) => ['venice:walls', 'venice:trim'].includes(n))).toBe(true);
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    expect(total(0.5)).toBeLessThanOrEqual(total(1) * 0.6);
+    expect(total(0.5)).toBeGreaterThan(0);
+    expect(total(0)).toBe(0);
+    expect(V.firstViewPlan(0)).toEqual({ trees: [] });
+  });
+  it('stands still: nothing in it moves, so reduced motion is the same frame', () => {
+    expect(readSource('src/world/venicefirstview.js')).not.toMatch(/onBeforeRender|update\(|clock/);
+  });
+});
+
 const LM = await import('../src/world/venicelandmark.js');
 
 describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
