@@ -24,8 +24,10 @@ export const CORNER_FERNS = Object.freeze([[41.7, 35.6], [37.0, 36.5], [17.1, 40
 export const MAX_CORNER_TRIANGLES = 2500;
 /** Small round colliders under the log, the stump and the boulders (0.25 to 0.5 m), so the cat walks round them. */
 export const CORNER_COLLIDERS = Object.freeze([
-  { x: 40.3, z: 36.4, r: 0.4 }, { x: 38.8, z: 36.8, r: 0.4 }, { x: 39.0, z: 43.0, r: 0.45 },
-  { x: 17.7, z: 40.2, r: 0.5 }, { x: 18.75, z: 40.9, r: 0.35 }, { x: 16.75, z: 39.65, r: 0.25 },
+  { x: 40.5, z: 36.35, r: 0.4 }, { x: 39.5, z: 36.6, r: 0.4 }, { x: 38.5, z: 36.9, r: 0.4 }, { x: 39.0, z: 43.0, r: 0.45 },
+  { x: 17.7, z: 40.2, r: 0.5 }, { x: 18.75, z: 40.9, r: 0.5 }, { x: 16.75, z: 39.65, r: 0.4 },
+  // the ferns (soft, but her paws would stand in them): one small round each
+  { x: 41.7, z: 35.6, r: 0.5 }, { x: 37.0, z: 36.5, r: 0.5 }, { x: 17.1, z: 40.9, r: 0.5 },
 ].map((c) => Object.freeze(c)));
 
 /** @param {Tris} t @param {boolean} hi */

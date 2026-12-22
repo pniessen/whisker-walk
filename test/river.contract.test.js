@@ -97,7 +97,7 @@ const area = build(scene);
 describe('River contract: riverdress.js marsh dressing', () => {
   it('gameplay data is byte-identical', () => {
     expect(createHash('sha256').update(GAMEPLAY(area)).digest('hex'))
-      .toBe('090ada53be7c1286171840a5a33b1c3daa9d86ebffc6d6809643b37a6f183a0c');
+      .toBe('d78ede7e002f42c1524b3c642eae4305e33c6f9ba9623408d566005d1ce1299e');
   });
 
   it('every tussock, cattail and shrub keeps off paths, finds, decks, spawn and the camp', () => {
@@ -2026,7 +2026,7 @@ describe('River nature corners: an alder log, a mossy stump with a nest, river b
 
   it('gives the log, the stump and the boulders small colliders (0.25 to 0.5 m), in the area and 1 m clear of every path', () => {
     const area = river.build(new THREE.Scene(), {});
-    expect(CORNER_COLLIDERS.length).toBe(6);
+    expect(CORNER_COLLIDERS.length).toBe(10);
     for (const q of CORNER_COLLIDERS) {
       expect(q.r).toBeGreaterThanOrEqual(0.25);
       expect(q.r).toBeLessThanOrEqual(0.5);

@@ -383,7 +383,7 @@ export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh
   fu.uShow.value = show;
   flies.visible = show > 0.001;
   return {
-    update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
+    update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {unknown} */ cat) {
       if (!(dt > 0)) return;
       const goal = target();
       const step = MIST_RATE * dt;
@@ -392,7 +392,7 @@ export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh
       mist.visible = strength > 0.001;
       time += dt;
       fu.uTime.value = time;
-      if (!reducedMotion) corners?.update(time, cat); // the corners' ferns (rivercorners.js)
+      if (!reducedMotion) corners?.update(time, /** @type {{ x: number, z: number } | undefined} */ (cat)); // the corners' ferns (rivercorners.js)
       if (!reducedMotion) mu.uTime.value += dt;
       const want = fliesOut() ? 1 : 0;
       const fstep = FLY_FADE * dt;
