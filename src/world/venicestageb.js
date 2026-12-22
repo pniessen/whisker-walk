@@ -12,7 +12,7 @@ import { drawHouses, drawHouse, drawPalazzi, drawWashing } from './venicehouses.
 import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
-import { createPigeons } from './venicepigeons.js';
+import { createPigeons } from './venicepigeons.js'; import { drawPlanters, createGreenery } from './venicegreen.js'; // the big plants: trees, tubs
 import { createVeniceBirds } from './venicebirds.js';
 import { createVeniceWind, tagWind } from './venicewind.js';
 import { drawBunting } from './venicebunting.js';
@@ -149,6 +149,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
   const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
   const wind = createVeniceWind(ctx); // the breeze: the clock of the swaying cloth and boats (venicewind.js)
+  const green = createGreenery(ctx); // the big plants: venicegreen.js
   return {
     ...gondola,
     pigeons,
@@ -159,12 +160,14 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
       birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
       wind.update(args[0]);
+      green.update(args[1], /** @type {{ x: number, z: number } | null} */ (args[2]));
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
       birds.dispose();
       wind.dispose();
+      green.dispose();
       stone?.dispose();
       light?.dispose();
       landmark?.dispose();
@@ -183,7 +186,7 @@ ST.b = Object.freeze({
     drawBunting(kit);
     drawPalazzi(kit);
     drawSquare(kit);
-    drawWorkshop(kit);
+    drawWorkshop(kit); drawPlanters(kit);
     for (const boat of P.BOATS) drawBoat(kit, boat);
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
