@@ -9,21 +9,21 @@ import { BEAT, LEDGE_AT, RACK_STAND, FLOAT_SPOTS, FISH_SPOTS } from './beats.js'
  */
 export function fjordCue(n) {
   const caller = { x: n.tangle.x, z: n.tangle.z };
-  if (n.beat === BEAT.HELLO) return { key: '1.hello', goal: caller, caller, cueText: 'Tangle, by the boathouse door' };
+  if (n.beat === BEAT.HELLO) return { key: '1.hello', goal: caller, caller, cueText: 'Say hello to Tangle, by the boathouse door' };
   if (n.beat === BEAT.FISH) {
     const hung = n.hung.filter(Boolean).length;
     if (n.holding?.startsWith('fish')) {
       const i = n.hung.findIndex((h) => !h);
-      return { key: `2.rack.${hung}`, goal: RACK_STAND[i < 0 ? 0 : i], caller, cueText: 'An empty drying rack' };
+      return { key: `2.rack.${hung}`, goal: RACK_STAND[i < 0 ? 0 : i], caller, cueText: 'Hang the fish on an empty drying rack' };
     }
     const take = FISH_SPOTS.flatMap((p, i) => (n.fishOut[i] ? [{ x: p.x, z: p.z, id: `fish${i}` }] : []));
-    return { key: `2.fish.${hung}`, goal: take[0] ?? FISH_SPOTS[0], caller, take, cueText: 'The morning boat\'s fish, by the crate' };
+    return { key: `2.fish.${hung}`, goal: take[0] ?? FISH_SPOTS[0], caller, take, cueText: 'Pick up a fish from the crate by the boats' };
   }
   if (n.beat === BEAT.FLOATS) {
     const found = n.floats.filter(Boolean).length;
     const next = FLOAT_SPOTS[n.floats.findIndex((f) => !f)] ?? FLOAT_SPOTS[0];
-    return { key: `3.float.${found}`, goal: next, caller, cueText: 'A glass float in the grass' };
+    return { key: `3.float.${found}`, goal: next, caller, cueText: 'Pick up a glass float in the grass, down the west bank' };
   }
-  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, cueText: 'Curtain Ledge, up the shelf path behind the fall' };
+  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, cueText: 'Climb the shelf path to the ledge behind the waterfall' };
   return null; // (the day is done: she only listens)
 }
