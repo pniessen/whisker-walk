@@ -8,7 +8,7 @@ import { hash01 } from './hashmath.js';
 import { gy, box, bar, post, lump } from './alpinekit.js';
 import { drawBuildings } from './alpinebuildings.js';
 import { createAlpineLife } from './alpinelife.js';
-import { addWoodpiles } from './alpinewoodpile.js';
+import { addWoodpiles } from './alpinewoodpile.js'; import { addGroundTexture } from './alpineground.js';
 
 /** @typedef {import('./alpinekit.js').Ctx} Ctx */
 
@@ -90,5 +90,5 @@ ST.b = Object.freeze({
     for (const m of c.kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), // the life, plus the firewood stacked at the chalets' side walls (alpinewoodpile.js)
+  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => addGroundTexture(addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), ctx), // the life, plus the firewood stacked at the chalets' side walls (alpinewoodpile.js)
 });

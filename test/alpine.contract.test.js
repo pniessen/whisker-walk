@@ -15,6 +15,7 @@ const { build } = await import('../src/world/alpine.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const W = await import('../src/world/alpinewoodpile.js');
+const GRD = await import('../src/world/alpineground.js');
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const G = P.ALPINE_GROUND;
@@ -297,6 +298,57 @@ describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => 
   });
   it('draws no random number, no clock, and no words', () => {
     expect(readSource('src/world/alpinewoodpile.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Alpine Village: the ground\'s texture (beauty pass)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+  it('plans the same ground every time, with every stone and tuft inside the lawn, off the paths and clear of every collider', () => {
+    const G2 = GRD;
+    const a = G2.groundPlan('high');
+    expect(G2.groundPlan('high')).toEqual(a);
+    expect(a.runs.length).toBeGreaterThan(30);
+    expect(a.patches.length).toBeGreaterThan(40);
+    expect(a.tufts.length).toBeGreaterThan(50);
+    expect(a.tufts.length).toBeLessThanOrEqual(160);
+    expect(a.stones.length).toBeGreaterThan(25);
+    expect(a.stones.length).toBeLessThanOrEqual(90);
+    for (const t of [...a.tufts, ...a.stones]) {
+      expect(t.x).toBeGreaterThan(B.minX); expect(t.x).toBeLessThan(B.maxX);
+      expect(t.z).toBeGreaterThan(B.minZ); expect(t.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(t.x, t.z), `${t.x},${t.z} off the path`).toBeGreaterThanOrEqual(0.1);
+      for (const c of colliders) expect(Math.hypot(t.x - c.x, t.z - c.z), `${t.x},${t.z} clear of a collider`).toBeGreaterThanOrEqual(c.r - 0.01);
+    }
+    for (const p of a.patches) { expect(Math.abs(p.x)).toBeLessThan(48); expect(p.z).toBeLessThan(42); expect(p.z).toBeGreaterThan(B.minZ); }
+    for (const r of a.runs) { expect(P.pathGap((r.ax + r.bx) / 2, (r.az + r.bz) / 2)).toBeLessThanOrEqual(0); } // the worn middle lies on its path
+  });
+  it('draws LOW at half, LITE none, under 2,500 triangles in one mesh with no light and no collider', () => {
+    const G2 = GRD;
+    const hi = G2.groundGeometry(G2.groundPlan('high')), lo = G2.groundGeometry(G2.groundPlan('low'));
+    expect(tris(hi)).toBeLessThanOrEqual(2500);
+    expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 12);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(G2.groundGeometry(G2.groundPlan('lite')))).toBe(0);
+    for (const k of ['position', 'normal', 'color']) for (const v of hi.attributes[k].array) expect(Number.isFinite(v)).toBe(true);
+    hi.dispose(); lo.dispose();
+    const mk = (/** @type {any} */ tier) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false, tier }); return { s, life }; };
+    const high = mk(null), low = mk({ name: 'low' }), lite = mk({ bare: true });
+    expect(meshesIn(high.life.group) - meshesIn(lite.life.group), 'two new draws at most (the firewood is one, this is one)').toBe(2);
+    expect(meshesIn(low.life.group) - meshesIn(lite.life.group)).toBe(2);
+    expect(high.life.groundTexture.castShadow).toBe(false);
+    expect(lite.life.groundTexture).toBeUndefined();
+    expect(build(new THREE.Scene()).colliders).toEqual(P.alpineVillageColliders());
+    for (const r of [high, low, lite]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('holds the same frame under reduced motion, every time, and has no light, random number or clock', () => {
+    const frame = (/** @type {boolean} */ rm) => { const life = build(new THREE.Scene()).life({ reducedMotion: rm }); const a = Array.from(life.groundTexture.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.groundTexture.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    const [a, b] = frame(true), [c] = frame(true), [d] = frame(false);
+    expect(b).toBe(a); expect(c).toBe(a); expect(d).toBe(a);
+    const src = readSource('src/world/alpineground.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/Light\(/);
   });
 });
 
