@@ -14,7 +14,8 @@ import { litMaterial } from '../render/materials.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 import { makeFern, makeFlowers } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
-import { makeStones, makeMist } from './naturewater.js';
+import { makeStones } from './naturewater.js';
+import { makeMist } from './naturedriftmist.js'; // not in the naturewater barrel: re-exported there it was pulled into the shared water chunk (and the Great Wall's life stage past 80 kB)
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('./naturegroundmat.js').TierLike} TierLike */
