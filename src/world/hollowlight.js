@@ -55,9 +55,9 @@ const WARM = [1.1, 1.0, 0.84], COOL = [0.86, 0.94, 1.08];
 const CROWN_WARM = [1.06, 1.0, 0.9], CROWN_COOL = [1.0, 0.97, 0.96], CROWN_GAIN = 0.4; // round two: the shaded side is half as dark (0.78 against 0.52 at the lift), and not bluer
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const GRADED = /** @type {Record<string, { crown?: boolean, soft?: boolean, gain?: number, foot?: number, lift?: number }>} */ ({
-  'hollow:leaves': { crown: true, lift: 0.76 }, 'hollowb:leaves': { crown: true, lift: 0.76 },
-  'hollow:bark': { foot: 0.45, lift: 0.9 }, 'hollowb:bark': { foot: 0.45, lift: 0.9 }, 'hollow-rb:bark': { foot: 0.5, lift: 1.0 }, 'hollow-rb:stones': { foot: 0.35, lift: 1.05 },
-  'hollowb:piles': { foot: 0.35, soft: true, lift: 0.8, gain: 0.4 }, 'hollowb:pumpkins': { foot: 0.45, soft: true, lift: 0.8, gain: 0.4 }, 'hollowb:mound': { foot: 0.5, soft: true, lift: 0.8, gain: 0.4 },
+  'hollow:leaves': { crown: true, lift: 0.86 }, 'hollowb:leaves': { crown: true, lift: 0.86 },
+  'hollow:bark': { foot: 0.22, lift: 1.0 }, 'hollowb:bark': { foot: 0.22, lift: 1.0 }, 'hollow-rb:bark': { foot: 0.25, lift: 1.1 }, 'hollow-rb:stones': { foot: 0.35, lift: 1.05 },
+  'hollowb:piles': { foot: 0.35, soft: true, lift: 0.8, gain: 0.4 }, 'hollowb:pumpkins': { foot: 0.45, soft: true, lift: 0.8, gain: 0.4 }, 'hollowb:mound': { foot: 0.25, soft: true, lift: 0.8, gain: 0.4 },
 });
 
 /** Paints the sun into one mesh's vertex colours: a warm lit side toward the sun, a cool deep side away from it, a brighter top and a deeper underside; where `foot` is set, a dark touch where it meets the ground. Once per mesh. */
