@@ -177,6 +177,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/lavender/index.js',
     load: () => import('./lavender/index.js'),
   },
+  // Last Boat Home (Kettle Quay, a dev-switch world: ?kettlequay=1; the world stays OFF by default until the native reader has seen the pictures). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard.
+  kettlequay: {
+    module: 'src/placestory/kettlequay/index.js',
+    load: () => import('./kettlequay/index.js'),
+  },
   // The Creek Runs (Wattle Creek, a dev-switch world: ?wattle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card.
   wattle: {
     module: 'src/placestory/wattle/index.js',
