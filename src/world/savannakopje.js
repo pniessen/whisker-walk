@@ -1,6 +1,6 @@
 // =============================================================================
 // SUNSET SAVANNA beauty pass: the landmark (the kopje). A kopje is a granite tor: round, sheeted boulders heaped on one another, each skin peeling in horizontal sheets (a ledge where one
-// sheet overhangs the next), split by vertical joints, streaked dark where rain runs off the top, whitewashed where birds perch, crusted with orange and grey lichen on the sunny side, and
+// sheet overhangs the next), split by vertical joints, softly streaked where rain runs off the top, crusted with orange and grey lichen on the sunny side, and
 // pale with dust at the foot. Each rock is a solid of revolution whose rings step in and out; colours are painted per vertex so the lichen and the stains blend over the faces (no square patches).
 // This file REBUILDS the three rock tops, the big boulder behind them, the two big stones and Zuri's den (same footprints and heights: no collider moves, no perch moves) and ADDS a capstone on
 // the boulder, a whaleback joining it to the dark stone, a rock frame round the den and a little scree at the foot. All of it goes into the kit's existing 'rock' and 'den' buckets: no new draw call.
@@ -16,7 +16,7 @@ import * as P from './savannaplan.js';
 /** @typedef {'high' | 'low' | 'lite'} Rung */
 const TAU = Math.PI * 2;
 const _a = new THREE.Color(); const _b = new THREE.Color();
-const C = Object.freeze({ tan: 0xa88f72, dark: 0x86694d, lichen: 0xc4935a, lichenGrey: 0xa9ab8c, stain: 0x65523e, white: 0xe6dec9, dust: 0xcdb48a, soil: 0xb89a62, void: 0x1a120c });
+const C = Object.freeze({ tan: 0xa39a8c, dark: 0x8a8174, lichen: 0xc4935a, lichenGrey: 0xa9ab8c, stain: 0x8a7f72, white: 0xe6dec9, dust: 0xcdb48a, soil: 0xb89a62, void: 0x1a120c });
 
 /** The rung ('high', 'low' or 'lite') from what the walk passes as quality (a name, or a tier record). */
 export function kopjeRung(/** @type {unknown} */ q) {
@@ -60,9 +60,8 @@ export function tor(x, z, R, H, o = {}) {
       if (k === 0) lerpHex(_a, C.dust, 0.2);
       const l = lich(k, j);
       if (!o.plain && k >= 2 && t < 0.99 && l > 0.52) lerpHex(_a, hash01(salt, j >> 2, 12) > 0.5 ? C.lichen : C.lichenGrey, Math.min(0.72, (l - 0.52) * 4 * (0.4 + t))); // lichen, thicker up top
-      if (!o.plain && seg[j] > 0.7 && k >= 2) lerpHex(_a, C.stain, 0.6 * (1 - t * 0.4)); // rain streak running down from the crown
-      if (edge && joint[j]) _a.multiplyScalar(0.5);
-      if (j === 3 && k >= rows - 3 && !ball && !o.plain) lerpHex(_a, C.white, 0.7); // whitewash where birds perch
+      if (!o.plain && seg[j] > 0.84 && k >= 2) lerpHex(_a, C.stain, 0.22 * (1 - t * 0.6)); // a small, soft, matt rain streak (no hard dark stripes)
+      if (edge && joint[j]) _a.multiplyScalar(0.8);
       vc[k].push(_a.r, _a.g, _a.b);
     }
   }
