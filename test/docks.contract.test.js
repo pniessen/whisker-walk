@@ -758,6 +758,17 @@ describe('docks dressing', () => {
     const a = pointsOf(mk({ reducedMotion: true }))[0], b = pointsOf(mk({ reducedMotion: true }))[0];
     expect(a.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
     expect([...a.geometry.attributes.position.array]).toEqual([...b.geometry.attributes.position.array]);
+    // the real shape: one merged mesh of mist banks (docksmistbank.js), dusk-only, no shadow, none on LITE
+    const bankOf = (s) => s.children.filter((c) => c.name === 'docks:mistbank');
+    const bank = bankOf(mk({ quality: 'high' }));
+    expect(bank.length).toBe(1);
+    expect(bank[0].isMesh).toBe(true);
+    expect(bank[0].visible).toBe(false);
+    expect(bank[0].userData.duskFireflies).toBe(true);
+    expect(bank[0].userData.noCast).toBe(true);
+    expect(bank[0].geometry.attributes.position.count).toBe(homes.length * 12);
+    expect(bankOf(mk({ quality: 'lite' })).length).toBe(0);
+    expect(bankOf(mk({ reducedMotion: true }))[0].onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
   }, 120_000);
 });
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { withLocalUuids } from './localuuids.js';
+import { addMistBanks } from './docksmistbank.js';
 
 // Docks beauty pass: low wisps of mist lie on the canal at dusk. One pooled additive THREE.Points (no mesh, no light, no
 // collider, no shadow, 0 triangles, one draw), at most 10 soft pale wisps (5 on LOW, none on LITE or bare). Each lies
@@ -12,7 +13,7 @@ import { withLocalUuids } from './localuuids.js';
 const MAX = 10, LOW = 5, SALT = 0x3157, AMP = 1.1;
 const LAMP_X = [-28, -12, 4, 22];
 const BRIDGES = [[0, 4.2], [-24, 2.8]]; // [x, half-width to keep clear, drift included]
-const TINT = [0.2, 0.24, 0.28]; // faint: additive, so it only lifts the dark water
+const TINT = [0.05, 0.06, 0.07]; // very faint: a small extra over the mist banks (docksmistbank.js), never a glowing dot
 
 /** @param {unknown} q the water.quality option: a name or a resolveQuality() tier */
 export function mistCount(q) {
@@ -57,6 +58,7 @@ export function addCanalMist(scene, { quality = 'high', reducedMotion = false } 
   const n = mistCount(quality);
   if (!n) return null;
   const homes = mistHomes(n);
+  addMistBanks(scene, homes, reducedMotion);
   const pos = new Float32Array(homes.length * 3); const col = new Float32Array(homes.length * 3);
   return withLocalUuids('docks-mist', () => {
     const geo = new THREE.BufferGeometry();
