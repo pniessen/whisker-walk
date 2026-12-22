@@ -7,7 +7,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { createMesher, rgb, arc, byHeight } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
