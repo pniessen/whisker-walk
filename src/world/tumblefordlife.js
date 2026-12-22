@@ -39,10 +39,12 @@ function pool(/** @type {Kit} */ kit, /** @type {string} */ name, /** @type {THR
   kit.group.add(im);
   return im;
 }
-const dummy = new THREE.Object3D();
+const at3 = new THREE.Vector3(), turn = new THREE.Euler(), facing = new THREE.Quaternion(), grow = new THREE.Vector3(), placed = new THREE.Matrix4(); // (scratch: an Object3D here would draw random numbers as the module loads)
+/** Sets instance `i` and hands back its matrix (good until the next call). */
 function put(/** @type {THREE.InstancedMesh} */ im, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ size, roll = 0) {
-  dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, roll, 'YXZ'); dummy.scale.setScalar(size); dummy.updateMatrix();
-  im.setMatrixAt(i, dummy.matrix);
+  placed.compose(at3.set(x, y, z), facing.setFromEuler(turn.set(0, yaw, roll, 'YXZ')), grow.setScalar(size));
+  im.setMatrixAt(i, placed);
+  return placed;
 }
 
 /** Chaparral: stands at the gate, shifts, turns its head to her; a hello makes it lower its head to her and swish its tail. */
@@ -84,8 +86,7 @@ function createHerd(/** @type {Kit} */ kit) {
     off[i] += Math.max(-dt * 2.6, Math.min(dt * 2.6, want.off - off[i]));
     side[i] = want.side || (Math.abs(off[i]) > 0.05 ? side[i] : 0);
     const z = p.z + off[i], size = p.k * COW_SIZE, bob = kit.still ? 0 : Math.abs(Math.sin(p.s * 2.4 + i)) * 0.02;
-    put(bodies, i, p.x, bob, z, p.yaw, size);
-    base.copy(dummy.matrix);
+    base.copy(put(bodies, i, p.x, bob, z, p.yaw, size));
     S.hips.forEach((h, k) => {
       const a = kit.still ? 0 : Math.sin(p.s * 2.4 + i + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.28;
       hip.makeTranslation(h.x, h.y, h.z).multiply(swing.makeRotationX(a)).premultiply(base);
