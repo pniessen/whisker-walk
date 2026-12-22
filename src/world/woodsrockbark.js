@@ -99,8 +99,7 @@ let shared = null;
 let stripPaint = true; // false once addRockBark has seen a LITE tier
 /** The one bark map and its colour lift, made once (under its own uuid stream) and shared by the core's and the south strip's oaks. */
 function sharedBark() {
-  if (!shared) shared = withLocalUuids('woods-rock-bark-map', () => { const { d, W, Ht, mean } = barkPixels(); return { map: barkTexture(d, W, Ht), lift: 1 / Math.max(0.3, mean) }; });
-  return shared;
+  return shared ??= withLocalUuids('woods-rock-bark-map', () => { const { d, W, Ht, mean } = barkPixels(); return { map: barkTexture(d, W, Ht), lift: 1 / Math.max(0.3, mean) }; });
 }
 
 /** Paints the shared bark map into one oak trunk's own material (once). */
