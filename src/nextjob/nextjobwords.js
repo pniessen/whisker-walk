@@ -56,6 +56,7 @@ export const STORY_HOOKS = Object.freeze({
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
+  kettlequay: 'the last boat is waiting for its kitten', // (a dev-switch world: nothing points here yet; Last Boat Home, ?kettlequay=1)
 });
 
 export const NEXT_TIME = 'Next time';
