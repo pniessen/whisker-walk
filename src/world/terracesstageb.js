@@ -2,7 +2,7 @@
 import { ST } from './terracesstages.js';
 import { createKit } from './hollowkit.js';
 import * as K from './terracesparts.js';
-import { createTerracesMist } from './terracesmist.js';
+import { createTerracesMistSway } from './terracessway.js';
 import { createTerracesQuinoa } from './terracesquinoa.js';
 
 ST.b = Object.freeze({
@@ -14,8 +14,8 @@ ST.b = Object.freeze({
     for (const m of K.farSkyline()) scene.add(m);
   },
   colliders: () => [],
-  life(/** @type {Parameters<typeof createTerracesMist>[0]} */ ctx) {
-    const mist = createTerracesMist(ctx), quinoa = createTerracesQuinoa(ctx); // the quinoa rows are static: they only join the mist's dispose
+  life(/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) {
+    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx); // the quinoa rows are static: they only join the mist's dispose
     return { ...mist, dispose() { mist.dispose(); quinoa.dispose(); } };
   },
 });

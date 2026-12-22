@@ -912,3 +912,68 @@ describe('Andean Terraces beauty pass: the quinoa rows on the high terrace', () 
     expect(s.children.filter((o) => o.name === 'terraces:quinoa' || o.name === 'terraces:mist').length).toBe(0);
   });
 });
+
+// ================================================================================================================================
+// The ichu in the wind (beauty pass): the tufts' tips sway in the vertex shader (terracessway.js); no new geometry, draw, light or collider.
+// ================================================================================================================================
+const SW = await import('../src/world/terracessway.js');
+describe('Andean Terraces: the ichu sways in the mountain wind', () => {
+  const freshScene = () => { const s = new THREE.Scene(); build(s); return s; };
+  const tufts = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('terraces:tufts'));
+  const lifeOf = (/** @type {THREE.Scene} */ s, /** @type {boolean} */ reducedMotion, /** @type {any} */ tier) => createSway({ scene: s, reducedMotion, tier });
+  const createSway = SW.createTerracesMistSway;
+  const count = (/** @type {THREE.Scene} */ s) => { let meshes = 0, tris = 0, lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {any} */ (o).isMesh) { meshes++; const g = /** @type {THREE.Mesh} */ (o).geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { meshes, tris, lights }; };
+
+  it('weights the tufts by height over their own terrace: roots 0, tips up to 1, every weight 0..1, the same twice', () => {
+    const s = freshScene();
+    const m = tufts(s);
+    expect(m).toBeTruthy();
+    const u = SW.addTuftSway(m);
+    const w = Array.from(/** @type {Float32Array} */ (m.geometry.attributes.aSway.array));
+    expect(w.length).toBe(m.geometry.attributes.position.count);
+    expect(w.every((v) => v >= 0 && v <= 1)).toBe(true);
+    expect(Math.max(...w)).toBeGreaterThan(0.9);
+    expect(w.filter((v) => v === 0).length).toBeGreaterThan(w.length / 4); // the roots hold still
+    const s2 = freshScene();
+    SW.addTuftSway(tufts(s2));
+    expect(Array.from(/** @type {Float32Array} */ (tufts(s2).geometry.attributes.aSway.array))).toEqual(w);
+    expect(u.uWindAmp.value).toBe(0);
+    for (const p of [[0, 0, 0], [-12, 2.4, -3]]) expect(SW.tuftWeight(p[0], p[1], p[2])).toBeGreaterThanOrEqual(0);
+  });
+  it('leaves the tufts where they are: the sway is in the shader only (same positions, no new mesh, triangle, light or collider)', () => {
+    const s = freshScene();
+    const before = count(s);
+    const pos = tufts(s).geometry.attributes.position.array.slice();
+    const colliders = area.colliders.length;
+    const life = lifeOf(s, false, null);
+    life.update(1 / 30, 5, { x: 0, z: 0 });
+    expect(count(s)).toEqual({ ...before, meshes: before.meshes }); // (the mist is Points: no mesh, no triangle)
+    expect(count(s).lights).toBe(0);
+    expect(tufts(s).geometry.attributes.position.array).toEqual(pos);
+    expect(area.colliders.length).toBe(colliders);
+    life.dispose();
+  });
+  it('sways with the gust, LOW at half strength, LITE not at all (the mesh keeps its own material), reduced motion the same frame every time', () => {
+    const run = (/** @type {boolean} */ reduced, /** @type {any} */ tier, /** @type {number} */ t) => {
+      const s = freshScene();
+      const life = lifeOf(s, reduced, tier);
+      life.update(1 / 30, t, { x: 0, z: 0 });
+      const r = { sway: life.sway(), mat: tufts(s).material, shared: tufts(s).userData.wind };
+      life.dispose();
+      return r;
+    };
+    const full = run(false, null, 12), again = run(false, null, 12), low = run(false, { name: 'low', shadows: false }, 12), lite = run(false, { name: 'lite', shadows: false }, 12);
+    expect(full.sway).toEqual(again.sway);
+    expect(full.sway && full.sway.amp).toBeGreaterThan(0.2);
+    expect(low.sway && low.sway.amp).toBeLessThanOrEqual((full.sway?.amp ?? 0) / 2 + 1e-9);
+    expect(low.sway && low.sway.amp).toBeGreaterThan(0);
+    expect(lite.sway).toBeNull();
+    expect(lite.shared).toBeUndefined();
+    const r1 = run(true, null, 3), r2 = run(true, null, 90);
+    expect(r1.sway).toEqual(r2.sway);
+  });
+  it('reads no random number and no clock', () => {
+    const src = readSource('../src/world/terracessway.js');
+    expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+  });
+});
