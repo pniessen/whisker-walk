@@ -3,9 +3,10 @@ import { ST } from './terracesstages.js';
 import { createKit } from './hollowkit.js';
 import * as K from './terracesparts.js';
 import { createTerracesMistSway } from './terracessway.js';
+import { drawGround, applyGroundTier } from './terracesground.js';
 import { createTerracesQuinoa } from './terracesquinoa.js';
 import { createTerracesFirstView } from './terracesfirstview.js';
-import * as RB from './terracesrockbark.js'; // RB: the rock-and-bark beauty pass
+import * as RB from './terracesrockbark.js'; import * as LC from './terraceslight.js'; // RB: the rock-and-bark beauty pass; LC: the light-and-colour one
 import { createTerracesCaps } from './terracescaps.js';
 
 ST.b = Object.freeze({
@@ -15,10 +16,12 @@ ST.b = Object.freeze({
     K.drawAll(kit, M);
     for (const m of kit.meshes()) scene.add(m);
     for (const m of K.farSkyline()) scene.add(m);
+    drawGround(scene, M.paint);
   },
   colliders: () => [],
   life(/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) {
-    RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier);
+    applyGroundTier(ctx);
+    RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); LC.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); // the light-and-colour pass goes after the rock-and-bark one
     const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), caps = createTerracesCaps(ctx), first = createTerracesFirstView(ctx); // the quinoa rows, the capstones and the first view's tussocks are static: they only join the mist's dispose
     return { ...mist, dispose() { mist.dispose(); quinoa.dispose(); caps.dispose(); first.dispose(); } };
   },
