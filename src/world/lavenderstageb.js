@@ -7,6 +7,7 @@ import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
 import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; // the far ridges, clouds and cloud shadows
 import * as RB from './lavenderrockbark.js'; // the rock-and-bark beauty pass
+import { applyWalls } from './lavenderwalls.js'; // the beauty pass: the terrace walls in stone courses (laid with the life, by tier)
 import { drawCrowns, crownTier } from './lavendertrees.js';
 
 /** The bucket a drawn part goes in (the others: 'flat' when it casts no shadow, else 'solid'). */
@@ -37,5 +38,5 @@ ST.b = Object.freeze({
     } RB.draw(scene, ground);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx); },
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); applyWalls(ctx.scene, ctx.tier); return addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx); },
 });

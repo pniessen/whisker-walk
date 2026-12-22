@@ -1,8 +1,6 @@
-// Lavender Valley beauty pass: rock and bark. The TEXTURE of what stands there, in two merged meshes (stone, grain), no collider, no light, no motion (so reduced motion is the same still frame).
-//   What fills the picture from the cat's path, biggest first: the dry-stone risers between the terraces (now three courses of fitted stones, each course set back a little, long and short stones with staggered joints, a damp mossy foot
-//   on the shaded south face, and a capstone row), the trench's banks and the bridge's parapets in the same stone, the farmhouse (stone walls under worn lime wash with a damp foot, the wash running on round each corner, lintels and sills,
-//   a plinth, and a clay tile roof of ribbed tiles; its roof is now a true hip), the barn (a ribbed tile roof, weathered grained posts) and the trunks (the plane tree's mottled cream-and-olive bark, the old olive's deep fissures,
-//   and the olive terraces' twisted bark). Lavender country is limestone terraces, lime-washed farmhouses and clay tiles; olives and plane trees are what really stand there.
+// Lavender Valley beauty pass: rock and bark (round three). The TEXTURE of what stands there, in two merged meshes (stone, grain), no collider, no light, no motion (so reduced motion is the same still frame).
+//   The landmark and walls pass owns the farmhouse, the barn, the terrace risers and the bridge, so none of those is drawn here. What is left: the trench banks in the same fitted limestone, the hive wall, and the old olive at the hive
+//   (deep fissures, lichen on the ridges, a damp mossy foot). Lavender country is limestone terraces; olives are what really stand there.
 // Part of the lazy stage (lavenderstageb.js): it calls draw, and the life hook calls thin() with the tier (LOW keeps the plain half, LITE none). No random number, no clock; every number is hash01 of the piece's own place.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -18,7 +16,7 @@ export const RB = Object.freeze({ stone: 'lavender-rb:stone', grain: 'lavender-r
 /** @typedef {{ stone: Acc, grain: Acc, trunks: THREE.BufferGeometry[] }} Parts */
 
 const C = (/** @type {number} */ hex) => new THREE.Color(hex);
-const LIME = C(0xe6dcc4), WASH_OFF = C(0xb4a88f), DAMP = C(0x7d7a62), MOSS = C(0x6b8545), TILE = C(0xb5694a), TILE_OLD = C(0x8f5640), WOOD = C(0x7a6248), WOOD_GREY = C(0x9a8e7c), RISER = C(0xd4ccbb), CAP = C(0xcbc3b2);
+const WASH_OFF = C(0xb4a88f), DAMP = C(0x7d7a62), MOSS = C(0x6b8545), RISER = C(0xd4ccbb);
 const sm = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 /** Smooth value noise: hash01 on a lattice, blended. */
 function vnoise(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ salt) {
@@ -58,47 +56,12 @@ function boxTo(A, /** @type {number} */ cx, /** @type {number} */ cy, /** @type 
   topQuad(A, x0, x1, z0, z1, y1, mix(c, C(0xffffff), 0.08), [x0 / su, z0 / sv, x1 / su, z1 / sv]);
 }
 
-// ---- the risers, the trench's banks and the bridge's parapets ------------------------------------------------------------------------------------------------------------------------------------------
-
-/** The riser walls' pieces, as lavenderland.js cuts them (3 m each, none where a ramp or the stream passes): { x0, x1, z, lo, hi }. */
-export function riserPieces() {
-  const B = P.LAVENDER_BOUNDS, out = /** @type {{ x0: number, x1: number, z: number, lo: number, hi: number }[]} */ ([]);
-  for (const [i, w] of P.RISERS.entries()) {
-    const hi = P.TERRACES[i + 1].y, lo = P.TERRACES[i].y;
-    const gaps = [[-P.BED_HW - 0.45, P.BED_HW + 0.45], ...P.CROSSINGS.filter((c) => c.z === w.z).map((c) => [c.x - P.RAMP_W / 2 - 0.25, c.x + P.RAMP_W / 2 + 0.25])].sort((p, q) => p[0] - q[0]);
-    const spans = /** @type {number[][]} */ ([]);
-    /** @type {number} */ let from = B.minX;
-    for (const [g0, g1] of gaps) { if (g0 > from) spans.push([from, g0]); from = Math.max(from, g1); }
-    spans.push([from, B.maxX]);
-    for (const [s0, s1] of spans) {
-      const n = Math.max(1, Math.round((s1 - s0) / 3));
-      for (let k = 0; k < n; k++) out.push({ x0: s0 + ((s1 - s0) * k) / n, x1: s0 + ((s1 - s0) * (k + 1)) / n, z: w.z, lo, hi });
-    }
-  }
-  return out;
-}
+// ---- the trench's banks and the hive wall ------------------------------------------------------------------------------------------------------------------------------------------
 
 /** The colour of a stone face at height fraction f (0 foot, 1 top): the stone's own tone, a damp mossy foot where the face is in shade, and a paler dry top. */
 function stoneColour(/** @type {THREE.Color} */ base, /** @type {number} */ f, /** @type {number} */ moss, /** @type {number} */ salt) {
   const foot = Math.max(0, 1 - f / 0.45);
   return mix(mix(base, DAMP, 0.28 * foot), MOSS, moss * foot * foot).multiplyScalar(0.96 + 0.1 * f + 0.05 * (hash01(salt, 1, 731) - 0.5));
-}
-
-/** @param {Acc} A @param {{ x0: number, x1: number, z: number, lo: number, hi: number }} pc @param {number} level */
-function drawRiser(A, pc, level) {
-  const { x0, x1, z, lo, hi } = pc, H = hi - lo, key = Math.round(x0 * 7 + z), moss = 0.35 + 0.5 * hash01(key, 1, 732), uo = hash01(key, 2, 733) * 3;
-  const col = (/** @type {number} */ k) => (/** @type {number} */ _s, /** @type {number} */ y) => stoneColour(mix(RISER, WASH_OFF, 0.25 * hash01(key, k, 734)), (y - lo) / H, moss, key + k);
-  const cap = mix(CAP, WASH_OFF, 0.2 * hash01(key, 5, 736)), u0 = x0 / 2.4 + uo, u1 = x1 / 2.4 + uo;
-  if (level < 1) { // the plain half: one face leaning out a little to its coping, and the coping's top
-    face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: lo - 0.06, y1: hi + 0.106, off0: 0.04, off1: 0.1, nu: 1, nv: 1, u0, u1, v0: -0.06 / H, v1: 1.08, col: col(0) });
-    topQuad(A, x0, x1, z - 0.7, z + 0.1, hi + 0.106, cap, [u0, 0.38, u1, 0.62]);
-    return;
-  }
-  // three courses, one surface from the foot to the coping (the courses share their edges, so the wall is one piece and nothing can show between them): each course leans a little differently, so the face is faceted and layered
-  const p = [0.05, 0.036, 0.052, 0.034].map((v, k) => v + (hash01(key, k, 735) - 0.5) * 0.024);
-  for (let k = 0; k < 3; k++) face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: k === 0 ? lo - 0.06 : lo + (k * H) / 3, y1: lo + ((k + 1) * H) / 3, off0: p[k], off1: p[k + 1], nu: 1, nv: 1, u0, u1, v0: k === 0 ? -0.06 / H : k / 3, v1: (k + 1) / 3, col: col(k) });
-  face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: hi, y1: hi + 0.106, off0: p[3], off1: 0.1, nu: 1, nv: 1, u0, u1, v0: 0.7, v1: 0.9, col: () => cap }); // the coping's lip, standing out over the top course
-  topQuad(A, x0, x1, z - 0.7, z + 0.1, hi + 0.106, cap, [u0, 0.38, u1, 0.62]);
 }
 
 /** The trench's two banks, as lavenderland.js draws them: for each terrace rectangle that touches the stream, a face from the bed up to the grass. */
@@ -121,122 +84,6 @@ function drawBanks(A, level) {
         const ya = b.y - H + (j * H) / courses - (j ? 0.03 : 0.04), yb = b.y - H + ((j + 1) * H) / courses + (j === courses - 1 ? -0.02 : 0);
         face(A, { ox: x, oz: 0, nx, nz: 0, s0, s1, y0: ya, y1: yb, off0: 0.03 - 0.012 * j, off1: 0.025 - 0.012 * j, nu: 1, nv: 1, u0: s0 / 2.4 + uo, u1: s1 / 2.4 + uo, v0: j / 3, v1: (j + 1) / 3 - (j === courses - 1 ? 0.03 : 0), col: col(j) });
       }
-    }
-  }
-}
-
-/** The bridge's parapets: both faces of each wall in courses, and the coping's top. @param {Acc} A @param {number} level */
-function drawBridgeStone(A, level) {
-  const D = P.BRIDGE_DECK, y = D.y, hw = P.BED_HW + 0.25;
-  for (const z of [D.minZ + 0.12, D.maxZ - 0.12]) for (const side of [-1, 1]) {
-    const nz = side, oz = z + side * 0.14, key = Math.round(z * 3 + side), courses = level < 1 ? 1 : 2;
-    for (let j = 0; j < courses; j++) {
-      const ya = y + (j * 0.545) / courses - 0.02, yb = y + ((j + 1) * 0.545) / courses;
-      face(A, { ox: 0, oz, nx: 0, nz, s0: nz > 0 ? -hw : -hw, s1: hw, y0: ya, y1: yb, off0: 0.012, off1: 0.012, nu: 1, nv: 1, u0: 0, u1: (2 * hw) / 1.6, v0: j / 3, v1: (j + 1) / 3 - (j === courses - 1 ? 0.03 : 0), col: (_s, yy) => stoneColour(mix(RISER, WASH_OFF, 0.3 * hash01(key, j, 739)), (yy - y) / 0.55, 0.15, key + j) });
-    }
-  }
-  if (level >= 1) for (const z of [D.minZ + 0.12, D.maxZ - 0.12]) topQuad(A, -hw - 0.1, hw + 0.1, z - 0.2, z + 0.2, y + 0.635, CAP, [0, 0.38, (2 * hw) / 2.4, 0.62]);
-}
-
-// ---- the farmhouse -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-/** The farmhouse's roof as the true hip it was meant to be: the base corners and the apex (the stage draws the same shape). */
-export function farmRoof(/** @type {number} */ y) {
-  const F = P.FARMHOUSE, W = 5, D = 3.6, H = 3, hx = (W + 0.8) / 2, hz = (D + 0.8) / 2;
-  return { hx, hz, y: y + H, apex: [F.x, y + H + 1.5, F.z], F };
-}
-
-/** A grid of tiles over a planar quad (or, when the top edge is one point, a triangle). `uv` maps a point to the grain map.
- * @param {Acc} A @param {number[]} p00 @param {number[]} p10 @param {number[]} p01 @param {number[]} p11 @param {number} nu @param {number} nv @param {number[]} hint
- * @param {(f: number[]) => THREE.Color} colour @param {number} rib @param {number} run @param {number} lift */
-function roofGrid(A, p00, p10, p01, p11, nu, nv, hint, colour, rib, run, lift) {
-  const V = (/** @type {number[]} */ a) => new THREE.Vector3(...a);
-  let n = V(p10).sub(V(p00)).cross(V(p01).sub(V(p00)));
-  if (n.lengthSq() < 1e-9) n = V(p10).sub(V(p00)).cross(V(p11).sub(V(p00)));
-  if (n.dot(new THREE.Vector3(...hint)) < 0) { [p00, p10] = [p10, p00]; [p01, p11] = [p11, p01]; n.negate(); }
-  n.normalize();
-  const e = V(p10).sub(V(p00)).normalize(), top = V(p01).add(V(p11)).multiplyScalar(0.5), mid = V(p00).add(V(p10)).multiplyScalar(0.5), f = top.sub(mid).normalize();
-  const at = (/** @type {number} */ i, /** @type {number} */ j) => {
-    const a = V(p00).lerp(V(p10), i / nu), b = V(p01).lerp(V(p11), i / nu), p = a.lerp(b, j / nv).addScaledVector(n, lift), q = p.clone().sub(V(p00));
-    return vert(p.x, p.y, p.z, colour([i / nu, j / nv]), q.dot(e) / rib, q.dot(f) / run);
-  };
-  const apex = V(p01).distanceTo(V(p11)) < 1e-6;
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    if (apex && j === nv - 1) { A.push(at(i, j), at(i + 1, j), at(i, nv)); continue; }
-    A.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1));
-  }
-}
-
-/** The roof's colour: clay tile in patches of older and newer, with a green tinge on the shaded (south) faces. */
-function tileColour(/** @type {number} */ salt, /** @type {number} */ shade, /** @type {number[]} */ p, /** @type {number} */ ox, /** @type {number} */ oz) {
-  return (/** @type {number[]} */ f) => {
-    const n = vnoise((f[0] * 5 + ox) * 0.9, (f[1] * 4 + oz) * 0.9, salt), c = mix(TILE, TILE_OLD, n * 1.1 - 0.25);
-    return mix(c, MOSS, shade * (0.18 + 0.55 * vnoise(f[0] * 6 + p[0], f[1] * 3, salt + 9)) * (0.4 + 0.6 * (1 - f[1]))).multiplyScalar(0.9 + 0.2 * hash01(Math.round(f[0] * 7), Math.round(f[1] * 5), salt));
-  };
-}
-
-/** @param {Parts} S @param {{ y: (x: number, z: number) => number }} ground @param {number} level */
-function drawFarmhouse(S, ground, level) {
-  const F = P.FARMHOUSE, W = 5, D = 3.6, H = 3, y = ground.y(F.x, F.z);
-  const walls = [{ nx: 0, nz: 1, ox: 0, oz: F.z + D / 2, c: F.x, half: W / 2, shade: 1 }, { nx: 0, nz: -1, ox: 0, oz: F.z - D / 2, c: F.x, half: W / 2, shade: 0 }, { nx: 1, nz: 0, ox: F.x + W / 2, oz: 0, c: F.z, half: D / 2, shade: 1 }, { nx: -1, nz: 0, ox: F.x - W / 2, oz: 0, c: F.z, half: D / 2, shade: 0 }];
-  for (const w of walls) { // the lime-washed stone walls: the wash worn off in patches (the stone shows), damp at the foot, and mossy on the shaded south and east faces
-    const sc = w.nx === 0 ? (w.nz > 0 ? w.c : -w.c) : (w.nx > 0 ? -w.c : w.c), key = Math.round(w.nx * 3 + w.nz * 5 + F.x);
-    face(S.stone, {
-      ox: w.ox, oz: w.oz, nx: w.nx, nz: w.nz, s0: sc - w.half - 0.012, s1: sc + w.half + 0.012, y0: y - 0.06, y1: y + H, off0: 0.012, off1: 0.012, nu: level < 1 ? 1 : 4, nv: level < 1 ? 1 : 3, // each wall runs on to the other wall's face, so no sliver of the base shows at a corner
-      u0: (sc - w.half - 0.012) / 2.4, u1: (sc + w.half + 0.012) / 2.4, v0: -0.05, v1: H / 1.3,
-      col: (s, yy) => {
-        const worn = Math.max(0, vnoise(s * 0.8, yy * 0.9, 741 + key) - 0.5) * 2.4;
-        let c = mix(LIME, WASH_OFF, worn * 0.8);
-        const foot = Math.max(0, 1 - (yy - y) / 0.7);
-        c = mix(mix(c, DAMP, 0.35 * foot), MOSS, w.shade * foot * foot * 0.6);
-        return c.multiplyScalar(0.94 + 0.08 * ((yy - y) / H)); // a little darker under the eaves' shade is the roof's own shadow
-      },
-    });
-  }
-  const hint = (/** @type {number[]} */ ...v) => v;
-  const R = farmRoof(y), a = R.apex, cs = [[F.x - R.hx, R.y, F.z + R.hz], [F.x + R.hx, R.y, F.z + R.hz], [F.x + R.hx, R.y, F.z - R.hz], [F.x - R.hx, R.y, F.z - R.hz]];
-  for (let k = 0; k < 4; k++) { // the four hips of the tile roof
-    const p = cs[k], q = cs[(k + 1) % 4], out = [(p[0] + q[0]) / 2 - F.x, 0.6, (p[2] + q[2]) / 2 - F.z], south = out[2] > 0.5 ? 1 : 0, east = out[0] > 0.5 ? 0.5 : 0;
-    roofGrid(S.grain, p, q, a, a, level < 1 ? 2 : 4, level < 1 ? 1 : 3, hint(...out), tileColour(750 + k, Math.max(south, east), p, k * 3, k), 1.44, 1.6, 0.03);
-  }
-  if (level < 1) return;
-  const south = [-1.5, 0, 1.5].map((dx) => [F.x + dx, F.z + D / 2 + 0.03, 0]), north = [[F.x + 1.4, F.z - D / 2 - 0.03, 0]], ends = [[F.x + W / 2 + 0.03, F.z, 1], [F.x - W / 2 - 0.03, F.z, 1]];
-  for (const [wx, wz, turn] of [...south, ...north, ...ends]) { // a stone lintel above and a sill below each window and its shutters
-    const lw = turn ? 0.2 : 1.75, ld = turn ? 1.75 : 0.2, off = turn ? [Math.sign(wx - F.x) * 0.04, 0] : [0, Math.sign(wz - F.z) * 0.04];
-    boxTo(S.stone, wx + off[0], y + 1.9 + 0.58, wz + off[1], lw, 0.16, ld, C(0xcfc7b4));
-    boxTo(S.stone, wx + off[0] * 1.5, y + 1.9 - 0.52, wz + off[1] * 1.5, turn ? 0.26 : 1.5, 0.07, turn ? 1.5 : 0.26, C(0xbdb4a0));
-  }
-  boxTo(S.stone, F.x - 1.6, y + 2.0, F.z - D / 2 - 0.05, 1.3, 0.2, 0.2, C(0xcfc7b4)); // the door's lintel
-  for (const s of [-1, 1]) boxTo(S.stone, F.x - 1.6 + s * 0.58, y + 0.95, F.z - D / 2 - 0.03, 0.18, 1.9, 0.14, C(0xd2cab8)); // and its jambs
-}
-
-// ---- the barn ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-/** @param {Parts} S @param {{ y: (x: number, z: number) => number }} ground @param {number} level */
-function drawBarn(S, ground, level) {
-  const b = P.BARN, y = ground.y(b.x, b.z), hw = b.w / 2 - 0.4, hd = b.d / 2 - 0.4, top = 3.6, ex = (b.w + 0.8) / 2, ez = (b.d + 1.0) / 2, ridge = y + top + 2.2;
-  for (const s of [1, -1]) { // the two slopes of the gable roof (north: lit, south: in shade and greener)
-    const eaves = y + top;
-    roofGrid(S.grain, [b.x - ex, eaves, b.z + s * ez], [b.x + ex, eaves, b.z + s * ez], [b.x - ex, ridge, b.z], [b.x + ex, ridge, b.z], level < 1 ? 5 : 10, level < 1 ? 1 : 3, [0, 1, s], tileColour(760 + s, s > 0 ? 1 : 0, [s, 0, 0], 2, s), 1.44, 1.6, 0.035);
-  }
-  for (const e of [1, -1]) { // the two gable ends: weathered vertical boards, silvered, damp and dark at the foot
-    const gx = b.x + e * (ex + 0.03), boards = (/** @type {number[]} */ f) => mix(mix(WOOD, WOOD_GREY, 0.75 + 0.3 * vnoise(f[0] * 4 + e, f[1] * 3, 768)), DAMP, Math.max(0, 0.5 - f[1]) * 0.5).multiplyScalar(0.88 + 0.2 * hash01(Math.round(f[0] * 9), e, 769));
-    roofGrid(S.grain, [gx, y + top, b.z - ez], [gx, y + top, b.z + ez], [gx, ridge, b.z], [gx, ridge, b.z], level < 1 ? 2 : 4, level < 1 ? 1 : 3, [e, 0, 0], boards, 1.2, 2.4, 0.0);
-  }
-  if (level < 1) return;
-  for (let k = 0; k < 8; k++) { // cross-beams under the roof's flat underside, as a farm barn shows them from below
-    const g = new THREE.BoxGeometry(0.15, 0.18, 2 * ez - 0.3).toNonIndexed(), n = g.attributes.position.count, cc = mix(WOOD, WOOD_GREY, 0.25 + 0.3 * hash01(k, 2, 767));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [cc.r, cc.g, cc.b]).flat(), 3));
-    const uv = g.attributes.uv; for (let q = 0; q < n; q++) uv.setXY(q, uv.getX(q) * 0.3, uv.getY(q) * 1.2);
-    g.translate(b.x - 7.0 + k * 2.0, y + top - 0.1, b.z);
-    S.trunks.push(g);
-  }
-  boxTo(S.grain, b.x, ridge + 0.07, b.z, b.w + 0.9, 0.16, 0.36, C(0xa35a3e), 1.44, 1.6); // the ridge row of tiles
-  for (const x of [-hw, -hw / 3, hw / 3, hw]) for (const z of [-hd, hd]) { // weathered, grained posts: silvered towards the top, damp and dark at the foot
-    const px = b.x + x, pz = b.z + z, h = 0.146, key = Math.round(x * 3 + z);
-    for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-      const sc = nz !== 0 ? (nz > 0 ? px : -px) : (nx > 0 ? -pz : pz);
-      face(S.grain, { ox: nx ? px + nx * h : 0, oz: nz ? pz + nz * h : 0, nx, nz, s0: sc - h, s1: sc + h, y0: y - 0.05, y1: y + top, off0: 0.004, off1: 0.004, nu: 1, nv: 2, u0: 0, u1: 0.6, v0: 0, v1: 2.6, col: (_s, yy) => mix(mix(WOOD, WOOD_GREY, ((yy - y) / top) * 0.7 + 0.2 * hash01(key, nx + nz, 765)), DAMP, Math.max(0, 1 - (yy - y) / 0.5) * 0.5).multiplyScalar(0.9 + 0.15 * hash01(key, 2, 766)) });
     }
   }
 }
@@ -320,12 +167,8 @@ function accGeo(/** @type {Acc} */ A) {
 export function make(/** @type {number} */ level, /** @type {{ y: (x: number, z: number) => number }} */ ground = P.createLavenderGround()) {
   if (level <= 0) return [];
   /** @type {Parts} */ const S = { stone: [], grain: [], trunks: [] };
-  for (const pc of riserPieces()) drawRiser(S.stone, pc, level);
   drawBanks(S.stone, level);
-  drawBridgeStone(S.stone, level);
-  drawLowWall(S.stone, ground, level);
-  drawFarmhouse(S, ground, level);
-  drawBarn(S, ground, level);
+  if (level >= 1) drawLowWall(S.stone, ground, level); // a shell over the plain blocks: LOW leaves it off
   drawHiveOlive(S, ground, level);
   const out = /** @type {THREE.Mesh[]} */ ([]);
   const build = (/** @type {THREE.BufferGeometry[]} */ geos, /** @type {THREE.Texture} */ map, /** @type {string} */ name) => {

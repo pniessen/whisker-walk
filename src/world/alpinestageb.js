@@ -10,6 +10,7 @@ import { drawBuildings } from './alpinebuildings.js';
 import { createAlpineLife } from './alpinelife.js';
 import { withStone, boulder } from './alpinestone.js';
 import { addWoodpiles } from './alpinewoodpile.js';
+import { paintAlpineGround, withGround } from './alpineground.js';
 import { withTrees } from './alpinetrees.js';
 
 /** @typedef {import('./alpinekit.js').Ctx} Ctx */
@@ -81,8 +82,12 @@ function drawScatter(/** @type {Ctx} */ c) {
   }
 }
 
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintAlpineGround>>>} */ const painted = new WeakMap(); // each build's painted lawn (alpineground.js), made with the build, tiered and dressed by that scene's life
+
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const paint = paintAlpineGround(scene);
+    if (paint) painted.set(scene, paint);
     const c = { kit: K.createKit('alpine'), M: K.hollowMaterials() };
     drawPeaks(c);
     drawWall(c);
@@ -92,5 +97,5 @@ ST.b = Object.freeze({
     for (const m of c.kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => withTrees(withStone(addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), ctx), ctx), // the life, plus the firewood stacked at the chalets' side walls (alpinewoodpile.js), plus the rock-and-bark weathering on the walls (alpinestone.js)
+  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => withTrees(withGround(withStone(addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), // the life, plus the firewood (alpinewoodpile.js), the weathering (alpinestone.js), the painted ground's tier and stones (alpineground.js) and the big plants (alpinetrees.js)
 });

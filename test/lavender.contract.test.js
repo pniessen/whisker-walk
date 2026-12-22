@@ -428,11 +428,11 @@ describe('Lavender Valley: the rock-and-bark pass', async () => {
   });
   it('adds at most 2,500 triangles, and the same ones every time (seeded: no random number, no clock)', () => {
     expect(triangles(full)).toBeLessThanOrEqual(RB.RB.trianglesMax);
-    expect(triangles(full)).toBeGreaterThan(1500); // a rich pass, not one dot
+    expect(triangles(full)).toBeGreaterThan(300); // the banks, the hive wall and the old olive: the farmhouse, barn, risers and bridge are the landmark pass's
     const again = RB.make(1, P.createLavenderGround());
     expect(cloud(again)).toEqual(cloud(full));
   });
-  it('stays inside the valley (the barn roof and the plane tree reach no further than their own eaves) and keeps its feet in the ground', () => {
+  it('stays inside the valley  and keeps its feet in the ground', () => {
     const pts = cloud(full);
     for (let i = 0; i < pts.length; i += 3) {
       expect(pts[i]).toBeGreaterThan(B.minX - 0.5); expect(pts[i]).toBeLessThan(B.maxX + 0.5);
@@ -440,17 +440,14 @@ describe('Lavender Valley: the rock-and-bark pass', async () => {
       expect(pts[i + 1]).toBeGreaterThan(-1.0); expect(pts[i + 1]).toBeLessThan(9);
     }
   });
-  it('wears the walls only where the walls are: no stone over a ramp, the stream or a crossing path', () => {
-    for (const pc of RB.riserPieces()) {
-      expect(pc.x1).toBeGreaterThan(pc.x0);
-      expect(pc.x1 <= -P.BED_HW || pc.x0 >= P.BED_HW, `piece ${pc.x0}..${pc.x1} over the stream`).toBe(true);
-      for (const c of P.CROSSINGS.filter((q) => q.z === pc.z)) expect(pc.x1 <= c.x - P.RAMP_W / 2 || pc.x0 >= c.x + P.RAMP_W / 2, `piece ${pc.x0}..${pc.x1} over the ramp at ${c.x}`).toBe(true);
-    }
+  it('draws no farmhouse, barn, terrace riser or bridge piece of its own (the landmark and walls pass owns them: never two walls on one spot)', () => {
+    const src = readSource('src/world/lavenderrockbark.js');
+    for (const gone of ['drawFarmhouse', 'drawBarn', 'drawRiser', 'drawBridgeStone', 'riserPieces', 'farmRoof', 'roofGrid']) expect(src, gone).not.toContain(gone);
     for (const b of RB.bankPieces()) expect(Math.abs(b.side)).toBe(1);
   });
-  it('keeps each trunk skin inside its own collider (plus a paw), and puts every skin on a tree that has one', () => {
+  it('keeps the hive olive skin inside its own collider (plus a paw); the plane and terrace olives have no skin of ours', () => {
     const cols = P.lavenderColliders(), pts = cloud(full.filter((m) => m.name === RB.RB.grain)); // the skins are in the grain mesh
-    const trees = [{ ...P.planeTree(), r: 1 }, { ...P.hiveOlive(), r: 1.2 }, ...P.oliveTerraces().map((o) => ({ x: o.x, z: o.z, r: 0.24 * o.s }))];
+    const trees = [{ ...P.hiveOlive(), r: 1.2 }];
     for (const t of trees) {
       expect(cols.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01 && c.r >= t.r - 0.01), `a collider at the tree (${t.x}, ${t.z})`).toBe(true);
       const gy = ground.y(t.x, t.z);
@@ -460,7 +457,7 @@ describe('Lavender Valley: the rock-and-bark pass', async () => {
       }
     }
   });
-  it('draws the plain half on LOW and nothing on LITE, and the rebuilt farmhouse roof is the base mesh\'s own, there on every setting', () => {
+  it('draws the plain half on LOW and nothing on LITE', () => {
     const low = RB.make(RB.tierLevel({ name: 'low' }), ground);
     expect(RB.tierLevel(null)).toBe(1);
     expect(RB.tierLevel({ name: 'high', rung: 0 })).toBe(1);
@@ -476,14 +473,6 @@ describe('Lavender Valley: the rock-and-bark pass', async () => {
       else if (t.name === 'low') expect(left).toBeLessThanOrEqual(triangles(full) / 2);
       else expect(left).toBe(triangles(full));
     }
-    const R = RB.farmRoof(ground.y(P.FARMHOUSE.x, P.FARMHOUSE.z));
-    expect(R.hx).toBeCloseTo(2.9, 5); expect(R.hz).toBeCloseTo(2.2, 5);
-    const solid = /** @type {THREE.Mesh} */ (scene.children.find((o) => o.name === 'lavender:solid'));
-    expect(solid, 'the stage still draws its solid mesh').toBeTruthy();
-    const pos = solid.geometry.attributes.position;
-    let corner = false;
-    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - (P.FARMHOUSE.x + R.hx)) < 1e-3 && Math.abs(pos.getZ(i) - (P.FARMHOUSE.z + R.hz)) < 1e-3 && Math.abs(pos.getY(i) - R.y) < 1e-3) corner = true;
-    expect(corner, 'the roof has a corner at the true hip').toBe(true);
   });
   it('holds one still frame under reduced motion: nothing of the pass moves, whatever the life does', () => {
     const sc = new THREE.Scene(), a = build(sc);
@@ -492,6 +481,159 @@ describe('Lavender Valley: the rock-and-bark pass', async () => {
     for (let k = 0; k < 30; k++) life.update(1 / 30, k / 30, { x: 20, z: 20 });
     expect(cloud(own(sc)).join()).toBe(before);
     for (const m of own(sc)) expect(m.position.lengthSq() === 0 && m.rotation.x === 0).toBe(true);
+  });
+});
+
+describe('Lavender Valley: the landmark and walls beauty pass (the farmhouse and barn roof rebuilt, the terrace walls and bridge in stone courses)', async () => {
+  const W = await import('../src/world/lavenderwalls.js');
+  const Hs = await import('../src/world/lavenderhouse.js');
+  const geoSig = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? Array.from(/** @type {Float32Array} */ (g.attributes.position.array)).map((v) => Math.round(v * 1000)).join(',') : '');
+  const tris = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? g.attributes.position.count / 3 : 0);
+  /** What the farmhouse and the barn's roof put in the kit: [bucket, geometry]. */
+  const drawn = (/** @type {'house' | 'barn'} */ which) => {
+    /** @type {[string, THREE.BufferGeometry][]} */ const out = [];
+    const kit = { put: (/** @type {string} */ k, /** @type {unknown} */ _m, /** @type {THREE.BufferGeometry} */ g) => { out.push([k, g]); }, meshes: () => [] };
+    const flatGround = { y: () => 0 };
+    if (which === 'house') Hs.drawFarmhouse(/** @type {never} */ (kit), /** @type {never} */ ({ paint: null }), flatGround);
+    else Hs.drawBarnRoof(/** @type {never} */ (kit), /** @type {never} */ ({ paint: null }), P.BARN.x, 3.6, P.BARN.z, P.BARN.w, P.BARN.d, 2.2);
+    return out;
+  };
+
+  it('lays the same wall stones every time (seeded: no random number, no clock), and the same farmhouse', () => {
+    expect(geoSig(W.wallsGeometry(1))).toBe(geoSig(W.wallsGeometry(1)));
+    expect(geoSig(W.wallsGeometry(0.5))).toBe(geoSig(W.wallsGeometry(0.5)));
+    expect(drawn('house').map(([k, g]) => k + geoSig(g)).join('|')).toBe(drawn('house').map(([k, g]) => k + geoSig(g)).join('|'));
+    for (const f of ['lavenderfacets', 'lavenderwalls', 'lavenderhouse']) {
+      const src = readSource(`src/world/${f}.js`);
+      expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/); // nothing moves: reduced motion is the same still frame
+    }
+  });
+  it('keeps the stones on the wall faces: inside the walk, off every ramp and the stream, on the risers and the bridge only', () => {
+    const g = /** @type {THREE.BufferGeometry} */ (W.wallsGeometry(1));
+    const pos = g.attributes.position, B = P.LAVENDER_BOUNDS, D = P.BRIDGE_DECK;
+    const rz = P.RISERS.map((r) => r.z);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      expect(x >= B.minX - 0.01 && x <= B.maxX + 0.01, `x ${x}`).toBe(true);
+      const onRiser = rz.some((w) => z >= w - 0.001 && z <= w + 0.12), onBridge = z >= D.minZ - 0.2 && z <= D.maxZ + 0.2 && Math.abs(x) <= P.BED_HW + 0.3;
+      expect(onRiser || onBridge, `a stone off the walls at ${x}, ${z}`).toBe(true);
+      if (onRiser && !onBridge) {
+        expect(Math.abs(x) > P.BED_HW + 0.3, `stone in the stream at ${x}`).toBe(true);
+        for (const c of P.CROSSINGS) if (Math.abs(c.z - z) < 0.2) expect(Math.abs(x - c.x) >= P.RAMP_W / 2 + 0.2, `stone on the ramp at ${c.x}`).toBe(true);
+      }
+    }
+  });
+  it('adds no collider and stays clear of every solid', () => {
+    expect(area.colliders.length).toBe(P.lavenderColliders().length);
+    const g = /** @type {THREE.BufferGeometry} */ (W.wallsGeometry(1)), pos = g.attributes.position;
+    for (const c of P.lavenderColliders()) for (let i = 0; i < pos.count; i += 7) expect(Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z), `a wall stone inside a collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r - 0.05);
+  });
+  it('is capped: the walls at most 850 triangles, LOW at most half of them, LITE none, and the rebuilt shapes add at most 1,500 net triangles with them', () => {
+    const full = tris(W.wallsGeometry(1)), low = tris(W.wallsGeometry(0.5));
+    expect(full).toBeGreaterThan(300);
+    expect(full).toBeLessThanOrEqual(850);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(W.wallsGeometry(0)).toBeNull();
+    const house = drawn('house').reduce((n, [, g]) => n + tris(g), 0), barn = drawn('barn').reduce((n, [, g]) => n + tris(g), 0);
+    expect(house).toBeLessThanOrEqual(1200);
+    expect(barn).toBeLessThanOrEqual(240); // 200 in round one; round two adds the gable's planks (the net 1,500 below still holds)
+    expect(full + (house - 614) + (barn - 12)).toBeLessThanOrEqual(1500); // 614 and 12: what the plain farmhouse (with its courtyard) and the barn's plain roof drew
+  });
+  it('lays the courses by tier: all of them by default, half on LOW, none on LITE, once only, one mesh and no light', () => {
+    const run = (/** @type {Parameters<typeof W.applyWalls>[1]} */ tier) => { const s = new THREE.Scene(); const added = W.applyWalls(s, tier); const again = W.applyWalls(s, tier); return { s, added, again }; };
+    const full = run(null), low = run({ name: 'low', rung: 3 }), lite = run({ name: 'lite', bare: true, rung: 7 });
+    expect(full.added.length).toBe(1);
+    expect(full.again.length).toBe(0);
+    expect(full.added[0].name).toBe(W.WALLS_MESH);
+    expect(full.added[0].castShadow).toBe(false);
+    expect(full.s.children.some((o) => /** @type {{ isLight?: boolean }} */ (o).isLight)).toBe(false);
+    expect(tris(low.added[0].geometry)).toBeLessThanOrEqual(tris(full.added[0].geometry) / 2);
+    expect(lite.added.length).toBe(0);
+    expect(lite.s.children.length).toBe(0);
+  });
+  it('keeps the farmhouse and the barn roof where they were: inside the old footprints, never a hole on any tier (they are drawn with the place, not by tier)', () => {
+    const F = P.FARMHOUSE, parts = drawn('house');
+    expect(parts.length).toBeGreaterThan(5);
+    for (const [, g] of parts.filter(([k, q]) => (k === 'flat' || k === 'solid') && tris(q) > 200)) { // the shell's own big geometries (the roof core and the detail), not the courtyard's pieces
+      g.computeBoundingBox();
+      const bb = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(bb.min.x).toBeGreaterThanOrEqual(F.x - 3.2);
+      expect(bb.max.x).toBeLessThanOrEqual(F.x + 3.2);
+      expect(bb.min.z).toBeGreaterThanOrEqual(F.z - 2.5);
+      expect(bb.max.z).toBeLessThanOrEqual(F.z + 2.5);
+      expect(bb.min.y).toBeGreaterThanOrEqual(-0.05);
+      expect(bb.max.y).toBeLessThanOrEqual(5.4);
+    }
+    for (const [, g] of drawn('barn')) {
+      g.computeBoundingBox();
+      const bb = /** @type {THREE.Box3} */ (g.boundingBox), b = P.BARN;
+      expect(bb.min.x).toBeGreaterThanOrEqual(b.x - b.w / 2 - 0.9);
+      expect(bb.max.x).toBeLessThanOrEqual(b.x + b.w / 2 + 0.9);
+      expect(bb.min.z).toBeGreaterThanOrEqual(b.z - b.d / 2 - 1.1);
+      expect(bb.max.z).toBeLessThanOrEqual(b.z + b.d / 2 + 1.1);
+    }
+  });
+});
+
+// ---- the far view and the air (beauty pass): src/world/lavenderfar.js -----------------------------------------------------------------------------------------------------------------------
+describe('Lavender Valley: the far view and the air (beauty pass)', () => {
+  const mkFar = (opts = {}) => {
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const life = a.life({ reducedMotion: false, ...opts });
+    return { sc, life };
+  };
+  const tris = (/** @type {any} */ o) => { const g = o.geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const far = (/** @type {THREE.Scene} */ sc) => ['lavender:far-ridges', 'lavender:far-clouds'].map((n) => sc.getObjectByName(n)).filter(Boolean);
+  const sig = (/** @type {THREE.Scene} */ sc) => far(sc).map((/** @type {any} */ o) => Array.from(o.geometry.attributes.position.array.slice(0, 600)).join(',')).join('|');
+
+  it('draws the same ridges and clouds every time (seeded), in two merged meshes, within the triangle budget', async () => {
+    const F = await import('../src/world/lavenderfar.js');
+    const a = mkFar(), b = mkFar();
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    expect(far(a.sc)).toHaveLength(2);
+    expect(far(a.sc).reduce((s, o) => s + tris(o), 0)).toBeLessThanOrEqual(2500);
+    expect(/** @type {any} */ (a.life).far.ridges).toBe(F.RIDGES.length);
+    for (const o of /** @type {any[]} */ (far(a.sc))) { expect(o.castShadow).toBe(false); expect(o.material.map ?? null).toBeNull(); expect(o.userData.noCast).toBe(true); expect(o.userData.noContactShadow).toBe(true); }
+    a.life.dispose(); b.life.dispose();
+  });
+  it('keeps every ridge and cloud far outside the walk: off the paths, the colliders and every story point, and the village hill keeps its sky', async () => {
+    const F = await import('../src/world/lavenderfar.js');
+    const { sc, life } = mkFar();
+    for (const o of /** @type {any[]} */ (far(sc))) {
+      const p = o.geometry.attributes.position;
+      let m = Infinity;
+      for (let i = 0; i < p.count; i++) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(p.getX(i)) - B.maxX), Math.max(0, Math.abs(p.getZ(i)) - B.maxZ)));
+      expect(m, o.name).toBeGreaterThan(70);
+    }
+    for (const h of F.RIDGES) expect(F.crestAt(h, 0), 'low to the north').toBeLessThanOrEqual(h.lo);
+    life.dispose();
+  });
+  it('is capped by the tier: LOW draws at most half, LITE (bare or rung 7) none', () => {
+    const full = mkFar(), low = mkFar({ tier: { name: 'low', rung: 3 } }), lite = mkFar({ tier: { bare: true, rung: 7 } });
+    const sum = (/** @type {{ sc: THREE.Scene }} */ x) => far(x.sc).reduce((s, o) => s + tris(o), 0);
+    expect(sum(low)).toBeLessThanOrEqual(sum(full) / 2 + 1);
+    expect(sum(low)).toBeGreaterThan(0);
+    expect(far(lite.sc)).toHaveLength(0);
+    expect(/** @type {any} */ (lite.life).far.level).toBe('lite');
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds one steady frame under reduced motion, and drifts the clouds and their shadows with the clock otherwise', () => {
+    const still = mkFar({ reducedMotion: true }), live = mkFar();
+    const fs = /** @type {any} */ (still.life).far, fl = /** @type {any} */ (live.life).far;
+    const t0 = fs.t, s0 = fl.t;
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, i / 30, undefined); }
+    expect(fs.t).toBe(t0);
+    expect(fs.spin).toBe(0);
+    expect(fl.t).toBeGreaterThan(s0);
+    expect(fl.spin).toBeGreaterThan(0);
+    still.life.dispose(); live.life.dispose();
+  });
+  it('keeps the respect rules: plain colours, no text, no light, nothing glowing, no clock or random number in the drawing', () => {
+    expect(readSource('src/world/lavenderfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
+    const { sc, life } = mkFar();
+    sc.traverse((o) => expect(/** @type {any} */ (o).isLight, o.name).toBeFalsy());
     life.dispose();
   });
 });
@@ -574,67 +716,5 @@ describe('Lavender Valley, big plants (cypresses, olives, the plane tree)', () =
     expect(src).toMatch(/done\.has\(`\$\{o\.x\},\$\{o\.z\}`\)\) continue/);
     expect(src).toMatch(/done\.has\(`\$\{p\.x\},\$\{p\.z\}`\)\) return/);
     expect(readSource('src/world/lavendertrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
-  });
-});
-
-// ---- the far view and the air (beauty pass): src/world/lavenderfar.js -----------------------------------------------------------------------------------------------------------------------
-describe('Lavender Valley: the far view and the air (beauty pass)', () => {
-  const mkFar = (opts = {}) => {
-    const sc = new THREE.Scene();
-    const a = build(sc);
-    const life = a.life({ reducedMotion: false, ...opts });
-    return { sc, life };
-  };
-  const tris = (/** @type {any} */ o) => { const g = o.geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
-  const far = (/** @type {THREE.Scene} */ sc) => ['lavender:far-ridges', 'lavender:far-clouds'].map((n) => sc.getObjectByName(n)).filter(Boolean);
-  const sig = (/** @type {THREE.Scene} */ sc) => far(sc).map((/** @type {any} */ o) => Array.from(o.geometry.attributes.position.array.slice(0, 600)).join(',')).join('|');
-
-  it('draws the same ridges and clouds every time (seeded), in two merged meshes, within the triangle budget', async () => {
-    const F = await import('../src/world/lavenderfar.js');
-    const a = mkFar(), b = mkFar();
-    expect(sig(a.sc)).toBe(sig(b.sc));
-    expect(far(a.sc)).toHaveLength(2);
-    expect(far(a.sc).reduce((s, o) => s + tris(o), 0)).toBeLessThanOrEqual(2500);
-    expect(/** @type {any} */ (a.life).far.ridges).toBe(F.RIDGES.length);
-    for (const o of /** @type {any[]} */ (far(a.sc))) { expect(o.castShadow).toBe(false); expect(o.material.map ?? null).toBeNull(); expect(o.userData.noCast).toBe(true); expect(o.userData.noContactShadow).toBe(true); }
-    a.life.dispose(); b.life.dispose();
-  });
-  it('keeps every ridge and cloud far outside the walk: off the paths, the colliders and every story point, and the village hill keeps its sky', async () => {
-    const F = await import('../src/world/lavenderfar.js');
-    const { sc, life } = mkFar();
-    for (const o of /** @type {any[]} */ (far(sc))) {
-      const p = o.geometry.attributes.position;
-      let m = Infinity;
-      for (let i = 0; i < p.count; i++) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(p.getX(i)) - B.maxX), Math.max(0, Math.abs(p.getZ(i)) - B.maxZ)));
-      expect(m, o.name).toBeGreaterThan(70);
-    }
-    for (const h of F.RIDGES) expect(F.crestAt(h, 0), 'low to the north').toBeLessThanOrEqual(h.lo);
-    life.dispose();
-  });
-  it('is capped by the tier: LOW draws at most half, LITE (bare or rung 7) none', () => {
-    const full = mkFar(), low = mkFar({ tier: { name: 'low', rung: 3 } }), lite = mkFar({ tier: { bare: true, rung: 7 } });
-    const sum = (/** @type {{ sc: THREE.Scene }} */ x) => far(x.sc).reduce((s, o) => s + tris(o), 0);
-    expect(sum(low)).toBeLessThanOrEqual(sum(full) / 2 + 1);
-    expect(sum(low)).toBeGreaterThan(0);
-    expect(far(lite.sc)).toHaveLength(0);
-    expect(/** @type {any} */ (lite.life).far.level).toBe('lite');
-    for (const x of [full, low, lite]) x.life.dispose();
-  });
-  it('holds one steady frame under reduced motion, and drifts the clouds and their shadows with the clock otherwise', () => {
-    const still = mkFar({ reducedMotion: true }), live = mkFar();
-    const fs = /** @type {any} */ (still.life).far, fl = /** @type {any} */ (live.life).far;
-    const t0 = fs.t, s0 = fl.t;
-    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, i / 30, undefined); }
-    expect(fs.t).toBe(t0);
-    expect(fs.spin).toBe(0);
-    expect(fl.t).toBeGreaterThan(s0);
-    expect(fl.spin).toBeGreaterThan(0);
-    still.life.dispose(); live.life.dispose();
-  });
-  it('keeps the respect rules: plain colours, no text, no light, nothing glowing, no clock or random number in the drawing', () => {
-    expect(readSource('src/world/lavenderfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
-    const { sc, life } = mkFar();
-    sc.traverse((o) => expect(/** @type {any} */ (o).isLight, o.name).toBeFalsy());
-    life.dispose();
   });
 });
