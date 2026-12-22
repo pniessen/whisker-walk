@@ -75,10 +75,10 @@ function drawBamboo(/** @type {THREE.Scene} */ scene) {
 
 // ---- the cedars and the mossy rocks -----------------------------------------------------------------------------------------------------------------------------------------------------------
 function drawCedars(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const crowned = new Set(bigCedars().map((c) => `${c.x},${c.z}`)); // these four carry the kit's crown (hillpathplants.js): the cone stack stays under it as a narrow dark core
+  const crowned = new Set(bigCedars().map((c) => `${c.x},${c.z}`)); // these four carry the kit's crown (hillpathplants.js): the old tree is left out there (the kit draws trunk and crown)
   for (const t of P.hillTrees()) {
-    const y = terrainY(t.x, t.z), s = t.s, j = hash01(t.x, t.z, 2) * 2 - 1, core = crowned.has(`${t.x},${t.z}`) ? 0.5 : 0; // the far cedars carry the kit's cheap crown alone (no cones under it)
-    put(kit, M, 'bark', K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.6 * s, 7, 1, true), t.x, y + 1.3 * s, t.z), 0x5b4332, j);
+    const y = terrainY(t.x, t.z), s = t.s, j = hash01(t.x, t.z, 2) * 2 - 1, core = crowned.has(`${t.x},${t.z}`) ? 0 : 1; // the other cedars keep main's cone stack as it was (full size); the five with the kit's crown are drawn whole by the kit (trunk and crown), so nothing of the old tree stands there
+    if (core) put(kit, M, 'bark', K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.6 * s, 7, 1), t.x, y + 1.3 * s, t.z), 0x5b4332, j);
     if (core) [[1.9, 1.5, 2.3], [3.1, 1.15, 2.1], [4.2, 0.8, 1.9]].forEach(([dy, r, h], k) => {
       put(kit, M, 'cedar', K.place(new THREE.ConeGeometry(r * s * core, h * s, 7, 1), t.x, y + (dy + h / 2) * s, t.z, { yaw: k + t.x }), t.colour, j * (1 + k * 0.5));
     });

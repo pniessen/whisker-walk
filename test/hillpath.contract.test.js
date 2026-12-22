@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(40000); // 38300 after the other 2026-12-22 passes; the big-plants pass (kit cedars everywhere, jointed bamboo) measures about 39,700 (the old cedar trunks lost their hidden end caps), under the 40,000 ceiling; 30000 until the 2026-12-22 passes; rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
+    expect(tris).toBeLessThan(40000); // 38300 after the other 2026-12-22 passes; the big-plants pass (kit cedars everywhere, jointed bamboo) measures about 39,900 (the old cedar trunks lost their hidden end caps), under the 40,000 ceiling; 30000 until the 2026-12-22 passes; rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -847,17 +847,17 @@ describe('The Long Hill: big plants (beauty pass)', () => {
   const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
   it('picks its cedars and stalks from the plan, the same every time, inside the hill and off the paths and colliders', async () => {
     const W = await load();
-    const c = W.bigCedars(), f = W.farCedars(), b = W.bigBamboo(), plan = W.bigPlantsPlan();
+    const c = W.bigCedars(), b = W.bigBamboo(), plan = W.bigPlantsPlan();
     expect(W.bigCedars()).toEqual(c);
     expect(W.bigBamboo()).toEqual(b);
     expect(plan).toEqual(W.bigPlantsPlan());
     expect(c.length).toBeGreaterThan(0);
     expect(c.length).toBeLessThanOrEqual(6);
-    expect(c.length + f.length, 'every cedar of the plan carries a kit crown').toBe(P.hillTrees().length);
+    expect(typeof W.farCedars, 'no cheap far crowns: the other cedars keep main\'s cone stacks').toBe('undefined');
     expect(b.length).toBeGreaterThan(0);
     expect(b.length).toBeLessThanOrEqual(30);
     const all = P.hillTrees().map((t) => `${t.x},${t.z}`);
-    for (const t of [...c, ...f]) expect(all, 'a cedar the plan already has (so its trunk already has a collider)').toContain(`${t.x},${t.z}`);
+    for (const t of c) expect(all, 'a cedar the plan already has (so its trunk already has a collider)').toContain(`${t.x},${t.z}`);
     const stalks = P.bambooStalks().map((s) => `${s.x},${s.z}`);
     for (const s of b) {
       expect(stalks).toContain(`${s.x},${s.z}`);
@@ -865,27 +865,25 @@ describe('The Long Hill: big plants (beauty pass)', () => {
       expect(P.pathGap(s.x, s.z), 'a stalk off the path').toBeGreaterThan(0.5);
       for (const k of colliders()) expect(Math.hypot(s.x - k.x, s.z - k.z), 'a stalk off every collider').toBeGreaterThan(k.r);
     }
-    for (const sp of [...plan.cedars, ...plan.far, ...plan.bamboo]) expect(inside(sp.x, sp.z)).toBe(true);
+    for (const sp of [...plan.cedars, ...plan.bamboo]) expect(inside(sp.x, sp.z)).toBe(true);
     for (const sp of plan.bamboo) expect(sp.y).toBeCloseTo(G.terrainY(sp.x, sp.z) - 0.05, 5);
   });
-  it('draws every cedar on every setting, about half the bamboo at LOW and none at LITE, under the triangle budget', async () => {
+  it('draws the five full crowns on every setting, about half the bamboo at LOW and none at LITE, under the triangle budget', async () => {
     const W = await load();
     const hi = W.makeBigPlants({ tier: null, reducedMotion: true }), lo = W.makeBigPlants({ tier: { name: 'low' }, reducedMotion: true }), lite = W.makeBigPlants({ tier: { bare: true }, reducedMotion: true });
-    const sum = (/** @type {any} */ r) => trisOf(r.cedars) + trisOf(r.far) + trisOf(r.bamboo);
+    const sum = (/** @type {any} */ r) => trisOf(r.cedars) + trisOf(r.bamboo);
     expect(sum(hi), 'the kit meshes together (the old cones and trunk caps they replace are not counted here)').toBeLessThanOrEqual(4100);
-    expect(hi.cedars.stats.count + hi.far.stats.count, 'every cedar').toBe(P.hillTrees().length);
-    expect(lo.cedars.stats.count + lo.far.stats.count, 'every cedar at LOW').toBe(P.hillTrees().length);
-    expect(lite.cedars.stats.count + lite.far.stats.count, 'every cedar at LITE').toBe(P.hillTrees().length);
+    for (const r of [hi, lo, lite]) expect(r.cedars.stats.count, 'the five full crowns on every setting').toBe(W.bigCedars().length);
     expect(hi.cedars.stats.shadowTriangles, 'the crowns cast shade at HIGH').toBeGreaterThan(0);
     expect(trisOf(lo.cedars)).toBeLessThan(trisOf(hi.cedars));
     expect(trisOf(lo.bamboo)).toBeLessThanOrEqual(trisOf(hi.bamboo) / 2 + hi.bamboo.stats.trianglesEach * 3);
     expect(trisOf(lite.bamboo)).toBe(0);
-    for (const r of [hi, lo, lite]) { r.cedars.dispose(); r.far.dispose(); r.bamboo.dispose(); }
+    for (const r of [hi, lo, lite]) { r.cedars.dispose(); r.bamboo.dispose(); }
   });
   it('is kit meshes in the life slot with no light and no collider, trees at LITE too, and freed on dispose', async () => {
     const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
     const kit = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && /natureplant/.test(o.name)) n++; }); return n; };
-    expect(kit(lite.s), 'the trees stay on LITE, the bamboo does not').toBeGreaterThanOrEqual(2);
+    expect(kit(lite.s), 'the trees stay on LITE, the bamboo does not').toBeGreaterThanOrEqual(1);
     expect(kit(hi.s)).toBeGreaterThan(kit(lite.s));
     expect(kit(lo.s)).toBeGreaterThan(kit(lite.s));
     expect(lite.life.bigplants.bamboo.stats.draws).toBe(0);

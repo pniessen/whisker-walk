@@ -1,5 +1,5 @@
 // THE LONG HILL: BIG PLANTS (beauty pass). The two big plants of this hill, drawn the shared nature kit's way (docs/nature-kit/plants.md): cedars and bamboo.
-//   the cedars: the kit's conifer crown (makeTreeCrown, drooping star-edged tiers, dark underneath) on the four cedars that stand nearest the climb; the stage's old cone stack stays under it as a narrow dark core
+//   the cedars: the kit's conifer crown (makeTreeCrown, drooping star-edged tiers, dark underneath) on the five cedars that stand nearest the climb, replacing the whole old tree there (trunk and cones)
 //   (hillpathstageb.js) so the crown has depth and its gaps show shade, and so the trees beyond the four keep their old look
 //   the bamboo: the kit has no bamboo, so this is the one own shape: on the stalks that stand nearest the path, jointed nodes (a swollen dark collar at every joint, close together low down and wider apart higher up)
 //   and a crown of fine drooping leaves in whorls, built with the kit's mesher and put in the world by the kit's assembler (one instanced draw, the kit's wind, reduced motion and tiers)
@@ -16,18 +16,13 @@ import { hash01 } from './hashmath.js';
 /** @typedef {import('./natureplantbase.js').TierLike} TierLike */
 /** @typedef {{ x: number, z: number, y: number, scale: number, yaw: number }} Spot */
 
-const CEDAR_COUNT = 5, BAMBOO_COUNT = 14; // five full crowns where the climb looks; every other cedar of the hill carries the kit's cheap crown
+const CEDAR_COUNT = 5, BAMBOO_COUNT = 12; // five full crowns where the climb looks; every other cedar keeps main's cone stack
 const CROWN_SCALE = 1.2; // the kit's conifer is 5 m at scale 1: the hill's cedars stand about 6 x their own size, so 1.2 x s gives the same height as the old cone stack
 const STALK_H = 4.4; // the stage's bamboo stalk is 4.4 m at s 1 (hillpathstageb.js drawBamboo): the unit geometry below is scaled by this and the stalk's own s
 
 /** The cedars that get the full kit crown: the ones standing nearest the climb, in the plan's own order of nearness. */
 export function bigCedars() {
   return P.hillTrees().map((t) => ({ t, gap: P.pathGap(t.x, t.z) })).sort((a, b) => a.gap - b.gap).slice(0, CEDAR_COUNT).map((e) => e.t);
-}
-/** The rest of the hill's cedars (the plan's own order): they carry the kit's cheap crown (a few cones on a trunk), so every cedar is drawn on every setting. */
-export function farCedars() {
-  const near = new Set(bigCedars().map((t) => t.x + ',' + t.z));
-  return P.hillTrees().filter((t) => !near.has(t.x + ',' + t.z));
 }
 
 /** The bamboo stalks that get joints and a crown of leaves: the ones of the visible grove nearest the path (the plan's own stalks), nearest first. */
@@ -72,9 +67,9 @@ export function bambooGeometry() {
 /** The plan: which cedars and which stalks, as the kit's placements. Pure: the same every time. */
 export function bigPlantsPlan() {
   const spot = (/** @type {{ x: number, z: number, s: number }} */ t) => /** @type {Spot} */ ({ x: t.x, z: t.z, y: terrainY(t.x, t.z), scale: CROWN_SCALE * t.s, yaw: hash01(t.x, t.z, 12) * Math.PI * 2 });
-  const cedars = bigCedars().map(spot), far = farCedars().map(spot);
+  const cedars = bigCedars().map(spot);
   const bamboo = bigBamboo().map((s) => /** @type {Spot} */ ({ x: s.x, z: s.z, y: terrainY(s.x, s.z) - 0.05, scale: stalkLook(s).h, yaw: stalkLook(s).yaw }));
-  return { cedars, far, bamboo };
+  return { cedars, bamboo };
 }
 
 /**
@@ -85,15 +80,14 @@ export function makeBigPlants(o) {
   const plan = bigPlantsPlan();
   const colours = [0x4e6b4f, 0x587a55, 0x476249];
   const cedars = makeTreeCrown({ kind: 'conifer', placements: plan.cedars, colours, trunk: 0x4a3426, seed: 31, tier: o.tier, reducedMotion: o.reducedMotion, keep: 'all', shadow: true }); // every tree drawn on every setting; the crowns cast shade (HIGH)
-  const far = makeTreeCrown({ kind: 'conifer', placements: plan.far, colours, trunk: 0x4a3426, seed: 33, tier: 'lite', reducedMotion: o.reducedMotion, keep: 'all' }); // the kit's cheapest shape (about 40 triangles) further back, on every setting
   const bamboo = assemble({ kind: 'hillpath-bamboo', placements: plan.bamboo, seed: 37, tier: o.tier, reducedMotion: o.reducedMotion, geometry: bambooGeometry(), amp: 0.045, push: 0, reach: 0 });
-  return { cedars, far, bamboo, plan };
+  return { cedars, bamboo, plan };
 }
 
 /** Adds the two to a life object (hillpathlife.js's): the kit's results go into the scene (the life's own group stays the animals and the weathering), its update runs them on the walk's clock, its dispose frees them. */
 export function addBigPlants(/** @type {{ group: import('three').Group, update?: (dt: number, t: number, cat: { x: number, z: number } | undefined, ...rest: unknown[]) => void, dispose: () => void }} */ life, /** @type {{ scene?: import('three').Scene, tier?: TierLike, reducedMotion?: boolean } | undefined} */ ctx) {
   const made = makeBigPlants({ tier: ctx?.tier, reducedMotion: ctx?.reducedMotion });
-  const parts = [made.cedars, made.far, made.bamboo], home = ctx?.scene ?? life.group;
+  const parts = [made.cedars, made.bamboo], home = ctx?.scene ?? life.group;
   for (const p of parts) home.add(p.object);
   let done = false;
   return {
