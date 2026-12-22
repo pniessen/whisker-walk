@@ -13,7 +13,7 @@
 // Part of the lazy stage (lakefenstageb.js wraps the life slot with addWind); nothing here runs at start-up.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { waterClearance } from './water.js';
 import * as P from './lakefenplan.js';
 import { groundPlan } from './lakefenground.js';

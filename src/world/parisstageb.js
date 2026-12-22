@@ -7,9 +7,9 @@ import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
-import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addParisLight } from './parislight.js'; // the rock-and-bark beauty pass; the light-and-colour pass
-import { addParisDetail } from './parisdetail.js';
-import { drawCrowns, limeWall, tickCrowns } from './parisplants.js';
+import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addParisLight } from './parislight.js'; import { addWater } from './pariswater.js'; // the rock-and-bark beauty pass; the light-and-colour pass
+import { addParisDetail } from './parisdetail.js'; import { addWild } from './parislifewild.js';
+import { drawCrowns, limeWall, tickCrowns } from './parisplants.js'; import { drawUndergrowth, tickUndergrowth } from './parisundergrowth.js';
 import { paintParisGround, withGround } from './parisground.js';
 import { addFirstView } from './parisfirst.js';
 import { addWind } from './pariswind.js';
@@ -178,8 +178,8 @@ ST.b = Object.freeze({
     drawBarge(kit, M);
     drawEdges(kit, M, done);
     drawFar(kit, M);
-    addKit(scene, kit); RB.draw(scene);
+    addKit(scene, kit); RB.draw(scene); drawUndergrowth(scene, quality, reducedMotion);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addParisLight(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (/** @type {unknown} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx))), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx); }, // the landmark-and-walls detail, the breeze, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addWild(addWater(addParisLight(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (/** @type {unknown} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: (t, cat) => { tickCrowns(t, cat); tickUndergrowth(t, cat); } }), ctx)), ctx))), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx), ctx); }, // the wild animals (parislifewild.js), the landmark-and-walls detail, the breeze, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });

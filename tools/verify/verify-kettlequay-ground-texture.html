@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay ground texture: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Kettle Quay beauty pass: ground texture. The built place with its life, drawn at dusk with the game's renderer settings, sun and fill; one frame per picture, the cat in it, a follow camera
+     at her eye (spots of three numbers), or a free camera for the wide and close views (spots of five: [x, z, yaw, camera height, pitch down]). ?tier=low draws the LOW tier. Driven by
+     tools/verify/kettlequay-ground-texture-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createPeopleKit, lodNearFor } from '/src/people/index.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const tierParam = new URLSearchParams(location.search).get('tier');
+  const tier = tierParam === 'low' ? { name: 'low', rung: 3 } : tierParam === 'lite' ? { name: 'lite', rung: 5, bare: false, label: 'lite' } : null;
+  const life = area.life({ scene, reducedMotion: false, tier, audio: null, people: createPeopleKit, lodNear: () => lodNearFor(0) });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    // the walk camera behind the cat: [x, z, yaw]
+    arrival: [20, 33.5, W], 'quay-east': [40, 32, W], 'lane-foot': [-10, 22, N], 'steps-up': [-30, 14, N], 'terrace-path': [-26, -18, E], 'garden-path': [30, 10, N], 'ramp-up': [0, -15, N],
+    // wide and close views from a free camera: [x, z, yaw, camera height, pitch down in degrees]
+    'wide-quay': [30, 22, N, 6, 22], 'wide-terrace': [-20, -10, N, 7, 24], 'wide-steps': [-27, 24, N, 5, 18], 'quay-edge': [24, 30, S, 1.2, 14],
+    'close-quay': [8, 31, W, 0.55, 22], 'close-path': [-10, 12, N, 0.55, 24], 'close-roof': [-12, -22, E, 0.55, 22], 'close-steps': [-27, 18, N, 0.6, 26],
+  };
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, camY, pitch] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    if (camY !== undefined) {
+      const yaw = (deg * Math.PI) / 180, back = 1.4;
+      camera.position.set(cat.position.x + Math.sin(yaw) * back, camY + area.ground.y(x, z), cat.position.z + Math.cos(yaw) * back);
+      camera.rotation.set(-(pitch * Math.PI) / 180, yaw, 0, 'YXZ');
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

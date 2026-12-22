@@ -101,6 +101,20 @@ export const TIMING = freeze({
   herdKeepOutM: 1.5,
 });
 
+/** How near she must be (metres) for each creature to notice her: it only turns to look, stands or ducks; none runs after her or away from the walk. */
+export const NOTICE = freeze({ pony: 7, calf: 7, dog: 8, duckFrom: 6, duckTo: 3.5, rabbit: 9, sound: 13 });
+
+/** How near she must be (metres) for a thing to offer a press. */
+export const REACH = freeze({ pony: 2.8, calf: 2.6, burrow: 2.4, weed: 1.9 });
+
+/** The herd's walk: it sets off down Main Street this many seconds into the walk, once, at this pace, nose to tail this far apart. A cow steps aside (sideways, never turning) so its middle stays `aside` m from her, no further north than `northZ` (the porches). */
+export const HERD_WALK = freeze({ startS: 40, speed: 1.15, spacing: 3.1, aside: 1.9, northZ: -15.6 });
+
+/** Where the tumbleweeds roll, west to east on the wind, each along its own clear lane (no building, tank, tower or cactus on any of them). They have no collider and never stop her. */
+export const WEED_LANES = freeze([
+  [-40, 23, -5.5], [-38, 22, -2], [-36, 20, 1.5], [-40, 18, 5], [-22, 20, 24.5], [-20, 40, 28], [-24, 38, 33], [-38, 22, 8],
+].map(([fromX, toX, z]) => freeze({ from: freeze({ x: fromX, z }), to: freeze({ x: toX, z }) })));
+
 /** The life counts: the herd is 10 cattle (the spec s 10 s budget line; s 6.4 says 8 to 12), the prairie dogs are 6, the tumbleweeds are 8 in view at a time, and there is one pony, one jackrabbit and one hawk; none of them is prey and none can be hurt (the spec s 2 and s 6.4). */
 export const LIFE_COUNTS = freeze({
   cattle: 10,
