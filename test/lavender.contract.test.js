@@ -1,7 +1,7 @@
 // The Lavender Valley contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout), design docs/superpowers/specs/2026-12-10-lavender-valley-design.md: the walk flood over the real ground (every free point reachable from the spawn, every terrace by at least two ramps),
 // the ramps that never drop her, nothing standing on a path, no gap in a riser wall, no water. The plan's own numbers are pinned in test/lavendervalley.contract.test.js.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -271,5 +271,143 @@ describe('Lavender Valley: the life (slice 2)', async () => {
       expect(src.replace(/\/\/.*$/gm, '').replace(/\/\*\*.*?\*\//g, ''), f).not.toMatch(/\b(sting|stung|scream|flee|chase|attack|hurt|health|farmer)\b/i);
     }
     expect(readSource('src/world/lavenderlifemove.js')).not.toMatch(/from 'three'/);
+  });
+});
+
+describe('Lavender Valley: the story (The Slow Afternoon, slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/lavender/beats.js');
+    ({ LAVENDER_LINES: lines } = await import('../src/placestory/lavender/words.js'));
+    ({ start: startStory } = await import('../src/placestory/lavender/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig() {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: /** @type {string | null} */ (null) };
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'lavender', resumed: false, marks: false, reducedMotion: true, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (/** @type {any} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    return {
+      sc, cat, writes, said, items, held, heard, story, frame,
+      frames(/** @type {number} */ secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at(/** @type {{ x: number, z: number }} */ p) { cat.position.set(p.x, ground.y(p.x, p.z), p.z); frame(); },
+      pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, ground.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      /** the whole story, by the player's own steps */
+      play() {
+        this.pick('bunch'); this.at({ x: SR.RACK.x + 1, z: SR.RACK.z }); this.press();
+        for (const stop of SR.ROUTE) { this.at(stop); this.frames(25); }
+        this.at(SR.HOLLOW); this.frame();
+        this.at({ x: SR.ROW.x + 1, z: SR.ROW.z }); this.press(); this.frames(7);
+        this.at(SR.VIEW); this.frames(0.3);
+      },
+    };
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('lavender')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('lavender');
+    expect(Object.keys(saveMod.cleanPlaceStories({ lavender: { step: 2, flags: 1 } }))).toEqual(['lavender']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/lavender/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/lavender/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach and clear of every collider', () => {
+    for (const [name, p] of Object.entries({ basket: SR.BASKET, rack: SR.RACK, start: SR.SPOTS.START, hollow: SR.HOLLOW, row: SR.ROW, view: SR.VIEW, ...Object.fromEntries(SR.ROUTE.map((r, i) => [`stop${i}`, r])) })) {
+      const q = /** @type {{ x: number, z: number }} */ (p);
+      expect(F.reachesWithin(q.x, q.z, 0.75), `${name} is reached`).toBe(true);
+      expect(area.colliders.every((/** @type {any} */ c) => Math.hypot(q.x - c.x, q.z - c.z) - c.r > 0.3), `${name} clear of a collider`).toBe(true);
+    }
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each step', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['lavender.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.BUNCH);
+    rig.at(SR.VIEW);
+    expect(rig.story.state.viewed).toBe(false); // (the bench comes last)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ hung: true, found: true, settled: true, viewed: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'bunch', 'bee', 'sit', 'bench'].map((k) => lines[`lavender.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(4);
+    expect(rig.items.size).toBe(0);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SR.RACK);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (no bunch in her mouth yet)
+    rig.pick('bunch'); rig.at({ x: SR.RACK.x + 1, z: SR.RACK.z });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['lavender.prompt.bunch']);
+    rig.press();
+    rig.at(SR.ROW);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the bees come first)
+  });
+  it('lets the lead bee wait for her at every stop and never leave her behind, and the sit only wait when she stands up', () => {
+    const rig = storyRig();
+    rig.pick('bunch'); rig.at(SR.RACK); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.BEES);
+    rig.at({ x: 48, z: 44 }); rig.frames(60); // far away: the bee waits at the first stop
+    expect(rig.story.bee.i).toBe(0);
+    rig.at(SR.ROUTE[0]); rig.frames(2);
+    expect(rig.story.bee.i).toBeGreaterThan(0);
+    expect(SR.settleStep(3, false, 5)).toBe(3);
+    expect(SR.settleStep(3, true, 5)).toBe(SR.SETTLE_S);
+    expect(SR.beeStep({ x: 0, z: 0, i: 9 }, { x: 0, z: 0 }, 1).i).toBe(9);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the end', () => {
+    const rig = storyRig();
+    for (let n = 1; n <= 4; n++) { expect(rig.story.beat).toBe(n); rig.at({ x: 48, z: 44 }); rig.frames(SR.NUDGE_S + 1); }
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every beat, a thing to take, and none once it is told', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().take[0].id).toBe('bunch');
+    rig.pick('bunch');
+    expect(rig.story.cue().goal).toEqual(SR.RACK);
+    rig.at(SR.RACK); rig.press();
+    expect(rig.story.cue().key).toMatch(/^2\./);
+    rig.frames(SR.NUDGE_S + 1);
+    expect(rig.story.cue().goal).toEqual(SR.ROW);
+    rig.frames(SR.NUDGE_S + 1);
+    expect(rig.story.cue().goal).toEqual(SR.VIEW);
+    rig.frames(SR.NUDGE_S + 1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('keeps every line in plain words: no foreign word, no real name, no danger, a prompt that says what to press', () => {
+    for (const [id, line] of Object.entries(lines)) {
+      expect(typeof line).toBe('string');
+      expect(phraseOf(id), id).toBe(line);
+      expect(line, id).not.toMatch(/[^\x20-\x7e—’]/);
+      expect(line, id).not.toMatch(/\b(sting|stung|danger|scared|afraid|chase|lost|fail|hurt|provence|france|french|apprentice)\b/i); // ("apprentice" is a rank word of the series: the everyday set may not say it)
+      if (id.startsWith('lavender.prompt.')) expect(line, id).toMatch(/^E — /);
+    }
   });
 });
