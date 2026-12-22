@@ -7,6 +7,7 @@
 
 import { snowY, SNOWVILLE_BOUNDS, SNOWVILLE_POIS, createSnowvilleGround, snowvilleColliders } from './snowvilleplan.js';
 import * as C from './catskiareaplan.js';
+import { liftColliders } from './snowvilleliftplan.js';
 import { mulberry32 } from '../rng.js';
 
 /** The walk's bounds with the hill on: today's village (to z 36) and the whole strip to the summit's back edge. */
@@ -40,7 +41,7 @@ export function hillY(/** @type {number} */ x, /** @type {number} */ z) {
 export const createHillGround = () => createSnowvilleGround(hillY, HILL_BOUNDS);
 
 /** Everything solid on the hill: the plan's firs, the lodge, the board and the summit hut. */
-export const hillColliders = () => C.catskiareacolliders().map((c) => ({ ...c }));
+export const hillColliders = () => [...C.catskiareacolliders(), ...liftColliders()].map((c) => ({ ...c })); // (and the lift's hubs, towers and station cabins)
 /** Everything solid in Snowville with the hill on, in the order the walk reads it. */
 export const hillAreaColliders = () => [...snowvilleColliders(), ...hillColliders()];
 
