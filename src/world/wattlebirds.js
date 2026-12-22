@@ -50,11 +50,11 @@ export function birdPlaces() {
 /** The shrubs' flower sites [x, y, z] and the insects that work them (two butterflies and a bee). */
 export function insectPlaces() {
   const sites = SHRUB_SITES.map(([x, z, s]) => [x, 0.5 + 0.5 * s, z]);
-  const insects = [
-    { kind: /** @type {const} */ ('butterfly'), x: sites[0][0], z: sites[0][2], y: sites[0][1], scale: 2.6, colours: DARK },
-    { kind: /** @type {const} */ ('butterfly'), x: sites[1][0], z: sites[1][2], y: sites[1][1], scale: 2.6, colours: BUTTERFLY_COLOURS[1] },
+  const insects = /** @type {import('./natureinsects.js').InsectPlace[]} */ ([
+    { kind: /** @type {const} */ ('butterfly'), x: sites[0][0], z: sites[0][2], y: sites[0][1], scale: 2.6, colours: [...DARK] },
+    { kind: /** @type {const} */ ('butterfly'), x: sites[1][0], z: sites[1][2], y: sites[1][1], scale: 2.6, colours: [...BUTTERFLY_COLOURS[1]] },
     { kind: /** @type {const} */ ('bee'), x: sites[1][0], z: sites[1][2], y: sites[1][1], scale: 3 },
-  ];
+  ]);
   return { sites, insects };
 }
 
@@ -76,7 +76,7 @@ export function createWattleBirds(/** @type {{ scene: import('three').Scene, red
       bugs.update(T, c);
     },
     /** Where the two birds stand now (a test and the picture page read it). */
-    positions: () => birds.birds.map((b) => ({ x: b.x, z: b.z })),
+    positions: () => birds.birds.map((/** @type {{ x: number, z: number }} */ b) => ({ x: b.x, z: b.z })),
     info: () => ({ triangles: birds.info.triangles + bugs.info.triangles, drawCalls: birds.info.drawCalls + bugs.info.drawCalls, birds: birds.info.count, insects: bugs.info.count }),
     dispose() {
       if (disposed) return;
