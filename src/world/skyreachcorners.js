@@ -6,7 +6,7 @@
 //   3. THE SKYLARK'S NEST (right, by the path): a woven cup of dry grass in a scrape with three speckled eggs, a tussock standing over it.
 // True to a high meadow above the tree line: spruce blown down, ferns sheltering among stones, moss campion cushions on granite, a lark nesting in the grass.
 // Shapes: skyreachcornerparts.js. ONE merged still mesh (skyreach:corners, vertex colours, no shadow) plus the nature kit's ferns (one instanced draw): two draw calls in all.
-// Made with the place's life (lazy with the world); no light, no collider; seeded and fixed, so reduced motion holds the same frame (the ferns hold the kit's still pose).
+// Made with the place's life (lazy with the world); no light; its five solid circles are in skyreachplan.js; seeded and fixed, so reduced motion holds the same frame (the ferns hold the kit's still pose).
 // LOW builds under half of what is added, LITE none.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

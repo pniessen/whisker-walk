@@ -468,7 +468,7 @@ describe('nature corners (skyreachcorners.js)', () => {
     expect(all(scene)).toBeLessThanOrEqual(N.CORNER_CAPS.triangles);
   });
 
-  it('stays inside the island, off the path, the pads, the story spots, the first view\'s stones and the rim, and adds no collider', async () => {
+  it('stays inside the island, off the path, the pads, the story spots, the first view\'s stones and the rim, and adds only its five solid circles', async () => {
     const N = await NC;
     const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.WISP_SPOT, P.BELL_SPOT, P.CUSHION_SPOT, P.SKYREACH_SPAWN];
     for (const s of N.cornerSpots()) {
@@ -476,6 +476,10 @@ describe('nature corners (skyreachcorners.js)', () => {
       expect(Math.hypot(s.x / P.ISLAND_A.rx, s.z / P.ISLAND_A.rz), 'clear of the rim').toBeLessThan(0.8);
       for (const k of keep) expect(Math.hypot(s.x - k.x, s.z - k.z) - s.r).toBeGreaterThan(0.6);
     }
+    // the corners are solid: three 0.35 m circles along the log (so the cat cannot stand in it), two 0.5 m circles on the boulder
+    const mine = P.SKYREACH_COLLIDERS.filter((c) => N.cornerSpots().some((s) => Math.hypot(c.x - s.x, c.z - s.z) < 0.6 && (c.r === 0.35 || c.r === 0.5)));
+    expect(mine.filter((c) => c.r === 0.35)).toHaveLength(3);
+    expect(mine.filter((c) => c.r === 0.5)).toHaveLength(2);
     expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length);
   });
 
