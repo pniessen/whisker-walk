@@ -767,3 +767,55 @@ describe('Kettle Quay: the water and weather pass', () => {
     expect(parts(sc)).toEqual([]);
   });
 });
+
+// The far view and the air (a beauty pass): the soft ridges beyond the strait and the cloud shadows, kettlequayair.js, part of the lazy stage.
+const AIR = await import('../src/world/kettlequayair.js');
+describe('Kettle Quay: the far view and the air', () => {
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); return { sc, a, life: a.life({ ...o }) }; };
+  const ridgeMesh = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('kettlequay:far-ridges'));
+  const tris = (/** @type {THREE.Mesh} */ m) => /** @type {THREE.BufferAttribute} */ (m.geometry.index).count / 3;
+  it('draws the same ridges from the same seed, and no random number or clock', () => {
+    expect(Array.from(AIR.ridgeGeometry(AIR.RIDGES).attributes.position.array)).toEqual(Array.from(AIR.ridgeGeometry(AIR.RIDGES).attributes.position.array));
+    expect(readSource('src/world/kettlequayair.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    const a = mk(), b = mk();
+    expect(Array.from(ridgeMesh(a.sc).geometry.attributes.color.array)).toEqual(Array.from(ridgeMesh(b.sc).geometry.attributes.color.array));
+    a.life.dispose(); b.life.dispose();
+  });
+  it('keeps every ridge far beyond the walk and low, so the sky\'s gold stays above it, and adds no collider', () => {
+    const g = AIR.ridgeGeometry(AIR.RIDGES), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.hypot(p.getX(i), p.getZ(i))).toBeGreaterThan(140);
+      expect(p.getY(i)).toBeLessThanOrEqual(13);
+    }
+    const { sc, a, life } = mk();
+    expect(a.colliders).toEqual(R.istanbulCatsColliders());
+    expect(ridgeMesh(sc).castShadow).toBe(false);
+    expect(ridgeMesh(sc).userData.noCast).toBe(true);
+    for (const w of AIR.WINDOWS) for (const h of AIR.RIDGES) expect(AIR.crestAt(h, w)).toBeLessThanOrEqual(h.lo * 1.01); // the ferry stands against a low rise
+    life.dispose();
+  });
+  it('is one mesh, under 2,500 triangles on high, at most half on low, none on lite', () => {
+    const hi = mk(), lo = mk({ tier: { name: 'low' } }), lite = mk({ tier: { bare: true } }), rung7 = mk({ tier: { rung: 7 } });
+    expect(tris(ridgeMesh(hi.sc))).toBeLessThanOrEqual(2500);
+    expect(tris(ridgeMesh(lo.sc))).toBeLessThanOrEqual(tris(ridgeMesh(hi.sc)) / 2);
+    expect(ridgeMesh(lite.sc)).toBeUndefined();
+    expect(ridgeMesh(rung7.sc)).toBeUndefined();
+    expect(lite.life.air.level).toBe('lite');
+    for (const r of [hi, lo, lite, rung7]) r.life.dispose();
+  });
+  it('holds one still frame under reduced motion, moves the shadows otherwise, and takes the ridges away on dispose', () => {
+    const still = mk({ reducedMotion: true }), moving = mk();
+    const t0 = [still.life.air.t, moving.life.air.t];
+    for (let i = 0; i < 20; i++) { still.life.update(0.1, i * 0.1, { x: 0, z: 30 }); moving.life.update(0.1, i * 0.1, { x: 0, z: 30 }); }
+    expect(still.life.air.t).toBe(t0[0]);
+    expect(moving.life.air.t).toBeGreaterThan(t0[1]);
+    expect(ridgeMesh(moving.sc)).toBeDefined();
+    moving.life.dispose();
+    expect(ridgeMesh(moving.sc)).toBeUndefined();
+    still.life.dispose();
+  });
+  it('is not part of start-up: the landing file never imports it', () => {
+    expect(readSource('src/world/kettlequay.js')).not.toMatch(/kettlequayair/);
+    expect(readSource('src/world/kettlequaystageb.js')).toMatch(/kettlequayair\.js/);
+  });
+});

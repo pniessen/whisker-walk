@@ -5,7 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './kettlequayland.js';
 import * as S from './kettlequayparts.js';
 import * as P from './kettlequayplan.js';
-import { createKettlequayLife } from './kettlequaylife.js';
+import { createKettlequayLife } from './kettlequaylife.js'; import { addAir } from './kettlequayair.js';
 import { paintKettlequayGround, withGround } from './kettlequayground.js';
 import { createKettlequayWater } from './kettlequaywater.js';
 
@@ -51,6 +51,6 @@ ST.b = Object.freeze({
     }
     painted = paintKettlequayGround(scene);
   },
-  life: (/** @type {Parameters<typeof createKettlequayLife>[0]} */ ctx) => withGround(createKettlequayLifeWithWater(ctx), ctx, painted),
+    life: (/** @type {Parameters<typeof createKettlequayLife>[0]} */ ctx) => withGround(addAir(createKettlequayLifeWithWater(ctx), ctx), ctx, painted), // the life and the water's dressing, the far view's ridges and cloud shadows on top, then the ground
   colliders: () => [],
 });
