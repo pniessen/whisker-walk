@@ -1038,3 +1038,82 @@ describe('Andean Terraces: rock and bark (beauty pass)', async () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
   });
 });
+
+// Wind and motion (beauty pass, src/world/terraceswind.js): the quinoa and the bridge's ropes sway in the shader; eight woven cloths hang from the rope; a few dry leaves tumble across the terraces.
+// ================================================================================================================================
+const WN = await import('../src/world/terraceswind.js');
+describe('Andean Terraces: wind and motion (beauty pass)', () => {
+  const stageScene = (/** @type {any} */ tier, reduced = false) => {
+    const s = new THREE.Scene(); const a = build(s);
+    const life = a.life({ scene: s, tier, reducedMotion: reduced });
+    return { s, life, a };
+  };
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const mine = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('terraces-wind:'));
+  it('adds two meshes (cloth, leaves) of at most 400 triangles, no light, no collider, no shadow', () => {
+    const { s, life, a } = stageScene(undefined);
+    const ms = mine(s);
+    expect(ms.map((m) => m.name).sort()).toEqual(['terraces-wind:cloth', 'terraces-wind:leaves']);
+    const tris = trisOf(ms.find((m) => m.name.endsWith('cloth')) ?? ms[0]) + trisOf(ms.find((m) => m.name.endsWith('leaves')) ?? ms[0]) * WN.WIND.leafCount;
+    expect(tris).toBeLessThanOrEqual(WN.WIND.maxTriangles);
+    expect(a.colliders.length).toBe(P.terracesColliders().length);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(ms.every((m) => !(/** @type {THREE.Mesh} */ (m).castShadow))).toBe(true);
+    life.dispose();
+    expect(mine(s).length).toBe(0);
+  });
+  it('plans the same twice, keeps the cloths on the rope spans and the leaves over a terrace top, a leaf 14 cm long', () => {
+    expect(WN.clothPlan()).toEqual(WN.clothPlan());
+    expect(WN.leafPlan()).toEqual(WN.leafPlan());
+    const B = P.BRIDGE;
+    for (const c of WN.clothPlan()) {
+      expect(c.x).toBeGreaterThan(B.x0); expect(c.x).toBeLessThan(B.x1);
+      expect(Math.abs(c.z - B.z)).toBeCloseTo(B.railZ, 5);
+    }
+    for (const L of WN.leafPlan()) {
+      const k = P.slabOf(L.slab);
+      expect(k).toBeTruthy();
+      for (const t of [0, 7, 31, 90]) { const p = WN.leafAt(L, t, 1); expect(p.x).toBeGreaterThanOrEqual(L.x0 - 1e-6); expect(p.x).toBeLessThanOrEqual(L.x1 + 1e-6); expect(p.y).toBeGreaterThan(L.y + 0.2); expect(p.y).toBeLessThan(L.y + 2); }
+    }
+    const g = WN.leafGeometry(); g.computeBoundingBox();
+    const sz = /** @type {THREE.Box3} */ (g.boundingBox).getSize(new THREE.Vector3());
+    expect(sz.z).toBeGreaterThanOrEqual(0.12); expect(sz.z).toBeLessThanOrEqual(0.15);
+  });
+  it('weights quinoa by height (foot 0, plume up to 1) and the rope by span (posts 0, middle 1)', () => {
+    const { s } = stageScene(undefined);
+    const q = /** @type {THREE.Mesh} */ (s.getObjectByName('terraces:quinoa'));
+    const r = /** @type {THREE.Mesh} */ (s.getObjectByName('terraces:rope'));
+    const wq = /** @type {Float32Array} */ (q.geometry.attributes.aSway.array), wr = /** @type {Float32Array} */ (r.geometry.attributes.aSway.array);
+    expect(wq.every((v) => v >= 0 && v <= 1)).toBe(true); expect(Math.max(...wq)).toBeGreaterThan(0.5);
+    expect(wr.every((v) => v >= 0 && v <= 1)).toBe(true); expect(Math.max(...wr)).toBeGreaterThan(0.9);
+    expect(q.userData.windU).toBeTruthy();
+  });
+  it('LOW draws half the cloths and leaves, LITE none and leaves quinoa and ropes alone, reduced motion holds a still frame with no leaf in the air', () => {
+    const full = stageScene(undefined), low = stageScene({ name: 'low' }), lite = stageScene({ name: 'lite' }), still = stageScene(undefined, true);
+    const clothTris = (/** @type {THREE.Scene} */ s) => { const c = s.getObjectByName('terraces-wind:cloth'); return c ? trisOf(c) : 0; };
+    const leafN = (/** @type {THREE.Scene} */ s) => { const l = /** @type {THREE.InstancedMesh | undefined} */ (s.getObjectByName('terraces-wind:leaves')); return l ? l.count : 0; };
+    expect(clothTris(low.s)).toBeLessThanOrEqual(clothTris(full.s) / 2);
+    expect(clothTris(low.s)).toBeGreaterThan(0);
+    expect(leafN(low.s)).toBeLessThanOrEqual(leafN(full.s) / 2);
+    expect(mine(lite.s).length).toBe(0);
+    expect(/** @type {THREE.Mesh} */ (lite.s.getObjectByName('terraces:quinoa')).userData.windU).toBeUndefined();
+    expect(leafN(still.s)).toBe(0);
+    expect(clothTris(still.s)).toBe(clothTris(full.s));
+    const cu = (/** @type {THREE.Scene} */ sc) => { const u = /** @type {any} */ (sc.getObjectByName('terraces-wind:cloth')).userData.windU; return { t: u.uT.value, amp: u.uAmp.value }; };
+    const a = cu(still.s); still.life.update(1 / 30, 50, { x: 0, z: 0 });
+    expect(cu(still.s)).toEqual(a);
+    full.life.update(1 / 30, 5, { x: 0, z: 0 });
+    const m1 = cu(full.s); full.life.update(1 / 30, 25, { x: 0, z: 0 });
+    expect(cu(full.s)).not.toEqual(m1);
+  });
+  it('moves every leaf the same way for the same second, and the gust is 0..1 and travels', () => {
+    const p1 = WN.leafAt(WN.leafPlan()[0], 12.5, 0), p2 = WN.leafAt(WN.leafPlan()[0], 12.5, 0);
+    expect(p1).toEqual(p2);
+    for (const t of [0, 3, 40]) { const g = WN.gustAt(2, -3, t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+    expect(WN.gustAt(0, 0, 1)).not.toBeCloseTo(WN.gustAt(20, 0, 1), 3);
+  });
+  it('reads no random number and no clock', () => {
+    expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terraceswind.js'))).toBe(false);
+  });
+});

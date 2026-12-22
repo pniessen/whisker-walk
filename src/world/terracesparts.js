@@ -103,7 +103,7 @@ function drawBridge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const s of [-1, 1]) {
     const z = B.z + s * B.railZ;
     for (const x of [B.x0 + 0.2, P.GAP.x0 - 0.2, P.GAP.x1 + 0.2, B.x1 - 0.2]) kit.put('wood', M.paint, paint(place(new THREE.CylinderGeometry(0.07, 0.08, 1.0, 6), x, B.y + 0.5, z), L.wood, 0));
-    for (const h of [0.9, 0.5]) kit.put('rope', M.paint, paint(place(new THREE.CylinderGeometry(0.035, 0.035, len - 0.2, 5), (B.x0 + B.x1) / 2, B.y + h, z, { roll: Math.PI / 2 }), 0xd8c08a, 0));
+    for (const h of [0.9, 0.5]) kit.put('rope', M.paint, paint(place(new THREE.CylinderGeometry(0.035, 0.035, len - 0.2, 5, 8), (B.x0 + B.x1) / 2, B.y + h, z, { roll: Math.PI / 2 }), 0xd8c08a, 0));
   }
 }
 

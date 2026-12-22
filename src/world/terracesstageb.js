@@ -4,6 +4,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './terracesparts.js';
 import { createTerracesMistSway } from './terracessway.js';
 import { createTerracesQuinoa } from './terracesquinoa.js';
+import { createTerracesWind } from './terraceswind.js';
 import * as RB from './terracesrockbark.js'; // RB: the rock-and-bark beauty pass
 
 ST.b = Object.freeze({
@@ -17,7 +18,8 @@ ST.b = Object.freeze({
   colliders: () => [],
   life(/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) {
     RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier);
-    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx); // the quinoa rows are static: they only join the mist's dispose
-    return { ...mist, dispose() { mist.dispose(); quinoa.dispose(); } };
+    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), wind = createTerracesWind(ctx); // the wind (quinoa, ropes, cloths, leaves) comes after the quinoa it moves
+    const update = mist.update;
+    return { ...mist, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { update(dt, t, cat); wind.update(dt, t); }, wind, dispose() { mist.dispose(); quinoa.dispose(); wind.dispose(); } };
   },
 });
