@@ -836,6 +836,15 @@ describe('Lake and Fen at Dusk: the first view (tussocks beside the arrival trai
       for (const p of P.LAKEFEN_POIS) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(2);
     }
   });
+  it('keeps the kit grass at its own size (1.0 to 1.5) and stands it in twos and threes, one group inside the arrival view', () => {
+    const spots = tussockSpots();
+    expect(spots).toHaveLength(8);
+    for (const s of spots) { expect(s.scale).toBeGreaterThanOrEqual(1); expect(s.scale).toBeLessThanOrEqual(1.5); }
+    const groups = /** @type {typeof spots[]} */ ([]);
+    for (const s of spots) { const g = groups.find((m) => m.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 2)); if (g) g.push(s); else groups.push([s]); }
+    expect(groups.map((g) => g.length).sort()).toEqual([2, 3, 3]);
+    expect(spots.filter((s) => Math.abs(s.x - P.LAKEFEN_SPAWN.x) <= 6 && s.z >= P.LAKEFEN_SPAWN.z - 10 && s.z <= P.LAKEFEN_SPAWN.z - 1).length).toBeGreaterThanOrEqual(2);
+  });
   it('draws two kit meshes (two draws) under 1,500 triangles on HIGH, LOW at most half of them, LITE none', () => {
     const count = (/** @type {object} */ q) => { const s = new THREE.Scene(); const p = drawFirstView(s, { quality: q }); const r = { meshes: fvMeshes(s).length, tris: trisOf(s) }; p.dispose(); return r; };
     const hi = count(high), lo = count(low), li = count(lite);
