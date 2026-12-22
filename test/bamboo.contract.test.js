@@ -677,7 +677,7 @@ describe('Bamboo Mist: light and color (beauty pass)', async () => {
     expect(plan.feet.length).toBeGreaterThan(6);
     expect(plan.dapples.length).toBeGreaterThan(5);
     const inside = (/** @type {{ x: number, z: number }} */ p) => p.x > B.minX && p.x < B.maxX && p.z > B.minZ && p.z < B.maxZ;
-    for (const p of [...plan.feet, ...plan.pools, ...plan.stones, ...plan.glades, ...plan.dapples, plan.hut]) expect(inside(p), 'inside').toBe(true);
+    for (const p of [...plan.feet,...plan.stones, ...plan.glades, ...plan.dapples, plan.hut]) expect(inside(p), 'inside').toBe(true);
     for (const g of plan.glades) { expect(P.streamGap(g.x, g.z)).toBeGreaterThan(3); expect(P.pathGap(g.x, g.z)).toBeGreaterThan(0.5); }
     const grass = plan.dapples.filter((d) => d.y < P.BOARD_Y);
     for (const d of grass) { expect(P.pathGap(d.x, d.z)).toBeGreaterThan(1.4); expect(P.streamGap(d.x, d.z)).toBeGreaterThan(1.6); }

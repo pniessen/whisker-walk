@@ -1,7 +1,7 @@
 // Bamboo Mist beauty pass: light and color. Two soft decal meshes (shade, sun), about 450 triangles, no collider, no light, no shadow map, no motion (so reduced motion is the same still frame), plus a bake into the colours the
 // stage's own meshes already carry (no triangles, no draw call). What the grove lacked: its ground was one flat green, the boards and the stalks stopped with no shade where they met it, and every culm was lit alike.
 //   Shade (one mesh, dark soft discs, 12 sides, faint and round): the same small soft touch at the foot of every stalk nearest the boards (round two: no big discs under a few), a darker lip along both edges of every board (the boards stand a hand above the damp ground),
-//   a ring under each river boulder, the roof's shade round the tea hut, and a pool of leaf shade on the ground downwind of each arching clump (only where something above casts it).
+//   a ring under each river boulder, the roof's shade round the tea hut. (Round two: the pools beside the clumps are gone.)
 //   Sun (one mesh, warm pale discs): round dapples on the boards and long ones on the grass, where the light comes through the leaves, a low sun from the north-west (the game's sun, render/rig.js).
 //   Bake: the culms, the hut's walls and roof, the posts and the reeds get a warm tint on the sun side and a cool one on the shaded side, and the culms go from a deep, cool foot to a bright warm top.
 // Seeded only (hash01), clear of nothing it could hide: decals lie flat a hand above the ground or the boards. Part of the lazy stage: bamboostageb.js calls draw(scene); the life hook calls thin() with the tier (LOW keeps about half, LITE none).
@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import * as P from './bambooplan.js';
 import * as RB from './bamboorockbark.js';
-import * as BP from './bamboobigplants.js';
 import { hash01 } from './hashmath.js';
 
 export const LL = Object.freeze({ shade: 'bamboo-ll:shade', sun: 'bamboo-ll:sun', feet: 14, dapples: 10, sides: 12 });
@@ -60,7 +59,6 @@ export function lightPlan() {
   // Round two: every stalk near the paths (the nearest ones first, up to the cap) gets the SAME small, faint foot shade, so no stalk has a big dark disc and its neighbour none.
   const feet = RB.allStalks().filter((s) => P.pathGap(s.x, s.z) < 2.6).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z) || p.x - q.x).slice(0, LL.feet).map((s) => ({ x: s.x, z: s.z, r: 0.34, a: 0.34 }));
   const glades = [[-27, 19, 0], [-23, 11, 1], [8, 18, 2], [-8, -4, 3]].map(([x, z, k]) => ({ x, z, rx: 5, rz: 3, yaw: -Math.atan2(LEE[1], LEE[0]) + (k - 1.5) * 0.15, a: 0.3 })).filter((g) => P.streamGap(g.x, g.z) > 3 && P.pathGap(g.x, g.z) > 0.5);
-  const pools = BP.clumpPlan().map((c) => ({ x: c.x + LEE[0] * 1.3, z: c.z + LEE[1] * 1.3, rx: 2.3, rz: 1.5, a: 0.3 }));
   const stones = RB.stonePlan().filter((s) => s.big).map((s) => ({ x: s.x + LEE[0] * s.r * 0.25, z: s.z + LEE[1] * s.r * 0.25, r: s.r * 1.7, a: 0.4 }));
   const H = P.HUT, hut = { x: H.x + 0.3 + LEE[0] * 0.9, z: H.z + LEE[1] * 0.9, rx: H.deck.w / 2 + 2.0, rz: H.deck.d / 2 + 1.7, a: 0.34 };
   const lips = P.PATHS.flatMap((g) => g.segs.map((s) => ({ seg: s, half: g.w / 2 })));
@@ -77,7 +75,7 @@ export function lightPlan() {
       dapples.push({ x, z, y: GROUND + 0.004, rx: 1.0 + 0.5 * hash01(i, 7, 305), rz: 0.55, yaw: -Math.atan2(LEE[1], LEE[0]), a: 0.4 });
     }
   }
-  return { feet, glades, pools, stones, hut, lips, dapples };
+  return { feet, glades, stones, hut, lips, dapples };
 }
 
 /** Builds the decal meshes for `level` (1 all, 0.5 about half, 0 none). @param {number} level */
@@ -85,10 +83,8 @@ function make(level) {
   if (level <= 0) return [];
   const plan = lightPlan(), shade = makeBuf(), sun = makeBuf();
   const dark = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ yaw, /** @type {number} */ a) => disc(shade, x, GROUND, z, rx, rz, yaw, SHADE, a);
-  const yawLee = Math.atan2(LEE[1], LEE[0]);
   plan.feet.forEach((f, i) => { if (keep(i, level)) dark(f.x, f.z, f.r, f.r, 0, f.a); });
   plan.stones.forEach((s, i) => { if (keep(i, level)) dark(s.x, s.z, s.r, s.r, 0, s.a); });
-  plan.pools.forEach((p, i) => { if (keep(i, level)) dark(p.x, p.z, p.rx, p.rz, -yawLee, p.a); });
   dark(plan.hut.x, plan.hut.z, plan.hut.rx, plan.hut.rz, 0, plan.hut.a); // one small building: it keeps its shade on LOW too
   plan.lips.forEach((l, i) => { if (keep(i, level)) for (const side of [-1, 1]) lip(shade, l.seg, l.half, side, 0.3, 0.22); });
   plan.glades.forEach((g, i) => { if (keep(i, level)) disc(sun, g.x, GROUND - 0.004, g.z, g.rx, g.rz, g.yaw, WARM, g.a); });
