@@ -42,6 +42,22 @@ export function plantPlan({ thorns, pines, groves = wallThorns() }) {
   return { thorn: old.filter(near), far: old.filter((t) => !near(t)), pine, grove: groves.filter(full).map(at), young: groves.filter((t) => !full(t)).map(at) };
 }
 
+/** The hawthorns' crowns, flattened a little toward an acacia's flat top: every vertex above 3 m is pressed halfway down to it and spread a tenth wider across. Changes the geometry of the one build only (the pines are left alone). @param {Object3D} object */
+export function flattenCrown(object) {
+  object.traverse((/** @type {any} */ o) => {
+    const pos = o.geometry?.attributes?.position;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y <= 3) continue;
+      pos.setXYZ(i, pos.getX(i) * 1.1, 3 + (y - 3) * 0.5, pos.getZ(i) * 1.1);
+    }
+    pos.needsUpdate = true;
+    o.geometry.computeBoundingSphere();
+    o.geometry.computeBoundingBox();
+  });
+}
+
 /** Adds the layer once the kit has loaded (the kit is a lazy download; the walk's own scene teardown frees the meshes). Standing still: the Moor has no life to drive the kit's clock, so every tree holds the kit's one mid-breeze frame, as under reduced motion. On HIGH the old trees' meshes are hidden (their groups, colliders and forks stay); on LOW the kit draws about half of the wall thorns and LITE none, and every old tree stays. @param {{ scene: Scene, tier?: unknown, reducedMotion?: boolean, groups: readonly Object3D[], thorns: readonly TreeAt[], pines: readonly TreeAt[] }} o */
 export function addMoorPlants({ scene, tier: given, reducedMotion = false, groups, thorns, pines }) {
   const tier = /** @type {Parameters<typeof tierName>[0]} */ (given);
@@ -61,6 +77,7 @@ export function addMoorPlants({ scene, tier: given, reducedMotion = false, group
     for (const g of high ? [...groups, ...(old ? [old] : [])] : []) g.traverse((o) => { if (o !== g && o.visible && o.name !== 'hawthornLimb') o.visible = false; });
     const limb = old?.getObjectByName('hawthornLimb'); // the kit's trunk is slimmer than the old one: bring the limb's root in to it
     if (limb && old) limb.position.x += 0.1 / old.scale.x;
+    builds.slice(0, high ? 2 : 1).forEach((b) => flattenCrown(b.object)); // the hawthorns (the pines are the last build)
     for (const b of builds) scene.add(b.object);
     void reducedMotion; // (every tree is the still frame either way)
     return builds;

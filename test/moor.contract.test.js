@@ -503,4 +503,24 @@ describe('big plants: the kit hawthorns and pines', () => {
     const lite = await sceneWith('lite');
     expect(kitTris(lite.scene)).toBe(0);
   });
+
+  it('the Old Hawthorn\'s limb tapers from the trunk out to the mouse (no flat cut stub), and the mouse\'s perch stays carried', async () => {
+    const { scene } = await sceneWith('high', true);
+    const limb = scene.getObjectByName('oldHawthorn').getObjectByName('hawthornLimb');
+    const p = limb.geometry.parameters;
+    expect(p.radiusTop).toBeLessThan(p.radiusBottom); // thin at the mouse's end, thick at the trunk
+    expect(limb.visible).toBe(true); // the golden mouse's perch stays carried
+  });
+
+  it('the hawthorn crowns are pressed flat-topped: no kit leaf rises above 3.8 m (the acacia lean)', async () => {
+    const { scene } = await sceneWith('high', true);
+    let top = 0;
+    scene.traverse((/** @type {any} */ o) => {
+      if (!o.isMesh || !o.parent?.name.startsWith('natureplant:crown-broadleaf')) return; // the kit's name for a broadleaf crown
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) top = Math.max(top, pos.getY(i));
+    });
+    expect(top).toBeGreaterThan(3);
+    expect(top).toBeLessThanOrEqual(3.8); // the unflattened crown rose to about 4.4 m
+  });
 });

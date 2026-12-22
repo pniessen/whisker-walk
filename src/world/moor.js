@@ -639,8 +639,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // child of the tree, in its scaled frame.
   const s = H.scale;
   const limb = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07 / s, 0.12 / s, 0.75 / s, 6),
-    litMaterial(0x7a5230, surfaceProps('bark')),
+    new THREE.CylinderGeometry(0.05 / s, 0.13 / s, 0.75 / s, 6), // tapers from the trunk out to the mouse (a branch, not a cut stub)
+    litMaterial(0x7a5230, surfaceProps('bark')), // (the bark that merges with the moor's other props: a new colour costs a draw)
   );
   limb.rotation.z = Math.PI / 2; limb.name = 'hawthornLimb';
   limb.position.set(-0.6 / s, 1.9 / s, 0);
