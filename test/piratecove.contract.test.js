@@ -157,3 +157,63 @@ describe('Pirate Cove: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if (P.inWater(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---- Slice 2: the life (gulls, crabs, tide-pool props, sound spots, tide) ----
+const LP = await import('../src/world/piratecovelifeplan.js');
+const Q = await import('../src/world/piratecovelifepose.js');
+const { readSource } = await import('./helpers/readsrc.js');
+const at = (x, z) => ({ x, z });
+describe('Pirate Cove: the life (slice 2)', () => {
+  it('builds a life that updates and disposes cleanly, twice', () => {
+    const life = build(new THREE.Scene()).life({});
+    expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+  });
+  it('places the plan\'s counts: three gulls, nine crabs, three pool props', () => {
+    const scene = new THREE.Scene(), life = build(scene).life({});
+    expect(life.state().gulls).toBe(LP.LIFE_COUNTS.gulls);
+    expect(life.state().crabs).toBe(LP.LIFE_COUNTS.beachCrabs + LP.LIFE_COUNTS.poolCrabs);
+    expect(life.group.getObjectByName('piratecove:pool-props')).toBeTruthy();
+    life.dispose();
+  });
+  it('turns the gulls to the cat within the radius and leaves them facing the sea when far', () => {
+    const o = { x: 0, z: 0, yaw: 0, look: 0, glance: 0 }, g = LP.GULLS[2];
+    Q.gullPose(2, Q.STILL_T, at(g.x - 6, g.z + 3), o);
+    expect(o.look).toBe(1);
+    Q.gullPose(2, Q.STILL_T, at(g.x + 50, g.z + 50), o);
+    expect(o.look).toBe(0);
+    expect(Math.abs(Math.sin(o.yaw))).toBeLessThan(0.4); // north, the sea, give or take the idle glance
+  });
+  it('slips each crab into its hole when the cat is close and brings it out again, never moving toward her', () => {
+    const o = { x: 0, z: 0, yaw: 0, out: 0 };
+    LP.CRABS.forEach((c, i) => {
+      Q.crabPose(i, 10, at(c.spot.x + 0.5, c.spot.z), o);
+      expect(o.out, `crab ${i} hides`).toBe(0);
+      Q.crabPose(i, 10, at(c.spot.x + 30, c.spot.z + 30), o);
+      expect(o.out, `crab ${i} out`).toBe(1);
+      for (let T = 0; T < 200; T += 3) { Q.crabPose(i, T, undefined, o); expect(o.x).toBeGreaterThanOrEqual(Math.min(c.route[0].x, c.route[1].x) - 1e-9); expect(o.x).toBeLessThanOrEqual(Math.max(c.route[0].x, c.route[1].x) + 1e-9); }
+    });
+  });
+  it('plays only existing sounds, only near a spot, and holds still under reduced motion', () => {
+    const src = readSource('src/audiosounds.js');
+    expect(Q.SOUND_CALLS).toHaveLength(LP.SOUND_SPOTS.length);
+    for (const s of Q.SOUND_CALLS) expect(src, s.call).toMatch(new RegExp(`\\b${s.call}\\(volume`));
+    const heard = [], audio = { peep: (v) => heard.push(['peep', v]), creak: (v) => heard.push(['creak', v]) };
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(-30, -10));
+    expect(heard).toHaveLength(0);
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(LP.SOUND_SPOTS[0].x, LP.SOUND_SPOTS[0].z));
+    expect(heard.length).toBeGreaterThan(0);
+    life.dispose();
+    const run = (reducedMotion) => { const l = build(new THREE.Scene()).life({ reducedMotion }), first = JSON.stringify(l.state().crab) + l.state().tideZ; for (let i = 0; i < 40; i++) l.update(0.1, i * 0.1, at(0, 30)); const r = { first, last: JSON.stringify(l.state().crab) + l.state().tideZ }; l.dispose(); return r; };
+    const still = run(true), moving = run(false);
+    expect(still.last).toBe(still.first);
+    expect(moving.last).not.toBe(moving.first);
+  });
+  it('moves the tide by about 0.2 m and keeps the life pure: no clock, no random, no three in the plan', () => {
+    let lo = 1, hi = -1;
+    for (let T = 0; T < Q.TIDE_PERIOD; T += 2) { const v = Q.tideOffset(T); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    expect(hi - lo).toBeGreaterThan(LP.TIDE.riseM * 0.95); expect(hi - lo).toBeLessThanOrEqual(LP.TIDE.riseM + 1e-9);
+    for (const f of ['src/world/piratecovelifeplan.js', 'src/world/piratecovelifepose.js', 'src/world/piratecovelife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/piratecovelifepose.js')).not.toMatch(/from 'three'/);
+  });
+});
