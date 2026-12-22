@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Jungle undergrowth: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Jungle beauty pass: undergrowth. The built place with the game's renderer settings, a sun and fill, cat and follow camera (headless). Driven by
+     tools/verify/jungle-undergrowth-shot.mjs: window.__shot(name). ?before leaves the undergrowth out; ?tier=low|lite; ?still holds reduced motion.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadJungleStages, ST } from '/src/world/junglestages.js';
+  import { build } from '/src/world/jungle.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadJungleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const tier = q.get('tier') || 'high';
+  const reduced = q.has('still');
+  let under = null;
+  if (!q.has('before')) {
+    const m = await import('/src/world/jungleundergrowth.js').then((x) => x, () => null);
+    if (m) under = await m.createUndergrowth({ scene, tier, reducedMotion: reduced });
+  }
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90;
+  const SPOTS = {
+    'arrival': [0, 33.5, N],
+    'path-ring-west': [-3, 30, W + 40],
+    'path-ring-east': [3, 30, E + 20],
+    'path-north': [0, 24, N],
+    'lodge-yard': [-2, 22, N - 25],
+    'grove-path': [-14, 14, W],
+    'river-bank': [6, 2, N],
+    'close-bank': { eye: [-5, 0.7, 29], look: [-8, 0.2, 25] },
+    'close-ring': { eye: [3.5, 0.7, 30], look: [5, 0.2, 26] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      player.setAvatar(cat, 3.5);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, 0, z);
+      }
+    } else {
+      cat.visible = false;
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    under?.update?.(5, { x: camera.position.x, z: camera.position.z });
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

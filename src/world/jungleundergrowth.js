@@ -1,0 +1,64 @@
+// =============================================================================
+// THE JUNGLE LODGE: BEAUTY PASS, THE UNDERGROWTH. Three tight drifts of the shared nature kit's meadow (tufts of broad grass with small seed heads) and a few low open flowers of the same drifts, packed where
+// such plants really root beside the arrival: round the little moss pool's edge, and at the foot of the trees east of the signpost. Tufts stand at the kit's own size (height 1), coloured olive and straw from
+// the ground they stand on, never a lawn green. Two new draw calls (the meadow, the flowers), about 2,400 triangles on the high setting. Lives in the lazy story stage (junglestagestory.js).
+// Seeded only (the kit's own seeds); no collider, no light, no mesh of its own. LOW draws about half (the kit thins it: not halved again here), LITE draws none; reduced motion holds the kit's still frame.
+// =============================================================================
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
+import { tierName } from './natureplantbase.js';
+import { mulberry32 } from '../rng.js';
+import * as P from './jungleplan.js';
+
+/** The drifts: { x, z, r } a soft blob each (metres). The pool's drift hugs the water's edge on its far side; the second rises at the tree foot east of the signpost; the third lines the lodge yard's edge. */
+export const DRIFTS = Object.freeze([{ x: -8.4, z: 28.6, r: 3.6 }, { x: 7.8, z: 31.2, r: 3.6 }, { x: 5.4, z: 23.6, r: 2.8 }].map((d) => Object.freeze(d)));
+export const UNDER = Object.freeze({ tufts: 34, flowers: 12, grass: 0x77953a, seeds: [0xcdbf7a, 0xb9bd78, 0xc8b070], petals: [0xe65a86, 0xf08c34, 0xf3ecd8], seed: 0x6a75 });
+/** Where the cat's arrival path runs: the spawn, the ring and the walk from the ring to the lodge's steps keep a clear lane of this half-width (metres). */
+const LANE = 2.4;
+
+const laneDist = (/** @type {number} */ x, /** @type {number} */ z) => {
+  const seg = [[0, 38, 0, 28], [0, 28, -6, 20], [-6, 20, -6, 16]]; let best = 1e9;
+  for (const [ax, az, bx, bz] of seg) { const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); best = Math.min(best, Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t))); }
+  return best;
+};
+
+/** True where a tuft or flower may stand: inside a drift, off the path lane, the ring, the pool's water, the signpost, the colliders, the river and the lodge. Pure. */
+export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z, solid = P.jungleColliders()) {
+  if (!DRIFTS.some((d) => Math.hypot(x - d.x, z - d.z) < d.r)) return false;
+  if (laneDist(x, z) < LANE) return false;
+  if (Math.hypot(x - P.RING.x, z - P.RING.z) < 4.2) return false;
+  if (Math.hypot(x - P.MOSS_POOL.x, z - P.MOSS_POOL.z) < P.MOSS_POOL.r + 0.35) return false; // the water itself stays clear
+  if (Math.hypot(x - P.SIGNPOST.x, z - P.SIGNPOST.z) < 1.5) return false;
+  if (P.riverDist(x, z) < P.RIVER_W + 1.2) return false;
+  if (x > P.LODGE.x0 - 2.5 && x < P.LODGE.x1 + 2.5 && z > P.LODGE.z0 - 2.5 && z < P.LODGE.z1 + 4) return false;
+  return !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.55);
+}
+
+/** The wildflowers' places: seeded, inside the drifts, a little apart. Pure. */
+export function flowerSpots(n = UNDER.flowers, solid = P.jungleColliders()) {
+  const rnd = mulberry32(UNDER.seed ^ 0x77); /** @type {{ x: number, z: number, y: number, scale: number }[]} */ const out = [];
+  for (let i = 0; i < n * 60 && out.length < n; i++) {
+    const d = DRIFTS[out.length % DRIFTS.length]; const a = rnd() * Math.PI * 2; const r = Math.sqrt(rnd()) * d.r * 0.85; const x = d.x + Math.cos(a) * r; const z = d.z + Math.sin(a) * r;
+    if (!undergrowthOk(x, z, solid) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 0.55)) continue;
+    out.push({ x, z, y: P.jungleY(x, z), scale: 0.9 + rnd() * 0.1 });
+  }
+  return out;
+}
+
+/** `ctx` = { scene, tier, reducedMotion }. Returns { meadow, flowers, update(t, cat), dispose() }; on LITE nothing is drawn. */
+export function createUndergrowth(/** @type {{ scene: { add: (o: object) => void, remove: (o: object) => void }, tier?: unknown, reducedMotion?: boolean }} */ { scene, tier = 'high', reducedMotion = false }) {
+  const solid = P.jungleColliders(); const rung = tierName(tier);
+  if (rung === 'lite') return { meadow: null, flowers: null, update() {}, dispose() {} };
+  const xs = DRIFTS.map((d) => d.x); const zs = DRIFTS.map((d) => d.z); const R = Math.max(...DRIFTS.map((d) => d.r));
+  const meadow = makeMeadow({
+    area: { minX: Math.min(...xs) - R, maxX: Math.max(...xs) + R, minZ: Math.min(...zs) - R, maxZ: Math.max(...zs) + R }, ok: (x, z) => undergrowthOk(x, z, solid), count: UNDER.tufts, edge: 0.9, back: [0, -1],
+    flowers: 0.3, colours: UNDER.petals, grass: UNDER.grass, seedColours: [...UNDER.seeds], height: 1, y: P.jungleY, seed: UNDER.seed, tier: rung, reducedMotion,
+  });
+  const flowers = makeFlowers({ head: 'open', placements: flowerSpots(UNDER.flowers, solid), colours: [...UNDER.petals], seed: UNDER.seed + 5, tier: rung, reducedMotion });
+  scene.add(meadow.object); scene.add(flowers.object);
+  return {
+    meadow, flowers,
+    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { meadow.update(t, cat); flowers.update(t, cat); },
+    dispose() { scene.remove(meadow.object); scene.remove(flowers.object); meadow.dispose(); flowers.dispose(); },
+  };
+}
