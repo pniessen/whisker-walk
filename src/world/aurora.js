@@ -76,7 +76,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {import('./auroraslidelive.js').SlideCtx & { tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null }} */ ctx) => {
         const slide = ST.c?.slide({ reducedMotion: ctx?.reducedMotion, audio: ctx?.audio }); // the slide ride (slice 2)
-        const colony = ST.d?.life({ scene, slide, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio }); // the colony, Fizz, the pup and the lookout's lights (slice 3)
+        const colony = ST.d?.life({ scene, slide, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }); // the colony, Fizz, the pup and the lookout's lights (slice 3)
         const drips = ST.b?.drips?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }); // the cave's icicles drip (auroradrips.js)
         const base = colony ?? {
           update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('./auroraslidelive.js').CatPos} */ catPos, /** @type {import('three').Camera} */ camera, /** @type {import('./auroraslidelive.js').SSession} */ session) { slide?.frame(dt, t, catPos, camera, session); },
@@ -85,7 +85,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
           dispose() { slide?.dispose(); },
         };
         if (!drips) return base;
-        return { ...base, update(/** @type {Parameters<typeof base.update>} */ ...a) { base.update(...a); drips.update(a[0]); }, dispose() { base.dispose(); drips.dispose(); } };
+        return { ...base, update(/** @type {Parameters<typeof base.update>} */ ...a) { base.update(...a); drips.update(a[0], a[1], a[2]); }, dispose() { base.dispose(); drips.dispose(); } };
       },
     };
   });

@@ -433,3 +433,63 @@ describe('Marrakech Souk: the story (The Blue Skein, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+describe('Marrakech Souk: the ground texture (beauty pass)', () => {
+  const rungs = async () => { const G = await import('../src/world/soukground.js'); return { G, high: G.buildGround('high'), low: G.buildGround('low'), lite: G.buildGround('lite') }; };
+  const wallKey = new Set(P.wallCircles().map((c) => `${c.x},${c.z}`));
+  it('builds the same ground every time (seeded by place only), and every vertex is on the lane, courtyard or alley floor', async () => {
+    const { G, high } = await rungs();
+    const again = G.buildGround('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThan(0.04);
+      expect(y, `${x},${z}`).toBeLessThan(0.12);
+      expect(inRect(x, z, -3.4, 3.4, -8.1, 26) || inRect(x, z, -11.8, 11.8, -29.2, -7.9) || inRect(x, z, -14.5, -3, 9.7, 12.3), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps every chip and leaf off the walk and off every solid thing (the wall feet they lie against apart)', async () => {
+    const { high } = await rungs();
+    const solid = P.marrakechSoukColliders().filter((c) => !wallKey.has(`${c.x},${c.z}`));
+    expect(high.spots.length).toBeGreaterThan(30);
+    for (const [x, z] of high.spots) {
+      expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThanOrEqual(0.15);
+      expect(Math.hypot(x - P.FOUNTAIN.x, z - P.FOUNTAIN.z), `${x},${z}`).toBeGreaterThan(5.5);
+      expect(solid.find((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.1), `${x},${z}`).toBeUndefined();
+    }
+  });
+  it('stays within 2,500 triangles and one draw call, LOW draws about half, LITE draws none', async () => {
+    const G = await import('../src/world/soukground.js');
+    const THREE = await import('three');
+    const total = (r) => { const sc = new THREE.Scene(); const m = G.addSoukGround(sc, r); return { m, tris: m ? m.geometry.attributes.position.count / 3 : 0, kids: sc.children.length }; };
+    const h = total('high'), l = total('low'), z = total('lite');
+    expect(h.tris).toBeLessThanOrEqual(2500);
+    expect(h.tris).toBeGreaterThan(1500); // clearly richer than the flat floor
+    expect(h.kids).toBe(1);
+    expect(l.tris).toBeLessThanOrEqual(h.tris * 0.55);
+    expect(l.tris).toBeGreaterThan(0);
+    expect(z.kids).toBe(0);
+    expect(G.buildGround('lite').tris).toBe(0);
+    expect(h.m.castShadow).toBe(false);
+    expect(G.groundRung({ name: 'low' })).toBe('low');
+    expect(G.groundRung({ shadows: false })).toBe('lite');
+    expect(G.groundRung(undefined)).toBe('high');
+  });
+  it('holds one still frame whatever the motion setting: no clock, no random number, nothing moves', () => {
+    const src = readSource('src/world/soukground.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+  });
+  it('is drawn once by the built place, on every tier but LITE', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const [quality, n] of [['high', 1], ['low', 1], ['lite', 0]]) {
+      const scene = new THREE.Scene();
+      build(scene, { water: { quality, reducedMotion: quality === 'low' } });
+      expect(scene.getObjectsByProperty('name', 'souk:ground').length, quality).toBe(n);
+    }
+  });
+});

@@ -377,3 +377,84 @@ describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+// Beauty pass "rock and bark" (src/world/polderrock.js): brick, stone and bark on the barn, the mill and the trunks, one merged geometry in the stage's flat bucket (no new draw call, collider or light).
+describe('Tulip Polder: rock and bark (beauty pass)', async () => {
+  const R = await import('../src/world/polderrock.js');
+  const tris = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? g.attributes.position.count / 3 : 0);
+  const full = /** @type {THREE.BufferGeometry} */ (R.rockAndBarkGeometry(1));
+  const low = /** @type {THREE.BufferGeometry} */ (R.rockAndBarkGeometry(2));
+  const verts = (/** @type {THREE.BufferGeometry} */ g) => { const p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => ({ x: p.getX(i), y: p.getY(i), z: p.getZ(i) })); };
+  const trunks = [...P.poplars(), ...P.willows()];
+  /** Whether a point dresses something of the plan's: the barn, the mill, a trunk (a hand's width and the roof's overhang proud). */
+  const dresses = (/** @type {{ x: number, y: number, z: number }} */ v) => {
+    const B2 = P.BARN, M = P.MILL;
+    if (Math.abs(v.x - B2.x) <= B2.w / 2 + 1.0 && Math.abs(v.z - B2.z) <= B2.d / 2 + 1.0 && v.y <= 7.8) return true;
+    if (Math.hypot(v.x - M.x, v.z - M.z) <= M.galleryR + 0.2 && v.y <= 15.1) return true;
+    return trunks.some((t) => Math.hypot(v.x - t.x, v.z - t.z) <= 0.5 * t.s + 0.1 && v.y <= 2.8 * t.s);
+  };
+  it('is the same every time (a seeded pass: no clock, no random number) and holds still under reduced motion', () => {
+    expect(Array.from(R.rockAndBarkGeometry(1)?.attributes.position.array ?? [])).toEqual(Array.from(full.attributes.position.array));
+    expect(readSource('src/world/polderrock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|\.update\s*\(/);
+    const a = new THREE.Scene(), b2 = new THREE.Scene();
+    build(a, { water: { quality: 'high', reducedMotion: true } });
+    build(b2, { water: { quality: 'high', reducedMotion: false } });
+    const rock = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('polder:flat')).geometry.attributes.position.count;
+    expect(rock(a)).toBe(rock(b2));
+  });
+  it('stays inside its zone: every face dresses the barn, the mill or a trunk, and none is under the ground', () => {
+    for (const g of [full, low]) for (const v of verts(g)) { expect(v.y).toBeGreaterThanOrEqual(-1e-6); expect(dresses(v), `${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}`).toBe(true); }
+  });
+  it('stays off the paths and the colliders: nothing at ground level lies on a path (but the mill\'s own door step), and no collider is added', () => {
+    for (const v of verts(full)) {
+      if (v.y > 0.3) continue;
+      const nearMillDoor = Math.hypot(v.x - P.MILL.x, v.z - (P.MILL.z + P.MILL.r)) < 2.5;
+      if (!nearMillDoor) expect(P.pathGap(v.x, v.z), `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`).toBeGreaterThan(-1e-9);
+    }
+    expect(P.polderColliders().length).toBe(area.colliders.length);
+  });
+  it('is capped at 2,500 triangles, about half of that on the low rungs, none on lite and bare, and adds no draw call', () => {
+    expect(tris(full)).toBeLessThanOrEqual(2500);
+    expect(tris(full)).toBeGreaterThan(1500); // (a real pass, not a dot of detail)
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) / 2);
+    expect(R.rockDetail('high')).toBe(1);
+    expect(R.rockDetail('low')).toBe(2);
+    expect(R.rockDetail({ name: 'low', rung: 3 })).toBe(2);
+    expect(R.rockDetail({ name: 'low', rung: 5 })).toBe(0);
+    expect(R.rockDetail({ name: 'low', rung: 7 })).toBe(0);
+    expect(R.rockAndBarkGeometry(0)).toBeNull();
+    const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+    expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
+  });
+});
+
+const K = await import('../src/world/polderland.js');
+describe('Tulip Polder: the tulips are the nature kit\'s (src/world/natureplant*.js)', () => {
+  const places = K.tulipPlacements();
+  const tulipMesh = (/** @type {any} */ l) => { /** @type {THREE.InstancedMesh | undefined} */ let m; l.group.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name === 'natureplant:flowers-tulip') m = o; }); return m; };
+  it('stands one tulip in each row about every third of a metre, in the row\'s colour, inside its own field', () => {
+    expect(places.length).toBeGreaterThan(8000);
+    expect(places.length).toBeLessThan(20000);
+    const colours = new Set(Object.values(P.LOOK.tulips));
+    for (const p of places) expect(colours.has(p.colour)).toBe(true);
+    for (const p of places) expect(P.FIELDS.some((f) => p.x > f.minX && p.x < f.maxX && p.z > f.minZ && p.z < f.maxZ)).toBe(true);
+    expect(K.tulipPlacements()).toEqual(places); // seeded: the same every time
+  });
+  it('is one more draw in the life\'s group, only the tulips near her are drawn, and they hold still under reduced motion', () => {
+    const live = area.life({ reducedMotion: false }), held = area.life({ reducedMotion: true });
+    const a = tulipMesh(live), b = tulipMesh(held);
+    expect(a).toBeTruthy();
+    expect(a?.count).toBe(0); // nothing drawn until she is somewhere
+    const cat = { x: 20, z: 3 };
+    live.update(0.1, 1, cat); held.update(0.1, 1, cat);
+    expect(a?.count).toBeGreaterThan(300);
+    expect(a?.count).toBeLessThan(places.length / 3);
+    const u = (/** @type {any} */ m) => m.material.userData.plantUniforms;
+    const still = u(b).uTime.value;
+    held.update(0.1, 9, { x: 21, z: 3 });
+    expect(u(b).uTime.value).toBe(still);
+    live.update(0.1, 9, { x: 21, z: 3 });
+    expect(u(a).uTime.value).toBe(9);
+    for (const l of [live, held]) expect(() => { l.dispose(); l.dispose(); }).not.toThrow();
+  });
+});

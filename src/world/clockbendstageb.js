@@ -10,6 +10,8 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { bx, flat, cyl, face, railing, STONE, WALL, IRON, RED, GLASS, WOOD } from './clockbenddraw.js';
 import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge } from './clockbendtown.js';
+import { drawRock, rockLevel } from './clockbendrock.js';
+import { drawCrowns, crowned } from './clockbendtrees.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
@@ -115,17 +117,17 @@ function drawBenches(/** @type {Ink} */ ink) {
   }
 }
 
-function drawPark(/** @type {Ink} */ ink) {
+function drawPark(/** @type {Ink} */ ink, /** @type {Set<string>} */ done) {
   const pond = P.WATERS[1];
   bx(ink, 'wall', pond.minX - 0.3, pond.maxX + 0.3, 0, 0.28, pond.minZ - 0.3, pond.minZ, STONE, 0.2); // the pond's kerb, in four pieces
   bx(ink, 'wall', pond.minX - 0.3, pond.maxX + 0.3, 0, 0.28, pond.maxZ, pond.maxZ + 0.3, STONE, 0.2);
   bx(ink, 'wall', pond.minX - 0.3, pond.minX, 0, 0.28, pond.minZ, pond.maxZ, STONE, 0.2);
   bx(ink, 'wall', pond.maxX, pond.maxX + 0.3, 0, 0.28, pond.minZ, pond.maxZ, STONE, 0.2);
-  for (const t of P.parkTrees()) K.autumnTree(ink.kit, ink.M, t.x, t.z, t.s, t.colour, 0.5, { leafy: 4 }); // plane trees: a pale trunk is not drawn: the kit's bark is fine at this size
+  for (const t of P.parkTrees()) K.autumnTree(ink.kit, ink.M, t.x, t.z, t.s, t.colour, 0.5, { leafy: crowned(done, t) ? -1 : 4 }); // the trunk always (the rock pass paints its bark); the old lumps only where no kit crown (clockbendtrees.js) stands
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality) {
     const M = { ...K.hollowMaterials(), glass: litMaterial(0xffffff, { vertexColors: true, transparent: true, opacity: 0.38, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false }) };
     const kit = K.createKit('clockbendb');
     const ink = { kit, M };
@@ -138,13 +140,14 @@ ST.b = Object.freeze({
     drawBus(ink);
     drawLamps(ink);
     drawBenches(ink);
-    drawPark(ink);
+    const lvl = rockLevel(quality);
+    drawPark(ink, drawCrowns(scene, lvl >= 1 ? 'high' : lvl > 0 ? 'low' : 'lite'));
     drawTower(ink);
     drawKeep(ink);
     drawHall(ink);
     drawTerrace(ink);
     drawHedges(ink);
-    drawFarBridge(ink);
+    drawFarBridge(ink); drawRock(scene, quality);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],

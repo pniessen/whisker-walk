@@ -68,7 +68,7 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
     expect(area.spawn).toEqual(P.BAMBOOMIST_SPAWN);
     expect(area.ground).toBe(P.BAMBOOMIST_GROUND);
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(P.bambooMistColliders());
+    expect(area.colliders.slice(0, P.bambooMistColliders().length)).toEqual(P.bambooMistColliders()); // the hut first; the rock-and-bark pass appends its boulders
     expect(area.pois).toEqual(P.BAMBOOMIST_POIS);
     expect(area.waters).toEqual([]); // wadeable shallows: no swimming
     expect(area.perches).toEqual([]);
@@ -144,8 +144,61 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
     for (const k of ['bamboo-water:water', 'bamboo:planks', 'bamboo:beams', 'bamboo:rope', 'bamboo:posts', 'bamboo:walls', 'bamboo:roof', 'bamboo:culms', 'bamboo:leaves', 'bamboo:reeds', 'bamboo:pads']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(20000);
+    expect(tris, `triangles ${tris}`).toBeLessThan(22000);
     expect(scene.children.length).toBeLessThan(20);
+  });
+});
+
+// Beauty pass "rock and bark" (src/world/bamboorockbark.js): culm joints and mossy feet, grain and knots on the planks, the hut's wall and thatch lines, mossy river boulders. Two merged meshes, colliders only for the boulders, no motion.
+describe('Bamboo Mist: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/bamboorockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('bamboo-rb:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  it('adds two meshes of at most 2,500 triangles, not casting, with no collider added', () => {
+    const ms = meshes(scene);
+    expect(ms.map((m) => m.name).sort()).toEqual(['bamboo-rb:bark', 'bamboo-rb:stones']);
+    const tris = ms.reduce((n, m) => n + trisOf(m), 0);
+    expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
+    for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length); // only the boulders, as circles of the stones' own size (the solid-props test: she cannot stand inside a knee-high rock)
+    expect(RBK.stoneColliders().length).toBe(RBK.RB.boulders);
+  });
+  it('draws the same stones every time, all inside the place, off the boards, the posts and the hut', () => {
+    const a = JSON.stringify(RBK.stonePlan()), b = JSON.stringify(RBK.stonePlan());
+    expect(a).toBe(b);
+    const stones = RBK.stonePlan();
+    expect(stones.length).toBeGreaterThanOrEqual(10);
+    expect(stones.length).toBeLessThanOrEqual(RBK.RB.boulders + RBK.RB.pebbles);
+    for (const s of stones) {
+      expect(s.x > B.minX && s.x < B.maxX && s.z > B.minZ && s.z < B.maxZ, 'inside').toBe(true);
+      expect(P.pathGap(s.x, s.z), 'off the boards').toBeGreaterThan(s.r);
+      expect(Math.hypot(s.x - P.HUT.x, s.z - P.HUT.z), 'off the hut').toBeGreaterThan(4);
+      for (const c of P.CHIME_POSTS) expect(Math.hypot(s.x - c.x, s.z - c.z), 'off the chime posts').toBeGreaterThan(s.r);
+      for (const c of P.bambooMistColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), 'off the colliders').toBeGreaterThan(c.r + s.r);
+    }
+  });
+  it('gives the nearest culms joints inside their own height and keeps the counts capped', () => {
+    const ch = RBK.chosenStalks();
+    expect(ch.length).toBeLessThanOrEqual(RBK.RB.stalks + RBK.RB.wallStalks);
+    expect(ch.length).toBeGreaterThan(10);
+    for (const s of ch) expect(s.h).toBeGreaterThan(4.5);
+  });
+  it('is the same on a second build, half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThan(sum(full) * 0.62);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    const src = readSource('src/world/bamboorockbark.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
 
@@ -279,6 +332,75 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     expect(frame(true, 0)).toEqual(frame(true, 80));
     expect(frame(false, 0)).not.toEqual(frame(false, 80));
     expect(readSource('src/world/bamboomistleaves.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+// Beauty pass "birds and insects" (src/world/bamboobirds.js): the kit's great egret in the stream, little grebe on the pond and two dragonflies over the reeds. Two meshes (two draws), no light, no collider, no shadow.
+describe('Bamboo Mist: birds and insects (beauty pass)', async () => {
+  const BB = await import('../src/world/bamboobirds.js');
+  const RBK = await import('../src/world/bamboorockbark.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const wild = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('bamboo-birds:'));
+  const withLife = (/** @type {Record<string, unknown>} */ ctx = {}) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life)(ctx); return { s, life }; };
+  const sumTris = (/** @type {THREE.Scene} */ s) => wild(s).reduce((n, g) => { let t = 0; g.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) t += trisOf(o); }); return n + t; }, 0);
+  const solid = () => [...P.bambooMistColliders(), ...RBK.stoneColliders()];
+  it('adds one bird group and one insect group: at most 2,500 triangles, two draws, no light, no shadow, and no collider', () => {
+    const { s, life } = withLife();
+    expect(wild(s).map((g) => g.name).sort()).toEqual(['bamboo-birds:birds', 'bamboo-birds:insects']);
+    const tris = sumTris(s);
+    expect(tris, `birds and insects triangles ${tris}`).toBeLessThanOrEqual(2500);
+    expect(tris).toBeGreaterThan(1500);
+    let meshes = 0, lights = 0;
+    for (const g of wild(s)) g.traverse((/** @type {any} */ o) => { if (o.isMesh) { meshes++; expect(o.castShadow).toBe(false); } if (o.isLight) lights++; });
+    expect(meshes).toBe(2); expect(lights).toBe(0);
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    life.dispose();
+  });
+  it('starts every creature on its own ground, inside the place, off the boards, the posts, the hut and the boulders', () => {
+    expect(BB.egretOk(BB.EGRET_HOME.x, BB.EGRET_HOME.z), 'the egret stands in the stream').toBe(true);
+    expect(BB.grebeOk(BB.GREBE_HOME.x, BB.GREBE_HOME.z), 'the grebe floats on the pond').toBe(true);
+    for (const z of BB.zones()) {
+      expect(z.x > B.minX + 2 && z.x < B.maxX - 2 && z.z > B.minZ + 2 && z.z < B.maxZ - 2, `${z.id} inside`).toBe(true);
+      expect(Math.hypot(z.x - P.HUT.x, z.z - P.HUT.z), `${z.id} off the hut`).toBeGreaterThan(7);
+      for (const c of P.CHIME_POSTS) expect(Math.hypot(z.x - c.x, z.z - c.z), `${z.id} off the chime posts`).toBeGreaterThan(1.5);
+    }
+    for (const h of [BB.EGRET_HOME, BB.GREBE_HOME]) { expect(P.pathGap(h.x, h.z)).toBeGreaterThan(0.8); for (const c of solid()) expect(Math.hypot(h.x - c.x, h.z - c.z)).toBeGreaterThan(c.r + 0.4); }
+    expect(BB.reedTips().length, 'reed tips to settle on').toBeGreaterThanOrEqual(4);
+    expect(JSON.stringify(BB.reedTips())).toBe(JSON.stringify(BB.reedTips()));
+  });
+  it('keeps every bird and insect in its zone over two minutes, with the cat near and far, and off the boards, posts and boulders', () => {
+    const { s, life } = withLife();
+    const [birds, insects] = [s.getObjectByName('bamboo-birds:birds'), s.getObjectByName('bamboo-birds:insects')];
+    expect(birds && insects).toBeTruthy();
+    for (const cat of [{ x: -9, z: 6 }, { x: 15, z: 19 }, { x: -34, z: 26 }]) {
+      for (let i = 0; i < 600; i++) life.update(0.1, 0, cat);
+    }
+    const pos = /** @type {THREE.Mesh} */ (birds?.children[0]).geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) { expect(Number.isFinite(pos.getX(i) + pos.getY(i) + pos.getZ(i))).toBe(true); expect(pos.getY(i)).toBeLessThan(8); }
+    const z = BB.zones();
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i), zz = pos.getZ(i);
+      expect(z.slice(0, 2).some((k) => Math.hypot(x - k.x, zz - k.z) < k.r + 3), 'a bird vertex strays from both zones').toBe(true);
+    }
+    const ip = /** @type {THREE.Mesh} */ (insects?.children[0]).geometry.attributes.position;
+    for (let i = 0; i < ip.count; i++) expect(z.slice(2).some((k) => Math.hypot(ip.getX(i) - k.x, ip.getZ(i) - k.z) < k.r + 2), 'an insect vertex strays').toBe(true);
+    life.dispose();
+  });
+  it('is the same on a second build, at most half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const a = sumTris(withLife().s), b = sumTris(withLife().s);
+    expect(b).toBe(a);
+    const low = sumTris(withLife({ tier: { name: 'low', rung: 3 } }).s);
+    expect(low).toBeGreaterThan(0); expect(low).toBeLessThanOrEqual(a * 0.5);
+    expect(wild(withLife({ tier: { bare: true } }).s).every((g) => g.children.length === 0), 'LITE draws none').toBe(true);
+    const frameOf = (/** @type {number} */ steps) => { const { s, life } = withLife({ reducedMotion: true }); for (let i = 0; i < steps; i++) life.update(0.1, 0, { x: -9, z: 6 }); return wild(s).map((g) => Array.from(/** @type {THREE.Mesh} */ (g.children[0]).geometry.attributes.position.array)); };
+    expect(frameOf(0)).toEqual(frameOf(120));
+    const moving = (/** @type {number} */ steps) => { const { s, life } = withLife(); for (let i = 0; i < steps; i++) life.update(0.1, 0, undefined); return Array.from(/** @type {THREE.Mesh} */ (wild(s)[0].children[0]).geometry.attributes.position.array); };
+    expect(moving(0)).not.toEqual(moving(150));
+  });
+  it('draws no random number and reads no clock, and the kit is imported from the lazy stage only', () => {
+    expect(readSource('src/world/bamboobirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/bamboo.js')).not.toMatch(/bamboobirds/);
   });
 });
 

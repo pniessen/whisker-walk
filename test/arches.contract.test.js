@@ -7,6 +7,7 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
+import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
 
 stubCanvasDocument();
 const { loadArchesStages } = await import('../src/world/archesstages.js');
@@ -446,5 +447,53 @@ describe('Arches: the story (Rain on the Rocks, slice 3)', () => {
     expect(all).not.toMatch(/\b(clan|warrior|StarClan|leader|apprentice)\b/i);
     expect(all.replace(/—/g, '-')).toMatch(/^[\x20-\x7e]+$/); // (plain English: no borrowed word, no real script)
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});
+
+describe('Arches beauty pass: rock and bark (layered stone, worn colour; static, so reduced motion, LOW and LITE all see the same still stone)', () => {
+  const triOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const box = (g) => new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  it('builds the same stone twice, from hash numbers only: no clock, no random number, nothing that moves', () => {
+    const sig = () => { const g = layeredFin(6, -12, 10, 2.2, 2.4, 1); const p = g.attributes.position; return p.count + ':' + [0, 17, 99, p.count - 1].map((i) => p.getX(i).toFixed(5) + p.getY(i).toFixed(5) + p.getZ(i).toFixed(5)).join(','); };
+    expect(sig()).toBe(sig());
+    expect(readSource('src/world/archesrock.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|requestAnimationFrame|\.update\s*=/);
+    const scene = new THREE.Scene(); build(scene);
+    for (const m of scene.children.filter((c) => c.name.startsWith('archesb:'))) expect(m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender && !m.userData.update, m.name).toBe(true);
+  });
+  it('keeps every fin inside the plan\'s footprint and height, so the colliders still match what is drawn', () => {
+    P.FINS.forEach((f, i) => {
+      const b = box(layeredFin(f.x, f.z0, f.z1, f.r, 2.4 * 1.08, i));
+      expect(b.min.x).toBeGreaterThanOrEqual(f.x - f.r - 1e-6); expect(b.max.x).toBeLessThanOrEqual(f.x + f.r + 1e-6);
+      expect(b.min.z).toBeGreaterThanOrEqual(f.z0 - f.r - 0.5); expect(b.max.z).toBeLessThanOrEqual(f.z1 + f.r + 0.5);
+      expect(b.min.y).toBeGreaterThanOrEqual(0); expect(b.max.y).toBeLessThanOrEqual(2.4 * 1.08 + 1e-6);
+    });
+  });
+  it('keeps Balanced Rock\'s pedestal inside its collider and its boulder on top', () => {
+    const R = P.BALANCED_ROCK, ped = box(pedestalColumn(R.x, R.z, 1.5, 0.82, R.pedestal, 4, { band: 0.55 }));
+    expect(Math.max(R.x - ped.min.x, ped.max.x - R.x, R.z - ped.min.z, ped.max.z - R.z)).toBeLessThanOrEqual(1.6 * 1.25);
+    expect(ped.max.y).toBeLessThanOrEqual(R.pedestal + 0.2);
+  });
+  it('builds Balanced Rock\'s pedestal as one column that narrows toward the top, the same every time, never as stacked collars', () => {
+    const R = P.BALANCED_ROCK, a = pedestalColumn(R.x, R.z, 1.5, 0.82, R.pedestal, 4, { band: 0.55 }), b = pedestalColumn(R.x, R.z, 1.5, 0.82, R.pedestal, 4, { band: 0.55 });
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    const reach = (/** @type {number} */ lo, /** @type {number} */ hi) => { let m = 0; const p = a.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) >= lo && p.getY(i) < hi) m = Math.max(m, Math.hypot(p.getX(i) - R.x, p.getZ(i) - R.z)); return m; };
+    expect(reach(0, 1.5)).toBeGreaterThan(reach(4.4, R.pedestal) + 0.3); // wide at the foot, slim at the top
+    for (let k = 0; k < 5; k++) expect(reach(k + 1, k + 2)).toBeLessThan(reach(k, k + 1) + 0.25); // never a flare back out between neighbours
+    expect(triOf(a)).toBeLessThan(1300);
+  });
+  it('paints finite colours: beds, varnish, lichen and scree, never white or black', () => {
+    const g = weather(layeredFin(6, -12, 10, 2.2, 2.4, 1), 0xb5623e, 0x8f4a30, 3);
+    const c = g.attributes.color;
+    let max = 0, min = 1;
+    for (let i = 0; i < c.array.length; i++) { expect(Number.isFinite(c.array[i])).toBe(true); max = Math.max(max, c.array[i]); min = Math.min(min, c.array[i]); }
+    expect(max).toBeLessThan(0.95); expect(min).toBeGreaterThan(0.01);
+    expect(triOf(g)).toBeLessThan(900);
+  });
+  it('spends at most 2,500 triangles more than the smooth stone did (about 29,600 triangles in all before this pass) and adds no mesh', () => {
+    const scene = new THREE.Scene(); build(scene);
+    let tris = 0;
+    scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
+    expect(tris).toBeLessThan(32100);
+    expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
 });

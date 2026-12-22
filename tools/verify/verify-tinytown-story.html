@@ -1,0 +1,251 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Town slice 3: the story (Clack's Grand Opening), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}#says{position:fixed;left:0;right:0;bottom:0;padding:8px 12px;font:600 15px/1.3 sans-serif;color:#fff;background:rgba(30,20,10,.72);white-space:pre-line}</style>
+<div id="says"></div>
+<!-- Tiny Town slice 3 (the story). The built place with its life, and the REAL story started through src/placestory/hook.js and the story host (with the cue marks), a scripted cat playing it:
+     Clack stopped at the Depot, the key in the toy forest, the winding, the three lumps of coal (the tipper truck, the pond bridge, Mill Hill), the flag on the Town platform and on its post, the lever and the lit short way, Clack's lap with a lamp
+     at each station, and the lit table. Driven by tools/verify/tinytown-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). The strip along the foot of each picture shows the
+     last line the story said and the paw prompt on offer. Not the whole walk: no post effects, HUD or sound; confetti (the walk's burst particles) is not drawn here. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { loadTinytownStages } from '/src/world/tinytownstages.js';
+  import { build } from '/src/world/tinytown.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SB from '/src/placestory/tinytown/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTinytownStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  scene.add(camera);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const says = document.getElementById('says');
+  let prompt = '', lastSaid = '';
+  const showSays = () => { says.textContent = (lastSaid ? lastSaid + '\n' : '') + (prompt ? '[' + prompt + ']' : ''); says.style.display = lastSaid || prompt ? 'block' : 'none'; };
+  const state = { placeStories: {}, walks: { tinytown: 0 } };
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { lastSaid = text; showSays(); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('tinytown', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'tinytown', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for tinytown');
+  const { running } = await import('/src/placestory/tinytown/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, { x: cat.position.x, z: cat.position.z });
+    story.update(dt, (clock += dt), cat.position);
+    story.afterCamera?.(dt);
+    story.offer({ cat: { position: cat.position }, prompt: null }, (t) => { prompt = t || ''; });
+    showSays();
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const pickUp = (id) => { const it = things.get('story-tinytown-' + id); put(it.mesh.position); mouth.held = { id: 'story-tinytown-' + id }; wait(0.3); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? (widen === 2 ? 2.2 : 1.5) : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const clack = () => life.group.getObjectByName('tinytown:clack').position;
+  const near = (p, dx, dz) => ({ x: p.x + dx, z: p.z + dz });
+  const SHOTS = {
+    'hello': () => { // Clack has run down at the Depot; the cat arrives from the east; his key picture over him
+      fixed = null;
+      catAt({ x: -17.5, z: 6.6 }, SB.CLACK_AT, 1.2);
+      const c = clack();
+      cam([c.x + 5.5, 2.4, c.z + 5.2], [c.x, 1.0, c.z]);
+    },
+    'pillar': () => { // she wandered off and did nothing for twenty seconds: the Pillar over Clack, seen from where she stands
+      fixed = null;
+      catAt({ x: -6, z: 7 }, SB.CLACK_AT, 1);
+      wait(32);
+      cam([-8, 3.0, 11], [-22, 5, 6], 2);
+    },
+    'pat': () => { // she walks up to him: "E - pat Clack", and she pats
+      fixed = null;
+      catAt(near(SB.CLACK_AT, 1.8, 0.4), SB.CLACK_AT, 0.4);
+      window.__prompt1 = prompt;
+      press(); wait(0.5);
+      const c = clack();
+      cam([c.x + 4.2, 2.1, c.z + 3.6], [c.x, 1.0, c.z]);
+    },
+    'forest-key': () => { // the toy forest: the big brass key by the hollow log, its Twinkle
+      fixed = null;
+      catAt(near(SB.KEY_AT, -4, 3), SB.KEY_AT, 1.0);
+      cam([SB.KEY_AT.x - 5.5, 3.2, SB.KEY_AT.z + 5.5], [SB.KEY_AT.x, 0.4, SB.KEY_AT.z]);
+    },
+    'key-held': () => { // she carries the key back to Clack: "E - wind Clack with the key"
+      fixed = null;
+      pickUp('key');
+      catAt(near(SB.CLACK_AT, 1.8, 0.4), SB.CLACK_AT, 0.4);
+      const c = clack();
+      cam([c.x + 4.2, 2.1, c.z + 3.6], [c.x, 1.0, c.z]);
+    },
+    'winding': () => { // the key turns, tick tick tick: Clack shakes, steam is puffed
+      press(); wait(2);
+      const c = clack();
+      cam([c.x + 4.2, 2.1, c.z + 3.6], [c.x, 1.0, c.z]);
+    },
+    'coal-bubble': () => { // he coughs and stops: a lump of coal in his bubble; the bunker beside him
+      wait(SB.WIND_S + SB.COUGH_S);
+      const c = clack();
+      cam([c.x + 4.8, 2.4, c.z + 3.4], [c.x - 1.6, 1.0, c.z - 1.8]);
+    },
+    'coal-truck': () => { // the first lump, in the tipper truck at Town
+      fixed = null;
+      const q = SB.COAL_AT[0];
+      catAt(near(q, 2.2, 2.2), q, 0.8);
+      cam([q.x + 5.5, 3, q.z + 3.5], [q.x, 0.5, q.z]);
+    },
+    'coal-bridge': () => { // the second, at the foot of the pond bridge
+      fixed = null;
+      pickUp('coal0'); wait(0.1);
+      const q = SB.COAL_AT[1];
+      catAt(near(q, -3, -2), q, 0.8);
+      cam([q.x - 5, 3, q.z - 4.5], [q.x + 0.8, 0.5, q.z]);
+    },
+    'coal-mill': () => { // the third, by Mill Hill's tunnel mouth
+      fixed = null;
+      mouth.held = null;
+      const q = SB.COAL_AT[2];
+      catAt(near(q, -3, 2), q, 0.8);
+      cam([q.x - 5.5, 3, q.z + 4.5], [q.x + 1.5, 0.8, q.z - 0.6]);
+    },
+    'bunker-lit': () => { // all three in the bunker: three lights glow; the flag picture is in his bubble
+      fixed = null;
+      mouth.held = null;
+      pickUp('coal1'); catAt(near(SB.BUNKER, 1.6, 0), SB.BUNKER, 0.3); window.__prompt2 = prompt; press();
+      pickUp('coal2'); catAt(near(SB.BUNKER, 1.6, 0), SB.BUNKER, 0.3); press();
+      pickUp('coal0'); catAt(near(SB.BUNKER, 1.6, 0), SB.BUNKER, 0.3); press();
+      wait(0.8);
+      cam([SB.BUNKER.x + 6, 2.6, SB.BUNKER.z + 4.4], [SB.BUNKER.x + 0.8, 1.0, SB.BUNKER.z - 0.6]);
+    },
+    'flag-lying': () => { // the signal flag on the Town platform
+      fixed = null;
+      mouth.held = null;
+      catAt(near(SB.FLAG_AT, 2.5, 3.2), SB.FLAG_AT, 1.0);
+      cam([SB.FLAG_AT.x + 5, 3, SB.FLAG_AT.z + 5.5], [SB.FLAG_AT.x, 0.8, SB.FLAG_AT.z]);
+    },
+    'flag-planted': () => { // on its post at J1
+      fixed = null;
+      pickUp('flag');
+      catAt(near(SB.POST, 1.4, 1.4), SB.POST, 0.3); window.__prompt3 = prompt; press(); wait(0.6);
+      cam([SB.POST.x + 5.2, 2.8, SB.POST.z + 5.2], [SB.POST.x + 1, 1.0, SB.POST.z]);
+    },
+    'lever': () => { // the lever beside it: "E - pull the lever"
+      fixed = null;
+      mouth.held = null;
+      catAt(near(SB.LEVER, 0.6, 1.8), SB.LEVER, 0.4); window.__prompt4 = prompt;
+      cam([SB.LEVER.x + 4.5, 2.4, SB.LEVER.z + 4.2], [SB.LEVER.x - 0.5, 0.8, SB.LEVER.z]);
+    },
+    'short-way': () => { // pulled: the short way lights in gold-white dots across the table
+      press(); wait(2.6);
+      cam([-8, 7, 4], [-4, 0, -8.4], 2);
+    },
+    'lamp-depot': () => { // his lap begins at the Depot: she lights the lamp
+      fixed = null;
+      catAt(near(SB.LAMPS[0], 1.2, 1.4), SB.LAMPS[0], 0.4); window.__prompt5 = prompt;
+      cam([SB.LAMPS[0].x + 4.5, 2.4, SB.LAMPS[0].z + 4.2], [SB.CLACK_AT.x - 0.5, 1.0, SB.CLACK_AT.z - 0.5]);
+      press(); wait(0.8);
+    },
+    'lap-town': () => { // he runs the short way and stops at Town; she follows and lights its lamp
+      fixed = null;
+      wait(30, () => running.now.state.stop === 1 && running.now.state.phase !== 'leg');
+      catAt(near(SB.LAMPS[1], -1.4, 1.2), SB.LAMPS[1], 0.4);
+      cam([SB.LAMPS[1].x + 6, 3, SB.LAMPS[1].z + 5.4], [SB.STOPS[1].x, 0.8, SB.STOPS[1].z - 0.4]);
+      press(); wait(0.8);
+    },
+    'lap-forest': () => { // the Forest Halt
+      fixed = null;
+      wait(40, () => running.now.state.stop === 2 && running.now.state.phase !== 'leg');
+      catAt(near(SB.LAMPS[2], -1.6, 1.2), SB.LAMPS[2], 0.4);
+      cam([SB.LAMPS[2].x - 6, 3, SB.LAMPS[2].z + 5.4], [SB.STOPS[2].x, 0.8, SB.STOPS[2].z - 0.4]);
+      press(); wait(0.8);
+    },
+    'lap-lakeside': () => { // Lakeside, the fourth lamp
+      fixed = null;
+      wait(40, () => running.now.state.stop === 3 && running.now.state.phase !== 'leg');
+      catAt(near(SB.LAMPS[3], 1.6, 1.4), SB.LAMPS[3], 0.4);
+      cam([SB.LAMPS[3].x + 6, 3, SB.LAMPS[3].z - 5.4], [SB.STOPS[3].x, 0.8, SB.STOPS[3].z + 0.4]);
+      press(); wait(0.8);
+    },
+    'told': () => { // home at the Depot: the whole table lights; the heart bubble
+      fixed = null;
+      wait(60, () => running.now.state.told);
+      wait(1.5);
+      catAt(near(SB.CLACK_AT, 3, 1.5), SB.CLACK_AT, 0.4);
+      cam([SB.CLACK_AT.x + 6, 3.2, SB.CLACK_AT.z + 5.6], [SB.CLACK_AT.x - 0.5, 1.4, SB.CLACK_AT.z]);
+    },
+    'overview': () => { // the whole table from above the south rim, lit
+      cam([0, 52, 46], [0, 0, 2], false);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'tinytown', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ w: innerWidth, cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, state: running.now?.state, hold: session.glimpseHold, open: story.cueOpen(), pillar: (() => { const p = scene.getObjectByName("cue:pillar"); return p ? { vis: p.visible, at: p.position.toArray(), op: p.children[0].material.opacity } : null; })(), prompts: [window.__prompt1, window.__prompt2, window.__prompt3, window.__prompt4, window.__prompt5] });
+  window.__ready = true;
+</script>

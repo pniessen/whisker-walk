@@ -556,6 +556,48 @@ describe('Aurora Ice Bay slice 3: the seams', () => {
   });
 });
 
+describe('Aurora Ice Bay beauty pass: rock and bark (aurorarockbark.js)', () => {
+  const RB = async () => await import('../src/world/aurorarockbark.js');
+  it('is the same every time, inside the place, with a capped count', async () => {
+    const M = await RB();
+    const plan = M.rockBarkPlan();
+    expect(JSON.stringify(M.rockBarkPlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(60); // fewer and larger: 13 outcrops in 8 uneven groups, not a brick wall
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.RB.maxTris);
+    for (const p of plan) expect(inside(p.x, p.z, -3), `${p.t} ${p.x},${p.z}`).toBe(true);
+    expect(readSource('src/world/aurorarockbark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('puts the rock on the ridge boulders and round the cave, never on a trail or in the cave mouth', async () => {
+    const M = await RB();
+    const rocks = M.rockBarkPlan().filter((p) => p.seed >= 30 && p.t !== 'sleeve' && p.t !== 'ring');
+    expect(rocks.length).toBeGreaterThan(40);
+    for (const p of rocks) {
+      if (p.seed >= 200) expect(P.ridge().some((k) => Math.hypot(k.x - p.x, k.z - p.z) < k.r * 1.5), `${p.x},${p.z} stands at a ridge boulder`).toBe(true);
+      if (p.seed < 80) expect(Math.hypot(p.x - P.CAVE.x, p.z - (P.CAVE.z + 1)) > 2.4 || p.y > 0.5, `${p.x},${p.z} leaves the cave mouth open`).toBe(true);
+      if (p.seed >= 200 || (p.seed >= 30 && p.seed < 80)) expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(0.3);
+    }
+  });
+  it('draws one mesh, about half on the low rung, none on the bare one, and the colliders are untouched', async () => {
+    const M = await RB();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createRockBark({ scene: full }), b = M.createRockBark({ scene: low, tier: { name: 'low' } }), c = M.createRockBark({ scene: bare, tier: { bare: true } });
+    const tris = (/** @type {THREE.Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {THREE.Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    expect(full.children).toHaveLength(1);
+    expect(tris(full)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.6);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.3);
+    expect(bare.children).toHaveLength(0);
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('holds one still picture: the same geometry twice, no clock', async () => {
+    const M = await RB();
+    const pos = () => Array.from(M.rockBarkGeometry(M.rockBarkPlan()).attributes.position.array.slice(0, 600));
+    expect(pos()).toEqual(pos());
+  });
+});
+
 // ---- beauty pass: the ice cave's icicles drip (auroradrips.js) ---------------------------------------------------------------------------
 const DR = await import('../src/world/auroradrips.js');
 const tris = (m) => m.geometry.attributes.position.count / 3;
@@ -643,5 +685,61 @@ describe('Aurora Ice Bay beauty pass: the icicles drip', () => {
   it('draws no random number and reads no clock', () => {
     const src = readSource('src/world/auroradrips.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});
+
+// ---- beauty pass: birds (aurorabirds.js; no insects: none live on polar snow) ----------------------------------------------------------
+const AB = await import('../src/world/aurorabirds.js');
+const birdLife = (tier, reducedMotion = false) => {
+  const scene = new THREE.Scene();
+  const life = build(scene).life({ reducedMotion, tier });
+  return { scene, life, mesh: scene.getObjectByName('aurora:birds:mesh') };
+};
+describe('Aurora Ice Bay beauty pass: birds', () => {
+  it('places three birds inside the place, off the trails and every collider, the same every time', () => {
+    expect(AB.AURORA_BIRDS).toHaveLength(3);
+    for (const b of AB.AURORA_BIRDS) {
+      expect(inside(b.x, b.z, 3)).toBe(true);
+      if (b.kind !== 'soarer') expect(P.pathGap(b.x, b.z)).toBeGreaterThan(1); // (a petrel flies overhead)
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - b.x, c.z - b.z) >= c.r), 'not inside a collider').toBe(true);
+      expect(AB.openSnow(b.x, b.z) || b.kind === 'soarer').toBe(true);
+    }
+    const a = birdLife(null), b = birdLife(null);
+    for (let i = 0; i < 90; i++) { a.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); b.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); }
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    for (const k of posOf(a.mesh)) expect(Number.isFinite(k)).toBe(true);
+  });
+  it('is one non-casting mesh, no light, no new collider, at most 2,500 triangles, and the walk clock moves it', () => {
+    const base = new THREE.Scene();
+    const area = build(base);
+    const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const lightsBefore = lights(), collBefore = P.auroraColliders().length;
+    const life = area.life({ reducedMotion: false });
+    const mesh = base.getObjectByName('aurora:birds:mesh');
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    expect(P.auroraColliders()).toHaveLength(collBefore);
+    expect(mesh.geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    const before = posOf(mesh);
+    life.update(1 / 30, 0.5, { x: 0, y: 0, z: 29 }, null, null);
+    life.update(1 / 30, 3, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(mesh)).not.toEqual(before);
+    life.dispose();
+    expect(base.getObjectByName('aurora:birds')).toBeUndefined();
+  });
+  it('gives LOW at most half, LITE and bare none, and reduced motion one steady frame', () => {
+    const n = (m) => m.geometry.index.count / 3;
+    const full = n(birdLife(null).mesh), low = n(birdLife({ name: 'low' }).mesh);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(birdLife({ rung: 3 }).mesh).toBeDefined();
+    expect(birdLife({ bare: true }).mesh).toBeUndefined();
+    expect(birdLife({ rung: 7 }).mesh).toBeUndefined();
+    const s = birdLife(null, true), at = posOf(s.mesh);
+    for (let i = 0; i < 60; i++) s.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(s.mesh)).toEqual(at);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/aurorabirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
