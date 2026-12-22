@@ -1,5 +1,5 @@
 // The Pines beauty pass, water and weather: the shared nature kit's banks and pond lilies (docs/nature-kit/water.md) put where a walker sees them. The water was a flat sheet with a hard edge on bare grass; now the banks
-// beside the paths are damp, a dark peaty brown with a few faint foam wisps (the kit's shoreline, only near the bay's north shore by the truce path, the Black Mire's crossing at the stepping stones and the first bog),
+// beside the paths are damp, a dark peaty brown with a few faint foam wisps (the kit's shoreline, only near the bay's north shore by the truce path, the Black Mire's crossing at the stepping stones),
 // and yellow pond lilies (Nuphar, which really grow in the cool, still, peaty waters of northern pine country) float in the bay's shallows and the mire. Peaty, not sea-like: calm strength, a brown damp.
 // Two draw calls (one shoreline mesh, one lily mesh), no light, no collider, no Points. Part of the Pines' life (pinesjob.js), so only a walk with the bigger Pines downloads and draws it. Seeded; the clock is the walk's own;
 // LOW draws about half, LITE nothing, reduced motion holds one still frame.
@@ -7,11 +7,10 @@ import { makeShoreline, makeWaterPlants, shallowSpots } from './naturewater.js';
 /** @import * as THREE from 'three' */
 
 export const PINES_WATER_SEED = 0x91e5;
-/** The banks that get the dressing: discs round the bay's north shore, the Black Mire at the stepping stones and the first bog. The shore fades out toward each disc's edge. */
+/** The banks that get the dressing: discs round the bay's north shore and the Black Mire at the stepping stones. The shore fades out toward each disc's edge. */
 export const PINES_BANKS = Object.freeze([
   Object.freeze({ x: 12, z: 5, r: 12 }), // the bay, beside the truce path's last stretch
   Object.freeze({ x: -42, z: -8.5, r: 9 }), // the mire at the stepping stones
-  Object.freeze({ x: -40, z: 16, r: 6 }), // the first bog, beside the swamp path (it has its own pads already: no lilies of ours)
 ]);
 const LILIES = Object.freeze([ // [water id, bank, lilies]
   Object.freeze({ id: 'lake-bay', bank: 0, n: 12 }),
