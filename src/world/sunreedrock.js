@@ -1,4 +1,4 @@
-// Sunreed beauty pass: rock and bark. The texture of what stands there, so nothing looks new: the date palms get the wrapped leaf-base scars of a real trunk and a swollen, darker foot; the low dry-stone wall gets
+// Sunreed beauty pass: rock and bark. The texture of what stands there, so nothing looks new: the date palms get the leaf-base scars of a real trunk (palmMaterial: many faint close rings painted into the trunk by a small texture, no geometry; sunreedstageb.js draws the trunk with it); the low dry-stone wall gets
 // its courses (a damp, dark lowest course and two joints that run the whole face, broken at a different place on each stone) and a rough-hewn capstone on every third stone; the three clay stores get the
 // limewash and mud bands of a plastered bin and a damp foot; the monuments beyond the wall get more courses and a skirt of fallen blocks at the Sphinx's rock; the jetty planks get a grain. Two meshes, merged, no
 // collider, no light, nothing moves (so reduced motion is the same still frame). Every place is hash01 of the piece's own number or the plan's own seeded list (the palms): the same walk draws the same stones.
@@ -50,20 +50,41 @@ function topQuad(/** @type {number} */ x0,/** @type {number} */ x1, /** @type {n
   return g;
 }
 
-/** The leaf-base scars of every date palm: many thin, close, slightly uneven rings only a little darker than the trunk, sleeves on a trunk that stays as round as it was. */
-function palmBark(/** @type {(key: string, g: THREE.BufferGeometry) => void} */ put, /** @type {number} */ every) {
-  P.palms().forEach((t, i) => {
-    if (i % every) return;
-    const h = 4.2 * t.s, lean = (hash01(t.x, t.z, 8) - 0.5) * 0.2; // the plan's own trunk (sunreedstageb.js)
-    const at = (/** @type {number} */ f) => ({ x: t.x - Math.sin(lean) * (f - 0.5) * h, y: h / 2 + Math.cos(lean) * (f - 0.5) * h, r: (0.22 - 0.09 * f) * t.s });
-    let f = 0.05 + 0.03 * hash01(t.x, i, 70), k = 0;
-    while (f * h < 1.8) { // from the foot up to a child's reach and a little over (the part seen from the path), every 0.25 m or so, never the same twice
-      const tall = (0.03 + 0.015 * hash01(t.z, k, 71)) * t.s, a = at(f), up = at(f + tall / h / 2), lo = at(f - tall / h / 2), fat = 1.025 + 0.015 * hash01(k, i, 74);
-      put('solid', K.paint(K.place(new THREE.CylinderGeometry(up.r * fat, lo.r * fat, tall, 6, 1, true), a.x, a.y, t.z, { roll: lean }), 0x725a3c, hash01(t.z, i * 40 + k, 72) - 0.5)); // six-sided and turned like the trunk, so a sleeve on it
-      f += (0.24 + 0.08 * hash01(t.x, k, 73)) / h;
-      k++;
-    }
-  });
+/** The leaf-base scars of a date palm's trunk, painted into it: many faint, close, uneven rings in a tile of 64 rows (1.28 m), a little darker than the bark, light and dark in the trunk's own colour. No geometry. */
+let ringTex = null;
+export function palmRingTexture() {
+  if (ringTex) return ringTex;
+  const rows = 64, data = new Uint8Array(rows * 2 * 4).fill(255);
+  const dim = new Float32Array(rows).fill(1);
+  for (let r = 3, k = 0; r < rows + 3; k++) { // a scar every 4 to 6 rows (8 to 12 cm), each its own depth, soft over three rows
+    const d = 0.14 + 0.1 * hash01(k, 1, 301);
+    dim[r % rows] = Math.min(dim[r % rows], 1 - d);
+    dim[(r + 1) % rows] = Math.min(dim[(r + 1) % rows], 1 - d * 0.45);
+    dim[(r + rows - 1) % rows] = Math.min(dim[(r + rows - 1) % rows], 1 - d * 0.3);
+    r += 4 + Math.floor(hash01(k, 2, 302) * 3);
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < 2; c++) { const o = (r * 2 + c) * 4, v = Math.round(255 * dim[r]); data[o] = data[o + 1] = data[o + 2] = v; }
+  ringTex = new THREE.DataTexture(data, 2, rows, THREE.RGBAFormat);
+  ringTex.wrapS = ringTex.wrapT = THREE.RepeatWrapping;
+  ringTex.magFilter = THREE.LinearFilter;
+  ringTex.minFilter = THREE.LinearMipmapLinearFilter;
+  ringTex.generateMipmaps = true;
+  ringTex.needsUpdate = true;
+  return ringTex;
+}
+
+/** The palm trunk's material: the kit's own, with the ring tile multiplied into its colour. */
+export function palmMaterial(/** @type {THREE.MeshStandardMaterial} */ base) {
+  const m = base.clone();
+  m.map = palmRingTexture();
+  return m;
+}
+
+/** Turns a trunk's texture coordinates so the ring tile runs up it (one tile to 1.28 m, started at a place of its own per palm). */
+export function ringUv(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ h, /** @type {number} */ seed) {
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i) * h / 1.28 + seed);
+  return g;
 }
 
 /** The wall's courses and its capstones. Every number follows drawWall (sunreedparts.js), slot by slot, so a quad lies on its own stone's east face. */
@@ -125,7 +146,7 @@ export function createSunreedRock(/** @type {{ scene: THREE.Object3D, reducedMot
   const every = level === 1 ? 2 : 1;
   const M = K.hollowMaterials(), kit = K.createKit('sunreedrock');
   const put = (/** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g) => kit.put(key, M.paint, g, { noCast: key === 'soft' });
-  palmBark(put, every); wallCourses(put, every); storeBands(put, every); monuments(put, every);
+  wallCourses(put, every); storeBands(put, every); monuments(put, every);
   const meshes = kit.meshes();
   let triangles = 0;
   for (const m of meshes) {

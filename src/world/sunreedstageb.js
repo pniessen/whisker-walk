@@ -7,6 +7,7 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
+import { palmMaterial, ringUv } from './sunreedrock.js';
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
 const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
@@ -57,10 +58,11 @@ function drawVillageBits(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const f of P.BEAN_FIELDS) for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) solid(kit, M, box(f.maxX - f.minX - 1, 0.2, 0.3, (f.minX + f.maxX) / 2, 0.1, z), 0x5a7d38, hash01(f.minX, z, 7));
 }
 
+/** @type {THREE.Material | null} */ let palmMat = null;
 function drawPalms(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const t of P.palms()) {
     const h = 4.2 * t.s, lean = (hash01(t.x, t.z, 8) - 0.5) * 0.2;
-    solid(kit, M, K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, h, 6, 1), t.x, h / 2, t.z, { roll: lean }), 0x7a6040, hash01(t.x, t.z, 9));
+    kit.put('trunk', palmMat ??= palmMaterial(M.paint), ringUv(K.paint(K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, h, 6, 1), t.x, h / 2, t.z, { roll: lean }), 0x7a6040, hash01(t.x, t.z, 9)), h, hash01(t.z, t.x, 13))); // the rings are painted in (sunreedrock.js)
     const cx = t.x - Math.sin(lean) * h * 0.5, cy = h * 0.98;
     for (let i = 0; i < 7; i++) {
       const tilt = 1.1 + 0.4 * hash01(t.x, i, 10);
