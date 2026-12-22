@@ -822,7 +822,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     scatterTrees.push(t);
     addC(x, z, r2(0.5 * scale));
   }
-  drawCrowns(scene, water.quality ?? 'high', water.reducedMotion ?? false, scatterTrees, crownPlan(treeSpots, oldOaks, [SPAWN, CLEARING, GREAT_OAK, { x: 26, z: 6 }]), treeSpots); // big plants: the kit's crowns replace every tree's old drawing (woodstrees.js); Group, collider and tags stay
   // --- the fallen log -----------------------------------------------------------
   // Three colliders 1.6 m apart along it, so a cat walks round it rather than
   // through it, and a perch on top at its middle.
@@ -851,6 +850,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   oak.add(limb);
   scene.add(oak);
   addC(GREAT_OAK.x, GREAT_OAK.z, GREAT_OAK.r);
+  drawCrowns(scene, water.quality ?? 'high', water.reducedMotion ?? false, [...scatterTrees, oak], crownPlan([...treeSpots, { ...GREAT_OAK, kind: 'oak' }], oldOaks, [SPAWN, CLEARING, GREAT_OAK, { x: 26, z: 6 }]), [...treeSpots, GREAT_OAK]); // big plants: the kit's crowns replace every tree's old drawing (woodstrees.js); Group, collider and tags stay
   for (const { x, z, r } of CHAIN_ROCKS) {
     scene.add(mossyBoulder(x, z));
     addC(x, z, r);

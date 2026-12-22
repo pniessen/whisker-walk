@@ -10,7 +10,7 @@ import { makeTreeCrown } from './natureplantwoody.js';
 // Seeded only (hash01 of the tree's place), no random draw, nothing built at import time. The kit's own clock moves the leaf
 // tips; reduced motion holds its still frame.
 
-export const NEAR_MAX = 24; // trees drawn in the full shape (832 triangles each on HIGH)
+export const NEAR_MAX = 11; // trees drawn in the full shape (832 triangles each on HIGH)
 const SEED = 0x57d;
 // Leaf tones per old kind, so the wood keeps its colours: oaks and old oaks darker, round ones mid, birches lighter.
 const GREENS = /** @type {Record<string, number[]>} */ ({ oak: [0x4a8c3c, 0x42843a, 0x52933f], round: [0x4e9440, 0x58a046, 0x4a8c3c], birch: [0x6aa64a, 0x78b252, 0x62a046], old: [0x3f7d36, 0x377230, 0x468338] });
@@ -35,7 +35,7 @@ export function kindOf(/** @type {number} */ x, /** @type {number} */ z, /** @ty
  * @param {Spot[]} spots @param {Set<number>} oldOaks @param {{ x: number, z: number }[]} anchors
  */
 export function crownPlan(spots, oldOaks, anchors) {
-  const crowns = spots.map((s, i) => /** @type {Crown & { i: number }} */ ({ ...s, kind: kindOf(s.x, s.z, oldOaks.has(i)), i }));
+  const crowns = spots.map((s, i) => /** @type {Crown & { i: number }} */ ({ ...s, kind: /** @type {{ kind?: string }} */ (s).kind ?? kindOf(s.x, s.z, oldOaks.has(i)), i }));
   const gap = (/** @type {Crown} */ c) => Math.min(...anchors.map((a) => Math.hypot(a.x - c.x, a.z - c.z)));
   const ranked = [...crowns].sort((p, q) => gap(p) - gap(q) || p.i - q.i).slice(0, NEAR_MAX);
   const near = new Set(ranked.map((c) => c.i));
@@ -66,7 +66,8 @@ export function drawCrowns(scene, tier, reducedMotion, trees, plan, spots) {
     if (mesh) mesh.onBeforeRender = (_r, _s, cam) => plant.update(reducedMotion ? 0 : performance.now() / 1000, cam.position);
   }
   // The old drawing off every tree: each now has a crown (keep: 'all'), so none is left bare.
-  for (const g of trees) for (const m of [...g.children]) { g.remove(m); const mesh = /** @type {import('three').Mesh} */ (m); mesh.geometry?.dispose(); /** @type {import('three').Material} */ (mesh.material)?.dispose(); }
+  for (const g of trees) for (const m of g.children.slice(0, 2)) { // b.tree's trunk and leaves; anything else on it (the Great Oak's limb) stays
+    g.remove(m); const mesh = /** @type {import('three').Mesh} */ (m); mesh.geometry?.dispose(); /** @type {import('three').Material} */ (mesh.material)?.dispose(); }
   return spots.length;
 }
 
