@@ -4,6 +4,7 @@ import { DEN_SPOTS, DEN_CAMERA_WEDGE, clearsCamera } from '../src/den.js';
 import { CATALOG, createProgression } from '../src/progression.js';
 import { AREA_LOADERS, AREA_ENTRY_MODULES } from '../src/world/areas.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const { build: buildDen, DEN_FIXTURES } = await import('../src/world/den.js');
@@ -387,5 +388,71 @@ describe('the Secret Garden: big plants (the kit trees)', () => {
     expect(g2.colliders).toEqual(GARDEN_COLLIDERS.map((c) => ({ ...c })));
     h.dispose();
     expect(crowns(sc2)).toEqual([]);
+  });
+});
+
+// ---- the rock and bark beauty pass (src/world/gardenrockbark.js): weathering painted on the walls, trees, gate, fountain and beds -----------------------------------------------------------------
+describe('The Secret Garden: rock and bark (beauty pass)', () => {
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const lifeOf = (tier, rm = true) => { const s = new THREE.Scene(); const life = buildGarden(s, {}).life({ scene: s, reducedMotion: rm, tier }); return { s, life }; };
+  const rockbarks = (s) => { const out = []; s.traverse((o) => { if (o.name === 'garden:rockbark') out.push(o); }); return out; };
+  let R;
+  const load = async () => (R ??= await import('../src/world/gardenrockbark.js'));
+  it('draws HIGH in full, LOW at most half, LITE none, the same every time, within 2,500 triangles', async () => {
+    const M = await load();
+    expect(M.rockBarkLevel(null)).toBe('high');
+    expect(M.rockBarkLevel({ name: 'low' })).toBe('low');
+    expect(M.rockBarkLevel({ shadows: false })).toBe('low');
+    expect(M.rockBarkLevel({ rung: 3 })).toBe('low');
+    expect(M.rockBarkLevel({ bare: true })).toBe('lite');
+    expect(M.rockBarkLevel({ rung: 7 })).toBe('lite');
+    const hi = M.rockBarkGeometry(M.rockBarkPlan('high')), lo = M.rockBarkGeometry(M.rockBarkPlan('low')), lite = M.rockBarkGeometry(M.rockBarkPlan('lite'));
+    expect(tris(hi)).toBeGreaterThan(800);
+    expect(tris(hi)).toBeLessThanOrEqual(2500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 1);
+    expect(tris(lite)).toBe(0);
+    expect(M.rockBarkPlan('high')).toEqual(M.rockBarkPlan('high'));
+    expect(Array.from(M.rockBarkGeometry(M.rockBarkPlan('high')).attributes.position.array).join()).toBe(Array.from(hi.attributes.position.array).join());
+    const p = M.rockBarkPlan('high');
+    for (const [k, cap] of [['stones', 50], ['piers', 8], ['beds', 4]]) expect(p[k].length, k).toBeLessThanOrEqual(cap);
+    // round two: no painted marks on the brick, the trunks or the basin
+    for (const k of ['moss', 'streaks', 'lichen', 'wash', 'foot', 'trees', 'fountain']) expect(p[k], k).toBeUndefined();
+  });
+  it('stays inside the garden and off the walkable ground: the wall work is beyond her bounds, the trunk sleeves hug their trees, the beds and fountain are painted where they stand', async () => {
+    const M = await load();
+    const g = M.rockBarkGeometry(M.rockBarkPlan('high')), pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      expect(Math.abs(x) <= 10.3 && Math.abs(z) <= 10.3 && y >= -0.06 && y <= 3.6, 'vertex ' + i + ' inside the walls').toBe(true);
+      if (Math.abs(x) > 9.1 || Math.abs(z) > 9.1) continue; // the wall foot, outside the cat's bounds
+      expect(GARDEN_COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r + 0.2) || (Math.abs(x) <= 6.6 && y < 0.3) || y < 0.12, 'vertex ' + i + ' on a solid thing or flat on the ground').toBe(true);
+    }
+    for (const f of ['N', 'W', 'E']) for (const m of M.rockBarkPlan('high').stones.filter((q) => q.f === f)) expect(M.FACES[f].skip(m.u, 0.2)).toBe(false);
+  });
+  it('is one non-casting mesh with no light and no new collider, nothing at LITE, and frees what it made', () => {
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    expect(rockbarks(hi.s)).toHaveLength(1);
+    expect(rockbarks(lo.s)).toHaveLength(1);
+    expect(rockbarks(lite.s)).toHaveLength(0);
+    expect(rockbarks(hi.s)[0].castShadow).toBe(false);
+    expect(rockbarks(hi.s)[0].material.vertexColors).toBe(true);
+    let lights = 0; hi.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(buildGarden(new THREE.Scene(), {}).colliders).toEqual(GARDEN_COLLIDERS);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    expect(rockbarks(hi.s)).toHaveLength(0);
+  });
+  it('holds the same frame under reduced motion and when the clock runs, and uses no random draw or clock', () => {
+    const frame = (rm) => {
+      const { s, life } = lifeOf(null, rm);
+      const a = Array.from(rockbarks(s)[0].geometry.attributes.position.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 9 });
+      const b = Array.from(rockbarks(s)[0].geometry.attributes.position.array).join();
+      life.dispose();
+      return [a, b];
+    };
+    const [a, b] = frame(true), [c, d] = frame(false);
+    for (const x of [b, c, d]) expect(x).toBe(a);
+    expect(readSource('src/world/gardenrockbark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText/);
   });
 });

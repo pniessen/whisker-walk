@@ -22,6 +22,7 @@ import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
 import { paintGardenGround, withGardenGround } from './gardenground.js';
 import { createGardenTrees } from './gardentrees.js'; // every tree is the nature kit's (beauty pass: big plants)
+import { addRockAndBark } from './gardenrockbark.js'; // the weathering painted on the walls, trees, gate and fountain (one mesh, in the life so the tier reaches it)
 
 // ---------------------------------------------------------------------------
 // THE PLAN: the garden's facts as data (the den's flap, its twin, lives in denflap.js). Pure, so the tests read them.
@@ -109,7 +110,6 @@ const WALL = GARDEN_WALL;
 const WALL_H = 2.8;
 const KERB_H = 0.45;
 const BRICK = 0xa8745c;
-const MOSS = 0x6f8f4e;
 
 // Where the toadstools ring (north-east corner), and the garden's fixed solid things, as data so the tests and
 // the cats read the same circles the meshes are drawn from.
@@ -162,11 +162,7 @@ function walls(/** @type {THREE.Scene} */ scene) {
     cap.position.set(x, WALL_H + 0.06, z);
     scene.add(cap);
   }
-  for (let i = 0; i < 7; i++) {
-    const m = box(1.2 + (i % 3) * 0.5, 0.5, 0.05, MOSS);
-    m.position.set(-8 + i * 2.6, 0.5 + (i % 2) * 0.9, -WALL + 0.23);
-    scene.add(m);
-  }
+  // (the moss and weathering are painted by gardenrockbark.js, added by the life)
   // the low south kerb: stone, knee-high, nothing the camera can mind
   const kerb = box(WALL * 2, KERB_H, 0.4, 0xa8a090);
   kerb.position.set(0, KERB_H / 2, WALL);
@@ -354,6 +350,7 @@ export function createGardenLife(ctx) {
   const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
+  const rockbark = addRockAndBark(sparkles ?? water?.object ?? scene, /** @type {Parameters<typeof addRockAndBark>[1]} */ (ctx.tier)); // a child of the sparkles (or of the water that replaced them), so the scene still holds one child for them (and a second at dusk)
   // the beds she plants (gardengrow.js): only on a real walk, where the walk hands the life its progression
   const grow = ctx.progression ? createGrowLife({ scene, progression: ctx.progression, beds: BEDS, bowl: { x: FOUNTAIN.x, y: 1.45, z: FOUNTAIN.z }, dusk, reducedMotion: still }) : null;
   const place = (/** @type {THREE.Points} */ pts, /** @type {number} */ n, /** @type {(i: number, a: Float32Array) => void} */ fn) => {
@@ -400,6 +397,7 @@ export function createGardenLife(ctx) {
       grow?.dispose();
       if (water) { scene.remove(water.object); water.dispose(); }
       trees?.dispose();
+      rockbark.dispose();
       for (const p of [sparkles, flies]) {
         if (!p) continue;
         scene.remove(p);
