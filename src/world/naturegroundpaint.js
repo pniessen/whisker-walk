@@ -60,7 +60,7 @@ function coarse(/** @type {Field} */ fn, /** @type {number} */ w, /** @type {num
   for (let b = 0; b < ch; b++) for (let a = 0; a < cw; a++) tab[b * cw + a] = fn(xOf(Math.min(a * step, w - 1)), zOf(Math.min(b * step, h - 1)));
   for (let b = 0; b < ch - 1; b++) for (let a = 0; a < cw - 1; a++) { const o = b * cw + a; low[o] = Math.min(tab[o], tab[o + 1], tab[o + cw], tab[o + cw + 1]); }
   const read = (/** @type {number} */ i, /** @type {number} */ j) => {
-    const gx = i / step, gz = j / step, a = Math.min(cw - 2, Math.floor(gx)), b = Math.min(ch - 2, Math.floor(gz)), u = gx - a, v = gz - b, o = b * cw + a;
+    const gx = Math.max(0, i / step), gz = Math.max(0, j / step), a = Math.min(cw - 2, Math.floor(gx)), b = Math.min(ch - 2, Math.floor(gz)), u = gx - a, v = gz - b, o = b * cw + a; // (never before the first cell: the first row read NaN and was written black)
     return tab[o] * (1 - u) * (1 - v) + tab[o + 1] * u * (1 - v) + tab[o + cw] * (1 - u) * v + tab[o + cw + 1] * u * v;
   };
   read.near = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ limit) => low[Math.min(ch - 2, Math.floor(j / step)) * cw + Math.min(cw - 2, Math.floor(i / step))] <= limit;
