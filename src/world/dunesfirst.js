@@ -22,7 +22,7 @@ export const TUSSOCK = Object.freeze([0xb9aa62, 0xc7b878, 0xa89c58]);
 export const FIRST_REACH = 17;
 const LEGS = Object.freeze([0, 1].map((i) => TRACKS[i]));
 /** Two clumps either side of the court, behind and beside the cat's start, which frame the lower corners of the first picture: x, z, scale, yaw. */
-const FLANK = Object.freeze([[-4.1, 36.6, 3.3, 1.1], [4.4, 34.2, 3.0, 4.0]]);
+const FLANK = Object.freeze([[-4.1, 36.6, 1.4, 1.1], [4.4, 34.2, 1.3, 4.0]]);
 const SOLID = P.dunesColliders();
 
 /** The point `s` metres along a track polyline and its unit direction. @param {number[][]} line @param {number} s */
@@ -54,7 +54,7 @@ export function grassPlan() {
         const off = 1.9 + hash01(i, k, 5) * 1.5;
         const x = p.x - p.dz * off * side; const z = p.z + p.dx * off * side;
         if (!freeAt(x, z, 0.5)) continue;
-        out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, scale: Math.round((2.8 + hash01(x, z, 7) * 0.8) * 100) / 100, yaw: Math.round(hash01(z, x, 9) * 628) / 100 });
+        out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, scale: Math.round((1.0 + hash01(x, z, 7) * 0.5) * 100) / 100, yaw: Math.round(hash01(z, x, 9) * 628) / 100 });
         break;
       }
     }
