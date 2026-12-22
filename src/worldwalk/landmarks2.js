@@ -288,6 +288,15 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.6, y + 0.6, z + 3.2, 1.3, 1.1, 1.1, 0xb8452f); k.box(x + 1.6, y + 0.6, z + 3.4, 1.3, 1.1, 1.1, 0xd9a24a); // (the boathouses)
     k.box(x + 0.2, y + 0.14, z - 1.2, 0.5, 0.18, 1.1, 0xf0efe8); // (the boat)
   },
+  kettle(k) { // Geyser Basin: a pale steaming plain, a rust and gold pool, a boardwalk, a ranger hut and the big geyser in its fence
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xd9cfa0, 20);
+    k.disc(x - 1.8, y + 0.06, z + 1.2, 1.5, 0x4fb8c4, 14); k.disc(x - 1.8, y + 0.08, z + 1.2, 0.8, 0xe0a63a, 12); // (the rainbow pool)
+    k.box(x, y + 0.1, z + 2.9, 7, 0.1, 0.7, 0x9a7a52); // (the boardwalk)
+    k.box(x - 3.6, y + 0.7, z + 2.9, 1.5, 1.2, 1.3, 0x8a5a3a); k.box(x - 3.6, y + 1.5, z + 2.9, 1.8, 0.35, 1.6, 0x5a3f2a); // (the ranger hut)
+    k.cone(x + 2.2, y, z - 0.6, 1.4, 1.2, 0xc9a45a, 10); // (the geyser's cone)
+    k.ball(x + 2.2, y + 2.4, z - 0.6, 0.55, 0xf4f6f8, 3, 6); k.ball(x + 2.3, y + 3.6, z - 0.6, 0.85, 0xf4f6f8, 3, 6); k.ball(x + 2.1, y + 5.0, z - 0.6, 1.2, 0xf4f6f8, 3, 6); // (the plume, three puffs)
+  },
   sunreed(k) { // Sunreed: a sandy bank beside a wide river, a felucca with a pale sail, date palms, a mud-brick house, and the Sphinx and a pyramid beyond
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0xe6cf98, 20);
