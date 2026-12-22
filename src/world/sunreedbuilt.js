@@ -156,7 +156,7 @@ function drawGranary(/** @type {Raw} */ r, /** @type {{ x: number, z: number, r:
 function drawStall(/** @type {Raw} */ r, /** @type {{ x: number, z: number }} */ s, /** @type {number} */ i, /** @type {boolean} */ lo) {
   const f = s.x < P.MARKET.x ? 1 : -1, cx = s.x, cz = s.z, w = [0.6, 0.55];
   const wood = (/** @type {number} */ j) => tone(WOOD, j);
-  const hBack = 2.08, hFront = 1.94; // the rails' tops meet the underside of the striped cloth (sunreedfirst.js: 2.02 m up, tilted 0.12)
+  const hBack = 2.04, hFront = 1.9; // the rails' tops sit just under the underside of the striped cloth (sunreedfirst.js: 2.02 m up, tilted 0.12)
   // forked posts and the rails they carry
   for (const [dx, dz, h] of [[-w[0], -w[1], hBack + 0.03], [-w[0], w[1], hBack + 0.03], [w[0], -w[1], hFront + 0.03], [w[0], w[1], hFront + 0.03]]) {
     r.lathe(cx + f * dx, 0, cz + dz, [[0.06, 0], [0.045, h]], 5, (k, side) => wood(hash01(side, cx + dz, 351) * 2 - 1));

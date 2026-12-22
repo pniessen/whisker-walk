@@ -829,8 +829,10 @@ describe('Sunreed: one cloth for each stall (landmark round two)', () => {
           expect(hits.length, `one cloth at ${s.x},${s.z} +${dx},${dz}: ${hits}`).toBe(1);
         }
         const rail = ys(s.x, s.z + 0.55); // the side rail's top, with the cloth over it
-        expect(rail.length).toBe(2);
-        expect(Math.abs(rail[0] - rail[1]), 'no gap between the cloth and its rail').toBeLessThan(0.1);
+        const [cloth, top] = rail.sort((a, b) => b - a); // the cloth, then the rail's top under it (and its underside)
+        expect(rail.length).toBeGreaterThanOrEqual(2);
+        expect(cloth - top, 'the cloth rests on its rail: no gap, no rail through it').toBeGreaterThanOrEqual(0);
+        expect(cloth - top, 'no gap between the cloth and its rail').toBeLessThan(0.1);
       }
       life.dispose();
     }
