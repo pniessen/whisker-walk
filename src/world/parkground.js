@@ -28,7 +28,6 @@ export const PARK_GROUND_RECIPE = Object.freeze({
   size: 512, // 23 cm a texel: the zones are metres wide and soft; the grain and the pattern carry the fine detail
   seed: 61,
   colours: [0x5fa84c, 0x549c44, 0x6aae4f, 0x5ea74a], // the lawn's own green (0x5c9e4e), lifted a few percent so each view is as bright as the plain lawn was (within 2%)
-  paths: [{ w: 3, segs: WALKS.map((s) => [...s]) }],
   water: pondGap,
   trees: TREES,
   zones: /** @type {Zone[]} */ ([
@@ -38,7 +37,6 @@ export const PARK_GROUND_RECIPE = Object.freeze({
     { near: pondGap, within: 3.2, ground: 'moss', amount: 0.55, wobble: 1.4 }, // the pond's damp bank
     { near: pondGap, within: 0.9, ground: 'mud', amount: 0.55, wobble: 0.5 }, // a wet, dark rim at the waterline
     { near: fountainGap, from: 0.2, within: 2.4, ground: 'packedEarth', amount: 0.35, modeAmount: 0.3, wobble: 0.8 }, // the beds' earth round the fountain
-    { near: benchGap, within: 0.9, ground: 'packedEarth', amount: 0.5, wobble: 0.5 }, // trodden under the benches and lamp posts
     { near: (x, z) => Math.hypot(x - PICNIC.x, z - PICNIC.z) - 1.8, within: 1.6, ground: 'turf', amount: 0.25, modeAmount: 0, wobble: 0.8 }, // the picnic spot, flattened
   ]),
   key: 'park',
