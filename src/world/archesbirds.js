@@ -16,7 +16,7 @@ const MOUND = 0x8a9870, BLOOM = [0xe8742a, 0xf0a050, 0xe05a24]; // grey-green le
 /** The raven: the kit's soarer, glossy blue-black with a long wedge tail. */
 const RAVEN = Object.freeze({ size: 1.5, colours: [0x1d1c26, 0x25242e, 0x1d1c26, 0x101016], beakColour: 0x15151a, legColour: 0x15151a });
 /** The canyon wren: rufous back and belly, a grey head, a clean white throat (the pale head zone), a long thin bill, a cocked tail. */
-const WREN = Object.freeze({ size: 1.5, beak: { len: 0.05, depth: 0.011, curve: 0.25 }, tail: { len: 0.12, width: 0.04 }, colours: [0x8a4e2c, 0xa5593a, 0xd9d2c4, 0x5a3622], beakColour: 0x4a3a30, legColour: 0x3a2c26 });
+const WREN = Object.freeze({ size: 1.5, beak: { len: 0.05, depth: 0.011, curve: 0.25 }, tail: { len: 0.12, width: 0.04 }, colours: [0x8a4e2c, 0xa5593a, 0xa8a090, 0x5a3622], beakColour: 0x4a3a30, legColour: 0x3a2c26 });
 
 /** The mounds' places: beside the first path and the rain dishes, clear of paths, colliders and crust, spaced apart. A pure function of the plan. */
 export function bloomSites() {
@@ -36,14 +36,15 @@ export function bloomSites() {
   return out;
 }
 
-/** The globemallow mounds, merged into the world's own 'dry' mesh: a grey-green leafy dome and a dozen-odd orange cups on short stems rising out of it. */
+/** The globemallow mounds, merged into the world's own 'dry' mesh: a low grey-green leafy dome, and orange cups standing clear above it on grey-green stems (the plant's real habit: spikes of cups over a low clump). */
 export function drawBloom(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  bloomSites().forEach((s, i) => {
-    const k = 0.9 + hash01(i, 5, 72) * 0.35;
-    kit.put('dry', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(0.5 * k, 0), s.x, 0.12, s.z, { sy: 0.7, yaw: i }), MOUND, 0.6), { noCast: true });
-    for (let b = 0; b < 8; b++) {
-      const a = hash01(i, b, 73) * Math.PI * 2, r = Math.sqrt(hash01(i, b, 74)) * 0.4 * k, y = 0.3 + (1 - r / (0.5 * k)) * 0.22;
-      kit.put('dry', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.15, 0.1, 6, 1, true), s.x + Math.cos(a) * r, y, s.z + Math.sin(a) * r, { roll: (hash01(i, b, 75) - 0.5) * 0.6 }), BLOOM[b % 3], 0.4), { noCast: true });
+  bloomSites().slice(0, 3).forEach((s, i) => {
+    const k = 1 + hash01(i, 5, 72) * 0.3;
+    for (const [dx, dz, rr] of [[0, 0, 0.5], [0.38, 0.12, 0.3]]) kit.put('dry', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(rr * k, 0), s.x + dx * k, 0.05, s.z + dz * k, { sy: 0.9, yaw: i + dx * 5 }), MOUND, 0.7 + dx), { noCast: true }); // two overlapping leafy domes
+    for (let b = 0; b < 3; b++) { // three flower spikes: a thin stem, and three orange blossoms up its top third, the lowest the biggest
+      const a = hash01(i, b, 73) * Math.PI * 2, r = Math.sqrt(hash01(i, b, 74)) * 0.3 * k, h = 0.6 + hash01(i, b, 76) * 0.35, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
+      kit.put('dry', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.012, 0.022, h, 3), x, h / 2, z), 0x7d8c62, 0.3), { noCast: true });
+      for (let c = 0; c < 3; c++) kit.put('dry', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.1 - c * 0.02, 0), x + (c % 2 - 0.5) * 0.04, h - 0.05 - c * 0.11 + 0.22, z, { sy: 0.85, yaw: c + b }), BLOOM[(b + c) % 3], 0.3), { noCast: true });
     }
   });
 }
@@ -57,9 +58,9 @@ export function createArchesWings(/** @type {{ parent: THREE.Object3D, reducedMo
     birds: [{ kind: 'songbird', x: w.x, z: w.z, y: 0, yaw: 2.2, look: WREN }, { kind: 'soarer', x: r.x, z: r.z, y: 9, yaw: 0.6, look: RAVEN }],
     seed: 41, quality, reducedMotion: still, ground: () => 0, ok, name: 'arches:wings',
   });
-  const sites = bloomSites();
+  const sites = bloomSites().slice(0, 3);
   const flies = makeInsects({
-    insects: sites.slice(0, 2).map((s, i) => ({ kind: /** @type {'butterfly'} */ ('butterfly'), x: s.x, z: s.z, y: 0.5, scale: 1.8, colours: [...BUTTERFLY_COLOURS[i === 0 ? 0 : 1]] })),
+    insects: sites.slice(0, 2).map((s, i) => ({ kind: /** @type {'butterfly'} */ ('butterfly'), x: s.x, z: s.z, y: 0.8, scale: 1.8, colours: [...BUTTERFLY_COLOURS[i === 0 ? 0 : 1]] })),
     sites: sites.map((s) => [s.x, 0.55, s.z]), seed: 9, quality, reducedMotion: still, name: 'arches:butterflies',
   });
   ctx.parent.add(birds.object, flies.object);
