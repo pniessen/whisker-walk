@@ -5,7 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
-import { createLavenderLife } from './lavenderlife.js';
+import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; // the far ridges, clouds and cloud shadows
 import { applyWalls } from './lavenderwalls.js'; // the beauty pass: the terrace walls in stone courses (laid with the life, by tier)
 
 /** The bucket a drawn part goes in (the others: 'flat' when it casts no shadow, else 'solid'). */
@@ -36,5 +36,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { applyWalls(ctx.scene, ctx.tier); return createLavenderLife(ctx); },
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => { applyWalls(ctx.scene, ctx.tier); return addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx); },
 });
