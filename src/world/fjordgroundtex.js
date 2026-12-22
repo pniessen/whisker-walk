@@ -3,6 +3,7 @@
 // water touches, loose pebbles a few steps back, breaking up into the turf); scree and damp moss at the foot of the rock walls; trampled bare earth and grit where the paths and the yards are worn.
 // The paths' own soft ribbon is drawn above it (src/world/pathribbon.js), so its edge now melts into worn earth and not into a flat green.
 import * as P from './fjordharbourplan.js';
+import { shadeGround } from './fjordlight.js';
 
 /** The box the map covers (the walkable box and a metre past each edge, under the walls) and its size in texels. */
 export const GT = Object.freeze({ minX: -35.6, maxX: 35.6, minZ: -72, maxZ: 71.4, w: 320, h: 640 });
@@ -138,6 +139,7 @@ export function groundColour(/** @type {number} */ x, /** @type {number} */ z, /
     mx(_u, _p, stone * 0.3 * (ih(i >> 2, j >> 2, 9) > 0.55 ? 1 : 0.3), _u);
     mx(_t, _u, wear, _t);
   }
+  shadeGround(x, z, _t); // the light pass (fjordlight.js): shade, litter and sun flecks under the spruce, the walls' feet
   out[0] = _t[0]; out[1] = _t[1]; out[2] = _t[2]; out[3] = 0.8; // how much of the fine detail layer shows (the alpha byte)
   return out;
 }
