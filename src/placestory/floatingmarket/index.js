@@ -145,7 +145,7 @@ export function start(host) {
     dispose() { gone = true; anims = []; if (running.now === live) running.now = null; },
     // (for the tests)
     get beat() { return beat; },
-    get state() { return { beat, ...given, out: { ...out }, idle }; },
+    get state() { return { beat, ...given, out: { ...out }, idle, told: beat === BEAT.TOLD }; },
   };
   running.now = live;
   return live;

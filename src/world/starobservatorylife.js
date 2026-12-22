@@ -1,5 +1,5 @@
 // =============================================================================
-// THE STAR OBSERVATORY (slice 2: life). THE DRAWING of the hill's ambient life: Quill the white owl on the hut's ridge (he turns his head to follow the cat), a slow cloud of round white-green
+// THE STAR OBSERVATORY (slice 2: life). THE DRAWING of the hill's ambient life: Quill the barn owl on the hut's ridge (he turns his head to follow the cat), a slow cloud of round white-green
 // fireflies round the pond and the lower path, six moths round lamp stones, a hedgehog with a tiny lantern trotting round the hill, a shooting star now and then and one soft cloud, with the
 // three ambient sound spots (existing sounds only). Where each one IS comes from starobservatorylifepose.js alone, a pure function of the life's one clock T; under reduced motion T stays at
 // STILL_T, so everything holds still. Nothing chases, frightens or harms; nothing is gold or a four-point star. Part of the lazy stage (starobservatorystageb.js); nothing runs at start-up.
@@ -11,7 +11,6 @@ import { litMaterial } from '../render/materials.js';
 import { paint, place } from './starobservatorykit.js';
 import { QUILL, FIREFLIES, MOTHS, SOUND_SPOTS, CLOUD, SHOOTING_STAR } from './starobservatorylifeplan.js';
 import * as Q from './starobservatorylifepose.js';
-import { thinCloud } from './starobservatorynight.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -19,25 +18,23 @@ const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {numbe
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.ConeGeometry(r, h, 6), x, y, z, o), hex);
 const QUILL_SCALE = 2.2, HEDGEHOG_SCALE = 2.1;
 
-const OWL_WHITE = 0xf6f3ec, OWL_WING = 0xe2ddd2, OWL_FACE = 0xffffff;
-/** Quill's body, facing +z: one smooth white egg from his feet up to the neck (so the head sits on it, not above it), two pale wings folded close along its sides, a short tail and two feet. */
+/** Quill's body, facing +z: a cream chest, brown-grey folded wings, a short tail and two feet. */
 function quillBody() {
-  const egg = [[0.001, 0.02], [0.2, 0.06], [0.3, 0.2], [0.33, 0.38], [0.31, 0.55], [0.25, 0.68], [0.18, 0.78], [0.001, 0.84]].map(([r, y]) => new THREE.Vector2(r, y));
   return merged([
-    paint(place(new THREE.LatheGeometry(egg, 14), 0, 0, 0, { sz: 0.88 }), OWL_WHITE), // the body
-    ...[-1, 1].map((s) => paint(place(new THREE.SphereGeometry(0.2, 10, 8), s * 0.24, 0.42, -0.05, { sx: 0.45, sy: 1.5, sz: 1.2, roll: s * 0.12 }), OWL_WING)), // the folded wings
-    cone(0.12, 0.28, 0, 0.12, -0.3, OWL_WING, { pitch: -Math.PI / 2 - 0.5 }), // the tail
-    ball(0.06, -0.1, 0.04, 0.16, 0xb8a48a, { sz: 1.4 }), ball(0.06, 0.1, 0.04, 0.16, 0xb8a48a, { sz: 1.4 }), // the feet
+    ball(0.3, 0, 0.36, 0, 0xf1e6cf, { sy: 1.15, sz: 0.9 }), // the body
+    paint(place(new THREE.BoxGeometry(0.46, 0.5, 0.12), 0, 0.4, -0.22, { pitch: 0.12 }), 0xb99a72), // the folded wings (the back)
+    cone(0.1, 0.32, 0, 0.1, -0.3, 0xb99a72, { pitch: -Math.PI / 2 - 0.4 }), // the tail
+    paint(place(new THREE.BoxGeometry(0.07, 0.1, 0.12), -0.1, 0.04, 0.08), 0xd6a64a), paint(place(new THREE.BoxGeometry(0.07, 0.1, 0.12), 0.1, 0.04, 0.08), 0xd6a64a),
   ]);
 }
-/** Quill's head, pivoting at the neck: a big round white head sunk into the shoulders, a flat white heart-shaped face, two big dark eyes with a bright speck, a small beak. */
+/** Quill's head, pivoting at the neck: a round pale heart-shaped face, two big dark eyes, a small beak. */
 function quillHead() {
   return merged([
-    paint(place(new THREE.SphereGeometry(0.28, 14, 10), 0, 0, 0, { sy: 0.9 }), OWL_WHITE),
-    paint(place(new THREE.SphereGeometry(0.23, 14, 8), 0, -0.01, 0.12, { sx: 1.05, sy: 0.95, sz: 0.42 }), OWL_FACE), // the face's disc
-    ball(0.07, -0.095, 0.03, 0.205, 0x1c1c22), ball(0.07, 0.095, 0.03, 0.205, 0x1c1c22), // the eyes
-    ball(0.022, -0.11, 0.05, 0.265, 0xffffff), ball(0.022, 0.08, 0.05, 0.265, 0xffffff), // a bright speck in each
-    cone(0.035, 0.1, 0, -0.07, 0.23, 0xc9b49a, { pitch: Math.PI / 2 }), // the beak
+    ball(0.24, 0, 0, 0, 0xf6eedb, { sy: 0.92 }),
+    ball(0.075, -0.1, 0.03, 0.19, 0x1c1c22), ball(0.075, 0.1, 0.03, 0.19, 0x1c1c22), // the eyes
+    ball(0.025, -0.115, 0.05, 0.255, 0xffffff), ball(0.025, 0.085, 0.05, 0.255, 0xffffff), // a bright speck in each
+    cone(0.04, 0.12, 0, -0.06, 0.25, 0xe0b560, { pitch: Math.PI / 2 }), // the beak
+    ball(0.12, -0.15, 0.12, 0.05, 0xd8c8a6, { sy: 0.6 }), ball(0.12, 0.15, 0.12, 0.05, 0xd8c8a6, { sy: 0.6 }), // two soft ear tufts
   ]);
 }
 /** The hedgehog, facing +z: a brown prickly back (small cones), a pale face and belly, a tiny nose, and a little pole carrying a lantern's frame (the glow is its own mesh). */
@@ -63,7 +60,7 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
   quill.position.set(QUILL.x, QUILL.y, QUILL.z); quill.scale.setScalar(QUILL_SCALE);
   quill.add(mark(new THREE.Mesh(bodyGeo, mat)));
   const quillHeadMesh = mark(new THREE.Mesh(headGeo, mat));
-  quillHeadMesh.position.set(0, 0.86, 0.02); // low on the egg's shoulders, so he reads as one bird
+  quillHeadMesh.position.set(0, 0.8, 0.02);
   quill.add(quillHeadMesh);
   group.add(quill);
 
@@ -100,8 +97,10 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
   streak.name = 'starobservatory:shooting-star'; streak.visible = false; streak.frustumCulled = false;
   group.add(streak);
 
-  // ---- the cloud: a few thin soft streaks (starobservatorynight.js), thin enough to see stars through ----
-  const thin = thinCloud(), cloud = mark(thin.group);
+  // ---- the cloud: five soft flattened balls, thin enough to see stars through ----
+  const cloudGeo = merged([[0, 0, 0, 9], [8, 0.6, 1, 7], [-8, 0.4, -1, 7], [15, -0.4, 0, 5], [-15, -0.5, 0, 5]].map(([x, y, z, r]) => place(new THREE.SphereGeometry(r, 10, 6), x, y, z, { sy: 0.4 })));
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xcfd2f0, transparent: true, opacity: 0.42, depthWrite: false, fog: false });
+  const cloud = mark(new THREE.Mesh(cloudGeo, cloudMat));
   cloud.name = 'starobservatory:cloud'; cloud.position.set(0, CLOUD.y, CLOUD.z); cloud.frustumCulled = false;
   group.add(cloud);
 
@@ -156,9 +155,8 @@ export function createStarobservatoryLife(/** @type {{ scene: import('three').Sc
       if (disposed) return;
       disposed = true;
       scene.remove(group);
-      for (const g of [bodyGeo, headGeo, flyGeo, wing, hogGeo, lampGeo, starGeo]) g.dispose();
-      for (const m of [mat, flyMat, wingMat, lampMat, starMat]) m.dispose();
-      thin.dispose();
+      for (const g of [bodyGeo, headGeo, flyGeo, wing, hogGeo, lampGeo, starGeo, cloudGeo]) g.dispose();
+      for (const m of [mat, flyMat, wingMat, lampMat, starMat, cloudMat]) m.dispose();
       flies.dispose(); moths.dispose();
     },
   };
