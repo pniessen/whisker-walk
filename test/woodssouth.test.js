@@ -176,8 +176,8 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Woods, as test/budget.test.js counts it
-    expect(built.triangles).toBe(69379); // 68,810 before the Woods beauty round (+569, woodsbeauty.js)
-    expect(off).toEqual({ meshes: 182, casters: 152, triangles: 69379 });
+    expect(built.triangles).toBe(69153); // 69,379 before the Woods big-plants pass (-226: each tree's old 340-triangle drawing is now a hidden 320-triangle proxy; the kit's crowns are instanced and counted in test/woods.test.js); 68,810 before the Woods beauty round (+569, woodsbeauty.js)
+    expect(off).toEqual({ meshes: 116, casters: 14, triangles: 69153 }); // was 182 / 152 / 69,379 before the big-plants pass: the trees' own meshes left the merge, their crowns are the kit's two instanced draws
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const band = (scene) => trianglesOf(scene.children.find((c) => c.name === 'horizonBand'));

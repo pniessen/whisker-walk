@@ -606,8 +606,9 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     const a = build(sc, { water: { quality, reducedMotion } });
     return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
   };
-  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
-  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  // (the kit's crowns, drawn by the tree pass, differ by tier by design: the big-plants rows below count them)
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !o.parent?.name?.startsWith('natureplant')) n +=(o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !o.parent?.name?.startsWith('natureplant')) n++; }); return n; };
   const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
   const hi = buildWith('high');
   const lite = buildWith({ name: 'lite', rung: 5 });
@@ -707,12 +708,12 @@ describe('Woods big plants: every tree wears the nature kit\'s crown (woodstrees
       expect(area.colliders.some((k) => Math.hypot(k.x - c.x, k.z - c.z) < 0.01)).toBe(true);
     }
   });
-  it('draws two kit calls on HIGH and strips the old meshes, keeping each tree\'s Group', () => {
+  it('draws two kit calls on HIGH and swaps the old meshes for a hidden proxy, keeping each tree\'s Group', () => {
     const { s, kit } = make('high');
     expect(kit.length).toBe(2);
     const trees = s.children.filter((o) => o.userData?.canopy && spots.some((c) => c.x === o.position.x && c.z === o.position.z));
     expect(trees.length).toBe(spots.length);
-    expect(trees.every((g) => g.children.length === 0)).toBe(true);
+    expect(trees.every((g) => g.children.filter((c) => c.visible).length === 0 && g.children.length <= 2)).toBe(true); // the old drawing is gone: at most a hidden proxy (and the Great Oak's limb)
     expect(crownTriangles()).toBeGreaterThan(0);
   });
   it('LOW draws a cheaper shape on every tree and LITE the far one, so no tree is ever bare', () => {

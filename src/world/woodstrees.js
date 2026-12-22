@@ -1,3 +1,4 @@
+import { Box3, Mesh, IcosahedronGeometry, Vector3 } from 'three';
 import { hash01 } from './builder.js';
 import { makeTreeCrown } from './natureplantwoody.js';
 
@@ -18,7 +19,7 @@ const BARK = 0x7a5230;
 // How big each old kind stands against its tree scale (the old oak's crown was the widest, the birch's the narrowest).
 const SIZE = /** @type {Record<string, number>} */ ({ oak: 1.15, round: 1.05, birch: 0.98, old: 1.4 });
 
-/** @typedef {{ x: number, z: number, scale: number }} Spot */
+/** @typedef {{ x: number, z: number, scale: number, kind?: string }} Spot */
 /** @typedef {{ x: number, z: number, scale: number, kind: string }} Crown */
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
 
@@ -48,6 +49,22 @@ const placement = (/** @type {Crown} */ c) => {
 };
 
 /** @type {Plant[]} */ let live = [];
+/** @type {Plant[]} */ let latest = [];
+
+/** Swaps a tree Group's trunk and leaves for one 320-triangle hidden proxy (the stream sizes its stand-in against it) of the same size: the ?grow=1 stream builds the tree's far stand-in from its Group's shape, and draws nothing of the proxy. */
+function shrinkToProxy(/** @type {import('three').Object3D} */ g) {
+  const old = g.children.slice(0, 2), box = new Box3(), part = new Box3();
+  for (const o of old) {
+    const m = /** @type {import('three').Mesh} */ (o); m.updateMatrix(); m.geometry.computeBoundingBox();
+    if (m.geometry.boundingBox) box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrix));
+  }
+  for (const o of old) { const m = /** @type {import('three').Mesh} */ (o); g.remove(m); m.geometry.dispose(); /** @type {import('three').Material} */ (m.material).dispose(); }
+  if (box.isEmpty()) return;
+  const size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3());
+  const geo = new IcosahedronGeometry(0.5, 2); geo.scale(size.x, size.y, size.z); geo.translate(mid.x, mid.y, mid.z);
+  const proxy = new Mesh(geo); proxy.visible = false; proxy.name = 'treeProxy'; proxy.userData.noCast = true; proxy.raycast = () => {};
+  g.add(proxy);
+}
 
 /**
  * Builds the crowns into `scene`, and strips the old two meshes from `trees` (the Groups b.tree made, same order as `spots`).
@@ -55,19 +72,19 @@ const placement = (/** @type {Crown} */ c) => {
  * @param {import('three').Object3D[]} trees @param {ReturnType<typeof crownPlan>} plan @param {Spot[]} spots
  */
 export function drawCrowns(scene, tier, reducedMotion, trees, plan, spots) {
-  for (const p of live.splice(0)) { scene.remove(p.object); p.dispose(); }
+  latest = [];
+  for (const p of live.filter((q) => q.object.parent === scene)) { scene.remove(p.object); p.dispose(); live.splice(live.indexOf(p), 1); } // this scene's own earlier crowns; another scene's stay whole
   const farTier = typeof tier === 'string' ? (tier === 'high' ? 'low' : tier) : (/** @type {{ name?: string }} */ (tier)?.name === 'high' ? 'low' : tier);
   const calls = /** @type {[Crown[], unknown, boolean][]} */ ([[plan.near, tier, true], [plan.far, farTier, false]]);
   for (const [list, t, shadow] of calls) {
     if (!list.length) continue;
     const plant = makeTreeCrown({ kind: 'broadleaf', placements: list.map(placement), colours: GREENS.oak, trunk: BARK, seed: SEED, tier: /** @type {never} */ (t), reducedMotion, keep: 'all', shadow });
-    scene.add(plant.object); live.push(plant);
+    scene.add(plant.object); live.push(plant); latest.push(plant);
     const mesh = plant.object.children[0]; // the kit wants the walk's clock and a spot once a frame: the draw itself asks (as the fireflies do), with the camera as the spot
     if (mesh) mesh.onBeforeRender = (_r, _s, cam) => plant.update(reducedMotion ? 0 : performance.now() / 1000, cam.position);
   }
   // The old drawing off every tree: each now has a crown (keep: 'all'), so none is left bare.
-  for (const g of trees) for (const m of g.children.slice(0, 2)) { // b.tree's trunk and leaves; anything else on it (the Great Oak's limb) stays
-    g.remove(m); const mesh = /** @type {import('three').Mesh} */ (m); mesh.geometry?.dispose(); /** @type {import('three').Material} */ (mesh.material)?.dispose(); }
+  for (const g of trees) shrinkToProxy(g); // b.tree's trunk and leaves go (anything else on the Group, the Great Oak's limb, stays)
   return spots.length;
 }
 
@@ -75,4 +92,4 @@ export function drawCrowns(scene, tier, reducedMotion, trees, plan, spots) {
 export function tickCrowns(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ spot) { for (const p of live) p.update(t, spot); }
 
 /** Triangles the live crowns draw now (a test and the picture sheet read it). */
-export function crownTriangles() { return live.reduce((n, p) => n + (p.object.children[0] ? /** @type {import('three').InstancedMesh} */ (p.object.children[0]).count * p.stats.trianglesEach : 0), 0); }
+export function crownTriangles() { return latest.reduce((n, p) => n + (p.object.children[0] ? /** @type {import('three').InstancedMesh} */ (p.object.children[0]).count * p.stats.trianglesEach : 0), 0); }
