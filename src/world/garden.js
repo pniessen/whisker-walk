@@ -17,7 +17,7 @@
 import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
-import { createGrowLife } from './gardengrow.js';
+import { createGrowLife } from './gardengrow.js'; import { addFarView } from './gardenfar.js'; // the far ridges, clouds and cloud shadows
 import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
 import { paintGardenGround, withGardenGround } from './gardenground.js';
@@ -464,6 +464,6 @@ export function build(scene, { wind } = {}) {
     skyDusk: SKY_DUSK,
     // her other cats, resting here today: game/walkprops.js builds them with dencats.js
     hideaway: (/** @type {Parameters<typeof hideawayCats>[0]} */ state, /** @type {Parameters<typeof hideawayCats>[1]} */ catalog, ymd = ymdOf()) => hideawayPlan(hideawayCats(state, catalog), ymd),
-    life: (/** @type {Parameters<typeof createGardenLife>[0] & { tier?: unknown }} */ ctx) => { const s = ctx?.scene ?? scene; return withGardenGround(createGardenLife({ ...ctx, scene: s }), { scene: s, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }, painted.get(s) ?? null, GROUND_PLAN); },
+    life: (/** @type {Parameters<typeof createGardenLife>[0] & { tier?: unknown }} */ ctx) => { const s = ctx?.scene ?? scene; return addFarView(withGardenGround(createGardenLife({ ...ctx, scene: s }), { scene: s, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }, painted.get(s) ?? null, GROUND_PLAN), { ...ctx, scene: s, tier: /** @type {Parameters<typeof addFarView>[1]['tier']} */ (ctx?.tier) }); },
   };
 }
