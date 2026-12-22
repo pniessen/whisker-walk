@@ -1012,3 +1012,59 @@ describe('Aurora Ice Bay beauty pass: first view (aurorafirstview.js)', () => {
     expect(full.children).toHaveLength(0);
   });
 });
+
+// ---- beauty pass: wild animals (aurorawild.js): two blue Arctic foxes and an Arctic hare from the nature kit ---------------------------
+const AW = await import('../src/world/aurorawild.js');
+const wildLife = (tier, reducedMotion = false) => {
+  const scene = new THREE.Scene();
+  const life = build(scene).life({ reducedMotion, tier });
+  return { scene, life, mesh: scene.getObjectByName('aurora:wild:mesh') };
+};
+describe('Aurora Ice Bay beauty pass: wild animals', () => {
+  it('places three animals inside the place, 1 to 4 m off the trails, clear of every collider, the same every time', () => {
+    expect(AW.AURORA_WILD).toHaveLength(3);
+    for (const a of AW.AURORA_WILD) {
+      expect(inside(a.x, a.z, 3)).toBe(true);
+      expect(P.pathGap(a.x, a.z)).toBeGreaterThan(0.8);
+      expect(P.pathGap(a.x, a.z)).toBeLessThan(4);
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - a.x, c.z - a.z) >= c.r + 0.5), 'not inside a collider').toBe(true);
+      expect(AW.openSnow(a.x, a.z)).toBe(true);
+    }
+    const a = wildLife(null), b = wildLife(null);
+    for (let i = 0; i < 90; i++) { a.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); b.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); }
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    for (const k of posOf(a.mesh)) expect(Number.isFinite(k)).toBe(true);
+  });
+  it('is one non-casting mesh, no light, no new collider, at most 2,500 triangles, and the walk clock moves it', () => {
+    const base = new THREE.Scene();
+    const area = build(base);
+    const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const lightsBefore = lights(), collBefore = P.auroraColliders().length;
+    const life = area.life({ reducedMotion: false });
+    const mesh = base.getObjectByName('aurora:wild:mesh');
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    expect(P.auroraColliders()).toHaveLength(collBefore);
+    expect(mesh.geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    const before = posOf(mesh);
+    life.update(1 / 30, 0.5, { x: 0, y: 0, z: 29 }, null, null);
+    life.update(1 / 30, 6, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(mesh)).not.toEqual(before);
+    life.dispose();
+    expect(base.getObjectByName('aurora:wild')).toBeUndefined();
+  });
+  it('gives LOW at most half, LITE and bare none, and reduced motion one steady frame', () => {
+    const n = (m) => m.geometry.index.count / 3;
+    expect(n(wildLife({ name: 'low' }).mesh)).toBeLessThanOrEqual(n(wildLife(null).mesh) / 2 + 1);
+    expect(wildLife({ rung: 3 }).mesh).toBeDefined();
+    expect(wildLife({ bare: true }).mesh).toBeUndefined();
+    expect(wildLife({ rung: 7 }).mesh).toBeUndefined();
+    const s = wildLife(null, true), at = posOf(s.mesh);
+    for (let i = 0; i < 60; i++) s.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(s.mesh)).toEqual(at);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/aurorawild.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});
