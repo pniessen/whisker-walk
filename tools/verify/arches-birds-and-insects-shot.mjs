@@ -8,14 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/arches-birds-and-insects-pics', only, dims = '1280x800'] = process.argv.slice(2);
+const [out = 'tools/verify/arches-birds-and-insects-pics', only, dims = '1280x800', rootArg] = process.argv.slice(2);
+const ROOT = rootArg ? resolve(rootArg) : resolve(dirname(fileURLToPath(import.meta.url)), '../..'); // a 4th word points the page at another checkout (the before pictures come from origin/main)
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
-const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1'  }, logLevel: 'error' });
 await server.listen();
 const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-arches-birds-and-insects.html`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell`), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
@@ -36,7 +36,7 @@ try {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(out, `${name}-${dims}.png`), Buffer.from(shot.data, 'base64'));
-    console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
+    console.log(JSON.stringify(await evalIn(tab, 'window.__coords["' + name + '"]')), `shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
   tab.close();
