@@ -10,7 +10,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
-import { makeShoreline } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
 import { tierOf, nothing, liveMesh, paintMaterial, rgbOf, inspect } from './naturewatercore.js';
 import { hash01 } from './hashmath.js';
 import * as P from './pyramidsplan.js';

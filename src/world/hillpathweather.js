@@ -4,7 +4,7 @@
 // ground height (terrainY): the leaves lie on the slope. A leaf is 13.5 cm (size 0.5), the size of a real bamboo leaf. (Round one also had low mist banks; HQ took them out after the pictures.)
 // Seeded placement only (the kit's own seeded streams); the kit's clock-driven motion; reduced motion holds the kit's still frame, every leaf lying on the ground (nothing hangs in mid-air); LOW draws half,
 // LITE none. Nothing solid, no light, no collider, no glowing dots. Part of the lazy stage (hillpathstageb.js wraps the life slot with addWeather); nothing runs at start-up.
-import { makeDrift } from './naturewater.js';
+import { makeDrift } from './naturedrift.js';
 import * as P from './hillpathplan.js';
 import { terrainY } from './hillpathground.js';
 
