@@ -2,13 +2,13 @@
 // Part of the lazy stage (soukstageb.js).
 import { createSoukPlants } from './soukplants.js';
 
-/** @typedef {{ update: (dt: number, t: number, cat?: { x: number, z: number }, ...rest: never[]) => void, dispose: () => void }} Life */
-/** @template {{ update: Function, dispose: () => void }} L @param {L} life @param {{ scene: import('three').Scene, tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} ctx @returns {L & { plants: ReturnType<typeof createSoukPlants> }} */
+/** @typedef {{ x: number, z: number } | undefined} Spot */
+/** @template {{ update: (dt: number, t: number, cat?: Spot, ...rest: never[]) => void, dispose: () => void }} L @param {L} life @param {{ scene: import('three').Scene, tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} ctx @returns {L & { plants: ReturnType<typeof createSoukPlants> }} */
 export function withPlants(life, ctx) {
   const plants = createSoukPlants(ctx), step = life.update, done = life.dispose;
-  /** @type {any} */ const out = life;
+  const out = /** @type {L & { plants: ReturnType<typeof createSoukPlants> }} */ (life);
   out.plants = plants;
-  out.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {unknown[]} */ ...rest) => { step.call(life, dt, t, cat, ...rest); plants.update(t, cat); };
+  out.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {Spot} */ cat) => { step.call(life, dt, t, cat); plants.update(t, cat); };
   out.dispose = () => { plants.dispose(); done.call(life); };
   return out;
 }
