@@ -762,3 +762,70 @@ describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Ro
     expect(readSource('src/world/wattlewalls.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: water and weather (beauty pass: the billabong\'s edge, the creek bed\'s braids, cobbles, wind on the water)', () => {
+  const K = import('../src/world/wattlewater.js');
+  const sig = (/** @type {THREE.BufferGeometry} */ g) => { let a = 0; const p = g.attributes.position.array, c = g.attributes.color.array; for (let i = 0; i < p.length; i++) a += p[i] * (1 + (i % 7)) + (c[i] || 0) * (1 + (i % 5)); return Math.round(a * 1e4); };
+  const meshOf = (/** @type {THREE.Scene} */ sc, /** @type {string} */ n) => /** @type {THREE.Mesh | undefined} */ (sc.children.flatMap((o) => [o, ...o.children]).find((o) => o.name === n));
+  const stoneMesh = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.InstancedMesh | undefined} */ (sc.children.find((o) => /** @type {THREE.InstancedMesh} */ (o).isInstancedMesh));
+  const fresh = async (/** @type {Record<string, unknown>} */ ctx) => { const { addWater } = await K; const sc = new THREE.Scene(); const life = addWater({ dispose() {} }, { scene: sc, ...ctx }); return { sc, life }; };
+  it('places the same cobbles every time, inside the place, off every path and collider, clear of the spawn and the points of interest, counts capped', async () => {
+    const { wattleStones, creekCobbles, wattleWaters } = await K;
+    expect(JSON.stringify(wattleStones())).toBe(JSON.stringify(wattleStones()));
+    const all = wattleStones();
+    expect(all.length).toBeGreaterThan(8);
+    expect(all.length).toBeLessThanOrEqual(18);
+    for (const c of creekCobbles(10)) {
+      expect(inside(c.x, c.z)).toBe(true);
+      expect(P.pathGap(c.x, c.z), 'on a path').toBeGreaterThan(0);
+      expect(P.inWater(c.x, c.z)).toBe(false);
+      for (const k of P.wattleColliders()) expect(Math.hypot(c.x - k.x, c.z - k.z), 'on a collider').toBeGreaterThan(k.r);
+      expect(Math.hypot(c.x - P.WATTLE_SPAWN.x, c.z - P.WATTLE_SPAWN.z)).toBeGreaterThan(3);
+    }
+    for (const w of wattleWaters()) expect(Math.hypot(w.x - P.BILLABONG.x, w.z - P.BILLABONG.z) < 10 || Math.hypot(w.x - P.ROCK_POOL.x, w.z - P.ROCK_POOL.z) < 4).toBe(true);
+  });
+  it('draws the edge as ONE still-built mesh and the cobbles as ONE instanced mesh (two draws), about 2,500 triangles at most, the same every build', async () => {
+    const a = await fresh({ tier: null }), b = await fresh({ tier: null });
+    const edge = meshOf(a.sc, 'wattle:waterEdge'), stones = stoneMesh(a.sc);
+    expect(edge && stones).toBeTruthy();
+    expect(a.sc.children.length).toBe(2);
+    const tris = /** @type {THREE.BufferGeometry} */ (edge?.geometry).index.count / 3 + /** @type {number} */ (stones?.count) * 80;
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(tris).toBeGreaterThan(1500);
+    expect(sig(/** @type {THREE.Mesh} */ (edge).geometry)).toBe(sig(/** @type {THREE.Mesh} */ (meshOf(b.sc, 'wattle:waterEdge')).geometry));
+    expect(/** @type {THREE.Mesh} */ (edge).castShadow).toBe(false);
+  });
+  it('keeps the edge inside its zone: damp bank and foam within 3 m of the pools, braids within 3 m of the creek bed, wavelets inside the billabong', async () => {
+    const { sc } = await fresh({ tier: null });
+    const p = /** @type {THREE.Mesh} */ (meshOf(sc, 'wattle:waterEdge')).geometry.attributes.position;
+    const { creekDist } = await import('../src/world/wattleland.js');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      const nearPool = [P.BILLABONG, P.ROCK_POOL].some((w) => ((x - w.x) / (w.rx + 3)) ** 2 + ((z - w.z) / (w.rz + 3)) ** 2 <= 1);
+      expect(nearPool || creekDist(x, z) < 3.2, `vertex at ${x.toFixed(1)}, ${z.toFixed(1)} is away from every water`).toBe(true);
+      expect(p.getY(i)).toBeLessThan(0.06);
+    }
+  });
+  it('draws about half on LOW, nothing on LITE or the bare rung, and holds one still frame under reduced motion', async () => {
+    const hi = await fresh({ tier: null }), lo = await fresh({ tier: { name: 'low', rung: 1 } }), lite = await fresh({ tier: { name: 'lite', bare: true } });
+    const n = (/** @type {{ sc: THREE.Scene }} */ f) => (meshOf(f.sc, 'wattle:waterEdge')?.geometry.index?.count ?? 0) / 3 + (stoneMesh(f.sc)?.count ?? 0) * 80;
+    expect(n(lo)).toBeLessThanOrEqual(n(hi) * 0.55);
+    expect(n(lo)).toBeGreaterThan(0);
+    expect(n(lite)).toBe(0);
+    expect(lite.sc.children).toHaveLength(0);
+    const still = await fresh({ tier: null, reducedMotion: true }), g = /** @type {THREE.Mesh} */ (meshOf(still.sc, 'wattle:waterEdge')).geometry, before = sig(g);
+    still.life.update?.(1 / 30, 77, undefined);
+    expect(sig(g)).toBe(before);
+    const live = await fresh({ tier: null }), g2 = /** @type {THREE.Mesh} */ (meshOf(live.sc, 'wattle:waterEdge')).geometry, b2 = sig(g2);
+    live.life.update?.(1 / 30, 9, undefined);
+    expect(sig(g2)).not.toBe(b2);
+  });
+  it('adds no light and no collider, reads no clock or random number, and disposes cleanly, twice', async () => {
+    const { sc, life } = await fresh({ tier: null });
+    expect(sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    life.dispose(); life.dispose();
+    expect(sc.children).toHaveLength(0);
+    expect(readSource('src/world/wattlewater.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
