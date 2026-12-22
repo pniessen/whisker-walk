@@ -105,7 +105,7 @@ export function leafPlan(count) {
     const r = (1.2 + hash01(i, 2, 61) * 0.5) * t.s; // the crown's edge, clear of the trunk (and its collider)
     let a = hash01(i, 1, 61) * Math.PI * 2, cx = t.x + Math.cos(a) * r, cz = t.z + Math.sin(a) * r;
     for (let k = 0; k < 8 && COLLIDERS.some((c) => Math.hypot(cx - c.x, cz - c.z) < c.r + 0.5); k++) { a += 0.8; cx = t.x + Math.cos(a) * r; cz = t.z + Math.sin(a) * r; } // (a neighbour's trunk: turn to another side)
-    return { cx, cy: t.y + (2.3 + hash01(i, 3, 61) * 1.4) * t.s, cz, gy: P.hillY(cx, cz) + 0.12, ph: hash01(i, 4, 61), sp: 0.5 + hash01(i, 5, 61) * 0.5, len: 3.5 + hash01(i, 6, 61) * 3.5, size: 1.7 + hash01(i, 7, 61) * 0.7, col: Math.floor(hash01(i, 8, 61) * LEAF_COLOURS.length), y: t.y };
+    return { cx, cy: t.y + (2.3 + hash01(i, 3, 61) * 1.4) * t.s, cz, gy: P.hillY(cx, cz) + 0.12, ph: hash01(i, 4, 61), sp: 0.5 + hash01(i, 5, 61) * 0.5, len: 3.5 + hash01(i, 6, 61) * 3.5, size: 0.6 + hash01(i, 7, 61) * 0.15, col: Math.floor(hash01(i, 8, 61) * LEAF_COLOURS.length), y: t.y };
   });
 }
 
