@@ -1288,3 +1288,70 @@ describe('Castle Hill: the undergrowth (beauty pass)', async () => {
     a.life.dispose();
   });
 });
+
+// ---- beauty pass: water and weather (rain puddles with wet mud, rushes and pebbles beside the winding path; the kit's drifting seed): two draws, seeded, nothing to enter -----------------------------------------
+describe('Castle Hill: water and weather (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const W = await import('../src/world/castlehillweather.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const pos = (g) => Array.from(g.attributes.position.array).join();
+
+  it('is the same every time, with no clock and no Math.random', () => {
+    expect(pos(W.puddleGeometry('high').geometry)).toBe(pos(W.puddleGeometry('high').geometry));
+    expect(W.puddleSpots()).toEqual(W.puddleSpots());
+    expect(readSource('src/world/castlehillweather.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('lays each puddle wholly on level meadow, off every path and collider, the bench, the hop-downs and the spawn', () => {
+    const spots = W.puddleSpots();
+    expect(spots.length).toBeGreaterThanOrEqual(3);
+    for (const s of spots) {
+      expect(s.r).toBeGreaterThanOrEqual(0.8);
+      expect(P.pathGap(s.x, s.z), `puddle ${s.x},${s.z}`).toBeGreaterThan(s.r * 2);
+      for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + s.r);
+      for (const h of P.HOP_DOWNS) expect(Math.hypot(s.x - h.x, s.z - h.z)).toBeGreaterThan(s.r * 2);
+      expect(Math.hypot(s.x - P.CASTLEHILL_SPAWN.x, s.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(s.r * 2);
+    }
+    const g = W.puddleGeometry('high').geometry.attributes.position;
+    for (let i = 0; i < g.count; i++) expect(P.pathGap(g.getX(i), g.getZ(i)), 'a vertex on a path').toBeGreaterThan(0);
+  });
+  it('keeps every puddle clear of every grove of trees (round two)', () => {
+    const spots = W.puddleSpots();
+    expect(spots.length).toBeGreaterThanOrEqual(3);
+    for (const s of spots) for (const g of P.GROVES) expect(Math.hypot(s.x - g[0], s.z - g[1]), `puddle ${s.x},${s.z} near grove ${g[0]},${g[1]}`).toBeGreaterThan(g[2] * 1.2 + s.r * 2);
+  });
+  it('is capped: 2,500 triangles at most with the seed, LOW at most half, LITE none, no waters entry', () => {
+    const hi = W.puddleGeometry('high').tris, lo = W.puddleGeometry('low').tris;
+    expect(hi + 300).toBeLessThanOrEqual(W.WEATHER_TRI_CAP);
+    expect(hi).toBeGreaterThan(800);
+    expect(lo).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(W.puddleGeometry('lite').tris).toBe(0);
+    expect(W.weatherLevel({ bare: true })).toBe('lite');
+    expect(W.weatherLevel({ rung: 6 })).toBe('lite');
+    expect(W.weatherLevel({ name: 'low' })).toBe('low');
+    expect(build(new THREE.Scene()).waters).toEqual([]);
+  });
+  it('adds two draws on HIGH, one on LOW, none on LITE, and takes them away twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    const count = (r) => r.life.group.children.filter((o) => o.name === 'castlehill:puddles' || o.name === 'naturewater:drift').length;
+    expect(count(hi)).toBe(2);
+    expect(lo.scene.getObjectByName('castlehill:puddles')).toBeTruthy();
+    expect(count(lite)).toBe(0);
+    expect(lite.life.group.getObjectByName('castlehill:puddles')).toBeUndefined();
+    expect(hi.life.puddles.castShadow).toBe(false);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.life.group.getObjectByName('castlehill:puddles')).toBeUndefined(); }
+  });
+  it('lets the seed drift with the clock and holds one steady frame under reduced motion', () => {
+    const run = live({}), still = live({ reducedMotion: true });
+    const at = (r) => pos(r.life.seed.object.geometry);
+    const a = at(run), s = at(still);
+    for (let i = 0; i < 60; i++) { run.life.update(0.1, i * 0.1, { x: 0, z: 30 }); still.life.update(0.1, i * 0.1, { x: 0, z: 30 }); }
+    expect(at(run)).not.toBe(a);
+    expect(at(still)).toBe(s);
+    run.life.dispose(); still.life.dispose();
+  });
+});
