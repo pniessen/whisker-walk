@@ -7,7 +7,11 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
-import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
+import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
+import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; // beauty passes: the far view and the air; light and colour
+import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
+
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintSunreedGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
 const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
@@ -28,7 +32,7 @@ function drawStalls(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.STALLS.forEach((s, i) => {
     const face = s.x < P.MARKET.x ? 1 : -1; // the stall opens toward the lane
     for (const [dx, dz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) solid(kit, M, K.place(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), s.x + dx, 1, s.z + dz), 0x6e5435);
-    solid(kit, M, box(1.5, 0.06, 1.5, s.x, 2.02, s.z, { roll: -face * 0.12 }), CLOTH[i], hash01(s.x, s.z, 3));
+    drawStallCloth(kit, M, s, face, CLOTH[i]); // sunreedfirst.js: striped, with a belly and a pointed edge
     solid(kit, M, box(0.7, 0.8, 1.1, s.x + face * 0.1, 0.4, s.z), 0x9b7a4e, hash01(s.x, s.z, 4)); // the counter
     for (let k = 0; k < 3; k++) solid(kit, M, K.place(new THREE.CylinderGeometry(0.1, 0.13, 0.22, 7), s.x + face * 0.2, 0.91, s.z - 0.35 + k * 0.35), [0xb86a3c, 0xd9b36a, 0x8c5a3a][(i + k) % 3], hash01(i, k, 5)); // pots
   });
@@ -55,7 +59,7 @@ function drawVillageBits(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(0.55, 12), G.x, 0.055, G.z, { pitch: -Math.PI / 2 }), 0x4f7f7a);
   for (const { x, z, r } of P.SACKS) solid(kit, M, K.place(new THREE.SphereGeometry(r, 7, 5), x, 0.28, z, { sy: 0.8 }), 0xd8c08a, hash01(x, z, 6));
   // the bean rows: low mounds in lines
-  for (const f of P.BEAN_FIELDS) for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) solid(kit, M, box(f.maxX - f.minX - 1, 0.2, 0.3, (f.minX + f.maxX) / 2, 0.1, z), 0x5a7d38, hash01(f.minX, z, 7));
+  drawBeanRows(kit, M); // sunreedfirst.js: bush-bean rows on ploughed soil, on the old rows' places
 }
 
 /** The old cone palms, in their own bucket: sunreedpalms.js takes them away when it draws the real ones (and LITE keeps these). */
@@ -111,6 +115,8 @@ function drawFarBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const paint = paintSunreedGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = K.hollowMaterials();
     const kit = K.createKit('sunreedb');
     drawStores(kit, M);
@@ -122,5 +128,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withFarView(createSunreedLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withSunreedGround(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
 });

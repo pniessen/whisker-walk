@@ -436,6 +436,91 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
   });
 });
 
+// ---- beauty pass: the ground texture (src/world/canallockdirtplan.js, canallockdirt.js): worn tracks, grass clumps (meadow and path edges), flints, willow leaves ----
+import * as D from '../src/world/canallockdirtplan.js';
+const DM = await import('../src/world/canallockdirt.js');
+
+describe('Canal Lock: the ground texture (beauty pass)', () => {
+  const high = D.dirtPlan('high'), low = D.dirtPlan('low'), lite = D.dirtPlan('lite');
+  const upright = [...high.tufts, ...high.stones, ...high.leaves];
+  const everything = [...upright, ...high.aprons, ...high.flecks, ...high.mud];
+  it('is the same ground every time (a seeded stream, no clock, no random number, no THREE in the plan)', () => {
+    expect(D.dirtPlan('high')).toEqual(high);
+    expect(readSource('src/world/canallockdirtplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/canallockdirt.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every piece inside the bounds, on dry level ground, off the water, the lock and the cottage', () => {
+    for (const p of everything) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.inWater(p.x, p.z), `${p.x},${p.z}`).toBe(false);
+      expect(p.x >= GR.BLOCK.minX && p.x <= GR.BLOCK.maxX && p.z >= GR.BLOCK.minZ && p.z <= GR.BLOCK.maxZ).toBe(false);
+      expect(Math.hypot(p.x - P.COTTAGE.x, p.z - P.COTTAGE.z)).toBeGreaterThan(6);
+    }
+  });
+  it('keeps what stands up (clumps, flints, leaves) off the paths and off every collider', () => {
+    for (const p of upright) {
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z}`).toBeGreaterThan(0);
+      for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThanOrEqual(c.r + 0.1);
+    }
+  });
+  it('lays nothing over the paths but their own tracks, and stands grass clumps along their edges (round two)', () => {
+    expect(Object.keys(high).sort()).toEqual(['aprons', 'flecks', 'leaves', 'level', 'mud', 'stones', 'tufts']);
+    expect(high.tufts.filter((t) => P.pathGap(t.x, t.z) < 0.9).length).toBeGreaterThan(60);
+  });
+  it('has counts under their caps and the triangles under 2,500; LOW draws about half, LITE none', () => {
+    for (const [k, cap] of [['aprons', D.CAPS.apron], ['tufts', D.CAPS.tufts], ['stones', D.CAPS.stones], ['leaves', D.CAPS.leaves], ['flecks', D.CAPS.flecks], ['mud', D.CAPS.mud]]) expect(high[k].length, k).toBeLessThanOrEqual(cap);
+    expect(D.planTriangles(high)).toBeLessThanOrEqual(2500);
+    expect(D.planTriangles(high)).toBeGreaterThan(1500);
+    expect(D.planTriangles(low)).toBeLessThanOrEqual(D.planTriangles(high) / 2 + 12);
+    expect(D.planTriangles(lite)).toBe(0);
+    expect(D.dirtLevel(null)).toBe('high');
+    expect(D.dirtLevel({ name: 'low' })).toBe('low');
+    expect(D.dirtLevel({ shadows: false })).toBe('low');
+    expect(D.dirtLevel({ bare: true })).toBe('lite');
+    expect(D.dirtLevel({ rung: 7 })).toBe('lite');
+  });
+  it('is two draw calls whose triangles match the plan, lying on the ground, and LITE adds nothing', () => {
+    const geos = DM.dirtGeometries(high);
+    expect(geos.flat.attributes.position.count / 3 + geos.blades.attributes.position.count / 3).toBe(D.planTriangles(high));
+    const scene = new THREE.Scene();
+    const meshes = DM.addGroundTexture(scene, 'high');
+    expect(meshes.map((c) => c.name)).toEqual(['canallock:dirt', 'canallock:tufts']);
+    for (const m of meshes) { expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    const pos = geos.flat.attributes.position;
+    for (let i = 0; i < pos.count; i += 7) expect(Math.abs(pos.getY(i) - G.y(pos.getX(i), pos.getZ(i)))).toBeLessThan(0.45);
+    const tris = (/** @type {THREE.Mesh[]} */ ms) => ms.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+    const lowScene = new THREE.Scene();
+    expect(tris(DM.addGroundTexture(lowScene, 'low'))).toBeLessThanOrEqual(tris(meshes) / 2 + 12);
+    const sceneLite = new THREE.Scene();
+    expect(DM.addGroundTexture(sceneLite, { bare: true })).toEqual([]);
+    expect(DM.addGroundTexture(sceneLite, { rung: 7 })).toEqual([]);
+    expect(sceneLite.children).toHaveLength(0);
+  });
+  it('is part of the built place (high), halves at LOW, is absent at LITE, and holds one still frame (nothing moves; the world never reads the clock)', () => {
+    const named = (/** @type {any} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); return ['canallock:dirt', 'canallock:tufts'].map((n) => /** @type {THREE.Mesh | undefined} */ (s.getObjectByName(n))); };
+    const [dirt, tufts] = named('high');
+    expect(dirt?.isMesh && tufts?.isMesh).toBe(true);
+    const [lowDirt] = named('low');
+    expect(lowDirt.geometry.attributes.position.count).toBeLessThan(dirt.geometry.attributes.position.count * 0.55);
+    expect(named({ bare: true })).toEqual([undefined, undefined]);
+    const a = Array.from(dirt.geometry.attributes.position.array).join();
+    expect(Array.from(named('high')[0].geometry.attributes.position.array).join()).toBe(a);
+  });
+  it('paints the whole floor with the shared ground kit (round two): the lawn and the terrace grass wear the painted meadow, no new draw call, the same every build', async () => {
+    const { paintCanalLockGround, CANALLOCK_GROUND_RECIPE } = await import('../src/world/canallockgroundkit.js');
+    const painted = (/** @type {any} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); const names = []; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && String(m.material.name).startsWith('natureground:')) names.push(m.name + '|' + m.material.name); }); return { s, names }; };
+    const { names } = painted('high');
+    expect(names.length).toBe(2); // the lawn and the terrace's grass: each has its own mesh already, so the kit adds none
+    expect(names.every((n) => n.endsWith('natureground:meadow'))).toBe(true);
+    expect(names.some((n) => n.startsWith('canallock:grass'))).toBe(true);
+    expect(painted('high').names).toEqual(names);
+    expect(painted({ bare: true }).names.length).toBe(2); // LITE: still the colours, the grain is off (the kit's tier)
+    expect(paintCanalLockGround(new THREE.Scene(), 'high')).toEqual([]); // nothing to paint in an empty scene
+    expect(CANALLOCK_GROUND_RECIPE.grain).toBeGreaterThan(0.4); // a medium grass grain
+    expect(readSource('src/world/canallockgroundkit.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Beauty pass "rock and bark" (canallockwear.js): the weathering of the stone, brick, slate and willow bark. One more draw call, nothing solid, nothing moving.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -574,6 +659,59 @@ describe('Canal Lock: big plants (the nature kit\'s willows and alders)', async 
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "first view" (canallockfirst.js): the hay meadow over the arrival lawn. One new draw call (its own mesh, canallock:meadow), nothing solid, nothing moving.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: first view (the arrival meadow)', async () => {
+  const F = await import('../src/world/canallockfirst.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const make = (/** @type {unknown} */ tier) => {
+    /** @type {THREE.BufferGeometry[]} */ const got = [];
+    const n = F.drawFirstView(/** @type {any} */ ({ put: (/** @type {string} */ k, /** @type {unknown} */ _m, /** @type {THREE.BufferGeometry} */ g) => { expect(k).toBe('meadow'); got.push(g); } }), /** @type {any} */ ({ paint: null }), tier);
+    return { n, got };
+  };
+  it('lays the same meadow every time (seeded, no random number, no clock)', () => {
+    const a = make(null), b = make(null);
+    expect(a.got).toHaveLength(1);
+    expect(Array.from(a.got[0].attributes.position.array)).toEqual(Array.from(b.got[0].attributes.position.array));
+    expect(Array.from(a.got[0].attributes.color.array)).toEqual(Array.from(b.got[0].attributes.color.array));
+    expect(readSource('src/world/canallockfirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('stays in its zone, off the paths, the water and the spawn, and the willows keep their ground', () => {
+    const p = make(null).got[0].attributes.position, Z = F.FIRST_ZONE;
+    for (let i = 0; i < p.count; i += 3) { // a triangle's first corner is its foot or its middle: inside the zone (plus a metre of lean)
+      expect(p.getX(i)).toBeGreaterThan(Z.minX - 1); expect(p.getX(i)).toBeLessThan(Z.maxX + 1);
+      expect(p.getZ(i)).toBeGreaterThan(Z.minZ - 1); expect(p.getZ(i)).toBeLessThan(Z.maxZ + 1);
+      expect(p.getY(i)).toBeGreaterThan(-0.1); expect(p.getY(i)).toBeLessThan(1.6);
+    }
+    expect(F.firstRoom(-52, 20)).toBe(false); // the meadow path
+    expect(F.firstRoom(-52, 28)).toBe(false); // the spawn
+    expect(F.firstRoom(-45, 5)).toBe(false); // the towpath and the water
+    expect(F.firstRoom(-45, 20)).toBe(true);
+    expect(F.firstRoom(0, 0)).toBe(false); // outside the zone
+  });
+  it('keeps to the triangle cap, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = make(null), lo = make(LOW), lite = make(LITE);
+    expect(hi.n).toBeGreaterThan(900);
+    expect(hi.n).toBeLessThanOrEqual(1500);
+    expect(lo.n).toBeLessThanOrEqual(hi.n / 2 + 1);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(lite.got).toHaveLength(0);
+    expect(F.firstAmount('low')).toBe(0.5);
+    expect(F.firstTriangles(null)).toBe(hi.n);
+  });
+  it('is in the built place with no new mesh and no new collider', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:meadow')).toHaveLength(1);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:meadow')).toHaveLength(0);
+    expect(/** @type {THREE.Mesh} */ (scene.children.find((o) => o.name === 'canallock:meadow')).geometry.attributes.position.count / 3).toBe(F.firstTriangles(null));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Beauty pass "landmark and walls" (canallocklandmark.js): the cottage's joinery and eaves, the lock gates, coping and pilasters, the boats' bands, the footbridge planks, the shed's battens.
 // One more draw call, flat quads and plain boxes, nothing solid, nothing moving.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -632,6 +770,74 @@ describe('Canal Lock: landmark and walls', async () => {
     expect(low.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(1);
     const lite = new THREE.Scene(); build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(0);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "light and color" (canallocklight.js, canallocklawn.js): sunlit patches on the meadow, warm and cool baked into the drawn pieces, soft pools of shade. One more draw call, nothing solid, nothing moving.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: light and color', async () => {
+  const L = await import('../src/world/canallocklight.js');
+  const { lawnLight } = await import('../src/world/canallocklawn.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const shade = (/** @type {unknown} */ tier) => {
+    const scene = new THREE.Scene();
+    const n = L.drawShade(scene, tier);
+    return { n, scene, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('canallock:shade')) };
+  };
+  it('draws the same pools every time (seeded, no random number, no clock), as one mesh', () => {
+    const a = shade(null), b = shade(null);
+    expect(a.mesh).toBeTruthy();
+    expect(a.scene.children).toHaveLength(1); // one new draw call
+    expect(Array.from(a.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.mesh.geometry.attributes.position.array));
+    expect(lawnLight(3, 4, [1, 1, 1], [0, 0, 0])).toEqual(lawnLight(3, 4, [1, 1, 1], [0, 0, 0]));
+    const src = readSource('src/world/canallocklight.js') + readSource('src/world/canallocklawn.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('keeps every pool inside the place, on the ground, with no collider and no light', () => {
+    const { mesh } = shade(null), p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBeGreaterThan(B.minX - 1); expect(p.getX(i)).toBeLessThan(B.maxX + 1);
+      expect(p.getZ(i)).toBeGreaterThan(B.minZ - 1); expect(p.getZ(i)).toBeLessThan(B.maxZ + 1);
+      expect(Math.abs(p.getY(i) - GR.CANALLOCK_GROUND.y(p.getX(i), p.getZ(i)) - 0.04)).toBeLessThan(1e-3); // lifted a hair over the ground, never floating
+    }
+    for (const t of P.willows()) expect(P.onPath(t.x, t.z)).toBe(false); // each pool's middle (its tree) is off the paths
+    expect(mesh.castShadow).toBe(false);
+    expect(/** @type {any} */ (mesh).isLight).toBeUndefined();
+    expect(GR.canalLockSolids()).toEqual(solids); // no new collider
+  });
+  it('stays under 500 triangles, LOW at most half, LITE none, and reduced motion is the same still picture', () => {
+    const hi = shade(null), lo = shade(LOW), lite = shade(LITE);
+    expect(hi.n).toBeGreaterThan(300);
+    expect(hi.n).toBeLessThanOrEqual(500);
+    expect(lo.n).toBeLessThanOrEqual(hi.n / 2);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined(); expect(lite.n).toBe(0);
+    expect(typeof (/** @type {any} */ (hi.mesh).update)).toBe('undefined'); // nothing in it moves
+    expect(/** @type {THREE.MeshBasicMaterial} */ (hi.mesh.material).blending).toBe(THREE.NormalBlending); // soft alpha, no big see-through layer
+  });
+  it('makes every pool round (12 sides) and faint (never more than half opaque), clear at the rim', () => {
+    const c = shade(null).mesh.geometry.attributes.color;
+    expect(c.itemSize).toBe(4);
+    let max = 0; for (let i = 0; i < c.count; i++) max = Math.max(max, c.getW(i));
+    expect(max).toBeLessThanOrEqual(0.5);
+    expect(readSource('src/world/canallocklight.js')).toMatch(/i < 12; i\+\+/);
+  });
+  it('is in the built place as one more mesh (none on LITE), bakes warm and cool into the pieces, and keeps the walk as before', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    expect(scene.children.filter((o) => o.name === 'canallock:shade')).toHaveLength(1);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:shade')).toHaveLength(0);
+    const low = new THREE.Scene();
+    build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:shade')).toHaveLength(1);
+    const stone = /** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:stone')), n = stone.geometry.attributes.normal, col = stone.geometry.attributes.color;
+    let lit = 0, dark = 0; // a face toward the sun is warmer (red over blue) than one turned away
+    for (let i = 0; i < n.count; i++) { const k = n.getX(i) * -0.79 + n.getZ(i) * -0.53, warm = col.getX(i) / col.getZ(i); if (k > 0.7) lit = Math.max(lit, warm); if (k < -0.7) dark = Math.max(dark, warm); }
+    expect(lit).toBeGreaterThan(dark);
     expect(area.colliders).toEqual(GR.canalLockSolids());
   });
 });

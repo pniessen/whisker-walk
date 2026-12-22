@@ -357,13 +357,13 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     return { scene, life, B: life.cast.parts.bear };
   };
   const tris = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; }); return n; };
-  it('draws him with no hat and no tie: nothing teal round the neck, the old gag hat is a paw, and he costs at most 550 triangles more than the old 1,346', () => {
+  it('draws him with no hat and no tie: nothing teal round the neck, the old gag hat is a paw, and he costs at most 650 triangles more than the 1,860 he had on 2026-12-21 (a smooth coat now, with a few real tufts)', () => {
     const { B } = bearIn('sit');
     const names = []; B.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
     expect(names.sort()).toEqual(['granite:bear-body', 'granite:bear-brow', 'granite:bear-eyes', 'granite:bear-head', 'granite:bear-mouth', 'granite:bear-paw']);
     expect(B.hat.name).toBe('granite:bear-paw'); // the pose keeps its old name ('hat'), the part is a paw
-    expect(tris(B.root)).toBeLessThanOrEqual(1346 + 550);
-    expect(tris(B.root)).toBeGreaterThan(1346 + 200); // and it is really bigger and shaggier, not the old bear
+    expect(tris(B.root)).toBeLessThanOrEqual(1860 + 650);
+    expect(tris(B.root)).toBeGreaterThan(1860 + 400); // and it is really richer, not the old bear
     const col = B.body.geometry.attributes.color, teal = new THREE.Color(0x2a8c8a);
     let loop = 0;
     for (let i = 0; i < col.count; i++) if (Math.abs(col.getX(i) - teal.r) < 0.01 && Math.abs(col.getY(i) - teal.g) < 0.01 && Math.abs(col.getZ(i) - teal.b) < 0.01) loop++;
@@ -384,7 +384,21 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     expect(w(0.2, 0.5), 'the seat').toBeGreaterThan(1.2);
     expect(w(1.3, 1.5), 'above the shoulders is narrower than the seat').toBeLessThan(w(0.2, 0.5));
   });
-  it('is shaggy by vertex colour and small merged tufts, never a fur shader: a darker saddle and legs, many pieces, one shared lit material', () => {
+  it('gives him a smooth coat with fur painted in (granitefur.js): the same every time, merged into the one body mesh and the one head mesh (no new draw call), a few soft tufts that stay near his outline, nothing random or timed', async () => {
+    const { drawBramwell } = await import('../src/world/granitebear.js');
+    const a = drawBramwell(), b = drawBramwell();
+    for (const n of ['granite:bear-body', 'granite:bear-head']) expect(Array.from(a.root.getObjectByName(n).geometry.attributes.position.array), n).toEqual(Array.from(b.root.getObjectByName(n).geometry.attributes.position.array));
+    expect(tris(a.root), 'counts capped: the 1,860 of 2026-12-21 plus at most 650').toBeLessThanOrEqual(1860 + 650);
+    const names = []; a.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
+    expect(names.length, 'still the six meshes, so no new draw call').toBe(6);
+    a.root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(a.body);
+    expect(box.max.y, 'no lock sticks up out of the hump').toBeLessThan(1.7);
+    expect(box.min.y).toBeGreaterThan(-0.05); // and none sinks below the ground he sits on
+    const src = readSource('src/world/granitefur.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('is soft by vertex colour, a painted stroke picture and a few merged tufts, never a fur shader: a darker back and legs, a lighter belly, one shared lit material', () => {
     const { B } = bearIn('sit');
     const col = B.body.geometry.attributes.color, seen = new Map();
     for (let i = 0; i < col.count; i++) { const k = [col.getX(i), col.getY(i), col.getZ(i)].map((v) => v.toFixed(2)).join(','); seen.set(k, (seen.get(k) ?? 0) + 1); }
@@ -392,8 +406,9 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
     const lum = (k) => { const [r, g, b] = k.split(',').map(Number); return 0.3 * r + 0.59 * g + 0.11 * b; };
     const darkest = Math.min(...[...seen.keys()].map(lum)), fur = lum([0x84, 0x50, 0x2e].map((v) => (v / 255).toFixed(2)).join(','));
     expect(darkest, 'the saddle and legs are darker than the coat').toBeLessThan(fur * 0.75);
-    const tufts = B.body.geometry.attributes.position.count / 3 - 900; // the body's triangles beyond its ~900 smooth pieces are tufts (each a 4-triangle clump)
-    expect(tufts).toBeGreaterThan(100);
+    expect(B.body.material.map === null || B.body.material.map.isTexture, 'the fur strokes are a texture on the one material (none where there is no canvas)').toBe(true);
+    const lumAt = (y0, y1, front) => { let s = 0, n = 0; const p = B.body.geometry.attributes.position, c = B.body.geometry.attributes.color, nr = B.body.geometry.attributes.normal; for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 && p.getY(i) < y1 && Math.abs(p.getX(i)) < 0.3 && (front ? nr.getZ(i) > 0.5 : nr.getY(i) > 0.5)) { s += 0.3 * c.getX(i) + 0.59 * c.getY(i) + 0.11 * c.getZ(i); n++; } return s / Math.max(1, n); };
+    expect(lumAt(0.6, 0.9, true), 'the belly is lighter than the back (the hump)').toBeGreaterThan(lumAt(1.4, 1.7, false));
     for (const m of [B.body, ...B.head.children.filter((c) => c.isMesh)]) { expect(m.material.type, m.name).toBe('MeshStandardMaterial'); expect(m.material).toBe(B.body.material); }
   });
   it('holds every pose: the paw only for the gag (over both eyes, in front of his face), the brow lifted for the laugh and dropped for the sigh, the eyes shut to a line, the mouth turned over for the laugh', () => {
@@ -685,7 +700,7 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
     expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
     expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
-    expect(a.scene.children.length).toBe(a.base + 7); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh) and the light and colour pass's decal mesh
+    expect(a.scene.children.length).toBe(a.base + 8); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh), the light and colour pass's decal mesh and the ground's stones and tufts (one merged mesh: granitegroundkit.js)
     expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
   });
   it('is hidden at dusk, and LITE or bare draws none', () => {
@@ -707,13 +722,13 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
 });
 
 describe('Granite Valley life: the whole frame, the clean-up and the rules of the files', () => {
-  it('draws the cast, the gadgets, the raft and the glow in under 50 meshes and 12,500 triangles (the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
+  it('draws the cast, the gadgets, the raft and the glow in under 51 meshes and 14,820 triangles (bundle 20 added the light pass and the smooth coat together: measured 14,669 and 50 meshes; the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
-    for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14200); // three passes (2026-12-22): measured 14,032 and 50 meshes; the light and colour pass adds one decal mesh of 300 triangles; the whole frame stays under 40,000
+    for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14820); // bundle 20 (2026-12-22): the light and colour decal and Bramwell's smooth coat and tufts together, measured 14,669 and 50 meshes, plus 1% (HQ's rule for passes added together); the whole frame stays under 40,000
     expect(meshes).toBeLessThan(46 + 5); // plus the light and colour pass's one decal mesh
-    expect(scene.children.length).toBe(base + 7); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh
+    expect(scene.children.length).toBe(base + 8); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
     const { scene, life, base } = makeLife({ dusk: true });
@@ -1310,5 +1325,49 @@ describe('Granite Valley beauty pass, round two: cracks and streaks painted into
     expect(at(cx + 1.2, mid)).toBe(0);
     expect(at(cx, m.yBot - 1)).toBe(0);
     expect(at(m.x + WM.markOff(m, m.yBot + 1), m.yBot + 1)).toBeLessThan(0.5);
+  });
+});
+
+describe('Granite Valley: the painted ground (beauty pass, 2026-12-22): the nature kit\'s floor under the meadow, and its stones and tufts', async () => {
+  const GK = await import('../src/world/granitegroundkit.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = build(scene); const life = a.life({ scene, ground: a.ground, reducedMotion: reduced, dusk: false, player: null, doc: null, tier }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every path, the water, the colliders and the climb\'s raised ground', () => {
+    const a = GK.graniteDressingPlacements();
+    expect(a.length).toBeGreaterThan(40);
+    expect(JSON.stringify(GK.graniteDressingPlacements())).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0);
+      expect(P.riverGap(p.x, p.z)).toBeGreaterThan(0.4);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      expect(G.y(p.x, p.z)).toBeLessThan(0.01);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is one painted meadow (no new draw) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose(); lite.life.dispose();
+    expect(lo.scene.children.length).toBeLessThan(before);
+  });
+  it('is only in the stages: the kit file is imported by the two stage files, never by the start-up place, and draws no random number', () => {
+    expect(readSource('src/world/granitestageb.js')).toMatch(/granitegroundkit\.js/);
+    expect(readSource('src/world/granitestagelife.js')).toMatch(/granitegroundkit\.js/);
+    expect(readSource('src/world/granite.js')).not.toMatch(/granitegroundkit/);
+    expect(readSource('src/world/granitegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

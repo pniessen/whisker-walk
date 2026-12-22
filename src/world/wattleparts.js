@@ -43,18 +43,9 @@ export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, gums = 
   for (const l of P.leafLitter()) kit.put('litter', M.paint, paint(place(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), l.x, 0.018, l.z, { sx: l.s * 2.2, sz: l.s * 1.5 }), 0x8f6a3e, hash01(l.x, l.z, 13) - 0.5), { noCast: true });
 }
 
-/** The grey-green tussocks (two crossed quads of blades), the termite mounds (tapered red-earth towers) and the dry shrubs. */
+/** The termite mounds (tapered red-earth towers); the tussocks and the dry shrubs are wattlefirst.js's (the first-view pass). */
 export function drawScatter(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.tussocks()) {
-    for (let i = 0; i < 3; i++) { // three leaning spikes of blades, a clump
-      const a = hash01(t.x, t.z, 14) * 6.28 + i * 2.1, h = (0.8 + 0.3 * i) * t.s * 1.5;
-      kit.put('tussock', M.paint, paint(place(new THREE.ConeGeometry(0.2 * t.s * 1.6, h, 4, 1, true).translate(0, h / 2, 0), t.x + Math.cos(a) * 0.12, 0, t.z + Math.sin(a) * 0.12, { roll: Math.cos(a) * 0.35, pitch: Math.sin(a) * 0.35 }), t.colour, hash01(t.x, t.z, 15) - 0.5 + i * 0.3), { noCast: true });
-    }
-  }
-  for (const m of P.mounds()) {
-    kit.put('mound', M.paint, moundGeo(m)); // fluted, two shelves and a blunt top
-  }
-  for (const s of P.shrubs()) kit.put('shrub', M.paint, paint(blob(s.x, 0.4 * s.s * 1.6, s.z, 0.7 * s.s * 1.6, 71, { detail: 1, squash: 0.7 }), s.colour, hash01(s.x, s.z, 18) - 0.5));
+  for (const m of P.mounds()) kit.put('mound', M.paint, moundGeo(m)); // fluted, two shelves and a blunt top
 }
 
 /** The Station corner: the tin-roofed homestead with its veranda on the west side (no door), the windmill, the round water tank, the trough and the drum letter box on its post. */
@@ -78,7 +69,7 @@ export function drawStation(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const y of [2, 4, 6]) kit.put('tower', M.paint, paint(place(box(1 - y * 0.06, 0.05, 1 - y * 0.06), wx, y, wz), 0x8a8e8c), { noCast: true });
   kit.put('tower', M.paint, paint(place(box(0.35, 0.35, 1.0), wx, 8.1, wz + 0.2), 0x6a6e6c));
   kit.put('tower', M.paint, paint(place(box(0.06, 0.4, 1.5), wx, 8.1, wz + 1.1), 0xb8bcb8), { noCast: true }); // the tail vane
-  for (let k = 0; k < 4; k++) kit.put('tower', M.paint, paint(place(box(0.5, 1.5, 0.04).translate(0, 1.0, 0), wx, 8.1, wz - 0.4, { roll: (k * Math.PI) / 2 + 0.4 }), 0xcfd2cc), { noCast: true });
+  // (the wheel's eight vanes are drawn, and turn with the gusts, by wattlesway.js in the life stage)
   // the tank, the trough and the drum letter box
   kit.put('tin', M.paint, ribbedTank(S.x - 10, S.z + 2, 1.4, 2.5)); // ribbed sheet, rusty at the rim and the foot (wattlebark.js)
   kit.put('tin', M.paint, paint(place(cyl(1.5, 1.4, 0.2, 14), S.x - 10, 2.55, S.z + 2), 0x7d8884));

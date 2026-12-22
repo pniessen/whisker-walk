@@ -3,11 +3,21 @@
 // as the soft plants: { placements, colours, seed, tier, reducedMotion } -> { object, update(t, cat), dispose() }, one draw each (natureplantbase.js). Docs: docs/nature-kit/plants.md.
 import { createMesher, rgb, lerp3, stream, clamp } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
+import { farTree, shadowShape } from './natureplantfar.js';
 import { hash01 } from './hashmath.js';
 
 /** @typedef {import('./natureplantbase.js').PlantOptions} PlantOptions */
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
 const TAU = Math.PI * 2;
+
+/**
+ * A soft shrub leaf from its stalk point `p` along `dir` (its length direction, about unit), `side` across: [stalk, left shoulder, tip, right shoulder]. Widest past the middle (half-width `s`), the tip only a
+ * little beyond the shoulders, so it ends blunt and rounded (a wide angle), never in a thorn-like point. @param {V3} p @param {V3} dir @param {V3} side @param {number} s @param {number} l @returns {[V3, V3, V3, V3]}
+ */
+export function softLeaf(p, dir, side, s, l) {
+  const at = (/** @type {number} */ f, /** @type {number} */ w) => /** @type {V3} */ ([p[0] + dir[0] * l * f + side[0] * w, p[1] + dir[1] * l * f + side[1] * w, p[2] + dir[2] * l * f + side[2] * w]);
+  return [p, at(0.6, -s), at(0.9, 0), at(0.6, s)];
+}
 
 /**
  * A shrub: a real bush, leafy from the ground up. A skirt of leaf lumps sits on the ground, a smaller middle layer and one or two uneven top lumps above it, in two or three greens, with leaf points
@@ -36,11 +46,13 @@ export function makeShrub(o) {
     const n = /** @type {V3} */ ([ce * ca, se, ce * sa]), p = /** @type {V3} */ ([k.at[0] + n[0] * k.r[0] * 0.96, Math.max(0.02, k.at[1] + n[1] * k.r[1] * 0.96), k.at[2] + n[2] * k.r[2] * 0.96]);
     return { p, n, a, side: /** @type {V3} */ ([-sa, 0, ca]), up: /** @type {V3} */ ([-se * ca, ce, -se * sa]) };
   };
-  const leaves = hi ? 116 : 60;
+  const leaves = hi ? 58 : 30;
   for (let i = 0; i < leaves; i++) { // leaf shingles over every lump, down to the ground: the outline is leaves, not smooth balls, and the dark lumps between them read as depth
-    const { p, n, side, up } = onLump(i), s = 0.07 + rnd() * 0.03, l = 0.15 + rnd() * 0.08, c = g[(i * 5 + 1) % g.length], k = 0.9 + rnd() * 0.4;
-    const tip = /** @type {V3} */ ([p[0] + up[0] * l * 0.8 + n[0] * l * 0.5, p[1] + up[1] * l * 0.8 + n[1] * l * 0.5, p[2] + up[2] * l * 0.8 + n[2] * l * 0.5]);
-    m.tri([p[0] - side[0] * s, p[1], p[2] - side[2] * s], [p[0] + side[0] * s, p[1], p[2] + side[2] * s], tip, rgb(c, k * 0.62), rgb(c, k * 0.75), rgb(c, k * 1.12), bendOf);
+    // each leaf is a soft oval (two triangles: narrow at the stalk, widest past the middle, a blunt wide-angled tip), never a single sharp point that reads as a thorn
+    const { p, n, side, up } = onLump(i), c = g[(i * 5 + 1) % g.length], k = 0.9 + rnd() * 0.4;
+    const [b, lc, tip, rc] = softLeaf(p, [up[0] * 0.8 + n[0] * 0.5, up[1] * 0.8 + n[1] * 0.5, up[2] * 0.8 + n[2] * 0.5], side, 0.075 + rnd() * 0.03, 0.17 + rnd() * 0.07), base = rgb(c, k * 0.62), mid = rgb(c, k * 0.85);
+    m.tri(b, lc, rc, base, mid, mid, bendOf);
+    m.tri(lc, tip, rc, mid, rgb(c, k * 1.12), mid, bendOf);
   }
   if (o.blossom) {
     m.tint = 1;
@@ -52,7 +64,7 @@ export function makeShrub(o) {
     }
     m.tint = 0;
   }
-  return assemble({ ...o, kind: 'shrub', geometry: m.build(), amp: 0.07, push: 0.07, reach: 0.9 });
+  return assemble({ ...o, kind: 'shrub', geometry: m.build(), amp: 0.07, push: 0.07, reach: 0.9, shadowGeometry: o.shadow ? shadowShape('shrub') : null });
 }
 
 /** A branch from the trunk to a crown point: a tapering tube, rigid. @param {ReturnType<typeof createMesher>} m @param {V3} from @param {V3} to @param {number} r0 @param {V3} bark */
@@ -64,15 +76,19 @@ function branch(m, from, to, r0, bark) {
 /**
  * A tree crown on a trunk. kind 'broadleaf' (a trunk forking into branches that each carry a leaf cluster, with sky between), 'poplar' (one tall flame), 'conifer' (drooping star-edged tiers, dark underneath)
  * or 'willow' (a full dome under a curtain of fine fronds falling nearly to the ground). `colours` are the leaf tones, `trunk` the bark. Scale 1: broadleaf 4.2 m, poplar 7 m, conifer 5 m, willow 4 m. Only the leaves and crown tips bend; the trunk is rigid.
+ * `keep: 'all'` draws every tree on every tier (a tree with a collider is never invisible): LOW in a shape of at most 160 triangles, LITE in the far shape of about 40 (natureplantfar.js), each on a trunk to the ground.
+ * `shadow: true` casts a shadow from one simple low stand-in per tree (HIGH only; `'all'` on every tier).
  * @param {PlantOptions & { kind?: 'broadleaf' | 'poplar' | 'conifer' | 'willow', trunk?: number }} o
  */
 export function makeTreeCrown(o) {
-  const kind = o.kind ?? 'broadleaf', hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 23 + 13), m = createMesher();
+  const tier = tierName(o.tier), lod = tier === 'high' ? 'high' : tier === 'low' ? (o.keep === 'all' ? 'cheap' : 'low') : 'far';
+  const kind = o.kind ?? 'broadleaf', hi = lod === 'high', cheap = lod === 'cheap', rnd = stream((o.seed ?? 1) * 23 + 13), m = createMesher();
   const g = o.colours && o.colours.length ? o.colours : kind === 'conifer' ? [0x2f6a3e, 0x3b7a47] : kind === 'willow' ? [0x6f9c42, 0x86b052, 0x5c8a38] : [0x4f8a3e, 0x62a04a, 0x3f7a35], bark = rgb(o.trunk ?? (kind === 'willow' ? 0x6a5a44 : 0x6b4f35)), barkTip = rgb(o.trunk ?? 0x6b4f35, 0.75);
   const top = { broadleaf: 4.2, poplar: 7, conifer: 5, willow: 4 }[kind];
   /** @param {number} y0 @param {number} y1 */ const crownBend = (y0, y1) => (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => clamp(((y - y0) / (y1 - y0)) * 0.55 + Math.hypot(x, z) * 0.18, 0, 1);
-  const trunk = (/** @type {number} */ h, /** @type {number} */ r) => m.tube([[0, -0.05, 0], [0, 0.2, 0], [0.03, h * 0.35, 0.01], [0.04, h * 0.7, 0.02], [0.02, h, 0]], (t) => r * (1 - 0.55 * t + 0.4 * Math.max(0, 1 - t * 6)), hi ? 6 : 5, bark, barkTip, 0);
-  if (kind === 'conifer') {
+  const trunk = (/** @type {number} */ h, /** @type {number} */ r) => m.tube([[0, -0.05, 0], [0, 0.2, 0], [0.03, h * 0.35, 0.01], [0.04, h * 0.7, 0.02], [0.02, h, 0]], (t) => r * (1 - 0.55 * t + 0.4 * Math.max(0, 1 - t * 6)), hi ? 6 : cheap ? 4 : 5, bark, barkTip, 0);
+  if (lod === 'far') farTree(m, kind, g, bark, crownBend(1, top));
+  else if (kind === 'conifer') {
     trunk(top * 0.9, 0.17);
     const tiers = hi ? 7 : 5;
     for (let i = 0; i < tiers; i++) {
@@ -115,23 +131,30 @@ export function makeTreeCrown(o) {
       m.tri([0, top, 0], hiRing[k].p, hiRing[k2].p, tip, hiRing[k].c, hiRing[k2].c, bendOf);
     }
   } else if (kind === 'willow') {
-    // A full rounded dome (dark inside) under many fine fronds that start all over the crown, run over it to the rim and fall in a soft overlapping curtain nearly to the ground; a few darker ones hang inside.
+    // A closed, rounded dome (dark inside) under fine fronds that all start at the crown's top, run down over the dome to the rim and fall in a soft overlapping curtain nearly to the ground; a few darker ones
+    // hang inside. The fronds' top ends meet at the crown's top, so the dome is closed and round from every side (no flat, open lid).
     trunk(2.4, 0.27);
-    const bendOf = crownBend(1.5, top), R = 1.9, cy = 2.55, H = 1.5;
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + rnd(); branch(m, [0, 1.9, 0], [Math.cos(a) * 1.05, 3.2, Math.sin(a) * 1.05], 0.11, bark); }
-    m.blob([0, cy, 0], [R * 0.86, H * 0.88, R * 0.86], 40, rgb(g[1 % g.length], 0.95), rgb(g[0], 0.2), bendOf, { detail: hi ? 1 : 0, jitter: 0.12, lowest: 0.7 });
-    const outer = hi ? 46 : 28, inner = hi ? 20 : 8, hang = (/** @type {number} */ _x, /** @type {number} */ y) => clamp((3.6 - y) / 2.8, 0.15, 1);
+    const bendOf = crownBend(1.5, top), R = 1.9, cy = 2.45, H = 1.62;
+    m.blob([0, cy, 0], [R * 0.88, H * 0.97, R * 0.88], 40, rgb(g[1 % g.length], 0.95), rgb(g[0], 0.2), bendOf, { detail: hi ? 1 : 0, jitter: 0.1, lowest: 0.7 });
+    const outer = hi ? 40 : cheap ? 18 : 24, inner = hi ? 6 : cheap ? 0 : 8, hang = (/** @type {number} */ _x, /** @type {number} */ y) => clamp((3.6 - y) / 2.8, 0.15, 1);
+    /** A point on the fronds' skin at share u of the radius (0 the top, 1 the rim), lifted `lift` metres off it: nearly a half circle (as tall as it is wide), so the outline is round, not a flat lid. @param {number} u @param {number} Rf @param {number} lift */
+    const skin = (u, Rf, lift) => { const e = Math.asin(Math.min(1, u)); return [Math.sin(e) * (Rf + lift), cy + Math.cos(e) * (Rf * 0.92 + lift)]; };
     for (let i = 0; i < outer + inner; i++) {
-      const a = i * 2.39996 + rnd() * 0.4, dx = Math.cos(a), dz = Math.sin(a), c = g[(i * 7 + 1) % g.length], tipY = 0.25 + rnd() * 0.6, w = 0.15 + rnd() * 0.1;
+      const a = i * 2.39996 + rnd() * 0.4, dx = Math.cos(a), dz = Math.sin(a), c = g[(i * 7 + 1) % g.length], tipY = 0.25 + rnd() * 0.6, w = 0.17 + rnd() * 0.1;
       /** @param {number} r @param {number} y @returns {V3} */ const at = (r, y) => [dx * r, y, dz * r];
       if (i >= outer) { // inside the curtain: short, darker, from the belly
         const r = R * (0.35 + rnd() * 0.4);
         m.ribbon([at(r, cy - 0.3), at(r + 0.1, (cy + tipY) / 2 + 0.2), at(r + 0.15, tipY + 0.35)], (t) => w * (1 - t), [-dz, dx], rgb(c, 0.3), rgb(c, 0.5), hang);
         continue;
       }
-      const u = 0.06 + ((i * 0.618034) % 1) * 0.8, Rf = R * (0.92 + rnd() * 0.16), u1 = (u + 1) / 2, rim = cy - 0.05 - rnd() * 0.45;
-      const pts = [at(u * Rf, cy + H * Math.sqrt(1 - u * u) + 0.06), at(u1 * Rf, cy + H * Math.sqrt(1 - u1 * u1) + 0.1), at(Rf * 1.04, rim), at(Rf * 1.1, (rim + tipY) / 2), at(Rf * 1.12, tipY)];
-      m.ribbon(pts, (t) => w * (1 - t * t), [-dz, dx], rgb(c, 0.9 + ((i * 0.37) % 1) * 0.3), rgb(c, 0.74), hang);
+      const Rf = R * (0.9 + rnd() * 0.14), rim = cy - 0.1 - rnd() * 0.4, u0 = 0.03 + rnd() * 0.08;
+      const over = hi ? [u0, 0.4, 0.7, 0.9] : cheap ? [0.5] : [u0, 0.55, 0.85]; // points over the dome (more of them on HIGH: the curve, not a polygon)
+      /** @type {V3[]} */ const pts = over.map((u, k) => { const [r, y] = skin(u, Rf, k === 0 ? 0.02 : 0.06); return at(r, y); });
+      pts.push(at(Rf * 1.04, rim));
+      if (!hi) pts.push(at(Rf * 1.1, (rim + tipY) / 2));
+      pts.push(at(Rf * 1.12, tipY));
+      // narrow at the top (where all the fronds meet), full over the shoulder, tapering to a loose tip
+      m.ribbon(pts, (t) => w * Math.min(1, 0.3 + t * 2.4) * (1 - t * t * 0.85), [-dz, dx], rgb(c, 0.95 + ((i * 0.37) % 1) * 0.3), rgb(c, 0.74), hang);
     }
   } else {
     trunk(2.0, 0.21);
@@ -146,5 +169,5 @@ export function makeTreeCrown(o) {
     }
     m.blob([0, 3.45, 0], [0.85, 0.75, 0.85], 60, rgb(g[0], 1.25), rgb(g[0], 0.45), bendOf, { detail: hi ? 1 : 0, jitter: 0.3, lowest: 0.7 });
   }
-  return assemble({ ...o, kind: `crown-${kind}`, geometry: m.build(), amp: 0.2, push: 0, reach: 0 });
+  return assemble({ ...o, kind: `crown-${kind}`, geometry: m.build(), amp: 0.2, push: 0, reach: 0, shadowGeometry: o.shadow ? shadowShape(kind) : null });
 }
