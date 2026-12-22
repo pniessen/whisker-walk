@@ -17,7 +17,7 @@ export function createLakefenNature(/** @type {{ scene: THREE.Scene, reducedMoti
   const spots = shallowSpots({ waters, count: 120, seed: SEED, near: 0.3, far: 1.7, clump: 3 }).filter(clearOfTheCamp);
   const stones = makeStones({ ...base, spots: spots.filter((_, i) => i % 3 !== 0), y: 0.03, size: 0.16 });
   const plants = makeWaterPlants({ ...base, weed: spots.filter((_, i) => i % 3 === 0), y: 0.03, bed: 0, weedColor: 0x5f8a45 });
-  const drift = makeDrift({ ...base, kind: 'leaf', sources: [WILLOW], count: 30, colors: [...WILLOW_LEAVES], wind: { x: 0.5, z: -0.28 }, ground: 0.014 });
+  const drift = makeDrift({ ...base, kind: 'leaf', sources: [WILLOW], count: 40, size: 1.3, colors: [...WILLOW_LEAVES], wind: { x: 0.5, z: -0.28 }, ground: 0.014 });
   const pieces = [shore, stones, plants, drift];
   for (const p of pieces) { if (!(/** @type {THREE.Mesh} */ (p.object).isMesh)) continue; p.object.userData.noMerge = true; ctx.scene.add(p.object); } // (a LITE tier gives an empty group: nothing to add)
   return {

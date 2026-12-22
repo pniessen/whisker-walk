@@ -4,7 +4,7 @@
 <style>html,body{margin:0;overflow:hidden;background:#000}</style>
 <!-- Shared nature kit (water and drift): src/world/naturewater*.js, naturedrift*.js. Two pages in one:
      (default)      a row of plots, one per builder, each a pond (the game's own water, createWater) with the builder on it, the cat beside it; spots "<builder>-near", "<builder>-far" (12 m),
-                    "<builder>-strip" (6 frames of motion in one picture), "row-near", "row-far".
+                    "<builder>-strip" (6 frames of motion in one picture), "row-1" to "row-3" (the whole row), "<builder>-top" (from above).
      ?world=lakefen the proving world (Lake and Fen at Dusk) from the cat's eye height and wide; add &nature=0 for the "before" pictures; &reduced=1 holds the still frame.
      Driven by tools/verify/nature-water-shot.mjs: window.__spots, window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
 <script type="module">
@@ -59,7 +59,7 @@
       'shore-eye': [-5, 10.9, N, 'eye', 8], 'shore-eye2': [-17, 10.9, N + 25, 'eye', 8], 'shore-close': [-6.5, 11.0, N + 40, 'close', 8], 'shore-wide': [-2, 17.5, N, 'wide', 8], 'shore-wide-west': [-24, 14, N - 35, 'wide', 8],
       'fen-eye': [-16, -21.2, N, 'eye', 8], 'fen-close': [-15.2, -21.4, N + 20, 'close', 8], 'fen-wide': [-4, -17, N + 20, 'wide', 8],
       'island-eye': [-9, 0.2, S, 'eye', 8], 'weed-eye': [7.2, 10.9, N + 30, 'eye', 8],
-      'leaves-eye': [-8, 28.5, W + 20, 'eye', 12], 'leaves-wide': [-5, 35.5, N + 5, 'wide', 12],
+      'leaves-eye': [-6.5, 31.2, W - 6, 'eye', 12], 'leaves-wide': [-3, 29, W + 8, 'wide', 12],
     };
     window.__spots = Object.keys(SPOTS);
     window.__shot = (name) => {
@@ -135,7 +135,7 @@
     SPOTS = {};
     for (const k of kinds) for (const s of ['near', 'far', 'strip']) SPOTS[`${k}-${s}`] = [k, s];
     for (const k of kinds) SPOTS[`${k}-top`] = [k, 'top'];
-    SPOTS['row-1'] = ['row', 0]; SPOTS['row-2'] = ['row', 1];
+    SPOTS['row-1'] = ['row', 0]; SPOTS['row-2'] = ['row', 1]; SPOTS['row-3'] = ['row', 2];
     window.__spots = Object.keys(SPOTS);
     const tick = (t) => { for (const b of live) b.update(t, { x: cat.position.x, z: cat.position.z }); for (const w of waterFx) w.update?.(t); };
     const draw = () => { renderer.clear(); renderer.render(scene, camera); };
@@ -145,9 +145,9 @@
       const startT = kind === 'row' || kind === 'drift' || kind === 'petals' || kind === 'seeds' ? 12 : 6;
       if (kind === 'row') {
         tick(startT);
-        const cx = kindOf ? 6.5 * SP : 2 * SP;
-        cat.position.set(cx - SP * 1.5 - 1.5, 0, 3.0); cat.rotation.y = 0;
-        camera.position.set(cx, 5, 25); camera.lookAt(cx, 0.4, 0);
+        const cx = [1.5, 5.2, 7.5][kindOf] * SP;
+        cat.position.set(cx - SP * 1.8, 0, 3.0); cat.rotation.y = 0;
+        camera.position.set(cx, 4.2, 17); camera.lookAt(cx, 0.3, 0);
         draw();
         return name;
       }
