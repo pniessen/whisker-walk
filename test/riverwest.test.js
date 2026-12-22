@@ -166,8 +166,9 @@ describe('with the switch on, the core did not move', () => {
     // 2026-12-05, the bank clumps (RIV-2): 64,154 -> 64,126 (reeds, pads and lilies in
     // the dressing mesh, paid for by never-seen triangles in the same mesh).
     // 2026-12-18, the thicker west reedbed (REED_GRID 1.12, REED_KEEP 0.91): 64,126 -> 64,166.
-    expect(built.triangles).toBe(64166);
-    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 64166 });
+    // 2026-12-22, the nature corners (rivercorners.js: one mesh and the kit's ferns, no caster): 64,166 -> 66,024.
+    expect(built.triangles).toBe(66024);
+    expect(off).toEqual({ meshes: 172, casters: 133, triangles: 66024 }); // meshes 170 -> 172: the corners' mesh and the kit ferns
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     // all of the difference in triangles is in the three objects that reach

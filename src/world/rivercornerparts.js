@@ -44,7 +44,7 @@ const put = (t, p, n, c) => t.v(p[0], p[1], p[2], n, c);
  */
 export function surface(t, nu, nv, P, C, { closed = true, dir } = {}) {
   const cols = closed ? nu : nu + 1;
-  const pts = [];
+  const pts = /** @type {V3[]} */ ([]);
   for (let j = 0; j <= nv; j++) for (let i = 0; i < cols; i++) pts.push(P(i / nu, j / nv));
   const at = (/** @type {number} */ i, /** @type {number} */ j) => pts[Math.max(0, Math.min(nv, j)) * cols + (closed ? (i + cols) % cols : Math.max(0, Math.min(cols - 1, i)))];
   const nrm = pts.map((p, k) => {

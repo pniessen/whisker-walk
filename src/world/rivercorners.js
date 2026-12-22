@@ -100,7 +100,7 @@ function addStump(t, hi) {
   const eggs = [[-0.035, -0.02], [0.03, -0.03], [0.0, 0.04]];
   eggs.forEach(([dx, dz], i) => lump(t, nx + dx, ny + 0.043, nz + dz, 0.026, 0.021, 0.021, 6, 4, salt + 20 + i,
     (p) => mix(COL.egg, COL.eggSpot, smoothstep(0.7, 0.9, vnoise(p[0] * 90, p[2] * 90 + p[1] * 40, salt + 30)) * 0.8), { wobble: 0.03, yaw: i * 1.7, flat: 0.2 }));
-  if (hi) [[39.7, 42.35, 0.06, 0.03, COL.cap], [39.9, 42.2, 0.045, 0.024, COL.capOrange]].forEach(([x, z, h, R2, c], i) => toadstool(t, x, 0, z, h, R2, c, 0.1 * i - 0.1));
+  if (hi) [[39.7, 42.35, 0.06, 0.03, COL.cap], [39.9, 42.2, 0.045, 0.024, COL.capOrange]].forEach(([x, z, h, R2, c], i) => toadstool(t, /** @type {number} */ (x), 0, /** @type {number} */ (z), /** @type {number} */ (h), /** @type {number} */ (R2), /** @type {number[]} */ (c), 0.1 * i - 0.1));
 }
 
 /** @param {Tris} t @param {boolean} hi */
@@ -119,7 +119,7 @@ function addStones(t, hi) {
   if (hi) {
     // an empty snail shell on the small stone: a coiled, banded little dome
     lump(t, x + 1.05, 0.4, z + 0.58, 0.045, 0.036, 0.045, 6, 4, salt + 9, (p, n) => mix(COL.shell, COL.shellBand, smoothstep(0.55, 0.75, Math.sin(Math.atan2(p[2] - (z + 0.58), p[0] - (x + 1.05)) * 3 + p[1] * 90) * 0.5 + 0.5)), { wobble: 0.04, flat: 0.15 });
-    [[x + 0.6, z + 1.15, 0.06, 0.032, COL.cap]].forEach(([px, pz, h, R, c], i) => toadstool(t, px, 0, pz, h, R, c, 0.12 * i));
+    [[x + 0.6, z + 1.15, 0.06, 0.032, COL.cap]].forEach(([px, pz, h, R, c], i) => toadstool(t, /** @type {number} */ (px), 0, /** @type {number} */ (pz), /** @type {number} */ (h), /** @type {number} */ (R), /** @type {number[]} */ (c), 0.12 * i));
   }
 }
 
@@ -128,7 +128,7 @@ function addStones(t, hi) {
  * @param {import('three').Object3D} scene @param {unknown} quality @param {boolean} [reducedMotion]
  */
 export function addRiverCorners(scene, quality, reducedMotion = false) {
-  const tier = tierName(/** @type {any} */ (quality));
+  const tier = tierName(/** @type {import("./natureplantbase.js").TierLike} */ (quality));
   if (tier === 'lite') return { mesh: null, ferns: null, update() {}, dispose() {} };
   const hi = tier === 'high';
   const t = new Tris();
