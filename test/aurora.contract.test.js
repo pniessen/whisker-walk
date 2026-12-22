@@ -555,3 +555,93 @@ describe('Aurora Ice Bay slice 3: the seams', () => {
     } finally { AST.d = saved; }
   });
 });
+
+// ---- beauty pass: the ice cave's icicles drip (auroradrips.js) ---------------------------------------------------------------------------
+const DR = await import('../src/world/auroradrips.js');
+const tris = (m) => m.geometry.attributes.position.count / 3;
+const posOf = (m) => Array.from(m.geometry.attributes.position.array);
+const lifeWith = (tier, reducedMotion = false) => {
+  const scene = new THREE.Scene();
+  const life = build(scene).life({ reducedMotion, tier });
+  return { scene, life, mesh: scene.getObjectByName('aurorab:drips') };
+};
+
+describe('Aurora Ice Bay beauty pass: the icicles drip', () => {
+  it('hangs the drips from the drawn icicles, in the cave mouth, clear of every collider, the same every build', () => {
+    const a = DR.icicleSpecs(), b = DR.icicleSpecs();
+    expect(a).toEqual(b);
+    expect(a).toHaveLength(7);
+    const picks = DR.DRIP_ORDER.map((i) => a[i]);
+    expect(picks.length).toBeGreaterThanOrEqual(3);
+    expect(picks.length).toBeLessThanOrEqual(4);
+    expect(new Set(DR.DRIP_ORDER).size).toBe(DR.DRIP_ORDER.length);
+    for (const p of picks) {
+      expect(Math.abs(p.x - P.CAVE.x)).toBeLessThanOrEqual(P.CAVE.r);
+      expect(Math.abs(p.z - P.CAVE.z)).toBeLessThan(2);
+      expect(p.tip).toBeGreaterThan(0.5);
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - p.x, c.z - p.z) >= c.r - 0.001), 'not inside a collider').toBe(true);
+    }
+  });
+  it('runs one drip at a time, grows, falls and splashes, and stays calm (no icicle moves)', () => {
+    expect(DR.dripAt(0.1, 1.5).size).toBeGreaterThan(0);
+    expect(DR.dripAt(0.1, 1.5).size).toBeLessThan(DR.dripAt(0.7, 1.5).size);
+    expect(DR.dripAt(0.9, 1.5).fall).toBeGreaterThan(0);
+    expect(DR.dripAt(1.5, 1.5).splash).toBeGreaterThanOrEqual(0);
+    expect(DR.dripAt(DR.SLOT, 1.5)).toEqual({ size: 0, fall: -1, splash: -1 });
+    const { scene, life, mesh } = lifeWith(null);
+    const before = scene.children.filter((c) => c.name.startsWith('aurorab:') && c !== mesh).map((c) => posOf(c).length);
+    let alive = 0;
+    for (let i = 0; i < 30 * 14; i++) { life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); if (posOf(mesh).some((v, j) => j % 3 === 1 && v > 0.1)) alive++; }
+    expect(alive).toBeGreaterThan(30);
+    expect(scene.children.filter((c) => c.name.startsWith('aurorab:') && c !== mesh).map((c) => posOf(c).length)).toEqual(before);
+    // never two drops falling at once: at any frame only one slot is past its bead
+    for (let i = 0; i < 30 * 14; i++) {
+      life.update(1 / 30, 0, { x: 0, y: 0, z: 29 }, null, null);
+      const p = posOf(mesh), per = p.length / DR.DRIP_ORDER.length, live = DR.DRIP_ORDER.filter((_, k) => p.slice(k * per, k * per + 144).some((v, j) => j % 3 === 1 && v !== 0 && v < DR.icicleSpecs()[DR.DRIP_ORDER[k]].tip - 0.2));
+      expect(live.length).toBeLessThanOrEqual(1);
+    }
+    life.dispose();
+    expect(scene.getObjectByName('aurorab:drips')).toBeUndefined();
+  });
+  it('is one non-casting mesh, no light, no collider, at most 24 flecks, and adds no more than a few hundred triangles', () => {
+    const base = new THREE.Scene();
+    const area = build(base);
+    const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const lightsBefore = lights(), collBefore = P.auroraColliders().length;
+    const life = area.life({ reducedMotion: false });
+    const drips = base.children.filter((c) => c.name === 'aurorab:drips');
+    expect(drips).toHaveLength(1);
+    expect(drips[0].isMesh).toBe(true);
+    expect(drips[0].castShadow).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    expect(P.auroraColliders()).toHaveLength(collBefore);
+    expect(tris(drips[0])).toBeLessThan(200);
+    const budget = DR.dripBudget(null);
+    expect(budget.drips * budget.flecks).toBeLessThanOrEqual(24);
+    life.dispose();
+  });
+  it('gives LOW about half, LITE and bare none, and reduced motion the same frame every time', () => {
+    const full = DR.dripBudget(null), low = DR.dripBudget({ name: 'low' });
+    expect(DR.dripBudget({ shadows: false })).toEqual(low);
+    expect(DR.dripBudget({ rung: 3 })).toEqual(low);
+    expect(low.drips * low.flecks).toBeLessThanOrEqual(12);
+    expect(low.drips).toBeLessThanOrEqual(full.drips / 2);
+    expect(DR.dripBudget({ bare: true })).toEqual({ drips: 0, flecks: 0 });
+    expect(DR.dripBudget({ rung: 7 })).toEqual({ drips: 0, flecks: 0 });
+    expect(lifeWith({ bare: true }).mesh).toBeUndefined();
+    expect(lifeWith({ rung: 7 }).mesh).toBeUndefined();
+    expect(tris(lifeWith({ name: 'low' }).mesh)).toBeLessThanOrEqual(tris(lifeWith(null).mesh) * 0.6);
+    const a = lifeWith(null, true), b = lifeWith(null, true);
+    for (let i = 0; i < 90; i++) a.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    expect(posOf(a.mesh).some((v) => v !== 0)).toBe(true);
+    const x = lifeWith(null), y = lifeWith(null);
+    for (let i = 0; i < 100; i++) { x.life.update(1 / 30, 0, { x: 0, y: 0, z: 29 }, null, null); y.life.update(1 / 30, 0, { x: 0, y: 0, z: 29 }, null, null); }
+    expect(posOf(x.mesh)).toEqual(posOf(y.mesh));
+  });
+  it('draws no random number and reads no clock', () => {
+    const src = readSource('src/world/auroradrips.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});

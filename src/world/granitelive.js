@@ -36,7 +36,7 @@ function createSay(/** @type {Document | undefined} */ doc) {
   };
 }
 
-/** @typedef {{ scene: THREE.Scene, reducedMotion?: boolean, dusk?: unknown, tier?: { name?: string, shadows?: boolean, rung?: number } | null, player?: Parameters<typeof createRaftLive>[0]['player'], doc?: Document }} LifeCtx */
+/** @typedef {{ scene: THREE.Scene, reducedMotion?: boolean, dusk?: unknown, tier?: { name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null, player?: Parameters<typeof createRaftLive>[0]['player'], doc?: Document }} LifeCtx */
 /** @param {LifeCtx} ctx @param {{ ground: { y: (x: number, z: number) => number } }} area */
 export function createGraniteLife(ctx, area) {
   const { scene } = ctx;
@@ -47,7 +47,7 @@ export function createGraniteLife(ctx, area) {
   group.name = 'granite:life';
   scene.add(group);
   const say = createSay(ctx.doc ?? globalThis.document);
-  const falls = createFallsLife({ scene, reducedMotion: reduced, dusk: !!ctx.dusk, low });
+  const falls = createFallsLife({ scene, reducedMotion: reduced, dusk: !!ctx.dusk, low, bare: !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7) });
   const cast = createCast({ group, gy, reduced });
   const locker = drawLockerDoor();
   const lifter = drawLifter(), puffer = drawPuffer(), pitcher = drawPitcher(), pulley = drawPulley(), drone = drawDrone();

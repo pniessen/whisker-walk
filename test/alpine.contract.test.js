@@ -14,6 +14,7 @@ await loadAlpineStages();
 const { build } = await import('../src/world/alpine.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
+const W = await import('../src/world/alpinewoodpile.js');
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const G = P.ALPINE_GROUND;
@@ -268,6 +269,66 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(still.b).toBe(still.a); // reduced motion holds one frame
     expect(still.a).toBe(run(null, true).a); // the same frame every time
     expect(hi.lights + lo.lights + still.lights).toBe(0);
+  });
+});
+
+describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => {
+  const high = W.woodpilePlan(P.CHALETS, 'high'), low = W.woodpilePlan(P.CHALETS, 'low');
+  const countLogs = (/** @type {typeof high} */ plan) => plan.reduce((n, p) => n + p.logs.length, 0);
+  const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  it('puts one neat pile on the outer side wall of each of the six chalets, the same every time', () => {
+    expect(high.map((p) => p.i)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(W.woodpilePlan(P.CHALETS, 'high')).toEqual(high);
+    for (const p of high) {
+      expect(p.logs.length).toBe(17);
+      expect(Math.sign(p.chalet.x)).toBe(p.side);
+    }
+  });
+  it('keeps every log inside its chalet\'s own collider circle, against the wall, and clear of every other collider, so no new collider is needed', () => {
+    for (const p of high) for (const l of p.logs) {
+      const wx = p.chalet.x + l.x, wz = p.chalet.z + l.z;
+      expect(Math.abs(l.x), 'against the side wall').toBeLessThanOrEqual(3.45 + 1e-9);
+      expect(Math.abs(l.x)).toBeGreaterThanOrEqual(3.2);
+      expect(Math.abs(l.z), 'within 0.9 m of the chalet\'s z').toBeLessThanOrEqual(0.9);
+      expect(Math.hypot(wx - p.chalet.x, wz - p.chalet.z)).toBeLessThanOrEqual(3.6);
+      for (const c of colliders) if (c.x !== p.chalet.x || c.z !== p.chalet.z) expect(Math.hypot(wx - c.x, wz - c.z), `${wx},${wz}`).toBeGreaterThanOrEqual(c.r);
+      expect(l.y).toBeLessThanOrEqual(0.9);
+    }
+  });
+  it('draws LOW at half the piles, LITE none, and under 1,800 triangles in one mesh with no light and no collider', () => {
+    expect(W.woodpileLevel(null)).toBe('high');
+    expect(W.woodpileLevel({ name: 'low' })).toBe('low');
+    expect(W.woodpileLevel({ shadows: false })).toBe('low');
+    expect(W.woodpileLevel({ rung: 3 })).toBe('low');
+    expect(W.woodpileLevel({ bare: true })).toBe('lite');
+    expect(W.woodpileLevel({ rung: 7 })).toBe('lite');
+    expect(countLogs(low)).toBeLessThanOrEqual(countLogs(high) / 2);
+    expect(countLogs(low)).toBeGreaterThan(0);
+    expect(W.woodpilePlan(P.CHALETS, 'lite')).toEqual([]);
+    const g = W.woodpileGeometry(high);
+    expect(tris(g)).toBeLessThan(1800);
+    expect(tris(W.woodpileGeometry(low))).toBeLessThan(tris(g) / 2 + 1);
+    g.dispose();
+    const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ bare: true }, false);
+    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group), 'one new draw').toBe(1);
+    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
+    expect(lights(hi.s)).toBe(0);
+    expect(hi.life.woodpiles.castShadow).toBe(false);
+    expect(lite.life.woodpiles).toBeUndefined();
+    expect(build(new THREE.Scene()).colliders).toEqual(P.alpineVillageColliders());
+    for (const k of ['update', 'state', 'dispose', 'group']) expect(hi.life, k).toHaveProperty(k);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('holds the same frame under reduced motion, every time, and frees what it made', () => {
+    const frame = (/** @type {boolean} */ rm) => { const { life } = { life: build(new THREE.Scene()).life({ reducedMotion: rm }) }; const a = Array.from(life.woodpiles.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.woodpiles.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    const [a, b] = frame(true), [c, d] = frame(true), [e, f] = frame(false);
+    expect(b).toBe(a); expect(c).toBe(a); expect(d).toBe(a); expect(e).toBe(a); expect(f).toBe(a);
+  });
+  it('draws no random number, no clock, and no words', () => {
+    expect(readSource('src/world/alpinewoodpile.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
 

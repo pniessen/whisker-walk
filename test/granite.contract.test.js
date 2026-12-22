@@ -200,7 +200,7 @@ describe('Granite Valley: today\'s errands', () => {
 const L = await import('../src/world/graniteliveplan.js');
 const R = await import('../src/world/graniteraft.js');
 const { createGraniteLife } = await import('../src/world/granitelive.js');
-const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitestagelife'];
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitebow', 'granitestagelife'];
 const lifeSrc = (f) => readSource(`src/world/${f}.js`);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
@@ -513,6 +513,47 @@ describe('Granite Valley life: mist and the dusk glow, and reduced motion holds 
     expect(snap(moving.scene, moving.life)).not.toBe(b);
     expect(L.glowPulse(1.3, true)).toBe(1); expect(L.glowPulse(1.3, false)).not.toBe(1);
     expect(L.dronePose(0, true)).toEqual(L.dronePose(99, true)); expect(L.dronePose(0, false)).not.toEqual(L.dronePose(5, false));
+  });
+});
+
+describe('Granite Valley life: the faint rainbow in the spray at the foot of the falls', () => {
+  const bowOf = (opts = {}, tier = null) => {
+    const scene = new THREE.Scene(); const a = build(scene); const base = scene.children.length;
+    const life = a.life({ scene, ground: a.ground, reducedMotion: !!opts.reduced, dusk: !!opts.dusk, tier, player: null, doc: null });
+    return { scene, life, base, bow: scene.getObjectByName('granite:falls-bow') };
+  };
+  const trisOf = (m) => m.geometry.index.count / 3;
+  const lights = (scene) => { let n = 0; scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+  it('is one transparent, non-casting mesh of at most 96 triangles (LOW 48), placed the same way every time, in the mist over the pool and clear of every collider', () => {
+    const a = bowOf(), b = bowOf(), low = bowOf({}, { name: 'low' });
+    expect(a.bow).toBeTruthy();
+    expect(a.bow.material.transparent).toBe(true);
+    expect(a.bow.castShadow).toBe(false);
+    expect(trisOf(a.bow)).toBeLessThanOrEqual(96);
+    expect(trisOf(low.bow)).toBeLessThanOrEqual(48);
+    expect(JSON.stringify([a.bow.position.toArray(), [...a.bow.geometry.attributes.position.array]])).toBe(JSON.stringify([b.bow.position.toArray(), [...b.bow.geometry.attributes.position.array]]));
+    expect(a.bow.material.opacity).toBeLessThan(0.4); // faint
+    expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
+    expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
+    expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
+    expect(a.scene.children.length).toBe(a.base + 3); // the life's group, the raft and the bow: one extra draw, no collider
+    expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
+  });
+  it('is hidden at dusk, and LITE or bare draws none', () => {
+    expect(bowOf({ dusk: true }).bow).toBeUndefined();
+    expect(bowOf({}, { bare: true }).bow).toBeUndefined();
+    expect(bowOf({}, { rung: 7 }).bow).toBeUndefined();
+    expect(bowOf({}, { rung: 3 }).bow).toBeTruthy();
+  });
+  it('breathes with motion; REDUCED MOTION holds the same frame every time; and it is put away on dispose', () => {
+    const still = bowOf({ reduced: true }), moving = bowOf();
+    const o0 = still.bow.material.opacity, m0 = moving.bow.material.opacity;
+    for (let i = 0; i < 30 * 60; i++) { still.life.update(FPS, 0, null, null, null); moving.life.update(FPS, 0, null, null, null); }
+    expect(still.bow.material.opacity).toBe(o0);
+    expect(moving.bow.material.opacity).not.toBe(m0);
+    expect(still.bow.material.opacity).toBe(bowOf({ reduced: true }).bow.material.opacity);
+    moving.life.dispose();
+    expect(moving.scene.children.length).toBe(moving.base);
   });
 });
 
