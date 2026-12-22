@@ -1,7 +1,7 @@
 // THE ZINC QUAYS: THE FIRST VIEW (a beauty pass). What a child sees on arrival: the little paved square, the house beside it, the boxes on the river wall. Flat, laid-on detail in ONE merged mesh (one draw call,
 // no light, no collider, no texture, no words, no clock): the square gets a kerb of set stones, a round of radial stones and a cobbled runner that leads the path in from the spawn; the house's west wall gets
-// three tall windows with sage shutters and window boxes of red and pink geraniums, a plinth, a cornice, a drainpipe and a round attic window; the river wall's face gets courses of cut stone; each box gets two
-// brass straps. Seeded by hash01 only; same every build. Reduced motion changes nothing (nothing moves). LOW keeps the core (the square, the window frames) and drops the flowers and the stone courses; LITE draws none.
+// a window box of red and pink geraniums under each of its three windows, a drainpipe and a round attic window in the gable (the landmark pass drew the windows and the stone courses); each box on the river wall gets two
+// brass straps. Seeded by hash01 only; same every build. Nothing moves, so reduced motion shows the same frame. LOW keeps the square and the plain boxes and drops the flowers and straps; LITE draws none.
 // Part of the lazy stage (parisstageb.js wraps the life slot with it); nothing here runs at start-up.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
@@ -13,8 +13,9 @@ import { airLevel } from './parisair.js';
 const QY = P.LEVELS.quayY;
 const FLAT = QY + 0.056; // a hair above the square's own disc (top at QY + 0.05)
 const WALL_X = P.MANSARD.x - P.MANSARD.w / 2; // the house's west face
-const SHUTTER = 0x6f8f7a, GLASS = 0x8494a0, FRAME = 0xeee4cc, CREAM = 0xe3d3ae;
-export const WINDOW_ZS = Object.freeze([26.6, 30, 33.4]); // along the west face
+const BOX_Y = QY + 0.88; // under the landmark pass's sills
+const GLASS = 0x8494a0, FRAME = 0xeee4cc, CREAM = 0xe3d3ae;
+export const WINDOW_ZS = Object.freeze([26.8, 30, 33.2]); // along the west face
 export const FLAG_PITCH = 1.8;
 
 /** @typedef {{ x: number, y: number, z: number }} V3 */
@@ -31,10 +32,6 @@ function wedge(/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ 
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 6 }, () => [0, 1, 0]).flat(), 3));
   out.push(K.paint(g, hex, jit));
-}
-/** A rectangle on the house's west wall (faces -x), centre (z, y), `w` along z and `h` tall, `off` out from the wall. */
-function onWall(/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ off, /** @type {number} */ hex, jit = 0) {
-  out.push(K.paint(K.place(new THREE.PlaneGeometry(w, h), WALL_X - off, y, z, { yaw: -Math.PI / 2 }), hex, jit));
 }
 const solid = (/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex, jit = 0) => out.push(K.paint(K.place(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z), hex, jit));
 
@@ -54,44 +51,26 @@ export function squarePieces() {
   return out;
 }
 
-/** One window on the west wall at z: dark glass in a pale frame, sage shutters, a sill and a window box of geraniums (the flowers only when `rich`). */
+/** A window box under one of the house's west windows at z (the landmark pass drew the windows): a painted box and, when `rich`, a spill of green with red and pink geraniums. */
 export function windowPieces(/** @type {number} */ z, /** @type {boolean} */ rich) {
   /** @type {THREE.BufferGeometry[]} */ const out = [];
-  const y = QY + 1.62;
-  onWall(out, z, y, 1.16, 1.7, 0.012, FRAME);
-  onWall(out, z, y + 0.1, 0.9, 1.4, 0.02, GLASS);
-  onWall(out, z, y + 0.1, 0.05, 1.4, 0.026, FRAME); // the mullion
-  for (const s of [-1, 1]) { onWall(out, z + s * 0.78, y, 0.4, 1.66, 0.03, SHUTTER, s * 0.25); onWall(out, z + s * 0.78, y, 0.3, 1.5, 0.036, SHUTTER, -0.9); }
-  solid(out, WALL_X - 0.09, y - 0.95, z, 0.18, 0.07, 1.3, FRAME); // the sill
-  solid(out, WALL_X - 0.12, y - 0.88, z, 0.2, 0.26, 1.15, 0x7a5a3a); // the window box
+  const y = BOX_Y;
+  solid(out, WALL_X - 0.13, y, z, 0.24, 0.27, 1.15, 0x7a5a3a); // the box, hung under the sill
   if (rich) {
-    for (let i = 0; i < 3; i++) out.push(K.paint(K.place(new THREE.IcosahedronGeometry(1, 0), WALL_X - 0.17, y - 0.62 + 0.04, z + (i - 1) * 0.36, { sx: 0.17, sy: 0.12, sz: 0.2, yaw: i }), 0x4f7a3f, i - 1));
-    for (let i = 0; i < 6; i++) out.push(K.paint(K.place(new THREE.IcosahedronGeometry(1, 0), WALL_X - 0.15 - hash01(z, i, 3) * 0.06, y - 0.5 + hash01(z, i, 4) * 0.07, z + (i - 2.5) * 0.19, { sx: 0.07, sy: 0.065, sz: 0.07 }), i % 2 ? 0xe58a9a : 0xcf4a45, hash01(z, i, 5) - 0.5));
+    for (let i = 0; i < 3; i++) out.push(K.paint(K.place(new THREE.IcosahedronGeometry(1, 0), WALL_X - 0.14, y + 0.3, z + (i - 1) * 0.36, { sx: 0.17, sy: 0.12, sz: 0.2, yaw: i }), 0x4f7a3f, i - 1));
+    for (let i = 0; i < 6; i++) out.push(K.paint(K.place(new THREE.IcosahedronGeometry(1, 0), WALL_X - 0.14 - hash01(z, i, 3) * 0.06, y + 0.4 + hash01(z, i, 4) * 0.07, z + (i - 2.5) * 0.19, { sx: 0.07, sy: 0.065, sz: 0.07 }), i % 2 ? 0xe58a9a : 0xcf4a45, hash01(z, i, 5) - 0.5));
   }
   return out;
 }
 
-/** The house's wall: a plinth, a cornice, a drainpipe, and the round attic window in the gable. */
+/** The house's drainpipe and the round attic window in the gable (the cornice, plinth and stone courses are the landmark pass's). */
 export function housePieces() {
   /** @type {THREE.BufferGeometry[]} */ const out = [];
-  const M = P.MANSARD, z0 = M.z - M.d / 2, z1 = M.z + M.d / 2, top = QY + P.ZINC_ROOF.terraceY;
-  solid(out, WALL_X - 0.04, QY, M.z, 0.08, 0.5, M.d, 0xbfae8c); // the plinth
-  solid(out, WALL_X - 0.07, top - 0.22, M.z, 0.14, 0.22, M.d + 0.1, 0xeadfc4); // the cornice
-  out.push(K.paint(K.place(new THREE.CylinderGeometry(0.05, 0.05, top - QY - 0.2, 6), WALL_X - 0.08, QY + (top - QY - 0.2) / 2, z1 - 0.5), P.LOOK.zinc, 0)); // the drainpipe
-  void z0; // (the north face has its own windows: parisstageb.js facade)
+  const M = P.MANSARD, z1 = M.z + M.d / 2, top = QY + P.ZINC_ROOF.terraceY;
+  out.push(K.paint(K.place(new THREE.CylinderGeometry(0.05, 0.05, top - QY - 0.2, 6), WALL_X - 0.2, QY + (top - QY - 0.2) / 2, z1 - 0.35), P.LOOK.zinc, 0)); // the drainpipe
   const gz = 30.85, gy = QY + 4.0; // the gable's round window: the zinc end is a triangle from (27.1, 4.6) to (35.6, 4.6) up to (30.85, 6.9)
   out.push(K.paint(K.place(new THREE.RingGeometry(0.4, 0.55, 14), WALL_X - 0.115, gy, gz, { yaw: -Math.PI / 2 }), FRAME, 0));
   out.push(K.paint(K.place(new THREE.CircleGeometry(0.4, 14), WALL_X - 0.12, gy, gz, { yaw: -Math.PI / 2 }), GLASS, 0));
-  return out;
-}
-
-/** Courses of cut stone on the river wall's face (the side the quay looks down on): a block each 1.3 m, the rows offset, the mortar the wall's own colour between. */
-export function wallPieces() {
-  /** @type {THREE.BufferGeometry[]} */ const out = [];
-  const zf = P.PARAPET.z + 0.352, bw = 1.3;
-  for (let c = 0; c < 3; c++) for (let x = -36 + (c % 2 ? bw / 2 : 0); x < P.PARAPET.gap[0] - 0.6 - bw; x += bw) {
-    out.push(K.paint(K.place(new THREE.PlaneGeometry(bw - 0.05, 0.27), x + bw / 2, 0.15 + c * 0.3, zf), 0x9d927c, hash01(x, c, 19) * 1.6 - 0.8));
-  }
   return out;
 }
 
@@ -106,7 +85,7 @@ export function strapPieces() {
 export function firstViewPieces(/** @type {string} */ level) {
   if (level === 'lite') return [];
   const rich = level === 'high';
-  return [...squarePieces(), ...WINDOW_ZS.flatMap((z) => windowPieces(z, rich)), ...housePieces(), ...(rich ? [...wallPieces(), ...strapPieces()] : [])];
+  return [...squarePieces(), ...WINDOW_ZS.flatMap((z) => windowPieces(z, rich)), ...housePieces(), ...(rich ? strapPieces() : [])];
 }
 
 /** Adds the first view to the place's life: ONE merged mesh into the scene (none on LITE). Returns the same life, grown. */
