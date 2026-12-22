@@ -13462,7 +13462,7 @@
    }
   },
   "22": {
-   "fingerprint": "8e7713eadd9bd727",
+   "fingerprint": "503b15acd716e1a0",
    "sets": {
     "cats": [
      "black",
@@ -14987,7 +14987,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -15083,6 +15083,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
