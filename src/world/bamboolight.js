@@ -58,7 +58,7 @@ function lip(/** @type {Buf} */ buf, /** @type {readonly number[]} */ seg, /** @
 /** Where the decals go (all of it seeded): shade spots, lips and sun dapples. */
 export function lightPlan() {
   // Round two: every stalk near the paths (the nearest ones first, up to the cap) gets the SAME small, faint foot shade, so no stalk has a big dark disc and its neighbour none.
-  const feet = RB.allStalks().filter((s) => P.pathGap(s.x, s.z) < 2.6).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z) || p.x - q.x).slice(0, LL.feet).map((s) => ({ x: s.x, z: s.z, r: 0.3, a: 0.26 }));
+  const feet = RB.allStalks().filter((s) => P.pathGap(s.x, s.z) < 2.6).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z) || p.x - q.x).slice(0, LL.feet).map((s) => ({ x: s.x, z: s.z, r: 0.34, a: 0.34 }));
   const glades = [[-27, 19, 0], [-23, 11, 1], [8, 18, 2], [-8, -4, 3]].map(([x, z, k]) => ({ x, z, rx: 5, rz: 3, yaw: -Math.atan2(LEE[1], LEE[0]) + (k - 1.5) * 0.15, a: 0.3 })).filter((g) => P.streamGap(g.x, g.z) > 3 && P.pathGap(g.x, g.z) > 0.5);
   const pools = BP.clumpPlan().map((c) => ({ x: c.x + LEE[0] * 1.3, z: c.z + LEE[1] * 1.3, rx: 2.3, rz: 1.5, a: 0.3 }));
   const stones = RB.stonePlan().filter((s) => s.big).map((s) => ({ x: s.x + LEE[0] * s.r * 0.25, z: s.z + LEE[1] * s.r * 0.25, r: s.r * 1.7, a: 0.4 }));
