@@ -17,6 +17,7 @@ import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
 import { gullPieces, gullGeometry } from './gullshape.js';
 import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
+import { addSeasideWind } from './seasidewind.js';
 
 // THE WALK'S OWN GULLS (critters.js 'seagull', the ones she can chase) wear the same gull here as the rest of the beach: wings folded, one mesh in place of the
 // two plain ones. Their group still moves and turns as it did. (critters.js rides in start-up, so the better model is put on here, from the Seaside's chunk.)
@@ -56,13 +57,16 @@ export function createSeasideLife(ctx = {}) {
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
+  const wind = addSeasideWind({ .../** @type {Parameters<typeof addSeasideWind>[0]} */ (ctx), scene, reducedMotion }); // the breeze: marram, boats, sails, canopies and a few blown blades (seasidewind.js)
   let gone = false;
   return {
     folk, gulls,
     borrowFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id); gulls.hide(JOB_BORROWS.gulls); },
     restoreFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id, false); gulls.show(); },
     update(dt, t, catPos) {
-      if (gone || !catPos) return;
+      if (gone) return;
+      wind.update(dt);
+      if (!catPos) return;
       folk.update(dt, t, catPos);
       gulls.update(dt, t, catPos);
     },
@@ -71,6 +75,7 @@ export function createSeasideLife(ctx = {}) {
       gone = true;
       folk.dispose();
       gulls.dispose();
+      wind.dispose();
       undress();
     },
   };
