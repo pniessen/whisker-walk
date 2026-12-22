@@ -3,7 +3,7 @@
 // climb lifts or near the arrival spot. One draw (the meadow), no light, no collider; seeded, the kit's wind, reduced motion holds its still frame; LOW draws about half; LITE none.
 // Lazy: only the life stage imports it (granitegroundkit.js's withGround wraps the life, granitestagelife.js).
 import * as P from './graniteplan.js';
-import { makeMeadow, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
 import { tierName } from './natureplantbase.js';
 
 const SOLID = P.graniteColliders();
