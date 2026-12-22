@@ -436,3 +436,53 @@ describe('Sunreed: the story (slice 3)', async () => {
     expect(STORY_PLACE_IDS).toContain('sunreed');
   });
 });
+
+// Beauty pass: rock and bark (sunreedrock.js). Palm trunks with leaf-base scars, the wall's courses and capstones, plastered clay stores, grained jetty planks, more courses on the monuments. Two meshes, still, seeded.
+describe('Sunreed: rock and bark (beauty pass)', async () => {
+  const { createSunreedRock, rockLevel } = await import('../src/world/sunreedrock.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const rock = createSunreedRock({ scene, ...o }); return { scene, rock }; };
+  const verts = (/** @type {THREE.Object3D} */ scene) => { /** @type {number[][]} */ const out = []; scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); } }); return out; };
+  const sum = (/** @type {number[][]} */ v) => v.reduce((a, [x, y, z]) => a + x * 3 + y * 5 + z * 7, 0);
+
+  it('draws the same stones every time: the same seed gives the same result', () => {
+    const a = mk(), b = mk();
+    expect(a.rock?.state()).toEqual(b.rock?.state());
+    expect(sum(verts(a.scene))).toBe(sum(verts(b.scene)));
+  });
+  it('stays inside the place and the sand beyond the wall, off the paths and the solid circles, with two meshes and at most 2,500 triangles', () => {
+    const { scene, rock } = mk();
+    const v = verts(scene);
+    expect(rock?.state().meshes).toBe(2);
+    expect(rock?.state().triangles).toBeLessThanOrEqual(2500);
+    for (const [x, y, z] of v) {
+      expect(x).toBeGreaterThan(-140); expect(x).toBeLessThan(28.5); expect(z).toBeGreaterThan(-40); expect(z).toBeLessThan(40);
+      if (x < 20.5 && x > -39 && y > 0.3) expect(P.pathGap(x, z), `${x},${z}`).toBeGreaterThan(-0.001); // not over a path (the deck's grain lies on the jetties, past x 20.8)
+    }
+    const area = build(new THREE.Scene());
+    for (const c of area.colliders.filter((k) => k.x > -40 && k.x < 20 && !P.STORES.some((s) => s.x === k.x && s.z === k.z))) {
+      const inside = v.filter(([x, y, z]) => y > 0.3 && Math.hypot(x - c.x, z - c.z) < c.r * 0.5 && !P.palms().some((t) => t.x === c.x && t.z === c.z)); // a palm's own sleeves are round its trunk by design; nothing else stands in a solid circle's heart
+      expect(inside.length, `${c.x},${c.z}`).toBe(0);
+    }
+  });
+  it('gives LOW about half, LITE none, and holds the same still frame under reduced motion', () => {
+    const full = mk().rock?.state().triangles ?? 0, low = mk({ tier: { name: 'low' } }).rock?.state().triangles ?? 0;
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full * 0.6);
+    for (const tier of [{ bare: true }, { name: 'lite' }, { rung: 7 }]) expect(rockLevel(tier)).toBe(0);
+    expect(mk({ tier: { bare: true } }).rock).toBeNull();
+    const calm = mk({ reducedMotion: true }), live = mk();
+    expect(sum(verts(calm.scene))).toBe(sum(verts(live.scene)));
+    expect(readSource('src/world/sunreedrock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
+  });
+  it('rides with the life and goes with it; a LITE life has none', () => {
+    const scene = new THREE.Scene();
+    const life = createSunreedLife({ scene });
+    expect(scene.children.some((c) => c.name === 'sunreedrock:solid')).toBe(true);
+    life.dispose();
+    expect(scene.children.some((c) => c.name.startsWith('sunreedrock'))).toBe(false);
+    const lite = new THREE.Scene();
+    createSunreedLife({ scene: lite, tier: { bare: true } }).dispose();
+    expect(lite.children.some((c) => c.name.startsWith('sunreedrock'))).toBe(false);
+  });
+});
