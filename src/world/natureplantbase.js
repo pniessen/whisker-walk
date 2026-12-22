@@ -69,11 +69,14 @@ vColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aTint);`)
   return material;
 }
 
-/** Fills 16 floats of an instance matrix: scale, yaw about y, then the place. Allocates nothing. @param {Float32Array} a @param {number} o @param {number} x @param {number} y @param {number} z @param {number} yaw @param {number} s */
-function setMatrix(a, o, x, y, z, yaw, s) {
-  const c = Math.cos(yaw) * s, n = Math.sin(yaw) * s;
+/**
+ * Fills 16 floats of an instance matrix: scale (`w` more across, `h` more up), yaw about y, a lean (x and z shift by `lx`, `lz` per metre up), then the place. Allocates nothing.
+ * @param {Float32Array} a @param {number} o @param {number} x @param {number} y @param {number} z @param {number} yaw @param {number} s @param {number[]} [v] [w, h, lx, lz]
+ */
+function setMatrix(a, o, x, y, z, yaw, s, v = [1, 1, 0, 0]) {
+  const c = Math.cos(yaw) * s * v[0], n = Math.sin(yaw) * s * v[0], sh = s * v[1];
   a[o] = c; a[o + 1] = 0; a[o + 2] = -n; a[o + 3] = 0;
-  a[o + 4] = 0; a[o + 5] = s; a[o + 6] = 0; a[o + 7] = 0;
+  a[o + 4] = v[2] * sh; a[o + 5] = sh; a[o + 6] = v[3] * sh; a[o + 7] = 0;
   a[o + 8] = n; a[o + 9] = 0; a[o + 10] = c; a[o + 11] = 0;
   a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
 }
@@ -88,11 +91,11 @@ export const castsOn = (shadow, tier) => shadow === 'all' || (shadow === true &&
  * peak for a plant of scale 1; `push` how far the cat parts it (metres at the tip); `reach` the radius of the cat's push. With `near` (metres) only plants within that distance of the cat are drawn, shrinking away
  * at the edge (a whole field costs the draw of its nearest part); without it every plant is drawn. `keep: 'all'` draws every placement on every tier (a tree with a collider is never invisible; the
  * builder picks its cheap shape). `shadowGeometry` (with `shadow`, see castsOn) is a simple low stand-in that casts for the whole group: one more instanced mesh sharing the plants' own instance matrices,
- * writing no colour and no depth on screen, drawn only into the shadow map.
- * @param {PlantOptions & { kind: string, geometry: THREE.BufferGeometry, amp: number, push?: number, reach?: number, shadowGeometry?: THREE.BufferGeometry | null }} o @returns {PlantResult}
+ * writing no colour and no depth on screen, drawn only into the shadow map. `vary` makes no two alike: each plant, seeded by its place, is up to `w` wider or narrower, `h` taller or lower and leans up to `lean` (metres per metre up).
+ * @param {PlantOptions & { kind: string, geometry: THREE.BufferGeometry, amp: number, push?: number, reach?: number, shadowGeometry?: THREE.BufferGeometry | null, vary?: { w: number, h: number, lean: number } }} o @returns {PlantResult}
  */
 export function assemble(o) {
-  const tier = tierName(o.tier), seed = o.seed ?? 1, still = !!o.reducedMotion;
+  const tier = tierName(o.tier), seed = o.seed ?? 1, still = !!o.reducedMotion, vary = o.vary;
   const group = new THREE.Group();
   group.name = `natureplant:${o.kind}`;
   const trianglesEach = o.geometry.attributes.position.count / 3;
@@ -114,7 +117,8 @@ export function assemble(o) {
   /** @type {Map<string, number[]>} */ const cells = new Map();
   for (let i = 0; i < n; i++) {
     const p = keep[i], s = p.scale ?? 1;
-    setMatrix(mats, i * 16, p.x, p.y ?? 0, p.z, p.yaw ?? hash01(p.x, p.z, seed) * 6.283, s);
+    const vh = (k = 0) => (hash01(p.x, p.z, seed + 21 + k) - 0.5) * 2, va = vh(5) * Math.PI, vl = vary ? vary.lean * (0.3 + 0.7 * Math.abs(vh(7))) : 0; // a seeded share in -1..1
+    setMatrix(mats, i * 16, p.x, p.y ?? 0, p.z, p.yaw ?? hash01(p.x, p.z, seed) * 6.283, s, vary ? [1 + vh(1) * vary.w, 1 + vh(3) * vary.h, Math.cos(va) * vl, Math.sin(va) * vl] : undefined);
     tmp.setHex(p.colour ?? palette[Math.floor(hash01(p.x, p.z, seed + 5) * palette.length) % palette.length]);
     tmp.offsetHSL((hash01(p.x, p.z, seed + 9) - 0.5) * 0.02, 0, (hash01(p.x, p.z, seed + 13) - 0.5) * 0.08);
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
