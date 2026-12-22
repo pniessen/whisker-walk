@@ -1,8 +1,8 @@
-// FLOATING MARKET: THE GROUND (beauty pass). The banks were one flat green sheet. This pass paints them like a real tropical canal bank: broad patches of lush, sun-dried and bare earth that soften into the lawn, a worn
-// earth edge along both plank walks, a damp dark strip between the far rail and the far walk, a loam ring of fallen leaf under every palm, a trodden track from each stilt-house ladder to the far walk,
+// FLOATING MARKET: THE GROUND (beauty pass). The banks were one flat green sheet. This pass paints the lawn's own surface (the nature kit's painted ground, no sheet laid on top) like a real tropical canal bank: lush, sun-dried and bare earth that softens into the lawn, a worn
+// earth edge along both plank walks, leaf litter under every palm, a trodden track from each stilt-house ladder to the far walk,
 // then (standing up, so the cat sees them from the path) clumps of long lalang-type grass in three greens and straw, river stones in the colours of a canal bed (grey-green, tan, slate) along the walk edges,
 // and fallen dry palm fronds beside the palms. Nature is true: a canal bank in warm wet country is trodden earth, tall grass, river stones and palm litter, not mown turf.
-// Look only: TWO merged meshes (two draws: the flat soft-edged overlay, and the standing clumps, stones and fronds), no collider (nothing is taller than 1.1 m, long grass the cat walks through and every piece lies off the walks and clear of every
+// Look only: TWO new draws (the standing clumps, stones and fronds, and the kit's tufts, stones and pebbles; the painted lawn is no new draw), no collider (nothing is taller than 1.1 m, long grass the cat walks through and every piece lies off the walks and clear of every
 // collider), no light, no words, no random draw (seeded streams, the same every walk), nothing moves, so reduced motion shows the same frame. LOW keeps every other piece (about half the triangles), LITE (bare, rung 7
 // or more) none. Lazy: part of the stage (floatingmarketstageb.js wraps the life slot with addGroundCover); nothing here runs at start-up.
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ import { litMaterial } from '../render/materials.js';
 import { mulberry32 } from '../rng.js';
 import { hash01 } from './hashmath.js';
 import * as P from './floatingmarketplan.js';
+import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 export const GROUND_LIMITS = Object.freeze({ triangles: 2500, draws: 2, x: 36, nearZ: 12, farZ: -12, edgeZ: 23.8 });
@@ -27,12 +28,11 @@ export function groundLevel(/** @type {Tier} */ tier) {
   return tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3 ? 'low' : 'high';
 }
 
-/** @typedef {{ x: number, z: number, r: number, kind: number, y: number, seed: number }} Patch */
 /** @typedef {{ x: number, z: number, yaw: number, len: number, seed: number }} Track */
 /** @typedef {{ x: number, z: number, s: number, tone: number, yaw: number, blades: number }} Tuft */
 /** @typedef {{ x: number, z: number, s: number, tone: number, yaw: number }} Stone */
 /** @typedef {{ x: number, z: number, yaw: number, len: number, tone: number }} Frond */
-/** @typedef {{ palms: { x: number, z: number, r: number }[], patches: Patch[], tracks: Track[], tufts: Tuft[], stones: Stone[], fronds: Frond[], step: number }} GroundPlan */
+/** @typedef {{ palms: { x: number, z: number, r: number }[], tracks: Track[], tufts: Tuft[], stones: Stone[], fronds: Frond[] }} GroundPlan */
 
 /** @type {{ x: number, z: number, r: number }[] | null} */ let colliderCache = null;
 const colliders = () => (colliderCache ??= P.floatingMarketColliders());
@@ -47,22 +47,12 @@ export function groundFree(/** @type {number} */ x, /** @type {number} */ z, /**
 /** Every piece's place, as plain numbers. `level` 'high' is all, 'low' every other piece (and the edge ribbons at twice the step), 'lite' nothing. */
 export function groundPlan(level = 'high') {
   /** @type {GroundPlan} */
-  const out = { palms: [], patches: [], tracks: [], tufts: [], stones: [], fronds: [], step: level === 'low' ? 4 : 2 };
+  const out = { palms: [], tracks: [], tufts: [], stones: [], fronds: [] };
   if (level === 'lite') return out;
   /** @type {<T>(a: T[]) => T[]} */ const half = (a) => (level === 'low' ? a.filter((_, i) => i % 2 === 0) : a);
   const rnd = mulberry32(0x6a31);
   for (const t of P.palms()) out.palms.push({ x: t.x, z: t.z, r: 1.15 * t.s });
   out.palms = half(out.palms);
-  // broad patches, six a bank: lush, dry, bare earth (kind 0, 1, 2), clear of the walks
-  for (const side of [1, -1]) {
-    for (let i = 0, tries = 0; i < 6 && tries < 300; tries++) {
-      const r = 2.4 + rnd() * 2, x = -33 + rnd() * 66, z = side * (12.1 + 1.25 * r + rnd() * (23.9 - 12.1 - 2.6 * r)); // the rim wanders to 1.3 r: the whole patch lies between the walk edge and z 24
-      if (Math.abs(z) > GROUND_LIMITS.edgeZ - 0.2 || out.patches.some((p) => Math.hypot(p.x - x, p.z - z) < (p.r + r) * 0.8)) continue;
-      out.patches.push({ x: r2(x), z: r2(z), r: r2(r), kind: [0, 2, 1, 0, 2, 1][i], y: 0.018 + (out.patches.length % 6) * 0.004, seed: out.patches.length });
-      i++;
-    }
-  }
-  out.patches = half(out.patches);
   // a trodden track from each stilt-house ladder (x - 0.5 s, z + 1.1 s) back to the far walk's north edge (z -12)
   for (const h of P.stiltHouses()) {
     const z0 = h.z + 1.75 * h.s, len = -12.05 - z0;
@@ -129,84 +119,6 @@ function soup() {
 }
 /** @typedef {ReturnType<typeof soup>} Soup */
 
-/** A soft-edged disc: `rings` rings of `n` points, the colour easing from `core` to the lawn at the rim, the rim wandering 0.72 to 1.25 of r. Faces up. */
-function disc(/** @type {Soup} */ s, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ core, /** @type {number} */ n, /** @type {number} */ seed, rings = 2, rimMix = 0.9) {
-  const at = (/** @type {number} */ k, /** @type {number} */ ring) => {
-    const a = (k / n) * Math.PI * 2, w = 0.62 + 0.7 * hash01(cx + k, cz, seed), f = (ring / rings) * w * r;
-    return [cx + Math.cos(a) * f, cz + Math.sin(a) * f, ring / rings];
-  };
-  const put = (/** @type {number[]} */ p) => s.v(p[0], y, p[1], core, GRASS, p[2] * p[2] * (3 - 2 * p[2]) * rimMix, [0, 1, 0], hash01(p[0], p[1], 3) - 0.5);
-  for (let k = 0; k < n; k++) {
-    const k2 = (k + 1) % n;
-    put([cx, cz, 0]); put(at(k2, 1)); put(at(k, 1));
-    for (let g = 1; g < rings; g++) {
-      const a = at(k, g), b = at(k2, g), c = at(k, g + 1), d = at(k2, g + 1);
-      put(a); put(b); put(c); put(b); put(d); put(c);
-    }
-  }
-}
-
-/** A worn-earth edge along x at z = edge, rows going away from the walk by `side` (+1 south, -1 north): its width wanders, and it fades to the lawn at the far row. */
-function ribbon(/** @type {Soup} */ s, /** @type {number} */ side, /** @type {number} */ edge, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ step, /** @type {number} */ wMin, /** @type {number} */ wVar, /** @type {number} */ y, /** @type {number} */ seed, fade = 0.95) {
-  const rowT = [0, 0.5, 1];
-  const pt = (/** @type {number} */ x, /** @type {number} */ row) => {
-    const w = wMin + wVar * (0.5 + 0.5 * Math.sin(x * 0.37 + seed) * Math.cos(x * 0.11 + seed * 2)) + 0.35 * hash01(Math.round(x), 1, seed) * rowT[row];
-    return [x, edge + side * w * rowT[row], row === 2 ? fade : row * 0.12];
-  };
-  const put = (/** @type {number[]} */ p) => s.v(p[0], y, p[1], EARTH[Math.floor(hash01(Math.round(p[0] * 2), seed, 7) * 3)], GRASS, p[2], [0, 1, 0], hash01(p[0], p[1], 4) - 0.5);
-  for (let x = x0; x < x1 - 1e-6; x += step) {
-    const x2 = Math.min(x1, x + step);
-    for (let row = 0; row < 2; row++) {
-      const a = pt(x, row), b = pt(x2, row), c = pt(x, row + 1), d = pt(x2, row + 1);
-      if (side > 0) { put(a); put(c); put(b); put(b); put(c); put(d); } else { put(a); put(b); put(c); put(b); put(d); put(c); }
-    }
-  }
-}
-
-/** A trodden track: a tapering strip of bare earth, widest at the walk (z -12.05) running north to the ladder. */
-function track(/** @type {Soup} */ s, /** @type {Track} */ t, /** @type {number} */ y) {
-  const rows = 3;
-  const at = (/** @type {number} */ i, /** @type {number} */ side) => {
-    const f = i / rows;
-    return [t.x + Math.sin(t.yaw) * f * t.len * 0.4 + side * (0.95 - 0.4 * f), t.z - f * t.len, side ? 0.55 : 0];
-  };
-  const put = (/** @type {number[]} */ p) => s.v(p[0], y, p[1], EARTH[t.seed % 3], GRASS, p[2], [0, 1, 0], hash01(p[0], p[1], 6) - 0.5);
-  for (let i = 0; i < rows; i++) {
-    for (const sd of [-1, 1]) {
-      const a = at(i, 0), b = at(i + 1, 0), c = at(i, sd), d = at(i + 1, sd);
-      if (sd < 0) { put(a); put(b); put(c); put(b); put(d); put(c); } else { put(a); put(c); put(b); put(b); put(c); put(d); }
-    }
-  }
-}
-
-/** The lawn's own tint: a coarse grid per bank, the colour drifting between lush, lawn and dry over about 10 m, easing to the plain lawn at its outer edge so it joins the rest. */
-function tintGrid(/** @type {Soup} */ s, /** @type {number} */ side, /** @type {number} */ cell) {
-  const X = GROUND_LIMITS.x + 12, z0 = 12, z1 = GROUND_LIMITS.edgeZ, nx = Math.round((2 * X) / (cell * 1.3)), nz = Math.max(1, Math.round((z1 - z0) / cell));
-  const pt = (/** @type {number} */ i, /** @type {number} */ j) => {
-    const x = -X + (i / nx) * 2 * X, z = z0 + (j / nz) * (z1 - z0), edge = i === 0 || i === nx || j === nz, n = hash01(Math.round(x / 6) + side * 0.3, Math.round(z / 6), 61) + 0.5 * Math.sin(x * 0.21 + z * 0.17 + side);
-    return [x, side * z, edge ? GRASS : n > 0.85 ? DRY : LUSH, edge ? 0 : Math.min(0.42, Math.abs(n - 0.7) * 0.8)];
-  };
-  const put = (/** @type {number[]} */ p) => s.v(p[0], 0.012, p[1], GRASS, p[2], p[3]);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const a = pt(i, j), b = pt(i + 1, j), c = pt(i, j + 1), d = pt(i + 1, j + 1);
-    if (side > 0) { put(a); put(c); put(b); put(b); put(c); put(d); } else { put(a); put(b); put(c); put(b); put(d); put(c); }
-  }
-}
-
-/** The flat overlay: patches, palm loam rings, worn edges, the far bank's damp strip, the tracks. */
-export function overlayGeometry(/** @type {GroundPlan} */ plan) {
-  const s = soup(), L = GROUND_LIMITS, X = L.x - 0.3;
-  const core = [LUSH, DRY, EARTH[1]];
-  for (const side of [1, -1]) tintGrid(s, side, plan.step * 2);
-  for (const p of plan.patches) disc(s, p.x, p.z, p.r, p.y, core[p.kind], 14, p.seed + 11, 2, 1);
-  for (const p of plan.palms) disc(s, p.x, p.z, p.r, 0.046, LOAM, 10, Math.round(p.x * 7), 1, 0.55);
-  ribbon(s, 1, L.nearZ, -X, X, plan.step * 1.5, 0.7, 0.9, 0.016, 3);
-  ribbon(s, -1, L.farZ, -X, X, plan.step * 1.5, 0.7, 0.9, 0.016, 5);
-  ribbon(s, 1, -10, -X, X, plan.step * 2.5, 0.28, 0.12, 0.018, 8, 0.15); // the far bank's strip between the rail and the walk (z -10 to -9.4): damp dark earth
-  for (const t of plan.tracks) track(s, t, 0.02);
-  return s.geometry();
-}
-
 /** One long-grass clump: `blades` arching blades of three triangles each (root, bend, tip), dark at the root and pale at the tip. */
 function clump(/** @type {Soup} */ s, /** @type {Tuft} */ t) {
   const hex = TUFT[t.tone], h = 0.8 * t.s, dark = 0x2f5a26, pale = 0xd9d27a;
@@ -261,27 +173,62 @@ export function detailGeometry(/** @type {GroundPlan} */ plan) {
   return s.geometry();
 }
 
+/** @typedef {import('./naturegroundpaint.js').Zone} Zone */
+const TRACKS = () => P.stiltHouses().map((h) => ({ w: 0.8, segs: [[h.x - 0.5 * h.s, h.z + 1.75 * h.s, h.x - 0.5 * h.s, -12]] }));
+/** The recipe: the whole 72 x 48 m floor, edge to edge, in a warm wet country's colours (the kit's turf is the lawn; its zones are the canal bank's own: sun-dried straw, lush damp moss, bare trodden earth, palm litter, worn verges, the tracks from the ladders). */
+export function groundRecipe() {
+  return {
+    ground: /** @type {const} */ ('turf'),
+    colours: [0xa2de74, 0x8ed066, 0xcad67c, 0xaee676], // the lawn's own bright morning greens (the kit's turf is darker)
+    box: { minX: -42, maxX: 42, minZ: -28, maxZ: 28 },
+    size: 512,
+    seed: 23,
+    paths: P.PATHS,
+    trees: P.palms().map((t) => ({ x: t.x, z: t.z, r: 0.55 * t.s })),
+    zones: /** @type {Zone[]} */ ([
+      { near: 'noise', scale: 11, within: 0.55, ground: 'straw', amount: 0.5, modeAmount: 0.1, wobble: 2 }, // sun-dried stretches
+      { near: 'noise', scale: 7, within: 0.6, ground: 'moss', amount: 0.3, modeAmount: 0.1 }, // lush damp stretches
+      { near: 'noise', scale: 4.5, within: 0.78, ground: 'packedEarth', amount: 0.45, modeAmount: 0 }, // bare trodden earth
+      { near: (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(z) - 21.5, from: 0, within: 2.5, ground: 'moss', amount: 0.3, wobble: 2 }, // the outer edge, damp and lush
+      { near: 'path', from: 0.1, within: 3.2, ground: 'packedEarth', amount: 0.42, wobble: 1.2 }, // the worn earth beside the planks
+      { near: 'path', from: 0.1, within: 1.1, ground: 'mud', amount: 0.35, wobble: 0.5 }, // and its dark damp lip
+      { near: TRACKS(), from: 0, within: 0.9, ground: 'packedEarth', amount: 0.75, wobble: 0.5 }, // the tracks from the ladders
+    ]),
+    key: 'floatingmarket',
+  };
+}
+
+/** Where the kit's own tufts, stones and pebbles may lie: on a bank, off the walks, the steps, the water and every collider. */
+export function dressingSpots() {
+  return dressingPlacements({ box: { minX: -34.5, maxX: 34.5, minZ: -23.3, maxZ: 23.3 }, seed: 31, tufts: 14, stones: 6, pebbles: 60, paths: P.PATHS, avoid: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => !groundFree(x, z, r, 0.2) });
+}
+
 /** @typedef {ReturnType<typeof import('./floatingmarketlife.js').createFloatingMarketLife>} FmLife */
-/** Adds the two meshes to the scene and returns the life with their dispose chained on. LITE adds nothing. */
-export function addGroundCover(/** @type {FmLife} */ life, /** @type {{ scene?: THREE.Scene, tier?: Tier } | undefined} */ ctx) {
+/** Paints the lawn itself (no new draw), adds the standing pieces and the kit's dressing, and returns the life with their dispose chained on. */
+export function addGroundCover(/** @type {FmLife} */ life, /** @type {{ scene?: THREE.Scene, tier?: Tier, reducedMotion?: boolean } | undefined} */ ctx) {
   const level = groundLevel(ctx?.tier), scene = ctx?.scene;
-  if (level === 'lite' || !scene) return life;
+  if (!scene) return life;
+  const lawn = /** @type {THREE.Mesh | undefined} */ (scene.children.find((c) => /** @type {THREE.Mesh} */ (c).isMesh && c.userData.ground && /** @type {THREE.PlaneGeometry} */ (/** @type {THREE.Mesh} */ (c).geometry).parameters?.width === 120));
+  const painted = lawn ? makePaintedGround({ ...groundRecipe(), onto: lawn, grain: 0.5 }) : null;
+  const tier = /** @type {import('./naturegroundmat.js').TierLike} */ (ctx?.tier);
+  painted?.setTier(tier);
+  if (level === 'lite') return painted ? { ...life, groundcover: { painted }, dispose() { life.dispose(); painted.dispose(); } } : life;
   const plan = groundPlan(level);
-  const flat = new THREE.Mesh(overlayGeometry(plan), litMaterial(0xffffff, { vertexColors: true, roughness: 0.95 }));
   const stand = new THREE.Mesh(detailGeometry(plan), litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
-  flat.name = 'floatingmarket:groundtint';
   stand.name = 'floatingmarket:groundcover';
-  for (const m of [flat, stand]) { m.castShadow = false; m.receiveShadow = true; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true }); scene.add(m); }
-  flat.userData.ground = true; // the walk's wet and dusk looks darken it with the lawn
+  stand.castShadow = false; stand.receiveShadow = true; Object.assign(stand.userData, { noMerge: true, noCast: true, noContactShadow: true }); scene.add(stand);
+  const dress = makeGroundDressing({ placements: dressingSpots(), seed: 31, tier, reducedMotion: !!ctx?.reducedMotion });
+  scene.add(dress.object);
   let done = false;
   return {
     ...life,
-    groundcover: { flat, stand, plan },
+    groundcover: { stand, plan, painted, dress },
     dispose() {
       life.dispose();
       if (done) return;
       done = true;
-      for (const m of [flat, stand]) { scene.remove(m); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); }
+      painted?.dispose(); dress.dispose();
+      scene.remove(stand); stand.geometry.dispose(); /** @type {THREE.Material} */ (stand.material).dispose();
     },
   };
 }

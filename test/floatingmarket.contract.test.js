@@ -499,3 +499,73 @@ describe('Floating Market: landmark and walls', () => {
     for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
   });
 });
+
+// ---- the ground (beauty pass): the lawn itself painted edge to edge (the nature kit), plus long grass, river stones and fallen fronds (src/world/floatingmarketground.js) ------------------------------
+describe('Floating Market: the ground (beauty pass)', () => {
+  let G, THREE, build;
+  beforeAll(async () => {
+    G = await import('../src/world/floatingmarketground.js');
+    THREE = await import('three');
+    const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
+    await loadFloatingmarketStages();
+    build = (await import('../src/world/floatingmarket.js')).build;
+  });
+  const tris = (g) => g.attributes.position.count / 3;
+  const life = (tier, rm = false) => { const s = new THREE.Scene(), l = build(s).life({ reducedMotion: rm, tier }); return { s, l }; };
+  it('gives the same plan every time, and LOW keeps at most half of every kind of piece, LITE none', () => {
+    const hi = G.groundPlan('high'), lo = G.groundPlan('low');
+    expect(G.groundPlan('high')).toEqual(hi);
+    for (const k of ['palms', 'tracks', 'tufts', 'stones', 'fronds']) {
+      expect(hi[k].length, k).toBeGreaterThan(0);
+      expect(lo[k].length, k).toBeLessThanOrEqual(Math.ceil(hi[k].length / 2));
+      expect(G.groundPlan('lite')[k]).toEqual([]);
+    }
+    expect(G.groundLevel(null)).toBe('high');
+    expect(G.groundLevel({ name: 'low' })).toBe('low');
+    expect(G.groundLevel({ rung: 3 })).toBe('low');
+    expect(G.groundLevel({ bare: true })).toBe('lite');
+    expect(G.dressingSpots()).toEqual(G.dressingSpots());
+  });
+  it('keeps every standing piece and every dressing spot inside the place, off the walks, the water and every collider', () => {
+    const hi = G.groundPlan('high');
+    for (const t of [...hi.tufts, ...hi.stones, ...hi.fronds]) {
+      expect(inside(t.x, t.z), JSON.stringify(t)).toBe(true);
+      expect(P.inWater(t.x, t.z)).toBe(false);
+      expect(P.pathGap(t.x, t.z), JSON.stringify(t)).toBeGreaterThanOrEqual(0);
+      expect(inCollider(t.x, t.z, 0), JSON.stringify(t)).toBe(false);
+    }
+    const d = G.dressingSpots();
+    for (const t of d) {
+      expect(inside(t.x, t.z)).toBe(true);
+      expect(P.inWater(t.x, t.z)).toBe(false);
+      expect(P.pathGap(t.x, t.z)).toBeGreaterThanOrEqual(0);
+      expect(inCollider(t.x, t.z, 0)).toBe(false);
+    }
+  });
+  it('paints the lawn itself (no sheet laid on it), stays under 2,500 triangles in two new draws, no collider, no light, no shadow cast, and gives the lawn back on dispose', () => {
+    const hi = G.groundPlan('high'), d = G.dressingSpots();
+    const dressTris = d.filter((p) => p.kind === 'tuft').length * 54 + d.filter((p) => p.kind === 'stone').length * 21 + d.filter((p) => p.kind === 'pebble').length * 6;
+    expect(tris(G.detailGeometry(hi)) + dressTris).toBeLessThanOrEqual(G.GROUND_LIMITS.triangles);
+    expect(tris(G.detailGeometry(G.groundPlan('low')))).toBeLessThanOrEqual(tris(G.detailGeometry(hi)) / 2 + 1);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders());
+    const { s, l } = life(null);
+    const lawn = s.children.find((o) => o.isMesh && o.userData.ground && o.geometry.parameters?.width === 120);
+    const plain = new THREE.Scene(); build(plain); const before = plain.children.find((o) => o.isMesh && o.userData.ground && o.geometry.parameters?.width === 120).material.constructor.name;
+    expect(l.groundcover.painted, 'the lawn has the painted material').toBeTruthy();
+    expect(lawn.material.constructor.name).toMatch(/Painted/);
+    expect(s.children.filter((o) => o.name.startsWith('floatingmarket:ground')).length).toBe(1);
+    let lights = 0, flat = 0; s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'floatingmarket:groundtint') flat++; });
+    expect(lights).toBe(0); expect(flat).toBe(0);
+    expect(l.groundcover.stand.castShadow).toBe(false);
+    l.dispose(); l.dispose();
+    expect(s.children.some((o) => o.name.startsWith('floatingmarket:ground')), 'dispose takes the mesh away').toBe(false);
+    expect(lawn.material.constructor.name).toBe(before);
+    const lite = life({ bare: true }); expect(lite.s.children.some((o) => o.name.startsWith('floatingmarket:ground'))).toBe(false); lite.l.dispose();
+  });
+  it('holds one steady frame under reduced motion (nothing here moves), and draws no random number and no clock', () => {
+    const snap = (rm) => { const { l } = life(null, rm); const a = Array.from(l.groundcover.stand.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) l.update(0.1, i, { x: 0, z: 12 }); const b = Array.from(l.groundcover.stand.geometry.attributes.position.array).join(); l.dispose(); return [a, b]; };
+    const [a, b] = snap(true), [c] = snap(false);
+    expect(b).toBe(a); expect(c).toBe(a);
+    expect(readSource('src/world/floatingmarketground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});

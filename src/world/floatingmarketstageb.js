@@ -6,7 +6,7 @@ import { ST } from './floatingmarketstages.js';
 import * as P from './floatingmarketplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; import { addBirds } from './floatingmarketbirds.js'; import { addLandmark } from './floatingmarketlandmark.js'; // (the worn wood and bark: one extra mesh, lazy) import { addGroundCover } from './floatingmarketground.js';
+import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; import { addBirds } from './floatingmarketbirds.js'; import { addLandmark } from './floatingmarketlandmark.js'; import { addGroundCover } from './floatingmarketground.js'; // (the worn wood and bark: one extra mesh, lazy)
 
 const WOOD = 0x7a5c3e, DARK = 0x5a4630, STRAW = 0xe0c88a, SEAT = 0xc9694a;
 const MATS = [0xd9a441, 0xc9694a, 0xe4c04e, 0x7fae8c, 0xd98aa0]; // route pads' mats, one bright tone each
