@@ -13,6 +13,7 @@ const pines = await import('../src/world/pines.js');
 const b = await import('../src/world/builder.js');
 const { setGrow } = await import('../src/grow.js');
 const { pinesShaftPlan, SHAFT_RULE, SHAFT_OPACITY } = await import('../src/world/pinesshafts.js');
+const { needleSlots, needleAt, needleCount, NEEDLE_MAX } = await import('../src/world/pinesneedlefall.js');
 const { pinesFloorTint } = await import('../src/world/forestfloor.js');
 const {
   standingStoneData, lightningStumpData, frogStoneData, fillGeometry,
@@ -403,6 +404,74 @@ describe('the Pines sun shafts', () => {
     const live = life({ tier: { name: 'high' }, reducedMotion: false });
     live.update(0.016, 7);
     expect(mesh.material.opacity).not.toBe(SHAFT_OPACITY);
+  });
+});
+
+// Beauty pass: a few needles drift down through the shafts (pinesneedlefall.js), one pooled Points.
+describe('the Pines falling needles', () => {
+  const fits = (x, z) => Math.hypot(x, z) > 5;
+  const plan = pinesShaftPlan(fits);
+  const slots = needleSlots(plan);
+  let pts, ON;
+  beforeAll(() => {
+    vi.stubGlobal('document', canvasStub);
+    ON = buildShafts(true);
+    pts = ON.scene.children.filter((c) => c.name === 'pines:needlefall');
+  });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('is one pooled Points of at most 30 dots: no triangles, no light, no collider, no shadow', () => {
+    expect(pts.length).toBe(1);
+    expect(pts[0].isPoints).toBe(true);
+    expect(pts[0].geometry.attributes.position.count).toBeLessThanOrEqual(NEEDLE_MAX);
+    expect(NEEDLE_MAX).toBe(30);
+    expect(pts[0].userData.noCast).toBe(true);
+    expect(pts[0].geometry.index).toBeNull();
+    expect(ON.scene.children.filter((c) => c.isLight).length).toBe(0);
+  });
+
+  it('places the same dots every time, inside their shaft and above the floor', () => {
+    expect(needleSlots(pinesShaftPlan(fits))).toEqual(slots);
+    expect(slots.length).toBe(NEEDLE_MAX);
+    for (const k of slots) for (const t of [0, 3.7, 40]) {
+      const p = needleAt(k, t), s = k.s;
+      const lx = Math.cos(s.ang) * s.lean, lz = Math.sin(s.ang) * s.lean * 0.5 - s.lean * 0.4;
+      expect(p.y).toBeGreaterThan(0.3);
+      expect(p.y).toBeLessThan(10.5);
+      const reach = Math.max(s.rBot, s.rTop) * 0.8 + 0.25;
+      expect(Math.hypot(p.x - (s.x - lx * p.y), p.z - (s.z - lz * p.y))).toBeLessThanOrEqual(reach + 1e-6);
+      expect(Math.abs(p.x)).toBeLessThan(SHAFT_RULE.to + 8);
+      expect(Math.abs(p.z)).toBeLessThan(SHAFT_RULE.to + 8);
+    }
+  });
+
+  it('fades before the ground and gleams most in the shaft', () => {
+    for (const k of slots) for (let t = 0; t < 60; t += 0.5) {
+      const p = needleAt(k, t);
+      if (p.y <= 1.5) expect(p.glow).toBe(0);
+      expect(p.glow).toBeGreaterThanOrEqual(0);
+      expect(p.glow).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('draws half on LOW, none on LITE, the same frame every time under reduced motion', () => {
+    expect(needleCount({ name: 'high' })).toBe(30);
+    expect(needleCount({ name: 'low' })).toBeLessThanOrEqual(15);
+    expect(needleCount({ name: 'lite' })).toBe(0);
+    const life = ON.area.life;
+    const frame = () => Array.from(pts[0].geometry.attributes.position.array);
+    life({ tier: { name: 'lite' } });
+    expect(pts[0].visible).toBe(false);
+    life({ tier: { name: 'low' } });
+    expect(pts[0].visible).toBe(true);
+    expect(pts[0].geometry.drawRange.count).toBe(15);
+    const rm = life({ tier: { name: 'high' }, reducedMotion: true });
+    const a = frame();
+    rm.update(0.016, 5); rm.update(0.016, 99);
+    expect(frame()).toEqual(a);
+    const live = life({ tier: { name: 'high' }, reducedMotion: false });
+    live.update(0.016, 5);
+    expect(frame()).not.toEqual(a);
   });
 });
 

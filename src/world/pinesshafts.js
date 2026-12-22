@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32, seedFromCode } from '../rng.js';
+import { addNeedlefall } from './pinesneedlefall.js';
 
 export const SHAFT_OPACITY = 0.17;
 const TOP_Y = 10.5;
@@ -65,15 +66,18 @@ export function addPinesShafts(scene, plan) {
   mesh.frustumCulled = false;
   Object.assign(mesh.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(mesh);
+  const fall = addNeedlefall(scene, plan); // the few drifting needles share the shafts' plan and life
   return {
     mesh,
+    fall,
     // the walk's area life: LOW/LITE hide the shafts, reduced motion holds them at their drawn strength
     life(ctx = {}) {
       const low = isLowTier(ctx.tier);
       mesh.visible = !low;
+      const fl = fall?.life(ctx);
       return {
-        update(_dt, t) { if (!low && !ctx.reducedMotion && typeof t === 'number') mat.opacity = SHAFT_OPACITY * (0.88 + 0.12 * Math.sin(t * 0.25)); },
-        dispose() {},
+        update(dt, t) { if (!low && !ctx.reducedMotion && typeof t === 'number') mat.opacity = SHAFT_OPACITY * (0.88 + 0.12 * Math.sin(t * 0.25)); fl?.update(dt, t); },
+        dispose() { fl?.dispose(); },
       };
     },
   };
