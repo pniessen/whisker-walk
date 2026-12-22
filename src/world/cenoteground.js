@@ -1,5 +1,5 @@
 // Cenote Pueblo, beauty pass: THE GROUND. Drawn with the lazy stage (cenotestageb.js calls drawGround). A hill village's soil, as it really lies in the dry limestone country of the Yucatan:
-// a packed ochre lane with a worn, ragged edge (one textured overlay), paved plaza and apron laid in uneven cream flagstones with dark joints (slabs that bulge a little in the middle),
+// a packed ochre lane with a worn, ragged edge (one textured overlay), the apron ring laid in uneven cream flagstones with dark joints (slabs that bulge a little in the middle),
 // small limestone cobbles and pebbles spilled along the lane's edge, tufts of dry bunch grass, fallen fig and tamarind leaves under the trees, and moss cushions in the damp between the apron and the rim.
 // Two draw calls: the earth overlay (sand texture, vertex colours) and everything else (vertex colours). Static: nothing moves, so reduced motion is the same frame. Seeded (mulberry32), no clock, no Math.random.
 // LOW draws about half of it; LITE draws none (and leaves the ground tint alone).
@@ -14,7 +14,7 @@ import { tintGround } from './dressing.js';
 export const GROUND = Object.freeze({
   trisMax: 2500, // the budget: an M1 iPad Air
   tuftsMax: 250, stonesMax: 30, leavesMax: 24, mossMax: 8,
-  plazaSlab: Object.freeze({ cols: 8, rows: 6 }), apronSlabs: 34,
+  apronSlabs: 34,
   seed: 0x6e07, match: 1, tile: 2.2, // the lane's earth texture covers 2.2 m a tile
 });
 
@@ -82,29 +82,8 @@ function slab(/** @type {ReturnType<typeof pile>} */ k, /** @type {number[][]} *
   for (let i = 0; i < 4; i++) k.tri(v[i], v[(i + 1) % 4], mid, lo, lo, hi);
 }
 
-function plazaSlabs(/** @type {ReturnType<typeof pile>} */ k, /** @type {() => number} */ rnd, /** @type {number} */ div) {
-  const R = PLAZA_RECT, y = gy(Q.PLAZA.z) + 0.02, cols = Math.round(GROUND.plazaSlab.cols / div), rows = Math.round(GROUND.plazaSlab.rows / div);
-  const w = (R.x1 - R.x0) / cols, d = (R.z1 - R.z0) / rows, gap = 0.05 * Math.sqrt(div);
-  const dark = k.col(0x8a7e68);
-  k.tri([R.x0, y + 0.012, R.z0], [R.x1, y + 0.012, R.z0], [R.x1, y + 0.012, R.z1], dark, dark, dark); // the joints: a dark floor the slabs stand a little above
-  k.tri([R.x0, y + 0.012, R.z0], [R.x1, y + 0.012, R.z1], [R.x0, y + 0.012, R.z1], dark, dark, dark);
-  for (let j = 0; j < rows; j++) {
-    const shift = (j % 2) * 0.5 * w + (rnd() - 0.5) * 0.3; // courses are staggered
-    const edge = /** @type {number[]} */ ([]); // one edge shared by two neighbours, so a joint is a joint and not a gap
-    for (let i = -1; i <= cols + 1; i++) edge.push(R.x0 + (i + (rnd() - 0.5) * 0.1) * w + shift);
-    for (let i = -1; i <= cols; i++) {
-      const x0 = Math.max(R.x0, edge[i + 1]), x1 = Math.min(R.x1, edge[i + 2]);
-      if (x1 - x0 < 0.5) continue;
-      const z0 = R.z0 + j * d, z1 = z0 + d, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-      if (PLAZA_SOLIDS.some((s) => Math.hypot(cx - s.x, cz - s.z) < s.r * 0.75)) { rnd(); rnd(); rnd(); continue; }
-      const jx = (rnd() - 0.5) * 0.06;
-      slab(k, [[x0 + gap, z0 + gap], [x1 - gap + jx, z0 + gap], [x1 - gap, z1 - gap], [x0 + gap + jx, z1 - gap]], y + 0.012, rnd);
-    }
-  }
-}
-
 function apronSlabs(/** @type {ReturnType<typeof pile>} */ k, /** @type {() => number} */ rnd, /** @type {number} */ div) {
-  const C = Q.CENOTE, A = Q.APRON, y = 0.04, rows = div > 1 ? 1 : 2, n0 = Math.round(GROUND.apronSlabs / div), dark = k.col(0x8a7e68), seg = 32;
+  const C = Q.CENOTE, A = Q.APRON, y = 0.04, rows = div > 1 ? 1 : 2, n0 = Math.round(GROUND.apronSlabs / div), dark = k.col(0x8a7e68), seg = 32 / div;
   for (let s = 0; s < seg; s++) { // the joints: a dark ring under the slabs
     const a0 = (s / seg) * Math.PI * 2, a1 = ((s + 1) / seg) * Math.PI * 2;
     const p = (/** @type {number} */ r, /** @type {number} */ a) => [C.x + Math.cos(a) * r, y + 0.003, C.z + Math.sin(a) * r];
@@ -227,7 +206,6 @@ export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {{ qualit
     const face = h.x < 0 ? 1 : -1, x0 = h.x + face * (h.w / 2 + 0.1), x1 = x0 + face * 0.9;
     slab(k, [[x0, h.z - 0.65], [x1, h.z - 0.65 + (rnd() - 0.5) * 0.1], [x1, h.z + 0.65], [x0, h.z + 0.65]], 0, rnd, (z) => Math.max(gy(z), gy(h.z) - 0.03) + 0.01);
   });
-  plazaSlabs(k, rnd, div);
   apronSlabs(k, rnd, div);
 
   // cobbles and pebbles spilled along the lane's edge, and a few across the verges
