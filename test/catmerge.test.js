@@ -8,6 +8,7 @@ import { memoryStorage } from './helpers/storage.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 
@@ -271,7 +272,9 @@ describe('the trimmed base', () => {
   it('is small and holds only the keys the merge needs', () => {
     const t = trimBase(fresh({ points: 5, journal: { mouse: 2 } }));
     expect(Object.keys(t).sort()).toEqual([...BASE_KEYS].sort());
-    expect(JSON.stringify(t).length).toBeLessThan(2000);
+    // the size limit is for what a player adds: `walks` also holds a zero per reserved place id (47 in format 21), so those are left out and the limit stays tight
+    const walks = Object.fromEntries(Object.entries(t.walks).filter(([id, n]) => !(n === 0 && RESERVED_PLACE_IDS.includes(id))));
+    expect(JSON.stringify({ ...t, walks }).length).toBeLessThan(1700);
   });
 });
 

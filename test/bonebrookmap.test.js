@@ -2,6 +2,7 @@
 // the 3-D map's stop. All exist unless ?bonebrook=0 is in the address (on for everyone) (the tables spread them in at load, as Dune Oasis's are),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 /** @param {string} search */
 async function load(search) {
@@ -26,7 +27,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Bonebrook Valley on the maps: ?bonebrook=0 (switched off)', () => {
   it('is in no table, road, sign, region or icon list', async () => {
-    const { gw, wm, CATALOG, regions, icons } = await load('?bonebrook=0');
+    const { gw, wm, CATALOG, regions, icons } = await load(alone('?bonebrook=0'));
     expect(gw.GATEWAY_ENDS.river?.map((e) => e.id) ?? []).not.toContain('river-bonebrook'); // (the River's table also holds Sunset Savanna's and Granite Valley's ends, always or by default; dunesmap.test.js does the same)
     expect(gw.GATEWAY_ENDS.bonebrook).toBeUndefined();
     expect(wm.LAYOUT.bonebrook).toBeUndefined();
@@ -41,7 +42,7 @@ describe('Bonebrook Valley on the maps: ?bonebrook=0 (switched off)', () => {
 
 describe('Bonebrook Valley on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from the River; open after two River walks', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?bonebrook=1&dunes=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?bonebrook=1&dunes=1'));
     const [x, y] = wm.LAYOUT.bonebrook;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'bonebrook' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(wm.STREET_LAND.bonebrook).toMatch(/^#[0-9a-f]{6}$/);
@@ -58,17 +59,17 @@ describe('Bonebrook Valley on the maps: on for everyone', () => {
   });
 
   it('the River has a named signpost to it, the Valley a way back, both live; with Dune Oasis on the River keeps both', async () => {
-    const { gw, CATALOG } = await load('?bonebrook=1&dunes=0&granite=0&savanna=0&hollow=0&floatingmarket=0'); // (floatingmarket=0: the Floating Market's River end is on by default too; hollow=0: Harvest Hollow's River end is on by default too; savanna=0: Sunset Savanna's River end is on by default and would be live; dunes=0: Dune Oasis is on by default and its River end would be live; granite=0: Granite Valley's River end is on by default and would be live too)
+    const { gw, CATALOG } = await load(alone('?bonebrook=1&dunes=0&granite=0&savanna=0&hollow=0&floatingmarket=0')); // (floatingmarket=0: the Floating Market's River end is on by default too; hollow=0: Harvest Hollow's River end is on by default too; savanna=0: Sunset Savanna's River end is on by default and would be live; dunes=0: Dune Oasis is on by default and its River end would be live; granite=0: Granite Valley's River end is on by default and would be live too)
     expect(gw.liveEndsFor('river', CATALOG)).toMatchObject([{ id: 'river-bonebrook', to: 'bonebrook', look: 'signpost', sign: true, x: 30, z: 48, faces: 'south' }]);
     expect(gw.liveEndsFor('bonebrook', CATALOG)).toMatchObject([{ id: 'bonebrook-river', to: 'river', look: 'signpost', x: 0, z: 29.5, faces: 'south' }]);
     expect(gw.arrivalFor('river-bonebrook')?.areaId).toBe('bonebrook');
     expect(gw.arrivalFor('bonebrook-river')?.areaId).toBe('river');
-    const both = await load('?bonebrook=1&dunes=1&granite=0&floatingmarket=0');
+    const both = await load(alone('?bonebrook=1&dunes=1&granite=0&floatingmarket=0'));
     expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-hollow', 'river-savanna', 'river-dunes', 'river-bonebrook']); // (Harvest Hollow's and Sunset Savanna's ends are always in the River's list; liveEndsFor hides each while its switch is off)
   });
 
   it('is a stop of the 3-D map joined to the River; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG } = await load('?bonebrook=1');
+    const { CATALOG } = await load(alone('?bonebrook=1'));
     const model = await import('../src/worldwalk/model.js');
     const graph = await import('../src/worldwalk/graph.js');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);

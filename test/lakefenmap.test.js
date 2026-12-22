@@ -3,6 +3,7 @@
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -35,7 +36,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=0 (the switch off)', () => 
   // On for everyone since 2026-12-19: the static tables (LAYOUT, STREET_PLACES, GATEWAYS, the catalog row) always list it, and
   // the switch hides it wherever the player sees a place. So with the switch off, this checks what is shown and what is walkable.
   it('is in no shown list: not on the 2-D map, not a Farm signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw } = await load('?lakefen=0');
+    const { wm, CATALOG, gw } = await load(alone('?lakefen=0'));
     expect(wm.worldMapModel(save(CATALOG, 9), CATALOG).regions.map((r) => r.id)).not.toContain('lakefen');
     expect(gw.GATEWAY_ENDS.farm.map((/** @type {{ id: string }} */ e) => e.id)).not.toContain('farm-lakefen');
     expect(gw.GATEWAY_ENDS.lakefen).toBeUndefined();
@@ -44,7 +45,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=0 (the switch off)', () => 
 
 describe('Lantern Lake and Fen on the maps: ?lakefen=1', () => {
   it('has a spot clear of every place, a sand land colour, an icon, a catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?lakefen=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?lakefen=1'));
     const [x, y] = wm.LAYOUT.lakefen;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'lakefen' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(wm.STREET_LAND.lakefen).toMatch(/^#[0-9a-f]{6}$/);
@@ -54,7 +55,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=1', () => {
   });
 
   it('shows on the 2-D map, open after two Farm walks and shut before, with a road to the Farm', async () => {
-    const { wm, CATALOG } = await load('?lakefen=1');
+    const { wm, CATALOG } = await load(alone('?lakefen=1'));
     const open = wm.worldMapModel(save(CATALOG, 2), CATALOG).regions.find((r) => r.id === 'lakefen');
     expect(open).toMatchObject({ kind: 'street', name: 'Lantern Lake and Fen', status: 'built' });
     expect(open?.locked).toBeFalsy();
@@ -68,7 +69,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=1', () => {
   });
 
   it('the Farm has a signpost to it (with its name board) and the lakefen a way back that lands inside', async () => {
-    const { gw, CATALOG } = await load('?lakefen=1');
+    const { gw, CATALOG } = await load(alone('?lakefen=1'));
     const out = gw.liveEndsFor('farm', CATALOG).find((/** @type {{ id: string }} */ e) => e.id === 'farm-lakefen');
     expect(out).toMatchObject({ id: 'farm-lakefen', to: 'lakefen', look: 'signpost', sign: true });
     const [back] = gw.liveEndsFor('lakefen', CATALOG);
@@ -81,7 +82,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=1', () => {
   });
 
   it('both signposts stand on ground she can reach, clear of the posts\' neighbours', async () => {
-    const { gw } = await load('?lakefen=1');
+    const { gw } = await load(alone('?lakefen=1'));
     // (the Farm's gate arch paints a canvas: the same stub the top of this file made, which beforeEach clears)
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }) });
     const { floodFrom } = await import('./helpers/flood.js');
@@ -113,7 +114,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=1', () => {
   }, 120000);
 
   it('is a stop of the 3-D map, joined to the Farm, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?lakefen=1');
+    const { CATALOG, model, graph } = await load(alone('?lakefen=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'lakefen');
     expect(stop).toBeTruthy();
@@ -131,7 +132,7 @@ describe('Lantern Lake and Fen on the maps: ?lakefen=1', () => {
   });
 
   it('behind a gate on its road until the Farm has been walked twice', async () => {
-    const { CATALOG, model } = await load('?lakefen=1');
+    const { CATALOG, model } = await load(alone('?lakefen=1'));
     const s = { ...save(CATALOG, 1), unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'farm'] } };
     const m = model.walkMapModel(s, CATALOG);
     expect(m.blocked).toContain('lakefen');

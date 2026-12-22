@@ -83,6 +83,9 @@ The shared lists a map step edits (`src/regions.js` members, `src/worldwalk/life
   a headless-Chrome `Page.captureScreenshot` with `format: 'webp'` made the webp).
 - A page: `tools/verify/dunes-map.html?dunes=1` (pictures of the walkable map).
 
+A map test loads its address through `alone()` (`test/helpers/alone.js`): `load(alone('?<id>=1'))` turns every other new world off, so a
+later switch-on edits no other world's test. Name a world (`&lakefen=1`) only when the test needs it on. Never list `&<other>=0` by hand.
+
 ## A World Tour stop
 
 A World Tour stop registers with the tour balloon instead of a road: add its row to `STOPS` in `src/tour/stops.js` (area id, its flag, where the balloon sets down and where the cat steps out) and its name in `src/tour/words.js`. The balloon offers it once the world has a loader and the flag is on (the balloon is on for everyone; `?tour=0` turns it off).
