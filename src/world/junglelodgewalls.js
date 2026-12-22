@@ -160,28 +160,15 @@ export function frameGeometries() {
   return [out, glow];
 }
 
-/** The roof's ragged reed ends along the front and back eaves, and the ridge cap with its lashings. Returns { fringe, ridge } geometries. */
+/** The ridge cap with its lashings. Returns { ridge } geometries. */
 export function roofGeometries() {
-  const R = P.LODGE_ROOF; const S = Soup(); const wd = R.x1 - R.x0; const cz = (R.z0 + R.z1) / 2;
-  const n = Math.floor(wd / 0.2);
-  for (const side of [1, -1]) {
-    const z = side > 0 ? R.z1 + 0.07 : R.z0 - 0.07;
-    for (let i = 0; i < n; i++) {
-      const x = R.x0 + 0.1 + (i + 0.5) * (wd - 0.2) / n; const len = 0.1 + h01(i, side + 5) * 0.24; const w = 0.24 + h01(i, 11) * 0.07;
-      const tone = 0.8 + h01(i, side + 20) * 0.35; const hex = h01(i, 3) < 0.5 ? COL.thatch : COL.thatchDark;
-      const top = S.color(hex, tone * 0.9); const tip = S.color(hex, tone * 0.65);
-      const lean = (h01(i, 7) - 0.5) * 0.12;
-      S.tri([[x - w / 2, R.base + 0.1, z], [x + w / 2, R.base + 0.1, z], [x + lean, R.base + 0.1 - len, z + 0.01]], [top, top, tip], [0, 0, side]);
-      S.tri([[x - w / 2, R.base + 0.1, z], [x + w / 2, R.base + 0.1, z], [x + lean, R.base + 0.1 - len, z + 0.01]], [top, top, tip], [0, 0, -side]);
-    }
-  }
-  const fringe = S.geometry();
+  const R = P.LODGE_ROOF; const wd = R.x1 - R.x0; const cz = (R.z0 + R.z1) / 2;
   // the ridge cap: a rolled bundle laid along the ridge, lashed every 1.4 m
   const y = R.base + R.rise + 0.03; const cap = new THREE.CylinderGeometry(0.27, 0.3, wd + 0.2, 6, 1).rotateZ(Math.PI / 2).toNonIndexed();
   cap.translate((R.x0 + R.x1) / 2, y, cz);
   const parts = [colourAll(cap, 0xd2c07a)];
   for (let x = R.x0 + 0.7; x < R.x1 - 0.5; x += 1.4) parts.push(colourAll(new THREE.CylinderGeometry(0.31, 0.31, 0.07, 6, 1, true).rotateZ(Math.PI / 2).translate(x, y, cz).toNonIndexed(), 0x6a4a2e));
-  return { fringe, ridge: parts };
+  return { ridge: parts };
 }
 function colourAll(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) {
   const c = new THREE.Color(hex); const n = g.attributes.position.count; const col = new Float32Array(n * 3);
@@ -192,12 +179,11 @@ function colourAll(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ 
 
 /** Every piece pass 25 draws, as { key, geo } (pure; the tests read where they stand and what they cost). */
 export function lodgeWallParts() {
-  const [paintFrames, glow] = frameGeometries(); const { fringe, ridge } = roofGeometries();
+  const [paintFrames, glow] = frameGeometries(); const { ridge } = roofGeometries();
   return [
     { key: 'paint', geo: sidingGeometry() },
     ...paintFrames.map((geo) => ({ key: 'paint', geo })),
     ...glow.map((geo) => ({ key: 'glow', geo })),
-    { key: 'paint', geo: fringe },
     ...ridge.map((geo) => ({ key: 'paint', geo })),
   ];
 }

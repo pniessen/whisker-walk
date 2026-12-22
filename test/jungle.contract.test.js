@@ -2288,7 +2288,7 @@ describe('pass 24', () => {
   });
 });
 
-// The Jungle lodge, beauty pass 25 (2026-12-22): the landmark's walls and roof (lap siding, frames, reed fringe, ridge cap). Static, soft pieces: no collider, light, clock or random number; reduced motion is the same still frame.
+// The Jungle lodge, beauty pass 25 (2026-12-22): the landmark's walls and roof (lap siding, frames, ridge cap; the eave fringe was taken out in round two). Static, soft pieces: no collider, light, clock or random number; reduced motion is the same still frame.
 describe('Jungle beauty pass 25: the lodge walls and roof', () => {
   const triCount = (/** @type {import('three').BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const load = () => import('../src/world/junglelodgewalls.js');
