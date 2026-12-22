@@ -32,7 +32,7 @@ export const LANDSCAPE_ROWS = Object.freeze([
 
 /** The side of `from`'s world that faces `to` on the map (the larger of the two map distances; north is up). */
 export function sideToward(/** @type {string} */ from, /** @type {string} */ to) {
-  const [x1, y1] = placeAt(from), [x2, y2] = placeAt(to), dx = x2 - x1, dy = y2 - y1;
+  const [x1, y1] = placeAt(from) ?? [0, 0], [x2, y2] = placeAt(to) ?? [0, 0], dx = x2 - x1, dy = y2 - y1;
   return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
 }
 
@@ -44,10 +44,11 @@ const rowOf = (/** @type {readonly [string, string, number, number, string]} */ 
 
 /**
  * Today's table with the landscape signposts laid over it: a pair whose two present gates already stand on the right sides
- * is kept as it is; any other listed pair is replaced at both ends. `make` is gateways.js's gatewayEnd.
+
+ * @template {{ to: string, faces: string }} T
  */
-export function mergeLandscape(/** @type {Record<string, readonly any[]>} */ base, /** @type {(r: Row) => any} */ make) {
-  /** @type {Record<string, any[]>} */
+export function mergeLandscape(/** @type {Record<string, readonly T[]>} */ base, /** @type {(r: Row) => T} */ make) {
+  /** @type {Record<string, T[]>} */
   const out = {};
   for (const k of Object.keys(base)) out[k] = [...base[k]];
   const has = (/** @type {string} */ a, /** @type {string} */ b) => (out[a] ?? []).find((e) => e.to === b);

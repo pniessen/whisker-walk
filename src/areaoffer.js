@@ -53,7 +53,7 @@ export function areaOffer(state, catalog, id) {
   const met = options.find((o) => walked(o.area) >= o.walks);
   if (met) return { requires: { ...met }, price, options };
   // the hint: the nearest neighbour she can already walk in (home, or one she has walked), else today's
-  const named = options.filter((o) => !roads.SECRET_IDS.includes(o.area));
+  const named = options.filter((o) => !roads?.SECRET_IDS.includes(o.area));
   const hint = named.find((o) => o.area === 'neighborhood' || walked(o.area) > 0) ?? named[0] ?? options[0];
   return { requires: { ...hint }, price, options };
 }
