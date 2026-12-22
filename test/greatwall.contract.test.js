@@ -752,3 +752,101 @@ describe('The Great Wall: big plants (beauty pass, greatwallplants.js)', () => {
     function lay2(/** @type {boolean} */ reducedMotion) { const scene = new THREE.Scene(), ar = build(scene); return { scene, life: ar.life(/** @type {any} */ ({ scene, ground: ar.ground, reducedMotion, tier: null, audio: null })) }; }
   });
 });
+
+const WD = await import('../src/world/greatwallwind.js');
+
+describe('The Great Wall: wind and motion (beauty pass, greatwallwind.js)', () => {
+  const lay = (/** @type {any} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(), a = build(scene); return { scene, life: a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier, audio: null })) }; };
+  const leaves = (/** @type {THREE.Scene} */ scene) => /** @type {THREE.InstancedMesh | undefined} */ (scene.getObjectByName('greatwall:wind-leaves'));
+  const cols = P.greatwallColliders();
+
+  it('plans the same leaves every time (no random draw, no clock), a few dozen and no more, LOW at most half, LITE none', () => {
+    expect(WD.leafPlan('high')).toEqual(WD.leafPlan('high'));
+    expect(readSource('src/world/greatwallwind.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+    const hi = WD.leafPlan('high'), low = WD.leafPlan('low');
+    expect(hi.length).toBeGreaterThan(20);
+    expect(hi.length).toBeLessThanOrEqual(80);
+    expect(low.length).toBeLessThanOrEqual(hi.length / 2);
+    expect(low.length).toBeGreaterThan(0);
+    expect(WD.leafPlan('lite')).toHaveLength(0);
+    for (const l of hi) { expect(l.size).toBeGreaterThanOrEqual(0.12); expect(l.size).toBeLessThanOrEqual(0.15); }
+  });
+
+  it('lands every leaf inside the place, on the ground, off the wall, the stairs, the pond and every collider, and never lets one hang in mid-air at rest', () => {
+    const B = P.GREATWALL_BOUNDS, out = [0, 0, 0, 0, 0, 0, 0];
+    for (const l of WD.leafPlan('high')) {
+      expect(l.x1).toBeGreaterThan(B.minX); expect(l.x1).toBeLessThan(B.maxX);
+      expect(l.z1, 'off the wall and its foot').toBeGreaterThan(1);
+      expect(l.z1).toBeLessThan(B.maxZ);
+      expect(WD.blocked(l.x1, l.z1)).toBe(false);
+      for (const c of cols) if (c.z > 0) expect(Math.hypot(l.x1 - c.x, l.z1 - c.z), 'clear of a collider').toBeGreaterThan(c.r);
+      expect(l.y1 - WD.groundAt(l.x1, l.z1), 'lies a hand\'s breadth over the ground').toBeLessThan(0.1);
+      expect(l.y0, 'starts high in a crown').toBeGreaterThan(WD.groundAt(l.x0, l.z0) + 2);
+      WD.leafAt(l, 0, true, out);
+      expect(out[1], 'still: on the ground').toBeCloseTo(l.y1, 6);
+      expect(out[3]).toBe(0);
+      expect(out[5]).toBe(0);
+    }
+  });
+
+  it('every leaf stays above the ground and finite through its whole cycle', () => {
+    const out = [0, 0, 0, 0, 0, 0, 0];
+    for (const l of WD.leafPlan('high')) for (let t = 0; t < 60; t += 0.37) {
+      WD.leafAt(l, t, false, out);
+      for (const v of out) expect(Number.isFinite(v)).toBe(true);
+      expect(out[1]).toBeGreaterThanOrEqual(l.y1 - 1e-6);
+    }
+  });
+
+  it('is laid by the life stage as one draw call of at most 500 triangles, LOW half, LITE none, and a leaf is one lit-free (basic) material so none is black from below', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const hi = lay(null), m = leaves(hi.scene);
+    expect(m).toBeTruthy();
+    const per = WD.leafGeometry().attributes.position.count / 3;
+    expect(per * m.count).toBeLessThanOrEqual(500);
+    expect(/** @type {THREE.MeshBasicMaterial} */ (m.material).isMeshBasicMaterial).toBe(true);
+    const low = lay({ name: 'low' }), lite = lay({ bare: true });
+    expect(leaves(low.scene).count).toBeLessThanOrEqual(m.count / 2);
+    expect(leaves(lite.scene)).toBeUndefined();
+    hi.life.dispose();
+    expect(leaves(hi.scene)).toBeUndefined();
+    low.life.dispose(); lite.life.dispose();
+  });
+
+  it('leans the kit crowns further than before, sways the plum crown (its trunk stays), and gives the walk back its own values on dispose', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const a = lay(null), amps = /** @type {number[]} */ ([]);
+    a.scene.traverse((o) => { const u = /** @type {any} */ (o).material?.userData?.plantUniforms; if (u && o.name.startsWith('natureplant:crown-')) amps.push(u.uAmp.value); });
+    expect(amps.length).toBeGreaterThan(0);
+    for (const v of amps) expect(v).toBe(WD.CROWN_AMP);
+    expect(WD.CROWN_AMP).toBeGreaterThan(0.2);
+    const blossom = /** @type {THREE.Mesh} */ (a.scene.getObjectByName('greatwall:blossom'));
+    expect(/** @type {THREE.Material} */ (blossom.material).onBeforeCompile.toString()).toMatch(/uWTime/);
+    expect(/** @type {THREE.Material} */ (/** @type {THREE.Mesh} */ (a.scene.getObjectByName('greatwall:wood')).material).onBeforeCompile.toString()).not.toMatch(/uWTime/);
+    a.life.dispose();
+    expect(/** @type {THREE.Material} */ (blossom.material).onBeforeCompile.toString()).not.toMatch(/uWTime/);
+  });
+
+  it('holds one still frame under reduced motion: every leaf on the ground, nothing moves as the clock runs', () => {
+    const a = lay(null, true), m = /** @type {THREE.InstancedMesh} */ (leaves(a.scene)), snap = () => Array.from(m.instanceMatrix.array).join(',');
+    const first = snap();
+    a.life.update(1 / 30, 3, { x: -20, z: 16 }, null, undefined);
+    a.life.update(1 / 30, 9.5, { x: -20, z: 16 }, null, undefined);
+    expect(snap()).toEqual(first);
+    const gy = (/** @type {number} */ i) => m.instanceMatrix.array[i * 16 + 13];
+    const plan = WD.leafPlan('high');
+    plan.forEach((l, i) => expect(gy(i)).toBeCloseTo(l.y1, 4));
+    a.life.dispose();
+  });
+
+  it('moves the leaves as the clock runs (not reduced motion)', () => {
+    const a = lay(null), m = /** @type {THREE.InstancedMesh} */ (leaves(a.scene)), snap = () => Array.from(m.instanceMatrix.array).join(',');
+    a.life.update(1 / 30, 1, { x: -20, z: 16 }, null, undefined);
+    const one = snap();
+    a.life.update(1 / 30, 3.3, { x: -20, z: 16 }, null, undefined);
+    expect(snap()).not.toEqual(one);
+    a.life.dispose();
+  });
+});
