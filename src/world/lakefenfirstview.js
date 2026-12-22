@@ -27,9 +27,9 @@ export function tussockSpots() {
     return !P.LAKEFEN_POIS.some((p) => Math.hypot(x - p.x, z - p.z) < 2.5);
   };
   /** @type {{ x: number, z: number, h: number }[]} */ const cand = [];
-  for (let gx = Z.minX; gx < Z.maxX; gx += 2) {
-    for (let gz = Z.minZ; gz < Z.maxZ; gz += 2) {
-      const x = Math.round((gx + 0.2 + hash01(gx, gz, 61) * 1.6) * 100) / 100, z = Math.round((gz + 0.2 + hash01(gx, gz, 62) * 1.6) * 100) / 100;
+  for (let gx = Z.minX; gx < Z.maxX; gx += 1) {
+    for (let gz = Z.minZ; gz < Z.maxZ; gz += 1) {
+      const x = Math.round((gx + 0.1 + hash01(gx, gz, 61) * 0.8) * 100) / 100, z = Math.round((gz + 0.1 + hash01(gx, gz, 62) * 0.8) * 100) / 100;
       if (ok(x, z, 0.5, 4)) cand.push({ x, z, h: hash01(x, z, 63) });
     }
   }
