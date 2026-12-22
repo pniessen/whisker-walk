@@ -73,34 +73,3 @@ export function treeWorm(/** @type {number} */ hex, /** @type {number} */ hex2, 
   tier(0.05, 0.055, -0.01, hex); tier(0.04, 0.05, 0.04, hex2); tier(0.03, 0.045, 0.085, hex); tier(0.018, 0.04, 0.125, hex2);
   return parts;
 }
-
-// ---- 2. the giant clam: ribbed shell, open a hand's width, a mantle of blue and violet in its lips ------------------------------------------------------
-export function clamValve(/** @type {number} */ lod, /** @type {boolean} */ upper) {
-  const geo = new THREE.SphereGeometry(1, seg(24, lod, 10), seg(7, lod, 4), 0, TAU, 0, Math.PI / 2);
-  const shell = rgb(0xe6dcc6); const rib = rgb(0xb7a98e); const algae = rgb(0x7fa070);
-  return body(geo, (x, y, z) => {
-    const phi = Math.atan2(z, x);
-    const flute = Math.cos(phi * 6);
-    const edge = 1 - y; // 0 at the crown, 1 at the lip
-    const k = 1 + 0.09 * flute * sm(edge * 1.3) * (0.4 + edge); // the ribs rise toward the lip, which scallops
-    const lipwave = 0.045 * Math.sin(phi * 6) * sm((edge - 0.8) * 5);
-    let c = mix(shell, rib, 0.5 + 0.5 * flute);
-    c = mix(c, algae, 0.5 * sm(1 - edge * 2.2) * noise3(x * 3, y * 3, z * 3, 21)); // a dusting of algae on the crown
-    const yy = y * 0.2 * k + lipwave; // the upper valve is a dome, the lower a bowl (the same shape upside down)
-    return { p: [x * 0.46 * k, upper ? yy : -yy, z * 0.34 * k], c };
-  });
-}
-export function clamMantle(/** @type {number} */ lod) {
-  const geo = new THREE.SphereGeometry(1, seg(24, lod, 10), seg(5, lod, 3), 0, TAU, 0, Math.PI / 2);
-  const blue = rgb(0x2866d8); const violet = rgb(0x7a3ec0); const green = rgb(0x28c0a0); const gold = rgb(0xf0c850);
-  return body(geo, (x, y, z) => {
-    const phi = Math.atan2(z, x);
-    const frill = 0.07 * Math.sin(phi * 13) * sm((1 - y) * 4);
-    const k = 1 + frill;
-    const m = noise3(x * 4, y * 4, z * 4, 22);
-    let c = mix(blue, violet, sm(0.5 + 0.9 * Math.sin(phi * 3 + m * 3)));
-    c = mix(c, green, 0.55 * sm((m - 0.55) * 6)); // the green speckle of the living lip
-    c = mix(c, gold, 0.5 * sm((1 - y - 0.88) * 14)); // a thread of gold along the very edge
-    return { p: [x * 0.43 * k, y * 0.13 * k, z * 0.31 * k], c };
-  });
-}

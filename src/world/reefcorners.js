@@ -1,9 +1,8 @@
 // =============================================================================
-// THE REEF: NATURE CORNERS (beauty pass 8). Five small composed scenes close beside the first swim, each ONE big thing a child can name, a few middle things
+// THE REEF: NATURE CORNERS (beauty pass 8). Three small composed scenes close beside the first swim, each ONE big thing a child can name, a few middle things
 // and two or three tiny finds, all of what truly lives together on a sunlit coral-sand reef flat (the design's "warm blue-green water over dunes of sand with
 // coral gardens"):
-//   * THE BRAIN CORAL: a green dome with its maze of grooves painted in, crowned with Christmas-tree worms, rubble round its foot and a sea urchin.
-//   * THE GIANT CLAM: a ribbed shell open a hand's width, its blue and violet mantle showing, set in rubble with a scallop and a sand dollar by it.
+//   * THE BRAIN CORAL: a green dome with its maze of grooves painted in, crowned with Christmas-tree worms, and a sea urchin.
 //   * (the drift log, the tube sponges and the conch are added in the next rounds)
 // ONE merged, non-casting mesh 'reef:corners' (one draw call, no light, no collider, no clock: nothing moves, so reduced motion is the same still picture).
 // The lower rungs draw the same corners at about two thirds of the segments and half the small finds (about half the triangles); the lite and bare rungs draw none.
@@ -16,16 +15,15 @@ import { paint, shadePaint } from './reefparts.js';
 import { reefY } from './reefplan.js';
 import { hash01 } from './reefhash.js';
 import { driftLog, oyster, logRadius, LOG_LEN, spongeRock, spongeTube } from './reefcornerparts2.js';
-import { brainCoral, brainTop, treeWorm, clamValve, clamMantle } from './reefcornerparts.js';
+import { brainCoral, brainTop, treeWorm } from './reefcornerparts.js';
 
 const SALT = 0x72636f72;
 export const CORNER_TRIS_MAX = 2500; // the brief's cap on this pass's triangles (the test reads it)
 /** The corners: where each stands on the seabed (x, z), which way it faces (yaw), and how far its pieces reach (r, metres). Clear of every collider, find and story spot. */
 export const CORNERS = Object.freeze([
   Object.freeze({ id: 'brain', x: 1.55, z: 33.4, yaw: 0.7, s: 1.5, r: 1.25 }),
-  Object.freeze({ id: 'clam', x: -1.8, z: 33.8, yaw: -1.0, s: 1.3, r: 0.95 }),
-  Object.freeze({ id: 'log', x: -9.2, z: 24.6, yaw: 0.9, s: 1.35, r: 1.6 }),
-  Object.freeze({ id: 'sponge', x: 7.4, z: 21.0, yaw: 0.4, s: 1.2, r: 1.1 }),
+  Object.freeze({ id: 'log', x: -6.4, z: 27.4, yaw: 0.9, s: 1.35, r: 1.6 }),
+  Object.freeze({ id: 'sponge', x: 5.0, z: 26.6, yaw: 0.4, s: 1.2, r: 1.1 }),
 ]);
 
 /** @param {THREE.BufferGeometry} g @param {number} x @param {number} z @param {number} yaw @param {number} [dy] one piece, turned about the vertical and set on the seabed (every vertex follows the ground under it). */
@@ -35,7 +33,6 @@ function drop(g, x, z, yaw, dy = 0) {
   for (let i = 0; i < P.count; i++) { const wx = x + P.getX(i); const wz = z + P.getZ(i); P.setXYZ(i, wx, P.getY(i) + reefY(wx, wz) + dy, wz); }
   return g;
 }
-const stone = (/** @type {number} */ r, /** @type {number} */ hex, /** @type {number} */ i, /** @type {number} */ flat = 0.55) => paint(new THREE.OctahedronGeometry(r, 0).scale(1 + 0.3 * hash01(i, SALT + 3), flat, 1 + 0.3 * hash01(i, SALT + 4)).rotateY(hash01(i, SALT + 5) * 6.28), hex);
 const urchin = (/** @type {number} */ hex, /** @type {number} */ spine) => [
   paint(new THREE.IcosahedronGeometry(0.075, 0).scale(1, 0.85, 1).translate(0, 0.045, 0), hex),
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => paint(new THREE.ConeGeometry(0.011, 0.13, 3, 1, true).rotateZ(-0.35 - 0.35 * (i % 3)).rotateY(i * 0.8).translate(0, 0.07, 0), spine)),
@@ -53,28 +50,7 @@ function brainParts(/** @type {number} */ lod) {
     const lean = 0.25 * rr;
     for (const p of treeWorm(tones[i % tones.length][0], tones[i % tones.length][1], s)) fine.push(p.rotateZ(-Math.sin(a) * lean).rotateX(Math.cos(a) * lean).translate(x, brainTop(x, z) - 0.03, z));
   }
-  for (let i = 0; i < (lod < 1 ? 5 : 9); i++) { // rubble round the foot, each stone sunk into the sand and leaning on the coral
-    const a = i * 0.7 + 0.3 + 0.2 * hash01(i, SALT + 6); const rr = 0.56 + 0.2 * hash01(i, SALT + 7);
-    hero.push(stone(0.07 + 0.08 * hash01(i, SALT + 8), [0xb6c7c2, 0x93a1ad, 0xd9c9a8][i % 3], i).translate(Math.cos(a) * rr * 1.05, 0.0, Math.sin(a) * rr * 0.9));
-  }
   if (lod >= 1) fine.push(...urchin(0x6a2a70, 0xe8c0e0).map((g) => g.translate(0.55, 0, -0.62)));
-  return { hero, fine };
-}
-
-/** The clam's pieces: the bowl, the mantle in it, the opened lid, rubble, and a scallop and a sand dollar lying by it. */
-function clamParts(/** @type {number} */ lod) {
-  const hero = [];
-  const fine = /** @type {THREE.BufferGeometry[]} */ ([]);
-  const rim = 0.17;
-  hero.push(clamValve(lod, false).translate(0, rim, 0), clamMantle(lod).translate(0, rim - 0.02, 0));
-  hero.push(clamValve(lod, true).translate(0.42, 0, 0).rotateZ(0.34).translate(-0.42, rim + 0.01, 0)); // the lid, hinged at the back
-  for (let i = 0; i < (lod < 1 ? 6 : 10); i++) { // the rubble the clam sits in
-    const a = i * 0.63 + 0.2 + 0.2 * hash01(i, SALT + 9); const rr = 0.4 + 0.14 * hash01(i, SALT + 10);
-    hero.push(stone(0.08 + 0.09 * hash01(i, SALT + 11), [0xb6c7c2, 0xa89a82, 0x93a1ad, 0xd9c9a8][i % 4], i + 20).translate(Math.cos(a) * rr * 1.1, 0.01, Math.sin(a) * rr * 0.85));
-  }
-  fine.push(paint(new THREE.CircleGeometry(0.1, 9).rotateX(-Math.PI / 2).translate(0.2, 0.012, 0.78), 0xe9dcc0));
-  fine.push(paint(new THREE.CircleGeometry(0.055, 5).rotateX(-Math.PI / 2).translate(0.2, 0.02, 0.78), 0xc4b392));
-  fine.push(paint(new THREE.ConeGeometry(0.06, 0.16, 5, 1, true).rotateZ(Math.PI / 2 - 0.2).translate(-0.55, 0.05, 0.7), 0xe8c4b8));
   return { hero, fine };
 }
 
@@ -118,12 +94,11 @@ function spongeParts(/** @type {number} */ lod) {
     const lean = 0.3 + 0.25 * hash01(i, SALT + 15);
     for (const g of spongeTube(0.34 + 0.3 * hash01(i, SALT + 16), 0.055, tones[i][0], tones[i][1])) hero.push(g.rotateZ(-Math.cos(a) * lean).rotateX(Math.sin(a) * lean).translate(x, top, z));
   }
-  for (let i = 0; i < (lod < 1 ? 4 : 7); i++) { const a = i * 0.9 + 0.5; hero.push(stone(0.06 + 0.06 * hash01(i, SALT + 17), [0xb6c7c2, 0xd9c9a8, 0x93a1ad][i % 3], i + 40).translate(Math.cos(a) * 0.82, 0.0, Math.sin(a) * 0.68)); }
   if (lod >= 1) fine.push(...urchin(0x23305a, 0x8fb8e0).map((g) => g.translate(-0.3, 0, 0.78)), star(0.11, 0xe8a04b).translate(0.5, 0, 0.7));
   return { hero, fine };
 }
 
-const BUILDERS = /** @type {Record<string, (lod: number) => { hero: THREE.BufferGeometry[], fine: THREE.BufferGeometry[] }>} */ ({ brain: brainParts, clam: clamParts, log: logParts, sponge: spongeParts });
+const BUILDERS = /** @type {Record<string, (lod: number) => { hero: THREE.BufferGeometry[], fine: THREE.BufferGeometry[] }>} */ ({ brain: brainParts, log: logParts, sponge: spongeParts });
 
 /** All the corners as world-space geometry in two lists: the big bodies first, then the small finds. `lod` 1 is the full look, below 1 the lower rungs'. */
 export function cornerGeometries(lod = 1) {
