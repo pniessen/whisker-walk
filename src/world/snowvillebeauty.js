@@ -13,6 +13,8 @@ import { COL, paint, stand, box, cyl, ball, laneDist, hot } from './snowvillepar
 import { ST } from './snowvillestages.js';
 import { POND } from './snowvilleplan.js';
 import { skihillOn } from '../skihillflag.js';
+import { crownBulbs } from './snowvillebigplan.js';
+import { spiral } from './snowvillefirskin.js';
 
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
@@ -213,32 +215,16 @@ export function stringFirs() {
   const picks = all.map((k, i) => ({ k, i })).filter(({ k }) => !k.rim && Math.hypot(k.x + 2, k.z - 12) < 30 && Math.hypot(k.x - P.SQUARE_FIR.x, k.z - P.SQUARE_FIR.z) > 3)
     .sort((a, b) => Math.hypot(a.k.x + 2, a.k.z - 12) - Math.hypot(b.k.x + 2, b.k.z - 12)).slice(0, 8);
   _strung = picks.map(({ k, i }) => {
-    const wf = 0.78 + 0.5 * jigf(i, 1); const hf = 0.88 + 0.3 * jigf(i, 2);
-    const H = 4.5 * k.s; const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([]);
-    for (let t = 0; t < k.tiers; t++) {
-      const f = t / k.tiers; const r = (1.55 - 1.1 * f) * k.s; const h = H * (0.42 - 0.06 * f); const y = H * (0.18 + 0.68 * f);
-      const n = 7 - t;
-      for (let j = 0; j < n; j++) {
-        const a = (j / n) * Math.PI * 2 + t * 1.1; const kk = 0.1 + 0.16 * ((j * 5 + t) % 3) / 2;
-        const lx = Math.cos(a) * r * (1 - kk) * 1.04 * wf; const lz = Math.sin(a) * r * (1 - kk) * 1.04 * wf; const ly = (y + kk * h) * hf;
-        const ry = k.x * 7; // geo.rotateY(ry)
-        const x = lx * Math.cos(ry) + lz * Math.sin(ry); const z = -lx * Math.sin(ry) + lz * Math.cos(ry);
-        out.push({ x: k.x + x, z: k.z + z, y: P.snowY(k.x, k.z) - 0.1 + ly, hex: FIR_LIGHT_HUES[(j + t + i) % FIR_LIGHT_HUES.length], r: 0.075 });
-      }
-    }
+    const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([]); // (the big-plants pass: the lights lie on the kit crown's own tiers, snowvillebigplan.js)
+    crownBulbs(k, i).forEach((p, j) => out.push({ ...p, hex: FIR_LIGHT_HUES[(j + i) % FIR_LIGHT_HUES.length], r: 0.075 }));
     return out;
   }).flat();
   return _strung;
 }
 // The village fir's garland: a spiral up from low to the star, plus the baubles' own places (for their halos).
-export function gardenFir() {
-  const F = P.SQUARE_FIR; const sc = F.h / 4.5; const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([]);
-  for (let n = 0; n < 40; n++) {
-    const f = n / 39; const a = n * 0.95;
-    const r = (1.5 - 1.1 * (0.1 + 0.78 * f)) * sc * 0.95;
-    out.push({ x: F.x + Math.cos(a) * r, z: F.z + Math.sin(a) * r, y: P.snowY(F.x, F.z) + F.h * (0.2 + 0.66 * f), hex: n % 2 ? 0xffe28a : 0xfff4d0, r: 0.065 });
-  }
-  return out;
+export function gardenFir() { // (the big-plants pass: the garland spirals up the kit crown's own tiers, snowvillefirskin.js)
+  const F = P.SQUARE_FIR;
+  return spiral(F.x, F.z, F.h / 5, 40, 0, 0.1, 0.88).map((p, n) => ({ x: p.x, z: p.z, y: p.y, hex: n % 2 ? 0xffe28a : 0xfff4d0, r: 0.065 }));
 }
 function strungSpots() {
   const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([...stringFirs(), ...gardenFir()]);

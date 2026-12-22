@@ -126,7 +126,7 @@ describe('the drawing', () => {
     for (const t of [M.GARAGE, M.BENCH]) expect(area.colliders.some((c) => c.x === t.x && c.z === t.z)).toBe(true);
     const scene = new THREE.Scene();
     build(scene);
-    expect(scene.children.filter((o) => o.isMesh).length).toBe(6);
+    expect(scene.children.filter((o) => o.isMesh).length).toBe(5);
   });
   it('the machine is one vertex-coloured mesh, not a caster, a chunky size, standing on the ground facing +z, and small enough to fit the row', () => {
     const m = buildMobile(snowvilleMaterials());
@@ -452,12 +452,12 @@ describe('the words', () => {
 });
 
 describe('the row', () => {
-  it('the machine is the one new mesh of the walk\'s life: build 6 meshes / 2 casters, whole frame 33 / 3, under the ring\'s bound', () => {
+  it('the machine is the one new mesh of the walk\'s life: build 5 meshes / 1 caster, whole frame 35 / 3, under the ring\'s bound', () => {
     const r = measureWithLife(build);
-    expect(r.build.meshes).toBe(6);
-    expect(r.build.casters).toBe(2);
-    expect(r.life.meshes).toBe(27); // (one mesh of tufts and stones from the ground texture pass; the three square lanterns' wood is one mesh each, 6 fewer; one more mesh holds the animals drawn as shapes near her: snowvillefaunalive.js)
-    expect(r.whole.meshes).toBe(33);
+    expect(r.build.meshes).toBe(5);
+    expect(r.build.casters).toBe(1);
+    expect(r.life.meshes).toBe(30); // (+3: the firs of the big-plants pass, snowvillebigplants.js: near crowns, far ones and the shadow stand-in) (one mesh of tufts and stones from the ground texture pass; the three square lanterns' wood is one mesh each, 6 fewer; one more mesh holds the animals drawn as shapes near her: snowvillefaunalive.js)
+    expect(r.whole.meshes).toBe(35);
     expect(r.whole.casters).toBe(3);
     expect(r.whole.triangles).toBeLessThanOrEqual(54720);
     expect(r.build.triangles).toBeLessThanOrEqual(47400);

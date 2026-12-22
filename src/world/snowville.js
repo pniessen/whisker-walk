@@ -47,8 +47,8 @@ export function build(scene, opts = {}) {
     K.drawSpawn(kit, M);
     K.drawBrazier(kit, M);
     K.drawCottages(kit, M);
-    K.drawSquare(kit, M);
-    K.drawFirs(kit, M);
+    K.drawSquare(kit, M, !!ST.b?.crowned);
+    K.drawFirs(kit, M, !!ST.b?.crowned);
     K.drawDrifts(kit, M);
     K.drawRocks(kit, M);
     drawBeauty(kit, M, { low }); // V8: shrubs, woodpiles, crates, icicles, wreaths, pennants and the far ridge
