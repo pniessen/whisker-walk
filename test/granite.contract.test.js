@@ -722,12 +722,12 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
 });
 
 describe('Granite Valley life: the whole frame, the clean-up and the rules of the files', () => {
-  it('draws the cast, the gadgets, the raft and the glow in under 51 meshes and 14,820 triangles (bundle 20 added the light pass and the smooth coat together: measured 14,669 and 50 meshes; the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
+  it('draws the cast, the gadgets, the raft and the glow in under 52 meshes and 16,110 triangles (bundle 20 added the light pass and the smooth coat together: measured 14,669 and 50 meshes; the smooth coat on Bramwell then added about 630 more, no new mesh; the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
     for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14820); // bundle 20 (2026-12-22): the light and colour decal and Bramwell's smooth coat and tufts together, measured 14,669 and 50 meshes, plus 1% (HQ's rule for passes added together); the whole frame stays under 40,000
-    expect(meshes).toBeLessThan(46 + 5); // plus the light and colour pass's one decal mesh
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(16110); // bundle 22: the first view on top measures 15,950 and 51 meshes, plus 1% (HQ's rule); bundle 20 (2026-12-22): the light and colour decal and Bramwell's smooth coat and tufts together, measured 14,669 and 50 meshes, plus 1% (HQ's rule for passes added together); the whole frame stays under 40,000
+    expect(meshes).toBeLessThan(46 + 6); // plus the light and colour pass's one decal mesh and the first view's one mesh
     expect(scene.children.length).toBe(base + 8); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh, plus the ground dressing
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
@@ -1369,5 +1369,58 @@ describe('Granite Valley: the painted ground (beauty pass, 2026-12-22): the natu
     expect(readSource('src/world/granitestagelife.js')).toMatch(/granitegroundkit\.js/);
     expect(readSource('src/world/granite.js')).not.toMatch(/granitegroundkit/);
     expect(readSource('src/world/granitegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+const FV = await import('../src/world/granitefirstview.js');
+describe('Granite Valley beauty pass: the first view (meadow plants and bunchgrass round the arrival)', () => {
+  const plan = FV.firstViewPlan();
+  const tris = (tier) => { const g = FV.firstViewGeometry(tier, (x, z) => G.y(x, z)); return g ? g.attributes.position.count / 3 : 0; };
+  it('is the same every time, and stays inside the bounds', () => {
+    expect(JSON.stringify(FV.firstViewPlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(60);
+    for (const p of plan) expect(inside(p.x, p.z, 1)).toBe(true);
+    const a = FV.firstViewGeometry('high', () => 0), b = FV.firstViewGeometry('high', () => 0);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+  });
+  it('keeps clear of every path, the ramp, the river, the pool, every collider and the arrival spot', () => {
+    const R = P.OVERLOOK_RAMP;
+    for (const p of plan) {
+      expect(P.pathGap(p.x, p.z), `path at ${p.x},${p.z}`).toBeGreaterThan(0.4);
+      expect(P.riverGap(p.x, p.z), `river at ${p.x},${p.z}`).toBeGreaterThan(1);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      expect(P.segDistance(p.x, p.z, R.x0, R.z0, R.x1, R.z1) - R.w / 2, `ramp at ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      expect(Math.hypot(p.x - P.GRANITE_SPAWN.x, p.z - P.GRANITE_SPAWN.z)).toBeGreaterThan(2);
+      for (const c of colliders) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider ${c.x},${c.z}`).toBeGreaterThan(0.2);
+    }
+  });
+  it('is capped at 1,500 triangles on HIGH, at most half of that on LOW, and nothing on LITE', () => {
+    expect(tris('high')).toBeGreaterThan(900);
+    expect(tris('high')).toBeLessThanOrEqual(1500);
+    expect(tris('low')).toBeGreaterThan(0);
+    expect(tris('low')).toBeLessThanOrEqual(tris('high') / 2);
+    expect(tris('lite')).toBe(0);
+  });
+  it('is one draw call, no light and no collider, never moves (reduced motion holds the same picture), and reads no random number or clock', () => {
+    const kids = (m) => m.object.children.length;
+    expect(kids(FV.createFirstView({ tier: 'high', gy: () => 0 }))).toBe(1);
+    expect(kids(FV.createFirstView({ tier: 'low', gy: () => 0 }))).toBe(1);
+    expect(kids(FV.createFirstView({ tier: 'lite', gy: () => 0 }))).toBe(0);
+    const v = FV.createFirstView({ tier: 'high', gy: () => 0 });
+    const head = () => JSON.stringify(Array.from(v.object.children[0].geometry.attributes.position.array.slice(0, 300)));
+    const before = head();
+    v.update(5);
+    expect(head()).toBe(before);
+    expect(v.stats.draws).toBe(1);
+    expect(readSource('src/world/granitefirstview.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|DirectionalLight/);
+    expect(P.graniteColliders().length).toBe(colliders.length);
+  });
+  it('stands on the ground it is given (the slab\'s grass is 3 m up) and stays in the life stage, not the start-up code', () => {
+    const g = FV.firstViewGeometry('high', (x, z) => G.y(x, z)), ys = g.attributes.position.array;
+    let high = 0;
+    for (let i = 1; i < ys.length; i += 3) if (ys[i] > 2.9) high++;
+    expect(high).toBeGreaterThan(30);
+    expect(readSource('src/world/granite.js')).not.toMatch(/granitefirstview/);
+    expect(readSource('src/world/granitelive.js')).toMatch(/granitefirstview/);
   });
 });
