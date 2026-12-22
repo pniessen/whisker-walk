@@ -79,6 +79,13 @@ const ROPE_BODY = `
   transformed.z += sin(ph) * aSway * uAmp * gustW * 0.035;
   transformed.y += sin(ph * 1.3 + 0.7) * aSway * uAmp * 0.012;`;
 
+/** How far the rope hangs below its posts at x (terraceswalls.js drawBridgeWork's sag, the same sum). Pure. */
+export function ropeSag(/** @type {number} */ x) {
+  const B = P.BRIDGE, posts = [B.x0 + 0.2, P.GAP.x0 - 0.2, P.GAP.x1 + 0.2, B.x1 - 0.2];
+  for (let k = 0; k < 3; k++) if (x >= posts[k] && x <= posts[k + 1]) return Math.min(0.1, 0.03 * (posts[k + 1] - posts[k])) * Math.sin((Math.PI * (x - posts[k])) / (posts[k + 1] - posts[k])) * 1.4;
+  return 0;
+}
+
 /** The cloths' plan: eight pieces hanging from the upper rope, four to a rail, one in each outer span and one each side of the middle; seeded. Pure. */
 export function clothPlan(low = false) {
   const B = P.BRIDGE, out = [];
@@ -86,8 +93,8 @@ export function clothPlan(low = false) {
   for (const s of [-1, 1]) {
     for (const x of [-2.8, -1.0, 1.0, 2.8]) {
       if (low && ((k++) % 2)) continue;
-      const i = out.length;
-      out.push({ x: x + (hash01(x, s, 301) - 0.5) * 0.2, z: B.z + s * B.railZ, y: B.y + 0.9, w: 0.7 + hash01(x, s, 302) * 0.18, h: 0.4 + hash01(x, s, 303) * 0.08, yaw: (i % 2 ? 1 : -1) * (0.5 + hash01(x, s, 306) * 0.4), bands: [i % PALETTE.length, (i + 1 + Math.floor(hash01(x, s, 304) * 3)) % PALETTE.length, (i + 3) % PALETTE.length], phase: hash01(x, s, 305) * 6.28 });
+      /** @type {number} */ const i = out.length;
+      out.push({ x: x + (hash01(x, s, 301) - 0.5) * 0.2, z: B.z + s * B.railZ, y: B.y + 0.9 - ropeSag(x) + 0.02, w: 0.7 + hash01(x, s, 302) * 0.18, h: 0.4 + hash01(x, s, 303) * 0.08, yaw: (i % 2 ? 1 : -1) * (0.5 + hash01(x, s, 306) * 0.4), bands: [i % PALETTE.length, (i + 1 + Math.floor(hash01(x, s, 304) * 3)) % PALETTE.length, (i + 3) % PALETTE.length], phase: hash01(x, s, 305) * 6.28 });
     }
   }
   return out;
@@ -132,7 +139,7 @@ export function leafGeometry() {
 }
 
 /** The leaves' lanes: one on a terrace's top, a height over it, a speed along +x, and a start along the lane. Seeded. Pure. */
-export function leafPlan(count = WIND.leafCount) {
+export function leafPlan(count = /** @type {number} */ (WIND.leafCount)) {
   const lanes = ['t2', 't3w', 't3e', 't4', 't5', 't2'].map((id) => /** @type {NonNullable<ReturnType<typeof P.slabOf>>} */ (P.slabOf(id)));
   return Array.from({ length: count }, (_, i) => {
     const k = lanes[i % lanes.length];
