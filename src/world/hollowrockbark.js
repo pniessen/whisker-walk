@@ -74,7 +74,7 @@ function drawTrunk(kit, M, /** @type {{ x: number, z: number, s: number }} */ t,
   }
   for (let k = 0; k < nRoot; k++) { // buttress roots spreading into the grass
     const a = base + 0.4 + (k / nRoot) * Math.PI * 2 + (hash01(x, z, 100 + k) - 0.5) * 0.5;
-    kit.put('bark', M.paint, K.paint(root(x, z, s, a, (0.2 + 0.2 * hash01(x, z, 110 + k)) * s * (oak ? 1.3 : 1), (oak ? 0.2 : 0.17) * s), tone(TRUNK, 0.92), hash01(x, z, 120 + k) - 0.5));
+    kit.put('bark', M.paint, K.paint(root(x, z, s, a, (oak ? 0.12 + 0.13 * hash01(x, z, 110 + k) : 0.2 + 0.2 * hash01(x, z, 110 + k)) * s, (oak ? 0.2 : 0.17) * s), tone(TRUNK, 0.92), hash01(x, z, 120 + k) - 0.5));
   }
   const north = Math.PI; // the shaded side: moss climbs the foot of the north face
   for (let k = 0; k < (rich ? RB.moss : 1) + (oak ? 2 : 0); k++) local(crust(s, north + (k - 0.5) * 0.7 + (hash01(x, z, 130 + k) - 0.5) * 0.4, -1.2 * s + (0.18 + 0.2 * k) * s, (0.2 + 0.07 * hash01(x, z, 140 + k)) * s, hash01(x, z, 141 + k)), k % 2 ? 0x6a8a34 : 0x55742c, hash01(x, z, 150 + k) - 0.5);
@@ -96,9 +96,9 @@ export function stonePlan() {
   };
   for (let k = 0; k < 9; k++) { // round the mound's foot, leaving the door and its step clear (the angle is from south, which is +z)
     const side = k % 2 ? 1 : -1, a = side * (0.75 + Math.floor(k / 2) * 0.55 + (hash01(k, 1, 201) - 0.5) * 0.2);
-    add(B.x, B.z, a, B.r + 0.1 + hash01(k, 2, 202) * 0.35, 0.2 + hash01(k, 3, 203) * 0.17, 210 + k);
+    add(B.x, B.z, a, B.r + 0.1 + hash01(k, 2, 202) * 0.35, 0.17 + hash01(k, 3, 203) * 0.13, 210 + k);
   }
-  for (let k = 0; k < 5; k++) add(O.x, O.z, 0.6 + k * 1.15 + hash01(k, 4, 204) * 0.3, 0.5 * O.s + 0.15 + hash01(k, 5, 205) * 0.5, 0.17 + hash01(k, 6, 206) * 0.15, 230 + k); // against the oak's trunk, among its roots
+  for (let k = 0; k < 5; k++) add(O.x, O.z, 0.6 + k * 1.15 + hash01(k, 4, 204) * 0.3, 0.5 * O.s + 0.15 + hash01(k, 5, 205) * 0.5, 0.15 + hash01(k, 6, 206) * 0.15, 230 + k); // against the oak's trunk, among its roots
   return out;
 }
 
@@ -108,8 +108,8 @@ function drawStones(kit, M, level) {
   stonePlan().forEach((s, i) => {
     if (!keep(i, level)) return;
     const grey = GREY[Math.floor(hash01(s.x, s.z, 301) * GREY.length)], salt = Math.round(s.x * 13 + s.z * 7);
-    kit.put('stones', M.paint, K.paint(K.place(K.blob(0, 0, 0, s.r, salt, { detail: 0, squash: 1 }), s.x, s.r * 0.3, s.z, { sx: 1.25, sy: 0.7, sz: 1, yaw: s.yaw }), grey, hash01(s.x, s.z, 302) - 0.5));
-    kit.put('stones', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(s.r * 0.8, 0), s.x - 0.02, s.r * 0.62, s.z - s.r * 0.25, { sx: 1.3, sy: 0.4, sz: 0.9, yaw: s.yaw }), 0x5d7c30, hash01(s.x, s.z, 303) - 0.5)); // moss on the top, shifted to the shaded north
+    kit.put('stones', M.paint, K.paint(K.place(K.blob(0, 0, 0, s.r, salt, { detail: 0, squash: 1 }), s.x, s.r * 0.2, s.z, { sx: 1.25, sy: 0.6, sz: 1, yaw: s.yaw }), grey, hash01(s.x, s.z, 302) - 0.5));
+    kit.put('stones', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(s.r * 0.8, 0), s.x - 0.02, s.r * 0.5, s.z - s.r * 0.25, { sx: 1.3, sy: 0.4, sz: 0.9, yaw: s.yaw }), 0x5d7c30, hash01(s.x, s.z, 303) - 0.5)); // moss on the top, shifted to the shaded north
   });
 }
 
@@ -122,7 +122,7 @@ function drawDoorway(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     kit.put('stones', M.paint, K.paint(K.place(g, B.x + Math.cos(a) * R, cy + Math.sin(a) * R, dz - 0.12, { sz: 2.3, yaw: 0 }), k % 2 ? 0x938a76 : 0xa59b82, hash01(k, 2, 311) - 0.5));
   }
   for (const side of [-1, 1]) { // the jamb stones at the feet of the arch, 
-    kit.put('stones', M.paint, K.paint(K.place(K.blob(0, 0, 0, 0.26, 330 + side, { detail: 0, squash: 1 }), B.x + side * (R + 0.08), 0.2, dz - 0.05, { sx: 1.1, sy: 1.1, sz: 1.9 }), 0x8c8574, side * 0.3));
+    kit.put('stones', M.paint, K.paint(K.place(K.blob(0, 0, 0, 0.17, 330 + side, { detail: 0, squash: 1 }), B.x + side * (R + 0.08), 0.1, dz - 0.05, { sx: 1.1, sy: 1.0, sz: 1.9 }), 0x8c8574, side * 0.3));
   }
 }
 
