@@ -160,8 +160,8 @@ describe('with the switch on, the core did not move', () => {
     // today's Moor, as test/budget.test.js counts it
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
-      // ground texture (moorground.js): +1 mesh, 64,890 -> 66,304; the far ridges (moorfar.js): +1 mesh, +1,296 triangles
-      expect(off).toEqual({ meshes: 89, casters: 47, triangles: 67600 });
+      // ground texture (moorground.js): +1 mesh; the far ridges (moorfar.js): +1 mesh, +1,296; undergrowth (moorundergrowth.js): +2 meshes, +128
+      expect(off).toEqual({ meshes: 91, casters: 47, triangles: 67728 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
@@ -671,7 +671,7 @@ describe('something to find', () => {
 // territories' 70,000, the meshes and casters about 5% over the measure.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Moor puts on screen at once', () => {
-  const CEILING = { meshes: 120, casters: 56, triangles: 71950 }; // +1 mesh, +1,296 triangles: the far ridges (moorfar.js); casters 55 -> 56 (ground texture, moorground.js): its stones and tufts cast nothing, but they put the worst spot on the core's north edge ((5, -55): 119 meshes, 56 casters, 69,937 triangles), where 56 casters already stood
+  const CEILING = { meshes: 122, casters: 56, triangles: 72150 }; // +2 meshes, +128 triangles: the undergrowth drifts (moorundergrowth.js); +1 mesh, +1,296 triangles: the far ridges (moorfar.js); casters 55 -> 56 (ground texture, moorground.js): its stones and tufts cast nothing, but they put the worst spot on the core's north edge ((5, -55): 119 meshes, 56 casters, 69,937 triangles), where 56 casters already stood
   const built = buildMoor(true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);
@@ -690,13 +690,13 @@ describe('the budget, switch on: the most the Moor puts on screen at once', () =
     expect(worst.z).toBeLessThan(-50);
   });
 
-  it('nowhere a cat can stand draws more than 126 meshes, 59 casters or 71,400 triangles', () => {
+  it('nowhere a cat can stand draws more than 126 meshes, 59 casters or 71,600 triangles', () => {
     for (let x = -50; x <= 50; x += 5) {
       for (let z = -90; z <= 50; z += 5) {
         const s = m.at(x, z, LAYERS);
         expect(s.meshes, `${x},${z}`).toBeLessThanOrEqual(126);
         expect(s.casters, `${x},${z}`).toBeLessThanOrEqual(59);
-        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(71400);
+        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(71600);
       }
     }
   });
