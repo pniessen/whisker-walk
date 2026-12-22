@@ -8,6 +8,7 @@ import { makeFlowers } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
 import { segDist } from '../segdist.js';
+import { PINES_PATHS } from './pinespaths.js';
 
 /** @typedef {{ x: number, z: number, scale: number }} Tree */
 /** A drift: the ground within `r` of the line a to b. */
@@ -75,6 +76,7 @@ export const boxOf = (/** @type {Drift[]} */ ds) => ({
  * @param {{ scene: import('three').Scene, drifts: Drift[], trees: Tree[], fits: (x: number, z: number) => boolean, tier?: unknown, reducedMotion?: boolean }} a
  */
 export function drawDrifts({ scene, drifts, trees, fits, tier, reducedMotion = false }) {
+  /** @type {{ update(t: number, cat?: { x: number, z: number }): void, dispose(): void } | null} */ let fauna = null; let gone = false;
   const name = tierName(/** @type {import('./natureplantbase.js').TierLike} */ (tier));
   /** @type {Plant[]} */ const parts = [];
   if (name !== 'lite' && drifts.length) {
@@ -83,10 +85,11 @@ export function drawDrifts({ scene, drifts, trees, fits, tier, reducedMotion = f
     parts.push(makeMeadow({ ...common, area: boxOf(drifts), ok, count: DRIFT_RULE.tufts, edge: 0.8, flowers: 0.3, colours: HEADS, grass: GRASS, seedColours: SEEDS, seed: SEED.meadow }));
     parts.push(makeFlowers({ ...common, head: 'open', petals: 5, placements: anemonePlacements(drifts, ok), colours: ANEMONE, seed: SEED.anemone }));
     for (const p of parts) { p.object.name = 'pines:undergrowth'; p.object.userData.noCast = true; scene.add(p.object); }
+    const anems = anemonePlacements(drifts, ok); import('./pinesbirds.js').then((m) => { if (!gone) fauna = m.createPinesBirds({ scene, trees, paths: PINES_PATHS, fits, anemones: anems, tier, reducedMotion }); }); // the birds and the bees: their own lazy file (pinesbirds.js)
   }
   return {
     count: () => parts.length,
-    update(/** @type {unknown[]} */ ...a) { const [, t, cat] = /** @type {[unknown, number, { x: number, z: number } | undefined]} */ (a); for (const p of parts) p.update(t, cat); }, // (dt, t, cat) as the walk calls a life
-    dispose() { for (const p of parts) { scene.remove(p.object); p.dispose(); } parts.length = 0; },
+    update(/** @type {unknown[]} */ ...a) { const [, t, cat] = /** @type {[unknown, number, { x: number, z: number } | undefined]} */ (a); for (const p of parts) p.update(t, cat); fauna?.update(t, cat); }, // (dt, t, cat) as the walk calls a life
+    dispose() { gone = true; fauna?.dispose(); fauna = null; for (const p of parts) { scene.remove(p.object); p.dispose(); } parts.length = 0; },
   };
 }
