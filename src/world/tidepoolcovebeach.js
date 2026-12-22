@@ -97,7 +97,7 @@ function drawFamilies(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @ty
 /** The sand's own small things: worm casts (a coil and its hole) in the wet sand above today's edge, drifts of tiny shells along the high-water mark, and paw-size bits (a periwinkle, a cockle, a grit of pebble) at the path's edges where she walks. */
 function drawSand(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ shore) {
   const B = P.TIDEPOOLCOVE_BOUNDS, top = Math.min(shore - 0.7, B.maxZ - 1);
-  for (let i = 0; i < 34; i++) { // worm casts, in little gatherings
+  for (let i = 0; i < 26; i++) { // worm casts, in little gatherings
     const x = B.minX + 3 + hash01(i, 1, 960) * (B.maxX - B.minX - 6) + (i % 3) * 0.4, z = top - hash01(i, 2, 960) * 4.5;
     if (z < B.minZ + 2 || z > seaEdge(x, shore) - 0.5 || P.scatterGap(x, z) < 0.3) continue;
     kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.06, 0.05, 5, 1, true), x, 0.012, z, { sx: 1.3 }), 0x8e7a5a, hash01(i, 3, 960) - 0.5)); // the coil
@@ -124,6 +124,25 @@ function drawSand(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {
   }
 }
 
+/** The near rocks around the spawn, so the first step is not onto an empty floor: low flat slabs of shingle rock (half-sunk, she steps over them), each cupping a little pool of clear water with a dab of weed or anemone, and two gulls standing about. */
+function drawNear(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+  const NEAR = [[-3.2, -17.8, 0.9], [-8.2, -15.0, 0.7], [-6.6, -16.6, 1.1], [3.1, -16.1, 1.0], [5.2, -17.6, 0.8], [6.4, -14.2, 1.2], [-7.4, -12.6, 0.8]];
+  NEAR.forEach(([x, z, r], i) => {
+    if (P.pathGap(x, z) < r * 0.8 || Math.hypot(x, z + 12) < 2 + r + 0.6) return; // off the path and clear of Button's pool
+    kit.put('rock', M.paint, K.paint(K.blob(x, -r * 0.12, z, r, 990 + i, { detail: 0, squash: 0.32 }), BOULDER[i % 4], hash01(x, z, 991) * 2 - 1));
+    const px = x + (hash01(i, 1, 992) - 0.5) * r * 0.3, pz = z + (hash01(i, 2, 992) - 0.5) * r * 0.3, top = r * 0.215;
+    kit.put('rock', M.paint, K.paint(K.place(new THREE.CircleGeometry(r * 0.5, 7), px, top, pz, { pitch: -Math.PI / 2, yaw: i }), i % 2 ? 0x4f9a98 : 0x5aa6a0, 0)); // its little pool
+    kit.put('rock', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(r * 0.12, 0), px + r * 0.15, top, pz - r * 0.1, { sy: 0.5 }), i % 3 ? 0x6e8a3c : 0xe07a8a, 0)); // weed, or an anemone
+  });
+  for (const [x, z, yaw] of [[-7.2, -14.4, 0.6], [4.4, -12.9, 2.4]]) { // two gulls, standing about
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.2, 0), x, 0.3, z, { sx: 1.6, sy: 0.8, yaw }), 0xf4f3ee, 0)); // the body
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.18, 0), x - Math.cos(yaw) * 0.05, 0.37, z + Math.sin(yaw) * 0.05, { sx: 1.5, sy: 0.35, yaw }), 0x8a8e96, 0)); // the grey wings folded on its back
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.1, 0), x + Math.cos(yaw) * 0.28, 0.48, z - Math.sin(yaw) * 0.28), 0xf4f3ee, 0)); // the head
+    kit.put('pebbles', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.025, 0.12, 3), x + Math.cos(yaw) * 0.4, 0.47, z - Math.sin(yaw) * 0.4, { roll: -Math.PI / 2, yaw }), 0xe8b030, 0)); // the yellow bill
+    for (const s of [-1, 1]) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 3, 1, true), x + Math.sin(yaw) * s * 0.06, 0.1, z + Math.cos(yaw) * s * 0.06), 0xd8a050, 0)); // its legs
+  }
+}
+
 /** Draws the beach's small things into the kit for today's sea edge `cove.shore`. @param {K.Kit} kit @param {K.Mats} M @param {{ shore: number }} cove @param {ReturnType<typeof stoneFamilies>} fams */
 export function drawBeach(kit, M, cove, fams) {
   drawFinds(kit, M, cove.shore); // the ripples in the wet sand are the shore's (tidepoolcoveshore.js): soft, see-through bands
@@ -131,4 +150,5 @@ export function drawBeach(kit, M, cove, fams) {
   if (cove.shore > HIGH_WATER + 2.5) drawWrack(kit, M, cove.shore - 0.7, 2); // today's fresh line, just above the edge
   drawFamilies(kit, M, fams);
   drawSand(kit, M, cove.shore);
+  drawNear(kit, M);
 }
