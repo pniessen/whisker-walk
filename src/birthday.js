@@ -1,4 +1,4 @@
-// A birthday (2026-11-21): the clans' birthday Gathering on the island
+// A birthday: the clans' birthday Gathering on the island
 // in the Pines' lake. This is the start-up half, kept small and pure: when the
 // event is on, which walk the home line's Explore starts, whose birthday it
 // is and whether she has blown the candles out today. The Gathering itself
@@ -8,8 +8,8 @@
 // The event is switched on by a gift code (the birthday-ui branch adds
 // progression.hasEvent; until it is merged, hasEvent is simply missing and
 // the event is off) or, for pictures and tests, by ?bday=1 in the address,
-// read at call time like grow.js and roofsflag.js. Either way it ends at the
-// end of 2026-11-22, local time.
+// read at call time like grow.js and roofsflag.js. Either way it needs the
+// event's window to be open (giftevents.js; none is set, so it is not on now).
 //
 // The Gathering is solo only: a walk in a room never has one (walk.js), so a
 // co-walker's screen never has to agree with hers.
@@ -20,12 +20,11 @@ import { validPetName } from './net.js';
 import { CATALOG } from './progression.js';
 import { RANK_KEYS } from './wordset.js';
 import { phrase } from './clanphrases.js';
+import { BIRTHDAY_EVENT, eventWindowOpen } from './giftevents.js';
 
-export const BDAY_EVENT = 'bday-2026-11-21';
+export const BDAY_EVENT = BIRTHDAY_EVENT;
 // Where the birthday walk goes: the Pines, for the island in its lake.
 export const BDAY_AREA = 'pines';
-// The end of the event: midnight at the start of 2026-11-23, local time.
-export const bdayEndsAt = () => new Date(2026, 10, 23, 0, 0, 0, 0).getTime();
 
 // The birthday walk starts on the Pines' shore at the foot of the island
 // bridge, facing along it. The bridge's ends are lake.js bridgeEnds('pines'):
@@ -55,10 +54,10 @@ export function setBdaySwitch(value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 
-// Is the birthday on? The code redeemed (or the dev switch), and not past the
-// end of 2026-11-22 local time.
+// Is the birthday on? The code redeemed (or the dev switch), and inside the
+// event's window.
 export function birthdayActive(progression, now = Date.now()) {
-  if (!(Number.isFinite(now) && now < bdayEndsAt())) return false;
+  if (!eventWindowOpen(BDAY_EVENT, now)) return false;
   if (bdaySwitchOn()) return true;
   try {
     return progression?.hasEvent?.(BDAY_EVENT) === true;
