@@ -1,87 +1,108 @@
 // Harvest Hollow beauty pass: rock and bark. The TEXTURE of what stands there, in two merged meshes (bark, stones), no collider, no light, no motion (so reduced motion is the same still frame).
-//   Trunks (the biggest thing of this theme: the orchard's apple trunks, the oak and the ring trees nearest the paths): fissured bark as real wedges running up the trunk (dark furrows and pale ridges that
-//   start and stop at different heights, following the taper and the lean), buttress roots that spread into the grass, moss on the shaded north foot, and the lichen an old orchard really wears (grey-green
-//   and the orange of the wall lichen). Burrow: a doorway of fitted fieldstones (a lintel of voussoirs and two jamb stones) and mossy fieldstones lying against the mound's foot and the oak's roots, such as
-//   a farm hollow's glacial stones really are. Seeded only (hash01), nothing in the way: stones keep clear of the paths and the doorstep; they lie against the mound and the oak, which already have colliders.
+//   Trunks (the biggest thing of this theme): the orchard trees, the oak and the ring trees nearest the paths each get their own skin, one round tube a hair outside the plain trunk: furrows and ridges in its shape and
+//   vertex colour, rounded root flares sinking into the grass, a damp mossy north foot and grey-green and orange lichen on the sunny ridges, such as an old orchard really wears. No strips or spikes stuck on. Burrow: a doorway
+//   of fitted fieldstones and mossy fieldstones against the mound and the oak, as a farm hollow glacial stones really are. Seeded only (hash01), nothing in the way.
 // Part of the lazy stage: hollowstageb.js calls draw; the life hook calls thin() with the tier (LOW keeps about half, LITE none). No random number, no clock.
 import * as THREE from 'three';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 
-export const RB = Object.freeze({ trees: 16, ridges: 8, outer: 5, rich: 8, roots: 4, lichen: 2, moss: 2, oakRidges: 16, oakRoots: 7, voussoirs: 8, fieldstones: 12, bark: 'hollow-rb:bark', stone: 'hollow-rb:stones' });
+export const RB = Object.freeze({ trees: 21, rich: 6, oakAround: 16, oakRings: 8, richAround: 12, richRings: 7, plainAround: 9, plainRings: 4, fieldstones: 12, voussoirs: 8, bark: 'hollow-rb:bark', stone: 'hollow-rb:stones' });
+
+let barkMap = /** @type {THREE.DataTexture | null} */ (null);
+/** The small painted bark map (64 x 128, tiling): long fissures that break and restart, pale plates between them, a little grain. Made from numbers, no canvas, no random. */
+function barkTexture() {
+  if (barkMap) return barkMap;
+  const W = 64, Ht = 128, d = new Uint8Array(W * Ht * 4);
+  for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) {
+    const col = Math.floor(x / 8), within = x % 8, seg = Math.floor((y + hash01(col, 1, 401) * 40) / 32) % 4;
+    const live = hash01(col, seg, 402) > 0.28; // a fissure runs here for this length, then stops
+    const wob = Math.round((hash01(col, Math.floor(y / 6) % 21, 403) - 0.5) * 2); // it wanders a texel either way
+    const crack = live && Math.abs(within - 3 - wob) <= (hash01(col, seg, 404) > 0.5 ? 1 : 0);
+    let v = 0.78 + 0.22 * (hash01(col, seg, 405) - 0.5) + 0.12 * (hash01(x, y, 406) - 0.5);
+    if (crack) v = 0.3 + 0.1 * hash01(x, y, 407);
+    else if (within === 2 || within === 4) v *= 0.82; // the shadowed lips of a fissure
+    const i = (y * W + x) * 4;
+    d[i] = Math.round(255 * v); d[i + 1] = Math.round(255 * v * 0.94); d[i + 2] = Math.round(255 * v * 0.86); d[i + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(d, W, Ht, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return (barkMap = tex);
+}
 
 const keep = (/** @type {number} */ i, /** @type {number} */ level) => level >= 1 || (i % 2 === 0 && level > 0);
-const TRUNK = 0x6b4a2e;
-const tone = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
-const SIDES = 7; // the trunk's own number of sides (hollowkit.js autumnTree)
+const FURROW = new THREE.Color(0x4a3220), RIDGE = new THREE.Color(0xc4a37c), MOSS = new THREE.Color(0x5a7a2e), GREY = new THREE.Color(0xa8b296), ORANGE = new THREE.Color(0xc99a3a), DAMP = new THREE.Color(0x2c2016);
 
-/** The trunks that get the texture: the oak first, then the orchard's and the ring's trees nearest the paths (they fill the picture from the walk). */
+/** The trunks that get the new skin: the oak first, then the orchard's and the ring's trees nearest the paths (they fill the picture from the walk). */
 export function chosenTrunks() {
   const all = [...P.orchardTrees().map((t) => ({ x: t.x, z: t.z, s: t.s })), ...P.ringTrees().map((t) => ({ x: t.x, z: t.z, s: t.s }))];
   return all.sort((a, b) => P.pathGap(a.x, a.z) - P.pathGap(b.x, b.z)).slice(0, RB.trees);
 }
 
-/** The trunk's radius at local height `y` (the trunk is centred on its own middle: -1.2 s at the foot, +1.2 s at the top), and its polygon's radius at the angle `th` (angle as three's cylinder: x = sin, z = cos). */
-function trunkR(/** @type {number} */ s, /** @type {number} */ y, /** @type {number} */ th) {
-  const R = s * (0.26 - 0.05 * (y / s));
-  const seg = (Math.PI * 2) / SIDES, u = ((th % seg) + seg) % seg;
-  return (R * Math.cos(seg / 2)) / Math.cos(u - seg / 2);
-}
-
-/** A wedge of bark (three sides) running up the trunk from `y0` to `y1` at angle `th`, half-width `w`, standing out by `w`: hugs the taper. Local trunk coordinates. */
-function ridge(/** @type {number} */ s, /** @type {number} */ th, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ w) {
-  const g = new THREE.CylinderGeometry(w, w, y1 - y0, 3, 1, true);
-  const p = g.attributes.position, c = Math.cos(th), sn = Math.sin(th), mid = (y0 + y1) / 2;
-  for (let i = 0; i < p.count; i++) {
-    const vy = p.getY(i), vx = p.getX(i), vz = p.getZ(i), yy = mid + vy, end = Math.abs(vy) > 0 ? 0.55 : 1; // the ends are narrower: a ridge dies out, it does not stop square
-    const R = trunkR(s, yy, th) - w * 0.1;
-    p.setXYZ(i, sn * R + (vx * c + vz * sn) * end, yy, c * R + (-vx * sn + vz * c) * end);
+/**
+ * The trunk's own surface: one round tube, a hair outside the plain trunk, with the bark in its shape and colour. Furrows and ridges alternate round it (and change places as it climbs, so the fissures
+ * wander and fork), the foot spreads into rounded root flares that sink into the grass, the shaded north foot is damp and mossy, and a few ridges wear grey-green and orange lichen. Local coordinates (the trunk's middle at the origin).
+ * @param {number} s @param {number} x @param {number} z @param {number} around @param {number} rings
+ */
+function trunkSkin(s, x, z, around, rings) {
+  const H = rings === 4 ? [-0.06, 0.22, 1.1, 2.4] : rings === 7 ? [-0.06, 0.16, 0.5, 1.0, 1.55, 2.05, 2.4] : [-0.06, 0.12, 0.34, 0.65, 1.05, 1.5, 1.95, 2.4];
+  const base = hash01(x, z, 11) * Math.PI * 2, lobes = 4 + Math.floor(hash01(x, z, 12) * 2), lobeAt = hash01(x, z, 13) * Math.PI * 2;
+  const pos = [], col = [], idx = [], uvs = [], c = new THREE.Color();
+  for (let r = 0; r < H.length; r++) {
+    const h = H[r] * s, R = s * (0.32 - 0.12 * (Math.max(h, 0) / (2.4 * s)));
+    const shift = hash01(Math.floor(H[r] * 2.5), Math.round(x * 3 + z * 7), 14) < 0.5 ? 0 : 1; // the fissure pattern changes place with height
+    for (let i = 0; i < around; i++) {
+      const th = base + (i / around) * Math.PI * 2;
+      const lobe = Math.pow(Math.max(0, Math.cos(lobes * 0.5 * (th - lobeAt))), 2), flare = 1 + 0.38 * lobe * Math.exp(-Math.max(h, 0) / (0.5 * s)) + 0.14 * Math.exp(-Math.max(h, 0) / (0.2 * s));
+      const furrow = (i + shift + (hash01(i, r, Math.round(x * 5 + z * 3)) < 0.18 ? 1 : 0)) % 3 === 0 && r > 0; // the odd run where two ridges meet
+      const wob = 0.015 * (hash01(i, r, 15 + Math.round(x + z)) - 0.5);
+      const k = (r === 0 ? 1.0 : furrow ? 0.995 : 1.16) + wob;
+      pos.push(Math.sin(th) * R * flare * k, h - 1.2 * s, Math.cos(th) * R * flare * k);
+      c.copy(furrow ? FURROW : RIDGE).lerp(RIDGE, furrow ? 0.12 * hash01(i, r, 16) : 0).multiplyScalar(0.92 + 0.16 * hash01(i, r, 17));
+      const north = Math.max(0, -Math.cos(th)); // the shaded side (-z)
+      const low = Math.max(0, 1 - h / (0.5 * s));
+      c.lerp(DAMP, 0.3 * low); // damp, dark foot
+      c.lerp(MOSS, Math.min(0.85, north * north * low * 1.05) * (0.7 + 0.3 * hash01(i, r, 18)));
+      if (!furrow && north < 0.4 && h > 0.5 * s && h < 2.0 * s && hash01(i, r, Math.round(x * 2 + z)) < 0.2) c.lerp(hash01(i, r, 19) < 0.65 ? GREY : ORANGE, 0.55); // lichen on the sunny ridges
+      col.push(c.r, c.g, c.b);
+    }
   }
+  for (let r = 0; r < H.length - 1; r++) {
+    for (let i = 0; i < around; i++) {
+      const a = r * around + i, b = r * around + ((i + 1) % around), d = (r + 1) * around + i, e = (r + 1) * around + ((i + 1) % around);
+      idx.push(a, b, d, b, e, d);
+      const u0 = (i / around) * 2, u1 = ((i + 1) / around) * 2, v0 = H[r] * 1.1, v1 = H[r + 1] * 1.1; // two turns of the bark map round the trunk, a turn of it per 0.9 m of height
+      uvs.push(u0, v0, u1, v0, u0, v1, u1, v0, u1, v1, u0, v1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
-  return g;
+  const out = g.toNonIndexed();
+  g.dispose();
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col.length ? expand(col, idx) : [], 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return out;
 }
 
-/** A round patch of lichen or moss hugging the trunk: a low dome with its crown outward. Local trunk coordinates. */
-function crust(/** @type {number} */ s, /** @type {number} */ th, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ k) {
-  const g = new THREE.ConeGeometry(r, r * 0.55, 7, 1, true).rotateX(Math.PI / 2); // a low seven-sided dome, its crown outward: a round patch, not a diamond
-  g.scale(1, 0.75 + 0.5 * k, 1).rotateY(th);
-  const R = trunkR(s, y, th) + r * 0.08;
-  return g.translate(Math.sin(th) * R, y, Math.cos(th) * R);
+/** Vertex colours for a non-indexed copy: one per index entry, in order. */
+function expand(/** @type {number[]} */ col, /** @type {number[]} */ idx) {
+  const out = /** @type {number[]} */ ([]);
+  for (const v of idx) out.push(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]);
+  return out;
 }
 
-/** A root: a five-sided spike from the trunk's foot to the ground, `a` the way it points, `len` how far out. */
-function root(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ a, /** @type {number} */ len, /** @type {number} */ r) {
-  const from = new THREE.Vector3(Math.sin(a) * 0.12 * s, 0.42 * s, Math.cos(a) * 0.12 * s), to = new THREE.Vector3(Math.sin(a) * (0.3 * s + len), -0.04, Math.cos(a) * (0.3 * s + len));
-  const dir = to.clone().sub(from), h = dir.length();
-  const g = new THREE.ConeGeometry(r, h, 5, 1, true).rotateX(0); // tip at +y
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
-  const m = from.clone().add(to).multiplyScalar(0.5);
-  return g.translate(x + m.x, m.y, z + m.z);
-}
-
-/** @param {K.Kit} kit @param {K.Mats} M */
-function drawTrunk(kit, M, /** @type {{ x: number, z: number, s: number }} */ t, /** @type {number} */ i, oak = false) {
-  const rich = i < RB.rich, { x, z, s } = t, lean = (hash01(x, z, 7) - 0.5) * 0.12, nR = oak ? RB.oakRidges : rich ? RB.ridges : RB.outer, nRoot = oak ? RB.oakRoots : RB.roots;
-  const local = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, j = 0) => kit.put('bark', M.paint, K.paint(K.place(g, x, 1.2 * s, z, { roll: lean }), hex, j));
-  const base = hash01(x, z, 11) * Math.PI * 2;
-  for (let k = 0; k < nR; k++) {
-    const th = base + (k / nR) * Math.PI * 2 + (hash01(x, z, 20 + k) - 0.5) * 0.4;
-    const len = (1.1 + 0.9 * hash01(x, z, 40 + k)) * s, y0 = -1.1 * s + hash01(x, z, 60 + k) * (2.1 * s - len);
-    const dark = k % 2 === 0, w = (dark ? 0.04 : 0.055) * s * (oak ? 1.3 : 1);
-    local(ridge(s, th, y0, y0 + len, w), dark ? 0x2e1d12 : 0x907c64, hash01(x, z, 80 + k) - 0.5); // dark furrows, pale grey-brown ridges
-    if (rich && k % 2 === 0) local(ridge(s, th + 0.2, y0 + len * 0.9, y0 + len * 0.9 + 0.8 * s, w * 0.9), dark ? 0x2e1d12 : 0x84705a); // a second length above it: the fissure carries on, shifted
-  }
-  for (let k = 0; k < nRoot; k++) { // buttress roots spreading into the grass
-    const a = base + 0.4 + (k / nRoot) * Math.PI * 2 + (hash01(x, z, 100 + k) - 0.5) * 0.5;
-    kit.put('bark', M.paint, K.paint(root(x, z, s, a, (oak ? 0.12 + 0.13 * hash01(x, z, 110 + k) : 0.2 + 0.2 * hash01(x, z, 110 + k)) * s, (oak ? 0.2 : 0.17) * s), tone(TRUNK, 0.92), hash01(x, z, 120 + k) - 0.5));
-  }
-  const north = Math.PI; // the shaded side: moss climbs the foot of the north face
-  for (let k = 0; k < (rich ? RB.moss : 1) + (oak ? 2 : 0); k++) local(crust(s, north + (k - 0.5) * 0.7 + (hash01(x, z, 130 + k) - 0.5) * 0.4, -1.2 * s + (0.18 + 0.2 * k) * s, (0.2 + 0.07 * hash01(x, z, 140 + k)) * s, hash01(x, z, 141 + k)), k % 2 ? 0x6a8a34 : 0x55742c, hash01(x, z, 150 + k) - 0.5);
-  for (let k = 0; k < (rich ? RB.lichen : 1) + (oak ? 2 : 0); k++) { // the lichen an old trunk wears, on the sunny sides and higher up
-    const th = north + 1.4 + k * 1.9 + hash01(x, z, 160 + k) * 0.8, orange = k % 2 === 1;
-    local(crust(s, th, (-0.2 + 0.7 * hash01(x, z, 170 + k)) * s, (orange ? 0.14 : 0.2) * s, hash01(x, z, 171 + k)), orange ? 0xd49a32 : 0xb4bea0, hash01(x, z, 180 + k) - 0.5);
-  }
+/** @param {K.Kit} kit @param {THREE.Material} mat */
+function drawTrunk(kit, mat, /** @type {{ x: number, z: number, s: number }} */ t, /** @type {number} */ i, oak = false) {
+  const { x, z, s } = t, lean = (hash01(x, z, 7) - 0.5) * 0.12;
+  const rich = i < RB.rich;
+  const g = oak ? trunkSkin(s, x, z, RB.oakAround, RB.oakRings) : rich ? trunkSkin(s, x, z, RB.richAround, RB.richRings) : trunkSkin(s, x, z, RB.plainAround, RB.plainRings);
+  kit.put('bark', mat, K.place(g, x, 1.2 * s, z, { roll: lean }));
 }
 
 /** The fieldstones round the burrow's foot and the oak's roots: seeded, off the paths and the doorstep, and against what already has a collider. */
@@ -129,9 +150,10 @@ function drawDoorway(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 /** @param {number} level */
 function make(level) {
   if (level <= 0) return [];
-  const M = K.hollowMaterials(), kit = K.createKit('hollow-rb');
-  chosenTrunks().forEach((t, i) => { if (keep(i, level)) drawTrunk(kit, M, t, i); });
-  drawTrunk(kit, M, P.GREAT_OAK, 0, true); // the oak and the doorway keep their detail on LOW (one tree, one door)
+  const M = K.hollowMaterials(), kit = K.createKit('hollow-rb'), bm = /** @type {THREE.MeshStandardMaterial} */ (M.paint).clone();
+  bm.map = barkTexture(); // the bark map: it multiplies the vertex colours
+  chosenTrunks().forEach((t, i) => { if (keep(i, level)) drawTrunk(kit, bm, t, i); });
+  drawTrunk(kit, bm, P.GREAT_OAK, 0, true); // the oak and the doorway keep their detail on LOW (one tree, one door)
   drawStones(kit, M, level);
   drawDoorway(kit, M);
   return kit.meshes().map((m) => { m.userData.noCast = true; m.castShadow = false; return m; });
@@ -153,7 +175,7 @@ export function thin(/** @type {import('three').Scene} */ scene, /** @type {Para
   const level = tierLevel(tier);
   if (level >= 1) return;
   for (const o of [...scene.children]) {
-    if (o.name === RB.bark || o.name === RB.stone) { scene.remove(o); const m = /** @type {THREE.Mesh} */ (o); m.geometry.dispose(); }
+    if (o.name === RB.bark || o.name === RB.stone) { scene.remove(o); const m = /** @type {THREE.Mesh} */ (o); m.geometry.dispose(); if (o.name === RB.bark) /** @type {THREE.Material} */ (m.material).dispose(); }
   }
   for (const m of make(level)) scene.add(m);
 }
