@@ -11,7 +11,7 @@ import * as P from './hillpathplan.js';
 import { nearShape } from './hillpathground.js';
 import { TEAHOUSE_CAT, OLD_CAT, FOX, SOUND_SPOTS } from './hillpathlifeplan.js';
 
-export const KINDS = Object.freeze(['toad', 'skink', 'mouse']);
+export const KINDS = /** @type {readonly ('toad' | 'skink' | 'mouse')[]} */ (Object.freeze(['toad', 'skink', 'mouse']));
 /** How many of each at full detail (LOW keeps half, rounded down; LITE none). */
 export const WILD_COUNT = Object.freeze({ toad: 2, skink: 2, mouse: 3 });
 /** The animals' own size on the hill (a touch larger than life, so a child sees them from the path). */

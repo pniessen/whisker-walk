@@ -43,8 +43,8 @@ const flat = (/** @type {number} */ hex) => /** @type {Tint} */ (() => C.setHex(
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 
 /** A tube along z through rings [z, radius, x, y] with `sides` sides, flattened by `flatten` (height / width), painted by `tint(angle from the top, ring index, ring count)`. Closed at both ends by the tiny end rings. */
-function loft(/** @type {number[][]} */ rings, sides, flatten, /** @type {(a: number, k: number, n: number) => THREE.Color} */ tint) {
-  const pos = [], col = [], idx = [];
+function loft(/** @type {number[][]} */ rings, /** @type {number} */ sides, /** @type {number} */ flatten, /** @type {(a: number, k: number, n: number) => THREE.Color} */ tint) {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
   rings.forEach(([z, r, cx, cy], k) => {
     for (let j = 0; j < sides; j++) {
       const a = (j / sides) * Math.PI * 2; // 0 = the top, going round
