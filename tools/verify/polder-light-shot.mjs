@@ -14,7 +14,7 @@ const before = bi >= 0;
 if (before) args.splice(bi, 1);
 const i = args.indexOf('--size');
 const sizeArg = i < 0 ? '1280x800' : args.splice(i, 2)[1];
-const [out = 'tools/verify/polder-light-and-color-pics/after', only] = args;
+const [out = 'tools/verify/polder-light-and-color-r2-pics/after', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });

@@ -589,7 +589,7 @@ describe('Tulip Polder: light and colour (beauty pass)', async () => {
     expect(tris(a)).toBeLessThanOrEqual(500);
     expect(tris(a)).toBeGreaterThan(0);
     expect(a?.name).toBe('polder-light');
-    expect(L.LIGHT_COUNTS.shade + L.LIGHT_COUNTS.sun + L.LIGHT_COUNTS.wide).toBeLessThanOrEqual(40);
+    expect(L.LIGHT_COUNTS.shade).toBeLessThanOrEqual(40);
   });
   it('keeps every patch round, soft-edged (12 sides, alpha nothing at the rim) and faint', () => {
     const m = L.createPolderLight('high');
@@ -598,11 +598,9 @@ describe('Tulip Polder: light and colour (beauty pass)', async () => {
     for (let i = 0; i < col.count; i += 3) { expect(col.getW(i + 1)).toBe(0); expect(col.getW(i + 2)).toBe(0); expect(col.getW(i)).toBeLessThanOrEqual(0.5); }
     expect(tris(m) % 12).toBe(0);
   });
-  it('lays the tree shade on trees and the dapple on the entry track; the broad patches stay off tracks, water, fields, the mill and the barn', () => {
+  it('lays the tree shade on trees only (no track dapple, no lawn blots)', () => {
     const trees = [...plan.poplars(), ...plan.willows()];
     for (const p of L.shadePatches()) expect(trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 1.2)).toBe(true);
-    for (const p of L.sunPatches()) { expect(Math.abs(p.x - 50)).toBeLessThan(1.4); expect(plan.pathGap(p.x, p.z)).toBeLessThan(0); expect(plan.inWater(p.x, p.z)).toBe(false); }
-    for (const p of L.widePatches()) { expect(L.wideOk(p.x, p.z, 7)).toBe(true); expect(plan.pathGap(p.x, p.z)).toBeGreaterThan(3); }
   });
   it('draws about half on LOW and nothing on LITE or bare; no collider and no light', () => {
     const hi = tris(L.createPolderLight('high')), lo = tris(L.createPolderLight('low'));
