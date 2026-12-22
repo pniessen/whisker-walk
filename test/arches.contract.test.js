@@ -473,6 +473,14 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     expect(Math.max(R.x - ped.min.x, ped.max.x - R.x, R.z - ped.min.z, ped.max.z - R.z)).toBeLessThanOrEqual(1.6 * 1.25);
     expect(ped.max.y).toBeLessThanOrEqual(R.pedestal + 0.2);
   });
+  it('builds Balanced Rock\'s pedestal as one column that narrows toward the top, the same every time, never as stacked collars', () => {
+    const R = P.BALANCED_ROCK, a = pedestalColumn(R.x, R.z, 1.5, 0.82, R.pedestal, 4, { band: 0.55 }), b = pedestalColumn(R.x, R.z, 1.5, 0.82, R.pedestal, 4, { band: 0.55 });
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    const reach = (/** @type {number} */ lo, /** @type {number} */ hi) => { let m = 0; const p = a.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) >= lo && p.getY(i) < hi) m = Math.max(m, Math.hypot(p.getX(i) - R.x, p.getZ(i) - R.z)); return m; };
+    expect(reach(0, 1.5)).toBeGreaterThan(reach(4.4, R.pedestal) + 0.3); // wide at the foot, slim at the top
+    for (let k = 0; k < 5; k++) expect(reach(k + 1, k + 2)).toBeLessThan(reach(k, k + 1) + 0.25); // never a flare back out between neighbours
+    expect(triOf(a)).toBeLessThan(1300);
+  });
   it('paints finite colours: beds, varnish, lichen and scree, never white or black', () => {
     const g = weather(layeredFin(6, -12, 10, 2.2, 2.4, 1), 0xb5623e, 0x8f4a30, 3);
     const c = g.attributes.color;
