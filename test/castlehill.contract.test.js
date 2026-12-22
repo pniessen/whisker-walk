@@ -537,6 +537,76 @@ describe('Castle Hill: the ground beauty pass', async () => {
   });
 });
 
+// ---- the light and colour pass (castlehilllight.js: the drawn pieces re-lit once from their normals, plus ONE soft decal mesh) ------------------------------------------------------------------
+describe('Castle Hill: light and colour', async () => {
+  const L = await import('../src/world/castlehilllight.js');
+  const THREE = await import('three');
+  const high = L.buildLightDecals('high'), low = L.buildLightDecals('low'), lite = L.buildLightDecals('lite');
+  const key = (d) => d.discs.map((c) => `${c.kind},${c.x.toFixed(3)},${c.z.toFixed(3)},${c.r.toFixed(2)}`);
+  it('is seeded: the same call gives the same discs and the same triangles, to the float', () => {
+    const again = L.buildLightDecals('high');
+    expect(key(again)).toEqual(key(high));
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+    expect(Array.from(again.geometry.attributes.color.array)).toEqual(Array.from(high.geometry.attributes.color.array));
+  });
+  it('keeps the shade discs on what casts them (south-east of it, inside the bounds) and the big patches inside the bounds, off every path and collider', () => {
+    expect(high.discs.filter((d) => d.kind === 'shade').length).toBeGreaterThan(14);
+    expect(high.discs.filter((d) => d.kind !== 'shade').length).toBeGreaterThan(5);
+    for (const d of high.discs) {
+      expect(inside(d.x, d.z), `${d.x},${d.z}`).toBe(true);
+      if (d.kind === 'shade') {
+        const near = [...colliders(), ...P.HOP_DOWNS].some((c) => Math.hypot(d.x - c.x, d.z - c.z) < 2.6 * (c.s ?? 1) + 0.6) || Math.hypot(d.x - P.APPLE_TREE.x, d.z - P.APPLE_TREE.z) < 3;
+        expect(near, `a shade with nothing to cast it at ${d.x},${d.z}`).toBe(true);
+      } else {
+        expect(P.pathGap(d.x, d.z), `on a path at ${d.x},${d.z}`).toBeGreaterThan(d.r * 0.5);
+        for (const c of colliders()) expect(Math.hypot(d.x - c.x, d.z - c.z), `${d.x},${d.z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + d.r * 0.5);
+      }
+    }
+  });
+  it('is capped: at most 500 triangles on HIGH, at most half of that on LOW, nothing on LITE; every disc is round (12 sides or more) and the edge is clear', () => {
+    expect(high.tris).toBeLessThanOrEqual(L.LIGHT_TRI_CAP);
+    expect(high.tris).toBeGreaterThan(300);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
+    expect(lite.tris).toBe(0);
+    expect(lite.geometry).toBeNull();
+    const a = high.geometry.attributes.color;
+    for (let i = 0; i < a.count; i++) { expect(a.getW(i)).toBeGreaterThanOrEqual(0); expect(a.getW(i)).toBeLessThanOrEqual(0.45); } // faint: no vertex more than 45% opaque (round two, HQ: shade about doubled from 0.2 to 0.4)
+    expect(high.tris).toBeGreaterThanOrEqual(high.discs.length * 12);
+  });
+  it('adds one draw call, no light and no shadow; none on LITE; reduced motion is the same still frame (nothing here reads a clock)', async () => {
+    const scene = new THREE.Scene();
+    const mesh = L.addLightAndColor(scene, 'high');
+    expect(mesh).toHaveLength(1);
+    expect(mesh[0].castShadow).toBe(false);
+    expect(mesh[0].material.depthWrite).toBe(false);
+    const bare = new THREE.Scene();
+    expect(L.addLightAndColor(bare, 'lite')).toEqual([]);
+    expect(bare.children).toHaveLength(0);
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/castlehilllight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|\.castShadow = true|new THREE\.\w*Light\(/);
+  });
+  it('re-lights once, keeps each hue (never more than about 16% off in a channel, green stays the strongest) and the built place carries the decal', async () => {
+    for (const lit of [-1, -0.45, 0, 0.5, 0.8]) { const f = L.lightFactor(lit); for (const c of f) { expect(c).toBeGreaterThan(0.84); expect(c).toBeLessThan(1.1); } }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 1], 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute([0.4, 0.6, 0.3, 0.4, 0.6, 0.3, 0.4, 0.6, 0.3], 3));
+    const m = new THREE.Mesh(geo);
+    expect(L.relight(m)).toBe(3);
+    expect(L.relight(m)).toBe(0); // only the first time
+    expect(geo.attributes.color.getY(0)).toBeGreaterThan(geo.attributes.color.getX(0));
+    expect(geo.attributes.color.getY(0)).toBeGreaterThan(geo.attributes.color.getZ(0));
+    await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+    const { build } = await import('../src/world/castlehill.js');
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality: 'high' } });
+    expect(scene.getObjectByName('castlehill:light')).toBeTruthy();
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: 'lite' } });
+    expect(lite.getObjectByName('castlehill:light')).toBeUndefined();
+  });
+});
+
 // ---- the rock and bark pass: worn stone on the walls, flags on the walk, fallen stones, bark ridges; one merged mesh the life stage adds ------------------------------------------------------------
 describe('Castle Hill: rock and bark', async () => {
   const THREE = await import('three');
@@ -1044,5 +1114,44 @@ describe('Castle Hill: plain words and no doubled article (play-test 2026-12-22)
     const { bare } = await import('../src/game/interactprompts.js');
     expect(`E — pick up the ${bare('the gardener’s ball of string')}`).toBe('E — pick up the gardener’s ball of string');
     expect(bare('sock')).toBe('sock');
+
+describe('Castle Hill: the first view (beauty pass)', async () => {
+  const F = await import('../src/world/castlehillfirst.js');
+  const THREE = await import('three');
+  const high = F.buildFirstView('high'), low = F.buildFirstView('low'), lite = F.buildFirstView('lite');
+  const at = (d) => d.plan.map((c) => `${c.x},${c.z}`);
+  it('is seeded: the same call gives the same clumps in the same places, to the float', () => {
+    const again = F.buildFirstView('high');
+    expect(at(again)).toEqual(at(high));
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+  });
+  it('keeps every clump inside the bounds and off every path, collider, the bench, the hop-downs and the spawn', () => {
+    expect(high.plan.length).toBeGreaterThan(12);
+    for (const c of high.plan) {
+      expect(inside(c.x, c.z), `${c.x},${c.z}`).toBe(true);
+      expect(P.pathGap(c.x, c.z), `on a path at ${c.x},${c.z}`).toBeGreaterThan(0.1);
+      for (const k of colliders()) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.x},${c.z} against ${k.x},${k.z}`).toBeGreaterThan(k.r + 0.5);
+      expect(Math.hypot(c.x - P.BENCH.x, c.z - P.BENCH.z)).toBeGreaterThan(1.5);
+      expect(Math.hypot(c.x - P.CASTLEHILL_SPAWN.x, c.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(2);
+      expect(c.z).toBeGreaterThan(P.DITCH.maxZ);
+    }
+  });
+  it('is capped: at most 1,500 triangles on HIGH, at most half of HIGH on LOW, nothing on LITE', () => {
+    expect(high.tris).toBeLessThanOrEqual(F.FIRST_TRI_CAP);
+    expect(high.tris).toBeGreaterThan(900);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.geometry).toBeNull();
+    expect(lite.tris).toBe(0);
+  });
+  it('is one mesh (one draw call) that casts nothing and adds no collider or light; none on LITE; nothing moves, so reduced motion is the same still frame', () => {
+    const scene = new THREE.Scene();
+    expect(F.addFirstView(scene, 'lite')).toEqual([]);
+    const meshes = F.addFirstView(scene, 'high');
+    expect(meshes.length).toBe(1);
+    expect(meshes[0].castShadow).toBe(false);
+    let lights = 0;
+    scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
   });
 });
