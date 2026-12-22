@@ -21,6 +21,7 @@
   await loadClockbendStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
+  if (location.search.includes('before')) for (const o of [...scene.children]) if (o.name === 'clockbend-corners' || o.name.startsWith('natureplant:grass')) scene.remove(o); // the same page without this pass: the before pictures
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();

@@ -57,42 +57,42 @@ function wrack(/** @type {Soup} */ S) {
 const NEST = Object.freeze({ x: -31.0, z: -18.1 }), NS = 1.25; // NS: the nest's scale (a swan's nest is a heap well over a metre wide)
 function nest(/** @type {Soup} */ S) {
   const { x, z } = NEST, reedA = 0x9d8a52, reedB = 0xb8a56e;
-  stump(S, { x, y: 0, z, r: 0.5 * NS, h: 0.2, flare: 0.28, n: 12, rings: 2, seed: 51, bark: reedA, moss: 0, top: 0x4a3f2a }); // the heaped mound it sits on
+  stump(S, { x, y: 0, z, r: 0.5 * NS, h: 0.1, flare: 0.28, n: 12, rings: 2, seed: 51, bark: reedA, moss: 0, top: 0x4a3f2a }); // the heaped mound it sits on
   const M = 14, rows = /** @type {number[][]} */ ([]); // the woven rim: a ring of reed and stalk, lumpy, 5 sides round
   for (let i = 0; i < M; i++) {
     const a = (i / M) * Math.PI * 2, R = NS * (0.5 + 0.06 * (hash01(52, i, 1) - 0.5)), row = /** @type {number[]} */ ([]);
     for (let j = 0; j < 5; j++) {
-      const th = (j / 5) * Math.PI * 2, rr = 0.12 * (1 + 0.25 * (hash01(52, i, j + 2) - 0.5)), ox = Math.cos(a) * (R + Math.cos(th) * rr), oz = Math.sin(a) * (R + Math.cos(th) * rr), c = mix(reedA, reedB, hash01(53, i, j));
-      row.push(S.v([x + ox, 0.25 + Math.sin(th) * rr + 0.02 * hash01(54, i, 0), z + oz], [Math.cos(a) * Math.cos(th), Math.sin(th), Math.sin(a) * Math.cos(th)], hex(c[0] * (0.85 + 0.2 * hash01(55, i, j)), c[1] * (0.85 + 0.2 * hash01(55, i, j)), c[2] * (0.85 + 0.2 * hash01(55, i, j)))));
+      const th = (j / 5) * Math.PI * 2, rr = 0.1 * (1 + 0.25 * (hash01(52, i, j + 2) - 0.5)), ox = Math.cos(a) * (R + Math.cos(th) * rr), oz = Math.sin(a) * (R + Math.cos(th) * rr), c = mix(reedA, reedB, hash01(53, i, j));
+      row.push(S.v([x + ox, 0.14 + Math.sin(th) * rr + 0.02 * hash01(54, i, 0), z + oz], [Math.cos(a) * Math.cos(th), Math.sin(th), Math.sin(a) * Math.cos(th)], hex(c[0] * (0.85 + 0.2 * hash01(55, i, j)), c[1] * (0.85 + 0.2 * hash01(55, i, j)), c[2] * (0.85 + 0.2 * hash01(55, i, j)))));
     }
     rows.push(row);
   }
   rows.push(rows[0]);
   S.grid(rows, true);
   for (const [dx, dz, yaw] of /** @type {[number, number, number][]} */ ([[-0.02, 0.05, 0.1], [0.2, -0.1, 1.2], [-0.2, -0.08, 2.4]])) // three eggs, big and pale, in the dish
-    ball(S, x + dx * 1.4, 0.275, z + dz * 1.4, 0.14, 0.105, 0.105, yaw, 56 + Math.floor(dx * 20), (j, h) => { const c = mix(0xe5dfc8, 0xf3efe0, h); return hex(c[0], c[1], c[2]); }, 6, 0.03);
+    ball(S, x + dx * 1.4, 0.19, z + dz * 1.4, 0.14, 0.105, 0.105, yaw, 56 + Math.floor(dx * 20), (j, h) => { const c = mix(0xe5dfc8, 0xf3efe0, h); return hex(c[0], c[1], c[2]); }, 8, 0.03);
   for (const [a, L, up] of /** @type {[number, number, number][]} */ ([[0.4, 0.3, 0.05], [2.0, 0.25, 0.03], [3.5, 0.32, 0.04], [5.2, 0.28, 0.05]])) // sticks poking out of the rim
-    stalk(S, [x + Math.cos(a) * 0.55, 0.22, z + Math.sin(a) * 0.55], [x + Math.cos(a) * (0.55 + L), 0.15 + up, z + Math.sin(a) * (0.55 + L)], 0.02, hex(0.45, 0.35, 0.2), hex(0.38, 0.3, 0.18));
+    stalk(S, [x + Math.cos(a) * 0.55, 0.17, z + Math.sin(a) * 0.55], [x + Math.cos(a) * (0.55 + L), 0.1 + up, z + Math.sin(a) * (0.55 + L)], 0.02, hex(0.45, 0.35, 0.2), hex(0.38, 0.3, 0.18));
 }
 
-const LIMB = Object.freeze({ x: -20.0, y: 0.27, z: -21.0, yaw: 0.52, len: 3.1, r0: 0.28, r1: 0.15, n: 9, rings: 6, rise: 0.04, sag: 0.03, wob: 0.18, seed: 61, bark: 0x5b4e40, bark2: 0x7a6e58, moss: 0.5, heart: 0xb99f70 });
+const LIMB = Object.freeze({ x: -20.0, y: 0.1, z: -21.0, yaw: 0.52, len: 3.4, r0: 0.165, r1: 0.1, n: 9, rings: 6, rise: 0.04, sag: 0.03, wob: 0.18, seed: 61, bark: 0x5b4e40, bark2: 0x7a6e58, moss: 0.5, heart: 0xb99f70 });
 const SEEDBALL = (/** @type {number} */ j, /** @type {number} */ h) => { const c = mix(0x5b4332, 0x8a6a48, h * 0.6 + (j % 3) * 0.1); return hex(c[0], c[1], c[2]); };
 function fallenLimb(/** @type {Soup} */ S) {
   log(S, LIMB);
-  log(S, { x: -18.8, y: 0.28, z: -21.9, yaw: 0.52 + 1.0, len: 0.8, r0: 0.07, r1: 0.03, n: 6, rings: 2, rise: 0.12, wob: 0.2, seed: 63, bark: 0x5b4e40, bark2: 0x7a6e58, moss: 0.3, heart: 0xb99f70 }); // a snapped side branch
-  for (const [t, up, r, side] of /** @type {[number, number, number, number][]} */ ([[0.2, 0.0, 0.15, 0], [0.24, 0.1, 0.11, 0.2], [0.44, 0.02, 0.17, 0.15], [0.5, 0.12, 0.12, -0.1], [0.68, 0.0, 0.13, 0.1]])) { // shelves up the path side (west, a little south), small ones above big ones
+  log(S, { x: -18.8, y: 0.11, z: -21.9, yaw: 0.52 + 1.0, len: 0.8, r0: 0.05, r1: 0.025, n: 6, rings: 2, rise: 0.12, wob: 0.2, seed: 63, bark: 0x5b4e40, bark2: 0x7a6e58, moss: 0.3, heart: 0xb99f70 }); // a snapped side branch
+  for (const [t, up, r, side] of /** @type {[number, number, number, number][]} */ ([[0.2, 0.0, 0.11, 0], [0.24, 0.1, 0.085, 0.2], [0.44, 0.02, 0.125, 0.15], [0.5, 0.12, 0.09, -0.1], [0.68, 0.0, 0.1, 0.1]])) { // shelves up the path side (west, a little south), small ones above big ones
     const p = logAt(LIMB, t), nx = Math.sin(LIMB.yaw), nz = Math.cos(LIMB.yaw), yawB = Math.atan2(-nz, nx) + side; // out of the log's south face, the side the lawn path and the camera look at
-    bracket(S, p.x + nx * p.r * 0.85, p.y + p.r * (0.1 + up * 3), p.z + nz * p.r * 0.85, yawB, r, 70 + Math.floor(t * 50));
+    bracket(S, p.x + nx * p.r * 0.85, p.y + p.r * (0.1 + up * 2.2), p.z + nz * p.r * 0.85, yawB, r, 70 + Math.floor(t * 50));
   }
   for (const [dx, dz, h, r] of /** @type {[number, number, number, number][]} */ ([[0.2, 0.05, 0.07, 0.03], [0.3, -0.04, 0.05, 0.022]])) mushroom(S, -16.9 + dx, 0.0, -22.9 + dz, h, r, 80, 0xc79a4a, 0xe3d6b0, 0.1); // honey fungus at the thin end
   for (const [x, z] of /** @type {[number, number][]} */ ([[-19.4, -19.9], [-18.8, -20.2]])) ball(S, x, 0.038, z, 0.04, 0.038, 0.04, x, Math.floor(-x * 11), SEEDBALL, 6, 0.1); // plane seed-balls
 }
 
-const STUMP = Object.freeze({ x: 6.4, z: -18.2, r: 0.46, h: 0.58 });
+const STUMP = Object.freeze({ x: 6.4, z: -18.2, r: 0.46, h: 0.27 });
 function mossyStump(/** @type {Soup} */ S) {
   const { x, z, r, h } = STUMP;
   stump(S, { x, y: 0, z, r, h, flare: 0.42, n: 10, rings: 4, seed: 91, bark: 0x7c6b55, moss: 0.4, top: 0xd0b988, mossHex: [0x6f8f3e, 0x7f9c48, 0x5f7f34] });
-  for (const [yy, side, rr] of /** @type {[number, number, number][]} */ ([[0.26, 0.0, 0.12], [0.15, 0.35, 0.09]])) bracket(S, x - r * 0.9, yy + 0.05, z + side * 0.2, Math.PI + side * 0.6, rr * 1.2, 92 + Math.floor(yy * 40), 0xb08a58); // a pair of shelves on the path side
+  for (const [yy, side, rr] of /** @type {[number, number, number][]} */ ([[0.15, 0.0, 0.12], [0.08, 0.35, 0.09]])) bracket(S, x - r * 0.9, yy + 0.05, z + side * 0.2, Math.PI + side * 0.6, rr * 1.2, 92 + Math.floor(yy * 40), 0xb08a58); // a pair of shelves on the path side
   // the snail: a pale body on the sawn top, a banded shell on its back, two eye-stalks
   const sx = x + 0.04, sz = z - 0.03, ty = h + 0.015;
   ball(S, sx, ty + 0.012, sz, 0.1, 0.02, 0.036, 0.9, 95, (j, hh) => { const c = mix(0xa8997d, 0xc7b99c, hh); return hex(c[0], c[1], c[2]); }, 6, 0.05);
