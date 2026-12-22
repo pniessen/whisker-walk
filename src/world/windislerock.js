@@ -99,17 +99,40 @@ function rimFace(/** @type {Soup} */ s, /** @type {{ mx: number, mz: number, am:
     gl.push(rgb(0x5d8a42, 0.7 + j * 0.2, 0x3a2a1a, 0.18)); gh.push(rgb(0x86b060, 1 + j * 0.08));
   }
   s.quad(lo[0], lo[1], hi[1], hi[0], gl[0], gl[1], gh[1], gh[0], /** @type {V3} */ ([side, 0.9, 0]));
+  return { pts, cols };
+}
+
+/** The end of a wall where a path comes through: the two faces' end rows joined across the wall by a rounded nose of the same rock (the middle of every row pushed out along the wall, most at mid height), and the turf rolled over its top, so no flat cut-off shows. `dir` is -1 at the chord's start, +1 at its end. */
+function wallEnd(/** @type {Soup} */ s, /** @type {{ pts: V3[][], cols: number[][][] }} */ pos, /** @type {{ pts: V3[][], cols: number[][][] }} */ neg, /** @type {number} */ dir, /** @type {number} */ seed) {
+  const i = dir < 0 ? 0 : 1, out = /** @type {V3} */ ([0, 0.1, dir]);
+  /** @type {V3[][]} */ const ring = [];
+  /** @type {number[][][]} */ const rc = [];
+  for (let r = 0; r < ROWS.length; r++) {
+    const a = neg.pts[r][i], b = pos.pts[r][i], y = (a[1] + b[1]) / 2, bulge = 0.3 * Math.sin((Math.PI * Math.min(y, 2.9)) / 3) * (0.8 + 0.4 * hash01(seed, r, 67));
+    const c = pos.cols[r][i].map((v, q) => (v + neg.cols[r][i][q]) / 2 * 0.94);
+    ring.push([a, /** @type {V3} */ ([(a[0] + b[0]) / 2, y, a[2] + dir * bulge]), b]);
+    rc.push([neg.cols[r][i], c, pos.cols[r][i]]);
+  }
+  const z = pos.pts[0][i][2], gl = rgb(0x5d8a42, 0.8, 0x3a2a1a, 0.18), gh = rgb(0x86b060, 1.04);
+  ring.push([[-1.05, 3.02, z], [0, 3.03, z], [1.05, 3.02, z]]);
+  rc.push([gh, gh, gh]);
+  const top = ROWS.length;
+  for (let r = 0; r < top; r++) {
+    for (let q = 0; q < 2; q++) s.quad(ring[r][q], ring[r][q + 1], ring[r + 1][q + 1], ring[r + 1][q], r + 1 === top ? gl : rc[r][q], r + 1 === top ? gl : rc[r][q + 1], rc[r + 1][q + 1], rc[r + 1][q], out);
+  }
 }
 
 /** The crater's rim: a mantle of rock on both faces of every chord that stands (the same chords the ground's wall is made of). `inner` leaves the lake side out (LOW). */
 function rimMantle(inner = true) {
   /** @type {THREE.BufferGeometry[]} */ const parts = [];
-  for (const c of P.rimChords()) {
+  const chords = P.rimChords(), N = P.RIM_CHORDS, at = new Set(chords.map((c) => Math.round((c.a0 / (Math.PI * 2)) * N)));
+  for (const c of chords) {
     const am = (c.a0 + c.a1) / 2, len = Math.hypot(c.x1 - c.x0, c.z1 - c.z0) * 1.08;
     const mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2;
-    const sub = soup();
-    rimFace(sub, { mx, mz, am, len, a0: c.a0, a1: c.a1 }, 1);
-    if (inner) rimFace(sub, { mx, mz, am, len, a0: c.a0, a1: c.a1 }, -1);
+    const sub = soup(), k = Math.round((c.a0 / (Math.PI * 2)) * N), f = { mx, mz, am, len, a0: c.a0, a1: c.a1 };
+    const pos = rimFace(sub, f, 1), neg = rimFace(inner ? sub : soup(), f, -1); // LOW leaves the lake side out (its rows still shape the ends)
+    if (!at.has((k + N - 1) % N)) wallEnd(sub, pos, neg, -1, k);
+    if (!at.has((k + 1) % N)) wallEnd(sub, pos, neg, 1, k + 0.5);
     const g = sub.done();
     g.rotateY(-am);
     g.translate(mx, 0, mz);
@@ -205,22 +228,14 @@ function bark(/** @type {Soup} */ s) {
   for (const t of P.trees()) {
     const lean = 0.1 + hash01(t.x, t.z, 2) * 0.1, k = hash01(t.x, t.z, 74);
     const rot = (/** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz) => /** @type {V3} */ ([t.x + lx * Math.cos(-lean) - ly * Math.sin(-lean), 0.85 * t.s + lx * Math.sin(-lean) + ly * Math.cos(-lean), t.z + lz]);
-    for (let i = 0; i < 3; i++) { // a ridge: a thin tapering strip standing proud of the trunk
-      const a = k * 6 + (i * Math.PI * 2) / 3 + hash01(t.x, i, 75) * 0.6, r0 = 0.23 * t.s, r1 = 0.16 * t.s;
-      const dark = rgb(0x3f2b1b, 0.9 + hash01(t.z, i, 76) * 0.3), lit = rgb(0x7a5a3a, 1 + hash01(t.z, i, 77) * 0.2, MOSS, i === 0 ? 0.3 : 0);
-      const wd = 0.05 * t.s, ca = Math.cos(a), sa = Math.sin(a);
+    for (let i = 0; i < 3; i++) { // a ridge: a strip up the trunk that flares at the foot and fades into the bark near the top (it follows the trunk, never sticks out)
+      const a = k * 6 + (i * Math.PI * 2) / 3 + hash01(t.x, i, 75) * 0.6, ca = Math.cos(a), sa = Math.sin(a);
+      const dark = rgb(0x3f2b1b, 0.9 + hash01(t.z, i, 76) * 0.3), lit = rgb(0x7a5a3a, 1 + hash01(t.z, i, 77) * 0.2, MOSS, i === 0 ? 0.3 : 0), foot = rgb(0x2e2014, 1);
+      const R = (/** @type {number} */ y) => t.s * (0.22 - (0.09 * (y / t.s + 0.85)) / 1.7) + 0.02; // the trunk's radius at height y, a little proud
       const at = (/** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ dw) => rot(ca * r - sa * dw, y, sa * r + ca * dw);
-      const bot = -0.8 * t.s, top = 0.7 * t.s;
-      s.tri(at(bot, r0, -wd), at(bot, r0, wd), at(top, r1 * 0.98, 0), dark, dark, lit, [ca, 0, sa]);
-      s.tri(at(bot, r0 + 0.0, -wd), at(bot, r0, wd), at(0.1, r0 * 0.78 + 0.04, 0), dark, dark, lit, [ca, 0, sa]);
-    }
-    for (let i = 0; i < 3; i++) { // roots
-      const a = k * 6 + 0.5 + (i * Math.PI * 2) / 3 + hash01(t.x, i, 78) * 0.5, ca = Math.cos(a), sa = Math.sin(a), rr = 0.5 * t.s, w2 = 0.09 * t.s;
-      const c0 = rgb(0x4a3322, 0.8), c1 = rgb(0x6b4a2e, 1.1);
-      const tip = /** @type {V3} */ ([t.x + ca * rr, 0.01, t.z + sa * rr]);
-      const l = /** @type {V3} */ ([t.x + ca * 0.12 * t.s - sa * w2, 0.38 * t.s, t.z + sa * 0.12 * t.s + ca * w2]);
-      const r = /** @type {V3} */ ([t.x + ca * 0.12 * t.s + sa * w2, 0.38 * t.s, t.z + sa * 0.12 * t.s - ca * w2]);
-      s.tri(tip, l, r, c0, c1, c1, [ca, 0.6, sa]);
+      const y0 = -0.84 * t.s, y1 = -0.4 * t.s, y2 = 0.62 * t.s, w0 = 0.09 * t.s, w1 = 0.05 * t.s, w2 = 0.03 * t.s, nrm = /** @type {V3} */ ([ca, 0, sa]);
+      s.quad(at(y0, R(y0) + 0.07 * t.s, -w0), at(y0, R(y0) + 0.07 * t.s, w0), at(y1, R(y1), w1), at(y1, R(y1), -w1), foot, foot, dark, dark, nrm);
+      s.quad(at(y1, R(y1), -w1), at(y1, R(y1), w1), at(y2, R(y2), w2), at(y2, R(y2), -w2), dark, dark, lit, lit, nrm);
     }
   }
 }
