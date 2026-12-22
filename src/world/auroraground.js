@@ -1,7 +1,7 @@
 // Aurora Ice Bay beauty pass: the GROUND. The shore was one flat sheet of snow and the bay one flat sheet of ice. Now the snow is worked the way a polar shore really is:
 //   * the snow field rolls and changes tint: wind-packed pale pans, blue shadowed hollows, a cool lilac where the surface is scoured (a coarse net of vertex-coloured, gently heaved snow);
 //   * sastrugi, the long low ridges the wind carves, all running the same way, steep and bright on the lee side, blue in the hollows;
-//   * soft berms of heaped snow beside the trails, where the walkers' passing pushes it aside, swelling and fading along the edge;
+//   * the shading beside the trails fades out at every edge (the net's rim, the shore), and the field is lit with smooth normals, so nothing ends in a straight line;
 //   * dark wind-bared gravel with frosted stones (real polar shores show dark rock where the snow blows off, and a penguin colony nests on pebbles);
 //   * on the frozen bay: big flat ice plates with a pale heaped lip and a darker gap, like pack ice that froze in pieces.
 // Two merged lit meshes (aurorag:snow, aurorag:stones), no light, no collider, no clock, no random number (a seeded stream), built once. LOW draws about half, LITE and bare none.
@@ -93,11 +93,20 @@ export function bermStations() {
 }
 
 const TERRAIN = Object.freeze({ cell: 4, x0: -32, z0: -32, nx: 17, nz: 18 });
+/** 0 at the net's rim, 1 three cells in: the shading fades out there instead of ending in a straight line against the plain sheet. */
+const rimFade = (/** @type {number} */ i, /** @type {number} */ j) => { const t = Math.min(1, Math.min(i, TERRAIN.nx - 1 - i, j, TERRAIN.nz - 1 - j) / 3); return t * t * (3 - 2 * t); };
+/** 0 on the ice, rising to 1 twelve metres inland, so the shading melts away towards the shore instead of stopping at a cell edge. */
+function iceFade(/** @type {number} */ x, /** @type {number} */ z) {
+  let near = 14;
+  for (let d = 2; d <= 14 && near === 14; d += 2) for (let a = 0; a < 8; a++) if (P.onIce(x + Math.cos(a * 0.7854) * d, z + Math.sin(a * 0.7854) * d)) { near = d; break; }
+  const t = Math.min(1, Math.max(0, (near - 2) / 12));
+  return t * t * (3 - 2 * t);
+}
 /** The snow field's nodes: where each sits, how far the snow is heaved there (never near a trail or the ice), and its tint. */
 export function terrainNodes() {
   const { cell, x0, z0, nx, nz } = TERRAIN;
   return Array.from({ length: nz }, (_, j) => Array.from({ length: nx }, (_, i) => {
-    const x = x0 + i * cell, z = z0 + j * cell, tint = Math.min(1, Math.max(0, (P.pathGap(x, z) - 0.5) / 2.5)) * (!P.onIce(x, z) ? 1 : 0), free = Math.min(1, Math.max(0, (P.pathGap(x, z) - 5.5) / 4)) * (!P.onIce(x, z) && ![[4, 0], [-4, 0], [0, 4], [0, -4]].some(([dx, dz]) => P.onIce(x + dx, z + dz)) ? 1 : 0);
+    const x = x0 + i * cell, z = z0 + j * cell, tint = Math.min(1, Math.max(0, (P.pathGap(x, z) - 0.5) / 2.5)) * (!P.onIce(x, z) ? 1 : 0) * rimFade(i, j) * iceFade(x, z), free = Math.min(1, Math.max(0, (P.pathGap(x, z) - 5.5) / 4)) * (!P.onIce(x, z) && ![[4, 0], [-4, 0], [0, 4], [0, -4]].some(([dx, dz]) => P.onIce(x + dx, z + dz)) ? 1 : 0);
     const rise = free * (0.02 + 0.085 * smooth(x, z, 11, 2)) * (0.45 + 0.8 * smooth(x, z, 5, 3)), pan = smooth(x, z, 16, 6), fine = smooth(x, z, 6, 7);
     return { x, z, y: 0.006 + rise, rise, pan, fine, free, tint, ice: P.onIce(x, z) };
   }));
@@ -177,7 +186,7 @@ function field(/** @type {Bucket} */ b, /** @type {number} */ stride) {
     const t = SNOW.clone();
     t.lerp(n.pan > 0.5 ? PAN : HOLLOW, Math.min(1, Math.abs(n.pan - 0.5) * 4) * 1.05 * n.tint);
     t.lerp(LILAC, Math.max(0, n.fine - 0.55) * 2.4 * n.tint);
-    return t.multiplyScalar(0.93 + 0.12 * n.rise / 0.13);
+    return t.multiplyScalar(1 - 0.07 * n.free + 0.12 * n.rise / 0.13);
   };
   for (let j = 0; j + stride < nz; j += stride) {
     for (let i = 0; i + stride < nx; i += stride) {
@@ -190,20 +199,14 @@ function field(/** @type {Bucket} */ b, /** @type {number} */ stride) {
   }
 }
 
-/** The berms: each pair of neighbouring stations is a strip of three quads over the heap's profile. */
-function berms(/** @type {Bucket} */ b, /** @type {number} */ stride) {
-  const all = bermStations(), snowC = [hex(0xb4cae6), hex(0xe6eff9), hex(0xeaf2fb), hex(0xb4cae6)];
-  const lineKey = (/** @type {{ id: number }} */ s) => s.id;
-  for (let k = 0; k + stride < all.length; k++) {
-    const a = all[k], c = all[k + stride];
-    if (lineKey(a) !== lineKey(c) || a.n % stride || !a.ok || !c.ok || a.crest + c.crest < 0.03) continue;
-    const y0 = a.ice ? 0.009 : 0.003;
-    const ring = (/** @type {typeof a} */ s) => s.pts.map(([x, z], q) => ({ p: [x, y0 + s.crest * PROFILE.high[q], z], col: snowC[q].clone().multiplyScalar(0.97 + 0.06 * noise(x, z, 3)) }));
-    const ra = ring(a), rc = ring(c);
-    for (let q = 0; q < 3; q++) {
-      addTri(b, [ra[q].p, rc[q].p, ra[q + 1].p], [ra[q].col, rc[q].col, ra[q + 1].col]);
-      addTri(b, [ra[q + 1].p, rc[q].p, rc[q + 1].p], [ra[q + 1].col, rc[q].col, rc[q + 1].col]);
-    }
+/** The snow field's own normals follow the heaved surface smoothly (the flat per-triangle ones showed the net as straight-edged facets); the first `count` vertices of the bucket are the field. */
+function smoothFieldNormals(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ count) {
+  const nodes = terrainNodes(), { nx, nz, cell, x0, z0 } = TERRAIN, p = g.attributes.position, nrm = g.attributes.normal;
+  const y = (/** @type {number} */ i, /** @type {number} */ j) => nodes[Math.min(nz - 1, Math.max(0, j))][Math.min(nx - 1, Math.max(0, i))].y;
+  for (let k = 0; k < count; k++) {
+    const i = Math.round((p.getX(k) - x0) / cell), j = Math.round((p.getZ(k) - z0) / cell);
+    const gx = (y(i + 1, j) - y(i - 1, j)) / (2 * cell), gz = (y(i, j + 1) - y(i, j - 1)) / (2 * cell), len = Math.hypot(gx, 1, gz);
+    nrm.setXYZ(k, -gx / len, 1 / len, -gz / len);
   }
 }
 
@@ -229,7 +232,7 @@ export function createGround(/** @type {{ scene: THREE.Scene, tier?: Ctx['tier']
   const y0 = (/** @type {Spot} */ s) => (s.ice ? 0.009 : 0.003);
   /** @type {Bucket} */ const snow = { pos: [], col: [] }, rock = { pos: [], col: [] };
   field(snow, stride);
-  berms(snow, stride);
+  const fieldVerts = snow.pos.length / 3;
   S.gravel.filter(keep).forEach((s) => { // wind-bared grit: the snow blown off a patch of dark ground
     dome(rock, s, { segs: 14, rad: [0, 0.4, 0.75, 1], prof: [1, 0.9, 0.7, 0], cols: [hex(0x59636f), hex(0x6c7886), hex(0x8f9bab), hex(0xc4d0de)], y0: 0.008, tone: 0.3 });
   });
@@ -242,6 +245,7 @@ export function createGround(/** @type {{ scene: THREE.Scene, tier?: Ctx['tier']
   });
   S.stones.filter(keep).forEach((s, i) => stone(rock, s, i));
   const meshes = [toMesh(snow, 'aurorag:snow'), toMesh(rock, 'aurorag:stones')];
+  smoothFieldNormals(meshes[0].geometry, fieldVerts);
   for (const m of meshes) ctx.scene.add(m);
   return {
     meshes,
