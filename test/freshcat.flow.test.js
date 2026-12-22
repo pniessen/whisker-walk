@@ -137,7 +137,7 @@ describe('a cat that is only on this device', () => {
     earn(d);
     persist(d);
     const kept = { 'whisker-walk-settings': '{"tvMode":true,"muted":true}', 'whisker-walk-adapt': '{"a":1}', 'whisker-walk-gl-reload': '5', 'whisker-walk-nearby-opted': '1', 'whisker-walk-redeem-rest': '{"misses":2}', 'whisker-walk-den-tab': 'shop', 'whisker-walk-builder-pose': 'sit' };
-    const reset = { 'whisker-walk-met': '["x"]', 'whisker-walk-blocked': '["y"]', 'whisker-walk-resume': '{}', 'whisker-walk-syncbase': '{}', 'whisker-walk-bday-candles': '2026-11-21', 'whisker-walk-gale-moment-seen': '1', 'whisker-walk-buttons': '{}', 'whisker-walk-roofs-guide': '1', 'whisker-walk-den-day': '2026-11-21', 'whisker-walk-bday-song': '2026-11-21', 'whisker-walk-save.before-merge': '{}' };
+    const reset = { 'whisker-walk-met': '["x"]', 'whisker-walk-blocked': '["y"]', 'whisker-walk-resume': '{}', 'whisker-walk-syncbase': '{}', 'whisker-walk-bday-candles': '2000-01-01', 'whisker-walk-gale-moment-seen': '1', 'whisker-walk-buttons': '{}', 'whisker-walk-roofs-guide': '1', 'whisker-walk-den-day': '2026-11-21', 'whisker-walk-bday-song': '2000-01-01', 'whisker-walk-save.before-merge': '{}' };
     for (const [k, v] of Object.entries({ ...kept, ...reset })) d.storage.setItem(k, v);
     expect(freshReset({ storage: d.storage, progression: d.progression, album: d.album }).ok).toBe(true);
     for (const [k, v] of Object.entries(kept)) expect(d.storage.getItem(k), k).toBe(v);

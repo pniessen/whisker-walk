@@ -1,10 +1,10 @@
-// The birthday present (2026-11-21): a wrapped box on the home screen while
+// The birthday present: a wrapped box on the home screen while
 // the birthday is on and not yet opened; one tap opens it and gives the
 // birthday kitten (Ribbonkit), once per save. The kitten is a real cat she
 // can play as, named through the word tables in both word sets.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createProgression, CATALOG } from '../src/progression.js';
-import { BIRTHDAY_EVENT, BIRTHDAY_KITTEN } from '../src/giftevents.js';
+import { BIRTHDAY_EVENT, BIRTHDAY_KITTEN, setEventWindow } from '../src/giftevents.js';
 import { presentDue } from '../src/ui/party.js';
 import { buildDressingModel } from '../src/ui/dressingroom.js';
 import { buildCat } from '../src/cat/model.js';
@@ -17,17 +17,19 @@ import { redressCat } from '../src/cat/redress.js';
 import { fingerprintCat } from './helpers/catfingerprint.js';
 
 const mem = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
-const DAY = new Date(2026, 10, 21, 15, 0);
+const DAY = new Date(2000, 0, 1, 15, 0);
 const H = 'ab'.repeat(32);
 
 describe('the present shows', () => {
+  beforeEach(() => setEventWindow(BIRTHDAY_EVENT, [2000, 1, 2]));
+  afterEach(() => setEventWindow(BIRTHDAY_EVENT, undefined));
   it('only while the birthday is on and the present is not opened', () => {
     const p = createProgression(mem());
     expect(presentDue(p, DAY)).toBe(false); // no birthday in the save
     p.redeemCode(H, { events: [BIRTHDAY_EVENT] });
     expect(presentDue(p, DAY)).toBe(true);
-    expect(presentDue(p, new Date(2026, 10, 22, 23, 0))).toBe(true);
-    expect(presentDue(p, new Date(2026, 10, 23, 0, 0))).toBe(false); // the window has shut
+    expect(presentDue(p, new Date(2000, 0, 2, 23, 0))).toBe(true);
+    expect(presentDue(p, new Date(2000, 0, 3, 0, 0))).toBe(false); // the window has shut
     expect(p.openPresent(BIRTHDAY_EVENT)).toBe(BIRTHDAY_KITTEN);
     expect(presentDue(p, DAY)).toBe(false); // opened: the box is gone
     expect(presentDue(null, DAY)).toBe(false);

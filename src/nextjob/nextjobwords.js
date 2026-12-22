@@ -12,9 +12,9 @@ export const STORY_HOOKS = Object.freeze({
   roofs: 'a magpie took the pigeons’ bell',
   market: 'a boy is waiting for his boat',
   park: 'two blackbirds are nesting',
-  seaside: 'something glints past the pier', // (the Driftwood Raft, ?raft=1)
-  greenhouse: 'a hedgehog waits by a flower bud', // (the Moonflower, ?teasel=1)
-  farm: 'Gaffer’s hens are out', // (Gaffer’s Round-up, ?roundup=1)
+  seaside: 'something glints past the pier', // (the Driftwood Raft)
+  greenhouse: 'a hedgehog waits by a flower bud', // (the Moonflower)
+  farm: 'Gaffer’s hens are out', // (Gaffer’s Round-up)
   raftPlanks: 'your raft needs planks',
   longdry: 'your story waits here',
   mochi: 'Mochi wants to explore',
@@ -25,10 +25,10 @@ export const STORY_HOOKS = Object.freeze({
   crystal: 'Lumi needs a little light',
   snowville: 'lanterns to light',
   venice: 'three lamps by the quay are dark',
-  lakefen: 'a tiny firefly sits by a paper lantern that will not light', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
-  savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
-  sunreed: 'a grain sack has a hole and the grain leads away', // (on for everyone; ?sunreed=0 turns it off; The Grain Watch)
-  dunes: "a traveller’s water jar has cracked", // (Sahar and the Cracked Jar story; src/dunesflag.js)
+  lakefen: 'a tiny firefly sits by a paper lantern that will not light',
+  savanna: 'a little lion cub is hiding in the tall grass',
+  sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
+  dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
@@ -43,6 +43,7 @@ export const STORY_HOOKS = Object.freeze({
   fjord: 'an otter points at empty fish racks by a boathouse', // (on for everyone; ?fjord=0 turns it off; The Drying Day)
   hillpath: 'a tea-house cat points up a long hill at a young fox', // (a dev-switch world: nothing points here yet; The Tea Tray, ?hillpath=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
+  lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // (on for everyone; ?paris=0 turns it off; Zinc\'s Postcards)

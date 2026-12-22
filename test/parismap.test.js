@@ -2,6 +2,7 @@
 // Juniper's balloon stop (no road), the 3-D map's stop, landmark and island. All exist only with ?paris=1 in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -34,7 +35,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
   it('is in no table, region, icon, land, stop or map model, and the land grid is the old size', async () => {
-    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&paris=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
+    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load(alone('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0')); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
     expect(wm.LAYOUT.paris).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('paris');
     expect(wm.STREET_LAND.paris).toBeUndefined();
@@ -51,7 +52,7 @@ describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
 
 describe('The Zinc Quays on the maps: ?paris=1', () => {
   it('takes a free East Sea slot, clear of every place and every claimed slot, with a land colour, an icon, a region and a catalog row; open from the start', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?paris=1&nightmarket=0&windisle=0'); // (Gull Crater Isle is on for everyone: off here so the East Sea holds the Quays alone)
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?paris=1&nightmarket=0&windisle=0')); // (Gull Crater Isle is on for everyone: off here so the East Sea holds the Quays alone)
     const [x, y] = wm.LAYOUT.paris;
     expect(lands.MAPLANDS.eastSea.slots).toContainEqual([x, y]);
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['paris']);
@@ -73,13 +74,13 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
   });
 
   it('is a stop of Juniper\'s balloon, only with the switch', async () => {
-    const { stops } = await load('?paris=1');
+    const { stops } = await load(alone('?paris=1'));
     expect(stops.openStops({ paris: () => null }, '?paris=1').map((s) => s.id)).toEqual(['paris']);
     expect(stops.STOPS.find((s) => s.id === 'paris')).toMatchObject({ areaId: 'paris', balloon: { x: 0, z: 26 }, arrive: { x: 0, z: 31 } });
   });
 
   it('is a stop of the 3-D map on a raised island; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph, terrain, wm } = await load('?paris=1&nightmarket=0');
+    const { CATALOG, model, graph, terrain, wm } = await load(alone('?paris=1&nightmarket=0'));
     const m = model.walkMapModel(save(CATALOG), CATALOG);
     const stop = m.stops.find((s) => s.id === 'paris');
     if (!stop) throw new Error('missing stop');
@@ -102,7 +103,7 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?paris=1');
+    await load(alone('?paris=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
@@ -113,14 +114,14 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
   });
 
   it('shares the East Sea with Night Market and Gull Crater Isle (all three switches): three slots, three islands', async () => {
-    const { wm, lands, terrain } = await load('?nightmarket=1&windisle=1&paris=1');
+    const { wm, lands, terrain } = await load(alone('?nightmarket=1&windisle=1&paris=1'));
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket', 'windisle', 'paris']);
     expect(lands.MAPLANDS.eastSea.slots).toHaveLength(3);
     for (const id of ['nightmarket', 'windisle', 'paris']) expect(terrain.groundH(wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10), id).toBeGreaterThan(terrain.SEA_Y);
   });
 
   it('shares the south-east shore with Chimney Valley (both switches): one pan outline holds both islands, each above the sea', async () => {
-    const { wm, terrain } = await load('?paris=1&chimneyvale=1');
+    const { wm, terrain } = await load(alone('?paris=1&chimneyvale=1'));
     const { inside } = await import('../src/worldwalk/camera.js');
     for (const id of ['paris', 'chimneyvale']) {
       const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];

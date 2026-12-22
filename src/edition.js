@@ -36,6 +36,8 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
+import { kettleOn } from './kettleflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
@@ -73,6 +75,7 @@ export function gameTitle() {
 
 // Is this place in front of a child at all? A row marked `gate: 'tele'` (the Greenhouse: reached only through a
 // teleport gate) only while the gates switch is on (src/teleflag.js); with it off its card, map circle, purchase and hint are hidden.
+// One row per world below. Whether a world is on by default is said in its flag file only: a row never changes at a switch-on.
 export function areaShown(entry) {
   if (entry && entry.gate === 'tele' && !teleOn()) return false;
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
@@ -101,6 +104,8 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: on for everyone; ?nightmarket=0 turns it off (src/nightmarketflag.js)
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: on for everyone; ?fjord=0 turns it off (src/fjordflag.js)
+  if (entry && entry.flag === 'kettlequay' && !kettlequayOn()) return false; // Kettle Quay: behind ?kettlequay=1 (src/kettlequayflag.js)
+  if (entry && entry.flag === 'kettle' && !kettleOn()) return false; // Geyser Basin (src/kettleflag.js)
   if (entry && entry.flag === 'sunreed' && !sunreedOn()) return false; // Sunreed (Pyramids): on for everyone; ?sunreed=0 turns it off (src/sunreedflag.js)
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: on for everyone; ?cenote=0 turns it off (src/cenoteflag.js)
   if (entry && entry.flag === 'paris' && !parisOn()) return false; // The Zinc Quays (Paris): on for everyone; ?paris=0 turns it off (src/parisflag.js)
