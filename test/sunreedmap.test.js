@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?sunreed=1 in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Sunreed on the maps: ?sunreed=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load(alone('?cenote=0&sunreed=0&hillpath=0'));
     expect(gw.GATEWAY_ENDS.sunreed).toBeUndefined();
     expect((gw.GATEWAY_ENDS.docks ?? []).map((e) => e.id)).not.toContain('docks-sunreed');
     expect(wm.LAYOUT.sunreed).toBeUndefined();
@@ -51,7 +52,7 @@ describe('Sunreed on the maps: ?sunreed=0 (switched off, nothing changes)', () =
 
 describe('Sunreed on the maps: ?sunreed=1', () => {
   it('takes the Sunlands\' first spare slot, clear of every place, with a land colour, an icon, a region and a road from the Docks; open after two Docks walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?sunreed=1&canallock=0&cenote=0');
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?sunreed=1&canallock=0&cenote=0'));
     const [x, y] = wm.LAYOUT.sunreed;
     expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[4]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['sunreed']);
@@ -77,7 +78,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('the road keeps clear of the places it passes (Wattle Creek, Rock Canyon, the Docks)', async () => {
-    const { wm } = await load('?sunreed=1&wattle=1&cenote=0');
+    const { wm } = await load(alone('?sunreed=1&wattle=1&cenote=0'));
     const road = wm.GATEWAYS.find((g) => g.id === 'docks-sunreed')?.road ?? [];
     const bez = (/** @type {number} */ t) => { const u = 1 - t; return [0, 1].map((i) => u ** 3 * road[0][i] + 3 * u * u * t * road[1][i] + 3 * u * t * t * road[2][i] + t ** 3 * road[3][i]); };
     for (let t = 0.1; t < 0.9; t += 0.05) {
@@ -87,7 +88,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('the Docks has a named signpost to it, the village a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?sunreed=1&cenote=0');
+    const { gw, CATALOG } = await load(alone('?sunreed=1&cenote=0'));
     expect(gw.liveEndsFor('docks', CATALOG).find((e) => e.id === 'docks-sunreed')).toMatchObject({ to: 'sunreed', look: 'signpost', sign: true, x: -35.5, z: 18, faces: 'west' });
     expect(gw.liveEndsFor('sunreed', CATALOG)).toMatchObject([{ id: 'sunreed-docks', to: 'docks', look: 'signpost', x: -40.5, z: 20, faces: 'west' }]);
     expect(gw.arrivalFor('docks-sunreed')?.areaId).toBe('sunreed');
@@ -101,7 +102,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('the Docks signpost stands on ground she can reach, clear of the colliders and props, 12 m from the canyon\'s', async () => {
-    const { gw } = await load('?sunreed=1&canyon=1&cenote=0');
+    const { gw } = await load(alone('?sunreed=1&canyon=1&cenote=0'));
     vi.stubGlobal('document', {
       createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
     });
@@ -128,7 +129,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   }, 120000);
 
   it('is a stop of the 3-D map joined to the Docks; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?sunreed=1&canallock=0&cenote=0');
+    const { CATALOG, model, graph } = await load(alone('?sunreed=1&canallock=0&cenote=0'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'sunreed');
     const sea = m.stops.find((s) => s.id === 'docks');
@@ -149,7 +150,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?sunreed=1&canallock=0&cenote=0');
+    await load(alone('?sunreed=1&canallock=0&cenote=0'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
@@ -160,7 +161,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('the land reaches south to its island and the pan outline is a simple spur (the cat can stand on the island)', async () => {
-    await load('?sunreed=1&cenote=0');
+    await load(alone('?sunreed=1&cenote=0'));
     const t = await import('../src/worldwalk/terrain.js');
     const wm = await import('../src/worldmap.js');
     const [x, z] = [wm.LAYOUT.sunreed[0] * 0.1, wm.LAYOUT.sunreed[1] * 0.1];
@@ -209,7 +210,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('with the switch off the pan outline is the coast itself', async () => {
-    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone; their spurs are a separate thing)
+    await load(alone('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0')); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone; their spurs are a separate thing)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });

@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?souk=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -32,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Lantern Souk on the maps: ?souk=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('?souk=0');
+    const { gw, wm, CATALOG, regions, icons, model } = await load(alone('?souk=0'));
     expect(gw.GATEWAY_ENDS.souk).toBeUndefined();
     expect(gw.GATEWAY_ENDS.market?.map((e) => e.id)).toEqual(['market-town']);
     expect(wm.LAYOUT.souk).toBeUndefined();
@@ -49,7 +50,7 @@ describe('The Lantern Souk on the maps: ?souk=0 (switched off, nothing changes)'
 
 describe('The Lantern Souk on the maps: ?souk=1', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from the Market Square; open after two Market Square walks', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?souk=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?souk=1'));
     const [x, y] = wm.LAYOUT.souk;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'souk' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(Math.hypot(x - 100, y - 150), 'the fixture world of test/newworld.test.js').toBeGreaterThan(2 * 84);
@@ -72,7 +73,7 @@ describe('The Lantern Souk on the maps: ?souk=1', () => {
   });
 
   it('the Market Square has a named signpost to it, the souk a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?souk=1');
+    const { gw, CATALOG } = await load(alone('?souk=1'));
     expect(gw.liveEndsFor('market', CATALOG).map((e) => e.id)).toEqual(['market-town', 'market-souk']);
     expect(gw.liveEndsFor('market', CATALOG).find((e) => e.id === 'market-souk')).toMatchObject({ to: 'souk', look: 'signpost', sign: true, x: 19.5, z: 0, faces: 'east' });
     expect(gw.liveEndsFor('souk', CATALOG)).toMatchObject([{ id: 'souk-market', to: 'market', look: 'signpost', x: 0, z: 25.4, faces: 'south' }]);
@@ -88,7 +89,7 @@ describe('The Lantern Souk on the maps: ?souk=1', () => {
   });
 
   it('is a stop of the 3-D map joined to the Market Square; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?souk=1');
+    const { CATALOG, model, graph } = await load(alone('?souk=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'souk');
     const mkt = m.stops.find((s) => s.id === 'market');
@@ -105,7 +106,7 @@ describe('The Lantern Souk on the maps: ?souk=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?souk=1');
+    await load(alone('?souk=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

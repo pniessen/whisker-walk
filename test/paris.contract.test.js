@@ -1,6 +1,6 @@
 // The Zinc Quays (Paris) contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place, plan data only): the numbers, the spawn on a path, walls that open only at the footbridge, nothing solid or wet on a path, and that the place can be walked.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -237,10 +237,10 @@ describe('The Zinc Quays (Paris): the seams', () => {
       expect(search('?hollow=1')).toBe('hollow');
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no catalog row, map place, gate, story or jobs yet; its walk count and story record are reserved (src/reservedplaces.js); and the save is untouched', async () => {
+  it('has no catalog row, map place, gate or jobs yet; its walk count and story record are reserved (src/reservedplaces.js), the story is the walk-scoped one (slice 3); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds/paris.json', import.meta.url), 'utf8')).row;
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'paris', map: null, jobs: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'paris', walksKey: 'paris', map: null, jobs: null });
     const { RESERVED_PLACE_IDS } = await import('../src/reservedplaces.js');
     expect(RESERVED_PLACE_IDS).toContain('paris');
   });
@@ -332,5 +332,218 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
     expect(readSource('src/world/parislifemove.js')).not.toMatch(/from 'three'/);
     const banned = /eiffel|louvre|seine|montmartre|champs|notre.?dame|arc de triomphe|sacr[eé]|montparnasse|baguette|beret|moulin/i;
     for (const f of ['parislifemove', 'parislife', 'parislifeplan']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
+  });
+});
+
+// ---- slice 3: the story (Zinc's Postcards, src/placestory/paris/) -----------------------------------------------------------------------------------------------------------
+describe("The Zinc Quays (Paris): the story (Zinc's Postcards, slice 3)", () => {
+  let SR, lines, startStory, phraseOf, hook, saveMod, cueMod;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/paris/beats.js');
+    ({ PARIS_LINES: lines } = await import('../src/placestory/paris/words.js'));
+    ({ start: startStory } = await import('../src/placestory/paris/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    cueMod = await import('../src/placestory/paris/cue.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: null };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'paris', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, peep() { heard.push('peep'); } } },
+      ground: G,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      sc, cat, writes, said, items, held, heard, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => { cat.position.set(p.x, G.y(p.x, p.z), p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, G.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      nearBox() { this.at({ x: SR.ZINC_AT.x - 0.5, z: SR.ZINC_AT.z + 0.4 }); },
+      crossBridge() { for (const l of SR.LAMPS) this.at(l); },
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at({ x: SR.ZINC_AT.x - 1, z: SR.ZINC_AT.z + 1 }); this.press();
+        for (let i = 0; i < 3; i++) { this.pick(`card${i}`); this.nearBox(); this.press(); this.frames(0.3); }
+        this.pick('loaf'); this.at(SR.FOOT); this.press(); this.frames(0.3);
+        this.crossBridge(); this.frames(0.3);
+        this.at({ x: SR.RIDE_AT.x - 1, z: SR.RIDE_AT.z }); this.press();
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('paris')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('paris');
+    expect(Object.keys(saveMod.cleanPlaceStories({ paris: { step: 2, flags: 1 } }))).toEqual(['paris']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/paris/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/paris/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on dry ground a child can reach on the real ground, clear of every solid; Zinc\'s whole way over the bridge is dry', () => {
+    const near = (x, z, r = 0.6) => walked.cells.some((c) => Math.hypot(c.x - x, c.z - z) <= r);
+    const s = SR.SPOTS;
+    for (const [name, p] of Object.entries({ zinc: s.ZINC, loaf: s.LOAF, foot: s.FOOT, ride: s.RIDE, out: s.OUT, outLoaf: s.OUT_LOAF, c0: SR.CARD_AT[0], c1: SR.CARD_AT[1], c2: SR.CARD_AT[2] })) {
+      expect(allColliders.find((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R), `${name} clear of a collider`).toBeUndefined();
+      expect(near(p.x, p.z), `${name} reached`).toBe(true);
+    }
+    expect(Math.hypot(SR.ZINC_AT.x - SR.BOX.x, SR.ZINC_AT.z - SR.BOX.z), 'the box is reached from the towpath').toBeLessThan(SR.BOX_REACH - 0.5);
+    for (let m = 0; m <= 60; m++) { const z = SR.zincAlong((m / 60) * 200); expect(P.inWater(z.x, z.z) && G.y(z.x, z.z) < 0.5, `${m}`).toBe(false); }
+    for (const far of [1e9, Infinity]) { const e = SR.zincAlong(far); expect([e.x, e.z, e.done]).toEqual([expect.closeTo(SR.RIDE_AT.x, 6), expect.closeTo(SR.RIDE_AT.z, 6), true]); }
+    expect(SR.zincAlong(NaN)).toMatchObject({ x: SR.ZINC_AT.x, z: SR.ZINC_AT.z });
+    for (const l of SR.LAMPS) expect(walked.cells.some((c) => Math.hypot(c.x - l.x, c.z - l.z) <= SR.LAMP_NEAR - 0.4), `lamp ${l.x},${l.z}`).toBe(true);
+    expect(SR.LAMPS).toHaveLength(4);
+    expect(Math.hypot(SR.FOOT.x - P.MANSARD.x, SR.FOOT.z - (P.MANSARD.z - P.MANSARD.d / 2))).toBeLessThan(5); // (the roof's own foot)
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each find', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['paris.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.MEET);
+    expect(rig.items.size).toBe(0); // (nothing to carry before Zinc has been met)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ met: true, cards: 3, fed: true, lamps: 4, stamped: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'loafLook', 'lamps', 'lit', 'told'].map((k) => lines[`paris.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(8); // (hello, three cards, the loaf, four lamps, the stamp: each is answered)
+    expect(rig.heard).toEqual(expect.arrayContaining(['findChime', 'chime']));
+    expect(rig.items.size).toBe(0);
+    expect(rig.story.cue()).toBeNull();
+    rig.at({ x: SR.RIDE_AT.x - 1, z: SR.RIDE_AT.z });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['paris.prompt.again']); // (after the story Zinc can be sat with again)
+    expect(rig.press()).toBe(lines['paris.prompt.again']);
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.nearBox();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['paris.prompt.greet']);
+    rig.at(SR.FOOT);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not before the loaf is Zinc's business)
+    rig.nearBox(); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.CARDS);
+    expect(rig.items.has('card0')).toBe(true);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (nothing in her mouth)
+    rig.pick('card0'); rig.at(SR.FOOT);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not at the box)
+    rig.nearBox();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['paris.prompt.card']);
+    rig.press();
+    expect(rig.items.has('card1')).toBe(true); // (one postcard lies out at a time)
+    expect(rig.items.has('card2')).toBe(false);
+    for (const i of [1, 2]) { rig.pick(`card${i}`); rig.nearBox(); rig.press(); }
+    expect(rig.story.beat).toBe(SR.BEAT.LOAF);
+    rig.pick('loaf'); rig.at(SR.FOOT);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['paris.prompt.loaf']);
+    rig.held.id = null; // (the loaf is put down: nothing to give)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.pick('loaf'); rig.at(SR.FOOT); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.LAMPS);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the bridge is crossed, not pressed)
+    rig.crossBridge();
+    expect(rig.story.beat).toBe(SR.BEAT.RIDE);
+    rig.at({ x: SR.RIDE_AT.x - 1, z: SR.RIDE_AT.z });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['paris.prompt.ride']);
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('lights each lamp once, only near it, and walks Zinc over the bridge at a walking pace (he stays put under reduced motion)', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.at({ x: SR.ZINC_AT.x - 1, z: SR.ZINC_AT.z + 1 }); rig.press();
+    for (let i = 0; i < 3; i++) { rig.pick(`card${i}`); rig.nearBox(); rig.press(); }
+    rig.pick('loaf'); rig.at(SR.FOOT); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.LAMPS);
+    const lamp = (i) => rig.sc.getObjectsByProperty('name', 'paris-story:lamp')[i];
+    expect(lamp(0).visible).toBe(false);
+    rig.at(SR.LAMPS[0]); rig.frames(3);
+    expect(rig.story.state.lamps).toBe(1);
+    expect([0, 1, 2, 3].map((i) => lamp(i).visible)).toEqual([true, false, false, false]);
+    rig.at(SR.LAMPS[0]); rig.frames(1);
+    expect(rig.story.state.lamps).toBe(1); // (once)
+    const z0 = rig.story.zinc;
+    rig.frames(4);
+    const z1 = rig.story.zinc;
+    expect(Math.hypot(z1.x - z0.x, z1.z - z0.z)).toBeGreaterThan(5); // (he walks on ahead)
+    expect(Math.hypot(z1.x - z0.x, z1.z - z0.z)).toBeLessThan(SR.WALK_MPS * 4.5);
+    const still = storyRig({ reducedMotion: true });
+    still.at(SR.ZINC_AT); still.frames(5);
+    expect(still.story.zinc).toMatchObject({ x: SR.ZINC_AT.x, z: SR.ZINC_AT.z });
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the stamp', () => {
+    const rig = storyRig();
+    rig.at(SR.ZINC_AT);
+    rig.frames(SR.NUDGE_S * 14, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    expect(rig.items.size).toBe(0);
+    expect(rig.said).toContain(lines['paris.story.told']);
+    expect(rig.said).toContain(lines['paris.story.out']); // (a postcard nobody fetched is set down by the box first)
+  });
+  it('gives the cue marks a goal at every step, Zinc as the caller, a thing to take, and none once the card is stamped', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual({ x: SR.ZINC_AT.x, z: SR.ZINC_AT.z });
+    rig.at({ x: SR.ZINC_AT.x - 1, z: SR.ZINC_AT.z + 1 }); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.CARD_AT[0]);
+    expect(rig.story.cue().take).toEqual([{ x: SR.CARD_AT[0].x, z: SR.CARD_AT[0].z, id: 'card0' }]);
+    rig.pick('card0');
+    expect(rig.story.cue().goal).toEqual(SR.BOX);
+    rig.nearBox(); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.CARD_AT[1]);
+    for (const i of [1, 2]) { rig.pick(`card${i}`); rig.nearBox(); rig.press(); }
+    rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.LOAF_AT);
+    rig.pick('loaf');
+    expect(rig.story.cue().goal).toEqual(SR.FOOT);
+    rig.at(SR.FOOT); rig.press();
+    expect(rig.story.cue().goal).toEqual({ x: SR.LAMPS[0].x, z: SR.LAMPS[0].z });
+    rig.crossBridge(); rig.frame();
+    expect(rig.story.cue().goal).toMatchObject({ x: SR.RIDE_AT.x });
+    rig.at({ x: SR.RIDE_AT.x - 1, z: SR.RIDE_AT.z }); rig.press(); rig.frame();
+    expect(rig.story.cue()).toBeNull();
+    expect(cueMod.parisCue({ beat: SR.BEAT.TOLD, zinc: SR.ZINC_AT, holding: null, lying: null, at: null, cards: 3, lamps: 4 })).toBeNull();
+  });
+  it('keeps the far tower alone, hides the life\'s Zinc while it runs and brings him back, and frees its things on dispose', () => {
+    const rig = storyRig();
+    const lifeZinc = new THREE.Object3D(); lifeZinc.name = 'paris:zinc'; rig.sc.add(lifeZinc);
+    rig.frames(0.3);
+    expect(lifeZinc.visible).toBe(false);
+    expect(rig.sc.getObjectByName('paris-story:zinc')).toBeTruthy();
+    rig.play();
+    expect(rig.sc.getObjectByName('paris-story:stamp').visible).toBe(true);
+    expect(() => rig.story.dispose()).not.toThrow();
+    expect(lifeZinc.visible).toBe(true);
+    rig.story.update(0.1, 0, rig.cat.position); // (after dispose: nothing happens)
+    const src = ['index', 'props', 'cue', 'beats'].map((f) => readSource(`src/placestory/paris/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/PointLight|SpotLight|emissive|HORIZON/); // (the tower is never touched: no light, no glow)
+  });
+  it('keeps every line in plain words, in both word sets: the one foreign word is Zinc; no real name, no person, no danger; a prompt that says what to press', () => {
+    for (const [id, line] of Object.entries(lines)) {
+      expect(typeof line).toBe('string');
+      expect(phraseOf(id), id).toBe(line);
+      expect(line, id).not.toMatch(/[^\x20-\x7e—’]/); // (plain letters; the one dash of a prompt)
+      expect(line, id).not.toMatch(/\b(paris|france|french|eiffel|louvre|seine|montmartre|beret|baguette|accordion|god|saint|church|king|queen)\b/i);
+      expect(line, id).not.toMatch(/\b(danger|chase|hurt|scary|fail|lose|lost)\b/i); // (no danger, no chase, no loss)
+    }
+    expect(Object.keys(lines).every((id) => id.startsWith('paris.'))).toBe(true);
   });
 });

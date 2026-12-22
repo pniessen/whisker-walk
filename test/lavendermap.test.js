@@ -2,6 +2,7 @@
 // the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?lavender=1 in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -34,7 +35,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Lavender Valley on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load(alone('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0&granite=1')); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
     expect(gw.GATEWAY_ENDS.lavender).toBeUndefined();
     expect((gw.GATEWAY_ENDS.granite ?? []).map((e) => e.id)).toEqual(['granite-river']);
     expect(wm.LAYOUT.lavender).toBeUndefined();
@@ -53,7 +54,7 @@ describe('Lavender Valley on the maps: switch off (nothing changes)', () => {
 
 describe('Lavender Valley on the maps: ?lavender=1', () => {
   it('takes the Wilds\' reserved Lavender Valley slot, clear of every place, with a land colour, an icon, a region and a road from Granite Valley; open after two Granite walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?lavender=1');
+    const { wm, CATALOG, regions, icons, lands } = await load(alone('?lavender=1&hillpath=0&granite=1'));
     const [x, y] = wm.LAYOUT.lavender;
     expect([x, y]).toEqual(lands.MAPLANDS.wilds.slots[4]);
     expect(lands.MAPLANDS.wilds.ids).toEqual(['lavender']);
@@ -77,7 +78,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('Granite Valley has a named signpost to it (beside the River\'s way back), the valley a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?lavender=1');
+    const { gw, CATALOG } = await load(alone('?lavender=1&hillpath=0&granite=1'));
     expect(gw.liveEndsFor('granite', CATALOG).map((e) => e.id).sort()).toEqual(['granite-lavender', 'granite-river']);
     expect(gw.liveEndsFor('granite', CATALOG).find((e) => e.id === 'granite-lavender')).toMatchObject({ to: 'lavender', look: 'signpost', sign: true, x: -53.4, z: -14, faces: 'west' });
     expect(gw.liveEndsFor('lavender', CATALOG)).toMatchObject([{ id: 'lavender-granite', to: 'granite', look: 'signpost', x: 47.5, z: 30, faces: 'east' }]);
@@ -100,7 +101,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Granite Valley on a raised island; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph, terrain, wm } = await load('?lavender=1');
+    const { CATALOG, model, graph, terrain, wm } = await load(alone('?lavender=1&hillpath=0&granite=1'));
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'lavender');
     if (!stop) throw new Error('missing stop');
@@ -122,7 +123,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('the land grid reaches the west island and the pan outline has its spur; the whole road stands over land', async () => {
-    const { terrain, wm } = await load('?lavender=1');
+    const { terrain, wm } = await load(alone('?lavender=1&hillpath=0&granite=1'));
     expect(terrain.PAN_LAND.some((p) => p[0] <= -44)).toBe(true);
     const road = wm.GATEWAYS.find((g) => g.id === 'granite-lavender').road;
     for (let k = 4; k <= 40; k++) {
@@ -133,7 +134,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('shares the west shore with The Long Hill (both switches): one pan outline holds both islands, each above the sea, and both roads stand over land', async () => {
-    const { terrain, wm } = await load('?lavender=1&hillpath=1');
+    const { terrain, wm } = await load(alone('?lavender=1&hillpath=1&granite=1'));
     const { inside } = await import('../src/worldwalk/camera.js');
     for (const id of ['lavender', 'hillpath']) {
       const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];
@@ -151,7 +152,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?lavender=1');
+    await load(alone('?lavender=1&hillpath=0&granite=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
