@@ -5,7 +5,7 @@ import { addPhrases } from '../../clanphrases.js';
 export const CLOCKBEND_LINES = Object.freeze({
   'clockbend.story.look': 'Tuppence sits at the bus stop. Across the river, the clock on the tower has stopped, at five to four.',
   'clockbend.story.hello': 'Tuppence nods, and points her paw at the tower. Its hands are very still.',
-  'clockbend.story.raven': 'The oldest raven at the keep turns its head to the river, and flaps away to the pebbles.',
+  'clockbend.story.raven': 'The oldest raven at the keep turns its head to the river, and flaps away to the pebbles. Follow it.',
   'clockbend.story.landed': 'The raven lands on the pebbles by the river wall, and looks down. Something shines there.',
   'clockbend.story.chip': 'A blue and white china chip. You keep it safe.',
   'clockbend.story.button': 'A round button. You keep it safe.',
