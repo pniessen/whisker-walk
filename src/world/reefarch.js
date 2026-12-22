@@ -2,10 +2,9 @@
 // THE REEF: THE LANDMARK, THE RETURN ARCH (beauty pass "landmark and walls"). Lives in the lazy story stage (ST.story.drawArch, called by reef.js beside the
 // base drawing; the arch's old plain slabs and five cones were taken away from reefparts.js drawSpawn). The arch is a reef-limestone gate: two stacked
 // columns of uneven drums of stone (each one a little wider at its lip, so every joint shows a ledge and a shadow), a lintel of three long blocks under a
-// second course laid across the joints, rubble at the feet, barnacles on the weather faces, forked branching coral growing from the lintel and two strands of
-// weed hanging from it. The door's light, the colliders (two feet of r 0.5) and the arch's footprint (reefplan.js ARCH) are unchanged.
+// second course laid across the joints, rubble at the feet, mats of moss and forked branching coral growing from the lintel. The door's light, the colliders (two feet of r 0.5) and the arch's footprint (reefplan.js ARCH) are unchanged.
 // ONE merged geometry into the existing 'paint' bucket: no new draw call, no new collider, no light. Seeded (hash01), reads no clock and no random number.
-// Low rung: the drums are six-sided, no barnacles and no weed, two corals instead of four: about half.
+// Low rung: the drums are six-sided, two corals instead of four: about half.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -130,28 +129,6 @@ function coral(/** @type {ReturnType<typeof bag>} */ B, /** @type {number[]} */ 
   grow(p, [0.12 * (h(seed, 14) - 0.5), 1, 0.12 * (h(seed, 15) - 0.5)], ht * 0.34, ht * 0.11, 2, seed);
 }
 
-/** A hanging strand of weed: four limbs that bend a little, the second forking into a short second strand. */
-function weed(/** @type {ReturnType<typeof bag>} */ B, /** @type {number[]} */ p, /** @type {number} */ len, /** @type {number} */ seed, /** @type {number[]} */ c0, /** @type {number[]} */ c1) {
-  let at = p; const sx = h(seed, 20) - 0.5; const sz = h(seed, 21) - 0.5;
-  for (let k = 0; k < 4; k++) {
-    const nx = [at[0] + sx * 0.14 * (k + 1) * 0.5, at[1] - len / 4, at[2] + sz * 0.12 + 0.05];
-    limb(B, at, nx, 0.07 * (1 - k * 0.2), 0.07 * (1 - (k + 1) * 0.2), 3, mix(c0, c1, k / 4), mix(c0, c1, (k + 1) / 4));
-    if (k === 1) { const f = [nx[0] + 0.22, nx[1] - len * 0.3, nx[2] + 0.04]; limb(B, nx, f, 0.03, 0.012, 3, mix(c0, c1, 0.5), c1); }
-    at = nx;
-  }
-}
-
-/** A tiny three-sided horn (a barnacle) standing out of the stone at `p`, pointing along `d`. */
-function horn(/** @type {ReturnType<typeof bag>} */ B, /** @type {number[]} */ p, /** @type {number[]} */ d, /** @type {number} */ len, /** @type {number} */ r) {
-  const ax = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-  let ux = d[1] * ax[2] - d[2] * ax[1]; let uy = d[2] * ax[0] - d[0] * ax[2]; let uz = d[0] * ax[1] - d[1] * ax[0]; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
-  const vx = d[1] * uz - d[2] * uy; const vy = d[2] * ux - d[0] * uz; const vz = d[0] * uy - d[1] * ux;
-  const ring = [0, 1, 2].map((k) => { const a = (k / 3) * 6.2832; return [p[0] + (ux * Math.cos(a) + vx * Math.sin(a)) * r, p[1] + (uy * Math.cos(a) + vy * Math.sin(a)) * r, p[2] + (uz * Math.cos(a) + vz * Math.sin(a)) * r]; });
-  const apex = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len];
-  const dull = mul(CREAM, 0.8);
-  for (let k = 0; k < 3; k++) B.tri(ring[k], ring[(k + 1) % 3], apex, p, dull, dull, CREAM);
-}
-
 /**
  * The arch: returns the one merged geometry (world space, position / normal / uv / colour) and what it holds.
  * @param {{ low?: boolean }} [opts]
@@ -199,23 +176,6 @@ export function archGeometry({ low = false } = {}) {
   const upY = roofY + 0.47 + 0.15;
   const wup = [2.45, 2.2]; let xx = A.x - half + 0.12;
   wup.forEach((wd, i) => { block(B, xx + wd / 2, upY, A.z + 0.02, wd, 0.36, A.depth * 0.86, 20 + i, 0.09, LAYERS[(i * 3 + 4) % LAYERS.length], 0.45, 0.04 * (i - 0.5)); xx += wd + 0.03; });
-  // the weather faces: barnacles, in clusters, on the columns and under the lintel's front edge (not on the low rung)
-  /** @type {number[][]} */ const growth = [];
-  if (!low) {
-    for (let c = 0; c < 9; c++) {
-      const f = faces[Math.floor(h(c, 50) * faces.length)]; const a = (c % 2 ? 1 : -1) * 0 + Math.PI / 2 + (h(c, 51) - 0.5) * 1.6; // (facing the way she arrives, +z, and a little round to both sides)
-      const nb = 4 + (c % 3); const yy = f.y0 + (f.y1 - f.y0) * (0.2 + 0.6 * h(c, 52));
-      for (let k = 0; k < nb; k++) {
-        const aa = a + (h(c * 9 + k, 53) - 0.5) * 0.45; const y2 = yy + (h(c * 9 + k, 54) - 0.5) * 0.22; const rr = f.r * 0.78;
-        const d = [Math.cos(aa), 0.15, Math.sin(aa)]; const dl = Math.hypot(d[0], d[1], d[2]); d[0] /= dl; d[1] /= dl; d[2] /= dl;
-        horn(B, [f.cx + Math.cos(aa) * rr, y2, f.cz + Math.sin(aa) * rr], d, 0.11 + 0.05 * h(c * 9 + k, 55), 0.07 + 0.03 * h(c * 9 + k, 56));
-      }
-    }
-    // hanging weed from the lintel's front and back edges
-    const wc0 = rgb(0x356f48); const wc1 = rgb(0x9cd070);
-    const strands = [[-1.7, 1], [-0.5, 1], [0.35, 1], [1.3, 1], [1.9, -1]];
-    strands.forEach(([dx, side], i) => weed(B, [A.x + dx, roofY + 0.0, A.z + side * (A.depth / 2 - 0.1)], 0.9 + 0.5 * h(i, 60), 70 + i, wc0, wc1));
-  }
   // mats of moss on its top where the coral roots: they break the straight lines
   for (let i = 0; i < (low ? 3 : 7); i++) {
     const dx = -2.2 + 0.7 * i + 0.3 * h(i, 73); const sz = 0.3 + 0.2 * h(i, 74);
