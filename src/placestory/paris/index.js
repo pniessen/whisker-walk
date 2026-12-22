@@ -81,7 +81,7 @@ export function start(host) {
     clear(); progress();
     cards++;
     inBox.show(cards);
-    say('give', at(BOX, 1.7), { line: phrase(`paris.story.card${cards - 1}`) });
+    say('give', at(BOX, 1.7), { line: phrase(cards === 1 ? 'paris.story.card0' : cards === 2 ? 'paris.story.card1' : 'paris.story.card2') });
     walk.audio?.findChime?.();
     sparkle(at(BOX, 1.7), 0xfff2c0, 10);
     if (cards < CARD_AT.length) lay(`card${cards}`, CARD_AT[cards]);

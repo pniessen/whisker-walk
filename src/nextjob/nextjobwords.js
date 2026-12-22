@@ -27,7 +27,7 @@ export const STORY_HOOKS = Object.freeze({
   venice: 'three lamps by the quay are dark',
   lakefen: 'a tiny firefly sits by a paper lantern that will not light', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
-  sunreed: 'a grain sack has a hole and the grain leads away', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
+  sunreed: 'a grain sack has a hole and the grain leads away', // (on for everyone; ?sunreed=0 turns it off; The Grain Watch)
   dunes: "a traveller’s water jar has cracked", // (Sahar and the Cracked Jar story; src/dunesflag.js)
   granite: 'a bear tugs a squeaking locker',
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
@@ -39,7 +39,7 @@ export const STORY_HOOKS = Object.freeze({
   bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // (behind ?bamboo=1; The Quiet Chimes)
   canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
   nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
-  wattle: 'a young kangaroo on the creek bank has her ears up', // (a dev-switch world: nothing points here yet; The Creek Runs, ?wattle=1)
+  wattle: 'a young kangaroo on the creek bank has her ears up', // (on for everyone; ?wattle=0 turns it off; The Creek Runs)
   fjord: 'an otter points at empty fish racks by a boathouse', // (on for everyone; ?fjord=0 turns it off; The Drying Day)
   hillpath: 'a tea-house cat points up a long hill at a young fox', // (a dev-switch world: nothing points here yet; The Tea Tray, ?hillpath=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
