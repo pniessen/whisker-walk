@@ -2,10 +2,9 @@
 // what the stage already drew (no triangle):
 //   the dry-stone faces, the low walls and the flights get a damp, mossy foot and moss on the shaded (south and east) faces, lichen, rain streaks, and a light-to-dark shading inside every block; the mountain's stone lumps get strata
 //   (bands of warm and cool stone, with a dark lip under each); the maize store's plaster is stained and damp at the foot; its thatch is weathered; the bridge's planks are silvered by the sun; the pool's and the pen's stones are mossy at the water.
-//   New shape: ledges of harder stone that run along the cliff of the stone lumps behind the high terrace and on both flanks (each follows the rock's own contour, and breaks where the rock is soft); the store's footing of stones, door frame and lintel, exposed stone where
-//   its plaster has fallen, straw ribs and lashing on the roof. Plants and the story are others' work: this file only changes what stone and wood look like.
-// Seeded only (hash01): the same stones every walk. Nothing is placed on walkable ground: the ledges stand on the cliff beyond the terraces' rim (the pit), the hut pieces on its own wall. Called by the stage's life hook with the tier
-// (terracesstageb.js): LOW keeps about half of the ledges and the hut's detail, LITE (bare) none, and takes none of the re-colouring either. No random number, no clock.
+//   New shape: the store's whole wall in fieldstone courses, door frame and lintel, straw ribs and lashing on the roof. (Round 2: the cliff ledge strips are gone.) Plants and the story are others' work: this file only changes what stone and wood look like.
+// Seeded only (hash01): the same stones every walk. Nothing is placed on walkable ground: the hut pieces stand on its own wall. Called by the stage's life hook with the tier
+// (terracesstageb.js): LOW keeps about half of the hut's detail, LITE (bare) none, and takes none of the re-colouring either. No random number, no clock.
 import * as THREE from 'three';
 import * as P from './terracesplan.js';
 import * as K from './hollowkit.js';
@@ -102,63 +101,6 @@ export function weather(/** @type {THREE.Mesh} */ mesh, /** @type {Kind} */ kind
   col.needsUpdate = true;
 }
 
-// ---- cliff ledges ------------------------------------------------------------------------------------------------------------------------------------------
-/** @typedef {{ level: number, pts: { x: number, y: number, z: number, nx: number, nz: number, off: number, th: number }[] }} Ledge */
-const onTerrace = (/** @type {number} */ x, /** @type {number} */ z, pad = 1.5) => P.SLABS.some((k) => x > k.x0 - pad && x < k.x1 + pad && z > k.z0 - pad && z < k.z1 + pad);
-const LEDGE_TONES = Object.freeze([0xd2c19e, 0xb59d78, 0xdccfb0, 0xa08a6c]);
-
-/** Where the ledges go: bands of harder stone that stand out of the cliff, found on the cliff itself (a horizontal ray from the terraces into each stone lump), so each runs along the rock's own contour at one height. They break where the rock is soft (noise). None stands over a terrace. Pure: the same hills give the same list. */
-export function ledgePlan(/** @type {THREE.Object3D | null | undefined} */ hills) {
-  /** @type {Ledge[]} */ const out = [];
-  if (!hills) return out;
-  hills.updateMatrixWorld(true);
-  const rc = new THREE.Raycaster();
-  const run = (/** @type {number} */ level, /** @type {number} */ y, /** @type {(i: number) => number[]} */ from, /** @type {number[]} */ dir, /** @type {number} */ n, /** @type {number} */ seed) => {
-    /** @type {Ledge['pts']} */ let pts = [];
-    for (let i = 0; i < n; i++) {
-      const o = from(i);
-      rc.set(new THREE.Vector3(o[0], y, o[1]), new THREE.Vector3(dir[0], 0, dir[1]).normalize());
-      rc.far = 70;
-      const hit = rc.intersectObject(hills, true)[0];
-      const soft = noise(i * 0.4 + seed, level * 1.7, seed) < 0.14;
-      if (!hit || !hit.face || hit.face.normal.y > 0.7 || soft || onTerrace(hit.point.x, hit.point.z, 2)) { if (pts.length) out.push({ level, pts }); pts = []; continue; }
-      const nh = Math.hypot(hit.face.normal.x, hit.face.normal.z) || 1;
-      pts.push({ x: hit.point.x, y, z: hit.point.z, nx: hit.face.normal.x / nh, nz: hit.face.normal.z / nh, off: 0.18 + 0.32 * noise(i * 0.5 + seed, 2.2, level), th: 0.4 + 0.35 * noise(i * 0.7 + seed, 5.1, level) });
-    }
-    if (pts.length) out.push({ level, pts });
-  };
-  Array.from({ length: 9 }, (_, k) => 4.4 + k * 1.0).forEach((y, k) => run(k, y, (i) => [-21 + i * 1.0, -27], [0, -1], 43, 3 + k * 5)); // the great cliff behind the high terrace
-  for (const s of [-1, 1]) [1.0, 1.9, 2.8, 3.7].forEach((y, k) => run(10 + k, y, (i) => [s * 24, -43 + i * 0.8], [s, 0], 21, 40 + k * 7 + s)); // the two flank cliffs
-  return out.filter((l) => l.pts.length >= 12); // only broad ledges: short ones read as scratches
-}
-
-/** A ledge as a ribbon along the cliff: its top (lit, a pale stone), its front lip sloping back into the rock, the back buried in the rock. */
-function ledgeGeometry(/** @type {Ledge} */ l, /** @type {number} */ id) {
-  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), tone = LEDGE_TONES[(l.level + id) % LEDGE_TONES.length];
-  const push = (/** @type {number[]} */ v, /** @type {number} */ k) => { pos.push(v[0], v[1], v[2]); _c.setHex(tone).multiplyScalar(k * (0.94 + 0.12 * hash01(v[0], v[2], 61))); if (hash01(Math.round(v[0] * 2), Math.round(v[2] * 2), 62) > 0.8) _c.lerp(_t.setHex(MOSS_DRY), 0.3); col.push(_c.r, _c.g, _c.b); };
-  /** One triangle, wound so it faces `w` (the way its face looks). */
-  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ w, /** @type {number[]} */ k3) => {
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    if (n[0] * w[0] + n[1] * w[1] + n[2] * w[2] >= 0) { push(a, k3[0]); push(b, k3[1]); push(c, k3[2]); } else { push(a, k3[0]); push(c, k3[2]); push(b, k3[1]); }
-  };
-  const quad = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number[]} */ k4, /** @type {number[]} */ w) => { tri(a, b, c, w, [k4[0], k4[1], k4[2]]); tri(a, c, d, w, [k4[0], k4[2], k4[3]]); };
-  for (let i = 0; i + 1 < l.pts.length; i++) {
-    const p = l.pts[i], q = l.pts[i + 1];
-    const inA = [p.x - p.nx * 0.2, p.y, p.z - p.nz * 0.2], inB = [q.x - q.nx * 0.2, q.y, q.z - q.nz * 0.2];
-    const ouA = [p.x + p.nx * p.off, p.y, p.z + p.nz * p.off], ouB = [q.x + q.nx * q.off, q.y, q.z + q.nz * q.off];
-    const wdA = [p.x - p.nx * 0.1, p.y - p.th, p.z - p.nz * 0.1], wdB = [q.x - q.nx * 0.1, q.y - q.th, q.z - q.nz * 0.1];
-    quad(inA, inB, ouB, ouA, [1.14, 1.14, 1.2, 1.2], [0, 1, 0]); // the top (an up-facing quad)
-    quad(ouA, ouB, wdB, wdA, [0.95, 0.95, 0.6, 0.6], [(p.nx + q.nx) / 2, -0.4, (p.nz + q.nz) / 2]); // the lip, sloping back under itself into the rock, darker as it goes
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-  g.computeVertexNormals();
-  return g;
-}
-
 // ---- the store ---------------------------------------------------------------------------------------------------------------------------------------------
 /** The maize store's extra shape: a footing of stones, the door's frame, exposed stone where the plaster fell, straw ribs and lashing on the thatch. */
 function drawStore(/** @type {K.Kit} */ kit, /** @type {{ paint: THREE.Material }} */ M, /** @type {number} */ level) {
@@ -205,7 +147,6 @@ function drawStore(/** @type {K.Kit} */ kit, /** @type {{ paint: THREE.Material 
 function make(/** @type {THREE.Object3D | null | undefined} */ hills, /** @type {number} */ level) {
   if (level <= 0) return [];
   const M = terraceMaterials(), kit = K.createKit('terraces-rb');
-  ledgePlan(hills).forEach((l, i) => { if (keep(i, level)) kit.put('rock', M.paint, ledgeGeometry(l, i)); });
   drawStore(kit, M, level);
   return kit.meshes().map((m) => { m.userData.noCast = true; m.castShadow = false; return m; });
 }

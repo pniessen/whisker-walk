@@ -936,21 +936,16 @@ describe('Andean Terraces: rock and bark (beauty pass)', async () => {
     let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
   });
-  it('plants the same ledges every time, all on the cliffs beyond the terraces: inside the place, never over a terrace, a flight, the bridge or a collider', () => {
-    const s = new THREE.Scene(); build(s);
-    const a = JSON.stringify(RBK.ledgePlan(hillsOf(s))), b = JSON.stringify(RBK.ledgePlan(hillsOf(s)));
-    expect(a).toBe(b);
-    const plan = RBK.ledgePlan(hillsOf(s));
-    expect(plan.length).toBeGreaterThanOrEqual(2); // a few broad ledges only (short dashes read as scratches)
-    expect(plan.length).toBeLessThanOrEqual(60);
-    for (const l of plan) for (const p of l.pts) {
-      for (const q of [p, { x: p.x + p.nx * p.off, z: p.z + p.nz * p.off }]) {
-        expect(Math.abs(q.x) < 75 && q.z > -80 && q.z < -20, 'inside the place').toBe(true);
-        for (const k of P.SLABS) expect(q.x > k.x0 - 1 && q.x < k.x1 + 1 && q.z > k.z0 - 1 && q.z < k.z1 + 1, `off terrace ${k.id}`).toBe(false);
-        expect(ground.y(q.x, q.z), 'over the pit').toBeLessThan(P.PIT + 0.5);
-        for (const c of area.colliders) expect(Math.hypot(q.x - c.x, q.z - c.z), 'off the colliders').toBeGreaterThan(c.r);
-      }
-    }
+  it('draws no ledge strips on the hills (round 2): the mesh stands round the store alone', () => {
+    const s = build1(undefined);
+    const m = /** @type {THREE.Mesh} */ (mine(s)[0]);
+    m.geometry.computeBoundingBox();
+    const bb = /** @type {THREE.Box3} */ (m.geometry.boundingBox);
+    expect(bb.min.x).toBeGreaterThan(P.STORE.x - P.STORE.r - 1.5);
+    expect(bb.max.x).toBeLessThan(P.STORE.x + P.STORE.r + 1.5);
+    expect(bb.min.z).toBeGreaterThan(P.STORE.z - P.STORE.r - 1.5);
+    expect(bb.max.z).toBeLessThan(P.STORE.z + P.STORE.r + 1.5);
+    expect('ledgePlan' in RBK).toBe(false);
   });
   it('re-colours the stone, the plaster, the thatch and the planks without moving a vertex or adding a triangle, and the store keeps its collider', () => {
     const s0 = new THREE.Scene(); build(s0);
