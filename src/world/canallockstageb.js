@@ -2,26 +2,29 @@
 // canallock.js calls draw(scene) inside its own withLocalUuids. Plain geometry merged by bucket into a handful of meshes. No random number.
 import { ST } from './canallockstages.js';
 import * as K from './hollowkit.js';
-import { canalLockMaterials, addKit } from './canallockkit.js';
+import { canalLockMaterials } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
 import { drawScenery } from './canallockscenery.js'; import { drawWear } from './canallockwear.js'; import { drawLandmark } from './canallocklandmark.js'; // the weathering: stone, brick, slate and bark (one more draw call)
 import { createCanalLockLife } from './canallocklife.js';
+import { windKit, addWindKit, drawCloth, drawReeds, holdReedsStill, drawLeaves, disposeLeaves, tickWind } from './canallockwind.js'; // beauty pass: wind and motion
 import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; // the nature kit's willows and alders (beauty pass: big plants)
 
 /** The life, with the kit's trees moving on its clock (the trees stand in the scene from draw; under reduced motion they are rebuilt once as the kit's still frame). */
 function createLifeAndTrees(/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) {
   const life = createCanalLockLife(ctx);
-  if (ctx.reducedMotion) holdTreesStill(ctx.scene);
-  return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); } };
+  if (ctx.reducedMotion) { holdTreesStill(ctx.scene); holdReedsStill(ctx.scene); }
+  drawLeaves(life.group, ctx.tier, !!ctx.reducedMotion);
+  return { ...life, dispose() { life.dispose(); disposeLeaves(); }, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); if (!ctx.reducedMotion) tickWind(t, cat); } };
 }
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ tier) {
     const M = canalLockMaterials();
-    const kit = K.createKit('canallock'), done = drawTrees(scene, tier);
+    const base = K.createKit('canallock'), kit = windKit(base), done = drawTrees(scene, tier);
+    drawReeds(scene, tier, done);
     drawStructures(kit, M);
-    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier);
-    addKit(scene, kit);
+    drawScenery(kit, M, done); drawWear(kit, M, tier); drawLandmark(kit, M, tier); drawCloth(base, M);
+    addWindKit(scene, base);
   },
   colliders: () => [],
   life: createLifeAndTrees,
