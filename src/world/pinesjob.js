@@ -9,7 +9,7 @@ import { createIslandNature } from './islandnature.js';
 // they are back a few seconds after the job is done (its finish scene is over), and always with the life's end.
 const BACK_AFTER_DONE = 6;
 /** @typedef {{ type: string, hidden?: boolean, spottable?: boolean, group: { visible: boolean } }} Critter */
-/** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean }} LifeCtx */
+/** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
 export function pinesLife({ scene, standFade, shafts, moments }) {
