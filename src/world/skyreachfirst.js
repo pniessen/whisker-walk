@@ -15,6 +15,7 @@ import * as P from './skyreachplan.js';
 import { STONES } from './skyreachrock.js';
 import { rockDetail } from './skyreachrock.js';
 import { hash01 } from './hashmath.js';
+import { windyGrass } from './skyreachgrasswind.js';
 
 export const FIRST_CAPS = Object.freeze({ triangles: 1500, drawCalls: 2 });
 const SEED = 53;
@@ -152,26 +153,30 @@ export function firstViewGeometry(detail) {
  * Build the tussocks and the stones into the scene. `detail` comes from rockDetail(tier): 0 builds nothing.
  * @param {THREE.Object3D} scene @param {number} detail
  */
-export function createFirstView(scene, detail) {
+export function createFirstView(scene, detail, still = false) {
   /** @type {THREE.Mesh[]} */ const meshes = [];
-  if (detail <= 0) return { meshes, triangles: 0, dispose() {} };
+  if (detail <= 0) return { meshes, triangles: 0, wind: null, dispose() {} };
+  /** @type {ReturnType<typeof windyGrass> | null} */ let wind = null;
   const [tus, sto] = firstViewGeometry(detail);
   for (const [geo, name, flat, side] of /** @type {[THREE.BufferGeometry, string, boolean, THREE.Side][]} */ ([[tus, 'skyreach:tussocks', false, THREE.DoubleSide], [sto, 'skyreach:pebbles', true, THREE.FrontSide]])) {
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, litMaterial(0xffffff, { roughness: 1, vertexColors: true, flatShading: flat, side }));
     m.name = name;
+    if (!flat) wind = windyGrass(m.material, still); // the tussocks sway in the kit's gusts (skyreachgrasswind.js); the pebbles stay still
     m.userData.noCast = true;
     scene.add(m);
     meshes.push(m);
   }
   const triangles = meshes.reduce((n, m) => n + m.geometry.getAttribute('position').count / 3, 0);
-  return { meshes, triangles, dispose() { for (const m of meshes) { scene.remove(m); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); } } };
+  return { meshes, triangles, wind, dispose() { for (const m of meshes) { scene.remove(m); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); } } };
 }
 
-/** Make the first view, add it to the scene, and ride the life's own dispose. @param {{ scene: import('three').Scene, tier?: Parameters<typeof rockDetail>[0], reducedMotion?: boolean }} ctx @param {{ dispose(): void }} life */
+/** Make the first view, add it to the scene, and ride the life's own dispose. @param {{ scene: import('three').Scene, tier?: Parameters<typeof rockDetail>[0], reducedMotion?: boolean }} ctx @param {{ update: Function, dispose(): void }} life */
 export function addFirstView(ctx, life) {
-  const view = createFirstView(ctx.scene, rockDetail(ctx.tier));
+  const view = createFirstView(ctx.scene, rockDetail(ctx.tier), !!ctx.reducedMotion);
   const dispose = life.dispose;
+  const update = life.update;
+  if (view.wind) life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown[]} */ ...rest) => { /** @type {NonNullable<typeof view.wind>} */ (view.wind).set(t); return update.call(life, dt, t, ...rest); };
   life.dispose = () => { view.dispose(); dispose.call(life); };
   return Object.assign(life, { firstView: view });
 }
