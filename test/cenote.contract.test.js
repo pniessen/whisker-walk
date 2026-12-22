@@ -525,3 +525,53 @@ describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the natu
     expect(readSource('src/world/cenotestageb.js')).toMatch(/withWings\(createCenoteLife\)/);
   });
 });
+
+describe('Cenote Pueblo beauty pass: landmark and walls (cenotelandmark.js)', () => {
+  const pts = (/** @type {THREE.BufferGeometry | null} */ g) => Array.from(/** @type {ArrayLike<number>} */ (g ? g.attributes.position.array : []));
+  /** @type {any} */ let L;
+  beforeAll(async () => { L = await import('../src/world/cenotelandmark.js'); });
+  it('is the same every time (seeded, no clock, no random number)', () => {
+    const a = L.buildLandmark('high'), b = L.buildLandmark('high');
+    expect(a.tris).toBe(b.tris);
+    expect(pts(a.geo)).toEqual(pts(b.geo));
+    expect(L.rootAngles()).toEqual(L.rootAngles());
+    expect(L.rootAngles().length).toBe(L.LANDMARK.roots);
+    expect(readSource('src/world/cenotelandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('stays inside the place and off the lane, the paths and the points of interest', () => {
+    const p = pts(L.buildLandmark('high').geo);
+    expect(p.length).toBeGreaterThan(3000);
+    for (let i = 0; i < p.length; i += 3) {
+      const [x, y, z] = [p[i], p[i + 1], p[i + 2]];
+      expect(Math.abs(x), `${x},${z}`).toBeLessThanOrEqual(46); expect(z).toBeGreaterThanOrEqual(-51); expect(z).toBeLessThanOrEqual(57); // (the rim's outer ring itself reaches z 54)
+      expect(y).toBeGreaterThan(-0.3); expect(y).toBeLessThan(10);
+      expect(Q.pathGap(x, z), `path ${x},${z}`).toBeGreaterThan(-0.01);
+      for (const c of P.CENOTE_POIS) expect(Math.hypot(x - c.x, z - c.z), `poi at ${x},${z}`).toBeGreaterThan(0.9);
+    }
+  });
+  it('adds no collider, light, word or motion: one mesh with no update, and the plan\'s colliders unchanged', () => {
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(area.colliders).toEqual(P.cenoteColliders());
+    const m = scene.children.filter((c) => c.name === 'cenote:landmark');
+    expect(m.length).toBe(1);
+    expect(/** @type {any} */ (m[0]).update).toBeUndefined();
+    expect(scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(L.LANDMARK.drawCalls).toBeLessThanOrEqual(2);
+  });
+  it('counts: the net gain (the layer, less the 38 root sticks it replaces) is at most 1,500 triangles; LOW at most half of high; LITE none, and LITE keeps the plain root sticks', () => {
+    const hi = L.buildLandmark('high'), lo = L.buildLandmark('low'), li = L.buildLandmark('lite');
+    expect(hi.tris - L.LANDMARK.removedTriangles).toBeLessThanOrEqual(1500);
+    expect(hi.tris).toBeLessThanOrEqual(L.LANDMARK.maxTriangles);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris / 2);
+    expect(li.tris).toBe(0); expect(li.geo).toBeNull();
+    const s = new THREE.Scene(); build(s, { water: { quality: 'lite' } });
+    expect(s.children.some((c) => c.name === 'cenote:landmark')).toBe(false);
+    expect(readSource('src/world/cenotestageb.js')).toContain("water.quality === 'lite'"); // the plain root sticks stay on LITE
+    const low = new THREE.Scene(); build(low, { water: { quality: 'low' } });
+    expect(low.children.some((c) => c.name === 'cenote:landmark')).toBe(true);
+  });
+  it('holds one still frame: reduced motion draws the same geometry as full motion', () => {
+    const get = (/** @type {boolean} */ rm) => { const s = new THREE.Scene(); build(s, { water: { quality: 'high', reducedMotion: rm } }); return pts(/** @type {THREE.Mesh} */ (s.children.find((c) => c.name === 'cenote:landmark')).geometry); };
+    expect(get(false)).toEqual(get(true));
+  });
+});

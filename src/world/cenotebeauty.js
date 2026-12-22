@@ -39,7 +39,7 @@ const _c = new THREE.Color();
 const rgb = (hex) => { let v = rgbs.get(hex); if (!v) { _c.setHex(hex); rgbs.set(hex, (v = [_c.r, _c.g, _c.b])); } return v; };
 
 /** Flat-shaded triangles gathered into one geometry. */
-class Buf {
+export class Buf {
   /** @type {number[]} */ p = [];
   /** @type {number[]} */ n = [];
   /** @type {number[]} */ c = [];
