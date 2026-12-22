@@ -89,7 +89,8 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.sand,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      strayCap: 0, // no strays: the desert's own animals are the life (drawn by the lazy stage)
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },
     };
   });
 }
