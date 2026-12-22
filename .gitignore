@@ -23,6 +23,8 @@ private-denylist.local.txt
 verify-*.html
 # These four import src/render/rig.js, so they are kept in the repo where a rig change cannot leave them behind. The other verify pages stay scratch.
 !verify-park.html
+# The shared nature kit (water and drift): its picture page (tools/verify/nature-water-shot.mjs drives it).
+!verify-nature-water.html
 # Venice's beauty passes take their before and after pictures from the same spots (tools/verify/venice-beauty-shot.mjs drives it).
 !verify-venice-beauty.html
 # Granite Valley slice 1's pictures (tools/verify/granite-layout-shot.mjs drives it).
