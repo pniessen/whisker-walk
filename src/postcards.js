@@ -5,7 +5,8 @@
 // public/places/thumb/<id>.webp, fetched only when the card is opened (loading="lazy" inside a closed <details>).
 import { phrase, addPhrases } from './clanphrases.js';
 import { POSTCARD_ROWS, POSTCARD_LINES } from './postcardwords.js';
-import { thumbUrl } from './worldwalk/thumbs.js';
+/** The baked picture of a place (the same file the world door uses; not imported from there, which only the door may do). @param {string} id */
+const thumbUrl = (id) => `${import.meta.env.BASE_URL}places/thumb/${id}.webp`;
 import './postcards.css';
 
 addPhrases(POSTCARD_LINES);
