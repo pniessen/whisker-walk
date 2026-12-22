@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mangrove Boardwalk: the look from the walking cat</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Mangrove Boardwalk look pass. The built place in the walk's own evening light (applyDusk with the area's duskLight), the lanterns lit in the story's order, the life run, the cat on the walk and a
+     follow camera behind her, one frame per picture; window.__sheet() tiles every spot into one small contact sheet. Driven by tools/verify/mangroveboardwalk-look-shot.mjs. No post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadMangroveboardwalkStages } from '/src/world/mangroveboardwalkstages.js';
+  import { build } from '/src/world/mangroveboardwalk.js';
+  import { start, running } from '/src/placestory/mangroveboardwalk/index.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadMangroveboardwalkStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  applyDusk({ scene, sun, fill, areaData: area });
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  running.tide = Number(new URLSearchParams(location.search).get('tide') ?? 0);
+  const added = [];
+  const host = {
+    place: 'mangroveboardwalk', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+    walk: { audio: {}, camera }, ground: area.ground, add: (o) => { scene.add(o); added.push(o); return o; }, say() {}, addCollider() {},
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    addItem: () => true, removeItem() {}, holding: () => null,
+  };
+  let story = null;
+  let life = area.life({ reducedMotion: false });
+  const catPos = new THREE.Vector3();
+  const FIRST = ['landing', 'longwalk', 'bend', 'fork', 'low', 'hut'];
+
+  // [cat x, z, heading toward x, z, lanterns lit first] — the walk's follow camera: 4.2 m behind her, 1.6 m over her, looking 6 m ahead
+  const SPOTS = {
+    '1-landing': [-50, 0, -30, 0, 1],
+    '2-long-walk': [-41, 0, -20, -1, 2],
+    '3-heron-bend': [-21, 0, 0, -2, 3],
+    '4-fork': [6, 0, 20, 4, 4],
+    '5-hut': [36, -6, 52, -9, 6],
+    '6-east-haze': [24, 10, 60, 24, 6],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, hx, hz, n] = SPOTS[name];
+    story?.dispose();
+    for (const o of added.splice(0)) o.removeFromParent();
+    life.dispose();
+    life = area.life({ reducedMotion: false });
+    story = start(host);
+    catPos.set(x, area.ground.y(x, z), z);
+    for (let i = 0; i < n; i++) story.light(FIRST[i] === 'low' ? (story.state.low ? 'spur' : 'loop') : FIRST[i]);
+    for (let i = 0; i < 60; i++) { story.update(0.1, 0, catPos); life.update(0.1, i * 0.1, { x, z }); }
+    const d = new THREE.Vector3(hx - x, 0, hz - z).normalize();
+    cat.position.copy(catPos);
+    cat.rotation.y = Math.atan2(d.x, d.z);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    camera.position.set(x - d.x * 4.2, catPos.y + 1.6, z - d.z * 4.2);
+    camera.lookAt(x + d.x * 6, catPos.y + 0.5, z + d.z * 6);
+    renderer.render(scene, camera);
+    return name;
+  };
+  // every spot, small, in one sheet (3 across, at most 1200 px wide)
+  window.__sheet = () => {
+    const names = Object.keys(SPOTS), cols = 3, w = 400, h = Math.round(400 * innerHeight / innerWidth);
+    const c = document.createElement('canvas'); c.width = cols * w; c.height = Math.ceil(names.length / cols) * h;
+    const g = c.getContext('2d'); g.font = '14px sans-serif';
+    names.forEach((nm, i) => {
+      window.__shot(nm);
+      const x = (i % cols) * w, y = Math.floor(i / cols) * h;
+      g.drawImage(renderer.domElement, x, y, w, h);
+      g.fillStyle = '#000a'; g.fillRect(x, y, 120, 20); g.fillStyle = '#fff'; g.fillText(nm, x + 4, y + 15);
+    });
+    return c.toDataURL('image/png');
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
