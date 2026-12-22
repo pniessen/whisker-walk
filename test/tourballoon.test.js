@@ -110,7 +110,7 @@ describe('the flag', () => {
 describe('the stops', () => {
   const real = { id: 'venice', areaId: 'venice', flag: (s) => s.includes('venice=1'), balloon: { x: 0, z: 0 }, arrive: { x: 0, z: 4, yaw: 0 } };
   it('offers the practice stop while no real stop is open', () => {
-    expect(openStops(AREA_LOADERS, '?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0&silverleaf=0').map((s) => s.id)).toEqual(['practice']); // terraces, greatwall, castlehill, polder, clockbend, canallock and silverleaf are on by default: turn them off here
+    expect(openStops(AREA_LOADERS, '?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0&silverleaf=0&paris=0').map((s) => s.id)).toEqual(['practice']); // terraces, greatwall, castlehill, polder, clockbend, canallock and silverleaf are on by default: turn them off here
     expect(openStops({ hollow: 1 }, '?venice=1', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // not built
     expect(openStops({ hollow: 1, venice: 1 }, '', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // flag off
   });
@@ -195,7 +195,8 @@ describe('the postcards: each stop its own picture', () => {
   const tags = (/** @type {any} */ el) => [el.tagName, ...el.children.flatMap(tags)];
   const shape = (/** @type {any} */ el) => JSON.stringify([el.tagName, [...el.attrs].sort(), el.children.map(shape)]);
   const art = (/** @type {string} */ id) => postcardArt(page().doc, id);
-  it.each(['practice', 'terraces', 'greatwall'])('%s: one 160 by 100 svg of shapes only, with no text', (id) => {
+  const ALL = ['practice', 'terraces', 'greatwall', 'silverleaf', 'castlehill', 'clockbend', 'polder', 'canallock', 'paris'];
+  it.each(ALL)('%s: one 160 by 100 svg of shapes only, with no text', (id) => {
     const el = art(id);
     expect(el.tagName).toBe('svg');
     expect(el.attrs.get('viewBox')).toBe('0 0 160 100');
@@ -203,13 +204,11 @@ describe('the postcards: each stop its own picture', () => {
     expect(tags(el).length).toBeGreaterThan(5);
     expect(tags(el)).not.toContain('text');
   });
-  it('the Terraces and the Great Wall are drawn apart from each other and from the default hills', () => {
-    const drawn = new Set(['practice', 'terraces', 'greatwall'].map((id) => shape(art(id))));
-    expect(drawn.size).toBe(3);
+  it('every stop is drawn apart from every other', () => {
+    const drawn = new Set(ALL.map((id) => shape(art(id))));
+    expect(drawn.size).toBe(ALL.length);
   });
-  it('a stop with no picture of its own, and no stop at all, get the default hills', () => {
-    expect(shape(art('silverleaf'))).toBe(shape(art('practice')));
-    expect(shape(art('polder'))).toBe(shape(art('practice')));
+  it('no stop at all gets the default hills', () => {
     expect(shape(art('constructor')), 'a prototype name is not a picture').toBe(shape(art('practice')));
     expect(shape(postcardArt(page().doc))).toBe(shape(art('practice')));
   });
@@ -222,6 +221,40 @@ describe('the postcards: each stop its own picture', () => {
     expect(pics).toContain(shape(art('terraces')));
     expect(pics).toContain(shape(art('greatwall')));
     tourSeam.close();
+  });
+});
+
+// A stop must ask its own world's flag (src/<id>flag.js): the Paris stop once asked for ?paris=1 while the world was on for everyone.
+describe('every stop asks its own world for its flag', () => {
+  const ids = STOPS.map((s) => s.id).filter((id) => id !== 'practice');
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it.each(ids)('%s: the stop and the world agree with no switch, =0 and =1', async (id) => {
+    const mod = await import(`../src/${id}flag.js`);
+    const stop = STOPS.find((s) => s.id === id);
+    for (const search of ['', '?' + id + '=0', '?' + id + '=1']) {
+      vi.stubGlobal('location', { search });
+      expect(stop?.flag(search), id + ' ' + (search || 'no switch')).toBe(mod[id + 'On']());
+    }
+  });
+});
+
+describe('the atlas spots', () => {
+  it('every stop has a spot, no spot has no stop, and no two pins are closer than a fingertip at 390 px', async () => {
+    const { SPOTS, WORLD_VIEW, EUROPE_VIEW } = await import('../src/tour/spots.js');
+    const ids = STOPS.map((s) => s.id).filter((id) => id !== 'practice').sort();
+    expect(Object.keys(SPOTS).sort()).toEqual(ids);
+    const px = 390 - 2 * 16 - 2 * 18 - 6; // the page's width on a 390 px phone, less padding and border
+    const scale = { world: px / WORLD_VIEW.w, europe: px / EUROPE_VIEW.w };
+    const list = Object.entries(SPOTS);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const [a, p] = list[i], [b, q] = list[j];
+      if (p.map !== q.map) continue;
+      expect(Math.hypot(p.x - q.x, p.y - q.y) * scale[p.map], a + ' and ' + b).toBeGreaterThanOrEqual(44);
+    }
+  });
+  it('the atlas keeps no second list of place names', () => {
+    const src = readSource('src/tour/atlas.js') + readSource('src/tour/atlasart.js') + readSource('src/tour/spots.js');
+    expect(src).not.toMatch(/Yosemite|Pyramids|Easter Island|ATLAS_COORDS/);
   });
 });
 
@@ -275,7 +308,7 @@ describe('the card and the flight', () => {
 describe('a trip there and home', () => {
   it('flies to the stop, sets down, and Juniper flies her home; the save gains nothing', async () => {
     const { doc, win } = page();
-    go('?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0&silverleaf=0'); // terraces, greatwall, castlehill, polder, clockbend, canallock and silverleaf are on by default; this trip is to the practice stop (Harvest Hollow)
+    go('?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0&silverleaf=0&paris=0'); // terraces, greatwall, castlehill, polder, clockbend, canallock and silverleaf are on by default; this trip is to the practice stop (Harvest Hollow)
     vi.stubGlobal('document', fakeDocument()); // the walk's own
     const h = walkHarness();
     const before = structuredClone(h.progression.state);
