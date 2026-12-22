@@ -444,3 +444,61 @@ describe('Moor beauty: MOR-3 cairns and stone ring', () => {
     expect(triCount(a.dressing.geometry) + triCount(a.paint.geometry)).toBeLessThanOrEqual(6250);
   });
 });
+
+describe('Moor beauty: the water and weather pass (src/world/moorwater.js)', () => {
+  const make = async (o = {}) => {
+    const { createMoorWater } = await import('../src/world/moorwater.js');
+    const scene = new THREE.Scene();
+    const levels = { 'river-south': 0.02, 'river-west': 0.035, lake: 0.03 };
+    return { scene, life: createMoorWater({ scene, waters: MOOR_WATERS, levels, reducedMotion: false, tier: 'high', ...o }) };
+  };
+  const tris = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += triCount(o.geometry) * (o.isInstancedMesh ? o.count : 1); }); return n; };
+  const hash = (scene) => createHash('sha1').update(Buffer.from(Float32Array.from(scene.children.flatMap((c) => [...c.geometry.attributes.position.array, ...(c.isInstancedMesh ? c.instanceMatrix.array : [])])).buffer)).digest('hex');
+
+  it('the pass is two meshes (banks, pebbles) under 2,500 triangles; it is not wired into build() yet (see the pull request: the Moor\'s worst-spot budget has no room)', async () => {
+    const { scene } = await make();
+    expect(scene.children.map((c) => c.name).sort()).toEqual(['naturewater:shoreline', 'naturewater:stones']);
+    expect(tris(scene)).toBeLessThanOrEqual(2500);
+    expect(build(new THREE.Scene()).life).toBeUndefined(); // (test/gorgelife.test.js: the Moor is not a registry world, so its card cannot say it has a life)
+  });
+
+  it('the same seed gives the same banks and pebbles', async () => {
+    const a = await make(), b = await make();
+    expect(b.life.spots).toEqual(a.life.spots);
+    expect(hash(b.scene)).toBe(hash(a.scene));
+  });
+
+  it('every pebble is in the shallows of its stretch, off the decks, clear of the paths, and stands at its own water', async () => {
+    const { life } = await make();
+    expect(life.spots.length).toBeGreaterThan(8);
+    for (const s of life.spots) {
+      expect(MOOR_WATERS.some((w) => waterGap(w, s.x, s.z) < -0.15), `${s.x},${s.z}`).toBe(true);
+      expect(MOOR_WATERS.every((w) => waterGap(w, s.x, s.z) >= 0 || !(w.decks ?? []).some((d) => rectDist(d, s.x, s.z) < 0.2)), `${s.x},${s.z}`).toBe(true);
+      for (const p of MOOR_PATHS) expect(segDist(s.x, s.z, p), `${s.x},${s.z}`).toBeGreaterThan(1.4);
+      expect([0.02, 0.035, 0.03]).toContain(s.y);
+      expect(inBounds(s.x, s.z)).toBe(true);
+    }
+  });
+
+  it('the stretches lie where a cat meets the water: the ford, the log bridge and the lake shore', async () => {
+    const { life } = await make();
+    const by = Object.fromEntries(life.zones.map((z) => [z.id, z]));
+    expect(by['river-south'].minZ).toBeLessThan(30); expect(by['river-south'].maxZ).toBeGreaterThan(30);
+    expect(by['river-west'].minX).toBeLessThan(4); expect(by['river-west'].maxX).toBeGreaterThan(4);
+    expect(by.lake.minZ).toBeLessThan(24); expect(by.lake.maxZ).toBeGreaterThan(24);
+    for (const z of life.zones) expect(MOOR_WATERS.find((w) => w.id === z.id).decks).toEqual(z.decks);
+  });
+
+  it('LOW draws about half, LITE nothing; reduced motion holds one frame; dispose leaves nothing', async () => {
+    const hi = await make(), lo = await make({ tier: 'low' }), lite = await make({ tier: 'lite' });
+    expect(tris(lo.scene)).toBeLessThanOrEqual(tris(hi.scene) * 0.6);
+    expect(tris(lo.scene)).toBeGreaterThan(0);
+    expect(lite.scene.children).toHaveLength(0);
+    const still = await make({ reducedMotion: true });
+    const before = hash(still.scene);
+    still.life.update(0.1, 3, { x: 20, z: 30 }); still.life.update(0.1, 90, { x: 20, z: 30 });
+    expect(hash(still.scene)).toBe(before);
+    hi.life.dispose();
+    expect(hi.scene.children).toHaveLength(0);
+  });
+});

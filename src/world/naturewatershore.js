@@ -62,7 +62,8 @@ export function foamTint(/** @type {number} */ water, /** @type {number} */ ligh
  * `strength` 0.3 (default: calm water, a few faint wisps) .. 1 (a sea beach: wide damp sand, foam along most of it). `foam` an exact foam colour; without it the foam is `water` tinted by `light`.
  * `minAcross` (8 m): a water narrower than this gets nothing at all (a small still pool has no foam and no damp rim); pass 0 for a narrow river.
  * Triangles: 8 per sample (a sample every half metre, at most 700) at HIGH, half at LOW; LITE nothing. One draw call.
- * @param {KitBase & { waters: readonly unknown[], ids?: string[], y?: number, ground?: number, foam?: number, water?: number, light?: number, wet?: number, width?: number, wetWidth?: number, strength?: number, minAcross?: number }} o
+ * `within` (optional) a list of { minX, maxX, minZ, maxZ }: only the bank inside one of them is dressed (the cap and the budget count only that), its ends narrowing away; leave it out for the whole shore.
+ * @param {KitBase & { waters: readonly unknown[], within?: { minX: number, maxX: number, minZ: number, maxZ: number }[], ids?: string[], y?: number, ground?: number, foam?: number, water?: number, light?: number, wet?: number, width?: number, wetWidth?: number, strength?: number, minAcross?: number }} o
  * @returns {Built & { info: { samples: number, length: number } }}
  */
 export function makeShoreline(o) {
@@ -77,8 +78,15 @@ export function makeShoreline(o) {
   const tooSmall = new Set(o.waters.filter((w) => acrossOf(w) < minAcross).map((w) => /** @type {{ id?: string }} */ (w).id).filter((id) => id !== undefined)); // (a water without an id cannot be told apart: it keeps its shore)
   const pieces = shorePieces(o.waters).filter((p) => (!o.ids || (p.id !== undefined && o.ids.includes(p.id))) && !(p.id !== undefined && tooSmall.has(p.id)));
   const runs = chainRuns(pieces);
+  const within = o.within && o.within.length ? o.within : null; // only the stretches inside these rectangles are dressed (a bank ribbon that simply ends, tapering, at each rectangle's edge)
+  const inside = (/** @type {number} */ x, /** @type {number} */ z) => !within || within.some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
   let total = 0;
-  for (const r of runs) for (let i = 2; i < r.pts.length; i += 2) total += Math.hypot(r.pts[i] - r.pts[i - 2], r.pts[i + 1] - r.pts[i - 1]);
+  for (const r of runs) for (let i = 2; i < r.pts.length; i += 2) {
+    const ax = r.pts[i - 2], az = r.pts[i - 1], bx = r.pts[i], bz = r.pts[i + 1], len = Math.hypot(bx - ax, bz - az);
+    if (!within) { total += len; continue; }
+    const m = Math.max(1, Math.ceil(len / 0.25)); // (measured by walking along it: a piece can be long and only partly inside)
+    for (let k = 0; k < m; k++) if (inside(ax + ((bx - ax) * (k + 0.5)) / m, az + ((bz - az) * (k + 0.5)) / m)) total += len / m;
+  }
   const cap = tier === 'low' ? 350 : 700;
   const step = Math.max(tier === 'low' ? 1.0 : 0.5, total / cap);
 
@@ -104,8 +112,14 @@ export function makeShoreline(o) {
       if (i % 3 === 0) { votes++; if (waterClearance(o.waters, pts[i].x + pts[i].nx * 0.4, pts[i].z + pts[i].nz * 0.4) < 0) wetVotes++; }
     }
     if (wetVotes * 2 < votes) for (const p of pts) { p.nx = -p.nx; p.nz = -p.nz; }
-    lines.push(pts);
-    info.samples += pts.length;
+    if (!within) { lines.push(pts); info.samples += pts.length; continue; }
+    /** @type {typeof pts} */ let cur = [];
+    const flush = () => { // a stretch inside a rectangle: its ends taper over four samples, so the damp narrows to nothing instead of stopping square
+      if (cur.length >= 3) { const n = cur.length; cur.forEach((p, i) => { p.k = Math.min(p.k, 0.15 + (0.85 * Math.min(i, n - 1 - i)) / 4); }); lines.push(cur); info.samples += n; }
+      cur = [];
+    };
+    for (const p of pts) { if (inside(p.x, p.z)) cur.push(p); else flush(); }
+    flush();
   }
   info.length = total;
   const N = info.samples;
