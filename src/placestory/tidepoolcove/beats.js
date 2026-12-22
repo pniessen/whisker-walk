@@ -46,7 +46,7 @@ export const atPool = (/** @type {{ x: number, z: number }} */ p) => dist(p, BUT
 export const peerStep = (/** @type {number} */ t, /** @type {boolean} */ near, /** @type {number} */ speed, /** @type {number} */ dt) => (near && speed < STILL_MPS ? t + dt : 0);
 
 /** Which verdict the n-th shell brought gets (0 first): 'big', 'wobbly', then 'right'. */
-export const verdictOf = (/** @type {number} */ n) => TRIES[Math.min(Math.max(n, 0), TRIES.length - 1)];
+export const verdictOf = (/** @type {number} */ n) => /** @type {'big' | 'wobbly' | 'right'} */ (TRIES[Math.min(Math.max(n, 0), TRIES.length - 1)]);
 
 /**
  * The shell Button tries on, `t` seconds into a try: its size next to his own (1 is a fit), its tilt and its lift. 'big' swallows him, 'wobbly' rocks from side to side, 'right' sits snug and he hops once.

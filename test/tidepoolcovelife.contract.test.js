@@ -401,7 +401,7 @@ describe("Tidepool Cove: Button's New House (slice 3)", () => {
     }
   });
 
-  it("says its lines in plain words that are the same in both word sets, with nothing from the series, no danger, no writing", () => {
+  it("says its lines in plain words that are the same in both word sets, with nothing from the series, no danger, no writing", async () => {
     const ids = Object.keys(TIDEPOOLCOVE_LINES);
     expect(ids.length).toBeGreaterThanOrEqual(10);
     const family = ids.map((id) => phrase(id));
@@ -412,6 +412,10 @@ describe("Tidepool Cove: Button's New House (slice 3)", () => {
     for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|chase|lost|sting|drown/);
     for (const id of ids.filter((k) => k.startsWith("tidepoolcove.story."))) expect(phrase(id).length, id).toBeLessThanOrEqual(120);
     for (const text of family) expect(text).toMatch(/^[\x20-\x7e’—]+$/); // (plain letters: no foreign word, only Button's own name)
+    const { STORY_CARDS } = await import("../src/placestory/cards.js"); // (the card the story's start shows: the first lines only, nothing of the ending in the preview)
+    const card = STORY_CARDS.tidepoolcove;
+    for (const text of [card.title, card.preview, ...card.done]) { expect(bannedIn(text), text).toBeNull(); expect(withOffWords(() => text)).toBe(text); }
+    expect(card.preview.toLowerCase()).not.toMatch(/new house|new shell|tiny crab/);
   });
 });
 const LEVELS_STORY = [0, 0.19, 0.23, 0.6, 0.64, 1];
