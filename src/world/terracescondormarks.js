@@ -46,7 +46,7 @@ export function makeCondorMarks({ group, kind = 'soarer', look = {}, low = false
   }
   // the ruff: three rings round the neck's base, from the kit's first neck rings (bottom flares out and down, the middle is the fullest, the top draws in to the neck)
   const { start, sides } = plan.neck, ring = (/** @type {number} */ k) => Array.from({ length: sides }, (_, i) => start + k * sides + i);
-  const rings = [ring(0), ring(0), ring(1)], flare = [1.55, 2.1, 1.2], drop = [-0.07, 0.02, 0];
+  const rings = [ring(0), ring(0), ring(1)], flare = [2.3, 2.0, 1.15], drop = [-0.17, 0.02, 0.03];
   const ruff0 = src.length;
   rings.forEach((r) => r.forEach((v) => vert(v, 0)));
   for (let k = 0; k < 2; k++) for (let i = 0; i < sides; i++) {
@@ -72,7 +72,8 @@ export function makeCondorMarks({ group, kind = 'soarer', look = {}, low = false
       const v = src[i], o = i * 3, nx = kn.getX(v), ny = kn.getY(v), nz = kn.getZ(v);
       if (!sy) sign[i] = ny * side[i] >= 0 ? 1 : -1;
       pos[o] = kp.getX(v) + nx * LIFT * sign[i]; pos[o + 1] = kp.getY(v) + ny * LIFT * sign[i]; pos[o + 2] = kp.getZ(v) + nz * LIFT * sign[i];
-      nor[o] = nx; nor[o + 1] = ny; nor[o + 2] = nz;
+      const lift = side[i] < 0 ? 0.9 : 0; // (the underside is lit as if it faced a little up: the sky and the pale ground light it, the plain sun cannot)
+      nor[o] = nx * sign[i]; nor[o + 1] = ny * sign[i] + lift; nor[o + 2] = nz * sign[i];
     }
     // the ruff: each ring about its own middle, pushed out by its flare (a ring of the kit's neck, so it turns with the neck)
     for (let k = 0; k < 3; k++) {
@@ -82,7 +83,7 @@ export function makeCondorMarks({ group, kind = 'soarer', look = {}, low = false
       for (let i = 0; i < sides; i++) {
         const v = rings[k][i], o = (ruff0 + k * sides + i) * 3, x = kp.getX(v), y = kp.getY(v), z = kp.getZ(v);
         pos[o] = mx + (x - mx) * flare[k]; pos[o + 1] = my + (y - my) * flare[k] + drop[k]; pos[o + 2] = mz + (z - mz) * flare[k];
-        nor[o] = (x - mx); nor[o + 1] = 0.35; nor[o + 2] = (z - mz);
+        const l = Math.hypot(x - mx, z - mz) || 1; nor[o] = (x - mx) / l; nor[o + 1] = k === 0 ? -0.15 : 0.1; nor[o + 2] = (z - mz) / l;
       }
     }
     sy = 1;
@@ -90,6 +91,13 @@ export function makeCondorMarks({ group, kind = 'soarer', look = {}, low = false
     geo.attributes.normal.needsUpdate = true;
   }
   update();
+  // every wing quad faces the way it is meant to (outward), whichever way the kit wound its own: swap a triangle that points the other way
+  for (let t = 0; t < ruff0 / 4 * 6; t += 3) {
+    const [a, b, d] = [index[t], index[t + 1], index[t + 2]];
+    const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2], vx = pos[d * 3] - pos[a * 3], vy = pos[d * 3 + 1] - pos[a * 3 + 1], vz = pos[d * 3 + 2] - pos[a * 3 + 2];
+    if ((uy * vz - uz * vy) * nor[a * 3] + (uz * vx - ux * vz) * nor[a * 3 + 1] + (ux * vy - uy * vx) * nor[a * 3 + 2] < 0) { index[t + 1] = d; index[t + 2] = b; }
+  }
+  geo.setIndex(index);
   return {
     object: mesh, update,
     dispose() { mesh.removeFromParent(); geo.dispose(); /** @type {import('three').Material} */ (mesh.material).dispose(); },
