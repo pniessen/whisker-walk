@@ -18,11 +18,11 @@ export function rockDetail(/** @type {unknown} */ quality) {
   return rung >= 5 ? 0 : rung >= 3 ? 2 : 1;
 }
 
-const C = (/** @type {number} */ hex, /** @type {number} */ l = 0, /** @type {number} */ h = 0) => new THREE.Color(hex).offsetHSL(h, 0, l);
-const mix = (/** @type {THREE.Color} */ a, /** @type {THREE.Color} */ b, /** @type {number} */ t) => a.clone().lerp(b, t);
+export const C = (/** @type {number} */ hex, /** @type {number} */ l = 0, /** @type {number} */ h = 0) => new THREE.Color(hex).offsetHSL(h, 0, l);
+export const mix = (/** @type {THREE.Color} */ a, /** @type {THREE.Color} */ b, /** @type {number} */ t) => a.clone().lerp(b, t);
 
 /** Flat-shaded triangles with a colour per face corner; the winding is turned to face the `out` hint. */
-class Soup {
+export class Soup {
   constructor() {
     /** @type {number[]} */ this.pos = [];
     /** @type {number[]} */ this.nrm = [];
