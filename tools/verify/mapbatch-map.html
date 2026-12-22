@@ -6,7 +6,7 @@
 <script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88;white-space:pre-wrap">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
 <script type="module">
 // Draws the real walkable world map (src/worldwalk/) over a made-up mid-game save, for pictures:
-//   The five batch map steps on the walkable map (add every switch: ?tidepoolcove=1&mangroveboardwalk=1&starobservatory=1&redwoodfog=1&redrockdesert=1&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1): node tools/verify/mapbatch-map-shots.mjs
+//   The five batch map steps on the walkable map (add every switch: ?tidepoolcove=1&mangroveboardwalk=1&starobservatory=1&redwoodfog=1&redrockdesert=1&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1&aurora=1&sunreed=1&himalayantrail=1&scottishhighlands=1&steppe=1&tumbleford=1): node tools/verify/mapbatch-map-shots.mjs
 import { CATALOG } from '/src/progression.js';
 import { buildCat } from '/src/cat/model.js';
 import { createWalkMap } from '/src/worldwalk/index.js';
@@ -17,8 +17,8 @@ if (q.get('w')) document.documentElement.style.setProperty('--w', `${q.get('w')}
 if (q.get('h')) document.documentElement.style.setProperty('--h', `${q.get('h')}px`);
 const state = {
   edition: 'canon', points: Number(q.get('points') ?? 120), area: q.get('area') ?? 'farm',
-  walks: { neighborhood: 6, park: 3, docks: 1, farm: 3, fair: 0, seaside: 0, snowville: 3, granite: 3, dunes: 3, chimneyvale: 3, kettlequay: 3, bamboo: 3, hollow: 3, cenote: 3, den: 0 },
-  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'farm', 'snowville', 'granite', 'dunes', 'chimneyvale', 'kettlequay', 'bamboo', 'hollow', 'cenote', 'tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert'] },
+  walks: { neighborhood: 6, park: 3, docks: 1, farm: 3, fair: 0, seaside: 0, snowville: 3, granite: 3, dunes: 3, chimneyvale: 3, kettlequay: 3, bamboo: 3, hollow: 3, cenote: 3, aurora: 3, sunreed: 3, den: 0 },
+  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'farm', 'snowville', 'granite', 'dunes', 'chimneyvale', 'kettlequay', 'bamboo', 'hollow', 'cenote', 'aurora', 'sunreed', 'tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'steppe', 'tumbleford'] },
   equipped: { cat: 'tabby' }, jobs: { done: { 'park-picnic': 2 }, last: {}, album: {} }, placeStories: {},
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The five batch map steps (Tidepool Cove, Mangrove Boardwalk, The Star Observatory, The Redwood Hollow, Long Shadow Flats): pictures of the 2-D map and the walkable map with
+// The nine batch map steps (Tidepool Cove, Mangrove Boardwalk, The Star Observatory, The Redwood Hollow, Long Shadow Flats, Himalayan Trail, Scottish Highlands, The Steppe, Tumbleford): pictures of the 2-D map and the walkable map with
 // every one of their switches on (phone 390x844 and desktop 1280x800), each world's card picture public/places/<id>.jpg and thumb public/places/thumb/<id>.webp, in headless Chrome
 // (never a desktop screenshot; piratecove-map-shots.mjs is the model). Own dev server, stopped at the end.
 //   node tools/verify/mapbatch-map-shots.mjs [out-dir] [--only cards|maps]     (WW_CHROME=<headless shell> if it is not in ~/soak)
@@ -16,8 +16,8 @@ const pick = args.includes('--ids') ? args[args.indexOf('--ids') + 1].split(',')
 const out = args.find((a, i) => !a.startsWith('--') && !['--only', '--ids'].includes(args[i - 1])) ?? 'tools/verify/mapbatch-map-pics';
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
-const IDS = ['tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert'];
-const ALL = `${IDS.map((i) => `${i}=1`).join('&')}&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1`; // (the hosts too: their signposts and roads exist only while they are on)
+const IDS = ['tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'steppe', 'tumbleford'];
+const ALL = `${IDS.map((i) => `${i}=1`).join('&')}&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1&aurora=1&sunreed=1`; // (the hosts too: their signposts and roads exist only while they are on)
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
 const base = server.resolvedUrls?.local[0];
@@ -29,7 +29,7 @@ if (only !== 'cards') {
     JOBS.push([`${n}-walk-map`, `tools/verify/mapbatch-map.html?${ALL}&points=999&w=${w}&h=${h}`, w, h, ['overview']]);
   }
   for (const id of IDS) JOBS.push([`desktop-walk-map-at-${id}`, `tools/verify/mapbatch-map.html?${ALL}&area=${id}&w=1280&h=800`, 1280, 800, ['at']]);
-  for (const id of ['tidepoolcove', 'starobservatory']) JOBS.push([`phone-walk-map-at-${id}`, `tools/verify/mapbatch-map.html?${ALL}&area=${id}&w=390&h=844`, 390, 844, ['at']]);
+  for (const id of ['tidepoolcove', 'starobservatory', 'himalayantrail', 'steppe']) JOBS.push([`phone-walk-map-at-${id}`, `tools/verify/mapbatch-map.html?${ALL}&area=${id}&w=390&h=844`, 390, 844, ['at']]);
 }
 if (only !== 'maps') for (const id of pick ?? IDS) for (const kind of ['card', 'thumb']) JOBS.push([`${kind}-${id}`, `tools/verify/bake-places.html?area=${id}&${id}=1`, 640, 360, ['view']]); // (the thumb: the same view at 400 x 225, a webp, as the build box has no cwebp)
 for (const [name, url, w, h, shots] of JOBS) {
