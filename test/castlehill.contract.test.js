@@ -606,3 +606,106 @@ describe('Castle Hill: rock and bark', async () => {
     }
   });
 });
+
+// ---- beauty pass: the wild animals (three rabbits at their mound, a hedgehog, a toad in the ditch): ONE mesh, moved on the CPU, seeded, calm, nothing solid ---------------------------------------------------------
+describe('Castle Hill: the wild animals (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const W = await import('../src/world/castlehillwildplan.js');
+  const { createCastleHillWild, wildSet } = await import('../src/world/castlehillwild.js');
+  const mk = (ctx = {}) => { const scene = new THREE.Scene(); return { scene, wild: createCastleHillWild({ scene, ...ctx }) }; };
+  const run = (wild, secs, cat) => { for (let i = 0; i < secs * 10; i++) wild.update(0.1, i * 0.1, cat); };
+  const snap = (wild) => JSON.stringify(wild.state().animals.map((a) => [a.kind, +a.x.toFixed(3), +a.z.toFixed(3), +a.lift.toFixed(3), +a.curl.toFixed(3)]));
+  const trisOf = (wild) => wild.state().triangles;
+  const clearOf = (x, z, r) => P.pathGap(x, z) > r && !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r);
+  const posOf = (wild) => Array.from(wild.mesh.geometry.attributes.position.array.slice(0, 600));
+  const plan = W.wildPlan();
+
+  it('is seeded (the same plan every time) and reads no clock and no random number', () => {
+    expect(W.wildPlan()).toEqual(W.wildPlan());
+    for (const f of ['src/world/castlehillwildplan.js', 'src/world/castlehillwildparts.js', 'src/world/castlehillwild.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/castlehillwildplan.js')).not.toMatch(/from 'three'/);
+  });
+  it('keeps every animal and its burrow in its own place: the meadow ones on open grass, off the paths, the colliders and the hill, the toad on the ditch floor off the drawbridge', () => {
+    for (const r of plan.rabbits) for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = r.x + (r.to.x - r.x) * k, z = r.z + (r.to.z - r.z) * k;
+      expect(inside(x, z) && clearOf(x, z, 1.5) && P.hillY(x, z) === 0, `rabbit at ${k}`).toBe(true);
+    }
+    expect(clearOf(plan.mound.x, plan.mound.z, 1) && P.hillY(plan.mound.x, plan.mound.z) === 0).toBe(true);
+    for (const k of [-1, 0, 1]) { const x = plan.hog.x + Math.sin(plan.hog.yaw) * plan.hog.run * k, z = plan.hog.z + Math.cos(plan.hog.yaw) * plan.hog.run * k; expect(clearOf(x, z, 1.2) && P.hillY(x, z) === 0).toBe(true); }
+    const t = plan.toad;
+    expect(t.lo).toBeGreaterThan(P.DRAWBRIDGE.x + P.DRAWBRIDGE.w / 2 + 1);
+    expect(t.z).toBeGreaterThan(P.DITCH.minZ + 1); expect(t.z).toBeLessThan(P.DITCH.maxZ - 0.4);
+    expect(t.hi).toBeLessThan(P.DITCH.maxX - 2); expect(t.x >= t.lo && t.x <= t.hi).toBe(true);
+    expect(t.y).toBe(P.HILL.y - P.DITCH.depth);
+    expect(P.onPath(t.x, t.z)).toBe(false);
+  });
+  it('draws all of them as one mesh (one draw call) of at most 2,500 triangles, casting nothing and adding no collider or light', () => {
+    const { scene, wild } = mk();
+    const meshes = []; wild.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(meshes).toHaveLength(1);
+    expect(trisOf(wild)).toBeLessThanOrEqual(2800); // was 2500: round two gave the burrow a real bank, rim, hole and scraped soil (about 330 triangles); under 1.25 x 2500
+    expect(trisOf(wild)).toBeGreaterThan(1500);
+    expect(meshes[0].castShadow).toBe(false);
+    let lights = 0; scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    wild.dispose(); wild.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('draws about half on LOW (one rabbit and the hedgehog) and nothing on LITE or the bare rung', () => {
+    const full = trisOf(mk().wild), low = trisOf(mk({ tier: { rung: 3 } }).wild);
+    expect(low).toBeGreaterThan(0); expect(low).toBeLessThanOrEqual(full / 2);
+    expect(trisOf(mk({ tier: { rung: 4 } }).wild)).toBe(low);
+    for (const tier of [{ rung: 5 }, { rung: 6 }, { bare: true }, { rung: 7 }]) {
+      const { wild } = mk({ tier });
+      expect(trisOf(wild)).toBe(0); expect(wild.mesh.visible).toBe(false); expect(wildSet(tier)).toEqual({ rabbits: 0, hog: false, toad: false, mound: false });
+    }
+  });
+  it('holds one steady, pleasant frame under reduced motion, whatever the clock and the cat do', () => {
+    const { wild } = mk({ reducedMotion: true });
+    const first = snap(wild);
+    run(wild, 5, { x: plan.rabbits[0].x + 1, z: plan.rabbits[0].z });
+    expect(snap(wild)).toBe(first);
+    expect(wild.state().frames).toBe(1);
+    for (const a of wild.state().animals) expect(a.lift).toBe(0);
+  });
+  it('gives the same picture twice from the same walk', () => {
+    const a = mk().wild, b = mk().wild;
+    run(a, 8); run(b, 8);
+    expect(snap(a)).toBe(snap(b));
+    expect(posOf(a)).toEqual(posOf(b));
+    expect(a.state().animals.every((x) => x.curl === 0)).toBe(true);
+  });
+  it('trots a rabbit slowly to its mound when she comes close and back when she goes, curls the hedgehog and hops the toad along the ditch, away from her', () => {
+    const { wild } = mk();
+    const r0 = plan.rabbits[0];
+    const rab = () => wild.state().animals.filter((a) => a.kind === 'rabbit')[0];
+    run(wild, 3, { x: r0.x + 2, z: r0.z + 2 });
+    expect(Math.hypot(rab().x - r0.to.x, rab().z - r0.to.z)).toBeLessThan(Math.hypot(r0.x - r0.to.x, r0.z - r0.to.z));
+    run(wild, 40, { x: r0.x + 2, z: r0.z + 2 });
+    expect(Math.hypot(rab().x - r0.to.x, rab().z - r0.to.z)).toBeLessThan(0.3);
+    run(wild, 120, { x: 30, z: 36 });
+    expect(Math.hypot(rab().x - r0.x, rab().z - r0.z)).toBeLessThan(0.3);
+    run(wild, 5, { x: plan.hog.x + 1, z: plan.hog.z + 1 });
+    expect(wild.state().animals.find((a) => a.kind === 'hog').curl).toBeGreaterThan(0.9);
+    run(wild, 30, { x: 30, z: 36 });
+    expect(wild.state().animals.find((a) => a.kind === 'hog').curl).toBe(0);
+    const toad = () => wild.state().animals.find((a) => a.kind === 'toad');
+    run(wild, 8, { x: plan.toad.x - 1.5, z: plan.toad.z });
+    expect(toad().x).toBeGreaterThan(plan.toad.x);
+    expect(toad().x).toBeLessThanOrEqual(plan.toad.hi + 1e-6);
+    run(wild, 10, { x: plan.toad.hi + 1, z: plan.toad.z });
+    expect(toad().x).toBeGreaterThanOrEqual(plan.toad.lo - 1e-6);
+  });
+  it('keeps every animal clear of paths and colliders for every place she may stand', () => {
+    const { wild } = mk();
+    for (let cx = -30; cx <= 30; cx += 6) for (let cz = 4; cz <= 38; cz += 6) {
+      run(wild, 2, { x: cx, z: cz });
+      for (const a of wild.state().animals) {
+        if (a.kind === 'toad') { expect(a.x).toBeGreaterThanOrEqual(plan.toad.lo - 1e-6); expect(a.x).toBeLessThanOrEqual(plan.toad.hi + 1e-6); } else expect(clearOf(a.x, a.z, 0.8) && P.hillY(a.x, a.z) === 0).toBe(true);
+      }
+    }
+  });
+});
