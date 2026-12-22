@@ -76,7 +76,7 @@ export function start(host) {
     walk.audio?.findChime?.();
     puff(at(HELLO_SPOTS[i].vent, VENT_TOP + 0.2), 44, BIG); // the bigger puff
     say('success', at(HELLO_SPOTS[i].vent, 1.4));
-    host.say(phrase(`kettle.story.hello${hellos()}`));
+    host.say(hellos() === 1 ? phrase('kettle.story.hello1') : hellos() === 2 ? phrase('kettle.story.hello2') : phrase('kettle.story.hello3'));
     if (hellos() >= 3) { walk.audio?.chime?.(); walk.audio?.trill?.(0.5, 0.5); host.say(phrase('kettle.story.horn')); } // (the hut's horn, far off, is a chime and a trill)
   }
   function goGeyser() {
