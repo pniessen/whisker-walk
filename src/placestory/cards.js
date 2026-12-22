@@ -231,6 +231,12 @@ export const STORY_CARDS = {
     preview: 'The tea-house cat points up the long hill. A young fox sits on the path, shy of the way up, and a tea tray waits in the yard.',
     done: ['The tea has reached the top, the hidden grove is found, and the young fox is no longer shy.'],
   },
+  // Three Hellos (Geyser Basin, ?kettle=1): walk-scoped, so the card is the same at every start.
+  kettle: {
+    title: 'Three Hellos',
+    preview: 'Ranger Ivy waves from the hut door. The big geyser goes when three small vents have all said hello.',
+    done: ['The three vents said hello, and the big one went up, warm and puffy.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
