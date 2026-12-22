@@ -835,3 +835,48 @@ describe('Clockbend: wind and motion (beauty pass)', () => {
     expect(readSource('src/world/clockbendlife.js')).toMatch(/tickWind\(T, cat, still\)/);
   });
 });
+
+// Beauty pass "first view" (clockbendfirst.js): the embankment's flagstones, four lamp baskets and a poplar beyond each end hedge. Two draws, no collider, no light.
+describe('Clockbend: first view (beauty pass)', () => {
+  const F = () => import('../src/world/clockbendfirst.js');
+  const tris = (m) => (m ? m.geometry.index.count / 3 : 0);
+  const total = async (q) => { const f = await F(), sc = new THREE.Scene(), m = f.drawFirst(sc, q); return { mesh: m, tris: tris(m) + f.poplarTriangles(), draws: sc.children.length, sc }; };
+  it('is seeded, and every slab, leaf, basket and poplar lies in its zone, off the water, and clear of the Landing and the ramp', async () => {
+    const f = await F();
+    expect(f.slabPlan()).toEqual(f.slabPlan());
+    expect(f.poplarPlan()).toEqual(f.poplarPlan());
+    for (const s of f.slabPlan()) {
+      expect(s.x - s.w / 2).toBeGreaterThanOrEqual(f.WALK.minX - 0.01); expect(s.x + s.w / 2).toBeLessThanOrEqual(f.WALK.maxX + 0.01);
+      expect(s.z - s.d / 2).toBeGreaterThanOrEqual(f.WALK.minZ - 0.01); expect(s.z + s.d / 2).toBeLessThanOrEqual(f.WALK.maxZ + 0.01);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      const L = P.LANDING;
+      expect(s.x > L.x - L.w / 2 && s.x < L.x + L.w / 2 && s.z < L.z + L.d / 2).toBe(false);
+    }
+    expect(f.leafPlan).toBeUndefined(); // no fallen leaves lying about as loose shapes
+    for (const b of f.basketPlan()) expect(P.LAMPS.some((l) => l.x === b.x && l.z === b.z)).toBe(true); // hung on a lamp post that has a collider
+    for (const p of f.poplarPlan()) { expect(inside(p.x, p.z)).toBe(false); expect(Math.abs(p.x) > B.maxX || p.z > B.maxZ).toBe(true); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1); } // past the hedges: nobody can reach it
+    expect(P.parkTrees()).toHaveLength(13); // the plan and the colliders are untouched
+  });
+  it('keeps to its budget: two draws, at most 1,500 triangles, LOW at most half, LITE none', async () => {
+    const full = await total('high'), low = await total('low'), lite = await total('lite');
+    expect(full.draws).toBe(2);
+    expect(full.tris).toBeGreaterThan(900);
+    expect(full.tris).toBeLessThanOrEqual(1500);
+    expect(low.tris).toBeLessThanOrEqual(full.tris / 2);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite).toMatchObject({ mesh: null, tris: 0, draws: 0 });
+  });
+  it('is lit, casts no shadow, has no light, no random number and no clock of its own, and holds the life\'s still time under reduced motion', async () => {
+    const { sc, mesh } = await total('high');
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    sc.traverse((o) => expect(o.isLight).toBeFalsy());
+    const src = readSource('src/world/clockbendfirst.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders|requestAnimationFrame/);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawFirst\(scene, quality\)/);
+    expect(readSource('src/world/clockbendlife.js')).toMatch(/tickFirst\(T, cat\)/); // T is the still time under reduced motion
+  });
+  it('leaves the arriving camera a clear view: the bus shelter has no back pane', () => {
+    expect(readSource('src/world/clockbendstageb.js')).not.toMatch(/face\(ink, 'glass', x, 1\.5, z \+ 0\.4/);
+  });
+});

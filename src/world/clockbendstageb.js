@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 import { bx, flat, cyl, face, railing, STONE, WALL, IRON, RED, GLASS, WOOD } from './clockbenddraw.js';
 import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge } from './clockbendtown.js';
 import { drawRock, rockLevel } from './clockbendrock.js'; import { drawLandmark } from './clockbendlandmark.js'; import { drawLight } from './clockbendlight.js';
-import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawWind } from './clockbendwind.js';
+import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawWind } from './clockbendwind.js'; import { drawFirst } from './clockbendfirst.js';
 import { paintClockbendGround, withGround } from './clockbendground.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
@@ -65,8 +65,8 @@ function drawShore(/** @type {Ink} */ ink) {
 function drawStop(/** @type {Ink} */ ink) {
   const { x, z } = P.BUS_STOP;
   for (const dx of [-1.7, 1.7]) cyl(ink, 'iron', x + dx, z + 0.4, 0.07, 0.07, 0, 2.5, IRON, 6);
-  bx(ink, 'glass', x - 1.9, x + 1.9, 2.5, 2.62, z - 1.0, z + 0.7, GLASS, 0); // the roof, glass
-  face(ink, 'glass', x, 1.5, z + 0.4, 3.2, 2.0, GLASS, Math.PI);
+  bx(ink, 'glass', x - 1.9, x + 1.9, 2.5, 2.62, z - 0.3, z + 0.7, GLASS, 0); // the roof, glass
+  // (no back pane: the arriving camera stands behind the shelter and looks out through it, so the roof and posts frame the view and nothing veils it)
   bx(ink, 'wood', x - 1.1, x + 1.1, 0.47, 0.55, z + 0.05, z + 0.4, WOOD, 0); // the bench
   bx(ink, 'iron', x - 1.0, x - 0.9, 0, 0.42, z + 0.1, z + 0.35, IRON, 0);
   bx(ink, 'iron', x + 0.9, x + 1.0, 0, 0.42, z + 0.1, z + 0.35, IRON, 0);
@@ -146,7 +146,7 @@ ST.b = Object.freeze({
     drawHall(ink);
     drawTerrace(ink);
     drawHedges(ink);
-    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality); drawWind(scene, quality);
+    drawFarBridge(ink); drawRock(scene, quality); drawLandmark(scene, quality); drawLight(scene, quality); drawWind(scene, quality); drawFirst(scene, quality);
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
