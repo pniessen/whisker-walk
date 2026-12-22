@@ -333,78 +333,169 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
   });
 });
 
-// ---- the ground (beauty pass): worn earth, patches, long grass, river stones and fallen fronds on both banks (src/world/floatingmarketground.js) ----------------------------------------------------
-describe('Floating Market: the ground (beauty pass)', () => {
-  let G, THREE, build;
-  beforeAll(async () => {
-    G = await import('../src/world/floatingmarketground.js');
-    THREE = await import('three');
-    const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
-    await loadFloatingmarketStages();
-    build = (await import('../src/world/floatingmarket.js')).build;
+// Beauty pass "rock and bark" (floatingmarketbark.js): the worn wood of the walks, deck, boats, houses and trunks, one merged look-only mesh in the lazy stage.
+describe('Floating Market: rock and bark', () => {
+  let build;
+  beforeAll(async () => { await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const verts = (g) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+  it('gives the same geometry every time (hash01 of the place, no random number or clock)', async () => {
+    const BK = await import('../src/world/floatingmarketbark.js');
+    expect(Array.from(BK.barkGeometry('high').attributes.position.array)).toEqual(Array.from(BK.barkGeometry('high').attributes.position.array));
+    expect(readSource('src/world/floatingmarketbark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
-  const tris = (g) => g.attributes.position.count / 3;
-  const verts = (g) => Array.from({ length: g.attributes.position.count }, (_, i) => [g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)]);
-  it('gives the same plan every time, and LOW keeps at most half of every kind of piece, LITE none', () => {
-    const hi = G.groundPlan('high'), lo = G.groundPlan('low');
-    expect(G.groundPlan('high')).toEqual(hi);
-    for (const k of ['palms', 'patches', 'tracks', 'tufts', 'stones', 'fronds']) {
-      expect(hi[k].length, k).toBeGreaterThan(0);
-      expect(lo[k].length, k).toBeLessThanOrEqual(Math.ceil(hi[k].length / 2));
+  it('stays inside the bounds and the height of the place, and raised pieces over land stand only on a house or a trunk, never on a path', async () => {
+    const BK = await import('../src/world/floatingmarketbark.js');
+    const cols = P.floatingMarketColliders();
+    for (const [x, y, z] of verts(BK.barkGeometry('high'))) {
+      expect(inside(x, z)).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(-0.01);
+      expect(y).toBeLessThan(6); // (a far tree's trunk is 2.4 x 1.5 x its size tall)
+      if (y > 0.1 && !P.inWater(x, z)) { // over land and above the planks: a house wall, a roof, a trunk (inside its own collider plus the lean)
+        expect(P.onPath(x, z), `${x},${y},${z} on a path`).toBe(false);
+        expect(cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.9), `${x},${y},${z} off every collider`).toBe(true);
+      }
     }
-    const lite = G.groundPlan('lite');
-    for (const k of ['palms', 'patches', 'tracks', 'tufts', 'stones', 'fronds']) expect(lite[k]).toEqual([]);
-    expect(G.groundLevel(null)).toBe('high');
-    expect(G.groundLevel({ name: 'low' })).toBe('low');
-    expect(G.groundLevel({ shadows: false })).toBe('low');
-    expect(G.groundLevel({ rung: 3 })).toBe('low');
-    expect(G.groundLevel({ bare: true })).toBe('lite');
-    expect(G.groundLevel({ rung: 7 })).toBe('lite');
   });
-  it('keeps every piece inside the place, off the walks, the water and every collider', () => {
-    const hi = G.groundPlan('high');
-    for (const t of [...hi.tufts, ...hi.stones, ...hi.fronds, ...hi.patches]) {
-      expect(inside(t.x, t.z), JSON.stringify(t)).toBe(true);
-      expect(P.inWater(t.x, t.z)).toBe(false);
-      expect(P.pathGap(t.x, t.z), JSON.stringify(t)).toBeGreaterThanOrEqual(0);
-    }
-    for (const t of [...hi.tufts, ...hi.stones, ...hi.fronds]) expect(inCollider(t.x, t.z, 0), JSON.stringify(t)).toBe(false);
-    for (const f of hi.fronds) for (const q of [-0.5, 0.5]) {
-      const x = f.x + Math.cos(f.yaw) * f.len * q, z = f.z + Math.sin(f.yaw) * f.len * q;
-      expect(P.pathGap(x, z)).toBeGreaterThanOrEqual(0);
-      expect(inCollider(x, z, 0)).toBe(false);
-    }
-    for (const p of hi.patches) expect(P.pathGap(p.x, p.z), 'a whole patch lies off the walk').toBeGreaterThan(p.r * 1.3);
-    // every drawn corner of the flat overlay is on a bank, off the walks and out of the water (the lawn tint runs a little past the bounds, to hide its own edge)
-    for (const v of verts(G.overlayGeometry(hi))) {
-      expect(Math.abs(v[0])).toBeLessThanOrEqual(48);
-      expect(Math.abs(v[2] - P.NEAR_WALK.z) >= P.NEAR_WALK.w / 2 - 1e-6 && Math.abs(v[2] - P.FAR_WALK.z) >= P.FAR_WALK.w / 2 - 1e-6, `${v} is on a plank walk`).toBe(true);
-      expect(P.inWater(v[0], v[2]), `${v}`).toBe(false);
-      expect(Math.abs(v[2])).toBeLessThanOrEqual(24);
-      expect(v[1]).toBeLessThan(0.06);
-    }
-    for (const v of verts(G.detailGeometry(hi))) { expect(v[1]).toBeLessThan(1.1); expect(Math.abs(v[2])).toBeLessThanOrEqual(24); }
+  it('caps its triangles (2500), keeps LOW to half, draws nothing in LITE, and is one non-casting mesh with no light', async () => {
+    const BK = await import('../src/world/floatingmarketbark.js');
+    const hi = tris(BK.barkGeometry('high'));
+    expect(hi).toBeGreaterThan(1500);
+    expect(hi).toBeLessThanOrEqual(BK.BARK.maxTriangles);
+    expect(BK.BARK.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(tris(BK.barkGeometry('low'))).toBeLessThanOrEqual(hi / 2);
+    expect(tris(BK.barkGeometry('lite'))).toBe(0);
+    expect(BK.barkLevel(null)).toBe('high');
+    expect(BK.barkLevel({ name: 'low' })).toBe('low');
+    expect(BK.barkLevel({ rung: 3 })).toBe('low');
+    expect(BK.barkLevel({ bare: true })).toBe('lite');
+    expect(BK.barkLevel({ rung: 7 })).toBe('lite');
+    const THREE = await import('three');
+    const lives = ['high', 'lite'].map((name) => { const tier = name === 'lite' ? { bare: true } : null; return build(new THREE.Scene()).life({ reducedMotion: false, tier }); });
+    expect(lives[0].bark.castShadow).toBe(false);
+    expect(lives[0].bark.userData.noCast).toBe(true);
+    expect(lives[0].bark.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].bark).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
   });
-  it('stays within the budget: under 2,500 triangles in two meshes (LOW about half), no collider, no light, no shadow cast', () => {
-    const hi = G.groundPlan('high'), lo = G.groundPlan('low');
-    const total = (p) => tris(G.overlayGeometry(p)) + tris(G.detailGeometry(p));
-    expect(total(hi)).toBeLessThanOrEqual(G.GROUND_LIMITS.triangles);
-    expect(total(lo)).toBeLessThanOrEqual(total(hi) / 2 + 1);
-    expect(G.GROUND_LIMITS.draws).toBe(2);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders()); // no new collider
-    const count = (tier) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false, tier }); let n = 0, lights = 0; s.traverse((o) => { if (o.name.startsWith('floatingmarket:ground')) n++; if (o.isLight) lights++; }); life.dispose(); return { n, lights }; };
-    expect(count(null)).toEqual({ n: 2, lights: 0 });
-    expect(count({ name: 'low' }).n).toBe(2);
-    expect(count({ bare: true }).n, 'LITE draws none').toBe(0);
-    const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false });
-    for (const m of [life.groundcover.flat, life.groundcover.stand]) { expect(m.castShadow).toBe(false); expect(m.receiveShadow).toBe(true); }
-    life.dispose(); life.dispose();
-    expect(s.children.some((o) => o.name.startsWith('floatingmarket:ground')), 'dispose takes both meshes away').toBe(false);
+  it('shows the same frame under reduced motion and with motion (nothing in it moves), and the colliders did not change', async () => {
+    const THREE = await import('three');
+    const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.bark.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.bark.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
+    expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
   });
-  it('holds one steady frame under reduced motion (nothing here moves), and draws no random number and no clock', () => {
-    const snap = (rm) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion: rm }); const a = Array.from(life.groundcover.stand.geometry.attributes.position.array).join(), c = Array.from(life.groundcover.flat.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 12 }); const b = Array.from(life.groundcover.stand.geometry.attributes.position.array).join(); life.dispose(); return [a, b, c]; };
-    const [a, b, c] = snap(true), [d, , e] = snap(false);
-    expect(b).toBe(a); expect(d).toBe(a); expect(e).toBe(c);
-    expect(readSource('src/world/floatingmarketground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+});
+
+// Beauty pass "birds and insects" (floatingmarketbirds.js): the kit's great egrets on the near rail (replacing the old tube egrets) and two dragonflies over the canal; two merged meshes, look only.
+describe('Floating Market: birds and insects', () => {
+  let BI, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); BI = await import('../src/world/floatingmarketbirds.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const run = (set, seconds, cat) => { for (let i = 0; i < seconds * 10; i++) { set.flock.update(i / 10, cat); set.bugs.update(i / 10, cat); } };
+  const flatten = (set) => [...set.flock.birds.map((b) => [b.x, b.y, b.z]), ...set.bugs.insects.map((b) => [b.x, b.y, b.z])].flat().map((v) => Math.round(v * 1e4));
+  it('gives the same flock every time (seeded, no random number or clock)', () => {
+    const a = BI.makeMarketBirds('high'), b = BI.makeMarketBirds('high');
+    run(a, 30, { x: -24, z: 10.5 }); run(b, 30, { x: -24, z: 10.5 });
+    expect(flatten(a)).toEqual(flatten(b));
+    expect(readSource('src/world/floatingmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const s of [a, b]) { s.flock.dispose(); s.bugs.dispose(); }
+  });
+  it('stays inside the bounds, off every path and collider; egrets stand on the grass, dragonflies fly over open water', () => {
+    const cols = P.floatingMarketColliders();
+    const set = BI.makeMarketBirds('high');
+    for (const cat of [{ x: -24, z: 10.5 }, { x: -17, z: 12 }, { x: 2, z: 12 }, { x: 2, z: 16 }, null]) {
+      run(set, 60, cat);
+      for (const b of set.flock.birds.filter((e) => e.mode === 0 || e.mode === 2)) { // (a bird in the air, mode 1 or 3, may cross the walk for a moment)
+        expect(inside(b.x, b.z)).toBe(true);
+        expect(P.onPath(b.x, b.z), `egret on a path at ${b.x},${b.z}`).toBe(false);
+        expect(P.inWater(b.x, b.z)).toBe(false);
+        expect(cols.some((c) => Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.2), 'egret in a collider').toBe(false);
+      }
+      for (const d of set.bugs.insects) {
+        expect(inside(d.x, d.z)).toBe(true);
+        expect(P.inWater(d.x, d.z)).toBe(true);
+        expect(d.y).toBeGreaterThan(1.7); // over the boats' roofs (1.6 m)
+        expect(Math.abs(d.x - P.BRIDGE.x)).toBeGreaterThan(P.BRIDGE.w / 2);
+      }
+    }
+    set.flock.dispose(); set.bugs.dispose();
+  });
+  it('caps its triangles (2500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = BI.makeMarketBirds('high'), lo = BI.makeMarketBirds('low'), lite = BI.makeMarketBirds('lite');
+    expect(BI.BIRDS.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(hi.triangles).toBeGreaterThan(1500);
+    expect(hi.triangles).toBeLessThanOrEqual(BI.BIRDS.maxTriangles);
+    expect(hi.drawCalls).toBe(2);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2);
+    expect(lite.triangles).toBe(0);
+    expect(lite.drawCalls).toBe(0);
+    expect(BI.birdsLevel(null)).toBe('high');
+    expect(BI.birdsLevel({ name: 'low' })).toBe('low');
+    expect(BI.birdsLevel({ rung: 3 })).toBe('low');
+    expect(BI.birdsLevel({ bare: true })).toBe('lite');
+    expect(BI.birdsLevel({ rung: 6 })).toBe('lite');
+    for (const s of [hi, lo, lite]) { expect(s.flock.object.getObjectByProperty('isLight', true)).toBeUndefined(); s.flock.dispose(); s.bugs.dispose(); }
+  });
+  it('is wired into the life: the old egrets hide while a kit one stands, LITE keeps them, reduced motion holds one frame, dispose twice is safe', () => {
+    const lives = [{ tier: null }, { tier: { bare: true } }, { tier: null, reducedMotion: true }].map((c) => build(new THREE.Scene()).life({ reducedMotion: false, ...c }));
+    expect(lives[0].flock.birds.length).toBe(2);
+    expect(lives[0].group.getObjectByName('floatingmarket:egret:0').visible).toBe(false);
+    expect(lives[1].flock).toBeUndefined();
+    expect(lives[1].group.getObjectByName('floatingmarket:egret:0').visible).toBe(true);
+    const snap = (l) => flatten({ flock: l.flock, bugs: l.bugs });
+    const a = snap(lives[2]); for (let i = 0; i < 50; i++) lives[2].update(0.1, i, { x: -15, z: 10.5 });
+    expect(snap(lives[2])).toEqual(a);
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+});
+
+// Beauty pass "landmark and walls" (floatingmarketlandmark.js): the bridge's planks, cleats, rails, newels and braces, the boat roofs' sheets and valances, the stilt houses' frames and shutters; one merged look-only mesh in the lazy stage.
+describe('Floating Market: landmark and walls', () => {
+  let build;
+  beforeAll(async () => { await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  it('gives the same geometry every time (hash01 of the place, no random number or clock)', async () => {
+    const LM = await import('../src/world/floatingmarketlandmark.js');
+    expect(Array.from(LM.landmarkGeometry('high').attributes.position.array)).toEqual(Array.from(LM.landmarkGeometry('high').attributes.position.array));
+    expect(readSource('src/world/floatingmarketlandmark.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the bounds, and anything over land stands off every path and within reach of a house', async () => {
+    const LM = await import('../src/world/floatingmarketlandmark.js');
+    const p = LM.landmarkGeometry('high').attributes.position, cols = P.floatingMarketColliders();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(inside(x, z)).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(-0.4); // (the bridge's fascia board hangs 0.3 m below the deck's ends, into the bank's edge)
+      expect(y).toBeLessThan(6);
+      if (y > 0.1 && !P.inWater(x, z) && Math.abs(x - P.BRIDGE.x) > P.BRIDGE.w / 2 + 0.2) { // (the bridge itself is the one path it dresses: its ends reach a hand past the canal edge)
+        expect(P.onPath(x, z), `${x},${y},${z} on a path`).toBe(false);
+        expect(cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.2), `${x},${y},${z} off every collider`).toBe(true);
+      }
+    }
+  });
+  it('caps its triangles (1500), keeps LOW to half, draws nothing in LITE, and is one non-casting mesh with no light', async () => {
+    const LM = await import('../src/world/floatingmarketlandmark.js');
+    const hi = tris(LM.landmarkGeometry('high'));
+    expect(hi).toBeGreaterThan(900);
+    expect(hi).toBeLessThanOrEqual(LM.LANDMARK.maxTriangles);
+    expect(LM.LANDMARK.maxTriangles).toBeLessThanOrEqual(1500);
+    expect(tris(LM.landmarkGeometry('low'))).toBeLessThanOrEqual(hi / 2);
+    expect(tris(LM.landmarkGeometry('lite'))).toBe(0);
+    expect(LM.landmarkLevel(null)).toBe('high');
+    expect(LM.landmarkLevel({ name: 'low' })).toBe('low');
+    expect(LM.landmarkLevel({ rung: 3 })).toBe('low');
+    expect(LM.landmarkLevel({ bare: true })).toBe('lite');
+    expect(LM.landmarkLevel({ rung: 7 })).toBe('lite');
+    const THREE = await import('three');
+    const lives = ['high', 'lite'].map((name) => { const tier = name === 'lite' ? { bare: true } : null; return build(new THREE.Scene()).life({ reducedMotion: false, tier }); });
+    expect(lives[0].landmark.castShadow).toBe(false);
+    expect(lives[0].landmark.userData.noCast).toBe(true);
+    expect(lives[0].landmark.parent.getObjectByProperty('isLight', true)).toBeUndefined();
+    expect(lives[1].landmark).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('shows the same frame under reduced motion and with motion (nothing in it moves)', async () => {
+    const THREE = await import('three');
+    const frame = (reducedMotion) => { const life = build(new THREE.Scene()).life({ reducedMotion }); const a = Array.from(life.landmark.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) life.update(0.1, i, { x: 0, z: 30 }); const b = Array.from(life.landmark.geometry.attributes.position.array).join(); life.dispose(); return [a, b]; };
+    for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
   });
 });

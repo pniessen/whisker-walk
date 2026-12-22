@@ -36,14 +36,14 @@
 
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
-    arrival: [2, 30, 0], cove: [8, 22, 180], 'cove-boat': [2, 26, 180], 'hill-climb': [9, 11, -45], 'hill-top': [13.4, 2.6, 90, 0.1], pennant: [10, 4, -90, 0.35], lookout: [29, -17, -90, 0.05],
+    arrival: [2, 30, 0], 'hut-close': [9, 29.5, 0], 'rim-close': [-35.5, -12, -90], cove: [8, 22, 180], 'cove-boat': [2, 26, 180], 'hill-climb': [9, 11, -45], 'hill-top': [13.4, 2.6, 90, 0.1], pennant: [10, 4, -90, 0.35], lookout: [29, -17, -90, 0.05],
     'lake-shore': [-18, -21.5, 180], 'lake-spur': [-14, -29, 150, 0.08], 'rim-west': [-35, -9, -90], 'north-bend': [4, -30, 90], 'west-side': [-22, 6, 20], cliffs: [-4, 18, 0],
   };
   const CAMS = { // [camera x, y, z, look x, y, z]: from above and far, for the plan's shape
     'over-all': [0, 78, 62, 0, 0, -4], 'over-lake': [-18, 34, 14, -18, 0, -14], 'over-hill': [30, 24, 26, 12, 2, 0], 'over-cove': [4, 14, 44, 3, 0, 27],
   };
 
-  const life = area.life({});
+  const life = area.life(new URLSearchParams(location.search).get('before') ? { tier: { bare: true } } : {}); // ?before=1: LITE, so none of the rock-and-bark pass (for the before pictures)
   let clock = 0;
   window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
   const render = () => { renderer.render(scene, camera); };
