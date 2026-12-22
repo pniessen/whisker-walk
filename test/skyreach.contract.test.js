@@ -255,3 +255,69 @@ describe('big plants (skyreachtrees.js)', () => {
     expect(drawn(scene)).toHaveLength(0);
   });
 });
+
+// Row 4: light and color (src/world/skyreachlight.js): soft sun swathes, contact shade under the stand, the stones and the arch, the path's worn centre, one decal mesh.
+const L = await import('../src/world/skyreachlight.js');
+describe('light and color (skyreachlight.js)', () => {
+  const lightMesh = (/** @type {THREE.Object3D} */ root) => /** @type {THREE.Mesh | undefined} */ (root.getObjectByName('skyreach:light'));
+  const trisL = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.getAttribute('position').count / 3 : 0);
+  const SPOTS = skyreachTreeSpots();
+
+  it('same seed, same result; one draw call, at most 500 triangles, no light, no shadow', () => {
+    const a = walk(), b = walk();
+    expect(Array.from(lightMesh(a.scene)?.geometry.getAttribute('position').array ?? [])).toEqual(Array.from(lightMesh(b.scene)?.geometry.getAttribute('position').array ?? []));
+    expect(trisL(lightMesh(a.scene))).toBeGreaterThan(300);
+    expect(trisL(lightMesh(a.scene))).toBeLessThanOrEqual(L.LIGHT_CAPS.triangles);
+    expect(L.LIGHT_CAPS.drawCalls).toBe(1);
+    const meshes = []; a.scene.traverse((o) => { if (o.name === 'skyreach:light') meshes.push(o); });
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).userData.noCast).toBe(true);
+    let lights = 0; a.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+
+  it('stays inside the islands, a hair above the grass, and no piece is a hard-edged one (alpha is nothing at the rim of each)', () => {
+    const g = /** @type {THREE.Mesh} */ (lightMesh(walk().scene)).geometry;
+    const pos = g.getAttribute('position'), col = g.getAttribute('color');
+    expect(col.itemSize).toBe(4);
+    let soft = 0;
+    for (let i = 0; i < pos.count; i++) {
+      expect(pos.getY(i)).toBeGreaterThan(0.03);
+      expect(pos.getY(i)).toBeLessThan(0.1);
+      expect(P.ISLANDS.some((isl) => ((pos.getX(i) - isl.x) / isl.rx) ** 2 + ((pos.getZ(i) - isl.z) / isl.rz) ** 2 < 1.02) || pos.getX(i) < P.PAD_A.x + 1, 'over cloud, not open air').toBe(true);
+      if (col.getW(i) === 0) soft++;
+    }
+    expect(soft, 'most vertices are the faded edge').toBeGreaterThan(pos.count / 2);
+  });
+
+  it('shade under the stand lies inboard of the rim and off the path, pads and story spots', () => {
+    const pieces = L.lightPieces(SPOTS);
+    expect(pieces.length).toBeGreaterThan(30);
+    const stand = pieces.filter((p) => p.a === 0.5);
+    expect(stand).toHaveLength(SPOTS.length);
+    for (const p of stand) {
+      const cx = p.pts.filter((_, i) => i % 3 === 0).reduce((s, v) => s + v, 0) / (p.pts.length / 3);
+      const cz = p.pts.filter((_, i) => i % 3 === 1).reduce((s, v) => s + v, 0) / (p.pts.length / 3);
+      expect(Math.abs(cz) < 2.5 && cx > P.SKYREACH_SPAWN.x && cx < P.PAD_A.x + 2, 'off the path').toBe(false);
+      for (const k of [...P.PADS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT]) expect(Math.hypot(cx - k.x, cz - k.z)).toBeGreaterThan(1.5);
+    }
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = trisL(lightMesh(walk().scene));
+    const low = trisL(lightMesh(walk({ name: 'low' }).scene));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(lightMesh(walk({ name: 'lite' }).scene)).toBeUndefined();
+  });
+
+  it('holds still under reduced motion, and dispose takes it away', () => {
+    const { scene, life } = walk(null, true);
+    const m = /** @type {THREE.Mesh} */ (lightMesh(scene));
+    const before = Array.from(m.geometry.getAttribute('position').array).join();
+    for (let i = 0; i < 30; i++) life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(Array.from(m.geometry.getAttribute('position').array).join()).toBe(before);
+    life.dispose();
+    expect(lightMesh(scene)).toBeUndefined();
+  });
+});
