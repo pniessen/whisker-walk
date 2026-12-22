@@ -11,6 +11,7 @@ import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
 import { createHillpathLife } from './hillpathlife.js';
 import { addBirdsAndInsects } from './hillpathbirds.js'; // the birds and insects (the nature kit's two meshes, in the scene beside the life)
+import { addCorners } from './hillpathcorners.js'; // the five nature corners (logs, stump, nest, boulder, branches, with the kit's ferns)
 import { addRockAndBark } from './hillpathrock.js'; // the weathering painted on the posts, cedars, rocks and tea house (one mesh, in the life slot so the tier reaches it)
 import { gateGeometry } from './hillpathgate.js'; // the gate: sagging black-capped top beam, tie beam through the posts, strut
 import { addWalls } from './hillpathwalls.js'; // the tea house's timber frame, lattice, deck boards and stone courses (one mesh, same slot)
@@ -139,5 +140,5 @@ ST.b = Object.freeze({
     bakeLight(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx)), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addCorners(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx), ctx)), ctx),
 });

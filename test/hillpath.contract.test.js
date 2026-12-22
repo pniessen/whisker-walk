@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(38300); // 30000 until the 2026-12-22 passes; rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
+    expect(tris).toBeLessThan(40000); // 38300 until the nature-corners pass of 2026-12-22 (it adds about 1,800 net, measured below 40,000: the slowest device is the M1 iPad Air, the owner's hard cap)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -557,7 +557,7 @@ describe('The Long Hill: the far view and the air (beauty pass)', () => {
 // ---- the rock and bark beauty pass (src/world/hillpathrock.js): weathering painted on the posts, cedars, rocks and tea house -----------------------------------------------------------------
 describe('The Long Hill: rock and bark (beauty pass)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
-  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:walls') n++; }); return n; }; // the walls pass's own mesh is counted in its own row
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:walls' && o.name !== 'hillpath:corners' && o.name !== 'hillpath:ferns' && o.parent?.name !== 'hillpath:ferns') n++; }); return n; }; // the walls pass's own mesh is counted in its own row
   const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
   /** @type {any} */ let W;
   const load = async () => (W ??= await import('../src/world/hillpathrock.js'));
@@ -778,7 +778,7 @@ describe('The Long Hill: birds and insects (beauty pass)', () => {
 // ---- the landmark and walls beauty pass (src/world/hillpathgate.js, hillpathwalls.js): the gate rebuilt, the tea house's walls, deck, plinth and doors ---------------------------------------------------
 describe('The Long Hill: landmark and walls (beauty pass)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
-  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:rockbark') n++; }); return n; };
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:rockbark' && o.name !== 'hillpath:corners' && o.name !== 'hillpath:ferns' && o.parent?.name !== 'hillpath:ferns') n++; }); return n; };
   /** @type {any} */ let W;
   /** @type {any} */ let GT;
   const load = async () => { W ??= await import('../src/world/hillpathwalls.js'); GT ??= await import('../src/world/hillpathgate.js'); };
@@ -836,5 +836,63 @@ describe('The Long Hill: landmark and walls (beauty pass)', () => {
     expect(Array.from(lifeOf(null, false).life.walls.geometry.attributes.position.array).join()).toBe(a);
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
     for (const f of ['src/world/hillpathwalls.js', 'src/world/hillpathgate.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
+  });
+});
+
+// ---- the nature corners beauty pass (src/world/hillpathcorners.js, hillpathcornerparts.js): five small natural scenes beside the path ----------------------------------------------------------------
+describe('The Long Hill: nature corners (beauty pass)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+  /** @type {any} */ let C;
+  const load = async () => { C ??= await import('../src/world/hillpathcorners.js'); };
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  it('plans the same corners every time: HIGH five, LOW at most half, LITE none', async () => {
+    await load();
+    const hi = C.cornersPlan('high'), lo = C.cornersPlan('low'), lite = C.cornersPlan('lite');
+    expect(C.cornersPlan('high')).toEqual(hi);
+    expect(hi.corners.length).toBe(5);
+    expect(lo.corners.length).toBeLessThanOrEqual(hi.corners.length / 2 + 0.5);
+    expect(lite.corners).toEqual([]);
+    expect(lite.ferns).toEqual([]);
+    expect(C.cornersLevel(null)).toBe('high');
+    expect(C.cornersLevel({ name: 'low' })).toBe('low');
+    expect(C.cornersLevel({ bare: true })).toBe('lite');
+  });
+  it('keeps every corner and fern inside the hill, 1.5 to 3 m off the paths, clear of every collider and job spot', async () => {
+    await load();
+    const plan = C.cornersPlan('high'), cols = P.hillPathColliders();
+    for (const c of plan.corners) {
+      const gap = P.pathGap(c.x, c.z);
+      expect(gap, c.id).toBeGreaterThanOrEqual(1.5);
+      expect(gap, c.id).toBeLessThanOrEqual(3.1);
+      for (const k of cols) expect(Math.hypot(k.x - c.x, k.z - c.z) - k.r, `${c.id} off the colliders`).toBeGreaterThan(c.r + 0.5);
+      for (const [px, pz, r] of [[P.BENCH.x, P.BENCH.z, 2.5], [P.WORKBELL.x, P.WORKBELL.z, 2.5], [P.HILLPATH_SPAWN.x, P.HILLPATH_SPAWN.z, 3]]) expect(Math.hypot(c.x - px, c.z - pz), c.id).toBeGreaterThan(r);
+    }
+    for (const f of plan.ferns) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.8); expect(f.scale).toBeLessThanOrEqual(1); }
+  });
+  it('stays under the budget: the mesh and the kit ferns together under 2,500 triangles, LOW at most half the mesh', async () => {
+    await load();
+    const hi = C.cornersGeometry(C.cornersPlan('high')), lo = C.cornersGeometry(C.cornersPlan('low'));
+    expect(tris(hi)).toBeGreaterThan(900);
+    expect(tris(hi) + C.cornersPlan('high').ferns.length * 210, 'mesh plus ferns').toBeLessThanOrEqual(2500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 20);
+    expect(Array.from(C.cornersGeometry(C.cornersPlan('high')).attributes.position.array).join()).toBe(Array.from(hi.attributes.position.array).join());
+    const pos = hi.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(Number.isFinite(pos.getX(i) + pos.getY(i) + pos.getZ(i))).toBe(true);
+  });
+  it('adds one mesh and one fern draw (none on LITE), no light and no collider, and holds a still frame under reduced motion', async () => {
+    await load();
+    const count = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && (o.name === 'hillpath:corners' || o.name === 'hillpath:ferns' || o.parent?.name === 'hillpath:ferns')) n++; }); return n; };
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    expect(count(hi.life.group) - count(lite.life.group), 'two new draws').toBe(2);
+    expect(count(lo.life.group) - count(lite.life.group)).toBe(2);
+    expect(lite.life.corners).toBeUndefined();
+    expect(hi.life.corners.castShadow).toBe(false);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    const a = Array.from(hi.life.corners.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) hi.life.update(0.1, i, { x: 0, z: 60 });
+    expect(Array.from(hi.life.corners.geometry.attributes.position.array).join()).toBe(a);
+    expect(Array.from(lifeOf(null, false).life.corners.geometry.attributes.position.array).join()).toBe(a);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    for (const f of ['src/world/hillpathcorners.js', 'src/world/hillpathcornerparts.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
   });
 });
