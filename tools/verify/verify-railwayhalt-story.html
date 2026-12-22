@@ -92,11 +92,21 @@
   const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
   const take = (name) => { const it = things.get(`story-railwayhalt-${name}`); put(it.mesh.position); mouth.held = { id: `story-railwayhalt-${name}` }; wait(0.3); };
   const M = SB.MASTER_AT;
+  // the game's own chase view (walkself.js: cameraOffset at the zoom's default 4.5 m, 2.2 m, pitch 0.18): behind the cat, looking where she looks
+  const chase = () => { const f = 1, sx = Math.sin(heading), cz = Math.cos(heading), c = cat.position; fixed = { at: [c.x - sx * 4.43 * f, c.y + 2.93 * f, c.z - cz * 4.43 * f], look: [c.x, c.y + 0.55, c.z] }; place(); };
+  const trainShown = (on) => scene.traverse((o) => { if (o.name.startsWith('railwayhalt-train:')) o.visible = on; });
+  window.__train = trainShown;
   const SHOTS = {
+    'arrive': () => { // the walk's first view, as the game sets it: the spawn, facing east down the line (area.spawnFace), the train in
+      fixed = null; trainShown(true); put(area.spawn); heading = Math.PI + (area.spawnFace ?? 0); cat.rotation.y = area.spawnFace ?? 0; wait(0.4); chase();
+    },
+    'arrive-away': () => { // the same first view with the train gone (the timetable's empty platform)
+      trainShown(false); wait(0.1); chase();
+    },
     'start': () => { // the platform: the stationmaster, the ticket under the shelter bench with its glow and the ticket picture
       fixed = null;
-      catAt({ x: -4.5, z: -1.6 }, SB.TICKET_AT, 0.8);
-      cam([-4.2, gy(-8, -2) + 2.6, 1.4], [-9.5, gy(-9, -2) + 0.8, -2.4]);
+      trainShown(true); catAt({ x: -4.5, z: -1.6 }, SB.TICKET_AT, 0.8);
+      chase(); // (the old fixed camera stood inside the standing train)
     },
     'carry': () => { // the ticket in her mouth, the stationmaster glowing, the ticket picture over her
       fixed = null; take('ticket');
@@ -125,7 +135,7 @@
     },
     'home': () => { // back on the platform: the flag picture, the stationmaster rings her bell
       fixed = null; catAt({ x: M.x + 2.4, z: M.z + 0.2 }, M, 0.4);
-      cam([M.x + 5.0, gy(M.x, M.z) + 2.4, M.z + 3.8], [M.x - 0.4, gy(M.x, M.z) + 1.2, M.z - 0.4]);
+      chase(); // from behind her, along the platform (the old camera stood against the train)
     },
   };
   window.__spots = Object.keys(SHOTS);

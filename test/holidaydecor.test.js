@@ -353,7 +353,7 @@ describe('each place\'s own budget row with the decor on it', () => {
     // the same merged meshes (no extra draw), so each decor cap grows by what they take: 3,000 -> 6,500 here, 3,000 -> 4,600, 2,500 -> 4,800,
     // 4,000 -> 4,900, 3,200 -> 4,900 (and Snowville's built row 49,900 -> 51,600). Measured: 6,362 / 4,422 / 4,712 / 4,710 / 4,780.
     ['neighborhood', buildNeighborhood, [450, 380, 70000], [260, 205], 6500, 2],
-    ['park', buildPark, [210, 170, 42400], [140, 110], 4600, 2], // 12-22: 42,400 built for the Park's stone and ground passes (41,961 measured +1%)
+    ['park', buildPark, [210, 170, 43700], [140, 110], 4600, 2], // 43,700 with the rock-and-bark trunks (43,261 measured +1%). 12-22: 42,400 built for the Park's stone and ground passes (41,961 measured +1%)
     ['farm', buildFarm, [280, 210, 64300], [200, 135], 4800, 2], // 62700 -> 64300: the Farm look pass, the wheat ears (3,250 ear cards less the blades they replace, +1,625 net; measured 64,292); 62150 -> 62700: the FRM-3 ground wear (tracks, puddles, hay: flat sheets in farmCrops, 0 meshes), measured 62,641; before it 62000 -> 62150: the hayloft door run's posts, stack and ledge (62,107)
     ['market', buildMarket, [280, 210, 75000], [156, 36], 4900, 2], // 62,000 -> 75,000 triangles: the owner's raise of 2026-12-04, for the Market story
     // Snowville's row is 6 / 3 / 48,300 with no decor; the lazy pair rides on top (8 draws here is the row's 6 plus the decor's 2). Beauty pass 2 (2026-11-28, raised on purpose): the build is 45,977 -> 46,817 (+840: strung-fir bulbs, garland, lit bulbs on the pennants, presents), build + decor 48,217; row 47,400 -> 48,300.
