@@ -32,7 +32,7 @@ function loft(rings, ys, hexes, cap, salt) {
     const flat = Math.abs(dy) < 1e-6;
     const mean = (/** @type {number[][]} */ r) => r.reduce((s, p) => s + Math.hypot(p[0], p[1]), 0) / n;
     const out = flat && mean(rings[k + 1]) > mean(rings[k]); // the bed above reaches further out: this face looks down (shade)
-    const lo = flat ? (out ? 0.66 : 1.1) : 0.86; const hi = flat ? lo : 1.05; // a bed is darker at its foot, paler at its lip; a ledge top is lit
+    const lo = flat ? (out ? 0.82 : 1.05) : 0.9; const hi = flat ? lo : 1.05; // a bed is darker at its foot, paler at its lip; a ledge top is lit
     for (let j = 0; j < n; j++) {
       const t = 1 + (hash01(salt + k, j, 4) - 0.5) * 0.1; // each facet its own tone: chipped, not printed
       const hex = hexes[k];

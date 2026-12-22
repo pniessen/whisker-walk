@@ -8,7 +8,7 @@ import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 
-const BEDS = [0x9a4634, 0xa04c36, 0xa84e38, 0xb05a3c, 0xb85f3e, 0xc06a44, 0xc87648, 0xd08c60]; // the sandstone beds, darkest to palest: a narrow ladder from red-brown to a paler orange
+const BEDS = [0xa8523a, 0xae5840, 0xb45e44, 0xba6448, 0xc06a4a, 0xc6724e, 0xcc7c54, 0xd28a60]; // the sandstone beds, darkest to palest: a narrow ladder from red-brown to a paler orange
 const _c = new THREE.Color();
 const rgb = (/** @type {number} */ hex, m = 1) => { _c.setHex(hex); return [_c.r * m, _c.g * m, _c.b * m]; };
 /** The colour of bed `k` (0 at the foot): a walk along the ladder, one rung down, level or one or two up, so neighbouring strata differ only a little in lightness and never jump from dark to pale. */
@@ -133,7 +133,7 @@ function sweep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {str
   const n = Math.max(7, Math.min(13, Math.round(half * 1.5)));
   for (let j = 0; j <= n; j++) { const f = Math.PI * (j / n); path.push([mx - half * Math.cos(f), legH + rise * Math.sin(f), Math.abs(Math.cos(f)) ** 1.5]); }
   for (const y of [legH * 0.85, legH * 0.55, 0.45, -0.2]) path.push([mx + half, y, 1]);
-  const sec = 7;
+  const sec = 6;
   /** @type {V3[][]} */ const rings = path.map(([px, py, w], j) => {
     const p0 = path[Math.max(0, j - 1)], p1 = path[Math.min(path.length - 1, j + 1)];
     const tx = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
@@ -170,11 +170,11 @@ export function rubblePlan() {
   /** @type {{ x: number, z: number, w: number, h: number, yaw: number, hex: number, salt: number }[]} */ const out = [];
   /** @type {[{ x: number, z: number, r: number }, number, number][]} */
   const hosts = [
-    ...P.BUTTES.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 4, 100 + i])),
-    ...P.FREESTANDING_ARCH.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 3, 120 + i])),
-    ...P.LONG_SPAN.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 3, 140 + i])),
-    ...P.DOUBLE_ARCH.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 2, 160 + i])),
-    [P.BALANCED_ROCK, 4, 180],
+    ...P.BUTTES.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 2, 100 + i])),
+    ...P.FREESTANDING_ARCH.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 2, 120 + i])),
+    ...P.LONG_SPAN.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 2, 140 + i])),
+    ...P.DOUBLE_ARCH.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 1, 160 + i])),
+    [P.BALANCED_ROCK, 3, 180],
   ];
   for (const [t, count, salt] of hosts) {
     for (let i = 0; i < count; i++) {
@@ -193,7 +193,7 @@ const butteProf = (/** @type {number} */ t) => 0.84 + 0.16 * Math.exp(-t * 18) -
 
 /** Draws the buttes, the arches, Balanced Rock and the blocks at their feet into the kit. */
 export function drawStone(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.BUTTES.forEach((t, i) => mass(kit, M, 'buttes', { x: t.x, z: t.z, h: t.h, r: t.r * 0.97, salt: 10 + i * 7, prof: butteProf, bands: 6, lean: 0.05 * (i ? -1 : 1), sides: 11, step: 0.05 }));
+  P.BUTTES.forEach((t, i) => mass(kit, M, 'buttes', { x: t.x, z: t.z, h: t.h, r: t.r * 0.97, salt: 10 + i * 7, prof: butteProf, bands: 6, lean: 0.05 * (i ? -1 : 1), sides: 9, step: 0.05 }));
   const F = P.FREESTANDING_ARCH, L = P.LONG_SPAN, D = P.DOUBLE_ARCH;
   sweep(kit, M, 'arches', [...F.legs], { legH: 3.2, rise: F.span / 2 + 0.1, salt: 1, thin: 0.42 });
   sweep(kit, M, 'arches', [...L.legs], { legH: 5.5, rise: 6.5, salt: 2, thin: 0.5 }); // thin and long: the path runs under it
