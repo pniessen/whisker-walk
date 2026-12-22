@@ -122,13 +122,14 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
       if (door && y < 3.2) { edge(-f.L / 2, -door); edge(door, f.L / 2); } else edge(-f.L / 2, f.L / 2);
     }
     // the plinth: two rows of uneven stone, jointed (dark mortar behind them), the top edge a little ragged, mossy on the north
-    if (door) { S.quad(at(-f.L / 2, 0, 0.07), at(-door, 0, 0.07), at(-door, plinthH, 0.07), at(-f.L / 2, plinthH, 0.07), C(0x4f4a43), C(0x6a655c), out); S.quad(at(door, 0, 0.07), at(f.L / 2, 0, 0.07), at(f.L / 2, plinthH, 0.07), at(door, plinthH, 0.07), C(0x4f4a43), C(0x6a655c), out); } else S.quad(at(-f.L / 2, 0, 0.07), at(f.L / 2, 0, 0.07), at(f.L / 2, plinthH, 0.07), at(-f.L / 2, plinthH, 0.07), C(0x4f4a43), C(0x6a655c), out);
+    const a0 = -f.L / 2 + 1.1, a1 = f.L / 2 - 1.1; // the corners have their own stone blocks (below): a flat face out there would stand off the walls the colliders ring
+    if (door) { S.quad(at(a0, 0, 0.07), at(-door, 0, 0.07), at(-door, plinthH, 0.07), at(a0, plinthH, 0.07), C(0x4f4a43), C(0x6a655c), out); S.quad(at(door, 0, 0.07), at(a1, 0, 0.07), at(a1, plinthH, 0.07), at(door, plinthH, 0.07), C(0x4f4a43), C(0x6a655c), out); } else S.quad(at(a0, 0, 0.07), at(a1, 0, 0.07), at(a1, plinthH, 0.07), at(a0, plinthH, 0.07), C(0x4f4a43), C(0x6a655c), out);
     for (let row = 0; row < (k === 1 ? 2 : 1); row++) {
       const ry0 = row * (plinthH / (k === 1 ? 2 : 1)), ry1 = ry0 + plinthH / (k === 1 ? 2 : 1) - 0.035;
-      let s = -f.L / 2 + (row ? 0.5 : 0);
-      for (let i = 0; s < f.L / 2 - 0.2 && i < 40; i++) {
+      let s = a0 + (row ? 0.5 : 0);
+      for (let i = 0; s < a1 - 0.2 && i < 40; i++) {
         const bw = (0.8 + hash01(i, row, 303 + f.n[0] * 2 + f.n[1]) * 0.7) * (k === 1 ? 1 : 1.6);
-        const s0 = Math.max(s, -f.L / 2), s1 = Math.min(s + bw - 0.045, f.L / 2);
+        const s0 = Math.max(s, a0), s1 = Math.min(s + bw - 0.045, a1);
         s += bw;
         if (door && s1 > -door && s0 < door) continue;
         if (s1 - s0 < 0.2) continue;
@@ -138,7 +139,7 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
         S.quad(at(s0, ry0, 0.075), at(s1, ry0, 0.075), at(s1, ry1 - h1 * 0.06, 0.075), at(s0, ry1 - h2 * 0.06, 0.075), mix(col, C(0x2a2620), 0.28), col, out);
       }
     }
-    S.quad(at(-f.L / 2, plinthH, 0.075), at(f.L / 2, plinthH, 0.075), at(f.L / 2, plinthH + 0.045, 0.0), at(-f.L / 2, plinthH + 0.045, 0.0), C(0xb4ae9f), C(0xb4ae9f), [0, 1, 0]);
+    S.quad(at(a0, plinthH, 0.075), at(a1, plinthH, 0.075), at(a1, plinthH + 0.045, 0.0), at(a0, plinthH + 0.045, 0.0), C(0xb4ae9f), C(0xb4ae9f), [0, 1, 0]);
   }
   // the quoins: pale corner stones, long and short in turn, one box a course; every other corner stone on the low rungs
   const hw = w / 2, hd = d / 2;
@@ -150,9 +151,16 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
       S.block(cx0, cx1, y0, y1, cz0, cz1, C(0xc4b898, (hash01(i, sx * 3 + sz, 309) - 0.5) * 0.1), `${sx > 0 ? '-x' : '+x'}${sz > 0 ? '-z' : '+z'}`);
     }
   }
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { // the plinth's corner stones: solid blocks that wrap the corner, a long one over a short one
+    for (let r = 0; r < Math.round(2 / k); r++) {
+      const y0 = (r * plinthH) / Math.round(2 / k), y1 = y0 + plinthH / Math.round(2 / k) - 0.035, lx = r ? 1.05 : 1.2, lz = r ? 1.2 : 1.05;
+      const col = C(STONE, (hash01(r, sx * 3 + sz, 340) - 0.5) * 0.12);
+      S.block(sx > 0 ? x + hw - lx : x - hw - 0.075, sx > 0 ? x + hw + 0.075 : x - hw + lx, y0, y1, sz > 0 ? z + hd - lz : z - hd - 0.075, sz > 0 ? z + hd + 0.075 : z - hd + lz, col, `${sx > 0 ? '-x' : '+x'}${sz > 0 ? '-z' : '+z'}`);
+    }
+  }
   // the brick gables over the dark roof ends, with white bargeboards and a loft round
   for (const e of [-1, 1]) {
-    const gx = x + e * (w / 2 + 0.5 + 0.012), halfB = d / 2 + 0.6, hh = ridge - wall, rowsG = Math.round(9 / k);
+    const gx = x + e * (w / 2 + 0.5 + 0.012), halfB = d / 2 + 0.6, hh = ridge - wall, rowsG = Math.round(8 / k);
     const out = /** @type {V3} */ ([e, 0, 0]);
     for (let j = 0; j < rowsG; j++) {
       const t0 = j / rowsG, t1 = (j + 1) / rowsG - 0.012;
@@ -162,7 +170,7 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
     for (const sd of [-1, 1]) S.quad([gx + e * 0.03, wall - 0.05, z + sd * (halfB + 0.04)], [gx + e * 0.03, wall - 0.05 + 0.14, z + sd * (halfB + 0.2)], [gx + e * 0.03, ridge + 0.1, z + sd * 0.03], [gx + e * 0.03, ridge - 0.12, z], C(0xe8e0d0), C(0xd8d0bc), out);
     const ry = wall + 1.5;
     for (const [rad, col, off] of [[0.52, 0xe8e0d0, 0.02], [0.4, 0x2f2622, 0.035]]) {
-      const n = 10;
+      const n = 8;
       for (let i = 0; i < n; i++) S.tri([gx + e * off, ry, z], [gx + e * off, ry + Math.cos((i / n) * Math.PI * 2) * rad, z + Math.sin((i / n) * Math.PI * 2) * rad], [gx + e * off, ry + Math.cos(((i + 1) / n) * Math.PI * 2) * rad, z + Math.sin(((i + 1) / n) * Math.PI * 2) * rad], C(col), C(col), C(col), out);
     }
   }
@@ -239,7 +247,7 @@ function millSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
     // rising damp: a stain that climbs the plaster and fades into it; a grey weather coat further up
     S.quad(millPoint(f, -1, 3.2, 0.018, body), millPoint(f, 1, 3.2, 0.018, body), millPoint(f, 1, 4.9, 0.018, body), millPoint(f, -1, 4.9, 0.018, body), mix(C(0xa3a894), C(MOSS), north * 0.3), C(PLASTER), out);
     S.quad(millPoint(f, -1, 13.4, 0.018, body), millPoint(f, 1, 13.4, 0.018, body), millPoint(f, 1, top - 0.1, 0.018, body), millPoint(f, -1, top - 0.1, 0.018, body), C(PLASTER), C(0x9d998d), out); // soot and run-off under the cap
-    if (k === 1) for (let q = 0; q < 2; q++) { // long rain runs down the plaster, dark at the top, fading out
+    if (k === 1) for (let q = 0; q < (f % 2 ? 1 : 2); q++) { // long rain runs down the plaster, dark at the top, fading out
       const u = -0.6 + q * 1.1 + (hash01(f, q, 333) - 0.5) * 0.3, y1 = 13.4 - hash01(q, f, 334) * 2, y0 = y1 - 4.5 - hash01(f, q, 335) * 2;
       S.quad(millPoint(f, u - 0.1, y0, 0.019, body), millPoint(f, u + 0.1, y0, 0.019, body), millPoint(f, u + 0.14, y1, 0.019, body), millPoint(f, u - 0.14, y1, 0.019, body), C(PLASTER), C(0xb8b3a1), out);
     }
