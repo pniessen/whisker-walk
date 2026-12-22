@@ -47,7 +47,7 @@ export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z) 
   return true;
 }
 /** The meadow's options (one place, read by the build and the test). */
-const meadowOptions = (/** @type {unknown} */ tier, /** @type {boolean} */ reducedMotion) => ({ area: AREA, ok: undergrowthOk, count: 48, height: 1.3, back: /** @type {[number, number]} */ ([0, 1]), edge: 0.9, flowers: 0.85, colours: [...BLOOM], grass: GRASS, seedColours: [...STRAW], seed: SEED, tier: /** @type {never} */ (tier), reducedMotion });
+const meadowOptions = (/** @type {unknown} */ tier, /** @type {boolean} */ reducedMotion) => ({ area: AREA, ok: undergrowthOk, count: 48, height: 1, back: /** @type {[number, number]} */ ([0, 1]), edge: 0.9, flowers: 0.85, colours: [...BLOOM], grass: GRASS, seedColours: [...STRAW], seed: SEED, tier: /** @type {never} */ (tier), reducedMotion });
 
 /** The seeded places of the meadow's tufts (a pure function: the contract test reads it). */
 export function meadowSpots() {
