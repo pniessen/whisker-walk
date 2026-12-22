@@ -928,3 +928,119 @@ describe('cut scenes: Park', () => {
     }
   });
 });
+
+// BEAUTY PASS: wind and motion (src/world/parkwind.js): the crowns, the pond's reeds and the flowers lean in travelling gusts (vertex shader only), and a few leaves drift down-wind and land.
+describe('City Park — wind and motion', async () => {
+  const W = await import('../src/world/parkwind.js');
+  const { PARK_BENCHES, PARK_LAMPS } = await import('../src/world/parkbeauty.js');
+  const walk = (ctx = {}) => {
+    const { scene, area } = built();
+    const life = area.life({ scene, ...ctx });
+    return { scene, area, life };
+  };
+  const crownsOf = (scene) => scene.children.filter((o) => o.userData?.canopy);
+
+  it('a bare build adds nothing and a life with no scene returns the quiet life', () => {
+    const { scene, area } = built();
+    expect(scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    const life = area.life();
+    expect(life.breeze).toBeUndefined();
+    expect(typeof life.jobQuiet).toBe('function');
+  });
+
+  it('is the same on every call: the plan is a pure function of the crowns and the colliders', () => {
+    const { scene, area } = built();
+    const crowns = W.leafCrowns(scene.children);
+    expect(crowns.length).toBeGreaterThan(4);
+    expect(W.leafPlan(crowns, area.colliders, 44)).toEqual(W.leafPlan(crowns, area.colliders, 44));
+    expect(W.leafPlan(crowns, area.colliders, 44).length).toBeGreaterThan(30);
+  });
+
+  it('every leaf lands on open lawn: off every collider, bench, lamp, the fountain and the pond; 12 to 15 cm long', () => {
+    const { scene, area } = built();
+    const plan = W.leafPlan(W.leafCrowns(scene.children), area.colliders, W.LEAVES_HIGH);
+    for (const L of plan) {
+      expect(W.landingOk(L.lx, L.lz, area.colliders)).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(L.lx - c.x, L.lz - c.z)).toBeGreaterThan(c.r);
+      for (const [bx, bz] of PARK_BENCHES) expect(Math.hypot(L.lx - bx, L.lz - bz)).toBeGreaterThan(1.2);
+      for (const [lx, lz] of PARK_LAMPS) expect(Math.hypot(L.lx - lx, L.lz - lz)).toBeGreaterThan(0.5);
+      expect(Math.hypot(L.lx + 14, L.lz - 2)).toBeGreaterThan(7.5); // the pond
+      expect(Math.hypot(L.lx, L.lz - 20)).toBeGreaterThan(3); // the fountain
+      expect(L.size * 0.2).toBeGreaterThanOrEqual(0.12);
+      expect(L.size * 0.2).toBeLessThanOrEqual(0.15);
+    }
+  });
+
+  it('counts are capped: one extra draw, four triangles a leaf, under 500', () => {
+    const { scene, life } = walk();
+    const meshes = scene.children.filter((o) => o.name === W.DRIFT_MESH);
+    expect(meshes).toHaveLength(1);
+    const n = life.sway().leafCount;
+    expect(n).toBeLessThanOrEqual(W.LEAVES_HIGH);
+    expect(meshes[0].geometry.attributes.position.count / 3).toBe(n * W.LEAF_TRIS);
+    expect(n * W.LEAF_TRIS).toBeLessThanOrEqual(W.TRI_CAP);
+    expect(meshes[0].userData).toMatchObject({ noCast: true, dayOnly: true });
+    expect(meshes[0].material.isMeshBasicMaterial).toBe(true); // unlit: never black from below
+  });
+
+  it('LOW has at most half the leaves and half the strength; LITE has none of it', () => {
+    const high = walk().life.sway();
+    const low = walk({ tier: { name: 'low' } });
+    expect(low.life.sway().leafCount).toBeLessThanOrEqual(Math.ceil(high.leafCount / 2));
+    expect(low.life.sway().amp).toBeCloseTo(W.STILL_AMP * 0.5, 6);
+    const lite = walk({ tier: { name: 'low', rung: 7 } });
+    expect(lite.life.breeze).toBeUndefined();
+    expect(lite.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    expect(crownsOf(lite.scene).every((t) => !t.children.some((c) => c.geometry?.attributes?.aSway))).toBe(true);
+  });
+
+  it('reduced motion holds one fixed lean and draws no leaf (nothing in mid-air)', () => {
+    const { scene, life } = walk({ reducedMotion: true });
+    const before = life.sway();
+    for (let i = 0; i < 50; i++) life.update(0.1, i * 0.1);
+    expect(life.sway()).toEqual(before);
+    expect(before.leafCount).toBe(0);
+    expect(scene.getObjectByName(W.DRIFT_MESH).visible).toBe(false);
+  });
+
+  it('moves in the shader only: colliders, perches and the trees stand exactly as without it', () => {
+    const plain = built();
+    const { scene, area, life } = walk();
+    expect(life.sway().meshes).toBeGreaterThan(10);
+    for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1);
+    expect(life.sway().amp).toBeGreaterThan(0.3);
+    expect(area.colliders).toEqual(plain.area.colliders);
+    expect(area.perches).toEqual(plain.area.perches);
+    const at = (s) => crownsOf(s).map((t) => [t.position.x, t.position.z, t.scale.x]);
+    expect(at(scene)).toEqual(at(plain.scene));
+  });
+
+  it('a crown moves most at its top and least at its underside; a trunk never moves', () => {
+    expect(W.crownWeight(0, 0, 4)).toBeCloseTo(0.3, 6);
+    expect(W.crownWeight(4, 0, 4)).toBeCloseTo(1, 6);
+    expect(W.crownWeight(2, 0, 4)).toBeGreaterThan(W.crownWeight(1, 0, 4));
+    const { scene } = walk();
+    for (const t of crownsOf(scene)) {
+      const swayed = t.children.filter((c) => c.geometry?.attributes?.aSway);
+      expect(swayed).toHaveLength(1); // the crown only: never the trunk
+      expect(swayed[0].geometry.attributes.aSway.array.every((v) => v >= 0.3 * W.CROWN_REACH - 1e-6 && v <= W.CROWN_REACH + 1e-6)).toBe(true);
+    }
+  });
+
+  it('a reed head moves with its stalk; a bench, a lamp, a pebble, a lily pad and the fountain not at all', () => {
+    expect(W.beautyReach(-14 + 7.25, 0.05, 2)).toBe(0); // a reed's foot
+    const stalk = W.beautyReach(-14 + 7.25, 1.0, 2), head = W.beautyReach(-14 + 7.3, 1.0, 2.05);
+    expect(stalk).toBeGreaterThan(0.05);
+    expect(head).toBe(stalk); // the same height moves the same: a head with its stalk
+    expect(W.beautyReach(-14 + 7.25, 1.4, 2)).toBeGreaterThan(stalk);
+    expect(W.beautyReach(-14 + 7.6, 0.12, 2)).toBe(0); // a shore pebble
+    expect(W.beautyReach(-14 + 3, 0.09, 2)).toBe(0); // a lily pad
+    for (const [bx, bz] of PARK_BENCHES) expect(W.beautyReach(bx, 0.7, bz)).toBe(0);
+    for (const [lx, lz] of PARK_LAMPS) expect(W.beautyReach(lx, 1.2, lz)).toBe(0);
+    expect(W.beautyReach(0, 2, 20)).toBe(0); // the fountain
+  });
+
+  it('draws no random number and reads no clock of its own', () => {
+    expect(PARK_readSource('src/world/parkwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
