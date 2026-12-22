@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { paint, place, blob, createKit, hollowMaterials } from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './piratecoveplan.js';
+import { drawHull, rigShip } from './piratecoveship.js';
 
 /** @typedef {[number, number, number]} V3 */
 /** @typedef {ReturnType<typeof createKit>} Kit */
@@ -47,17 +48,8 @@ function slab(/** @type {Kit} */ kit, /** @type {import('three').Material} */ M,
 
 /** The hull: a solid wedge of planked strakes under the tilted deck (parallel to it, darkest low down), the deck in plank strips. */
 function drawShip(/** @type {Kit} */ kit, /** @type {import('three').Material} */ M) {
-  const zEnd = P.DECK_END_Z, half = P.SHIP.w / 2 - 0.1, yb = -0.1, top = P.deckY;
-  const level = (/** @type {number} */ z, /** @type {number} */ o) => Math.max(yb, top(z) - o);
-  for (let j = 0; level(zEnd, j * 0.8) > yb; j++) {
-    const o1 = j * 0.8, o2 = (j + 1) * 0.8, hex = WOOD[(j + (j > 5 ? 2 : 0)) % WOOD.length];
-    for (const sgn of [-1, 1]) {
-      const x = sgn * half;
-      kit.put('wood', M, quad([x, level(0, o1), 0], [x, level(zEnd, o1), zEnd], [x, level(zEnd, o2), zEnd], [x, level(0, o2), 0], [sgn, 0, 0], hex));
-    }
-    kit.put('wood', M, quad([-half, level(zEnd, o1), zEnd], [half, level(zEnd, o1), zEnd], [half, level(zEnd, o2), zEnd], [-half, level(zEnd, o2), zEnd], [0, 0, -1], hex)); // the bow
-  }
-  kit.put('wood', M, quad([-half, top(0), 0], [half, top(0), 0], [half, yb, 0], [-half, yb, 0], [0, 0, 1], WOOD[2])); // the stern, open to the ramp
+  const zEnd = P.DECK_END_Z, half = P.SHIP.w / 2 - 0.1, top = P.deckY;
+  rigShip(kit, M, drawHull(kit, M)); // the curved hull, prow, bulwark and bowsprit; the sail, rigging, wheel and lantern (piratecoveship.js)
   const n = 12;
   for (let i = 0; i < n; i++) {
     const a = -half + ((2 * half) * i) / n, b = -half + ((2 * half) * (i + 1)) / n;
@@ -66,7 +58,7 @@ function drawShip(/** @type {Kit} */ kit, /** @type {import('three').Material} *
   // the rails: a post at each plan post, a top beam and a low beam along each side
   for (const r of P.deckRails()) kit.put('wood', M, box(0.14, 1, 0.14, r.x, top(r.z) + 0.5, r.z, WOOD[3]));
   const pitch = Math.atan2(top(zEnd) - top(0), -zEnd);
-  for (const sgn of [-1, 1]) for (const h of [0.95, 0.5]) {
+  for (const sgn of [-1, 1]) for (const h of [0.95]) {
     const zc = (zEnd + -0.5) / 2;
     kit.put('wood', M, box(0.1, 0.1, Math.hypot(zEnd + 0.5, top(zEnd) - top(0)), sgn * (half - 0.1), top(zc) + h, zc, WOOD[1], { pitch }));
   }
