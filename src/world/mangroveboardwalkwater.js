@@ -62,7 +62,7 @@ export function litLanterns() {
 
 /** The lanterns' light on the water: a warm pool under each, long across the ripples, fading to nothing at its rim (added light, so the rim is invisible). */
 function lanternPools() {
-  const m = createMesher(), warm = rgb(P.LOOK.lantern, 0.55), dark = [0, 0, 0], y = WATER_Y + 0.02, n = 10;
+  const m = createMesher(), warm = rgb(P.LOOK.lantern, 0.55), dark = /** @type {[number, number, number]} */ ([0, 0, 0]), y = WATER_Y + 0.02, n = 10;
   for (const [lx, lz] of litLanterns()) {
     const d0 = P.pathGap(lx, lz), gx = P.pathGap(lx + 0.1, lz) - d0, gz = P.pathGap(lx, lz + 0.1) - d0, gl = Math.hypot(gx, gz) || 1, ox = gx / gl, oz = gz / gl;
     const x = lx + ox * (3 - d0), z = lz + oz * (3 - d0); // out from under the deck, on the water beside the walk, long toward her
@@ -110,7 +110,7 @@ function bank(m) {
 
 /** Low mud shoals out in the shallows, clear of the walk and the trees: a flat hump whose wet rim is just at the water. @returns {[number, number, number][]} where shoots and pencil roots may grow on them */
 function shoals(/** @type {ReturnType<typeof createMesher>} */ m, /** @type {{ x: number, z: number }[]} */ trees) {
-  const r = stream(0x5a01), out = /** @type {[number, number, number][]} */ ([]), at = [];
+  const r = stream(0x5a01), out = /** @type {[number, number, number][]} */ ([]), at = /** @type {[number, number][]} */ ([]);
   for (let i = 0; i < 60 && at.length < 9; i++) {
     const x = -60 + r() * 108, z = -26 + r() * 52, rx = 2 + r() * 2.5, rz = 1.4 + r() * 1.8;
     if (treeBlocked(x, z, rx + 1.5) || lineGap(x, z, P.MUD_FLAT.ribbon) < BANK_REACH + rx || trees.some((t) => Math.hypot(t.x - x, t.z - z) < rx + 2.5) || at.some((p) => Math.hypot(p[0] - x, p[1] - z) < 8)) continue;
@@ -136,15 +136,15 @@ function farShore() {
   const rings = [[82, 62, 6.5, 0x2c3a24, 0.15], [108, 86, 9, 0x4a5a40, 0.45], [134, 112, 12, 0x7a8468, 0.7]];
   rings.forEach(([rx, rz, h, hex, fade], ring) => {
     const c = lerp3(rgb(hex), haze, fade), foot = lerp3(c, rgb(0x1a2016), 0.3), n = 64;
-    let prev = null;
+    let prev = /** @type {[number, number, number] | null} */ (null);
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2, open = ring === 0 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.42;
       const top = open ? WATER_Y + 0.3 : h * (0.75 + 0.35 * r() + 0.15 * Math.sin(i * 0.9 + ring));
-      const cur = [Math.cos(a) * rx, top, Math.sin(a) * rz];
+      const cur = /** @type {[number, number, number]} */ ([Math.cos(a) * rx, top, Math.sin(a) * rz]);
       if (prev) {
-        const p0 = [prev[0], WATER_Y - 0.5, prev[2]], c0 = [cur[0], WATER_Y - 0.5, cur[2]];
-        m.tri(p0, c0, /** @type {[number,number,number]} */ (cur), foot, foot, c, 0);
-        m.tri(p0, /** @type {[number,number,number]} */ (cur), /** @type {[number,number,number]} */ (prev), foot, c, c, 0);
+        const p0 = /** @type {[number, number, number]} */ ([prev[0], WATER_Y - 0.5, prev[2]]), c0 = /** @type {[number, number, number]} */ ([cur[0], WATER_Y - 0.5, cur[2]]);
+        m.tri(p0, c0, cur, foot, foot, c, 0);
+        m.tri(p0, cur, prev, foot, c, c, 0);
       }
       prev = cur;
     }

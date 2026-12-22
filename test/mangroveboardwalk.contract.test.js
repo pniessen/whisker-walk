@@ -281,3 +281,47 @@ describe('Mangrove Boardwalk: the story (The Lantern Walk)', async () => {
     }
   });
 });
+
+// The look pass (mangroves, water, mud bank, far shore): the trees stand along the whole walk but never on it, the water is dark and opaque, the bank is flat where she walks.
+describe('Mangrove Boardwalk: the look (mangroves, water, bank)', () => {
+  const built = async () => {
+    const THREE = await import('three');
+    const { loadMangroveboardwalkStages } = await import('../src/world/mangroveboardwalkstages.js');
+    await loadMangroveboardwalkStages();
+    const { build } = await import('../src/world/mangroveboardwalk.js');
+    const scene = new THREE.Scene();
+    build(scene);
+    const meshes = [];
+    scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    return meshes;
+  };
+
+  it('stands mangroves along the whole walk, clear of every path, the ribbon, the Landing and the hut', async () => {
+    const T = await import('../src/world/mangroveboardwalktrees.js');
+    const stands = T.mangroveStands();
+    for (const t of stands) if (!t.tight) expect(T.treeBlocked(t.x, t.z, 1.5)).toBe(false);
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+      const L = Math.hypot(bx - ax, bz - az);
+      for (let d = 0; d <= L; d += 8) {
+        const x = ax + ((bx - ax) * d) / L, z = az + ((bz - az) * d) / L;
+        if (x > 46) continue; // the open east, the haze
+        expect(stands.some((t) => Math.hypot(t.x - x, t.z - z) < 13)).toBe(true);
+      }
+    }
+  });
+
+  it('builds the mangroves with view-clearing materials, the water dark and opaque, and the bank flat where she walks', async () => {
+    const meshes = await built(), by = (n) => meshes.find((m) => m.name === 'mangroveboardwalk:' + n);
+    for (const n of ['mangrove-wood', 'mangrove-leaves']) expect(by(n).material.customProgramCacheKey()).toContain('viewclear');
+    const water = by('water');
+    expect(water.material.transparent).toBe(false);
+    const c = water.geometry.attributes.color;
+    for (let i = 0; i < c.count; i += 37) expect(Math.max(c.getX(i), c.getY(i), c.getZ(i))).toBeLessThan(0.1); // dark, never the fog's pale green
+    for (const n of ['mud-bank', 'far-shore', 'lantern-pools']) expect(by(n)).toBeTruthy();
+    const W = await import('../src/world/mangroveboardwalkwater.js');
+    for (const [x, z] of P.MUD_FLAT.ribbon) expect(W.bankY(x, z)).toBe(P.MUD_FLAT.y);
+    const tris = meshes.reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+    expect(tris).toBeLessThanOrEqual(40000);
+    expect(meshes.length).toBeLessThanOrEqual(60);
+  });
+});
