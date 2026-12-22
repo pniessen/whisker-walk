@@ -7,7 +7,7 @@ import * as P from './fjordharbourplan.js';
 import * as K from './hollowkit.js';
 import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
-import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js';
+import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js'; import { drawLandmark, settleLandmark } from './fjordlandmark.js';
 import { drawGround } from './fjordground.js';
 import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { drawFjordWind, withFjordWind } from './fjordwind.js';
 
@@ -123,10 +123,10 @@ ST.b = Object.freeze({
     drawScatter(kit, M);
     addKit(scene, kit);
     drawGround(scene, tier); // the beauty pass's ground: turf patches, tussocks, shingle, stones (fjordground.js)
-    drawRockBark(scene);
+    drawRockBark(scene); drawLandmark(scene);
     trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } });
     wind = drawFjordWind(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } });
   },
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
-  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordWind(withFjordTrees(settleRockBark(createFjordLife(ctx), ctx), trees), wind),
+  life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordWind(withFjordTrees(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), trees), wind),
 });
