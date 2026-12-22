@@ -8,4 +8,5 @@ export const RESERVED_PLACE_IDS = Object.freeze([
   'redrock', 'granite', // format 17
   'alpine', 'arches', 'wattle', 'bamboo', 'canallock', 'chimneyvale', 'castlehill', 'cenote', 'floatingmarket', 'kettle', 'silverleaf', 'lavender', 'souk', 'kettlequay', 'nightmarket', // format 19
   'aurora', // format 20
+  'piratecove', 'tinytown', 'redwoodfog', 'railwayhalt', 'templegarden', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'desertsouthwest', // format 21
 ]);
