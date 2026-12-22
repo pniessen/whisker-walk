@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 /** @typedef {import('./natureplantbase.js').Placement} Placement */
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
 /**
- * @typedef {{ area: { minX: number, maxX: number, minZ: number, maxZ: number }, ok?: (x: number, z: number) => boolean, clear?: (x: number, z: number) => boolean, count?: number, density?: number, back?: [number, number], edge?: number,
+ * @typedef {{ area: { minX: number, maxX: number, minZ: number, maxZ: number }, ok?: (x: number, z: number) => boolean, count?: number, density?: number, back?: [number, number], edge?: number,
  *   flowers?: number, grass?: number, seedColours?: number[], height?: number, y?: (x: number, z: number) => number }} MeadowOptions
  */
 const TAU = Math.PI * 2;
@@ -65,7 +65,7 @@ export function meadowPlacements(o) {
   const corners = [[A.minX, A.minZ], [A.maxX, A.minZ], [A.minX, A.maxZ], [A.maxX, A.maxZ]].map(([x, z]) => (bl ? (x * bx + z * bz) / bl : 0));
   const p0 = Math.min(...corners), p1 = Math.max(...corners);
   /** @type {Placement[]} */ const out = [];
-  for (let i = 0; i < target * (o.clear ? 22 : 14) && out.length < target; i++) {
+  for (let i = 0; i < target * 14 && out.length < target; i++) {
     const x = A.minX + rnd() * w, z = A.minZ + rnd() * d, roll = rnd();
     if (!ok(x, z)) continue;
     const inner = clamp(edgeDistance(ok, x, z) / fade, 0, 1), n = drift(x / 3.2, z / 3.2, seed + 3);
@@ -74,7 +74,7 @@ export function meadowPlacements(o) {
     const scale = (o.height ?? 1) * (0.62 + 0.45 * inner) * (0.8 + 0.55 * back) * (0.85 + 0.3 * rnd());
     const bloom = hash01(x, z, seed + 17) < flowers * (0.5 + n);
     const colour = bloom ? palette[Math.floor(hash01(Math.floor(x / 2.5), Math.floor(z / 2.5), seed + 19) * palette.length * 0.999 + rnd() * 0.6) % palette.length] : seedC[Math.floor(rnd() * seedC.length) % seedC.length];
-    if (o.clear?.(x, z) !== false) out.push({ x, z, y: o.y ? o.y(x, z) : 0, scale, colour }); // `clear`: skip a spot without thinning its neighbours
+    out.push({ x, z, y: o.y ? o.y(x, z) : 0, scale, colour });
   }
   return out;
 }
