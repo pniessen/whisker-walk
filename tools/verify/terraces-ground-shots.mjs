@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Andean Terraces ground pass: the pictures of verify-terraces-ground.html on its own dev server, in headless Chrome (terraces-ichu-sway-shots.mjs is the model).
-//   node tools/verify/terraces-ground-shots.mjs <out-dir> [spot,spot] [--size 1280x800]
+//   node tools/verify/terraces-ground-shots.mjs <out-dir> [spot,spot] [--size 1280x800] [--tier low|lite]
 // Pictures are gitignored. Software GL where there is no graphics card.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -13,6 +13,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const i = args.indexOf('--size');
 const sizeArg = i < 0 ? '1280x800' : args.splice(i, 2)[1];
+const ti = args.indexOf('--tier');
+const tierArg = ti < 0 ? '' : `?tier=${args.splice(ti, 2)[1]}`;
 const [out = 'tools/verify/terraces-ground-texture-pics/after', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,7 +24,7 @@ const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.
 await server.listen();
 const chrome = await launchChrome({ chrome: pickChrome(), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
-  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-terraces-ground.html`);
+  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-terraces-ground.html${tierArg}`);
   const errors = /** @type {string[]} */ ([]);
   tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
   await tab.send('Runtime.enable');

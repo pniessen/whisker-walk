@@ -1020,7 +1020,7 @@ describe('Andean Terraces: the ground texture', () => {
     expect(Array.from(a)).toEqual(Array.from(b));
     const ta = named(fresh(), GR.TURF_MESH).geometry.attributes.color.array, tb = named(fresh(), GR.TURF_MESH).geometry.attributes.color.array;
     expect(Array.from(ta)).toEqual(Array.from(tb));
-    for (const f of ['terracesground.js', 'terracesgroundtex.js']) expect(/Math\.random|Date\.now|performance\.now/.test(readSource(`../src/world/${f}`))).toBe(false);
+    for (const f of ['terracesground.js', 'terracesgroundkit.js']) expect(/Math\.random|Date\.now|performance\.now/.test(readSource(`../src/world/${f}`))).toBe(false);
   });
   it('keeps every stone on a terrace top, off the colliders, the pool, the flights and the gap, and every pebble off the path', () => {
     const cols = P.terracesColliders();
@@ -1053,7 +1053,7 @@ describe('Andean Terraces: the ground texture', () => {
       const m = named(s, GR.STONES_MESH);
       const total = m.geometry.attributes.position.count;
       const drawn = m.visible ? Math.min(total, m.geometry.drawRange.count) : 0;
-      return { drawn, total, turf: named(s, GR.TURF_MESH).visible, map: /** @type {any} */ (named(s, GR.TURF_MESH).material).map };
+      return { drawn, total, turf: named(s, GR.TURF_MESH).visible, lit: /** @type {any} */ (named(s, GR.TURF_MESH).userData.painted.material.ngUniforms.ngAmt.value.z) };
     };
     const full = run(null), low = run({ name: 'low', shadows: false }), lite = run({ name: 'lite', shadows: false });
     expect(full.drawn).toBe(full.total);
@@ -1062,7 +1062,8 @@ describe('Andean Terraces: the ground texture', () => {
     expect(low.drawn % 3).toBe(0);
     expect(lite.drawn).toBe(0);
     expect(lite.turf && low.turf && full.turf).toBe(true);
-    expect(lite.map).toBeNull();
+    expect(lite.lit).toBe(0); // (LITE: the colours only, no grain or pattern)
+    expect(full.lit).toBe(1);
   });
   it('is still: the ground is the same frame with reduced motion and a minute later (nothing in it moves)', () => {
     const s = fresh();

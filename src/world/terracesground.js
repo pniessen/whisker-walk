@@ -1,13 +1,12 @@
 // ANDEAN TERRACES: THE GROUND (beauty pass). The terrace tops were one flat olive quad with a few round patches and ribbon paths. Now the tops are a coloured, gently lumpy turf (puna grass in three
-// tones, tawny swards, bare earth, damp green by the pool, moss and fallen scree at the foot of every wall, a worn rim along each edge) with the paths trodden into it: a worn earth edge, grit and
-// laid flagstones. Fieldstones and pebbles lie where the ground is stony (bare earth, the foot of a wall, the worn edges of the path), each half sunk and darker at its base.
+// tones, tawny swards, bare earth, damp green by the pool, moss and fallen scree at the foot of every wall, a worn rim along each edge) with the paths painted into the floor itself (terracesgroundkit.js: the shared ground kit, pale stone, soft edges) and flagstones laid on them. Fieldstones and pebbles lie where the ground is stony (bare earth, the foot of a wall, the worn edges of the path), each half sunk and darker at its base.
 // Two draws ('terraces:turf' and 'terraces:stones'; the flat top, patches and path quads they replace were three). No random number and no clock: every number is hash01 of a place. Stage b draws it
 // (terracesstageb.js); the lower tiers are applyGroundTier's: LOW draws half the stones, LITE none (the turf is the ground itself and stays).
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { createKit } from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
-import { groundGrainTexture, TILE_M } from './terracesgroundtex.js';
+import { paintTerracesFloor } from './terracesgroundkit.js';
 import * as P from './terracesplan.js';
 
 export const TURF_MESH = 'terraces:turf';
@@ -119,10 +118,9 @@ function finish(/** @type {THREE.BufferGeometry} */ g) {
 function turfGrid(/** @type {P.Slab} */ k) {
   const ext = k.id === 't1' ? 2 : 0; // (the water terrace's body runs on past the walk's edge)
   const xs = lines(k.x0, k.x1, ext), zs = lines(k.z0, k.z1, ext);
-  const pos = [], col = [], uv = [], idx = [];
+  const pos = [], col = [], idx = [];
   for (const z of zs) for (const x of xs) {
     pos.push(x, k.y + TURF_Y + lump(x, z, k), z);
-    uv.push(x / TILE_M, z / TILE_M);
     turfColour(x, z, k, _c);
     col.push(_c.r, _c.g, _c.b);
   }
@@ -131,39 +129,6 @@ function turfGrid(/** @type {P.Slab} */ k) {
     const a = j * w + i, b = a + 1, c = a + w, d = c + 1;
     if ((i + j) % 2) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); // the diagonals alternate, so no ridge runs along the grid
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return finish(g);
-}
-
-/** One path as a strip that wanders a little round its line: grass edge, worn earth, grit, the middle. Five points across, a point about every 1.8 m. */
-function trailStrip(/** @type {(typeof PATHS)[number]} */ p, /** @type {boolean} */ fromSpawn) {
-  const len = Math.hypot(p.x1 - p.x0, p.z1 - p.z0), n = Math.max(2, Math.round(len / 1.8));
-  const dx = (p.x1 - p.x0) / len, dz = (p.z1 - p.z0) / len, nx = -dz, nz = dx;
-  const k = P.SLABS.find((s) => s.y === p.y && p.x0 >= s.x0 - 0.01 && p.x0 <= s.x1 + 0.01 && p.z0 >= s.z0 - 0.01 && p.z0 <= s.z1 + 0.01) ?? P.SLABS[0];
-  const offs = [-1.25, -0.75, 0, 0.75, 1.25], pos = [], col = [], uv = [], idx = [];
-  for (let s = 0; s <= n; s++) {
-    const t = s / n, wob = (vnoise(p.x0 * 0.3 + t * len * 0.35, p.z0 * 0.3, 8) - 0.5) * 0.5;
-    const taper = fromSpawn ? 0.45 + 0.55 * smooth(0, 3, t * len) : 1; // the trail starts at the cat's feet
-    const wide = 0.9 + 0.25 * vnoise(t * len * 0.5, p.x0, 9);
-    for (let o = 0; o < 5; o++) {
-      const edge = o === 0 || o === 4;
-      let u = offs[o] * wide * taper + wob;
-      let x = p.x0 + dx * t * len + nx * u, z = p.z0 + dz * t * len + nz * u;
-      for (let it = 0; it < 8 && poolDist(x, z) < 0.45; it++) { u *= 0.75; x = p.x0 + dx * t * len + nx * u; z = p.z0 + dz * t * len + nz * u; } // the water keeps its whole edge: the trail narrows away from it
-      pos.push(x, p.y + (edge ? TURF_Y + 0.005 : 0.045), z);
-      uv.push(x / TILE_M, z / TILE_M);
-      if (edge) turfColour(x, z, k, _c, true);
-      else if (o === 2) _c.copy(C.grit).lerp(C.earth, vnoise(x * 2.1, z * 2.1, 10) * 0.8);
-      else _c.copy(C.earth).lerp(C.grit, 0.1 + 0.7 * vnoise(x * 1.7, z * 1.7, 11));
-      col.push(_c.r, _c.g, _c.b);
-    }
-  }
-  for (let s = 0; s < n; s++) for (let o = 0; o < 4; o++) { const a = s * 5 + o, c = a + 5; idx.push(a, a + 1, c, a + 1, c + 1, c); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -293,9 +258,8 @@ export function stoneList() {
 /** Draws the ground into `scene`: the turf and the trails (one mesh), the stones (one mesh; `userData.halfVertices` is where the first half of them ends, a whole stone). */
 export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {THREE.Material} */ paintMat) {
   const kit = createKit('terraces');
-  const turfMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.95, map: groundGrainTexture() });
+  const turfMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.95 });
   for (const k of P.SLABS) kit.put('turf', turfMat, turfGrid(k), { noCast: true });
-  PATHS.forEach((p, i) => kit.put('turf', turfMat, trailStrip(p, i === 0), { noCast: true }));
   const stones = stoneList();
   for (const [, g] of stones) kit.put('stones', paintMat, g, { noCast: true });
   const total = stones.reduce((n, [, g]) => n + g.attributes.position.count, 0);
@@ -303,6 +267,7 @@ export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {THREE.Ma
   for (const [, g] of stones) { if (half + g.attributes.position.count > total / 2) break; half += g.attributes.position.count; }
   for (const m of kit.meshes()) {
     if (m.name === STONES_MESH) m.userData.halfVertices = half;
+    if (m.name === TURF_MESH) m.userData.painted = paintTerracesFloor(m, PATHS); // the trails are painted into the floor itself (terracesgroundkit.js)
     scene.add(m);
   }
 }
@@ -310,7 +275,7 @@ export function drawGround(/** @type {THREE.Scene} */ scene, /** @type {THREE.Ma
 /** The lower tiers' share of the stones: LOW draws the first half (the list is in a hash order, so it is spread over the whole place), LITE none. The turf is the ground and stays. */
 export function applyGroundTier(/** @type {{ scene: THREE.Object3D, tier?: { name?: string, shadows?: boolean, rung?: number } | null }} */ { scene, tier }) {
   const turf = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined} */ (scene.getObjectByName(TURF_MESH));
-  if (turf) { turf.material.map = tier && tier.name === 'lite' ? null : groundGrainTexture(); turf.material.needsUpdate = true; }
+  if (turf) turf.userData.painted?.setTier(tier && tier.name === 'lite' ? 'lite' : tier);
   const m = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName(STONES_MESH));
   if (!m) return;
   const lite = !!tier && tier.name === 'lite';
