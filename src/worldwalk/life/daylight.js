@@ -7,6 +7,7 @@ import { Color, Mesh, MeshLambertMaterial } from 'three';
 import { Soup } from '../soup.js';
 import { inside, clampToLand } from '../camera.js';
 import { hash, SEA_Y } from '../terrain.js';
+import { seam } from '../lsseam.js';
 
 export const BLEND_S = 2;
 export const STARS = 120; // quads on the water: 240 triangles, one mesh
@@ -74,7 +75,7 @@ const sameLook = (/** @type {Look} */ a, /** @type {Look} */ b) => COLOURS.every
 
 /** The stars' places: seeded, on the water, clear of the coast. @param {number[][]} coast */
 export function starSpots(coast, count = STARS) {
-  const [x0, x1, z0, z1] = STAR_BOX;
+  const [x0, x1, z0, z1] = seam.parts?.starBox ?? STAR_BOX;
   /** @type {{ x: number, z: number, r: number }[]} */
   const out = [];
   for (let i = 0; out.length < count && i < count * 8; i++) {
