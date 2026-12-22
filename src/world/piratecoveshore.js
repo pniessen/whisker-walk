@@ -10,7 +10,7 @@ import * as P from './piratecoveplan.js';
 /** @typedef {[number, number, number]} RGB */
 
 const SHALLOW = /** @type {RGB} */ ([0.5, 0.8, 0.78]), MID = /** @type {RGB} */ ([0.24, 0.5, 0.62]), DEEP = /** @type {RGB} */ ([0.15, 0.34, 0.5]);
-const FOAM = /** @type {RGB} */ ([0.97, 0.97, 0.93]), RIPPLE = /** @type {RGB} */ ([0.74, 0.69, 0.57]);
+const FOAM = /** @type {RGB} */ ([0.97, 0.97, 0.93]), RIPPLE = /** @type {RGB} */ ([0.47, 0.35, 0.19]); // linear: a shade under the dry sand, so a ripple is a ridge, not a chalk line
 const mix = (/** @type {RGB} */ a, /** @type {RGB} */ b, /** @type {number} */ t) => /** @type {RGB} */ (a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t))));
 /** The sea's colour at a distance `d` metres out from the waterline, with a gentle wander along x. */
 function seaAt(/** @type {number} */ x, /** @type {number} */ d) {
@@ -66,7 +66,7 @@ function drawRipples(/** @type {Kit} */ kit, /** @type {THREE.Material} */ M) {
     const h = hash01(x, z, 41), x0 = x + h * 1.6, len = 2.2 + hash01(z, x, 42) * 2.6;
     if (h < 0.18 || !clearOf(x0 + len / 2, z, len / 2)) continue;
     const fade = 1 - (z - z0) / 8; // stronger near the sea, fading up the beach
-    kit.put('props', M, strip(span(x0, x0 + len, 8), 2, (px, j) => z + 0.14 * Math.sin(px * 1.4 + z * 3) + j * 0.09, () => 0.018, () => mix([0.64, 0.6, 0.52], RIPPLE, fade)), { noCast: true });
+    kit.put('props', M, strip(span(x0, x0 + len, 8), 2, (px, j) => z + 0.14 * Math.sin(px * 1.4 + z * 3) + j * 0.09, () => 0.018, () => mix([0.3, 0.24, 0.14], RIPPLE, fade)), { noCast: true });
   }
 }
 

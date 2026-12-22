@@ -41,7 +41,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     sand.updateMatrix();
     tintGround(sand, piratecoveGroundTint);
     scene.add(sand);
-    addTrails(scene, [{ w: P.PATHS[0].w, segs: P.PATHS[0].segs }], { surface: 'sand', color: 0xd3c293 }, 'piratecove', { edge: P.PIRATECOVE_BOUNDS.maxZ }); // the beach spine; the ramp, deck, boardwalk and bridge are drawn as planks
+    addTrails(scene, [{ w: P.PATHS[0].w, segs: P.PATHS[0].segs }], { surface: 'sand', color: 0xc9ad7f }, 'piratecove', { edge: P.PIRATECOVE_BOUNDS.maxZ }); // the beach spine; the ramp, deck, boardwalk and bridge are drawn as planks
     ST.b?.draw?.(scene);
     return {
       name: P.PIRATECOVE_NAME,

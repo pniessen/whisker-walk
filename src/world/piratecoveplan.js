@@ -240,7 +240,7 @@ export const PIRATECOVE_GROUND = createGround(pirateCoveGroundSpec());
 // ---- the look (start: a pale cove at morning) ------------------------------------------------------------------------------------------------------------------------
 export const LOOK = freeze({
   top: 0xa8c4d4, horizon: 0xe8ddc4, // a pale blue over a warm haze
-  sand: 0xd9c79a, sea: 0x7fa8b8, rock: 0xb9ac96, // the soft sand, the shallow sea, the cove's rock
+  sand: 0xd4b88a, sea: 0x7fa8b8, rock: 0xb9ac96, // the soft sand, the shallow sea, the cove's rock
   wood: 0x8f7a5c, rope: 0xc9b891, // the driftwood, the bridge's rope
 });
 /** The points of interest: the arrival, the ramp's foot, the deck by the hatch, the boardwalk's end, the two stacks' tops, the largest tide pool, the bench and the dock. */
