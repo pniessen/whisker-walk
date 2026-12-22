@@ -25,7 +25,7 @@ export function wildSet(/** @type {{ bare?: boolean, rung?: number } | null | un
   return { rabbits: 3, hog: true, toad: true, mound: true };
 }
 
-export function createCastleHillWild(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
+export function createCastleHillWild(/** @type {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
   const still = !!ctx.reducedMotion, set = wildSet(ctx.tier), plan = W.wildPlan();
   const group = new THREE.Group();
   group.name = 'castlehill:wild';
@@ -58,7 +58,7 @@ export function createCastleHillWild(/** @type {{ scene: THREE.Scene, reducedMot
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false; mesh.visible = nv > 0;
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   group.add(mesh);
-  ctx.scene.add(group);
+  ctx.scene.add(group); // (the life nests it in its own group, so the walk sees one child)
 
   // ---- moving the parts ----------------------------------------------------------------------------------------------------------------------
   const root = new THREE.Matrix4(), loc = new THREE.Matrix4(), un = new THREE.Matrix4(), nm = new THREE.Matrix3(), eul = new THREE.Euler(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -119,7 +119,7 @@ export function createCastleHillWild(/** @type {{ scene: THREE.Scene, reducedMot
     return 0;
   }
   function hog(/** @type {Inst} */ it, /** @type {number} */ T, /** @type {number} */ dt, /** @type {At | undefined} */ cat) {
-    const s = it.st, h = it.home, d = dist(it, cat), run = /** @type {number} */ ((/** @type {any} */ (h)).run);
+    const s = it.st, h = /** @type {W.Spot & { run: number }} */ (it.home), d = dist(it, cat), run = h.run;
     if (!still) {
       const curlT = d < W.WILD.hogCurl ? 1 : d > W.WILD.hogOpen ? 0 : s.curlT ?? 0;
       s.curlT = curlT;

@@ -23,5 +23,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => { const a = createCastleHillLife(ctx), w = createCastleHillWild(ctx); return { ...a, update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number, y?: number } | undefined} */ at) => { a.update(dt, t, at); w.update(dt, t, at); }, wild: w, dispose() { a.dispose(); w.dispose(); } }; },
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => { const a = createCastleHillLife(ctx), w = createCastleHillWild({ ...ctx, scene: a.group }); return { ...a, update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number, y?: number } | undefined} */ at) => { a.update(dt, t, at); w.update(dt, t, at); }, wild: w, dispose() { a.dispose(); w.dispose(); } }; },
 });
