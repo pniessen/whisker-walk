@@ -8,7 +8,7 @@ import * as P from './soukplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { createSoukLife } from './souklife.js'; import { addSoukGround } from './soukground.js';
+import { createSoukLife } from './souklife.js'; import { addSoukGround } from './soukground.js'; import { addSoukWalls } from './soukwalls.js';
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a, LEAF = 0x4f8a3c;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
@@ -50,8 +50,8 @@ function drawLane(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawGate(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const G = P.GATE;
-  for (const s of [-1, 1]) box(kit, M, 'walls', 0.4, 3.4, 0.4, G.x + s * (G.wide / 2 + 0.05), 1.7, G.z, 0xd9c49a);
-  kit.put('walls', M.paint, K.paint(K.place(new THREE.TorusGeometry(G.wide / 2 + 0.05, 0.28, 6, 14, Math.PI), G.x, 3.3, G.z), CREAM), { noCast: true });
+  // the gate's posts and arch are cut stone now (soukwalls.js: courses, voussoirs and a keystone; a plainer arch on every tier)
+  // below: only the threshold, paw-high
   box(kit, M, 'walls', G.wide + 0.9, 0.2, 0.7, G.x, 0.1, G.z, TILE); // the threshold (paw-high: walked over)
 }
 
@@ -173,7 +173,7 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: unknown }
   const M = { paint: litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, emissive: 0x4a382a }) }; // a warm glow of bounce light: the shade side of a wall is never black
   const kit = K.createKit('souk');
   drawLane(kit, M); drawGate(kit, M); drawShops(kit, M); drawStair(kit, M); drawRoof(kit, M); drawPlank(kit, M); drawFountain(kit, M); drawCourtyard(kit, M); drawFarRoofs(kit, M);
-  addKit(scene, kit); addSoukGround(scene, water.quality);
+  addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality);
 }
 
 ST.b = Object.freeze({ draw, life: createSoukLife });

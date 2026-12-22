@@ -493,3 +493,63 @@ describe('Marrakech Souk: the ground texture (beauty pass)', () => {
     }
   });
 });
+
+describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
+  const rungs = async () => { const W = await import('../src/world/soukwalls.js'); return { W, high: W.buildWalls('high'), low: W.buildWalls('low'), lite: W.buildWalls('lite') }; };
+  it('builds the same pieces every time, with no bad number, and keeps them inside the lane, the courtyard and the gate', async () => {
+    const { W, high } = await rungs();
+    const again = W.buildWalls('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    expect(high.pos.concat(high.col).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0);
+      expect(y, `${x},${z}`).toBeLessThan(4.2);
+      expect(inRect(x, z, -12.3, 12.3, -29.4, 27), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps every piece off the walk and off the colliders: nothing low stands where the cat can stand', async () => {
+    const { high } = await rungs();
+    const solid = P.marrakechSoukColliders();
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      if (y > 2.5 || P.pathGap(x, z) >= 0) continue; // overhead, or off every path
+      expect(solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R), `${x},${y},${z}`).toBe(true); // a wall, a post or the like already keeps her out
+    }
+  });
+  it('stays within the budget: about 1,700 triangles at most, one draw call, LOW at most about half, LITE only the gate and the end wall', async () => {
+    const { high, low, lite } = await rungs();
+    const THREE = await import('three');
+    const W = await import('../src/world/soukwalls.js');
+    expect(high.tris).toBeLessThanOrEqual(1700);
+    expect(high.tris).toBeGreaterThan(1200);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.55);
+    expect(low.tris).toBeGreaterThan(lite.tris); // LOW still has the walls, plainer
+    expect(lite.tris).toBeGreaterThan(50); // the gate is rebuilt on every setting, never a hole
+    expect(lite.tris).toBeLessThanOrEqual(150);
+    for (const q of ['high', 'low', 'lite']) {
+      const sc = new THREE.Scene(), m = W.addSoukWalls(sc, q);
+      expect(sc.children.length, q).toBe(1);
+      expect(m.castShadow).toBe(false);
+      expect(m.geometry.attributes.position.count / 3, q).toBe({ high, low, lite }[q].tris);
+    }
+  });
+  it('holds one still frame whatever the motion setting: no clock, no random number, nothing moves', () => {
+    const src = readSource('src/world/soukwalls.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+  });
+  it('is drawn once by the built place on every setting (the gate stays on LITE), and the old plain gate is gone', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const quality of ['high', 'low', 'lite']) {
+      const scene = new THREE.Scene();
+      build(scene, { water: { quality, reducedMotion: quality === 'low' } });
+      expect(scene.getObjectsByProperty('name', 'souk:landmark').length, quality).toBe(1);
+    }
+    expect(readSource('src/world/soukstageb.js')).not.toMatch(/TorusGeometry\(G\.wide/);
+  });
+});
