@@ -21,6 +21,7 @@ export const DECK_NEAR_TO = 15;
 export const DECK_COLUMNS = 16;
 const COL_W = (DECK.maxX - DECK.minX) / DECK_COLUMNS;
 export const JOINT_W = 0.03;
+const UNDER = 0.015;
 
 /** @param {number} a @param {number} b @param {number} c */
 const hash = (a, b, c) => {
@@ -58,14 +59,14 @@ export function deckBoards() {
   return out;
 }
 
-/** @param {number[]} pos @param {number[]} uv @param {number[]} col @param {number} x0 @param {number} x1 @param {number} z0 @param {number} z1 @param {number} tone */
-function quad(pos, uv, col, x0, x1, z0, z1, tone) {
+/** @param {number[]} pos @param {number[]} uv @param {number[]} col @param {number} x0 @param {number} x1 @param {number} z0 @param {number} z1 @param {number} tone @param {number} [y] */
+function quad(pos, uv, col, x0, x1, z0, z1, tone, y = DECK.y) {
   const U = (/** @type {number} */ x) => (x - DECK.minX) / (DECK.maxX - DECK.minX);
   const V = (/** @type {number} */ z) => (DECK.maxZ - z) / (DECK.maxZ - DECK.minZ);
   // z0 is the +z (near) edge, z1 the -z edge; wound so the face looks up (+y)
   const A = [x0, z0]; const B = [x0, z1]; const C = [x1, z1]; const D = [x1, z0];
   for (const [p, q, r] of [[A, C, B], [A, D, C]]) {
-    for (const v of [p, q, r]) { pos.push(v[0], DECK.y, v[1]); uv.push(U(v[0]), V(v[1])); col.push(tone, tone, tone); }
+    for (const v of [p, q, r]) { pos.push(v[0], y, v[1]); uv.push(U(v[0]), V(v[1])); col.push(tone, tone, tone); }
   }
 }
 
@@ -75,6 +76,7 @@ export function deckGeometry() {
   /** @type {number[]} */ const uv = [];
   /** @type {number[]} */ const col = [];
   for (const [c, z0, z1, tone] of deckBoards()) quad(pos, uv, col, DECK.minX + c * COL_W, DECK.minX + (c + 1) * COL_W, z0, z1, tone);
+  quad(pos, uv, col, DECK.minX, DECK.maxX, DECK.maxZ, DECK.minZ, 1, DECK.y - UNDER); // one plain deck-coloured quad under the boards: no pale pinhole shows through a seam
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -96,7 +98,7 @@ export function deckJointParts(part) {
   for (const [c, , z1, , jointed] of deckBoards()) {
     if (!jointed) continue;
     const g = new THREE.PlaneGeometry(COL_W - 0.012, JOINT_W).rotateX(-Math.PI / 2).translate(DECK.minX + (c + 0.5) * COL_W, DECK.y + 0.004, z1);
-    out.push(part(g, 0x5c4a2c));
+    out.push(part(g, 0x77603a));
   }
   return out;
 }

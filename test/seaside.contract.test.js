@@ -574,7 +574,7 @@ describe('first view: the boardwalk deck and the sand ripples', () => {
     a.computeBoundingBox();
     expect(a.boundingBox.min.x).toBeCloseTo(18, 5); expect(a.boundingBox.max.x).toBeCloseTo(22, 5);
     expect(a.boundingBox.min.z).toBeCloseTo(-45, 5); expect(a.boundingBox.max.z).toBeCloseTo(45, 5);
-    expect(a.boundingBox.min.y).toBeCloseTo(DECK.y, 5); expect(a.boundingBox.max.y).toBeCloseTo(DECK.y, 5);
+    expect(a.boundingBox.min.y).toBeCloseTo(DECK.y - 0.015, 5); // the plain quad 1.5 cm under the boards expect(a.boundingBox.max.y).toBeCloseTo(DECK.y, 5);
     const n = a.attributes.normal; for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBe(1);
     // winding: every triangle's face looks up
     const p = a.attributes.position;
