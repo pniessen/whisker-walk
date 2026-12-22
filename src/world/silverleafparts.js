@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './silverleafplan.js';
 import { greeceY, QUAY_Y } from './silverleafheight.js';
+import { plantLevel, flameCypress, drawBigPlants } from './silverleafplants.js'; // the big plants (HIGH and LOW); LITE keeps the plain old shapes below
 
 export const dim = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 export const WHITE = 0xf0ece0;
@@ -24,6 +25,7 @@ export function post(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @typ
 }
 /** A tall spindle of foliage (a cypress), s about 1.4 to 2.2: 4.5 m tall at s 1. */
 export function cypress(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ colour) {
+  if (plantLevel(kit) !== 'lite') { flameCypress(kit, M, x, y, z, s, colour, plantLevel(kit) === 'low'); post(kit, M, 'bark', 0.06 * s, 0.1 * s, 0.5 * s, x, y - 0.1, z, 0x5a4a38, 5); return; }
   const pts = [[0.001, 0], [0.5, 0.35], [0.62, 1.2], [0.48, 2.6], [0.2, 3.8], [0.001, 4.6]].map(([r, h]) => new THREE.Vector2(r * s * 0.7, h * s * 0.9));
   kit.put('cypress', M.paint, K.paint(K.place(new THREE.LatheGeometry(pts, 7), x, y - 0.1, z), colour, hash01(x, z, 41) - 0.5));
   post(kit, M, 'bark', 0.06 * s, 0.1 * s, 0.5 * s, x, y - 0.1, z, 0x5a4a38, 5);
@@ -82,7 +84,7 @@ function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const t of P.oliveTrees()) { // an olive: a short, bent, grey trunk and three flat silver masses
     const y = greeceY(t.x, t.z), s = t.s, lean = (hash01(t.x, t.z, 7) - 0.5) * 0.4;
     kit.put('bark', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.14 * s, 0.24 * s, 1.5 * s, 6, 1), t.x, y + 0.7 * s, t.z, { roll: lean }), 0x7a6c58));
-    [[0, 1.75, 0, 1.05], [0.65, 1.5, 0.3, 0.8], [-0.55, 1.55, -0.4, 0.85]].forEach(([dx, dy, dz, r], i) => kit.put('olive', M.paint, K.paint(K.blob(t.x + dx * s, y + dy * s, t.z + dz * s, r * s, 51 + i, { detail: 0, squash: 0.62 }), t.colour, hash01(t.x, t.z, 8 + i) - 0.5)));
+    if (plantLevel(kit) === 'lite') [[0, 1.75, 0, 1.05], [0.65, 1.5, 0.3, 0.8], [-0.55, 1.55, -0.4, 0.85]].forEach(([dx, dy, dz, r], i) => kit.put('olive', M.paint, K.paint(K.blob(t.x + dx * s, y + dy * s, t.z + dz * s, r * s, 51 + i, { detail: 0, squash: 0.62 }), t.colour, hash01(t.x, t.z, 8 + i) - 0.5)));
   }
   const H = P.PRESS_HOUSE, y = greeceY(H.x, H.z), top = y + 2.6;
   box(kit, M, 'stone', H.w - 0.05, 2.9, H.d - 0.05, H.x, y - 0.3, H.z, P.LOOK.stone, 0, 0.2);
@@ -99,7 +101,8 @@ function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawTrees(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const c of P.cypressRows()) cypress(kit, M, c.x, greeceY(c.x, c.z), c.z, c.s, c.colour);
-  for (const p of P.pines()) { // the east rock face's pines: a bare trunk and two stacked cones
+  if (plantLevel(kit) !== 'lite') drawBigPlants(kit, M, plantLevel(kit)); // the olives' crowns and the pines (silverleafplants.js)
+  else for (const p of P.pines()) { // LITE: the east rock face's pines, a bare trunk and two stacked cones
     const y = greeceY(p.x, p.z), s = p.s;
     post(kit, M, 'bark', 0.1 * s, 0.17 * s, 2.0 * s, p.x, y, p.z, 0x5f4a34, 6);
     kit.put('pine', M.paint, K.paint(K.place(new THREE.ConeGeometry(1.2 * s, 2.6 * s, 7), p.x, y + 2.7 * s, p.z), p.colour));
