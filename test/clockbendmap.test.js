@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { STAR } from '../src/territories.js';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -35,7 +36,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Clockbend on the maps: ?clockbend=0 (switched off)', () => {
   it('is in no table, road, sign, region or icon list, on neither map', async () => {
-    const { wm, CATALOG, gw, regions, icons, model, stops } = await load('?clockbend=0');
+    const { wm, CATALOG, gw, regions, icons, model, stops } = await load(alone('?clockbend=0'));
     expect(wm.LAYOUT.clockbend).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('clockbend');
     expect(wm.STREET_LAND.clockbend).toBeUndefined();
@@ -54,7 +55,7 @@ describe('Clockbend on the maps: ?clockbend=0 (switched off)', () => {
 
 describe('Clockbend on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?clockbend=1&bonebrook=1&dunes=1&granite=1&greatwall=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?clockbend=1&bonebrook=1&dunes=1&granite=1&greatwall=1'));
     const [x, y] = wm.LAYOUT.clockbend;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'clockbend') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(wm.PLACE_R * 2 + 20); // (test/worldmap.test.js: no two circles overlap, with a gap)
     expect(Math.hypot(x - STAR.x, y - STAR.y)).toBeGreaterThan(wm.PLACE_R + wm.ISLAND_HIT_R + 4);
@@ -69,7 +70,7 @@ describe('Clockbend on the maps: on for everyone', () => {
   });
 
   it('shows on the 2-D map and in the place list, open from the start, even in a fresh save, with no road and no signpost', async () => {
-    const { wm, CATALOG, icons, gw } = await load('?clockbend=1');
+    const { wm, CATALOG, icons, gw } = await load(alone('?clockbend=1'));
     const fresh = { ...save(CATALOG, 0), walks: {}, unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood'] } };
     const r = wm.worldMapModel(fresh, CATALOG).regions.find((x) => x.id === 'clockbend');
     expect(r).toMatchObject({ kind: 'street', areaId: 'clockbend', name: 'Clockbend', status: 'built', locked: false, price: 0 });
@@ -80,7 +81,7 @@ describe('Clockbend on the maps: on for everyone', () => {
   });
 
   it('is a stop of the 3-D map, open from the start, and not behind a gate', async () => {
-    const { CATALOG, model } = await load('?clockbend=1');
+    const { CATALOG, model } = await load(alone('?clockbend=1'));
     const m = model.walkMapModel(save(CATALOG, 0), CATALOG);
     const stop = m.stops.find((s) => s.id === 'clockbend');
     expect(stop).toMatchObject({ name: 'Clockbend', open: true });

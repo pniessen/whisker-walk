@@ -29,6 +29,7 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
 import { kettleOn } from './kettleflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
@@ -83,6 +84,7 @@ export const REGIONS = Object.freeze([
     ...(chimneyvaleOn() ? ['chimneyvale'] : []),
     ...(nightmarketOn() ? ['nightmarket'] : []),
     ...(fjordOn() ? ['fjord'] : []),
+    ...(kettlequayOn() ? ['kettlequay'] : []),
     ...(kettleOn() ? ['kettle'] : []),
     ...(sunreedOn() ? ['sunreed'] : []),
     ...(cenoteOn() ? ['cenote'] : []),

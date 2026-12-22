@@ -42,13 +42,25 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 export const PLATFORM = freeze({ minX: -17, maxX: 13, minZ: -3.7, maxZ: -0.7, y: 0.4 }); // the Halt platform: 30 x 3 m, one step up
 export const SHELTER = freeze({ x: -8, z: -3.2, w: 4, d: 1.8, yaw: 0 }); // the timber shelter with its bench, on the platform
 export const OFFICE = freeze({ x: -14, z: -9, w: 4, d: 3 }); // the stationmaster's brick-and-timber office (the trolley and cases are props, later slices)
-export const SIGNAL_BOX = freeze({ x: 6, z: -8, w: 6, d: 4, verandaY: 1.8, steps: freeze({ x: 6, fromZ: -5.6, toZ: -6.4, rises: 6 }) }); // the red-brick box; the steps face south; its window looks down the line
+// The red-brick box (x 3..9, z -10..-6); its veranda is a 6 x 1.2 m deck along the south face at 1.8 m, reached by a stair that runs east along the veranda's line: 1.8 m up needs 5.5 m
+// at the ground's 1-in-3 limit (the first plan put the stair 0.8 m long inside the box, which no cat can climb). Six treads of 0.3 m are drawn on the ramp. Its window looks down the line.
+export const SIGNAL_BOX = freeze({ x: 6, z: -8, w: 6, d: 4, verandaY: 1.8, veranda: freeze({ minX: 3, maxX: 9, z: -5.4, w: 1.2 }), steps: freeze({ fromX: 14.5, toX: 9, z: -5.4, w: 1.2, rises: 6 }) });
 export const BOARD = freeze({ x: 16, z: -5, yaw: Math.PI }); // the timetable board, beside the platform's east end (pictures only, no digits)
 export const LEVEL_CROSSING = freeze({ x: 23, z: 2.4, lane: freeze({ from: freeze({ x: 30, z: -15 }), to: freeze({ x: 10, z: 23 }) }), barriers: freeze([freeze({ x: 25.2, z: -0.8 }), freeze({ x: 20.6, z: 5.6 })]), lamps: freeze([freeze({ x: 26.4, z: -1.6 }), freeze({ x: 19.4, z: 6.4 })]) }); // the gravel lane crosses NE to SW; the barriers are visual only (the cat is never a hazard)
 export const FAR_END = freeze({ minX: 27, maxX: 37, minZ: -2.25, maxZ: 0.25, y: 0.35 }); // the Far End platform: 10 x 2.5 m with a bench
-export const STOPPED_TRAIN = freeze({ z: 2.4, minX: -10, maxX: 4, cars: 4 }); // the little train, standing at the Halt in slice 1 (it moves, on the timetable, in slice 2; not a collider here)
-export const MEADOW = freeze({ oak: freeze({ x: 0, z: 15, s: 2.4 }), bench: freeze({ x: 5, z: 11.5 }) }); // the sheep meadow behind the south fence (look only), with its gate in that fence
+export const STOPPED_TRAIN = freeze({ z: 2.4, minX: -10, maxX: 4, cars: 4 }); // the little train, standing at the Halt in slice 1 (it moves, on the timetable, in slice 2; its row of colliders is trainColliders)
+export const MEADOW = freeze({ oak: freeze({ x: 0, z: 15, s: 2.4 }), bench: freeze({ x: 5.5, z: 9 }) }); // the sheep meadow behind the south fence (look only), with its gate in that fence
 export const TRACK = freeze({ z: 2.4, minX: -40, maxX: 40, buffers: freeze([freeze({ x: -39.3, z: 2.4 }), freeze({ x: 39.3, z: 2.4 })]) }); // one straight track with a buffer stop at each end
+
+// ---- the ramps: how she gets up the deck edges (a rim of 0.3 m or more is a wall, src/ground.js): [x0, z0, x1, z1, width, y0, y1], never steeper than 1 in 3 -------------------
+// The first plan had no way up onto either platform; each ramp is drawn as the one step up (its tread is the slope).
+export const RAMPS = freeze(/** @type {number[][]} */ ([
+  [14.5, -2, 13, -2, 2.4, 0, PLATFORM.y], // the Halt platform, east end
+  [-18.5, -2, -17, -2, 2.4, 0, PLATFORM.y], // the Halt platform, west end
+  [-1, -5.2, -1, -3.7, 2.4, 0, PLATFORM.y], // the Halt platform, from the north (the spawn's side)
+  [32, -3.75, 32, -2.25, 2, 0, FAR_END.y], // the Far End platform, from the footpath
+  [SIGNAL_BOX.steps.fromX, SIGNAL_BOX.steps.z, SIGNAL_BOX.steps.toX, SIGNAL_BOX.steps.z, SIGNAL_BOX.steps.w, 0, SIGNAL_BOX.verandaY], // the signal box stair
+]).map((r) => freeze(r)));
 
 // ---- the zones ---------------------------------------------------------------------------------------------------------------
 const Z = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {string} */ name) => freeze({ id, x, z, r, name });
@@ -69,7 +81,7 @@ export const PATHS = freeze([
   group(2.4, [[-15, -2, 11, -2]]), // the platform walk: along the Halt platform, past the shelter
   group(2, [[12, -4, 30, -4]]), // the footpath: the way back from the Far End along the north fence, so the ride is never the only way
   group(2.4, [[30, -15, 23, 2.4], [23, 2.4, 10, 23]]), // the gravel lane: over the crossing, north-east to south-west
-  group(2, [[14, 3, 14, 7], [14, 7, 4, 13], [4, 13, -1, 16]]), // the meadow path: through the fence gate to the oak and the bench
+  group(2, [[14, 3, 14, 7], [14, 7, 4, 13], [4, 13, 2, 14.2]]), // the meadow path: through the fence gate to the bench and up to the oak (it ended at (-1, 16), right under the oak's trunk; it now stops 2.15 m short of it)
 ]);
 
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -147,22 +159,31 @@ export function northTrees() { return scatter(0x4a17, 10, -23, -12.5, 1.3, 2.0);
 export function meadowTrees() { return scatter(0xb35f2, 7, 6.5, 22.5, 1.2, 1.9); }
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
-/** The fence posts, the tree trunks, the oak, the office, the signal box (a circle row standing in for its footprint), the shelter's two posts and the two buffer stops, as { x, z, r } circles (the walk's colliders). The rails and the standing train are not solid; the fences keep her off the line. */
+/** The fence posts, the tree trunks, the oak, the office, the signal box (a circle row standing in for its footprint), the shelter's two posts and the two buffer stops, as { x, z, r } circles (the walk's colliders). The standing train's row of circles. The rails are not solid. */
 export function railwayhaltColliders() {
   return [
     ...fencePosts(),
     ...northTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     ...meadowTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     { x: MEADOW.oak.x, z: MEADOW.oak.z, r: round2(0.42 * MEADOW.oak.s) },
-    { x: OFFICE.x - 1, z: OFFICE.z, r: 1.2 },
-    { x: OFFICE.x + 1, z: OFFICE.z, r: 1.2 },
+    { x: OFFICE.x - 1, z: OFFICE.z, r: 1.4 }, // two circles that fill the office's 4 x 3 m footprint (r 1.2 left its front corners walk-in)
+    { x: OFFICE.x + 1, z: OFFICE.z, r: 1.4 },
     { x: SIGNAL_BOX.x - 2.2, z: SIGNAL_BOX.z, r: 1.5 },
     { x: SIGNAL_BOX.x, z: SIGNAL_BOX.z, r: 1.5 },
     { x: SIGNAL_BOX.x + 2.2, z: SIGNAL_BOX.z, r: 1.5 },
     { x: SHELTER.x - 2, z: SHELTER.z, r: 0.25 },
     { x: SHELTER.x + 2, z: SHELTER.z, r: 0.25 },
     ...TRACK.buffers.map((b) => ({ x: b.x, z: b.z, r: 0.55 })),
+    { x: MEADOW.bench.x, z: MEADOW.bench.z - 0.5, r: 0.45 }, // the meadow bench (1.8 m long, along z): two circles
+    { x: MEADOW.bench.x, z: MEADOW.bench.z + 0.5, r: 0.45 },
+    ...trainColliders(),
   ];
+}
+/** The standing train as a row of circles along the track (the first plan let her walk through it): seven of 1.25 m, so the body fills the track bed and the fences at its sides keep her off it. */
+export function trainColliders() {
+  const out = [];
+  for (let x = STOPPED_TRAIN.minX + 1; x <= STOPPED_TRAIN.maxX; x += 2) out.push({ x, z: STOPPED_TRAIN.z, r: 1.25 });
+  return out;
 }
 
 // ---- the look (start: a bright afternoon; soft green meadow, warm brick, gravel) ------------------------------------------------------------------------
@@ -176,12 +197,12 @@ export const LOOK = freeze({
 export const RAILWAYHALT_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [-2, -2], // the spawn, on the Halt platform
   [-8, -2.6], // the shelter and its bench
-  [-14, -9], // the stationmaster's office
-  [6, -8], // the signal box, at the foot of its steps
+  [-14, -6.8], // the stationmaster's office door (it was inside the office's walls)
+  [6, -5.4], // the signal box veranda, at the top of its stair (it was inside the box's walls)
   [16, -5], // the timetable board
   [23, 2.4], // the level crossing, on the lane
   [32, -1], // the Far End platform and its bench
   [33.5, -6.5], // the pond's south bank
-  [0, 15], // the meadow's oak
-  [5, 11.5], // the meadow's bench
+  [2, 14.2], // the meadow's oak, at the end of the path (it was inside the trunk)
+  [4.2, 9], // the meadow's bench, on its west side (the bench was on the meadow path and its POI inside it)
 ].map(([x, z]) => freeze({ x, z }))));
