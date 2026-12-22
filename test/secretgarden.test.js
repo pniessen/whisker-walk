@@ -268,7 +268,8 @@ describe('the fountain\'s water and weather (the nature kit, gardenwater.js)', (
     expect(positions(still)).toEqual(first);
     for (const arr of first) for (const v of arr) expect(Number.isFinite(v)).toBe(true);
   });
-  it('is carried by the walk\'s life only when the walk hands over a tier, and is freed again', () => {
+  it('is carried by the walk\'s life only when the walk hands over a tier, and is freed again', async () => {
+    await import('../src/world/gardenstageundergrowth.js'); // the undergrowth's stage (the area loader awaits it with the garden; this test builds the life directly)
     const sc = new THREE.Scene();
     const life = createGardenLife({ scene: sc, tier: { name: 'high' }, reducedMotion: true, dusk: false });
     expect(sc.children.map((c) => c.name).sort()).toEqual(['garden:undergrowth', 'garden:water-group']); // the water and the undergrowth; the old sparkles' squares are gone where the water plays
