@@ -576,7 +576,7 @@ describe('the Pines first view', () => {
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
     expect(ON.scene.children.length).toBe(before + 8); // the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the island bank's weed, lilies and rings (islandnature.js)
     await new Promise((r) => setTimeout(r, 30)); // the birds are their own lazy file
-    expect(ON.scene.children.length).toBe(before + 8); // the life's own, the birds and the insects, the drifts, the first view, the wind's leaves and the water's banks and lilies
+    expect(ON.scene.children.length).toBe(before + 10); // the life's own, the birds and the insects, the drifts, the first view, the wind's leaves, the water's banks and lilies and the island bank's weed, lilies and rings
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
     for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
