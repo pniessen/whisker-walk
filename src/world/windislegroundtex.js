@@ -122,7 +122,7 @@ export function groundPlan() {
 
 /** Every second piece (LOW: half the ground). */
 export function thin(/** @type {Plan} */ plan) {
-  const half = (/** @type {any[]} */ a) => a.filter((_, i) => i % 2 === 0);
+  const half = /** @template T @param {T[]} a */ (a) => a.filter((_, i) => i % 2 === 0);
   return { tussocks: half(plan.tussocks), stones: half(plan.stones) };
 }
 
