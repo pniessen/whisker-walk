@@ -202,7 +202,9 @@ describe('warehouse() keeps its shipped costs', () => {
     // polish-quayside: + 2, one vertex-coloured dressing mesh per barge.
     // polish-sheen: + 1, the skyline's lit panes (docksSkylineLights), a
     // hidden child shown only at dusk, so the day's draws are unchanged.
-    expect(meshes).toBe(SHIPPED.docksMerged - 5 + 2 + 1);
+    // docks-canal-mist: + 1, the canal fog banks (docksmistbank.js), one
+    // hidden dusk-only mesh (noMerge, so it is not folded into the merge).
+    expect(meshes).toBe(SHIPPED.docksMerged - 5 + 2 + 1 + 1);
   }, 120_000);
 });
 
