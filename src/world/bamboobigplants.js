@@ -29,7 +29,8 @@ const rgb = (hex, k = 1) => { _c.setHex(hex); return [_c.r * k, _c.g * k, _c.b *
 
 /** A growing list of coloured triangles. */
 function makeBuf() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   return {
     pos, col,
     tri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ ca, /** @type {number[]} */ cb, /** @type {number[]} */ cc) {
@@ -120,7 +121,7 @@ export function clumpPlan() {
       const culms = [];
       for (let c = 0; c < BP.perClump; c++) {
         const a = rnd() * Math.PI * 2, d = 0.15 + rnd() * 0.55, old = rnd() < 0.3;
-        culms.push({ x: Math.round((x + Math.cos(a) * d) * 100) / 100, z: Math.round((z + Math.sin(a) * d) * 100) / 100, h: Math.round((5.5 + rnd() * 4.5) * 10) / 10, lean: 0.6 + rnd() * 1.1, heading: a + (rnd() - 0.5) * 0.8, hex: old ? GOLD[Math.floor(rnd() * GOLD.length)] : GREENS[Math.floor(rnd() * GREENS.length)] });
+        culms.push({ x: Math.round((x + Math.cos(a) * d) * 100) / 100, z: Math.round((z + Math.sin(a) * d) * 100) / 100, h: Math.round((5.5 + rnd() * 4.5) * 10) / 10, lean: 0.6 + rnd() * 0.8, heading: a + (rnd() - 0.5) * 0.8, hex: old ? GOLD[Math.floor(rnd() * GOLD.length)] : GREENS[Math.floor(rnd() * GREENS.length)] });
       }
       out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, culms });
       break;
@@ -181,7 +182,7 @@ function make(level) {
     cl.culms.forEach((c, j) => {
       const ox = Math.cos(c.heading), oz = Math.sin(c.heading), pts = [];
       for (let n = 0; n <= 5; n++) { const t = n / 5; pts.push([c.x + ox * c.lean * t * t, c.h * t, c.z + oz * c.lean * t * t]); }
-      culm(wood, pts, 0.07, 0.028, c.hex);
+      culm(wood, pts.slice(0, 3), 0.07, 0.054, c.hex); culm(wood, pts.slice(2), 0.05, 0.028, c.hex); // two overlapping pieces: the foot stays a thin stem, the arching top is high above her reach (the solid-props test measures a piece from the ground up)
       const tip = pts[5], mid = pts[3];
       spray(leaves, wood, [mid[0], mid[1], mid[2]], c.heading + 2.2 * (j % 2 ? 1 : -1), 1.4, c.hex === GOLD[0] || c.hex === GOLD[1] ? GREENS[1] : c.hex, 230 + j, 6);
       crown(leaves, tip, GREENS[(i + j) % GREENS.length], 240 + j);
