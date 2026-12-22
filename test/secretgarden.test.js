@@ -185,6 +185,41 @@ describe('her other cats in the hideaway', () => {
   });
 });
 
+const { makeGardenUndergrowth, okAt, undergrowthPlacements, bluebellPlacements, UNDERGROWTH_SPEC } = await import('../src/world/gardenundergrowth.js');
+
+describe('the garden undergrowth (the nature kit, gardenundergrowth.js)', () => {
+  const positions = (/** @type {{ object: THREE.Object3D }} */ u) => { const out = []; u.object.traverse((m) => { if (/** @type {THREE.Mesh} */ (m).isMesh) out.push(Float32Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array)); }); return out; };
+  it('is the same for the same seed, and stays inside the pass budget (2,500 triangles net, 2 new draws)', () => {
+    const a = makeGardenUndergrowth(1, {}), b = makeGardenUndergrowth(1, {});
+    expect(positions(a)).toEqual(positions(b));
+    const s = inspect(a.object);
+    expect(s.tris).toBeLessThanOrEqual(UNDERGROWTH_SPEC.triCap);
+    expect(s.draws).toBeLessThanOrEqual(UNDERGROWTH_SPEC.draws);
+    expect(a.triangles).toBeLessThanOrEqual(UNDERGROWTH_SPEC.triCap);
+    a.dispose(); b.dispose();
+  });
+  it('grows only in the drifts, off the paths, the fountain, the beds and the round things', () => {
+    const tufts = undergrowthPlacements();
+    expect(tufts.length).toBeGreaterThan(10);
+    for (const p of tufts) expect(okAt(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+    for (const p of bluebellPlacements()) {
+      expect(Math.abs(p.x) >= 1.9 && Math.abs(p.z) >= 1.9, 'off the paths').toBe(true);
+      expect(Math.hypot(p.x, p.z) >= 3.8, 'off the fountain').toBe(true);
+    }
+    // the things the garden already has stay bare of tufts
+    for (const [x, z] of [[-4.2, -2.8], [4.2, 3.0], [0, 0], [0, -5.5], [5.6, 5.4], [-7, -6.6], [6.6, -6.6], [-9, 5.5], [-7, 5.5], [0.5, 4]]) expect(okAt(x, z), `${x},${z}`).toBe(false);
+  });
+  it('LOW draws about half the tufts and three bluebells, LITE nothing, and reduced motion holds one steady frame', () => {
+    const hi = inspect(makeGardenUndergrowth(1, {}).object).tris, low = inspect(makeGardenUndergrowth(0.5, {}).object).tris;
+    expect(low).toBeLessThanOrEqual(Math.ceil(hi * 0.55));
+    expect(inspect(makeGardenUndergrowth(0, {}).object)).toEqual({ tris: 0, draws: 0 });
+    const still = makeGardenUndergrowth(1, { reducedMotion: true }), first = positions(still);
+    still.update(1); still.update(9.7);
+    expect(positions(still)).toEqual(first);
+    still.dispose();
+  });
+});
+
 const { makeGardenWater } = await import('../src/world/gardenwater.js');
 const { buildFountain } = await import('../src/world/gardenfountain.js');
 const { inspect } = await import('../src/world/naturewatercore.js');
@@ -233,8 +268,7 @@ describe('the fountain\'s water and weather (the nature kit, gardenwater.js)', (
   it('is carried by the walk\'s life only when the walk hands over a tier, and is freed again', () => {
     const sc = new THREE.Scene();
     const life = createGardenLife({ scene: sc, tier: { name: 'high' }, reducedMotion: true, dusk: false });
-    expect(sc.children.length).toBe(1); // the water; the old sparkles' squares are gone where the water plays
-    expect(sc.children[0].name).toBe('garden:water-group');
+    expect(sc.children.map((c) => c.name).sort()).toEqual(['garden:undergrowth', 'garden:water-group']); // the water and the undergrowth; the old sparkles' squares are gone where the water plays
     life.update(0.016, 2, { x: 0, z: 6 });
     life.dispose();
     expect(sc.children.length).toBe(0);

@@ -20,6 +20,9 @@ import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
 import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
+import { makeGardenUndergrowth } from './gardenundergrowth.js';
+import { withLocalUuids } from './localuuids.js';
+import { tierName } from './natureplantbase.js';
 
 // ---------------------------------------------------------------------------
 // THE PLAN: the garden's facts as data (the den's flap, its twin, lives in denflap.js). Pure, so the tests read them.
@@ -359,6 +362,9 @@ function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type
   return pts;
 }
 
+/** The undergrowth's share of its tufts and bluebells for a walk's tier: 1 HIGH, 0.5 LOW, 0 LITE (none). @param {Parameters<typeof tierName>[0]} tier */
+const undergrowthShare = (tier) => ({ high: 1, low: 0.5, lite: 0 })[tierName(tier)] ?? 1;
+
 /** @param {{ scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
   const scene = ctx.scene;
@@ -367,6 +373,9 @@ export function createGardenLife(ctx) {
   // the fountain plays (veils, jet, rings, a damp band on the paving): the walk gives its tier. The little square sparkles stay only where no tier is given (they were the old fountain's water)
   const water = ctx.tier === undefined ? null : makeGardenWater({ seed: 0x6a2d, x: FOUNTAIN.x, z: FOUNTAIN.z, r: FOUNTAIN.r, tier: ctx.tier, reducedMotion: still });
   if (water) scene.add(water.object);
+  // the undergrowth (gardenundergrowth.js): grass tufts in the drifts and bluebells under the apple tree. Made inside withLocalUuids so the uuids stay the same on every device; the walk's tier gives it (LITE: none)
+  const undergrowth = ctx.tier === undefined ? null : withLocalUuids('garden-undergrowth-uuids', () => makeGardenUndergrowth(undergrowthShare(ctx.tier), { reducedMotion: still }));
+  if (undergrowth) scene.add(undergrowth.object);
   const sparkles = water ? null : pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
   if (sparkles) scene.add(sparkles);
   const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
@@ -405,6 +414,7 @@ export function createGardenLife(ctx) {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ pos) {
       move(t);
       water?.update(t);
+      undergrowth?.update(t);
       grow?.update(dt, t, pos);
       if (!hopped && pos && inFlap(GARDEN_FLAP, pos.x, pos.z)) {
         hopped = true;
@@ -416,6 +426,7 @@ export function createGardenLife(ctx) {
     dispose() {
       grow?.dispose();
       if (water) { scene.remove(water.object); water.dispose(); }
+      if (undergrowth) { scene.remove(undergrowth.object); undergrowth.dispose(); }
       for (const p of [sparkles, flies]) {
         if (!p) continue;
         scene.remove(p);
