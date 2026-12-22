@@ -43,7 +43,7 @@ export const PIGEON_LANDS = Object.freeze([
   P(4, -20),
   P(10, -18),
 ]);
-export const PIGEON_WELL = P(0, -17);
+export const PIGEON_WELL = P(-5.6, -13.7); // the sitting spot, on the open side of the square's drawn well (veniceplan WELL, -5.6 -15.4; a test pins the gap)
 
 // ---- Cast ----
 // Ducks for the lamp job

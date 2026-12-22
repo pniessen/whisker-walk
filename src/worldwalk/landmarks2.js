@@ -348,6 +348,18 @@ export const BOARD_LANDMARKS = {
     k.cone(x + 3.0, y + 1.0, z + 1.4, 0.7, 2.2, 0x3f7a4a, 6); k.cone(x + 3.6, y + 0.9, z - 0.6, 0.6, 1.9, 0x3f7a4a, 6); // (cedars)
     for (let i = 0; i < 4; i++) k.box(x - 3.2 + i * 0.25, y + 0.9, z - 1.8 + (i % 2) * 0.3, 0.07, 1.8, 0.07, 0x8fbf5a); // (bamboo)
   },
+  tinytown(k) { // Tiny Town: a green felt table with a red toy train on an oval of track, a little depot and two chunky houses, a toy tree and a tunnel hill
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x7fb06a, 20);
+    k.box(x, y + 0.14, z, 8.6, 0.24, 6.0, 0x5f9a58); // (the felt table)
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; k.box(x + Math.cos(a) * 2.9, y + 0.3, z + Math.sin(a) * 1.9, 0.9, 0.08, 0.3, 0x6a4a32, -a); } // (the oval of track)
+    k.box(x + 2.9, y + 0.5, z, 1.3, 0.5, 0.5, 0xd8483c); k.box(x + 2.9, y + 0.9, z, 0.5, 0.4, 0.5, 0x2e3440); // (the red engine and its funnel)
+    k.box(x - 4.1, y + 0.9, z - 1.6, 1.6, 1.4, 1.2, 0xf1e3b8); k.box(x - 4.1, y + 1.75, z - 1.6, 1.9, 0.3, 1.5, 0xb5532f); // (the little depot and its roof)
+    k.box(x + 1.0, y + 0.85, z - 2.3, 1.1, 1.0, 1.0, 0xe8a85a); k.box(x + 1.0, y + 1.5, z - 2.3, 1.3, 0.3, 1.3, 0x8a4a38); // (a chunky house)
+    k.box(x - 1.0, y + 0.8, z + 2.3, 1.0, 0.9, 1.0, 0x7aa8d6); k.box(x - 1.0, y + 1.4, z + 2.3, 1.2, 0.3, 1.2, 0xb5532f); // (another)
+    k.ball(x, y + 1.0, z, 1.5, 0x6fa05a, 3, 6, 0.7); k.box(x, y + 0.5, z + 1.45, 0.9, 0.7, 0.1, 0x2e3440); // (the tunnel hill and its mouth)
+    k.cone(x + 3.7, y + 0.35, z + 2.2, 0.5, 1.4, 0x3f7a42, 6); k.box(x + 3.7, y + 0.2, z + 2.2, 0.1, 0.4, 0.1, 0x6a4a32); // (a toy tree)
+  },
   railwayhalt(k) { // Hazel Halt (Railway Halt): a little country station on a green islet, a straight track with buffer stops, a platform with a timber shelter, a signal box on stilts, a short green train and a signal arm
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0x9cc47e, 20);

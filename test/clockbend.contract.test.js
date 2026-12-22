@@ -880,3 +880,56 @@ describe('Clockbend: first view (beauty pass)', () => {
     expect(readSource('src/world/clockbendstageb.js')).not.toMatch(/face\(ink, 'glass', x, 1\.5, z \+ 0\.4/);
   });
 });
+
+describe('Clockbend: undergrowth (beauty pass)', () => {
+  const U = () => import('../src/world/clockbendundergrowth.js');
+  const NK = () => import('../src/world/natureplant.js');
+  const draw = async (tier, still = false) => { const u = await U(), scene = new THREE.Scene(); u.drawUndergrowth(scene, tier, still); return { u, scene, tris: u.undergrowthTriangles() }; };
+  it('is seeded and keeps to its zone: the same spots every time, on the north bank, off paths, kerbs, trunks, lamps, benches and the keep', async () => {
+    const u = await U(), { meadowPlacements } = await NK();
+    const a = meadowPlacements(u.meadowOptions()), b = meadowPlacements(u.meadowOptions());
+    expect(a).toEqual(b);
+    expect(u.buttercupPlan()).toEqual(u.buttercupPlan());
+    expect(a.length).toBeGreaterThan(30);
+    expect(u.buttercupPlan().length).toBeGreaterThanOrEqual(5);
+    for (const p of [...a, ...u.buttercupPlan()]) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.5);
+      expect(p.z).toBeLessThan(-10.3); // the north bank only, never the arrival's paving or the river
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of colliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z}`).toBeGreaterThan(c.r);
+      for (const s of solids) {
+        if ('r1' in s) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r1);
+        else expect(p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1).toBe(false);
+      }
+    }
+  });
+  it('keeps to its budget: two draws, at most 2,500 triangles, LOW at most half, LITE none', async () => {
+    const full = await draw('high'), low = await draw('low'), lite = await draw('lite');
+    expect(full.scene.children).toHaveLength(2);
+    expect(full.tris).toBeLessThanOrEqual(2500);
+    expect(full.tris).toBeGreaterThan(1500);
+    expect(low.tris).toBeLessThanOrEqual(full.tris / 2);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.scene.children).toHaveLength(0); expect(lite.tris).toBe(0);
+  });
+  it('is the nature kit: instanced, no light, no collider, no shadow, no random number and no clock of its own', async () => {
+    const { scene } = await draw('high');
+    for (const m of scene.children.flatMap((g) => g.children)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
+    scene.traverse((o) => expect(o.isLight).toBeFalsy());
+    const src = readSource('src/world/clockbendundergrowth.js');
+    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawUndergrowth\(scene, /);
+    expect(readSource('src/world/clockbendlife.js')).toMatch(/tickUndergrowth\(T, cat\)/);
+  });
+  it('sways with the walk clock, and holds one still frame under reduced motion', async () => {
+    const uTime = (scene) => scene.children.flatMap((g) => g.children).map((m) => m.material.userData.plantUniforms.uTime.value);
+    const moving = await draw('high', false);
+    moving.u.tickUndergrowth(3, undefined); moving.u.tickUndergrowth(9.5, undefined);
+    expect(uTime(moving.scene).every((v) => v === 9.5)).toBe(true);
+    const still = await draw('high', true), held = uTime(still.scene);
+    still.u.tickUndergrowth(3, undefined); still.u.tickUndergrowth(9.5, { x: 0, z: 0 });
+    expect(uTime(still.scene)).toEqual(held);
+  });
+});

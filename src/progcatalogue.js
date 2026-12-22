@@ -77,6 +77,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { tinytownOn } from './tinytownflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
 import { parisOn } from './parisflag.js';
@@ -549,6 +550,8 @@ export const CATALOG = {
     ...(parisOn() ? { paris: { name: 'Paris', price: 0, flag: 'paris' } } : {}),
     ...(windisleOn() ? { windisle: { name: 'Gull Crater Isle', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'windisle' } } : {}),
     // Lavender Valley (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Granite Valley walks, entered by Granite Valley's west signpost (no gate, no teleport). `flag: 'lavender'` keeps it out of every card, map, signpost and walk until ?lavender=1.
+    // Tiny Town (map step, owner 2026-12-10; its own spot in the East Sea, 2026-12-22): a free place of the Other region, after 2 Lake and Fen walks, entered by the lake's east signpost (no gate, no teleport). `flag: 'tinytown'` keeps it out of every card, map, signpost and walk until ?tinytown=1.
+    ...(tinytownOn() ? { tinytown: { name: 'Tiny Town', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'tinytown' } } : {}),
     ...(lavenderOn() ? { lavender: { name: 'Lavender Valley', price: 0, requires: { area: 'granite', walks: 2 }, flag: 'lavender' } } : {}),
     // Hazel Halt, Railway Halt (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-22): a free place of the Other region, after 2 Dune Oasis walks, entered by the dunes' west signpost (no gate, no teleport). `flag: 'railwayhalt'` keeps it out of every card, map, signpost and walk until ?railwayhalt=1.
     ...(railwayhaltOn() ? { railwayhalt: { name: 'Hazel Halt', price: 0, requires: { area: 'dunes', walks: 2 }, flag: 'railwayhalt' } } : {}),

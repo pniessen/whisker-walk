@@ -22,6 +22,9 @@ const ROPE = 0x5a3d26;
 const _c = new THREE.Color();
 /** Triangles of the first group (what LOW shows) and of the whole dressing, set by the last drawDress. */
 export const DRESS = { low: 0, all: 0 };
+/** The valances hang free (the wind lifts them, dunessway.js): their pieces, and the sway weight of every vertex of the dressing, in the order drawn (0 for all but the valances' lower edges). */
+const HANG = new WeakSet();
+export const CLOTH = { weights: /** @type {Float32Array} */ (new Float32Array(0)) };
 
 /** A painted non-indexed geometry from a flat list of triangles, each wound to face away from `out(centroid)`, with a colour per vertex from `hex` and a shade list. */
 /** @param {number[][][]} tris @param {number} hex @param {(c: number[]) => number[]} out @param {number} [both] 1 = also the back face */
@@ -76,7 +79,7 @@ function tentValance(t) {
   for (let k = 0; k < n; k++) {
     const hex = k % 2 ? t.b : t.a;
     const tris = /** @type {number[][][]} */ ([[w(2 * k, 0.01), w(2 * k + 1, 0.01), w(2 * k + 0.5, -0.24)], [w(2 * k + 1, 0.01), w(2 * k + 2, 0.01), w(2 * k + 1.5, -0.24)]]);
-    out.push(cloth(tris, hex, (c) => [c[0] - t.x, c[1] - (y0 + 0.4), c[2] - t.z]));
+    const g = cloth(tris, hex, (c) => [c[0] - t.x, c[1] - (y0 + 0.4), c[2] - t.z]); HANG.add(g); out.push(g);
   }
   return out;
 }
@@ -96,7 +99,7 @@ function awningDress() {
   for (let k = 0; k < stripes; k++) {
     const x0 = -A.w / 2 + (A.w * k) / stripes; const x1 = -A.w / 2 + (A.w * (k + 1)) / stripes; const xm = (x0 + x1) / 2;
     const pt = (/** @type {number} */ lx, /** @type {number} */ y) => { const [wx, wz] = at(lx, A.d / 2 + 0.1); return [wx, y0 + y, wz]; };
-    val.push(cloth([[pt(x0, 2.12), pt(xm, 2.12), pt((x0 + xm) / 2, 1.84)], [pt(xm, 2.12), pt(x1, 2.12), pt((xm + x1) / 2, 1.84)]], cols[k % 2], (cc) => [cc[0] - A.x, 0.2, cc[2] - A.z], 1));
+    const vg = cloth([[pt(x0, 2.12), pt(xm, 2.12), pt((x0 + xm) / 2, 1.84)], [pt(xm, 2.12), pt(x1, 2.12), pt((xm + x1) / 2, 1.84)]], cols[k % 2], (cc) => [cc[0] - A.x, 0.2, cc[2] - A.z], 1); HANG.add(vg); val.push(vg);
   }
   return { beams, val };
 }
@@ -159,7 +162,14 @@ export function drawDress(kit, M) {
   const half = all / 2;
   // the first group is what LOW shows: it must be at most half (move whole pieces from it to the second group until it is)
   while (low > half && one.length) { const g = /** @type {THREE.BufferGeometry} */ (one.pop()); two.unshift(g); low -= count(g); }
-  for (const g of [...one, ...two]) kit.put('solid', M.paint, g); // (the end of the solid bucket)
+  const w = /** @type {number[]} */ ([]);
+  for (const g of [...one, ...two]) {
+    kit.put('solid', M.paint, g); // (the end of the solid bucket)
+    const p = g.attributes.position; let top = -Infinity;
+    if (HANG.has(g)) for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+    for (let i = 0; i < p.count; i++) w.push(HANG.has(g) ? Math.min(1, Math.max(0, (top - p.getY(i)) / 0.24)) * 0.3 : 0); // (a valance's tip moves, its sewn top does not)
+  }
+  CLOTH.weights = new Float32Array(w);
   DRESS.low = low; DRESS.all = all;
 }
 
