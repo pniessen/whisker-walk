@@ -52,7 +52,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       bounds: { ...P.BAMBOO_BOUNDS },
       spawn: { ...P.BAMBOO_SPAWN },
       ground: P.BAMBOOMIST_GROUND, // the boards: a low raised deck she steps on and off freely
-      colliders: P.bambooMistColliders(), // the tea hut's room and its stilt feet
+      colliders: [...P.bambooMistColliders(), ...(ST.b?.colliders?.() ?? [])], // the tea hut's room and its stilt feet, and the stream's boulders
       waters: [], // the stream and the pond are shallow and wadeable: no swimming
       waterFx: [],
       perches: [],
