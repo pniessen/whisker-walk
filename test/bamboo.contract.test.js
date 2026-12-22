@@ -144,7 +144,7 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
     for (const k of ['bamboo-water:water', 'bamboo:planks', 'bamboo:beams', 'bamboo:rope', 'bamboo:posts', 'bamboo:walls', 'bamboo:roof', 'bamboo:culms', 'bamboo:leaves', 'bamboo:reeds', 'bamboo:pads']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(22000);
+    expect(tris, `triangles ${tris}`).toBeLessThan(25000); // 1.25 times the 20000 of 2026-12-21: rock and bark raised it to 22000, big plants (4,566 triangles, owner budget up to 5,000) to 25000
     expect(scene.children.length).toBeLessThan(20);
   });
 });
