@@ -8,7 +8,7 @@ import { createWater, WATER_TUNING } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
-import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL } from './beachdress.js';
+import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL, beachKeepOut } from './beachdress.js'; import { paintSeasideGround, withGround } from './seasidegroundkit.js';
 import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
@@ -472,7 +472,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   g.updateMatrix();
   tintGround(g, sandTint);
   g.userData.duskLawnTint = SAND_DUSK_TINT;
-  scene.add(g);
+  scene.add(g); paintSeasideGround(scene); // the kit's painted sand (seasidegroundkit.js): no speckle map, so the beach paint below is plain colour
   const wet = wetSandBand();
   wet.userData.duskLawnTint = SAND_DUSK_TINT;
   scene.add(wet);
@@ -874,7 +874,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
   swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
-  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
+  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => withGround(jobLife(area, createSeasideLife(ctx), ctx), /** @type {Parameters<typeof withGround>[1]} */ (ctx), [...beachKeepOut(area), ...colliders]); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach
   const paint = scene.getObjectByName?.('beachPaint');

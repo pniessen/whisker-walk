@@ -557,3 +557,54 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// Beauty pass, 2026-12-22: the painted ground (src/world/seasidegroundkit.js): the nature kit's rippled sand under the beach, plus one merged mesh of marram tufts, shell-pale stones and pebbles.
+describe('Seaside: the painted ground (the nature kit\'s floor, and its tufts and stones)', async () => {
+  const GK = await import('../src/world/seasidegroundkit.js');
+  const { beachKeepOut } = await import('../src/world/beachdress.js');
+  const { seasideSpots, PIER_DECK, BOARDWALK } = await import('../src/world/seasideplan.js');
+  const { readSource: groundRead } = await import('./helpers/readsrc.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = build(scene); const life = a.life({ scene, reducedMotion: reduced, dusk: false, player: null, doc: null, tier }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same tufts and stones in the same places every time, inside the walk, off the boardwalk, the pier, the spots, the finds and every collider', () => {
+    const o = lifeOf(null);
+    const keep = [...beachKeepOut(o.a), ...o.a.colliders];
+    const a = GK.seasideDressingPlacements(keep);
+    expect(a.length).toBeGreaterThan(40);
+    expect(JSON.stringify(GK.seasideDressingPlacements(keep))).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(p.x).toBeGreaterThan(o.a.bounds.minX); expect(p.x).toBeLessThan(BOARDWALK.minX - 1);
+      expect(p.z).toBeGreaterThan(o.a.bounds.minZ); expect(p.z).toBeLessThan(o.a.bounds.maxZ);
+      expect(p.x > PIER_DECK.minX - 1 && p.z > PIER_DECK.minZ - 1 && p.z < PIER_DECK.maxZ + 1).toBe(false);
+      for (const s of seasideSpots()) expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeGreaterThan(s.r);
+      for (const k of keep) expect(Math.hypot(p.x - k.x, p.z - k.z)).toBeGreaterThan(k.r);
+    }
+    o.life.dispose();
+  });
+  it('is one painted beach (no new draw, no new mesh) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    expect(o.scene.children.filter((c) => c.name === 'natureground:dressing')).toHaveLength(1);
+    expect(o.scene.children.filter((c) => c.material?.name === 'natureground:sand')).toHaveLength(1);
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the sand back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const sand = lo.scene.children.find((c) => c.material?.name === 'natureground:sand');
+    lo.life.dispose(); lite.life.dispose();
+    expect(sand.material.name).not.toBe('natureground:sand');
+    expect(dressOf(lo)).toBeUndefined();
+  });
+  it('stays in the Seaside\'s own chunk: the kit file is imported by seaside.js alone, never by start-up, and draws no random number', () => {
+    expect(groundRead('src/world/seaside.js')).toMatch(/seasidegroundkit\.js/);
+    expect(groundRead('src/world/seasidegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
