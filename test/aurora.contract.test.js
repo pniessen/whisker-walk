@@ -821,12 +821,12 @@ describe('Aurora Ice Bay beauty pass: birds', () => {
   });
 });
 
-// ---- beauty pass: the ground (auroraground.js): worked snow, sastrugi, trail berms, gravel and stones, pack-ice plates -----------------------
+// ---- beauty pass: the ground (auroraground.js): pack-ice plates (the snow and the trails are as on main) -----------------------
 const GR = await import('../src/world/auroraground.js');
 const groundOf = (tier, reducedMotion = false) => {
   const scene = new THREE.Scene();
   const life = build(scene).life({ reducedMotion, tier });
-  const meshes = ['aurorag:snow', 'aurorag:stones'].map((n) => scene.getObjectByName(n)).filter(Boolean);
+  const meshes = ['aurorag:ice'].map((n) => scene.getObjectByName(n)).filter(Boolean);
   return { scene, life, meshes, tris: meshes.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0) };
 };
 
@@ -834,58 +834,36 @@ describe('Aurora Ice Bay beauty pass: the ground', () => {
   it('places the same spots every time, inside the walk, clear of the trails, the groove, every collider and the landmarks', () => {
     const a = GR.groundSpots(), b = GR.groundSpots();
     expect(a).toEqual(b);
-    expect(GR.bermStations()).toEqual(GR.bermStations());
-    expect(a.sastrugi.length).toBeGreaterThanOrEqual(20);
     expect(a.plates.length).toBeGreaterThanOrEqual(12);
-    expect(a.gravel.length).toBeGreaterThanOrEqual(3);
-    expect(a.stones.length).toBeGreaterThanOrEqual(8);
     for (const [kind, list] of Object.entries(a)) {
       for (const s of list) {
-        const r = kind === 'stones' ? s.s : Math.max(s.rx ?? 0, s.rz ?? 0) * 0.7;
+        const r = Math.max(s.rx ?? 0, s.rz ?? 0) * 0.7;
         expect(inside(s.x, s.z, 2), `${kind} at ${s.x},${s.z} in the walk`).toBe(true);
         expect(P.pathGap(s.x, s.z), `${kind} off the trails`).toBeGreaterThan(r);
         expect(P.slideGap(s.x, s.z), `${kind} off the groove`).toBeGreaterThan(r);
         expect(P.auroraColliders().every((c) => Math.hypot(c.x - s.x, c.z - s.z) >= c.r + r), `${kind} off every collider`).toBe(true);
       }
     }
-    for (const g of a.gravel) for (const s of [...a.sastrugi, ...a.plates]) expect(Math.hypot(g.x - s.x, g.z - s.z), 'no ridge or plate on a gravel patch').toBeGreaterThan(Math.max(g.rx, g.rz));
     for (const s of a.plates) expect(P.onIce(s.x, s.z), 'plates lie on the ice').toBe(true);
-    for (const s of [...a.sastrugi, ...a.gravel]) expect(P.onIce(s.x, s.z), 'ridges and gravel lie on the snow').toBe(false);
-    const edge = GR.bermStations().filter((s) => s.ok);
-    expect(edge.length).toBeGreaterThan(30);
-    for (const s of edge) {
-      for (const [x, z] of s.pts) {
-        expect(P.pathGap(x, z), 'a berm never lies on a trail').toBeGreaterThan(0);
-        expect(P.slideGap(x, z)).toBeGreaterThan(0.4);
-        expect(P.auroraColliders().every((c) => Math.hypot(c.x - x, c.z - z) >= c.r)).toBe(true);
-      }
-    }
   });
-  it('keeps the snow field flat beside every trail and off the ice, so nothing hides a trail or pokes through the ice', () => {
-    for (const n of GR.terrainNodes().flat()) {
-      expect(n.y).toBeGreaterThanOrEqual(0.006);
-      expect(n.y).toBeLessThanOrEqual(0.15);
-      if (P.pathGap(n.x, n.z) < 5.5 || n.ice) expect(n.y, `flat at ${n.x},${n.z}`).toBeLessThan(0.0061);
-    }
-  });
-  it('is two merged lit meshes, no light, no collider, no shadow caster, under 2,500 triangles', () => {
+  it('is one merged lit mesh, no light, no collider, no shadow caster, under 2,500 triangles', () => {
     const base = new THREE.Scene();
     const area = build(base);
     const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
     const lightsBefore = lights(), collBefore = P.auroraColliders().length;
     const life = area.life({ reducedMotion: false });
     const meshes = base.children.filter((c) => c.name.startsWith('aurorag:'));
-    expect(meshes.map((m) => m.name).sort()).toEqual(['aurorag:snow', 'aurorag:stones']);
+    expect(meshes.map((m) => m.name).sort()).toEqual(['aurorag:ice']);
     for (const m of meshes) { expect(m.isMesh).toBe(true); expect(m.castShadow).toBe(false); expect(m.userData.ground, 'not the walk lawn tag').toBeUndefined(); }
     expect(lights()).toBe(lightsBefore);
     expect(P.auroraColliders()).toHaveLength(collBefore);
     const tris = meshes.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
     expect(tris).toBeLessThanOrEqual(GR.GROUND_TRI_CAP);
-    expect(tris).toBeGreaterThan(1500);
+    expect(tris).toBeGreaterThan(200);
     life.dispose();
     expect(base.children.some((c) => c.name.startsWith('aurorag:'))).toBe(false);
   });
-  it('lies on the ground: nothing below it, nothing taller than a drift, a stone or a berm', () => {
+  it('lies on the ground: nothing below it, nothing taller than a plate', () => {
     const g = groundOf(null);
     for (const m of g.meshes) {
       const p = m.geometry.attributes.position;
