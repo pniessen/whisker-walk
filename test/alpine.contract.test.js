@@ -232,6 +232,40 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(held.last).toBe(held.first);
     expect(greeted.state.cheesemakers[1].look).toBeGreaterThan(0.5); // the fountain's cheesemaker greets her when she comes near
   });
+  it('proves the nature kit: five choughs and six butterflies on the meadows, one draw call each, fewer on LOW, none on LITE, held under reduced motion', async () => {
+    const L = await import('../src/world/alpinevillagelifeplan.js');
+    const scene = new THREE.Scene(), make = (/** @type {any} */ ctx) => build(new THREE.Scene()).life(ctx);
+    const life = build(scene).life({ reducedMotion: false, tier: { rung: 0 } });
+    expect(scene.children.map((/** @type {THREE.Object3D} */ c) => c.name)).toEqual(expect.arrayContaining(['alpine:choughs', 'alpine:butterflies']));
+    expect(life.choughs.info).toMatchObject({ count: L.CHOUGHS.length, drawCalls: 1 });
+    expect(life.butterflies.info).toMatchObject({ count: L.BUTTERFLY_HOMES.length, drawCalls: 1 });
+    expect(life.choughs.info.triangles + life.butterflies.info.triangles).toBeLessThan(5500);
+    const lo = make({ reducedMotion: false, tier: { rung: 4 } }), lite = make({ reducedMotion: false, tier: { rung: 6 } }), bare = make({ reducedMotion: false, tier: { bare: true, rung: 7 } });
+    expect(lo.choughs.info.count).toBe(3);
+    expect(lo.butterflies.info.count).toBe(3);
+    for (const l of [lite, bare]) { expect(l.choughs.info.count).toBe(0); expect(l.butterflies.info.count).toBe(0); }
+    // the choughs are on the ground, look up at 6 m, flutter off at 3 m, land out of her reach, and come back
+    const c0 = life.choughs.birds[0], home = { x: c0.x, z: c0.z };
+    let T = 0;
+    const tick = (/** @type {{ x: number, z: number } | undefined} */ cat, /** @type {number} */ secs) => { for (let i = 0; i < secs * 20; i++) { T += 0.05; life.update(0.05, T, cat); } };
+    tick({ x: 0, z: 30 }, 3);
+    expect(c0.y).toBeCloseTo(P.slopeY(c0.x, c0.z), 1);
+    tick({ x: c0.x, z: c0.z + 5 }, 2);
+    expect(c0.alert).toBeGreaterThan(0.8);
+    tick({ x: c0.x, z: c0.z + 2.5 }, 0.1);
+    expect(c0.mode).toBe(1);
+    tick({ x: c0.x, z: c0.z + 2.5 }, 4);
+    expect(c0.mode).toBe(2);
+    expect(Math.hypot(c0.x - home.x, c0.z - home.z)).toBeGreaterThan(2);
+    tick({ x: 0, z: 30 }, 30);
+    expect(c0.mode).toBe(0);
+    for (const b of life.choughs.birds) expect(inside(b.x, b.z)).toBe(true);
+    // reduced motion: one pose, held; LOW and LITE and the others dispose cleanly
+    const still = make({ reducedMotion: true }), first = JSON.stringify({ ...still.state(), frames: 0 });
+    for (let i = 0; i < 40; i++) still.update(0.1, i * 0.1, { x: 31, z: -6 });
+    expect(JSON.stringify({ ...still.state(), frames: 0 })).toBe(first);
+    for (const l of [life, lo, lite, bare, still]) { l.dispose(); l.dispose(); }
+  });
   it('is pure and seeded, loads with the stage chunk behind the one flag, and its sound is the existing ambient layers', () => {
     for (const f of ['src/world/alpinelifemove.js', 'src/world/alpinelife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/alpinelifemove.js')).not.toMatch(/from 'three'/);
