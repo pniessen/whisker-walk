@@ -38,7 +38,10 @@ at the same time are fine; more will slow every run down. A full suite takes abo
 - **The box is off or asleep**: `ssh` fails and the script stops. The box is set never to sleep (`pmset sleep 0`); if it went
   away, it was turned off or lost its network.
 - **Another box**: `WW_BUILD_BOX=user@host scripts/remote-run.sh -- ...` (any Apple-silicon Mac with Node in
-  `~/soak/node-v*-darwin-arm64` and git).
+  `~/soak/node-v*-darwin-arm64` and git, or a Linux machine with Node in `/opt/node`).
+- **More test boxes**: list them in `~/.ww-test-boxes`, one `host cores` per line (a local file, never in the repo).
+  `balanced-run.sh` then sends **full** test runs there first, while a box has a load under 1.25 per core, one run at a time on each.
+  No file: nothing changes. If a box refuses or cannot be reached, the run goes to one of the Macs as before.
 
 Folders under `~/builds` can be deleted at any time; the next run makes them again.
 
