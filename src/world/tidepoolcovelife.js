@@ -15,7 +15,8 @@ import * as L from './tidepoolcovelifeplan.js';
 import * as Q from './tidepoolcovelifepose.js';
 
 const TAU = Math.PI * 2;
-const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+/** @template {THREE.Object3D} T @param {T} o @returns {T} */
+const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}, /** @type {[number, number]} */ seg = [6, 4]) => K.paint(K.place(new THREE.SphereGeometry(r, seg[0], seg[1]), x, y, z, o), hex, 0);
 /** A cone lying flat, its base at (x, z) and its tip `len` away along `yaw` (0 = +z), as an arm or a leg. */
