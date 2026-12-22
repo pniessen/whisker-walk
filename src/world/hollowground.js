@@ -111,20 +111,23 @@ export function groundPlan(level = 'high') {
   const R = GROUND.ruts;
   /** @type {{ x: number, z0: number, z1: number }[]} */ const ruts = [];
   for (const side of [-1, 1]) for (let z = R.z0; z < R.z1; z += 2.4 + rnd() * 1.2) { const z1 = Math.min(R.z1, z + 2.2 + rnd() * 1.6); if (rnd() < 0.9) ruts.push({ x: side * R.x, z0: r2(z), z1: r2(z1) }); }
-  const cut = (/** @type {unknown[]} */ a) => (half ? a.filter((_, i) => i % 2 === 0) : a);
+  /** @template T @param {T[]} a @returns {T[]} */
+  const cut = (a) => (half ? a.filter((_, i) => i % 2 === 0) : a);
   return { tufts: cut(tufts), stones: cut(stones), leaves: cut(leaves), ruts: cut(ruts), patches: cut(patches) };
 }
 
 const _c = new THREE.Color();
 /** @param {number[]} pos @param {number[]} col @param {number[]} nor */
-function tri(pos, col, nor, /** @type {number[][]} */ v, /** @type {number[][]} */ c) {
-  for (let i = 0; i < 3; i++) { pos.push(...v[i]); _c.setHex(/** @type {any} */ (c[i])); col.push(_c.r, _c.g, _c.b); nor.push(0, 1, 0); }
+function tri(pos, col, nor, /** @type {number[][]} */ v, /** @type {number[]} */ c) {
+  for (let i = 0; i < 3; i++) { pos.push(...v[i]); _c.setHex(c[i]); col.push(_c.r, _c.g, _c.b); nor.push(0, 1, 0); }
 }
 const hex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 
 /** The turf and leaves: one geometry. A tuft is GROUND.blade tapered blades fanned from a root, each bent outward and over at the tip, dark at the root and bright at the tip; a leaf is a pointed diamond with a notch. */
 export function turfGeometry(/** @type {ReturnType<typeof groundPlan>} */ plan) {
-  /** @type {number[]} */ const pos = [], col = [], nor = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const nor = [];
   for (const t of plan.tufts) {
     const rt = TUFT_ROOT[Math.floor(t.tone * 7) % 3], top = TUFT_TOP[Math.floor(t.tone * 31) % TUFT_TOP.length];
     for (let k = 0; k < GROUND.blade; k++) {
@@ -146,7 +149,9 @@ export function turfGeometry(/** @type {ReturnType<typeof groundPlan>} */ plan) 
 
 /** The stones and the ruts: one geometry. A stone is a squashed, jittered octahedron (8 faces, flat shaded) sunk a little into the earth; a rut is a ribbon of darker packed earth with a ragged edge. */
 export function stoneGeometry(/** @type {ReturnType<typeof groundPlan>} */ plan) {
-  /** @type {number[]} */ const pos = [], col = [], nor = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const nor = [];
   /** @type {THREE.BufferGeometry[]} */ const parts = [];
   for (const s of plan.stones) {
     const g = new THREE.OctahedronGeometry(s.r, 0);
