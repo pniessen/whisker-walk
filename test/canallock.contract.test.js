@@ -231,7 +231,7 @@ describe('Canal Lock: the life (slice 2)', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
+    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper', 'canallock:verge']); // the verge (canallockverge.js) rides in the life's group
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
@@ -493,5 +493,76 @@ describe('Canal Lock: rock and bark (weathering)', async () => {
     build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(0);
     expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// The towpath's verge (canallockverge.js): the nature kit's meadow, wildflowers and keep-all trees on the bare south bank. Made with the life; the trees' trunks are solid.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: the towpath verge (the nature kit\'s meadow, wildflowers and trees)', async () => {
+  const V = await import('../src/world/canallockverge.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const part = (/** @type {ReturnType<typeof V.createVerge>} */ v, /** @type {string} */ name) => v.stats().find((s) => s.name === name);
+  const meshOf = (/** @type {THREE.Object3D} */ g, /** @type {string} */ name) => { /** @type {any} */ let m; g.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name === name) m = o; }); return m; };
+  it('greens the whole bank with a meadow of about 150 tufts at under 40 triangles each, all on the verge; LOW about half, LITE a few', () => {
+    const hi = V.createVerge({}), lo = V.createVerge({ tier: LOW }), lite = V.createVerge({ tier: LITE });
+    const [h, l, t] = [hi, lo, lite].map((v) => part(v, 'natureplant:meadow'));
+    expect(h.count).toBeGreaterThanOrEqual(130);
+    expect(h.trianglesEach).toBeLessThanOrEqual(40);
+    expect(h.count * h.trianglesEach).toBeLessThan(6000);
+    expect(l.count).toBeGreaterThan(h.count * 0.35); expect(l.count).toBeLessThan(h.count * 0.65);
+    expect(t.count).toBeGreaterThan(0); expect(t.count).toBeLessThan(h.count * 0.25);
+    const m = meshOf(hi.group, 'natureplant:meadow'), a = m.instanceMatrix.array;
+    const xs = [];
+    for (let i = 0; i < m.count; i++) { expect(P.inVerge(a[i * 16 + 12], a[i * 16 + 14])).toBe(true); xs.push(a[i * 16 + 12]); }
+    expect(Math.min(...xs)).toBeLessThan(P.VERGE.minX + 8); expect(Math.max(...xs)).toBeGreaterThan(P.VERGE.maxX - 8); // end to end, not one patch
+    for (const v of [hi, lo, lite]) v.dispose();
+  });
+  it('has drifts of five wildflowers a child can name (buttercup, daisy, clover, purple sprig, thistle), one draw call each, on the verge', () => {
+    const spots = V.vergeFlowerSpots(), v = V.createVerge({});
+    expect(V.VERGE_FLOWERS.map((f) => f.head)).toEqual(['open', 'daisy', 'clover', 'sprig', 'thistle']);
+    spots.forEach((list, i) => {
+      expect(list.length, V.VERGE_FLOWERS[i].head).toBeGreaterThanOrEqual(V.VERGE_FLOWERS[i].drifts * 2);
+      for (const s of list) expect(P.inVerge(s.x, s.z)).toBe(true);
+      const m = meshOf(v.group, `natureplant:flowers-${V.VERGE_FLOWERS[i].head}`);
+      expect(m.count).toBe(list.length);
+    });
+    expect(JSON.stringify(V.vergeFlowerSpots())).toBe(JSON.stringify(spots)); // seeded
+    v.dispose();
+  });
+  it('draws every verge tree on HIGH, LOW and LITE (keep: \'all\': no invisible tree to bump into), cheap where the kit would have skipped it, each with a trunk collider', () => {
+    const n = P.VERGE_TREES.length, cap = { high: 840, low: 160, lite: 48 };
+    for (const [name, tier] of /** @type {[keyof typeof cap, unknown][]} */ ([['high', undefined], ['low', LOW], ['lite', LITE]])) {
+      const v = V.createVerge({ tier: /** @type {any} */ (tier) }), s = part(v, 'natureplant:crown-broadleaf');
+      expect(s.count, name).toBe(n);
+      expect(s.trianglesEach, name).toBeLessThanOrEqual(cap[name]);
+      expect(meshOf(v.group, 'natureplant:crown-broadleaf').count, name).toBe(n);
+      expect(!!meshOf(v.group, 'natureplant:crown-broadleaf:shadow'), name).toBe(name === 'high'); // shade on HIGH only
+      v.dispose();
+    }
+    for (const t of P.VERGE_TREES) {
+      expect(solids.some((c) => c.x === t.x && c.z === t.z && c.r === t.r)).toBe(true);
+      expect(P.pathGap(t.x, t.z)).toBeGreaterThan(t.r + CAT_R + 0.5); // the towpath stays clear
+      expect(walked.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < t.r + CAT_R + 0.6)).toBe(true); // she can walk up to it and round it
+    }
+  });
+  it('keeps to its budget: eight draw calls and under 22,000 triangles on HIGH, about half on LOW, a few hundred on LITE', () => {
+    const total = (/** @type {unknown} */ tier) => { const v = V.createVerge({ tier: /** @type {any} */ (tier) }), s = v.stats(), out = { tris: s.reduce((n, p) => n + p.count * p.trianglesEach, 0), draws: s.reduce((n, p) => n + p.draws, 0) }; v.dispose(); return out; };
+    const hi = total(undefined), lo = total(LOW), lite = total(LITE);
+    expect(hi.draws).toBe(8); expect(hi.tris).toBeLessThan(22000);
+    expect(lo.tris).toBeLessThan(hi.tris * 0.55);
+    expect(lite.tris).toBeGreaterThan(0); expect(lite.tris).toBeLessThan(1500);
+  });
+  it('rides in the life: it moves with the life\'s clock, holds still under reduced motion and goes with it on dispose', () => {
+    const s = new THREE.Scene(), a = build(s, {}), life = a.life({ reducedMotion: true });
+    const g = life.group.children.find((c) => c.name === 'canallock:verge');
+    expect(g).toBeTruthy();
+    const u = meshOf(g, 'natureplant:meadow').material.userData.plantUniforms;
+    life.update(0.1, 5, { x: -40, z: 6 }); const t0 = u.uTime.value;
+    life.update(0.1, 9, { x: -40, z: 6 });
+    expect(u.uTime.value).toBe(t0);
+    life.dispose();
+    expect(g.children).toHaveLength(0);
+    expect(readSource('src/world/canallockverge.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
 });

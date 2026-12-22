@@ -129,6 +129,15 @@ export function reeds() {
   return out;
 }
 
+// ---- the towpath's south verge: a meadow bank with wildflowers and four field trees (the nature kit, canallockverge.js); the trees are solid (their trunks, like the willows') ----
+export const VERGE = freeze({ minX: -57, maxX: -10, minZ: 5.4, maxZ: 12.5 });
+export const VERGE_TREES = freeze([[-46.5, 9.2, 1.0], [-37.5, 10.4, 0.9], [-28.5, 8.9, 1.1], [-16.5, 9.8, 0.95]].map(([x, z, s]) => freeze({ x, z, s, r: round2(0.3 * s) })));
+/** Where the verge's plants may grow: on the verge, off every path, out of the water and clear of the trees' trunks. */
+export function inVerge(/** @type {number} */ x, /** @type {number} */ z) {
+  if (x < VERGE.minX || x > VERGE.maxX || z < VERGE.minZ || z > VERGE.maxZ || inWater(x, z) || pathGap(x, z) < 0.25) return false;
+  return VERGE_TREES.every((t) => Math.hypot(x - t.x, z - t.z) > t.r + 0.35);
+}
+
 /** A w x d rectangle centred on (cx, cz) as two rows of circles (r 1.2) along its long sides, one every ~2 m: a cat's centre (0.35 out) cannot reach any point of the plan, corners included. */
 function footprintCircles(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ w, /** @type {number} */ d, r = 1.2) {
   const n = Math.ceil(w / 2);

@@ -10,7 +10,7 @@ scene.add(tulips.object);                 // the mesh stays at the world origin
 // on teardown:  scene.remove(tulips.object); tulips.dispose();
 ```
 
-Every builder takes the same words: `placements` (`{ x, z, y?, yaw?, scale?, colour? }`, `yaw` and `y` default to a seeded turn and 0), `colours` (a palette: each plant takes one by hash01 of its place; a placement's own `colour` wins), `seed`, `tier` (`'high' | 'low' | 'lite'` or `ctx.tier` from quality.js), `reducedMotion`, and, for big fields, `near` (metres). It returns `{ object, update(t, cat), dispose(), stats }`. `cat` may be left out (the wind still blows, nothing parts).
+Every builder takes the same words: `placements` (`{ x, z, y?, yaw?, scale?, colour? }`, `yaw` and `y` default to a seeded turn and 0), `colours` (a palette: each plant takes one by hash01 of its place; a placement's own `colour` wins), `seed`, `tier` (`'high' | 'low' | 'lite'` or `ctx.tier` from quality.js), `reducedMotion`, for big fields `near` (metres), for trees `keep: 'all'` and for anything that should shade `shadow: true` (both below). It returns `{ object, update(t, cat), dispose(), stats }`. `cat` may be left out (the wind still blows, nothing parts).
 
 ## What each does, what it costs, what it suits
 
@@ -20,18 +20,36 @@ Triangles are per plant (high / low); draw calls are 1 per builder call, whateve
 |---|---|---|---|
 | `makeGrassClump({ blade?, dry? })` | tuft 0.35 m | 180 / 108 | lawn, verge, meadow edge, dry savanna (`dry: 0.8`) |
 | `makeFlowers({ head: 'tulip' })` | 0.42 m | 41 / 37 | tulip, crocus; fields, borders |
-| `makeFlowers({ head: 'daisy' })` | 0.32 m | 228 / 156 | daisy, cosmos, marigold; meadows |
+| `makeFlowers({ head: 'open', petals?: 5 \| 6, eye? })` | 0.24 m | 90 / 82 | a low open flower: 5 (or 6) broad round petals and a raised eye. Buttercup (yellow), poppy (red, `eye: 0x1d1a18`, `petals: 6`), saxifrage or wood anemone (white, scale 0.75), primrose, wild rose. Two heads per plant, faces tilted about 40 degrees to the side so they read from the path |
+| `makeFlowers({ head: 'daisy', eye? })` | 0.3 m | 124 / 100 | daisy, ox-eye, chamomile, aster (a coloured ray). Narrow white rays round a raised golden eye; two tilted heads |
+| `makeFlowers({ head: 'sprig' })` | 0.4 m | 234 / 136 | a small spike: lavender, heather (scale 0.7, pink), speedwell, a small lupin. A tuft of thin stems, each topped by a coloured spike that swells and narrows in whorls |
+| `makeFlowers({ head: 'clover' })` | 0.2 m | 100 / 88 | red or white clover, chive, thrift: a round fuzzy head over three-lobed leaves; two heads |
+| `makeFlowers({ head: 'thistle' })` | 0.62 m | 164 / 89 | thistle, knapweed (purple), cornflower (blue): a coloured brush on a spiny green bulb, spiny leaves |
 | `makeFlowers({ head: 'bell' })` | 0.38 m | 216 / 144 | bluebell, harebell, snowdrop (white); woods, banks |
 | `makeFlowers({ head: 'spike' })` | 0.62 m | 272 / 176 | lupin, foxglove, lavender, salvia; cottage gardens |
 | `makeReeds({ head: 'cattail' \| 'plume' \| 'none' })` | 1.5 m | 315 / 210 | pond and canal edges, marsh, riverbank |
 | `makeFern({ frond? })` | 0.5 m tall, 0.9 m across | 210 / 76 | woods, shade, jungle floor, gorge. A rosette of arching fronds (a rib with joined leaflets that taper to the tip) and a few curled fiddleheads |
-| `makeShrub({ blossom?, colours?, twig? })` | 1.05 m tall, 1.4 m wide | 256 / 160 (blossom 288 / 176) | hedges, bushes; `blossom: true` with a pale colour: azalea, hawthorn, blackthorn. Leafy from the ground up (leaf lumps under leaf shingles), no trunk shows; `twig` only darkens the hollow at its foot |
-| `makeTreeCrown({ kind: 'broadleaf' })` | 4.2 m | 832 / 168 | oak, maple, beech (autumn: pass red or gold `colours`) |
-| `makeTreeCrown({ kind: 'poplar' })` | 7 m | 200 / 130 | poplar, cypress, columnar rows. One tall flame, widest a quarter of the way up |
-| `makeTreeCrown({ kind: 'conifer' })` | 5 m | 272 / 160 | spruce, fir, pine (snow worlds: pale `colours`) |
-| `makeTreeCrown({ kind: 'willow' })` | 4 m tall, 4.3 m across | 558 / 328 | willow, weeping birch, weeping trees. A rounded dome under about 66 fine fronds that start all over it and fall in an overlapping curtain to 0.25 to 0.85 m off the ground, darker inside. Default greens are a willow yellow-green |
+| `makeShrub({ blossom?, colours?, twig? })` | 1.05 m tall, 1.4 m wide | 256 / 160 (blossom 288 / 176) | hedges, bushes; `blossom: true` with a pale colour: azalea, hawthorn, blackthorn. Leafy from the ground up (leaf lumps under soft oval leaves with blunt, rounded tips), no trunk shows; `twig` only darkens the hollow at its foot |
+| `makeTreeCrown({ kind: 'broadleaf' })` | 4.2 m | 832 / 168 (keep all: 160 / 46) | oak, maple, beech (autumn: pass red or gold `colours`) |
+| `makeTreeCrown({ kind: 'poplar' })` | 7 m | 200 / 130 (keep all: 122 / 36) | poplar, cypress, columnar rows. One tall flame, widest a quarter of the way up |
+| `makeTreeCrown({ kind: 'conifer' })` | 5 m | 272 / 160 (keep all: 152 / 42) | spruce, fir, pine (snow worlds: pale `colours`) |
+| `makeTreeCrown({ kind: 'willow' })` | 4.2 m tall, 4.3 m across | 546 / 324 (keep all: 160 / 38) | willow, weeping birch, weeping trees. A closed, round dome: about 40 fine fronds all start at the crown's top, run down over it and fall in an overlapping curtain to 0.25 to 0.85 m off the ground, a few darker ones inside. Default greens are a willow yellow-green |
+| `makeVine({ colours?, leaf?, wood?, width?, height? })` | 2.6 m tall, 1.8 m wide, on a wall | 662 / 346 | bougainvillea (default magenta), and with other colours a rambling rose or a wisteria-like climber. A twisting woody stem up the wall, two arms along its top, and an uneven hanging mass: dark leaf lumps, small leaves and many clusters of three small papery bracts (each its own little cup), loose ends trailing below. The placement is the stem's foot against the wall; `yaw` turns its face, local +z, out of the wall |
+| `makeMeadow({ area, ok?, count?, ... })` | tuft 0.5 m tall, 0.9 m across | 38 / 30 a tuft | fills a bank or verge (below) |
 
-Tiers: HIGH draws every placement; LOW draws about half of them (deterministic: hash01 of the place), with fewer blades, petals and leaves per plant; LITE draws nothing (`object` is an empty group, `update` and `dispose` are safe to call).
+Tiers: HIGH draws every placement; LOW draws about half of them (deterministic: hash01 of the place), with fewer blades, petals and leaves per plant; LITE draws nothing (`object` is an empty group, `update` and `dispose` are safe to call). The meadow is the exception: LITE keeps one tuft in seven, so a bank is never bare.
+
+## Trees that are never invisible: `keep: 'all'`
+
+A tree with a collider must be seen on every setting, or the cat bumps into nothing (or into a bare trunk). `makeTreeCrown({ ..., keep: 'all' })` draws every placement on every tier: HIGH in its full shape, LOW in a shape of at most 160 triangles, LITE in the far shape of about 40 (a 3-sided trunk post from below the ground into one or two crown lumps; the poplar a five-sided flame, the conifer three cones, the willow a dome with six hanging sheets). Every tree shape, far and cheap ones included, stands on a trunk that runs from the ground up into its crown. Without `keep` the old rule holds. `keep: 'all'` works on any builder (it only stops the thinning), but only trees have a LITE shape of their own.
+
+## Shade: `shadow: true`
+
+The crowns themselves never cast (they are many triangles and they sway). `shadow: true` (makeTreeCrown, makeShrub, makeVine) adds ONE simple stand-in mesh for the whole group: a closed low lump the size of the crown on a 3-sided trunk post (18 to 26 triangles a plant), instanced on the plants' own matrices, which writes nothing on screen and draws only into the shadow map. Cost: one more draw call in the main pass (it writes no pixel) and one in each shadow pass, plus 26 triangles a tree in the shadow pass. It is on for HIGH only; LOW and LITE skip it (their sun shadow is off or cheap): pass `shadow: 'all'` to cast on every tier. The world's own sun decides where the shade falls (rig.js's sun is in the north-west: shade lands south-east of a tree).
+
+## Meadows: `makeMeadow`
+
+`makeMeadow({ area: { minX, maxX, minZ, maxZ }, ok: (x, z) => boolean, count?, density?, back?, edge?, flowers?, colours?, grass?, seedColours?, height?, y?, seed, tier, reducedMotion })` scatters its own tufts (seeded) inside `area` wherever `ok` allows: dense in the middle of the patch and thinning over `edge` metres (default 2.2) toward where `ok` stops, in soft drifts, and taller toward `back` (`[x, z]`, the side away from the path). `count` tufts (or `density` per square metre, default 0.8). Each tuft is about 38 triangles (seven broad arching blades and two little flower heads on stalks); a share `flowers` (default 0.4) of the tufts carry palette colours, the rest straw and pale-green seed heads, so it reads as grass with flowers through it. One draw call. About 70 tufts (2,700 triangles) green a 30 x 5 m bank; Canal Lock's 47 x 7 m verge uses 150. `meadowPlacements(options)` gives the same spots (for tests, or to place wildflowers in the gaps). Put `makeFlowers` drifts of a few kinds in it for named flowers.
 
 ## How it moves
 
@@ -47,7 +65,7 @@ A field of thousands: pass `near: 10` and give every plant. Only plants within 1
 
 ## Rules the builders keep
 
-Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no clock of its own. One instanced mesh, no light, no collider, no see-through layer, `castShadow` off. `update` allocates nothing. Same seed, same plants. `test/nature-plants.test.js` pins all of that, including the triangle cap per builder.
+Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no clock of its own. One instanced mesh (plus the shadow stand-in when asked), no light, no collider, no see-through layer, `castShadow` off on the plants themselves. `update` allocates nothing. Same seed, same plants. `test/nature-plants.test.js` pins all of that, including the triangle cap per builder.
 
 ## Reused, not rewritten
 
@@ -55,4 +73,4 @@ Seeded only (hash01 of the place, or a seeded stream), no `Math.random`, no cloc
 
 ## Files
 
-`natureplant.js` (the one door), `natureplantflora.js` (grass, flowers, reeds, fern), `natureplantwoody.js` (shrub, tree crown), `natureplantbase.js` (material, instancing, tiers, wind, cat), `natureplantgeo.js` (ribbons, tubes, blobs). Pictures: `tools/verify/verify-nature-plants.html` with `node tools/verify/nature-plants-shot.mjs` (close views `shrub-fern-near` and `willow-near`, and `motion-woody`: the fern parting round the cat and the willow's curtain in the wind).
+`natureplant.js` (the one door), `natureplantflora.js` (grass, flowers, reeds, fern), `natureplantheads.js` (the wildflower heads), `natureplantmeadow.js` (the meadow), `natureplantvine.js` (the hanging vine), `natureplantwoody.js` (shrub, tree crown), `natureplantfar.js` (the far tree shapes and the shadow stand-ins), `natureplantbase.js` (material, instancing, tiers, wind, cat), `natureplantgeo.js` (ribbons, tubes, blobs). Pictures: `tools/verify/verify-nature-plants.html` with `node tools/verify/nature-plants-shot.mjs` (close views `shrub-fern-near` and `willow-near`, and `motion-woody`: the fern parting round the cat and the willow's curtain in the wind; `wild-near`, `wild-2m-a`, `wild-2m-b` the wildflowers from 2 m, `meadow` and `meadow-eye`, `vine-near` and `vine-side`, `shade`, `willow-top`; `--tier low` or `--tier lite` for the other settings). In a live world: Canal Lock's towpath verge (`src/world/canallockverge.js`), pictured from the walk camera by `node tools/verify/canallock-verge-shot.mjs <out-dir> --tag after` (HIGH and LOW).

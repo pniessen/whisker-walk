@@ -56,9 +56,9 @@ export const UPPER_WATER = Object.freeze({ id: 'canallock-upper', kind: 'rect', 
 export const CANALLOCK_WATERS = Object.freeze([LOWER_WATER, UPPER_WATER]);
 
 // ---- everything solid: the plan's colliders and the willows' trunks ---------------------------------------------------------------------------------------------
-/** The plan's solid things, and a trunk under every willow (r 0.3 of its size: a willow is something she walks round). */
+/** The plan's solid things, a trunk under every willow (r 0.3 of its size: a willow is something she walks round) and under each of the verge's trees (drawn on every quality setting: keep 'all'). */
 export function canalLockSolids() {
-  return [...P.canalLockColliders(), ...P.willows().map((t) => ({ x: t.x, z: t.z, r: Math.round(0.3 * t.s * 100) / 100 }))];
+  return [...P.canalLockColliders(), ...P.willows().map((t) => ({ x: t.x, z: t.z, r: Math.round(0.3 * t.s * 100) / 100 })), ...P.VERGE_TREES.map((t) => ({ x: t.x, z: t.z, r: t.r }))];
 }
 
 // ---- the walk: every cell she can stand on from the spawn ----------------------------------------------------------------------------------------------------

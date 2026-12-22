@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Nature kit, plants: the pictures of verify-nature-plants.html (every builder beside the cat, near and at 12 m, the four crowns, the motion strip) or, with --page polder, of verify-nature-polder.html
 // (the Tulip Polder from the cat's eye and wide, for the before/after). On its own dev server, in headless Chrome (never a desktop screenshot). The pictures are gitignored.
-//   node tools/verify/nature-plants-shot.mjs [out-dir] [spot,spot] [--size 1280x800] [--page kit|polder] [--tag name]
+//   node tools/verify/nature-plants-shot.mjs [out-dir] [spot,spot] [--size 1280x800] [--page kit|polder] [--tag name] [--tier high|low|lite]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 /** @param {string} flag @param {string} fallback */
 const take = (flag, fallback) => { const i = args.indexOf(flag); return i < 0 ? fallback : args.splice(i, 2)[1]; };
-const sizeArg = take('--size', '1280x800'), page = take('--page', 'kit'), tag = take('--tag', '');
+const sizeArg = take('--size', '1280x800'), page = take('--page', 'kit'), tag = take('--tag', ''), tier = take('--tier', 'high');
 const [out = 'tools/verify/nature-plants-pics', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,7 +22,7 @@ const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.
 await server.listen();
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? (process.platform === 'darwin' ? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell` : undefined)), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
-  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-nature-${page === 'polder' ? 'polder' : 'plants'}.html`);
+  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-nature-${page === 'polder' ? 'polder' : 'plants'}.html?tier=${tier}`);
   const errors = /** @type {string[]} */ ([]);
   tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
   await tab.send('Runtime.enable');
