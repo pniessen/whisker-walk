@@ -18,6 +18,7 @@ export const SIT_MAX_S = 14; // seconds of sitting after which the koi have come
 export const SWIM_S = 12; // seconds of the swim
 export const SWIM_RADIUS = 1.3;
 export const GATHERED = 0.9; // the life's gather (0..1) that counts as "the koi have come"
+export const LEAF_Y = 0.05; // m: the leaf rides just over the pond's surface
 
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const MOSS_AT = pt(MOSS_SPOT.x, MOSS_SPOT.z); // where she waits at the start

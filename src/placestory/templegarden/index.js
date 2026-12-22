@@ -9,7 +9,7 @@ import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
 import { inWater, onPath, LANTERNS } from '../../world/templegardenplan.js';
-import { BEAT, NUDGE_S, FOLLOW_RANGE, MEET_R, STILL_MOVE, SIT_MAX_S, SWIM_S, GATHERED, MOSS_AT, BANK, BANK_R, LEAF, FLOAT, SWIM, EXIT, CUSHION, CUSHION_R, CUSHION_TOP, beatAfter, settleStep, dropCrumb, mossStep, mossGo, swimAt, turn } from './beats.js';
+import { BEAT, NUDGE_S, FOLLOW_RANGE, MEET_R, STILL_MOVE, SIT_MAX_S, SWIM_S, GATHERED, LEAF_Y, MOSS_AT, BANK, BANK_R, LEAF, FLOAT, SWIM, EXIT, CUSHION, CUSHION_R, CUSHION_TOP, beatAfter, settleStep, dropCrumb, mossStep, mossGo, swimAt, turn } from './beats.js';
 import { leaf, bubble, cushion, lanternGlows } from './props.js';
 import { templegardenCue } from './cue.js';
 
@@ -83,10 +83,10 @@ export function start(host) {
     say('success', at(BANK, 0.8), { line: phrase('templegarden.story.bank') });
     walk.audio?.chime?.();
   }
-  function sit(/** @type {Pt} */ p) {
+  function sit() {
     if (sitting) return;
     sitting = true; progress();
-    sitFrom = { x: p.x, z: p.z };
+    sitFrom = { x: host.cat.position.x, z: host.cat.position.z };
     say('look', at(FLOAT, 0.6), { line: phrase('templegarden.story.sit') });
   }
   function koisCome() {
@@ -100,7 +100,7 @@ export function start(host) {
     if (swum || mode === 'enter' || mode === 'swim') return;
     progress();
     host.removeItem('leaf');
-    floatLeaf.position.set(FLOAT.x, 0.05, FLOAT.z);
+    floatLeaf.position.set(FLOAT.x, LEAF_Y, FLOAT.z);
     floatLeaf.visible = true;
     mode = 'enter'; trail.length = 0;
     say('give', at(FLOAT, 0.3), { line: phrase('templegarden.story.float') });
@@ -141,7 +141,7 @@ export function start(host) {
 
   // ---- what she is offered ------------------------------------------------------------------------------------------------------------------------------------------------------------------
   function act(/** @type {Pt} */ p) {
-    if (beat === BEAT.KOI && !sitting && dist(p, BANK) <= BANK_R) return { text: phrase('templegarden.prompt.sit'), run: () => sit(p) };
+    if (beat === BEAT.KOI && !sitting && dist(p, BANK) <= BANK_R) return { text: phrase('templegarden.prompt.sit'), run: sit };
     if (beat === BEAT.LEAF && holding() && !swum && mode === 'follow' && dist(p, BANK) <= BANK_R && mossNear(p)) return { text: phrase('templegarden.prompt.leaf'), run: floatIt };
     if (beat === BEAT.VERANDA && !bedded && dist(p, CUSHION) <= CUSHION_R && mossNear(p)) return { text: phrase('templegarden.prompt.bed'), run: putToBed };
     return null;
@@ -177,12 +177,12 @@ export function start(host) {
       } else if (mode === 'swim') {
         swimT += d;
         Object.assign(moss, swimAt(swimT, reduced), { walking: false });
-        floatLeaf.position.set(moss.x, 0.05, moss.z);
+        floatLeaf.position.set(moss.x, LEAF_Y, moss.z);
         if (swimT >= SWIM_S) { mode = 'out'; host.say(phrase('templegarden.story.out')); }
       } else if (mode === 'out') {
         const go = mossGo(moss, EXIT, d);
         Object.assign(moss, go);
-        floatLeaf.position.y = 0.05;
+        floatLeaf.position.y = LEAF_Y;
         if (go.arrived) { mode = 'follow'; swum = true; progress(); trail.length = 0; walk.audio?.chime?.(); }
       } else if (mode === 'bed') {
         const go = mossGo(moss, CUSHION, d);
