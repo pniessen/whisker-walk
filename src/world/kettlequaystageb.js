@@ -5,7 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './kettlequayland.js';
 import * as S from './kettlequayparts.js';
 import * as P from './kettlequayplan.js';
-import { createKettlequayLife } from './kettlequaylife.js';
+import { createKettlequayLife } from './kettlequaylife.js'; import { addAir } from './kettlequayair.js'; import { drawCrowns } from './kettlequaytrees.js';
 import { paintKettlequayGround, withGround } from './kettlequayground.js';
 import { createKettlequayWater } from './kettlequaywater.js';
 
@@ -26,7 +26,7 @@ const BUCKETS = new Set(['ground', 'levels', 'leaves']);
 /** @type {ReturnType<typeof paintKettlequayGround>} */ let painted = null; // the painted ground (kettlequayground.js): made in draw, given its tier in the life
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: unknown, reducedMotion?: boolean } | undefined} */ water) {
     const M = K.kettlequayMaterials();
     const base = createKit('kettlequay');
     // a few buckets only (the place's draw count is the scarce thing)
@@ -42,7 +42,7 @@ ST.b = Object.freeze({
     S.drawBlocks(kit, M);
     S.drawDoors(kit, M, ground);
     S.drawLane(kit, M);
-    S.drawGarden(kit, M);
+    S.drawGarden(kit, M, drawCrowns(scene, water?.quality, !!water?.reducedMotion)); // the plane trees: the new drawing where there is one, the old stump and lumps where not (LITE)
     S.drawTerraces(kit, M, ground);
     S.drawQuayProps(kit, M);
     for (const m of kit.meshes()) {
@@ -51,6 +51,6 @@ ST.b = Object.freeze({
     }
     painted = paintKettlequayGround(scene);
   },
-  life: (/** @type {Parameters<typeof createKettlequayLife>[0]} */ ctx) => withGround(createKettlequayLifeWithWater(ctx), ctx, painted),
+    life: (/** @type {Parameters<typeof createKettlequayLife>[0]} */ ctx) => withGround(addAir(createKettlequayLifeWithWater(ctx), ctx), ctx, painted), // the life and the water's dressing, the far view's ridges and cloud shadows on top, then the ground
   colliders: () => [],
 });

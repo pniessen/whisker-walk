@@ -21,6 +21,7 @@ import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
 import { answer } from '../answers/index.js';
 import { startLine, startRow } from './startline.js';
+import { storyOpen } from '../goals.js';
 
 export { ERRAND_SPOTS, errandsFor };
 import { errandKey } from './pay.js';
@@ -143,10 +144,11 @@ export function createWalkErrands(
     const line = startLine(place, at, waiting);
     return line ? { line, note: true, again: () => answer('notyet', { x: session.cat.position.x, z: session.cat.position.z }, { fx: session.fx, audio: o.audio, scene, ground, reduced: !!o.reducedMotion, line: null }) } : null;
   };
-  let rowIn = 0;
+  let rowIn = 0, heldBack = false;
   function syncStartRow(/** @type {number} */ dt) {
     if (!rows || (rowIn -= dt) > 0) return;
     rowIn = 0.5;
+    const open = storyOpen(session); if (open !== heldBack) { heldBack = open; o.onRows?.(); } // (a story step opening or closing: the rows are drawn again, goals.js goalRows)
     const running = rowKeys.some(([kind]) => kinds[kind]?.state === 'running');
     const want = running ? null : startRow(place, session.cat.position, waiting);
     const had = /** @type {{ start?: ListRow | null }} */ (rows).start ?? null;

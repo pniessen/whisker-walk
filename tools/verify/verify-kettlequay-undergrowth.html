@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay beauty pass: undergrowth, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Kettle Quay, the undergrowth pass. The built place with its life (the undergrowth is part of the life), dusk light, the cat on the path with the walk's chase camera, one frame per view.
+     ?off=1 hides the undergrowth (the same place as main); ?tier=low|lite. Driven by tools/verify/kettlequay-undergrowth-shots.mjs: window.__views, window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+
+  const q = new URLSearchParams(location.search);
+  const off = q.get('off') === '1', tierName = q.get('tier') ?? 'high';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const tier = tierName === 'high' ? null : { bare: tierName === 'lite', rung: tierName === 'lite' ? 7 : 4, name: tierName };
+  const life = area.life({ reducedMotion: false, tier, audio: null });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  if (innerWidth < innerHeight) { camera.fov = 80; camera.updateProjectionMatrix(); }
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = area.ground;
+  const hidden = scene.getObjectByName('kettlequay:undergrowth');
+  if (off && hidden) hidden.visible = false;
+  const at = { x: 0, z: 0 };
+
+  // [cat x, cat z, heading x, heading z]: the walk's chase camera sits 3.4 m behind her and 1.7 m up, looking ahead of her
+  const PATH = {
+    arrival: [20, 33, -1, 0], quaywest: [2, 33, -1, 0], quayeast: [36, 33, 1, 0], gardenin: [30, 22, 0, -1], gardenmid: [30, 5, 0, -1],
+    lane: [-10, 22, 0, -1], steps: [-30, 12, 0, -1], terrace: [-8, -18, 1, 0], terraceup: [0, -22, 0, -1], deck: [-22, 33, -1, 0],
+  };
+  // [eye x, y, z, look x, y, z]: close views
+  const CLOSE = {
+    'close-rail': [19.6, 0.75, 33.9, 16, 0.25, 35.3], 'close-entry': [29.6, 0.8, 26, 26.9, 0.3, 22], 'close-pot': [-9.2, 1.75, -18.6, -8, 1.45, -15.5], 'close-plane': [32, 1.1, 5.5, 35.8, 0.8, 2.4],
+  };
+  window.__views = [...Object.keys(PATH), ...Object.keys(CLOSE)];
+  const put = (x, z, yaw) => { at.x = x; at.z = z; cat.position.set(x, ground.y(x, z), z); cat.rotation.y = yaw; };
+  window.__shot = (name) => {
+    if (PATH[name]) {
+      const [x, z, hx, hz] = PATH[name], y = ground.y(x, z);
+      put(x, z, Math.atan2(hx, hz)); cat.visible = true;
+      camera.position.set(x - hx * 3.4, y + 1.7, z - hz * 3.4);
+      camera.lookAt(x + hx * 3, y + 0.5, z + hz * 3);
+    } else {
+      const [ex, ey, ez, lx, ly, lz] = CLOSE[name];
+      put(lx + 1.2, lz - 0.5, 0.6);
+      cat.visible = false;
+      camera.position.set(ex, ey, ez);
+      camera.lookAt(lx, ly, lz);
+    }
+    for (let i = 0; i < 12; i++) life.update(0.1, i * 0.1 + 3, at);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, undergrowth: hidden ? hidden.visible : null });
+  window.__ready = true;
+</script>
