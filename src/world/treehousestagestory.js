@@ -17,8 +17,8 @@ function catsAndGround(/** @type {Parameters<typeof createTreehouseCats>[0]} */ 
   return cats;
 }
 
-// The beauty pass for birds (treehousebirdsinsects.js): a loose flock on the lawn and a daisy bed, made by treehouse.js's life beside the critters.
-function birdsAndBed(/** @type {Parameters<typeof createTreehouseBirdsInsects>[0]} */ ctx) {
+// The beauty pass for birds (treehousebirdsinsects.js): a loose flock of three songbirds on the lawn beside the arrival path, made by treehouse.js's life beside the critters.
+function birds(/** @type {Parameters<typeof createTreehouseBirdsInsects>[0]} */ ctx) {
   const scene = ctx?.scene;
   if (!scene) return null;
   const flock = createTreehouseBirdsInsects(ctx);
@@ -29,4 +29,4 @@ function birdsAndBed(/** @type {Parameters<typeof createTreehouseBirdsInsects>[0
   };
 }
 
-Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: catsAndGround, birds: birdsAndBed }) });
+Object.assign(ST, { story: Object.freeze({ critters: createTreehouseCritters, cats: catsAndGround, birds }) });

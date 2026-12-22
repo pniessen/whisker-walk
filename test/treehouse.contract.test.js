@@ -2791,33 +2791,57 @@ describe('ground texture (the nature kit)', () => {
   });
 });
 
-// birds and insects pass (2026-12-22): the lawn flock and the daisy bed, from the nature kit; seeded, off the path, two draw calls, still under reduced motion
-describe('the treehouse birds and daisy bed (birds and insects pass)', () => {
-  const make = async (reducedMotion) => {
+// birds pass, round 2 (2026-12-22): the lawn flock of three songbirds beside the arrival path (no daisy bed); seeded, 2 to 3 m off the path, one draw call, LOW and LITE
+describe('the treehouse birds (birds and insects pass, round 2)', () => {
+  const make = async (reducedMotion, tier = null) => {
     const { createTreehouseBirdsInsects } = await import('../src/world/treehousebirdsinsects.js');
     const scene = new THREE.Scene();
-    return createTreehouseBirdsInsects({ scene, tier: null, reducedMotion, roomSeed: 7 });
+    return createTreehouseBirdsInsects({ scene, tier, reducedMotion, roomSeed: 7 });
   };
   const centre = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
-  it('builds two named objects with at most two meshes, the flock west of the path and the daisy bed east of it, the same every time', async () => {
+  const segDist = (px, pz, [ax, az], [bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+  };
+  const pathDist = async (px, pz) => {
+    const { TRACK } = await import('../src/world/treehousebeauty.js');
+    let d = Infinity;
+    for (let i = 0; i + 1 < TRACK.length; i++) d = Math.min(d, segDist(px, pz, TRACK[i], TRACK[i + 1]));
+    return d;
+  };
+  it('builds one named object with one mesh, three songbirds, the same every time', async () => {
     const b = await make(false);
-    expect(b.objects.length).toBe(2);
+    expect(b.objects.length).toBe(1);
     expect(b.objects[0].name).toBe('treehouse:flock');
     let meshes = 0;
-    for (const o of b.objects) o.traverse((n) => { if (n.isMesh) meshes++; });
-    expect(meshes).toBeLessThanOrEqual(2);
-    const flockX = centre(b.objects[0]).x;
-    const bedX = centre(b.objects[1]).x;
-    expect(flockX).toBeLessThan(-4.5);
-    expect(flockX).toBeGreaterThan(-7.5);
-    expect(bedX).toBeGreaterThan(6.5);
-    expect(bedX).toBeLessThan(9.5);
+    b.objects[0].traverse((n) => { if (n.isMesh) meshes++; });
+    expect(meshes).toBeLessThanOrEqual(1);
+    expect(b.info.birds.count).toBe(3);
     const again = await make(false);
-    expect(centre(again.objects[0]).x).toBeCloseTo(flockX, 6);
+    expect(centre(again.objects[0]).x).toBeCloseTo(centre(b.objects[0]).x, 6);
     b.dispose();
     again.dispose();
   });
-  it('under reduced motion the birds and flowers hold still', async () => {
+  it('every bird stands 2 to 3 m from the arrival path, on the ground, and the flock is in view of the spawn', async () => {
+    const { FLOCK } = await import('../src/world/treehousebirdsinsects.js');
+    expect(FLOCK.length).toBe(3);
+    for (const p of FLOCK) {
+      const d = await pathDist(p.x, p.z);
+      expect(d).toBeGreaterThanOrEqual(2);
+      expect(d).toBeLessThanOrEqual(3);
+    }
+    expect(Math.min(...FLOCK.map((p) => Math.hypot(p.x, p.z - 24.5)))).toBeLessThan(6);
+  });
+  it('LOW keeps some birds and LITE shows none', async () => {
+    const low = await make(false, { rung: 3 });
+    expect(low.info.birds.count).toBeGreaterThan(0);
+    expect(low.info.birds.count).toBeLessThanOrEqual(2);
+    const lite = await make(false, { rung: 6 });
+    expect(lite.info.birds.count).toBe(0);
+    low.dispose();
+    lite.dispose();
+  });
+  it('under reduced motion the birds hold still', async () => {
     const b = await make(true);
     const snap = () => b.objects.map((o) => {
       const a = [];
