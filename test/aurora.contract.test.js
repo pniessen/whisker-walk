@@ -687,3 +687,136 @@ describe('Aurora Ice Bay beauty pass: the icicles drip', () => {
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
+
+// ---- beauty pass: big plants (aurorabigplants.js) ---------------------------------------------------------------------------------------
+describe('Aurora Ice Bay beauty pass: big plants (aurorabigplants.js)', () => {
+  const BPM = async () => await import('../src/world/aurorabigplants.js');
+  it('is the same every time, in its zone, off the trails, with the triangles capped', async () => {
+    const M = await BPM();
+    const plan = M.bigPlantsPlan();
+    expect(JSON.stringify(M.bigPlantsPlan())).toBe(JSON.stringify(plan));
+    expect(plan.trees.length).toBeGreaterThanOrEqual(8);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.BP.maxTris);
+    for (const p of plan.trees) {
+      expect(inside(p.x, p.z, 4), `${p.x},${p.z} is inside the place`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(2);
+      expect(p.scale).toBeGreaterThan(0.4);
+      // second round: nothing by the penguin colony, the ledges or the sea side; the groups stand on the inland (south) half, where the arrival trail comes in
+      expect(Math.hypot(p.x - P.COLONY.x, p.z - P.COLONY.z), 'far from the colony').toBeGreaterThan(12);
+      expect(p.z, 'inland of the crossroads, never on the sea side').toBeGreaterThan(P.CROSS.z + 4);
+      expect(Math.hypot(p.x - P.SLIDE_START.x, p.z - P.SLIDE_START.z), 'clear of the slide start').toBeGreaterThan(8);
+      expect(Math.hypot(p.x - -5, p.z - 29.5), 'the Snowville signpost stays in plain view').toBeGreaterThan(5);
+    }
+    expect(new Set(plan.trees.map((t) => t.scale.toFixed(2))).size, 'sizes differ').toBe(plan.trees.length);
+    // two natural groups of uneven size and age: east and west of the arrival trail, tall and small together
+    const east = plan.trees.filter((t) => t.x > 0), west = plan.trees.filter((t) => t.x < 0);
+    expect(east.length).not.toBe(west.length);
+    for (const g of [east, west]) expect(Math.max(...g.map((t) => t.scale)) / Math.min(...g.map((t) => t.scale)), 'old and young').toBeGreaterThan(2.5);
+    expect(readSource('src/world/aurorabigplants.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('gives every trunk a collider, leaves every landmark reachable, and keeps the arrival walkable', async () => {
+    const M = await BPM();
+    const plan = M.bigPlantsPlan();
+    const cols = P.auroraColliders();
+    for (const p of plan.trees) {
+      const c = cols.find((k) => Math.hypot(k.x - p.x, k.z - p.z) < 0.01);
+      expect(c, `${p.x},${p.z} has a trunk collider`).toBeTruthy();
+      expect(c.r).toBeLessThan(0.7);
+      expect(c.r).toBeGreaterThan(0.3);
+    }
+    expect(cols).toEqual(build(new THREE.Scene()).colliders);
+    expect(free(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z)).toBe(true);
+    const reach = walkable();
+    for (const [x, z] of [[P.CROSS.x, P.CROSS.z], [P.SLIDE_START.x, P.SLIDE_START.z], [P.COLONY.x + 2, P.COLONY.z], [P.LOOKOUT.x - 1, P.LOOKOUT.z + 1]]) expect(reach(x, z), `${x},${z}`).toBe(true);
+  });
+  it('draws one mesh, the same trees on every rung (a trunk collider is never left without its crown), and disposes them', async () => {
+    const M = await BPM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createBigPlants({ scene: full }), b = M.createBigPlants({ scene: low, tier: { name: 'low' } }), c = M.createBigPlants({ scene: bare, tier: { bare: true } });
+    const parts = (/** @type {THREE.Scene} */ s) => s.children.flatMap((g) => g.children);
+    const count = (/** @type {THREE.Scene} */ s) => parts(s).reduce((n, o) => n + /** @type {THREE.InstancedMesh} */ (o).count, 0);
+    expect(parts(full)).toHaveLength(1);
+    expect(count(full)).toBe(M.bigPlantsPlan().trees.length);
+    expect(count(low)).toBe(count(full));
+    expect(count(bare)).toBe(count(full));
+    expect(parts(full).every((o) => !o.castShadow && o.children.length === 0)).toBe(true);
+    a.update(3, { x: 0, z: 29 }); c.update(3, null); // safe on every rung
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('holds one still frame under reduced motion, and the life adds and removes the plants', async () => {
+    const M = await BPM();
+    const s = new THREE.Scene();
+    const p = M.createBigPlants({ scene: s, reducedMotion: true });
+    const uni = /** @type {THREE.InstancedMesh} */ (s.children[0].children[0]).material.userData.plantUniforms;
+    p.update(1, { x: 0, z: 29 });
+    const first = uni.uTime.value;
+    p.update(40, { x: 0, z: 29 });
+    expect(uni.uTime.value).toBe(first);
+    p.dispose();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const before = scene.children.length;
+    const life = area.life({ reducedMotion: false });
+    expect(scene.getObjectByName('natureplant:crown-conifer')).toBeTruthy();
+    life.dispose();
+    expect(scene.getObjectByName('natureplant:crown-conifer')).toBeFalsy();
+    expect(scene.children.length).toBe(before);
+  });
+});
+
+// ---- beauty pass: birds (aurorabirds.js; no insects: none live on polar snow) ----------------------------------------------------------
+const AB = await import('../src/world/aurorabirds.js');
+const birdLife = (tier, reducedMotion = false) => {
+  const scene = new THREE.Scene();
+  const life = build(scene).life({ reducedMotion, tier });
+  return { scene, life, mesh: scene.getObjectByName('aurora:birds:mesh') };
+};
+describe('Aurora Ice Bay beauty pass: birds', () => {
+  it('places three birds inside the place, off the trails and every collider, the same every time', () => {
+    expect(AB.AURORA_BIRDS).toHaveLength(3);
+    for (const b of AB.AURORA_BIRDS) {
+      expect(inside(b.x, b.z, 3)).toBe(true);
+      if (b.kind !== 'soarer') expect(P.pathGap(b.x, b.z)).toBeGreaterThan(1); // (a petrel flies overhead)
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - b.x, c.z - b.z) >= c.r), 'not inside a collider').toBe(true);
+      expect(AB.openSnow(b.x, b.z) || b.kind === 'soarer').toBe(true);
+    }
+    const a = birdLife(null), b = birdLife(null);
+    for (let i = 0; i < 90; i++) { a.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); b.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); }
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    for (const k of posOf(a.mesh)) expect(Number.isFinite(k)).toBe(true);
+  });
+  it('is one non-casting mesh, no light, no new collider, at most 2,500 triangles, and the walk clock moves it', () => {
+    const base = new THREE.Scene();
+    const area = build(base);
+    const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const lightsBefore = lights(), collBefore = P.auroraColliders().length;
+    const life = area.life({ reducedMotion: false });
+    const mesh = base.getObjectByName('aurora:birds:mesh');
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    expect(P.auroraColliders()).toHaveLength(collBefore);
+    expect(mesh.geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    const before = posOf(mesh);
+    life.update(1 / 30, 0.5, { x: 0, y: 0, z: 29 }, null, null);
+    life.update(1 / 30, 3, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(mesh)).not.toEqual(before);
+    life.dispose();
+    expect(base.getObjectByName('aurora:birds')).toBeUndefined();
+  });
+  it('gives LOW at most half, LITE and bare none, and reduced motion one steady frame', () => {
+    const n = (m) => m.geometry.index.count / 3;
+    const full = n(birdLife(null).mesh), low = n(birdLife({ name: 'low' }).mesh);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(birdLife({ rung: 3 }).mesh).toBeDefined();
+    expect(birdLife({ bare: true }).mesh).toBeUndefined();
+    expect(birdLife({ rung: 7 }).mesh).toBeUndefined();
+    const s = birdLife(null, true), at = posOf(s.mesh);
+    for (let i = 0; i < 60; i++) s.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(s.mesh)).toEqual(at);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/aurorabirds.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});

@@ -4,6 +4,8 @@ import { ST } from './wattlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
 import { createWattleLife } from './wattlelife.js';
+import { addBark } from './wattlebark.js';
+import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
 
 const SOFT = new Set(['tussock', 'shrub']); // the parts that go in the soft bucket
@@ -23,5 +25,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createWattleLife,
+  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
 });

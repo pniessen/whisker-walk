@@ -385,3 +385,65 @@ describe('Floating Market: rock and bark', () => {
     expect(P.floatingMarketColliders().length).toBe(P.railPosts().length + 1 + P.stiltHouses().length + P.palms().length + P.farTrees().length);
   });
 });
+
+// Beauty pass "birds and insects" (floatingmarketbirds.js): the kit's great egrets on the near rail (replacing the old tube egrets) and two dragonflies over the canal; two merged meshes, look only.
+describe('Floating Market: birds and insects', () => {
+  let BI, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); BI = await import('../src/world/floatingmarketbirds.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const run = (set, seconds, cat) => { for (let i = 0; i < seconds * 10; i++) { set.flock.update(i / 10, cat); set.bugs.update(i / 10, cat); } };
+  const flatten = (set) => [...set.flock.birds.map((b) => [b.x, b.y, b.z]), ...set.bugs.insects.map((b) => [b.x, b.y, b.z])].flat().map((v) => Math.round(v * 1e4));
+  it('gives the same flock every time (seeded, no random number or clock)', () => {
+    const a = BI.makeMarketBirds('high'), b = BI.makeMarketBirds('high');
+    run(a, 30, { x: -24, z: 10.5 }); run(b, 30, { x: -24, z: 10.5 });
+    expect(flatten(a)).toEqual(flatten(b));
+    expect(readSource('src/world/floatingmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const s of [a, b]) { s.flock.dispose(); s.bugs.dispose(); }
+  });
+  it('stays inside the bounds, off every path and collider; egrets stand on the grass, dragonflies fly over open water', () => {
+    const cols = P.floatingMarketColliders();
+    const set = BI.makeMarketBirds('high');
+    for (const cat of [{ x: -24, z: 10.5 }, { x: -17, z: 12 }, { x: 2, z: 12 }, { x: 2, z: 16 }, null]) {
+      run(set, 60, cat);
+      for (const b of set.flock.birds.filter((e) => e.mode === 0 || e.mode === 2)) { // (a bird in the air, mode 1 or 3, may cross the walk for a moment)
+        expect(inside(b.x, b.z)).toBe(true);
+        expect(P.onPath(b.x, b.z), `egret on a path at ${b.x},${b.z}`).toBe(false);
+        expect(P.inWater(b.x, b.z)).toBe(false);
+        expect(cols.some((c) => Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.2), 'egret in a collider').toBe(false);
+      }
+      for (const d of set.bugs.insects) {
+        expect(inside(d.x, d.z)).toBe(true);
+        expect(P.inWater(d.x, d.z)).toBe(true);
+        expect(d.y).toBeGreaterThan(1.7); // over the boats' roofs (1.6 m)
+        expect(Math.abs(d.x - P.BRIDGE.x)).toBeGreaterThan(P.BRIDGE.w / 2);
+      }
+    }
+    set.flock.dispose(); set.bugs.dispose();
+  });
+  it('caps its triangles (2500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = BI.makeMarketBirds('high'), lo = BI.makeMarketBirds('low'), lite = BI.makeMarketBirds('lite');
+    expect(BI.BIRDS.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(hi.triangles).toBeGreaterThan(1500);
+    expect(hi.triangles).toBeLessThanOrEqual(BI.BIRDS.maxTriangles);
+    expect(hi.drawCalls).toBe(2);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2);
+    expect(lite.triangles).toBe(0);
+    expect(lite.drawCalls).toBe(0);
+    expect(BI.birdsLevel(null)).toBe('high');
+    expect(BI.birdsLevel({ name: 'low' })).toBe('low');
+    expect(BI.birdsLevel({ rung: 3 })).toBe('low');
+    expect(BI.birdsLevel({ bare: true })).toBe('lite');
+    expect(BI.birdsLevel({ rung: 6 })).toBe('lite');
+    for (const s of [hi, lo, lite]) { expect(s.flock.object.getObjectByProperty('isLight', true)).toBeUndefined(); s.flock.dispose(); s.bugs.dispose(); }
+  });
+  it('is wired into the life: the old egrets hide while a kit one stands, LITE keeps them, reduced motion holds one frame, dispose twice is safe', () => {
+    const lives = [{ tier: null }, { tier: { bare: true } }, { tier: null, reducedMotion: true }].map((c) => build(new THREE.Scene()).life({ reducedMotion: false, ...c }));
+    expect(lives[0].flock.birds.length).toBe(2);
+    expect(lives[0].group.getObjectByName('floatingmarket:egret:0').visible).toBe(false);
+    expect(lives[1].flock).toBeUndefined();
+    expect(lives[1].group.getObjectByName('floatingmarket:egret:0').visible).toBe(true);
+    const snap = (l) => flatten({ flock: l.flock, bugs: l.bugs });
+    const a = snap(lives[2]); for (let i = 0; i < 50; i++) lives[2].update(0.1, i, { x: -15, z: 10.5 });
+    expect(snap(lives[2])).toEqual(a);
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+});
