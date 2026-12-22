@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Red Rock Desert undergrowth, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with its life and undergrowth, drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture. ?before=1 asks for the LITE tier,
+     which draws no undergrowth (the same animals), so the before and after pictures share every name. Driven by tools/verify/redrockdesert-undergrowth-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRedrockdesertStages } from '/src/world/redrockdesertstages.js';
+  import { build } from '/src/world/redrockdesert.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { LOOK } from '/src/world/redrockdesertplan.js';
+
+  const qs = new URLSearchParams(location.search), before = qs.has('before'), tier = before ? 'lite' : (qs.get('tier') ?? 'high');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRedrockdesertStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ scene, reducedMotion: false, tier });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const day = { top: LOOK.top, horizon: LOOK.horizon };
+  const look = applyDusk({ scene, sun, fill, areaData: { ...area, skyDusk: day } });
+  scene.fog.near = 70; scene.fog.far = 240;
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, W = 90, E = -90;
+  // path views from the walk camera: [cat x, cat z, view yaw degrees]
+  const SPOTS = {
+    arrival: [0, 34, N], 'road-near': [0, 27, N], 'road-mid': [0, 16, N], 'wash-crossing': [0, 4, N],
+  };
+  // close views: [camera x, y, z, look-at x, y, z, cat x, z]
+  const CLOSE = {
+    'close-east-bank': [3.2, 0.7, 33, 4.1, 0.2, 27, 1.6, 32], 'close-wash': [2.2, 0.7, -0.3, 5.6, 0.1, -6.8, 1.2, 0.2],
+  };
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CLOSE)];
+  window.__shot = (name) => {
+    camera.fov = 70; camera.updateProjectionMatrix();
+    cat.visible = true;
+    if (SPOTS[name]) {
+      const [x, z, deg] = SPOTS[name];
+      player.setAvatar(cat, 3.5);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = (deg * Math.PI) / 180;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    } else {
+      const [cx, cy, cz, tx, ty, tz, x, z] = CLOSE[name];
+      cat.position.set(x, 0, z);
+      cat.rotation.y = Math.atan2(tx - x, tz - z) + Math.PI;
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(tx, ty, tz);
+    }
+    for (let i = 0; i < 40; i++) life.update(0.1, 2 + i * 0.1, { x: cat.position.x, z: cat.position.z });
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
