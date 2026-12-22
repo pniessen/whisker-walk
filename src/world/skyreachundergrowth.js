@@ -31,6 +31,7 @@ export function undergrowthOk(x, z) {
   if (Math.hypot(x - P.WISP_SPOT.x, z - P.WISP_SPOT.z) < 1.9) return false;
   for (const f of P.FLOWER_SPOTS) if (Math.hypot(x - f.x, z - f.z) < 1.6) return false;
   for (const s of STONES) if (s[0] === 'A' && Math.hypot(x - /** @type {number} */ (s[1]), z - /** @type {number} */ (s[2])) < /** @type {number} */ (s[3]) * 1.3 + 0.3) return false;
+  for (const c of P.SKYREACH_COLLIDERS) if (Math.hypot(x - c.x, z - c.z) < c.r + 0.05) return false; // the bell posts and the corners' log and boulder
   return true;
 }
 
