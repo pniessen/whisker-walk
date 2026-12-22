@@ -1,7 +1,7 @@
-// NATURE KIT, PLANTS: THE WOODY ONES. makeShrub (a bush leafy from the ground up, with optional blossom) and makeTreeCrown (a tapering, branching trunk with leaf clusters that have depth and gaps:
+// NATURE KIT, PLANTS: THE WOODY ONES. makeShrub (a loose dome of leafy sprays from one foot, with optional blossom) and makeTreeCrown (a tapering, branching trunk with leaf clusters that have depth and gaps:
 // 'broadleaf', 'poplar', 'conifer' or 'willow'). The trunk and branches are RIGID (aBend 0: what is seen matches the collider, src/render/wind.js's rule); only the leaves and crown tips bend. Same call shape
 // as the soft plants: { placements, colours, seed, tier, reducedMotion } -> { object, update(t, cat), dispose() }, one draw each (natureplantbase.js). Docs: docs/nature-kit/plants.md.
-import { createMesher, rgb, lerp3, stream, clamp } from './natureplantgeo.js';
+import { createMesher, rgb, lerp3, stream, clamp, unit, cross, madd, along } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
 import { farTree, shadowShape } from './natureplantfar.js';
 import { hash01 } from './hashmath.js';
@@ -19,46 +19,83 @@ export function softLeaf(p, dir, side, s, l) {
   return [p, at(0.6, -s), at(0.9, 0), at(0.6, s)];
 }
 
+/** @typedef {{ pts: V3[], w: [number, number] }} Stem */
+/** @typedef {{ p: V3, dir: V3, side: V3, n: V3, s: number, l: number, c: number }} Leaf */
+
+/** The dome the sprays end on: its centre's height and its radii across and up (scale 1). */
+const DOME = Object.freeze({ y: 0.1, r: 0.6, h: 0.84 });
+
 /**
- * A shrub: a real bush, leafy from the ground up. A skirt of leaf lumps sits on the ground, a smaller middle layer and one or two uneven top lumps above it, in two or three greens, with leaf points
- * breaking the outline; no trunk shows. `blossom` adds small flower clusters on the outside. Scale 1: about 1.05 m tall, 1.4 m wide. `colours` are the leaf greens (the placement's `colour` tints the blossom
- * only); `twig` darkens the hollow at the foot of the bush.
+ * The shrub's frame before it is meshed: its sprays (stems that all rise from one foot and arch out to the dome's skin: one at the top, a ring above and a skirt ring low round the ground), the leaves on them
+ * (every leaf's stalk ON a stem, most near the spray's end, lying over the skin like shingles), the dark inside and the blossom spots. Pure and seeded; makeShrub meshes it and the tests read it.
+ * @param {PlantOptions} o @returns {{ stems: Stem[], leaves: Leaf[], blooms: { p: V3, n: V3 }[], core: { at: V3, r: V3 } }}
+ */
+export function shrubPlan(o) {
+  const hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 19 + 11), big = hi ? 1 : 1.3, rot = rnd() * TAU, segs = hi ? 3 : 2;
+  /** How far out toward the dome's skin a point is (0 the middle, 1 the skin). @param {V3} p */
+  const skin = (p) => Math.hypot(p[0] / DOME.r, (p[1] - DOME.y) / DOME.h, p[2] / DOME.r);
+  const rings = hi ? [[1, 1.2], [3, 0.8], [5, 0.2]] : [[1, 1.2], [2, 0.85], [3, 0.2]]; // [sprays, elevation of their ends]
+  /** @type {Stem[]} */ const stems = [];
+  /** @type {Set<number>} */ const twigs = new Set();
+  rings.forEach(([count, e0], ri) => {
+    const r0 = rot + ri * 1.1;
+    for (let i = 0; i < count; i++) {
+      const a = r0 + (i / count) * TAU + (rnd() - 0.5) * 0.5, e = e0 + (rnd() - 0.5) * 0.25, k = ri === 0 ? 0.92 + rnd() * 0.08 : 0.88 + rnd() * 0.24 + (rnd() < 0.2 ? 0.14 : 0); // the odd spray reaches further: an uneven outline
+      const T = /** @type {V3} */ ([Math.cos(a) * Math.cos(e) * DOME.r * k, DOME.y + Math.sin(e) * DOME.h * k, Math.sin(a) * Math.cos(e) * DOME.r * k]);
+      const F = /** @type {V3} */ ([Math.cos(a) * 0.02, -0.03, Math.sin(a) * 0.02]), C = /** @type {V3} */ ([T[0] * 0.2, ri === 2 ? T[1] + 0.26 : T[1] * 0.9 + 0.06, T[2] * 0.2]);
+      /** @type {V3[]} */ const pts = [];
+      for (let s = 0; s <= segs; s++) { const t = s / segs, u = 1 - t; pts.push([u * u * F[0] + 2 * u * t * C[0] + t * t * T[0], u * u * F[1] + 2 * u * t * C[1] + t * t * T[1], u * u * F[2] + 2 * u * t * C[2] + t * t * T[2]]); }
+      stems.push({ pts, w: [0.032, 0.012] });
+      // two twigs from the spray's end, running along the skin to either side: they carry the leaves over the dome between the sprays
+      const out = unit([T[0] / DOME.r ** 2 + 1e-3, (T[1] - DOME.y) / DOME.h ** 2, T[2] / DOME.r ** 2]), e1 = ri === 0 ? /** @type {V3} */ ([Math.cos(a + 1.6), 0, Math.sin(a + 1.6)]) : unit(cross([0, 1, 0], out)), e2 = cross(out, e1);
+      for (const side of [-1, 1]) {
+        const b = (rnd() - 0.5) * 0.9, d = unit(madd(madd([0, 0, 0], e1, side * Math.cos(b)), e2, Math.sin(b))), E = madd(T, d, ((ri === 0 ? 0.24 : 0.3) + rnd() * 0.1) * Math.sqrt(big)), sk = skin(E) / skin(T);
+        twigs.add(stems.length);
+        stems.push({ pts: [T, [E[0] / sk, DOME.y + (E[1] - DOME.y) / sk, E[2] / sk]], w: [0.02, 0.01] });
+      }
+    }
+  });
+  const lines = stems.map((s) => s.pts), n = (hi ? 73 : 46) - stems.length;
+  // one leaf at every spray's end, the rest along the outer half of the sprays (none on the bare foot inside)
+  const spots = [...lines.map((pts) => ({ p: pts[pts.length - 1], dir: unit(madd(pts[pts.length - 1], pts[pts.length - 2], -1)), tip: true })), ...along(lines, n, (p, i) => (twigs.has(i) ? 1.3 : 0.8 * clamp((skin(p) - 0.55) / 0.4, 0, 1) ** 1.5), rnd).map((s) => ({ ...s, tip: false }))];
+  /** @type {Leaf[]} */ const leaves = [];
+  spots.forEach(({ p, dir: T, tip }, j) => {
+    const out = unit([p[0] / DOME.r ** 2 + 1e-3, (p[1] - DOME.y) / DOME.h ** 2, p[2] / DOME.r ** 2]), h = clamp(p[1], 0, 1);
+    const n = unit(madd(out, [0, 1, 0], 0.35 * h)), Tp = unit(madd(T, out, -(T[0] * out[0] + T[1] * out[1] + T[2] * out[2]))), k = cross(out, Tp);
+    const f = tip ? (rnd() - 0.5) * 0.4 : (j % 2 ? 1 : -1) * (0.45 + rnd() * 0.9), dir = unit(madd(madd(Tp, k, Math.tan(Math.min(1.3, Math.abs(f))) * Math.sign(f)), out, 0.2 + 0.35 * clamp(p[1], 0, 1) + rnd() * 0.15)); // over the skin, fanned to either side, standing off a little
+    leaves.push({ p, dir, side: unit(cross(n, dir)), n, s: (0.105 + rnd() * 0.03) * big, l: (0.27 + rnd() * 0.08) * big, c: j * 5 + 1 });
+  });
+  const blooms = [];
+  for (let j = 0; j < leaves.length && blooms.length < (hi ? 16 : 8); j++) { const L = leaves[(j * 11) % leaves.length]; if (L.p[1] > 0.25 && skin(L.p) > 0.75) blooms.push({ p: madd(L.p, L.n, 0.04), n: L.n }); }
+  return { stems, leaves, blooms, core: { at: [0, 0.3, 0], r: [0.34, 0.26, 0.34] } };
+}
+
+/**
+ * A shrub: a real bush. A loose dome of 6 (LOW) or 9 (HIGH) leafy sprays that all rise from one foot and arch out to uneven heights (a high one in the middle, alternately high and low round it, the low ones
+ * skirting the ground), every leaf on a stem; between them the gaps show a soft dark inside, the leaves are lit on top and shaded beneath and inside. `blossom` adds small flowers on the outer leaves. Scale 1:
+ * about 1.05 m tall, 1.4 m wide. `colours` are the leaf greens (the placement's `colour` tints the blossom only); `twig` colours the stems (and darkens the hollow at the foot).
  * @param {PlantOptions & { blossom?: boolean, twig?: number }} o
  */
 export function makeShrub(o) {
-  const hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 19 + 11), m = createMesher();
-  const g = o.colours && o.colours.length ? o.colours : [0x4f8a3e, 0x5d9a48, 0x3f7a35];
+  const m = createMesher(), plan = shrubPlan(o), g = o.colours && o.colours.length ? o.colours : [0x4f8a3e, 0x5d9a48, 0x3f7a35];
   const bendOf = (/** @type {number} */ _x, /** @type {number} */ y) => clamp(y / 1.05, 0, 1) * 0.8, twig = rgb(o.twig ?? 0x5a4632);
-  /** @type {{ at: V3, r: V3 }[]} */ const lumps = [];
-  const layers = /** @type {[number, number, number, number, number][]} */ ([[hi ? 4 : 3, 0.38, 0.36, 0.24, 0.12], [hi ? 2 : 1, 0.18, 0.33, 0.56, 0.1], [1, 0.14, 0.26, 0.8, 0.1]]); // count, ring, radius, height, height jitter
-  layers.forEach(([n, ring, r0, y0, yj], L) => {
-    const rot = rnd() * TAU;
-    for (let i = 0; i < n; i++) {
-      const a = rot + (i / n) * TAU + (rnd() - 0.5) * 0.7, d = ring * (0.75 + rnd() * 0.5), r = r0 * (0.85 + rnd() * 0.3), c = g[(i + L) % g.length], y = L === 0 ? r * 0.78 : y0 + (rnd() - 0.5) * yj * 2;
-      const at = /** @type {V3} */ ([Math.cos(a) * d, y, Math.sin(a) * d]), radii = /** @type {V3} */ ([r * 1.2, r * (L === 2 ? 1.05 : 0.92), r * 1.2]);
-      lumps.push({ at, r: radii });
-      m.blob(at, radii, 20 + lumps.length, rgb(c, 1.18 - L * 0.04 + (L === 2 ? 0.1 : 0)), lerp3(rgb(c, 0.42 + L * 0.1), twig, L === 0 ? 0.3 : 0.1), bendOf, { jitter: 0.24, lowest: L === 0 ? 0.85 : 0.6 });
-    }
-  });
-  /** A spot on the outside of a lump, facing mostly away from the bush's middle: the point, its outward normal, the across and the up-the-surface directions. @param {number} i */
-  const onLump = (i) => {
-    const k = lumps[i % lumps.length], top = Math.hypot(k.at[0], k.at[2]) < 0.05, a = (top ? rnd() * TAU : Math.atan2(k.at[2], k.at[0]) + (rnd() - 0.5) * 2.6), e = -0.45 + rnd() * 1.75, ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
-    const n = /** @type {V3} */ ([ce * ca, se, ce * sa]), p = /** @type {V3} */ ([k.at[0] + n[0] * k.r[0] * 0.96, Math.max(0.02, k.at[1] + n[1] * k.r[1] * 0.96), k.at[2] + n[2] * k.r[2] * 0.96]);
-    return { p, n, a, side: /** @type {V3} */ ([-sa, 0, ca]), up: /** @type {V3} */ ([-se * ca, ce, -se * sa]) };
-  };
-  const leaves = hi ? 58 : 30;
-  for (let i = 0; i < leaves; i++) { // leaf shingles over every lump, down to the ground: the outline is leaves, not smooth balls, and the dark lumps between them read as depth
-    // each leaf is a soft oval (two triangles: narrow at the stalk, widest past the middle, a blunt wide-angled tip), never a single sharp point that reads as a thorn
-    const { p, n, side, up } = onLump(i), c = g[(i * 5 + 1) % g.length], k = 0.9 + rnd() * 0.4;
-    const [b, lc, tip, rc] = softLeaf(p, [up[0] * 0.8 + n[0] * 0.5, up[1] * 0.8 + n[1] * 0.5, up[2] * 0.8 + n[2] * 0.5], side, 0.075 + rnd() * 0.03, 0.17 + rnd() * 0.07), base = rgb(c, k * 0.62), mid = rgb(c, k * 0.85);
-    m.tri(b, lc, rc, base, mid, mid, bendOf);
-    m.tri(lc, tip, rc, mid, rgb(c, k * 1.12), mid, bendOf);
+  /** Light on top and outside, dark beneath and inside. @param {number} c @param {V3} v @param {number} k */
+  const tone = (c, v, k) => rgb(c, (0.3 + 0.92 * clamp(v[1], 0, 1)) * (0.6 + 0.4 * clamp(Math.hypot(v[0], v[2]) / 0.6, 0, 1)) * k);
+  m.blob(plan.core.at, plan.core.r, 70, rgb(g[0], 0.62), lerp3(rgb(g[0], 0.36), twig, 0.3), bendOf, { jitter: 0.4, lowest: 0.8, hollow: true });
+  for (const { pts, w } of plan.stems) {
+    const e = pts[pts.length - 1], s = pts[0], h = unit([e[0] - s[0] + 1e-3, 0, e[2] - s[2]]);
+    m.ribbon(pts, (t) => w[0] + (w[1] - w[0]) * t, [-h[2], h[0]], lerp3(twig, rgb(0x000000), 0.35), twig, bendOf);
   }
+  plan.leaves.forEach(({ p, dir, side, s, l, c: ci }, i) => {
+    const c = g[ci % g.length], k = 0.88 + ((i * 0.618) % 1) * 0.3, [b, lc, tip, rc] = softLeaf(p, dir, side, s, l), ml = tone(c, lc, k * 0.95), mr = tone(c, rc, k * 0.95);
+    m.tri(b, lc, rc, tone(c, b, k * 0.7), ml, mr, bendOf);
+    m.tri(lc, tip, rc, ml, tone(c, tip, k * 1.12), mr, bendOf);
+  });
   if (o.blossom) {
     m.tint = 1;
-    const n = hi ? 16 : 8, pale = /** @type {V3} */ ([0.82, 0.8, 0.8]), white = /** @type {V3} */ ([1, 1, 1]);
-    for (let i = 0; i < n; i++) {
-      const { p: c, a } = onLump(i * 2 + 1), s = 0.055, nx = Math.cos(a), nz = Math.sin(a);
+    const pale = /** @type {V3} */ ([0.82, 0.8, 0.8]), white = /** @type {V3} */ ([1, 1, 1]), s = 0.055;
+    for (const { p: c, n } of plan.blooms) {
+      const a = Math.atan2(n[2], n[0]), nx = Math.cos(a), nz = Math.sin(a);
       m.tri([c[0] + nz * s, c[1], c[2] - nx * s], [c[0] - nz * s, c[1], c[2] + nx * s], [c[0] + nx * s * 0.8, c[1] + s * 1.2, c[2] + nz * s * 0.8], pale, pale, white, bendOf);
       m.tri([c[0], c[1] - s, c[2]], [c[0], c[1] + s, c[2]], [c[0] + nx * s * 1.1, c[1], c[2] + nz * s * 1.1], pale, white, white, bendOf);
     }

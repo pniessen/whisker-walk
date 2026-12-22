@@ -27,6 +27,31 @@ export function rgb(hex, k = 1) {
 }
 /** Blend two colours. @param {V3} a @param {V3} b @param {number} t @returns {V3} */
 export const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+/** A vector made one long. @param {V3} a @returns {V3} */
+export const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** The cross product a x b. @param {V3} a @param {V3} b @returns {V3} */
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** a + b k. @param {V3} a @param {V3} b @param {number} k @returns {V3} */
+export const madd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+/**
+ * Seeded spots along a set of lines (stems): `n` of them, spread by each stretch's length times `weight(midpoint, line index)` (stratified, so none bunch), each with its line, its point ON the line, the line's
+ * direction there and its share of the way along. Build-time only. @param {V3[][]} lines @param {number} n @param {(p: V3, i: number) => number} weight @param {() => number} rnd
+ * @returns {{ line: number, p: V3, dir: V3, u: number }[]}
+ */
+export function along(lines, n, weight, rnd) {
+  /** @type {{ line: number, k: number, w: number }[]} */ const segs = [];
+  let total = 0;
+  lines.forEach((pts, line) => { for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * Math.max(0, weight([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], line)); total += w; segs.push({ line, k, w }); } });
+  const out = [];
+  let s = 0, acc = segs.length ? segs[0].w : 0;
+  for (let i = 0; i < n && total > 0; i++) {
+    const want = ((i + 0.2 + rnd() * 0.6) / n) * total;
+    while (acc < want && s < segs.length - 1) acc += segs[++s].w;
+    const { line, k, w } = segs[s], a = lines[line][k], b = lines[line][k + 1], f = w > 0 ? clamp(1 - (acc - want) / w, 0, 1) : 0.5;
+    out.push({ line, p: /** @type {V3} */ ([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]), dir: unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), u: (k + f) / (lines[line].length - 1) });
+  }
+  return out;
+}
 /** @param {number} v @param {number} lo @param {number} hi */
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -119,9 +144,10 @@ export function createMesher() {
     },
     /**
      * A lumpy leaf mass: a low-poly icosahedron whose points are pushed in and out by hash01 of the blob's own place, lit from above (`top`) to shaded below (`under`).
-     * @param {V3} at @param {V3} radii @param {number} salt @param {V3} top @param {V3} under @param {Bend} bend @param {{ detail?: number, jitter?: number, lowest?: number }} [opts]
+     * `hollow` turns every corner's normal straight down: a mass no light reaches, with no facets and no lit top (a bush's dark inside).
+     * @param {V3} at @param {V3} radii @param {number} salt @param {V3} top @param {V3} under @param {Bend} bend @param {{ detail?: number, jitter?: number, lowest?: number, hollow?: boolean }} [opts]
      */
-    blob(at, radii, salt, top, under, bend, { detail = 0, jitter = 0.24, lowest = 0.45 } = {}) {
+    blob(at, radii, salt, top, under, bend, { detail = 0, jitter = 0.24, lowest = 0.45, hollow = false } = {}) {
       const d = detail === 1 ? 1 : 0, g = (ICO[d] ??= new THREE.IcosahedronGeometry(1, d)), p = g.attributes.position;
       /** @type {V3[]} */ const v = [];
       const yaw = hash01(at[0], at[2], salt) * 6.283, cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -133,7 +159,9 @@ export function createMesher() {
       }
       for (let i = 0; i < p.count; i += 3) {
         const cs = [0, 1, 2].map((j) => lerp3(under, top, clamp(p.getY(i + j) * 0.5 + 0.5, 0, 1)));
+        const before = nor.length;
         self.tri(v[i], v[i + 1], v[i + 2], cs[0], cs[1], cs[2], bend);
+        if (hollow && nor.length > before) for (let j = 0; j < 3; j++) nor.splice(before + j * 3, 3, 0, -1, 0);
       }
     },
     build() {

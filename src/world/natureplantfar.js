@@ -66,7 +66,7 @@ export function farTree(m, kind, g, bark, bend) {
 export function shadowShape(kind) {
   const m = createMesher(), k = /** @type {V3} */ ([0, 0, 0]);
   if (kind === 'shrub') m.blob([0, 0.5, 0], [0.72, 0.55, 0.72], 61, k, k, 0, { jitter: 0, lowest: 0.9 });
-  else if (kind === 'vine') m.blob([0, 1.9, 0.22], [0.95, 0.7, 0.3], 62, k, k, 0, { jitter: 0, lowest: 1 });
+  else if (kind === 'vine') m.blob([0, 1.6, 0.08], [0.9, 0.95, 0.1], 62, k, k, 0, { jitter: 0, lowest: 1 });
   else if (kind === 'conifer') { post(m, 1.2, 0.16, k); cone(m, 0.9, 1.25, 4.1, 6, 0, k, k, k, 0); }
   else if (kind === 'poplar') { post(m, 1.5, 0.13, k); m.blob([0, 3.6, 0], [0.75, 2.6, 0.75], 63, k, k, 0, { jitter: 0, lowest: 1 }); }
   else if (kind === 'willow') { post(m, 1.6, 0.24, k); m.blob([0, 2.4, 0], [2.0, 1.75, 2.0], 64, k, k, 0, { jitter: 0, lowest: 0.85 }); }
