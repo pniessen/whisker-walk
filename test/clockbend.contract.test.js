@@ -141,7 +141,7 @@ describe('Clockbend: the life (slice 2)', () => {
     const build = await mk();
     const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1); // (+1: the terrace smoke's one mesh)
+    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1 + 2); // (+1: the terrace smoke's one mesh; +2: the ground's two meshes)
     let meshes = 0;
     life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBeLessThan(120);
@@ -439,6 +439,39 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
       still.l.dispose();
     }
     expect(readSource('src/world/clockbendsmoke.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light/);
+  });
+  it('textures the ground: same seed same result, inside its zones, off paths and colliders, capped, low at most half, none on lite, no light, two draws, nothing moves', async () => {
+    const G = await import('../src/world/clockbendground.js');
+    const items = G.groundItems(1);
+    expect(G.groundItems(1)).toEqual(items); // the same every time
+    const tris = (it) => G.groundGeometry(it).map((g) => g.attributes.position.count / 3);
+    const full = tris(items), low = tris(G.groundItems(G.groundShare({ name: 'low' })));
+    expect(full[0] + full[1]).toBeLessThanOrEqual(2500); // the budget: 2,500 triangles
+    expect(low[0] + low[1]).toBeLessThanOrEqual((full[0] + full[1]) / 2); // a low tier draws at most half
+    expect(G.groundShare({ rung: 3 })).toBe(G.groundShare({ name: 'low' }));
+    expect(G.groundShare({ name: 'lite' })).toBe(0); expect(G.groundShare({ bare: true })).toBe(0);
+    // solid things stand on open ground: on the lawn (or the paving or the shore), off every path, collider and drawn solid
+    for (const t of items.tufts) { expect(inside(t.x, t.z)).toBe(true); expect(G.blocked(t.x, t.z, 0.1)).toBe(false); expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.05); expect(G.onLawn(t.x, t.z, 0) || G.onPaving(t.x, t.z)).toBe(true); }
+    for (const s of items.stones) { expect(inside(s.x, s.z)).toBe(true); expect(G.blocked(s.x, s.z, 0.1)).toBe(false); }
+    for (const l of items.leaves) { expect(inside(l.x, l.z)).toBe(true); expect(G.blocked(l.x, l.z, 0.05)).toBe(false); expect(P.inWater(l.x, l.z) && l.z < 5).toBe(false); }
+    for (const p of items.patches) { expect(inside(p.x, p.z)).toBe(true); expect(p.r).toBeLessThan(5); expect(p.y).toBeLessThan(0.07); } // flat patches stay thin and small
+    expect(items.tufts.length).toBeLessThanOrEqual(90); expect(items.stones.length).toBeLessThanOrEqual(60); expect(items.leaves.length).toBeLessThanOrEqual(60);
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const make = (ctx) => { const s = new THREE.Scene(), l = build(s).life(ctx); return { s, l }; };
+    const names = (x) => x.l.group.children.filter((o) => o.name === 'groundFlat' || o.name === 'groundSolid');
+    const a = make({}), b = make({ tier: { name: 'low' } }), c = make({ tier: { name: 'lite' } }), d = make({ reducedMotion: true });
+    expect(names(a)).toHaveLength(2); expect(names(c)).toHaveLength(0); // two draws; lite none
+    expect(names(b)[0].geometry.attributes.position.count).toBeLessThan(names(a)[0].geometry.attributes.position.count);
+    let lights = 0; a.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const m of names(a)) { expect(m.castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    const before = names(d).map((m) => Array.from(m.geometry.attributes.position.array));
+    for (let i = 0; i < 50; i++) { d.l.update(0.1, i * 0.1, undefined); a.l.update(0.1, i * 0.1, undefined); }
+    expect(names(d).map((m) => Array.from(m.geometry.attributes.position.array))).toEqual(before); // nothing moves (reduced motion: the same still frame)
+    for (const x of [a, b, c, d]) x.l.dispose();
+    expect(readSource('src/world/clockbendground.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light/);
   });
   it('is on the editions list as part of the Clockbend line, behind ?clockbend', () => {
     const j = JSON.parse(readSource('features/worlds/clockbend.json'));
