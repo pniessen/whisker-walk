@@ -13,7 +13,9 @@ export function rgb(/** @type {number} */ hex, k = 1, to = 0, m = 0) {
 }
 
 export function createFacets() {
-  /** @type {number[]} */ const pos = [], nor = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nor = [];
+  /** @type {number[]} */ const col = [];
   const sub = (/** @type {V3} */ a, /** @type {V3} */ b) => /** @type {V3} */ ([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
   const cross = (/** @type {V3} */ u, /** @type {V3} */ v) => /** @type {V3} */ ([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
   /** One triangle, turned to face `hint` (a direction it must look towards). */
