@@ -132,7 +132,7 @@ export function patchScene(scene, spots, uniforms) {
 // ---- the extra mesh: the drifting leaves ------------------------------------------------------------------------------------------------------------------------------------------
 const LEAF_COLOURS = [0xd9b43a, 0xe2a23a, 0xc8c24a, 0xb8cc4e, 0xd88a32].map((h) => new THREE.Color(h));
 
-/** The leaf placements: a pure function of the trees, the waters and the colliders. { cx, cy, cz } where it leaves a crown, { lx, lz } where it lands (dry, off every collider), { ph, rate, yaw, col }. @param {TreeAt[]} trees @param {readonly object[]} waters @param {Circle[]} colliders @param {number} count @param {(x: number, z: number) => number} pathDist */
+/** The leaf placements: a pure function of the trees, the waters and the colliders. { cx, cy, cz } where it leaves a crown, { lx, lz } where it lands (dry, off every collider), { ph, rate, yaw, col }. @param {TreeAt[]} trees @param {readonly import('../types/water.js').WaterShape[]} waters @param {Circle[]} colliders @param {number} count @param {(x: number, z: number) => number} pathDist */
 export function leafPlan(trees, waters, colliders, count, pathDist) {
   // the trees nearest a path first: those are the leaves a child on the path sees
   const order = trees.map((t) => ({ t, d: pathDist(t.x, t.z) })).sort((a, b) => a.d - b.d).map((e) => e.t);
@@ -146,7 +146,7 @@ export function leafPlan(trees, waters, colliders, count, pathDist) {
     for (let k = 0; k < 5 && !ok; k++, run *= 0.75) {
       lx = cx + DIR.x * run; lz = cz + DIR.z * run;
       ok = Math.abs(lx) < 48 && Math.abs(lz) < 48
-        && waters.every((w) => waterGap(/** @type {any} */ (w), lx, lz) > 0.8)
+        && waters.every((w) => waterGap(w, lx, lz) > 0.8)
         && colliders.every((c) => Math.hypot(lx - c.x, lz - c.z) > c.r + 0.5)
         && trees.every((q) => Math.hypot(lx - q.x, lz - q.z) > 0.9 * q.scale);
     }
@@ -208,7 +208,7 @@ function driftMaterial() {
   return { mat, uniforms };
 }
 
-/** @typedef {{ trees: TreeAt[], waters: readonly object[], colliders: Circle[], spots: SwaySpot[], pathDist: (x: number, z: number) => number }} Plan */
+/** @typedef {{ trees: TreeAt[], waters: readonly import('../types/water.js').WaterShape[], colliders: Circle[], spots: SwaySpot[], pathDist: (x: number, z: number) => number }} Plan */
 /** @typedef {{ update: (dt: number, t: number, cat?: unknown) => void, dispose: () => void } & Record<string, unknown>} Life */
 
 /** The life wrapped: the sway on the standing things and the leaves, driven by the life's own `dt`. @param {Life} life @param {{ scene?: THREE.Object3D, tier?: Tier, reducedMotion?: boolean, dusk?: boolean } | undefined} ctx @param {Plan} plan */
