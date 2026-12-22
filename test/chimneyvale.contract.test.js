@@ -1,7 +1,7 @@
 // The Chimney Valley (Cappadocia Valley) contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the builder uses the plan (cappadociavalleyplan.js, whose own numbers test/cappadocia.contract.test.js pins), every open spot and every point of interest is joined to the
 // arrival, the field's ramps never drop her, nothing solid stands on the lane, and the built place is what the plan says.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -219,3 +219,223 @@ describe('Chimney Valley: the life (slice 2)', async () => {
     life.dispose(); still.dispose();
   });
 });
+
+// ---- slice 3: the story (The Balloon Morning, src/placestory/chimneyvale/) and the balloon ride -----------------------------------------------------------------------------
+describe('Chimney Valley: the story and the balloon ride (slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, hook, saveMod, cueMod, ridekit, pathride;
+  const BANNED = /\b(scary|dark|lost|trapped|hurt|dead|grave|haunted|fight|fall|falls|falling|drop|dropped|edge|high up|tumble|crash|snap|danger|burn|cliff|underground|tomb|broken|adrift)\b|out of control|cave of/i;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/chimneyvale/beats.js');
+    ({ CHIMNEYVALE_LINES: lines } = await import('../src/placestory/chimneyvale/words.js'));
+    ({ start: startStory } = await import('../src/placestory/chimneyvale/index.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    cueMod = await import('../src/placestory/chimneyvale/cue.js');
+    ridekit = await import('../src/world/ridekit.js');
+    pathride = await import('../src/world/pathride.js');
+  });
+
+  /** A stand-in for the story host and the walk's frame: records every way a story could write the save (there must be none), every line it says, what lies in the world, and runs session.fair as walkframe does. */
+  function storyRig({ reducedMotion = true, draw = 0.5 } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 300);
+    /** @type {any[]} */ const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: /** @type {string | null} */ (null) };
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const session = /** @type {any} */ ({ fx: { burst() {} }, perched: null, leaping: false, fair: null });
+    const player = { perchY: 0, inputActive: false, inputDirection: () => ({ x: 0, z: 0 }) };
+    const host = {
+      place: 'chimneyvale', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => draw, session,
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } }, player, camera },
+      ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (/** @type {any} */ it) => { items.set(it.id, { x: it.x, z: it.z, mesh: it.mesh }); return true; },
+      removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { cat.updateMatrixWorld(); session.fair?.update?.(dt, t, { cat, player, session }); story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      sc, cat, writes, said, items, held, heard, story, frame, session, camera,
+      frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, ground.y(p.x, p.z), p.z); frame(); },
+      pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, ground.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      stakes: SR.stakesFor(SR.ringFor(draw)),
+      tieAll() {
+        this.at(P.RINGS[story.ring]); // (reads which basket it is)
+        for (let i = 0; i < 3; i++) { this.pick(`line${i}`); const s = this.stakes[i]; this.at({ x: s.x + 0.6, z: s.z }); this.press(); this.frames(0.3); }
+      },
+      /** step in from the stool and wait until she is up (the kit's own hop in) */
+      board() { this.at(SR.stoolFor(story.ring)); const line = this.press(); this.frames(3); return line; },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', async () => {
+    expect(hook.storyRow('chimneyvale')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('chimneyvale');
+    expect(Object.keys(saveMod.cleanPlaceStories({ chimneyvale: { step: 2, flags: 1 } }))).toEqual(['chimneyvale']);
+    const src = ['index', 'beats', 'props', 'cue', 'words', 'ride'].map((f) => readSource(`src/placestory/chimneyvale/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/chimneyvale/beats.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/placestory/chimneyvale/ride.js')).toMatch(/from '..\/..\/world\/ridekit.js'/); // (the ride kit's K1 is on main: no copy of its glue)
+  });
+  it('says every line in plain words: none of the banned or placeholder words, no names but Berrin, and no writing or symbol', () => {
+    for (const [key, text] of Object.entries(lines)) {
+      expect(text, key).not.toMatch(BANNED);
+      expect(text, key).not.toMatch(/Cappadocia|Turk|Goreme|Göreme|Kapadokya|Anatol|flag|church|mosque|mosaic|fresco|saint/i);
+    }
+    const names = Object.values(lines).join(' ').match(/\b[A-Z][a-z]{3,}\b/g) ?? [];
+    expect(new Set(names.filter((n) => !['Berrin', 'Step', 'Morning', 'Balloons', 'Down', 'Pink', 'One', 'Over', 'The', 'Into'].includes(n)))).toEqual(new Set(['Berrin'].filter((n) => !names.includes(n))));
+    expect(lines['chimneyvale.prompt.tie']).toMatch(/^E — /);
+  });
+  it('draws the waiting basket by seed from the four east rings, and keeps each loop clear of every chimney, house and the hut, under the ceiling', () => {
+    expect(SR.CANDIDATES).toEqual([1, 2, 4, 5]);
+    expect(new Set([0, 0.26, 0.51, 0.76, 0.99].map(SR.ringFor)).size).toBe(4);
+    for (const ring of SR.CANDIDATES) {
+      const oval = SR.ovalFor(ring), r = P.RINGS[ring];
+      expect(oval[0]).toMatchObject({ x: r.x, z: r.z }); // (starts and ends over its own ring)
+      for (const o of oval) {
+        expect(hitCircle(o.x, o.z, 1.5), `ring ${ring} loop ${o.x},${o.z}`).toBeUndefined();
+        expect(Math.abs(o.x - P.LAUNCH_FIELD.x) < 14 && Math.abs(o.z - P.LAUNCH_FIELD.z) < 9, `ring ${ring} loop over the field`).toBe(true);
+      }
+      for (const s of SR.spotsFor(ring)) expect(hitCircle(s.x, s.z, 0.5), `ring ${ring} set-down ${s.x},${s.z}`).toBeUndefined();
+      expect(hitCircle(SR.stoolFor(ring).x, SR.stoolFor(ring).z, 0.4)).toBeUndefined();
+      for (const l of SR.linesFor(ring)) { expect(hitCircle(l.x, l.z, 0.3), `ring ${ring} line ${l.x},${l.z}`).toBeUndefined(); for (const k of SR.stakesFor(ring)) expect(Math.hypot(l.x - k.x, l.z - k.z)).toBeGreaterThan(2.4); }
+      expect(SR.LIFT.CEIL).toBeLessThanOrEqual(6);
+    }
+  });
+  it('rides a 14 x 7 m loop of about 50 s at under 1 m/s, rising over 6 s and lowering over 4, never above 6 m (2 m under reduced motion)', () => {
+    const L = pathride.pathLength(SR.ovalFor(1), true);
+    expect(L).toBeGreaterThan(30); expect(L).toBeLessThan(38);
+    expect(SR.SPEC.vMax).toBeLessThan(1);
+    expect(L / ((SR.SPEC.vMin + SR.SPEC.vMax) / 2)).toBeGreaterThan(40); expect(L / ((SR.SPEC.vMin + SR.SPEC.vMax) / 2)).toBeLessThan(60);
+    for (const still of [false, true]) {
+      let top = 0;
+      for (let t = 0; t <= SR.LIFT.RISE_S; t += 0.1) { const h = SR.liftAt('rise', t, still); top = Math.max(top, h); expect(h).toBeLessThanOrEqual(6); }
+      expect(top).toBeCloseTo(still ? 2 : 5, 5);
+      expect(SR.liftAt('lower', SR.LIFT.LOWER_S, still)).toBeCloseTo(SR.LIFT.REST, 5);
+      expect(SR.liftAt('rise', 0, still)).toBeCloseTo(SR.LIFT.REST, 5);
+    }
+    expect(SR.LIFT.RISE_S).toBe(6); expect(SR.LIFT.LOWER_S).toBe(4);
+  });
+  it('plays the three steps in order, any pace, with no save write and an answer in the world for each press', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(lines['chimneyvale.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.QUIET);
+    rig.tieAll();
+    expect(rig.story.beat).toBe(SR.BEAT.VALLEY);
+    expect(rig.story.state).toMatchObject({ tied: 3, read: true });
+    expect(rig.said).toEqual(expect.arrayContaining(['field', 'step'].map((k) => lines[`chimneyvale.story.${k}`])));
+    expect(rig.heard.filter((h) => h === 'chime')).toHaveLength(3); // (one soft chime each)
+    for (const i of [0, 1, 2]) expect(rig.items.has(`line${i}`)).toBe(false);
+    rig.frames(4);
+    expect(rig.story.state.ready).toBe(true);
+    expect(rig.said).toContain(lines['chimneyvale.story.step']);
+    expect(rig.writes).toEqual([]);
+    expect(rig.story.cue()).toMatchObject({ key: '3.step' });
+  });
+  it('says what to press at each thing, and never before the thing is ready; a line set down anywhere stays there', () => {
+    const rig = storyRig();
+    const home = P.RINGS[rig.story.ring];
+    rig.at({ x: P.CHIMNEYVALE_SPAWN.x, z: P.CHIMNEYVALE_SPAWN.z });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at(home);
+    expect(rig.story.beat).toBe(SR.BEAT.KNOTS);
+    rig.pick('line0');
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not at the lit stake)
+    rig.at({ x: rig.stakes[1].x + 0.5, z: rig.stakes[1].z });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (only the lit one: the first)
+    rig.at({ x: rig.stakes[0].x + 0.5, z: rig.stakes[0].z });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['chimneyvale.prompt.tie']);
+    rig.held.id = null; // (she set it down in the middle of the field)
+    rig.at({ x: P.LAUNCH_FIELD.x, z: P.LAUNCH_FIELD.z });
+    expect(rig.items.has('line0')).toBe(true);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at(SR.stoolFor(rig.story.ring));
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the basket is not ready: no "step in" before three ties)
+  });
+  it('cannot stall: ninety quiet seconds ties the next line itself, and the card comes without a ride', () => {
+    const rig = storyRig();
+    rig.frames(SR.NUDGE_S + 1);
+    expect(rig.story.beat).toBe(SR.BEAT.KNOTS); // (read the basket)
+    rig.frames((SR.NUDGE_S + 1) * 3);
+    expect(rig.story.state.tied).toBe(3);
+    rig.frames(SR.NUDGE_S + 5);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.said).toContain(lines['chimneyvale.story.told']);
+    expect(rig.writes).toEqual([]);
+  });
+  it('rides: "Step in", a controlled rise to the top, a lap, and "Come down" lowers over 4 s before she steps out (no leaving in mid-air)', () => {
+    for (const reducedMotion of [false, true]) {
+      const rig = storyRig({ reducedMotion });
+      const top = reducedMotion ? 2 : 5;
+      rig.tieAll(); rig.frames(4);
+      expect(rig.board()).toBe(lines['chimneyvale.prompt.board']);
+      expect(rig.story.ride.riding).toBe(true);
+      expect(rig.story.jump()).toBe(true); // (the paw is taken while she rides)
+      let maxLift = 0, maxV = 0, maxCatY = 0;
+      for (let i = 0; i < 80; i++) { rig.frame(0.1); maxLift = Math.max(maxLift, rig.story.ride.lift); maxV = Math.max(maxV, rig.story.ride.rider.ride.v); maxCatY = Math.max(maxCatY, rig.cat.position.y - ground.y(rig.cat.position.x, rig.cat.position.z)); }
+      expect(rig.story.ride.phase).toBe('float');
+      expect(rig.story.ride.lift).toBeCloseTo(top, 3);
+      expect(maxLift).toBeLessThanOrEqual(6); expect(maxV).toBeLessThan(1);
+      expect(maxCatY).toBeLessThanOrEqual(6.01);
+      expect(rig.story.beat).toBe(SR.BEAT.TOLD); // (the card: A Morning of Balloons)
+      expect(rig.said).toEqual(expect.arrayContaining([lines['chimneyvale.story.rise'], lines['chimneyvale.story.told']]));
+      // the level camera: a fixed, near-level pitch whatever the height
+      rig.camera.updateMatrixWorld();
+      const dir = new THREE.Vector3(); rig.camera.getWorldDirection(dir);
+      expect(Math.abs(Math.asin(dir.y)) * 180 / Math.PI).toBeLessThan(8);
+      // "Come down": the basket lowers over 4 s; she is on the ground only when it is down
+      expect(rig.story.prompt(rig.cat.position)).toBe(lines['chimneyvale.prompt.off']);
+      rig.story.interact(); rig.frame(0.1);
+      expect(rig.story.ride.phase).toBe('lower');
+      let airborneAfterOut = false;
+      for (let i = 0; i < 80 && rig.story.ride.riding; i++) { rig.frame(0.1); if (rig.story.ride.phase !== 'lower' && rig.story.ride.phase !== 'rest') airborneAfterOut = true; }
+      expect(airborneAfterOut).toBe(false);
+      rig.frames(2);
+      expect(rig.story.ride.riding).toBe(false);
+      expect(rig.session.perched).toBeNull();
+      expect(rig.cat.position.y - ground.y(rig.cat.position.x, rig.cat.position.z)).toBeLessThan(0.7); // (set down on the open ground)
+      expect(rig.session.fair?.riding ?? null).toBeNull();
+      rig.story.dispose();
+      expect(rig.writes).toEqual([]);
+    }
+  });
+  it('sets her down on open ground when a walk ends while she rides, and puts the walk\'s fair back', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.tieAll(); rig.frames(4); rig.board(); rig.frames(10);
+    expect(rig.story.ride.riding).toBe(true);
+    rig.story.dispose();
+    expect(rig.session.perched).toBeNull();
+    expect(hitCircle(rig.cat.position.x, rig.cat.position.z, 0.2)).toBeUndefined();
+    expect(rig.session.fair).toBeNull();
+  });
+  it('carries the bun to Berrin as a warm cheer that nothing needs, and cues the next place without arrows', () => {
+    const rig = storyRig();
+    rig.pick('bun');
+    expect(rig.said).toContain(lines['chimneyvale.story.bun']);
+    rig.at(SR.KEEPER_AT);
+    expect(rig.press()).toBe(lines['chimneyvale.prompt.give']);
+    expect(rig.items.has('bun')).toBe(false);
+    expect(rig.story.cue().key).toMatch(/^[12]\./);
+    expect(cueMod.chimneyvaleCue({ beat: SR.BEAT.TOLD, ring: P.RINGS[1], stake: null, stool: SR.stoolFor(1), holding: null, lines: [], ready: true })).toBeNull();
+  });
+  it('draws the story in a handful of meshes, disposes cleanly twice, and leaves the world as it found it', () => {
+    const rig = storyRig();
+    let meshes = 0; rig.sc.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThan(80);
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});
+
+/** The first solid circle within `pad` metres of (x, z), or undefined (the story's own spots must stand clear of every solid). */
+function hitCircle(x, z, pad) { return colliders.find((c) => Math.hypot(x - c.x, z - c.z) < c.r + pad); }
