@@ -58,6 +58,7 @@ export const POSTCARD_ROWS = Object.freeze({
   windisle: { look: 'Look for the pennant flying on the island.' },
   lavender: { look: 'Look for the farmhouse with blue shutters.' },
   paris: { look: 'Look for the pink carousel in the garden.' },
+  piratecove: { look: 'Look for the big wrecked ship on the beach.' },
   hillpath: { look: 'Look for the tea house at the foot of the path.' },
   kettlequay: { look: 'Look for the last ferry, tied up at the end of the quay.' },
 });
