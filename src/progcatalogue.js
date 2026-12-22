@@ -406,7 +406,7 @@ export const CATALOG = {
     d2: { name: 'D2', price: 40 },
     digit: { name: 'Digit', price: 40 },
     hagrid: { name: 'Hagrid', price: 60 },
-    // The birthday kitten (2026-11-21): the birthday's present gives her
+    // The birthday kitten: the birthday's present gives her
     // (openPresent), never the shop: `prize` keeps her out of it, `code` says
     // a gift may give her. Her name is read from the phrase table when shown.
     ribbonkit: { get name() { return phrase('cat.ribbonkit.name'); }, price: 0, prize: true, code: true },
