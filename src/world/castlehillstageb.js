@@ -24,5 +24,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m); addGroundDetail(scene, water.quality);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addBigPlants(addRockAndBark(createCastleHillLife(ctx), ctx), ctx), // the life, plus the worn stone and bark (castlehillrock.js) and the kit trees (castlehilltrees.js)
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addBigPlants(addRockAndBark(createCastleHillLife(ctx), ctx), ctx, K.tree), // the life, plus the worn stone and bark (castlehillrock.js) and the kit trees (castlehilltrees.js)
 });

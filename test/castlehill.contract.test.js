@@ -619,7 +619,7 @@ describe('Castle Hill: big plants', async () => {
   const live = (ctx) => { const scene = new THREE.Scene(), area = build(scene), life = area.life(ctx); return { scene, area, life }; };
   const kitTris = (scene) => { let n = 0; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:crown')) n += o.count * (o.geometry.attributes.position.count / 3); }); return n; };
   const visible = (scene, name) => { const m = scene.getObjectByName(`castlehill:${name}`); return !!m && m.visible; };
-  const OLD = ['barkA', 'leavesA', 'barkB', 'leavesB'];
+  const OLD = ['treeA', 'treeB'];
 
   it('is seeded: the same trees every time, no random number, no clock of its own', () => {
     expect(T.treePlan()).toEqual(T.treePlan());
@@ -662,9 +662,13 @@ describe('Castle Hill: big plants', async () => {
     const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
     for (const n of OLD) expect(hi.scene.getObjectByName(`castlehill:${n}`), n).toBeTruthy();
     expect(OLD.some((n) => visible(hi.scene, n))).toBe(false);
-    expect(visible(lo.scene, 'barkA') || visible(lo.scene, 'leavesA')).toBe(false);
-    expect(visible(lo.scene, 'barkB') && visible(lo.scene, 'leavesB')).toBe(true);
+    expect(visible(lo.scene, 'treeA')).toBe(false);
+    expect(visible(lo.scene, 'treeB')).toBe(true);
     expect(OLD.every((n) => visible(lite.scene, n))).toBe(true);
+    const groves = (scene) => { const names = []; scene.traverse((o) => { if (o.isMesh && o.name.endsWith(':grove')) names.push(o.name); }); return names.length; };
+    expect(groves(hi.scene)).toBe(0); // the new groves have no old drawing where the kit draws them
+    expect(groves(lo.scene)).toBeGreaterThan(0); // LOW: the groves' trees the kit drops keep a trunk and crown
+    expect(groves(lite.scene)).toBeGreaterThan(0); // LITE: all of them (each trunk has its collider)
     const plan = T.treePlan(), kept = plan.filter(T.keptOnLow).length;
     expect(kept).toBeGreaterThan(5);
     expect(kept).toBeLessThan(plan.length - 5); // both buckets in use

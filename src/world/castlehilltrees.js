@@ -9,9 +9,11 @@
 import * as P from './castlehillplan.js';
 import { hash01 } from './hashmath.js';
 import { makeTreeCrown } from './natureplant.js';
+import { createKit, hollowMaterials } from './hollowkit.js';
 
 /** @typedef {{ x: number, z: number, y: number, s: number, kind: 'oak' | 'poplar', group: string }} Tree */
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
+/** @typedef {(kit: ReturnType<typeof createKit>, M: { paint: import('three').Material }, x: number, y: number, z: number, s: number, hex: number) => void} OldTree castlehillparts.js's `tree` */
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 
 export const OAK_SEED = 11, POPLAR_SEED = 17;
@@ -49,7 +51,7 @@ const place = (/** @type {Tree} */ t) => { const k = SCALE[t.kind] * t.s; return
 /** Triangles the old tree's drawing costs (a trunk and five lumps), for the picture sheet's sum. */
 
 /**
- * Builds the kit trees into `parent`, hides the old trees they replace, and returns what to tick and tear down. `old` is the stage's meshes by name (`castlehill:barkA` ...): A are the old trees at the
+ * Builds the kit trees into `parent`, hides the old trees they replace, and returns what to tick and tear down. `old` is the stage's meshes by name (`castlehill:treeA` and B): A are the old trees at the
  * places the kit keeps on LOW, B the others.
 
  * @param {{ getObjectByName: (n: string) => import('three').Object3D | undefined }} root the scene (where the old trees are)
@@ -71,21 +73,21 @@ export function drawTrees(root, parent, /** @type {'high' | 'low' | 'lite'} */ l
   }
   for (const [kept, plant] of calls) { parent.add(plant.object); live.push(plant); covered.push(...kept); }
   const allKept = covered.length === plan.filter((t) => level === 'high' || keptOnLow(t)).length;
-  if (allKept) { if (level === 'high') hide(['barkA', 'leavesA', 'barkB', 'leavesB'], true); else hide(['barkA', 'leavesA'], true); }
+  if (allKept) { if (level === 'high') hide(['treeA', 'treeB'], true); else hide(['treeA'], true); }
   return {
     live,
     plan,
     covered,
     tick(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of live) p.update(t, cat); },
-    dispose() { for (const p of live.splice(0)) { parent.remove(p.object); p.dispose(); } hide(['barkA', 'leavesA', 'barkB', 'leavesB'], false); },
+    dispose() { for (const p of live.splice(0)) { parent.remove(p.object); p.dispose(); } hide(['treeA', 'treeB'], false); },
   };
 }
 
 /** The old trees (castlehillparts.js's `tree`), into two buckets by the kit's LOW rule: A the places the kit keeps on LOW, B the rest. `tree` is passed in so this file never imports the parts. */
-export function drawOldTrees(/** @type {{ put: (key: string, mat: import('three').Material, geo: import('three').BufferGeometry, o?: { noCast?: boolean }) => void }} */ kit, /** @type {import('three').Material} */ paintMat, /** @type {(kit: any, M: any, x: number, y: number, z: number, s: number, hex: number) => void} */ tree) {
-  for (const t of treePlan()) {
+export function drawOldTrees(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {import('three').Material} */ paintMat, /** @type {OldTree} */ tree) {
+  for (const t of treePlan().filter((q) => q.group !== 'grove')) { // the groves are new: their old drawing is made only where wanted (growFallback), never drawn on HIGH
     const set = keptOnLow(t) ? 'A' : 'B';
-    const proxy = { put: (/** @type {string} */ k, /** @type {import('three').Material} */ m, /** @type {import('three').BufferGeometry} */ g, /** @type {{ noCast?: boolean } | undefined} */ o) => kit.put(k + set, m, g, o) };
+    const proxy = { ...kit, put: (/** @type {string} */ k, /** @type {import('three').Material} */ m, /** @type {import('three').BufferGeometry} */ g, /** @type {{ noCast?: boolean } | undefined} */ o) => kit.put('tree' + set, m, g, o) };
     const hex = [0x7fa35e, 0x8fb46a, 0x74975a][Math.floor(hash01(t.x, t.z, 9) * 3)];
     tree(proxy, { paint: paintMat }, t.x, t.y, t.z, t.s, hex);
   }
@@ -95,16 +97,25 @@ export function drawOldTrees(/** @type {{ put: (key: string, mat: import('three'
  * Adds the kit trees to the life object (castlehilllife.js's, as castlehillrock.js does): ticks them with the walk's clock, takes them away on dispose, keeps every other member. LITE adds nothing.
  * @template {{ group?: import('three').Object3D, update: (dt: number, t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} L
  */
-export function addBigPlants(/** @type {L} */ life, /** @type {{ scene?: any, tier?: Tier, reducedMotion?: boolean } | undefined} */ ctx) {
+export function addBigPlants(/** @type {L} */ life, /** @type {{ scene?: import('three').Object3D, tier?: Tier, reducedMotion?: boolean } | undefined} */ ctx, /** @type {OldTree} */ oldTree) {
   const level = levelOf(ctx?.tier);
-  if (level === 'lite' || !ctx?.scene) return life;
-  const trees = drawTrees(ctx.scene, life.group ?? ctx.scene, level, !!ctx.reducedMotion);
+  if (!ctx?.scene) return life;
+  const home = life.group ?? ctx.scene;
+  const trees = drawTrees(ctx.scene, home, level, !!ctx.reducedMotion);
   trees.tick(0, undefined);
+  // The groves are new, so their old drawing is not in the stage: made here for the places the kit draws none (LOW the ones it drops, LITE all), so no new trunk (it has its collider) stands bare.
+  const bare = groupTrees().filter((t) => level === 'lite' || (level === 'low' && !trees.covered.some((c) => c.x === t.x && c.z === t.z)));
+  const mats = hollowMaterials(), made = /** @type {import('three').Mesh[]} */ ([]);
+  if (bare.length) {
+    const kit = createKit('castlehill');
+    for (const t of bare) oldTree(kit, mats, t.x, t.y, t.z, t.s, [0x7fa35e, 0x8fb46a, 0x74975a][Math.floor(hash01(t.x, t.z, 9) * 3)]);
+    for (const m of kit.meshes()) { m.name = `${m.name}:grove`; home.add(m); made.push(m); }
+  }
   return {
     ...life,
     trees,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); trees.tick(ctx.reducedMotion ? 0 : t, cat); },
-    dispose() { life.dispose(); trees.dispose(); },
+    dispose() { life.dispose(); trees.dispose(); for (const m of made.splice(0)) { home.remove(m); m.geometry.dispose(); } mats.paint.dispose(); },
   };
 }
 
