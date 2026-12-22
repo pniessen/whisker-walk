@@ -940,3 +940,56 @@ describe('Wattle Creek: light and colour (beauty pass: shade where things meet t
     expect(readSource('src/world/wattlelight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: the undergrowth (beauty pass: a meadow of tussock grass and everlastings on the two banks beside the track, paper daisies in drifts)', () => {
+  const K = import('../src/world/wattleundergrowth.js');
+  const MINE = (/** @type {THREE.Object3D} */ o) => o.name === 'wattle:meadow' || o.name === 'wattle:daisies';
+  const tris = (/** @type {THREE.Scene} */ sc) => { let n = 0; for (const o of sc.children.filter(MINE)) o.traverse((m) => { const g = /** @type {THREE.InstancedMesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3 * (/** @type {THREE.InstancedMesh} */ (m).count ?? 1); }); return n; };
+  const draws = (/** @type {THREE.Scene} */ sc) => { let n = 0; for (const o of sc.children.filter(MINE)) o.traverse((m) => { if (/** @type {THREE.Mesh} */ (m).isMesh) n++; }); return n; };
+
+  it('plans the same tufts and daisies twice, clear of every path, the water, the channel, every collider and the birds\' feeding ground', async () => {
+    const { meadowSpots, daisySpots, undergrowthOk } = await K;
+    const m = meadowSpots(), d = daisySpots();
+    expect(m.length).toBeGreaterThan(25);
+    expect(m.length).toBeLessThanOrEqual(48);
+    expect(d.length).toBeGreaterThanOrEqual(4);
+    expect(JSON.stringify(meadowSpots())).toBe(JSON.stringify(m));
+    expect(JSON.stringify(daisySpots())).toBe(JSON.stringify(d));
+    for (const p of [...m, ...d]) {
+      expect(undergrowthOk(p.x, p.z), `plant at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of P.wattleColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+      expect(Math.hypot(p.x - P.WATTLE_SPAWN.x, p.z - P.WATTLE_SPAWN.z)).toBeGreaterThan(4);
+      expect(p.x < -14 && p.z > 5 && p.z < 9.4, 'the birds\' ground stays bare').toBe(false);
+    }
+  });
+  it('draws two meshes and at most 2,500 triangles on HIGH, about half on LOW, a few tufts on LITE; no collider or light', async () => {
+    const { addUndergrowth } = await K;
+    const run = (/** @type {{ bare?: boolean, rung?: number, name?: string } | null} */ tier) => { const sc = new THREE.Scene(); addUndergrowth({ dispose() {} }, { scene: sc, tier }); return sc; };
+    const hi = run(null), lo = run({ name: 'low', rung: 3 }), lite = run({ bare: true });
+    expect(draws(hi)).toBe(2);
+    expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(hi)).toBeLessThanOrEqual(2500);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 60);
+    expect(tris(lite)).toBeLessThan(tris(hi) / 5);
+    expect(hi.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(area.colliders).toEqual(P.wattleColliders());
+  });
+  it('keeps every other member of the life, holds still under reduced motion, runs from the clock it is given, and cleans up', async () => {
+    const { addUndergrowth } = await K;
+    let ups = 0, gone = 0;
+    const sc = new THREE.Scene();
+    const life = /** @type {{ update: (dt: number, t: number, cat?: unknown) => void, dispose: () => void }} */ (addUndergrowth({ update() { ups++; }, dispose() { gone++; } }, { scene: sc, tier: null }));
+    life.update(0.1, 3, { x: -30, z: 10 });
+    life.update(0.1, 4, { x: -30, z: 10 });
+    expect(ups).toBe(2);
+    const still = new THREE.Scene();
+    const calm = /** @type {{ update: (dt: number, t: number) => void, dispose: () => void }} */ (addUndergrowth({ dispose() {} }, { scene: still, reducedMotion: true }));
+    expect(() => calm.update(0.1, 5)).not.toThrow();
+    life.dispose(); life.dispose(); calm.dispose();
+    expect(gone).toBe(2);
+    expect(sc.children.filter(MINE)).toHaveLength(0);
+    expect(readSource('src/world/wattleundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

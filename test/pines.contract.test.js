@@ -13,7 +13,10 @@ const pines = await import('../src/world/pines.js');
 const b = await import('../src/world/builder.js');
 const { setGrow } = await import('../src/grow.js');
 const { pinesShaftPlan, SHAFT_RULE, SHAFT_OPACITY } = await import('../src/world/pinesshafts.js');
+const { segDist } = await import('../src/segdist.js');
 const { pinesFloorTint } = await import('../src/world/forestfloor.js');
+const firstView = await import('../src/world/pinesfirstview.js');
+const { offFirstView } = await import('../src/world/pinesbeauty.js');
 const {
   standingStoneData, lightningStumpData, frogStoneData, fillGeometry,
 } = await import('../src/world/pineslandmarks.js');
@@ -406,6 +409,96 @@ describe('the Pines sun shafts', () => {
   });
 });
 
+// ---------- wind and motion (pineswind.js): the crowns, the reeds and the ferns lean in gusts; a few leaves blow in ----------
+describe('the Pines wind and motion', () => {
+  let M, built;
+  const triangles = (m) => m.geometry.attributes.position.count / 3;
+  const drift = (scene) => scene.children.filter((c) => c.name === 'pines:breeze');
+  beforeAll(async () => {
+    M = await import('../src/world/pineswind.js');
+    vi.stubGlobal('document', canvasStub);
+    buildShafts(false);
+    built = buildShafts(true);
+  }, 120_000);
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('LITE draws and sways nothing (the meshes are left alone)', () => {
+    const life = built.area.life({ scene: built.scene, tier: { name: 'low', rung: 7 }, reducedMotion: false });
+    expect(drift(built.scene)).toHaveLength(0);
+    expect(built.scene.getObjectByName('standFoliage').geometry.attributes.aSway).toBeUndefined();
+    life.dispose();
+  });
+
+  it('the leaves are seeded, capped, off the paths and the colliders, on open ground inside the area', () => {
+    const rules = { fits: (x, z) => Math.abs(x) < 50 && Math.abs(z) < 50 && pines.PINES_PATHS.every((s) => segDist(x, z, ...s) >= 2.3), trunks: () => built.area.colliders };
+    const a = M.leafPlan(rules), b2 = M.leafPlan(rules);
+    expect(a).toEqual(b2);
+    expect(a.length).toBeGreaterThan(10);
+    expect(a.length).toBeLessThanOrEqual(M.LEAVES_HIGH);
+    for (const l of a) {
+      for (const seg of pines.PINES_PATHS) expect(segDist(l.x, l.z, ...seg)).toBeGreaterThan(2.2);
+      for (const c of built.area.colliders) expect(Math.hypot(l.x - c.x, l.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+
+  it('HIGH: one mesh of at most 240 triangles, a pine is one rule from foot to top, reeds and ferns sway too', () => {
+    const life = built.area.life({ scene: built.scene, tier: { name: 'high' }, reducedMotion: false });
+    const meshes = drift(built.scene);
+    expect(meshes).toHaveLength(1);
+    expect(triangles(meshes[0])).toBeLessThanOrEqual(M.TRI_CAP);
+    expect(triangles(meshes[0]) % M.LEAF_TRIS).toBe(0);
+    for (const n of ['standFoliage', 'standTrunks', 'reeds', 'ferns']) {
+      const att = built.scene.getObjectByName(n).geometry.attributes.aSway;
+      expect(att, n).toBeTruthy();
+      expect(Math.max(...att.array), n).toBeGreaterThan(0.05);
+      expect(Math.max(...att.array), n).toBeLessThanOrEqual(M.WIND_MESHES[n].metres);
+    }
+    // the same height, the same weight: a bough never leaves its trunk; the foot never moves
+    for (const y of [0, 0.5, 1.4, 3, 6, 9]) expect(M.swayWeight('standFoliage', y)).toBe(M.swayWeight('standTrunks', y));
+    expect(M.swayWeight('standTrunks', 0)).toBe(0);
+    expect(M.swayWeight('reeds', 0)).toBe(0);
+    expect(M.swayWeight('standFoliage', 9)).toBeGreaterThan(M.swayWeight('standFoliage', 4));
+    // the dead snags stand still
+    expect(M.swayWeight('stripSnags', 5)).toBe(0);
+    life.update(0.1, 1); life.update(0.1, 2);
+    const s1 = life.sway();
+    for (let i = 0; i < 20; i++) life.update(0.1, 3 + i);
+    expect(life.sway().t).toBeGreaterThan(s1.t);
+    expect(life.sway().leaves).toBe(1);
+    life.dispose();
+    expect(drift(built.scene)).toHaveLength(0);
+  });
+
+  it('LOW sways at half strength and keeps half the leaves', () => {
+    const hi = built.area.life({ scene: built.scene, tier: { name: 'high' }, reducedMotion: false });
+    const nHi = triangles(drift(built.scene)[0]);
+    hi.update(0.1, 1);
+    const ampHi = hi.sway().amp;
+    hi.dispose();
+    const lo = built.area.life({ scene: built.scene, tier: { name: 'low' }, reducedMotion: false });
+    const nLo = triangles(drift(built.scene)[0]);
+    expect(nLo).toBeLessThanOrEqual(Math.ceil(nHi / 2));
+    expect(nLo).toBeGreaterThan(0);
+    lo.update(0.1, 1);
+    expect(lo.sway().amp).toBeCloseTo(ampHi / 2, 6);
+    lo.dispose();
+  });
+
+  it('reduced motion holds one still, pleasant lean and draws no leaf (nothing in mid-air)', () => {
+    const life = built.area.life({ scene: built.scene, tier: { name: 'high' }, reducedMotion: true });
+    expect(drift(built.scene)).toHaveLength(0);
+    const before = life.sway();
+    for (let i = 0; i < 30; i++) life.update(0.1, i);
+    expect(life.sway()).toEqual(before);
+    expect(before.amp).toBeCloseTo(M.STILL_AMP, 6);
+    life.dispose();
+  });
+
+  it('the gust stays between 0 and 1', () => {
+    for (let t = 0; t < 600; t += 3.7) { expect(M.gustAt(t)).toBeGreaterThanOrEqual(0); expect(M.gustAt(t)).toBeLessThanOrEqual(1); }
+  });
+});
+
 describe('the needle litter', () => {
   it('drifts a lighter litter out past the canopy, with the plain floor kept at the edge', () => {
     const tint = pinesFloorTint([{ x: 0, z: 0, scale: 1 }], { edge: 60 });
@@ -413,5 +506,74 @@ describe('the needle litter', () => {
     for (let x = 4; x < 9; x += 0.7) seen.add(tint(x, 0.3).map((v) => v.toFixed(2)).join());
     expect(seen.size).toBeGreaterThan(2);
     expect(tint(60, 0)).toEqual([1, 1, 1]);
+  });
+});
+
+// ---------- the first view (beauty pass: the truce path from the spawn to its first bend) ----------
+// Stands of kit fern with a tuft of kit grass at its foot beside the path (pinesfirstview.js), made in the Pines' area life, and no loose
+// moss cushions or lone grass tufts left in that stretch (pinesbeauty.js offFirstView). Two instanced draws, no collider, seeded.
+describe('the Pines first view', () => {
+  const { firstViewPlan, MAX_STANDS, createFirstView } = firstView;
+  const { PINES_PATHS, SPAWN } = pines;
+  let ON;
+  beforeAll(() => {
+    vi.stubGlobal('document', canvasStub);
+    ON = buildShafts(true);
+  });
+  afterAll(() => { vi.unstubAllGlobals(); });
+  const trunks = () => [...pines.pinesTrees().near, ...pines.pinesTrees().stand];
+  const fits = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) >= 4 && Math.hypot(x + 38, z - 41) > 6 && trunks().every((t) => Math.hypot(x - t.x, z - t.z) >= 0.9 * t.scale);
+  const stuff = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    return { scene, fv: createFirstView({ scene, fits, tier, reducedMotion }) };
+  };
+  const draws = (s) => s.scene.children.reduce((n, g) => n + g.children.length, 0);
+
+  it('is seeded, inside its stretch, off the paths and the spawn, and capped', () => {
+    const a = firstViewPlan(fits), b = firstViewPlan(fits);
+    expect(a).toEqual(b);
+    expect(a.ferns.length).toBeGreaterThanOrEqual(2);
+    expect(a.ferns.length).toBeLessThanOrEqual(MAX_STANDS);
+    expect(a.grass.length).toBeLessThan(a.ferns.length + 1);
+    for (const p of [...a.ferns, ...a.grass]) {
+      expect(Math.min(...PINES_PATHS.map((q) => segDist(p.x, p.z, ...q))), `${p.x},${p.z}`).toBeGreaterThan(2.1);
+      expect(segDist(p.x, p.z, ...PINES_PATHS[0]) < 12 || segDist(p.x, p.z, ...PINES_PATHS[1]) < 12).toBe(true);
+      expect(p.scale).toBeLessThanOrEqual(1.05); // never enlarged past the kit's natural size
+    }
+    expect(firstViewPlan(() => false)).toEqual({ ferns: [], grass: [] });
+  });
+
+  it('costs at most 1,500 triangles and two draws on HIGH, less on LOW, nothing on LITE', () => {
+    const hi = stuff({ name: 'high' }), lo = stuff({ name: 'low' }), lite = stuff({ bare: true });
+    expect(hi.fv.triangles()).toBeLessThanOrEqual(1500);
+    expect(hi.fv.triangles()).toBeGreaterThan(0);
+    expect(draws(hi)).toBe(2);
+    expect(lo.fv.triangles()).toBeLessThan(hi.fv.triangles());
+    expect(lite.fv.triangles()).toBe(0);
+    expect(draws(lite)).toBe(0);
+    for (const s of [hi, lo, lite]) s.fv.dispose();
+  });
+
+  it('holds one still frame under reduced motion and moves otherwise', () => {
+    const still = stuff({ name: 'high' }, true), live = stuff({ name: 'high' }, false);
+    const u = (s) => s.scene.children[0].children[0].material.userData.plantUniforms.uTime.value;
+    still.fv.update(0.016, 3, { x: -26, z: 40 });
+    const a = u(still);
+    still.fv.update(0.016, 9, { x: -26, z: 40 });
+    expect(u(still)).toBe(a);
+    live.fv.update(0.016, 3, { x: -26, z: 40 });
+    const c = u(live);
+    live.fv.update(0.016, 9, { x: -26, z: 40 });
+    expect(u(live)).not.toBe(c);
+    still.fv.dispose(); live.fv.dispose();
+  });
+
+  it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', () => {
+    const before = ON.scene.children.length;
+    const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
+    expect(ON.scene.children.length).toBe(before + 2);
+    life.dispose();
+    expect(ON.scene.children.length).toBe(before);
+    for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
   });
 });

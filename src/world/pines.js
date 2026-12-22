@@ -21,7 +21,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { addPinesShafts, pinesShaftPlan } from './pinesshafts.js';
-import { pinesBeauty } from './pinesbeauty.js';
+import { pinesBeauty, offFirstView } from './pinesbeauty.js';
 import { forestFloorMesh, pinesFloorTint, pinesMossField, canopyShade } from './forestfloor.js';
 import { standingStoneData, lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js';
 import { growOn } from '../grow.js';
@@ -685,7 +685,7 @@ export function pinesFloor() {
       && !blueberries.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < FLOOR_BERRIES.apart)) blueberries.push({ x: c.x, z: c.z, a });
   }
 
-  return { needles, cones, moss, blueberries };
+  return { needles, cones, moss: moss.filter((/** @type {{ x: number, z: number }} */ m) => offFirstView(m.x, m.z)), blueberries }; // no moss cushions in the first view: cut flat they read as loose green shards at the cat's eye
 }
 
 // The Pines' ground multiplier (forestfloor.js pinesFloorTint): needle beds
@@ -888,7 +888,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   scene.add(groundMesh);
   scene.add(b.horizonBand(G ? G.horizon : PINES_HORIZON));
 
-  const colliders = [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
   const perches = [];
 
@@ -1117,7 +1117,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // Bigger areas: the strips' still stand fades tree by tree as the core's
     // does (pinesstrips.js createStandFade), run by walk.js once a walk.
     // Beauty PIN-1: the sun shafts' life and the stand fade's; on a walk with a place job, the lake's ducks and the duck-ring moment sit out (pinesjob.js).
-    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
+    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments, fits: (/** @type {number} */ x, /** @type {number} */ z) => standFits(x, z, [...pinesTrees().near, ...pinesTrees().stand]) }, { fits: (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, []), trunks: () => colliders }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
   };
 }
 

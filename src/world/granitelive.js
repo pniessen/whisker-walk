@@ -115,7 +115,7 @@ export function createGraniteLife(ctx, area) {
   /** Candidates for the action button: the nearest one in reach wins. */
   function pick(/** @type {{ x: number, z: number } | null} */ c) {
     /** @type {{ kind: string, line: string, d: number }[]} */ const out = [];
-    const add = (/** @type {string} */ kind, /** @type {string} */ line, /** @type {{ x: number, z: number }} */ p, /** @type {number} */ reach) => { const d = near(c, p); if (d <= reach) out.push({ kind, line, d: d / reach }); };
+    const add = (/** @type {string} */ kind, /** @type {string} */ line, /** @type {{ x: number, z: number }} */ p, /** @type {number} */ reach) => { const d = near(c, p); if (d <= reach) out.push({ kind, line: `E — ${line}`, d: d / reach }); };
     if (gagT === null) add('latch', LINES.latch, L.LATCH, L.LATCH.reach);
     add('plate', LINES.plate, PLATE, PLATE.reach);
     for (const id of /** @type {const} */ (['lifter', 'puffer', 'pitcher', 'pulley'])) {
