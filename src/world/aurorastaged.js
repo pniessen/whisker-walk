@@ -1,7 +1,7 @@
 // Aurora Ice Bay, stage d: the colony, Fizz, the seal pup and the lookout's northern-lights show (slice 3). Fills ST.d when it loads (aurorastages.js); aurora.js's life reads it with `?.`.
 import { ST } from './aurorastages.js';
 import { createColony } from './auroracolony.js';
-import { createRockBark } from './aurorarockbark.js'; // the rock and bark beauty pass
+import { createRockBark } from './aurorarockbark.js'; import { createWalls } from './aurorawalls.js'; // the beauty passes: rock and bark, landmark and walls
 import { createShade } from './aurorashade.js'; // the light and colour beauty pass
 import { createBigPlants } from './aurorabigplants.js'; // the big plants beauty pass (kit spruce and scrub)
 import { createNatureCorners } from './auroranature.js'; // the nature corners beauty pass
@@ -11,7 +11,7 @@ import { createNatureCorners } from './auroranature.js'; // the nature corners b
 function life(/** @type {{ scene: import('three').Scene, slide?: SlideLive | null, reducedMotion?: boolean, audio?: { chime?: () => void, fanfare?: () => void } | null, tier?: { bare?: boolean, rung?: number, name?: string } | null }} */ ctx) {
   const { slide = null } = ctx;
   const colony = createColony({ ...ctx, slide });
-  const rocks = createRockBark({ scene: ctx.scene, tier: ctx.tier });
+  const rocks = createRockBark({ scene: ctx.scene, tier: ctx.tier }), walls = createWalls({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion });
   const shade = createShade({ scene: ctx.scene, tier: ctx.tier }); // the light and colour beauty pass
   const plants = createBigPlants({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // the big plants beauty pass
   const corners = createNatureCorners({ scene: ctx.scene, tier: ctx.tier }); // the nature corners beauty pass
@@ -30,7 +30,7 @@ function life(/** @type {{ scene: import('three').Scene, slide?: SlideLive | nul
       return colony.promptAt(catPos);
     },
     interact: () => asked.interact(),
-    dispose() { slide?.dispose(); colony.dispose(); rocks.dispose(); shade.dispose(); plants.dispose(); corners.dispose(); },
+    dispose() { slide?.dispose(); colony.dispose(); rocks.dispose(); shade.dispose(); walls.dispose(); plants.dispose(); corners.dispose(); },
   };
 }
 
