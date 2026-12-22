@@ -44,7 +44,7 @@ export const SKYREACH_GROUND_RECIPE = Object.freeze({
     { near: 'noise', scale: 3.5, within: 0.3, colour: 0xc0b468, amount: 0.45, modeAmount: 0.5 }, // dry, golden grass-heads
     { near: (x, z) => rimDist(x, z), from: 0.4, within: 2.4, ground: 'scree', amount: 0.3, modeAmount: 0.7, wobble: 1.4 }, // thin, stony soil at the exposed rim
     { near: (x, z) => padDist(x, z), within: 1.8, colour: 0xa9b878, amount: 0.5, mode: 0.3, wobble: 0.5 }, // grass worn thin round each pad
-    { near: 'path', from: -0.1, within: 1.1, colour: 0xa58a64, amount: 0.8, mode: 0.14, wobble: 0.4 }, // trodden earth, the calmest strip
+    { near: 'path', from: 0, within: 0.4, colour: 0xdcc596, amount: 0.97, mode: 0.1, wobble: 0.15 }, // pale, sandy trodden earth with a crisp edge, the calmest strip
   ]),
   key: 'skyreach',
 });

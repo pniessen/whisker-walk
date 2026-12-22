@@ -1,5 +1,5 @@
 // Skyreach ground-texture pass pictures (the REAL game on ?skyreach=1): path views, a close view and one with the cat, 960x540 and 390x844,
-// into tools/verify/skyreach-ground-texture-pics/<label>/ (gitignored). Run it from each checkout's own folder with --root (the 'before' one is main's):
+// into tools/verify/skyreach-ground-texture-r2-pics/<label>/ (gitignored). Run it from each checkout's own folder with --root (the 'before' one is main's):
 //   node tools/verify/skyreach-ground-shot.mjs --label before --root <main checkout> [--port 5441] [--only desk]
 // Headless shell or $WW_CHROME only: never the installed Google Chrome.
 import { spawn } from 'node:child_process';
@@ -14,7 +14,7 @@ const PORT = arg('--port', '5441');
 const BASE = `http://localhost:${PORT}`;
 const LABEL = arg('--label', 'after');
 const ROOT = resolve(arg('--root', '.'));
-const OUT = resolve(`tools/verify/skyreach-ground-texture-pics/${LABEL}`);
+const OUT = resolve(`tools/verify/skyreach-ground-texture-r2-pics/${LABEL}`);
 const CHROME = pickChrome();
 if (CHROME === APP_CHROME || !existsSync(CHROME)) throw new Error(`no headless shell at ${CHROME}: set WW_CHROME`);
 mkdirSync(OUT, { recursive: true });
