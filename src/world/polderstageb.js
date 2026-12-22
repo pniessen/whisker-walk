@@ -17,7 +17,7 @@ import { createPolderWind } from './polderwind.js';
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
 
-/** The wind's moving pieces (sails, crowns, reeds) of each scene (polderwind.js): drawn with the place; the life tunes and clocks them. */
+/** The wind's moving pieces (crowns, reeds) of each scene (polderwind.js): drawn with the place; the life tunes and clocks them. */
 const WINDS = /** @type {WeakMap<object, ReturnType<typeof createPolderWind>>} */ (new WeakMap());
 
 /** The polder's life and its tulips as one. */
@@ -48,7 +48,7 @@ ST.b = Object.freeze({
     const M = K.polderMaterials();
     const base = createKit('polder');
     // two buckets only (the place's draw count is the scarce thing): what casts a shadow, and the flat painted detail that does not (the pieces name their own parts for readability)
-    const wind = createPolderWind(M.paint); // takes the sails, crowns and reeds out of the static buckets (they move)
+    const wind = createPolderWind(); // takes the crowns and reeds out of the static buckets (they move)
     const kit = { put: (/** @type {string} */ part, /** @type {import('three').Material} */ mat, /** @type {import('three').BufferGeometry} */ geo, { noCast = false } = {}) => { if (!wind.take(part, geo)) base.put(noCast ? 'flat' : 'solid', mat, geo, { noCast }); }, meshes: () => base.meshes() };
     const ground = P.createPolderGround(); // the same record the walk stands on (polder.js builds its own, equal one)
     K.drawDyke(kit, M);
