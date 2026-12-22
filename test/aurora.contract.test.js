@@ -687,3 +687,62 @@ describe('Aurora Ice Bay beauty pass: the icicles drip', () => {
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
+
+// ---- beauty pass: the undergrowth (auroraundergrowth.js, the nature kit's sedge tussocks and arctic flowers) -----------------------------------------
+describe('Aurora Ice Bay beauty pass: the undergrowth', () => {
+  const UGM = async () => await import('../src/world/auroraundergrowth.js');
+  const drawn = (scene) => { const out = []; scene.traverse((o) => { if (o.isInstancedMesh && o.name.startsWith('natureplant:')) out.push(o); }); return out; };
+  const count = (scene) => drawn(scene).reduce((n, m) => n + m.count, 0);
+  it('is the same every time, inside the place, with a capped count and triangle total', async () => {
+    const M = await UGM();
+    const plan = M.undergrowthPlan();
+    expect(JSON.stringify(M.undergrowthPlan())).toBe(JSON.stringify(plan));
+    expect(plan.tussocks.length).toBeGreaterThanOrEqual(10);
+    expect(plan.tussocks.length).toBeLessThanOrEqual(14);
+    expect(plan.flowers.length).toBeLessThanOrEqual(20);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.UG.maxTris);
+    for (const p of [...plan.tussocks, ...plan.flowers]) expect(inside(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+    expect(readSource('src/world/auroraundergrowth.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('stands on the snow only: off the ice, the trails, the slide, every collider and the colony middle', async () => {
+    const M = await UGM();
+    const plan = M.undergrowthPlan();
+    for (const p of [...plan.tussocks, ...plan.flowers]) expect(M.clearSpot(p.x, p.z), `${p.x.toFixed(2)},${p.z.toFixed(2)}`).toBe(true);
+  });
+  it('is two instanced draws, no light, no collider, and the stage keeps the colliders as they were', async () => {
+    const M = await UGM();
+    const scene = new THREE.Scene();
+    const u = M.createUndergrowth({ scene });
+    expect(drawn(scene)).toHaveLength(2);
+    scene.traverse((o) => { expect(o.isLight).toBeFalsy(); });
+    const plan = M.undergrowthPlan();
+    expect(count(scene)).toBe(plan.tussocks.length + plan.flowers.length);
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    u.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('gives LOW about half, LITE and the bare rung none', async () => {
+    const M = await UGM();
+    const n = (tier) => { const s = new THREE.Scene(), u = M.createUndergrowth({ scene: s, tier }); const c = count(s); u.dispose(); return c; };
+    const full = n(null);
+    expect(n({ name: 'low' })).toBeLessThanOrEqual(Math.ceil(full * 0.6));
+    expect(n({ name: 'low' })).toBeGreaterThan(0);
+    expect(n({ rung: 5 })).toBe(0);
+    expect(n({ bare: true })).toBe(0);
+  });
+  it('lives in the stage and is built and disposed with the life; reduced motion holds a steady frame', async () => {
+    const M = await UGM();
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: true });
+    expect(drawn(scene)).toHaveLength(2);
+    const at = { x: 0, y: 0, z: 29 };
+    const snap = () => drawn(scene).map((m) => Array.from(m.instanceMatrix.array.slice(0, 32)).join());
+    life.update(0.03, 1, at, null, null);
+    const a = snap();
+    life.update(0.03, 9, { x: 5, y: 0, z: 20 }, null, null);
+    expect(snap()).toEqual(a);
+    life.dispose();
+    expect(drawn(scene)).toHaveLength(0);
+    expect(M.UG.maxTris).toBe(2500);
+  });
+});
