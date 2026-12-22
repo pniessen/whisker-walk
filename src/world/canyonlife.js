@@ -159,6 +159,7 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
     state: () => ({ frames: drawn, sounds, kit: { x: kp.x, z: kp.z, yaw: kp.yaw, look: kp.look }, camels: camels.map((c) => ({ name: c.g.name, x: c.pose.x, z: c.pose.z, look: c.pose.look })) }),
     dispose() {
       if (disposed) return;
+      disposed = true; rings?.dispose(); stones?.dispose(); rock?.dispose(); landmark?.dispose(); plants?.dispose(); birds?.dispose(); wind?.dispose(); green?.dispose();
       scene.remove(group);
       for (const g of geos) g.dispose();
       mat.dispose();
