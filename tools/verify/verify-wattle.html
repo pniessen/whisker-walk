@@ -13,6 +13,8 @@
   import { buildCat } from '/src/cat/model.js';
   import { loadWattleStages } from '/src/world/wattlestages.js';
   import { build } from '/src/world/wattle.js';
+  import { addBark } from '/src/world/wattlebark.js';
+  import * as PL from '/src/world/wattleplan.js';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   document.body.append(renderer.domElement);
@@ -21,6 +23,7 @@
   await loadWattleStages();
   const scene = new THREE.Scene();
   const area = build(scene);
+  addBark({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums()); // the life stage's bark ribbons (the page does not run the life)
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
@@ -49,6 +52,9 @@
     'creek-north': [-41, -22, N],
     'billabong-bank': [-22, 20, S],
     'billabong-dawn': [-14, 30, W],
+    'rock-close': { eye: [-21, 1.2, -13], look: [-22, 2.6, -21] },
+    'trunk-close': { eye: [24, 1.0, -14], look: [26.5, 1.5, -18] },
+    'house-close': { eye: [26, 1.0, 14], look: [32, 2.0, 19] },
     'from-above': { eye: [55, 62, 75], look: [-5, 0, 0] },
     'rock-vs-dome': { eye: [-25, 4, 14], look: [-23, 8, -28] },
     'plan-view': { eye: [0, 150, 8], look: [0, 0, 0] },
