@@ -8,6 +8,9 @@ import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
 import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
+import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
+
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintSunreedGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
 const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
@@ -111,6 +114,8 @@ function drawFarBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const paint = paintSunreedGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = K.hollowMaterials();
     const kit = K.createKit('sunreedb');
     drawStores(kit, M);
@@ -122,5 +127,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withFarView(createSunreedLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withSunreedGround(withFarView(createSunreedLife(ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
 });

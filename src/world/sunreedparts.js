@@ -1,5 +1,5 @@
 // =============================================================================
-// SUNREED: THE BASE DRAWING. The ground's rise and tint, the paths laid over the slope, the river, the reed bank, the rail, the three jetties and the low wall. Every number is pyramidsplan.js's
+// SUNREED: THE BASE DRAWING. The ground's rise and tint, the river, the reed bank, the rail, the three jetties and the low wall. Every number is pyramidsplan.js's
 // (the plan, behind sunreedplan.js); the pieces are painted one colour each and merged by the drawing kit (hollowkit.js): a handful of meshes. No Math.random, no clock.
 // =============================================================================
 
@@ -47,41 +47,7 @@ export function riseGround(/** @type {THREE.Mesh} */ lawn) {
   lawn.geometry.computeVertexNormals();
 }
 
-// ---- the paths: quads laid over the slope, with a darker worn edge --------------------------------------------------------------------------------------------------------------
-const PATH_LIFT = 0.03;
-function pathStrip(/** @type {number[]} */ s, /** @type {number} */ w, /** @type {number} */ lift) {
-  const [ax, az, bx, bz] = s;
-  const len = Math.hypot(bx - ax, bz - az);
-  const dx = (bx - ax) / len, dz = (bz - az) / len;
-  const ext = w / 2; // the ends run on, so a bend has no wedge of grass in it
-  const x0 = ax - dx * ext, z0 = az - dz * ext;
-  const n = Math.max(1, Math.ceil((len + 2 * ext) / 1.25));
-  /** @type {number[]} */ const pos = [];
-  const at = (/** @type {number} */ i, /** @type {number} */ side) => {
-    const t = (i / n) * (len + 2 * ext);
-    const x = x0 + dx * t + dz * side * (w / 2), z = z0 + dz * t - dx * side * (w / 2);
-    return [x, P.sandY(x) + lift, z];
-  };
-  for (let i = 0; i < n; i++) {
-    const a = at(i, 1), b = at(i, -1), c = at(i + 1, 1), d = at(i + 1, -1);
-    pos.push(...a, ...c, ...b, ...b, ...c, ...d);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-  g.computeVertexNormals();
-  if (g.attributes.normal.getY(0) < 0) { // wound the other way round: flip so they face up
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i += 3) { const x = p.getX(i + 1), y = p.getY(i + 1), z = p.getZ(i + 1); p.setXYZ(i + 1, p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)); p.setXYZ(i + 2, x, y, z); }
-    g.computeVertexNormals();
-  }
-  return g;
-}
-export function drawPaths(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  for (const g of P.PATHS) for (const s of g.segs) {
-    flat(kit, M, 'flat', pathStrip([...s], g.w + 0.4, PATH_LIFT * 0.5), 0xb59660, 1);
-    flat(kit, M, 'flat', pathStrip([...s], g.w, PATH_LIFT), P.LOOK.path, 1);
-  }
-}
+// ---- the paths are painted into the ground itself now (sunreedground.js): no strips laid on top ----------------------------------------------------------------------------------
 
 // ---- the river, the reed bank, the rail, the jetties --------------------------------------------------------------------------------------------------------------------------
 const flatQuad = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y) => K.place(new THREE.PlaneGeometry(x1 - x0, z1 - z0), (x0 + x1) / 2, y, (z0 + z1) / 2, { pitch: -Math.PI / 2 });
