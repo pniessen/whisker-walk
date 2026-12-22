@@ -20,7 +20,7 @@ const outside = (/** @type {number} */ x, /** @type {number} */ z) => Math.max(B
 export const DUNES_GROUND_RECIPE = Object.freeze({
   ground: /** @type {const} */ ('sand'),
   box: Object.freeze({ minX: -H, maxX: H, minZ: -H, maxZ: H }),
-  size: 512, // 43 cm a texel over 220 m: the zones are metres wide; the ripples and the grit are the repeating tile's
+  size: 768, // 29 cm a texel over 220 m: the streaks and the tracks' edges are fine; the ripples and the grit are the repeating tile's
   seed: 23,
   colours: Object.freeze([P.LOOK.sand, 0xe6c68c, 0xd5a96e, 0xf0d6a2]),
   heightAt: P.duneY,
@@ -29,6 +29,9 @@ export const DUNES_GROUND_RECIPE = Object.freeze({
   defaults: false, // this place's own zones, below, in its own colours
   paths: DUNES_TRACK_PATHS,
   zones: /** @type {Zone[]} */ ([
+    { near: 'noise', scale: 46, within: 0.5, colour: 0xdcae72, amount: 0.2, modeAmount: 0, wobble: 10 }, // broad warm ochre sweeps across whole dunes
+    { near: 'noise', scale: 31, within: 0.55, colour: 0xf6e7bf, amount: 0.3, modeAmount: 0, wobble: 6 }, // broad pale, wind-bleached sweeps
+    { near: 'noise', scale: 4.2, within: 0.66, colour: 0x8f6a4a, amount: 0.14, modeAmount: 0.6, wobble: 1.5 }, // dark heavy-mineral streaks (garnet, magnetite) in the ripple troughs
     { near: 'noise', scale: 13, within: 0.6, colour: 0xf3e2b6, amount: 0.16, modeAmount: 0 }, // pale pans
     { near: 'slope', facing: [1, 0], from: 0.08, within: 0.45, colour: P.LOOK.lee, amount: 0.6, mode: 0.3 }, // the lee faces (east): rose-ochre, steeper, too steep to ripple much
     { near: 'slope', facing: [-1, 0], from: 0.04, within: 0.3, colour: 0xf0d298, amount: 0.3, modeAmount: 0 }, // the long sunny backs
@@ -39,7 +42,8 @@ export const DUNES_GROUND_RECIPE = Object.freeze({
     { near: (x, z) => poolEdgeDist(x, z), within: 3.2, colour: P.LOOK.wet, amount: 0.9, mode: 0.25, wobble: 0.8 }, // damp sand, darkest at the water
     { near: (x, z) => Math.hypot(x - P.CAMP.x, z - P.CAMP.z) - P.CAMP.r, from: -1, within: 2, colour: 0xb48a58, amount: 0.8, mode: 0.16, wobble: 1 }, // the camp floor, trodden flat
     { near: (x, z) => Math.hypot(x - P.COURT.x, z - P.COURT.z) - P.COURT.r, from: -2, within: 1, colour: P.LOOK.packed, amount: 0.5, mode: 0.22, wobble: 1 }, // the arrival court
-    { near: 'path', from: -0.1, within: 1.3, colour: 0xb88c58, amount: 0.75, mode: 0.14, wobble: 0.5 }, // the tracks: packed, calm, and the clearest strip
+    { near: 'path', from: 0.2, within: 2.6, colour: 0xc99a62, amount: 0.4, mode: 0.3, wobble: 1.3 }, // scuffed sand along the track edges, broken ripples
+    { near: 'path', from: -0.1, within: 1.3, colour: 0xb2834f, amount: 0.8, mode: 0.12, wobble: 0.5 }, // the tracks: packed, calm, and the clearest strip
   ]),
   key: 'dunes',
 });
@@ -55,7 +59,7 @@ const SOLID = P.dunesColliders();
 export function dunesDressingPlacements() {
   return dressingPlacements({
     box: { minX: B.minX + 2, maxX: B.maxX - 2, minZ: B.minZ + 2, maxZ: B.maxZ - 2 },
-    seed: 31, tufts: 40, stones: 34, pebbles: 80,
+    seed: 31, tufts: 52, stones: 70, pebbles: 190,
     paths: DUNES_TRACK_PATHS, water: (x, z) => poolEdgeDist(x, z), heightAt: P.duneY, edge: 0.6,
     avoid: (x, z, r) => SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) || Math.hypot(x - P.CAMP.x, z - P.CAMP.z) < P.CAMP.r || runDist(x, z) < 2.2,
   });
