@@ -113,3 +113,62 @@ describe('island dressing meshes', () => {
     expect(total).toBeLessThanOrEqual(1500);
   });
 });
+
+const N = await import('../src/world/islandnature.js');
+const { inWater } = await import('../src/world/water.js');
+describe('water and weather beauty pass (src/world/islandnature.js, the nature kit)', () => {
+  const waters = [
+    { id: 'lake', kind: 'rect', ...I.LAKE_BOX, islands: [ISLAND_LAND], shallow: 1 },
+    { id: 'lake-bay', kind: 'rect', ...I.BAY_BOX, islands: [ISLAND_LAND], shallow: 1 },
+  ];
+  const spots = N.islandNatureSpots();
+  const make = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const n = N.createIslandNature({ scene, tier, reducedMotion });
+    return { scene, n };
+  };
+  const tris = (scene) => {
+    let t = 0;
+    scene.traverse((m) => { if (m.isMesh) t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
+    return t;
+  };
+  const drawn = (scene) => { let d = 0; scene.traverse((m) => { if (m.isMesh && m.visible) d++; }); return d; };
+  const positions = (scene) => { const out = []; scene.traverse((m) => { if (m.isMesh) out.push(Array.from(m.geometry.attributes.position.array)); }); return out; };
+  it('is seeded: the same spots and the same drawing every time', () => {
+    expect(N.islandNatureSpots()).toEqual(spots);
+    const a = make('high'), b = make('high');
+    a.n.update(14); b.n.update(14);
+    expect(positions(a.scene)).toEqual(positions(b.scene));
+  });
+  it('puts every pad, weed clump and ring in the water, off the bridge, the island and every collider', () => {
+    expect(spots.pads.length).toBeGreaterThan(10);
+    const cols = colliders();
+    for (const p of [...spots.pads, ...spots.weed, ...spots.heads]) {
+      expect(inWater(waters, p.x, p.z), `${p.x},${p.z} is in the water`).toBe(true);
+      expect(Math.hypot(p.x - ISLAND_LAND.x, p.z - ISLAND_LAND.z)).toBeGreaterThan(ISLAND_LAND.r);
+      expect(deck(p), 'off the bridge').toBeGreaterThan(2.5);
+    }
+    for (const w of spots.pads) {
+      for (const c of cols) expect(Math.hypot(c.x - w.x, c.z - w.z)).toBeGreaterThan(c.r);
+      for (const r of records) expect(Math.hypot(r.x - w.x, r.z - w.z)).toBeGreaterThan(1);
+    }
+  });
+  it('is small: at most 2 draw calls and 2,500 triangles on high, LOW at most half, LITE nothing, no light', () => {
+    const hi = make('high'), lo = make('low'), li = make('lite');
+    expect(drawn(hi.scene)).toBeLessThanOrEqual(2);
+    expect(tris(hi.scene)).toBeGreaterThan(500);
+    expect(tris(hi.scene)).toBeLessThanOrEqual(2500);
+    expect(tris(lo.scene)).toBeGreaterThan(0);
+    expect(tris(lo.scene)).toBeLessThanOrEqual(tris(hi.scene) * 0.55); // about half (the kit rounds an odd count up)
+    expect(tris(li.scene)).toBe(0);
+    expect(drawn(li.scene)).toBe(0);
+    let lights = 0;
+    hi.scene.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('holds one still frame under reduced motion, whatever the clock says', () => {
+    const a = make('high', true), b = make('high', true);
+    a.n.update(3); b.n.update(97.4);
+    expect(positions(a.scene)).toEqual(positions(b.scene));
+  });
+});
