@@ -18,6 +18,7 @@ const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 const { createTerracesMist, layerHeights } = await import('../src/world/terracesmist.js');
 
 const Q = await import('../src/world/terracesquinoa.js');
+const B = await import('../src/world/terracesbirds.js');
 const scene = new THREE.Scene();
 const area = build(scene);
 const ground = area.ground;
@@ -975,5 +976,61 @@ describe('Andean Terraces: the ichu sways in the mountain wind', () => {
   it('reads no random number and no clock', () => {
     const src = readSource('../src/world/terracessway.js');
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+  });
+});
+
+// ---- the birds and insects (a beauty pass: the nature kit, a caracara and a sparrow, two butterflies and a bee) ----------------------------------------------------------------------------
+describe('terraces: the birds and insects', () => {
+  const make = (/** @type {any} */ tier, rm = false) => { const s = new THREE.Scene(); const w = B.createTerracesBirds({ scene: s, tier, reducedMotion: rm }); return { s, w }; };
+  const spots = (/** @type {ReturnType<typeof make>} */ r) => [...r.w.birds.birds, ...r.w.insects.insects].map((b) => `${b.x.toFixed(4)},${b.y.toFixed(4)},${b.z.toFixed(4)}`).join(';');
+  it('is the same every time (seeded, no random number or clock) and keeps every bird on its own terrace, off colliders, the pool and the stairs', () => {
+    expect(JSON.stringify(B.terracesBirdPlan())).toBe(JSON.stringify(B.terracesBirdPlan()));
+    const src = readSource('../src/world/terracesbirds.js');
+    expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+    for (const b of B.terracesBirdPlan().birds) {
+      expect(B.birdMayLand(b.x, b.z), `${b.kind} lands at ${b.x},${b.z}`).toBe(true);
+      expect(Math.abs(ground.y(b.x, b.z) - b.y)).toBeLessThan(0.01);
+      for (const c of P.terracesColliders()) expect(Math.hypot(b.x - c.x, b.z - c.z)).toBeGreaterThan(c.r + 0.5);
+    }
+  });
+  it('puts the quinoa\'s visitors over the high terrace\'s rows', () => {
+    const plan = B.terracesBirdPlan(), t5 = /** @type {NonNullable<ReturnType<typeof P.slabOf>>} */ (P.slabOf('t5'));
+    expect(plan.insects.length).toBe(3);
+    for (const p of plan.insects) { expect(p.x).toBeGreaterThan(t5.x0); expect(p.x).toBeLessThan(t5.x1); expect(p.z).toBeGreaterThan(t5.z0); expect(p.z).toBeLessThan(t5.z1); }
+  });
+  it('is two draws and under 2,500 triangles, with no light, no collider and nothing that casts', () => {
+    const { s, w } = make(null);
+    expect(s.children.length).toBe(2);
+    const c = w.cost();
+    expect(c.draws).toBe(2);
+    expect(c.triangles).toBeGreaterThan(1500);
+    expect(c.triangles).toBeLessThanOrEqual(2500);
+    s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); expect(o.castShadow).toBeFalsy(); });
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    w.dispose();
+    expect(s.children.length).toBe(0);
+  });
+  it('draws about half on the lower tiers and none on the bare one', () => {
+    const full = make(null).w.cost().triangles;
+    for (const tier of [{ rung: 3 }, { rung: 5 }]) { const t = make(tier).w.cost().triangles; expect(t).toBeGreaterThan(0); expect(t).toBeLessThanOrEqual(full * 0.62); }
+    for (const tier of [{ bare: true }, { rung: 7 }]) { const r = make(tier); expect(r.w.cost().triangles).toBe(0); expect(r.w.cost().draws).toBe(0); }
+  });
+  it('moves with the clock, the same way every time, and holds one still frame under reduced motion', () => {
+    const a = make(null), b = make(null), c = make(null);
+    for (let i = 0; i < 600; i++) { a.w.update(1 / 30, 0, { x: 0, z: 26 }); b.w.update(1 / 30, 0, { x: 0, z: 26 }); }
+    expect(spots(a)).toBe(spots(b));
+    expect(spots(a)).not.toBe(spots(c));
+    for (const k of a.w.birds.birds) expect(ground.y(k.x, k.z)).toBeGreaterThan(P.PIT + 0.5);
+    const r = make(null, true), before = spots(r);
+    for (let i = 0; i < 300; i++) r.w.update(1 / 30, 0, { x: 0, z: 26 });
+    expect(spots(r)).toBe(before);
+  });
+  it('joins the life stage without touching the llamas, and goes when the life does', () => {
+    const s = new THREE.Scene();
+    const life = /** @type {any} */ (area.life({ scene: s, reducedMotion: false, tier: null }));
+    expect(life.wild).toBeTruthy();
+    expect(life.herd).toBeTruthy();
+    life.update(1 / 30, 0, { x: 0, z: 26 });
+    life.dispose();
   });
 });
