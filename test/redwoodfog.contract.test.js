@@ -287,7 +287,7 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
   const { phrase } = await import('../src/clanphrases.js');
   const BANNED = /\b(scary|dark|lost|trapped|hurt|dead|haunted|fight|fall|falls|falling|drop|dropped|tumble|crash|danger|late|hurry|miss|missed|broken|adrift|spider|bear|thunder|night|warning)\b/i;
   const files = ['index', 'beats', 'props', 'cue', 'words'];
-  function storyRig({ reducedMotion = true } = {}) {
+  function storyRig({ reducedMotion = true, camera = undefined } = {}) {
     const sc = new THREE.Scene(), cat = new THREE.Object3D();
     sc.fog = new THREE.Fog(0xc9d6dc, 20, 80);
     const writes = [], said = [], heard = [], items = new Map(), held = { id: null };
@@ -295,7 +295,7 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
     const session = { fx: { burst() {} } };
     const host = {
       place: 'redwoodfog', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session,
-      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, trill() { heard.push('trill'); } } },
+      walk: { camera, audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, trill() { heard.push('trill'); } } },
       ground: G, record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
       add: (o) => { sc.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: () => {},
       addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
@@ -437,5 +437,66 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
       const c = redwoodfogCue({ holding: null, jay: { x: 0, z: 0 }, wp: 1, slugs: 0, lastHeld: { x: 1, z: 1 }, ...n });
       expect(c, JSON.stringify(n)).toMatchObject({ goal: expect.any(Object), caller: expect.any(Object), cueText: expect.any(String) });
     }
+  });
+  it('draws the jay clear of the camera (6 m or more), without moving where it waits in the story', () => {
+    const camera = { position: new THREE.Vector3() };
+    const rig = storyRig({ camera });
+    const spot = { ...rig.story.state.jay };
+    camera.position.set(spot.x + 0.4, 2, spot.z - 0.3); // the follow camera swings right past the bird
+    rig.frame();
+    const jay = rig.sc.children.find((c) => c.name === 'redwoodfog-story:jay');
+    expect(Math.hypot(jay.position.x - camera.position.x, jay.position.z - camera.position.z)).toBeGreaterThanOrEqual(5.99);
+    expect(rig.story.state.jay).toMatchObject({ x: spot.x, z: spot.z });
+    camera.position.set(spot.x + 20, 2, spot.z); rig.frame(); // far off: drawn at its own spot
+    expect(jay.position.x).toBeCloseTo(spot.x, 5);
+  });
+});
+
+// The look (a beauty pass): ridged, buttressed redwoods in family rings; a painted litter floor; clear creek water; the floor's life apart from the jay's.
+describe('Redwood Fog: the look', async () => {
+  const T = await import('../src/world/redwoodfogtrees.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const { AREA_LOADERS } = await import('../src/world/areas.js');
+  const pack = await AREA_LOADERS.redwoodfog();
+  it('gives a trunk deep furrows and a flared, buttressed foot', () => {
+    const g = T.trunkGeometry(0, 0, 2, 1, { sides: 24, rings: [-0.2, 0.25, 4, 36] });
+    const p = g.attributes.position, radii = (y) => { const out = []; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 1e-3) out.push(Math.hypot(p.getX(i), p.getZ(i))); return out; };
+    const mid = radii(4), foot = radii(0.25), mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+    expect(Math.max(...mid) / Math.min(...mid)).toBeGreaterThan(1.05); // ridges and furrows
+    expect(mean(foot)).toBeGreaterThan(mean(mid) * 1.1); // the flare
+  });
+  it('keeps a near trunk inside its collider, and swells the door tree\'s bark out to the door', () => {
+    const t = P.DOOR_TREE, rad = (g, y) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 1e-3) out.push([Math.atan2(p.getZ(i) - t.z, p.getX(i) - t.x), Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z)]); return out; };
+    const spec = { sides: 24, rings: [0, 0.6, 4] };
+    const plain = T.trunkGeometry(t.x, t.z, t.s * 0.76, 1, spec), door = T.trunkGeometry(t.x, t.z, t.s * 0.76, 1, spec, { door: { a: Math.PI / 4, k: 1 / 0.76 } });
+    expect(Math.max(...rad(plain, 0).map((v) => v[1]))).toBeLessThan(t.s * 1.15); // the buttressed foot reaches the collider (radius s), hardly past it
+    const toward = rad(door, 0.6).filter(([a]) => Math.abs(a - Math.PI / 4) < 0.2).map((v) => v[1]);
+    expect(Math.min(...toward)).toBeGreaterThan(t.s - 0.05); // the door (hung at s + 0.1) sits against bark, not in the air
+  });
+  it('stands the family rings outside the walk\'s bounds', () => {
+    for (const f of T.FAMILY_RINGS) for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, r = f.r * 1.2; expect(inside(f.x + Math.cos(a) * r, f.z + Math.sin(a) * r), JSON.stringify(f)).toBe(false); }
+  });
+  it('paints the lawn into litter, hides the trail ribbons, lays clear creek water, and paints again after a life is made anew', () => {
+    const s = new THREE.Scene();
+    const area = pack.world.build(s, {});
+    const lawn = s.children.find((c) => c.isMesh && c.userData.ground && !c.userData.trail);
+    const paintedMat = lawn.material;
+    expect(s.children.filter((c) => c.userData.trail && c.isMesh).every((c) => !c.visible)).toBe(true);
+    const water = s.getObjectByName('redwoodfog-creek:water');
+    expect(water?.material.transparent).toBe(true);
+    const life = area.life({});
+    expect(s.getObjectByName('redwoodfog-floor:life')).toBeDefined();
+    expect(s.getObjectByName('redwoodfog:life').children.every((c) => !c.name.startsWith('redwoodfog-floor'))).toBe(true);
+    life.dispose();
+    expect(s.getObjectByName('redwoodfog-floor:life')).toBeUndefined();
+    const plain = lawn.material;
+    expect(plain).not.toBe(paintedMat); // the lawn's own, given back
+    const again = area.life({});
+    expect(lawn.material).not.toBe(plain);
+    expect(lawn.material.constructor).toBe(paintedMat.constructor);
+    again.dispose();
+  });
+  it('reads no clock and draws no random number in the trees or the floor', () => {
+    for (const f of ['src/world/redwoodfogtrees.js', 'src/world/redwoodfogfloor.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });

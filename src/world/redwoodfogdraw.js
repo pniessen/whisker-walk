@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import * as P from './redwoodfogplan.js';
 import { hash01 } from './hashmath.js';
-import { mulberry32 } from '../rng.js';
-import { ribbon, smoothstep } from './dressing.js';
+import { smoothstep } from './dressing.js';
+import * as T from './redwoodfogtrees.js';
 
 const L = P.LOOK;
 const TAU = Math.PI * 2;
@@ -30,26 +30,11 @@ function tone(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, 
   }
 }
 
-/** A trunk of the grove: a tall column grooved like bark, easing into the fog above head height, a root flare and a few root lumps. Returns nothing; `lumps` off for the far trunks. */
-function trunk(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, lumps = true) {
-  const h = 36;
-  const shaft = K.paint(K.place(new THREE.CylinderGeometry(r * 0.8, r, h, SIDES, 6, true), x, h / 2, z), L.trunk, hash01(x, z, 5) * 2 - 1);
-  tone(shaft, x, z, salt, 4, 24);
-  kit.put('trunks', M.paint, shaft);
-  const flare = K.paint(K.place(new THREE.CylinderGeometry(r * 0.98, r * 1.1, 1.8, SIDES, 1, true), x, 0.9, z), 0x7d5036, hash01(x, z, 6) * 2 - 1);
-  tone(flare, x, z, salt + 1, 100, 101);
-  kit.put('trunks', M.paint, flare);
-  if (!lumps) return;
-  for (let k = 0; k < 5; k++) { // buttress roots: low lumps hugging the foot, inside the trunk's collider so none is walkable
-    const a = hash01(x, z, 20 + k) * TAU;
-    kit.put('trunks', M.paint, K.paint(K.blob(x + Math.cos(a) * r * 0.85, 0.1, z + Math.sin(a) * r * 0.85, 0.4, salt + k, { detail: 0 }), 0x74482e, k - 2));
-  }
-}
-
-/** The five Big Trees, the door tree, the two stumps, and a ring of far trunks past every edge (the grove goes on; none is inside the bounds, so none needs a collider). */
+/** The five Big Trees (two with a burnt hollow facing the middle of the grove), the door tree, the two stumps, a ring of far trunks past every edge and the family rings (the grove goes on; none of those is inside the bounds, so none needs a collider). The trunks themselves are redwoodfogtrees.js's. */
 export function drawTrunks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  P.BIG_TREES.spots.forEach((t, i) => trunk(kit, M, t.x, t.z, t.s, 100 + i * 7));
-  trunk(kit, M, P.DOOR_TREE.x, P.DOOR_TREE.z, P.DOOR_TREE.s, 160);
+  P.BIG_TREES.spots.forEach((t, i) => T.nearTrunk(kit, M, t.x, t.z, t.s, 100 + i * 7, i === 1 || i === 3 ? Math.atan2(-t.z, -t.x) : null));
+  T.nearTrunk(kit, M, P.DOOR_TREE.x, P.DOOR_TREE.z, P.DOOR_TREE.s, 160, null, Math.PI / 4); // the bark swells out to her collider where the story hangs the little door (beats.js FACE: the door faces +x +z)
+  T.familyRings(kit, M);
   for (const s of P.STUMPS) {
     kit.put('trunks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(s.r * 0.92, s.r, 0.75, 9, 1), s.x, 0.375, s.z), 0x7b5236, hash01(s.x, s.z, 4)));
     kit.put('trunks', M.paint, K.paint(K.blob(s.x, 0.78, s.z, s.r * 0.62, 61, { detail: 0, squash: 0.35 }), L.moss, 0.5)); // a moss cap
@@ -59,7 +44,7 @@ export function drawTrunks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
     const side = i % 4, u = hash01(i, 3, 91), v = hash01(i, 5, 92);
     const x = side < 2 ? B.minX - 4 + (B.maxX - B.minX + 8) * u : (side === 2 ? B.minX - 5 - v * 9 : B.maxX + 5 + v * 9);
     const z = side === 0 ? B.minZ - 5 - v * 9 : side === 1 ? B.maxZ + 5 + v * 9 : B.minZ + (B.maxZ - B.minZ) * u;
-    trunk(kit, M, K_round(x), K_round(z), 1.8 + hash01(i, 7, 93) * 1.6, 200 + i, false);
+    T.farTrunk(kit, M, K_round(x), K_round(z), 1.8 + hash01(i, 7, 93) * 1.6, 200 + i);
   }
 }
 const K_round = (/** @type {number} */ v) => Math.round(v * 10) / 10;
@@ -75,10 +60,7 @@ export function drawFarCards(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
 
 // ---- the creek, its ford and the footbridge ------------------------------------------------------------------------------------------------------------
 export function drawCreek(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  const pts = P.CREEK.pts.map((p) => [...p]);
-  kit.put('water', M.paint, K.paint(K.place(ribbon(pts, P.CREEK.w / 2 + 0.7, { salt: 3, wobble: 0.15 }), 0, 0.012, 0), L.moss, -0.6), { noCast: true }); // the damp, mossy bank
-  kit.put('water', M.paint, K.paint(K.place(ribbon(pts, P.CREEK.w / 2, { salt: 5, wobble: 0.08 }), 0, 0.04, 0), 0x6f9a96), { noCast: true }); // (the plan's creek colour, one step deeper: the pale one read as ice)
-  kit.put('water', M.paint, K.paint(K.place(ribbon(pts, P.CREEK.w / 5, { salt: 9, wobble: 0.35 }), 0, 0.046, 0), 0x9cc4bf), { noCast: true }); // a pale glint down the middle
+  // (the bank and the bed are painted into the ground, the water is a soft-edged clear strip: redwoodfogfloor.js)
   for (const g of P.PATHS) { // the ford: where a path crosses the shallows, a bed of earth and flat stepping stones
     for (const [ax, az, bx, bz] of g.segs) {
       const len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / 0.5);
@@ -164,8 +146,9 @@ function drawHollowLog(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @typ
 function drawWalkLog(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {(typeof P.LOGS)[number]} */ l) {
   const [ax, az] = l.from, [bx, bz] = l.to, total = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax), cx = (ax + bx) / 2, cz = (az + bz) / 2;
   kit.put('logs', M.paint, K.paint(K.place(new THREE.CylinderGeometry(l.r, l.r * 1.04, total, 10, 1, true), cx, P.LOG_TOP - l.r, cz, { roll: Math.PI / 2, yaw }), L.trunk, hash01(cx, cz, 15) * 2 - 1));
-  kit.put('logs', M.paint, K.paint(K.place(new THREE.BoxGeometry(total, 0.4, 1.4), cx, P.LOG_TOP - 0.2, cz, { yaw }), L.moss, -0.5)); // the mossy back she walks on
+  kit.put('logs', M.paint, K.paint(K.place(new THREE.BoxGeometry(total, 0.4, 1.4), cx, P.LOG_TOP - 0.2, cz, { yaw }), 0x6e4630, 0.3)); // the worn bark back she walks on
   const dx = (bx - ax) / total, dz = (bz - az) / total;
+  for (let t = 0.8; t < total - 0.5; t += 2.3) kit.put('logs', M.paint, K.paint(K.blob(ax + dx * t, P.LOG_TOP - 0.02, az + dz * t, 0.55, 90 + t, { detail: 0, squash: 0.18 }), L.moss, -0.6)); // (moss in patches, not a green plank)
   for (const [ex, ez, face] of [[ax, az, Math.atan2(-dx, -dz)], [bx, bz, Math.atan2(dx, dz)]]) kit.put('logs', M.paint, K.paint(K.place(new THREE.CircleGeometry(l.r, 10), ex, P.LOG_TOP - l.r, ez, { yaw: face }), L.heart, 0));
   for (let t = 1.5; t < total - 1; t += 1.9) { // branch stubs along the north edge: the rail at the drop-off
     const x = ax + dx * t + dz * 0.62, z = az + dz * t - dx * 0.62;
@@ -198,8 +181,9 @@ export function drawCabin(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r, r, c.w + 0.7, 3), c.x, wallTop + 0.47, c.z, { sz: 0.35, pitch: -Math.PI / 2, yaw: Math.PI / 2 }), 0x6e5a48, 0));
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.55, 1.6, 0.55), c.x + 1.3, wallTop + 0.9, c.z - 0.6), 0x8a8a80, 0)); // the chimney
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.08, 1.8, 0.95), west - 0.03, 0.9, c.porch.z), 0x4a3a28, 0)); // the door, on the porch
-  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(0.06, 0.6, 0.8), west - 0.03, 1.5, c.z - 1.15), 0xfff0c0, 0), { noCast: true }); // a lit window beside it
-  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.6, 0.06), c.x, 1.5, c.z + c.d / 2 + 0.03), 0xfff0c0, 0), { noCast: true }); // and one on the south wall
+  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(0.06, 0.6, 0.8), west - 0.03, 1.5, c.z - 1.15), 0xffcf7a, 0), { noCast: true }); // a lit window beside it: lamplight, warm
+  kit.put('glow', M.glow, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.6, 0.06), c.x, 1.5, c.z + c.d / 2 + 0.03), 0xffcf7a, 0), { noCast: true }); // and one on the south wall
+  dressCabin(kit, M, c, wallTop);
   const p = c.porch;
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(p.w, 0.08, p.d), p.x, 0.04, p.z), L.deck, -0.4), { noCast: true }); // the porch boards
   for (const dz of [-1.1, 1.1]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.06, 0.07, 2.3, 6), p.x - 0.5, 1.15, p.z + dz), 0x6b4a2e, 0)); // two posts under the porch roof
@@ -207,6 +191,37 @@ export function drawCabin(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   const h = c.lanternHook; // an empty iron hook beside the door: an arm out from the wall, a hook hanging from it
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.4, 0.04, 0.04), west - 0.2, 1.95, h.z), 0x2f2f2f, 0), { noCast: true });
   kit.put('cabin', M.paint, K.paint(K.place(new THREE.TorusGeometry(0.06, 0.012, 5, 8, Math.PI * 1.5), west - 0.38, 1.88, h.z, { yaw: Math.PI / 2 }), 0x2f2f2f, 0), { noCast: true });
+}
+
+/** The cabin's skin: plank rows on every wall, dark corner posts, framed windows, and a roof of shingle rows, moss thick on its shaded north slope and along the ridge. */
+function dressCabin(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {typeof P.CABIN} */ c, /** @type {number} */ wallTop) {
+  const west = c.x - c.w / 2, east = c.x + c.w / 2, north = c.z - c.d / 2, south = c.z + c.d / 2, plank = [0x8a6440, 0x7c5a3a, 0x94704a, 0x735234];
+  for (let i = 0; i < 8; i++) { // the planks: lapped boards, each row its own weathered shade, a hair proud of the shell
+    const y = 0.15 + i * 0.3, hex = plank[(i * 3) % 4];
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(c.w, 0.27, 0.04), c.x, y, south + 0.02, { pitch: -0.06 }), hex, hash01(i, 1, 71) - 0.5), { noCast: true });
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(c.w, 0.27, 0.04), c.x, y, north - 0.02, { pitch: 0.06 }), hex, hash01(i, 2, 71) - 0.5), { noCast: true });
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.04, 0.27, c.d), west - 0.02, y, c.z, { roll: 0.06 }), hex, hash01(i, 3, 71) - 0.5), { noCast: true });
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.04, 0.27, c.d), east + 0.02, y, c.z, { roll: -0.06 }), hex, hash01(i, 4, 71) - 0.5), { noCast: true });
+  }
+  for (const [x, z] of [[west, north], [west, south], [east, north], [east, south]]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.16, wallTop, 0.16), x, wallTop / 2, z), 0x4f3a26, 0), { noCast: true }); // corner posts
+  const frame = 0x3e2e1e; // the window frames and their crossbars: dark wood round the lamplight
+  for (const [y, h, d] of [[1.82, 0.07, 0.96], [1.18, 0.09, 1.0], [1.5, 0.6, 0.05]]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.09, h, d), west - 0.05, y, c.z - 1.15), frame, 0), { noCast: true });
+  for (const dz of [-0.45, 0.45]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.09, 0.7, 0.07), west - 0.05, 1.5, c.z - 1.15 + dz), frame, 0), { noCast: true });
+  for (const [y, h, w] of [[1.82, 0.07, 1.16], [1.18, 0.09, 1.2], [1.5, 0.05, 1.0]]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(w, h, 0.09), c.x, y, south + 0.05), frame, 0), { noCast: true });
+  for (const dx of [-0.55, 0, 0.55]) kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(dx ? 0.07 : 0.05, 0.7, 0.09), c.x + dx, 1.5, south + 0.05), frame, 0), { noCast: true });
+  const eave = 2.3, rise = 1.4, slope = Math.atan2(rise, eave), len = c.w + 0.8, rows = 7, moss = [0x5d7a3c, 0x4f6c34], shingle = [0x6a5440, 0x5e4a38, 0x735c46];
+  for (const s of [-1, 1]) for (let i = 0; i < rows; i++) { // the shingles: rows lapped up each slope, every row a little steeper at its foot, split into uneven runs
+    const t = (i + 0.45) / rows, z = c.z + s * eave * (1 - t), y = wallTop + rise * t + 0.05;
+    for (let k = 0; k < 4; k++) {
+      const segW = len / 4, x = c.x - len / 2 + segW * (k + 0.5), mossy = (s < 0 && hash01(i, k, 72) < 0.75) || (i === rows - 1 && hash01(i, k, 73) < 0.6);
+      const hex = mossy ? moss[(i + k) % 2] : shingle[(i * 2 + k) % 3];
+      kit.put('cabin', M.paint, K.paint(K.place(new THREE.BoxGeometry(segW + 0.02, 0.06, 0.5), x, y + (hash01(i, k, 74) - 0.5) * 0.02, z, { pitch: s * (slope + 0.08), yaw: (hash01(i, k, 75) - 0.5) * 0.03 }), hex, hash01(i, k, 76) * 2 - 1), { noCast: true });
+    }
+  }
+  for (let k = 0; k < 7; k++) { // and moss cushions along the ridge and on the north slope, soft lumps
+    const x = c.x - len / 2 + 0.4 + hash01(k, 1, 77) * (len - 0.8), t = 0.55 + hash01(k, 2, 77) * 0.45, z = c.z - eave * (1 - t);
+    kit.put('cabin', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.28 + hash01(k, 3, 77) * 0.2, 6, 3), x, wallTop + rise * t + 0.07, z, { sy: 0.3, pitch: -slope }), moss[k % 2], 0.4), { noCast: true });
+  }
 }
 
 // ---- the floor: ferns, and the plan's own tufts -------------------------------------------------------------------------------------------------------------------
@@ -221,20 +236,7 @@ function tuft(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {number
 }
 
 export function drawFerns(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.fernTufts()) tuft(kit, M, t.x, t.z, 0.6 * t.s, 0.5, t.colour, t.yaw, 7); // the plan's tufts: the ones that have a collider
-  const cols = P.redwoodfogColliders(), B = P.REDWOODFOG_BOUNDS, rnd = mulberry32(0x7f31);
-  const logs = P.LOGS.filter((l) => !l.hollow);
-  const nearLog = (/** @type {number} */ x, /** @type {number} */ z) => logs.some((l) => { // the walk-along logs have no collider: keep the low ferns off them and their ramps
-    const [ax, az] = l.from, [bx, bz] = l.to, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax)) / (bx - ax) ** 2));
-    return Math.hypot(x - (ax + (bx - ax) * t), z - az) < 1.8;
-  }) || P.LOG_RAMPS.some((k) => Math.hypot(x - k.from.x, z - (k.from.z + k.to.z) / 2) < 3);
-  let placed = 0;
-  for (let tries = 0; placed < 420 && tries < 4200; tries++) { // low ground ferns: under paw height, soft, no collider (the floor's carpet)
-    const x = B.minX + 1 + rnd() * (B.maxX - B.minX - 2), z = B.minZ + 1 + rnd() * (B.maxZ - B.minZ - 2), pick = rnd(), yaw = rnd() * TAU;
-    if (P.pathGap(x, z) < 0.7 || P.creekDist(x, z) < 1.3 || cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3) || nearLog(x, z)) continue;
-    tuft(kit, M, x, z, 0.34, 0.95, pick < 0.4 ? 0x5f7a4a : pick < 0.75 ? 0x6a8a52 : 0x7f9a5a, yaw, 6);
-    placed += 1;
-  }
+  for (const t of P.fernTufts()) tuft(kit, M, t.x, t.z, 0.6 * t.s, 0.5, t.colour, t.yaw, 7); // the plan's tufts: the ones that have a collider (the heart of each sword fern; the arching fronds are the life's, redwoodfogfloor.js)
 }
 
 // ---- the landing: the picture-map post -----------------------------------------------------------------------------------------------------------------------------
