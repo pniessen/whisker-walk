@@ -96,8 +96,15 @@ export function createGoals(rng, areaData) {
 
 // The rows of Today's errands: the three tallies, then her role's extra row when she has one, then the world errands she has started
 // (`world`: session.errandRows, filled by src/errands/index.js). One list for the HUD.
-export function goalRows(goalsObj, /** @type {readonly object[] | null | undefined} */ world = null) {
+// `storyOpen`: a place story's step is open, so the story line comes first: the rows that sound like a story step (the dig-up-a-treasure tally, the way to an errand's start) wait (play-test 2026-12-22).
+export function goalRows(goalsObj, /** @type {readonly object[] | null | undefined} */ world = null, storyOpen = false) {
   if (!goalsObj) return null;
-  const rows = goalsObj.bonus ? [...goalsObj.goals, goalsObj.bonus] : goalsObj.goals;
-  return world?.length ? [...rows, ...world] : rows;
+  const tallies = goalsObj.bonus ? [...goalsObj.goals, goalsObj.bonus] : goalsObj.goals;
+  const rows = storyOpen ? tallies.filter((/** @type {{ type?: string }} */ g) => g.type !== 'treasure') : tallies;
+  const start = storyOpen ? null : /** @type {{ start?: object | null } | null | undefined} */ (world)?.start; // (the world errand waiting to be started, with the way to it: errands/startline.js)
+  const all = world?.length ? [...rows, ...world] : rows;
+  return start ? [...all, start] : all;
 }
+
+/** Is a place story's step open on this walk (the cue card is up)? Read by every place that draws the rows. */
+export const storyOpen = (/** @type {object | null | undefined} */ s) => !!(/** @type {{ story?: { cueOpen?: () => boolean } | null } | null | undefined} */ (s))?.story?.cueOpen?.();

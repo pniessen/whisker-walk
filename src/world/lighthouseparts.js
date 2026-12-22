@@ -471,16 +471,7 @@ export const PLATEAU_PATH_LINES = Object.freeze([
 ]);
 
 // Flagstone paths on top of the plateau: the cliff path's top to the stair's foot and the cottage's door.
-export function drawPlateauPaths(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
-  const Y0 = P.PLATEAU_Y + 0.02;
-  const polyline = (/** @type {number[][]} */ pts, /** @type {number} */ w) => {
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const [a, b] = [pts[i], pts[i + 1]];
-      kit.put('path', M.stone, bm(a[0], Y0, a[1], b[0], Y0, b[1], w, 0.03, COL.earth), { noCast: true });
-    }
-  };
-  for (const [pts, w] of PLATEAU_PATH_LINES) polyline(/** @type {number[][]} */ (pts), /** @type {number} */ (w));
-}
+// The flagstone paths on the plateau are painted into its turf now (lighthousegroundkit.js, from PLATEAU_PATH_LINES): no flat strips laid on the grass.
 
 // -----------------------------------------------------------------------------
 // The cove: sand's wet edge, six pools on their shelves, the beach's rocks, the boat and the dressing.
@@ -488,10 +479,10 @@ export function drawPlateauPaths(/** @type {ReturnType<typeof createKit>} */ kit
 
 export function drawPools(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   P.POOLS.forEach((p, i) => {
-    // the shelf: a flat dark rock plate a little wider than the pool, its rim lumpy
-    const g = new THREE.CylinderGeometry(p.r + 1.15, p.r + 1.25, 0.05, 24);
+    // the shelf: a low dark rock plate just wider than the pool, under its rim stones (the wide wet halo beyond it is painted into the sand: lighthousegroundkit.js)
+    const g = new THREE.CylinderGeometry(p.r + 0.42, p.r + 0.48, 0.05, 24);
     g.translate(p.x, 0.02, p.z);
-    kit.put('shelf', M.stone, paintBy(g, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => shade(Math.hypot(x - p.x, z - p.z) > p.r + 0.2 ? COL.shelf : COL.shelfWet, 0.9 + 0.2 * hash01(Math.round(x * 3), Math.round(z * 3), 61))), { noCast: true });
+    kit.put('shelf', M.stone, paintBy(g, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => shade(Math.hypot(x - p.x, z - p.z) > p.r + 0.2 ? 0x8a877a : COL.shelfWet, 0.9 + 0.2 * hash01(Math.round(x * 3), Math.round(z * 3), 61))), { noCast: true });
     // the water: one disc, deep blue at the middle
     const w = new THREE.CircleGeometry(p.r, 28);
     w.rotateX(-Math.PI / 2);
@@ -511,9 +502,7 @@ export function drawPools(/** @type {ReturnType<typeof createKit>} */ kit, /** @
 }
 
 export function drawBeach(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
-  // wet sand along each sea, where the foam runs
-  kit.put('wet', M.stone, flat(P.SEA_EAST.minX - 3.4, P.SEA_EAST.minX + 0.4, -70, 70, 0.008, COL.wet), { noCast: true });
-  kit.put('wet', M.stone, flat(P.SEA_WEST.maxX - 0.4, P.SEA_WEST.maxX + 3.4, -70, 70, 0.008, COL.wet), { noCast: true });
+  // the wet sand along each sea, where the foam runs, is painted into the sand now (lighthousegroundkit.js)
   // the boulders she cannot walk through, and the two Sure Claws ones she can climb with the skill
   for (const c3 of P.BOULDERS) {
     const onPlateau = P.PLATEAU.minX < c3.x && c3.x < P.PLATEAU.maxX && c3.z < P.PLATEAU.maxZ;

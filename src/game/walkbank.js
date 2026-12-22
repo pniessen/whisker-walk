@@ -9,6 +9,7 @@ import { escapeHtml } from './util.js';
 import { nextSummaryHtml, wishSummaryHtml } from '../ui/nextthing.js';
 import { padTag } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
+import { postcardsOn } from '../postcardsflag.js';
 import { pickOnCrossing } from '../gatecross.js';
 import { placeName } from '../edition.js';
 import { scarKey } from '../customcats.js';
@@ -149,7 +150,7 @@ export function createWalkBank(c) {
       ${lines.streak ? `<div class="best-line">${lines.streak}</div>` : ''}
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
       ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}${wishSummaryHtml(progression.state)}
-      ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
+      ${stampName ? `<div class="best-line">${escapeHtml(phrase(postcardsOn() ? 'passport.stampcard' : 'passport.stamp', stampName))}</div>` : ''}${crossHtml}
       </div><div class="summary-foot"><div class="summary-more" aria-hidden="true">▼ more</div><button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
       </div></div>
     </div>`;
@@ -166,7 +167,7 @@ export function createWalkBank(c) {
   // what she brought home (bankedLines, the summary card's words).
   function arrivalLines(/** @type {ReturnType<typeof bankWalk>} */ banked) {
     const { best, streak, mochi, brought } = bankedLines(banked); // the Winter Lights lines are on the end-of-walk card only, never a toast
-    return [best, streak, mochi, brought, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
+    return [best, streak, mochi, brought, banked.stampName ? phrase(postcardsOn() ? 'passport.stampcard' : 'passport.stamp', banked.stampName) : null].filter(Boolean);
   }
 
   return { bankWalk, endWalk, takeCrossing, arrivalLines };

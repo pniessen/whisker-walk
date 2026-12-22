@@ -49,19 +49,31 @@ function crabGeo() {
     ball(0.02, -0.05, 0.14, 0.08, 0x1c1410, {}, [4, 2]), ball(0.02, 0.05, 0.14, 0.08, 0x1c1410, {}, [4, 2]),
   ]);
 }
-/** Button's shell: a pale whorl (a leaning cone and two balls) with a rose stripe. */
+/** A thin limb from point `a` to point `b` (a leg, an eye stalk, an arm), `r` thick. */
+const limb = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ r, /** @type {number} */ hex) => {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = new THREE.CylinderGeometry(r * 0.8, r, d.length(), 4, 1);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  return K.paint(g, hex, 0);
+};
+/** Button's shell: a spiral whorl, cream and rose turns climbing smaller up and back to the tip, its dark mouth open toward +z. */
 function buttonShellGeo() {
+  const turns = [[0.13, 0, 0.13, -0.03, 0xefdcc4], [0.09, 0.035, 0.24, -0.1, 0xd99a86], [0.06, 0.01, 0.31, -0.145, 0xf3e4d0], [0.038, -0.02, 0.355, -0.165, 0xcf8a78], [0.02, -0.03, 0.385, -0.17, 0xf3e4d0]];
   return merged([
-    K.paint(K.place(new THREE.ConeGeometry(0.13, 0.3, 7), 0, 0.2, -0.04, { pitch: -0.35 }), 0xefdcc4, 0),
-    ball(0.13, 0, 0.12, 0.0, 0xe6c8a8, { sy: 0.9 }, [7, 4]), ball(0.075, 0, 0.28, -0.1, 0xd9a58c, {}, [6, 3]),
+    ...turns.map(([r, x, y, z, hex], i) => ball(r, x, y, z, hex, { sy: 0.85, roll: i * 0.3 }, i ? [6, 4] : [8, 5])),
+    K.paint(K.place(new THREE.TorusGeometry(0.12, 0.016, 3, 10), 0, 0.15, -0.035, { pitch: 1.1 }), 0xd99a86, 0), // the rose band round the big turn
+    K.paint(K.place(new THREE.CylinderGeometry(0.075, 0.08, 0.02, 8), 0, 0.12, 0.085, { pitch: Math.PI / 2 }), 0x5a3a2c, 0), // the mouth
   ]);
 }
-/** Button himself, facing +z: a soft red-orange body in the shell's mouth, two claws and two eyes on stalks (the head's own pivot is at the shell's mouth). */
+/** Button himself, facing +z: a red-orange body coming out of the shell's mouth (one piece with it), a big claw and a small one, eyes on stalks, four legs with feet on the sand. */
 function buttonBodyGeo() {
-  return merged([
-    ball(0.1, 0, 0.1, 0.12, 0xe0825a, { sy: 0.8, sz: 1.2 }), ball(0.04, -0.12, 0.08, 0.26, 0xd96a46, {}, [4, 3]), ball(0.04, 0.12, 0.08, 0.26, 0xd96a46, {}, [4, 3]),
-    ball(0.022, -0.04, 0.2, 0.2, 0x1c1410, {}, [4, 2]), ball(0.022, 0.04, 0.2, 0.2, 0x1c1410, {}, [4, 2]),
-  ]);
+  const O = 0xe0825a, D = 0xc8603e, I = 0x1c1410, parts = [ball(0.08, 0, 0.1, 0.11, O, { sy: 0.85, sz: 1.25 }), ball(0.055, 0, 0.12, 0.17, 0xe89068, { sy: 0.8 }, [6, 4])];
+  for (const s of [-1, 1]) {
+    parts.push(limb([s * 0.03, 0.15, 0.19], [s * 0.045, 0.235, 0.205], 0.011, O), ball(0.022, s * 0.047, 0.245, 0.207, I, {}, [5, 3]), ball(0.007, s * 0.052, 0.252, 0.226, 0xffffff, {}, [3, 2])); // eye stalks and eyes, a glint each
+    const big = s > 0, cr = big ? 0.058 : 0.04;
+    parts.push(limb([s * 0.05, 0.1, 0.17], [s * 0.085, 0.085, 0.235], 0.022, D), ball(cr, s * 0.085, 0.085, 0.235 + cr * 0.6, D, { sx: 0.8, sy: 0.7, sz: 1.3 }, [6, 4])); // the arm and the claw on it
+    for (let k = 0; k < 2; k++) parts.push(limb([s * 0.05, 0.09, 0.13 - k * 0.05], [s * 0.12, 0.07, 0.15 - k * 0.05], 0.013, O), limb([s * 0.12, 0.07, 0.15 - k * 0.05], [s * 0.16, 0, 0.17 - k * 0.07], 0.011, O)); // a leg, knee up, foot on the sand
+  }
+  return merged(parts);
 }
 /** A gull standing (facing +z): white body, tail, head, a yellow beak, grey folded wings, two orange legs. */
 function gullGeo() {

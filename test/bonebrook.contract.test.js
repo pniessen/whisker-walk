@@ -1112,3 +1112,95 @@ describe('Bonebrook Valley beauty pass: wind and motion (bonebrookwind.js)', asy
     for (let t = 0; t < 300; t += 0.7) { expect(W.gustAt(t)).toBeLessThanOrEqual(1); expect(W.gustAt(t)).toBeGreaterThan(0.4); }
   });
 });
+
+describe('Bonebrook Valley: the undergrowth (meadow drifts and fern groups, bonebrookundergrowth.js)', async () => {
+  const U = await import('../src/world/bonebrookundergrowth.js');
+  const make = (/** @type {object} */ ctx = {}) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion: false, ...ctx }); return { scene, life }; };
+  const meshes = (/** @type {THREE.Object3D} */ scene) => { /** @type {THREE.Mesh[]} */ const out = []; scene.traverse((o) => { if (/^bonebrook:undergrowth/.test(o.name)) o.traverse((m) => { if (/** @type {THREE.Mesh} */ (m).isMesh) out.push(/** @type {THREE.Mesh} */ (m)); }); }); return out; };
+  const positions = (/** @type {THREE.Object3D} */ scene) => meshes(scene).map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 400)).map((v) => Math.round(v * 1000) / 1000));
+  it('keeps the fern groups and every drift spot inside the walls, off paths, water and colliders, and clear of the arrival and story points', () => {
+    for (const f of U.FERN_GROUPS) {
+      expect(U.undergrowthFree(f.x, f.z), `fern at ${f.x},${f.z}`).toBe(true);
+      for (const s of [SP.DIG_SPOT, SP.BONE_SPOT, ...SP.PRINTS]) expect(Math.hypot(f.x - s.x, f.z - s.z)).toBeGreaterThan(4);
+    }
+    expect(U.undergrowthFree(0, 20)).toBe(false); // on the lakeside trail
+    expect(U.undergrowthFree(0, 8.5)).toBe(false); // in the brook
+    expect(U.inDrift(-4.7, 19.5)).toBe(true);
+    for (const c of P.bonebrookColliders()) expect(U.undergrowthFree(c.x, c.z)).toBe(false);
+    for (let x = -34; x <= 34; x += 0.5) for (let z = -32; z <= 32; z += 0.5) if (U.inDrift(x, z)) { expect(inside(x, z, 3)).toBe(true); expect(P.pathGap(x, z)).toBeGreaterThan(1); expect(P.brookGap(x, z)).toBeGreaterThan(0.8); }
+  });
+  it('draws two meshes (two draw calls) in at most 2,500 triangles, and the same walk gives the same plants', () => {
+    const a = make(), b = make();
+    expect(meshes(a.scene)).toHaveLength(2);
+    expect(a.life.ground.info().drawCalls).toBe(2);
+    expect(a.life.ground.info().triangles).toBeLessThanOrEqual(2500);
+    expect(JSON.stringify(positions(a.scene))).toBe(JSON.stringify(positions(b.scene)));
+    a.life.dispose(); b.life.dispose();
+  });
+  it('draws at most half on LOW, nothing on LITE, and takes everything out on dispose', () => {
+    const full = make(), low = make({ tier: { rung: 3 } }), lite = make({ tier: { rung: 6 } }), bare = make({ tier: { bare: true } });
+    expect(low.life.ground.info().triangles).toBeLessThanOrEqual(full.life.ground.info().triangles * 0.6);
+    expect(low.life.ground.info().triangles).toBeGreaterThan(0);
+    expect(lite.life.ground.info().triangles).toBe(0);
+    expect(bare.life.ground.info().triangles).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    low.life.dispose();
+    expect(meshes(low.scene)).toHaveLength(0);
+    full.life.dispose(); lite.life.dispose(); bare.life.dispose();
+  });
+  it('holds one steady frame under reduced motion', () => {
+    const still = make({ reducedMotion: true });
+    const s0 = JSON.stringify(positions(still.scene));
+    for (let i = 0; i < 90; i++) still.life.update(1 / 30, i / 30, { x: 0, z: 25 });
+    expect(JSON.stringify(positions(still.scene))).toBe(s0);
+    still.life.dispose();
+  });
+});
+
+const BA = await import('../src/world/bonebrookanimals.js');
+describe('Bonebrook Valley: the beauty pass, wild animals (the nature kit: two frogs and a pond turtle on the brook banks)', () => {
+  const make = (ctx = {}) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion: false, ...ctx }); return { scene, life }; };
+  const meshes = (scene) => { const out = []; scene.traverse((o) => { if (o.isMesh && /^bonebrook:animals/.test(o.name)) out.push(o); }); return out; };
+  const positions = (scene) => meshes(scene).map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 600)).map((v) => Math.round(v * 1000) / 1000));
+  it('keeps every home inside the walls, 1 to 4 m off the paths, out of the water and the colliders, and away from the story points', () => {
+    expect(BA.ANIMALS.length).toBeLessThanOrEqual(3);
+    for (const h of BA.ANIMALS) {
+      expect(inside(h.x, h.z, 4), `${h.kind} inside`).toBe(true);
+      expect(BA.animalFree(h.x, h.z), `${h.kind} free`).toBe(true);
+      expect(P.pathGap(h.x, h.z)).toBeGreaterThan(0.9);
+      expect(P.pathGap(h.x, h.z)).toBeLessThan(4);
+      expect(P.brookGap(h.x, h.z)).toBeGreaterThan(0.5);
+      for (const c of P.bonebrookColliders()) expect(Math.hypot(h.x - c.x, h.z - c.z), `${h.kind} near ${c.x},${c.z}`).toBeGreaterThan(c.r + 1);
+      for (const s of [SP.DIG_SPOT, SP.BONE_SPOT, ...SP.PRINTS]) expect(Math.hypot(h.x - s.x, h.z - s.z)).toBeGreaterThan(4);
+    }
+    expect(BA.animalFree(0, 20)).toBe(false); // on the lakeside trail
+    expect(BA.animalFree(0, 8.5)).toBe(false); // in the brook
+  });
+  it('draws one mesh (one draw call) in at most 2,500 triangles, and the same walk gives the same animals', () => {
+    const a = make(), b = make();
+    expect(meshes(a.scene)).toHaveLength(1);
+    expect(a.life.animals.info().drawCalls).toBe(1);
+    expect(a.life.animals.info().triangles).toBeLessThanOrEqual(2500);
+    expect(JSON.stringify(positions(a.scene))).toBe(JSON.stringify(positions(b.scene)));
+    a.life.dispose(); b.life.dispose();
+  });
+  it('draws about half on LOW, nothing on LITE, and takes everything out on dispose', () => {
+    const full = make(), low = make({ tier: { rung: 3 } }), lite = make({ tier: { rung: 6 } }), bare = make({ tier: { bare: true } });
+    expect(low.life.animals.info().triangles).toBeLessThanOrEqual(full.life.animals.info().triangles * 0.6);
+    expect(low.life.animals.info().triangles).toBeGreaterThan(0);
+    expect(lite.life.animals.info().triangles).toBe(0);
+    expect(bare.life.animals.info().triangles).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    low.life.dispose();
+    expect(meshes(low.scene)).toHaveLength(0);
+    full.life.dispose(); lite.life.dispose(); bare.life.dispose();
+  });
+  it('holds one steady frame under reduced motion, and moves otherwise', () => {
+    const still = make({ reducedMotion: true }), live = make();
+    const s0 = JSON.stringify(positions(still.scene)), l0 = JSON.stringify(positions(live.scene));
+    for (let i = 0; i < 90; i++) { still.life.update(1 / 30, i / 30, { x: 0, z: 25 }); live.life.update(1 / 30, i / 30, { x: 2, z: 16 }); }
+    expect(JSON.stringify(positions(still.scene))).toBe(s0);
+    expect(JSON.stringify(positions(live.scene))).not.toBe(l0);
+    still.life.dispose(); live.life.dispose();
+  });
+});

@@ -23,13 +23,20 @@ export function stampedIds(walks) {
 }
 
 // renderPassportHtml(state, kit) -> the Journal's passport section; kit = { icons, name(id), esc }. Reads state.walks only.
-export function renderPassportHtml(state, { icons, name, esc: escapeHtml }) {
+// With ?postcards=1 (src/postcardsflag.js) each stamp opens into its postcard (src/postcards.js, a lazy chunk: `cards` is that module,
+// or null while it loads, when the stamps stay plain). Off, the output is exactly what it always was.
+/** @param {{ walks?: unknown }} state @param {{ icons: Record<string, string>, name: (id: string) => string, esc: (s: unknown) => string, cards?: typeof import('./postcards.js') | null }} kit */
+export function renderPassportHtml(state, { icons, name, esc: escapeHtml, cards = null }) {
   const have = new Set(stampedIds(state?.walks));
   const groups = REGIONS.map((r) => {
-    const stamps = r.members.filter((id) => have.has(id)).map((id) => `<div class="journal-card spotted passport-stamp">`
-      + `<span class="journal-emoji" aria-hidden="true">${escapeHtml(icons[id === 'neighborhood' ? 'town' : id] ?? '🐾')}</span>`
-      + `<span class="journal-name">${escapeHtml(name(id))}</span></div>`).join('');
+    const stamps = r.members.filter((id) => have.has(id)).map((id) => {
+      const icon = icons[id === 'neighborhood' ? 'town' : id] ?? '🐾';
+      if (cards) return cards.postcardStampHtml(id, { icon, name: name(id), esc: escapeHtml });
+      return `<div class="journal-card spotted passport-stamp">`
+        + `<span class="journal-emoji" aria-hidden="true">${escapeHtml(icon)}</span>`
+        + `<span class="journal-name">${escapeHtml(name(id))}</span></div>`;
+    }).join('');
     return stamps ? `<div class="passport-region"><h4>${escapeHtml(regionName(r.id))}</h4><div class="journal-grid">${stamps}</div></div>` : '';
   }).join('');
-  return `<section class="passport-section"><h3>${escapeHtml(phrase('passport.title'))} 🧳</h3>${groups || `<p class="passport-empty">${escapeHtml(phrase('passport.empty'))}</p>`}</section>`;
+  return `<section class="passport-section"><h3>${escapeHtml(phrase('passport.title'))} 🧳</h3>${groups || `<p class="passport-empty">${escapeHtml(phrase('passport.empty'))}</p>${cards ? cards.postcardEmptyHtml(escapeHtml) : ''}`}</section>`;
 }

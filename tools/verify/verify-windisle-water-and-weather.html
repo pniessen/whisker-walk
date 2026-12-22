@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gull Crater Isle water and weather: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the game's renderer settings, sun, sky, cat and follow camera, one frame per picture. Driven by windisle-water-and-weather-shot.mjs. Same spots before (origin/main) and after. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWindisleStages } from '/src/world/windislestages.js';
+  import { build } from '/src/world/windisle.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWindisleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const SPOTS = { // [x, z, yaw degrees, look up]
+    'rim-west': [-35, -9, -90], 'north-bend': [4, -30, 90], 'west-side': [-22, 6, 20], 'rim-close': [-35.5, -12, -90, -0.12], 'cove-cat': [8, 22, 180], 'lake-shore': [-18, -21.5, 180],
+    'coast-south': [-14, 28, 180], 'coast-east': [36, 4, -90], 'coast-low': [-24, 25, 160, -0.1],
+  };
+  const CAMS = { 'over-all': [0, 78, 62, 0, 0, -4] };
+
+  const life = area.life({});
+  let clock = 0;
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [cx, cy, cz, lx, ly, lz] = CAMS[name];
+      cat.position.set(2, 0, 30);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      for (const w of area.waterFx) w.update?.(2);
+      render();
+      return name;
+    }
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

@@ -59,11 +59,11 @@ export function drawWater(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   kit.put('bank', M.paint, paint(place(ribbon(pts, P.CREEK.width / 2 + 0.7, { salt: 5, wobble: 0.25 }), 0, 0.012, 0), 0xb08a68), { noCast: true });
   kit.put('sand', M.paint, paint(place(ribbon(pts, P.CREEK.width / 2 - 0.2, { salt: 9, wobble: 0.18 }), 0, 0.02, 0), 0xd2bd8e), { noCast: true });
   kit.put('sand', M.paint, paint(place(ribbon(pts, 0.7, { salt: 13, wobble: 0.5 }), 0, 0.024, 0), 0xbfa878), { noCast: true }); // the thread where water last ran
-  for (const { w, rim } of /** @type {{ w: { x: number, z: number, rx: number, rz: number }, rim: number }[]} */ ([{ w: P.BILLABONG, rim: 0xf0e4c8 }, { w: P.ROCK_POOL, rim: 0xe4d6b4 }])) {
+  for (const { w, rim } of /** @type {{ w: { x: number, z: number, rx: number, rz: number }, rim: number }[]} */ ([{ w: P.BILLABONG, rim: 0xa98c6b }, { w: P.ROCK_POOL, rim: 0x9d8161 }])) {
     kit.put('bank', M.paint, paint(disc(w.x, w.z, w.rx + 1.4, w.rz + 1.1, 0.014), 0x7c5c43), { noCast: true });
     kit.put('shallow', M.paint, paint(disc(w.x, w.z, w.rx + 0.5, w.rz + 0.4, 0.03), rim), { noCast: true });
     kit.put('water', M.paint, paint(disc(w.x, w.z, w.rx, w.rz, 0.045), L.water), { noCast: true });
-    kit.put('water', M.paint, paint(disc(w.x - w.rx * 0.18, w.z - w.rz * 0.2, w.rx * 0.55, w.rz * 0.5, 0.05), 0x9cc7c2), { noCast: true }); // the sky's pale glow on it
+    kit.put('water', M.paint, paint(disc(w.x - w.rx * 0.18, w.z - w.rz * 0.2, w.rx * 0.55, w.rz * 0.5, 0.05), 0x8fbcb8), { noCast: true }); // the sky's pale glow on it
   }
 }
 

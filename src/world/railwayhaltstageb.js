@@ -1,11 +1,11 @@
-// Railway Halt, stage b: the drawn place. The track and its buffers, the fences, the platforms, shelter, office, signal box, board, crossing and the standing train (railwayhaltparts.js), the seeded trees,
-// the oak and the meadow bench, the pond's bank and a hedge round the edge. Fills ST.b when it loads (railwayhaltstages.js); railwayhalt.js calls draw(scene) inside its own withLocalUuids.
+// Railway Halt, stage b: the drawn place. The track and its buffers, the fences, the platforms, shelter, office, signal box, board, crossing and the standing train (railwayhaltparts.js),
+// the meadow bench, and the country from railwayhaltnature.js (painted lawn, pond bank and reeds, hedgerow, far hills, station trees, worn platform stone). Fills ST.b when it loads (railwayhaltstages.js); railwayhalt.js calls draw(scene) inside its own withLocalUuids.
 import * as THREE from 'three';
 import { ST } from './railwayhaltstages.js';
 import * as P from './railwayhaltplan.js';
 import * as K from './hollowkit.js';
-import { hash01 } from './hashmath.js';
 import { createRailwayhaltLife } from './railwayhaltlife.js';
+import { paintRailwayhaltGround, stationTrees, hedgerow, farHills, pondBank, pondReeds, drawPlatformWear } from './railwayhaltnature.js';
 import { box, benchAt, drawPlatforms, drawShelter, drawOffice, drawSignalBox, drawBoard, drawCrossing, drawTrain } from './railwayhaltparts.js';
 
 const L = P.LOOK;
@@ -34,34 +34,22 @@ function drawFences(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   }
 }
 
-/** The trees: the north belt, the meadow's, the oak. All round, green, painted one tone each. */
-function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of [...P.northTrees(), ...P.meadowTrees()]) K.autumnTree(kit, M, t.x, t.z, t.s, t.colour, hash01(t.x, t.z, 3), { leafy: 3 });
-  K.autumnTree(kit, M, P.MEADOW.oak.x, P.MEADOW.oak.z, P.MEADOW.oak.s, 0x5f8a45, 0.4, { leafy: 4 });
+/** The meadow bench (the trees, hedge, bank and hills are the nature kit's: railwayhaltnature.js). */
+function drawBench(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   benchAt(kit, M, P.MEADOW.bench.x, 0, P.MEADOW.bench.z, 1.8, Math.PI * 0.5);
 }
 
-/** The pond's muddy bank and a few reed tufts; the water itself is a mesh (railwayhalt.js). */
-function drawBank(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const W = P.POND, cx = (W.minX + W.maxX) / 2, cz = (W.minZ + W.maxZ) / 2;
-  kit.put('bank', M.paint, K.paint(K.place(new THREE.PlaneGeometry(W.maxX - W.minX + 1.6, W.maxZ - W.minZ + 1.6).rotateX(-Math.PI / 2), cx, 0.02, cz), 0x6e6246, 0.3), { noCast: true });
-  for (let i = 0; i < 14; i++) {
-    const a = hash01(i, 1, 600) * 6.28, e = hash01(i, 2, 601), x = cx + Math.cos(a) * ((W.maxX - W.minX) / 2 + 0.3), z = cz + Math.sin(a) * ((W.maxZ - W.minZ) / 2 + 0.3);
-    if (x > P.RAILWAYHALT_BOUNDS.maxX - 0.8) continue;
-    for (let k = 0; k < 3; k++) kit.put('reeds', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.05, 0.9 + e * 0.5, 4), x + (k - 1) * 0.12, 0.5, z + (k % 2) * 0.1, { roll: (k - 1) * 0.12 }), 0x7f9a4a, e), { noCast: true });
-  }
-}
-
-/** A low hedge round the walkable edge, one lumpy blob every 3 m, with the painted country beyond. */
-function drawHedge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const B = P.RAILWAYHALT_BOUNDS, pts = [];
-  for (let x = B.minX; x <= B.maxX; x += 3) pts.push([x, B.minZ - 2.2], [x, B.maxZ + 2.2]);
-  for (let z = B.minZ + 3; z < B.maxZ; z += 3) pts.push([B.minX - 2.2, z], [B.maxX + 2.2, z]);
-  pts.forEach(([x, z], i) => kit.put('hedge', M.paint, K.paint(K.blob(x, 0.55, z, 1.5, 700 + i, { detail: 0, squash: 0.75 }), 0x5b8a47, hash01(x, z, 9) * 2 - 1)));
-}
+/** @type {WeakMap<THREE.Scene, ReturnType<typeof paintRailwayhaltGround>>} */ const painted = new WeakMap(); // each build's painted floor, tiered and torn down by that scene's life
+const withPainted = (/** @type {ReturnType<typeof createRailwayhaltLife>} */ life, /** @type {{ scene: THREE.Scene, tier?: unknown }} */ ctx) => {
+  const mine = painted.get(ctx.scene) ?? [];
+  for (const p of mine) p.setTier(/** @type {import('./naturegroundmat.js').TierLike} */ (ctx.tier));
+  const done = life.dispose;
+  life.dispose = () => { for (const p of mine) p.dispose(); done.call(life); };
+  return life;
+};
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ tier) {
     const M = K.hollowMaterials();
     const kit = K.createKit('railwayhalt');
     drawTrack(kit, M);
@@ -72,12 +60,15 @@ ST.b = Object.freeze({
     drawSignalBox(kit, M);
     drawBoard(kit, M);
     drawCrossing(kit, M);
-    drawTrain(kit, M);
-    drawTrees(kit, M);
-    drawBank(kit, M);
-    drawHedge(kit, M);
+    const train = K.createKit('railwayhalt-train'); // the standing train in its own meshes ('railwayhalt-train:*'), so a view can be checked with it away
+    drawTrain(train, M);
+    for (const m of train.meshes()) scene.add(m);
+    drawPlatformWear(kit, M);
+    drawBench(kit, M);
+    scene.add(stationTrees(), hedgerow(), farHills(), pondBank(), pondReeds());
     for (const m of kit.meshes()) scene.add(m);
+    painted.set(scene, paintRailwayhaltGround(scene, /** @type {import('./naturegroundmat.js').TierLike} */ (tier))); // the lawn and the bank in the nature kit's paint (no new draw)
   },
   colliders: () => P.railwayhaltColliders(),
-  life: createRailwayhaltLife,
+  life: (/** @type {Parameters<typeof createRailwayhaltLife>[0]} */ ctx) => withPainted(createRailwayhaltLife(ctx), ctx),
 });
