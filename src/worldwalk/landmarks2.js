@@ -310,6 +310,16 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
+  lavender(k) { // Lavender Valley: terraces of purple lavender rows climbing a pale hillside, a stone farmhouse with blue shutters, a drying barn and a stone bridge over the dry stream
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xb9c47e, 20);
+    for (let i = 0; i < 3; i++) k.box(x, y + 0.25 + i * 0.5, z + 2.6 - i * 2.1, 8.4 - i * 0.8, 0.5, 1.9, 0xc9c1a8); // (three dry-stone terraces, stepping up)
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) k.box(x - 3 + j * 1.9, y + 0.62 + i * 0.5, z + 2.6 - i * 2.1, 0.8, 0.3, 1.5, j % 2 ? 0x8a6fc0 : 0x9d82d4); // (the lavender rows)
+    k.box(x + 2.4, y + 2.1, z - 2.4, 2.0, 1.2, 1.5, 0xe9dcc2); k.box(x + 2.4, y + 2.85, z - 2.4, 2.3, 0.3, 1.8, 0xb5694a); k.box(x + 1.4, y + 2.1, z - 1.65, 0.3, 0.7, 0.06, 0x4a7ab8); // (the farmhouse, its roof and a blue shutter)
+    k.box(x - 2.8, y + 2.1, z - 2.6, 1.8, 1.1, 1.3, 0xb89a6c); k.box(x - 2.8, y + 2.8, z - 2.6, 2.1, 0.25, 1.6, 0x7a5a42); // (the drying barn)
+    k.box(x + 0.1, y + 0.4, z + 0.5, 1.0, 0.18, 2.6, 0xd6cdb4); // (the stone bridge)
+    k.ball(x + 3.7, y + 0.9, z + 2.3, 0.8, 0x6f8a4a, 3, 6, 1.2); k.box(x + 3.7, y + 0.35, z + 2.3, 0.14, 0.7, 0.14, 0x6a5238); // (an olive tree)
+  },
   hillpath(k) { // The Long Hill: a green hill with a packed-earth path climbing it, two plain red post-and-beam gates, a small tea house at the foot, cedars and a bamboo clump
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0x9cc27a, 20);

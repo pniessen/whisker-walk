@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>World map with Lavender Valley (?lavender=1)</title>
+<!-- Dev only (like the other verify-*.html). The world map with every place on, drawn from the real model.
+     For scripts/record-page.mjs: window.__shot(name) with name `map-full`. -->
+<style>html,body{margin:0;background:#1c2431} #f{position:relative;width:1840px;height:1160px}</style>
+<div id="f" class="wm-frame"></div>
+<script type="module">
+  import '/src/style.css';
+  import { setTele } from '/src/teleflag.js';
+  import { setJungle } from '/src/jungleflag.js';
+  import { setTreehouse } from '/src/treehouseflag.js';
+  import { CATALOG } from '/src/progression.js';
+  import { worldMapModel } from '/src/worldmap.js';
+  import { renderWorldMapHtml } from '/src/ui/territorymap.js';
+  const q = new URLSearchParams(location.search);
+  setTele(true); setJungle(true); setTreehouse(true);
+  if (q.get('w')) document.getElementById('f').style.cssText = `width:${q.get('w')}px;height:${q.get('h')}px`; // (a phone: &w=390&h=844)
+  const ids = Object.keys(CATALOG.areas);
+  const walks = Object.fromEntries(ids.map((k) => [k, 2]));
+  const edition = q.get('edition') || 'canon';
+  const state = { edition, points: 999, walks, unlocked: { cats: ['tabby'], accessories: [], areas: q.get('locked') ? ['neighborhood'] : ids }, equipped: { cat: 'tabby' }, area: 'neighborhood',
+    clanPick: { mine: 'woods' } };
+  document.getElementById('f').innerHTML = renderWorldMapHtml(worldMapModel(state, CATALOG));
+  document.querySelector('svg').style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+  // `west`: the same map framed on the Wilds (Lavender Valley's slot) and Granite Valley, as the real map's pan and zoom reach it
+  window.__shot = (name) => { if (name === 'west') document.querySelector('svg').setAttribute('viewBox', '-820 80 1300 700'); return name; };
+  window.__ready = true;
+</script>
