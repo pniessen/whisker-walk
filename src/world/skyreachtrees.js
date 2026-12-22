@@ -27,22 +27,23 @@ const GROUPS = Object.freeze([
 /** Every plant's place on the rim. Seeded by position only: the same every walk. @returns {{ kind: 'spruce' | 'rose', x: number, z: number, scale: number, yaw: number }[]} */
 export function skyreachTreeSpots() {
   /** @type {{ kind: 'spruce' | 'rose', x: number, z: number, scale: number, yaw: number }[]} */ const out = [];
-  GROUPS.forEach((g, gi) => g.plants.forEach(([da, kind, scale], i) => {
+  GROUPS.forEach((g, gi) => g.plants.forEach((plant, i) => {
+    const [da, kind, scale] = /** @type {[number, string, number]} */ (plant);
     const a = (g.at + da) * RAD;
     const out01 = hash01(gi, i, SEED);
     const k = TREE_SPREAD.min + (TREE_SPREAD.max - TREE_SPREAD.min) * out01;
     const x = g.isl.x + Math.cos(a) * g.isl.rx * k;
     const z = g.isl.z + Math.sin(a) * g.isl.rz * k;
-    out.push({ kind: /** @type {'spruce' | 'rose'} */ (kind), x, z, scale: Number(scale) * (0.92 + hash01(x, z, SEED + 3) * 0.16), yaw: hash01(x, z, SEED + 7) * Math.PI * 2 });
+    out.push({ kind: /** @type {'spruce' | 'rose'} */ (kind), x, z, scale: scale * (0.92 + hash01(x, z, SEED + 3) * 0.16), yaw: hash01(x, z, SEED + 7) * Math.PI * 2 });
   }));
   return out;
 }
 
-/** Make the stand, add it to the scene, and ride the life's own update and dispose. @param {{ scene: import('three').Scene, tier?: unknown, reducedMotion?: boolean }} ctx @param {{ update: (...a: any[]) => any, dispose: () => void }} life */
+/** Make the stand, add it to the scene, and ride the life's own update and dispose. @param {{ scene: import('three').Scene, tier?: import('./natureplantbase.js').PlantOptions['tier'], reducedMotion?: boolean }} ctx @param {{ update(dt: number, t: number, cat: { x: number, z: number }, ...rest: unknown[]): unknown, dispose(): void }} life */
 export function addSkyreachTrees(ctx, life) {
   const spots = skyreachTreeSpots();
   const place = (/** @type {'spruce' | 'rose'} */ kind) => spots.filter((s) => s.kind === kind).map((s) => ({ x: s.x, z: s.z, y: TREE_LIFT, yaw: s.yaw, scale: s.scale }));
-  const common = { seed: SEED, tier: /** @type {any} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion };
+  const common = { seed: SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
   const spruce = makeTreeCrown({ ...common, kind: 'conifer', placements: place('spruce'), colours: SPRUCE, trunk: 0x56402f });
   const rose = makeShrub({ ...common, blossom: true, placements: place('rose').map((p, i) => ({ ...p, colour: ALPENROSE_BLOOM[i % ALPENROSE_BLOOM.length] })), colours: ALPENROSE_LEAF });
   ctx.scene.add(spruce.object, rose.object);
