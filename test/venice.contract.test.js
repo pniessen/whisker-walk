@@ -1207,3 +1207,62 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
     expect(live.material.transparent && !live.material.depthWrite && !live.castShadow && live.userData.noCast).toBe(true);
   });
 });
+
+const LM = await import('../src/world/venicelandmark.js');
+
+describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same faces every time (plain numbers, no random draw, no clock)', () => {
+    const a = LM.landmarkPlan('high'), b = LM.landmarkPlan('high');
+    expect(b).toEqual(a);
+    expect(Array.from(S.stoneGeometry(a).attributes.position.array)).toEqual(Array.from(S.stoneGeometry(b).attributes.position.array));
+    expect(readSource('src/world/venicelandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+    for (const kind of ['brick', 'quoin', 'frame', 'sill', 'plate', 'ashlar', 'step', 'rose']) expect(a.polys.some((q) => q.kind === kind), kind).toBe(true);
+  });
+
+  it('stays inside the place, on the faces of the tower, the front and the arcade (nothing floats off them)', () => {
+    const T = P.TOWER, F = P.FRONT, A = P.ARCADE;
+    for (const q of LM.landmarkPlan('high').polys) for (const [x, y, z] of q.pts) {
+      expect(inside(x, z, -4), `${q.kind} ${x},${z}`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0.1);
+      expect(y).toBeLessThan(T.shaft + 10);
+      const nearTower = Math.abs(x - T.x) <= T.side / 2 + 0.3 && Math.abs(z - T.z) <= T.side / 2 + 0.3;
+      const nearFront = Math.abs(x - F.x) <= F.w / 2 + 1.5 && z <= F.z + F.d / 2 + 1.5 && z >= F.z - F.d / 2 - 0.1;
+      const nearArcade = Math.abs(x - A.x) <= 0.2 && z >= A.minZ - 0.1 && z <= A.maxZ + 0.1;
+      expect(nearTower || nearFront || nearArcade, `${q.kind} at ${x.toFixed(2)},${z.toFixed(2)} lies on a landmark face`).toBe(true);
+    }
+  });
+
+  it('keeps counts capped (at most 1,500 triangles, one mesh), LOW at most half, LITE none', () => {
+    const high = S.stoneGeometry(LM.landmarkPlan('high')), low = S.stoneGeometry(LM.landmarkPlan('low'));
+    expect(tris(high)).toBeLessThanOrEqual(1500);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(tris(low)).toBeLessThanOrEqual(tris(high) / 2);
+    expect(LM.landmarkPlan('lite').polys).toEqual([]);
+  });
+
+  it('is laid by the life as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame), goes with the walk, and LITE lays none', () => {
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const frames = [false, true].map((reducedMotion) => {
+      const scene = new THREE.Scene(), a = build(scene), before = lights(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null }));
+      const mesh = /** @type {THREE.Mesh} */ (named(scene, 'venice:landmark')[0]);
+      expect(mesh).toBeTruthy();
+      expect(named(scene, 'venice:landmark')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      expect(lights(scene)).toBe(before);
+      const first = Array.from(mesh.geometry.attributes.position.array);
+      life.update(1 / 30, 5, null, null, null);
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(first);
+      life.dispose();
+      expect(named(scene, 'venice:landmark')).toEqual([]);
+      return first;
+    });
+    expect(frames[1]).toEqual(frames[0]);
+    const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
+    expect(named(scene, 'venice:landmark')).toEqual([]);
+    life.dispose();
+  });
+});
