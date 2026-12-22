@@ -642,3 +642,47 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: water and weather (beauty pass)', () => {
+  const tris = (o) => { let t = 0; o.traverse((m) => { if (m.isMesh) t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return t; };
+  const waterOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const snap = (r) => [r.life.water.surf.object, r.life.water.shore.object].map((o) => Array.from(o.geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join()).join('|');
+  it('lays the surf round the sea edge only: outside the island, off the loop, clear of the cove mouth', async () => {
+    const W = await import('../src/world/windislewater.js');
+    const pts = W.seaEdge();
+    expect(pts.length).toBeGreaterThan(40);
+    for (const p of pts) {
+      expect(Math.hypot(p.x / 42, p.z / 34), `${p.x},${p.z}`).toBeGreaterThan(1.04);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0.5); // (the loop comes within a metre of the sea in the north-west corner; the coast rocks keep the cat on the land side of the ribbon)
+      if (Math.hypot(p.x - 2, p.z - 31) < 5.5) expect(p.cove).toBe(0); // nothing drawn on the jetty's mouth
+    }
+    expect(W.seaEdge(3)).toEqual(W.seaEdge(3)); // seeded: the same every time
+  });
+  it('is the same every time, and holds one steady frame under reduced motion', async () => {
+    const run = async () => { const x = await waterOf(null, false); for (let i = 0; i < 90; i++) x.life.update(0.1, i * 0.1, { x: 0, z: 30 }); const out = snap(x); x.life.dispose(); return out; };
+    expect(await run()).toBe(await run());
+    const h = await waterOf(null, true), before = snap(h);
+    for (let i = 0; i < 60; i++) h.life.update(0.1, i * 0.1, { x: -5, z: 22 });
+    expect(snap(h)).toBe(before);
+    h.life.dispose();
+  });
+  it('is two draws, at most 2,500 triangles, LOW at most half, LITE nothing, no light, no new collider', async () => {
+    const H = await waterOf(null), L = await waterOf({ name: 'low' }), N = await waterOf({ bare: true });
+    const mine = (r) => [r.life.water.surf.object, r.life.water.shore.object];
+    expect(mine(H).every((o) => o.isMesh)).toBe(true);
+    const total = (r) => mine(r).reduce((a, o) => a + tris(o), 0);
+    expect(total(H)).toBeLessThanOrEqual(2500);
+    expect(total(H)).toBeGreaterThan(1500);
+    expect(total(L)).toBeGreaterThan(0);
+    expect(total(L)).toBeLessThanOrEqual(total(H) / 2 + 20);
+    expect(N.life.water).toBeUndefined();
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislewater.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
