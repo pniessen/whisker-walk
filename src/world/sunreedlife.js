@@ -1,5 +1,4 @@
-// =============================================================================
-// SUNREED (slice 2: life). THE DRAWING of the village's ambient life: Mishmish the lead, the mouse mother and her two young, the hoopoe, the two ducks, the potter's cat and the baker's cat (animals only; no
+// ======================================================================// SUNREED (slice 2: life). THE DRAWING of the village's ambient life: Mishmish the lead, the mouse mother and her two young, the hoopoe, the two ducks, the potter's cat and the baker's cat (animals only; no
 // people, no writing; the mice are neighbours and nothing here hunts or frightens). Where each one stands and walks is pyramidslifeplan.js, walked by sunreedlifemove.js: a pure function of the life's one
 // clock T and the cat's spot; under reduced motion T stays at STILL_T and everything holds still. They notice the cat within a radius and turn to her, sit up or hop; nothing chases, flees or is solid.
 // The sound spots play EXISTING sounds only, while she stands near one. Part of the lazy stage (sunreedstageb.js); nothing here runs at start-up. Draws no random number and reads no clock.
@@ -17,6 +16,7 @@ import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
 import { createSunreedWild } from './sunreedwild.js'; // the nature kit's hares and hedgehog (stage c)
 import { ST } from './sunreedstages.js';
+import { addSunreedBuilt } from './sunreedbuilt.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -112,6 +112,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     if (cones) { scene.remove(cones); /** @type {THREE.Mesh} */ (cones).geometry.dispose(); }
     scene.add(palmsDrawn.object);
   }
+  const builtDrawn = addSunreedBuilt(scene, ctx.tier); // the wall, granaries, stalls and monuments (sunreedbuilt.js): they replace the plain ones
   update(0, 0, undefined); // the first frame is already drawn
 
   return {
@@ -133,6 +134,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       rock?.dispose();
       scene.remove(palmsDrawn.object);
       palmsDrawn.dispose();
+      builtDrawn.dispose();
       for (const g of Object.values(geos)) g.dispose();
       mat.dispose();
     },

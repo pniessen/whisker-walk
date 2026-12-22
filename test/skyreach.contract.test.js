@@ -444,3 +444,58 @@ describe('light and color (skyreachlight.js)', () => {
     expect(lightMesh(scene)).toBeUndefined();
   });
 });
+
+// Row 4: ground texture (src/world/skyreachground.js): the nature kit's painted meadow on both grass tops, and a sprinkle of granite stones, pebbles and tufts.
+describe('ground texture (skyreachground.js)', () => {
+  const G = /** @type {Promise<typeof import('../src/world/skyreachground.js')>} */ (import('../src/world/skyreachground.js'));
+  const dressOf = (/** @type {THREE.Scene} */ scene) => /** @type {THREE.Mesh[]} */ (scene.children.filter((o) => o.name === 'natureground:dressing' && /** @type {THREE.Mesh} */ (o).isMesh));
+  const trisIn = (/** @type {THREE.Mesh} */ m) => m.geometry.getAttribute('position').count / 3;
+
+  it('paints the grass tops with the kit and hides the flat path strip; the old look comes back on dispose', () => {
+    const { scene, life } = walk();
+    const grass = /** @type {THREE.Mesh} */ (scene.getObjectByName('skyreach:grass'));
+    expect(/** @type {THREE.Material} */ (grass.material).name).toBe('natureground:meadow');
+    expect(String(/** @type {THREE.Material} */ (grass.material).customProgramCacheKey())).toContain('skyshade'); // the cloud shadows still reach it
+    expect(/** @type {THREE.Object3D} */ (scene.getObjectByName('skyreach:path')).visible).toBe(false);
+    life.dispose();
+    expect(/** @type {THREE.Material} */ (grass.material).name).not.toBe('natureground:meadow');
+    expect(/** @type {THREE.Object3D} */ (scene.getObjectByName('skyreach:path')).visible).toBe(true);
+  });
+
+  it('same seed, same places; inside the islands, off the path, pads, story spots and colliders; counts capped', async () => {
+    const { skyreachDressingPlacements, rimDist, GROUND_CAPS, SKYREACH_PATHS } = await G;
+    const a = skyreachDressingPlacements();
+    expect(a).toEqual(skyreachDressingPlacements());
+    expect(a.length).toBeGreaterThan(30);
+    const tris = a.reduce((n, p) => n + (p.kind === 'tuft' ? 54 : p.kind === 'stone' ? 21 : 6), 0);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(a.filter((p) => p.kind === 'tuft').length).toBeLessThanOrEqual(GROUND_CAPS.tufts);
+    const seg = SKYREACH_PATHS[0].segs[0];
+    for (const p of a) {
+      expect(rimDist(p.x, p.z)).toBeGreaterThan(2);
+      expect(Math.abs(p.z)).toBeGreaterThan(0.8 + (seg[1] === 0 && p.x > seg[0] && p.x < seg[2] ? 0 : -0.8));
+      for (const pad of P.PADS) expect(Math.hypot(p.x - pad.x, p.z - pad.z)).toBeGreaterThan(pad.r);
+      for (const f of P.FLOWER_SPOTS) expect(Math.hypot(p.x - f.x, p.z - f.z)).toBeGreaterThan(1.2);
+      expect(Math.hypot(p.x - P.BELL_SPOT.x, p.z - P.BELL_SPOT.z)).toBeGreaterThan(1.8);
+      for (const c of P.SKYREACH_COLLIDERS) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+
+  it('one draw call; LOW draws about half, LITE none; reduced motion is the same frame', () => {
+    const full = dressOf(walk().scene);
+    expect(full).toHaveLength(1);
+    const high = trisIn(full[0]);
+    expect(high).toBeGreaterThan(0);
+    expect(high).toBeLessThanOrEqual(2500);
+    const low = dressOf(walk({ name: 'low' }).scene);
+    expect(low).toHaveLength(1);
+    expect(trisIn(low[0])).toBeLessThanOrEqual(high * 0.6);
+    expect(trisIn(low[0])).toBeLessThan(high);
+    expect(dressOf(walk({ name: 'lite', label: 'lite', rung: 5, shadows: false }).scene).every((m) => trisIn(m) === 0)).toBe(true);
+    const still = walk(null, true);
+    const before = Array.from(dressOf(still.scene)[0].geometry.getAttribute('position').array);
+    still.life.update(0.1, 5, { x: 0, z: 0 }, /** @type {any} */ ({ position: { y: 1 } }));
+    still.life.update(0.1, 50, { x: 3, z: 1 }, /** @type {any} */ ({ position: { y: 1 } }));
+    expect(Array.from(dressOf(still.scene)[0].geometry.getAttribute('position').array)).toEqual(before);
+  });
+});
