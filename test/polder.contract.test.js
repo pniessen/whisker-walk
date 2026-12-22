@@ -424,7 +424,7 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
     expect(R.rockDetail({ name: 'low', rung: 7 })).toBe(0);
     expect(R.rockAndBarkGeometry(0)).toBeNull();
     const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
-    expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
+    expect(meshes('high') - 1).toBe(meshes({ name: 'low', rung: 5 })); // (the one more draw on high is the light and colour pass's decal mesh, below; rock and bark adds none)
   });
 });
 
@@ -574,5 +574,46 @@ describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
     expect(life.group.children.map((c) => c.name)).toEqual(expect.arrayContaining(['polder:storks', 'polder:stork-wings', 'polder:ducks', 'polder:wings']));
     expect(LP.LIFE_COUNTS.lifeTris).toBeLessThanOrEqual(5000); // (1.25 times the 4,000 of 2026-12-21)
     life.dispose();
+  });
+});
+
+// Light and colour (a beauty pass): one soft decal mesh of contact shade, track dapple and broad lawn light (src/world/polderlight.js).
+describe('Tulip Polder: light and colour (beauty pass)', async () => {
+  const L = await import('../src/world/polderlight.js');
+  const plan = await import('../src/world/tulippolderplan.js');
+  const tris = (/** @type {THREE.Mesh | null} */ m) => (m ? m.geometry.getAttribute('position').count / 3 : 0);
+  it('is seeded: the same patches every time, and at most 500 triangles in one mesh', () => {
+    expect(L.lightPatches('high')).toEqual(L.lightPatches('high'));
+    const a = L.createPolderLight('high'), b = L.createPolderLight('high');
+    expect(a && b && Array.from(a.geometry.getAttribute('position').array)).toEqual(b && Array.from(b.geometry.getAttribute('position').array));
+    expect(tris(a)).toBeLessThanOrEqual(500);
+    expect(tris(a)).toBeGreaterThan(0);
+    expect(a?.name).toBe('polder-light');
+    expect(L.LIGHT_COUNTS.shade + L.LIGHT_COUNTS.sun + L.LIGHT_COUNTS.wide).toBeLessThanOrEqual(40);
+  });
+  it('keeps every patch round, soft-edged (12 sides, alpha nothing at the rim) and faint', () => {
+    const m = L.createPolderLight('high');
+    const col = /** @type {THREE.BufferAttribute} */ (m?.geometry.getAttribute('color'));
+    expect(col.itemSize).toBe(4);
+    for (let i = 0; i < col.count; i += 3) { expect(col.getW(i + 1)).toBe(0); expect(col.getW(i + 2)).toBe(0); expect(col.getW(i)).toBeLessThanOrEqual(0.5); }
+    expect(tris(m) % 12).toBe(0);
+  });
+  it('lays the tree shade on trees and the dapple on the entry track; the broad patches stay off tracks, water, fields, the mill and the barn', () => {
+    const trees = [...plan.poplars(), ...plan.willows()];
+    for (const p of L.shadePatches()) expect(trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 1.2)).toBe(true);
+    for (const p of L.sunPatches()) { expect(Math.abs(p.x - 50)).toBeLessThan(1.4); expect(plan.pathGap(p.x, p.z)).toBeLessThan(0); expect(plan.inWater(p.x, p.z)).toBe(false); }
+    for (const p of L.widePatches()) { expect(L.wideOk(p.x, p.z, 7)).toBe(true); expect(plan.pathGap(p.x, p.z)).toBeGreaterThan(3); }
+  });
+  it('draws about half on LOW and nothing on LITE or bare; no collider and no light', () => {
+    const hi = tris(L.createPolderLight('high')), lo = tris(L.createPolderLight('low'));
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi / 2) + 12);
+    expect(lo).toBeGreaterThan(0);
+    expect(L.createPolderLight({ rung: 5 })).toBeNull();
+    expect(L.createPolderLight({ rung: 6 })).toBeNull();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
   });
 });
