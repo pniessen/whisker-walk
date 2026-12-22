@@ -13,7 +13,7 @@ import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep, lerp3, lin } from './dressing.js';
 import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
-import { tread } from './water.js';
+import { tread, waterClearance } from './water.js';
 import { ST } from './lakefenstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { LAKEFEN_NAME, LAKEFEN_BOUNDS, LAKEFEN_SPAWN } from './lakefenplan.js';
@@ -38,8 +38,8 @@ export function lakefenGroundTint(/** @type {number} */ x, /** @type {number} */
   const fen = smoothstep(17, 23, -z);
   if (fen > 0) c = lerp3(c, [m * FEN[0], m * FEN[1], m * FEN[2]], fen);
   const L = P.LAKE;
-  const d = Math.hypot(Math.max(L.minX - x, 0, x - L.maxX), Math.max(L.minZ - z, 0, z - L.maxZ));
-  const sand = 1 - smoothstep(0.4, 2.2, d);
+  const d = Math.max(0, waterClearance([L], x, z)); // to the real shore (capes and island included), never to the lake's bounding box
+  const sand = 1 - smoothstep(0.1, 1.2, d);
   if (sand > 0) c = lerp3(c, [m * SHORE[0], m * SHORE[1], m * SHORE[2]], sand * 0.55);
   _g[0] = c[0]; _g[1] = c[1]; _g[2] = c[2];
   return _g;
