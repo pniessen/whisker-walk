@@ -4,15 +4,15 @@ import { ST } from './canallockstages.js';
 import * as K from './hollowkit.js';
 import { canalLockMaterials, addKit } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
-import { drawScenery } from './canallockscenery.js';
+import { drawScenery } from './canallockscenery.js'; import { drawWear } from './canallockwear.js'; // the weathering: stone, brick, slate and bark (one more draw call)
 import { createCanalLockLife } from './canallocklife.js';
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ tier) {
     const M = canalLockMaterials();
     const kit = K.createKit('canallock');
     drawStructures(kit, M);
-    drawScenery(kit, M);
+    drawScenery(kit, M); drawWear(kit, M, tier);
     addKit(scene, kit);
   },
   colliders: () => [],
