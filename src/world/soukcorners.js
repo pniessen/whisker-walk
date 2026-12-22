@@ -177,7 +177,7 @@ export function grassSpots() {
   return [{ x: j.x - 0.02, z: j.z - 0.78 }, { x: j.x + 0.14, z: j.z - 0.95 }, { x: j.x - 0.05, z: j.z - 1.1 }, { x: w.side * 2.78, z: w.z + 0.82 }, { x: w.side * 2.7, z: w.z + 1.0 }, { x: w.side * 2.8, z: w.z + 1.18 }];
 }
 /** The small things on the ground, as [x, z] (the tests ask these of the paths and the colliders). */
-export function groundSpots(rung = 'high') {
+export function groundSpots(/** @type {'high' | 'low' | 'lite'} */ rung = 'high') {
   /** @type {number[][]} */ const out = [];
   buildCorners(rung).spots.forEach((p) => out.push(p));
   return out;
