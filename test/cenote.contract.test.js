@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 1 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -476,5 +476,52 @@ describe('Cenote Pueblo: beauty pass "rock and bark" (the weathering layer)', ()
     const uv = Array.from(/** @type {ArrayLike<number>} */ (high.decals?.attributes.uv.array));
     for (const v of uv) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
     for (const t of Object.values(TILES)) { expect(t.x + t.w).toBeLessThanOrEqual(1024); expect(t.y + t.h).toBeLessThanOrEqual(1024); }
+  });
+});
+
+describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the nature kit)', () => {
+  /** @param {{ reducedMotion?: boolean, rung?: number, bare?: boolean }} o */
+  const make = async (o = {}) => {
+    const M = await import('../src/world/cenotewings.js');
+    const scene = new THREE.Scene();
+    const layer = M.createCenoteWings({ scene, reducedMotion: !!o.reducedMotion, tier: { rung: o.rung ?? 0, bare: !!o.bare } });
+    return { M, scene, layer };
+  };
+  const pos = (/** @type {any} */ l) => JSON.stringify([l.birds.birds.map((/** @type {any} */ b) => [b.x, b.z]), l.insects.insects.map((/** @type {any} */ b) => [b.x, b.y, b.z])]);
+  it('is seeded: the same homes and the same flowers every time, inside the place, off the paths, the solids and the points of interest', async () => {
+    const M = await import('../src/world/cenotewings.js');
+    expect(M.grackleHomes()).toEqual(M.grackleHomes());
+    expect(M.flowerSites()).toEqual(M.flowerSites());
+    expect(M.grackleHomes().length).toBe(2);
+    expect(M.flowerSites().length).toBeGreaterThan(0);
+    for (const h of M.grackleHomes()) {
+      expect(inside(h.x, h.z)).toBe(true);
+      expect(Q.pathGap(h.x, h.z)).toBeGreaterThan(0.5);
+      expect(hit(h.x, h.z, 0.5)).toBeUndefined();
+      for (const p of P.CENOTE_POIS) expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeGreaterThan(2);
+    }
+    for (const [x, , z] of M.flowerSites()) expect(inside(x, z)).toBe(true);
+  });
+  it('draws at most 2,500 triangles in two draw calls; LOW at most half; LITE none; no light, no collider', async () => {
+    const hi = await make(), lo = await make({ rung: 3 }), lite = await make({ bare: true });
+    const tris = (/** @type {any} */ l) => l.birds.info.triangles + l.insects.info.triangles, calls = (/** @type {any} */ l) => l.birds.info.drawCalls + l.insects.info.drawCalls;
+    expect(tris(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1500);
+    expect(calls(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.drawCalls);
+    expect(tris(lo.layer)).toBeLessThanOrEqual(tris(hi.layer) / 2);
+    expect(tris(lite.layer)).toBe(0); expect(calls(lite.layer)).toBe(0);
+    expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('holds one still frame under reduced motion (nothing moves) and moves otherwise', async () => {
+    const a = await make({ reducedMotion: true }), before = pos(a.layer);
+    for (let i = 0; i < 200; i++) a.layer.update(0.1, i * 0.1, { x: 0, z: 0 });
+    expect(pos(a.layer)).toBe(before);
+    const m = await make(), s0 = pos(m.layer);
+    for (let i = 0; i < 300; i++) m.layer.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(pos(m.layer)).not.toBe(s0);
+  });
+  it('is part of the life (one update, one dispose) and reads no random number and no clock', async () => {
+    expect(readSource('src/world/cenotewings.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withWings\(createCenoteLife\)/);
   });
 });

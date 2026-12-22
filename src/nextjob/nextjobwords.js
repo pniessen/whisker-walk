@@ -37,6 +37,7 @@ export const STORY_HOOKS = Object.freeze({
   alpine: 'a bell rings far up the meadow', // (The Bells of the Village; on for everyone, ?alpine=0 turns it off)
   polder: 'a mill cat waits beside a mill that has stood still all winter', // (on for everyone, ?polder=0 turns it off; The Storks Come Home)
   bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // (behind ?bamboo=1; The Quiet Chimes)
+  tinytown: 'a little wind-up engine has run down on a toy train table', // (a dev-switch world: nothing points here yet; Clack’s Grand Opening, ?tinytown=1)
   canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
   nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
   wattle: 'a young kangaroo on the creek bank has her ears up', // (on for everyone; ?wattle=0 turns it off; The Creek Runs)
@@ -55,6 +56,7 @@ export const STORY_HOOKS = Object.freeze({
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
+  kettlequay: 'the last boat is waiting for its kitten', // (a dev-switch world: nothing points here yet; Last Boat Home, ?kettlequay=1)
 });
 
 export const NEXT_TIME = 'Next time';

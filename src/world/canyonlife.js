@@ -17,6 +17,8 @@ import { callVoice } from '../catvoice.js';
 import { createSpringRipples } from './canyonspring.js';
 import { createGroundStones } from './canyonstones.js';
 import { createBigPlants } from './canyonplants.js';
+import { createRockDetail } from './canyonrock.js';
+import { createCanyonBirds } from './canyonbirds.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -105,6 +107,8 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
   const rings = createSpringRipples({ scene: group, reducedMotion: still, tier: ctx.tier }); // the spring's rings (null on a LITE tier)
   const stones = createGroundStones({ scene: group, tier: ctx.tier }); // the loose stones, scree and moss on the ground (canyonstones.js; null on a LITE tier)
   const plants = createBigPlants({ scene: group, reducedMotion: still, tier: ctx.tier }); // the thickets and the trees (canyonplants.js; null on a LITE tier)
+  const rock = createRockDetail({ scene: group, tier: ctx.tier }); // the walls' ledges, streaks, cracks, lichen and fallen stone (null on a LITE tier; canyonrock.js)
+  const birds = createCanyonBirds({ scene: group, tier: ctx.tier, reducedMotion: still }); // the starling, the chat, the bee and the butterflies (canyonbirds.js; null on a LITE tier)
   const kp = /** @type {Z.Pose} */ ({ x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 });
   let T = Z.STILL_T, drawn = 0, disposed = false, sounds = 0;
   const heard = /** @type {Record<string, number>} */ ({});
@@ -124,7 +128,7 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
   function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Z.Pt | undefined} */ cat) {
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
-    drawn++; rings?.update(T); plants?.update(T, cat);
+    drawn++; rings?.update(T); plants?.update(T, cat); birds?.update(T, cat);
     Z.kitPose(T, cat, kp);
     const bob = still || !kp.moving ? 0 : Math.abs(Math.sin(T * 9)) * 0.03;
     kit.position.set(kp.x, canyonY(kp.x, kp.z) + bob, kp.z);
@@ -145,11 +149,11 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
     update,
     group,
     /** What the last frame shows (a test and the picture sheet read it). */
-    rings, stones, plants,
+    rings, stones, rock, birds, plants,
     state: () => ({ frames: drawn, sounds, kit: { x: kp.x, z: kp.z, yaw: kp.yaw, look: kp.look }, camels: camels.map((c) => ({ name: c.g.name, x: c.pose.x, z: c.pose.z, look: c.pose.look })) }),
     dispose() {
       if (disposed) return;
-      disposed = true; rings?.dispose(); stones?.dispose(); plants?.dispose();
+      disposed = true; rings?.dispose(); stones?.dispose(); rock?.dispose(); plants?.dispose(); birds?.dispose();
       scene.remove(group);
       for (const g of geos) g.dispose();
       mat.dispose();
