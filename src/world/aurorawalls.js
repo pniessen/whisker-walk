@@ -78,7 +78,7 @@ export function wallsPlan() {
     let x = -L.r + 0.15, i = 0;
     while (x < L.r - 0.3) {
       const w = 0.5 + 0.34 * hash01(i, 1, 71), cx = x + w / 2, half = Math.sqrt(Math.max(0.1, L.r * L.r - cx * cx)) - 0.22;
-      put({ t: 'block', m: 'plank', x: L.x + cx, y: 0.045, z: L.z + (hash01(i, 2, 72) - 0.5) * 0.1, spin: (hash01(i, 3, 73) - 0.5) * 0.03, a: w - 0.045, b: 0.04, c: half * 2,
+      put({ t: 'block', m: 'plank', x: L.x + cx, y: 0.019, z: L.z + (hash01(i, 2, 72) - 0.5) * 0.1, spin: (hash01(i, 3, 73) - 0.5) * 0.03, a: w - 0.045, b: 0.04, c: half * 2,
         hex: pick(BOARD, hash01(i, 4, 74)), seed: 500 + i, frost: Math.abs(cx) > L.r - 1.2 ? 0.2 : 0.03 }, g + (i % 4));
       x += w; i++;
     }
