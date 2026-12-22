@@ -100,12 +100,7 @@ function drawGreen(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const [i, r] of P.canyonRocks().entries()) {
     kit.put('rocks', M.paint, K.paint(K.blob(r.x, P.relief(r.x, r.z) + 0.2 * r.s, r.z, 0.55 * r.s, 60 + i, { squash: 0.75 }), r.colour, i % 3 - 1));
   }
-  for (const [i, o] of P.oleanders().entries()) {
-    const y = P.relief(o.x, o.z);
-    kit.put('leaves', M.paint, K.paint(K.blob(o.x, y + 0.55 * o.s, o.z, 0.5 * o.s, 90 + i * 3), P.LOOK.green, 0)); // one bush, no wider than its plan collider (0.4 s)
-    kit.put('leaves', M.paint, K.paint(K.blob(o.x + 0.1 * o.s, y + 1.05 * o.s, o.z - 0.05 * o.s, 0.38 * o.s, 91 + i * 3), P.LOOK.green, 1));
-    for (let k = 0; k < 4; k++) kit.put('blossom', M.paint, K.paint(new THREE.IcosahedronGeometry(0.1 * o.s, 0).translate(o.x + (k - 1.5) * 0.28 * o.s, y + (0.95 + 0.08 * (k % 2)) * o.s, o.z + 0.1), 0xe79ab0, 0));
-  }
+  // the oleanders are drawn by the nature kit now (canyonplants.js, with the life stage)
 }
 
 export function drawProps(/** @type {Kit} */ kit, /** @type {Mats} */ M) {

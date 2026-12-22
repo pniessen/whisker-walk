@@ -311,6 +311,41 @@ describe('Rock Canyon: the life (slice 2)', () => {
     for (const f of ['src/world/canyonsoil.js', 'src/world/canyonstones.js']) expect(readSource(f), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
+  it('big plants: two trees and two oleander thickets from the nature kit, seeded, rooted at the wall foot and over the oleanders, off paths and water, capped, LOW half, LITE none, steady, two draws', async () => {
+    const C = await import('../src/world/canyonplants.js');
+    const { channelGap } = await import('../src/world/canyonsoil.js');
+    expect(C.plantPlacements()).toEqual(C.plantPlacements());
+    const { trees, thickets } = C.plantPlacements();
+    expect(trees.length).toBe(2); expect(thickets.length).toBe(2);
+    for (const t of trees) {
+      expect(P.onFloor(t.x, t.z), `tree at ${t.x},${t.z} is past the floor's edge`).toBe(false); // no walkable ground under a trunk
+      expect(P.onFloor(t.x, t.z + (t.z > 0 ? -0.6 : 0.6)) || P.onFloor(t.x + (t.x > 0 ? -0.6 : 0.6), t.z), 'half a metre from the floor').toBe(true);
+      expect(P.pathGap(t.x, t.z)).toBeGreaterThan(1.5);
+      expect(channelGap(t.x, t.z)).toBeGreaterThan(0.5);
+      expect(inCollider(t.x, t.z)).toBe(false);
+      for (const f of P.FACADES) expect(Math.hypot(t.x - f.x, t.z - f.z), `tree near facade ${f.x},${f.z}`).toBeGreaterThan(6);
+    }
+    for (const th of thickets) {
+      expect(P.onFloor(th.x, th.z)).toBe(true);
+      expect(P.oleanders().filter((o) => Math.hypot(o.x - th.x, o.z - th.z) < 2.0).length, 'each thicket sits over two of the plan\'s oleanders').toBe(2);
+      expect(Math.hypot(th.x - P.SPRING.x, th.z - P.SPRING.z)).toBeGreaterThan(P.SPRING.r + 1);
+    }
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(full.life.plants.triangles()).toBeLessThanOrEqual(C.PLANTS.maxTris);
+    expect(full.life.plants.triangles()).toBeGreaterThan(1500);
+    expect(low.life.plants.triangles()).toBeLessThanOrEqual(full.life.plants.triangles() * 0.6);
+    expect(lite.life.plants).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:trees')).toBeUndefined();
+    const names = []; full.s.traverse((o) => { if (o.name === 'canyon:trees' || o.name === 'canyon:oleanders') { names.push(o.name); expect(o.children.length).toBe(1); expect(o.children[0].castShadow).toBe(false); } if (o.isLight) throw new Error('a light'); });
+    expect(names.sort()).toEqual(['canyon:oleanders', 'canyon:trees']);
+    const pos = (l) => [...l.life.plants.parts[0].object.children[0].geometry.attributes.position.array];
+    still.life.update(0.1, 3, { x: -40, z: 6 }); still.life.update(0.1, 90, { x: -41, z: 5 });
+    expect(pos(still)).toEqual(pos(full)); // the geometry never changes; the wind lives in the shader, and reduced motion holds the kit's one still frame
+    expect(still.life.plants.parts[0].object.children[0].material.userData.plantUniforms).toBeTruthy();
+    expect(readSource('src/world/canyonplants.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
   it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
     for (const f of ['src/world/canyonlifepose.js', 'src/world/canyonlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/canyonlifepose.js')).not.toMatch(/from 'three'/);

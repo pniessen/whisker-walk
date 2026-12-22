@@ -1,0 +1,52 @@
+// Rock Canyon: the big plants. A wadi (a dry canyon with a spring at its mouth) really grows two kinds of green: oleander thickets in the damp ground by the water, and a few old broadleaf evergreen
+// trees (carob, terebinth and fig are the Levant's own) that root in the cracks at a cliff's foot and lean out into the light. The nature kit draws both (docs/nature-kit/plants.md): two oleander
+// thickets (makeShrub, grey-green with pink blossom, grown over the four small bushes the plan has already) and two trees (makeTreeCrown 'broadleaf', dusty olive, one old and wide at the spring's end,
+// one younger further in), each rooted half a metre out into the wall's foot so no walkable ground is under its trunk. Two draw calls, 2,232 triangles on HIGH, LOW about half, LITE none.
+// Seeded (the plan is data here, the kit tints by hash01 of the place), no new collider (the thickets sit over the oleanders' own), off the paths, the water and the facades. Part of the lazy stage.
+import { makeShrub, makeTreeCrown } from './natureplant.js';
+import * as P from './canyonplan.js';
+
+/** The plan, as data. Trees: the trunk stands half a metre past the floor edge, on the wall side. Thickets sit over the plan's oleanders. */
+export const PLANTS = Object.freeze({
+  trees: Object.freeze([
+    Object.freeze({ x: -41.5, z: 6.15, scale: 1.75, yaw: 0.6 }), // old and wide, where the wall meets the spring's damp ground
+    Object.freeze({ x: 25.15, z: 2.2, scale: 1.35, yaw: 2.4 }), // younger, on the end wall the walk faces, away from the paths and the facades
+  ]),
+  thickets: Object.freeze([
+    Object.freeze({ x: -44.2, z: 2.5, scale: 2.1, yaw: 0.3 }), // each swallows two of the plan's oleanders (their colliders stay)
+    Object.freeze({ x: -45.9, z: 5.3, scale: 1.8, yaw: 4.0 }),
+  ]),
+  seed: 0xb16,
+  maxTris: 2500,
+});
+const LEAF = Object.freeze([0x71903f, 0x87a350, 0x5f7f38]); // dusty olive: a dry place's evergreen
+const OLEANDER = Object.freeze([0x6d8a58, 0x5b7a4a, 0x7c9561]);
+const PINK = 0xe58aa6;
+
+/** The plants as placements with their ground height (the floor's roll at the foot, sunk a hand's width). */
+export function plantPlacements() {
+  const at = (/** @type {{ x: number, z: number, scale: number, yaw: number }} */ p) => ({ x: p.x, z: p.z, scale: p.scale, yaw: p.yaw, y: P.relief(p.x, p.z) - 0.1 });
+  return { trees: PLANTS.trees.map(at), thickets: PLANTS.thickets.map((p) => ({ ...at(p), colour: PINK })) };
+}
+
+/**
+ * Makes the plants into `scene`. Returns null on a LITE tier. `tier` is quality.js's (or a test's { name, rung, bare }); `reducedMotion` holds the kit's one still frame.
+ */
+export function createBigPlants(/** @type {{ scene: import('three').Object3D, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ o) {
+  const bare = !!o.tier && (o.tier.bare === true || (o.tier.rung ?? 0) >= 7);
+  if (bare) return null;
+  const low = !!o.tier && (o.tier.name === 'low' || (o.tier.rung ?? 0) >= 3);
+  const tier = low ? 'low' : 'high', still = !!o.reducedMotion;
+  const { trees, thickets } = plantPlacements();
+  const crowns = makeTreeCrown({ kind: 'broadleaf', placements: trees, colours: LEAF, trunk: 0x6e5b48, seed: PLANTS.seed, tier, reducedMotion: still });
+  const oleanders = makeShrub({ blossom: true, placements: thickets, colours: OLEANDER, twig: 0x5a4a38, seed: PLANTS.seed + 1, tier, reducedMotion: still });
+  crowns.object.name = 'canyon:trees'; oleanders.object.name = 'canyon:oleanders';
+  o.scene.add(crowns.object, oleanders.object);
+  const parts = [crowns, oleanders];
+  return {
+    parts,
+    triangles: () => parts.reduce((s, p) => s + p.stats.count * p.stats.trianglesEach, 0),
+    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of parts) p.update(t, cat); },
+    dispose() { for (const p of parts) { o.scene.remove(p.object); p.dispose(); } },
+  };
+}
