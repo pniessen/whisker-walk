@@ -3,10 +3,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { createJudge, STUCK_AFTER } from '../scripts/playtest/judge.mjs';
+import { createJudge, patience, STUCK_AFTER, FAR_MOST, MORE_FOR } from '../scripts/playtest/judge.mjs';
 import { describeLook, parseKeys, tally } from '../scripts/playtest/game.mjs';
-import { TOOLS } from '../scripts/playtest/session.mjs';
+import { TOOLS, GIVE_UP, toolsFor } from '../scripts/playtest/session.mjs';
 import { parseArgs, playerArgs, playerEnv, readStream } from '../scripts/playtest/run.mjs';
+import { storyView } from '../scripts/playtest/observe.mjs';
+import { PLAYERS, aheadOn, bearing, guideFor, skim, walkTarget } from '../scripts/playtest/players.mjs';
+import { nextWaypoint, WALKTHROUGHS } from '../scripts/playtest/walkthroughs.mjs';
+import { unclearSteps, cell } from '../scripts/playtest/summary.mjs';
 import { report } from '../scripts/playtest/report.mjs';
 import { cueCaption, install } from '../src/playtestseam.js';
 import { CUE_VOICES } from '../src/jobs/cuesound.js';
@@ -15,12 +19,39 @@ const at = (index, extra = {}) => ({ job: 'j', index, steps: ['listen', 'carry']
 const none = { job: null, index: 0, steps: null, done: false };
 
 describe('the judge', () => {
-  it('calls a barrier after 25 actions without a step, and marks the step blocked once the game has moved on', () => {
+  it('calls a barrier after its patience for the step runs out, and marks the step blocked once the game has moved on', () => {
     const judge = createJudge({ target: 'j' });
-    for (let i = 1; i < STUCK_AFTER; i++) expect(judge.act(none)).toEqual({});
+    const limit = patience('find', null);
+    for (let i = 1; i < limit; i++) expect(judge.act(none)).toEqual({});
     expect(judge.act(none)).toEqual({ barrier: 0 });
     expect(judge.skipped(at(0))).toBe(true);
-    expect(judge.summary().steps).toEqual([{ step: 0, kind: 'find', result: 'blocked', actions: STUCK_AFTER }]);
+    expect(judge.summary().steps).toEqual([{ step: 0, kind: 'find', result: 'blocked', actions: limit }]);
+  });
+  it('is more patient with a walk to someone, a hidden find and a far goal than with a press at hand', () => {
+    expect(patience('carry', null)).toBe(STUCK_AFTER);
+    expect(patience('find', null)).toBeGreaterThan(STUCK_AFTER);
+    expect(patience('search', null)).toBeGreaterThan(patience('find', null));
+    expect(patience('carry', 50)).toBeGreaterThan(patience('carry', 5));
+    expect(patience('carry', 5000)).toBe(STUCK_AFTER + FAR_MOST);
+    expect(patience('2.swap', null)).toBe(STUCK_AFTER + MORE_FOR.story); // a story step, named by its cue key
+    const judge = createJudge({ target: 'j', far: () => 60 });
+    judge.act(none);
+    expect(judge.limit).toBe(patience('find', 60));
+  });
+  it('starts a story on its first step and marks a step the story took by itself', () => {
+    const keys = [];
+    const item = { id: 's', place: 'p', watch: { type: 'story' } };
+    const view = (story, save = {}) => storyView(item, { story, save }, keys);
+    const nudged = new Set();
+    const judge = createJudge({ target: 's', first: 1, byGame: (k) => nudged.has(k) });
+    judge.act(view({ key: '1.a' }));
+    judge.act(view({ key: '1.b' }));
+    nudged.add('1.b');
+    judge.act(view({ key: '2.c' }));
+    judge.act(view({ key: null, told: true }));
+    expect(judge.done).toBe(true);
+    expect(judge.summary().steps.map((s) => [s.kind, s.result])).toEqual([['1.a', 'unaided'], ['1.b', 'game'], ['2.c', 'unaided']]);
+    expect(storyView({ ...item, place: 'v' }, { story: null, save: { placeStories: { v: { done: 1 } } } }, []).done).toBe(true);
   });
   it('stays on a step the game would not move past', () => {
     const judge = createJudge({ target: 'j', stuckAfter: 2 });
@@ -86,15 +117,75 @@ describe('the player\'s isolation', () => {
     expect(env.PATH).toBe('/bin');
     expect(env.MCP_TIMEOUT).toBe('180000');
   });
-  it('is told nothing about steps, judges or the code', () => {
-    const said = `${readFileSync(new URL('../scripts/playtest/player.md', import.meta.url), 'utf8')}${JSON.stringify(TOOLS)}`;
-    expect(said).not.toMatch(/judge|barrier|test|harness|crab|sardine|gull|glasses|flag/i);
+  it('is told nothing about steps, judges or the code (both newcomers)', () => {
+    for (const kind of ['careful', 'impatient']) {
+      const said = `${readFileSync(new URL(`../scripts/playtest/${PLAYERS[kind].prompt}`, import.meta.url), 'utf8')}${JSON.stringify(toolsFor(kind))}`;
+      expect(said).not.toMatch(/\b(judge|barrier|test|harness|guide|waypoint|crab|sardine|gull|glasses|flag|merlon|bell|twine|jackdaws?|nest|lamp|pikas?|bear|errands?)\b/i);
+      expect(said).not.toMatch(/only extras/i); // (the old line that kept the players off the errands)
+    }
+  });
+  it('gives every player the same six tools; only the impatient child may give up; the control alone is guided', () => {
+    expect(toolsFor('careful')).toEqual(TOOLS);
+    expect(toolsFor('control')).toEqual(TOOLS);
+    expect(toolsFor('impatient')).toEqual([...TOOLS, GIVE_UP]);
+    expect(Object.entries(PLAYERS).filter(([, p]) => p.guide).map(([k]) => k)).toEqual(['control']);
+    const args = playerArgs({ model: 'sonnet', mcpConfig: 'm.json', system: 's', maxUsd: 1, player: 'impatient' });
+    expect(args[args.indexOf('--allowedTools') + 1]).toContain('mcp__game__give_up');
+    expect(TOOLS.find((t) => t.name === 'click').inputSchema.properties).toHaveProperty('x'); // a spot in the picture can be clicked
+  });
+  it('lets a skimming child read only the first few words', () => {
+    expect(skim('Merlon, the old grey cat, sits by the well.', 3)).toBe('Merlon, the old …');
+    expect(skim('E — ring', 5)).toBe('E — ring');
   });
   it('reads the run\'s tools and spend from its stream', () => {
     const out = [{ type: 'system', subtype: 'init', tools: ['mcp__game__look'] }, { type: 'result', total_cost_usd: 1, modelUsage: { m: { inputTokens: 2, outputTokens: 3 } } }].map((x) => JSON.stringify(x)).join('\n');
     expect(readStream(`${out}\nnot json`)).toMatchObject({ tools: ['mcp__game__look'], usage: { model: 'm', input: 2, output: 3, cacheRead: 0, cost: 1 } });
     expect(parseArgs(['docks']).places).toEqual(['docks']);
     expect(() => parseArgs(['moon'])).toThrow();
+  });
+});
+
+describe('the control player\'s guide', () => {
+  it('says where a point is as the camera looks (yaw 0 looks along -z, a right turn is +)', () => {
+    expect(bearing({ x: 0, z: 0 }, 0, { x: 0, z: -10 })).toMatchObject({ metres: 10, deg: 0 });
+    expect(bearing({ x: 0, z: 0 }, 0, { x: 10, z: 0 }).deg).toBe(90);
+    expect(bearing({ x: 0, z: 0 }, -Math.PI / 2, { x: 10, z: 0 }).deg).toBe(0); // turned right, it looks along +x
+    expect(bearing({ x: 0, y: 6, z: 0 }, 0, { x: 0, z: -5, level: 10.5 }).up).toBe(4.5);
+  });
+  it('names the story step and its goal, and a waypoint on the way up', () => {
+    const item = { id: 'castlehill-story', place: 'castlehill', world: 'castlehill', watch: { type: 'story' } };
+    const raw = { cat: { x: 0, y: 6, z: 0 }, view: 0, story: { key: '1.gate', goal: { x: -20, z: 2 }, level: 10.5, words: 'The Gate nook, on the wall', take: [] } };
+    const aim = walkTarget(item, raw, new Map());
+    expect(aim.via).toMatchObject({ n: 1, x: -13, z: 0 });
+    const text = guideFor(item, raw, null, aim.via);
+    expect(text).toContain('"The Gate nook, on the wall"');
+    expect(text).toContain('waypoint 1 of');
+    expect(guideFor(item, { ...raw, story: { ...raw.story, told: true } })).toContain('told');
+  });
+  it('passes a walkthrough\'s waypoints in order only (a stair\'s top lies over the yard)', () => {
+    const via = WALKTHROUGHS.castlehill['1.gate'];
+    const memo = new Map();
+    expect(nextWaypoint(via, { x: via[1].x, z: via[1].z }, memo, 'k').n).toBe(1); // under the stair's top: not passed
+    expect(nextWaypoint(via, { x: via[0].x, z: via[0].z }, memo, 'k').n).toBe(2);
+  });
+  it('aims a few metres along the route from its nearest point, not at the far goal', () => {
+    const p = aheadOn([{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }], { x: 9, z: 1 }, 4);
+    expect(p.x).toBeCloseTo(10);
+    expect(p.z).toBeCloseTo(3);
+  });
+});
+
+describe('the round\'s summary', () => {
+  const run = (player, steps, extra = {}) => ({ item: 'i', world: 'w', group: 'story', player, result: 'passed', done: true, actions: 9, steps, barriers: [], ...extra });
+  it('counts as unclear only a step the control did itself and a newcomer did not', () => {
+    const byItem = { i: {
+      control: run('control', [{ step: 1, kind: '1.a', result: 'unaided' }, { step: 2, kind: '1.b', result: 'game' }]),
+      careful: run('careful', [{ step: 1, kind: '1.a', result: 'blocked' }, { step: 2, kind: '1.b', result: 'game' }], { barriers: [{ step: 1, kind: '1.a', think: 'hm', picture: 'p.jpg' }] }),
+      impatient: run('impatient', [{ step: 1, kind: '1.a', result: 'unaided' }]),
+    } };
+    expect(unclearSteps(byItem).map((u) => [u.player, u.kind])).toEqual([['careful', '1.a']]); // 1.b: the control could not either
+    expect(cell(byItem.i.careful)).toMatch(/finished with help; stuck at 1/);
+    expect(cell(null)).toBe('not run');
   });
 });
 
@@ -126,6 +217,23 @@ describe('the seam', () => {
     api.skip('j', null);
     expect(credited[1]).toEqual({ job: 'j', step: 0, two: false });
     expect(cat.position).toMatchObject({ x: 1, z: 2 }); // back where the walk began
+  });
+});
+
+describe('the seam and a place story', () => {
+  it('reports the open step from the story\'s own cue, and notes a step the story took after its idle wait', () => {
+    let beat = 1, idle = 0;
+    const live = {
+      cue: () => (beat === 1 ? { key: '1.hello', goal: { x: 4, z: -11 }, cueText: 'Merlon, by the well' } : { key: '1.gate', goal: { x: -20, z: 2, level: 10.5 }, cueText: 'The Gate nook' }),
+      update(dt) { idle += dt; if (idle >= 90) { beat = 2; idle = 0; } },
+      get state() { return { idle, told: false }; },
+    };
+    const cat = { position: { x: 0, y: 0, z: 0, set() {} } };
+    const api = install({ audio: {}, player: { addOrbit() {}, setTouchEngaged() {}, viewYaw: () => 0.5 }, getSession: () => /** @type {any} */ ({ cat, story: { live: () => live }, ground: { y: () => 0 } }) }, {});
+    expect(api.state().story).toMatchObject({ key: '1.hello', goal: { x: 4, z: -11 }, words: 'Merlon, by the well', nudged: [] });
+    expect(api.state().view).toBe(0.5);
+    for (let i = 0; i < 400 && beat === 1; i++) live.update(0.25, 0, null);
+    expect(api.state().story).toMatchObject({ key: '1.gate', level: 10.5, nudged: ['1.hello'] });
   });
 });
 

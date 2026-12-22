@@ -3,7 +3,12 @@
 // page ever fetches it. It captions the game's sounds (a player hears them; the player agent cannot) and gives the judge the
 // job's step and the cat's spot. It writes only when the judge moves a stuck job past a step.
 
+import { bus } from './events.js';
+import { findPath } from './pathfind.js';
+import { isWadeableAt } from './player.js';
+
 /** @typedef {import('./types/session.js').WalkSession} Walk */
+/** @typedef {{ update?: (dt: number, t: number, p: unknown) => void, cue?: () => { key?: string, goal?: Pt & { level?: number } | null, cueText?: string | null, take?: readonly Pt[] | null } | null, state?: { told?: boolean, step?: number, idle?: number } }} StoryLive */
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ job?: string, step: number, two?: boolean }} Credit */
 /** @typedef {{ recipe?: { id?: string, steps?: { kind?: string, kidSays?: string, where?: Pt, itemAt?: Pt }[] } | null, run?: { index?: number } | null, active?: boolean, done?: boolean, troubles?: string[], credit?: (ev: Credit) => void, claim?: (id: string) => boolean, release?: (id: string) => void }} Job */
@@ -30,7 +35,7 @@ export function cueCaption(/** @type {string} */ voice, /** @type {number} */ pa
 
 const spot = (/** @type {Pt | null | undefined} */ p) => (p && Number.isFinite(p.x) && Number.isFinite(p.z) ? { x: p.x, z: p.z } : null);
 
-/** @param {{ audio: object, player: { addOrbit(dx: number, dy: number): void, setTouchEngaged(on: boolean): void }, getSession: () => Walk | null }} deps */
+/** @param {{ audio: object, player: { addOrbit(dx: number, dy: number): void, setTouchEngaged(on: boolean): void, viewYaw?: () => number }, getSession: () => Walk | null }} deps */
 export function install({ audio, player, getSession }, target = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (globalThis))) {
   /** @type {string[]} */ const heard = [];
   const hear = (/** @type {string | null} */ line) => { if (line && heard.length < 400) heard.push(line); };
@@ -57,8 +62,44 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
     }
     return j;
   };
+  // what an errand, a story or a hand-built job moves: the awards paid this walk, the errands' own states and the saved record
+  const awards = /** @type {{ type: string, key: string }[]} */ ([]);
+  bus.on('discovery', (/** @type {{ type: string, key: string }} */ e) => { awards.push({ type: e.type, key: e.key }); });
+  const saved = () => { try { return JSON.parse(/** @type {Storage | undefined} */ (target.localStorage)?.getItem('whisker-walk-save') ?? '{}'); } catch { return {}; } };
+  const errandStates = (/** @type {Walk | null} */ s) => {
+    const all = /** @type {Record<string, { state?: string } | null | undefined>} */ (/** @type {unknown} */ (s?.errands ?? {}));
+    return Object.fromEntries(['race', 'hop', 'stalk', 'sniff', 'brave', 'lend'].map((k) => [k, (k === 'race' ? /** @type {{ state?: string } | null} */ (s?.race ?? null) : all[k])?.state ?? null]));
+  };
+  // The place story running on this walk: its open step (the cue's key, goal and words) and its state. A story that takes a step by
+  // itself (Castle Hill's 90 idle seconds) is noted, so the judge never counts that step as the player's.
+  const nudged = /** @type {string[]} */ ([]);
+  const wrapped = new WeakSet();
+  const storyNow = (/** @type {Walk | null} */ s) => {
+    const live = /** @type {StoryLive | null} */ (/** @type {{ live?: () => unknown } | null | undefined} */ (s?.story)?.live?.() ?? null);
+    if (!live) return null;
+    const update = live.update;
+    if (update && !wrapped.has(live)) {
+      wrapped.add(live);
+      live.update = (dt, t, p) => { const key = live.cue?.()?.key ?? null, idle = live.state?.idle ?? 0; update.call(live, dt, t, p); const after = live.cue?.()?.key ?? null; if (after !== key && idle + Math.min(dt, 0.25) >= 89.9) nudged.push(String(key)); };
+    }
+    let cue = /** @type {ReturnType<NonNullable<StoryLive['cue']>> | null} */ (null);
+    try { cue = live.cue?.() ?? null; } catch { cue = null; }
+    const st = live.state ?? {};
+    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: st.told === true, step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
+  };
   const api = {
     sounds: () => heard.splice(0),
+    /** The control player's guide: the corners of a walkable way from the cat to (x, z), by the game's own route-finder (the sniff trail's), or null. */
+    route(/** @type {number} */ x, /** @type {number} */ z) {
+      const s = getSession(), p = s?.cat?.position, area = /** @type {{ bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } } | null} */ (s?.areaData ?? null);
+      if (!s || !p || !area?.bounds) return null;
+      const g = /** @type {{ flat?: boolean, canStep?: (ax: number, az: number, bx: number, bz: number) => boolean }} */ (s.ground);
+      const span = Math.max(area.bounds.maxX - area.bounds.minX, area.bounds.maxZ - area.bounds.minZ);
+      const way = findPath((/** @type {number} */ wx, /** @type {number} */ wz) => isWadeableAt(/** @type {never} */ (area), wx, wz), area.bounds, { x: p.x, z: p.z }, { x, z }, { cell: Math.max(1, Math.ceil(span / 190)), canStep: typeof g.canStep === 'function' ? g.canStep : null, maxCells: 60000 });
+      return way?.map((w) => ({ x: Math.round(w.x * 10) / 10, z: Math.round(w.z * 10) / 10 })) ?? null;
+    },
+    /** The judge puts the cat at a spot (a story step it moves her past). */
+    place(/** @type {number} */ x, /** @type {number} */ z) { const s = getSession(); if (!s) return false; s.cat.position.set(x, s.ground.y(x, z), z); return true; },
     engage() { player.setTouchEngaged(true); },
     turn(/** @type {number} */ radians) { player.addOrbit(radians / 0.0045, 0); }, // (what a mouse moved sideways does)
     state() {
@@ -69,6 +110,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
       const mouth = /** @type {{ held?: { id?: string } | null } | undefined} */ (/** @type {{ mouth?: unknown } | undefined} */ (/** @type {unknown} */ (s?.carry))?.mouth);
       return {
         gate: [...owners], holding: mouth?.held?.id ?? null,
+        awards: awards.slice(), save: saved(), errands: errandStates(s), story: storyNow(s), view: player.viewYaw?.() ?? null,
         walking: !!s, cat: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 10) / 10 } : null,
         job: j?.recipe?.id ?? null, index, steps: j?.recipe?.steps?.map((x) => x.kind ?? '?') ?? null, done: !!j?.done,
         meant: j?.recipe?.steps?.map((x) => x.kidSays ?? '') ?? null, // what a child is meant to think at each step, for the report

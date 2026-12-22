@@ -1,0 +1,134 @@
+// The three players of every item (docs/playtest.md):
+//   careful    player.md: a child who reads everything and keeps at it
+//   impatient  player-impatient.md: a child who skims (the words reach it cut to their first few), goes for the nearest thing and gives up when bored
+//   control    player-control.md: NOT a newcomer. It is told each step and where its goal is (the GUIDE, made from the story's, job's or errand's
+//              own data), so a step it cannot finish is a harness fault or a broken game. Its runs are never mixed with the newcomers'.
+// The two newcomers are told nothing but what the game shows.
+import { ERRAND_SPOTS } from '../../src/errands/spots.js';
+import { nextWaypoint, waypointsFor } from './walkthroughs.mjs';
+
+export const PLAYERS = Object.freeze({
+  careful: { prompt: 'player.md', giveUp: false, guide: false, skim: 0 },
+  impatient: { prompt: 'player-impatient.md', giveUp: true, guide: false, skim: 5 },
+  control: { prompt: 'player-control.md', giveUp: false, guide: true, skim: 0 },
+});
+export const PLAYER_KINDS = Object.freeze(/** @type {(keyof typeof PLAYERS)[]} */ (Object.keys(PLAYERS)));
+
+/** A skimming child's reading of a line: its first `n` words. */
+export function skim(/** @type {string} */ line, /** @type {number} */ n) {
+  const words = String(line).split(/\s+/).filter(Boolean);
+  return words.length > n ? `${words.slice(0, n).join(' ')} …` : words.join(' ');
+}
+
+/** Where a point is from the cat, as the camera looks (yaw 0 looks along -z): metres, degrees to turn (right is +), and height. */
+export function bearing(/** @type {{ x: number, y?: number, z: number }} */ cat, /** @type {number} */ yaw, /** @type {{ x: number, z: number, level?: number | null }} */ goal) {
+  const dx = goal.x - cat.x, dz = goal.z - cat.z;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const deg = Math.round((Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) * 180) / Math.PI);
+  return { metres: Math.round(Math.hypot(dx, dz) * 10) / 10, deg, up: goal.level === null || goal.level === undefined ? null : Math.round((goal.level - (cat.y ?? 0)) * 10) / 10 };
+}
+const way = (/** @type {number} */ deg) => (Math.abs(deg) <= 12 ? 'straight ahead' : Math.abs(deg) >= 160 ? `behind you (turn about ${Math.abs(deg)} degrees)` : `turn ${deg > 0 ? 'right' : 'left'} about ${Math.abs(deg)} degrees`);
+export function whereWords(/** @type {any} */ cat, /** @type {number} */ yaw, /** @type {any} */ goal) {
+  if (!cat || !goal) return 'no place given';
+  const b = bearing(cat, yaw ?? 0, goal);
+  if (b.metres < 2) return `you are there (${b.metres} m)`;
+  return `${b.metres} m away, ${way(b.deg)}${b.up !== null && Math.abs(b.up) > 1 ? `, ${b.up > 0 ? `${b.up} m above you` : `${-b.up} m below you`}` : ''}`;
+}
+
+const ERRAND_HOW = Object.freeze({
+  race: 'Walk into the flag at the start; then go through the hoops in order (the next one glows) to the finish.',
+  hop: 'Walk onto the chalk mark at the start; then go through the five hoops in order, jumping (space) up to the high ones.',
+  sniff: 'Walk onto the scent mark at the start; then follow the pale paw prints to their end, where something hidden shows.',
+  stalk: 'Walk into the long grass at the start; a small creature sits a few metres off: creep up to it (hold shift and w together) until you are right beside it.',
+  lend: 'Walk to the parcel at the start and pick it up (E); carry it to the one who is waiting at the goal and press E there.',
+  brave: 'Walk onto the paw mark at the start; then go all the way out to the far mark and back.',
+});
+
+/** The point the control player is walking to now (the step's goal, or an errand's start or end), or null. */
+export function goalFor(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw) {
+  if (item.watch.type === 'story') return raw.story?.key && !raw.story.told ? raw.story.goal : null;
+  if (item.watch.type === 'job') return raw.aim ?? null;
+  if (item.watch.type === 'errand') {
+    const spot = /** @type {any} */ (ERRAND_SPOTS)[item.place]?.[item.watch.kind];
+    const state = raw.errands?.[item.watch.kind];
+    return (state === 'running' || state === 'carrying') ? spot?.to ?? null : spot ?? null;
+  }
+  return null;
+}
+
+/**
+ * A point `ahead` metres further along the route than the point of the route nearest the cat (the route runs from near her to the goal),
+ * so a walker that keeps heading for it stays on the way (a bridge, a stair) instead of cutting a corner. -> null when the route is straight.
+ */
+export function aheadOn(/** @type {{ x: number, z: number }[] | null} */ route, /** @type {{ x: number, z: number }} */ cat, ahead = 4) {
+  if (!route || route.length < 2 || !cat) return null;
+  let best = { d: Infinity, i: 0, t: 0 };
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = route[i], b = route[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z) || 1e-6;
+    const t = Math.max(0, Math.min(1, ((cat.x - a.x) * (b.x - a.x) + (cat.z - a.z) * (b.z - a.z)) / (len * len)));
+    const d = Math.hypot(a.x + (b.x - a.x) * t - cat.x, a.z + (b.z - a.z) * t - cat.z);
+    if (d < best.d) best = { d, i, t };
+  }
+  let left = ahead;
+  for (let i = best.i, t = best.t; i < route.length - 1; i++, t = 0) {
+    const a = route[i], b = route[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z);
+    const rest = len * (1 - t);
+    if (rest >= left) { const k = t + left / (len || 1); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; }
+    left -= rest;
+  }
+  return route.at(-1) ?? null;
+}
+
+/** The way there, from the game's own route-finder, when it is not straight: the point a few metres on along it. */
+function wayWords(/** @type {any} */ raw, /** @type {{ x: number, z: number }[] | null} */ route) {
+  if (!route || route.length < 2 || !raw.cat) return '';
+  const next = aheadOn([{ x: raw.cat.x, z: raw.cat.z }, ...route], raw.cat);
+  return next ? ` The way there is not straight: keep walking toward the point a few steps along it, ${whereWords(raw.cat, raw.view ?? 0, next)}.` : '';
+}
+
+/**
+ * The control player's GUIDE for the item, from the judge's state (never shown to a newcomer).
+ * @param {import('./items.mjs').Item} item @param {any} raw the seam's state @param {{ x: number, z: number }[] | null} [route] the way to goalFor()
+ */
+export function guideFor(item, raw, route = null, via = null) {
+  const up = via ? ` The way up: walk first to ${via.what} (waypoint ${via.n} of ${via.of}), ${whereWords(raw.cat, raw.view ?? 0, via)}.` : '';
+  return `${guideLine(item, raw)}${up}${wayWords(raw, route)}`;
+}
+
+/** The point the control and the pilot walk to now: the walkthrough's next waypoint (a raised goal), else the goal itself. */
+export function walkTarget(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw, /** @type {Map<string, number>} */ memo) {
+  const goal = goalFor(item, raw);
+  const key = item.watch.type === 'story' ? raw.story?.key : item.watch.type === 'job' ? `${raw.job}.${raw.index}` : null;
+  const list = goal && raw.cat ? waypointsFor(item.world ?? item.place, key) : null;
+  const via = list ? nextWaypoint(list, raw.cat, memo, String(key)) : null;
+  return { goal, via, to: via ?? goal };
+}
+function guideLine(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw) {
+  const cat = raw.cat, yaw = raw.view ?? 0;
+  if (item.watch.type === 'story') {
+    const s = raw.story;
+    if (!s) return 'GUIDE: no story is running on this walk.';
+    if (s.told) return 'GUIDE: the story is told. Nothing more to do.';
+    if (!s.key) return 'GUIDE: the story names no step just now (something may be playing: wait or look around).';
+    const take = (s.take ?? []).filter(Boolean).map((/** @type {any} */ t) => whereWords(cat, yaw, t));
+    return `GUIDE: the step now is "${s.words ?? s.key}". Its goal: ${whereWords(cat, yaw, { ...s.goal, level: s.level })}.${take.length ? ` Things to take: ${take.join('; ')}.` : ''} At the goal, press the key the game shows.`;
+  }
+  if (item.watch.type === 'job') {
+    const meant = raw.job === item.watch.job ? raw.meant?.[raw.index] : null;
+    const what = meant ? meant.replace('{Act}', 'Press E') : 'Find who needs help: walk to the goal; the job starts there.';
+    return `GUIDE: ${what} Goal: ${whereWords(cat, yaw, raw.aim)}.`;
+  }
+  if (item.watch.type === 'errand') {
+    const kind = item.watch.kind;
+    const spot = /** @type {any} */ (ERRAND_SPOTS)[item.place]?.[kind];
+    const state = raw.errands?.[kind];
+    const how = ERRAND_HOW[/** @type {keyof typeof ERRAND_HOW} */ (kind)] ?? '';
+    if (state === 'running' || state === 'carrying') {
+      const goal = spot?.to ?? null;
+      const hoops = kind === 'hop' && spot?.course ? ` The hoops, in order: ${spot.course.map((/** @type {any} */ h) => whereWords(cat, yaw, h)).join('; ')}.` : '';
+      return `GUIDE: the errand is under way. ${how}${goal ? ` Goal: ${whereWords(cat, yaw, goal)}.` : ''}${hoops}`;
+    }
+    return `GUIDE: ${how} The start: ${whereWords(cat, yaw, spot)}.`;
+  }
+  return 'GUIDE: (none for this kind of item)';
+}
