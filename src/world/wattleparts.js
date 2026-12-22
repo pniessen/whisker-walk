@@ -53,10 +53,12 @@ function gum(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ x: numb
   });
 }
 
-/** The twelve blue gums of the grove, the fallen log, the leaf litter, and the four ghost gums on the plain. */
-export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.ghostGums()) gum(kit, M, t, false);
-  for (const t of P.groveGums()) gum(kit, M, t, true);
+/** The simple gums (wattlegums.js draws the real ones; these are the LITE tier's). */
+export function drawOldGums(/** @type {Kit} */ kit, /** @type {Mats} */ M) { for (const t of P.ghostGums()) gum(kit, M, t, false); for (const t of P.groveGums()) gum(kit, M, t, true); }
+
+/** The fallen log and the leaf litter (and, unless `gums` is false, the simple gums). */
+export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, gums = true) {
+  if (gums) drawOldGums(kit, M);
   const G = P.GROVE;
   kit.put('log', M.paint, paint(place(cyl(0.38, 0.42, 2.1, 8), G.x + 3, 0.4, G.z + 3, { roll: Math.PI / 2, yaw: 0.5 }), 0x6e5440)); // 2.1 m long: inside the plan's collider circle (r 1.2) for it
   kit.put('log', M.paint, paint(place(cyl(0.3, 0.3, 0.05, 8), G.x + 3 + 1.05 * Math.cos(0.5), 0.4, G.z + 3 - 1.05 * Math.sin(0.5), { roll: Math.PI / 2, yaw: 0.5 }), 0x8a6a4e), { noCast: true });

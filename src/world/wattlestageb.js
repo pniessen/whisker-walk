@@ -5,6 +5,7 @@ import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
 import { createWattleLife } from './wattlelife.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
+import { draw as drawGums, thin as thinGums } from './wattlegums.js'; // the big-plants beauty pass: the sixteen gums
 
 const SOFT = new Set(['tussock', 'shrub']); // the parts that go in the soft bucket
 
@@ -15,7 +16,8 @@ ST.b = Object.freeze({
     // three buckets only (the place's draw count is the scarce thing): what casts a shadow, the flat painted detail that does not, and the soft dry growth (tussocks and shrubs: drawn soft on purpose, test/solidprops.test.js)
     const kit = { put: (/** @type {string} */ part, /** @type {import('three').Material} */ mat, /** @type {import('three').BufferGeometry} */ geo, { noCast = false } = {}) => base.put(SOFT.has(part) ? 'soft' : noCast ? 'flat' : 'solid', mat, geo, { noCast }), meshes: () => base.meshes() };
     drawRock(kit, M);
-    drawTrees(kit, M);
+    drawTrees(kit, M, false); // the gums are wattlegums.js's (the big-plants pass), the simple ones come back on LITE
+    drawGums(scene);
     drawScatter(kit, M);
     drawStation(kit, M);
     drawFences(kit, M);
@@ -23,5 +25,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createWattleLife,
+  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => { thinGums(ctx.scene, /** @type {any} */ (ctx).tier); return createWattleLife(ctx); },
 });
