@@ -342,6 +342,33 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, again, low, lite]) m.life.dispose();
   });
+  it('landmark and walls: the facades\' capitals, doorways and pediments, and the hall\'s front are the same every time, inside the canyon, off paths and colliders, capped, LOW about half, LITE none, still under reduced motion, one draw, no light', async () => {
+    const L = await import('../src/world/canyonlandmark.js');
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), again = mk(null, true), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const arr = (m) => [...m.life.landmark.mesh.geometry.attributes.position.array, ...m.life.landmark.mesh.geometry.attributes.color.array];
+    expect(arr(again)).toEqual(arr(full));
+    again.life.update(0.1, 50, undefined);
+    expect(arr(again)).toEqual(arr(full));
+    const tris = (m) => m.life.landmark.mesh.geometry.attributes.position.count / 3;
+    expect(tris(full)).toBeGreaterThan(900); // a rich pass, not one dot
+    expect(tris(full)).toBeLessThanOrEqual(L.LANDMARK.cap);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.55);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.4);
+    expect(lite.life.landmark).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:landmark-detail')).toBeUndefined();
+    const B = P.CANYON_BOUNDS, m = P.WALL_LEAN + 1, pos = full.life.landmark.mesh.geometry.attributes.position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+      if (!Number.isFinite(pos[i] + pos[i + 1] + pos[i + 2])) throw new Error('landmark detail has a NaN');
+      if (pos[i] < B.minX - m || pos[i] > B.maxX + m || pos[i + 2] < B.minZ - m || pos[i + 2] > B.maxZ + m) throw new Error(`landmark detail leaves the canyon at ${pos[i]},${pos[i + 2]}`);
+    }
+    let n = 0, lights = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:landmark-detail') { n++; expect(o.castShadow).toBe(false); } });
+    expect(n).toBe(1);
+    expect(lights).toBe(0);
+    expect(readSource('src/world/canyonlandmark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, again, low, lite]) m.life.dispose();
+  });
   it('birds and insects: a starling and a chat on the floor, a bee and two butterflies at the oleanders, seeded, off paths and colliders, capped, LOW half, LITE none, still under reduced motion, two draws, no light', async () => {
     const B = await import('../src/world/canyonbirds.js');
     expect(B.birdPlan()).toEqual(B.birdPlan());
