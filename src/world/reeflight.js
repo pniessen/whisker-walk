@@ -79,7 +79,7 @@ export function shaftGeometry(w, height) {
 }
 
 // createReefLight({ scene, lowTier, reducedMotion }) -> { group, shafts, shimmer, update(dt, t, camera), dispose() }
-export function createReefLight({ scene, lowTier = false, reducedMotion = false, shadeRung = lowTier ? 'half' : 'full' }) {
+export function createReefLight({ scene, lowTier = false, reducedMotion = false, shadeRung = 'full' }) {
   scene.fog = new THREE.Fog(P.WATER_LOOK.horizon, P.WATER_LOOK.fogNear, P.WATER_LOOK.fogFar);
   const group = new THREE.Group();
   group.name = 'reefLight';

@@ -24,17 +24,17 @@ export function shadeSpots() {
 }
 
 /** The spots one rung keeps ('full' all, 'half' every other one, 'none' none). */
-export const spotsFor = (rung) => (rung === 'none' ? [] : rung === 'half' ? shadeSpots().filter((_, i) => i % 2 === 0) : shadeSpots());
+export const spotsFor = (/** @type {string} */ rung) => (rung === 'none' ? [] : rung === 'half' ? shadeSpots().filter((_, i) => i % 2 === 0) : shadeSpots());
 
 /** Teaches the seabed's material (made by reefparts.js's causticGround) the spots. Returns how many it took; with none it changes nothing. */
-export function applyReefShade(mat, rung = 'full') {
+export function applyReefShade(/** @type {import('three').MeshStandardMaterial | undefined} */ mat, /** @type {string} */ rung = 'full') {
   const spots = spotsFor(rung);
   if (!mat || !spots.length) return 0;
   const n = spots.length;
   const list = spots.map((s) => new Vector4(s.x, s.z, s.r, s.h));
   const before = mat.onBeforeCompile;
   const on = { value: 1 }; // (1; a picture page sets 0 to show the sand without it)
-  mat.onBeforeCompile = (sh, renderer) => {
+  mat.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ sh, /** @type {import('three').WebGLRenderer} */ renderer) => {
     before?.call(mat, sh, renderer);
     sh.uniforms.uShade = { value: list };
     sh.uniforms.uShadeOn = on;
