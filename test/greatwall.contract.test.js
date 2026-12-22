@@ -819,3 +819,92 @@ describe('The Great Wall: the landmark and the walls (beauty pass, greatwallland
     expect(/** @type {THREE.Box3} */ (roof.geometry.boundingBox).max.y, 'the Gate\'s hip roof is there with nothing else laid').toBeGreaterThan(P.shoulderY(P.GATE.x) + 6.3);
   });
 });
+
+const WP = await import('../src/world/greatwallpond.js');
+const WW = await import('../src/world/greatwallwater.js');
+
+describe('The Great Wall: water and weather (beauty pass, greatwallpond.js and greatwallwater.js, from the nature kit)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const pos = (/** @type {THREE.Object3D} */ o) => { const out = /** @type {string[]} */ ([]); o.traverse((n) => { const a = /** @type {THREE.Mesh} */ (n).geometry?.attributes?.position; if (a) out.push(Array.from(a.array).map((v) => Math.round(v * 1e4)).join(',')); }); return out.join('|'); };
+  const count = (/** @type {THREE.Object3D} */ s) => { let n = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const grab = (/** @type {any} */ tier, /** @type {boolean} */ still = false) => { const scene = new THREE.Scene(); return { scene, w: WW.addWater(scene, tier, still) }; };
+
+  it('draws the same pond every time (plain numbers, no random draw, no clock), at one level, every piece facing up or out', () => {
+    const a = WP.pondGeometry(), b = WP.pondGeometry();
+    for (const k of /** @type {const} */ (['stone', 'water', 'damp'])) expect(Array.from(a[k].attributes.position.array)).toEqual(Array.from(b[k].attributes.position.array));
+    const L = WP.pondLevel(), w = a.water.attributes.position, n = a.water.attributes.normal;
+    for (let i = 0; i < w.count; i++) { expect(w.getY(i)).toBeCloseTo(L, 6); expect(n.getY(i), 'the water faces up').toBeGreaterThan(0.99); }
+    for (let i = 0; i < a.damp.attributes.normal.count; i++) expect(a.damp.attributes.normal.getY(i), 'the damp faces up').toBeGreaterThan(0.9);
+    for (const f of ['src/world/greatwallpond.js', 'src/world/greatwallwater.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
+  });
+
+  it('keeps the pond inside the plan\'s own collider with the cat\'s body (no new collider), and sunk into the paving', () => {
+    const C = P.COURT.pond, reach = WP.POND.wall + 0.08;
+    expect(reach, 'nothing the cat could stand in').toBeLessThanOrEqual(C.r - 0.3 + CAT_RADIUS + 0.0001);
+    const g = WP.pondGeometry();
+    for (const k of /** @type {const} */ (['stone', 'water'])) {
+      const p = g[k].attributes.position;
+      for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i) - C.x, p.getZ(i) - C.z)).toBeLessThanOrEqual(reach);
+    }
+    const p = g.stone.attributes.position;
+    let low = Infinity;
+    for (let i = 0; i < p.count; i++) low = Math.min(low, p.getY(i) - WP.courtY(p.getX(i)));
+    expect(low, 'the lowest stone runs into the paving: none hovers').toBeLessThan(0);
+    expect(area.colliders.filter((c) => Math.hypot(c.x - C.x, c.z - C.z) < 3).length, 'the plan\'s pond collider is the only one').toBe(1);
+  });
+
+  it('keeps its counts: the pond is drawn into the court\'s own meshes (no new draw), and the layer is two draws and at most 2,500 triangles', () => {
+    const g = WP.pondGeometry();
+    expect(tris(g.stone) + tris(g.water) + tris(g.damp)).toBeLessThanOrEqual(2500);
+    const { w, scene } = grab(null);
+    const meshes = /** @type {THREE.Mesh[]} */ ([]);
+    scene.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) meshes.push(/** @type {THREE.Mesh} */ (o)); });
+    expect(meshes).toHaveLength(2);
+    expect(count(scene)).toBeLessThanOrEqual(2500);
+    expect(named(scene, 'greatwall:waterwx')).toHaveLength(1);
+    w?.dispose();
+  });
+
+  it('keeps the pads on the water and the blossom over the court, the same every time', () => {
+    const C = P.COURT.pond, plan = WW.pondPlan();
+    expect(WW.pondPlan()).toEqual(plan);
+    for (const p of [...plan.pads, ...plan.weed]) expect(Math.hypot(p.x - C.x, p.z - C.z) + (/** @type {any} */ (p).r ?? 0.3)).toBeLessThan(WP.POND.water - 0.05);
+    const bl = WW.blossomPlan();
+    for (const s of bl.sources) expect(Math.abs(s.z - P.COURT.plum.z)).toBeLessThan(2);
+    expect(WW.blossomPlan()).toEqual(bl);
+    const a = grab(null), b = grab(null);
+    for (const g of [a, b]) for (let t = 0; t < 40; t += 0.5) g.w?.update(t, { x: -20, z: 14 });
+    expect(pos(a.scene)).toBe(pos(b.scene));
+    a.w?.dispose(); b.w?.dispose();
+  });
+
+  it('LOW draws about half, LITE none, and reduced motion holds one steady frame', () => {
+    const hi = grab(null), low = grab({ rung: 3 }), lite = grab({ bare: true }), still = grab(null, true);
+    expect(count(low.scene)).toBeGreaterThan(0);
+    expect(count(low.scene)).toBeLessThanOrEqual(count(hi.scene) / 2 + 30);
+    expect(lite.w).toBeNull();
+    expect(count(lite.scene)).toBe(0);
+    const before = pos(still.scene);
+    for (let t = 0; t < 60; t += 1) still.w?.update(t, { x: 20, z: 12 });
+    expect(pos(still.scene)).toBe(before);
+    for (const g of [hi, low, still]) g.w?.dispose();
+  });
+
+  it('is laid by the life stage as non-casting meshes with no light, and goes when the walk does; the pond is drawn once with the court', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const scene = new THREE.Scene(), a = build(scene), lightsBefore = lights(scene);
+    expect(named(scene, 'greatwall:water'), 'the pond\'s water, one mesh').toHaveLength(1);
+    const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: null, audio: null }));
+    expect(named(scene, 'greatwall:waterwx')).toHaveLength(1);
+    expect(lights(scene), 'no new light').toBe(lightsBefore);
+    named(scene, 'greatwall:waterwx')[0].traverse((o) => { expect(/** @type {THREE.Mesh} */ (o).castShadow).toBeFalsy(); });
+    life.update(1 / 30, 1, { x: -48, z: 15 }, null, undefined);
+    life.dispose();
+    expect(named(scene, 'greatwall:waterwx')).toHaveLength(0);
+    expect(readSource('src/world/greatwallstagelife.js')).toMatch(/greatwallwater/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/greatwallwater|greatwallpond/);
+  });
+});

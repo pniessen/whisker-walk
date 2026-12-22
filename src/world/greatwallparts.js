@@ -6,6 +6,7 @@ import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './greatwallplan.js';
 import { cornerRoof, gateRoofSoup } from './greatwallroof.js';
+import { pond } from './greatwallpond.js';
 
 const L = P.LOOK;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
@@ -160,12 +161,7 @@ export function court(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   g.setIndex([0, 2, 1, 1, 2, 3]);
   g.computeVertexNormals();
   kit.put('court', M.paint, paint(g, L.stoneLight, 0), { noCast: true });
-  const pondY = y(C.pond.x) + 0.02;
-  kit.put('water', M.paint, paint(place(new THREE.CylinderGeometry(C.pond.r, C.pond.r, 0.05, 20), C.pond.x, pondY, C.pond.z), L.water, 0), { noCast: true });
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2, r = C.pond.r + 0.15;
-    kit.put('stone', M.paint, paint(place(box(0.7, 0.22, 0.5), C.pond.x + Math.cos(a) * r, pondY + 0.05, C.pond.z + Math.sin(a) * r, { yaw: -a }), L.stoneDark, i));
-  }
+  pond(kit, M); // a level pond in a coursed stone rim (greatwallpond.js)
   const b = C.bench;
   kit.put('wood', M.paint, paint(place(box(1.8, 0.12, 0.55), b.x, y(b.x) + 0.5, b.z), L.wood, 0));
   kit.put('wood', M.paint, paint(place(box(1.8, 0.5, 0.1), b.x, y(b.x) + 0.85, b.z - 0.25), L.wood, 1));
