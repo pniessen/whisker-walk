@@ -678,7 +678,7 @@ describe('createProgression', () => {
         fightsWon: 0, fightMoves: [], scars: {}, scarredIntruders: [],
         // 2026-11-19, found outfits: a bare save has found none.
         foundWear: [],
-        // 2026-11-21, gift events: nor opened any.
+        // Gift events: nor opened any.
         events: [],
         holidays: {},
         holidayFinds: {},
