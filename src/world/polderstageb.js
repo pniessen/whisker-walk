@@ -12,6 +12,7 @@ import { createPolderLife } from './polderlife.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
 import { createPolderWings } from './polderbirds.js';
+import { createPolderUndergrowth, undergrowthSlot } from './polderundergrowth.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -23,15 +24,19 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
   const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
   life.group.add(wings.object);
+  const wild = createPolderUndergrowth(ctx); // the long grass and wildflowers on the banks (polderundergrowth.js): two more draws, mounted in the scene's own slot (the life's group keeps its budget)
+  undergrowthSlot(ctx.scene).add(wild.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
       wings.update(t, cat);
+      wild.update(t, cat);
     },
     dispose() {
       life.group.remove(tulips.object, wings.object);
+      wild.dispose();
       wings.dispose();
       tulips.dispose();
       life.dispose();
@@ -62,6 +67,7 @@ ST.b = Object.freeze({
     drawRockAndBark(kit, M, quality);
     drawLandmark(kit, M, quality);
     for (const m of kit.meshes()) scene.add(m);
+    undergrowthSlot(scene); // where the life mounts the banks' long grass and wildflowers
     const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
     FARS.set(scene, far);
     scene.add(far.group);
