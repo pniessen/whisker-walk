@@ -617,3 +617,68 @@ describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands t
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+describe('Wattle Creek: the first view (beauty pass: arrival to the first bend)', () => {
+  const mesh = (/** @type {import('three').Scene} */ sc) => /** @type {any} */ (sc.children.find((o) => o.name === 'wattlefirst:soft'));
+  const tr = (/** @type {any} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const first = import('../src/world/wattlefirst.js');
+  it('draws ONE still, non-casting mesh in the place (the one that held the tussocks and shrubs, so the draw calls are the same), the same every build', async () => {
+    const F = await first;
+    const m = mesh(scene);
+    expect(m, 'the first-view mesh').toBeTruthy();
+    expect(scene.children.filter((o) => o.name === 'wattlefirst:soft')).toHaveLength(1);
+    expect(m.castShadow).toBe(false);
+    expect(scene.children.filter((o) => o.name === 'wattle:soft')).toHaveLength(1); // the base's north grass only: the stage's own soft bucket is gone, its two parts moved here
+    const again = F.makeFirst(1);
+    expect(again.geometry.attributes.position.array).toEqual(m.geometry.attributes.position.array);
+    expect(again.geometry.attributes.color.array).toEqual(m.geometry.attributes.color.array);
+  });
+  it('places the pebbles, clumps and extra wattles inside the place, off every path, pool, the creek bed and every collider, the same twice', async () => {
+    const F = await first;
+    const a = F.firstPlaces();
+    expect(JSON.stringify(F.firstPlaces())).toBe(JSON.stringify(a));
+    expect(a.wattles).toHaveLength(2);
+    expect(a.pebbles.length).toBeGreaterThan(4);
+    expect(a.minis.length).toBeGreaterThan(15);
+    const solid = P.wattleColliders();
+    for (const p of [...a.wattles, ...a.pebbles, ...a.minis]) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x}, ${p.z} off the paths`).toBeGreaterThan(0.4);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x}, ${p.z} off a collider`).toBeGreaterThan(c.r);
+    }
+  });
+  it('adds at most 1,500 triangles net over the plain tussocks and shrubs it replaces, LOW at most half of that, LITE none (the plain old ones, never a hole)', async () => {
+    const F = await first;
+    const high = tr(F.makeFirst(1)), low = tr(F.makeFirst(0.5)), lite = tr(F.makeFirst(0));
+    expect(lite).toBeGreaterThan(400);
+    expect(high - lite).toBeLessThanOrEqual(1500);
+    expect(high - lite).toBeGreaterThan(900);
+    expect(low - lite).toBeLessThanOrEqual((high - lite) / 2 + 5);
+    const sc = new THREE.Scene();
+    F.draw(sc);
+    F.thin(sc, { name: 'low' });
+    expect(tr(mesh(sc))).toBe(low);
+    F.thin(sc, { bare: true });
+    expect(tr(mesh(sc))).toBe(lite);
+    expect(sc.children.filter((o) => o.name === 'wattlefirst:soft')).toHaveLength(1);
+  });
+  it('holds one frame under reduced motion (nothing in it moves), adds no light or collider, and reads no clock or random number', async () => {
+    const F = await first;
+    const sc = new THREE.Scene();
+    F.draw(sc);
+    const before = JSON.stringify(mesh(sc).matrix.elements);
+    F.thin(sc, { name: 'high' });
+    expect(JSON.stringify(mesh(sc).matrix.elements)).toBe(before);
+    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
+    expect(readSource('src/world/wattlefirst.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('keeps every piece inside the place and on the ground (no stone hanging)', async () => {
+    const p = mesh(scene).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getX(i)) < B.maxX + 2 && Math.abs(p.getZ(i)) < B.maxZ + 2).toBe(true);
+      expect(p.getY(i)).toBeGreaterThan(-0.3); // (a foot sunk in the earth, never a hole below it)
+    }
+  });
+});
