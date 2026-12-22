@@ -88,5 +88,17 @@
   window.__scene = scene; window.__water = water; window.__area = area;
   window.__cam = (px,py,pz, lx,ly,lz, label='free') => { camera.position.set(px,py,pz); camera.lookAt(lx,ly,lz); render(); document.getElementById('hud').textContent = `${label} · pos ${px},${py},${pz} -> ${lx},${ly},${lz} · casters ${casters.casters}/${casters.meshes}`; return label; };
   window.__step = (n = 60) => { for (let i = 0; i < n; i++) { t += 1 / 60; water.update(1 / 60); wind.update(t, 1); } render(); return t.toFixed(2); };
+  // ?walk=1: the walk's own life (gulls, bathers, the dune plants and, once built, the birds and insects: seasidelife.js) and the cat, as the game places them.
+  // window.__cat(x, z, yaw) puts the cat; window.__life(t, x, z) advances the life to walk-time t with the cat at (x, z).
+  if (new URLSearchParams(location.search).get('walk') === '1') {
+    const { createSeasideLife } = await import('/src/world/seasidelife.js');
+    const { buildCat } = await import('/src/cat/model.js');
+    const { animateCat } = await import('/src/cat/animator.js');
+    const cat = buildCat('tabby');
+    scene.add(cat);
+    const life = createSeasideLife({ scene, reducedMotion: false, tier: { rung: 0, name: 'high' } });
+    window.__cat = (x, z, yaw = 0) => { cat.position.set(x, 0, z); cat.rotation.y = yaw; animateCat(cat, 'idle', 0.2, 0, true); render(); return 'cat'; };
+    window.__life = (tt, x, z) => { life.update(0, tt, { x, z }); render(); return tt; };
+  }
   __view('surf');
 </script>
