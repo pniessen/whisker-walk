@@ -52,6 +52,8 @@ function createSoup(/** @type {boolean} */ alpha) {
     flat(/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, /** @type {number} */ hex, /** @type {number} */ haze) { for (const v of [p, q, r]) vert(v, hex, 1, haze, 1); },
     /** A soft-edged triangle: a colour and an alpha per corner. */
     soft(/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, /** @type {number} */ hex, /** @type {number[]} */ als) { [p, q, r].forEach((v, i) => vert(v, hex, 1, 0, als[i], false)); },
+    /** A soft triangle with its own colour at each corner (the clouds' white tops and bluish bellies). */
+    softc(/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, /** @type {number[]} */ hexes, /** @type {number[]} */ als) { [p, q, r].forEach((v, i) => vert(v, hexes[i], 1, 0, als[i], false)); },
     geometry() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -66,12 +68,12 @@ function createSoup(/** @type {boolean} */ alpha) {
 const at = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ y) => [Math.cos(a) * r, y, Math.sin(a) * r];
 
 /** A five-sided lump: a foot ring, a wide middle ring, an apex (15 triangles); a column for a poplar, a round crown for a tree, a puff for a cloud (with `cap`, a flat underside of that colour: 20). */
-function lump(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ r, /** @type {number} */ foot, /** @type {number} */ midAt, /** @type {number} */ hex, /** @type {number} */ haze, /** @type {number} */ turn, cap = 0, lo = 0.72) {
-  const ring = (/** @type {number} */ yy, /** @type {number} */ rr, /** @type {number} */ off) => Array.from({ length: 5 }, (_, i) => [x + Math.cos(turn + off + (i / 5) * TAU) * rr, y + yy, z + Math.sin(turn + off + (i / 5) * TAU) * rr]);
-  const r0 = ring(0, r * foot, 0), r1 = ring(h * midAt, r, 0.31), apex = [x, y + h, z], mid = [x, y + h * 0.45, z];
-  for (let i = 0; i < 5; i++) {
-    const j = (i + 1) % 5;
-    s.face(r0[i], r0[j], r1[i], mid, hex, haze, lo); s.face(r0[j], r1[j], r1[i], mid, hex, haze, lo); s.face(r1[i], r1[j], apex, mid, hex, haze, lo);
+function lump(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ r, /** @type {number} */ foot, /** @type {number} */ midAt, /** @type {number} */ hex, /** @type {number} */ haze, /** @type {number} */ turn, cap = 0, lo = 0.72, n = 5, dome = false) {
+  const ring = (/** @type {number} */ yy, /** @type {number} */ rr, /** @type {number} */ off) => Array.from({ length: n }, (_, i) => [x + Math.cos(turn + off + (i / n) * TAU) * rr, y + yy, z + Math.sin(turn + off + (i / n) * TAU) * rr]);
+  const r0 = ring(0, r * foot, 0), r1 = ring(h * midAt, r, 0.31), apex = [x, y + h, z], mid = [x, y + h * 0.45, z], r2 = ring(h * 0.82, r * 0.6, 0.15);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    s.face(r0[i], r0[j], r1[i], mid, hex, haze, lo); s.face(r0[j], r1[j], r1[i], mid, hex, haze, lo); if (dome) { s.face(r1[i], r1[j], r2[i], mid, hex, haze, lo); s.face(r1[j], r2[j], r2[i], mid, hex, haze, lo); s.face(r2[i], r2[j], apex, mid, hex, haze, lo); } else s.face(r1[i], r1[j], apex, mid, hex, haze, lo);
     if (cap) s.face(r0[i], r0[j], [x, y, z], mid, cap, haze, 1);
   }
 }
@@ -80,8 +82,8 @@ function lump(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number}
 function column(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ r, /** @type {number} */ hex, /** @type {number} */ haze, /** @type {number} */ turn) {
   const ring = (/** @type {number} */ yy, /** @type {number} */ rr, /** @type {number} */ off) => Array.from({ length: 5 }, (_, i) => [x + Math.cos(turn + off + (i / 5) * TAU) * rr, y + yy, z + Math.sin(turn + off + (i / 5) * TAU) * rr]);
   const rings = [ring(h * 0.04, r * 0.5, 0), ring(h * 0.34, r, 0.31), ring(h * 0.68, r * 0.72, 0.62)], apex = [x, y + h, z], mid = [x, y + h * 0.45, z];
-  for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) { const j = (i + 1) % 5, a = rings[k], b = rings[k + 1]; s.face(a[i], a[j], b[i], mid, hex, haze); s.face(a[j], b[j], b[i], mid, hex, haze); }
-  for (let i = 0; i < 5; i++) s.face(rings[2][i], rings[2][(i + 1) % 5], apex, mid, hex, haze);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) { const j = (i + 1) % 5, a = rings[k], b = rings[k + 1]; s.face(a[i], a[j], b[i], mid, hex, haze, 0.86); s.face(a[j], b[j], b[i], mid, hex, haze, 0.86); }
+  for (let i = 0; i < 5; i++) s.face(rings[2][i], rings[2][(i + 1) % 5], apex, mid, hex, haze, 0.86);
 }
 
 /** A farmhouse: four walls and a gabled roof (14 triangles). yaw turns it; w across, d deep, h to the eaves, rh the roof's rise. */
@@ -132,12 +134,18 @@ function arcs(/** @type {Soup} */ s, /** @type {number} */ a0, /** @type {number
   for (let k = 0; k < count; k++) strip(s, a0 + ((a1 - a0) * k) / count, a0 + ((a1 - a0) * (k + 1)) / count, r + k * 0.01, per, base, rise, rag, seed, hex, haze, k * per);
 }
 
-/** A cloud: flat-bottomed cumulus, `puffs` lumps on one flat base, the middle ones tallest, the underside bluish grey. */
+/** A cloud: flat-bottomed cumulus of `puffs` soft round discs (a firm middle fading to nothing at the rim, white on top, bluish grey below), stood across the view; the middle ones are the biggest (24 triangles a disc). */
 function cloud(/** @type {Soup} */ s, /** @type {number} */ i, /** @type {number} */ ang, /** @type {number} */ r, /** @type {number} */ alt, /** @type {number} */ w, /** @type {number} */ puffs) {
-  const x0 = Math.cos(ang) * r, z0 = Math.sin(ang) * r, tang = ang + Math.PI / 2 + (hash01(i, 5, 88) - 0.5) * 0.5, tx = Math.cos(tang), tz = Math.sin(tang);
+  const x0 = Math.cos(ang) * r, z0 = Math.sin(ang) * r, tang = ang + Math.PI / 2 + (hash01(i, 5, 88) - 0.5) * 0.5, tx = Math.cos(tang), tz = Math.sin(tang), n = 8;
   for (let k = 0; k < puffs; k++) {
-    const u = k / (puffs - 1) - 0.5, bell = 1 - Math.abs(u) * 1.1, rad = w * 0.27 * (0.6 + 0.6 * bell) * (0.85 + 0.3 * hash01(i, k, 89)), off = u * w * 0.8;
-    lump(s, x0 + tx * off, alt, z0 + tz * off, rad * 0.8, rad, 0.8, 0.5, 0xffffff, 0.02, hash01(i, k, 90) * TAU, 0xa9bad2, 0.84);
+    const u = k / (puffs - 1) - 0.5, bell = 1 - Math.abs(u) * 1.1, rw = w * 0.3 * (0.6 + 0.6 * bell) * (0.85 + 0.3 * hash01(i, k, 89)), rh = rw * 0.62, off = u * w * 0.7, cy = alt + rh * 0.3 + hash01(i, k, 90) * rh * 0.3;
+    const pt = (/** @type {number} */ j, /** @type {number} */ f) => { const a = (j / n) * TAU + 0.2, c = Math.cos(a) * rw * f, v = Math.sin(a) * rh * f * (Math.sin(a) < 0 ? 0.3 : 1); return [x0 + tx * (off + c), cy + v, z0 + tz * (off + c)]; };
+    const hue = (/** @type {number[]} */ p) => (p[1] < alt + rh * 0.25 ? 0xb4c3d9 : 0xffffff), mid = [x0 + tx * off, cy, z0 + tz * off];
+    for (let j = 0; j < n; j++) {
+      const m = (j + 1) % n, a0 = pt(j, 0.55), a1 = pt(m, 0.55), b0 = pt(j, 1), b1 = pt(m, 1);
+      s.softc(mid, a0, a1, [0xf4f7fc, hue(a0), hue(a1)], [0.95, 0.9, 0.9]);
+      s.softc(a0, b0, a1, [hue(a0), hue(b0), hue(a1)], [0.9, 0, 0.9]); s.softc(a1, b0, b1, [hue(a1), hue(b0), hue(b1)], [0.9, 0, 0]);
+    }
   }
 }
 
@@ -161,7 +169,7 @@ export function farPlan() {
   let g = 0;
   const add = (/** @type {string} */ kind, /** @type {boolean} */ land, /** @type {(s: Soup, low: boolean) => void} */ put) => out.push({ g: g++, kind, land, put });
   // the far tree-mass (kept whole, coarser, on the low rung) and the straight dyke (every other arc)
-  add('mass', true, (s, low) => arcs(s, 0, TAU, 12, 126, low ? 24 : 48, 0, 6.5, 3.2, 3, 0x5f8650, 0.6));
+  add('mass', true, (s, low) => arcs(s, 0, TAU, 12, 126, low ? 12 : 36, 0, 6.5, 3.2, 3, 0x5f8650, 0.6));
   for (let q = 0; q < 4; q++) add('dyke', true, (s) => arcs(s, q * (TAU / 4) + 0.2 + hash01(q, 1, 61) * 0.3, q * (TAU / 4) + 1.2 + hash01(q, 2, 61) * 0.2, 2, 118, 8, 0, 3.0, 0.5, q, 0x88a05e, 0.5));
   for (let k = 0; k < 6; k++) { // poplar rows: five trees along a line at right angles to the view from the centre
     const a = ((k + 0.15 + hash01(k, 1, 62) * 0.7) / 6) * TAU, r = 104 + (k % 2) * 9 + hash01(k, 2, 62) * 4, haze = 0.28 + (k % 2) * 0.14;
@@ -175,9 +183,9 @@ export function farPlan() {
     const a = ((k + 0.5 + hash01(k, 6, 62) * 0.3) / 4) * TAU + 0.7, r = 112 + hash01(k, 7, 62) * 10, p = at(a, r, 0);
     add('mill', true, (s) => mill(s, p[0], p[2], 17 + hash01(k, 8, 62) * 4, a, 0.4));
   }
-  for (let k = 0; k < 4; k++) { // copses of round trees (ash and willow): four crowns each
+  for (let k = 0; k < 4; k++) { // copses of low round trees (ash and willow): three crowns each
     const a = ((k + 0.1 + hash01(k, 9, 62) * 0.8) / 4) * TAU + 0.45, r = 100 + hash01(k, 10, 62) * 10;
-    add('copse', true, (s) => { for (let i = 0; i < 4; i++) { const p = at(a + (i - 1.5) * (7 / r), r + (hash01(k, i, 67) - 0.5) * 4, 0), h = 8 + hash01(k, i, 68) * 5; lump(s, p[0], -1, p[2], h, h * 0.5, 0.55, 0.5, i % 2 ? 0x4f7d3c : 0x628f48, 0.34, hash01(k, i, 69) * TAU); } });
+    add('copse', true, (s) => { for (let i = 0; i < 3; i++) { const p = at(a + (i - 1) * (8 / r), r + (hash01(k, i, 67) - 0.5) * 4, 0), h = 4 + hash01(k, i, 68) * 2.5; lump(s, p[0], -1, p[2], h, h * 0.85, 0.8, 0.42, i % 2 ? 0x4f7d3c : 0x628f48, 0.34, hash01(k, i, 69) * TAU, 0, 0.88, 7, true); } });
   }
   for (let k = 0; k < 8; k++) { // cumulus: spread round the sky, high and low
     const a = ((k + hash01(k, 11, 62) * 0.8) / 8) * TAU, r = 140 + hash01(k, 12, 62) * 45, alt = 13 + hash01(k, 13, 62) * 9, w = 46 + hash01(k, 14, 62) * 26;
