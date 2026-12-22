@@ -498,3 +498,82 @@ describe('Red Rock Desert: the water and weather pass', () => {
     expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertwater\.js/);
   });
 });
+
+const RK = await import('../src/world/redrockdesertrock.js');
+const reach = (g, cx, cz) => { const p = g.attributes.position.array; let m = 0; for (let i = 0; i < p.length; i += 3) m = Math.max(m, Math.hypot(p[i] - cx, p[i + 2] - cz)); return m; };
+const same = (a, b) => a.attributes.position.array.every((v, i) => v === b.attributes.position.array[i]);
+
+describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
+  it('is deterministic and keeps each butte within 1.1 x its collider radius', () => {
+    for (const t of P.BUTTES) {
+      const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.86, t.h, RK.butteSteps(10), RK.BEDS.cap, { n: 8, salt: 10, ax: 1.08, az: 0.94, yaw: 0.5, lump: 0.1 });
+      expect(same(mk(), mk())).toBe(true);
+      expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
+    }
+  });
+  it('keeps each fin within 0.68 m of its middle line, with a capped triangle count', () => {
+    for (const x of [-12, -7.2, 0]) {
+      const g = RK.fin(x, -71, 1.2, 18, 2.42, 30);
+      expect(same(g, RK.fin(x, -71, 1.2, 18, 2.42, 30))).toBe(true);
+      const p = g.attributes.position.array; let m = 0;
+      for (let i = 0; i < p.length; i += 3) m = Math.max(m, Math.abs(p[i] - x));
+      expect(m).toBeLessThanOrEqual(0.68);
+      expect(p.length / 9).toBeLessThanOrEqual(400);
+    }
+  });
+});
+
+// ---- Beauty pass: the undergrowth (drifts of desert grass and wildflowers on the shared nature kit, behind the world's own stage) ----
+import * as UG from '../src/world/redrockdesertundergrowth.js';
+const { meadowPlacements } = await UG.loadUndergrowthKit();
+
+const ugScene = async (tier, reducedMotion = false) => { const scene = new THREE.Scene(), g = UG.createUndergrowth({ scene, tier, reducedMotion }); await g.ready; return { scene, g }; };
+
+describe('Red Rock Desert: the undergrowth (beauty pass)', () => {
+  const tufts = meadowPlacements(UG.undergrowthOptions()), flowers = UG.undergrowthFlowers(meadowPlacements);
+  it('places the same plants every time (seeded, no random number)', () => {
+    expect(meadowPlacements(UG.undergrowthOptions())).toEqual(tufts);
+    expect(UG.undergrowthFlowers(meadowPlacements)).toEqual(flowers);
+    expect(tufts.length).toBeGreaterThan(30);
+    expect(readSource('src/world/redrockdesertundergrowth.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('keeps every plant inside the bounds, off every path, collider and the pool, and away from the arrival', () => {
+    for (const p of [...tufts, ...flowers]) {
+      expect([p.x, p.z, inside(p.x, p.z), P.pathGap(p.x, p.z) >= 0.85, hit(p.x, p.z, 0.35), P.inWater(p.x, p.z), Math.hypot(p.x - S.x, p.z - S.z) >= 3.9]).toEqual([p.x, p.z, true, true, undefined, false, true]);
+    }
+  });
+  it('stays in the drifts beside the road near the arrival and the dry wash, in a few tight groups', () => {
+    for (const p of tufts) expect([p.x, p.z, p.x >= -6 && p.x <= 10 && p.z > -12 && p.z < 33]).toEqual([p.x, p.z, true]);
+    const near = tufts.filter((p) => p.z > 18).length;
+    expect(near).toBeGreaterThan(tufts.length / 2);
+  });
+  it('costs at most 2,500 triangles and 2 draw calls on HIGH, about half on LOW, and nothing on LITE', async () => {
+    const high = await ugScene('high'), low = await ugScene('low'), lite = await ugScene('lite');
+    expect(high.scene.children.length).toBe(2);
+    expect(high.g.stats().meadow.draws + high.g.stats().flowers.draws).toBe(2);
+    const tris = (s) => s.meadow.count * s.meadow.trianglesEach + s.flowers.count * s.flowers.trianglesEach;
+    expect(tris(high.g.stats())).toBeLessThanOrEqual(2500);
+    expect(tris(low.g.stats())).toBeLessThanOrEqual(tris(high.g.stats()) * 0.6);
+    expect(lite.scene.children.length).toBe(0);
+    for (const x of [high, low, lite]) x.g.dispose();
+    expect(high.scene.children.length).toBe(0);
+  });
+  it('holds one still frame in reduced motion, and the life carries it and frees it with dispose', async () => {
+    const { scene, g } = await ugScene('high', true);
+    const before = JSON.stringify(scene.children.map((c) => c.children.map((m) => m.matrix?.elements ?? null)));
+    for (let i = 0; i < 20; i++) g.update(i * 0.5, { x: 3.7, z: 26 });
+    expect(JSON.stringify(scene.children.map((c) => c.children.map((m) => m.matrix?.elements ?? null)))).toBe(before);
+    g.dispose();
+    const s = new THREE.Scene(), area = build(s), n0 = s.children.length, life = area.life({ scene: s, tier: 'high' });
+    await life.undergrowth.ready;
+    expect(life.undergrowth.stats().meadow.count).toBeGreaterThan(30);
+    life.dispose();
+    expect(s.children.length).toBe(n0);
+  });
+  it('is plants only: nothing hand-modelled, and the kit only (no shrub, vine or willow)', () => {
+    const src = readSource('src/world/redrockdesertundergrowth.js');
+    expect(src).not.toMatch(/makeShrub|makeVine|makeTreeCrown|new THREE\./);
+    expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|petroglyph|pictograph/i);
+    expect(src).not.toMatch(/^import .*natureplant/m); // the kit is a lazy import, never in the start-up code
+  });
+});

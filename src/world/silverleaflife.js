@@ -16,9 +16,10 @@ import { greeceY } from './silverleafheight.js';
 import { makeUndergrowth } from './silverleafundergrowth.js';
 import { makeSilverleafAnimals } from './silverleafanimals.js';
 import { ST } from './silverleafstages.js'; // ST.c: the nature kit's ground animals, their own stage (silverleafstagec.js)
+import { makeCorners } from './silverleafcorners.js';
 import { makeFlowers, flowerSites, flowerClumps, clearAt, LIFE_SEED } from './silverleafflowers.js';
 
-export const LIFE_SPEC = Object.freeze({ birds: 4, insects: 3, draws: 3, soarHeight: 9, triCap: 4000 });
+export const LIFE_SPEC = Object.freeze({ birds: 4, insects: 3, draws: 3, soarHeight: 9, triCap: 6500 });
 
 /** The yellow-legged gull: pale, a grey back, black wing tips, a yellow beak and yellow legs. */
 export const GULL = Object.freeze({ size: 1.15, colours: [0xa9b3bf, 0xf4f4f0, 0xf6f6f2, 0x1d1d22], beakColour: 0xe8b21e, legColour: 0xe2c030 });
@@ -74,7 +75,8 @@ export function createSilverleafLife(/** @type {{ scene: import('three').Scene, 
   const insects = makeInsects({ insects: quality === 'low' ? butterfly.slice(0, 1) : butterfly, sites, seed: 17, quality, reducedMotion: still, name: 'silverleaf:insects' });
   const undergrowth = makeUndergrowth(share, { reducedMotion: still }); // the grass and wild flower drifts (silverleafundergrowth.js): LOW half, LITE none
   const wild = ST.c ? makeSilverleafAnimals(ST.c, { reducedMotion: still, rung: ctx.tier?.rung ?? 0, bare: !!ctx.tier?.bare }) : { object: new THREE.Group(), update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }) }; // the tortoise, the lizard and the crab (silverleafanimals.js)
-  ctx.scene.add(flowers.object, birds.object, insects.object, undergrowth.object, wild.object);
+  const corners = makeCorners(quality === 'lite' ? 'lite' : quality === 'low' ? 'low' : 'high'); // the nature corners (silverleafcorners.js): still, one mesh and the kit's dry grass
+  ctx.scene.add(flowers.object, birds.object, insects.object, undergrowth.object, wild.object, corners.object);
   let T = 0, disposed = false;
   return {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
@@ -85,10 +87,10 @@ export function createSilverleafLife(/** @type {{ scene: import('three').Scene, 
     dispose() {
       if (disposed) return;
       disposed = true;
-      ctx.scene.remove(flowers.object, birds.object, insects.object, undergrowth.object, wild.object);
-      wild.dispose(); birds.dispose(); insects.dispose(); flowers.dispose(); undergrowth.dispose();
+      ctx.scene.remove(flowers.object, birds.object, insects.object, undergrowth.object, wild.object, corners.object);
+      wild.dispose(); birds.dispose(); insects.dispose(); flowers.dispose(); undergrowth.dispose(); corners.dispose();
     },
     info: Object.freeze({ birds: birds.info, insects: insects.info, flowers: { triangles: flowers.triangles, drawCalls: flowers.drawCalls } }),
-    birds, insects, flowers, wild,
+    birds, insects, flowers, wild, corners,
   };
 }
