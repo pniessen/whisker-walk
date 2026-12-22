@@ -238,8 +238,8 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(65056);
-    expect(stats.meshes).toBe(85 + 2 + 1); // +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
+    expect(stats.triangles).toBeLessThanOrEqual(66400); // ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
+    expect(stats.meshes).toBe(85 + 2 + 1 + 1); // +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
     expect(stats.casters).toBe(48);
   }, 120_000);
 
@@ -299,7 +299,7 @@ describe('the Moor dressing', () => {
     const counts = (s) => {
       let meshes = 0, tris = 0;
       s.traverse((o) => {
-        if (!o.isMesh) return;
+        if (!o.isMesh || o.name === 'natureground:dressing') return; // (the ground texture's stones and tufts are tiered on purpose, moorground.js: a low-tier moor draws half of them)
         meshes++;
         const g = o.geometry;
         tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -523,4 +523,59 @@ describe('big plants: the kit hawthorns and pines', () => {
     expect(top).toBeGreaterThan(3);
     expect(top).toBeLessThanOrEqual(3.8); // the unflattened crown rose to about 4.4 m
   });
+});
+
+// ---------- the painted ground (beauty pass: ground texture; src/world/moorground.js, the nature kit) ----------
+describe('the painted ground', () => {
+  const buildAt = (quality, reducedMotion = false) => { const scene = new THREE.Scene(); const area = build(scene, { water: { quality, reducedMotion } }); return { scene, area }; };
+  const dressOf = (scene) => scene.children.find((c) => c.name === 'natureground:dressing');
+  const tris = (m) => (m?.geometry ? triCount(m.geometry) : 0);
+  let HIGH;
+  beforeAll(() => { HIGH = buildAt('high'); }, 120_000);
+
+  it('paints the moor floor itself (no new draw on the ground) and adds one merged dressing mesh', () => {
+    const ground = HIGH.scene.children.find((c) => c.userData.ground);
+    expect(ground.material.name).toBe('natureground:turf');
+    expect(ground.material.userData.cloudShaded).toBe(true); // the cloud shade is patched onto the painted material, not lost
+    expect(HIGH.scene.children.filter((c) => c.name === 'natureground:dressing').length).toBe(1);
+    expect(dressOf(HIGH.scene).userData.noCast).toBe(true);
+  });
+
+  it('has no flat sheep-track or shingle ribbons any more: they are painted into the floor', () => {
+    expect(triCount(HIGH.scene.getObjectByName('groundPaint').geometry)).toBeLessThan(1000);
+  });
+
+  it('keeps the dressing under 2,500 triangles, the same every build', () => {
+    const t = tris(dressOf(HIGH.scene));
+    expect(t).toBeGreaterThan(900);
+    expect(t).toBeLessThanOrEqual(2500);
+    const again = dressOf(buildAt('high').scene);
+    expect(tris(again)).toBe(t);
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(dressOf(HIGH.scene).geometry.attributes.position.array));
+  }, 120_000);
+
+  it('draws about half on LOW and none on LITE', () => {
+    const t = tris(dressOf(HIGH.scene));
+    const low = tris(dressOf(buildAt({ name: 'low', rung: 3 }).scene));
+    expect(low).toBeLessThanOrEqual(Math.ceil(t * 0.62));
+    expect(low).toBeGreaterThan(0);
+    expect(tris(dressOf(buildAt({ bare: true, rung: 7 }).scene))).toBe(0);
+  }, 120_000);
+
+  it('keeps every piece inside the moor, off the paths and trails, out of the water and the colliders', () => {
+    const pos = dressOf(HIGH.scene).geometry.attributes.position;
+    let bad = 0;
+    for (let i = 0; i < pos.count; i += 3) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (Math.abs(x) > 49.8 || Math.abs(z) > 49.8) bad++; // (a tuft's blades reach a little past its centre)
+      if ([...MOOR_PATHS, ...TRAILS].some((s) => segDist(x, z, s) < 1.0)) bad += 1000;
+      if (waterDist(x, z) < 0.2) bad += 1000;
+      for (const c of HIGH.area.colliders) if (Math.hypot(x - c.x, z - c.z) < c.r - 0.05) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+
+  it('holds still: reduced motion builds the same picture (nothing moves)', () => {
+    expect(tris(dressOf(buildAt('high', true).scene))).toBe(tris(dressOf(HIGH.scene)));
+  }, 120_000);
 });

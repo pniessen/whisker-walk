@@ -21,7 +21,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { addPinesShafts, pinesShaftPlan } from './pinesshafts.js';
-import { pinesBeauty, offFirstView } from './pinesbeauty.js';
+import { pinesBeauty, offFirstView } from './pinesbeauty.js'; import { makeShade, shadeSpots } from './pineslight.js'; import { planDrifts, drawDrifts } from './pinesdrifts.js';
 import { forestFloorMesh, pinesFloorTint, pinesMossField, canopyShade } from './forestfloor.js';
 import { standingStoneData, lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js';
 import { growOn } from '../grow.js';
@@ -888,7 +888,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   scene.add(groundMesh);
   scene.add(b.horizonBand(G ? G.horizon : PINES_HORIZON));
 
-  const colliders = [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
   const perches = [];
 
@@ -1017,7 +1017,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // the needle-and-moss floor (forestfloor.js), its Three objects' uuids
   // local so the shared draws stay as they were
   const floorMesh = withLocalUuids('pines-floor-uuids', () => forestFloorMesh(pinesFloor(), { extra: pinesBeautyBits().draw }));
-  scene.add(floorMesh);
+  scene.add(floorMesh); scene.add(withLocalUuids('pines-light-uuids', () => makeShade({ tier: water.quality, spots: shadeSpots({ trees: [...near, ...stand], rocks: [...TRUCE_STONES, { x: LIGHTNING_STUMP.x, z: LIGHTNING_STUMP.z, r: 0.9 }], paths: PINES_PATHS, ok: (x, z) => flatFits(x, z) && waterDist(x, z) > 2.2 }) })).object);
 
   // --- the hidden mouse's bushes, and the puddles -----------------------------
   for (const [x, z] of GOLD_BUSHES) scene.add(b.bush(x, z, { wind }));
@@ -1046,7 +1046,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
   // Math.random draws are the same with the switch on.
-  let standFade = null;
+  let standFade = null; let drifts = /** @type {((ctx: { tier?: unknown, reducedMotion?: boolean } | undefined) => { update?: (...a: unknown[]) => void, dispose?: () => void }) | null} */ (null);
   let shafts = /** @type {ReturnType<typeof addPinesShafts> | null} */ (null);
   if (G) {
     // The core's scatter, tagged to stream (world/streamcore.js): the swaying
@@ -1069,7 +1069,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
       (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, []),
       (() => { const { near, stand } = placedPines(); return [...near, ...stand]; })(),
     )));
-    if (shafts) shafts.mesh.userData.strip = 'strips';
+    if (shafts) shafts.mesh.userData.strip = 'strips'; { const trees = [...pinesTrees().near, ...pinesTrees().stand], plan = planDrifts(PINES_PATHS); drifts = (ctx) => drawDrifts({ scene, drifts: plan, trees, fits: edgeFits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }); } // the undergrowth drifts (pinesdrifts.js)
     for (const c of [...grow.stripPineColliders(), ...north.NORTH_COLLIDERS, ...west.WEST_COLLIDERS]) addC(c.x, c.z, c.r);
     perches.push(...north.NORTH_PERCHES, ...west.WEST_PERCHES);
   }
@@ -1117,7 +1117,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // Bigger areas: the strips' still stand fades tree by tree as the core's
     // does (pinesstrips.js createStandFade), run by walk.js once a walk.
     // Beauty PIN-1: the sun shafts' life and the stand fade's; on a walk with a place job, the lake's ducks and the duck-ring moment sit out (pinesjob.js).
-    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments, fits: (/** @type {number} */ x, /** @type {number} */ z) => standFits(x, z, [...pinesTrees().near, ...pinesTrees().stand]) }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
+    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments, waters, drifts, fits: (/** @type {number} */ x, /** @type {number} */ z) => standFits(x, z, [...pinesTrees().near, ...pinesTrees().stand]) }, { fits: (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, []), trunks: () => colliders }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
   };
 }
 

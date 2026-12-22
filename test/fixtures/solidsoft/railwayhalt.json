@@ -1,4 +1,4 @@
 {
-  "names": ["railwayhalt:ramp"],
-  "reason": "Railway Halt's platform ramps: the one step up onto each platform is a wedge she climbs by design (the ground's own slope under her paws, src/world/railwayhaltground.js)"
+  "names": ["railwayhalt:ramp", "railwayhalt:hills"],
+  "reason": "Railway Halt's platform ramps: the one step up onto each platform is a wedge she climbs by design (the ground's own slope under her paws, src/world/railwayhaltground.js). The far hills (railwayhalt:hills, railwayhaltnature.js): two backdrop rings that begin past the hedgerow, outside the walk's bounds (ellipses 64 by 50 m and 104 by 86 m across their half-axes, bounds ±40 by ±24), like the horizon band; only the ring's bounding box covers the meadow, the hills never do"
 }

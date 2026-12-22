@@ -5,5 +5,5 @@
   "coop": false,
   "life": true,
   "staged": {"label":"mangroveboardwalk stages","stageCeiling":65,"totalCeiling":150,"stages":[["mangroveboardwalkb","b",["src/world/mangroveboardwalkstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":15,"casters":11,"triangles":21400,"note":"provisional slice 1 layout: measured 13 meshes, 7 casters, 19,070 triangles, +12% slice 1 layout: measured 13 meshes, 10 casters, 19,070 triangles, +12% (casters +1)"}
+  "budget": {"meshes":18,"casters":13,"triangles":37300,"note":"look pass (mangroves, water, mud bank, far shore; under the 40,000-triangle, 60-mesh world ceiling): measured 16 meshes, 12 casters, 33,298 triangles, +12%. Earlier: provisional slice 1 layout: measured 13 meshes, 7 casters, 19,070 triangles, +12% slice 1 layout: measured 13 meshes, 10 casters, 19,070 triangles, +12% (casters +1)"}
 }

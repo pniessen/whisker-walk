@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Seaside ground texture: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built Seaside and its life with the game's sun, sky, cat and a follow camera. ?tier=low|lite picks the setting, &before=1 puts the old sand back. Driven by seaside-ground-texture-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createWind } from '/src/render/wind.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/seaside.js';
+
+  const q = new URLSearchParams(location.search), tierName = q.get('tier') ?? 'high';
+  const tier = tierName === 'lite' ? { bare: true, rung: 7 } : tierName === 'low' ? { name: 'low', rung: 3 } : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, { water: { quality: { name: 'high' }, reducedMotion: false }, wind: createWind({ reducedMotion: false }) });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, dusk: false, doc: null, tier });
+  // [x, z, view yaw degrees (0 looks north, -z; -90 east, toward the sea), look up radians]
+  const SPOTS = {
+    'path-start': [16, 40, 0], 'path-mid': [14, 14, 0], 'path-south': [12, -18, 0],
+    'long-open': [-4, 40, 0], 'water-edge': [14, 4, -90], 'wall-cliff': [-12, -22, 0], 'dune-back': [-12, 12, 90],
+    'close-sand': [2, 8, -60, -0.45], 'cat-beach': [-6, 22, -90, 0],
+  };
+  if (q.get('before')) { // the old sand: the painted material goes back, the dressing hides
+    const { painted } = await import('/src/world/seasidegroundkit.js');
+    painted.get(scene)?.dispose();
+    for (const c of scene.children) if (c.name === 'natureground:dressing') c.visible = false;
+  }
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    const yaw = (deg * Math.PI) / 180, dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+    cat.visible = true;
+    cat.position.set(x, 0, z);
+    cat.rotation.y = yaw;
+    camera.position.set(x - dx * 3.2, 1.9, z - dz * 3.2);
+    camera.lookAt(x + dx * 7, 0.5 + (up !== undefined ? Math.tan(up) * 7 : 0), z + dz * 7);
+    for (let i = 0; i < 20; i++) life.update(1 / 30, (i + 1) / 30, cat.position, camera, null);
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__lum = () => { const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return Math.round(s / (d.length / 4) * 10) / 10; };
+  window.__stats = () => ({ lum: window.__lum(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier: tierName });
+  window.__ready = true;
+</script>

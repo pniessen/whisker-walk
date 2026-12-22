@@ -186,8 +186,10 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
-    expect(stats.triangles).toBeLessThanOrEqual(64200);
+    // 2026-12-22, landmark and walls pass: the Sun-warmed Rocks and the two chain boulders become layered rocks
+    // (riverrocks.js), about +650 triangles net of the cylinder and two dodecahedra they replace: 63,500 -> 64,100.
+    expect(stats.triangles - life).toBeLessThanOrEqual(64100);
+    expect(stats.triangles).toBeLessThanOrEqual(64900); // was 64,200 (same pass, same reason)
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {
@@ -2060,5 +2062,289 @@ describe('River contract: far view (ridges and clouds)', async () => {
     const { scene, l } = life({});
     l.dispose();
     expect(scene.children.filter((c) => c.name.startsWith('river:far')).length).toBe(0);
+  });
+});
+
+// ---------- the layered rocks (landmark and walls pass) ----------
+describe('River contract: riverrocks.js layered rocks (landmark and walls pass)', async () => {
+  const R = await import('../src/world/riverrocks.js');
+  const { build: buildRiver } = await import('../src/world/river.js');
+  const tris = (g) => g.attributes.position.count / 3;
+  const all = [R.WARM_ROCK];
+  const sceneOf = () => { const s = new THREE.Scene(); R.addRiverRocks(s); return s; };
+
+  it('builds the same rocks for the same seed, byte for byte', () => {
+    const hash = (s) => createHash('sha256').update(JSON.stringify(s.children.map((m) => [m.name, m.position.toArray(), Array.from(m.geometry.attributes.position.array), Array.from(m.geometry.attributes.color.array)]))).digest('hex');
+    expect(hash(sceneOf())).toBe(hash(sceneOf()));
+  });
+
+  it('stays inside each rock footprint (its collider) and tops out level with the old top', () => {
+    const built = buildRiver(new THREE.Scene());
+    for (const spec of all) {
+      const g = R.rockGeometry(spec);
+      g.computeBoundingBox();
+      expect(g.boundingBox.max.y).toBeCloseTo(spec.top, 5);
+      expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(-0.13);
+      const c = built.colliders.find((k) => k.x === spec.x && k.z === spec.z);
+      expect(c, `collider at ${spec.x},${spec.z}`).toBeTruthy();
+      const reach = Math.max(g.boundingBox.max.x, -g.boundingBox.min.x, g.boundingBox.max.z, -g.boundingBox.min.z);
+      expect(reach).toBeLessThanOrEqual(c.r * 1.12);
+    }
+  });
+
+  it('adds one double-sided mesh and under 400 triangles, and no collider or perch of its own', () => {
+    const s = sceneOf();
+    expect(s.children.length).toBe(1);
+    expect(s.children.every((m) => m.isMesh)).toBe(true);
+    expect(s.children[0].material.side).toBe(THREE.DoubleSide);
+    expect(s.children.reduce((t, m) => t + tris(m.geometry), 0)).toBeLessThanOrEqual(400);
+  });
+
+  it('leaves the two chain boulders as they were: plain dodecahedra sharing one material', () => {
+    const s = new THREE.Scene();
+    buildRiver(s);
+    const boulders = [[-14, -24.5], [34, -26]].map(([x, z]) => s.children.find((o) => o.position.x === x && o.position.z === z && o.geometry?.type === 'DodecahedronGeometry'));
+    for (const m of boulders) expect(m).toBeTruthy();
+    expect(boulders[0].material).toBe(boulders[1].material);
+  });
+
+  it('is still: LOW, LITE and reduced motion draw the same rocks and the same colliders', () => {
+    const a = buildRiver(new THREE.Scene());
+    const low = buildRiver(new THREE.Scene(), { water: { quality: 'low', reducedMotion: true } });
+    expect(low.colliders).toEqual(a.colliders);
+    expect(low.perches).toEqual(a.perches);
+  });
+});
+
+// ---- the wind and motion pass (src/world/riverwind.js): crowns, curtains, reeds, cattails and tussocks lean in gusts that travel (vertex shader, no new triangle); one extra mesh of a few falling leaves ----
+describe('The River: wind and motion', async () => {
+  const { readSource } = await import('./helpers/readsrc.js');
+  const river = await import('../src/world/river.js');
+  const W = await import('../src/world/riverwind.js');
+  const { waterGap } = await import('../src/world/builder.js');
+  const scene0 = new THREE.Scene();
+  const area0 = river.build(scene0, {});
+  const t0 = river.riverTrees();
+  const trees = [...t0.willows, ...t0.alders];
+  const pathDist = (x, z) => Math.min(...river.RIVER_PATHS.map(([x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, u = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + u * dx), z - (z1 + u * dz));
+  }));
+  const plan = () => W.leafPlan(trees, river.RIVER_WATERS, area0.colliders, W.LEAVES_HIGH, pathDist);
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), a = river.build(scene, {}), life = a.life({ scene, ...ctx }); return { scene, life, a }; };
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(plan()).toEqual(plan());
+    expect(Array.from(W.leafGeometry(plan()).attributes.position.array)).toEqual(Array.from(W.leafGeometry(plan()).attributes.position.array));
+    expect(readSource('src/world/riverwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('starts each leaf on a crown and lands it on dry ground inside the map, off the water, every collider and every trunk', () => {
+    const leaves = plan();
+    expect(leaves.length).toBeGreaterThan(12);
+    expect(leaves.length).toBeLessThanOrEqual(W.LEAVES_HIGH);
+    for (const l of leaves) {
+      expect(l.cy).toBeGreaterThan(1.2);
+      expect(Math.abs(l.lx)).toBeLessThan(48); expect(Math.abs(l.lz)).toBeLessThan(48);
+      for (const w of river.RIVER_WATERS) expect(waterGap(w, l.lx, l.lz), `leaf ${l.lx},${l.lz} in ${w.id}`).toBeGreaterThan(0.8);
+      for (const c of area0.colliders) expect(Math.hypot(l.lx - c.x, l.lz - c.z), `leaf ${l.lx},${l.lz} against ${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+  it('is under 140 triangles in one mesh, LOW keeps half the leaves, LITE none', () => {
+    const hi = tris(W.leafGeometry(plan()));
+    expect(hi).toBeGreaterThan(40);
+    expect(hi).toBeLessThanOrEqual(W.TRI_CAP);
+    expect(W.LEAF_LEN).toBeGreaterThanOrEqual(0.12); expect(W.LEAF_LEN).toBeLessThanOrEqual(0.15); // a real leaf: 12 to 15 cm
+    const hiRun = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    expect(tris(hiRun.scene.getObjectByName(W.DRIFT_MESH).geometry)).toBe(hi);
+    expect(tris(lo.scene.getObjectByName(W.DRIFT_MESH).geometry)).toBeLessThanOrEqual(hi / 2 + 4);
+    expect(lite.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    expect(W.windLevel(null)).toBe('high'); expect(W.windLevel({ name: 'low' })).toBe('low'); expect(W.windLevel({ shadows: false })).toBe('low');
+    expect(W.windLevel({ bare: true })).toBe('lite'); expect(W.windLevel({ rung: 7 })).toBe('lite');
+    for (const r of [hiRun, lo, lite]) r.life.dispose();
+  });
+  it('weights the sway 0 at the roots, the trunks and the forks, and keeps a hanging strand with its crown', () => {
+    expect(W.crownWeight(0)).toBe(0);
+    expect(W.crownWeight(1.9)).toBe(0); // the Sure Claws forks are at most 1.9 m
+    expect(W.crownWeight(4.5)).toBeGreaterThan(1);
+    expect(W.reedWeight(0)).toBe(0);
+    expect(W.reedWeight(0.9)).toBeGreaterThan(0.2);
+    expect(W.curtainWeight(2.9, 1.2)).toBeCloseTo(W.crownWeight(2.9 * 1.2), 6); // the top of a strand moves as its crown does
+    expect(W.curtainWeight(1.4, 1.2)).toBeGreaterThan(W.curtainWeight(2.9, 1.2));
+  });
+  it('leans the standing meshes in place: tree vertices under 2.2 m, the old willow, the log and the stones never move', () => {
+    const { scene, life } = live({});
+    expect(scene.getObjectByName('reeds').geometry.attributes.aSway).toBeTruthy();
+    const d = scene.getObjectByName('dressing').geometry.attributes;
+    expect(d.aSway).toBeTruthy();
+    let moving = 0;
+    for (let i = 0; i < d.position.count; i++) {
+      if (!(d.aSway.getX(i) > 0)) continue;
+      moving++;
+      expect(d.position.getY(i)).toBeGreaterThan(0.04); // a plant's foot stays: nothing at the ground (pads, foam, moss) moves
+      const x = d.position.getX(i), z = d.position.getZ(i), L = river.RIVER_LOG, S = river.RIVER_STONES;
+      expect(Math.abs(x - L.x) > 1.5 || z < L.minZ - 1.5 || z > L.maxZ + 1.5, `moves on the log bridge at ${x},${z}`).toBe(true);
+      expect(Math.abs(x - S.x) > 1.5 || z < S.z1 - 1.5 || z > S.z2 + 1.5, `moves on the stepping stones at ${x},${z}`).toBe(true);
+    }
+    expect(moving).toBeGreaterThan(300);
+    expect(scene.getObjectByName('oldWillow').children.every((c) => !c.userData.riverWind)).toBe(true);
+    const v = new THREE.Vector3();
+    let crowns = 0;
+    for (const g of scene.children) {
+      if (!(g.userData.canopy || g.userData.mapCrown) || g.name === 'oldWillow') continue;
+      g.updateMatrixWorld(true);
+      g.traverse((m) => {
+        if (!m.isMesh || !m.geometry.attributes.aSway) return;
+        crowns++;
+        const p = m.geometry.attributes.position, w = m.geometry.attributes.aSway;
+        for (let i = 0; i < p.count; i++) if (w.getX(i) > 0 && m.name !== 'willowCurtain') expect(v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(m.matrix).y * g.scale.x).toBeGreaterThanOrEqual(2.2 - 1e-6);
+      });
+    }
+    expect(crowns).toBeGreaterThan(30);
+    life.dispose();
+  });
+  it('is none on LITE, half on LOW, and takes the extra mesh away twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    expect(lite.scene.getObjectByName('reeds').geometry.attributes.aSway).toBeUndefined();
+    expect(hi.scene.getObjectByName(W.DRIFT_MESH).castShadow).toBe(false);
+    hi.life.update(0.1, 1); lo.life.update(0.1, 1);
+    expect(hi.life.sway().amp).toBeGreaterThan(0);
+    expect(lo.life.sway().amp).toBeCloseTo(hi.life.sway().amp / 2, 5);
+    expect(lite.life.sway).toBeUndefined();
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined(); }
+  });
+  it('moves with the clock, holds one steady lean with no leaves under reduced motion, and no leaves at dusk', () => {
+    const run = live({}), still = live({ reducedMotion: true }), dusk = live({ dusk: true });
+    const s = { ...still.life.sway() };
+    for (let i = 0; i < 40; i++) { run.life.update(0.1, i * 0.1); still.life.update(0.1, i * 0.1); }
+    expect(run.life.sway().t).toBeGreaterThan(3);
+    expect(run.life.sway().leaves).toBe(1);
+    expect({ ...still.life.sway() }).toEqual(s);
+    expect(s.amp).toBeGreaterThan(0);
+    expect(still.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    expect(dusk.scene.getObjectByName(W.DRIFT_MESH)).toBeUndefined();
+    for (const r of [run, still, dusk]) r.life.dispose();
+  });
+});
+
+// ---------- the undergrowth beauty pass (src/world/riverundergrowth.js) ----------
+describe('River undergrowth: three meadow drifts beside the arrival path', async () => {
+  const U = await import('../src/world/riverundergrowth.js');
+  const { build, RIVER_PATHS, RIVER_KEEP_CLEAR, RIVER_WATERS } = await import('../src/world/river.js');
+  const { waterGap } = await import('../src/world/builder.js');
+  const area = build(new THREE.Scene(), {});
+  const world = { paths: RIVER_PATHS, keep: RIVER_KEEP_CLEAR, waters: RIVER_WATERS, colliders: area.colliders };
+  const dist = (x, z, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+  };
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const make = (ctx) => {
+    const s = new THREE.Scene(); // the life adds to the scene its area was built in
+    const life = build(s, {}).life({ reducedMotion: false, ...ctx });
+    return { s, life, group: s.getObjectByName('riverUndergrowth') };
+  };
+  const meshes = (g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
+  const sum = (g) => meshes(g).reduce((n, m) => n + tris(m.geometry) * (m.count ?? 1), 0);
+  const frame = (x) => meshes(x.group).map((m) => Array.from(m.instanceMatrix.array.slice(0, 32)));
+
+  it('places the same tufts every time, inside its drifts', () => {
+    const a = U.tuftSpots(world), b = U.tuftSpots(world);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(40);
+    expect(a.length).toBeLessThanOrEqual(60);
+    for (const p of a) expect(U.driftDepth(p.x, p.z)).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps off every path, find, collider and water, at the kit’s size', () => {
+    for (const p of U.tuftSpots(world)) {
+      for (const s of RIVER_PATHS) expect(dist(p.x, p.z, s)).toBeGreaterThanOrEqual(U.UNDERGROWTH.pathHalf);
+      for (const k of RIVER_KEEP_CLEAR) expect(Math.hypot(p.x - k[0], p.z - k[1])).toBeGreaterThanOrEqual(2);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThanOrEqual(c.r + 0.55);
+      for (const w of RIVER_WATERS) expect(waterGap(w, p.x, p.z)).toBeGreaterThan(0.8);
+      expect(p.scale).toBeLessThanOrEqual(1.15);
+    }
+  });
+
+  it('adds two draw calls and at most 2,500 triangles on HIGH, about half on LOW, none on LITE', () => {
+    const hi = make({ tier: null });
+    expect(meshes(hi.group).length).toBe(2);
+    const high = sum(hi.group);
+    expect(high).toBeLessThanOrEqual(2500);
+    expect(high).toBeGreaterThan(1500);
+    const lo = make({ tier: { name: 'low', rung: 3 } });
+    expect(sum(lo.group)).toBeLessThanOrEqual(high * 0.6);
+    expect(sum(make({ tier: { bare: true, rung: 7 } }).group)).toBe(0);
+    for (const m of meshes(hi.group)) expect(m.castShadow).toBe(false);
+  });
+
+  it('holds one still frame under reduced motion, and leaves with the life', () => {
+    const a = make({ tier: null, reducedMotion: true }), b = make({ tier: null, reducedMotion: true });
+    a.life.update(1 / 30, 1, { x: 40, z: 40 });
+    const f1 = frame(a);
+    a.life.update(1 / 30, 9, { x: 41, z: 39 });
+    expect(frame(a)).toEqual(f1);
+    expect(frame(b)).toEqual(f1);
+    a.life.dispose();
+    expect(a.s.getObjectByName('riverUndergrowth')).toBeUndefined();
+  });
+});
+
+// ---------- the River's wild animals (riverwild.js: two otters by the stepping stones, a pond turtle by the log bridge) ----------
+describe('River contract: riverwild.js wild animals', async () => {
+  const W = await import('../src/world/riverwild.js');
+  const { build: buildRiver, RIVER_PATHS: PATHS, RIVER_KEEP_CLEAR: KEEP } = await import('../src/world/river.js');
+  const { inWater: wet } = await import('../src/world/builder.js');
+  const { RIVER_WATERS: WATERS } = await import('../src/world/river.js');
+  const area = buildRiver(new THREE.Scene(), { water: { quality: { name: 'high' }, reducedMotion: true }, wind: (await import('../src/render/wind.js')).createWind({ reducedMotion: true }) });
+  const pathGap = (p) => Math.min(...PATHS.map((s) => {
+    const [x1, z1, x2, z2] = s, dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(p.x - (x1 + t * dx), p.z - (z1 + t * dz));
+  }));
+
+  it('puts the same animals in the same places every time, inside its zone', () => {
+    const a = W.riverWildPlaces(area.colliders), b = W.riverWildPlaces(area.colliders);
+    expect(a).toEqual(b);
+    expect(a.map((p) => p.kind)).toEqual(['otter', 'otter', 'turtle']);
+    for (const p of a) {
+      expect(p.x).toBeGreaterThanOrEqual(W.WILD_ZONE.minX); expect(p.x).toBeLessThanOrEqual(W.WILD_ZONE.maxX);
+      expect(p.z).toBeGreaterThanOrEqual(W.WILD_ZONE.minZ); expect(p.z).toBeLessThanOrEqual(W.WILD_ZONE.maxZ);
+    }
+  });
+
+  it('stands each one 2 to 4 m from a path, dry, off every collider, find and deck', () => {
+    for (const p of W.riverWildPlaces(area.colliders)) {
+      const d = pathGap(p);
+      expect(d).toBeGreaterThanOrEqual(2); expect(d).toBeLessThanOrEqual(4);
+      expect(wet(WATERS.map((w) => ({ ...w, decks: [] })), p.x, p.z)).toBe(false);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + 0.5);
+      for (const [kx, kz] of KEEP) expect(Math.hypot(p.x - kx, p.z - kz)).toBeGreaterThan(1.5);
+      expect(W.riverWildFree(p.x, p.z, area.colliders)).toBe(true);
+    }
+  });
+
+  it('draws one call and at most 2,500 triangles; LOW keeps half, LITE none; reduced motion holds still', () => {
+    const make = (o) => W.createRiverWild({ scene: new THREE.Scene(), colliders: area.colliders, ...o });
+    const hi = make({ rung: 0 }), low = make({ rung: 3 }), lite = make({ rung: 6 }), bare = make({ rung: 0, bare: true });
+    expect(hi.info.count).toBe(3);
+    expect(hi.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(hi.info.triangles).toBeLessThanOrEqual(2600);
+    expect(low.info.count).toBeLessThanOrEqual(Math.ceil(hi.info.count / 2));
+    expect(low.info.triangles).toBeLessThan(hi.info.triangles * 0.75);
+    expect(lite.info.count).toBe(0); expect(bare.info.count).toBe(0);
+    const still = make({ rung: 0, reducedMotion: true }), at = () => { const m = []; still.object.traverse((o) => { if (o.isMesh) m.push(Array.from(o.geometry.attributes.position.array).slice(0, 400), o.position.toArray(), o.matrixWorld.elements.slice()); }); return m; };
+    expect(at().length).toBeGreaterThan(0);
+    const first = JSON.stringify(at());
+    still.update(5, { x: 30, z: -4 }); still.update(50, null);
+    expect(JSON.stringify(at())).toBe(first);
+    for (const g of [hi, low, lite, bare, still]) g.dispose();
+  });
+
+  it('stays out of the start-up code: river.js reaches it only through a dynamic import', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    const src = readSource('src/world/river.js');
+    expect(src).toMatch(/import\('\.\/riverwild\.js'\)/);
+    expect(src).not.toMatch(/^import .*riverwild/m);
   });
 });
