@@ -16,7 +16,7 @@ export const HARE = Object.freeze({ coat: 0x7c4a26, colours: Object.freeze([0x7c
 /** Where they are: the agamas on the sand between the court's two tracks and east of the pool track, the hare on the sand west of the camp track. */
 export function beastPlaces() {
   return [
-    { kind: 'lizard', x: 2.2, z: 28.2, yaw: 2.6, look: AGAMA },
+    { kind: 'lizard', x: 0.2, z: 28.6, yaw: 2.6, look: AGAMA },
     { kind: 'lizard', x: 7.5, z: 30.5, yaw: 3.6, look: AGAMA },
     { kind: 'hare', x: -5.4, z: 29, yaw: 0.6, look: HARE },
   ].map((b) => ({ ...b, y: meshY(b.x, b.z) }));
