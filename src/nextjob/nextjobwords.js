@@ -46,6 +46,7 @@ export const STORY_HOOKS = Object.freeze({
   lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // Four Floats
   cenote: 'a village cat sits by a bell with no rope', // The Bell Has No Rope
+  chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // The Balloon Morning
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // Zinc's Postcards
   floatingmarket: 'a grandmother on the far walk would like one mango', // A Lunch for Gran
   souk: 'a wool dyer\'s skein has rolled into the shade', // The Blue Skein
