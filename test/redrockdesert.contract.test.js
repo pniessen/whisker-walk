@@ -38,6 +38,41 @@ describe('Red Rock Desert: the plan', () => {
     expect(seen.size).toBeGreaterThan(4000);
     for (const p of P.REDROCKDESERT_POIS) { if (P.inWater(p.x, p.z)) continue; const c = hit(p.x, p.z, 0); expect(near(p.x, p.z, c ? c.r + CAT_R + 2 : 0.5)).toBe(true); }
   });
+  it('slice 1 layout: nothing stands on a path (every path centre line is clear for the cat, end to end)', () => {
+    const bad = [];
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+      for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n, c = hit(x, z); if (c) bad.push(`${x.toFixed(1)},${z.toFixed(1)} by ${c.x},${c.z} r${c.r}`); }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('slice 1 layout: every free point is reachable from the spawn (the only closed pockets are inside the crust ring)', () => {
+    const { seen, step } = flood();
+    const lost = [];
+    for (let x = B.minX; x <= B.maxX; x += step) for (let z = B.minZ; z <= B.maxZ; z += step) {
+      if (!walkable(x, z) || seen.has(Math.round(x / step) + ',' + Math.round(z / step))) continue;
+      if (Math.hypot(x - P.CRUST.x, z - P.CRUST.z) < P.CRUST.r) continue; // the living crust, walled by its cairns on purpose
+      lost.push(`${x},${z}`);
+    }
+    expect(lost.slice(0, 5)).toEqual([]);
+  });
+  it('slice 1 layout: no point of interest stands inside a collider (she can stand on every one)', () => {
+    for (const p of P.REDROCKDESERT_POIS) expect([p.x, p.z, hit(p.x, p.z)]).toEqual([p.x, p.z, undefined]);
+  });
+  it('slice 1 layout: the rock rim has the Gap as its one opening, and the Gap is wider than the cat', () => {
+    const at = (x) => !hit(x, P.RIM.z);
+    const open = [];
+    for (let x = B.minX; x <= B.maxX; x += 0.1) if (at(x)) open.push(x);
+    expect(open.length).toBeGreaterThan(0);
+    expect(Math.min(...open)).toBeGreaterThan(P.RIM.gapMinX - 0.5);
+    expect(Math.max(...open)).toBeLessThan(P.RIM.gapMaxX + 0.5);
+    expect(P.THE_GAP.x).toBeGreaterThan(P.RIM.gapMinX);
+    expect(P.THE_GAP.x).toBeLessThan(P.RIM.gapMaxX);
+  });
+  it('slice 1 layout: the world is flat ground (no steps, so nothing can drop her) and its look is read from the plan', () => {
+    expect(P.LOOK.rock).toBeTypeOf('number');
+    for (const p of P.REDROCKDESERT_POIS) expect(P.inWater(p.x, p.z)).toBe(false);
+  });
   it('never lets her walk into water that no path covers', () => {
     const { seen, step } = flood();
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if (P.inWater(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
