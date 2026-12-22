@@ -155,7 +155,7 @@ export function solidGeometry(/** @type {Plate[]} */ plates, /** @type {Pebble[]
   if (plates.length) { // the dark of the cracks: a dried-mud floor under the plates (dark by the water, fading out to the bank's own earth); its segments follow the plate count
     const seg = Math.max(8, Math.round(plates.length * 0.3)), radii = [P.HOLE.r, P.HOLE.mudR - 0.6, P.HOLE.mudR + 0.9], y = 0.024;
     const base = [shade(P.LOOK.mudWet, 0.85), shade(0x8a6e48, 1), shade(P.LOOK.mud, 1)];
-    for (let b = 0; b < 2; b++) for (let k = 0; k < seg; k++) {
+    for (let b = 0; b < 1; b++) for (let k = 0; k < seg; k++) { // (only the inner band is opaque: the outer band is the soft layer's fade, so no hard ring shows)
       const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2, pt = (/** @type {number} */ i, /** @type {number} */ a) => [P.HOLE.cx + Math.cos(a) * radii[i], y, P.HOLE.cz + Math.sin(a) * radii[i]];
       tri(pos, nor, colr, pt(b, a0), pt(b + 1, a0), pt(b, a1), [base[b], base[b + 1], base[b]]);
       tri(pos, nor, colr, pt(b, a1), pt(b + 1, a0), pt(b + 1, a1), [base[b], base[b + 1], base[b + 1]]);
@@ -195,11 +195,19 @@ export function solidGeometry(/** @type {Plate[]} */ plates, /** @type {Pebble[]
 }
 
 /** The soft layer: 10-sided blobs, opaque-ish in the middle and clear at the rim (vertex alpha), a hand's breadth over the ground. */
-export function softGeometry(/** @type {Patch[]} */ patches) {
+export function softGeometry(/** @type {Patch[]} */ patches, /** @type {number} */ muddy = 0) {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const nor = [];
   /** @type {number[]} */ const colr = [];
   const push =(/** @type {number[]} */ q, /** @type {number[]} */ cc) => { pos.push(q[0], q[1], q[2]); nor.push(0, 1, 0); colr.push(cc[0], cc[1], cc[2], cc[3]); };
+  if (muddy) { // the cracked bank's outer band: dark mud solid at its inner edge, clear at its outer one (smooth, so the bank melts into the grass)
+    const r0 = P.HOLE.mudR - 0.6, r1 = P.HOLE.mudR + 0.9, y = 0.021, inC = new THREE.Color(0x8a6e48), outC = new THREE.Color(P.LOOK.mud);
+    const at = (/** @type {number} */ k, /** @type {number} */ r) => [P.HOLE.cx + Math.cos((k / muddy) * Math.PI * 2) * r, y, P.HOLE.cz + Math.sin((k / muddy) * Math.PI * 2) * r];
+    for (let k = 0; k < muddy; k++) {
+      const a = at(k, r0), b = at(k + 1, r0), c = at(k, r1), d = at(k + 1, r1), i4 = [inC.r, inC.g, inC.b, 1], o4 = [outC.r, outC.g, outC.b, 0];
+      push(a, i4); push(c, o4); push(b, i4); push(b, i4); push(c, o4); push(d, o4);
+    }
+  }
   for (const p of patches) { // two rings: a solid core out to 0.55 of the radius, then a fade to clear at the rim
     const n = p.sides ?? 8, y = 0.02 + 0.004 * hash01(p.x, p.z, 101), /** @type {number[][]} */ inner = [], ca = Math.cos(p.yaw), sa = Math.sin(p.yaw);
     /** @type {number[][]} */ const outer = [];
@@ -243,7 +251,7 @@ export function addGround(/** @type {ReturnType<typeof import('./savannalife.js'
   if (!life.group || !(plan.plates.length + plan.pebbles.length + plan.patches.length)) return withGrass(life);
   const group = new THREE.Group();
   group.name = 'savanna:ground';
-  const solidGeo = solidGeometry(plan.plates, plan.pebbles), softGeo = softGeometry(plan.patches);
+  const solidGeo = solidGeometry(plan.plates, plan.pebbles), softGeo = softGeometry(plan.patches, plan.plates.length ? 48 : 0);
   const solidMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.95 });
   const softMat = litMaterial(0xffffff, { vertexColors: true, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const solid = new THREE.Mesh(solidGeo, solidMat), soft = new THREE.Mesh(softGeo, softMat);

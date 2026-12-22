@@ -3,6 +3,7 @@
 // plain yellow, with no new draw. The old vertex tint's swells (olive flushes, dry ochre earth, pale earth round the hole, the richer tall-grass patch) are painted in as soft zones, the trail's
 // verge is dry and the trail itself the calmest strip. No new triangles and no new draw (round one already spends the pass's 2,500 triangles on stones, plates and litter). Only part of the lazy stage (savannastageb.js): nothing here runs at start-up.
 // LOW: one grain sample; LITE: the colours only. Nothing moves, so reduced motion is the same picture.
+import { BufferAttribute } from 'three';
 import * as P from './savannaplan.js';
 import { makePaintedGround } from './natureground.js';
 
@@ -36,9 +37,28 @@ export function paintSavannaGround(/** @type {import('three').Scene} */ scene) {
   return lawn ? makePaintedGround({ ...SAVANNA_GROUND_RECIPE, onto: lawn, grain: 0.55 }) : null;
 }
 
+/** The old smooth mud disc round the waterhole (savannakit.js mudRing) would show as a hard ring on the grained floor: its outer band gets vertex alpha, clear at the rim, so it melts into the painted ground. Returns an undo. */
+export function fadeMudRing(/** @type {import('three').Scene} */ scene) {
+  const mud = /** @type {import('three').Mesh | undefined} */ (scene.children.find((c) => c.name === 'mud' && /** @type {import('three').Mesh} */ (c).isMesh));
+  if (!mud) return () => {};
+  const g = mud.geometry, oldCol = g.getAttribute('color'), oldMat = mud.material, pos = g.getAttribute('position');
+  if (!oldCol || !pos || Array.isArray(oldMat)) return () => {};
+  const r0 = P.HOLE.r - 1, r1 = P.HOLE.mudR + 2.5, a = new Float32Array(pos.count * 4);
+  for (let i = 0; i < pos.count; i++) {
+    const t = (Math.hypot(pos.getX(i), pos.getZ(i)) - r0) / (r1 - r0), k = Math.min(1, Math.max(0, (t - 0.45) / 0.55));
+    a.set([oldCol.getX(i), oldCol.getY(i), oldCol.getZ(i), 1 - k * k * (3 - 2 * k)], i * 4); // smoothstep: solid out to 45 % of the width, clear at the rim
+  }
+  const mat = oldMat.clone();
+  Object.assign(mat, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  g.setAttribute('color', new BufferAttribute(a, 4));
+  mud.material = mat; mud.renderOrder = 1;
+  return () => { g.setAttribute('color', oldCol); mud.material = oldMat; mud.renderOrder = 0; mat.dispose(); };
+}
+
 /** Paints the lawn and sets its tier (the tier is known only in the life); returns the handle with its dispose (the old lawn material comes back). */
 export function addSavannaKit(/** @type {import('three').Scene} */ scene, /** @type {{ tier?: unknown }} */ ctx) {
   const painted = paintSavannaGround(scene);
   painted?.setTier(/** @type {import('./naturegroundmat.js').TierLike} */ (ctx.tier));
-  return { painted, dispose() { painted?.dispose(); } };
+  const undoMud = fadeMudRing(scene);
+  return { painted, dispose() { undoMud(); painted?.dispose(); } };
 }

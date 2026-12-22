@@ -67,7 +67,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     const hole = createWater(HOLE_WATER, { y: 0.03, color: WATER_COLOR, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.2 });
     scene.add(hole.mesh);
 
-    addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xd9b98a }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
+    addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xe4c99c }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
 
     const kit = K.createKit('savanna');
     drawAcacias(kit, M, water.quality ?? 'high', (a) => K.acacia(kit, M, a.x, a.z, a.s)); // big plants: whole trees (LITE keeps the old ones)
