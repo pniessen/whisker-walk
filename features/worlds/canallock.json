@@ -5,5 +5,5 @@
   "coop": false,
   "life": true,
   "staged": {"label":"canallock stages","stageCeiling":65,"totalCeiling":150,"stages":[["canallockb","b",["src/world/canallockstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":38,"casters":17,"triangles":40000,"note":"Canal Lock slice 1 (2026-12-20, the layout behind ?canallock=1): measured 34 meshes (the 200 m lawn 8,192, three flat trail pieces and the trail strip, two water planes, 26 merged buckets), 15 casters and 35,674 triangles built (willow crowns 8,640, hedge 3,880, stone 2,208, whips 2,592, reeds 2,880, far fields 2,100, iron ladders 576), +12%: 38 / 17 / 40,000. The design estimated about 33,000 triangles."}
+  "budget": {"meshes":40,"casters":17,"triangles":40000,"note":"Bundle 17 (2026-12-22): meshes 38 -> 40, one meadow mesh (first view) and one shade mesh (light and color); floor is the M1 iPad Air (HQ rule: up to +2 meshes per approved pass, at most 60). Canal Lock slice 1 (2026-12-20, the layout behind ?canallock=1): measured 34 meshes (the 200 m lawn 8,192, three flat trail pieces and the trail strip, two water planes, 26 merged buckets), 15 casters and 35,674 triangles built (willow crowns 8,640, hedge 3,880, stone 2,208, whips 2,592, reeds 2,880, far fields 2,100, iron ladders 576), +12%: 38 / 17 / 40,000. The design estimated about 33,000 triangles."}
 }
