@@ -1,6 +1,6 @@
 // Granite Valley beauty pass: the great wall as one sheer, pale, rounded-topped face of granite (lazy: granitestageb.js fills ST.b.wall, granitewall.js hands drawWall to it).
 // One continuous skin of vertex-coloured triangles replaces the old stack of tan boxes: a tall nose where two faces meet (the west side lit warm, the east side in cool shade), bays that
-// step back between the noses, curved shell scars left by fallen slabs, soft water stains in grey, rust and pale, thin cracks running far up, a few ledges with tiny pines, a rounded top
+// step back between the noses, curved shell scars left by fallen slabs, soft water stains, long cracks and streaks painted into its own vertex colours (granitewallmarks.js: nothing stands off the rock), a few ledges with tiny pines, a rounded top
 // against the sky, and a fan of fallen slabs and boulders at the foot of the bays. The skin only ever steps BACK from the old face plane (never forward), so the climb, the gallery, the
 // lookout and the pool are exactly where they were. Plain numbers and hash01 only: no random number, no clock, no collider, no light. It joins the wall's own merged meshes (no new draw call).
 import * as THREE from 'three';
@@ -8,15 +8,16 @@ import * as K from './hollowkit.js';
 import * as P from './graniteplan.js';
 import { hash01 } from './hashmath.js';
 import { tinyPine } from './granitewall.js';
+import { wallMarks, wallColumnsX, markOff, markStrength } from './granitewallmarks.js';
 
 const F = P.FALLS, W = P.WALL;
 const NOSES = [-60, 42]; // where two faces meet: flush with the old face, the tallest rock
 const X0 = -81, X1 = 79, STEP = 2.0; // the skin's reach along the wall, and the width of one cell
 const RC = 5.5; // the radius of the rounded top
-const FACE_ROWS = [0, 0.06, 0.15, 0.27, 0.4, 0.53, 0.66, 0.78, 0.89, 1]; // fractions of the straight face's height
+const FACE_ROWS = [0, 0.04, 0.09, 0.15, 0.22, 0.29, 0.36, 0.43, 0.5, 0.57, 0.64, 0.71, 0.78, 0.85, 0.92, 1]; // fractions of the straight face's height
 const ARC = [0.4, 0.85, 1.25, Math.PI / 2]; // the roll of the top over, in radians
 const GRAD = [[0, 0x5c5349], [0.12, 0x867c70], [0.38, 0xa6a094], [0.7, 0xc0bbae], [1, 0xd9d4c4]]; // damp foot, grey-warm middle, pale sunlit top
-const STAIN = { dark: 0x34302b, rust: 0x9a6c4a, pale: 0xe9e4d6 }, CRACK = 0x4a423b;
+const STAIN = { dark: 0x34302b, rust: 0x9a6c4a, pale: 0xe9e4d6 };
 const _a = new THREE.Color(), _b = new THREE.Color(), _c = new THREE.Color();
 
 const sstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -90,17 +91,26 @@ const STAINS = Array.from({ length: 60 }, (_, i) => {
   return { x, w: 0.7 + hash01(i, 3, 443) * 1.6, len: 9 + hash01(i, 4, 444) * 30, kind: k < 0.58 ? STAIN.dark : k < 0.8 ? STAIN.rust : STAIN.pale, s: k < 0.58 ? 0.9 : k < 0.8 ? 0.7 : 0.6 };
 });
 
-/** The skin as geometry: x by rows, normals from the shape, colours from height, light side, stains and scars. */
+/** The ledges (kept from the plan: their places and tiny pines): where the face now stands, clear of the falls and of the rim. */
+function ledgeSpots() {
+  return P.wallColumns().filter((c) => c.ledge && c.ledge.y <= wallTop(c.ledge.x) - 9 && Math.abs(c.ledge.x - F.x) >= 4.5);
+}
+/** The cracks and streaks, fixed once (seeded). */
+const MARKS = wallMarks(wallTop, ledgeSpots().map((c) => /** @type {{ x: number, y: number }} */ (c.ledge)));
+
+/** The skin as geometry: columns by rows (a few columns follow a crack or a streak, so its colour is exact there), normals from the shape, colours from height, light side, stains, cracks and scars. */
 export function faceGeometry() {
-  const nx = Math.round((X1 - X0) / STEP) + 1, ny = FACE_ROWS.length + ARC.length + 1;
-  const pos = new Float32Array(nx * ny * 3), tt = new Float32Array(nx * ny), yy = new Float32Array(nx * ny);
+  const cols = wallColumnsX(MARKS, X0, X1, STEP), nx = cols.length, ny = FACE_ROWS.length + ARC.length + 1;
+  const pos = new Float32Array(nx * ny * 3), tt = new Float32Array(nx * ny), yy = new Float32Array(nx * ny), xx = new Float32Array(nx * ny);
   for (let i = 0; i < nx; i++) {
-    const x = X0 + i * STEP, H = wallTop(x), yTop = H - RC, zTop = faceZ(x, yTop);
+    const cx = cols[i].x, H = wallTop(cx), yTop = H - RC;
     for (let j = 0; j < ny; j++) {
-      let y, z, t;
-      if (j < FACE_ROWS.length) { y = yTop * FACE_ROWS[j]; z = faceZ(x, y); t = y / H; } else if (j < FACE_ROWS.length + ARC.length) { const th = ARC[j - FACE_ROWS.length]; y = yTop + RC * Math.sin(th); z = zTop - RC * (1 - Math.cos(th)); t = 1.02 + 0.2 * th; } else { y = H - 0.5; z = zTop - RC - 5; t = 1.2; }
+      let y, t, th = 0;
+      if (j < FACE_ROWS.length) { y = yTop * FACE_ROWS[j]; t = y / H; } else if (j < FACE_ROWS.length + ARC.length) { th = ARC[j - FACE_ROWS.length]; y = yTop + RC * Math.sin(th); t = 1.02 + 0.2 * th; } else { y = H - 0.5; t = 1.2; th = -1; }
+      const x = cx + (cols[i].m >= 0 ? markOff(MARKS[cols[i].m], y) : 0); // a mark's own columns wander with it
+      const z = j < FACE_ROWS.length ? faceZ(x, y) : th > 0 ? faceZ(x, yTop) - RC * (1 - Math.cos(th)) : faceZ(x, yTop) - RC - 5;
       const k = (i * ny + j) * 3;
-      pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; tt[i * ny + j] = t; yy[i * ny + j] = y;
+      pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; tt[i * ny + j] = t; yy[i * ny + j] = y; xx[i * ny + j] = x;
     }
   }
   const idx = [];
@@ -110,9 +120,10 @@ export function faceGeometry() {
   g.setIndex(idx);
   g.computeVertexNormals();
   const nrm = g.attributes.normal, col = new Float32Array(nx * ny * 3);
+  const lay = (/** @type {number} */ hex, /** @type {number} */ a) => { _c.lerp(_a.setHex(hex), Math.min(1, a)); };
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
-      const v = i * ny + j, x = X0 + i * STEP, y = yy[v], t = tt[v];
+      const v = i * ny + j, x = xx[v], y = yy[v], t = tt[v];
       rockColour(_c, x, y, Math.min(1, t));
       if (t > 1) _c.multiplyScalar(1 + (t - 1) * 0.12); // the rounded top catches the most light
       if (y < 2.4) _c.multiplyScalar(0.8 + 0.2 * (y / 2.4)); // wet at the foot
@@ -122,8 +133,9 @@ export function faceGeometry() {
         const ax = Math.exp(-(((x - s.x) / s.w) ** 2)), top = wallTop(s.x) - 3;
         if (ax < 0.05 || y > top + 1 || y < top - s.len) continue;
         const f = (1 - (top - y) / s.len) ** 0.8 * (0.65 + 0.35 * vn(s.x * 0.7, y * 0.25, 451));
-        _c.lerp(_a.setHex(s.kind), s.s * ax * Math.min(1, f));
+        _c.lerp(_a.setHex(s.kind), s.s * ax * Math.min(1, f) * 0.8); // the broad stains are only a haze now: the marks below carry the streaks
       }
+      markStrength(MARKS, x, y, lay);
       const side = nrm.getX(v); // the sun is low in the west: faces turned west are warm, faces turned east are cool and grey
       if (side < 0) _c.r *= 1 - side * 0.4; else _c.b *= 1 + side * 0.4;
       _c.multiplyScalar(1 - Math.abs(side) * 0.12);
@@ -135,30 +147,6 @@ export function faceGeometry() {
   const flat = g.toNonIndexed();
   g.dispose();
   return flat;
-}
-
-/** A thin ribbon laid on the face along a path of (x, y) points (width tapering from w0 to w1, colour from c0 to c1), `dz` off the skin. Non-indexed, normals out. */
-function ribbon(/** @type {number[][]} */ pts, /** @type {number[]} */ widths, /** @type {number[]} */ mixes, /** @type {number} */ rock, /** @type {number} */ ink, dz = 0.12) {
-  /** @type {number[]} */ const pos = [], col = [];
-  const n = pts.length, left = [], right = [], tone = [];
-  for (let k = 0; k < n; k++) {
-    const w = widths[k] / 2, [x, y] = pts[k];
-    left.push([x - w, y, faceZ(x - w, y) + dz]); right.push([x + w, y, faceZ(x + w, y) + dz]);
-    _c.setHex(rock).lerp(_a.setHex(ink), mixes[k]); // a stain fades into the rock's own tone at both ends: it never stops at an edge
-    tone.push([_c.r, _c.g, _c.b]);
-  }
-  for (let k = 0; k < n - 1; k++) {
-    for (const [p, q, r] of [[left[k], right[k], right[k + 1]], [left[k], right[k + 1], left[k + 1]]]) pos.push(...p, ...q, ...r);
-    for (const q of [tone[k], tone[k], tone[k + 1], tone[k], tone[k + 1], tone[k + 1]]) col.push(...q);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const nn = new Float32Array(pos.length / 3 * 3);
-  for (let i = 0; i < nn.length; i += 3) nn[i + 2] = 1;
-  g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
 }
 
 /** Fallen slabs and boulders at the foot of the bays: only where the face stands back far enough that they all lie behind the walkable edge (z < -38.1), half sunk in the ground. */
@@ -175,11 +163,10 @@ export function taluses() {
   return out;
 }
 
-/** The ledges (kept from the plan: their places and tiny pines), put on the face wherever it now stands. */
+/** The ledges, put on the face wherever it now stands. */
 function ledges(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  for (const c of P.wallColumns()) {
-    const l = c.ledge;
-    if (!l || l.y > wallTop(l.x) - 9 || Math.abs(l.x - F.x) < 4.5) continue;
+  for (const c of ledgeSpots()) {
+    const l = /** @type {NonNullable<typeof c.ledge>} */ (c.ledge);
     const z = faceZ(l.x, l.y);
     kit.put('wall', M.paint, K.paint(K.place(new THREE.BoxGeometry(l.w, 0.3, 1.8), l.x, l.y, z + 0.5), 0xa59d8d, (c.tone - 0.5) * 0.4), { noCast: true });
     kit.put('wall', M.paint, K.paint(K.place(new THREE.PlaneGeometry(l.w * 1.05, 1.1), l.x, l.y - 0.7, z + 0.34), 0x5f574d, 0), { noCast: true }); // the shadow under the shelf, lying on the face
@@ -187,22 +174,9 @@ function ledges(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-/** The whole face: the skin, the cracks, the narrow stains, the ledges, the fallen slabs. Everything goes in the wall's existing merged bucket. */
+/** The whole face: the skin (its cracks and streaks are in its own colours), the ledges, the fallen slabs. Everything goes in the wall's existing merged bucket. */
 export function drawWallFace(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('wall', M.paint, faceGeometry(), { noCast: true });
-  for (const c of P.wallColumns()) {
-    if (Math.abs(c.x - F.x) < 3.5) continue;
-    for (const [k, cr] of c.cracks.entries()) { // a crack: a long thin ribbon that wanders a little and thins as it climbs
-      const len = Math.min(cr.h * 1.2, wallTop(cr.x) - cr.y - 6), pts = [];
-      for (let s = 0; s < 5; s++) pts.push([cr.x + cr.roll * len * (s / 4) + Math.sin(s * 1.9 + cr.x) * 0.22, cr.y + len * (s / 4)]);
-      kit.put('wall', M.paint, ribbon(pts, [0.3, 0.24, 0.16, 0.11, 0.07], [1, 1, 1, 1, 1], CRACK, CRACK, 0.09 + k * 0.01), { noCast: true });
-    }
-    for (const s of c.streaks) { // a narrow dark or pale streak, strong where the water leaves the top and gone before it ends
-      if (Math.abs(s.x - F.x) < 3.5) continue;
-      const top = Math.min(s.y + s.h, wallTop(s.x) - 2.5), pts = [0, 1, 2, 3].map((q) => [s.x + Math.sin(q * 1.4 + s.x) * 0.15, top - s.h * (1 - q / 3)]);
-      kit.put('wall', M.paint, ribbon(pts, [0.2, 0.75, 1, 0.5].map((q) => q * s.w * 1.1), [0.1, 0.85, 1, 0.4].map((q) => q * (s.pale ? 0.6 : 1)), 0x9f9686, s.pale ? STAIN.pale : STAIN.dark, 0.1), { noCast: true });
-    }
-  }
   ledges(kit, M);
   for (const t of taluses()) {
     const g = t.slab ? new THREE.BoxGeometry(t.r * 1.9, t.r * 1.1, t.r * 1.7) : K.blob(0, 0, 0, t.r, 470 + Math.round(t.x), { detail: t.r > 1.2 ? 1 : 0, squash: 0.72 });

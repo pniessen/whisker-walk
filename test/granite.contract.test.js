@@ -965,7 +965,7 @@ describe('Granite Valley beauty pass: the great wall as one rounded granite face
     expect(trisOf(w), `wall triangles ${trisOf(w)}`).toBeLessThan(6500);
     expect(trisOf(w)).toBeGreaterThan(2500);
     expect(w.castShadow).toBe(false);
-    expect(WF.faceGeometry().attributes.position.count / 3).toBeLessThan(3000);
+    expect(WF.faceGeometry().attributes.position.count / 3).toBeLessThan(4700); // round two: extra rows and the marks' own columns (4,520)
   });
   it('lays the fallen slabs behind the walkable edge, clear of every collider and path, inside the zone', () => {
     const t = WF.taluses();
@@ -995,5 +995,32 @@ describe('Granite Valley beauty pass: the great wall as one rounded granite face
     for (let i = 0; i < 50; i++) scene.updateMatrixWorld(true);
     expect(JSON.stringify([...w.geometry.attributes.position.array.slice(0, 600)])).toBe(before);
     expect(w.position.lengthSq()).toBe(0);
+  });
+});
+
+const WM = await import('../src/world/granitewallmarks.js');
+describe('Granite Valley beauty pass, round two: cracks and streaks painted into the face', () => {
+  const ledgeList = P.wallColumns().filter((c) => c.ledge).map((c) => c.ledge);
+  const marks = WM.wallMarks(WF.wallTop, ledgeList);
+  it('is the same every time, capped, inside the zone and clear of the falls', () => {
+    expect(JSON.stringify(WM.wallMarks(WF.wallTop, ledgeList))).toBe(JSON.stringify(marks));
+    expect(marks.length).toBeGreaterThan(20);
+    expect(marks.length).toBeLessThanOrEqual(58);
+    for (const m of marks) { expect(m.x).toBeGreaterThan(-80); expect(m.x).toBeLessThan(78); expect(Math.abs(m.x - P.FALLS.x)).toBeGreaterThan(5); expect(m.yTop).toBeLessThan(WF.wallTop(m.x)); }
+  });
+  it('gives each mark its own columns, in strict order (a mark never folds the skin over), and nothing stands off the rock any more', () => {
+    const cols = WM.wallColumnsX(marks, -81, 79, 2);
+    for (let i = 1; i < cols.length; i++) expect(cols[i].x - cols[i - 1].x, `column ${i}`).toBeGreaterThan(cols[i].m === cols[i - 1].m ? 0.2 : 0.6); // a mark's own columns wander together; the ones beside it are 0.6 clear of its wander
+    const src = readSource('src/world/granitewallface.js');
+    expect(src).not.toMatch(/ribbon/);
+  });
+  it('paints a mark darkest on its own line and not at all a column away, and softly at both ends', () => {
+    const m = marks.find((k) => k.kind === 'crack');
+    const at = (x, y) => { let a = 0; WM.markStrength([m], x, y, (h, k) => { a = Math.max(a, k); }); return a; };
+    const mid = (m.yTop + m.yBot) / 2, cx = m.x + WM.markOff(m, mid);
+    expect(at(cx, mid)).toBeGreaterThan(0.8);
+    expect(at(cx + 1.2, mid)).toBe(0);
+    expect(at(cx, m.yBot - 1)).toBe(0);
+    expect(at(m.x + WM.markOff(m, m.yBot + 1), m.yBot + 1)).toBeLessThan(0.5);
   });
 });
