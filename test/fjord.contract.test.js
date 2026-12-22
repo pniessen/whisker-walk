@@ -543,9 +543,11 @@ describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
   it('keeps the walkable edge bare of anything big: nothing stands out of the walls below 2.3 m', () => {
     for (const [x, y] of pts(R.rockBarkGeometry('high'))) if (Math.abs(x) > 34.2 && Math.abs(x) < 34.9) expect(y).toBeGreaterThanOrEqual(2.3);
   });
-  it('puts a moss crown only on the shore boulders the stage draws, and none under the jetty', () => {
-    const drawn = new Set(P.shoreChain().map((c, i) => (i % 2 ? null : `${c.x},${c.z}`)).filter(Boolean));
-    for (const r of R.mossRocks()) { expect(drawn.has(`${r.x},${r.z}`)).toBe(true); expect(Math.abs(r.x) < 2.6 && r.z > 40).toBe(false); }
+  it('draws no moss crowns on the shore boulders (they floated above the stones): the shore group is the driftwood only', () => {
+    expect(R.mossRocks).toBeUndefined();
+    const logs = R.driftwoodPlan();
+    R.rockBarkGeometry('high');
+    expect(R.counts.shore).toBe(logs.length * 24);
   });
   it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
     const high = trisOf(R.rockBarkGeometry('high')), low = trisOf(R.rockBarkGeometry('low'));
@@ -711,5 +713,15 @@ describe('Fjord Harbour: light and colour (beauty pass)', async () => {
     expect(plane('low')).toBeTruthy();
     expect(plane('lite')).toBeFalsy();
     expect(readSource('src/world/fjordlight.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+});
+
+// ---- beauty pass: the first view, second round (src/world/fjordstageb.js, drawScatter) ------------------------------------------------------------------------------------
+describe('Fjord Harbour: the first view (shore stones varied, no reeds or loose flower heads)', () => {
+  it('draws the shore stones in different sizes and flatnesses, not one row of the same stone, and keeps no reed or flower drawing', () => {
+    const src = readSource('src/world/fjordstageb.js');
+    expect(src).toMatch(/hash01\(c\.z, c\.x, 303\)/); // the size follows the stone's own place
+    expect(src).toMatch(/hash01\(c\.x, c\.z, 304\)/); // so does its flatness
+    expect(src).not.toMatch(/fjordfirst|reed|plume|flower/i);
   });
 });

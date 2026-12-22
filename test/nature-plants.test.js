@@ -197,6 +197,10 @@ describe('nature kit: round 3', () => {
     expect(lo.stats.count).toBeGreaterThan(20); expect(lo.stats.count).toBeLessThan(50);
     expect(lite.stats.count).toBeGreaterThan(0); expect(lite.stats.count).toBeLessThan(18);
     expect(meshes(lite.object)).toHaveLength(1);
+    const foot = /** @type {THREE.InstancedMesh} */ (meshes(hi.object)[0]).geometry.attributes.position; // one tight root: whatever touches the ground is within 6 cm of the middle (feet 4 cm wide)
+    let feet = 0;
+    for (let i = 0; i < foot.count; i++) if (foot.getY(i) < 0.01) { feet++; expect(Math.hypot(foot.getX(i), foot.getZ(i))).toBeLessThanOrEqual(0.06); }
+    expect(feet).toBeGreaterThanOrEqual(14);
     const pl = K.meadowPlacements(opts);
     for (const p of pl) expect(ok(p.x, p.z)).toBe(true);
     const disc = { area: { minX: -20, maxX: 20, minZ: -20, maxZ: 20 }, ok: (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x, z) < 18, count: 1500, seed: 4 }; // a big round patch, so the drifts average out
