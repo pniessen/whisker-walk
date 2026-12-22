@@ -6,7 +6,7 @@
 // Part of the lazy stage (canyonlife.js owns it).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './canyonplan.js';
 import { hash01 } from './hashmath.js';

@@ -10,6 +10,7 @@
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerVeniceActs } from './veniceacts.js';
+import { WELL as PLAN_WELL } from '../../world/veniceplan.js';
 import {
   LAMP_LISTEN, LAMP_LISTEN_R, DUCK_PATH, LAMP_STEPS, LAMP_HOOK, LAMP_SPOTS,
   PARCEL_LISTEN, PARCEL_LISTEN_R, PARCEL_PICKUP, PARCEL_DOORS, PARCEL_BRIDGE_CROSS,
@@ -152,11 +153,11 @@ function pigeonStepsFor(/** @type {readonly XZ[]} */ landingOrder) {
     },
     { // 3. reach the well and sit
       kind: 'reach', where: { x: PIGEON_WELL.x, z: PIGEON_WELL.z, r: 1.4 }, retry: at2(PIGEON_LISTEN),
-      handoff: { sight: 'The well stands at the square\'s heart, old stone and cool shadow', at: at2(PIGEON_WELL) },
-      beacon: { sight: 'a soft glow rings the well, and the pigeons settle all around it', at: at2(PIGEON_WELL), pools: [{ x: PIGEON_WELL.x, z: PIGEON_WELL.z, r: 1.2 }] },
+      handoff: { sight: 'The well stands in the square, old stone and cool shadow', at: at2(PLAN_WELL) },
+      beacon: { sight: 'a soft glow rings the sitting spot by the well, with a pale cat sitting in it, and the pigeons settle all around it', at: at2(PIGEON_WELL), pools: [{ x: PIGEON_WELL.x, z: PIGEON_WELL.z, r: 1.2 }] },
       notice: { x: PIGEON_WELL.x, y: 0.5, z: PIGEON_WELL.z }, state: 'she sits and watches them', stamp: '🪑',
-      kidSays: '{Act} to sit and watch.',
-      fx: ['chime', 'clearzone'],
+      kidSays: 'Walk into the glowing ring by the well, and sit with the pigeons.',
+      fx: ['sitspot', 'lightpool', 'chime', 'clearzone'],
     },
   ];
 }

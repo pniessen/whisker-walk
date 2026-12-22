@@ -6,7 +6,7 @@
 // reduced motion holds one still frame, no collider, no light. Two draws, about 2,400 triangles at HIGH; LOW about half; LITE nothing. Part of the lazy stage (windislestageb.js).
 // =============================================================================
 
-import { makeMeadow, makeFlowers } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js'; import { makeFlowers } from './natureplantflora.js';
 import { hash01 } from './hashmath.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './windisleplan.js';

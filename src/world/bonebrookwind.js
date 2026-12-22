@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import * as P from './bonebrookplan.js';
 import { bigPlants } from './bonebrookgreen.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
