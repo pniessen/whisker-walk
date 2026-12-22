@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"redrockdesert","jobs":null,"map":null,"modules":["src/world/redrockdesert.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"redrockdesert"},
+  "edition": {"id":"world-redrockdesert","kind":"feature","desc":"red rock desert: a wash that fills after a storm, fins and arches","switches":["?redrockdesert"],"default":"off; ?redrockdesert=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"redrockdesert stages","stageCeiling":65,"totalCeiling":150,"stages":[["redrockdesertb","b",["src/world/redrockdesertstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":25,"casters":6,"triangles":22300,"note":"x Red Rock Desert slice 1 (2026-12-22, the layout behind ?redrockdesert=1): measured 21 meshes (the trail strips, the paint and water, the stage's merged buckets), 4 casters and 19,934 triangles built, +12%. The spec's whole-world estimate was 62,000; the plan's scatter is only 38 plants. x Red Rock Desert slice 1 (2026-12-22, the layout behind ?redrockdesert=1): measured 22 meshes (the trail strips, the paint and water, the stage's merged buckets), 5 casters and 19,870 triangles built, +12%. The spec's whole-world estimate was 62,000; the plan's scatter is only 38 plants."}
+}
