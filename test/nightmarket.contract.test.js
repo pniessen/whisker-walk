@@ -367,6 +367,53 @@ describe('Night Market: the life (slice 2)', () => {
     expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
   });
+  it('light and colour (beauty pass): shade where things meet the ground, warm walls; seeded, inside the place, off the paths, capped, one draw, LOW half, LITE none, reduced motion steady', async () => {
+    const S = await import('../src/world/nightmarketshade.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const a = S.shadePieces(), b = S.shadePieces();
+    expect(a.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])).toEqual(b.map((p) => [p.kind, p.x, p.y, p.z, p.pos.length])); // same seed, same result
+    expect(S.triCount(a)).toBeLessThanOrEqual(S.SHADE_MAX_TRIS); // counts capped (500 net new triangles)
+    expect(S.triCount(a)).toBeGreaterThan(300); // rich, not one dot
+    const kinds = new Set(a.map((p) => p.kind));
+    for (const k of ['wallfoot', 'stall', 'tree', 'gate']) expect(kinds.has(k), k).toBe(true);
+    expect(a.filter((p) => p.kind === 'stall').length).toBe(P.STALLS.length); // a round shade under every stall
+    for (const p of a) {
+      expect(p.x >= B.minX - 0.5 && p.x <= B.maxX + 0.5 && p.z >= B.minZ - 0.5 && p.z <= B.maxZ + 0.5, `${p.kind} ${p.x},${p.z}`).toBe(true); // inside the place
+      if (p.kind === 'wallfoot') expect(P.onPath(p.x, p.z), `wall shade on a path ${p.x},${p.z}`).toBe(false); // never a lane's middle
+      for (let i = 3; i < p.rgba.length; i += 4) { expect(p.rgba[i]).toBeGreaterThanOrEqual(0); expect(p.rgba[i]).toBeLessThanOrEqual(0.5); } // faint everywhere
+      if (p.kind !== 'wallfoot') expect(p.pos.length / 9, p.kind).toBe(12); // every disc is round: 12 sides
+    }
+    const draw = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => {
+      const s = new THREE.Scene();
+      const area = build(s, {});
+      const life = area.life({ reducedMotion, tier });
+      const m = s.getObjectByName('nightmarket:shade');
+      const out = { visible: m.visible, range: m.geometry.drawRange.count, all: m.userData.shade.all, meshes: s.children.length, lights: 0, colliders: area.colliders.length, sig: m.geometry.attributes.position.array.join(), casts: m.castShadow, order: m.material.transparent && !m.material.depthWrite };
+      s.traverse((o) => { if (o.isLight) out.lights++; });
+      life.update(1 / 30, 1, undefined);
+      out.after = m.geometry.attributes.position.array.join() === out.sig;
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.visible).toBe(true);
+    expect(low.range).toBeLessThanOrEqual(full.all / 2 + 3 * 3 * 4); // LOW draws about half (cut at a piece's edge)
+    expect(low.range).toBeGreaterThan(full.all / 4);
+    expect(lite.visible).toBe(false); // LITE draws none
+    expect(still.sig).toBe(still2.sig); // reduced motion: the same still frame
+    expect(full.after).toBe(true); // nothing moves with the clock
+    expect(full.order).toBe(true); // see-through, writes no depth
+    expect(full.lights).toBe(0);
+    expect(full.casts).toBe(false);
+    expect(full.colliders).toBe(lite.colliders); // no collider added
+    expect(full.meshes).toBe(lite.meshes); // one merged mesh whatever the tier
+    const src = readSource('src/world/nightmarketshade.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
+  });
 });
 
 // ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------
@@ -718,5 +765,61 @@ describe('Night Market: birds and insects (beauty pass, the nature kit)', () => 
     expect(snap(live)).not.toBe(l0); // clock-driven
     for (const r of [still, live]) { r.scene.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); }); r.wings.dispose(); expect(() => r.wings.dispose()).not.toThrow(); }
     expect(readSource('src/world/nightmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Night Market: the first view (beauty pass: second storeys, shutters, banners, gate footings)', () => {
+  const load = async () => {
+    const F = await import('../src/world/nightmarketfront.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    return { F, THREE, build };
+  };
+  it('is seeded, inside the place, off the lanes and the freestanding solids, capped and rich', async () => {
+    const { F } = await load();
+    const a = F.frontPieces(), b = F.frontPieces();
+    expect(a.map((p) => [p.set, p.glow, p.x, p.y, p.z, p.pos.join()])).toEqual(b.map((p) => [p.set, p.glow, p.x, p.y, p.z, p.pos.join()])); // same seed, same result
+    expect(F.triCount(a)).toBeLessThanOrEqual(F.FRONT_MAX_TRIS);
+    expect(F.triCount(a)).toBeGreaterThan(800);
+    const solids = P.nightMarketColliders().filter((c) => !P.BLOCKS.some((bl) => c.x > bl.x0 - 0.5 && c.x < bl.x1 + 0.5 && c.z > bl.z0 - 0.5 && c.z < bl.z1 + 0.5));
+    for (const p of a) {
+      expect(p.x >= B.minX && p.x <= B.maxX && p.z >= B.minZ && p.z <= B.maxZ, `${p.x},${p.z}`).toBe(true); // inside the place
+      if (p.y < 2.0) { // what stands near the cat's height is the gate's footings only: on the gate's own posts, which already have colliders
+        expect(Math.hypot(p.x - P.GATE.x, p.z - P.GATE.z), `low piece at ${p.x},${p.y},${p.z}`).toBeLessThan(2);
+      }
+      for (let i = 0; i < p.pos.length; i += 3) if (p.pos[i + 1] < 1.5) expect(p.pos[i + 1]).toBeGreaterThanOrEqual(0);
+      if (p.y >= 2.0 && p.y < 3.0 && Math.hypot(p.x - P.GATE.x, p.z - P.GATE.z) > 2) for (const c of solids) if (c.r > 0.2) expect(Math.hypot(p.x - c.x, p.z - c.z), 'banner or shutter inside a solid').toBeGreaterThan(0.2);
+    }
+  });
+  it('draws two meshes, casts nothing, adds no light or collider; LOW draws half, LITE none, reduced motion is one still frame', async () => {
+    const { F, THREE, build } = await load();
+    const draw = (tier, reducedMotion = false) => {
+      const s = new THREE.Scene();
+      const area = build(s, {});
+      const before = area.colliders.length;
+      const life = area.life({ reducedMotion, tier });
+      const ms = ['nightmarket:front', 'nightmarket:frontglow'].map((n) => s.getObjectByName(n));
+      const out = { n: ms.filter(Boolean).length, vis: ms.map((m) => m.visible), range: ms.map((m) => m.geometry.drawRange.count), all: ms.map((m) => m.userData.front.all), casts: ms.map((m) => m.castShadow), noCast: ms.map((m) => m.userData.noCast), lights: 0, colliders: before, sig: ms.map((m) => m.geometry.attributes.position.array.join()).join('|') };
+      s.traverse((o) => { if (o.isLight) out.lights++; });
+      life.update(1 / 30, 1, undefined); life.update(1 / 30, 5, undefined);
+      out.after = ms.map((m) => m.geometry.attributes.position.array.join()).join('|');
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), rung = draw({ rung: 3 }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.n).toBe(2); // at most two new draw calls
+    expect(full.vis).toEqual([true, true]);
+    expect(full.casts).toEqual([false, false]); expect(full.noCast).toEqual([true, true]);
+    expect(full.lights).toBe(0);
+    expect(full.colliders).toBe(lite.colliders); // no collider added
+    expect(full.range[0]).toBe(full.all[0]);
+    expect(low.range[0]).toBeLessThanOrEqual(full.all[0] / 2 + 3 * 3 * 40); expect(low.range[0]).toBeGreaterThan(full.all[0] / 4); // about half, cut at a piece's edge
+    expect(rung.range).toEqual(low.range);
+    expect(lite.vis).toEqual([false, false]); // LITE draws none
+    expect(still.sig).toBe(still2.sig); expect(still.after).toBe(still.sig); expect(full.after).toBe(full.sig); // reduced motion, and the clock, change nothing
+    expect(readSource('src/world/nightmarketfront.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(F.FRONT_MAX_TRIS).toBeLessThanOrEqual(1500);
   });
 });

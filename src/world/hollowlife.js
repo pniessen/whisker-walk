@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './hollowlifeplan.js';
 import { createHollowFauna } from './hollowfauna.js';
+import * as W from './hollowwind.js'; // the wind and motion pass: real small leaves, the breeze in the crowns, grass and cloth
 
 const BUBBLE_ICON = Object.freeze({ apple: '\u{1F34E}', acorn: '\u{1F330}', leaf: '\u{1F342}' });
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -90,22 +91,13 @@ function makeBubble() {
 
 export function createHollowLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
-  const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const group = new THREE.Group();
   group.name = 'hollow:life';
   scene.add(group);
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
-  // ---- the falling leaves: one Points draw, every leaf's place from leafPose(i, T) -----------------------------------------------------
-  const n = bare ? L.LEAVES.count >> 1 : L.LEAVES.count;
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
-  L.LEAF_PLAN.slice(0, n).forEach((leaf, i) => { c.setHex(leaf.colour); col.set([c.r, c.g, c.b], i * 3); });
-  const leafGeo = new THREE.BufferGeometry();
-  leafGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  leafGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const leafMat = new THREE.PointsMaterial({ size: 0.2, sizeAttenuation: true, vertexColors: true, fog: true });
-  const leaves = mark(new THREE.Points(leafGeo, leafMat));
-  leaves.name = 'hollow:leaves-falling'; leaves.frustumCulled = false; leaves.userData.noMerge = true;
+  // ---- the falling leaves: one mesh draw of small leaves, every leaf's place from leafPose(i, T) -----------------------------------------------------
+  const n = W.leafCount(ctx.tier), leafFall = W.createLeafFall(n, still), leaves = leafFall.mesh, leafGeo = leaves.geometry, wind = W.createWind(ctx); // 72 small leaves (36 LOW, 24 LITE), one draw
   group.add(leaves);
 
   // ---- Burdock ----------------------------------------------------------------------------------------------------------------------------
@@ -143,7 +135,7 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
   group.add(...fauna.objects);
 
   // ---- per frame ----------------------------------------------------------------------------------------------------------------------------
-  const lp = { x: 0, y: 0, z: 0 }, bp = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, look: 0, near: false, bubble: /** @type {string | null} */ (null) };
+  const bp = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, look: 0, near: false, bubble: /** @type {string | null} */ (null) };
   const sp = { x: 0, y: 0, z: 0, yaw: 0, flick: 0, lift: 0 };
   let T = L.STILL_T, fade = 0, drawn = 0, disposed = false;
   // what the story asks of the life (src/placestory/hollow/): where Burdock stands, her picture, the squirrel's errand; all empty when there is no story
@@ -152,8 +144,7 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
-    for (let i = 0; i < n; i++) { L.leafPose(i, T, lp); pos[i * 3] = lp.x; pos[i * 3 + 1] = lp.y; pos[i * 3 + 2] = lp.z; }
-    leafGeo.attributes.position.needsUpdate = true;
+    leafFall.update(T); wind.update(T);
     drawn++;
     L.burdockPose(T, cat, bp, stand);
     if (bp.bubble && icon) bp.bubble = icon;
@@ -190,7 +181,7 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of [leafGeo, bodyGeo, headGeo, branchGeo, sqGeo, tailGeo]) g.dispose();
-      for (const m of [mat, leafMat]) m.dispose();
+      mat.dispose(); leafFall.dispose(); wind.dispose();
       bubble.dispose(); fauna.dispose();
     },
   };

@@ -6,12 +6,14 @@ import { createKit } from './hollowkit.js';
 import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
-import { drawRockAndBark } from './polderrock.js';
+import { drawRockAndBark } from './polderrock.js'; import { createPolderLight } from './polderlight.js';
 import { drawLandmark } from './polderlandmark.js';
 import { createPolderLife } from './polderlife.js';
+import { drawPolderGround } from './polderground.js';
+import { paintPolderLawn, dressPolderLawn, withPolderLawn } from './polderlawn.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
-import { createPolderWings } from './polderbirds.js';
+import { createPolderWings } from './polderbirds.js'; import { createPolderVerge } from './polderverge.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -21,18 +23,18 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
-  const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
-  life.group.add(wings.object);
+  const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's tall grass (polderverge.js): one more
+  life.group.add(wings.object, verge.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
-      wings.update(t, cat);
+      wings.update(t, cat); verge.update(t, cat);
     },
     dispose() {
       life.group.remove(tulips.object, wings.object);
-      wings.dispose();
+      wings.dispose(); verge.dispose();
       tulips.dispose();
       life.dispose();
     },
@@ -61,7 +63,9 @@ ST.b = Object.freeze({
     S.drawTrees(kit, M);
     drawRockAndBark(kit, M, quality);
     drawLandmark(kit, M, quality);
-    for (const m of kit.meshes()) scene.add(m);
+    for (const m of [...kit.meshes(), createPolderLight(quality), drawPolderGround(quality)]) if (m) scene.add(m); // (the light and colour pass's one soft decal mesh and the ground pass's one mesh; neither on LITE)
+    paintPolderLawn(scene, quality); // the kit's painted turf on the lawn itself (no new draw)
+    dressPolderLawn(scene, quality); // and a few flints and pebbles on it: one draw, none on LITE
     const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
     FARS.set(scene, far);
     scene.add(far.group);
@@ -70,6 +74,6 @@ ST.b = Object.freeze({
   life: (/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) => { // the life; and the scene's far view and air (polderfar.js) is set to its tier and its motion
     const life = createPolderLifeAndTulips(ctx), far = FARS.get(ctx.scene);
     far?.tune(ctx.tier, !!ctx.reducedMotion);
-    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } };
+    return withPolderLawn({ ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } }, ctx);
   },
 });

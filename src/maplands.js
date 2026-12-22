@@ -14,6 +14,7 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { templegardenOn } from './templegardenflag.js';
+import { railwayhaltOn } from './railwayhaltflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 
@@ -33,10 +34,11 @@ export const MAPLANDS = Object.freeze({
       [-100, 650], // Lake and Fen slot
       [-640, 250], // Hill Path slot (taken by The Long Hill's map step, ?hillpath=1)
       [-280, 500], // Lavender Valley slot (was spare 1: hill terraces and a stone farm, the Wilds' south-west; checked origin/main and open map-step PRs #2018 #2025 #2026 #2035, none claims it)
-      [-580, 150], // spare 2
-      [-640, 560], // Stillwater Garden's (Temple Garden): a free position in the Wilds' west (the spares are taken or too near The Long Hill's), south of the hill over the water: 310 from The Long Hill, 273 from Bonebrook, 365 from Lavender Valley, inside the bounds with the name's room; checked origin/main and every open map-step PR (gh pr list: only Railway Halt #2233 claims one, [-440, 830], 336 away), none claims it
+      [-580, 150], // spare 2 (too near The Long Hill's slot, 117 away, for another place)
+      [-440, 830], // Hazel Halt's (Railway Halt): a free position in the Wilds' south-west sea (inside the bounds with the name's room, 358 from Lavender Valley's slot, 385 from the Lake and Fen slot, 520 from Andean Terraces); checked origin/main and every open map-step PR (gh pr list: only a Dependabot bump matches), none claims it
+      [-640, 560], // Stillwater Garden's (Temple Garden): a free position in the Wilds' west (the spares are taken or too near The Long Hill's), south of the hill over the water: 310 from The Long Hill, 273 from Bonebrook, 365 from Lavender Valley, 336 from Hazel Halt's, inside the bounds with the name's room; checked origin/main and every open map-step PR, none claims it
     ],
-    ids: [...(hillpathOn() ? ['hillpath'] : []), ...(lavenderOn() ? ['lavender'] : []), ...(templegardenOn() ? ['templegarden'] : [])], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1), Lavender Valley the first spare (its map step, ?lavender=1)
+    ids: [...(hillpathOn() ? ['hillpath'] : []), ...(lavenderOn() ? ['lavender'] : []), ...(railwayhaltOn() ? ['railwayhalt'] : []), ...(templegardenOn() ? ['templegarden'] : [])], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1), Lavender Valley the first spare (its map step, ?lavender=1)
   }),
   coldNorth: Object.freeze({
     name: 'The Cold North',
