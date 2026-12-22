@@ -781,7 +781,7 @@ describe('Alpine Village: the landmark and walls pass (fountain courses, quoins,
   });
 });
 
-describe('Alpine Village: wind and motion (a travelling breeze, aired cloths, pennants and long grass, src/world/alpinewind.js)', async () => {
+describe('Alpine Village: wind and motion (a travelling breeze, aired cloths, pennants, src/world/alpinewind.js)', async () => {
   const WI = await import('../src/world/alpinewind.js');
   const mkw = (/** @type {Record<string, unknown>} */ ctx) => { const scene = new THREE.Scene(), life = /** @type {any} */ (build(scene).life({ reducedMotion: false, ...ctx })); return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:wind')) }; };
   const wt = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
@@ -789,7 +789,7 @@ describe('Alpine Village: wind and motion (a travelling breeze, aired cloths, pe
   it('is one mesh, one draw call, at most 500 triangles, the same every time (seeded, no random number)', () => {
     const a = mkw({}), b = mkw({});
     expect(a.scene.children.filter((c) => c.name === 'alpine:wind')).toHaveLength(1);
-    expect(wt(a.mesh)).toBeGreaterThan(300);
+    expect(wt(a.mesh)).toBeGreaterThan(100);
     expect(wt(a.mesh)).toBeLessThanOrEqual(500);
     expect(wp(a.mesh)).toEqual(wp(b.mesh));
     expect(readSource('src/world/alpinewind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);

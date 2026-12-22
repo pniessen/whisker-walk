@@ -1,8 +1,8 @@
 // ALPINE VILLAGE, beauty pass "wind and motion": the place is alive when nothing is happening. A slow breeze with gusts that travel across the slope (a front moves from the south-west to the north-east
 // over about a quarter of a minute) leans what already stands there, all in the vertex shader (one `aSway` weight a vertex, 0 where it is fixed, no triangle, no draw): the young spruces' tops, the hedge's
 // crests, the window-box flowers and the ground's tufts. And it adds a little that moves of its own: a blanket or a striped cloth aired over the balcony rail of most chalets, a string of small pennants between
-// the two middle chalets' balconies, and a few clumps of long grass (a blade 0.7 to 1.2 m tall) that bow in the gust. One new mesh, one draw, about 450 triangles on HIGH.
-// Nothing here is a collider, a light, a perch or a hint: the cloth and pennants hang on the balcony rails (2.4 m up), the grass stands where the ground's dressing stands (off every path, wall and trunk).
+// the two middle chalets' balconies. One new mesh, one draw, about 150 triangles on HIGH. (No new grass: only what already stands there moves.)
+// Nothing here is a collider, a light, a perch or a hint: the cloth and pennants hang on the balcony rails (2.4 m up).
 // Seeded only (hash01 of the place). The breeze reads the life's own clock, so reduced motion (no clock) holds the still, hanging frame and the amount stays 0. LOW draws about half of what it adds, LITE none.
 // A breeze, never a storm: at the strongest the top of a spruce moves a hand's width, a pennant's tip a forearm. Part of the lazy stage (alpinestageb.js wraps the life slot with withWind).
 import * as THREE from 'three';
@@ -10,15 +10,11 @@ import { hash01 } from './hashmath.js';
 import { tierName } from './natureplantbase.js';
 import * as P from './alpineplan.js';
 import { slopeY } from './alpinevillageplan.js';
-import { alpineDressingPlacements } from './alpineground.js';
 
-const COLLIDERS = P.ALPINE_COLLIDERS();
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const AMP = 0.3; // metres a weight of 1 moves in the strongest gust (the breeze is gentle; the weights below are the real size of each thing's motion)
-const GRASS_CLUMPS = 38, BLADES = 9;
 const CLOTHS = [[0x3d5f8a, 0xf0e6d2], [0xb8862e, 0xf0e6d2], [0x8a3a2e, 0xe9dfc9], [0x4f7a58, 0xf0e6d2]]; // blue, ochre, brick and green with cream: never a flag
 const BUNTING = [0xc9553d, 0xe9c25a, 0x4a78a8, 0xf0e6d2, 0x6a9a5a];
-const GRASS = [[0x3f5a24, 0x8aa042], [0x4d6428, 0xb3a850], [0x58662a, 0xc2a556]]; // foot, tip: green, and the gold of the dry slope
 
 /** @typedef {{ pos: number[], col: number[], sway: number[] }} Acc */
 /** @typedef {number[]} V3 */
@@ -60,8 +56,9 @@ function cloth(/** @type {Acc} */ a, /** @type {{ x: number, z: number }} */ ch,
 function bunting(/** @type {Acc} */ a, /** @type {boolean} */ low) {
   const [c0, c1] = [P.CHALETS[4], P.CHALETS[5]], z = c0.z + 5.0 / 2 + 1.08 + 0.1, xa = c0.x + 2.9, xb = c1.x - 2.9, ya = slopeY(c0.x, c0.z) + 0.3 + 3.0, n = 10;
   const at = (/** @type {number} */ s) => /** @type {V3} */ ([xa + (xb - xa) * s, ya - 0.35 * Math.sin(Math.PI * s), z]);
-  for (let k = 0; k < n; k++) {
-    const p = at(k / n), q = at((k + 1) / n), mid = Math.sin(Math.PI * ((k + 0.5) / n));
+  const st = low ? 2 : 1; // LOW: the ribbon in segments twice as long (half the triangles, the same string)
+  for (let k = 0; k < n; k += st) {
+    const p = at(k / n), q = at((k + st) / n), mid = Math.sin(Math.PI * ((k + st / 2) / n));
     tri(a, p, [q[0], q[1] + 0.02, z], [p[0], p[1] - 0.02, z], [0x6b5a44, 0x6b5a44, 0x6b5a44], [0.05 * mid, 0.05 * mid, 0.05 * mid]);
     tri(a, [q[0], q[1] + 0.02, z], [q[0], q[1] - 0.02, z], [p[0], p[1] - 0.02, z], [0x6b5a44, 0x6b5a44, 0x6b5a44], [0.05 * mid, 0.05 * mid, 0.05 * mid]);
   }
@@ -72,26 +69,11 @@ function bunting(/** @type {Acc} */ a, /** @type {boolean} */ low) {
   }
 }
 
-/** Clumps of long grass: 7 blades a clump, each one tapering triangle leaning out from the root, the foot dark green, the tip pale, a few gold. 7 triangles a clump. */
-function grass(/** @type {Acc} */ a, /** @type {boolean} */ low) {
-  const spots = alpineDressingPlacements({ seed: 53, tufts: GRASS_CLUMPS + 12, stones: 0, pebbles: 0 }).filter((p) => p.kind === 'tuft' && P.pathGap(p.x, p.z) > 0.9 && COLLIDERS.every((k) => Math.hypot(p.x - k.x, p.z - k.z) > k.r + 0.6)).slice(0, GRASS_CLUMPS); // a blade leans up to 0.45 m: its clump keeps that far from a path and a collider
-  spots.forEach((p, i) => {
-    if (low && i % 2) return;
-    const pal = GRASS[Math.floor(hash01(p.x, p.z, 7) * GRASS.length) % GRASS.length], y0 = slopeY(p.x, p.z) - 0.02;
-    for (let b = 0; b < BLADES; b++) {
-      const ang = hash01(p.x, p.z, 10 + b) * 6.283, off = 0.04 + 0.14 * hash01(p.x, p.z, 20 + b), len = 0.7 + 0.5 * hash01(p.x, p.z, 30 + b), lean = 0.14 + 0.22 * hash01(p.x, p.z, 40 + b);
-      const bx = p.x + Math.cos(ang) * off, bz = p.z + Math.sin(ang) * off, wd = 0.04, sx = -Math.sin(ang) * wd, sz = Math.cos(ang) * wd;
-      tri(a, [bx - sx, y0, bz - sz], [bx + sx, y0, bz + sz], [bx + Math.cos(ang) * lean * len, y0 + len, bz + Math.sin(ang) * lean * len], [pal[0], pal[0], pal[1]], [0, 0, 0.85]);
-    }
-  });
-}
-
-/** The new mesh's geometry: cloths, pennants and long grass, in one non-indexed buffer with its colours and `aSway`. LOW: half the cloths, pennants and clumps. */
+/** The new mesh's geometry: cloths and pennants, in one non-indexed buffer with its colours and `aSway`. LOW: half the cloths and pennants. */
 export function windGeometry(/** @type {boolean} */ low) {
   /** @type {Acc} */ const a = { pos: [], col: [], sway: [] };
   P.CHALETS.forEach((ch, i) => { if (!(low && i % 2)) cloth(a, ch, i); });
   bunting(a, low);
-  grass(a, low);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(a.col, 3));
