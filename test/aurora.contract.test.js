@@ -858,3 +858,38 @@ describe('Aurora Ice Bay beauty pass: light and colour (aurorashade.js)', () => 
     expect(pos()).toEqual(pos());
   });
 });
+
+describe('Aurora Ice Bay beauty pass: first view (aurorafirstview.js)', () => {
+  const FVM = async () => await import('../src/world/aurorafirstview.js');
+  it('is the same every time, inside the place, off the trails and every collider, with the triangles capped', async () => {
+    const M = await FVM();
+    const plan = M.firstViewPlan();
+    expect(JSON.stringify(M.firstViewPlan())).toBe(JSON.stringify(plan));
+    const poles = plan.filter((p) => p.kind === 'pole');
+    expect(poles.length).toBeGreaterThan(14);
+    expect(plan.filter((p) => p.kind === 'cap')).toHaveLength(P.LAMPS.length);
+    expect(M.firstViewTris(plan)).toBeLessThanOrEqual(1500);
+    for (const p of poles) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(0.2);
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r + 0.2), `${p.x},${p.z} is off every collider`).toBe(true);
+    }
+    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(readSource('src/world/aurorafirstview.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('draws one mesh, at most half on LOW, none on LITE, and the geometry is the same twice (nothing moves, so reduced motion is the same picture)', async () => {
+    const M = await FVM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createFirstView({ scene: full }), b = M.createFirstView({ scene: low, tier: { name: 'low' } }), c = M.createFirstView({ scene: bare, tier: { bare: true } });
+    const t = (/** @type {THREE.Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {THREE.Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    expect(full.children).toHaveLength(1);
+    expect(t(full)).toBeLessThanOrEqual(1500);
+    expect(t(low)).toBeGreaterThan(0);
+    expect(t(low)).toBeLessThanOrEqual(t(full) / 2);
+    expect(bare.children).toHaveLength(0);
+    const pos = () => Array.from(M.firstViewGeometry(M.firstViewPlan()).attributes.position.array);
+    expect(pos()).toEqual(pos());
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+});
