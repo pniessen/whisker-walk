@@ -20,7 +20,8 @@
   renderer.setPixelRatio(1);
   await loadFjordStages();
   const scene = new THREE.Scene();
-  const area = build(scene, {});
+  const tierName = new URLSearchParams(location.search).get('tier') ?? 'high';
+  const area = build(scene, { water: { quality: tierName === 'high' ? null : { name: tierName, rung: tierName === 'lite' ? 5 : 3 }, reducedMotion: false } });
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
@@ -39,12 +40,12 @@
   const SPOTS = {
     arrival: [0, 46, 0], 'arrival-up': [0, 46, 0, 0.3], village: [0, 53, 90], 'village-east': [8, 53, -70], 'racks': [12, 53, -90], boathouse: [-14, 53, 90],
     'jetty-north': [0, 45, 0, 0.12], narrows: [-6.5, 2, 0, 0.2], 'narrows-in': [-6.5, -4, 0], 'shelf-foot': [-18, 40, 0], 'shelf-mid': [-13, -6, 0, 0.25], ledge: [-13, -22, -90], behind: [-17, -26, 90], 'behind-view': [-17.5, -26, -90],
-    'thread': [15, 17, -90, 0.3], 'east-bank': [18, 36, 0, 0.2], 'cove-beach': [21, -31, 0], 'cove-from-bank': [10, -24, -60, 0.1], 'great-fall': [0, -57, 0, 0.35], 'great-fall-foot': [-14, -66, 0, 0.5], 'south-wall': [0, 66, 180], 'rock-close': [-30, 10, 90, 0.25], 'house-close': [-6, 56.5, 180, 0.1], 'wall-east': [28, -10, -90, 0.3], 'bluff-close': [15, 19, -90, 0.35], 'bluff-side': [24, 5, -30, 0.3], 'niche-close': [-15, -24, 90, 0.35], 'niche-in-n': [-19, -24.5, 0, 0.3], 'niche-in-s': [-19, -23.5, 180, 0.3], 'niche-in-w': [-17, -24, 90, 0.5], 'fall-wall':[-10, -58, 0, 0.4], 'fall-wall-r': [10, -58, 0, 0.4],
+    'thread': [15, 17, -90, 0.3], 'east-bank': [18, 36, 0, 0.2], 'cove-beach': [21, -31, 0], 'cove-from-bank': [10, -24, -60, 0.1], 'great-fall': [0, -57, 0, 0.35], 'great-fall-foot': [-14, -66, 0, 0.5], 'south-wall': [0, 66, 180], 'rock-close': [-30, 10, 90, 0.25], 'house-close': [-6, 56.5, 180, 0.1], 'wall-east': [28, -10, -90, 0.3], 'bluff-close': [15, 19, -90, 0.35], 'bluff-side': [24, 5, -30, 0.3], 'niche-close': [-15, -24, 90, 0.35], 'niche-in-n': [-19, -24.5, 0, 0.3], 'niche-in-s': [-19, -23.5, 180, 0.3], 'niche-in-w': [-17, -24, 90, 0.5], 'fall-wall':[-10, -58, 0, 0.4], 'fall-wall-r': [10, -58, 0, 0.4], 'tree-west': [-26, 36, 90, 0.15], 'tree-east': [20, 36, -60, 0.1], 'tree-close': [-21, 36, 90, 0.05], 'tree-far': [0, 49, 0, 0.1],
   };
 
 
   applyDusk({ scene, sun, fill, areaData: area });
-  const life = area.life({ scene, ground: area.ground });
+  const life = area.life({ scene, ground: area.ground, tier: tierName === 'high' ? null : { name: tierName, rung: tierName === 'lite' ? 5 : 3 } });
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
