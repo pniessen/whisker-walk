@@ -35,13 +35,13 @@ function edgeDistance(ok, x, z) {
 /** One tuft: `blades` broad fanned blades and two flower heads (3 small petals each) on thin stalks. Scale 1 is about 0.5 m tall and 0.9 m across. @param {boolean} hi @param {number} seed @param {number} green */
 function tuft(hi, seed, green) {
   const m = createMesher(), rnd = stream(seed * 31 + 7), blades = hi ? 7 : 5, H = 0.5, bend = byHeight(H);
-  for (let i = 0; i < blades; i++) { // broad blades rooted over a wide patch and arching outward: one tuft covers most of a metre of ground
-    const a = (i / blades) * TAU + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), h = 0.24 + rnd() * 0.26, lean = h * (0.75 + rnd() * 0.6), r = 0.05 + rnd() * 0.25;
+  for (let i = 0; i < blades; i++) { // blades from one tight root (feet within 4 cm, each foot 4 cm wide), widest a third of the way up, arching far out: one tuft still covers most of a metre of ground
+    const a = (i / blades) * TAU + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), h = 0.24 + rnd() * 0.26, lean = h * (0.95 + rnd() * 0.75), r = 0.01 + rnd() * 0.03;
     const base = rgb(green, 0.6 + rnd() * 0.12), tip = lerp3(rgb(green, 1.12), rgb(0xd8cf8a), rnd() * 0.35);
-    m.ribbon(arc(h, lean, dx, dz, 3, dx * r, dz * r), (t) => 0.115 * (1 - t * t * 0.95) + 0.003, [-dz, dx], base, tip, bend);
+    m.ribbon(arc(h, lean, dx, dz, 3, dx * r, dz * r), (t) => 0.04 * (1 - t) + 0.36 * t * (1 - t) ** 1.5 + 0.003, [-dz, dx], base, tip, bend);
   }
   for (let k = 0; k < 2; k++) { // two heads on thin stalks, tilted so the colour shows from the side
-    const a = rnd() * TAU + k * 2.6, dx = Math.cos(a), dz = Math.sin(a), h = H * (k ? 0.8 : 1), r = 0.05 + k * 0.1, top = /** @type {V3} */ ([dx * (r + 0.06), h, dz * (r + 0.06)]);
+    const a = rnd() * TAU + k * 2.6, dx = Math.cos(a), dz = Math.sin(a), h = H * (k ? 0.8 : 1), r = 0.015 + k * 0.02, top = /** @type {V3} */ ([dx * (r + 0.06), h, dz * (r + 0.06)]);
     m.ribbon([[dx * r, 0, dz * r], top], () => 0.009, [-dz, dx], rgb(green, 0.7), rgb(green, 0.95), bend);
     m.tint = 1;
     for (let j = 0; j < 3; j++) {
