@@ -55,7 +55,12 @@ export function stemGeometry() {
 }
 
 /** The meshes' life: adds the two crown groups to the scene and swaps the old cone mesh's geometry for the young spruces while they are there. HIGH only (the kit's own rung name); anything else returns the life untouched. */
-export function withTrees(/** @type {{ update: (...a: any[]) => void, dispose: () => void }} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: any }} */ ctx) {
+/**
+ * @template {{ dispose: () => void }} L
+ * @param {L} life
+ * @param {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: import('./natureplantbase.js').TierLike }} ctx
+ */
+export function withTrees(life, ctx) {
   if (tierName(ctx.tier) !== 'high') return life;
   const plan = crownPlan();
   const make = (/** @type {boolean} */ mix) => makeTreeCrown({ kind: 'conifer', placements: plan.filter((c) => c.mix === mix), colours: mix ? MIXED : SPRUCE, seed: mix ? 5 : 2, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, trunk: 0x5a4030 });
@@ -63,19 +68,19 @@ export function withTrees(/** @type {{ update: (...a: any[]) => void, dispose: (
   for (const g of groups) ctx.scene.add(g.object);
   const old = /** @type {import('three').Mesh | undefined} */ (ctx.scene.getObjectByName('alpine:pine')), was = old?.geometry, stems = stemGeometry();
   if (old) old.geometry = stems; // the old cones go, the young spruces (same mesh, same material, same shadow) take their place
-  const update = life.update, dispose = life.dispose;
-  return {
+  const inner = /** @type {{ update?: (dt: number, t: number, cat: CatSpot) => void, dispose: () => void }} */ (/** @type {unknown} */ (life));
+  return /** @type {L & { trees: typeof groups }} */ (/** @type {unknown} */ ({
     ...life,
     trees: groups,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {CatSpot} */ cat) {
-      update.call(life, dt, t, cat);
+      inner.update?.(dt, t, cat);
       for (const g of groups) g.update(t, cat);
     },
     dispose() {
       for (const g of groups) { ctx.scene.remove(g.object); g.dispose(); }
       if (old && was) old.geometry = was;
       stems.dispose();
-      dispose.call(life);
+      inner.dispose();
     },
-  };
+  }));
 }
