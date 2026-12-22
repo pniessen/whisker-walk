@@ -16,8 +16,8 @@ const grow = (/** @type {{ x: number, z: number }} */ t, /** @type {number} */ s
 export const BARK = 0x6e5a46;
 
 /** The kit's trees for both rows: { object, update(t, cat), dispose() }. Poplar and willow are two draws. */
-export function makePolderTrees(/** @type {{ tier?: string, reducedMotion?: boolean }} */ ctx) {
-  const tier = /** @type {'high' | 'low' | 'lite'} */ (ctx.tier ?? 'high'), reducedMotion = !!ctx.reducedMotion;
+export function makePolderTrees(/** @type {{ tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} */ ctx) {
+  const tier = ctx.tier, reducedMotion = !!ctx.reducedMotion;
   const tune = (/** @type {{ x: number, z: number, s: number, colour: number }} */ t, /** @type {number} */ salt, /** @type {number} */ k) => ({ x: t.x, z: t.z, yaw: hash01(t.x, t.z, salt) * 6.283, scale: t.s * k * grow(t, salt), colour: t.colour });
   const poplars = makeTreeCrown({ kind: 'poplar', placements: P.poplars().map((t) => tune(t, 81, 0.95)), colours: [0x7fa35e, 0x6f9a52, 0x8fb46a, 0x5f8f4c], trunk: BARK, seed: 5, tier, reducedMotion, near: NEAR.poplar });
   const willows = makeTreeCrown({ kind: 'willow', placements: P.willows().map((t) => tune(t, 91, 0.62)), colours: [0x8fb46a, 0x7fa35e, 0x9bbd74], trunk: 0x6a5a44, seed: 6, tier, reducedMotion, near: NEAR.willow });
