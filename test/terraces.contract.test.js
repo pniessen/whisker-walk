@@ -17,6 +17,7 @@ const { BASE_CLIMB_BUDGET, canReach } = await import('../src/climbing.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 const { createTerracesMist, layerHeights } = await import('../src/world/terracesmist.js');
 
+const Q = await import('../src/world/terracesquinoa.js');
 const scene = new THREE.Scene();
 const area = build(scene);
 const ground = area.ground;
@@ -849,6 +850,66 @@ describe('Andean Terraces slice 3: the stone door (job 4, needs two)', () => {
     const rule = createTwoRule(door, () => 3.6);
     let r; for (let i = 0; i < (TWO_GIVE_UP + 1) * 10; i++) r = rule.step(0.1, [on(door.marks[0])]);
     expect(r.gaveUp).toBe(true);
+  });
+});
+
+describe('Andean Terraces beauty pass: the quinoa rows on the high terrace', () => {
+  const t5 = /** @type {NonNullable<ReturnType<typeof P.slabOf>>} */ (P.slabOf('t5'));
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const q = Q.createTerracesQuinoa({ scene: s, tier, reducedMotion });
+    return { s, q };
+  };
+  it('places the plants the same way every time, inside the high terrace, clear of every collider and the flight, never more than 60', () => {
+    const a = Q.quinoaPlan(), b = Q.quinoaPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThan(0);
+    expect(a.length).toBeLessThanOrEqual(60);
+    const cols = P.terracesColliders();
+    const f4 = /** @type {NonNullable<ReturnType<typeof P.stairOf>>} */ (P.stairOf('f4'));
+    for (const p of a) {
+      expect(p.x, 'x').toBeGreaterThan(t5.x0 + 2); expect(p.x, 'x').toBeLessThan(t5.x1 - 2);
+      expect(p.z, 'z').toBeGreaterThan(t5.z0 + 1.2); expect(p.z, 'z').toBeLessThan(t5.z1 - 1.2);
+      expect(Math.abs(ground.y(p.x, p.z) - t5.y), 'on the terrace top').toBeLessThan(0.05);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `collider ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(Math.abs(p.x - f4.x0), 'off the flight').toBeGreaterThan(f4.w / 2 + 0.5);
+      expect(Math.hypot(p.x - P.ANCHORS.ledge.x, p.z - P.ANCHORS.ledge.z), 'off the ledge spot').toBeGreaterThan(1);
+    }
+  });
+  it('is one merged, non-casting mesh under 2,500 triangles, with no light and no collider: one more draw', () => {
+    const { s, q } = make(null);
+    expect(s.children.length).toBe(1);
+    const m = /** @type {THREE.Mesh} */ (s.children[0]);
+    expect(m.isMesh).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(q.triangles).toBeGreaterThan(0);
+    expect(q.triangles).toBeLessThan(2500);
+    expect(m.geometry.attributes.color).toBeTruthy();
+    s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    q.dispose();
+    expect(s.children.length).toBe(0);
+    q.dispose();
+  });
+  it('draws about half on the lower tiers, none on the bare tier, and the same frame under reduced motion', () => {
+    const full = make(null).q.triangles;
+    for (const tier of [{ name: 'low' }, { shadows: false }, { rung: 3 }]) {
+      const t = make(tier).q.triangles;
+      expect(t, JSON.stringify(tier)).toBeGreaterThan(0);
+      expect(t, JSON.stringify(tier)).toBeLessThanOrEqual(full / 2);
+    }
+    for (const tier of [{ bare: true }, { rung: 7 }]) { const r = make(tier); expect(r.s.children.length).toBe(0); expect(r.q.triangles).toBe(0); }
+    const pos = (/** @type {boolean} */ rm) => [...(/** @type {THREE.Mesh} */ (make(null, rm).s.children[0])).geometry.attributes.position.array].join(',');
+    expect(pos(true)).toBe(pos(false));
+  });
+  it('joins the area\'s life without taking anything from it: the mist\'s members stay, and the rows go when the life does', () => {
+    const s = new THREE.Scene();
+    const life = /** @type {any} */ (build(s).life({ scene: s, reducedMotion: false, tier: null }));
+    expect(typeof life.update).toBe('function');
+    expect(life.group).toBeTruthy();
+    expect(s.children.filter((o) => o.name === 'terraces:quinoa').length).toBe(1);
+    life.dispose();
+    expect(s.children.filter((o) => o.name === 'terraces:quinoa' || o.name === 'terraces:mist').length).toBe(0);
   });
 });
 

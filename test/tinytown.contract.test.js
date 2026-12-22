@@ -253,3 +253,176 @@ describe('Tinytown: the life (slice 2)', () => {
     expect(readSource('src/world/tinytownlife.js')).not.toMatch(/fillText|CanvasTexture/);
   });
 });
+
+// ---- slice 3, the story: Clack's Grand Opening (src/placestory/tinytown/) --------------------------------------------------------------------------------------------------------------------------
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+const { STORY_CARDS } = await import('../src/placestory/cards.js');
+const { start: startStory } = await import('../src/placestory/tinytown/index.js');
+const SB = await import('../src/placestory/tinytown/beats.js');
+const { TINYTOWN_LINES } = await import('../src/placestory/tinytown/words.js');
+const { tinytownCue } = await import('../src/placestory/tinytown/cue.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const a = build(sc);
+  const life = a.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], items = new Map(), held = { id: null }, bells = { n: 0 }, bursts = { n: 0 };
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'tinytown', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() { bursts.n++; } }, areaLife: life },
+    walk: { audio: { rideBell() { bells.n++; }, tick() {}, creak() {}, findChime() {}, chime() {}, peep() {}, trill() {} } },
+    ground: a.ground,
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { sc.add(o); return o; },
+    say: (t) => { said.push(t); },
+    addCollider: () => {},
+    addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  const rig = {
+    sc, life, cat, writes, said, items, held, story, frame, bells, bursts,
+    frames(secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at(p) { cat.position.set(p.x, 0, p.z); frame(); },
+    pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    /** the whole story by the player's own steps, to the point where Clack has stopped at the Depot with his lap open */
+    toLap() {
+      rig.at(SB.CLACK_AT); rig.press();
+      rig.pick('key'); rig.at(SB.CLACK_AT); rig.press(); rig.frames(SB.WIND_S + SB.COUGH_S + 0.5);
+      for (const id of SB.COAL_ID) { rig.pick(id); rig.at(SB.BUNKER); rig.press(); }
+      rig.pick('flag'); rig.at(SB.POST); rig.press();
+      rig.at(SB.LEVER); rig.press();
+    },
+  };
+  return rig;
+}
+
+describe('Tinytown: the story (Clack\'s Grand Opening, slice 3)', () => {
+  it('is registered for the place, saves nothing (the reserved record is never written) and has its card', () => {
+    expect(storyRow('tinytown')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('tinytown');
+    expect(STORY_CARDS.tinytown.title).toBeTruthy();
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/tinytown/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|\.advance\(|\.finish\(|\.setFlags\(|\.keep\(|\.part\(|setSlot/);
+    expect(readSource('src/placestory/tinytown/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on the open felt: walkable, off every collider and out of the water; the legs clear of everything', () => {
+    const spots = [SB.CLACK_AT, SB.KEY_AT, SB.BUNKER, ...SB.COAL_AT, SB.FLAG_AT, SB.POST, SB.LEVER, ...SB.LAMPS, ...SB.STOPS];
+    for (const p of spots) expect([p, walkable(p.x, p.z)]).toEqual([p, true]);
+    const { near } = flood();
+    for (const p of spots) expect([p, near(p.x, p.z, 0.5)]).toEqual([p, true]);
+    for (const leg of SB.LEGS) for (let d = 0; d <= SB.lengthOf(leg); d += 0.25) { const q = SB.along(leg, d); expect([q, !hit(q.x, q.z, 0.9) && walkable(q.x, q.z)]).toEqual([q, true]); }
+    SB.LEGS.slice(0, -1).forEach((leg, i) => expect(leg.at(-1)).toEqual(SB.STOPS[i + 1]));
+    expect(SB.LEGS[0][0]).toEqual(SB.STOPS[0]);
+    SB.LAMPS.forEach((l, i) => expect(SB.dist(l, SB.STOPS[i])).toBeLessThan(SB.CLOSE - SB.REACH)); // (at the lamp she is near Clack: his dwell starts)
+  });
+  it('tells the whole story in order, every press answering in the world, nothing written to the save', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(TINYTOWN_LINES['tinytown.story.look']);
+    expect(rig.story.cue().goal).toEqual({ x: SB.CLACK_AT.x, z: SB.CLACK_AT.z });
+    rig.at(SB.CLACK_AT);
+    expect(rig.press()).toBe(TINYTOWN_LINES['tinytown.prompt.pat']);
+    expect(rig.story.state.beat).toBe(SB.BEAT.KEY);
+    expect(rig.items.has('key')).toBe(true);
+    expect(rig.story.cue().take.map((t) => t.id)).toEqual(['key']);
+    rig.pick('key');
+    expect(rig.story.cue().goal).toEqual({ x: SB.CLACK_AT.x, z: SB.CLACK_AT.z });
+    rig.at(SB.CLACK_AT);
+    expect(rig.press()).toBe(TINYTOWN_LINES['tinytown.prompt.wind']);
+    rig.frames(SB.WIND_S + SB.COUGH_S + 0.5);
+    expect(rig.story.state.beat).toBe(SB.BEAT.COAL);
+    expect([...rig.items.keys()]).toEqual(SB.COAL_ID); // the key is used up; three nuggets lie out
+    // coal, in the REVERSE of the listed order (any order)
+    for (const i of [2, 0, 1]) {
+      rig.pick(SB.COAL_ID[i]);
+      expect(rig.story.cue().goal).toEqual(SB.BUNKER);
+      rig.at(SB.BUNKER);
+      expect(rig.press()).toBe(TINYTOWN_LINES['tinytown.prompt.coal']);
+    }
+    expect(rig.story.state.delivered).toEqual([true, true, true]);
+    expect(rig.story.state.beat).toBe(SB.BEAT.FLAG);
+    rig.pick('flag'); rig.at(SB.POST);
+    expect(rig.press()).toBe(TINYTOWN_LINES['tinytown.prompt.flag']);
+    rig.at(SB.LEVER);
+    expect(rig.press()).toBe(TINYTOWN_LINES['tinytown.prompt.lever']);
+    expect(rig.story.state.beat).toBe(SB.BEAT.RUN);
+    rig.frames(2.5);
+    // the lap: she follows Clack and lights each lamp herself
+    for (let i = 0; i < 4; i++) {
+      for (let k = 0; k < 600 && rig.story.state.stop !== i; k++) rig.frames(0.5);
+      expect(rig.story.state.stop).toBe(i);
+      rig.at(SB.LAMPS[i]);
+      expect(rig.press()).toBe(TINYTOWN_LINES['tinytown.prompt.lamp']);
+      expect(rig.story.state.lit[i]).toBe(true);
+    }
+    for (let k = 0; k < 600 && !rig.story.state.told; k++) rig.frames(0.5);
+    expect(rig.story.state.told).toBe(true);
+    expect(rig.bells.n).toBeGreaterThanOrEqual(4);
+    expect(rig.bursts.n).toBeGreaterThan(8); // confetti
+    expect(rig.sc.getObjectByName('tinytown-story:rim').visible).toBe(true); // the table lights
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    for (const id of Object.keys(TINYTOWN_LINES).filter((k) => k.includes('.story.'))) expect(rig.said.join('\n') + readSource('src/placestory/tinytown/index.js'), id).toContain(id);
+    expect(rig.writes).toEqual([]);
+    rig.story.dispose();
+  });
+  it('cannot stall: ninety seconds of nothing and the story takes the next step, to the end, and on his lap Clack lights the lamps himself', () => {
+    const rig = storyRig();
+    rig.at({ x: -30, z: 20 });
+    for (let k = 0; k < 40 && !rig.story.state.told; k++) rig.frames(SB.NUDGE_S + 1);
+    expect(rig.story.state.told).toBe(true);
+    expect(rig.story.state.lit).toEqual([true, true, true, true]);
+    expect(rig.writes).toEqual([]);
+  });
+  it('keeps a missed day free: a new walk plays the story again from the start', () => {
+    const a = storyRig(); a.toLap(); a.story.dispose();
+    const b = storyRig();
+    expect(b.story.state.beat).toBe(SB.BEAT.HELLO);
+    expect(b.story.state.delivered).toEqual([false, false, false]);
+  });
+  it('offers the paw only by its own things, and a lamp only where Clack waits (a far cat is offered nothing)', () => {
+    const rig = storyRig();
+    rig.at({ x: 0, z: 0 });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.toLap();
+    rig.at(SB.LAMPS[1]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (Clack is not at Town yet)
+    rig.at(SB.LAMPS[0]);
+    expect(rig.story.prompt(rig.cat.position)).toBe(TINYTOWN_LINES['tinytown.prompt.lamp']);
+  });
+  it('drives Clack along his legs and gives him back to the life at the end; reduced motion hops from stop to stop', () => {
+    const moving = storyRig({ reducedMotion: false });
+    moving.toLap();
+    moving.at(SB.LAMPS[0]); moving.press();
+    moving.frames(SB.GO_S + 3);
+    const c = moving.sc.getObjectByName('tinytown:clack');
+    expect(moving.story.state.phase).toBe('leg');
+    expect(SB.dist(c.position, SB.CLACK_AT)).toBeGreaterThan(2);
+    moving.story.dispose();
+    expect([c.position.x, c.position.z]).toEqual([LP.CLACK_SPOT.x, LP.CLACK_SPOT.z]);
+    const still = storyRig(); still.toLap(); still.at(SB.LAMPS[0]); still.press(); still.frames(SB.GO_S + 0.5);
+    expect(still.story.state.stop).toBe(1);
+    expect(SB.dist(still.sc.getObjectByName('tinytown:clack').position, SB.STOPS[1])).toBeLessThan(0.01);
+  });
+  it('shows the open step to the cue marks: a goal, a caller, and a Twinkle on what to take', () => {
+    const rig = storyRig();
+    rig.at(SB.CLACK_AT); rig.press();
+    const c = rig.story.cue();
+    expect(c.goal).toEqual({ x: SB.KEY_AT.x, z: SB.KEY_AT.z });
+    expect(c.caller).toBeTruthy();
+    expect(c.take).toHaveLength(1);
+    expect(tinytownCue({ beat: SB.BEAT.TOLD, cat: { x: 0, z: 0 }, clack: { x: 0, z: 0 }, holding: null, keyLying: false, lying: [false, false, false], delivered: 3, flagLying: false, lamp: 3, winding: false, dwelling: false })).toBeNull();
+  });
+  it('survives being disposed twice and updated after', () => {
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});
