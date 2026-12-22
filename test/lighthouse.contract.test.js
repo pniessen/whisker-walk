@@ -2670,3 +2670,46 @@ describe('cut scenes: the Lighthouse', () => {
     }
   });
 });
+
+// ---- beauty pass "far view" (lighthousefar.js): layered ridges in the haze and drifting cloud banks, two draw calls ----
+describe('lighthouse far view (lighthousefar.js)', () => {
+  const far = () => import('../src/world/lighthousefar.js');
+  const scene = () => { const s = new __s0.Scene(); s.fog = new __s0.Fog(0xf0b878, 45, 160); return s; };
+  const bytes = (/** @type {any} */ g) => Array.from(g.attributes.position.array).join(',');
+  it('same seed gives the same ridges and clouds', async () => {
+    const F = await far();
+    expect(bytes(F.ridgeGeometry(4, 0xf0b878))).toBe(bytes(F.ridgeGeometry(4, 0xf0b878)));
+    expect(bytes(F.cloudGeometry(14, 0xffd9c8))).toBe(bytes(F.cloudGeometry(14, 0xffd9c8)));
+  });
+  it('stays in its ring, out past the walkable ground and the sea; the skyline is soft and low near the tower', async () => {
+    const F = await far();
+    const p = F.ridgeGeometry(4, 0xf0b878).attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const d = Math.hypot(p.getX(i) - F.FAR_CENTRE.x, p.getZ(i) - F.FAR_CENTRE.z);
+      expect(d).toBeGreaterThan(105); expect(d).toBeLessThan(180);
+      expect(p.getY(i)).toBeLessThanOrEqual(20); expect(p.getY(i)).toBeGreaterThanOrEqual(-3);
+    }
+    for (let li = 0; li < 4; li++) expect(F.ridgeHeight(li, -Math.PI / 2)).toBeLessThan(F.FAR_LAYERS[li].peak * 0.6);
+  });
+  it('no collider, no light, two draw calls, triangles capped', async () => {
+    const F = await far(); const s = scene();
+    const f = F.createLighthouseFar({ scene: s });
+    expect(f.draws).toBe(2); expect(f.tris).toBeLessThanOrEqual(F.FAR_CAPS.tris);
+    let meshes = 0; let lights = 0; f.group.traverse((/** @type {any} */ o) => { if (o.isMesh) meshes++; if (o.isLight) lights++; });
+    expect(meshes).toBe(2); expect(lights).toBe(0);
+    f.dispose(); expect(s.children.length).toBe(0);
+  });
+  it('LOW draws about half, LITE draws none', async () => {
+    const F = await far();
+    const hi = F.createLighthouseFar({ scene: scene() }); const lo = F.createLighthouseFar({ scene: scene(), tier: { name: 'low' } });
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris * 0.55); expect(lo.tris).toBeGreaterThan(hi.tris * 0.3);
+    expect(F.createLighthouseFar({ scene: scene(), tier: { name: 'low', bare: true } })).toBeNull();
+    expect(F.createLighthouseFar({ scene: scene(), tier: { rung: 7 } })).toBeNull();
+  });
+  it('reduced motion holds one still frame; otherwise the clouds drift by the clock', async () => {
+    const F = await far();
+    const still = F.createLighthouseFar({ scene: scene(), reducedMotion: true }); const live = F.createLighthouseFar({ scene: scene() });
+    still.update(0); const a = still.group.children[1].rotation.y; still.update(500); expect(still.group.children[1].rotation.y).toBe(a);
+    live.update(0); live.update(500); expect(live.group.children[1].rotation.y).not.toBe(0);
+  });
+});

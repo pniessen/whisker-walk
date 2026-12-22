@@ -5,6 +5,7 @@ import { ST } from './lighthousestages.js';
 import { createLighthouseSound } from './lighthousesound.js';
 import { createLighthouseWeather } from './lighthouseweather.js';
 import { createLighthouseVistas } from './lighthousebeauty7.js';
+import { withFar } from './lighthousefar.js';
 import { createLighthouseAlive } from './lighthousealive.js';
 import { createFindLooks } from './lighthousemoments.js';
 import { createKeeperCats } from './lighthousecats.js';
@@ -12,4 +13,4 @@ import { createLighthouseVoice } from './lighthousevoice.js';
 import { createLighthouseTide } from './lighthousetide.js';
 import { createLighthouseSeasons } from './lighthouseseasons.js';
 
-Object.assign(ST, { story: Object.freeze({ createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons }) });
+Object.assign(ST, { story: Object.freeze({ createLighthouseSound, createLighthouseWeather, createLighthouseVistas: withFar(createLighthouseVistas), createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons }) });

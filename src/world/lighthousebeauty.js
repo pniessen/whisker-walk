@@ -687,11 +687,10 @@ const CX0 = C0.x - C0.w / 2; const CX1 = C0.x + C0.w / 2; const CZ0 = C0.z - C0.
     g.translate(x, -0.2, z);
     kit.put('far', M.stone, paintBy(g, (/** @type {number} */ px, /** @type {number} */ py) => mixHex(tone, py > h * 0.62 ? 0x667a58 : 0x6a6470, 0.5)), { noCast: true });
   };
-  // east, west and north headlands and a few small rocks, far enough to be half-fogged
-  isle(118, -38, 26, 9, 11); isle(138, 26, 16, 6, 13); isle(-122, 42, 24, 8, 17, 0x5b5f78); isle(-98, -78, 14, 5, 19); isle(24, -132, 30, 10, 23);
-  isle(86, 70, 8, 3, 29); isle(-70, 96, 10, 3.5, 31);
+  // one soft headland under the far light; the rest of the far land is the layered ridges of lighthousefar.js
+  isle(118, -38, 16, 5, 11, 0xc0a0aa);
   // a far light: a thin white tower on the east headland
-  kit.put('far', M.stone, cy(118, -38, 8, 12.6, 0.55, 0.4, 0xd8cfc0, 6), { noCast: true });
+  kit.put('far', M.stone, cy(118, -38, 3.5, 12.6, 0.55, 0.4, 0xd8cfc0, 6), { noCast: true });
   kit.put('far', M.stone, cy(118, -38, 12.6, 13.4, 0.5, 0.5, 0xc2402f, 6), { noCast: true });
   void hazeCol;
   // gulls: small flat W shapes at different heights and distances (two wing tris each), still against the glow
