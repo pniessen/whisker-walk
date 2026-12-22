@@ -960,3 +960,52 @@ describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only 
     expect(readSource('src/ui/homebase.js')).toContain("e.code === 'KeyE'");
   });
 });
+
+describe('Venice: beauty pass (birds and insects)', () => {
+  const make = async (extra = {}) => { const VB = await import('../src/world/venicebirds.js'); const scene = new THREE.Scene(); return { VB, scene, b: VB.createVeniceBirds({ scene, ...extra }) }; };
+  const state = (b) => b.birds.birds.map((s) => [s.x, s.y, s.z].map((v) => Math.round(v * 1e4) / 1e4));
+  const run = async (extra, steps = 240) => { const { b } = await make(extra); for (let i = 0; i < steps; i++) b.update(1 / 30, { x: 0, z: 24 }); const out = { s: state(b), info: b.info }; b.dispose(); return out; };
+  it('draws three birds (a swan, a gull in the air, a gull on a pole) as one mesh, one draw call, under 2,500 triangles', async () => {
+    const { scene, b } = await make();
+    expect(b.info.count).toBe(3);
+    expect(b.info.drawCalls).toBe(1);
+    expect(b.info.triangles).toBeLessThanOrEqual(2500);
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:birds']);
+    b.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same birds for the same seed, and a still frame under reduced motion that does not move', async () => {
+    expect(await run({})).toEqual(await run({}));
+    const a = await run({ reducedMotion: true }, 1), c = await run({ reducedMotion: true }, 300);
+    expect(a.s).toEqual(c.s);
+  });
+  it('keeps the swan on open water, the flier high above ground, and the perched gull on its pole\'s cap, all clear of paths and colliders', async () => {
+    const { VB } = await make();
+    const { s } = await run({}, 600);
+    const swan = s[0], perch = VB.capTop(VB.PERCH_POLE);
+    expect(swan[1]).toBeLessThan(0.1);
+    expect(VB.swanOk(VB.SWAN_AT.x, VB.SWAN_AT.z)).toBe(true);
+    expect(P.WATERS.some((w) => w.id === 'grandwater' && swan[0] > w.minX && swan[0] < w.maxX && swan[2] > w.minZ && swan[2] < w.maxZ)).toBe(true);
+    expect(P.pathGap(swan[0], swan[2])).toBeGreaterThan(0.5);
+    expect(s[1][1]).toBeGreaterThan(2.5);
+    expect(Math.hypot(s[2][0] - perch.x, s[2][2] - perch.z)).toBeLessThan(0.2);
+    expect(Math.abs(s[2][1] - perch.y)).toBeLessThan(0.3);
+    for (const c of P.veniceColliders()) expect(Math.hypot(c.x - VB.SWAN_AT.x, c.z - VB.SWAN_AT.z) - c.r, 'swan start').toBeGreaterThan(0.1);
+    for (let x = 2.9; x <= 5.7; x += 0.2) for (let z = 4.5; z <= 8.5; z += 0.2) if (VB.swanOk(x, z)) expect(P.pathGap(x, z), `(${x}, ${z})`).toBeGreaterThan(0.2);
+    expect(P.POLES).toContain(VB.PERCH_POLE);
+  });
+  it('draws about half on LOW, nothing on LITE', async () => {
+    const high = (await make()).b.info.triangles, low = await make({ tier: { rung: 3 } }), lite = await make({ tier: { rung: 6 } }), bare = await make({ tier: { bare: true } });
+    expect(low.b.info.triangles).toBeLessThanOrEqual(high / 2);
+    expect(lite.b.info.count).toBe(0);
+    expect(lite.b.info.triangles).toBe(0);
+    expect(bare.b.info.count).toBe(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    expect(scene.getObjectByName('venice:birds')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:birds')).toBeUndefined();
+  });
+});
