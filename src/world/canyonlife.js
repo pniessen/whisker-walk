@@ -17,7 +17,7 @@ import { callVoice } from '../catvoice.js';
 import { createSpringRipples } from './canyonspring.js';
 import { createGroundStones } from './canyonstones.js';
 import { createRockDetail } from './canyonrock.js';
-import { createCanyonBirds } from './canyonbirds.js';
+import { createCanyonBirds } from './canyonbirds.js'; import { createLight } from './canyonlight.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -106,7 +106,7 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
   const rings = createSpringRipples({ scene: group, reducedMotion: still, tier: ctx.tier }); // the spring's rings (null on a LITE tier)
   const stones = createGroundStones({ scene: group, tier: ctx.tier }); // the loose stones, scree and moss on the ground (canyonstones.js; null on a LITE tier)
   const rock = createRockDetail({ scene: group, tier: ctx.tier }); // the walls' ledges, streaks, cracks, lichen and fallen stone (null on a LITE tier; canyonrock.js)
-  const birds = createCanyonBirds({ scene: group, tier: ctx.tier, reducedMotion: still }); // the starling, the chat, the bee and the butterflies (canyonbirds.js; null on a LITE tier)
+  const birds = createCanyonBirds({ scene: group, tier: ctx.tier, reducedMotion: still }), light = createLight({ scene: group, tier: ctx.tier }); // the birds and insects (canyonbirds.js) and the light and shade (canyonlight.js); each null on a LITE tier
   const kp = /** @type {Z.Pose} */ ({ x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 });
   let T = Z.STILL_T, drawn = 0, disposed = false, sounds = 0;
   const heard = /** @type {Record<string, number>} */ ({});
@@ -147,11 +147,11 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
     update,
     group,
     /** What the last frame shows (a test and the picture sheet read it). */
-    rings, stones, rock, birds,
+    rings, stones, rock, birds, light,
     state: () => ({ frames: drawn, sounds, kit: { x: kp.x, z: kp.z, yaw: kp.yaw, look: kp.look }, camels: camels.map((c) => ({ name: c.g.name, x: c.pose.x, z: c.pose.z, look: c.pose.look })) }),
     dispose() {
       if (disposed) return;
-      disposed = true; rings?.dispose(); stones?.dispose(); rock?.dispose(); birds?.dispose();
+      disposed = true; rings?.dispose(); stones?.dispose(); rock?.dispose(); birds?.dispose(); light?.dispose();
       scene.remove(group);
       for (const g of geos) g.dispose();
       mat.dispose();

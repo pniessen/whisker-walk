@@ -342,6 +342,41 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, again, low, lite]) m.life.dispose();
   });
+  it('light and color: round pools of shade under the rocks, the oleanders and the cistern and a soft fade at the wall foot, one see-through mesh, seeded, inside the canyon, capped, LOW half, LITE none, still under reduced motion, no light; the walls glow toward the sun and cool away from it', async () => {
+    const Lt = await import('../src/world/canyonlight.js');
+    expect(Lt.lightPlan()).toEqual(Lt.lightPlan());
+    const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
+    const full = mk(null), again = mk(null, true), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const arr = (m) => [...m.life.light.mesh.geometry.attributes.position.array, ...m.life.light.mesh.geometry.attributes.color.array];
+    expect(arr(again)).toEqual(arr(full));
+    again.life.update(0.1, 50, undefined);
+    expect(arr(again)).toEqual(arr(full));
+    const tris = (m) => m.life.light.mesh.geometry.attributes.position.count / 3;
+    expect(tris(full)).toBeGreaterThan(200); // a rich pass, not one dot
+    expect(tris(full)).toBeLessThanOrEqual(Lt.LIGHT.maxTris);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.6);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(lite.life.light).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:light')).toBeUndefined();
+    expect(Lt.LIGHT.sides).toBeGreaterThanOrEqual(12); // round, not a diamond
+    const { pools } = Lt.lightPlan();
+    for (const p of pools) expect(colliders.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 0.01), `pool at ${p.x},${p.z} is under a rock, a bush or the cistern`).toBe(true);
+    const B = P.CANYON_BOUNDS, pos = full.life.light.mesh.geometry.attributes.position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+      if (!Number.isFinite(pos[i] + pos[i + 1] + pos[i + 2])) throw new Error('light has a NaN');
+      if (pos[i] < B.minX - 1 || pos[i] > B.maxX + 1 || pos[i + 2] < B.minZ - 1 || pos[i + 2] > B.maxZ + 1) throw new Error(`light leaves the canyon at ${pos[i]},${pos[i + 2]}`);
+    }
+    const lum = (h) => ((h >> 16) & 255) * 0.3 + ((h >> 8) & 255) * 0.59 + (h & 255) * 0.11, blue = (h) => (h & 255) - ((h >> 16) & 255);
+    const lit = Lt.wallLight(0xc98a4a, [-0.83, 0, -0.55], 0.5), dim = Lt.wallLight(0xc98a4a, [0.83, 0, 0.55], 0.5);
+    expect(lum(lit)).toBeGreaterThan(lum(dim));
+    expect(blue(dim)).toBeGreaterThan(blue(lit)); // the shaded side is the cooler one
+    expect(lum(Lt.wallLight(0xc98a4a, [0, 0, 1], 0.9))).toBeGreaterThan(lum(Lt.wallLight(0xc98a4a, [0, 0, 1], 0.05))); // deeper low down, brighter at the crest
+    let lights = 0, meshes = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:light') { meshes++; expect(o.castShadow).toBe(false); expect(o.material.transparent).toBe(true); } });
+    expect(lights).toBe(0); expect(meshes).toBe(1);
+    expect(readSource('src/world/canyonlight.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, again, low, lite]) m.life.dispose();
+  });
   it('birds and insects: a starling and a chat on the floor, a bee and two butterflies at the oleanders, seeded, off paths and colliders, capped, LOW half, LITE none, still under reduced motion, two draws, no light', async () => {
     const B = await import('../src/world/canyonbirds.js');
     expect(B.birdPlan()).toEqual(B.birdPlan());
