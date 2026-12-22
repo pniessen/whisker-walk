@@ -386,14 +386,14 @@ describe('Geyser Basin: the big geyser beauty pass (the eruption and the mound)'
     expect(top).toBeGreaterThan(M.CRATER_Y - 0.01);
     expect(top).toBeLessThan(M.CRATER_Y + 0.2);
   });
-  it('draws the plume as one instanced mesh: same clock, same puffs; every puff inside the geyser zone, above the ground and clear of the boards', async () => {
+  it('draws the plume as two instanced meshes, the water and the steam: same clock, same puffs; every puff inside the geyser zone, above the ground and clear of the boards', async () => {
     const e = await E();
     let seen = 0;
     for (const level of [0, 0.5, 1]) {
       e.level = level;
       const x = await make(), y = await make();
       expect(run(x.p, 60)).toBe(run(y.p, 60));
-      expect(x.g.children.length).toBe(1);
+      expect(x.g.children.length).toBe(2);
       for (const [px, py, pz, size] of x.p.pose()) {
         if (size < 0.05) continue; // (a puff that is hidden: scale about nothing)
         seen++;
@@ -407,11 +407,11 @@ describe('Geyser Basin: the big geyser beauty pass (the eruption and the mound)'
     e.level = 0;
     expect(seen).toBeGreaterThan(30);
   });
-  it('keeps the counts capped: one draw, 2,200 triangles at the most, LOW about half, LITE none', async () => {
+  it('keeps the counts capped: two draws, 1,600 triangles at the most, LOW about half, LITE none', async () => {
     const hi = await make({}), low = await make({ tier: { rung: 3 } }), lite = await make({ tier: { bare: true } });
     expect(hi.p.mesh?.isInstancedMesh).toBe(true);
-    expect(hi.g.children.length).toBe(1);
-    expect(tris(hi.p.mesh)).toBeLessThanOrEqual(2200);
+    expect(hi.g.children.length).toBe(2);
+    expect(tris(hi.p.mesh) + tris(hi.p.jet)).toBeLessThanOrEqual(1600);
     expect(low.p.count).toBeLessThanOrEqual(Math.ceil(hi.p.count / 2));
     expect(low.p.count).toBeGreaterThanOrEqual(Math.floor(hi.p.count / 2) - 1);
     expect(lite.p.mesh).toBeNull();
