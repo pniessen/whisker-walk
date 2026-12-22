@@ -7,6 +7,7 @@ import { addRockAndBark } from './castlehillrock.js'; import { addWind } from '.
 import { addBirdsAndInsects } from './castlehillwings.js';
 import { addLandmark } from './castlehilllandmark.js';
 import { createCastleHillWild } from './castlehillwild.js';
+import { addUndergrowth } from './castlehillundergrowth.js';
 
 /** The life with the wild animals nested in its group. */
 const withWild = (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => { const a = createCastleHillLife(ctx), w = createCastleHillWild({ ...ctx, scene: a.group }); return { ...a, update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number, y?: number } | undefined} */ at) => { a.update(dt, t, at); w.update(dt, t, at); }, wild: w, dispose() { a.dispose(); w.dispose(); } }; }
@@ -29,5 +30,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m); addGroundDetail(scene, water.quality);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addWind(addLandmark(addBirdsAndInsects(addRockAndBark(withWild(ctx), ctx), ctx), ctx), ctx), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js), the kit's birds and insects (castlehillwings.js), the landmark (castlehilllandmark.js) and the wind (castlehillwind.js)
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addWind(addLandmark(addUndergrowth(addBirdsAndInsects(addRockAndBark(withWild(ctx), ctx), ctx), ctx), ctx), ctx), // the life with the wild animals, plus the worn stone and bark (castlehillrock.js), the kit's birds and insects (castlehillwings.js), the landmark (castlehilllandmark.js) and the wind (castlehillwind.js)
 });
