@@ -7,6 +7,13 @@ import { createMobileLive } from './snowvillemobilelive.js';
 import { drawRockBark, rockSkip } from './snowvillerock.js';
 import { createFauna } from './snowvillefaunalive.js'; // (the animals' near shapes: here because the story stage is at its size ceiling)
 
+/** The nature kit's hares and squirrel (snowvillewild.js): its own chunk, fetched when the walk's life is built and never awaited, so the landing and this stage stay as light as they were; a failed fetch only means no animals. */
+const lazyWild = (/** @type {Parameters<typeof import('./snowvillewild.js').createSnowvilleWild>[0]} */ ctx) => {
+  let live = /** @type {ReturnType<typeof import('./snowvillewild.js').createSnowvilleWild> | null} */ (null), gone = false;
+  import('./snowvillewild.js').then((m) => { if (!gone) live = m.createSnowvilleWild(ctx); }).catch(() => {});
+  return { update: (/** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) => live?.update(dt, cat), dispose() { gone = true; live?.dispose(); live = null; } };
+};
+
 Object.assign(ST, {
   c: Object.freeze({
     colliders: mobileColliders,
@@ -14,5 +21,6 @@ Object.assign(ST, {
     rockSkip, // the old rocks this pass redraws (drawRocks skips them)
     mobile: createMobileLive, // the machine on a walk (round four)
     fauna: createFauna,
+    wild: lazyWild,
   }),
 });

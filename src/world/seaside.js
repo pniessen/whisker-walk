@@ -13,6 +13,7 @@ import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js'; import { deckGeometry } from './seasidedeck.js';
 import { createSeasideLife, jobLife } from './seasidelife.js'; import { STUMP_COLLIDER } from './seasidecorners.js';
+import { strata, dropFaces, weatherBoulder, stoneMaterial } from './seasiderock.js';
 
 export { wetness } from './seasidewet.js';
 
@@ -81,12 +82,6 @@ const WET_TO = 25.4;
 // it needs the contrast, or foam and sand blur into one pale stripe.
 export const WET_TINT = [0.31, 0.28, 0.25];
 
-// A deterministic 0..1 value for an integer, for the strata tones.
-function hash1(/** @type {number} */ n) {
-  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return v - Math.floor(v);
-}
-
 // Sky top for the bay: a deeper blue than the first pass so the pale horizon
 // (0xe8e0d0, the fog colour) reads as haze rather than as the sky itself.
 export const SKY_TOP = 0x88bce6;
@@ -123,147 +118,6 @@ function wetSandBand() {
   return m;
 }
 
-// Rock for a sandstone box (the cliff and the overlook): layered bands, a
-// grass cap, gullies and a broken top edge (polish "edges" Task 3).
-//
-//   * BANDS about a metre thick that dip gently along the face, in four tones
-//     (cream, ochre, rust, pale) picked per band by hash1, never the same tone
-//     twice running, as multipliers on cliffMat's white. The damp foot stays.
-//   * A GRASS CAP: BoxGeometry gives the top face its own vertices, so they
-//     turn green as a block; the back face's top edge keeps its rock colour,
-//     and the seaward and end faces carry a ragged green lip (see below).
-//   * RELIEF: every vertex lying on the seaward (+z) face or either end face is
-//     pushed INTO the rock by 0..0.9m — vertical gullies about every 3.5m plus
-//     a small per-column hash. The push is a function of the vertex's original
-//     position only, so the top, bottom and side faces' copies of an edge
-//     vertex all move together and no seam opens. It depends on x (seaward
-//     face) or z (end faces) and not on y: each column stays a column, which
-//     is what the cliff's own shape test reads its top edge from. Never
-//     outward, so the colliders on z -37 still stand on the face.
-//   * THE TOP JAG is +-0.8m of sine, eased into the 7..8.5m the bluff has
-//     always stood at, and spread over the top 1.5m of the face so the finer
-//     rows below the edge never fold over it. Still y only.
-//
-// Fix round 1, from the live look: the four tones are SCALED so their mean is
-// the old cliff's, 0xb09878 x 0.9 (on white they lifted the bluff into the
-// haze); vertices are darkened by how deep they are pushed (baked
-// occlusion, so a gully reads as a shadowed cleft at walk distance); and the
-// grass spills over the top edge of the seaward and end faces, a ragged lip
-// about 0.2..0.45m deep, so the cap shows from the beach below.
-const meanOf = (/** @type {THREE.Color} */ c) => (c.r + c.g + c.b) / 3;
-const ROCK_TONES = (() => {
-  const tones = [0xe2cfa8, 0xc9a46c, 0xb07c58, 0xd8c4a0].map((h) => new THREE.Color(h));
-  // 0.9: the old cliff was 0xb09878 times a band multiplier that averaged 0.9.
-  const k = 0.9 * meanOf(new THREE.Color(0xb09878)) / (tones.reduce((a, c) => a + meanOf(c), 0) / tones.length);
-  return tones.map((c) => c.multiplyScalar(k));
-})();
-const GULLY_MAX = 0.9;
-const CAP_TONES = [0x8a9a5a, 0x7d8f50].map((h) => new THREE.Color(h));
-// How far a face point sits inside the rock, 0..0.9m, by its position along
-// the face. The ridges between gullies come out at 0, so the outermost ribs
-// still stand on the face's old plane (and on the collider line).
-function gully(/** @type {number} */ u, /** @type {number} */ salt) {
-  const g = Math.abs(Math.sin(u * 0.9 + salt)) ** 3;
-  const n = hash1(Math.round(u * 4) + salt * 31);
-  return Math.min(GULLY_MAX, Math.max(0, 0.85 * g + 0.25 * n - 0.2));
-}
-// A band's tone index: hashed, then nudged off the band below's FINAL tone,
-// so two neighbours never match. Carried up from a fixed floor band (a face's
-// lowest band is -1: h >= 0 and the wobble is under 0.4), so it is
-// deterministic and every vertex of a band agrees.
-const BAND_FLOOR = -2;
-function bandTone(/** @type {number} */ band, /** @type {number} */ salt) {
-  const n = ROCK_TONES.length;
-  const pick = (/** @type {number} */ k) => Math.floor(hash1(k + salt * 13) * n) % n;
-  let prev = -1;
-  for (let b = Math.min(band, BAND_FLOOR); b <= band; b++) {
-    const t = pick(b);
-    prev = t === prev ? (t + 1) % n : t;
-  }
-  return prev;
-}
-// BoxGeometry's group 3 is its -y face. The cliff's lies under the sand and is
-// never seen: 60 x 6 segments, 720 triangles, which is what the Seaside's
-// gateway (world map step 3) was paid for with. Only the index drops it: the
-// vertices (so the bounding box), the strata colours and the colliders stay.
-function dropBottomFace(/** @type {THREE.BufferGeometry} */ geo) {
-  const g = geo.groups[3];
-  const idx = /** @type {Uint16Array} */ (/** @type {THREE.BufferAttribute} */ (geo.index).array);
-  const kept = new (/** @type {Uint16ArrayConstructor} */ (idx.constructor))(idx.length - g.count);
-  kept.set(idx.subarray(0, g.start), 0);
-  kept.set(idx.subarray(g.start + g.count), g.start);
-  geo.setIndex(new THREE.BufferAttribute(kept, 1));
-  // Keep every group at its index (group 3 stays, empty) so code that reads
-  // geo.groups[4] for the seaward face (test/edges.test.js) still finds it.
-  const groups = geo.groups.map((/** @type {{ start: number, count: number, materialIndex?: number }} */ q) => ({ ...q }));
-  geo.clearGroups();
-  for (const q of groups) {
-    const start = q.start > g.start ? q.start - g.count : q.start;
-    geo.addGroup(start, q === groups[3] ? 0 : q.count, q.materialIndex);
-  }
-  return geo;
-}
-function strata(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ worldX, /** @type {number} */ salt) {
-  const pos = geo.attributes.position;
-  const nrm = geo.attributes.normal;
-  geo.computeBoundingBox();
-  const { min, max } = /** @type {THREE.Box3} */ (geo.boundingBox);
-  const top = max.y;
-  const bottom = min.y;
-  const eps = 1e-4;
-  const col = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const lx = pos.getX(i);
-    const lz = pos.getZ(i);
-    const x = lx + worldX;
-    let y = pos.getY(i);
-    const raw = 0.8 * Math.sin(x * 0.41 + salt) + 0.3 * Math.sin(x * 1.13 + lz * 0.6 + salt * 2);
-    const jag = -0.25 + 0.74 * Math.tanh(raw / 0.74); // inside -0.99..+0.49
-    if (y > top - 1.5 - eps) {
-      y += jag * Math.min(1, (y - (top - 1.5)) / 1.5);
-      pos.setY(i, y);
-    }
-    // Pushes, by original position (so coincident copies agree); the deeper
-    // of the two at a corner sets the occlusion.
-    let push = 0;
-    /** @type {number | null} */ let lipKey = null;
-    if (lz > max.z - eps) {
-      const p = gully(x, salt);
-      pos.setZ(i, lz - p);
-      push = p;
-      lipKey = Math.round(x * 3);
-    }
-    if (lx > max.x - eps || lx < min.x + eps) {
-      const p = lx > 0 ? gully(lz - 50, salt + 0.7) : gully(lz + 50, salt + 1.3);
-      pos.setX(i, lx > 0 ? lx - p : lx + p);
-      push = Math.max(push, p);
-      lipKey = lipKey ?? 1000 + Math.round(lz * 3) * (lx > 0 ? 1 : -1);
-    }
-    const capTone = () => CAP_TONES[Math.floor(hash1(Math.round(x * 3) * 7 + Math.round(lz * 3) + salt) * 2) % 2];
-    const side = nrm.getY(i) <= 0.9;
-    // The grass lip: a seaward or end face vertex within a ragged 0.2..0.45m
-    // of its column's (jagged) top.
-    const lip = side && lipKey !== null && Math.abs(nrm.getY(i)) < 0.5
-      && y > top + jag - (0.2 + 0.25 * hash1(lipKey + salt * 17)) - eps;
-    let c;
-    let v = 1;
-    if (!side || lip) {
-      c = capTone();
-    } else {
-      const h = y - bottom;
-      const band = Math.floor(h / 1.05 + 0.35 * Math.sin(x * 0.17 + salt));
-      c = ROCK_TONES[bandTone(band, salt)];
-      if (h < 0.9) v = 0.86 + 0.14 * (h / 0.9); // a darker, damp foot
-      v *= 1 - 0.35 * (push / GULLY_MAX); // the cleft's shadow
-    }
-    col[i * 3] = c.r * v;
-    col[i * 3 + 1] = c.g * v;
-    col[i * 3 + 2] = c.b * v;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
 const cliffMat = (/** @type {number} */ w, /** @type {number} */ h) =>
   litMaterial(0xffffff, { surface: 'sand', repeat: repeatFor('sand', w, h), vertexColors: true, flatShading: true });
 
@@ -690,14 +544,14 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // A 1m x 0.33m grid on the faces (Task 3): fine enough for gullies every
   // ~3.5m and for metre-thick bands that change tone in a third of a metre
   // rather than smearing across a whole metre-tall row.
-  const cliff = new THREE.Mesh(dropBottomFace(strata(new THREE.BoxGeometry(60, 8, 18, 60, 24, 6), -10, 1.7)),
+  const cliff = new THREE.Mesh(dropFaces(strata(new THREE.BoxGeometry(60, 8, 18, 80, 30, 6), -10, 1.7), [3, 5]), // (no underside, no back: nobody sees them; seasiderock.js)
     cliffMat(60, 8));
   cliff.position.set(-10, 4, -46);
   cliff.userData.duskTint = true; // dims and cools at dusk like the ground (render/dusk.js tintDuskLawn)
   scene.add(cliff);
   for (let i = 0; i < 12; i++) addC(-38 + i * 5, -37, 2.5); // cliff face blocks walking through
   // Square in plan, so its four faces tile identically — no end-face caveat.
-  const overlook = new THREE.Mesh(strata(new THREE.BoxGeometry(10, 8, 10, 10, 24, 10), -40, 4.2),
+  const overlook = new THREE.Mesh(dropFaces(strata(new THREE.BoxGeometry(10, 8, 10, 12, 30, 12), -40, 4.2), [3, 5]),
     cliffMat(10, 8));
   overlook.position.set(-40, 4, -40);
   overlook.userData.duskTint = true;
@@ -707,7 +561,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // beach props. Two of these four boulders have carried perches since v11
   // ((-8,10) and the "overlook boulder" at (-28,18)); the rest of the sand is
   // scenery, and CF-9b opens it — see clawPerches below.
-  for (const [x, z] of SEASIDE_ROCKS) scene.add(b.rock(x, z));
+  const rockMat = stoneMaterial(); for (const [x, z] of SEASIDE_ROCKS) scene.add(weatherBoulder(b.rock(x, z), rockMat));
 
   // a dune ledge beside the overlook boulder — second step of a short climb
   // chain (boulder y 0.72 -> ledge y 1.9), 1.41 horizontally and 1.18
@@ -741,7 +595,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   for (const [x, z] of SEASIDE_BUSHES) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // a few more rocks and beach plants scattered on the sand
-  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(b.rock(x, z)); addSealRock(scene, { rock: { x: 31.5, z: 4 }, buoy: { x: 28.4, z: 6.8 }, stones: [[25.8, 22], [25.9, 16], [25.8, 10], [26, 5]].map(([x, z]) => ({ x, z })) }); // the Sea Legs trial's seal rock, buoy and stepping rocks (src/trials/courses/seaside.js)
+  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(weatherBoulder(b.rock(x, z), rockMat)); addSealRock(scene, { rock: { x: 31.5, z: 4 }, buoy: { x: 28.4, z: 6.8 }, stones: [[25.8, 22], [25.9, 16], [25.8, 10], [26, 5]].map(([x, z]) => ({ x, z })) }); // the Sea Legs trial's seal rock, buoy and stepping rocks (src/trials/courses/seaside.js)
   for (const [x, z] of SEASIDE_BUSHES_EXTRA) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // driftwood washed up at the sand line. Thin-member rule: 0.15 by 0.25, so
