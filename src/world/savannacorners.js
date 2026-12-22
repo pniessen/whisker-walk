@@ -1,10 +1,9 @@
-// SUNSET SAVANNA beauty pass "nature corners": three small scenes close beside the arrival track, each one composed group (a big thing, a few middle things, a few tiny ones).
+// SUNSET SAVANNA beauty pass "nature corners": two small scenes close beside the arrival track, each one composed group (a big thing, a few middle things, a few tiny ones).
 //   A. A fallen acacia: a weathered grey log (cracks, lichen and termite sheeting PAINTED into its skin, a splintered end, two snapped limb stubs, bracket fungi on the track side)
 //      with dry grass at both ends and, on the ground beside it, a big empty snail shell and three coiled acacia pods.
-//   B. An ostrich's nest scrape: a low raised rim of pushed-up sand round a shallow dish, seven cream eggs, dry grass behind it (the savanna's commonest nest: a communal scrape on open ground).
-//   C. A granite boulder with a smaller one against it, lichen painted on its sun side, dry grass leaning from its foot and three pebbles.
+//   B. A granite boulder with a smaller one against it, lichen painted on its sun side, dry grass leaning from its foot and three pebbles.
 // Everything is one hand-built merged mesh (savanna:corners, painted vertex colours, no texture) plus ONE instanced draw of the shared plant kit's grass clumps (natureplantflora.js): two draws, no light, no collider.
-// Seeded (hash01), no random number, no clock. Tiers: HIGH everything; LOW the same three scenes in plainer shapes (fewer rings, no fungi, pods or shell; the plant kit halves its own clumps); LITE none.
+// Seeded (hash01), no random number, no clock. Tiers: HIGH everything; LOW the same two scenes in plainer shapes (fewer rings, no fungi, pods or shell; the plant kit halves its own clumps); LITE none.
 // Lazy: loaded with the savanna's stage (savannastageb.js), never in start-up.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
@@ -19,12 +18,11 @@ import * as P from './savannaplan.js';
 /** Where the three scenes stand (centre x, z, and the turn of the log's length in radians). Beside the arrival track, two of them straight ahead of the cat as she arrives. */
 export const CORNERS = Object.freeze({
   log: Object.freeze({ x: -44.8, z: 43.4, yaw: 0.15, length: 3.1 }),
-  nest: Object.freeze({ x: -41.3, z: 42.3, r: 1.05 }),
   boulder: Object.freeze({ x: -34.0, z: 42.6, r: 0.62 }),
 });
 /** The grass clumps of the plant kit: [x, z, yaw] (scale 1 always). Drifts at the log's ends, behind the nest and at the boulder's foot. */
 export const CLUMPS = Object.freeze(/** @type {readonly (readonly [number, number, number])[]} */ ([
-  [-46.3, 44.5, 0.4], [-41.4, 40.8, 0.7], [-40.6, 41.0, 4.0], [-33.3, 43.5, 1.3], [-34.7, 43.6, 3.1],
+  [-46.3, 44.5, 0.4], [-33.3, 43.5, 1.3], [-34.7, 43.6, 3.1],
 ]));
 /** The solid-looking pieces the cat must not stand inside: the log (three circles along its length) and the two granite lumps. Only where they are drawn (never on LITE). */
 export function cornerColliders(/** @type {string} */ rung) {
@@ -168,29 +166,7 @@ function tinyFinds(/** @type {THREE.BufferGeometry[]} */ out) {
   }
 }
 
-// ---- B. the ostrich's nest ------------------------------------------------------------------------------------------------------------------
-function ostrichNest(/** @type {THREE.BufferGeometry[]} */ out, /** @type {boolean} */ hi) {
-  const N = CORNERS.nest, R = N.r;
-  /** @type {ColourFn} */
-  const sand = (x, y, z) => {
-    const d = Math.hypot(x, z) / R;
-    let c = d > 0.62 ? mix(0xd9c28c, 0xe6d3a2, (y / 0.075)) : mix(0xb9985f, 0xa08455, 1 - d / 0.62); // a pale pushed-up rim, a darker trodden dish
-    c = mix(c, 0x6f5a3c, Math.max(0, noise(x * 9, z * 9, 3) - 0.68) * 3); // a few dark droppings and trodden flecks
-    return c;
-  };
-  const dish = revolve([[R, 0.0], [R * 0.84, 0.07], [R * 0.68, 0.125], [R * 0.54, 0.07], [R * 0.34, 0.022], [0.0, 0.016]], hi ? 14 : 10, sand, 41, 0.12);
-  out.push(put(dish, N.x, 0, N.z));
-  const eggs = /** @type {[number, number, number][]} */ ([[0, 0, 0], [0.27, 0.06, 0.4], [0.22, 2.0, 0.1], [0.28, 3.5, 0.7], [0.15, 4.6, 0.2], [0.3, 5.5, 0.55]]);
-  const n = hi ? 6 : 4;
-  for (let i = 0; i < n; i++) {
-    const [d, a, tilt] = eggs[i % 6], sphere = new THREE.SphereGeometry(0.085, hi ? 8 : 6, hi ? 5 : 4);
-    const egg = skin(Array.from(sphere.attributes.position.array), Array.from(sphere.index ? sphere.index.array : []), (x, y, z) => mix(0xf0e6cc, 0xd8c8a0, noise(x * 40 + i, z * 40, 5) * 0.8 + (0.5 - y / 0.19) * 0.25)); // cream, a little pitted, warmer underneath
-    sphere.dispose();
-    out.push(put(egg, N.x + Math.cos(a) * d, 0.105, N.z + Math.sin(a) * d, { sx: 1.0, sy: 1.15, sz: 1.3, roll: tilt * 0.3, yaw: a + i }));
-  }
-}
-
-// ---- C. the granite boulder -------------------------------------------------------------------------------------------------------------
+// ---- B. the granite boulder -------------------------------------------------------------------------------------------------------------
 function graniteBoulder(/** @type {THREE.BufferGeometry[]} */ out, /** @type {boolean} */ hi) {
   const B = CORNERS.boulder;
   const lump = (/** @type {number} */ r, /** @type {number} */ salt, /** @type {number} */ squash, /** @type {ColourFn} */ colour, detail = 2) => {
@@ -234,7 +210,6 @@ export function drawCorners(scene, rung, reducedMotion) {
   const hi = rung === 'high', parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   fallenAcacia(parts, hi);
   if (hi) tinyFinds(parts);
-  ostrichNest(parts, hi);
   graniteBoulder(parts, hi);
   const geo = mergeGeometries(parts), mesh = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, roughness: 0.93, side: THREE.DoubleSide }));
   for (const p of parts) p.dispose();
