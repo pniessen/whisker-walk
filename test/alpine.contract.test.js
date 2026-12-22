@@ -581,6 +581,18 @@ describe('Alpine Village: the big plants (the slope\'s spruce and fir, src/world
     expect(P.alpineVillageColliders()).toEqual(build(new THREE.Scene()).colliders);
     life.dispose();
   });
+  it('draws the young spruces right side out: every upper face points up and out of the tree, every underside down (not a hollow tent)', () => {
+    const g = T.stemGeometry(), p = g.attributes.position, n = p.count / 3;
+    let up = 0, down = 0;
+    for (let f = 0; f < n; f++) {
+      const v = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, f * 3 + k));
+      const normal = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize(), centre = v[0].clone().add(v[1]).add(v[2]).divideScalar(3);
+      // the first corner is on the tree's axis (the tier's apex, or the post under it)
+      if (normal.y > 0) { up++; expect(normal.x * (centre.x - v[0].x) + normal.z * (centre.z - v[0].z), 'an upper face leans outward').toBeGreaterThan(0); } else down++;
+    }
+    expect(up).toBe(down); // 12 upper and 12 under faces a tier, all the right way round
+    g.dispose();
+  });
   it('LOW and LITE add nothing and keep the old cones (at most half of HIGH, and the trees still stand)', () => {
     const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ shadows: false, bare: true }, false);
     for (const x of [lo, lite]) { expect(x.life.trees).toBeUndefined(); expect(trisOf(/** @type {THREE.Mesh} */ (x.scene.getObjectByName('alpine:pine')).geometry)).toBeGreaterThan(P.slopeTrees().length * 40); }

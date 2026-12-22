@@ -41,8 +41,8 @@ export function stemGeometry() {
       const tip = (/** @type {number} */ j) => { const a = rot + i * 0.7 + (j / 6) * 6.283; return [t.x + Math.cos(a) * r, yt - 0.25 * r, t.z + Math.sin(a) * r]; };
       const notch = (/** @type {number} */ j) => { const a = rot + i * 0.7 + ((j + 0.5) / 6) * 6.283; return [t.x + Math.cos(a) * r * 0.6, yt + 0.02 * s, t.z + Math.sin(a) * r * 0.6]; };
       for (let j = 0; j < 6; j++) {
-        tri(apex, tip(j), notch(j), hex, k * 1.15); tri(apex, notch(j), tip(j + 1), hex, k * 0.85);
-        tri(mid, notch(j), tip(j), hex, 0.5); tri(mid, tip(j + 1), notch(j), hex, 0.5);
+        tri(apex, notch(j), tip(j), hex, k * 1.15); tri(apex, tip(j + 1), notch(j), hex, k * 0.85); // counter-clockwise seen from outside: faces point out and up
+        tri(mid, tip(j), notch(j), hex, 0.5); tri(mid, notch(j), tip(j + 1), hex, 0.5); // undersides point down
       }
     }
   }

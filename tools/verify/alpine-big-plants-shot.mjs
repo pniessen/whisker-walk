@@ -9,13 +9,13 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/alpine-big-plants-pics', only, dims = '1280x800', query = ''] = process.argv.slice(2); // query: '?tier=lite' draws without the weathering
+const [out = 'tools/verify/alpine-big-plants-pics', only, dims = '1280x800', query = '', root = ROOT] = process.argv.slice(2); // query: '?tier=lite' draws without the weathering; root: another checkout (origin/main, for the "before" pictures; it borrows this checkout's three)
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
-const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const server = await createServer({ root, resolve: root === ROOT ? {} : { alias: [{ find: /^three$/, replacement: join(ROOT, 'node_modules/three/build/three.module.js') }, { find: /^three\/addons\//, replacement: join(ROOT, 'node_modules/three/examples/jsm/') }] },server: { port: 0, host: '127.0.0.1', fs: { allow: [root, ROOT] } }, logLevel: 'error' });
 await server.listen();
 const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-alpine-big-plants.html${query}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
