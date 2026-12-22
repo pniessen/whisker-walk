@@ -8,6 +8,7 @@ import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
+import * as R from './redrockdesertrock.js'; // the layered sandstone (rock and bark)
 import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
@@ -41,15 +42,12 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawButtes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.BUTTES.forEach((t, i) => drum(kit, M, 'buttes', t.x, t.z, t.r, t.h, 5, 10 + i, { sides: 10 }));
+  P.BUTTES.forEach((t, i) => kit.put('buttes', M.paint, R.mass(t.x, 0, t.z, t.r * 0.86, t.h, R.butteSteps(10 + i), R.BEDS.cap, { n: 8, salt: 10 + i, ax: 1.08, az: 0.94, yaw: 0.5 + i * 1.3, lump: 0.1 })));
 }
 
 function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const F = P.FINS, len = Math.abs(F.maxZ - F.minZ) + F.w, cz = (F.minZ + F.maxZ) / 2;
-  F.cols.forEach((x, i) => {
-    for (let k = 0; k < 3; k++) kit.put('fins', M.paint, K.paint(K.place(new THREE.BoxGeometry(F.w, F.h / 3, len), x, (F.h / 3) * (k + 0.5), cz), STRATA[(k + i) % STRATA.length], (hash01(x, k, 7) - 0.5) * 0.8));
-    kit.put('fins', M.paint, K.paint(K.place(new THREE.BoxGeometry(F.w + 0.12, 0.14, len + 0.1), x, F.h + 0.02, cz), 0xc9835a, 0.2)); // the fin's pale top: cat-sized ground (the hop gaps are a later slice)
-  });
+  F.cols.forEach((x, i) => kit.put('fins', M.paint, R.fin(x, cz, F.w, len, F.h + 0.02, 30 + i))); // courses of sandstone, flat on top (the hop gaps are a later slice)
 }
 
 function drawArches(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -62,11 +60,10 @@ function drawArches(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const B = P.BALANCED_ROCK;
-  drum(kit, M, 'rocks', B.x, B.z, B.r * 0.72, 2.6, 2, 3, { sides: 8, cap: 1.0 }); // the pedestal
-  kit.put('rocks', M.paint, K.paint(K.blob(B.x, 3.7, B.z, 1.7, 610, { detail: 1, squash: 0.62 }), STRATA[2], 0.2)); // the boulder balanced on it
+  kit.put('rocks', M.paint, R.mass(B.x, 0, B.z, B.r * 0.72, 2.6, R.PEDESTAL, R.BEDS.cap, { n: 10, salt: 3, lump: 0.07 })); // the pedestal
+  kit.put('rocks', M.paint, R.mass(B.x, 2.6, B.z, 1.55, 2.0, R.BOULDER, R.BEDS.cap, { n: 12, salt: 4, ax: 1.1, az: 0.92, lump: 0.1 })); // the boulder balanced on it
   const S = P.SUNSET_ROCK; // the knoll to sit beside and look from
-  kit.put('rocks', M.paint, K.paint(K.blob(S.x, S.h * 0.25, S.z, S.r * 1.05, 620, { detail: 1, squash: S.h / (S.r * 1.05) * 0.8 }), STRATA[2], 0.1));
-  kit.put('rocks', M.paint, K.paint(K.blob(S.x + 0.5, S.h * 0.3, S.z - 0.4, S.r * 0.6, 621, { detail: 0, squash: 0.8 }), STRATA[4], 0.3));
+  kit.put('rocks', M.paint, R.mass(S.x, 0, S.z, S.r * 0.95, S.h, R.KNOLL, R.BEDS.cap, { n: 12, salt: 5, ax: 1.1, az: 0.9, lump: 0.1 }));
   const F = P.FRAME_STONE; // the worn stone to sit on (its top is only seat-high; it is not a perch for the plan)
   kit.put('rocks', M.paint, K.paint(K.blob(F.x, 0.22, F.z, 0.7, 630, { detail: 1, squash: 0.6 }), 0xc9a487, 0.2));
   const m = P.ROAD.milePost; // the mile post: a plain stake with a cap and one band of paint, no words
