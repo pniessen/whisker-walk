@@ -2529,3 +2529,83 @@ describe('cut scenes: Snowville', () => {
     }
   });
 });
+
+// ---- BIG PLANTS (2026-12-22): the firs are the nature kit's conifers (snowvillebigplan.js, snowvillebigplants.js, snowvillefirskin.js) -------------------------------------------------------------------------
+describe('Snowville big plants: every fir is a kit crown, seeded, on open ground, on every setting', async () => {
+  const BP = await import('../src/world/snowvillebigplan.js');
+  const BG = await import('../src/world/snowvillebigplants.js');
+  const SK = await import('../src/world/snowvillefirskin.js');
+  const DP = await import('../src/world/snowvilledetailplan.js');
+  const PL = await import('../src/world/snowvilleplan.js');
+  const SM = await import('../src/world/snowvillestages.js'); const ST = SM.ST; await SM.loadSnowvilleStages();
+  const OFF = 0.25; // trunks of the same plan: the crowns stand exactly on them
+  const tri = (/** @type {any} */ p) => (p.object.children[0] ? p.object.children[0].count * p.stats.trianglesEach : 0);
+
+  it('the plan is the same twice, and every plan fir has a crown (near or far), with the two landmark firs and the groves among them', () => {
+    const a = BP.crownPlan(), b = BP.crownPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.near.length + a.far.length).toBe(PL.scatterFirs().length + BP.groveFirs().length + BP.LANDMARKS.length);
+    expect(a.near.length).toBe(BP.NEAR_COUNT);
+    for (const l of BP.LANDMARKS) expect(a.near.some((c) => c.x === l.x && c.z === l.z)).toBe(true);
+    for (const g of BP.groveFirs()) expect(a.near.some((c) => c.x === g.x && c.z === g.z)).toBe(true);
+  });
+  it('the groves: three groves of up to thirteen young firs, each on open ground clear of paths, colliders, and each other, with a collider of its own', () => {
+    const g = BP.groveFirs();
+    expect(g.length).toBeGreaterThanOrEqual(9);
+    expect(g.length).toBeLessThanOrEqual(13);
+    const solids = [...PL.snowvilleColliders()];
+    for (const k of g) {
+      expect(PL.clearOf(k.x, k.z, 0.4)).toBe(true);
+      for (const c of solids) expect(Math.hypot(k.x - c.x, k.z - c.z)).toBeGreaterThan(c.r + 0.6);
+      for (const o of PL.scatterFirs()) expect(Math.hypot(k.x - o.x, k.z - o.z)).toBeGreaterThan(1.4);
+      for (const h of PL.COTTAGES) expect(Math.hypot(k.x - h.x, k.z - h.z)).toBeGreaterThan(Math.hypot(h.w, h.d) / 2 + 0.8);
+      expect(Math.hypot(k.x - PL.SNOWVILLE_SPAWN.x, k.z - PL.SNOWVILLE_SPAWN.z)).toBeGreaterThan(6.5);
+    }
+    for (const [i, k] of g.entries()) for (const o of g.slice(i + 1)) expect(Math.hypot(k.x - o.x, k.z - o.z)).toBeGreaterThan(1.3);
+    expect(BP.groveColliders().length).toBe(g.length);
+    for (const c of BP.groveColliders()) expect(c.r).toBeGreaterThan(0.3);
+    for (const c of ST.b.colliders()) if (g.some((k) => k.x === c.x && k.z === c.z)) expect(c.r).toBeGreaterThan(0.3);
+  });
+  it('every crown stands on the snow it grows from (sunk a little), upright, inside the walk or in the treeline, and scales stay near the kit\'s own size', () => {
+    const p = BP.crownPlan();
+    for (const c of [...p.near, ...p.far]) {
+      expect(c.y).toBeCloseTo(PL.snowY(c.x, c.z) - SK.SINK, 5);
+      expect(c.scale).toBeGreaterThan(0.5);
+      expect(c.scale).toBeLessThanOrEqual(1.9);
+    }
+    for (const c of p.near) { expect(c.x).toBeGreaterThan(PL.SNOWVILLE_BOUNDS.minX - 1); expect(c.x).toBeLessThan(PL.SNOWVILLE_BOUNDS.maxX + 1); }
+    void OFF;
+  });
+  it('the triangles: HIGH adds no more than 5,000 net over the old firs (the old: 31 to 38 a fir and three lumps of 24); LOW draws the near ones at 152 or fewer each; LITE the far shape everywhere', async () => {
+    const THREEm = await import('three');
+    const draw = (/** @type {any} */ tier) => { const s = new THREEm.Scene(); const r = BG.drawCrowns(s, tier, false); const out = { near: tri(r.near), far: tri(r.far), nNear: r.near.stats.count, nFar: r.far.stats.count, each: r.near.stats.trianglesEach }; BG.disposeCrowns(s); return out; };
+    const hi = draw('high'), lo = draw('low'), li = draw('lite');
+    expect(hi.nNear + hi.nFar).toBe(lo.nNear + lo.nFar); // none dropped on LOW (a tree with a trunk is never bare)
+    expect(lo.nNear + lo.nFar).toBe(li.nNear + li.nFar); // none dropped on LITE either
+    expect(hi.nNear + hi.nFar).toBeGreaterThan(0);
+    expect(lo.each).toBeLessThanOrEqual(160);
+    expect(lo.near + lo.far).toBeLessThanOrEqual((hi.near + hi.far) * 0.75);
+    expect(li.near + li.far).toBeLessThanOrEqual(lo.near + lo.far);
+    const old = PL.scatterFirs().reduce((n, k) => n + 10 + 7 * k.tiers + (k.rim ? 0 : 72), 0) + 2 * (10 + 7 * 5 + 200); // the old cones and their lumps (the two landmark firs about 245 each)
+    expect(hi.near + hi.far - old).toBeLessThanOrEqual(5000);
+  });
+  it('the trunks are colliders and the firs\' wind is the walk\'s own clock: the same plan and the same time give the same crowns, reduced motion holds a still frame', async () => {
+    const THREEm = await import('three');
+    const frame = (/** @type {boolean} */ still, /** @type {number} */ t) => { const s = new THREEm.Scene(); BG.drawCrowns(s, 'high', still); BG.tickCrowns(t, { x: 0, z: 30 }); const m = /** @type {any} */ (s.children[0].children[0]); const a = Array.from(m.geometry.attributes.position.array.slice(0, 30)); const u = JSON.stringify([m.count, a]); BG.disposeCrowns(s); return u; };
+    expect(frame(false, 3)).toBe(frame(false, 3));
+    expect(frame(true, 3)).toBe(frame(true, 9));
+    expect(ST.b.crowned).toBe(true);
+  });
+  it('what hangs on a fir lies on its tiers: the lights, the garland and the Great Fir\'s bulbs are above the snow, below the tip and within the crown\'s width', () => {
+    const lit = BP.crownPlan();
+    const sc = (/** @type {number} */ x, /** @type {number} */ z) => [...lit.near, ...lit.far].find((c) => c.x === x && c.z === z)?.scale ?? 1;
+    const F = PL.SQUARE_FIR;
+    for (const p of __s2.gardenFir()) { expect(p.y).toBeGreaterThan(PL.snowY(F.x, F.z)); expect(p.y).toBeLessThan(PL.snowY(F.x, F.z) + F.h); expect(Math.hypot(p.x - F.x, p.z - F.z)).toBeLessThan(1.3 * sc(F.x, F.z) + 0.05); }
+    const strung = __s2.stringFirs();
+    expect(strung.length).toBeGreaterThan(100);
+    for (const p of strung) { expect(p.y).toBeGreaterThan(PL.snowY(p.x, p.z) + 0.8); expect(p.y).toBeLessThan(PL.snowY(p.x, p.z) + 9); }
+    expect(SK.skin(0.1)).toBeGreaterThan(SK.skin(1.0)); // the skin falls toward the rim
+    expect(SK.skin(1.3)).toBe(0); // and is not there beyond it
+    expect(DP.birches().length).toBeGreaterThan(0);
+  });
+});

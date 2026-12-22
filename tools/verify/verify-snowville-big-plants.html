@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowville big plants: picture page (the fir wood and the village's firs, the walk camera)</title>
+<!-- Snowville beauty pass "big plants": the REAL build with the walk's tone mapping, life running. Shots: arrival, lane, square, wood, west, close, cat, wide, below, and (?tier=low / ?tier=lite) the other settings.
+  Same spots before (origin/main, via the shot script's root argument) and after. Not part of the game's page; pictures are gitignored. -->
+<style>html,body{margin:0;background:#cfdcec;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { createComposerRig } from '/src/game/composer.js';
+  import { effectiveWear } from '/src/suithook.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { build } from '/src/world/snowville.js';
+  import { loadSnowvilleStages } from '/src/world/snowvillestages.js';
+  import { createProgression } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import * as P from '/src/world/snowvilleplan.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W0, H0] = (params.get('size') || '1280x800').split('x').map(Number);
+  const TIER = params.get('tier') || 'high';
+  const DT = 1 / 30;
+  const tier = TIER === 'lite' ? { name: 'low', rung: 5, shadows: false, envIntensity: 0.3 } : TIER === 'low' ? { name: 'low', rung: 3, shadows: true, envIntensity: 0.32 } : { name: 'high', shadows: true, envIntensity: 0.45, msaaSamples: 4 };
+  let W = W0, H = H0;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = tier.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  document.body.prepend(renderer.domElement);
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  await loadSnowvilleStages();
+  const area = build(scene, { water: { quality: tier, reducedMotion: false } });
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(tier.envIntensity, look);
+  const ground = area.ground;
+  const wear = effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'snowville');
+  const cat = buildCat('tabby', wear); scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const shadows = tier.shadows ? createShadowFit(sun, camera, { radius: 20, mapSize: tier.rung >= 3 ? 1024 : 2048 }) : null;
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = tier.shadows;
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  const rig = createComposerRig(renderer, camera);
+  const useBloom = TIER === 'high' && params.get('bloom') !== '0';
+  if (useBloom) { rig.ensure(4); rig.attachScene(scene); rig.resize(W, H); }
+  const store = new Map();
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  const log = createDiscoveryLog(progression); log.startWalk();
+  const player = { floatY: 0, perchY: 0, inputActive: false, inputDirection: () => ({ x: 0, z: 0 }), halt() {} };
+  const session = { cat, ground, perched: null, perchHold: null, idleTime: 0, fair: { update() {}, late() {}, jump: () => false, pawKind: () => null, groundSpot: () => null, riding: null } };
+  const life = area.life({ now: new Date(2026, 11, 5, 13, 0), season: undefined, fill, roomSeed: 7, sendEvent: () => {}, scene, sun, ground, reducedMotion: params.get('still') === '1', tier, progression, log, audio: null, doc: document, win: window, clock: () => 250, visits: 3, player });
+  let t = 0, lock = null;
+  const lookAt = (pos, tgt, fov = 70) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); };
+  const playCam = () => { const r = cat.rotation.y; const fx = -Math.sin(r), fz = -Math.cos(r); camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(cat.position.x - fx * 4.4, cat.position.y + 2.9, cat.position.z - fz * 4.4); camera.lookAt(cat.position.x, cat.position.y + 0.6, cat.position.z); };
+  function frame() {
+    t += DT;
+    if (lock) lookAt(...lock); else playCam();
+    life.update(DT, t, cat.position, camera, session);
+    if (lock) lookAt(...lock); else playCam(); // (a cue beat may move the camera: put it back)
+    animateCat(cat, 'idle', t, 0, false);
+    if (shadows) shadows.update(0, DT);
+    if (useBloom) rig.renderFrame({ useComposer: true, scene, cat: null }); else renderer.render(scene, camera);
+  }
+  const settle = (n) => { for (let i = 0; i < n; i++) frame(); };
+  const put = (x, z, fx_, fz_) => { cat.position.set(x, ground.y(x, z), z); cat.rotation.set(0, facingYaw(fx_, fz_), 0); lock = null; };
+  const cam = (pos, tgt, fov = 55) => { lock = [pos, tgt, fov]; };
+  const gy = (x, z) => ground.y(x, z);
+  const SPOTS = {
+    arrival: () => { put(0, 30, 0, -1); },
+    lane: () => { put(-1, 19, 0, -1); },
+    square: () => { put(-3, 12, 0, -1); },
+    wood: () => { put(0, -7, 0, -1); },
+    west: () => { put(-5, 28, -1, 0); },
+    east: () => { put(12, 8, 1, -0.5); },
+    close: () => { const y = gy(2, -11.4); put(3.4, -7, 0, -1); cam([4.6, y + 1.3, -8.0], [2.0, y + 2.4, -11.4], 62); },
+    cat: () => { const y = gy(2, -11.4); put(3.4, -9.6, -1, -1); cam([6.4, y + 1.0, -7.6], [2.8, y + 1.0, -10.2], 55); },
+    crown: () => { const y = gy(-5.8, -18.7); put(-3.5, -14, 0, -1); cam([-3.8, y + 0.4, -13.8], [-5.8, y + 3.8, -18.7], 70); },
+    below: () => { const y = gy(-5.8, -18.7); put(-4.2, -15, 0, -1); cam([-5.0, y + 0.3, -16.0], [-5.8, y + 3.4, -18.7], 80); },
+    wide: () => { put(0, 24, 0, -1); cam([14, 8, 38], [-2, 1.5, 8], 62); },
+    lights: () => { const k = P.scatterFirs().filter((q) => !q.rim && Math.hypot(q.x + 2, q.z - 12) < 30 && Math.hypot(q.x + 4, q.z - 8) > 3).sort((p, q) => Math.hypot(p.x + 2, p.z - 12) - Math.hypot(q.x + 2, q.z - 12))[0]; const y = gy(k.x, k.z); window.__lit = k; put(k.x + 2, k.z + 5, 0, -1); cam([k.x + 1.5, y + 1.7, k.z + 6.5], [k.x, y + 2.4, k.z], 58); },
+    village: () => { const y = gy(-4, 8); put(-2.6, 13.5, 0, -1); cam([-1.6, y + 1.7, 14.5], [-4, y + 3.2, 8], 62); },
+    greatfir: () => { const y = gy(8, -31.7); put(8, -22, 0, -1); cam([6.5, y + 1.7, -23.5], [8, y + 4.4, -31.7], 66); },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => { if (name.includes('@')) { const [n, w, h] = name.split('@'); W = +w; H = +h; } else { W = W0; H = H0; } renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix(); if (useBloom) rig.resize(W, H); SPOTS[name.split('@')[0]](); settle(14); };
+  window.__stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, children: scene.children.length });
+  settle(6);
+  window.__ready = true;
+</script>
+</body>
+</html>

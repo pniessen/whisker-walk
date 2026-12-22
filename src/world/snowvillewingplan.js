@@ -6,6 +6,7 @@
 // =============================================================================
 
 import { POND, HILL, HEARTH, LAMPS, COTTAGES, SQUARE_FIR, snowY } from './snowvilleplan.js';
+import { spiral } from './snowvillefirskin.js';
 
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 /** @template T @param {T} o */ const f = (o) => Object.freeze(o);
@@ -88,15 +89,7 @@ export function lightStrings(step = 0.9) {
 }
 
 // The Great Fir's bulbs: a spiral up its tiers (n of them), from the lowest branch to just under the star. Pure.
-export function firBulbs(/** @type {number} */ n) {
-  const out = [];
-  const G = GREAT_FIR;
-  for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n; // 0 low, 1 high
-    const a = i * 2.399963;
-    const rad = (1.55 - 1.1 * (0.1 + 0.8 * u)) * G.s * 0.82;
-    out.push({ x: r2(G.x + Math.cos(a) * rad), z: r2(G.z + Math.sin(a) * rad), y: r2(snowY(G.x, G.z) + G.h * (0.2 + 0.68 * u)) });
-  }
-  return out;
+export function firBulbs(/** @type {number} */ n) { // (the bulbs lie on the nature kit crown's own tiers: snowvillefirskin.js)
+  return spiral(GREAT_FIR.x, GREAT_FIR.z, GREAT_FIR.h / 5, n, 0, 0.06, 0.9).map((p) => ({ x: r2(p.x), z: r2(p.z), y: r2(p.y) }));
 }
 export const FIR_STAR = f({ x: GREAT_FIR.x, z: GREAT_FIR.z, y: r2(snowY(GREAT_FIR.x, GREAT_FIR.z) + GREAT_FIR.h + 0.2) });

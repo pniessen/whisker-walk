@@ -121,9 +121,9 @@ export function drawHearth(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 // The Great Fir: the tallest tree in the valley, with a gold star (its bulbs are the show's life, not the kit's).
-export function drawGreatFir(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+export function drawGreatFir(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {boolean} */ crowned = false) { // (crowned: the big-plants stage draws the tree itself with the nature kit; the star stays)
   const G = W.GREAT_FIR;
-  for (const [geo, hex] of firParts(G.s, G.tiers)) kit.put('tree', M.paint, at(hex === null ? geo : paint(geo, hex), G.x, G.z, -0.1));
+  if (!crowned) for (const [geo, hex] of firParts(G.s, G.tiers)) kit.put('tree', M.paint, at(hex === null ? geo : paint(geo, hex), G.x, G.z, -0.1));
   kit.put('glow', M.glow, paint(at(new THREE.OctahedronGeometry(0.4, 0), G.x, G.z, G.h + 0.1), 0xffd45a), { noCast: true });
 }
 
@@ -136,10 +136,10 @@ export function drawBurrow(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (let i = 0; i < 6; i++) kit.put('paint', M.paint, paint(at(ball(0.05, 4, 3).scale(1, 0.3, 1.4), B.x + 0.9 + i * 0.5, B.z + 0.9 + 0.2 * (i % 2), 0.02), COL.shade), { noCast: true });
 }
 
-export function drawWing(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+export function drawWing(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {boolean} */ crowned = false) {
   drawPond(kit, M);
   drawHill(kit, M);
   drawHearth(kit, M);
-  drawGreatFir(kit, M);
+  drawGreatFir(kit, M, crowned);
   drawBurrow(kit, M);
 }
