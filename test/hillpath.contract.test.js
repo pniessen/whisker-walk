@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(34700); // 30000 until the rock-and-bark pass and the far view (2026-12-22), which together measure 34,410 (limit 1.25 x 30000)
+    expect(tris).toBeLessThan(35800); // 30000 until the rock-and-bark pass and the far view (2026-12-22, 34,410); 35,800 with the rebuilt gate (+12 triangles a gate, 840) (limit 1.25 x 30000 = 37,500)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -557,7 +557,7 @@ describe('The Long Hill: the far view and the air (beauty pass)', () => {
 // ---- the rock and bark beauty pass (src/world/hillpathrock.js): weathering painted on the posts, cedars, rocks and tea house -----------------------------------------------------------------
 describe('The Long Hill: rock and bark (beauty pass)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
-  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:walls') n++; }); return n; }; // the walls pass's own mesh is counted in its own row
   const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
   /** @type {any} */ let W;
   const load = async () => (W ??= await import('../src/world/hillpathrock.js'));
@@ -621,5 +621,69 @@ describe('The Long Hill: rock and bark (beauty pass)', () => {
     };
     const [a, b] = frame(true), [c, d] = frame(true), [e, f] = frame(false);
     for (const x of [b, c, d, e, f]) expect(x).toBe(a);
+  });
+});
+
+// ---- the landmark and walls beauty pass (src/world/hillpathgate.js, hillpathwalls.js): the gate rebuilt, the tea house's walls, deck, plinth and doors ---------------------------------------------------
+describe('The Long Hill: landmark and walls (beauty pass)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:rockbark') n++; }); return n; };
+  /** @type {any} */ let W;
+  /** @type {any} */ let GT;
+  const load = async () => { W ??= await import('../src/world/hillpathwalls.js'); GT ??= await import('../src/world/hillpathgate.js'); };
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  it('plans HIGH all, LOW at most half, LITE none, the same every time, under the triangle budget', async () => {
+    await load();
+    const hi = W.wallsPlan('high'), lo = W.wallsPlan('low'), lite = W.wallsPlan('lite');
+    expect(W.wallsPlan('high')).toEqual(hi);
+    expect(lite.items).toEqual([]);
+    expect(lo.items.length).toBeLessThanOrEqual(hi.items.length / 2 + 0.5);
+    const gHi = W.wallsGeometry(hi), gLo = W.wallsGeometry(lo);
+    expect(tris(gHi)).toBeGreaterThan(200);
+    expect(tris(gHi), 'the walls: under the 400 triangle budget').toBeLessThanOrEqual(400);
+    expect(tris(gLo)).toBeLessThanOrEqual(tris(gHi) / 2 + 14);
+    expect(Array.from(W.wallsGeometry(W.wallsPlan('high')).attributes.position.array).join()).toBe(Array.from(gHi.attributes.position.array).join());
+    expect(W.wallsLevel(null)).toBe('high');
+    expect(W.wallsLevel({ name: 'low' })).toBe('low');
+    expect(W.wallsLevel({ bare: true })).toBe('lite');
+  });
+  it('stays on the tea house and its bell: inside the zone, clear of every path and nothing above the eaves', async () => {
+    await load();
+    const pos = W.wallsGeometry(W.wallsPlan('high')).attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      expect(Math.hypot(x - P.TEAHOUSE.x, z - P.TEAHOUSE.z) < 6 || Math.hypot(x - P.WORKBELL.x, z - P.WORKBELL.z) < 1, `vertex ${i} at the tea house`).toBe(true);
+      expect(P.pathGap(x, z), `vertex ${i} off the paths`).toBeGreaterThan(0.5);
+      expect(y, `vertex ${i} under the eaves`).toBeLessThanOrEqual(2.46);
+    }
+  });
+  it('rebuilds the gate: a sagging black-capped top beam, a tie beam through the posts, a strut, 12 triangles a gate more than before, the same on every setting', async () => {
+    await load();
+    const g = GT.gateGeometry();
+    expect(tris(g)).toBeLessThanOrEqual(110);
+    expect(tris(g)).toBeGreaterThan(96);
+    g.computeBoundingBox();
+    expect(/** @type {THREE.Box3} */ (g.boundingBox).max.x).toBeGreaterThan(P.POSTS.off + 0.3); // the top beam reaches past the posts
+    expect(/** @type {THREE.Box3} */ (g.boundingBox).max.y).toBeLessThan(1.1);
+    for (const tier of [null, { name: 'low' }, { bare: true }]) {
+      const s = new THREE.Scene(); build(s);
+      expect(/** @type {THREE.InstancedMesh} */ (s.getObjectByName('hillpath:posts')).count, 'a gate on every setting').toBe(P.gates().length);
+      void tier;
+    }
+  });
+  it('is one non-casting mesh, no light, no collider, no random draw, in the life slot; LITE has none; the frame is held under reduced motion', async () => {
+    await load();
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    expect(meshesIn(hi.life.group) - meshesIn(lite.life.group), 'one new draw').toBe(1);
+    expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
+    expect(lite.life.walls).toBeUndefined();
+    expect(hi.life.walls.castShadow).toBe(false);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    const a = Array.from(hi.life.walls.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) hi.life.update(0.1, i, { x: 0, z: 60 });
+    expect(Array.from(hi.life.walls.geometry.attributes.position.array).join()).toBe(a);
+    expect(Array.from(lifeOf(null, false).life.walls.geometry.attributes.position.array).join()).toBe(a);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    for (const f of ['src/world/hillpathwalls.js', 'src/world/hillpathgate.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
   });
 });

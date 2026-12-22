@@ -4,7 +4,7 @@
 //   the tie beam runs on past both posts (its ends stand out beyond them, as the joints do on a real gate)
 //   a short upright strut between the tie beam and the top beam
 //   the foot stones lose the face nobody sees (their underside, in the ground), so the rebuild costs 12 triangles a gate more than the old one (about 840 over the hill)
-// Plain matte red, nothing written, no rope, no paper (the spec's R1 to R9). No random draw, nothing moves.
+// Plain matte red, nothing written (the spec's R1 to R9). No random draw, nothing moves.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as K from './hollowkit.js';

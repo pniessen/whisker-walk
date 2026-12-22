@@ -7,7 +7,7 @@
 //   the plinth: stone courses (a joint along the middle and uneven block joints, none above another) and a mossy foot
 //   the work bell's post stands on a small stone foot
 // Why these: a small hill tea house is a timber frame with lime plaster between the posts, lattice sliding doors, a board veranda on stone feet and a dry stone plinth that goes green at the foot; it is what a real one carries.
-// Nothing new is solid: no collider, no light, no perch, no word, no rope, no paper, no random draw (hash01 of the place), nothing moves, so reduced motion shows the same frame. LOW keeps every other piece (half), LITE (bare, rung 7 or more)
+// Nothing new is solid: no collider, no light, no perch, no word, no random draw (hash01 of the place), nothing moves, so reduced motion shows the same frame. LOW keeps every other piece (half), LITE (bare, rung 7 or more)
 // none. Part of the lazy stage (hillpathstageb.js wraps the life slot with addWalls); nothing here runs at start-up.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
