@@ -627,3 +627,57 @@ describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
     life.dispose();
   });
 });
+
+// The first view (a beauty pass): the verge of the entry track and the first of the farm track, tall grass in one instanced draw (src/world/polderverge.js, in the life's group).
+describe('Tulip Polder: the verge of the first view (beauty pass)', async () => {
+  const V = await import('../src/world/polderverge.js');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  const all = (/** @type {ReturnType<typeof V.vergePlacements>} */ s) => [...s.grass];
+  const mesh = (/** @type {any} */ p) => /** @type {THREE.InstancedMesh} */ (p.object.children[0]);
+  it('places the same plants for the same seed, inside its zone, off every path, the water and every collider', () => {
+    const a = V.vergePlacements(), b = V.vergePlacements();
+    expect(a).toEqual(b);
+    expect(a.grass.length).toBeGreaterThan(40);
+    expect(a.grass.length).toBeLessThan(400);
+    const Z = V.VERGE_ZONE, colliders = P.polderColliders();
+    for (const s of all(a)) {
+      expect(s.x).toBeGreaterThanOrEqual(Z.minX); expect(s.x).toBeLessThanOrEqual(Z.maxX); expect(s.z).toBeGreaterThanOrEqual(Z.minZ); expect(s.z).toBeLessThanOrEqual(Z.maxZ);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+      expect(Math.hypot(s.x - P.POLDER_SPAWN.x, s.z - P.POLDER_SPAWN.z)).toBeGreaterThan(2);
+    }
+  });
+  it('draws at most 1,500 triangles at once in one draw, at every spot along the walk', () => {
+    const v = V.createPolderVerge({});
+    expect(v.info.drawCalls).toBe(1);
+    let worst = 0;
+    const walk = /** @type {number[][]} */ ([]);
+    for (let z = 45; z >= -16; z -= 1) walk.push([50, z]);
+    for (let x = 50; x >= 14; x -= 1) walk.push([x, -15]);
+    for (let z = 44; z >= 17; z -= 1) walk.push([47, z]);
+    for (const [x, z] of walk) { v.update(0, { x, z }); worst = Math.max(worst, v.drawnTriangles()); }
+    expect(worst).toBeGreaterThan(500); expect(worst).toBeLessThanOrEqual(V.VERGE_TRIANGLE_CAP);
+    v.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
+    const spot = { x: 50, z: 30 };
+    const draw = (/** @type {any} */ ctx) => { const v = V.createPolderVerge(ctx); v.update(0, spot); const n = v.drawnTriangles(); return { v, n }; };
+    const hi = draw({}), lo = draw({ tier: tier(3) }), lite = draw({ tier: tier(6) }), bare = draw({ tier: { bare: true } });
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(hi.n / 2) + 150); expect(lo.n).toBeLessThan(hi.n);
+    expect(lite.n).toBe(0); expect(bare.n).toBe(0);
+    const still = V.createPolderVerge({ reducedMotion: true });
+    still.update(0, spot);
+    const first = Array.from(mesh(still.parts.grass).instanceMatrix.array.slice(0, 16)), time = mesh(still.parts.grass).material.userData.plantUniforms.uTime.value;
+    for (let t = 1; t < 30; t += 0.5) still.update(t, spot);
+    expect(Array.from(mesh(still.parts.grass).instanceMatrix.array.slice(0, 16))).toEqual(first);
+    expect(mesh(still.parts.grass).material.userData.plantUniforms.uTime.value).toBe(time);
+    for (const v of [hi.v, lo.v, lite.v, bare.v, still]) expect(() => { v.dispose(); v.dispose(); }).not.toThrow();
+  });
+  it('is part of the life of the place (one group of one mesh), so it goes and comes with it', () => {
+    const life = build(new THREE.Scene()).life({});
+    const verge = life.group.children.find((c) => c.name === 'polder:verge');
+    expect(verge?.children.map((c) => c.name)).toEqual(['natureplant:verge-grass']);
+    life.dispose();
+  });
+});
