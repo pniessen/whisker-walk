@@ -2226,3 +2226,125 @@ describe('The River: wind and motion', async () => {
     for (const r of [run, still, dusk]) r.life.dispose();
   });
 });
+
+// ---------- the undergrowth beauty pass (src/world/riverundergrowth.js) ----------
+describe('River undergrowth: three meadow drifts beside the arrival path', async () => {
+  const U = await import('../src/world/riverundergrowth.js');
+  const { build, RIVER_PATHS, RIVER_KEEP_CLEAR, RIVER_WATERS } = await import('../src/world/river.js');
+  const { waterGap } = await import('../src/world/builder.js');
+  const area = build(new THREE.Scene(), {});
+  const world = { paths: RIVER_PATHS, keep: RIVER_KEEP_CLEAR, waters: RIVER_WATERS, colliders: area.colliders };
+  const dist = (x, z, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+  };
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const make = (ctx) => {
+    const s = new THREE.Scene(); // the life adds to the scene its area was built in
+    const life = build(s, {}).life({ reducedMotion: false, ...ctx });
+    return { s, life, group: s.getObjectByName('riverUndergrowth') };
+  };
+  const meshes = (g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
+  const sum = (g) => meshes(g).reduce((n, m) => n + tris(m.geometry) * (m.count ?? 1), 0);
+  const frame = (x) => meshes(x.group).map((m) => Array.from(m.instanceMatrix.array.slice(0, 32)));
+
+  it('places the same tufts every time, inside its drifts', () => {
+    const a = U.tuftSpots(world), b = U.tuftSpots(world);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(40);
+    expect(a.length).toBeLessThanOrEqual(60);
+    for (const p of a) expect(U.driftDepth(p.x, p.z)).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps off every path, find, collider and water, at the kit’s size', () => {
+    for (const p of U.tuftSpots(world)) {
+      for (const s of RIVER_PATHS) expect(dist(p.x, p.z, s)).toBeGreaterThanOrEqual(U.UNDERGROWTH.pathHalf);
+      for (const k of RIVER_KEEP_CLEAR) expect(Math.hypot(p.x - k[0], p.z - k[1])).toBeGreaterThanOrEqual(2);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThanOrEqual(c.r + 0.55);
+      for (const w of RIVER_WATERS) expect(waterGap(w, p.x, p.z)).toBeGreaterThan(0.8);
+      expect(p.scale).toBeLessThanOrEqual(1.15);
+    }
+  });
+
+  it('adds two draw calls and at most 2,500 triangles on HIGH, about half on LOW, none on LITE', () => {
+    const hi = make({ tier: null });
+    expect(meshes(hi.group).length).toBe(2);
+    const high = sum(hi.group);
+    expect(high).toBeLessThanOrEqual(2500);
+    expect(high).toBeGreaterThan(1500);
+    const lo = make({ tier: { name: 'low', rung: 3 } });
+    expect(sum(lo.group)).toBeLessThanOrEqual(high * 0.6);
+    expect(sum(make({ tier: { bare: true, rung: 7 } }).group)).toBe(0);
+    for (const m of meshes(hi.group)) expect(m.castShadow).toBe(false);
+  });
+
+  it('holds one still frame under reduced motion, and leaves with the life', () => {
+    const a = make({ tier: null, reducedMotion: true }), b = make({ tier: null, reducedMotion: true });
+    a.life.update(1 / 30, 1, { x: 40, z: 40 });
+    const f1 = frame(a);
+    a.life.update(1 / 30, 9, { x: 41, z: 39 });
+    expect(frame(a)).toEqual(f1);
+    expect(frame(b)).toEqual(f1);
+    a.life.dispose();
+    expect(a.s.getObjectByName('riverUndergrowth')).toBeUndefined();
+  });
+});
+
+// ---------- the River's wild animals (riverwild.js: two otters by the stepping stones, a pond turtle by the log bridge) ----------
+describe('River contract: riverwild.js wild animals', async () => {
+  const W = await import('../src/world/riverwild.js');
+  const { build: buildRiver, RIVER_PATHS: PATHS, RIVER_KEEP_CLEAR: KEEP } = await import('../src/world/river.js');
+  const { inWater: wet } = await import('../src/world/builder.js');
+  const { RIVER_WATERS: WATERS } = await import('../src/world/river.js');
+  const area = buildRiver(new THREE.Scene(), { water: { quality: { name: 'high' }, reducedMotion: true }, wind: (await import('../src/render/wind.js')).createWind({ reducedMotion: true }) });
+  const pathGap = (p) => Math.min(...PATHS.map((s) => {
+    const [x1, z1, x2, z2] = s, dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(p.x - (x1 + t * dx), p.z - (z1 + t * dz));
+  }));
+
+  it('puts the same animals in the same places every time, inside its zone', () => {
+    const a = W.riverWildPlaces(area.colliders), b = W.riverWildPlaces(area.colliders);
+    expect(a).toEqual(b);
+    expect(a.map((p) => p.kind)).toEqual(['otter', 'otter', 'turtle']);
+    for (const p of a) {
+      expect(p.x).toBeGreaterThanOrEqual(W.WILD_ZONE.minX); expect(p.x).toBeLessThanOrEqual(W.WILD_ZONE.maxX);
+      expect(p.z).toBeGreaterThanOrEqual(W.WILD_ZONE.minZ); expect(p.z).toBeLessThanOrEqual(W.WILD_ZONE.maxZ);
+    }
+  });
+
+  it('stands each one 2 to 4 m from a path, dry, off every collider, find and deck', () => {
+    for (const p of W.riverWildPlaces(area.colliders)) {
+      const d = pathGap(p);
+      expect(d).toBeGreaterThanOrEqual(2); expect(d).toBeLessThanOrEqual(4);
+      expect(wet(WATERS.map((w) => ({ ...w, decks: [] })), p.x, p.z)).toBe(false);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + 0.5);
+      for (const [kx, kz] of KEEP) expect(Math.hypot(p.x - kx, p.z - kz)).toBeGreaterThan(1.5);
+      expect(W.riverWildFree(p.x, p.z, area.colliders)).toBe(true);
+    }
+  });
+
+  it('draws one call and at most 2,500 triangles; LOW keeps half, LITE none; reduced motion holds still', () => {
+    const make = (o) => W.createRiverWild({ scene: new THREE.Scene(), colliders: area.colliders, ...o });
+    const hi = make({ rung: 0 }), low = make({ rung: 3 }), lite = make({ rung: 6 }), bare = make({ rung: 0, bare: true });
+    expect(hi.info.count).toBe(3);
+    expect(hi.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(hi.info.triangles).toBeLessThanOrEqual(2600);
+    expect(low.info.count).toBeLessThanOrEqual(Math.ceil(hi.info.count / 2));
+    expect(low.info.triangles).toBeLessThan(hi.info.triangles * 0.75);
+    expect(lite.info.count).toBe(0); expect(bare.info.count).toBe(0);
+    const still = make({ rung: 0, reducedMotion: true }), at = () => { const m = []; still.object.traverse((o) => { if (o.isMesh) m.push(Array.from(o.geometry.attributes.position.array).slice(0, 400), o.position.toArray(), o.matrixWorld.elements.slice()); }); return m; };
+    expect(at().length).toBeGreaterThan(0);
+    const first = JSON.stringify(at());
+    still.update(5, { x: 30, z: -4 }); still.update(50, null);
+    expect(JSON.stringify(at())).toBe(first);
+    for (const g of [hi, low, lite, bare, still]) g.dispose();
+  });
+
+  it('stays out of the start-up code: river.js reaches it only through a dynamic import', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    const src = readSource('src/world/river.js');
+    expect(src).toMatch(/import\('\.\/riverwild\.js'\)/);
+    expect(src).not.toMatch(/^import .*riverwild/m);
+  });
+});

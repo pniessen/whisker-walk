@@ -43,8 +43,18 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { tinytownOn } from './tinytownflag.js';
+import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
 import { piratecoveOn } from './piratecoveflag.js';
+import { redrockdesertOn } from './redrockdesertflag.js';
+import { redwoodfogOn } from './redwoodfogflag.js';
+import { starobservatoryOn } from './starobservatoryflag.js';
+import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
+import { tidepoolcoveOn } from './tidepoolcoveflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+import { steppeOn } from './steppeflag.js';
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+import { himalayantrailOn } from './himalayantrailflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -107,7 +117,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: on for everyone; ?nightmarket=0 turns it off (src/nightmarketflag.js)
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: on for everyone; ?fjord=0 turns it off (src/fjordflag.js)
-  if (entry && entry.flag === 'kettlequay' && !kettlequayOn()) return false; // Kettle Quay: behind ?kettlequay=1 (src/kettlequayflag.js)
+  if (entry && entry.flag === 'kettlequay' && !kettlequayOn()) return false; // Kettle Quay: on for everyone; ?kettlequay=0 turns it off (src/kettlequayflag.js)
   if (entry && entry.flag === 'kettle' && !kettleOn()) return false; // Geyser Basin: on for everyone; ?kettle=0 turns it off (src/kettleflag.js)
   if (entry && entry.flag === 'sunreed' && !sunreedOn()) return false; // Sunreed (Pyramids): on for everyone; ?sunreed=0 turns it off (src/sunreedflag.js)
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: on for everyone; ?cenote=0 turns it off (src/cenoteflag.js)
@@ -116,8 +126,18 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'hillpath' && !hillpathOn()) return false; // The Long Hill: behind ?hillpath=1 (src/hillpathflag.js)
   if (entry && entry.flag === 'lavender' && !lavenderOn()) return false; // Lavender Valley: behind ?lavender=1 (src/lavenderflag.js)
   if (entry && entry.flag === 'tinytown' && !tinytownOn()) return false; // Tiny Town: behind ?tinytown=1 (src/tinytownflag.js)
+  if (entry && entry.flag === 'templegarden' && !templegardenOn()) return false; // Stillwater Garden (Temple Garden): behind ?templegarden=1 (src/templegardenflag.js)
   if (entry && entry.flag === 'railwayhalt' && !railwayhaltOn()) return false; // Hazel Halt (Railway Halt): behind ?railwayhalt=1 (src/railwayhaltflag.js)
   if (entry && entry.flag === 'piratecove' && !piratecoveOn()) return false; // Pirate Cove: behind ?piratecove=1 (src/piratecoveflag.js)
+  if (entry && entry.flag === 'redrockdesert' && !redrockdesertOn()) return false; // Long Shadow Flats: behind ?redrockdesert=1 (src/redrockdesertflag.js)
+  if (entry && entry.flag === 'redwoodfog' && !redwoodfogOn()) return false; // The Redwood Hollow: behind ?redwoodfog=1 (src/redwoodfogflag.js)
+  if (entry && entry.flag === 'starobservatory' && !starobservatoryOn()) return false; // The Star Observatory: behind ?starobservatory=1 (src/starobservatoryflag.js)
+  if (entry && entry.flag === 'mangroveboardwalk' && !mangroveboardwalkOn()) return false; // Mangrove Boardwalk: behind ?mangroveboardwalk=1 (src/mangroveboardwalkflag.js)
+  if (entry && entry.flag === 'tidepoolcove' && !tidepoolcoveOn()) return false; // Tidepool Cove: behind ?tidepoolcove=1 (src/tidepoolcoveflag.js)
+  if (entry && entry.flag === 'tumbleford' && !tumblefordOn()) return false; // Tumbleford: behind ?tumbleford=1 (src/tumblefordflag.js)
+  if (entry && entry.flag === 'steppe' && !steppeOn()) return false; // The Steppe: behind ?steppe=1 (src/steppeflag.js)
+  if (entry && entry.flag === 'scottishhighlands' && !scottishhighlandsOn()) return false; // Scottish Highlands: behind ?scottishhighlands=1 (src/scottishhighlandsflag.js)
+  if (entry && entry.flag === 'himalayantrail' && !himalayantrailOn()) return false; // Himalayan Trail: behind ?himalayantrail=1 (src/himalayantrailflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

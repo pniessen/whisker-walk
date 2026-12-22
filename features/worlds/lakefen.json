@@ -4,5 +4,5 @@
   "gaps": {"jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"lakefen stages","stageCeiling":65,"totalCeiling":150,"stages":[["lakefenb","b",["src/world/lakefenstageb.js"],"the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)"]]}
+  "staged": {"label":"lakefen stages","stageCeiling":65,"totalCeiling":150,"stages":[["lakefenb","b",["src/world/lakefenstageb.js"],"the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)"],["lakefenc","c",["src/world/lakefenstagec.js"],"the nature kit's ground animals (otters, a toad): out of stage b"]]}
 }

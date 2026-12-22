@@ -113,7 +113,7 @@ describe('Harvest Hollow: the built place', () => {
   it('has life (slice 2) that disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the big-plants pass's group
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -196,7 +196,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
     const s = new THREE.Scene(), life = build(s).life({});
     let draws = 0;
     life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
-    expect(draws).toBeLessThanOrEqual(10); // leaves, Burdock (2), bubble, branch, squirrel (2), and the nature kit's birds and insects (2)
+    expect(draws).toBeLessThanOrEqual(13); // 13 with the nature corners (+2). the undergrowth pass's two kit draws (HQ's rule: +2 per approved pass), measured 11: leaves, Burdock (2), bubble, branch, squirrel (2), and the nature kit's birds and insects (2)
     life.dispose();
   });
 });
@@ -694,6 +694,68 @@ describe('Harvest Hollow: the signposts stand on ground she can reach (the River
   }, 120000);
 });
 
+const T =await import('../src/world/hollowtrees.js');
+describe('Harvest Hollow: the big plants pass (hollowtrees.js)', () => {
+  const draws = (tier, reducedMotion = false) => {
+    const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion });
+    const g = s.getObjectByName('hollow:bigplants');
+    let tris = 0, calls = 0;
+    g?.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh) { calls++; tris += (m.geometry.attributes.position.count / 3) * m.count; } });
+    const spare = /** @type {THREE.Object3D[]} */ ([]);
+    s.traverse((o) => { if (o.userData.spare) spare.push(o); });
+    return { s, a, life, g, tris, calls, spare };
+  };
+  it('plans the same trees every call, inside the bounds, off the paths, on a collider of the same tree, capped', () => {
+    const plan = T.bigTreePlan();
+    expect(JSON.stringify(T.bigTreePlan())).toBe(JSON.stringify(plan));
+    const all = [...plan.autumn, ...plan.apple, ...plan.far];
+    expect(all.length, 'every tree: the oak, the ring and the orchard').toBe(1 + P.ringTrees().length + P.orchardTrees().length);
+    const cols = P.hollowColliders();
+    for (const t of all) {
+      expect(inside(t.x, t.z, 1), `(${t.x}, ${t.z}) inside`).toBe(true);
+      expect(P.pathGap(t.x, t.z), `(${t.x}, ${t.z}) off the paths`).toBeGreaterThan(0.5);
+      expect(cols.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01), `(${t.x}, ${t.z}) has its collider`).toBe(true);
+    }
+    expect(plan.far.every((t) => P.pathGap(t.x, t.z) >= P.NEAR_PATH), 'the cheap crown only well back from the paths').toBe(true);
+  });
+  it('hangs the apples on the crown: seven an orchard tree, inside its leaf cover, the same every call', () => {
+    const t = T.bigTreePlan().apple[0], a = T.appleSpots(0);
+    expect(JSON.stringify(T.appleSpots(0))).toBe(JSON.stringify(a));
+    expect(a.length).toBe(P.ORCHARD.apples);
+    for (const p of a) {
+      expect(Math.hypot(p.x - t.x, p.z - t.z), 'under the crown').toBeLessThan(2.6 * t.scale);
+      expect(p.y, 'hangs between the limbs').toBeGreaterThan(1.9 * t.scale);
+      expect(p.y).toBeLessThan(3.1 * t.scale);
+    }
+  });
+  it('draws every tree on every setting, with shade: HIGH net of the plain trees within 5,000 triangles; LOW cheaper; LITE the far shape; apples on HIGH only', () => {
+    const hi = draws('high'), lo = draws('low'), lite = draws('lite');
+    const all = 1 + P.ringTrees().length + P.orchardTrees().length;
+    const planCount = (/** @type {ReturnType<typeof draws>} */ r) => { let n = 0; r.g?.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isInstancedMesh && !m.name.includes('shadow')) n += m.count; }); return n; };
+    const plain = (/** @type {ReturnType<typeof draws>} */ r) => r.spare.reduce((n, o) => n + ((o.type === 'Mesh' ? /** @type {THREE.Mesh} */ (o).geometry.attributes.position.count : 0) / 3), 0);
+    for (const r of [hi, lo, lite]) {
+      expect(planCount(r), 'every tree drawn').toBe(all);
+      expect(r.spare.every((o) => !o.visible), 'the plain trees hidden').toBe(true);
+      expect(r.tris).toBeGreaterThan(0);
+    }
+    expect(hi.tris - plain(hi), 'net triangles against the plain trees').toBeLessThan(5000);
+    expect(lo.tris).toBeLessThan(hi.tris);
+    expect(lite.tris).toBeLessThan(lo.tris);
+    const hang = (/** @type {ReturnType<typeof draws>} */ r) => (() => { let v; r.s.traverse((o) => { if (o.userData.hang) v = o.visible; }); return v; })();
+    expect([hang(hi), hang(lo), hang(lite)]).toEqual([true, false, false]);
+    expect(hi.calls).toBeLessThanOrEqual(6);
+    for (const r of [hi, lo, lite]) r.life.dispose();
+    expect(hi.s.getObjectByName('hollow:bigplants')).toBeUndefined();
+  });
+  it('is steady under reduced motion and moves with the clock otherwise', () => {
+    const still = draws('high', true), live = draws('high');
+    const clock = (/** @type {ReturnType<typeof draws>} */ r) => /** @type {any} */ (r.g?.children[0].children[0]).material.userData.plantUniforms.uTime.value;
+    for (const r of [still, live]) { r.life.update(0.1, 3, { x: 0, z: 20 }); r.life.update(0.1, 9, { x: 0, z: 20 }); }
+    expect(clock(still)).toBe(7.3);
+    expect(clock(live)).toBe(9);
+  });
+});
+
 // Beauty pass "rock and bark" (src/world/hollowrockbark.js): fluted bark, buttress roots, moss and lichen on the trunks; fitted stones round the burrow's door and fieldstones at the mound's and the oak's foot. Two merged meshes, no collider, no motion.
 describe('Harvest Hollow: rock and bark (beauty pass)', async () => {
   const RBK = await import('../src/world/hollowrockbark.js');
@@ -1010,5 +1072,103 @@ describe('Harvest Hollow: wind and motion', () => {
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/hollowwind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "undergrowth" (src/world/hollowundergrowth.js): the kit's meadow of goldenrod, asters and seeding grass on the lane's banks and beside the north path. One kit draw, no collider, no light.
+describe('Harvest Hollow: undergrowth (beauty pass)', async () => {
+  const UGR = await import('../src/world/hollowundergrowth.js');
+  const { meadowPlacements } = await import('../src/world/natureplant.js');
+  const mk = (/** @type {any} */ o) => UGR.createHollowUndergrowth(o);
+  const tri = (/** @type {any} */ o) => { const g = mk(o); const out = { t: g.info().triangles, d: g.info().drawCalls, n: g.objects.length }; g.dispose(); return out; };
+  it('plans the same tufts every time, inside the place, off the paths, the green, the doorstep and every collider, in a capped number', () => {
+    const a = meadowPlacements(UGR.meadowOptions()), b = meadowPlacements(UGR.meadowOptions());
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.length).toBeGreaterThan(30);
+    expect(a.length).toBeLessThanOrEqual(UGR.UG.tufts);
+    const cols = P.hollowColliders();
+    for (const t of a) {
+      expect(inside(t.x, t.z, 2), 'inside').toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.4);
+      expect(Math.hypot(t.x - P.GREEN.x, t.z - P.GREEN.z), 'off the green').toBeGreaterThan(P.GREEN.r);
+      expect(Math.hypot(t.x - P.BURROW.x, t.z - (P.BURROW.z + P.BURROW.r * 0.86 + 0.55)), 'off the doorstep').toBeGreaterThan(1.2);
+      for (const c of cols) expect(Math.hypot(t.x - c.x, t.z - c.z), 'off colliders').toBeGreaterThan(c.r + 0.4);
+    }
+    expect(a.filter((t) => t.z > 10).length, 'the arrival banks are the thickest drift').toBeGreaterThan(a.length * 0.5);
+  });
+  it('is one kit draw under 2,500 triangles, in the life, with no collider; LOW at most half; LITE none', () => {
+    const hi = tri(undefined), low = tri({ tier: { name: 'low', rung: 3 } }), lite = tri({ tier: { bare: true } });
+    expect(hi.d).toBe(1);
+    expect(hi.t, `undergrowth triangles ${hi.t}`).toBeLessThanOrEqual(UGR.UG.maxTriangles);
+    expect(low.t).toBeLessThanOrEqual(hi.t * 0.55);
+    expect(low.t).toBeGreaterThan(0);
+    expect(lite).toEqual({ t: 0, d: 0, n: 0 });
+    const s = new THREE.Scene(), a = build(s), life = a.life({});
+    expect(life.group.children.filter((c) => c.name === UGR.UG.name)).toHaveLength(1);
+    expect(a.colliders).toEqual(P.hollowColliders());
+    life.dispose();
+  });
+  it('holds one still frame under reduced motion, and the same plants on a second build', () => {
+    const pos = (/** @type {any} */ o) => { const g = mk(o); const m = /** @type {THREE.Mesh} */ (g.objects[0].children[0]); const out = Array.from(m.geometry.attributes.position.array).join(); g.dispose(); return out; };
+    expect(pos({})).toBe(pos({}));
+    const g = mk({ reducedMotion: true }), mesh = /** @type {THREE.Mesh} */ (g.objects[0].children[0]);
+    const before = Array.from(mesh.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) g.update(i * 0.5, { x: 3, z: 20 });
+    expect(Array.from(mesh.geometry.attributes.position.array).join()).toBe(before);
+    g.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+// Beauty pass "nature corners" (src/world/hollowcorners.js): three composed groups beside the cart lane and the orchard path (an oak limb with brackets and bracken, a stump with a snail and honey fungus, a fieldstone with windfall apples),
+// one merged mesh and the kit's ferns, in the life. No collider, no light; the ferns sway on the life's clock.
+describe('Harvest Hollow: nature corners (beauty pass)', async () => {
+  const HC = await import('../src/world/hollowcorners.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const lifeOf = (/** @type {any} */ o) => {
+    const s = new THREE.Scene(), a = build(s), life = /** @type {{ dispose: () => void }} */ (a.life({ scene: s, ...o }));
+    const g = /** @type {THREE.Object3D | undefined} */ (s.getObjectByName('hollow:corners'));
+    /** @type {THREE.Object3D[]} */ const ms = []; g?.traverse((c) => { if (/** @type {THREE.Mesh} */ (c).isMesh) ms.push(c); });
+    return { s, a, life, g, tris: ms.reduce((n, c) => n + trisOf(c), 0), draws: ms.length };
+  };
+  const storySpots = [{ x: -9, z: -1.9 }, { x: -10.7, z: -3.6 }, { x: -11.3, z: -1.5 }, { x: -12.9, z: -1.3 }, { x: 3.3, z: -20.3 }];
+  it('adds at most 2 draws and 2,500 triangles, not casting, and no collider', () => {
+    const r = lifeOf(undefined);
+    expect(r.draws).toBe(2);
+    expect(r.tris, `corner triangles ${r.tris}`).toBeLessThanOrEqual(2500);
+    expect(r.tris).toBeGreaterThan(1200);
+    expect(/** @type {THREE.Mesh} */ (r.g?.children[0]).castShadow).toBe(false);
+    expect(r.a.colliders).toEqual(P.hollowColliders());
+    r.life.dispose(); r.life.dispose();
+    expect(r.g?.parent).toBeNull();
+  });
+  it('sets every corner and its ferns inside the place, close beside a path, clear of every collider, spot and story point', () => {
+    const colliders = P.hollowColliders(), spots = [...P.HOLLOW_POIS, ...storySpots];
+    expect(HC.HOLLOW_CORNERS.map((c) => c.id)).toEqual(['log', 'stump', 'windfall']);
+    for (const c of HC.HOLLOW_CORNERS) {
+      for (const p of [{ x: c.x, z: c.z }, ...HC.cornerFerns(c)]) {
+        expect(inside(p.x, p.z, 1), `${c.id} inside`).toBe(true);
+        expect(P.pathGap(p.x, p.z), `${c.id} off the paths`).toBeGreaterThan(0.6);
+        for (const k of colliders) expect(Math.hypot(p.x - k.x, p.z - k.z), `${c.id} off the colliders`).toBeGreaterThan(k.r + 0.4);
+        for (const k of spots) expect(Math.hypot(p.x - k.x, p.z - k.z), `${c.id} clear of the spots`).toBeGreaterThan(1.4);
+      }
+      expect(P.pathGap(c.x, c.z), `${c.id} close to a path`).toBeLessThan(3.5);
+      for (const f of HC.cornerFerns(c)) expect(f.scale, 'the kit size, never enlarged').toBeLessThanOrEqual(1);
+    }
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const hi = lifeOf(undefined), again = lifeOf(undefined), low = lifeOf({ tier: { name: 'low', rung: 3 } }), lite = lifeOf({ tier: { bare: true } }), still = lifeOf({ reducedMotion: true });
+    expect(again.tris).toBe(hi.tris);
+    expect(still.tris).toBe(hi.tris);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris, `LOW ${low.tris} of ${hi.tris}`).toBeLessThanOrEqual(hi.tris * 0.62);
+    expect(lite.tris).toBe(0);
+    expect(JSON.stringify(HC.cornerTriangles())).toBe(JSON.stringify(HC.cornerTriangles()));
+    for (const r of [hi, again, low, lite, still]) r.life.dispose();
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/hollowcorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

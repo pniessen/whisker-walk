@@ -576,3 +576,45 @@ describe('undergrowth (skyreachundergrowth.js)', () => {
     expect(meshesOf(scene)).toHaveLength(0);
   });
 });
+
+// Row 5: water and weather (src/world/skyreachweather.js): the spruce's winged seeds, made with the nature kit, one draw.
+const WX = await import('../src/world/skyreachweather.js');
+describe('water and weather (skyreachweather.js)', () => {
+  const pieces = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if ((o.name === 'naturewater:drift') && /** @type {THREE.Mesh} */ (o).isMesh) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ root) => pieces(root).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3, 0);
+
+  it('same seed, same result; one draw call, at most 2,500 triangles, no light', () => {
+    const a = walk(), b = walk();
+    expect(pieces(a.scene)).toHaveLength(1);
+    expect(WX.WEATHER_CAPS.drawCalls).toBe(1);
+    expect(tris(a.scene)).toBeGreaterThan(100);
+    expect(tris(a.scene)).toBeLessThanOrEqual(WX.WEATHER_CAPS.triangles);
+    expect(pieces(a.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join())).toEqual(pieces(b.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join()));
+    let lights = 0; a.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+
+  it('the seeds come from over the grass, and no collider is added', () => {
+    const src = WX.weatherSources();
+    expect(src.length).toBeGreaterThan(3);
+    for (const s of src) expect(P.ISLANDS.some((i) => ((s.x - i.x) / i.rx) ** 2 + ((s.z - i.z) / i.rz) ** 2 < 1.2), 'at an island').toBe(true);
+    expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // no collider added
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = tris(walk().scene), low = tris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(pieces(walk({ name: 'lite' }).scene)).toHaveLength(0);
+  });
+
+  it('holds still under reduced motion, and dispose takes it away', () => {
+    const { scene, life } = walk(null, true);
+    const key = () => pieces(scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join()).join('|');
+    const before = key();
+    for (let i = 0; i < 30; i++) life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(key()).toBe(before);
+    life.dispose();
+    expect(pieces(scene)).toHaveLength(0);
+  });
+});

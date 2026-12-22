@@ -30,7 +30,6 @@ export function build(scene) {
     scene.add(K.drawGround());
     const M = K.treehouseMaterials();
     const kit = K.createKit('treehouse');
-    K.drawLitter(kit, M);
     K.drawOak(kit, M);
     K.drawDecks(kit, M);
     K.drawWalks(kit, M);

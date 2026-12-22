@@ -464,3 +464,71 @@ describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
     expect(src).not.toMatch(/natureplant|render\/grass|naturewater/);
   });
 });
+
+// ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
+import * as K from '../src/world/hollowkit.js';
+import { drawRedrockWater, createRedrockWater, washStones, POOL_WATER } from '../src/world/redrockdesertwater.js';
+import { inspect } from '../src/world/naturewater.js';
+
+const paintedKit = () => { const kit = K.createKit('t'); drawRedrockWater(kit, K.hollowMaterials()); return kit.meshes(); };
+const trisOf = (meshes) => meshes.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+const waterPass = (tier, reducedMotion = false) => { const scene = new THREE.Scene(), w = createRedrockWater({ scene, tier, reducedMotion }); return { scene, w }; };
+
+describe('Red Rock Desert: the water and weather pass', () => {
+  it('draws the same pool and stones for the same seed, in the place\'s own paint and water buckets (no new draw call)', () => {
+    const a = paintedKit(), b = paintedKit();
+    expect(a.map((m) => m.name).sort()).toEqual(['t:paint', 't:water']);
+    expect(a.map((m) => Array.from(m.geometry.attributes.position.array))).toEqual(b.map((m) => Array.from(m.geometry.attributes.position.array)));
+    expect(washStones()).toEqual(washStones());
+  });
+  it('keeps the water inside the plan\'s pool square and the wet lip flat and below it', () => {
+    const w = paintedKit().find((m) => m.name === 't:water'), p = w.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { expect(p.getX(i)).toBeGreaterThanOrEqual(P.ROCK_POOL.minX); expect(p.getX(i)).toBeLessThanOrEqual(P.ROCK_POOL.maxX); expect(p.getZ(i)).toBeGreaterThanOrEqual(P.ROCK_POOL.minZ); expect(p.getZ(i)).toBeLessThanOrEqual(P.ROCK_POOL.maxZ); expect(p.getY(i)).toBeCloseTo(0.05, 5); }
+    const paint = paintedKit().find((m) => m.name === 't:paint'), q = paint.geometry.attributes.position;
+    let tall = 0;
+    for (let i = 0; i < q.count; i++) tall = Math.max(tall, q.getY(i));
+    expect(tall).toBeLessThan(1.1); // rushes the tallest; boulders stay under 0.3 so none needs a collider
+  });
+  it('puts every wash stone inside the bounds, off every path, collider and the pool', () => {
+    const stones = washStones();
+    expect(stones.length).toBeGreaterThan(12);
+    expect(stones.length).toBeLessThanOrEqual(30);
+    for (const s of stones) {
+      expect([inside(s.x, s.z), P.pathGap(s.x, s.z) > 0.6, hit(s.x, s.z, 0), Math.hypot(s.x - POOL_WATER.x, s.z - POOL_WATER.z) > POOL_WATER.r + 1]).toEqual([true, true, undefined, true]);
+      expect(s.r).toBeLessThanOrEqual(0.42);
+    }
+  });
+  it('caps the pass at 2500 triangles and 2 new draw calls (the painted pieces, the damp bank and the rings)', () => {
+    const { scene, w } = waterPass('high');
+    const kit = inspect(scene);
+    expect(kit.draws).toBe(2);
+    expect(trisOf(paintedKit()) + kit.tris).toBeLessThanOrEqual(2500);
+    w.dispose();
+  });
+  it('draws about half at LOW and nothing at LITE', () => {
+    const hi = inspect(waterPass('high').scene).tris, lo = inspect(waterPass('low').scene).tris;
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi * 0.6));
+    const lite = waterPass('lite');
+    expect(inspect(lite.scene)).toEqual({ tris: 0, draws: 0 });
+    expect(() => { lite.w.update(1, { x: -26, z: 17 }); lite.w.dispose(); }).not.toThrow();
+  });
+  it('is the same for the same seed, holds one still frame in reduced motion, and disposes twice', () => {
+    const snap = (/** @type {any} */ scene) => { const out = []; scene.traverse((o) => { if (o.isMesh) out.push(...o.geometry.attributes.position.array, ...o.geometry.attributes.color.array); }); return out; };
+    const a = waterPass('high'), b = waterPass('high');
+    a.w.update(3, undefined); b.w.update(3, undefined);
+    expect(snap(a.scene)).toEqual(snap(b.scene));
+    const still = waterPass('high', true);
+    still.w.update(0, undefined);
+    const first = snap(still.scene);
+    still.w.update(40, { x: -26.5, z: 17.5 });
+    expect(snap(still.scene)).toEqual(first);
+    expect(() => { still.w.dispose(); still.w.dispose(); }).not.toThrow();
+  });
+  it('has no foam on its still water, reads no clock or random number, and stays in the lazy stage', () => {
+    const src = readSource('src/world/redrockdesertwater.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).toMatch(/strength: 0,/);
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/import[^\n]*(redrockdesertwater|naturewater)/);
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertwater\.js/);
+  });
+});

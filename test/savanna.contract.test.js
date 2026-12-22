@@ -1372,3 +1372,108 @@ describe('Sunset Savanna: light and color (soft ground shade, savannalight.js)',
     expect(readSource('src/world/savannalight.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
   });
 });
+
+// ---- beauty pass: the small wild animals (the nature kit; savannawild.js, stage c) ----------------------------------------------------------------
+describe('Sunset Savanna: the small wild animals', async () => {
+  const W = await import('../src/world/savannawild.js');
+  const wildOf = (/** @type {any} */ tier, still = false) => { const scene = new THREE.Scene(); const area = build(scene); const life = /** @type {any} */ (area.life({ reducedMotion: still, tier })); return { scene, area, life }; };
+  const state = (/** @type {any} */ life) => JSON.stringify(life.wild.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw].map((v) => +Number(v).toFixed(4))));
+
+  it('puts two hyraxes by the kopje and a frog at the hole: one draw call, at most 2,500 triangles, same every time', () => {
+    const a = wildOf({ rung: 0 }), b = wildOf({ rung: 0 });
+    expect(a.life.wild.info.count).toBe(3);
+    expect(a.life.wild.info.drawCalls).toBe(1);
+    expect(a.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(a.life.wild.info.triangles).toBe(b.life.wild.info.triangles);
+    expect(state(a.life)).toBe(state(b.life));
+    expect(a.scene.getObjectByName('savanna:wild')).toBeTruthy();
+    a.life.dispose(); b.life.dispose();
+  });
+
+  it('keeps every one inside the rim, off the trail, out of every solid and off the water', () => {
+    const solids = wildOf({ rung: 0 }).area.colliders;
+    for (const w of W.WILD) {
+      expect(P.trailDistance(w.x, w.z), w.kind).toBeGreaterThan(2.2);
+      expect(Math.hypot(w.x - P.HOLE.cx, w.z - P.HOLE.cz), w.kind).toBeGreaterThan(P.HOLE.r + 0.6);
+      for (const c of solids) expect(Math.hypot(w.x - c.x, w.z - c.z), `${w.kind} vs ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(W.wildFree(w.x, w.z), w.kind).toBe(true);
+    }
+  });
+
+  it('adds no light, draws about half on LOW, none on LITE, and holds one still frame under reduced motion', () => {
+    const hi = wildOf({ rung: 0 }), lo = wildOf({ name: 'low', rung: 0 }), lite = wildOf({ rung: 7 }), bare = wildOf({ bare: true });
+    expect(lo.life.wild.info.count).toBe(2);
+    expect(lo.life.wild.info.triangles).toBeLessThanOrEqual(hi.life.wild.info.triangles / 2 + 1);
+    expect(lite.life.wild.info.count).toBe(0);
+    expect(bare.life.wild.info.count).toBe(0);
+    let lights = 0; hi.scene.traverse((o) => { if (/** @type {any} */ (o).isLight && o.parent?.name === 'savanna:wild') lights++; });
+    expect(lights).toBe(0);
+    const still = wildOf({ rung: 0 }, true), first = state(still.life);
+    for (let i = 0; i < 40; i++) still.life.update(0.25, i * 0.25, { x: -27, z: -20 }, { position: { x: -27, z: -18 } });
+    expect(state(still.life)).toBe(first);
+    const live = wildOf({ rung: 0 }), before = state(live.life);
+    for (let i = 0; i < 80; i++) live.life.update(0.25, i * 0.25, { x: -27.5, z: -21 }, { position: { x: -27, z: -18 } });
+    expect(state(live.life)).not.toBe(before); // the hyraxes move a little way off the cat
+    for (const l of [hi, lo, lite, bare, still, live]) l.life.dispose();
+  });
+});
+
+describe('Sunset Savanna beauty pass: water and weather (savannawater.js, the shared nature kit)', async () => {
+  const { createSavannaWater, WATER_Y } = await import('../src/world/savannawater.js');
+  const make = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const w = createSavannaWater({ scene, ...o }); return { scene, w }; };
+  const tris = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * ((/** @type {THREE.InstancedMesh} */ (o).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (o).count : 1)); }); return n; };
+  const drawsOf = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const sum = (/** @type {THREE.Scene} */ scene) => { let s = 0; scene.traverse((o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; if (g) s += g.attributes.position.array.reduce((a, v) => a + v, 0); const im = /** @type {THREE.InstancedMesh} */ (o); if (im.isInstancedMesh) s += im.instanceMatrix.array.reduce((a, v) => a + v, 0); }); return s; };
+
+  it('is the same every time (same seed, same picture)', () => {
+    const a = make({ tier: 'high' }), b = make({ tier: 'high' });
+    expect(sum(a.scene)).toBe(sum(b.scene));
+    expect(tris(a.scene)).toBe(tris(b.scene));
+  });
+
+  it('adds at most 2,500 triangles in at most 2 draws on the full setting; LOW at most half; LITE nothing', () => {
+    const high = make({ tier: 'high' }), low = make({ tier: 'low' }), lite = make({ tier: 'lite' });
+    expect(drawsOf(high.scene)).toBeLessThanOrEqual(2);
+    expect(tris(high.scene)).toBeGreaterThan(0);
+    expect(tris(high.scene)).toBeLessThanOrEqual(2500);
+    expect(tris(low.scene)).toBeLessThanOrEqual(tris(high.scene) / 2 + 8);
+    expect(drawsOf(lite.scene)).toBe(0);
+    expect(tris(lite.scene)).toBe(0);
+  });
+
+  it('keeps the stones in the hole\'s shallows, clear of the trail and every collider; the file draws no light, point or random number', () => {
+    const { w } = make({ tier: 'high' });
+    const stones = /** @type {THREE.InstancedMesh} */ (w.pieces[1].object), m = new THREE.Matrix4(), p = new THREE.Vector3();
+    expect(stones.count).toBeGreaterThan(0);
+    for (let i = 0; i < stones.count; i++) {
+      stones.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+      const d = Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz);
+      expect(d, `stone ${i}`).toBeGreaterThan(P.HOLE.r - 2.2);
+      expect(d, `stone ${i}`).toBeLessThan(P.HOLE.r + 0.2);
+      expect(p.y).toBeLessThan(WATER_Y + 0.4);
+      expect(P.trailDistance(p.x, p.z), `stone ${i}`).toBeGreaterThan(3);
+      for (const c of P.savannaColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `stone ${i} on a collider`).toBeGreaterThan(c.r ?? 0);
+    }
+    expect(readSource('src/world/savannawater.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|new THREE\.(Point|Light)/);
+  });
+
+  it('moves with the walk\'s clock and holds one still frame under reduced motion', () => {
+    const calm = make({ reducedMotion: true, tier: 'high' }), live = make({ tier: 'high' });
+    const still = sum(calm.scene);
+    for (const t of [2, 9, 30]) calm.w.update(t, { x: 0, z: 12 });
+    expect(sum(calm.scene)).toBe(still);
+    const a = sum(live.scene);
+    live.w.update(3.3, { x: 0, z: 12 });
+    const b = sum(live.scene);
+    live.w.update(3.3, { x: 0, z: 12 });
+    expect(sum(live.scene)).toBe(b); // the same second, the same frame
+    expect(b).not.toBe(a);
+  });
+
+  it('is wired into the stage\'s life and left out with nature: false', () => {
+    const withIt = new THREE.Scene(), without = new THREE.Scene();
+    build(withIt).life({ scene: withIt, tier: { name: 'high' } });
+    build(without).life({ scene: without, tier: { name: 'high' }, nature: false });
+    expect(tris(withIt)).toBeGreaterThan(tris(without));
+  });
+});

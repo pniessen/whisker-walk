@@ -4,7 +4,6 @@
 //    a lip of turf overhanging its top, shading that darkens toward each foot, moss on the faces that look north (the shaded side), orange lichen and white gull droppings on the ledges (a seabird island: Xanthoria lichen and guano are what a real
 //    gull rock carries); the lake side gets the same, so no side is plain;
 //  - the boat hut: overlapping weatherboards that poke out at their lower edge (the roof is windisleworks.js), a stone plinth, corner posts, a door frame and doorstep, a window sill and lintel;
-//  - the little trees: bark ridges up each trunk and three roots spreading at the foot.
 // Part of the lazy stage (windislestageb.js wraps the life slot with addRockBark); nothing here runs at start-up. LOW keeps the outer faces, the hut courses and the roof, LITE (bare, rung 7+) none.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -157,7 +156,7 @@ function hut(/** @type {Soup} */ s, /** @type {boolean} */ full) {
   ]);
   const len = [w, d, w, d];
   walls.forEach(([o, al, ou], wi) => {
-    const N = 8, y0 = 0.4, hgt = (wallH - y0) / N;
+    const N = full ? 8 : 4, y0 = 0.4, hgt = (wallH - y0) / N;
     for (let j = 0; j < N; j++) {
       const kk = hash01(x + wi, z + j, 72), damp = Math.max(0, 1 - j / 4) * 0.5;
       const lo = rgb(0xc9b48a, 0.62 + kk * 0.12, 0x5c5a4c, damp * 0.6), hi = rgb(0xc9b48a, 0.98 + kk * 0.1, 0x6e6a58, damp * 0.35);
@@ -201,23 +200,6 @@ function hut(/** @type {Soup} */ s, /** @type {boolean} */ full) {
   box(x - hw - 0.04, 1.7, z, 0.1, 0.09, 1.0, 0x6b4a2e, 1, [-1, 0, 0]);
 }
 
-/** The little trees: three bark ridges up each trunk and three roots spreading at its foot (the trunk is the stage's tilted six-sided cylinder). */
-function bark(/** @type {Soup} */ s) {
-  for (const t of P.trees()) {
-    const lean = 0.1 + hash01(t.x, t.z, 2) * 0.1, k = hash01(t.x, t.z, 74);
-    const rot = (/** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz) => /** @type {V3} */ ([t.x + lx * Math.cos(-lean) - ly * Math.sin(-lean), 0.85 * t.s + lx * Math.sin(-lean) + ly * Math.cos(-lean), t.z + lz]);
-    for (let i = 0; i < 3; i++) { // a ridge: a strip up the trunk that flares at the foot and fades into the bark near the top (it follows the trunk, never sticks out)
-      const a = k * 6 + (i * Math.PI * 2) / 3 + hash01(t.x, i, 75) * 0.6, ca = Math.cos(a), sa = Math.sin(a);
-      const dark = rgb(0x3f2b1b, 0.9 + hash01(t.z, i, 76) * 0.3), lit = rgb(0x7a5a3a, 1 + hash01(t.z, i, 77) * 0.2, MOSS, i === 0 ? 0.3 : 0), foot = rgb(0x2e2014, 1);
-      const R = (/** @type {number} */ y) => t.s * (0.22 - (0.09 * (y / t.s + 0.85)) / 1.7) + 0.02; // the trunk's radius at height y, a little proud
-      const at = (/** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ dw) => rot(ca * r - sa * dw, y, sa * r + ca * dw);
-      const y0 = -0.84 * t.s, y1 = -0.4 * t.s, y2 = 0.62 * t.s, w0 = 0.09 * t.s, w1 = 0.05 * t.s, w2 = 0.03 * t.s, nrm = /** @type {V3} */ ([ca, 0, sa]);
-      s.quad(at(y0, R(y0) + 0.07 * t.s, -w0), at(y0, R(y0) + 0.07 * t.s, w0), at(y1, R(y1), w1), at(y1, R(y1), -w1), foot, foot, dark, dark, nrm);
-      s.quad(at(y1, R(y1), -w1), at(y1, R(y1), w1), at(y2, R(y2), w2), at(y2, R(y2), -w2), dark, dark, lit, lit, nrm);
-    }
-  }
-}
-
 /** The merged geometry for a level ('high' or 'low'). */
 export function rockBarkGeometry(/** @type {string} */ level) {
   if (level === 'lite') return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
@@ -225,7 +207,6 @@ export function rockBarkGeometry(/** @type {string} */ level) {
   const parts = rimMantle(full);
   const s = soup();
   hut(s, full);
-  if (full) bark(s);
   const rest = s.done();
   const g = mergeGeometries([...parts, rest]) ?? new THREE.BufferGeometry();
   for (const q of parts) q.dispose();
