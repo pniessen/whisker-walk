@@ -583,3 +583,42 @@ describe('Alpine Village: the rock and bark pass (weathering laid on the rock wa
     expect(acc.triangles()).toBeLessThan(1000);
   });
 });
+
+describe('Alpine Village: the landmark and walls pass (fountain courses, quoins, upper windows, boarded gables, shingle courses)', async () => {
+  const WL = await import('../src/world/alpinewalls.js');
+  const walls = (/** @type {Record<string, unknown>} */ ctx) => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false, ...ctx });
+    return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:walls')) };
+  };
+  const wtris = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const wpos = (/** @type {THREE.Mesh | undefined} */ m) => Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array);
+  it('is one mesh, one draw call, at most 1,500 triangles, and the same every time (seeded, no clock)', () => {
+    const a = walls({}), b = walls({});
+    expect(a.scene.children.filter((c) => c.name === 'alpine:walls')).toHaveLength(1);
+    expect(wtris(a.mesh)).toBeGreaterThan(1000);
+    expect(wtris(a.mesh)).toBeLessThanOrEqual(1500);
+    expect(wpos(a.mesh)).toEqual(wpos(b.mesh));
+    expect(readSource('src/world/alpinewalls.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the place and off every path (nothing low lies on one; the pieces are on walls, roofs and the basin)', () => {
+    const p = /** @type {THREE.Mesh} */ (walls({}).mesh).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x >= P.ALPINEVILLAGE_BOUNDS.minX && x <= P.ALPINEVILLAGE_BOUNDS.maxX && z >= P.ROCK_WALL.z && z <= P.ALPINEVILLAGE_BOUNDS.maxZ, `${x}, ${z}`).toBe(true);
+      if (y < P.slopeY(x, z) + 0.3) expect(P.pathGap(x, z), `low piece at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
+    }
+  });
+  it('LOW draws at most about half, LITE none; reduced motion is the same still picture; dispose takes it away', () => {
+    const high = walls({}), low = walls({ tier: { name: 'low' } }), lite = walls({ tier: { shadows: false } });
+    expect(wtris(low.mesh)).toBeLessThanOrEqual(wtris(high.mesh) * 0.55);
+    expect(wtris(low.mesh)).toBeGreaterThan(0);
+    expect(lite.mesh).toBeUndefined();
+    const still = walls({ reducedMotion: true }), before = wpos(still.mesh);
+    for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect(wpos(still.mesh)).toEqual(before);
+    high.life.dispose();
+    expect(high.scene.getObjectByName('alpine:walls')).toBeUndefined();
+    expect(WL.createAlpineWalls({ scene: new THREE.Scene(), tier: { shadows: false } }).triangles).toBe(0);
+  });
+});
