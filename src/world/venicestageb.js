@@ -16,7 +16,7 @@ import { createPigeons } from './venicepigeons.js';
 import { createVeniceBirds } from './venicebirds.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
 import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
-import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
+import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
 import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
@@ -182,7 +182,7 @@ ST.b = Object.freeze({
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
     drawFarHaze(scene, reducedMotion, detail);
-    drawLampGlow(scene);
+    drawLampGlow(scene); addGroundTexture(scene, quality);
   },
   colliders: () => [],
 });
