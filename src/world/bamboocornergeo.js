@@ -78,7 +78,7 @@ export function woodFn(c, ax, L, r, seed, look) {
     if (wet) c1 = mix(c1, wetC, wet);
     const m = look.moss * ss(0.3, 0.72, ny + (h - 0.5) * 0.8) * (0.75 + 0.5 * ss(0.2, 1, u));
     const out = mix(c1, mix(mossA, mossB, h * 0.8 + 0.2 * ny), m);
-    return mix(out, dark, 0.65 * ss(0.05, -0.55, ny));
+    return mix(out, dark, 0.5 * ss(0.05, -0.55, ny));
   };
 }
 

@@ -74,7 +74,7 @@ const GREY = [col(0x646c68), col(0x706f66), col(0x5a6460), col(0x756e60)];
 function drawLog(out, level) {
   const f = logFrame(), { half, r0, r1 } = LOG, phi = Math.atan2(f.n[1], f.n[0]);
   const a = [f.x - f.ax[0] * half, 0, f.z - f.ax[1] * half], b = [f.x + f.ax[0] * half, 0, f.z + f.ax[1] * half];
-  const wood = { bark: col(0x4a3b2e), bark2: col(0x806a52), moss: 1, wet: 0.5, cut: col(0xcdb98e), heart: col(0x9c7c52), hollow: true };
+  const wood = { bark: col(0x5c4a3b), bark2: col(0x8e7658), moss: 1, wet: 0.5, cut: col(0xcdb98e), heart: col(0x9c7c52), hollow: true };
   out.push(rod(a, b, r0, r1, 11, wood, 10, 10)); // the log: moss painted into its upper side
   const sa = [f.x + f.ax[0] * 0.1 - f.n[0] * 0.14, 0.12, f.z + f.ax[1] * 0.1 - f.n[1] * 0.14]; // a broken branch stub standing up on the far side
   out.push(rod(sa, [sa[0] - f.n[0] * 0.2, 0.46, sa[2] - f.n[1] * 0.2], 0.055, 0.035, 12, { ...wood, hollow: false, moss: 0.7 }, 6, 2));
