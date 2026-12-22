@@ -79,7 +79,7 @@ export function tintGround(/** @type {THREE.BufferGeometry} */ geo) {
   }
   col.needsUpdate = true;
   const wild = new Float32Array(pos.count); // how much of the painted tile shows: all on the open hill, a little grit on the paving
-  for (let k = 0; k < pos.count; k++) wild[k] = isPaved(pos.getX(k), pos.getZ(k)) ? 0.3 : 1;
+  for (let k = 0; k < pos.count; k++) wild[k] = (isPaved(pos.getX(k), pos.getZ(k)) ? 0.3 : 1) * (0.06 + 0.94 * smooth(0.3, 1.9, P.pathGap(pos.getX(k), pos.getZ(k)))); // and off every path: the path is the clearest strip
   geo.setAttribute('wild', new THREE.BufferAttribute(wild, 1));
 }
 
