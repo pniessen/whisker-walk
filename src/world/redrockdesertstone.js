@@ -167,10 +167,10 @@ export function rubblePlan() {
   /** @type {{ x: number, z: number, w: number, h: number, yaw: number, hex: number, salt: number }[]} */ const out = [];
   /** @type {[{ x: number, z: number, r: number }, number, number][]} */
   const hosts = [
-    ...P.BUTTES.map((t, i) => /** @type {[any, number, number]} */ ([t, 4, 100 + i])),
-    ...P.FREESTANDING_ARCH.legs.map((t, i) => /** @type {[any, number, number]} */ ([t, 3, 120 + i])),
-    ...P.LONG_SPAN.legs.map((t, i) => /** @type {[any, number, number]} */ ([t, 3, 140 + i])),
-    ...P.DOUBLE_ARCH.legs.map((t, i) => /** @type {[any, number, number]} */ ([t, 2, 160 + i])),
+    ...P.BUTTES.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 4, 100 + i])),
+    ...P.FREESTANDING_ARCH.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 3, 120 + i])),
+    ...P.LONG_SPAN.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 3, 140 + i])),
+    ...P.DOUBLE_ARCH.legs.map((t, i) => /** @type {[{ x: number, z: number, r: number }, number, number]} */ ([t, 2, 160 + i])),
     [P.BALANCED_ROCK, 4, 180],
   ];
   for (const [t, count, salt] of hosts) {
