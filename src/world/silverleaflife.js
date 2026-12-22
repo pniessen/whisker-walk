@@ -12,9 +12,10 @@ import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
 import * as P from './silverleafplan.js';
 import { greeceY } from './silverleafheight.js';
+import { makeCorners } from './silverleafcorners.js';
 import { makeFlowers, flowerSites, flowerClumps, clearAt, LIFE_SEED } from './silverleafflowers.js';
 
-export const LIFE_SPEC = Object.freeze({ birds: 4, insects: 3, draws: 3, soarHeight: 9, triCap: 4000 });
+export const LIFE_SPEC = Object.freeze({ birds: 4, insects: 3, draws: 3, soarHeight: 9, triCap: 6500 });
 
 /** The yellow-legged gull: pale, a grey back, black wing tips, a yellow beak and yellow legs. */
 export const GULL = Object.freeze({ size: 1.15, colours: [0xa9b3bf, 0xf4f4f0, 0xf6f6f2, 0x1d1d22], beakColour: 0xe8b21e, legColour: 0xe2c030 });
@@ -68,7 +69,8 @@ export function createSilverleafLife(/** @type {{ scene: import('three').Scene, 
   const birds = makeBirds({ birds: spaced, seed: 31, quality: quality === 'lite' ? 'lite' : 'low', reducedMotion: still, ground: greeceY, ok, name: 'silverleaf:birds' });
   const butterfly = insectPlaces(all);
   const insects = makeInsects({ insects: quality === 'low' ? butterfly.slice(0, 1) : butterfly, sites, seed: 17, quality, reducedMotion: still, name: 'silverleaf:insects' });
-  ctx.scene.add(flowers.object, birds.object, insects.object);
+  const corners = makeCorners(quality === 'lite' ? 'lite' : quality === 'low' ? 'low' : 'high'); // the nature corners (silverleafcorners.js): still, one mesh and the kit's dry grass
+  ctx.scene.add(flowers.object, birds.object, insects.object, corners.object);
   let T = 0, disposed = false;
   return {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
@@ -79,10 +81,10 @@ export function createSilverleafLife(/** @type {{ scene: import('three').Scene, 
     dispose() {
       if (disposed) return;
       disposed = true;
-      ctx.scene.remove(flowers.object, birds.object, insects.object);
-      birds.dispose(); insects.dispose(); flowers.dispose();
+      ctx.scene.remove(flowers.object, birds.object, insects.object, corners.object);
+      birds.dispose(); insects.dispose(); flowers.dispose(); corners.dispose();
     },
     info: Object.freeze({ birds: birds.info, insects: insects.info, flowers: { triangles: flowers.triangles, drawCalls: flowers.drawCalls } }),
-    birds, insects, flowers,
+    birds, insects, flowers, corners,
   };
 }
