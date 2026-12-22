@@ -15,7 +15,6 @@ import { createSeasideFolk, NO_FOLK } from './seasidefolk.js';
 import * as THREE from 'three';
 import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
 import { createUndergrowth } from './seasideundergrowth.js';
-import { createSeasideFirstView } from './seasidefirstview.js';
 import { gullPieces, gullGeometry } from './gullshape.js';
 import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
@@ -63,7 +62,6 @@ export function createSeasideLife(ctx = {}) {
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
   const own = /** @type {{ noUndergrowth?: boolean, tier?: unknown }} */ (ctx);
   const plants = createUndergrowth({ scene: own.noUndergrowth ? null : scene, tier: own.tier, reducedMotion }); // the dune plants by the kerb (seasideundergrowth.js)
-  const firstview = createSeasideFirstView({ scene: own.noUndergrowth ? null : scene, tier: own.tier, reducedMotion }); // the first view's dune grass on the open sand (seasidefirstview.js)
   const wind = addSeasideWind({ .../** @type {Parameters<typeof addSeasideWind>[0]} */ (ctx), scene, reducedMotion }); // the breeze: marram, boats, sails, canopies and a few blown blades (seasidewind.js)
   let gone = false;
   /** @type {{ update: (dt: number, cat?: { x: number, z: number } | null) => void, dispose: () => void } | null} */ let wild = null;
@@ -79,7 +77,6 @@ export function createSeasideLife(ctx = {}) {
       folk.update(dt, t, catPos);
       gulls.update(dt, t, catPos);
       plants.update(t, catPos);
-      firstview.update(t, catPos);
       corners?.update(t, catPos);
       wild?.update(dt, catPos);
     },
@@ -87,7 +84,6 @@ export function createSeasideLife(ctx = {}) {
       if (gone) return;
       gone = true;
       plants.dispose();
-      firstview.dispose();
       wild?.dispose();
       folk.dispose();
       gulls.dispose();

@@ -111,7 +111,7 @@ export function deckJointParts(part) {
   for (const [c, , z1, , jointed] of deckBoards()) {
     if (!jointed) continue;
     const g = new THREE.PlaneGeometry(COL_W - 0.012, JOINT_W).rotateX(-Math.PI / 2).translate(DECK.minX + (c + 0.5) * COL_W, DECK.y + 0.004, z1);
-    out.push(part(g, 0x77603a));
+    out.push(part(g, 0x8f7850)); // a little lighter than the old 0x77603a: the dark joints read as holes at the cat's height
   }
   return out;
 }

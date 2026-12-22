@@ -26,8 +26,8 @@
       "name": "seaside",
       "meshes": 85,
       "casters": 45,
-      "triangles": 36800,
-      "note": "2026-12-22, first-view pass: the boardwalk laid board by board, its butt joints and wind ripples in the dry sand (seasidedeck.js, seasideripple.js), 34,900 -> 35,950 measured with the first-view pass alone. 2026-12-22, landmark and walls: the pier rim, piles and joints (+1,198, src/world/seasidepier.js) raised 34,900 to 36,000 (within 1.25x of the 2026-12-21 ceiling). 2026-11-26, seaside-life: the holiday decor (castles, towels, the two vendors' stands, the gulls' posts, two merged noCast meshes) took the bare build from 28,793 to 31,093 triangles and 75 meshes; the ceiling is that measured +12% (34,824, rounded). Meshes and casters are unchanged (the decor casts nothing)."
+      "triangles": 36700,
+      "note": "2026-12-22, first-view pass (the dune grass is removed again): the boardwalk laid board by board, its butt joints and wind ripples in the dry sand (seasidedeck.js, seasideripple.js), measured 36,097 bare and 36,669 dressed. 2026-12-22, landmark and walls: the pier rim, piles and joints (+1,198, src/world/seasidepier.js) raised 34,900 to 36,000 (within 1.25x of the 2026-12-21 ceiling). 2026-11-26, seaside-life: the holiday decor (castles, towels, the two vendors' stands, the gulls' posts, two merged noCast meshes) took the bare build from 28,793 to 31,093 triangles and 75 meshes; the ceiling is that measured +12% (34,824, rounded). Meshes and casters are unchanged (the decor casts nothing)."
     },
     {
       "name": "den",

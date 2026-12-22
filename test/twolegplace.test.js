@@ -318,7 +318,7 @@ describe('bush() beach style', async () => {
     for (const { obj } of wind.added) expect(meshOf(obj).userData.beachPlant).toMatch(/^(marram|holly)$/);
     let n = 0;
     scene.traverse((o) => { if (o.isMesh) n += tris(o.geometry); });
-    expect(Math.round(n)).toBeLessThanOrEqual(36500); // 12-22: 36,097 measured after the merge of main (first-view and pier passes)
+    expect(Math.round(n)).toBeLessThanOrEqual(36097); // 12-22: 36,097 measured after the merge of main (first-view and pier passes)
   }, 30000);
 
   it('a default bush is unchanged: the canopy shrub at belly height', () => {
