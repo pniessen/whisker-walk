@@ -134,13 +134,13 @@ function stoneOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number, r: n
 
 /** A brick pier against the wall (a buttress, as old garden walls have every few metres): twelve courses of their own tone, a stone cap and a mossy plinth. Its face stands beyond the cat's bounds, so nothing is in her way. */
 function pierOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number }} */ p) {
-  const f = FACES[p.f], D = 0.3, hw = 0.275, rows = 12, top = 2.8, d3 = /** @type {[number, number, number]} */ ([f.d[0], 0, f.d[1]]), n3 = faceN(f);
+  const f = FACES[p.f], D = 0.46, hw = 0.3, rows = 12, top = 2.8, d3 = /** @type {[number, number, number]} */ ([f.d[0], 0, f.d[1]]), n3 = faceN(f);
   const side = (/** @type {number} */ sg) => /** @type {[number, number, number]} */ ([d3[0] * sg, 0, d3[2] * sg]);
-  const tone = (/** @type {number} */ r) => mix(mix(C.brick, C.stain, rnd(r * 3 + p.u, 120) * 0.22 - 0.02), C.mossD, r < 2 ? 0.25 * f.shade : 0);
+  const tone = (/** @type {number} */ r) => mix(mix(C.brick, C.stain, rnd(r * 3 + p.u, 120) * 0.3 - 0.1), C.stoneL, 0.12); // its own firing: a touch paler and more varied than the wall
   for (let r = 0; r < rows; r++) {
     const y0 = (r / rows) * top, y1 = ((r + 1) / rows) * top, c = tone(r);
     P.quad(at(f, p.u - hw, y0, D), c, at(f, p.u + hw, y0, D), c, at(f, p.u + hw, y1, D), c, at(f, p.u - hw, y1, D), c, n3);
-    if (r > 0 && r % 2 === 0) { const m = mix(C.brick, C.damp, 0.45), e2 = D + 0.004; P.quad(at(f, p.u - hw, y0 - 0.012, e2), m, at(f, p.u + hw, y0 - 0.012, e2), m, at(f, p.u + hw, y0 + 0.012, e2), m, at(f, p.u - hw, y0 + 0.012, e2), m, n3); } // mortar, every second course
+    if (r > 0) { const m = mix(C.brick, C.damp, 0.6), e2 = D + 0.004; P.quad(at(f, p.u - hw, y0 - 0.012, e2), m, at(f, p.u + hw, y0 - 0.012, e2), m, at(f, p.u + hw, y0 + 0.012, e2), m, at(f, p.u - hw, y0 + 0.012, e2), m, n3); } // mortar, every second course
   }
   for (const sg of [-1, 1]) P.quad(at(f, p.u + sg * hw, 0, 0.012), tone(0), at(f, p.u + sg * hw, 0, D), tone(0), at(f, p.u + sg * hw, top, D), mix(C.brick, C.damp, 0.12), at(f, p.u + sg * hw, top, 0.012), mix(C.brick, C.damp, 0.12), side(sg));
   const slab = (/** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ w, /** @type {number} */ e, /** @type {RGBA} */ c, /** @type {RGBA} */ cTop) => {
@@ -148,8 +148,8 @@ function pierOn(/** @type {Paint} */ P, /** @type {{ f: string, u: number }} */ 
     for (const sg of [-1, 1]) P.quad(at(f, p.u + sg * w, y0, 0.012), c, at(f, p.u + sg * w, y0, e), c, at(f, p.u + sg * w, y1, e), c, at(f, p.u + sg * w, y1, 0.012), c, side(sg));
     P.quad(at(f, p.u - w, y1, 0.012), cTop, at(f, p.u + w, y1, 0.012), cTop, at(f, p.u + w, y1, e), cTop, at(f, p.u - w, y1, e), cTop, [0, 1, 0]);
   };
-  slab(top, top + 0.14, hw + 0.09, D + 0.08, C.lime, mix(C.lime, C.lichenG, 0.35)); // the cap
-  slab(0, 0.28, hw + 0.06, D + 0.05, mix(C.lime, C.mossD, 0.35), mix(C.lime, C.moss, 0.45)); // the plinth, damp and mossy
+  slab(top, top + 0.18, hw + 0.1, D + 0.08, C.stoneL, mix(C.stoneL, C.lime, 0.5)); // the cap
+  slab(0, 0.3, hw + 0.06, D + 0.05, C.lime, mix(C.lime, C.stoneL, 0.5)); // the plinth, plain stone
 }
 
 // ---- the gate, the fountain and the beds ----------------------------------------------------------------------------------------------------------------------------------------------
