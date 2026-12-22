@@ -20,7 +20,7 @@ const MOSS = [0x44603a, 0x56743e, 0x3a5232];
 const TIMBER = 0x2c2018;
 const WOOD = 0x5a3e2c;
 
-const col = (/** @type {number} */ hex, /** @type {number} */ k = 1, /** @type {number} */ jit = 0) => {
+export const col = (/** @type {number} */ hex, /** @type {number} */ k = 1, /** @type {number} */ jit = 0) => {
   const c = new THREE.Color(hex);
   if (jit) c.offsetHSL(jit * 0.012, 0, jit * 0.05);
   return c.multiplyScalar(k);
@@ -31,8 +31,8 @@ const R2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 /** @typedef {{ kind: string, rank: number, x: number, y: number, z: number, pos: number[], rgb: number[], nor: number[] }} Piece */
 /** @typedef {{ sx: number, sz: number, nx: number, nz: number, tx: number, tz: number, y0: number }} Frame */
 
-const frame = (/** @type {number} */ sx, /** @type {number} */ sz, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ y0) => /** @type {Frame} */ ({ sx, sz, nx, nz, tx: nz, tz: -nx, y0 });
-const pt = (/** @type {Frame} */ f, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ off) => [f.sx + f.tx * u + f.nx * off, f.y0 + v, f.sz + f.tz * u + f.nz * off];
+export const frame = (/** @type {number} */ sx, /** @type {number} */ sz, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ y0) => /** @type {Frame} */ ({ sx, sz, nx, nz, tx: nz, tz: -nx, y0 });
+export const pt = (/** @type {Frame} */ f, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ off) => [f.sx + f.tx * u + f.nx * off, f.y0 + v, f.sz + f.tz * u + f.nz * off];
 
 /** Collects pieces: each piece is a few triangles with its own centre, kind and rank. */
 function createOut(/** @type {() => number} */ rnd) {
@@ -104,10 +104,10 @@ function createOut(/** @type {() => number} */ rnd) {
 const inBlock = (/** @type {number} */ x, /** @type {number} */ z) => P.BLOCKS.some((b) => x > b.x0 + 0.01 && x < b.x1 - 0.01 && z > b.z0 + 0.01 && z < b.z1 - 0.01);
 const B = P.NIGHTMARKET_BOUNDS;
 /** True where a lane (within 2.2 m of a path's edge, inside the place, not inside a block) looks at this spot. */
-const lookedAt = (/** @type {number} */ x, /** @type {number} */ z) => x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ && !inBlock(x, z) && (P.pathGap(x, z) <= 2.2 || (x > P.TEMPLE_RAMP.x0 - 1 && x < P.TEMPLE.xMax && z > -28.6 && z < P.TEMPLE.zMax)); // (the temple step and its approach are looked at too)
+export const lookedAt = (/** @type {number} */ x, /** @type {number} */ z) => x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ && !inBlock(x, z) && (P.pathGap(x, z) <= 2.2 || (x > P.TEMPLE_RAMP.x0 - 1 && x < P.TEMPLE.xMax && z > -28.6 && z < P.TEMPLE.zMax)); // (the temple step and its approach are looked at too)
 
 /** The lit windows of one block's face, as the stage draws them (the same rule): world x, z and height of each. */
-function windowsOf(/** @type {typeof P.BLOCKS[number]} */ bl, /** @type {string} */ side) {
+export function windowsOf(/** @type {typeof P.BLOCKS[number]} */ bl, /** @type {string} */ side) {
   const h = bl.h ?? 4.2, w = bl.x1 - bl.x0, d = bl.z1 - bl.z0;
   const seg = { n: [bl.x0 + 0.5, bl.z0, bl.x1 - 0.5, bl.z0, bl.z0 > B.minZ + 0.1 && w > 3], s: [bl.x0 + 0.5, bl.z1, bl.x1 - 0.5, bl.z1, bl.z1 < B.maxZ - 0.1 && w > 3], w: [bl.x0, bl.z0 + 0.5, bl.x0, bl.z1 - 0.5, bl.x0 > B.minX + 0.1 && d > 3], e: [bl.x1, bl.z0 + 0.5, bl.x1, bl.z1 - 0.5, bl.x1 < B.maxX - 0.1 && d > 3] }[/** @type {'n' | 's' | 'w' | 'e'} */ (side)];
   /** @type {{ x: number, z: number, y: number }[]} */
@@ -167,7 +167,7 @@ function wearWall(/** @type {ReturnType<typeof createOut>} */ out, /** @type {()
 }
 
 /** The four faces of every block as frames: start corner, outward normal, length. */
-function blockFaces() {
+export function blockFaces() {
   /** @type {{ bi: number, side: string, f: Frame, L: number, h: number }[]} */
   const out = [];
   P.BLOCKS.forEach((b, bi) => {
