@@ -439,29 +439,31 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
 // ---- Beauty pass: the old lower gate leaks (src/world/canallockleaks.js) ----
 import * as LK from '../src/world/canallockleaks.js';
 
-describe('Canal Lock: the old lower gate leaks (one pooled Points)', () => {
+describe('Canal Lock: the old lower gate leaks (one merged mesh)', () => {
   const make = (ctx) => { const s = new THREE.Scene(), life = build(s).life(ctx), pts = life.group.getObjectByName('canallock:gateleaks'); return { s, life, pts }; };
   const xyz = (pts) => Array.from(pts.geometry.attributes.position.array);
   it('places the same spots every time, on the lower gate\'s west face, above the water and clear of every collider', () => {
     expect(JSON.stringify(LK.leakSpots('full'))).toBe(JSON.stringify(LK.leakSpots('full')));
     const S = LK.leakSpots('full'), ch = (P.POUNDS.upper.minZ + P.POUNDS.upper.maxZ) / 2, half = P.LOCK.chamberW / 2, cols = build(new THREE.Scene()).colliders ?? [];
     expect(S.trickles.length).toBeGreaterThanOrEqual(2);
-    for (const f of S.foam) expect(f.x).toBeLessThan(GR.BLOCK.minX); // the flecks lie on the lower pound's water (the chamber itself holds none)
-    for (const k of [...S.trickles, ...S.foam]) {
+    for (const f of S.foam) expect(f.x).toBeLessThan(GR.BLOCK.minX); // the foam lies on the lower pound's water (the chamber itself holds none)
+    for (const k of [...S.trickles, ...S.foam]) { // (the ribbon starts on the gate face; the foam patch lies on the water)
       expect(k.x).toBeGreaterThan(GR.BLOCK.minX - 1); expect(k.x).toBeLessThan(GR.BLOCK.minX + 0.6); // on the west (downstream) side of the lower pair
       expect(Math.abs(k.z - ch)).toBeLessThan(half); // between the chamber walls
       expect(P.inWater(k.x, k.z)).toBe(true);
       for (const c of cols) if (c.minX !== undefined) expect(k.x >= c.minX && k.x <= c.maxX && k.z >= c.minZ && k.z <= c.maxZ).toBe(false);
     }
   });
-  it('is one Points under the cap: at most 40 at full, at most half at LOW, none on lite and bare; no light, mesh or collider added', () => {
+  it('is one mesh under the cap: at most LEAK_MAX triangles at full, at most half at LOW, none on lite and bare; no light or collider added, nothing casts', () => {
     const full = make({}), low = make({ tier: { rung: 3 } });
-    expect(full.pts.isPoints).toBe(true);
-    expect(full.pts.geometry.attributes.position.count).toBeLessThanOrEqual(LK.LEAK_MAX);
-    expect(low.pts.geometry.attributes.position.count).toBeLessThanOrEqual(LK.LEAK_MAX / 2);
+    expect(full.pts.isMesh).toBe(true);
+    const tris = (m) => m.geometry.index.count / 3;
+    expect(tris(full.pts)).toBeLessThanOrEqual(LK.LEAK_MAX);
+    expect(tris(low.pts)).toBeLessThanOrEqual(LK.LEAK_MAX / 2);
+    expect(full.pts.geometry.attributes.position.array.every(Number.isFinite)).toBe(true);
     for (const tier of [{ rung: 5 }, { rung: 6 }, { lite: true }, { bare: true }, { rung: 7 }]) expect(make({ tier }).pts, JSON.stringify(tier)).toBeUndefined();
-    let lights = 0, meshes = 0; full.life.group.traverse((o) => { if (o.isLight) lights++; if (o.isMesh && o.name.startsWith('canallock:gateleaks')) meshes++; });
-    expect([lights, meshes]).toEqual([0, 0]);
+    let lights = 0, leakMeshes = 0; full.life.group.traverse((o) => { if (o.isLight) lights++; if (o.name.startsWith('canallock:gateleaks')) leakMeshes++; });
+    expect([lights, leakMeshes]).toEqual([0, 1]); // one draw
     expect(full.pts.castShadow).toBe(false);
     for (const x of [full, low]) x.life.dispose();
   });
