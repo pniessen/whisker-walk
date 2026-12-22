@@ -1,11 +1,11 @@
 // THE ISLAND beauty pass "big plants": the Old Ash. The tree drew as a bare, evenly tapered post under one smooth faceted ball. Here the whole tree is replaced (nothing old is left on it): a fat furrowed bole with
 // root flare and a few buttress roots (its foot no wider than its collider, r 1.0), dividing at about three metres into three thick limbs, and on each limb a crown from the nature kit (makeTreeCrown, 'broadleaf':
-// forks, each with leaf clusters and sky between), at 1.15 to 1.3 times its natural size. The kit's own trunk is sunk inside the limb it stands on, so every crown rises from wood that is already there.
+// forks, each with leaf clusters and sky between), at its natural size. The kit's own trunk is sunk inside the limb it stands on, so every crown rises from wood that is already there.
 // The limb the golden mouse sits on (island.js) still leaves the bole at 2 m. One bark mesh (the bole and limbs, one draw) and one instanced kit mesh (the three crowns, one draw), no light, no collider (the
 // old one is the bole's), no random number and no clock of its own (the walk's time comes in through update). The crowns keep every tier (`keep: 'all'`): HIGH the full shape, LOW the cheap one, LITE the far
 // post-and-lump, so the Ash is never a bare post; reduced motion holds the kit's still frame.
 import * as THREE from 'three';
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 
@@ -17,18 +17,18 @@ const BOLE_TOP = 3.0;
 /** The three limbs, pure: where each leaves the bole (angle) and where it ends, with the crown that stands on its end. @param {number} cx @param {number} cz */
 export function ashLimbs(cx, cz) {
   const spec = [
-    { a: 0.5, reach: 1.7, rise: 4.3, scale: 1.3 },
-    { a: 0.5 + 2.2, reach: 1.5, rise: 4.0, scale: 1.15 },
-    { a: 0.5 + 4.3, reach: 1.6, rise: 4.15, scale: 1.25 },
+    { a: 0.5, reach: 1.5, rise: 3.7, scale: 1 },
+    { a: 0.5 + 2.2, reach: 1.4, rise: 3.5, scale: 1 },
+    { a: 0.5 + 4.3, reach: 1.45, rise: 3.6, scale: 1 },
   ];
   return spec.map((s, i) => {
     const dx = Math.cos(s.a), dz = Math.sin(s.a);
     return { ...s, dx, dz, x: cx + dx * s.reach, z: cz + dz * s.reach, endY: s.rise, yaw: hash01(cx + i, cz, 71) * 6.283 };
   });
 }
-/** The crowns' placements (the kit trunk foot 1.2 m under the limb end). @param {number} cx @param {number} cz */
+/** The crowns' placements (the kit trunk foot 0.3 m under the limb end). @param {number} cx @param {number} cz */
 export function ashCrowns(cx, cz) {
-  return ashLimbs(cx, cz).map((l) => ({ x: l.x, z: l.z, y: l.endY - 0.7, scale: l.scale, yaw: l.yaw }));
+  return ashLimbs(cx, cz).map((l) => ({ x: l.x, z: l.z, y: l.endY - 0.3, scale: l.scale, yaw: l.yaw }));
 }
 
 /** The bole's radius at height y: a shaft that eases in, a flare over the last half metre and five buttress roots (at most 1.0 m, the collider's own). @param {number} y @param {number} a */
@@ -84,8 +84,8 @@ export function ashWood(/** @type {number} */ s) {
   for (const [i, l] of ashLimbs(0, 0).entries()) {
     const d = new THREE.Vector3(l.dx, 0, l.dz);
     const at = (/** @type {number} */ f, /** @type {number} */ y) => d.clone().multiplyScalar(l.reach * f).setY(y);
-    parts.push(tube([at(0.05, 2.6), at(0.45, 2.95), at(0.9, l.endY - 1.0), at(1, l.endY - 0.7), at(1, l.endY - 0.2), at(1, l.endY + 0.9)], 10, 6,
-      (t, a, p) => (p.y < l.endY - 0.7 ? 0.48 - 0.04 * Math.max(0, (p.y - 3) / 1.2) : p.y < l.endY ? 0.44 - 0.2 * ((p.y - (l.endY - 0.7)) / 0.7) : 0.24 - 0.18 * Math.min(1, (p.y - l.endY) / 0.9)), (t, ridge) => barkColour(0.6 + t * 0.3, ridge, 0), 30 + i * 7));
+    parts.push(tube([at(0.05, 2.4), at(0.45, 2.85), at(0.85, l.endY - 0.55), at(1, l.endY - 0.1), at(1, l.endY + 0.3)], 12, 7,
+      (t) => 0.5 - 0.27 * t, (t, ridge) => barkColour(0.6 + t * 0.3, ridge, 0), 30 + i * 7));
   }
   const merged = mergeParts(parts);
   merged.scale(1 / s, 1 / s, 1 / s);
@@ -123,6 +123,6 @@ export function dressAsh(ash, scene, at, water = {}) {
   crowns.object.name = 'oldAshCrowns';
   scene.add(crowns.object);
   // where falling leaves start: under the crowns (the group's own frame is scaled by 1 / scale)
-  ash.userData.canopy = { y: 6.2 / at.scale, r: 3.2 / at.scale };
+  ash.userData.canopy = { y: 5.8 / at.scale, r: 3.2 / at.scale };
   return crowns;
 }

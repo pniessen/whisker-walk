@@ -185,7 +185,7 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Pines, as test/budget.test.js counts it
-    expect(off).toEqual({ meshes: 121, casters: 69, triangles: 69664 }); // 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); the Old Ash's big-plants pass (islandash.js): its bole and limbs (1 mesh) and the kit's three crowns (1 mesh) in place of the old post and ball, +1 mesh, +1,348 triangles net
+    expect(off).toEqual({ meshes: 121, casters: 69, triangles: 69724 }); // 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); the Old Ash's big-plants pass (islandash.js): its bole and limbs (1 mesh) and the kit's three crowns (1 mesh) in place of the old post and ball, +1 mesh, +1,348 triangles net (round two: thinner limbs, kit crowns at natural size; plus the rock-and-bark pass, +60)
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter(reaching).reduce((n, c) => n + trianglesOf(c), 0);
