@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
   it('is in no table, region, icon, land, stop or map model, and the land grid is the old size', async () => {
-    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
+    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
     expect(wm.LAYOUT.paris).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('paris');
     expect(wm.STREET_LAND.paris).toBeUndefined();
