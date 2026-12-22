@@ -75,14 +75,24 @@ function meadowSpots(/** @type {number} */ n, /** @type {number} */ seed, /** @t
 /** The wildflowers in small drifts of three to five near the paths, so she walks past them. */
 export function meadowFlowers() {
   const rnd = mulberry32(71), out = /** @type {{ x: number, z: number, scale: number }[]} */ ([]);
-  for (const c of meadowSpots(22, 73, 0.9, 5)) {
-    const n = 3 + Math.floor(rnd() * 3);
+  for (const c of meadowSpots(34, 73, 0.9, 7)) {
+    const n = 4 + Math.floor(rnd() * 4);
     for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = 0.25 + rnd() * 0.6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (P.pathGap(x, z) > 0.4 && clear(x, z, 0.2)) out.push({ x, z, scale: 1.5 + rnd() * 0.5 }); }
   }
   return out;
 }
 const FLOWER_COLOURS = [0xc8c0ff, 0xb4d4ff, 0xf2eeff, 0xd8bcf2];
-export const MEADOW_COUNTS = Object.freeze({ tufts: 90, dew: 900 });
+export const MEADOW_COUNTS = Object.freeze({ tufts: 36, perDrift: 4, dew: 900 }); // the long grass grows in 36 drifts of up to 4 tufts (a tuft is ~100 triangles)
+
+/** The long grass: drifts of tufts round seeded middles in the open meadow, never on a path. */
+export function tuftDrifts() {
+  const rnd = mulberry32(91), out = /** @type {{ kind: 'tuft', x: number, z: number }[]} */ ([]);
+  for (const c of meadowSpots(MEADOW_COUNTS.tufts, 89, 0.6, 12)) for (let i = 0; i < MEADOW_COUNTS.perDrift; i++) {
+    const a = rnd() * 6.283, r = rnd() * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+    if (P.pathGap(x, z) > 0.35 && clear(x, z, 0.2)) out.push({ kind: 'tuft', x, z });
+  }
+  return out;
+}
 
 /** The dew and the flowers' glow as two sets of still soft points (one draw each). */
 function sparkles(/** @type {{ x: number, z: number, scale: number }[]} */ flowers, /** @type {number} */ nDew, /** @type {THREE.Texture} */ dot) {
@@ -100,7 +110,7 @@ function sparkles(/** @type {{ x: number, z: number, scale: number }[]} */ flowe
 export function withMeadow(/** @type {T} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx, /** @type {ReturnType<typeof paintMeadow>} */ painted) {
   const tier = /** @type {import('./naturegroundmat.js').TierLike} */ (ctx.tier), lite = tierName(tier) === 'lite';
   painted?.setTier(tier);
-  const tufts = meadowSpots(MEADOW_COUNTS.tufts, 89, 0.4, 9).map((p) => ({ kind: /** @type {const} */ ('tuft'), ...p }));
+  const tufts = tuftDrifts();
   const dress = makeGroundDressing({ placements: [...meadowStones(), ...tufts], colours: [0x9a92b4, 0x8f86a8, 0xa49cbc, 0x8a84a4, 0xb0a8c6], tuftColours: [0x4f8a80, 0x5a9488, 0x4a847e, 0x6a9c8c], seed: 61, tier, reducedMotion: !!ctx.reducedMotion });
   const placed = meadowFlowers(), flowers = makeFlowers({ placements: placed, head: 'open', colours: FLOWER_COLOURS, leaf: 0x4a8a78, seed: 37, tier, reducedMotion: !!ctx.reducedMotion });
   const dot = softDot(32, 0.15), glow = lite ? [] : sparkles(placed, MEADOW_COUNTS.dew, dot);

@@ -7,6 +7,7 @@ import { createKit, place } from './starobservatorykit.js';
 import { createStarobservatoryLife } from './starobservatorylife.js';
 import { buildNightSky, points, softDot } from './starobservatorynight.js';
 import { ridges, skyDome, villageLights } from './starobservatoryhorizon.js';
+import { drawDressing } from './starobservatorydress.js';
 import { paintMeadow, withMeadow } from './starobservatorymeadow.js';
 import { mulberry32 } from '../rng.js';
 
@@ -197,7 +198,7 @@ ST.b = Object.freeze({
     const pm = paintMeadow(scene);
     if (pm) painted.set(scene, pm);
     const kit = createKit('starobservatory');
-    drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit); const lanterns = drawLanterns(kit);
+    drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit); const lanterns = drawLanterns(kit); drawDressing(kit, lanternSpots());
     for (const m of kit.meshes()) scene.add(m);
     scene.add(skyDome(), ridges(), villageLights(), lanterns);
     scene.add(pondStars());
