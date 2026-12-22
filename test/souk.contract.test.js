@@ -49,6 +49,16 @@ describe('Marrakech Souk: the plan', () => {
     expect(P.SOUK_SPAWN.z).toBeGreaterThan(B.minZ);
     expect(P.SOUK_SPAWN.z).toBeLessThan(B.maxZ);
   });
+
+  it('keeps the gate\'s end low enough that the arrival view looks over it at the cat (world score 2026-12-22: it filled the lower half)', async () => {
+    const { cameraOffset } = await import('../src/catcam.js');
+    const { GATE_END_H } = await import('../src/world/soukstageb.js');
+    const cam = cameraOffset(0, 0.18); // the arrival camera (src/game/walkstart.js), behind her as she faces up the lane (-z)
+    const camY = cam.y, camZ = P.SOUK_SPAWN.z + cam.z, deg = (dy, dz) => Math.atan2(dy, dz) * 180 / Math.PI;
+    const toCat = deg(camY - 0.3, camZ - P.SOUK_SPAWN.z), toWallTop = deg(camY - GATE_END_H, camZ - (26.2 - 0.4)); // the wall's far top edge (soukstageb.js: 0.8 deep at z 26.2)
+    expect(camZ).toBeGreaterThan(26.2 + 0.4); // the camera stands outside it, so it is in the view
+    expect(toWallTop - toCat).toBeGreaterThan(12); // its top sits in the bottom of the picture, well under the cat
+  });
 });
 
 describe('Marrakech Souk: the layout (slice 1)', () => {
