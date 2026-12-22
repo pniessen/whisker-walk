@@ -819,3 +819,196 @@ describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
     expect(readSource('src/world/soukstageb.js')).not.toMatch(/TorusGeometry\(G\.wide/);
   });
 });
+
+describe('Marrakech Souk: the first view (beauty pass)', () => {
+  const load = async () => { const F = await import('../src/world/soukfirst.js'); return { F, high: F.buildFirstView('high'), low: F.buildFirstView('low'), lite: F.buildFirstView('lite') }; };
+  it('builds the same pieces every time, with no bad number, inside the lane', async () => {
+    const { F, high } = await load();
+    const again = F.buildFirstView('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    expect(high.pos.concat(high.col).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0);
+      expect(y, `${x},${z}`).toBeLessThan(3.7);
+      expect(inRect(x, z, -3.4, 3.4, -8, 26), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps everything low against a wall and everything over the walk above the cat: nothing stands where she can stand', async () => {
+    const { high } = await load();
+    const solid = P.marrakechSoukColliders();
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      if (y > 2.3 || P.pathGap(x, z) >= 0) continue; // overhead, or off every path
+      expect(solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R), `${x},${y},${z}`).toBe(true);
+    }
+  });
+  it('hangs the rugs clear of the windows, shop mouths and the alley, and the awnings over the shops', async () => {
+    const { F } = await load();
+    const W = await import('../src/world/soukwalls.js');
+    const slots = F.rugSlots();
+    expect(slots.length).toBeGreaterThanOrEqual(6);
+    for (const r of slots) {
+      for (const [f, wz] of W.WINDOWS) if (-f.nx === r.sd) expect(Math.abs(wz - r.z), `window at ${wz}`).toBeGreaterThan(r.w / 2 + 0.5);
+      for (const k of P.SHOPS) if ((k.side === 'W' ? -1 : 1) === r.sd) expect(Math.abs(k.z - r.z), k.id).toBeGreaterThan(r.w / 2 + 1.2);
+      if (r.sd < 0) expect(Math.abs(r.z - 11)).toBeGreaterThan(1.6 + r.w / 2);
+    }
+    expect(F.awningSpots().map((a) => a.z).sort()).toEqual(P.SHOPS.map((k) => k.z).sort());
+  });
+  it('stays within the budget: 1,500 triangles at most, one draw call, LOW at most half, LITE none', async () => {
+    const { F, high, low, lite } = await load();
+    const THREE = await import('three');
+    expect(high.tris).toBeLessThanOrEqual(F.TRI_CAP);
+    expect(F.TRI_CAP).toBeLessThanOrEqual(1500);
+    expect(high.tris).toBeGreaterThan(900);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.5);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0);
+    for (const q of ['high', 'low', 'lite']) {
+      const sc = new THREE.Scene(), m = F.addSoukFirstView(sc, q);
+      expect(sc.children.length, q).toBe(q === 'lite' ? 0 : 1);
+      if (m) { expect(m.castShadow).toBe(false); expect(m.geometry.attributes.position.count / 3, q).toBe({ high, low }[q].tris); }
+    }
+  });
+  it('holds one still frame whatever the motion setting: no clock, no random number, nothing moves', () => {
+    const src = readSource('src/world/soukfirst.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+  });
+  it('is drawn once by the built place (not on LITE), and adds no collider', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const quality of ['high', 'low', 'lite']) {
+      const scene = new THREE.Scene();
+      build(scene, { water: { quality, reducedMotion: quality === 'low' } });
+      expect(scene.getObjectsByProperty('name', 'souk:first').length, quality).toBe(quality === 'lite' ? 0 : 1);
+    }
+  });
+});
+
+describe('Marrakech Souk: light and colour (beauty pass, soukshade.js)', () => {
+  const SM = async () => await import('../src/world/soukshade.js');
+  it('is the same every time, inside the place, with a capped count, and each decal sits beside what casts it', async () => {
+    const M = await SM();
+    const plan = M.shadePlan();
+    expect(JSON.stringify(M.shadePlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(25);
+    expect(M.shadeTris(plan)).toBeLessThanOrEqual(M.SH.maxTris);
+    for (const d of plan) expect(inRect(d.x, d.z, B.minX, B.maxX, B.minZ, B.maxZ) && inRect(d.x, d.z, -14.5, 11.8, -29.3, 26), `${d.x},${d.z}`).toBe(true);
+    const cols = P.marrakechSoukColliders();
+    for (const d of plan) expect(cols.every((c) => Math.hypot(c.x - d.x, c.z - d.z) > 0.05), `${d.x},${d.z} is not at a collider's middle`).toBe(true);
+    for (const d of plan) expect(d.a, 'faint: at most about a tenth darker').toBeLessThanOrEqual(0.6);
+    expect(readSource('src/world/soukshade.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new Date/);
+  });
+  it('draws one soft mesh, at most half on LOW, none on LITE, and the colliders are untouched', async () => {
+    const M = await SM();
+    const THREE = await import('three');
+    const tris = (/** @type {import('three').Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {import('three').Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    const mk = (/** @type {unknown} */ tier) => { const s = new THREE.Scene(); const m = M.addSoukShade(s, tier); return { s, m }; };
+    const full = mk('high'), low = mk('low'), lite = mk('lite');
+    expect(full.s.children).toHaveLength(1);
+    expect(tris(full.s)).toBe(M.shadeTris(M.shadePlan()));
+    expect(tris(full.s)).toBeLessThanOrEqual(500);
+    expect(tris(low.s)).toBeLessThanOrEqual(tris(full.s) / 2 + 36);
+    expect(tris(low.s)).toBeGreaterThan(0);
+    expect(lite.s.children).toHaveLength(0);
+    const alpha = /** @type {import('three').Mesh} */ (full.m).geometry.attributes.color;
+    expect(alpha.itemSize).toBe(4);
+    let clear = 0;
+    for (let i = 0; i < alpha.count; i++) { expect(alpha.getW(i)).toBeLessThanOrEqual(0.6); if (alpha.getW(i) === 0) clear++; }
+    expect(clear, 'every decal has a clear rim').toBeGreaterThan(alpha.count / 3);
+    expect(P.marrakechSoukColliders()).toEqual(P.marrakechSoukColliders());
+  });
+  it('holds one still picture: the same geometry twice, and the built place draws it once', async () => {
+    const M = await SM();
+    const pos = () => Array.from(M.shadeGeometry(M.shadePlan()).attributes.position.array);
+    expect(pos()).toEqual(pos());
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality: 'high' } });
+    expect(scene.getObjectsByProperty('name', 'soukshade:decals')).toHaveLength(1);
+  });
+});
+
+describe('Marrakech Souk: water and weather (beauty pass)', () => {
+  const water = () => import('../src/world/soukwater.js');
+  const lifeOf = async (ctx) => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    return { THREE, scene, area, life: area.life({ scene, ...ctx }) };
+  };
+  it('is seeded: the same fountain twice; reads no clock and draws no random number', async () => {
+    const W = await water();
+    const a = W.buildWater('high'), b = W.buildWater('high');
+    expect(Array.from(a.geo.attributes.position.array)).toEqual(Array.from(b.geo.attributes.position.array));
+    expect(Array.from(a.geo.attributes.color.array)).toEqual(Array.from(b.geo.attributes.color.array));
+    expect(readSource('src/world/soukwater.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every vertex inside the fountain\'s zone (the jet over the bowl, the rings inside the basin, the wet halo on the tiled floor) and off every path', async () => {
+    const W = await water();
+    const F = P.FOUNTAIN;
+    for (const level of ['high', 'low']) {
+      const g = W.buildWater(level);
+      for (const t of [0, 1.3, 2.6, 7.9]) {
+        g.fill(t, true);
+        const p = g.geo.attributes.position.array;
+        for (let i = 0; i < p.length; i += 3) {
+          const d = Math.hypot(p[i] - F.x, p[i + 2] - F.z);
+          expect(d, `${level} vertex ${i / 3} at ${t}`).toBeLessThanOrEqual(W.FOOTPRINT.haloReach + 0.05);
+          expect(p[i + 1]).toBeGreaterThan(0);
+          expect(p[i + 1]).toBeLessThanOrEqual(2.6);
+          if (p[i + 1] < 0.1 && d > 2.45) expect(P.pathGap(p[i], p[i + 2]), 'the halo lies off the walk').toBeGreaterThan(0);
+          if (p[i + 1] > 0.64 && p[i + 1] < 0.7) expect(d, 'water drawn on the basin stays inside it').toBeLessThanOrEqual(W.FOOTPRINT.ringReach + 0.05);
+        }
+      }
+    }
+  });
+  it('stays within 2,500 triangles and one draw call, LOW draws about half, LITE none, and adds no collider or light', async () => {
+    const W = await water();
+    const out = [];
+    for (const tier of [undefined, { rung: 3 }, { rung: 7 }, { bare: true }]) {
+      const { scene, area, life } = await lifeOf({ reducedMotion: false, tier });
+      const n = area.colliders.length;
+      let lights = 0;
+      scene.traverse((o) => { if (o.isLight) lights++; });
+      expect(lights).toBe(0);
+      expect(area.colliders.length).toBe(n);
+      out.push(life.water?.info ?? { triangles: 0, drawCalls: 0 });
+      life.dispose();
+    }
+    expect(out[0].triangles).toBeLessThanOrEqual(W.TRI_CAP);
+    expect(out[0].triangles).toBeGreaterThan(800);
+    expect(out[0].drawCalls).toBe(1);
+    expect(out[1].triangles).toBeLessThanOrEqual(out[0].triangles / 2 + 30);
+    expect(out[1].triangles).toBeGreaterThan(0);
+    expect(out[2].triangles + out[2].drawCalls + out[3].triangles + out[3].drawCalls).toBe(0);
+    expect(readSource('src/world/soukwater.js')).not.toMatch(/addCollider|colliders\.push|PointLight|SpotLight|castShadow = true/);
+  });
+  it('moves with the clock, and holds one still frame under reduced motion; disposes twice', async () => {
+    const live = await lifeOf({ reducedMotion: false });
+    const moving = live.scene.getObjectByName('souk:fountain');
+    expect(moving).toBeTruthy();
+    expect(moving.castShadow).toBe(false);
+    const a = Array.from(moving.geometry.attributes.position.array);
+    for (let i = 0; i < 30; i++) live.life.update(0.1, i * 0.1, { x: 0, z: -12 });
+    expect(Array.from(moving.geometry.attributes.position.array)).not.toEqual(a);
+    live.life.dispose(); live.life.dispose();
+    const still = await lifeOf({ reducedMotion: true });
+    const frozen = still.scene.getObjectByName('souk:fountain');
+    const b = Array.from(frozen.geometry.attributes.position.array), c = Array.from(frozen.geometry.attributes.color.array);
+    for (let i = 0; i < 30; i++) still.life.update(0.1, i * 0.1, { x: 0, z: -12 });
+    expect(Array.from(frozen.geometry.attributes.position.array)).toEqual(b);
+    expect(Array.from(frozen.geometry.attributes.color.array)).toEqual(c);
+    still.life.dispose();
+  });
+});

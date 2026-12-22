@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(38300); // 30000 until the 2026-12-22 passes; rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
+    expect(tris).toBeLessThan(42500); // bundle 27: the undergrowth on top; HQ allows 42,500 for Hillpath; bundle 22: the ground-texture and first-view passes together measure 39,670 (HQ's rule: up to 40,000); 30000 until the 2026-12-22 passes (38300 after them: 37,964 measured); the ground-texture pass adds about 1,160 (39,128 measured, under 40,000); rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -497,6 +497,82 @@ describe('The Long Hill: the story (The Tea Tray, slice 3)', () => {
   });
 });
 
+describe('The Long Hill: ground texture (beauty pass)', () => {
+  const NAMES = ['hillpath:groundsolids'];
+  const tierLow = { rung: 3, name: 'low' }, tierLite = { rung: 5, name: 'lite' };
+  let T, sceneHigh;
+  const built = (q) => { const sc = new THREE.Scene(); build(sc, { water: { quality: q } }); return sc; };
+  const tris = (sc) => NAMES.reduce((a, n) => { const m = sc.getObjectByName(n); return a + (m ? m.geometry.attributes.position.count / 3 : 0); }, 0);
+  const pos = (sc, n) => Array.from(sc.getObjectByName(n).geometry.attributes.position.array);
+  const setUp = async () => { T ??= await import('../src/world/hillpathgroundtex.js'); sceneHigh ??= built(undefined); };
+  it('gives the same result for the same seed', async () => {
+    await setUp();
+    expect(JSON.stringify(T.groundTexPlan(1))).toBe(JSON.stringify(T.groundTexPlan(1)));
+    const again = built(undefined);
+    for (const n of NAMES) expect(pos(again, n)).toEqual(pos(sceneHigh, n));
+  });
+  it('stays inside the hill, off the paths and clear of every collider, the tea house, the bell and the bench', async () => {
+    await setUp();
+    const plan = T.groundTexPlan(1), cols = P.hillPathColliders();
+    for (const k of ['stones', 'tufts', 'litter']) for (const s of plan[k]) {
+      expect(inside(s.x, s.z), `${k} ${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${k} on a path`).toBeGreaterThan(k === 'litter' ? -0.5 : 0.05);
+      expect(cols.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + (s.r ?? 0)), `${k} in a collider`).toBe(false);
+      expect(Math.hypot(s.x - P.TEAHOUSE.x, s.z - P.TEAHOUSE.z), `${k} at the tea house`).toBeGreaterThan(4.5);
+      expect(Math.hypot(s.x - P.BENCH.x, s.z - P.BENCH.z), `${k} at the bench`).toBeGreaterThan(1.3);
+    }
+    for (const p of plan.pebbles) expect(P.onPath(p.x, p.z), 'a pebble off the path').toBe(true);
+    for (const s of plan.stones) expect(s.r * 2, 'a stone a child steps over, not a boulder').toBeLessThan(0.9);
+  });
+  it('draws one mesh under the triangle cap, with no texture, no glow, no light and no motion', async () => {
+    await setUp();
+    expect(NAMES.every((n) => sceneHigh.getObjectByName(n))).toBe(true);
+    expect(tris(sceneHigh)).toBeLessThanOrEqual(T.GROUNDTEX_CAPS.tris);
+    expect(T.GROUNDTEX_CAPS.meshes).toBe(1);
+    for (const n of NAMES) {
+      const m = sceneHigh.getObjectByName(n);
+      expect(m.material.map ?? null).toBeNull();
+      expect(m.material.transparent).toBe(false);
+      expect(m.isLight).toBeFalsy();
+      expect(m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender, 'a per-frame hook').toBe(true);
+      expect(m.userData.update, 'an update hook').toBeUndefined();
+    }
+    const plan = T.groundTexPlan(1);
+    expect(plan.stones.length + plan.pebbles.length + plan.tufts.length + plan.litter.length).toBeLessThan(400);
+  });
+  it('draws about half on LOW and no solids on LITE (the painted colours stay)', async () => {
+    await setUp();
+    const low = built(tierLow), lite = built(tierLite);
+    expect(tris(low)).toBeLessThanOrEqual(tris(sceneHigh) * 0.6);
+    expect(tris(low)).toBeGreaterThan(0);
+    for (const n of NAMES) expect(lite.getObjectByName(n), n).toBeUndefined();
+    expect(lite.getObjectByName('hillpath:ground').material.isPaintedGround, 'the colours stay on LITE').toBe(true);
+    expect(lite.getObjectByName('hillpath:ground').material.ngUniforms.ngAmt.value.z, 'LITE: colours only').toBe(0);
+  });
+  it('paints the floor edge to edge with the nature kit, shares it with the path ribbons, and lays no sheet on top', async () => {
+    await setUp();
+    const ground = sceneHigh.getObjectByName('hillpath:ground'), earth = sceneHigh.getObjectByName('hillpath:earth');
+    expect(ground.material.isPaintedGround).toBe(true);
+    expect(earth.material, 'the path is the ground\'s own surface').toBe(ground.material);
+    expect(sceneHigh.getObjectByName('hillpath:groundtex'), 'no separate see-through layer').toBeUndefined();
+    const map = ground.material.ngUniforms.ngMap.value, box = ground.material.ngUniforms.ngBox.value;
+    expect(box.z).toBeGreaterThan(P.HILLPATH_BOUNDS.maxX - P.HILLPATH_BOUNDS.minX);
+    expect(Math.max(map.image.width, map.image.height)).toBeLessThanOrEqual(1024);
+    // the path's centre is calmer (texture mode in alpha) than the turf beside it
+    const px = (x, z) => { const i = Math.floor((x - box.x) / box.z * map.image.width), j = Math.floor((z - box.y) / box.w * map.image.height), o = (j * map.image.width + i) * 4; return Array.from(map.image.data.slice(o, o + 4)); };
+    const seg = P.PATHS[0].segs[1], mx = (seg[0] + seg[2]) / 2, mz = (seg[1] + seg[3]) / 2;
+    expect(px(mx, mz)[3], 'calm path').toBeLessThan(80);
+    expect(px(mx + 7, mz)[3], 'the turf keeps its own pattern').toBeGreaterThan(80);
+  });
+  it('holds one steady frame: nothing in it changes with time or under reduced motion', async () => {
+    await setUp();
+    const before = pos(sceneHigh, 'hillpath:groundsolids').slice(0, 90);
+    const area = build(new THREE.Scene(), { water: { reducedMotion: true } });
+    area.life({ reducedMotion: true }).update?.(5, {});
+    expect(pos(sceneHigh, 'hillpath:groundsolids').slice(0, 90)).toEqual(before);
+  });
+});
+
 describe('The Long Hill: the far view and the air (beauty pass)', () => {
   const mkFar = (opts = {}) => {
     const sc = new THREE.Scene();
@@ -557,7 +633,7 @@ describe('The Long Hill: the far view and the air (beauty pass)', () => {
 // ---- the rock and bark beauty pass (src/world/hillpathrock.js): weathering painted on the posts, cedars, rocks and tea house -----------------------------------------------------------------
 describe('The Long Hill: rock and bark (beauty pass)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
-  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:walls') n++; }); return n; }; // the walls pass's own mesh is counted in its own row
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:walls' && o.name !== 'hillpath:firstview') n++; }); return n; }; // the walls pass's own mesh is counted in its own row
   const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
   /** @type {any} */ let W;
   const load = async () => (W ??= await import('../src/world/hillpathrock.js'));
@@ -778,7 +854,7 @@ describe('The Long Hill: birds and insects (beauty pass)', () => {
 // ---- the landmark and walls beauty pass (src/world/hillpathgate.js, hillpathwalls.js): the gate rebuilt, the tea house's walls, deck, plinth and doors ---------------------------------------------------
 describe('The Long Hill: landmark and walls (beauty pass)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
-  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:rockbark') n++; }); return n; };
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'hillpath:rockbark' && o.name !== 'hillpath:firstview') n++; }); return n; };
   /** @type {any} */ let W;
   /** @type {any} */ let GT;
   const load = async () => { W ??= await import('../src/world/hillpathwalls.js'); GT ??= await import('../src/world/hillpathgate.js'); };
@@ -836,5 +912,218 @@ describe('The Long Hill: landmark and walls (beauty pass)', () => {
     expect(Array.from(lifeOf(null, false).life.walls.geometry.attributes.position.array).join()).toBe(a);
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
     for (const f of ['src/world/hillpathwalls.js', 'src/world/hillpathgate.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
+  });
+});
+
+// ---- the wind and motion beauty pass (src/world/hillpathwind.js): bamboo, cedars and the first view's silver grass sway, a few drifting leaves ---------------------------------------------------------------
+describe('The Long Hill: wind and motion (beauty pass)', () => {
+  const sceneOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathwind.js'));
+  it('plans the same leaves every time, inside the hill, off every path, collider, grove and the spawn, counts capped', async () => {
+    const R = await load();
+    const hi = R.windPlan('high');
+    expect(R.windPlan('high')).toEqual(hi);
+    expect(hi.leaves.length).toBeGreaterThan(R.LEAVES - 3);
+    expect(hi.leaves.length).toBeLessThanOrEqual(R.LEAVES);
+    const hard = P.hillPathColliders();
+    for (const t of hi.leaves) {
+      expect(inside(t.x, t.z)).toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the path').toBeGreaterThan(0.8);
+      for (const c of hard) expect(Math.hypot(t.x - c.x, t.z - c.z), 'off colliders').toBeGreaterThan(c.r);
+    }
+  });
+  it('counts: HIGH at most 100 new triangles in one draw call (the leaves), LOW at most half of what it adds, LITE none; the same on a rung under 6', () => {
+    const hi = sceneOf(null), lo = sceneOf({ name: 'low' }), lite = sceneOf({ bare: true }), rung6 = sceneOf({ rung: 6 }), rung3 = sceneOf({ rung: 3 });
+    expect(hi.life.wind.triangles).toBeGreaterThan(10);
+    expect(hi.life.wind.triangles).toBeLessThanOrEqual(100);
+    expect(hi.life.wind.drawCalls).toBe(1);
+    expect(lo.life.wind.triangles).toBeLessThanOrEqual(hi.life.wind.triangles / 2 + 2);
+    expect(lo.life.wind.leaves).toBeLessThanOrEqual(hi.life.wind.leaves / 2 + 0.5);
+    for (const r of [lite, rung6]) {
+      expect(r.life.wind.triangles).toBe(0);
+      expect(r.s.getObjectByName('hillpath:windleaves')).toBeUndefined();
+      expect((/** @type {THREE.Mesh} */ (r.s.getObjectByName('hillpath:bamboo'))).geometry.attributes.aSway, 'LITE leaves the bamboo alone').toBeUndefined();
+    }
+    expect(rung3.life.wind.drawCalls).toBe(1);
+    for (const r of [hi, lo, lite, rung6, rung3]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('adds one non-casting mesh, no light and no collider, makes the bamboo, the cedars and the first view\'s silver grass sway (stones stay), and frees what it made', async () => {
+    const hi = sceneOf(null);
+    const names = hi.s.children.map((c) => c.name);
+    expect(names).toContain('hillpath:windleaves');
+    expect(names).not.toContain('hillpath:windgrass');
+    expect(hi.life.wind.swaying).toEqual(['bamboo', 'cedar', 'grass']);
+    let lights = 0;
+    hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(/** @type {THREE.Mesh} */ (hi.s.getObjectByName('hillpath:windleaves')).castShadow).toBe(false);
+    const fv = /** @type {THREE.Mesh} */ (hi.s.getObjectByName('hillpath:firstview')), fw = fv.geometry.attributes.aSway, fp = fv.geometry.attributes.position;
+    const items = (await import('../src/world/hillpathfirst.js')).firstViewPlan('high').items;
+    let tipMax = 0, stoneMax = 0;
+    for (let i = 0; i < fp.count; i++) {
+      let best = items[0], bd = Infinity;
+      for (const o of items) { const d = Math.hypot(fp.getX(i) - o.x, fp.getZ(i) - o.z); if (d < bd) { bd = d; best = o; } }
+      if (best.kind === 'stone') stoneMax = Math.max(stoneMax, fw.getX(i)); else tipMax = Math.max(tipMax, fw.getX(i));
+    }
+    expect(stoneMax, 'the stepping stones do not move').toBe(0);
+    expect(tipMax, 'a blade tip is free').toBeGreaterThan(0.8);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    const cedar = /** @type {THREE.Mesh} */ (hi.s.getObjectByName('hillpathb:cedar'));
+    const w = cedar.geometry.attributes.aSway, p = cedar.geometry.attributes.position;
+    let lowMax = 0, topMax = 0;
+    for (let i = 0; i < p.count; i++) { if (p.getY(i) < 0.9) lowMax = Math.max(lowMax, w.getX(i)); topMax = Math.max(topMax, w.getX(i)); }
+    expect(lowMax, 'the trunks and the ground-level parts stand still').toBe(0);
+    expect(topMax).toBeGreaterThan(0.8);
+    hi.life.dispose(); hi.life.dispose();
+    expect(hi.s.children.map((c) => c.name)).not.toContain('hillpath:windleaves');
+    expect(hi.s.getObjectByName('hillpathb:cedar')).toBe(cedar);
+  });
+  it('lets the gust travel (a different strength in another place and at another time) and keeps it between 0 and 1', async () => {
+    const R = await load();
+    expect(R.gustAt(0, 0, 5)).not.toBeCloseTo(R.gustAt(30, 20, 5), 3);
+    expect(R.gustAt(0, 0, 5)).not.toBeCloseTo(R.gustAt(0, 0, 9), 3);
+    for (let i = 0; i < 200; i++) { const g = R.gustAt(i * 0.7 - 30, i * 1.3 - 60, i * 0.37); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+  });
+  it('holds one steady frame under reduced motion (the clock stays, the leaves are hidden, a gentle lean is held), and moves with the clock otherwise', () => {
+    const still = sceneOf(null, true), moving = sceneOf(null, false);
+    const t0 = still.life.wind.t;
+    for (let i = 0; i < 100; i++) { still.life.update(0.1, i, { x: 2.7, z: 61 }); moving.life.update(0.1, i, { x: 2.7, z: 61 }); }
+    expect(still.life.wind.t).toBe(t0);
+    expect(moving.life.wind.t).toBeGreaterThan(t0 + 5);
+    expect(/** @type {THREE.Mesh} */ (still.s.getObjectByName('hillpath:windleaves')).visible, 'a leaf would hang in mid-air').toBe(false);
+    expect(/** @type {THREE.Mesh} */ (moving.s.getObjectByName('hillpath:windleaves')).visible).toBe(true);
+    expect(still.life.wind.t).toBe(W.STILL_T);
+    still.life.dispose(); moving.life.dispose();
+  });
+  it('keeps the respect rules: no clock or random draw in the drawing, no text, nothing glowing', () => {
+    expect(readSource('src/world/hillpathwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper|emissive/i);
+  });
+});
+
+// ---- the first-view beauty pass (src/world/hillpathfirst.js): silver grass and stepping stones at the foot of the climb -----------------------------------------------------------------
+describe('The Long Hill: first view (beauty pass)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name === 'hillpath:firstview') n++; }); return n; };
+  /** @type {any} */ let F;
+  const load = async () => (F ??= await import('../src/world/hillpathfirst.js'));
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  it('plans HIGH all, LOW at most half, LITE none, the same every time, under 1,500 triangles', async () => {
+    const m = await load();
+    const hi = m.firstViewPlan('high'), lo = m.firstViewPlan('low'), lite = m.firstViewPlan('lite');
+    expect(m.firstViewPlan('high')).toEqual(hi);
+    expect(lite.items).toEqual([]);
+    expect(lo.items.length).toBeLessThanOrEqual(hi.items.length / 2 + 0.5);
+    const gHi = m.firstViewGeometry(hi), gLo = m.firstViewGeometry(lo);
+    expect(tris(gHi)).toBeGreaterThan(300); // (grass and stones)
+    expect(tris(gHi), 'the first view: under the 1,500 triangle budget').toBeLessThanOrEqual(1500);
+    expect(tris(gLo)).toBeLessThanOrEqual(tris(gHi) / 2 + 1);
+    expect(Array.from(m.firstViewGeometry(m.firstViewPlan('high')).attributes.position.array).join()).toBe(Array.from(gHi.attributes.position.array).join());
+    expect(hi.items.filter((/** @type {any} */ o) => o.kind === 'bush').length, 'no shrubs: the hand-made and the kit ones are both out').toBe(0);
+    expect(m.firstViewLevel(null)).toBe('high');
+    expect(m.firstViewLevel({ name: 'low' })).toBe('low');
+    expect(m.firstViewLevel({ bare: true })).toBe('lite');
+    const kinds = new Set(hi.items.map((/** @type {any} */ o) => o.kind));
+    expect([...kinds].sort()).toEqual(['stone', 'tuft']);
+  });
+  it('stands inside the first two legs and the yard, off every path, collider, grove and the spawn, with its counts capped', async () => {
+    const m = await load();
+    const { items } = m.firstViewPlan('high');
+    const hard = P.hillPathColliders().filter((c) => c.r > 0.2);
+    expect(items.filter((/** @type {any} */ o) => o.kind === 'bush').length).toBe(0);
+    expect(items.filter((/** @type {any} */ o) => o.kind === 'tuft').length).toBeLessThanOrEqual(10);
+    expect(items.filter((/** @type {any} */ o) => o.kind === 'stone').length).toBeLessThanOrEqual(6);
+    for (const o of items) {
+      expect(o.z, `${o.kind} at the foot of the climb`).toBeGreaterThan(28);
+      expect(P.pathGap(o.x, o.z), `${o.kind} off the paths`).toBeGreaterThan(0.9);
+      expect(Math.hypot(o.x - P.HILLPATH_SPAWN.x, o.z - P.HILLPATH_SPAWN.z), `${o.kind} off the spawn`).toBeGreaterThan(2);
+      for (const c of hard) expect(Math.hypot(o.x - c.x, o.z - c.z), `${o.kind} off the colliders`).toBeGreaterThan(c.r);
+      const G = P.VISIBLE_GROVE;
+      expect(o.x > G.minX && o.x < G.maxX && o.z > G.minZ && o.z < G.maxZ, `${o.kind} off the bamboo`).toBe(false);
+    }
+    const pos = m.firstViewGeometry(m.firstViewPlan('high')).attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(P.pathGap(pos.getX(i), pos.getZ(i)), `vertex ${i} off the paths`).toBeGreaterThan(0.2);
+  });
+  it('is one non-casting mesh, no light, no collider, no random draw, in the life slot; LITE has none; the frame is held under reduced motion', async () => {
+    await load();
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    expect(meshesIn(hi.life.group), 'one new draw: the pass mesh').toBe(1);
+    expect(meshesIn(lo.life.group), 'LOW: the pass mesh').toBeLessThanOrEqual(1);
+    expect(meshesIn(lo.life.group)).toBeGreaterThanOrEqual(1);
+    expect(lite.life.firstShrubs, "no shrubs on any setting").toBeUndefined();
+    expect(meshesIn(lite.life.group)).toBe(0);
+    expect(lite.life.firstView).toBeUndefined();
+    expect(hi.life.firstView.castShadow).toBe(false);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    const a = Array.from(hi.life.firstView.geometry.attributes.position.array).join();
+    for (let i = 0; i < 20; i++) hi.life.update(0.1, i, { x: 0, z: 60 });
+    expect(Array.from(hi.life.firstView.geometry.attributes.position.array).join()).toBe(a);
+    expect(Array.from(lifeOf(null, false).life.firstView.geometry.attributes.position.array).join()).toBe(a);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    expect(readSource('src/world/hillpathfirst.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii|rope|paper/i);
+  });
+});
+
+// ---- the undergrowth beauty pass (src/world/hillpathundergrowth.js): the nature kit's meadow and asters on the banks beside the arrival ---------------------------------------------------------------
+describe('The Long Hill: undergrowth (beauty pass)', () => {
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  const trisOf = (/** @type {any} */ life) => life.meadow.stats.count * life.meadow.stats.trianglesEach + life.asters.stats.count * life.asters.stats.trianglesEach;
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathundergrowth.js'));
+  it('plans the same drift every time, inside the hill, off every path, collider, grove and the spawn', async () => {
+    const R = await load();
+    const hi = R.undergrowthPlan('high');
+    expect(R.undergrowthPlan('high').asters).toEqual(hi.asters);
+    expect(R.undergrowthPlan('lite')).toEqual({ level: 'lite', meadow: null, asters: [] });
+    expect(hi.asters.length).toBeGreaterThanOrEqual(3);
+    const { meadowPlacements } = await import('../src/world/natureplant.js');
+    const spots = [...meadowPlacements(hi.meadow), ...hi.asters];
+    expect(spots.length).toBeGreaterThan(30);
+    const hard = P.hillPathColliders();
+    for (const p of spots) {
+      expect(R.undergrowthOk(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z), 'off the path').toBeGreaterThan(1.2);
+      for (const c of hard) expect(Math.hypot(p.x - c.x, p.z - c.z), 'off colliders').toBeGreaterThan(c.r);
+    }
+  });
+  it('counts: HIGH under 2,500 triangles in two draw calls, LOW at most half, LITE none', () => {
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true }), rung6 = lifeOf({ rung: 6 });
+    expect(trisOf(hi.life)).toBeGreaterThan(1500);
+    expect(trisOf(hi.life)).toBeLessThanOrEqual(2500);
+    expect(hi.life.meadow.stats.draws + hi.life.asters.stats.draws).toBe(2);
+    expect(lo.life.meadow.stats.count).toBeLessThanOrEqual(hi.life.meadow.stats.count / 2 + 1);
+    expect(lo.life.asters.stats.count).toBeLessThanOrEqual(hi.life.asters.stats.count / 2 + 1);
+    expect(lite.life.meadow).toBeUndefined();
+    expect(rung6.life.meadow).toBeUndefined();
+    for (const r of [hi, lo, lite, rung6]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('adds two non-casting groups, no light, no collider, and leaves the other life alone', () => {
+    const hi = lifeOf(null), lite = lifeOf({ bare: true });
+    const names = hi.s.children.map((c) => c.name);
+    expect(names).toContain('hillpath:meadow');
+    expect(names).toContain('hillpath:asters');
+    expect(lite.s.children.map((c) => c.name)).not.toContain('hillpath:meadow');
+    let lights = 0;
+    hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh && /hillpath:(meadow|asters)/.test(o.parent?.name ?? '')) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    for (const k of ['update', 'state', 'dispose', 'group', 'birds', 'rockbark']) expect(hi.life, k).toHaveProperty(k);
+    hi.life.dispose(); hi.life.dispose(); lite.life.dispose();
+    expect(hi.s.children.map((c) => c.name)).not.toContain('hillpath:meadow');
+  });
+  it('holds one still frame under reduced motion, moves when it may, and never draws a random number', () => {
+    const frame = (/** @type {boolean} */ rm, /** @type {number} */ secs) => {
+      const { life } = lifeOf(null, rm);
+      const read = () => Array.from(life.meadow.object.children[0].geometry.attributes.position.array.slice(0, 600)).join();
+      const a = read();
+      for (let i = 0; i < secs * 10; i++) life.update(0.1, i, { x: 2.7, z: 61 });
+      const b = read();
+      life.dispose();
+      return [a, b];
+    };
+    const [a, b] = frame(true, 30), [c, d] = frame(true, 30);
+    for (const x of [b, c, d]) expect(x).toBe(a);
+    expect(readSource('src/world/hillpathundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
   });
 });

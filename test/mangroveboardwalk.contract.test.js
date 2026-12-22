@@ -43,3 +43,241 @@ describe('Mangrove Boardwalk: the plan', () => {
     for (const key of seen) { const [i, j] = key.split(',').map(Number); if (P.inWater(i * step, j * step)) expect(P.onPath(i * step, j * step)).toBe(true); }
   });
 });
+
+// ---- slice 1b: the layout as the walk's ground sees it (src/world/mangroveboardwalkground.js) ------------------------------------------------------------
+describe('Mangrove Boardwalk: the layout she walks', () => {
+  const gflood = async () => {
+    const { MANGROVE_GROUND: G } = await import('../src/world/mangroveboardwalkground.js');
+    const step = 0.25, seen = new Set(), q = [[Math.round(S.x / step), Math.round(S.z / step)]];
+    while (q.length) {
+      const [i, j] = q.pop(), key = i + ',' + j;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        const x = a * step, z = b * step;
+        if (!seen.has(a + ',' + b) && inside(x, z) && G.y(x, z) > -1 && G.canStep(i * step, j * step, x, z) && !hit(x, z)) q.push([a, b]);
+      }
+    }
+    return { G, seen, step, at: (x, z, d) => { for (let a = -d; a <= d; a += step) for (let b = -d; b <= d; b += step) if (Math.hypot(a, b) <= d && seen.has(Math.round((x + a) / step) + ',' + Math.round((z + b) / step))) return true; return false; } };
+  };
+  it('lets her walk from the spawn to every point of interest on the ground (over the ramp, the planks and the root tops)', async () => {
+    const { seen, at } = await gflood();
+    expect(seen.size).toBeGreaterThan(1500);
+    for (const p of P.MANGROVEBOARDWALK_POIS) { const c = hit(p.x, p.z, 0); expect(at(p.x, p.z, c ? c.r + CAT_R + 2 : 0.5), `${p.x},${p.z}`).toBe(true); }
+  });
+  it('reaches the Stilt Hut, both ends of the mud-flat ribbon and the far end of each plank path from the spawn', async () => {
+    const { seen, at } = await gflood();
+    for (const [x, z] of [[48, -8], ...P.MUD_FLAT.ribbon, ...P.PATHS.flatMap((g) => g.segs.flatMap(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]))]) expect(at(x, z, 0.5), `${x},${z}`).toBe(true);
+    expect(seen.size).toBeGreaterThan(0);
+  });
+  it('never stands her anywhere it is not floor: every walked cell is on the sand (0), the planks or root tops (1.55 to 1.6), the stairs or the ribbon', async () => {
+    const { G, seen, step } = await gflood();
+    for (const key of seen) { const [i, j] = key.split(',').map(Number), y = G.y(i * step, j * step); expect(y > -1 && y <= 1.6 + 1e-9).toBe(true); }
+  });
+  it('makes the stairs a ramp she can walk both ways: every stair falls evenly from the planks to the ribbon, never dropping her', async () => {
+    const { MANGROVE_GROUND: G, stairRuns } = await import('../src/world/mangroveboardwalkground.js');
+    expect(stairRuns().length).toBe(2);
+    for (const s of stairRuns()) {
+      expect(G.y(s.x, s.z0)).toBeCloseTo(P.DECK_Y, 5);
+      let prev = P.DECK_Y;
+      for (let z = s.z0; z <= s.z1; z += 0.1) {
+        const y = G.y(s.x, z);
+        expect(y).toBeLessThanOrEqual(prev + 1e-9);
+        expect(prev - y).toBeLessThan(0.1); // no step of a hand or more
+        expect(G.canStep(s.x, z, s.x, z + 0.1)).toBe(true);
+        prev = y;
+      }
+      expect(G.y(s.x, s.z1)).toBeCloseTo(P.MUD_FLAT.y, 5);
+      expect(Math.abs(P.DECK_Y - P.MUD_FLAT.y) / (s.z1 - s.z0)).toBeLessThan(1 / 3); // under the walk's 1 in 3
+    }
+  });
+  it('makes the plank paths end exactly where each gap does, so a gap is the only break', () => {
+    const ends = P.PATHS.flatMap((g) => g.segs.flatMap(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]));
+    for (const sp of P.SPANS) for (const e of [-1, 1]) expect(ends.some(([x, z]) => Math.abs(x - (sp.x + e * sp.gap / 2)) < 1e-9 && Math.abs(z - sp.z) < 1e-9), `${sp.id} ${e}`).toBe(true);
+  });
+  it('keeps every root in a gap inside its span and within one footing of the next, so each chain reaches both plank ends', () => {
+    for (const sp of P.SPANS) for (const chain of [sp.lowRoots, sp.highRoots]) {
+      const a = [[sp.x - sp.gap / 2, sp.z], ...chain, [sp.x + sp.gap / 2, sp.z]];
+      for (let i = 0; i + 1 < a.length; i++) expect(Math.hypot(a[i][0] - a[i + 1][0], a[i][1] - a[i + 1][1]), `${sp.id} ${i}`).toBeLessThan(2 * P.ROOT_R);
+    }
+  });
+  it('stands nothing solid on the plank paths: a collider sits beside the walk, or on a platform that is wider than it', () => {
+    for (const c of colliders()) {
+      const onPlatform = (Math.abs(c.x - P.HERON_BEND.x) < P.HERON_BEND.platform.w / 2 && Math.abs(c.z - P.HERON_BEND.z) < P.HERON_BEND.platform.d / 2) || Math.hypot(c.x - P.STILT_HUT.x, c.z - P.STILT_HUT.z) < 5.5 || Math.hypot(c.x - P.LANDING.x, c.z - P.LANDING.z) < 8;
+      if (!onPlatform) expect(P.pathGap(c.x, c.z), `${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+  it('leaves each end of the walk open: nothing solid within the cat\'s width of the spawn, the Fork or the story\'s end', () => {
+    for (const [x, z] of [[S.x, S.z], [P.FORK.x, P.FORK.z], [P.STILT_HUT.x, P.STILT_HUT.z]]) expect(hit(x, z)).toBeUndefined();
+  });
+  it('keeps the water under the planks: the water plane tops out at 0.85 and the planks stand at 1.6', () => {
+    expect(P.WATER.high).toBeLessThan(P.WATER.plankY);
+    expect(P.DECK_Y).toBe(P.WATER.plankY);
+  });
+});
+
+// ---- slice 3: the story (The Lantern Walk, walk-scoped: nothing stored) ----------------------------------------------------------------------------------------------
+describe('Mangrove Boardwalk: the story (The Lantern Walk)', async () => {
+  const THREE = await import('three');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const { readFileSync } = await import('node:fs');
+  const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { storyRow } = await import('../src/placestory/hook.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+  const { MANGROVEBOARDWALK_LINES } = await import('../src/placestory/mangroveboardwalk/words.js');
+  const { start, running } = await import('../src/placestory/mangroveboardwalk/index.js');
+  const SP = await import('../src/placestory/mangroveboardwalk/spots.js');
+  const BT = await import('../src/placestory/mangroveboardwalk/beats.js');
+  const { mangroveCue } = await import('../src/placestory/mangroveboardwalk/cue.js');
+  const { MANGROVE_GROUND: G } = await import('../src/world/mangroveboardwalkground.js');
+
+  /** the walk's own ground flood from the spawn, with the story's lantern posts solid too */
+  const postFlood = () => {
+    const step = 0.25, posts = Object.values(SP.LANTERNS).filter((l) => l.post).map((l) => ({ x: l.at.x, z: l.at.z, r: 0.15 }));
+    const solid = (x, z) => !!hit(x, z) || posts.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+    const seen = new Set(), q = [[Math.round(S.x / step), Math.round(S.z / step)]];
+    while (q.length) {
+      const [i, j] = q.pop(), key = i + ',' + j;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const x = a * step, z = b * step; if (!seen.has(a + ',' + b) && inside(x, z) && G.y(x, z) > -1 && G.canStep(i * step, j * step, x, z) && !solid(x, z)) q.push([a, b]); }
+    }
+    return { seen, step, at: (p, d) => { for (let a = -d; a <= d; a += step) for (let b = -d; b <= d; b += step) if (Math.hypot(a, b) <= d && seen.has(Math.round((p.x + a) / step) + ',' + Math.round((p.z + b) / step))) return true; return false; } };
+  };
+
+  /** a stand-in for the story host: every way a story could write the save (there must be none), every line said, what stands in the world */
+  function rig({ tide = 0, reducedMotion = true } = {}) {
+    const scene = new THREE.Scene(), writes = [], said = [], colliders = [], answers = [];
+    running.tide = tide;
+    const cat = new THREE.Object3D(), never = (name) => (...a) => { writes.push([name, ...a]); return false; };
+    const host = {
+      place: 'mangroveboardwalk', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime() {}, trill() {}, findChime() {} } }, ground: { y: (x, z) => G.y(x, z) },
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { scene.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: (c) => { colliders.push(c); },
+      addItem: () => true, removeItem() {}, holding: () => null,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    const story = start(host);
+    const frame = (dt = 0.1) => story.update(dt, 0, cat.position);
+    return { host, scene, cat, writes, said, colliders, answers, story, frame, frames: (secs) => { for (let i = 0; i < secs / 0.1; i++) frame(0.1); }, at: (p) => cat.position.set(p.x, 0, p.z), press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; } };
+  }
+  const nextGoal = (r) => SP.LANTERNS[Object.keys(SP.LANTERNS).find((k) => { const g = r.story.state.goals[0]; return g && SP.LANTERNS[k].at.x === g.x && SP.LANTERNS[k].at.z === g.z; })];
+
+  it('is registered like the Hollow and Granite stories, behind the world own switch, and writes nothing: the reserved id already holds its record, so no SAVE_FORMAT step', () => {
+    expect(PLACE_STORIES.mangroveboardwalk.module).toBe('src/placestory/mangroveboardwalk/index.js');
+    expect(storyRow('mangroveboardwalk')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('mangroveboardwalk');
+    expect(Object.keys(cleanPlaceStories({ mangroveboardwalk: { step: 2, flags: 1 } }))).toEqual(['mangroveboardwalk']);
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/mangroveboardwalk.json', import.meta.url), 'utf8')).row;
+    expect(row).toMatchObject({ flag: null, gate: null, map: null, storyPlace: true, storyRecord: 'mangroveboardwalk', walksKey: 'mangroveboardwalk' });
+    const src = ['index', 'beats', 'props', 'cue', 'spots', 'words'].map((f) => readSource(`src/placestory/mangroveboardwalk/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Math\.random\(|performance\.now\(/);
+    expect(readSource('src/placestory/mangroveboardwalk/beats.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/placestory/list.js')).toMatch(/import\('\.\/mangroveboardwalk\/index\.js'\)/); // (lazy: not in the start-up bundle)
+  });
+
+  it('reads the tide module the Tidepool Cove reads (src/tide.js), once per walk, and has no tide module of its own', () => {
+    const src = readSource('src/placestory/mangroveboardwalk/index.js');
+    expect(src).toMatch(/from '\.\.\/\.\.\/tide\.js'/);
+    expect((src.match(/tideLevelAt\(/g) ?? []).length).toBe(1);
+    expect(BT.tideIsLow(0)).toBe(true); expect(BT.tideIsLow(BT.LOW_TIDE)).toBe(true); expect(BT.tideIsLow(0.31)).toBe(false); expect(BT.tideIsLow(1)).toBe(false);
+    expect(BT.LOW_TIDE).toBe(P.TIDE.lowSpur);
+  });
+
+  it('stands every lantern and every place of Brine on the walk she can reach on foot, with the posts solid (the cat is never shut in, never put in water)', () => {
+    const { seen, at } = postFlood();
+    expect(seen.size).toBeGreaterThan(1000);
+    for (const l of Object.values(SP.LANTERNS)) {
+      expect(at(l.at, SP.REACH - 0.2), l.id + ' reachable').toBe(true);
+      expect(G.y(l.deck.x, l.deck.z), l.id + ' deck is floor').toBeGreaterThan(-1);
+      expect(G.y(l.brine.x, l.brine.z), l.id + ' brine is on floor').toBeGreaterThan(-1);
+      expect(P.inWater(l.at.x, l.at.z) && !P.onPath(l.at.x, l.at.z), l.id + ' not in water').toBe(false);
+    }
+    expect(G.y(SP.HAMMOCK.x, SP.HAMMOCK.z)).toBeGreaterThan(-1);
+    // the only lantern needing no hop is on the near side of G1; the rest are past a span (so the hop is the walk itself)
+    expect(SP.LANTERNS.longwalk.at.x).toBeLessThan(P.SPANS[0].x - P.SPANS[0].gap / 2);
+    expect(SP.LANTERNS.bend.at.x).toBeGreaterThan(P.SPANS[0].x + P.SPANS[0].gap / 2);
+    for (const k of ['spur', 'loop']) expect(at(SP.LANTERNS[k].at, SP.REACH - 0.2), k).toBe(true); // (both ways are walkable at every tide: neither is ever shut)
+  });
+
+  for (const [name, tide, last] of [['the tide is out', 0, 'spur'], ['the tide is in', 1, 'loop']]) {
+    it(`plays all four stages from first lantern to the told end when ${name}, by presses beside each lantern, writing nothing`, () => {
+      const r = rig({ tide });
+      expect(r.story.state.low).toBe(tide === 0);
+      const seenBeats = [r.story.beat], seenDusk = [], seenFlies = [];
+      const order = [];
+      for (let guard = 0; guard < 12 && r.story.beat !== BT.BEAT.TOLD; guard++) {
+        r.frame();
+        const l = nextGoal(r);
+        expect(l, 'a next goal is always named').toBeTruthy();
+        expect(r.press(), 'no prompt far from the lantern').toBeNull();
+        r.at({ x: l.deck.x, z: l.deck.z });
+        expect(r.press()).toBe(phrase('mangroveboardwalk.prompt.light'));
+        order.push(l.id);
+        r.frames(5);
+        seenBeats.push(r.story.beat); seenDusk.push(r.story.state.dusk); seenFlies.push(r.story.state.fireflies);
+      }
+      expect(r.story.beat).toBe(BT.BEAT.TOLD);
+      expect(order).toEqual(['landing', 'longwalk', 'bend', 'fork', last, 'hut']);
+      expect(seenBeats).toEqual([0, 0, 1, 2, 3, 4, 5]);
+      expect(seenDusk).toEqual([...seenDusk].sort((a, b) => a - b)); // the dusk only deepens
+      expect(seenDusk.at(-1)).toBe(1);
+      expect(seenFlies).toEqual([0, 0, 2, 6, 10, 24]);
+      expect(r.writes).toEqual([]);
+      expect(r.said.length).toBeGreaterThanOrEqual(6);
+      expect(r.story.state.told).toBe(true);
+      expect(r.story.cue()).toBeNull();
+      r.story.dispose();
+      expect(running.now).toBeNull();
+    });
+  }
+
+  it('lights only what the stage asks for, in reach, and answers each press with a line of what to press', () => {
+    const r = rig();
+    r.frame();
+    r.at(SP.LANTERNS.bend.deck); // beside a lantern of a later stage: nothing is offered (and nothing is lit)
+    expect(r.press()).toBeNull();
+    r.at(SP.LANTERNS.landing.deck);
+    expect(r.press()).toMatch(/^E — light the lantern$/);
+    expect(r.story.state.lit).toEqual(['landing']);
+    expect(r.press()).toBeNull(); // (a lit lantern offers nothing again)
+    for (const l of Object.values(MANGROVEBOARDWALK_LINES)) expect(l).toMatch(/^(E — )?[A-Z]/);
+  });
+
+  it('hands the shared cue marks one goal at a time: the next dark lantern, with Brine as the one who calls', () => {
+    const r = rig();
+    r.frame();
+    let c = r.story.cue();
+    expect(c.goal).toEqual({ x: SP.LANTERNS.landing.at.x, z: SP.LANTERNS.landing.at.z });
+    expect(c.caller).toBeTruthy();
+    expect(c.cueText).toBeTruthy();
+    r.story.light('landing');
+    expect(r.story.cue().key).not.toBe(c.key); // (a new key is a new step: the camera looks at the next goal)
+    expect(mangroveCue({ beat: BT.BEAT.TOLD, brine: { x: 0, z: 0 }, goal: null, lit: 6 })).toBeNull();
+    expect(r.story.targets()).toEqual([{ x: SP.LANTERNS.longwalk.at.x, z: SP.LANTERNS.longwalk.at.z }]);
+  });
+
+  it('puts the sky back as it found it, and leaves nothing running, when the walk ends', () => {
+    const r = rig();
+    const bg = r.scene.background;
+    r.story.light('landing'); r.frames(1);
+    r.story.dispose();
+    expect(r.scene.background).toBe(bg);
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, and nothing foreign or frightening', () => {
+    const ids = Object.keys(MANGROVEBOARDWALK_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(9);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const text of family) {
+      expect(bannedIn(text), text).toBeNull();
+      expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|chase|catch|hunt|fish|drown|storm|lost|late|hurry|timer|miss/);
+    }
+  });
+});

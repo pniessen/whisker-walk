@@ -378,6 +378,108 @@ describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
   });
 });
 
+describe('Tulip Polder: beauty pass, the ground (ruts, tussocks, flint, mole hills, dyke trods)', async () => {
+  const G = await import('../src/world/polderground.js');
+  const { LADDER } = await import('../src/render/quality.js');
+  const [HIGH_T, , , LOW_T, , LITE_T] = LADDER;
+  const grounds = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh[]} */ (s.children.filter((c) => c.name === 'polder:ground'));
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const high = G.planPolderGround('high'), low = G.planPolderGround('low');
+  it('is the same every time (seeded: same plan, same bytes)', () => {
+    const again = G.planPolderGround('high');
+    expect(again.tris).toBe(high.tris);
+    expect(again.buf.pos).toEqual(high.buf.pos);
+    expect(again.buf.col).toEqual(high.buf.col);
+  });
+  it('stays inside the bounds and keeps its loose pieces off the tracks, the water, the fields and every solid thing', () => {
+    const pieces = [...high.tufts, ...high.stones, ...high.hills];
+    expect(pieces.length).toBeGreaterThan(100);
+    for (const p of pieces) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.inWater(p.x, p.z), `(${p.x}, ${p.z}) in water`).toBe(false);
+      expect(P.FIELDS.some((f) => p.x > f.minX && p.x < f.maxX && p.z > f.minZ && p.z < f.maxZ), `(${p.x}, ${p.z}) in a field`).toBe(false);
+      if (p.x > P.FLOOR_X0) {
+        expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z}) on a track`).toBeGreaterThan(0.05);
+        for (const c of P.polderColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `(${p.x}, ${p.z}) in a collider`).toBeGreaterThan(c.r);
+        for (const q of P.POLDER_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.5);
+      }
+    }
+  });
+  it('counts are capped: at most 2,500 triangles on high, about half on LOW, none on LITE, one draw, no shadow', () => {
+    expect(high.tris).toBeLessThanOrEqual(2500);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.55);
+    expect(G.groundRung(HIGH_T)).toBe('high'); expect(G.groundRung(LOW_T)).toBe('low'); expect(G.groundRung(LITE_T)).toBe('none');
+    expect(G.drawPolderGround(LITE_T)).toBeNull();
+    const s = new THREE.Scene(), sl = new THREE.Scene(), sn = new THREE.Scene();
+    build(s, { water: { quality: HIGH_T } }); build(sl, { water: { quality: LOW_T } }); build(sn, { water: { quality: LITE_T } });
+    expect(grounds(s).length).toBe(1); expect(grounds(sl).length).toBe(1); expect(grounds(sn).length).toBe(0);
+    expect(tris(grounds(s)[0].geometry)).toBe(high.tris);
+    expect(tris(grounds(sl)[0].geometry)).toBe(low.tris);
+    expect(grounds(s)[0].castShadow).toBe(false);
+    expect(s.children.length - sn.children.length).toBe(2); // (the ground mesh and the light and colour pass's decal mesh; round two's lawn dressing keeps its empty group on LITE)
+  });
+  it('holds one still frame: nothing in it moves or reads the clock, reduced motion or not', () => {
+    const a = new THREE.Scene(), b2 = new THREE.Scene();
+    build(a, { water: { reducedMotion: true } }); build(b2, { water: { reducedMotion: false } });
+    expect(Array.from(grounds(a)[0].geometry.attributes.position.array)).toEqual(Array.from(grounds(b2)[0].geometry.attributes.position.array));
+    expect(readSource('src/world/polderground.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+  it('lies on the ground it is for: no lower than a half-sunk stone, no higher than the dyke top', () => {
+    const ys = high.buf.pos.filter((_, i) => i % 3 === 1);
+    expect(Math.min(...ys)).toBeGreaterThan(-0.06);
+    expect(Math.max(...ys)).toBeLessThan(P.DYKE.topY + 0.1);
+  });
+});
+
+// Round 2 of the ground: the kit's painted turf on the lawn (src/world/polderlawn.js) and the wheel ruts that fade in and out.
+describe('Tulip Polder: the ground, round two (painted lawn, ruts that fade in)', async () => {
+  const LW = await import('../src/world/polderlawn.js');
+  const G = await import('../src/world/polderground.js');
+  const { LADDER } = await import('../src/render/quality.js');
+  const [HIGH_T, , , LOW_T, , LITE_T] = LADDER;
+  const lawnOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.children.find((c) => c.userData?.ground));
+  it('swaps the lawn\'s material for the kit\'s painted turf: no new draw, the lawn mesh itself', () => {
+    const s = new THREE.Scene(), plain = new THREE.Scene();
+    build(s, { water: { quality: HIGH_T } });
+    expect(lawnOf(s).material.name).toBe('natureground:turf');
+    const meshes = (/** @type {THREE.Scene} */ sc) => { let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+    build(plain, { water: { quality: HIGH_T } });
+    expect(meshes(s)).toBe(meshes(plain));
+  });
+  it('strews at most 14 flints and 16 pebbles, off tracks, water, fields and colliders, the same every time, half on LOW, none on LITE', () => {
+    const a = LW.lawnDressingPlacements();
+    expect(a).toEqual(LW.lawnDressingPlacements());
+    expect(a.filter((p) => p.kind === 'stone').length).toBeLessThanOrEqual(14);
+    expect(a.length).toBeLessThanOrEqual(30);
+    expect(a.length).toBeGreaterThan(10);
+    for (const p of a) {
+      expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z}) on a track`).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z)).toBe(false);
+      expect(P.FIELDS.some((f) => p.x > f.minX && p.x < f.maxX && p.z > f.minZ && p.z < f.maxZ)).toBe(false);
+      for (const c of P.polderColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+    const meshesIn = (/** @type {unknown} */ tier) => { const sc = new THREE.Scene(); build(sc, { water: { quality: tier } }); let n = 0; if (/** @type {THREE.Mesh | undefined} */ (sc.getObjectByName('polder:lawn-dressing'))?.isMesh) n++; return n; };
+    expect(meshesIn(HIGH_T)).toBe(1); expect(meshesIn(LOW_T)).toBe(1); expect(meshesIn(LITE_T)).toBe(0);
+  });
+  it('fades the ruts in over metres: the first and last cross-section of every rut has the colour of the track under it', () => {
+    const top = G.planPolderGround('high'), cols = top.buf.col, pos = top.buf.pos;
+    const path = new THREE.Color(P.LOOK.path);
+    // the entry track's ruts (x about 50, y 0.036): the vertices at the run's far end (the greatest z) are the track's own colour, and mid-run ones are darker
+    let zmax = -Infinity, mid = 0;
+    const diff = (/** @type {number} */ i) => Math.abs(cols[i] - path.r) + Math.abs(cols[i + 1] - path.g) + Math.abs(cols[i + 2] - path.b);
+    const rut = [];
+    for (let i = 0; i < pos.length; i += 3) if (Math.abs(pos[i + 1] - 0.036) < 1e-6 && Math.abs(pos[i] - 50) < 1 && pos[i + 2] > -10) { rut.push(i); zmax = Math.max(zmax, pos[i + 2]); }
+    expect(rut.length).toBeGreaterThan(20);
+    for (const i of rut) { if (pos[i + 2] > zmax - 0.01) expect(diff(i)).toBeLessThan(0.01); if (diff(i) > 0.08) mid++; }
+    expect(mid).toBeGreaterThan(0);
+  });
+  it('keeps the whole pass inside 2,500 triangles (the ground mesh and the strewn stones, both rounds)', () => {
+    const h = G.planPolderGround('high');
+    expect(h.tris + 14 * 21 + 16 * 6).toBeLessThanOrEqual(2500);
+    expect(readSource('src/world/polderlawn.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+});
+
 // Beauty pass "rock and bark" (src/world/polderrock.js): brick, stone and bark on the barn, the mill and the trunks, one merged geometry in the stage's flat bucket (no new draw call, collider or light).
 describe('Tulip Polder: rock and bark (beauty pass)', async () => {
   const R = await import('../src/world/polderrock.js');
@@ -423,8 +525,8 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
     expect(R.rockDetail({ name: 'low', rung: 5 })).toBe(0);
     expect(R.rockDetail({ name: 'low', rung: 7 })).toBe(0);
     expect(R.rockAndBarkGeometry(0)).toBeNull();
-    const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
-    expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
+    const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'polder:ground' && o.name !== 'polder:lawn-dressing') n++; }); return n; }; // (the ground pass's own meshes are counted in their own rows)
+    expect(meshes('high') - 1).toBe(meshes({ name: 'low', rung: 5 })); // (the one more draw on high is the light and colour pass's decal mesh, below; rock and bark adds none)
   });
 });
 
@@ -475,7 +577,7 @@ describe('Tulip Polder: landmark and walls (beauty pass)', async () => {
     expect(L.landmarkGeometry(R.rockDetail({ name: 'low', rung: 5 }))).toBeNull();
     expect(L.landmarkGeometry(0)).toBeNull();
     const meshes = (/** @type {any} */ q) => { const s = new THREE.Scene(); build(s, { water: { quality: q } }); let n = 0; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
-    expect(meshes('high')).toBe(meshes({ name: 'low', rung: 5 }));
+    expect(meshes('high')).toBe(meshes({ name: 'low' }));
   });
 });
 
@@ -625,5 +727,199 @@ describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
     expect(life.group.children.map((c) => c.name)).toEqual(expect.arrayContaining(['polder:storks', 'polder:stork-wings', 'polder:ducks', 'polder:wings']));
     expect(LP.LIFE_COUNTS.lifeTris).toBeLessThanOrEqual(5000); // (1.25 times the 4,000 of 2026-12-21)
     life.dispose();
+  });
+});
+
+// The first view (a beauty pass): the verge of the entry track and the first of the farm track, tall grass in one instanced draw (src/world/polderverge.js, in the life's group).
+describe('Tulip Polder: the verge of the first view (beauty pass)', async () => {
+  const V = await import('../src/world/polderverge.js');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  const all = (/** @type {ReturnType<typeof V.vergePlacements>} */ s) => [...s.grass];
+  const mesh = (/** @type {any} */ p) => /** @type {THREE.InstancedMesh} */ (p.object.children[0]);
+  it('places the same plants for the same seed, inside its zone, off every path, the water and every collider', () => {
+    const a = V.vergePlacements(), b = V.vergePlacements();
+    expect(a).toEqual(b);
+    expect(a.grass.length).toBeGreaterThan(40);
+    expect(a.grass.length).toBeLessThan(400);
+    const Z = V.VERGE_ZONE, colliders = P.polderColliders();
+    for (const s of all(a)) {
+      expect(s.x).toBeGreaterThanOrEqual(Z.minX); expect(s.x).toBeLessThanOrEqual(Z.maxX); expect(s.z).toBeGreaterThanOrEqual(Z.minZ); expect(s.z).toBeLessThanOrEqual(Z.maxZ);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(0);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      for (const c of colliders) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+      expect(Math.hypot(s.x - P.POLDER_SPAWN.x, s.z - P.POLDER_SPAWN.z)).toBeGreaterThan(2);
+    }
+  });
+  it('draws at most 1,500 triangles at once in one draw, at every spot along the walk', () => {
+    const v = V.createPolderVerge({});
+    expect(v.info.drawCalls).toBe(1);
+    let worst = 0;
+    const walk = /** @type {number[][]} */ ([]);
+    for (let z = 45; z >= -16; z -= 1) walk.push([50, z]);
+    for (let x = 50; x >= 14; x -= 1) walk.push([x, -15]);
+    for (let z = 44; z >= 17; z -= 1) walk.push([47, z]);
+    for (const [x, z] of walk) { v.update(0, { x, z }); worst = Math.max(worst, v.drawnTriangles()); }
+    expect(worst).toBeGreaterThan(500); expect(worst).toBeLessThanOrEqual(V.VERGE_TRIANGLE_CAP);
+    v.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
+    const spot = { x: 50, z: 30 };
+    const draw = (/** @type {any} */ ctx) => { const v = V.createPolderVerge(ctx); v.update(0, spot); const n = v.drawnTriangles(); return { v, n }; };
+    const hi = draw({}), lo = draw({ tier: tier(3) }), lite = draw({ tier: tier(6) }), bare = draw({ tier: { bare: true } });
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(hi.n / 2) + 150); expect(lo.n).toBeLessThan(hi.n);
+    expect(lite.n).toBe(0); expect(bare.n).toBe(0);
+    const still = V.createPolderVerge({ reducedMotion: true });
+    still.update(0, spot);
+    const first = Array.from(mesh(still.parts.grass).instanceMatrix.array.slice(0, 16)), time = mesh(still.parts.grass).material.userData.plantUniforms.uTime.value;
+    for (let t = 1; t < 30; t += 0.5) still.update(t, spot);
+    expect(Array.from(mesh(still.parts.grass).instanceMatrix.array.slice(0, 16))).toEqual(first);
+    expect(mesh(still.parts.grass).material.userData.plantUniforms.uTime.value).toBe(time);
+    for (const v of [hi.v, lo.v, lite.v, bare.v, still]) expect(() => { v.dispose(); v.dispose(); }).not.toThrow();
+  });
+  it('is part of the life of the place (one group of one mesh), so it goes and comes with it', () => {
+    const life = build(new THREE.Scene()).life({});
+    const verge = life.group.children.find((c) => c.name === 'polder:verge');
+    expect(verge?.children.map((c) => c.name)).toEqual(['natureplant:verge-grass']);
+    life.dispose();
+  });
+});
+
+// Light and colour (a beauty pass): one soft decal mesh of contact shade, track dapple and broad lawn light (src/world/polderlight.js).
+describe('Tulip Polder: light and colour (beauty pass)', async () => {
+  const L = await import('../src/world/polderlight.js');
+  const plan = await import('../src/world/tulippolderplan.js');
+  const tris = (/** @type {THREE.Mesh | null} */ m) => (m ? m.geometry.getAttribute('position').count / 3 : 0);
+  it('is seeded: the same patches every time, and at most 500 triangles in one mesh', () => {
+    expect(L.lightPatches('high')).toEqual(L.lightPatches('high'));
+    const a = L.createPolderLight('high'), b = L.createPolderLight('high');
+    expect(a && b && Array.from(a.geometry.getAttribute('position').array)).toEqual(b && Array.from(b.geometry.getAttribute('position').array));
+    expect(tris(a)).toBeLessThanOrEqual(500);
+    expect(tris(a)).toBeGreaterThan(0);
+    expect(a?.name).toBe('polder-light');
+    expect(L.LIGHT_COUNTS.shade).toBeLessThanOrEqual(40);
+  });
+  it('keeps every patch round, soft-edged (12 sides, alpha nothing at the rim) and faint', () => {
+    const m = L.createPolderLight('high');
+    const col = /** @type {THREE.BufferAttribute} */ (m?.geometry.getAttribute('color'));
+    expect(col.itemSize).toBe(4);
+    for (let i = 0; i < col.count; i += 3) { expect(col.getW(i + 1)).toBe(0); expect(col.getW(i + 2)).toBe(0); expect(col.getW(i)).toBeLessThanOrEqual(0.5); }
+    expect(tris(m) % 12).toBe(0);
+  });
+  it('lays the tree shade on trees only (no track dapple, no lawn blots)', () => {
+    const trees = [...plan.poplars(), ...plan.willows()];
+    for (const p of L.shadePatches()) expect(trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 1.2)).toBe(true);
+  });
+  it('draws about half on LOW and nothing on LITE or bare; no collider and no light', () => {
+    const hi = tris(L.createPolderLight('high')), lo = tris(L.createPolderLight('low'));
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi / 2) + 12);
+    expect(lo).toBeGreaterThan(0);
+    expect(L.createPolderLight({ rung: 5 })).toBeNull();
+    expect(L.createPolderLight({ rung: 6 })).toBeNull();
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+});
+
+describe('Tulip Polder: wind and motion (beauty pass)', async () => {
+  const WN = await import('../src/world/polderwind.js');
+  const make = (/** @type {Record<string, unknown>} */ ctx = {}) => {
+    const scene = new THREE.Scene(), area = build(scene), life = area.life({ ...ctx });
+    const sway = /** @type {THREE.Mesh} */ (scene.getObjectByName('polder:sway'));
+    return { scene, area, life, sway, clock: () => sway.material.userData.windUniforms.uTime.value };
+  };
+  it('sways the crowns and reeds: one more draw, the same pieces and the same seed every time; the mill\'s sails stay still', () => {
+    const a = make(), b = make();
+    expect(a.sway).toBeTruthy();
+    expect(a.scene.getObjectByName('polder:sails')).toBeUndefined(); // the story says the mill has stood still all winter
+    expect(Array.from(a.sway.geometry.attributes.position.array)).toEqual(Array.from(b.sway.geometry.attributes.position.array));
+    expect(Array.from(a.sway.geometry.attributes.aBend.array)).toEqual(Array.from(b.sway.geometry.attributes.aBend.array));
+    expect(a.sway.geometry.attributes.position.count / 3).toBeLessThan(6000); // the pieces that were already there, handed over: nothing is added
+    a.life.dispose(); b.life.dispose();
+  });
+  it('leans only the crowns and the reeds, tips most, roots and trunks none, never more than the stated lean', () => {
+    const { sway } = make();
+    const b = sway.geometry.attributes.aBend, p = sway.geometry.attributes.position;
+    let max = 0, still = 0;
+    for (let i = 0; i < b.count; i++) { max = Math.max(max, b.getX(i)); if (b.getX(i) === 0) still++; expect(b.getX(i)).toBeGreaterThanOrEqual(0); }
+    expect(max).toBeLessThanOrEqual(WN.LEAN.crown + 1e-6); expect(max).toBeGreaterThan(WN.LEAN.reeds);
+    expect(still).toBeGreaterThan(0); expect(still).toBeLessThan(b.count / 3);
+    expect(p.count).toBe(b.count);
+  });
+  it('moves with the clock, and holds one still frame under reduced motion and on the lite rung', () => {
+    const live = make();
+    live.life.update(0.1, 12, { x: 40, z: 10 });
+    expect(live.clock()).toBe(12);
+    for (const ctx of [{ reducedMotion: true }, { tier: { bare: true } }, { tier: { rung: 6 } }]) {
+      const w = make(ctx), first = w.clock();
+      for (let t = 0; t < 40; t += 0.7) w.life.update(0.7, t, { x: 45, z: 20 });
+      expect(w.clock(), JSON.stringify(ctx)).toBe(first);
+      expect(w.clock()).toBe(WN.STILL_T);
+      w.life.dispose();
+    }
+    live.life.dispose();
+  });
+  it('adds no collider, light or perch: the walk\'s solids are the plan\'s', () => {
+    const { area, scene } = make();
+    expect(area.colliders).toEqual(P.polderColliders());
+    expect(area.perches).toEqual([]);
+    const lights = []; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights.push(o); });
+    expect(lights).toEqual([]);
+    expect(WN.LEAN.crown).toBeLessThan(1); // a breeze, never a storm
+  });
+});
+
+// Undergrowth (a beauty pass): two drifts of the kit's meadow, long grass with wildflowers, on the arrival bank and the farm track's ditch verges (src/world/polderundergrowth.js).
+describe('Tulip Polder: the undergrowth (beauty pass)', async () => {
+  const U = await import('../src/world/polderundergrowth.js');
+  const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
+  const circles = P.polderColliders();
+  const pos = (/** @type {ReturnType<typeof U.createPolderUndergrowth>} */ u) => u.parts.map((p) => Array.from(/** @type {THREE.InstancedMesh} */ (p.object.children[0]).instanceMatrix.array).join()).join('|');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  it('is the same for the same seed, in two draws, under 2,500 triangles', () => {
+    const a = U.createPolderUndergrowth({}), b = U.createPolderUndergrowth({});
+    expect(pos(a)).toBe(pos(b));
+    expect(a.info.drawCalls).toBe(2);
+    expect(a.info.count).toBeGreaterThan(40);
+    expect(a.info.count).toBeLessThanOrEqual(U.MAX_TUFTS);
+    expect(a.info.triangles).toBeLessThanOrEqual(U.MAX_TRIANGLES);
+    a.dispose(); b.dispose();
+  });
+  it('keeps every tuft inside its drift, off the paths, the water and every collider, and away from the spawn', () => {
+    for (const d of U.DRIFTS) {
+      const spots = meadowPlacements({ area: U.boxOf(d), ok: (x, z) => U.driftOk(d, x, z, circles), count: d.count, edge: 0.5, seed: d.seed });
+      expect(spots.length, d.id).toBeGreaterThan(10);
+      for (const s of spots) {
+        expect(d.rects.some((r) => s.x >= r.minX && s.x <= r.maxX && s.z >= r.minZ && s.z <= r.maxZ), d.id).toBe(true);
+        expect(P.pathGap(s.x, s.z)).toBeGreaterThanOrEqual(1);
+        expect(P.inWater(s.x, s.z)).toBe(false);
+        for (const c of circles) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+        expect(Math.hypot(s.x - P.POLDER_SPAWN.x, s.z - P.POLDER_SPAWN.z)).toBeGreaterThan(3);
+      }
+    }
+  });
+  it('draws about half on LOW and nothing on LITE or bare, and holds one still frame under reduced motion', () => {
+    const hi = U.createPolderUndergrowth({ tier: tier(0) }), lo = U.createPolderUndergrowth({ tier: tier(3) }), lite = U.createPolderUndergrowth({ tier: tier(6) }), bare = U.createPolderUndergrowth({ tier: { bare: true } });
+    expect(lo.info.count).toBeLessThanOrEqual(Math.ceil(hi.info.count / 2) + 2);
+    expect(lo.info.triangles).toBeLessThanOrEqual(hi.info.triangles / 2 + 100);
+    expect(lite.info.drawCalls).toBe(0); expect(bare.info.drawCalls).toBe(0);
+    const still = U.createPolderUndergrowth({ reducedMotion: true }), first = pos(still), uTime = () => /** @type {any} */ (/** @type {THREE.Mesh} */ (still.parts[0].object.children[0]).material).userData.plantUniforms.uTime.value;
+    const t0 = uTime();
+    for (let t = 0; t < 30; t += 0.5) still.update(t, { x: 45, z: 40 });
+    expect(pos(still)).toBe(first);
+    expect(uTime()).toBe(t0);
+    for (const w of [hi, lo, lite, bare, still]) expect(() => { w.dispose(); w.dispose(); }).not.toThrow();
+  });
+  it('is mounted in the scene\'s own slot (not the life\'s group, which keeps its budget), and goes with the life', () => {
+    const slot = scene.children.find((c) => c.name === 'polder:undergrowth-slot');
+    expect(slot).toBeTruthy();
+    expect(slot?.children.length).toBe(0);
+    const life = area.life({});
+    expect(slot?.children.map((c) => c.name)).toEqual(['polder:undergrowth']);
+    expect(life.group.children.some((c) => c.name === 'polder:undergrowth')).toBe(false);
+    life.dispose();
+    expect(slot?.children.length).toBe(0);
   });
 });

@@ -13,8 +13,11 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { railwayhaltOn } from './railwayhaltflag.js';
+import { piratecoveOn } from './piratecoveflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
+import { tinytownOn } from './tinytownflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -32,9 +35,10 @@ export const MAPLANDS = Object.freeze({
       [-100, 650], // Lake and Fen slot
       [-640, 250], // Hill Path slot (taken by The Long Hill's map step, ?hillpath=1)
       [-280, 500], // Lavender Valley slot (was spare 1: hill terraces and a stone farm, the Wilds' south-west; checked origin/main and open map-step PRs #2018 #2025 #2026 #2035, none claims it)
-      [-580, 150], // spare 2
+      [-580, 150], // spare 2 (too near The Long Hill's slot, 117 away, for another place)
+      [-440, 830], // Hazel Halt's (Railway Halt): a free position in the Wilds' south-west sea (inside the bounds with the name's room, 358 from Lavender Valley's slot, 385 from the Lake and Fen slot, 520 from Andean Terraces); checked origin/main and every open map-step PR (gh pr list: only a Dependabot bump matches), none claims it
     ],
-    ids: [...(hillpathOn() ? ['hillpath'] : []), ...(lavenderOn() ? ['lavender'] : [])], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1), Lavender Valley the first spare (its map step, ?lavender=1)
+    ids: [...(hillpathOn() ? ['hillpath'] : []), ...(lavenderOn() ? ['lavender'] : []), ...(railwayhaltOn() ? ['railwayhalt'] : [])], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1), Lavender Valley the first spare (its map step, ?lavender=1)
   }),
   coldNorth: Object.freeze({
     name: 'The Cold North',
@@ -66,8 +70,9 @@ export const MAPLANDS = Object.freeze({
       [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
       [1650, 1250], // Chimney Valley's: a free position at the Sunlands' east end (the spares were taken), across the water from the Seaside, 300 from the red-rock slot and 450 from Cenote Pueblo, inside the bounds with the name's room
       [780, 1340], // Kettle Quay's: a free position out at sea in the middle of the Sunlands (the spares were taken), a harbour city on a strait between Sunreed's island and Cenote Pueblo's: 400 from Cenote Pueblo, 660 from Sunreed, 430 from Rock Canyon, 250 or more from the reserved slots either side, and south-east of Sunreed's causeway, so its own road from the Docks keeps east of it
+      [-560, 1100], // Pirate Cove's: a free position in the Sunlands' far-west sea (the Wilds' west is full: Temple Garden's PR #2243 holds [-640, 560], Hazel Halt [-440, 830]; inside the bounds with the name's room, 295 from Hazel Halt's slot, 677 from Sunreed's); checked origin/main and the open map-step PRs #2243 (Wilds [-640, 560]) and #2246 (East Sea [2350, 560]), neither claims it
     ],
-    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : []), ...(piratecoveOn() ? ['piratecove'] : [])], // Pirate Cove takes the far-west slot (?piratecove=1); Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1), Kettle Quay the one in the middle of the south sea (?kettlequay=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
@@ -76,8 +81,9 @@ export const MAPLANDS = Object.freeze({
       [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
       [2500, 300], // Gull Crater Isle slot (was spare 2, an island slot: a windswept crater isle out in the East Sea)
       [2150, 760], // The Zinc Quays (Paris) slot: a free position in the East Sea (both spares were taken; the atlas land is virtual, so the World Tour stop gets its own sea slot), south of Night Market's, 390 from it and 440 from the Reef, clear of every claimed slot
+      [2350, 560], // Tiny Town's: a free position in the East Sea (both spares were taken; a toy train table on its own island fits the quiet sea), 283 from The Zinc Quays' slot, 300 from Gull Crater Isle's, 350 from Night Market's, clear of every claimed slot; checked origin/main and every open map-step PR (#2233 and #2243 claim Wilds slots only), none claims it
     ],
-    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : []), ...(parisOn() ? ['paris'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
+    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : []), ...(parisOn() ? ['paris'] : []), ...(tinytownOn() ? ['tinytown'] : [])], // Tiny Town takes the fourth, its own sea slot (?tinytown=1); Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',

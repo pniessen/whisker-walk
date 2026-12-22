@@ -6,7 +6,7 @@ import { tierOf, nothing, bin, paintMaterial, liveMesh, rgbOf, noise1, streamOf 
 
 export const MIST_MAX = 6; // patches, whatever the caller asks for
 const SEG = 16;
-const RINGS = [[0.35, 0.85, 0.9], [0.7, 0.45, 0.5], [1, 0.05, 0]]; // [radius share, height share, alpha share] of the three rings round the crown
+const RINGS = [[0.35, 0.7, 0.7], [0.7, 0.22, 0.1], [1, 0.02, 0]]; // [radius share, height share, alpha share] of the three rings round the crown: a flat mound that has all but faded by 0.7 of its radius (no hard dome edge)
 const VERTS = 1 + RINGS.length * SEG;
 
 /**
@@ -29,10 +29,10 @@ export function makeMist(o) {
     const b = p * VERTS;
     for (let i = 0; i < SEG; i++) {
       const j = (i + 1) % SEG;
-      ind[k++] = b; ind[k++] = b + 1 + i; ind[k++] = b + 1 + j;
+      ind[k++] = b; ind[k++] = b + 1 + j; ind[k++] = b + 1 + i; // wound to face up: the lit, two-sided material lights it from above (wound down, it was lit from below: grey)
       for (let r = 0; r < RINGS.length - 1; r++) {
         const a0 = b + 1 + r * SEG, a1 = b + 1 + (r + 1) * SEG;
-        ind[k++] = a0 + i; ind[k++] = a1 + i; ind[k++] = a0 + j; ind[k++] = a0 + j; ind[k++] = a1 + i; ind[k++] = a1 + j;
+        ind[k++] = a0 + i; ind[k++] = a0 + j; ind[k++] = a1 + i; ind[k++] = a0 + j; ind[k++] = a1 + j; ind[k++] = a1 + i;
       }
     }
   }

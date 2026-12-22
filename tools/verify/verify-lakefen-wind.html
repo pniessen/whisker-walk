@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lake and Fen at Dusk wind and motion pass: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the game's renderer settings, the place's own dusk light, the cat and the follow camera, one frame per picture, the life running (reducedMotion off unless ?still=1).
+     Driven by tools/verify/lakefen-wind-shot.mjs: window.__shot(name, seconds), window.__stats(). ?lite=1 / ?low=1 pick the tier. Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadLakefenStages } from '/src/world/lakefenstages.js';
+  import { build } from '/src/world/lakefen.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadLakefenStages();
+  const scene = new THREE.Scene();
+  const tier = q.get('lite') ? { bare: true } : q.get('low') ? { name: 'low', shadows: false } : undefined;
+  const area = build(scene, { water: { quality: q.get('lite') ? 'lite' : q.get('low') ? 'low' : 'high' } });
+  const D = area.duskLight;
+  scene.environment = env;
+  scene.environmentIntensity = D.envScale;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, D.fogNear, D.fogFar);
+  const sun = createSun();
+  sun.color.set(D.sunColor);
+  sun.intensity = D.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  const hemi = new THREE.HemisphereLight(D.hemiSky, area.groundBounce, D.hemiIntensity * 0.5);
+  scene.add(sun, fill, hemi);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const life = area.life({ reducedMotion: !!q.get('still'), scene, tier });
+  window.__life = life;
+  if (q.get('before')) life.wind?.enable(false); // main's look: the wind off, the leaves hidden
+  const { leafSites } = await import('/src/world/lakefenwind.js');
+  window.__leaves = leafSites('high');
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, view yaw degrees, optional close camera [cx, cy, cz, tx, ty, tz]]
+  const SPOTS = {
+    'arrival': [4, 33, N],
+    'willow-lawn': [-5, 33, W],
+    'camp-lawn': [-1, 24.5, W],
+    'trail-jetty': [4, 17, N],
+    'jetty-end': [4, 9, N],
+    'boardwalk': [0, -22, N],
+    'cat-camp': [9, 21.5, N],
+    'close-reeds': [-2.2, -24, W + 20, [-2.6, 0.7, -22.4, -6.4, 0.55, -23.3]],
+    'close-blanket': [-3, 24, W, [-3.6, 1.2, 25.4, -6, 1.3, 22.4]],
+    'close-canoe': [4, 9, N, [3.4, 1.0, 5.6, 6.7, 0.35, 1.2]],
+    'close-lantern': [0, -29, N, [1.6, 1.6, -29.4, 0, 1.8, -33.2]],
+    'close-willow': [-8, 33, W, [-8.5, 1.4, 31.2, -12, 2.3, 32.6]],
+  };
+  window.__spots = Object.keys(SPOTS);
+  let T = 0;
+  window.__shot = (name, sec = 0) => {
+    const [x, z, deg, cam] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 60; i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+    if (sec < T - 0.15) throw new Error('time only runs forward: reload the page');
+    for (; T < sec; T += 0.1) life.update(0.1, T, { x, z }, camera);
+    if (cam) { camera.position.set(cam[0], cam[1], cam[2]); camera.lookAt(cam[3], cam[4], cam[5]); }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__catAt = (x, z, deg) => { cat.position.set(x, 0, z); cat.rotation.y = (deg * Math.PI) / 180; };
+  window.__cam =(cx, cy, cz, tx, ty, tz, sec = 0) => { for (; T < sec; T += 0.1) life.update(0.1, T, { x: 0, z: 0 }, camera); camera.position.set(cx, cy, cz); camera.lookAt(tx, ty, tz); renderer.render(scene, camera); };
+  window.__stats = () => ({ wind: life.wind && { n: life.wind.swapped, info: life.wind.info }, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, T });
+  window.__ready = true;
+</script>

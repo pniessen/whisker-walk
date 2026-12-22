@@ -7,9 +7,12 @@ import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
-import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; // the rock-and-bark beauty pass
+import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addParisLight } from './parislight.js'; import { addWater } from './pariswater.js'; // the rock-and-bark beauty pass; the light-and-colour pass
 import { addParisDetail } from './parisdetail.js';
-import { drawCrowns, limeWall, tickCrowns } from './parisplants.js';
+import { drawCrowns, limeWall, tickCrowns } from './parisplants.js'; import { drawUndergrowth, tickUndergrowth } from './parisundergrowth.js';
+import { paintParisGround, withGround } from './parisground.js';
+import { addFirstView } from './parisfirst.js';
+import { addWind } from './pariswind.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -49,34 +52,34 @@ function drawLamps(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 function drawBenches(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const b of P.BENCHES) {
     const y = yAt(b.z);
-    box(kit, M, 'benches', b.x, y + 0.42, b.z, 1.5, 0.07, 0.5, WOOD);
-    box(kit, M, 'benches', b.x, y + 0.75, b.z - 0.22, 1.5, 0.3, 0.06, WOOD);
-    for (const s of [-1, 1]) box(kit, M, 'benches', b.x + s * 0.62, y, b.z, 0.12, 0.42, 0.46, 0x9a8f7a);
+    box(kit, M, 'cafe', b.x, y + 0.42, b.z, 1.5, 0.07, 0.5, WOOD);
+    box(kit, M, 'cafe', b.x, y + 0.75, b.z - 0.22, 1.5, 0.3, 0.06, WOOD);
+    for (const s of [-1, 1]) box(kit, M, 'cafe', b.x + s * 0.62, y, b.z, 0.12, 0.42, 0.46, 0x9a8f7a);
   }
 }
 
 /** The carousel: a pink-and-cream round, a canopy with a ring of round white lamps, eight poles and eight small horses (the ride itself is a later slice). */
 function drawCarousel(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const C = P.CAROUSEL;
-  kit.put('carousel', M.paint, K.paint(K.place(new THREE.CylinderGeometry(C.r, C.r + 0.1, 0.3, 24), C.x, 0.15, C.z), PINK, 0));
-  kit.put('carousel', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.35, 0.35, 3.2, 10), C.x, 1.9, C.z), WHITE, 0));
-  kit.put('carousel', M.paint, K.paint(K.place(new THREE.ConeGeometry(C.r + 0.3, 1.3, 24), C.x, 4.15, C.z), PINK, 0));
-  kit.put('carousel', M.paint, K.paint(K.place(new THREE.CylinderGeometry(C.r + 0.3, C.r + 0.3, 0.25, 24), C.x, 3.4, C.z), WHITE, 0));
+  kit.put('cafe', M.paint, K.paint(K.place(new THREE.CylinderGeometry(C.r, C.r + 0.1, 0.3, 24), C.x, 0.15, C.z), PINK, 0));
+  kit.put('cafe', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.35, 0.35, 3.2, 10), C.x, 1.9, C.z), WHITE, 0));
+  kit.put('cafe', M.paint, K.paint(K.place(new THREE.ConeGeometry(C.r + 0.3, 1.3, 24), C.x, 4.15, C.z), PINK, 0));
+  kit.put('cafe', M.paint, K.paint(K.place(new THREE.CylinderGeometry(C.r + 0.3, C.r + 0.3, 0.25, 24), C.x, 3.4, C.z), WHITE, 0));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2, x = C.x + Math.cos(a) * (C.r - 0.7), z = C.z + Math.sin(a) * (C.r - 0.7);
-    kit.put('carousel', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.04, 0.04, 3.1, 5), x, 1.85, z), 0xd9c9a4, 0));
-    kit.put('carousel', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.34, 0.5, 0.9), x, 1.15, z, { yaw: -a }), WHITE, 0)); // a horse's body
-    kit.put('carousel', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.22, 0.4, 0.3), x + Math.sin(a) * 0.5, 1.45, z - Math.cos(a) * 0.5, { yaw: -a }), WHITE, 0)); // its head
+    kit.put('cafe', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.04, 0.04, 3.1, 5), x, 1.85, z), 0xd9c9a4, 0));
+    kit.put('cafe', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.34, 0.5, 0.9), x, 1.15, z, { yaw: -a }), WHITE, 0)); // a horse's body
+    kit.put('cafe', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.22, 0.4, 0.3), x + Math.sin(a) * 0.5, 1.45, z - Math.cos(a) * 0.5, { yaw: -a }), WHITE, 0)); // its head
     kit.put('glow', M.glow, K.paint(K.place(new THREE.SphereGeometry(0.16, 8, 6), C.x + Math.cos(a + 0.2) * (C.r + 0.25), 3.3, C.z + Math.sin(a + 0.2) * (C.r + 0.25)), WHITE, 0), { noCast: true });
   }
 }
 
 function drawPond(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const O = P.POND;
-  kit.put('stone', M.paint, K.paint(K.place(new THREE.TorusGeometry(O.r + 0.2, 0.22, 6, 24), O.x, 0.18, O.z, { pitch: Math.PI / 2 }), 0xcbbf9f, 0));
+  kit.put('walls', M.paint, K.paint(K.place(new THREE.TorusGeometry(O.r + 0.2, 0.22, 6, 24), O.x, 0.18, O.z, { pitch: Math.PI / 2 }), 0xcbbf9f, 0));
   kit.put('water', M.water, K.paint(K.place(new THREE.CircleGeometry(O.r, 24), O.x, 0.2, O.z, { pitch: -Math.PI / 2 }), P.LOOK.water), { noCast: true });
-  kit.put('stone', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.18, 0.28, 1.1, 8), O.x, 0.6, O.z), 0xcbbf9f, 0));
-  kit.put('stone', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.8, 0.3, 0.2, 12), O.x, 1.1, O.z), 0xcbbf9f, 0));
+  kit.put('walls', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.18, 0.28, 1.1, 8), O.x, 0.6, O.z), 0xcbbf9f, 0));
+  kit.put('walls', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.8, 0.3, 0.2, 12), O.x, 1.1, O.z), 0xcbbf9f, 0));
 }
 
 /** The cafe terrace: six round tables, twelve bistro chairs, and an awning of pink and cream stripes on four posts. */
@@ -93,15 +96,15 @@ function drawCafe(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const px = P.CAFE.posts.map((p) => p.x), pz = P.CAFE.posts.map((p) => p.z);
   const x0 = Math.min(...px) - 0.6, x1 = Math.max(...px) + 0.6, z0 = Math.min(...pz) - 0.6, z1 = Math.max(...pz) + 0.6;
   const n = 10, w = (x1 - x0) / n;
-  for (let i = 0; i < n; i += 2) kit.put('awning', M.paint, K.paint(K.place(new THREE.BoxGeometry(w, 0.06, z1 - z0), x0 + w * (i + 0.5), 2.75, (z0 + z1) / 2), PINK, 0)); // slats of pink with the sky between (an open canopy: the camera looks down through it)
-  for (const p of P.CAFE.posts) kit.put('iron', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.07, 0.07, 2.75, 6), p.x, 1.375, p.z), IRON, 0));
+  for (let i = 0; i < n; i += 2) kit.put('cafe', M.paint, K.paint(K.place(new THREE.BoxGeometry(w, 0.06, z1 - z0), x0 + w * (i + 0.5), 2.75, (z0 + z1) / 2), PINK, 0)); // slats of pink with the sky between (an open canopy: the camera looks down through it)
+  for (const p of P.CAFE.posts) kit.put('trunks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.07, 0.07, 2.75, 6), p.x, 1.375, p.z), IRON, 0));
 }
 
 /** A row of windows (dark, with pale shutters) and a door, on the face of a building at z `zf`, looking north (-z). */
 function facade(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ cx, /** @type {number} */ w, /** @type {number} */ zf, /** @type {number} */ y, /** @type {number} */ n, /** @type {number} */ face) {
   for (let i = 0; i < n; i++) {
     const x = cx - w / 2 + ((i + 0.5) * w) / n;
-    box(kit, M, 'glass', x, y + 0.9, zf + face * 0.02, 1.0, 1.4, 0.06, 0x35404a);
+    box(kit, M, 'shutters', x, y + 0.9, zf + face * 0.02, 1.0, 1.4, 0.06, 0x35404a);
     for (const s of [-1, 1]) box(kit, M, 'shutters', x + s * 0.68, y + 0.85, zf + face * 0.04, 0.32, 1.5, 0.06, 0x6f8f7a);
   }
 }
@@ -113,7 +116,7 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   prism(kit, M, 'zinc', Bk.x - Bk.w / 2 - 0.3, Bk.x + Bk.w / 2 + 0.3, Bk.z - Bk.d / 2 - 0.3, Bk.z + Bk.d / 2 + 0.3, Bk.z, QY + hb, QY + hb + 1.6, ZINC);
   const fz = Bk.z - Bk.d / 2;
   box(kit, M, 'shutters', Bk.x, QY, fz - 0.03, 1.1, 2.1, 0.08, 0x8a3b3b); // the door
-  for (let i = 0; i < 6; i++) box(kit, M, 'awning', Bk.x - 1.5 + i * 0.6, QY + 2.45, fz - 0.7, 0.6, 0.05, 1.4, i % 2 ? WHITE : 0xd9a05a);
+  for (let i = 0; i < 6; i++) box(kit, M, 'cafe', Bk.x - 1.5 + i * 0.6, QY + 2.45, fz - 0.7, 0.6, 0.05, 1.4, i % 2 ? WHITE : 0xd9a05a);
   facade(kit, M, Bk.x + 2.3, 2.6, fz, QY + 0.7, 1, -1);
   facade(kit, M, Bk.x - 2.6, 2.4, fz, QY + 0.7, 1, -1);
   box(kit, M, 'walls', Bk.x + 2.6, QY + hb + 1.0, Bk.z + 1.2, 0.7, 2.0, 0.7, 0xb0745a); // its chimney
@@ -122,41 +125,45 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   box(kit, M, 'walls', Mn.x, QY, Mn.z, Mn.w, wall, Mn.d, CREAM);
   facade(kit, M, Mn.x, Mn.w - 1.6, z0, QY + 0.5, 6, -1);
   box(kit, M, 'zinc', Mn.x, QY + wall, z0 + 1.3, Mn.w + 0.2, 0.12, 2.6, ZINC); // the zinc terrace along the front, with an iron rail
-  for (let i = 0; i <= 12; i++) box(kit, M, 'iron', x0 + (i * Mn.w) / 12, QY + wall + 0.12, z0 + 0.1, 0.05, 0.9, 0.05, IRON);
-  box(kit, M, 'iron', Mn.x, QY + wall + 0.95, z0 + 0.1, Mn.w, 0.05, 0.05, IRON);
+  for (let i = 0; i <= 12; i++) box(kit, M, 'trunks', x0 + (i * Mn.w) / 12, QY + wall + 0.12, z0 + 0.1, 0.05, 0.9, 0.05, IRON);
+  box(kit, M, 'trunks', Mn.x, QY + wall + 0.95, z0 + 0.1, Mn.w, 0.05, 0.05, IRON);
   prism(kit, M, 'zinc', x0 - 0.1, x1 + 0.1, z0 + 2.6, z1 + 0.1, (z0 + 2.6 + z1) / 2 - 0.5, QY + wall + 0.1, QY + ridge, ZINC);
   for (let i = 0; i < P.ZINC_ROOF.dormers; i++) { // dormers on the front slope
     const dx = x0 + (Mn.w * (i + 0.5)) / P.ZINC_ROOF.dormers, dz = z0 + 4.4, dy = QY + wall + 0.1 + ((ridge - wall - 0.1) * (dz - (z0 + 2.6))) / (((z0 + 2.6 + z1) / 2 - 0.5) - (z0 + 2.6));
     box(kit, M, 'walls', dx, dy - 0.2, dz, 1.4, 1.5, 1.2, CREAM);
-    box(kit, M, 'glass', dx, dy + 0.1, dz - 0.62, 0.8, 0.8, 0.05, 0x35404a);
+    box(kit, M, 'shutters', dx, dy + 0.1, dz - 0.62, 0.8, 0.8, 0.05, 0x35404a);
     prism(kit, M, 'zinc', dx - 0.85, dx + 0.85, dz - 0.75, dz + 0.75, dz, dy + 1.3, dy + 1.9, ZINC);
   }
   for (let i = 0; i < 12; i++) { // the chimney pots along the ridge
     const cx = x0 + 1 + (i * (Mn.w - 2)) / 11, cz = (z0 + 2.6 + z1) / 2 - 0.5;
-    kit.put('pots', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.14, 0.18, 0.7, 6), cx, QY + ridge + 0.3, cz + (i % 2 ? 0.2 : -0.2)), 0xb0745a, i * 0.1));
+    kit.put('zinc', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.14, 0.18, 0.7, 6), cx, QY + ridge + 0.3, cz + (i % 2 ? 0.2 : -0.2)), 0xb0745a, i * 0.1));
   }
 }
 
 function drawBarge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const B = P.BARGE;
-  box(kit, M, 'barge', B.x, 0.0, B.z, 9, 0.9, 2.4, 0x2f4a4a, B.yaw);
-  box(kit, M, 'barge', B.x - 0.5, 0.9, B.z, 3.4, 1.3, 1.8, 0xd9cfae, B.yaw);
-  box(kit, M, 'barge', B.x - 0.5, 2.2, B.z, 3.8, 0.1, 2.2, 0x8a3b3b, B.yaw);
-  box(kit, M, 'barge', B.x + 3, 0.9, B.z, 2.2, 0.35, 1.5, 0x6b5a3a, B.yaw); // a heap of crates
+  box(kit, M, 'cafe', B.x, 0.0, B.z, 9, 0.9, 2.4, 0x2f4a4a, B.yaw);
+  box(kit, M, 'cafe', B.x - 0.5, 0.9, B.z, 3.4, 1.3, 1.8, 0xd9cfae, B.yaw);
+  box(kit, M, 'cafe', B.x - 0.5, 2.2, B.z, 3.8, 0.1, 2.2, 0x8a3b3b, B.yaw);
+  box(kit, M, 'cafe', B.x + 3, 0.9, B.z, 2.2, 0.35, 1.5, 0x6b5a3a, B.yaw); // a heap of crates
 }
 
 /** The edge: a hedge to the north, a stone wall to the east and south (the mansard block's back), and a wall of lime trees to the west: nothing real to walk out through. */
 function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) {
   const B = P.PARIS_BOUNDS;
-  box(kit, M, 'hedge', 0, 0, B.minZ - 1.4, 2 * B.maxX + 8, 2.6, 2.4, 0x4f7a3f);
-  box(kit, M, 'stone', B.maxX + 1.4, 0, 0, 2.4, 3.6, 2 * B.maxZ + 8, 0xb7a98c);
-  box(kit, M, 'stone', 0, 0, B.maxZ + 1.4, 2 * B.maxX + 8, 3.7 + 2.0, 2.4, 0xb7a98c);
+  box(kit, M, 'leaves', 0, 0, B.minZ - 1.4, 2 * B.maxX + 8, 2.6, 2.4, 0x4f7a3f);
+  box(kit, M, 'walls', B.maxX + 1.4, 0, 0, 2.4, 3.6, 2 * B.maxZ + 8, 0xb7a98c);
+  box(kit, M, 'walls', 0, 0, B.maxZ + 1.4, 2 * B.maxX + 8, 3.7 + 2.0, 2.4, 0xb7a98c);
   for (const t of limeWall()) if (!done.has(`${t.x},${t.z}`)) planeTree(kit, M, t.x, yAt(t.z), t.z, t.s, 0x8aa65a);
-  box(kit, M, 'stone', B.minX - 1.0, 0, 0, 0.8, 1.2, 2 * B.maxZ + 8, 0xb7a98c);
+  box(kit, M, 'walls', B.minX - 1.0, 0, 0, 0.8, 1.2, 2 * B.maxZ + 8, 0xb7a98c);
 }
+
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintParisGround>>>} */ const painted = new WeakMap(); // each build's painted lawn (parisground.js), tiered and dressed by that scene's life
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {boolean} */ reducedMotion) {
+    const paint = paintParisGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = parisMaterials();
     const kit = K.createKit('parisb');
     const done = drawCrowns(scene, quality, reducedMotion);
@@ -171,8 +178,8 @@ ST.b = Object.freeze({
     drawBarge(kit, M);
     drawEdges(kit, M, done);
     drawFar(kit, M);
-    addKit(scene, kit); RB.draw(scene);
+    addKit(scene, kit); RB.draw(scene); drawUndergrowth(scene, quality, reducedMotion);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addAir(/** @type {ReturnType<typeof createParisLife>} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx); }, // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addWater(addParisLight(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (/** @type {unknown} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: (t, cat) => { tickCrowns(t, cat); tickUndergrowth(t, cat); } }), ctx)), ctx))), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx); }, // the landmark-and-walls detail, the breeze, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });

@@ -9,7 +9,9 @@ import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { addSoukWalls } from './soukwalls.js';
-import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
+import { addSoukFirstView } from './soukfirst.js';
+import { addSoukShade } from './soukshade.js';
+import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; import { addSoukWater } from './soukwater.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a, LEAF = 0x4f8a3c;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
@@ -130,7 +132,7 @@ function drawFountain(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('water', M.paint, K.paint(K.place(new THREE.CylinderGeometry(F.r - 0.1, F.r - 0.1, 0.04, 12), F.x, 0.62, F.z), 0x6fc3d9), { noCast: true });
   cyl(kit, M, 'basin', 0.28, 0.4, 1.2, 8, F.x, 0.6, F.z, CREAM);
   cyl(kit, M, 'basin', 0.8, 0.3, 0.2, 8, F.x, 1.25, F.z, BLUE);
-  kit.put('water', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.12, 0.7, 6), F.x, 1.7, F.z), 0xcfeaf2), { noCast: true });
+  // the jet, the curtain, the foam and the rings are soukwater.js (the lazy life)
   for (let i = 0; i < 12; i++) { // star-and-square tiles of our own, in the courtyard's paving round the fountain
     const a = (i / 12) * Math.PI * 2, r = 4.8;
     box(kit, M, 'tiles', 0.9, 0.02, 0.9, F.x + Math.cos(a) * r, 0.04, F.z + Math.sin(a) * r, i % 2 ? BLUE : TERRA, { yaw: a + Math.PI / 4 });
@@ -174,7 +176,7 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: unknown }
   const M = { paint: litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, emissive: 0x4a382a }) }; // a warm glow of bounce light: the shade side of a wall is never black
   const kit = K.createKit('souk');
   drawLane(kit, M); drawGate(kit, M); drawShops(kit, M); drawStair(kit, M); drawRoof(kit, M); drawPlank(kit, M); drawFountain(kit, M); drawCourtyard(kit, M); drawFarRoofs(kit, M);
-  addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality);
+  addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality); addSoukFirstView(scene, water.quality); addSoukShade(scene, water.quality);
 }
 
-ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukWind(addRockAndBark(createSoukLife(ctx), ctx), ctx) });
+ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukWater(addSoukWind(addRockAndBark(createSoukLife(ctx), ctx), ctx), ctx) });
