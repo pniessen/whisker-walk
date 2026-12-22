@@ -160,7 +160,8 @@ describe('with the switch on, the core did not move', () => {
     // today's Moor, as test/budget.test.js counts it
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
-    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 64890 });
+    // beauty-moor-far-view (2026-12-22): +1 mesh, +1,296 triangles for the far ridges (moorfar.js, always drawn)
+    expect(off).toEqual({ meshes: 88, casters: 47, triangles: 66186 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
@@ -670,7 +671,7 @@ describe('something to find', () => {
 // territories' 70,000, the meshes and casters about 5% over the measure.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Moor puts on screen at once', () => {
-  const CEILING = { meshes: 119, casters: 55, triangles: 70000 };
+  const CEILING = { meshes: 120, casters: 55, triangles: 71400 }; // far view 2026-12-22: +1 mesh, +1,296 triangles, 70,000 -> 71,400 (1.02 times)
   const built = buildMoor(true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);
@@ -689,21 +690,21 @@ describe('the budget, switch on: the most the Moor puts on screen at once', () =
     expect(worst.z).toBeLessThan(-50);
   });
 
-  it('nowhere a cat can stand draws more than 125 meshes, 59 casters or 70,000 triangles', () => {
+  it('nowhere a cat can stand draws more than 126 meshes, 59 casters or 71,400 triangles', () => {
     for (let x = -50; x <= 50; x += 5) {
       for (let z = -90; z <= 50; z += 5) {
         const s = m.at(x, z, LAYERS);
-        expect(s.meshes, `${x},${z}`).toBeLessThanOrEqual(125);
+        expect(s.meshes, `${x},${z}`).toBeLessThanOrEqual(126);
         expect(s.casters, `${x},${z}`).toBeLessThanOrEqual(59);
-        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(70000);
+        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(71400);
       }
     }
   });
 
   it('from the spawn, in the south-east, the Moor costs no more than today', () => {
     const here = m.at(moor.SPAWN.x, moor.SPAWN.z, LAYERS);
-    expect(here.triangles).toBeLessThan(64870); // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
+    expect(here.triangles).toBeLessThan(66170); // far view: +1,296 on 64,870 // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870
-    expect(here.meshes).toBeLessThan(87);
+    expect(here.meshes).toBeLessThan(88);
   });
 });
