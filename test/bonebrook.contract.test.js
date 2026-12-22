@@ -113,6 +113,95 @@ describe('Bonebrook Valley: the built place', () => {
   });
 });
 
+describe('Bonebrook Valley: the dragonflies over the brook (beauty pass)', () => {
+  const DF = '../src/world/bonebrookdragonflies.js';
+  const flyTimes = Array.from({ length: 600 }, (_, k) => k * 0.37);
+  const lifeWith = (scene, ctx) => build(scene).life({ reducedMotion: false, ...ctx });
+  const countIn = (scene) => { let n = 0; scene.traverse((o) => { if (o.name === 'bonebrook:dragonflies') n++; }); return n; };
+  it('is plain, deterministic data: the same clock gives the same place, and no random number or clock is read', async () => {
+    const F = await import(DF);
+    for (let i = 0; i < F.FLIES.length; i++) for (const t of [0, 3.3, F.FLY_STILL_T, 301.7]) {
+      expect(JSON.stringify(F.dragonflyAt(i, t))).toBe(JSON.stringify(F.dragonflyAt(i, t)));
+      expect(Object.values(F.dragonflyAt(i, t)).every(Number.isFinite)).toBe(true);
+    }
+    expect(readSource('src/world/bonebrookdragonflies.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new Date|localStorage|SAVE_FORMAT|new THREE\.\w*Light/);
+  });
+  it('stays over the water\'s line (never past the banks), clear of every collider and the path, in the valley, and hangs over the crossing\'s view', async () => {
+    const F = await import(DF);
+    expect(F.FLIES).toHaveLength(4);
+    for (let i = 0; i < F.FLIES.length; i++) for (const t of flyTimes) {
+      const p = F.dragonflyAt(i, t), at = `fly ${i} at t=${t} (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`;
+      expect(P.brookGap(p.x, p.z), at).toBeLessThan(-1); // well inside the water's edge
+      expect(P.zoneAt(p.x, p.z) === null || P.zoneAt(p.x, p.z) === 'brook', at).toBe(true);
+      expect(inside(p.x, p.z, 3), at).toBe(true);
+      expect(p.y, at).toBeGreaterThan(0.25);
+      expect(p.y, at).toBeLessThan(0.8);
+      for (const c of P.bonebrookColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z), `${at} near collider ${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+  it('hangs for a while and then darts only a short way, and never faster than a quick dart', async () => {
+    const F = await import(DF);
+    for (let i = 0; i < F.FLIES.length; i++) {
+      let hung = 0, darted = 0, far = 0, prev = F.dragonflyAt(i, 0);
+      for (let k = 1; k < 6000; k++) {
+        const p = F.dragonflyAt(i, k * 0.02); far = Math.max(far, Math.hypot(p.x - prev.x, p.z - prev.z));
+        if (p.hover) hung++; else darted++;
+        prev = { ...p };
+      }
+      expect(hung, `fly ${i} hangs most of the time`).toBeGreaterThan(darted * 5);
+      expect(darted, `fly ${i} does dart`).toBeGreaterThan(0);
+      expect(far / 0.02, `fly ${i} speed`).toBeLessThan(25);
+      expect(far, `fly ${i} one step`).toBeLessThan(0.5);
+    }
+  });
+  it('is one instanced mesh of about 20 triangles each, with no new light and no new collider, one more draw', () => {
+    const scene = new THREE.Scene(), a = build(scene), before = scene.children.length, lights = () => { let l = 0; scene.traverse((o) => { if (o.isLight) l++; }); return l; };
+    const lights0 = lights(), colliders = P.bonebrookColliders().length;
+    const life = a.life({ reducedMotion: false });
+    const flies = [];
+    scene.traverse((o) => { if (o.name === 'bonebrook:dragonflies') flies.push(o); });
+    expect(flies).toHaveLength(1);
+    expect(flies[0].isInstancedMesh).toBe(true);
+    expect(flies[0].count).toBe(4);
+    expect(flies[0].castShadow).toBe(false);
+    expect(life.flies.triangles() / 4).toBeGreaterThanOrEqual(18);
+    expect(life.flies.triangles() / 4).toBeLessThanOrEqual(24);
+    expect(scene.children.length).toBe(before + 1); // one parent holds the herd's group and the dragonflies' one mesh
+    expect(lights()).toBe(lights0);
+    expect(a.colliders).toEqual(P.bonebrookColliders());
+    expect(P.bonebrookColliders()).toHaveLength(colliders);
+    expect(life.triangles()).toBeLessThan(2500); // (the herd's own count does not include them)
+    life.update(0.05, 0, { x: 0, z: 25 });
+    life.dispose();
+    expect(scene.children).toHaveLength(before);
+  });
+  it('draws all four on high, two on low (half), none on lite or bare', () => {
+    const rows = [[undefined, 4], [{ name: 'high', rung: 0 }, 4], [{ name: 'low', rung: 3, shadows: false }, 2], [{ name: 'low', rung: 2 }, 2], [{ name: 'lite', rung: 5, shadows: false }, 0], [{ name: 'bare', rung: 6, shadows: false }, 0]];
+    for (const [tier, want] of rows) {
+      const scene = new THREE.Scene(), life = lifeWith(scene, { tier });
+      let n = 0;
+      scene.traverse((o) => { if (o.name === 'bonebrook:dragonflies') n = o.count; });
+      expect(n, JSON.stringify(tier)).toBe(want);
+      expect(countIn(scene)).toBe(want ? 1 : 0);
+      life.dispose();
+      expect(countIn(scene)).toBe(0);
+    }
+  });
+  it('holds the same pleasant frame every time under reduced motion, and moves otherwise; ignores the cat', () => {
+    const frame = (reducedMotion, cat, steps) => {
+      const scene = new THREE.Scene(), life = lifeWith(scene, { reducedMotion });
+      for (let k = 0; k < steps; k++) life.update(0.05, 0, cat);
+      const out = JSON.stringify(life.flies.positions()) + Array.from(scene.getObjectByName('bonebrook:dragonflies').instanceMatrix.array).join(',');
+      life.dispose();
+      return out;
+    };
+    expect(frame(true, undefined, 0)).toBe(frame(true, { x: 0, z: 25 }, 400));
+    expect(frame(true, { x: 0, z: 9 }, 10)).toBe(frame(true, { x: 20, z: -20 }, 50));
+    expect(frame(false, undefined, 120)).not.toBe(frame(true, undefined, 0));
+    expect(frame(false, { x: 0, z: 9 }, 120)).toBe(frame(false, { x: -20, z: -20 }, 120)); // the cat changes nothing
+  });
+});
+
 describe('Bonebrook Valley: the life (slice 2)', () => {
   const pose = (i, t) => H.poseAt(i, t, { x: 0, z: 0, yaw: 0, graze: 0, stride: 0 });
   const times = Array.from({ length: 400 }, (_, k) => k * 2.7); // about 18 minutes of walking, past every route's lap
