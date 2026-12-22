@@ -976,8 +976,8 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
     expect(solids(1)).toBe(solids(1));
   });
   it('keeps every crest in its height and every piece past the bounds, off the paths and the colliders', () => {
-    expect(Math.max(...F.ridgeHeights(144, 30, 7))).toBeLessThanOrEqual(30);
-    for (const [x, z] of [...F.POLES, ...F.MARSH.map(([mx, mz]) => [mx, mz]), F.CYPRESS_ISLE]) expect(inside(x, z, -3), `(${x}, ${z})`).toBe(false);
+    expect(Math.max(...F.ridgeHeights(144, 13, 7))).toBeLessThanOrEqual(13); // round two: ridges stay low, under the rooftops, so the evening glow shows
+    for (const [x, z] of [...F.POLES, ...F.MARSH.map(([mx, mz]) => [mx, mz])]) expect(inside(x, z, -3), `(${x}, ${z})`).toBe(false);
     const pos = F.buildFarHaze().geo.attributes.position;
     for (let i = 0; i < pos.count; i++) expect(inside(pos.getX(i), pos.getZ(i)), `haze at ${pos.getX(i)},${pos.getZ(i)}`).toBe(false);
     for (const [x, z] of F.POLES) expect(isWalkableAt({ bounds: B, colliders: P.veniceColliders() }, x, z), `a pole at (${x}, ${z}) is not on walkable ground`).toBe(false);

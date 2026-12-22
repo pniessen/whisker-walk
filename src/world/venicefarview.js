@@ -111,28 +111,12 @@ function drawMarsh(/** @type {Kit} */ kit, /** @type {number} */ detail) {
     const far = (z - 60) / 25;
     const grass = new THREE.Color(0x7a7a4e).lerp(HAZE, 0.2 + far * 0.3), reed = new THREE.Color(0x8f8c4c).lerp(HAZE, 0.2 + far * 0.3);
     kit.own('skyline', sunShade(new THREE.CylinderGeometry(r * 0.62, r, 0.55, 9, 1).scale(1.5, 1, 1).translate(x, 0.2, z), grass.getHex()));
-    for (let i = 0; i < 10; i++) { // tufts of reed, two crossed blades each, leaning with the evening breeze
-      const a = hash01(i, n, 321) * Math.PI * 2, d = Math.sqrt(hash01(i, n, 322)) * r * 1.25, hgt = 0.7 + hash01(i, n, 323) * 0.7, lean = (hash01(i, n, 324) - 0.3) * 0.5;
-      const tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d * 0.7;
-      for (const yaw of [0, Math.PI / 2]) {
-        const blade = new THREE.ShapeGeometry(new THREE.Shape([[-0.22, 0], [0.22, 0], [0.05, hgt * 0.7], [lean, hgt]].map(([u, v]) => new THREE.Vector2(u, v)))).rotateY(yaw + hash01(i, n, 325));
-        kit.own('skyline', paint(blade.translate(tx, 0.4, tz), reed.getHex(), i % 3 === 0 ? 1 : -1));
-      }
+    // the reed bed: a low rounded band round the mound (no blades, so nothing points up at the sky), and a few soft clumps of salt-grass on top
+    kit.own('skyline', sunShade(new THREE.CylinderGeometry(r * 0.95, r * 1.12, 0.5, 10, 1).scale(1.5, 1, 1).translate(x, 0.45, z), reed.getHex()));
+    for (let i = 0; i < 5; i++) {
+      const a = hash01(i, n, 321) * Math.PI * 2, d = Math.sqrt(hash01(i, n, 322)) * r * 0.7, s = 0.7 + hash01(i, n, 323) * 0.6;
+      kit.own('skyline', sunShade(new THREE.SphereGeometry(s, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 0.7, 1.1).translate(x + Math.cos(a) * d * 1.4, 0.7, z + Math.sin(a) * d), grass.getHex()));
     }
-  }
-}
-
-/** A far island with a low brick wall and a row of dark cypresses behind it, past the lagoon's end: [x, z, how wide]. */
-export const CYPRESS_ISLE = Object.freeze([-34, 88, 24]);
-
-function drawCypressIsle(/** @type {Kit} */ kit) {
-  const [x, z, wide] = CYPRESS_ISLE, mist = new THREE.Color(0xf2bd8c);
-  const put = (/** @type {number[][]} */ pts, /** @type {number} */ hex, /** @type {number} */ dz = 0) =>
-    kit.own('skyline', paint(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)))).rotateY(Math.PI).translate(x, 0, z + dz), hex));
-  put([[-wide / 2, 0], [wide / 2, 0], [wide / 2 - 1, 1.1], [-wide / 2 + 1, 1.1]], new THREE.Color(0xb5694f).lerp(mist, 0.35).getHex()); // the wall
-  for (let i = 0; i < 13; i++) {
-    const u = ((i + 0.5) / 13 - 0.5) * (wide - 2) + (hash01(i, 5, 331) - 0.5) * 1.1, h = 5 + hash01(i, 5, 332) * 4, w = 0.7 + hash01(i, 5, 333) * 0.25;
-    put([[u - w, 1], [u + w, 1], [u + w * 0.85, h * 0.45], [u + w * 0.35, h * 0.85], [u, h], [u - w * 0.35, h * 0.85], [u - w * 0.85, h * 0.45]], new THREE.Color(0x3f5546).lerp(mist, 0.3).getHex(), 0.1 + (i % 2) * 0.05);
   }
 }
 
@@ -167,7 +151,7 @@ export function buildFarHaze(detail = 1) {
   // the haze: a ring round the whole view, thickest just over the horizon and thinning to nothing 7 m up
   const veil = (/** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ r) => {
     const at = (/** @type {number} */ a, /** @type {number} */ y, /** @type {number} */ al) => { pos.push(Math.sin(a) * r, y, Math.cos(a) * r); col.push(HAZE.r, HAZE.g, HAZE.b, al); };
-    for (const [y0, y1, al0, al1] of [[-1, 1.5, 0, 0.42], [1.5, 7, 0.42, 0]]) {
+    for (const [y0, y1, al0, al1] of [[-1, 0.8, 0, 0.2], [0.8, 3.5, 0.2, 0]]) {
       at(a0, y0, al0); at(a1, y0, al0); at(a1, y1, al1);
       at(a0, y0, al0); at(a1, y1, al1); at(a0, y1, al1);
     }
@@ -190,12 +174,13 @@ export function buildFarHaze(detail = 1) {
 /** Draws the solid far view into the kit (the unlit skyline bucket). Past the bounds, and clear of the sails and islands. */
 export function drawFarSolids(/** @type {Kit} */ kit, detail = 1, /** @type {readonly (readonly number[])[]} */ avoid = [...SAILS, ...ROWERS, ...ISLANDS]) {
   if (detail <= 0) return;
-  drawRidge(kit, detail, 205, 32, 0x9484bc, 0x4e5088, 0.14, 7);
-  drawRidge(kit, detail, 165, 20, 0x8470a8, 0x434274, 0.08, 17);
-  drawRidge(kit, detail, 132, 8, 0x7a6c86, 0x40495c, 0.06, 27);
+  // low, blue-grey ridges that stay under the rooftops (about 4 degrees at most), so the orange glow over the water still shows above them
+  drawRidge(kit, detail, 205, 13, 0x8a86b4, 0x585c8c, 0.3, 7);
+  drawRidge(kit, detail, 165, 8, 0x7f7aa6, 0x4c5282, 0.22, 17);
+  drawRidge(kit, detail, 132, 3.5, 0x777290, 0x484e68, 0.16, 27);
   drawPoles(kit, avoid, detail);
   drawMarsh(kit, detail);
-  drawCypressIsle(kit);
+  // (round two: the far cypress island is gone: its tall hazed spikes read as thorns on the skyline)
 }
 
 /** The drifting haze and clouds as one mesh (one draw call). Moves with the clock; holds still where `still`. */
