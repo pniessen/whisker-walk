@@ -64,6 +64,8 @@ export function createSeasideLife(ctx = {}) {
   const plants = createUndergrowth({ scene: own.noUndergrowth ? null : scene, tier: own.tier, reducedMotion }); // the dune plants by the kerb (seasideundergrowth.js)
   const wind = addSeasideWind({ .../** @type {Parameters<typeof addSeasideWind>[0]} */ (ctx), scene, reducedMotion }); // the breeze: marram, boats, sails, canopies and a few blown blades (seasidewind.js)
   let gone = false;
+  /** @type {{ update: (dt: number, cat?: { x: number, z: number } | null) => void, dispose: () => void } | null} */ let wild = null;
+  if (scene) import('./seasidewild.js').then((/** @type {typeof import('./seasidewild.js')} */ m) => { if (gone) return; const w = m.createSeasideWild({ reducedMotion, tier: { rung } }); if (w.object) scene.add(w.object); wild = w; }, () => {}); // the nature kit's crabs (a lazy file)
   return {
     folk, gulls,
     borrowFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id); gulls.hide(JOB_BORROWS.gulls); },
@@ -76,11 +78,13 @@ export function createSeasideLife(ctx = {}) {
       gulls.update(dt, t, catPos);
       plants.update(t, catPos);
       corners?.update(t, catPos);
+      wild?.update(dt, catPos);
     },
     dispose() {
       if (gone) return;
       gone = true;
       plants.dispose();
+      wild?.dispose();
       folk.dispose();
       gulls.dispose();
       wind.dispose();
