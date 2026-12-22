@@ -56,6 +56,7 @@ export function palmSpots() {
 /**
  * A bougainvillea over its low wall, as parts for the stage's own meshes (no new draw): a heap of pink and magenta lumps along the wall top, two spilling down the front face, green leaf lumps under and behind. `b` is the plan's
  * { x, z, s, colour }; `y` the ground under it. Returns [mesh key, painted geometry] pairs. The wall is 1.6 s wide and s high (the stage draws it).
+ * @returns {[string, import('three').BufferGeometry][]}
  */
 export function bougainvilleaParts(/** @type {{ x: number, z: number, s: number, colour: number }} */ b, /** @type {number} */ y) {
   const s = b.s, top = y + 1.0 * s, tone = [b.colour, 0xd0558f, 0xc46a9a, 0xe07aa8, 0xb85f8e];
@@ -65,11 +66,11 @@ export function bougainvilleaParts(/** @type {{ x: number, z: number, s: number,
   out.push(['bloom', paint(blob(b.x, top - 0.1 * s, b.z - 0.05, 0.62 * s, 90, { detail: 0, squash: 0.8 }), 0x4d7a3d, 0.3)]); // the green heart, seen between the flowers
   for (let i = 0; i < 5; i++) { // the crown heap: wide lumps over the whole wall top, two heights, so the wall's own white edge is covered
     const u = (i / 4 - 0.5) * 1.7 * s, r = (0.64 + j(i) * 0.3 + (i % 2) * 0.1) * s;
-    out.push(['bloom', paint(blob(b.x + u, top + (0.05 + (i % 2) * 0.22 + j(i + 9) * 0.2) * s, b.z + j(i + 3) * 0.2, r, 71 + i, { detail: 0, squash: 0.75 }), tone[i % 5], 0.25)]);
+    out.push(['bloom', paint(blob(b.x + u, top + (0.22 + (i % 2) * 0.2 + j(i + 9) * 0.2) * s, b.z + j(i + 3) * 0.2, r, 71 + i, { detail: 0, squash: 0.75 }), tone[i % 5], 0.25)]);
   }
   for (let i = 0; i < 4; i++) { // the spill down the faces of the wall: big lumps hanging over both faces, covering most of the white
     const side = i % 2 ? 1 : -1, face = i < 2 ? 1 : -1, u = side * (0.42 + j(i + 20) * 0.2) * s;
-    out.push(['bloom', paint(blob(b.x + u, top - 0.5 * s, b.z + face * 0.26, 0.56 * s, 81 + i, { detail: 0, squash: 1.0 }), tone[(i + 2) % 5], 0.2)]);
+    out.push(['bloom', paint(blob(b.x + u, y + 0.1 * s, b.z + face * 0.3, 0.5 * s, 81 + i, { detail: 0, squash: 0.4 }), tone[(i + 2) % 5], 0.2)]); // (flat and under knee height: fallen blossom at the wall's foot, not a solid lump)
   }
   return out;
 }
@@ -151,7 +152,7 @@ export function drawBigPlants(/** @type {import('three').Scene} */ scene, /** @t
 /** Ties the plants' wind to the world's life object (its update gets the walk's clock and the cat); one more call per frame, nothing allocated. */
 export function withBigPlants(/** @type {{ update: Function, dispose: Function }} */ life) {
   const mine = handles.slice(), update = life.update.bind(life), dispose = life.dispose.bind(life); let off = false; // the meshes belong to the build (the walk's scene teardown frees them), the life only drives their wind
-  life.update = (/** @type {number} */ dt, /** @type {number} */ clock, /** @type {{ x: number, z: number } | undefined} */ cat, ...rest) => { update(dt, clock, cat, ...rest); if (!off) for (const h of mine) h.update(clock, cat); };
+  life.update = (/** @type {number} */ dt, /** @type {number} */ clock, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {unknown[]} */ ...rest) => { update(dt, clock, cat, ...rest); if (!off) for (const h of mine) h.update(clock, cat); };
   life.dispose = () => { off = true; dispose(); };
   return life;
 }
