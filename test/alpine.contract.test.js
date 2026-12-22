@@ -291,6 +291,25 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(readSource('src/world/alpinewings.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     for (const w of [a, b, lo, lite, bare, held]) { w.dispose(); w.dispose(); }
   });
+  it('birds and insects, round two: the swallows and the eagle are the kit\'s soarers (one draw each, names kept), inside the walk, half on LOW, none on LITE, steady under reduced motion, the same every time', async () => {
+    const S = await import('../src/world/alpinesoarers.js');
+    const make = (/** @type {'high' | 'low' | 'lite'} */ q, /** @type {boolean} */ still) => S.createAlpineSoarers({ reducedMotion: still }, q);
+    const a = make('high', false), b = make('high', false), lo = make('low', false), lite = make('lite', false), held = make('high', true);
+    expect(a.objects.map((o) => o.name)).toEqual(['alpine:swallow:0', 'alpine:swallow:1', 'alpine:swallow:2', 'alpine:eagle']);
+    expect([...a.swallows, a.eagle].every((g) => g.info.count === 1 && g.info.drawCalls === 1)).toBe(true);
+    const tris = (/** @type {ReturnType<typeof make>} */ s) => [...s.swallows, s.eagle].reduce((n, g) => n + g.info.triangles, 0);
+    expect(tris(a)).toBeLessThanOrEqual(4 * 800);
+    expect(lo.swallows.map((g) => g.info.count)).toEqual([1, 0, 1]);
+    expect(tris(lo)).toBeLessThan(tris(a));
+    expect(tris(lite)).toBe(0);
+    const run = (/** @type {ReturnType<typeof make>} */ s, /** @type {number} */ secs) => { for (let i = 0; i < secs * 10; i++) s.update(i * 0.1, { x: 0, z: 34 }); return JSON.stringify([...s.swallows, s.eagle].flatMap((g) => g.birds.map((/** @type {any} */ q) => [q.x, q.z, q.y]))); };
+    expect(run(a, 60)).toBe(run(b, 60));
+    for (let T = 0; T < 600; T += 7.3) { run(a, 0); a.update(T, undefined); for (const g of [...a.swallows, a.eagle]) for (const q of g.birds) expect(inside(q.x, q.z), `soarer at ${T}`).toBe(true); }
+    const first = run(held, 0.1), last = run(held, 30);
+    expect(last).toBe(first);
+    expect(readSource('src/world/alpinesoarers.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const s of [a, b, lo, lite, held]) { s.dispose(); s.dispose(); }
+  });
   it('is pure and seeded, loads with the stage chunk behind the one flag, and its sound is the existing ambient layers', () => {
     for (const f of ['src/world/alpinelifemove.js', 'src/world/alpinelife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/alpinelifemove.js')).not.toMatch(/from 'three'/);
