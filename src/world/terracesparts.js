@@ -6,6 +6,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './terracesplan.js';
+import { courses, copingBlock, treadBlock, drawStore, drawSunStone, drawBridgeWork } from './terraceswalls.js';
 
 const L = P.LOOK;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
@@ -24,24 +25,6 @@ function pathQuad(/** @type {number} */ x0, /** @type {number} */ z0, /** @type 
   return place(flat(w, len), (x0 + x1) / 2, y, (z0 + z1) / 2, { yaw: Math.atan2(x1 - x0, z1 - z0) });
 }
 
-/** Dry-stone courses along a straight face: blocks of a metre or so, each course a little out of line. `axis` x runs the face along x (its normal is z). `out` is the normal's sign. */
-function courses(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {'x' | 'z'} */ axis, /** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ yTop, /** @type {number} */ n, /** @type {number} */ out) {
-  const h = 0.4;
-  for (let c = 0; c < n; c++) {
-    const y = yTop - h * (c + 0.5);
-    let u = from + hash01(at, c, 11) * 0.5;
-    for (let i = 0; u < to - 0.2; i++) {
-      const len = Math.min(0.85 + hash01(u, c + at, 12) * 0.55, to - u);
-      const depth = 0.1 + hash01(u, y + at, 13) * 0.1;
-      const hex = [L.stone, L.stoneLight, L.stoneDark][Math.floor(hash01(u, y, 14) * 3)];
-      const mid = u + len / 2, off = out * (depth / 2 - 0.02);
-      const g = axis === 'x' ? box(len - 0.06, h - 0.04, depth) : box(depth, h - 0.04, len - 0.06);
-      kit.put('courses', M.paint, paint(axis === 'x' ? place(g, mid, y, at + off) : place(g, at + off, y, mid), hex, hash01(mid, y, 15) * 2 - 1));
-      u += len;
-    }
-  }
-}
-
 /** The stone bodies, the grass tops, the courses on the faces you see and the paths between the flights. */
 function drawSlabs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const k of P.SLABS) {
@@ -55,9 +38,9 @@ function drawSlabs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     }
     // the dry-stone courses: the south face you climb (three high), and the sides (two high)
     if (k.id !== 't1') {
-      courses(kit, M, 'x', k.z1, k.x0 + 0.3, k.x1 - 0.3, k.y, 3, 1);
-      courses(kit, M, 'z', k.x0, k.z0 + 0.3, k.z1 - 0.3, k.y, k.x0 === P.GAP.x1 ? 5 : 2, -1); // (the gap's two faces go down to the cloud)
-      courses(kit, M, 'z', k.x1, k.z0 + 0.3, k.z1 - 0.3, k.y, k.x1 === P.GAP.x0 ? 5 : 2, 1);
+      courses(kit, M, 'x', k.z1, k.x0 - 0.2, k.x1 + 0.2, k.y, 3, 1);
+      courses(kit, M, 'z', k.x0, k.z0, k.z1, k.y, k.x0 === P.GAP.x1 ? 5 : 2, -1); // (the gap's two faces go down to the cloud)
+      courses(kit, M, 'z', k.x1, k.z0, k.z1, k.y, k.x1 === P.GAP.x0 ? 5 : 2, 1);
     }
   }
   // worn stone paths: the spawn to the first flight, flight to flight, the bridge to its east flight
@@ -73,9 +56,7 @@ function drawSlabs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 /** The low wall along every open edge (one rough block at each collider of the plan's coping, so what she is stopped by is what she sees). */
 function drawCoping(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const c of P.copingColliders()) {
-    const y = GROUND.y(c.x, c.z);
-    const yaw = (hash01(c.x, c.z, 31) - 0.5) * 0.5;
-    kit.put('coping', M.paint, paint(place(box(0.95, 0.4 + hash01(c.x, c.z, 32) * 0.1, 0.55), c.x, y + 0.22, c.z, { yaw }), [L.stone, L.stoneLight, L.stoneDark][Math.floor(hash01(c.x, c.z, 33) * 3)], hash01(c.x, c.z, 34) * 2 - 1));
+    copingBlock(kit, M, c.x, GROUND.y(c.x, c.z), c.z);
   }
 }
 const GROUND = P.createTerracesGround();
@@ -87,23 +68,12 @@ function drawStairs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     const len = Math.abs(k.z1 - k.z0), tread = len / n, pitch = Math.atan2(k.y1 - k.y0, len);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, z = k.z0 + (k.z1 - k.z0) * t, y = k.y0 + (k.y1 - k.y0) * t;
-      kit.put('steps', M.paint, paint(place(box(k.w - 0.5, 0.16, tread * 0.96), k.x0, y - 0.09, z), i % 2 ? L.stoneLight : L.stone, hash01(k.x0, i, 41) * 2 - 1));
+      treadBlock(kit, M, k.x0, y - 0.09, z, k.w - 0.5, tread * 0.96, Math.sign(k.z1 - k.z0) < 0 ? 0 : Math.PI, i);
     }
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { // the rail wall: five blocks a side, following the slope
       const t = (i + 0.5) / 5, z = k.z0 + (k.z1 - k.z0) * t, y = k.y0 + (k.y1 - k.y0) * t;
       kit.put('coping', M.paint, paint(place(box(0.55, 0.5, len / 5 + 0.04), k.x0 + s * (k.w / 2 - 0.25), y + 0.2, z, { pitch }), [L.stone, L.stoneLight][i % 2], hash01(k.x0 + s, i, 42) * 2 - 1));
     }
-  }
-}
-
-/** The plank bridge: planks, two rope rails on posts. */
-function drawBridge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const B = P.BRIDGE, len = B.x1 - B.x0, n = Math.round(len / 0.3);
-  for (let i = 0; i < n; i++) kit.put('wood', M.paint, paint(place(box(len / n - 0.03, 0.07, B.w - 0.1), B.x0 + (i + 0.5) * (len / n), B.y - 0.04, B.z), L.wood, hash01(i, 5, 51) * 2 - 1));
-  for (const s of [-1, 1]) {
-    const z = B.z + s * B.railZ;
-    for (const x of [B.x0 + 0.2, P.GAP.x0 - 0.2, P.GAP.x1 + 0.2, B.x1 - 0.2]) kit.put('wood', M.paint, paint(place(new THREE.CylinderGeometry(0.07, 0.08, 1.0, 6), x, B.y + 0.5, z), L.wood, 0));
-    for (const h of [0.9, 0.5]) kit.put('rope', M.paint, paint(place(new THREE.CylinderGeometry(0.035, 0.035, len - 0.2, 5), (B.x0 + B.x1) / 2, B.y + h, z, { roll: Math.PI / 2 }), 0xd8c08a, 0));
   }
 }
 
@@ -119,13 +89,8 @@ function drawPool(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 
 /** The maize store on T2 (a round stone hut with a thatched roof and a dark door), the standing stone on T3 and the pen's ring of stones on T4. */
 function drawBuildings(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const S = P.STORE, y = 1.2;
-  kit.put('hut', M.paint, paint(place(new THREE.CylinderGeometry(S.r, S.r + 0.1, 1.9, 12), S.x, y + 0.95, S.z), L.stoneLight, 0));
-  kit.put('thatch', M.paint, paint(place(new THREE.ConeGeometry(S.r + 0.6, 1.5, 12), S.x, y + 2.65, S.z), L.thatch, 0));
-  kit.put('dark', M.paint, paint(place(box(0.9, 1.3, 0.2), S.x - S.r + 0.02, y + 0.65, S.z, { yaw: Math.PI / 2 }), 0x2a1c14, 0));
-  const T = P.STANDING_STONE;
-  kit.put('rocks', M.paint, paint(place(new THREE.CylinderGeometry(T.r * 0.7, T.r, T.h, 7), T.x, 2.4 + T.h / 2, T.z, { roll: 0.03 }), L.stone, 0));
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; kit.put('rocks', M.paint, paint(blob(T.x + Math.cos(a) * 1.1, 2.4 + 0.12, T.z + Math.sin(a) * 1.1, 0.34, 71 + i, { detail: 0, squash: 0.6 }), L.stoneDark, hash01(i, 2, 72))); }
+  drawStore(kit, M);
+  drawSunStone(kit, M);
   for (const s of P.penStones()) kit.put('rocks', M.paint, paint(blob(s.x, 3.6 + 0.4, s.z, 0.46, 81, { detail: 0, squash: 1.5 }), L.stone, hash01(s.x, s.z, 82) * 2 - 1));
 }
 
@@ -165,7 +130,7 @@ export function drawAll(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   drawSlabs(kit, M);
   drawCoping(kit, M);
   drawStairs(kit, M);
-  drawBridge(kit, M);
+  drawBridgeWork(kit, M);
   drawPool(kit, M);
   drawBuildings(kit, M);
   drawPlants(kit, M);
