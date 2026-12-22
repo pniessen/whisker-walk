@@ -14,6 +14,7 @@ const SEEDS = [0xc9a66b, 0xb88a55, 0xd8bb82]; // spruce wings, a warm tan agains
 const CARRIED = Object.freeze([{ x: -7, z: -7, r: 3.5, height: 4 }, { x: -5, z: 7, r: 3.5, height: 4 }, { x: 3, z: -8, r: 3, height: 4 }]); // seed carried in over the lip from spruces beyond: it comes down on the grass either side of the path
 
 // [island, angle in degrees from east (x = cos, z = sin), how far in along the oval (1 = the rim's centre line)]: the wisps lie on the lip and spill both ways. The east lip, the path and the pads stay clear.
+/** @type {readonly (readonly [typeof P.ISLAND_A | typeof P.ISLAND_B, number, number])[]} */
 const WISPS = Object.freeze([
   [P.ISLAND_A, 100, 0.74], [P.ISLAND_A, 150, 0.76], [P.ISLAND_A, 232, 0.74], [P.ISLAND_A, 300, 0.74], [P.ISLAND_B, 110, 0.7], [P.ISLAND_B, 225, 0.7],
 ]);
