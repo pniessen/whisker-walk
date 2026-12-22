@@ -8,8 +8,10 @@ import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
-import { addParkGlint } from './parkglint.js';
+import { addParkGlint } from './parkglint.js'; import { addParkRockBark } from './parkrockbark.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
 import { picnicParts } from './parkpicnic.js';
+import { createUndergrowthLife } from './parkundergrowthlife.js'; // the meadow drifts (lazy kit)
+import { createParkWater } from './parkwater.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
 
@@ -174,7 +176,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // corner of the band sits inside that.
   scene.add(b.horizonBand(PARK_HORIZON));
 
-  const colliders = [];
+  /** @type {{ x: number, z: number, r: number }[]} */ const colliders = [];
   const addC = (x, z, r) => colliders.push({ x, z, r });
 
   // v18 CF-9b — Sure Claws' "props that were scenery become climbable".
@@ -430,7 +432,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const b2 of [[5, 33], [-12, -14]]) scene.add(b.cardboardBox(b2[0], b2[1]));
 
   // The beauty rounds: furniture, beds, pond edge, tree feet, meadow flowers, and the picnic on the lawn (parkbeauty.js, parkpicnic.js); leaf-light under the big crowns (parkdapple.js).
-  addParkBeauty(scene, picnicParts(water.quality)); addParkDapple(scene, water.quality); addParkGlint(scene, water.quality, !!water.reducedMotion);
+  addParkBeauty(scene, picnicParts(water.quality)); addParkDapple(scene, water.quality); addParkGlint(scene, water.quality, !!water.reducedMotion); withLocalUuids('park-rockbark', () => addParkRockBark(scene, water.quality)); withLocalUuids('park-shade', () => addParkShade(scene, water.quality)); withLocalUuids('park-stone', () => addParkStone(scene, water.quality)); withLocalUuids('park-ground', () => { paintParkGround(scene, water.quality); dressParkGround(scene, colliders, water.quality); }); // the painted lawn and its tufts and stones (parkground.js)
 
   const thief = { id: 'picnic-thief', label: 'a squirrel making off with a picnic sandwich', x: 3, z: 26, from: { x: -30, z: 10 } };
   const moments = [{ id: 'duck-parade', label: 'a duckling parade crossing the path!', x: -8, z: 8, from: { x: -14, z: 2 } }, thief];
@@ -499,7 +501,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     moments,
     // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so WHILE a job runs the picnic-thief moment sits out
     // (jobQuiet: the walk says when, and the moment is back after).
-    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }),
+    life: (/** @type {Parameters<typeof createUndergrowthLife>[0] & Parameters<typeof createParkWater>[0]} */ ctx) => { const ug = createUndergrowthLife(ctx), pw = createParkWater(ctx); return { ...ug, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { ug.update(dt, t, cat); pw.update(t, cat); }, dispose() { pw.dispose(); ug.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }; },
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is

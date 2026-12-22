@@ -148,7 +148,7 @@ export interface PlaySession extends SessionArg {
   groomTimers: Map<string, ReturnType<typeof import('../verbs.js').groomTimer>>;
   duetWindow?: { withId: string; until: number } | null;
   // places and things
-  areaLife: { weak?: boolean; pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void; lift?: Lift };
+  areaLife: { weak?: boolean; pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void; holdsNose?: (pos: { x: number; z: number }) => boolean; lift?: Lift };
   trial?: import('./trials.js').TrialRunner | null;
   farm: { spottable?: Animal[]; jobs: { saucer: Spot; state: Record<string, string>; objective(): { target?: Spot } | null }; actionFor(): FarmAction | null; act(a: FarmAction): boolean; reactToMeow(pos: THREE.Vector3): void };
   fair: { hopOff?: { line: string } | null; games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean; trick?(name: 'flip' | 'spin'): boolean };

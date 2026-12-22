@@ -13,6 +13,8 @@ export interface WalkArea {
   colliders: { x: number; z: number; r: number }[];
   waters?: import('./water.js').WaterShape[];
   spawn: { x: number; z: number };
+  /** The cat's first heading (its rotation.y; 0 faces -z). Railway Halt looks east down the line. */
+  spawnFace?: number;
   pois: { x: number; z: number; y?: number; group?: string }[];
   collectibles: { id: string; x: number; z: number; y?: number }[];
   perches: unknown[];

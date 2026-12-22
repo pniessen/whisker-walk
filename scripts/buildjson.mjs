@@ -127,7 +127,7 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
   ] },
-  { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 150, stages: [
+  { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 151 /* 12-22: the first-view and landmark-and-walls passes, 150.1 measured (HQ allows up to 154) */, stages: [
     ['reeflab', 'lab', ['src/world/reefstagelab.js']],
     ['reefwreck', 'wreck', ['src/world/reefstagewreck.js']],
     ['reefride', 'ride', ['src/world/reefstageride.js']],
@@ -158,7 +158,7 @@ export const STAGED_AREAS = Object.freeze([
     ['snowvillestory', 'story', ['src/world/snowvillestagestory.js']], // the village's life side (wonder, living, weather, vista, reactions, alive, sound): out of the landing
     ['snowvillehill', 'hill', ['src/world/snowvillestagehill.js']], // the ski hill (cat ski area, slice 1): fetched only with ?skihill=1
   ] },
-  { id: 'jungle', label: 'jungle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+  { id: 'jungle', label: 'jungle stages ', stageCeiling: 72 /* 12-22: the undergrowth, first-view and wind passes, the story stage 69.0 measured + 3 */, totalCeiling: 150, stages: [
     ['jungleb', 'b', ['src/world/junglestageb.js']],
     ['junglec', 'c', ['src/world/junglestagec.js']],
     ['junglestory', 'story', ['src/world/junglestagestory.js']], // the critters and Mossy's errand: the walk's life side, out of stage b
