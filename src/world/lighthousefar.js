@@ -57,7 +57,8 @@ export function ridgeHeight(li, a) {
 
 /** @param {number} layers @param {number} fogHex the colour the foot fades to */
 export function ridgeGeometry(layers, fogHex) {
-  const pos = []; const colr = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const colr = [];
   const topC = [0, 0, 0]; const midC = [0, 0, 0]; const S = FAR_CAPS.samples;
   for (let li = 0; li < layers; li++) {
     const L = FAR_LAYERS[li];
@@ -91,7 +92,8 @@ export function ridgeGeometry(layers, fogHex) {
 /** cloud banks: low flat discs (a fan, soft alpha to the rim) high over the horizon
  * @param {number} n @param {number} warmHex */
 export function cloudGeometry(n, warmHex) {
-  const pos = []; const colr = []; const SEG = 12;
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const colr = []; const SEG = 12;
   const c = new THREE.Color(warmHex);
   for (let i = 0; i < n; i++) {
     const a = (i + 0.3 * hash01(i, 1, 9100)) / n * Math.PI * 2;
@@ -149,18 +151,19 @@ export function createLighthouseFar({ scene, tier = null, reducedMotion = false 
   };
 }
 
+/** @typedef {{ update: Function, dispose: Function }} FarHost */
 /** wrap a vistas factory so the far view is made, driven and removed with it (lighthousestagestory.js)
- * @template {(o: any) => any} F @param {F} createVistas @returns {F} */
+ * @template {FarHost} V @param {(o: { scene?: THREE.Scene, tier?: { name?: string } | null, reducedMotion?: boolean }) => V} createVistas */
 export function withFar(createVistas) {
-  return /** @type {F} */ ((/** @type {any} */ o) => {
+  return (/** @type {{ scene?: THREE.Scene, tier?: { name?: string } | null, reducedMotion?: boolean }} */ o) => {
     const v = createVistas(o);
-    const far = createLighthouseFar({ scene: o?.scene, tier: o?.tier ?? null, reducedMotion: !!o?.reducedMotion });
+    const far = o?.scene ? createLighthouseFar({ scene: o.scene, tier: o.tier ?? null, reducedMotion: !!o.reducedMotion }) : null;
     if (!far) return v;
     const update = v.update; const dispose = v.dispose;
     return Object.assign(v, {
       far,
-      update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {any[]} */ ...rest) => { far.update(t); return update(dt, t, ...rest); },
-      dispose: () => { far.dispose(); return dispose(); },
+      update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown[]} */ ...rest) => { far.update(t); return update.call(v, dt, t, ...rest); },
+      dispose: () => { far.dispose(); return dispose.call(v); },
     });
-  });
+  };
 }
