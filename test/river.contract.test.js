@@ -186,9 +186,8 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    // 2026-12-22, the River's light and colour pass (riverlight.js): one shade mesh of ~97 soft round decals, +194 triangles (63,694 measured): 63,500 -> 63,700, 64,200 -> 64,400
-    expect(stats.triangles - life).toBeLessThanOrEqual(63700);
-    expect(stats.triangles).toBeLessThanOrEqual(64400);
+    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
+    expect(stats.triangles).toBeLessThanOrEqual(64200);
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {
@@ -2061,60 +2060,5 @@ describe('River contract: far view (ridges and clouds)', async () => {
     const { scene, l } = life({});
     l.dispose();
     expect(scene.children.filter((c) => c.name.startsWith('river:far')).length).toBe(0);
-  });
-});
-
-// ---------- the River's light and colour (riverlight.js): soft shade at the feet of trees, rocks and the log ----------
-describe('River contract: riverlight.js light and colour', async () => {
-  const L = await import('../src/world/riverlight.js');
-  const { build: buildRiver, riverTrees: trees, RIVER_WATERS: waters } = await import('../src/world/river.js');
-  const { waterGap: gap } = await import('../src/world/builder.js');
-  const sites = () => ({ ...trees(), oldWillow: { x: -12.4, z: -23.1, scale: 1.6 }, rocks: [{ x: -14, z: -24.5, r: 0.55 }, { x: 34, z: -26, r: 0.55 }, { x: 33, z: -27, r: 0.9 }], log: { x: 6, z: 20, length: 5, yaw: 1.2 }, waters });
-  const triangles = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
-  const built = (quality) => { const sc = new THREE.Scene(); buildRiver(sc, { water: { quality } }); return sc.getObjectByName('river:light'); };
-
-  it('draws the same plan every time, from seeded numbers only', () => {
-    expect(JSON.stringify(L.planRiverLight(sites()))).toBe(JSON.stringify(L.planRiverLight(sites())));
-  });
-  it('is one mesh, one draw, under 500 triangles and the decal cap, and casts nothing', () => {
-    const m = built('high');
-    const plan = L.planRiverLight(sites());
-    expect(plan.length).toBeLessThanOrEqual(L.MAX_DECALS);
-    expect(triangles(m)).toBe(plan.length * 2);
-    expect(triangles(m)).toBeLessThanOrEqual(500);
-    expect(m.castShadow).toBe(false);
-    expect(m.userData.noCast).toBe(true);
-  });
-  it('lies only on land, inside the bounds, and is black (the same darkening in red, green and blue)', () => {
-    for (const d of L.planRiverLight(sites())) {
-      expect(Math.abs(d.x)).toBeLessThanOrEqual(50);
-      expect(Math.abs(d.z)).toBeLessThanOrEqual(50);
-      expect(d.a).toBeLessThanOrEqual(0.2);
-      expect(d.r).toBeGreaterThanOrEqual(0.45);
-    }
-    const col = built('high').geometry.attributes.color;
-    for (let i = 0; i < col.count; i++) expect([col.getX(i), col.getY(i), col.getZ(i)]).toEqual([0, 0, 0]);
-  });
-  it('shrinks a pool until it clears the water, so shade never lies on a river', () => {
-    for (const d of L.planRiverLight(sites())) {
-      for (const w of waters) expect(gap(w, d.x, d.z)).toBeGreaterThanOrEqual(Math.min(Math.max(d.r, d.ry), 0.1) - 1e-6);
-    }
-  });
-  it('LOW draws at most half, LITE and bare draw none, and nothing moves (reduced motion holds the one frame)', () => {
-    const full = L.planRiverLight(sites());
-    const low = L.lightForRung(full, 'low');
-    expect(low.length).toBeLessThanOrEqual(Math.ceil(full.length / 2));
-    expect(low.length).toBeGreaterThan(0);
-    expect(L.lightForRung(full, 'none')).toEqual([]);
-    expect(L.rungOf({ name: 'lite' })).toBe('none');
-    expect(L.rungOf({ bare: true })).toBe('none');
-    expect(L.rungOf('low')).toBe('low');
-    expect(L.rungOf({ name: 'high' })).toBe('full');
-    expect(built('lite')).toBeUndefined();
-    const m = built('high');
-    const before = Array.from(m.geometry.attributes.position.array);
-    m.updateMatrixWorld(true);
-    expect(Array.from(m.geometry.attributes.position.array)).toEqual(before);
-    expect(m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender).toBe(true);
   });
 });

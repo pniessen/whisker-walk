@@ -185,7 +185,7 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Pines, as test/budget.test.js counts it
-    expect(off).toEqual({ meshes: 121, casters: 69, triangles: 69181 }); // bundle 26: the landmark-and-walls pass (69,274) and the -93 for the loose moss together; 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); landmark and walls pass: +1 mesh (the bridge's piles and rope rail, non-casting) and +958 triangles net (the bridge mesh, 994)
+    expect(off).toEqual({ meshes: 122, casters: 69, triangles: 70633 }); // bundle 27: the ground texture and wind on top (+1 mesh, the blown leaves); bundle 26: the landmark-and-walls pass (69,274) and the -93 for the loose moss together; 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js); landmark and walls pass: +1 mesh (the bridge's piles and rope rail, non-casting) and +958 triangles net (the bridge mesh, 994)
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter(reaching).reduce((n, c) => n + trianglesOf(c), 0);
@@ -829,7 +829,7 @@ describe('something to find in each strip', () => {
 // less the core's swaying pines out of range.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Pines puts on screen at once', () => {
-  const CEILING = { meshes: 152, casters: 80, triangles: 70000 };
+  const CEILING = { meshes: 152, casters: 80, triangles: 71500 }; // bundle 27 (2026-12-22): 70,000 -> 71,500, measured 70,752 with the beauty passes (HQ allows Pines 72,500)
   const MOST = { meshes: 154, casters: 84 };
   const built = build(true);
   mergeStaticProps(built.scene);
