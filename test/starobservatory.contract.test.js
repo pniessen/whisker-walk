@@ -225,7 +225,8 @@ describe('Star Observatory: the story (slice 3)', () => {
   it('reads the Moon\'s own stars and writes no star position of its own', () => {
     expect(SB.STAR_SET.map((i) => MS.CONSTELLATIONS[i].id)).toEqual(['mouse', 'cat', 'fish']);
     SB.STAR_SET.forEach((ci, k) => expect(SB.starAt(k)).toEqual(MS.starSky(MS.CONSTELLATIONS[ci], 0)));
-    expect(readSource('src/placestory/starobservatory/beats.js')).toMatch(/from '..\/..\/world\/moonstars\.js'/);
+    expect(readSource('src/world/starobservatorysky.js')).toMatch(/from '.\/moonstars\.js'/); // (read through the world's own file: no start-up file may import a Moon file, test/moonbase.test.js)
+    expect(readSource('src/world/starobservatorysky.js')).not.toMatch(/from 'three'|Date\.now\(|Math\.random\(/);
     expect(srcOf()).not.toMatch(/\[\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*\],\s*\[\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*\]/); // no list of star points
   });
   it('puts every sight stone on the ring walk, on walkable ground, clear of every collider and the water, and reachable on foot', () => {

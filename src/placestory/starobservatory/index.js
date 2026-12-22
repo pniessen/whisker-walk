@@ -74,7 +74,7 @@ export function start(host) {
     if (k >= STAR_SET.length || starAge[k] >= 0) return;
     starAge[k] = 0;
     progress();
-    say('success', at(SIGHTS[k], 0.9), { line: phrase(`starobservatory.story.star${k + 1}`) });
+    say('success', at(SIGHTS[k], 0.9), { line: [phrase('starobservatory.story.star1'), phrase('starobservatory.story.star2'), phrase('starobservatory.story.star3')][k] });
     if (k + 1 === STAR_SET.length) chartAge = 0;
   }
 
