@@ -10,10 +10,10 @@ import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecor2plan.j
 /** @typedef {import('./savannakit.js').Kit} Kit */
 /** @typedef {import('./savannakit.js').Mats} Mats */
 
-/** A fallen log of `s` (size) lying along `yaw`: a weathered trunk (8 round sides in 3 pieces, wobbled; bleached on top, dark underneath), cut ends of pale heartwood, two branch stubs. LOW: 6 sides, 1 piece, no stubs. */
+/** A fallen log of `s` (size) lying along `yaw`: a weathered trunk (8 round sides in one piece, wobbled; bleached on top, dark underneath), cut ends of pale heartwood, two branch stubs. LOW: 6 sides, 1 piece, no stubs. */
 function logParts(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ yaw, /** @type {boolean} */ low) {
   const sides = low ? 6 : 8, L = 1.7 * s, rb = 0.16 * s, rt = 0.12 * s;
-  const g = new THREE.CylinderGeometry(rt, rb, L, sides, low ? 1 : 3);
+  const g = new THREE.CylinderGeometry(rt, rb, L, sides, 1);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { // the wobble belongs to the place on the trunk, so a seam and a cap corner move together
     const k = 0.9 + 0.2 * hash01(Math.round(p.getX(i) * 50) + Math.round(p.getZ(i) * 50) * 7, Math.round(p.getY(i) * 20), 140 + Math.round(x * 3 + z));
