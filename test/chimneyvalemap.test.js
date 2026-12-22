@@ -49,7 +49,7 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
   });
 
   it('the 3-D map keeps today\'s land: the same grid and pan outline as without the island', async () => {
-    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone since main; off here so the pan outline is the coast's alone)
+    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&paris=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone since main; off here so the pan outline is the coast's alone)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });
@@ -139,7 +139,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('the 3-D land reaches the island: the grid is longer, the pan outline has a spur south, the island stands above the sea and so does the causeway', async () => {
-    const { wm } = await load('?chimneyvale=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here so the spur is Chimney Valley's alone)
+    const { wm } = await load('?chimneyvale=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&paris=0'); // (Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here so the spur is Chimney Valley's alone)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND.length).toBe(t.COAST.length + 4);
     const [cx, cz] = [wm.LAYOUT.chimneyvale[0] * 0.1, wm.LAYOUT.chimneyvale[1] * 0.1];

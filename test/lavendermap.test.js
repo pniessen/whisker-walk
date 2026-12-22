@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Lavender Valley on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&paris=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
     expect(gw.GATEWAY_ENDS.lavender).toBeUndefined();
     expect((gw.GATEWAY_ENDS.granite ?? []).map((e) => e.id)).toEqual(['granite-river']);
     expect(wm.LAYOUT.lavender).toBeUndefined();

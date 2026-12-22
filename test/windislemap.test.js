@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: ?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0 keep their spurs and places out, so only the isle's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&paris=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: ?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0 keep their spurs and places out, so only the isle's absence is judged)
     expect(gw.GATEWAY_ENDS.windisle).toBeUndefined();
     expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id)).not.toContain('lakefen-windisle');
     expect(wm.LAYOUT.windisle).toBeUndefined();
@@ -53,7 +53,7 @@ describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
 
 describe('Gull Crater Isle on the maps: ?windisle=1', () => {
   it('takes the second East Sea slot (the first is Night Market), clear of every place, with a land colour, an icon, a region and a road from Lake and Fen; open after two Lake and Fen walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?windisle=1&nightmarket=0'); // (Night Market is on for everyone: off here so the East Sea holds only the isle)
+    const { wm, CATALOG, regions, icons, lands } = await load('?windisle=1&nightmarket=0&paris=0'); // (Night Market is on for everyone: off here so the East Sea holds only the isle)
     const [x, y] = wm.LAYOUT.windisle;
     expect([x, y]).toEqual(lands.MAPLANDS.eastSea.slots[1]);
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['windisle']);
@@ -147,7 +147,7 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
   });
 
   it('shares the East Sea with Night Market (?nightmarket=1&windisle=1): two slots, two islands, two roads, a land grid that reaches both', async () => {
-    const { wm, lands, terrain, gw, CATALOG } = await load('?nightmarket=1&windisle=1');
+    const { wm, lands, terrain, gw, CATALOG } = await load('?nightmarket=1&windisle=1&paris=0');
     const [nx, ny] = wm.LAYOUT.nightmarket, [wx, wy] = wm.LAYOUT.windisle;
     expect([[nx, ny], [wx, wy]]).toEqual(lands.MAPLANDS.eastSea.slots.slice(0, 2)); // (the East Sea now has a third slot, The Zinc Quays', 2026-12-21: the two islands hold the first two)
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket', 'windisle']);

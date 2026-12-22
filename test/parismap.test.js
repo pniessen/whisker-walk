@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
   it('is in no table, region, icon, land, stop or map model, and the land grid is the old size', async () => {
-    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
+    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&paris=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
     expect(wm.LAYOUT.paris).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('paris');
     expect(wm.STREET_LAND.paris).toBeUndefined();
@@ -128,5 +128,21 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
       expect(terrain.groundH(x, z), id).toBeGreaterThan(terrain.SEA_Y + 0.5);
     }
     expect(terrain.PAN_LAND.some((p) => p[0] >= 238)).toBe(true);
+  });
+});
+
+describe('The Zinc Quays on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?paris=0, a forced value wins, off with no address bar', async () => {
+    const { parisOn, setParis } = await import('../src/parisflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return parisOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?paris=0')).toBe(false);
+      expect(at('?paris=1')).toBe(true);
+      setParis(false); expect(at('?paris=1')).toBe(false);
+      setParis(true); expect(at('?paris=0')).toBe(true);
+    } finally { setParis(null); vi.unstubAllGlobals(); }
+    expect(parisOn()).toBe(false);
   });
 });
