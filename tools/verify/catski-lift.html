@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowville ski hill: the chairlift (cat ski area, slice 2) picture page</title>
+<!-- The REAL Snowville build with ?skihill=1 and the walk's tone mapping and bloom; NOT the game's page. Shots (the same names are used for the before page, built from the commit before the lift: the ride ones then show only the place):
+  village (the square, looking north up the hill), base (the walk camera at the spawn), mat (on the red mat, the chair waiting), matclose (the waiting chair, close), wait (the walk camera as a chair slows to wait),
+  seat (the ride framing a few seconds in), seatclose (close up, side on: she sits), mid (mid-ride, high on the line), toptop (the last metres), top (set down on the summit flat), topclose (the top station), towers (a tower from the slope), home (set down at the lodge after the fade).
+  node scripts/record-page.mjs --url 'http://localhost:5173/tools/verify/catski-lift.html?skihill=1&size=390x844' --out tools/verify/catski-lift-pics --shots village,base,... --size 390x844 -->
+<style>html,body{margin:0;background:#cfdcec;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { createComposerRig } from '/src/game/composer.js';
+  import { effectiveWear } from '/src/suithook.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { build } from '/src/world/snowville.js';
+  import { loadSnowvilleStages } from '/src/world/snowvillestages.js';
+  import { createProgression } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import { createFx } from '/src/fx.js';
+  import * as P from '/src/world/snowvilleplan.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W0, H0] = (params.get('size') || '960x540').split('x').map(Number);
+  const DT = 1 / 30;
+  const tier = { name: 'high', shadows: true, envIntensity: 0.45, msaaSamples: 4 };
+  let W = W0, H = H0;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  document.body.prepend(renderer.domElement);
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  await loadSnowvilleStages();
+  const area = build(scene, { water: { quality: tier, reducedMotion: false } });
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(tier.envIntensity, look);
+  sun.position.set(10, 70, 20);
+  const ground = area.ground;
+  const cat = buildCat('tabby', effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'snowville')); scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 400);
+  const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = true;
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  const rig = createComposerRig(renderer, camera);
+  rig.ensure(4); rig.attachScene(scene); rig.resize(W, H);
+  const fx = createFx(scene, { reducedMotion: false });
+  const store = new Map();
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  const log = createDiscoveryLog(progression); log.startWalk();
+  const player = { floatY: 0, perchY: 0, inputActive: false, inputDirection: () => ({ x: 0, z: 0 }), halt() {} };
+  const session = { cat, ground, perched: null, perchHold: null, leaping: false, idleTime: 0, remotes: { list: [] }, fair: { update() {}, late() {}, jump: () => false, pawKind: () => null, groundSpot: () => null, riding: null } };
+  const life = area.life({ now: new Date(2026, 11, 5, 13, 0), fill, roomSeed: 7, sendEvent: () => {}, scene, sun, ground, reducedMotion: params.get('rm') === '1', tier, progression, log, audio: null, doc: document, win: window, clock: () => 250, visits: 3, player });
+  const lift = life.lift ?? null;
+  let t = 0;
+  let lock = null, trackFn = null, follow = 'play', noDraw = false;
+  const lookAt = (pos, tgt, fov = 70) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); };
+  // the walk's own follow offset, behind and above her (0, 2.9, 4.4 turned with her heading)
+  const playCam = () => { const r = cat.rotation.y; const fx_ = -Math.sin(r), fz_ = -Math.cos(r); camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(cat.position.x - fx_ * 4.4, cat.position.y + 2.9, cat.position.z - fz_ * 4.4); camera.lookAt(cat.position.x, cat.position.y + 0.6 + (window.__tilt || 0) * 4.4, cat.position.z); };
+  function frame() {
+    t += DT;
+    if (!trackFn && !lock && follow === 'play') playCam();
+    life.update(DT, t, cat.position, camera, session);
+    if (trackFn) { lock = trackFn(); lookAt(...lock); } else if (lock) lookAt(...lock); // (our own view goes on top of the ride's)
+    session.fair.update(DT, t, { cat, player, session });
+    session.fair.late?.(DT, t, { cat, player, session });
+    fx.update(DT, camera);
+    animateCat(cat, session.perched ? 'requestPet' : 'idle', t, 0, false);
+    tag.textContent = `ride ${lift?.rider.riding} leap ${session.leaping} perch ${!!session.perched} dy ${(cat.position.y - gy(cat.position.x, cat.position.z)).toFixed(2)} s ${lift?.rider.ride.s.toFixed(1)}`;
+    if (noDraw) return;
+    shadows.update(0, DT);
+    rig.renderFrame({ useComposer: true, scene, cat: null });
+  }
+  const tag = Object.assign(document.createElement('div'), { style: 'position:fixed;left:4px;top:4px;font:10px monospace;color:#234;background:#fffa;padding:1px 3px;display:' + (params.get('dbg') === '1' ? 'block' : 'none') });
+  document.body.append(tag);
+  const settle = (n) => { for (let i = 0; i < n; i++) frame(); };
+  const wait = (secs) => { noDraw = true; for (let i = 0; i < secs * 30; i++) frame(); noDraw = false; };
+  const until = (cond, secs) => { noDraw = true; for (let i = 0; i < secs * 30 && !cond(); i++) frame(); noDraw = false; };
+  const put = (x, z, fx_, fz_, lift_ = 0) => { cat.position.set(x, ground.y(x, z) + lift_, z); cat.rotation.set(0, facingYaw(fx_, fz_), 0); session.perched = null; };
+  const cam = (pos, tgt, fov = 70) => { lock = [pos, tgt, fov]; trackFn = null; follow = 'none'; };
+  const free = () => { lock = null; trackFn = null; follow = 'play'; };
+  const MAT = { x: 4, z: -43 };
+  const gy = (x, z) => ground.y(x, z);
+  const reset = () => { follow = 'none'; lock = null; trackFn = null; if (lift?.rider.riding) { life.promptAt(cat.position); life.interact(); until(() => !lift.rider.riding, 3); } until(() => !session.leaping, 4); session.perched = null; };
+  const board = () => { reset(); put(MAT.x, MAT.z + 0.4, 0, -1); free(); settle(2); if (lift) until(() => lift.state.waiting, 30); settle(2); };
+  const ride = (secs) => { board(); life.promptAt(cat.position); life.interact(); until(() => lift.rider.riding, 4); wait(secs); }; // (rides: the walk's own ride camera, never ours)
+  const rideCam = () => { lock = null; trackFn = null; follow = 'ride'; };
+  const SC = {
+    village: () => { put(0, 18, 0, -1); free(); window.__tilt = 0.22; settle(4); },
+    base: () => { put(0, -37.2, 0, -1); free(); window.__tilt = 0.1; settle(4); },
+    mat: () => { board(); free(); settle(4); },
+    matclose: () => { board(); const s = lift ? lift.rider.ride : { x: 4, z: -45.4 }; const y = gy(4, -45.4) + 0.5; cam([4 + 3.2, y + 1.0, -45.4 + 3.2], [4, y + 0.35, -45.4], 48); settle(4); },
+    wait: () => { put(MAT.x - 5, MAT.z + 5, 0.4, -1); free(); window.__tilt = 0.18; if (lift) until(() => lift.state.waiting, 30); settle(6); },
+    seat: () => { if (lift) { ride(3.2); rideCam(); settle(2); } else { put(MAT.x, MAT.z + 0.4, 0, -1); free(); } },
+    seatclose: () => { if (lift) { ride(5); const c = cat.position; cam([c.x - 2.3, c.y + 0.75, c.z - 1.0], [c.x, c.y + 0.35, c.z], 45); trackFn = () => [[cat.position.x - 2.3, cat.position.y + 0.75, cat.position.z - 1.0], [cat.position.x, cat.position.y + 0.35, cat.position.z], 45]; settle(2); } else { const y = gy(4, -43) + 0.5; cam([6.3, y + 0.75, -44], [4, y + 0.35, -43], 45); put(4, -43, 0, -1); settle(2); } },
+    seatfront: () => { if (lift) { ride(5); trackFn = () => [[cat.position.x + 0.5, cat.position.y + 0.6, cat.position.z - 2.6], [cat.position.x, cat.position.y + 0.3, cat.position.z], 45]; settle(2); } else { put(4, -43, 0, -1); cam([4.5, gy(4, -43) + 1.1, -45.6], [4, gy(4, -43) + 0.4, -43], 45); settle(2); } },
+    mid: () => { if (lift) { ride(13); rideCam(); settle(2); } else { put(4, -68, 0, -1); free(); settle(2); } },
+    midwide: () => { if (lift) { ride(13); const c = cat.position; trackFn = () => [[c.x - 14, c.y + 6, c.z + 20], [cat.position.x, cat.position.y - 1, cat.position.z - 4], 60]; settle(2); } else { put(4, -68, 0, -1); cam([-10, gy(4, -68) + 6, -48], [4, gy(4, -68), -68], 60); settle(2); } },
+    toptop: () => { if (lift) { ride(21.5); rideCam(); settle(2); } else { put(4, -88, 0, -1); free(); settle(2); } },
+    top: () => { if (lift) { ride(30); until(() => !lift.rider.riding && !session.leaping, 8); free(); window.__tilt = 0.1; settle(30); } else { put(4, -92.6, 0, -1); free(); settle(2); } },
+    topclose: () => { put(2.7, -92.4, 0.5, 1); const g = gy(5, -90.2); cam([6.8, g + 2.4, -94.6], [5.1, g + 1.9, -90.2], 55); settle(4); },
+    towers: () => { put(1.5, -58, 0.4, -1); const g = gy(5, -67); cam([-4, g + 2.2, -58], [5, g + 3.2, -67], 60); settle(4); },
+    home: () => { if (lift) { ride(8); life.promptAt(cat.position); life.interact(); until(() => !lift.rider.riding, 3); wait(0.6); free(); settle(20); } else { put(-10.4, -36.4, 1, 0); free(); settle(2); } },
+    play: () => { board(); },
+  };
+  window.__shot = (name) => {
+    const f = SC[name]; if (!f) throw new Error('no shot ' + name);
+    W = W0; H = H0; renderer.setSize(W, H); camera.aspect = W / H; rig.resize(W, H);
+    follow = 'play'; lock = null; trackFn = null; window.__tilt = 0;
+    reset();
+    f();
+    if (follow === 'play') { playCam(); } frame(); if (follow === 'play') playCam(); frame();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>

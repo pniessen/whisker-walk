@@ -15,6 +15,7 @@ export const RB = Object.freeze({ stalks: 9, wallStalks: 19, nodes: 4, boulders:
 /** @type {{ x: number, z: number, h: number, r: number, colour: number, wall: boolean }[]} */ let stalks = [];
 /** @type {{ x: number, z: number, g: number, a: number, yaw: number }[]} */ let planks = [];
 
+/** The planks the stage drew (the landmark-and-walls pass reads them). */ export const plankList = () => planks;
 /** Forget what the last draw noted (a new draw starts here). */
 export function begin() { stalks = []; planks = []; }
 /** A bamboo stalk the stage drew (inner or wall). */

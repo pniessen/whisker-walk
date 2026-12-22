@@ -1,5 +1,5 @@
 // Geyser Basin on the maps and its way in (the map step): its own slot in the Cold North, road, icon, land, catalog row, region, Snowville's signpost and the basin's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?kettle=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?kettle=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -157,5 +157,21 @@ describe('Geyser Basin on the maps: ?kettle=1', () => {
     expect(basin.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(basin.tris).toBeLessThan(1500);
     expect(basin.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Geyser Basin on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?kettle=0, a forced value wins, off with no address bar', async () => {
+    const { kettleOn, setKettle } = await import('../src/kettleflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return kettleOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?kettle=0')).toBe(false);
+      expect(at('?kettle=1')).toBe(true);
+      setKettle(false); expect(at('?kettle=1')).toBe(false);
+      setKettle(true); expect(at('?kettle=0')).toBe(true);
+    } finally { setKettle(null); vi.unstubAllGlobals(); }
+    expect(kettleOn()).toBe(false);
   });
 });

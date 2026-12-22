@@ -1,47 +1,40 @@
-// TULIP POLDER: THE BIG PLANTS (beauty pass). The poplar rows (north and east) and the willows (south ditch) are the nature kit's makeTreeCrown (natureplantwoody.js, docs/nature-kit/plants.md): a tapering trunk
-// with leaf clumps and sky between them (poplar: a tall narrow column; willow: a dome over hanging fronds), a different size and tint each. Only the trees near the cat are the full kit shape (one draw each,
-// `near`, so the triangles stay small); every tree keeps a plain slim stand-in that is drawn always and lies INSIDE the kit crown, so the far rows stay whole and the near ones simply grow richer as she walks up.
-// Same places and sizes as the plan's trees (polderplan.js: poplars(), willows()), so the colliders still fit. Seeded (hash01 of a tree's own place), no clock of its own.
+// TULIP POLDER: THE BIG PLANTS (beauty pass, round two). The poplar rows (north and east) and the willows (south ditch) are the nature kit's makeTreeCrown (natureplantwoody.js, docs/nature-kit/plants.md): a tapering trunk
+// with leaf clumps and sky between them (poplar: a tall narrow column; willow: a closed dome under a curtain of fronds), a different size and tint each. Every tree is drawn at every distance and on every setting:
+//  - Every poplar and willow is the kit's cheap shape (`keep: 'all'`, tier 'low': a poplar 122 triangles, a willow 160, each on a trunk that reaches the ground), on every setting; it also casts the shade (`shadow`, one low stand-in a tree).
+//  - The willows near the cat (14 m) also get the kit's full tree (546 triangles each, fine fronds); HIGH full, LOW about half, LITE none. Poplars have no second shape: a full poplar over its cheap one left a lump under the crown.
+// The old stacked-lump stand-ins and their hand-made trunks are gone (polderparts.js drawTrees): there is no second tree under the kit's. Same places and sizes as the plan's trees (polderplan.js: poplars(), willows()), so the
+// colliders still fit. Seeded (hash01 of a tree's own place), no clock of its own.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
-import { paint, place } from './hollowkit.js';
 import * as P from './polderplan.js';
 import { makeTreeCrown } from './natureplantwoody.js';
+import { tierName } from './natureplantbase.js';
 
-/** @typedef {ReturnType<typeof import('./hollowkit.js').createKit>} Kit */
-/** The most trees the kit draws at once, and how far from the cat it draws them (metres): poplars 228 and willows 548 triangles each at HIGH. */
-export const NEAR = Object.freeze({ poplar: 16, willow: 14 });
-/** How much bigger or smaller than the plan's size this tree stands (0.82 to 1.18, the kit crown and its stand-in alike). */
+/** How far from the cat the kit draws the FULL tree (metres): willows only, 546 triangles each at HIGH. */
+export const NEAR = Object.freeze({ willow: 14 });
+/** How much bigger or smaller than the plan's size this tree stands (0.82 to 1.18, both shapes alike). */
 const grow = (/** @type {{ x: number, z: number }} */ t, /** @type {number} */ salt) => 0.82 + 0.36 * hash01(t.z, t.x, salt + 1);
 export const BARK = 0x6e5a46;
+const POPLAR_GREENS = [0x7fa35e, 0x6f9a52, 0x8fb46a, 0x5f8f4c], WILLOW_GREENS = [0x8fb46a, 0x7fa35e, 0x9bbd74], WILLOW_BARK = 0x6a5a44;
 
-/** The kit's trees for both rows: { object, update(t, cat), dispose() }. Poplar and willow are two draws. */
+/** The kit's trees for both rows: { object, update(t, cat), dispose() }. Three draws (the poplars, the willows, and the full willows near her) plus the shade stand-ins. */
 export function makePolderTrees(/** @type {{ tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} */ ctx) {
-  const tier = ctx.tier, reducedMotion = !!ctx.reducedMotion;
+  const reducedMotion = !!ctx.reducedMotion, lite = tierName(ctx.tier) === 'lite';
+  // LITE draws no full tree: the full builders still exist (so the place's draw count is the same on every setting) but with a ring of one centimetre round the cat, which holds no tree
+  const tier = lite ? /** @type {'low'} */ ('low') : ctx.tier, ring = lite ? { willow: 0.01 } : NEAR;
   const tune = (/** @type {{ x: number, z: number, s: number, colour: number }} */ t, /** @type {number} */ salt, /** @type {number} */ k) => ({ x: t.x, z: t.z, yaw: hash01(t.x, t.z, salt) * 6.283, scale: t.s * k * grow(t, salt), colour: t.colour });
-  const poplars = makeTreeCrown({ kind: 'poplar', placements: P.poplars().map((t) => tune(t, 81, 0.95)), colours: [0x7fa35e, 0x6f9a52, 0x8fb46a, 0x5f8f4c], trunk: BARK, seed: 5, tier, reducedMotion, near: NEAR.poplar });
-  const willows = makeTreeCrown({ kind: 'willow', placements: P.willows().map((t) => tune(t, 91, 0.62)), colours: [0x8fb46a, 0x7fa35e, 0x9bbd74], trunk: 0x6a5a44, seed: 6, tier, reducedMotion, near: NEAR.willow });
+  const pl = P.poplars().map((t) => tune(t, 81, 0.95)), wl = P.willows().map((t) => tune(t, 91, 0.62));
+  const far = { tier: /** @type {'low'} */ ('low'), keep: /** @type {'all'} */ ('all'), shadow: /** @type {'all'} */ ('all'), reducedMotion };
+  const parts = [
+    makeTreeCrown({ kind: 'poplar', placements: pl, colours: POPLAR_GREENS, trunk: BARK, seed: 5, ...far }),
+    makeTreeCrown({ kind: 'willow', placements: wl, colours: WILLOW_GREENS, trunk: WILLOW_BARK, seed: 6, ...far }),
+    makeTreeCrown({ kind: 'willow', placements: wl, colours: WILLOW_GREENS, trunk: WILLOW_BARK, seed: 6, tier, reducedMotion, near: ring.willow }),
+  ];
   const object = new THREE.Group();
-  object.add(poplars.object, willows.object);
+  for (const p of parts) object.add(p.object);
   return {
     object,
-    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { poplars.update(t, cat); willows.update(t, cat); },
-    dispose() { object.remove(poplars.object, willows.object); poplars.dispose(); willows.dispose(); },
+    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of parts) p.update(t, cat); },
+    dispose() { for (const p of parts) { object.remove(p.object); p.dispose(); } },
   };
-}
-
-/** The plain stand-ins (drawn always, merged into the place's own buckets): a poplar's column as five stacked leaf lumps, a willow's trunk and dome; both lie inside the kit's crown of the same tree. */
-export function drawFarTrees(/** @type {Kit} */ kit, /** @type {{ paint: THREE.Material }} */ M) {
-  for (const t of P.poplars()) {
-    const k = t.s * 0.95 * grow(t, 81), j = hash01(t.x, t.z, 71) - 0.5;
-    for (let i = 0; i < 5; i++) { // the kit's own profile (a swelling column), a little narrower, each lump its own tone
-      const u = i / 4, r = (0.62 * Math.sin(Math.PI * (0.2 + u * 0.78)) + 0.1) * 0.7 * k, a = i * 2.4;
-      kit.put('crown', M.paint, paint(place(new THREE.SphereGeometry(1, 5, 3), t.x + Math.cos(a) * 0.05 * k, (1.5 + u * 4.4) * k, t.z + Math.sin(a) * 0.05 * k, { sx: r, sy: 0.95 * k, sz: r, yaw: a }), t.colour, j * 1.2 + (i % 2) * 0.35 - 0.55));
-    }
-  }
-  for (const t of P.willows()) {
-    const k = t.s * 0.62 * grow(t, 91), j = hash01(t.x, t.z, 72) - 0.5;
-    kit.put('trunk', M.paint, paint(place(new THREE.CylinderGeometry(0.17 * k, 0.24 * k, 1.9 * k, 6), t.x, 0.95 * k, t.z), 0x6a5a44));
-    kit.put('crown', M.paint, paint(place(new THREE.SphereGeometry(1, 7, 4), t.x, 2.9 * k, t.z, { sx: 1.25 * k, sy: 0.85 * k, sz: 1.25 * k }), t.colour, j));
-  }
 }

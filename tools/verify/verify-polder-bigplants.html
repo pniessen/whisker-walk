@@ -19,8 +19,9 @@
   renderer.setPixelRatio(1);
   await loadPolderStages();
   const scene = new THREE.Scene();
-  const area = build(scene);
-  const life = area.life({ reducedMotion: false });
+  const q = new URLSearchParams(location.search).get('tier'), tier = q === 'low' ? { name: 'low', rung: 3 } : q === 'lite' ? { name: 'low', rung: 6 } : 'high'; // ?tier=low or lite for the other settings
+  const area = build(scene, { water: { quality: tier } });
+  const life = area.life({ reducedMotion: false, tier });
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
@@ -36,6 +37,7 @@
   scene.add(cat);
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
+    'arrival': [50, 44, N + 20],
     'path-east-poplars': [44, -20, E],
     'path-north-poplars': [0, -41, N + 25],
     'path-south-willows': [-5, 38, S],

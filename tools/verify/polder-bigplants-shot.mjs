@@ -11,9 +11,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const si = args.indexOf('--size');
 const sizeArg = si < 0 ? '1280x800' : args.splice(si, 2)[1];
+const ti = args.indexOf('--tier');
+const tierArg = ti < 0 ? '' : args.splice(ti, 2)[1]; // low or lite: the other settings
 const [out = 'tools/verify/polder-big-plants-pics/after', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
-const suffix = w < 600 ? '-phone' : '';
+const suffix = (w < 600 ? '-phone' : '') + (tierArg ? '-' + tierArg : '');
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
@@ -21,7 +23,7 @@ const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.
 await server.listen();
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
-  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-polder-bigplants.html`);
+  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-polder-bigplants.html${tierArg ? `?tier=${tierArg}` : ""}`);
   const errors = /** @type {string[]} */ ([]);
   tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
   await tab.send('Runtime.enable');

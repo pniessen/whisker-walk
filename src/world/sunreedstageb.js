@@ -7,6 +7,8 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
+import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
+import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
 const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
@@ -27,7 +29,7 @@ function drawStalls(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.STALLS.forEach((s, i) => {
     const face = s.x < P.MARKET.x ? 1 : -1; // the stall opens toward the lane
     for (const [dx, dz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) solid(kit, M, K.place(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), s.x + dx, 1, s.z + dz), 0x6e5435);
-    solid(kit, M, box(1.5, 0.06, 1.5, s.x, 2.02, s.z, { roll: -face * 0.12 }), CLOTH[i], hash01(s.x, s.z, 3));
+    drawStallCloth(kit, M, s, face, CLOTH[i]); // sunreedfirst.js: striped, with a belly and a pointed edge
     solid(kit, M, box(0.7, 0.8, 1.1, s.x + face * 0.1, 0.4, s.z), 0x9b7a4e, hash01(s.x, s.z, 4)); // the counter
     for (let k = 0; k < 3; k++) solid(kit, M, K.place(new THREE.CylinderGeometry(0.1, 0.13, 0.22, 7), s.x + face * 0.2, 0.91, s.z - 0.35 + k * 0.35), [0xb86a3c, 0xd9b36a, 0x8c5a3a][(i + k) % 3], hash01(i, k, 5)); // pots
   });
@@ -54,21 +56,23 @@ function drawVillageBits(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(0.55, 12), G.x, 0.055, G.z, { pitch: -Math.PI / 2 }), 0x4f7f7a);
   for (const { x, z, r } of P.SACKS) solid(kit, M, K.place(new THREE.SphereGeometry(r, 7, 5), x, 0.28, z, { sy: 0.8 }), 0xd8c08a, hash01(x, z, 6));
   // the bean rows: low mounds in lines
-  for (const f of P.BEAN_FIELDS) for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) solid(kit, M, box(f.maxX - f.minX - 1, 0.2, 0.3, (f.minX + f.maxX) / 2, 0.1, z), 0x5a7d38, hash01(f.minX, z, 7));
+  drawBeanRows(kit, M); // sunreedfirst.js: bush-bean rows on ploughed soil, on the old rows' places
 }
 
+/** The old cone palms, in their own bucket: sunreedpalms.js takes them away when it draws the real ones (and LITE keeps these). */
+const oldPalm = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => kit.put('palms', M.paint, K.paint(geo, hex, j));
 function drawPalms(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const t of P.palms()) {
     const h = 4.2 * t.s, lean = (hash01(t.x, t.z, 8) - 0.5) * 0.2;
-    solid(kit, M, K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, h, 6, 1), t.x, h / 2, t.z, { roll: lean }), 0x7a6040, hash01(t.x, t.z, 9));
+    oldPalm(kit, M, K.place(new THREE.CylinderGeometry(0.13 * t.s, 0.22 * t.s, h, 6, 1), t.x, h / 2, t.z, { roll: lean }), 0x7a6040, hash01(t.x, t.z, 9));
     const cx = t.x - Math.sin(lean) * h * 0.5, cy = h * 0.98;
     for (let i = 0; i < 7; i++) {
       const tilt = 1.1 + 0.4 * hash01(t.x, i, 10);
       const frond = new THREE.ConeGeometry(0.3 * t.s, 2.6 * t.s, 4, 1);
       frond.translate(0, 1.3 * t.s, 0);
-      solid(kit, M, K.place(frond, cx, cy, t.z, { sz: 0.3, roll: -tilt, yaw: (i / 7) * Math.PI * 2 + hash01(t.z, i, 11) }), t.colour, hash01(i, t.x, 12) * 2 - 1);
+      oldPalm(kit, M, K.place(frond, cx, cy, t.z, { sz: 0.3, roll: -tilt, yaw: (i / 7) * Math.PI * 2 + hash01(t.z, i, 11) }), t.colour, hash01(i, t.x, 12) * 2 - 1);
     }
-    solid(kit, M, K.place(new THREE.IcosahedronGeometry(0.28 * t.s, 0), cx, cy - 0.15, t.z), 0x8a5f2e);
+    oldPalm(kit, M, K.place(new THREE.IcosahedronGeometry(0.28 * t.s, 0), cx, cy - 0.15, t.z), 0x8a5f2e);
   }
 }
 
@@ -119,5 +123,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: createSunreedLife,
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withFarView(createSunreedLife(ctx), ctx),
 });

@@ -12,6 +12,7 @@ import { mulberry32 } from '../rng.js';
 import { COL, paint, stand, box, cyl, ball, laneDist, hot } from './snowvilleparts.js';
 import { ST } from './snowvillestages.js';
 import { POND } from './snowvilleplan.js';
+import { skihillOn } from '../skihillflag.js';
 
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
@@ -106,7 +107,7 @@ function bunting(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {XZ} *
 }
 
 // ---- the far ridge: one non-casting merged bucket --------------------------------------------------------------------------------------------
-function peakGeometry(/** @type {ReturnType<typeof BP.ridgePeaks>[number]} */ k) {
+export function peakGeometry(/** @type {ReturnType<typeof BP.ridgePeaks>[number] & { y0?: number }} */ k) { // (y0: where the foot stands, default just under the village's snow)
   const H = k.h + 2;
   const g = new THREE.ConeGeometry(k.r, H, k.seg, 2, true).toNonIndexed();
   g.computeVertexNormals();
@@ -122,7 +123,7 @@ function peakGeometry(/** @type {ReturnType<typeof BP.ridgePeaks>[number]} */ k)
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.rotateY(k.yaw);
-  g.translate(k.x, -1.5 + H / 2, k.z);
+  g.translate(k.x, (k.y0 ?? -1.5) + H / 2, k.z);
   return g;
 }
 
@@ -294,7 +295,7 @@ export function drawBeauty(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @t
   bunting(kit, M, L[2], L[3], [0xc8483f, 0xf4ecd8]);
   for (const sp of strungSpots()) kit.put('glow', M.glow, hot(paint(new THREE.TetrahedronGeometry(sp.r, 0).translate(sp.x, sp.y, sp.z), sp.hex), 1.9), { noCast: true });
   if (!low) for (const g of presents()) kit.put('paint', M.paint, stand(paint(box(g.s, g.s * 0.8, g.s).rotateY(g.a), g.hex), g.x, g.z, g.s * 0.4 - 0.05), { noCast: true });
-  for (const k of BP.ridgePeaks()) kit.put('ridge', M.paint, peakGeometry(k), { noCast: true });
+  for (const k of BP.ridgePeaks()) if (!(skihillOn() && ST.hill?.hidesHill?.(k))) kit.put('ridge', M.paint, peakGeometry(k), { noCast: true }); // (with the hill on, the peaks that would stand on it are built further north: snowvillehillparts.js)
 }
 
 // Beauty pass 4: the two strings of pennants' bulbs in order, west to east (eight a string): the chorus of bells flashes along them note for note. Pure.
