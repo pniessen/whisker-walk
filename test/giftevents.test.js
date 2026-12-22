@@ -1,12 +1,20 @@
-// Gift events (the birthday, 2026-11-21): the event window, the save's
+// Gift events (the birthday): the event window, the save's
 // `events` field, progression.hasEvent, and what the two birthday codes give.
 // The real codes are never here: a code is hashed only from TEST_CODE below,
 // and the codes' rewards are taken from the table by their labels.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createProgression, CATALOG } from '../src/progression.js';
-import { BIRTHDAY_EVENT, eventWindowOpen, sanitizeEvents, eventWear, localDay, EVENTS_MAX } from '../src/giftevents.js';
+import { BIRTHDAY_EVENT, BIRTHDAY_KITTEN, eventWindowOpen, sanitizeEvents, eventWear, eventWearOnOpen, eventPresent, setEventWindow, localDay, EVENTS_MAX } from '../src/giftevents.js';
 import { REDEEM_CODES } from '../src/redeemcodes.js';
 import { createRedeemer, normalizeCode, hashCode, redeemMessage } from '../src/redeem.js';
+import { sanitizeSave, SAVE_KEY } from '../src/progression.js';
+import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeColony } from '../src/colony.js';
+import { mergeUsage } from '../src/usage.js';
+import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
+import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
+import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 
 function fakeStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -23,21 +31,31 @@ const H2 = 'cd'.repeat(32);
 const CODE_WEAR = ['partyhat', 'bdayrosette', 'bdayballoon', 'cakecharm'];
 const BDAY_WEAR = [...CODE_WEAR, 'birthdayhat'];
 const TEST_CODE = 'TEST-ONLY-CAKE-2Z9Q';
+// how a save from before the date-free id spells the birthday (a made-up day)
+const OLD = 'bday-2000-01-01';
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
 describe('the event window', () => {
+  beforeEach(() => setEventWindow(BIRTHDAY_EVENT, [2000, 1, 2]));
+  afterEach(() => setEventWindow(BIRTHDAY_EVENT, undefined));
+  it('with no window set it is not on now', () => {
+    setEventWindow(BIRTHDAY_EVENT, undefined);
+    expect(eventWindowOpen(BIRTHDAY_EVENT)).toBe(false);
+    expect(eventWindowOpen(OLD, new Date(2000, 0, 1))).toBe(false);
+  });
   it('is open on the day and the next, to midnight local time', () => {
-    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2026, 10, 21, 9, 0))).toBe(true);
-    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2026, 10, 22, 23, 59, 59))).toBe(true);
-    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2026, 10, 23, 0, 0, 0))).toBe(false);
-    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2027, 0, 1))).toBe(false);
+    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2000, 0, 1, 9, 0))).toBe(true);
+    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2000, 0, 2, 23, 59, 59))).toBe(true);
+    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2000, 0, 3, 0, 0, 0))).toBe(false);
+    expect(eventWindowOpen(BIRTHDAY_EVENT, new Date(2001, 0, 1))).toBe(false);
   });
   it('is shut for an unknown id or a bad clock', () => {
-    expect(eventWindowOpen('bday-1999-01-01', new Date(2026, 10, 21))).toBe(false);
-    expect(eventWindowOpen('__proto__', new Date(2026, 10, 21))).toBe(false);
+    expect(eventWindowOpen('bday-1-1', new Date(2000, 0, 1))).toBe(false);
+    expect(eventWindowOpen('__proto__', new Date(2000, 0, 1))).toBe(false);
     expect(eventWindowOpen(BIRTHDAY_EVENT, NaN)).toBe(false);
   });
   it('a local day key', () => {
-    expect(localDay(new Date(2026, 10, 21, 23, 30))).toBe('2026-11-21');
+    expect(localDay(new Date(2000, 0, 1, 23, 30))).toBe('2000-01-01');
     expect(localDay(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
   });
   it('sanitizeEvents keeps known ids once each', () => {
@@ -155,11 +173,68 @@ describe('the save keeps events, and hasEvent reads them', () => {
   });
 });
 
+describe('a save with the old spelling of the birthday', () => {
+  const oldSave = (extra = {}) => {
+    const p = createProgression(fakeStorage());
+    return { ...JSON.parse(JSON.stringify(p.state)), events: [OLD], ...extra };
+  };
+  const load = (save) => { const storage = fakeStorage({ [KEY]: JSON.stringify(save) }); return { storage, p: createProgression(storage) }; };
+
+  it('loads and saves back with the id unchanged', () => {
+    const { storage, p } = load(oldSave());
+    expect(p.state.events).toEqual([OLD]);
+    p.equipAccessory('bell');
+    expect(SAVE_KEY).toBe(KEY);
+    expect(JSON.parse(storage.getItem(KEY)).events).toEqual([OLD]);
+  });
+
+  it('is the birthday: outfits owned, hat and present as before', () => {
+    const { p } = load(oldSave());
+    expect(p.hasEvent(BIRTHDAY_EVENT)).toBe(true);
+    expect(p.hasEvent(OLD)).toBe(true);
+    for (const id of BDAY_WEAR) expect(p.isUnlocked('accessories', id)).toBe(true);
+    expect(eventWear(OLD)).toEqual(BDAY_WEAR);
+    expect(eventWearOnOpen(OLD)).toBe('birthdayhat');
+    expect(eventPresent(OLD)).toBe(BIRTHDAY_KITTEN);
+    expect(p.presentWaiting(BIRTHDAY_EVENT)).toBe(true);
+    expect(p.openPresent(BIRTHDAY_EVENT)).toBe(BIRTHDAY_KITTEN);
+  });
+
+  it('redeeming again adds no second party, puts no hat back and keeps the opened present', () => {
+    const first = load(oldSave());
+    first.p.openPresent(BIRTHDAY_EVENT);
+    const { p } = load(first.p.state);
+    p.redeemCode(H, { events: [BIRTHDAY_EVENT] });
+    expect(p.state.events).toEqual([OLD]);
+    expect(p.state.equipped.head).toBe(null);
+    expect(p.isUnlocked('cats', BIRTHDAY_KITTEN)).toBe(true);
+    expect(p.presentWaiting(BIRTHDAY_EVENT)).toBe(false);
+    expect(p.openPresent(BIRTHDAY_EVENT)).toBe(null);
+  });
+
+  it('keeps the old spelling through a cloud load and a cloud merge, even against the new one', () => {
+    const { p } = load(oldSave({ events: [BIRTHDAY_EVENT] }));
+    p.replaceFromPayload(oldSave());
+    expect(p.state.events).toEqual([OLD]);
+    for (const [a, b] of [[[OLD], []], [[], [OLD]], [[OLD], [BIRTHDAY_EVENT]], [[BIRTHDAY_EVENT], [OLD]]]) {
+      expect(mergeSaves({ local: oldSave({ events: a }), cloud: oldSave({ events: b }) }).save.events).toEqual([OLD]);
+    }
+  });
+
+  it('drops malformed ids, and keeps one birthday out of many', () => {
+    const bad = ['bday-', 'bday-2000', 'bday-2000-1-1', 'bday-2000-01-01x', ' bday-2000-01-01', 'bday-2000-01-01\n', 'BDAY-2000-01-01', 'bday-abcd-ef-gh', 'bday-party2', 7, null, [OLD]];
+    expect(sanitizeEvents(bad)).toEqual([]);
+    expect(load(oldSave({ events: bad })).p.hasEvent(BIRTHDAY_EVENT)).toBe(false);
+    const many = Array.from({ length: EVENTS_MAX * 3 }, (_, i) => `bday-2000-01-${String((i % 28) + 1).padStart(2, '0')}`);
+    expect(sanitizeEvents(many)).toEqual([OLD]);
+  });
+});
+
 describe('the two birthday codes', () => {
   const byLabel = (label) => Object.values(REDEEM_CODES).filter((e) => e.label === label);
-  const her = byLabel('Birthday 2026-11 (her)');
-  const brother = byLabel('Birthday 2026-11 (brother)');
-  const spare = byLabel('Birthday 2026-11 (her, spare)');
+  const her = byLabel('Birthday (her)');
+  const brother = byLabel('Birthday (brother)');
+  const spare = byLabel('Birthday (her, spare)');
 
   it('each is in the table once', () => {
     expect(her).toHaveLength(1);
@@ -213,6 +288,6 @@ describe('the two birthday codes', () => {
   });
 
   it('labels hold no code and no name', () => {
-    for (const e of [...her, ...brother, ...spare]) expect(e.label).toMatch(/^Birthday 2026-11 \((her|brother|her, spare)\)$/);
+    for (const e of [...her, ...brother, ...spare]) expect(e.label).toMatch(/^Birthday \((her|brother|her, spare)\)$/);
   });
 });
