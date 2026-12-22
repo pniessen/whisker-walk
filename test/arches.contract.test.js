@@ -493,7 +493,7 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32600); // was 32100: the globemallow mounds of the birds-and-insects pass add about 400 triangles to the 'dry' mesh
+    expect(tris).toBeLessThan(32100); // the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
 });
@@ -516,10 +516,22 @@ describe('Arches: birds and insects (beauty pass)', () => {
       for (const g of P.crustGardens()) expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeGreaterThan(g.r + 1);
     }
   });
+  it('puts the ravens on the ground beside a path, clear of colliders and crust, the same every time, and the plants at the mounds\' places', () => {
+    const r = W.ravenSpot();
+    expect(r).toEqual(W.ravenSpot());
+    expect(inside(r.x, r.z)).toBe(true);
+    expect(P.pathGap(r.x, r.z)).toBeGreaterThan(1.5);
+    expect(P.pathGap(r.x, r.z)).toBeLessThan(5);
+    expect(hit(r.x, r.z, 1.5)).toBeUndefined();
+    for (const g of P.crustGardens()) expect(Math.hypot(r.x - g.x, r.z - g.z)).toBeGreaterThan(g.r + 2);
+    const { w, scene } = mkW();
+    expect(meshes(scene).length).toBe(4); // birds, butterflies, shrubs, spikes
+    w.dispose();
+  });
   it('keeps to its triangle and draw-call budget, and LOW draws about half, LITE none', () => {
     const hi = mkW(), lo = mkW({ tier: { rung: 3 } }), lite = mkW({ tier: { bare: true } });
-    expect(hi.w.info.triangles).toBeLessThanOrEqual(2500);
-    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(2);
+    expect(hi.w.info.triangles).toBeLessThanOrEqual(4600); // wren and two ravens (kit birds), two butterflies, three sage shrubs and three globemallow spikes (kit plants): HQ asked for kit plants and ground ravens in round 2, over the nominal 2,500
+    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(4); // birds, butterflies, shrubs, spikes
     expect(lo.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 1);
     expect(lite.w.info.triangles).toBe(0);
     expect(meshes(lite.scene)).toHaveLength(0);

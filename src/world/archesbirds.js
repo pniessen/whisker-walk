@@ -1,5 +1,5 @@
 // =============================================================================
-// ARCHES, birds and insects (beauty pass). The nature kit's own birds, insects and plants, coloured and placed for this desert: three ravens working the ground beside the flats path, a canyon wren (rufous, white throat,
+// ARCHES, birds and insects (beauty pass). The nature kit's own birds, insects and plants, coloured and placed for this desert: two ravens working the ground beside the flats path, a canyon wren (rufous, white throat,
 // long bill) at the first fin's north end where its song is heard, and two painted-lady-and-sulphur butterflies over desert globemallow (orange spikes) beside grey-green sage-like shrubs, the low plants that really grow in
 // slickrock pockets where the rain collects. The birds are one kit mesh, the butterflies another, the shrubs a third and the spikes a fourth. Seeded, clock-driven, no
 // random number, no collider, no light. LOW draws about half, LITE none, reduced motion holds one pleasant frame. Part of the lazy stage (archesstageb.js); nothing here runs at start-up.
@@ -14,7 +14,7 @@ import * as LP from './archeslifeplan.js';
 
 const BLOOM = [0xe8742a, 0xf0a050, 0xe05a24]; // globemallow's orange cups
 /** The ravens: the kit's walking crow, glossy blue-black. */
-const RAVEN = Object.freeze({ size: 1.5, colours: [0x1d1c26, 0x25242e, 0x1d1c26, 0x101016], beakColour: 0x15151a, legColour: 0x15151a });
+const RAVEN = Object.freeze({ size: 2.1, colours: [0x1d1c26, 0x25242e, 0x1d1c26, 0x101016], beakColour: 0x15151a, legColour: 0x15151a });
 /** The canyon wren: rufous back and belly, a grey head, a clean white throat (the pale head zone), a long thin bill, a cocked tail. */
 const WREN = Object.freeze({ size: 1.5, beak: { len: 0.05, depth: 0.011, curve: 0.25 }, tail: { len: 0.12, width: 0.04 }, colours: [0x8a4e2c, 0xa5593a, 0xa8a090, 0x5a3622], beakColour: 0x4a3a30, legColour: 0x3a2c26 });
 
@@ -36,7 +36,7 @@ export function bloomSites() {
   return out;
 }
 
-/** Where the three ravens work the ground: beside the pothole-flats path, a few metres off it, clear of colliders, crust and rain dishes. A pure function of the plan (the first free spot scanning the path's length). */
+/** Where the two ravens work the ground: beside the pothole-flats path, a few metres off it, clear of colliders, crust and rain dishes. A pure function of the plan (the first free spot scanning the path's length). */
 export function ravenSpot() {
   const cols = P.archesColliders(), gardens = P.crustGardens(), dishes = P.potholes();
   for (let i = 0; i < 40; i++) {
@@ -52,7 +52,7 @@ function makePlants(/** @type {{ tier?: { bare?: boolean, rung?: number } | null
   const sites = bloomSites().slice(0, 3);
   const common = { tier: o.tier ?? null, reducedMotion: o.reducedMotion };
   const shrubs = makeShrub({ ...common, seed: 5, colours: [0x9a9f76, 0x858c60, 0xa8ab86], twig: 0x6a5a48, placements: sites.map((s, i) => ({ x: s.x, z: s.z, y: -0.3, scale: 1.4 + hash01(i, 5, 72) * 0.5, yaw: i * 2.1 })) }); // sunk so the twigs hide: a low grey-green mound, the way sage and blackbrush sit
-  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: [[0, 0.9, 0.5], [0, -0.8, 0.9], [1, 0.9, 0.5], [1, -0.7, -0.8], [2, 0.9, 0.5]].map(([i, dx, dz], n) => ({ x: sites[i].x + dx, z: sites[i].z + dz, scale: 2.1 + hash01(n, 6, 76) * 0.5 })) });
+  const spikes = makeFlowers({ ...common, head: 'spike', seed: 6, colours: BLOOM, placements: [[0, 0.9, 0.5], [1, 0.9, 0.5], [2, 0.9, 0.5]].map(([i, dx, dz], n) => ({ x: sites[i].x + dx, z: sites[i].z + dz, scale: 2.1 + hash01(n, 6, 76) * 0.5 })) });
   return { shrubs, spikes };
 }
 
@@ -62,7 +62,7 @@ export function createArchesWings(/** @type {{ parent: THREE.Object3D, reducedMo
   const cols = P.archesColliders(), w = LP.WREN_SPOTS[0], r = ravenSpot();
   const ok = (/** @type {number} */ x, /** @type {number} */ z) => (Math.hypot(x - w.x, z - w.z) < 3.5 || Math.hypot(x - r.x, z - r.z) < 4) && P.pathGap(x, z) > 0.8 && !cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3);
   const birds = makeBirds({
-    birds: [{ kind: 'songbird', x: w.x, z: w.z, y: 0, yaw: 2.2, look: WREN }, ...[[0, 0, 0.6], [1.3, 0.7, 2.4], [-0.9, 1.2, 4]].map(([dx, dz, yaw]) => ({ kind: /** @type {'crow'} */ ('crow'), x: r.x + dx, z: r.z + dz, y: 0, yaw, look: RAVEN }))],
+    birds: [{ kind: 'songbird', x: w.x, z: w.z, y: 0, yaw: 2.2, look: WREN }, ...[[0, 0, 0.6], [1.3, 0.7, 2.4]].map(([dx, dz, yaw]) => ({ kind: /** @type {'crow'} */ ('crow'), x: r.x + dx, z: r.z + dz, y: 0, yaw, look: RAVEN }))],
     seed: 41, quality, reducedMotion: still, ground: () => 0, ok, name: 'arches:wings',
   });
   const plants = makePlants({ tier: ctx.tier, reducedMotion: still });
