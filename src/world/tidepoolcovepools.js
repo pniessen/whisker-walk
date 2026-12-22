@@ -97,7 +97,7 @@ export function drawPools(kit, M, cove, scene, opts = {}) {
     const edge = poolEdge(p), isOpen = open.has(p.id), h = (/** @type {number} */ k, /** @type {number} */ s) => hash01(p.x + k * 1.7, p.z - k * 0.9, s);
     kit.put('poolwater', M.water, waterGeo(p, edge, isOpen), { noCast: true });
     kit.put('poolshelf', M.paint, bandGeo(p, edge, 0.97, 1.12, 0.03, 0x4a4a44, 0x7d776a), { noCast: true }); // wet dark rock just under the edge
-    kit.put('poolshelf', M.paint, bandGeo(p, edge, 1.1, 1.38, 0.014, P.LOOK.wet, 0xc9b287), { noCast: true }); // and the damp sand round it
+    kit.put('poolshelf', M.paint, bandGeo(p, edge, 1.1, 1.3, 0.014, 0x8f7f62, 0xa8977a), { noCast: true }); // and the damp sand round it
     // the rim: rocks of every size round the edge, some in a family, with gaps (and never on a path)
     for (let a = h(0, 40) * 6.28, end = a + Math.PI * 2, k = 0; a < end; k++) {
       const big = h(k, 41) < 0.22, s = big ? 0.32 + h(k, 42) * 0.3 : 0.1 + h(k, 42) ** 1.6 * 0.24;

@@ -9,6 +9,7 @@ import { hash01 } from './hashmath.js';
 import { createTidepoolcoveLife } from './tidepoolcovelife.js';
 import { drawPools } from './tidepoolcovepools.js';
 import { drawHeadlands } from './tidepoolcovecliffs.js';
+import { drawBeach, stoneFamilies, keepPebble } from './tidepoolcovebeach.js';
 import { litMaterial } from '../render/materials.js';
 
 const WEED = P.LOOK.weed;
@@ -43,9 +44,9 @@ function drawStones(kit, M) {
 }
 
 /** @param {K.Kit} kit @param {K.Mats} M @param {{ shore: number }} cove */
-function drawScatter(kit, M, cove) {
+function drawScatter(kit, M, cove, fams = stoneFamilies()) {
   const { pebbles, shells } = P.tidepoolcoveScatter();
-  for (const p of pebbles) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(p.r, 0), p.x, p.r * 0.3, p.z, { sy: 0.55, yaw: p.tone * 6 }), p.tone < 0.4 ? 0x77746f : p.tone < 0.75 ? 0x9d9a91 : 0xb8b3a4, p.tone * 2 - 1));
+  for (const p of pebbles) if (keepPebble(fams, p.x, p.z)) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(p.r, 0), p.x, p.r * 0.3, p.z, { sy: 0.55, yaw: p.tone * 6 }), p.tone < 0.4 ? 0x77746f : p.tone < 0.75 ? 0x9d9a91 : 0xb8b3a4, p.tone * 2 - 1));
   for (const s of shells) kit.put('shells', M.paint, K.paint(K.place(new THREE.ConeGeometry(s.r, s.r * 1.3, 6), s.x, s.r * 0.2, s.z, { sy: 0.55, yaw: s.yaw, pitch: Math.PI / 2 - 0.2 }), SHELL[Math.floor(s.tone * SHELL.length) % SHELL.length], 0));
   // the driftwood the jellyfish job will use (slice 2), lying where the sea's edge is today (z = shore - 1.5)
   const J = P.JELLY_SPOT, z = cove.shore - 1.5;
@@ -56,12 +57,12 @@ function drawScatter(kit, M, cove) {
 ST.b = Object.freeze({
   /** Draws the stage into `scene`. @param {import('three').Scene} scene @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove @param {{ quality?: unknown }} [opts] */
   draw(scene, cove, opts = {}) {
-    const M = { ...K.hollowMaterials(), water: litMaterial(0xffffff, { vertexColors: true, roughness: 0.3 }) }, kit = K.createKit('tidepoolcove');
+    const M = { ...K.hollowMaterials(), water: litMaterial(0xffffff, { vertexColors: true, roughness: 0.55 }) }, kit = K.createKit('tidepoolcove');
     drawHeadlands(kit, M);
     drawSkerry(kit, M);
     drawPools(kit, M, cove, scene, opts);
     drawStones(kit, M);
-    drawScatter(kit, M, cove);
+    const fams = stoneFamilies(); drawScatter(kit, M, cove, fams); drawBeach(kit, M, cove, fams);
     for (const m of kit.meshes()) scene.add(m);
   },
   life: createTidepoolcoveLife, // slice 2: the ambient life (tidepoolcovelife.js), built once a walk by the world's `life` hook
