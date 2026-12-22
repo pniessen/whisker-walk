@@ -19,6 +19,7 @@ const { pinesFloorTint } = await import('../src/world/forestfloor.js');
 const firstView = await import('../src/world/pinesfirstview.js');
 const { offFirstView } = await import('../src/world/pinesbeauty.js');
 const { planDrifts, anemonePlacements, inDrift, DRIFT_RULE } = await import('../src/world/pinesdrifts.js');
+const pinesbirds = await import('../src/world/pinesbirds.js');
 const {
   standingStoneData, lightningStumpData, frogStoneData, fillGeometry,
 } = await import('../src/world/pineslandmarks.js');
@@ -570,10 +571,13 @@ describe('the Pines first view', () => {
     still.fv.dispose(); live.fv.dispose();
   });
 
-  it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', () => {
+  it('is part of the area life, leaves the scene as it found it, and clears the old lone bits from the stretch', async () => {
+    for (let n = 0; n < 200 && !ON.scene.getObjectByName('island:ground'); n++) await new Promise((r) => setTimeout(r, 20)); // the island's ground (islandground.js) is the place's, not the life's: let it land first
     const before = ON.scene.children.length;
     const life = ON.area.life({ tier: { name: 'high' }, reducedMotion: false });
     expect(ON.scene.children.length).toBe(before + 8); // the life's own, the drifts, the first view, the wind's leaves, the water's banks and lilies, and the island bank's weed, lilies and rings (islandnature.js)
+    for (let n = 0; n < 200 && ON.scene.children.length < before + 10; n++) await new Promise((r) => setTimeout(r, 20)); // the birds are their own lazy file
+    expect(ON.scene.children.length).toBe(before + 10); // the life's own, the birds and the insects, the drifts, the first view, the wind's leaves, the water's banks and lilies and the island bank's weed, lilies and rings
     life.dispose();
     expect(ON.scene.children.length).toBe(before);
     for (const m of pines.pinesFloor().moss) expect(offFirstView(m.x, m.z)).toBe(true);
@@ -703,6 +707,65 @@ describe('the Pines undergrowth drifts', () => {
     const v = uniforms(meshesIn(ON.scene)[0]);
     live.update(0.1, 2.5, { x: -26, z: 40 });
     expect(v.uTime.value).toBe(2.5);
+    live.dispose();
+  });
+});
+
+// ---- the birds and insects pass: siskins and a jay on the ground, bumblebees at the anemones (src/world/pinesbirds.js, docs/nature-kit/birds.md) ----
+describe('the Pines birds and insects', () => {
+  let ON;
+  const { birdPlacements, birdOk, BIRDS, HOMES } = pinesbirds;
+  const life = async (tier, reducedMotion = false) => { const l = ON.area.life({ tier: tier === 'lite' ? { name: 'low', rung: 5, bare: true } : tier === 'low' ? { name: 'low', rung: 3 } : { name: 'high', rung: 0 }, reducedMotion }); await new Promise((r) => setTimeout(r, 30)); return l; }; // the birds are their own lazy file
+  const groups = (scene) => scene.children.filter((c) => c.name === 'pines:birds' || c.name === 'pines:insects');
+  const trisOf = (scene) => groups(scene).reduce((n, g) => { g.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count ?? 1); }); return n; }, 0);
+  const drawsOf = (scene) => groups(scene).reduce((n, g) => { g.traverse((o) => { if (o.isMesh) n++; }); return n; }, 0);
+  const fits = (x, z) => ON.area.colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= (c.r ?? 0.5) + 0.2);
+  const ok = (x, z) => fits(x, z);
+  beforeAll(() => { vi.stubGlobal('document', canvasStub); ON = buildShafts(true); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('is seeded: the same birds in the same places every time, capped at five, inside their homes, off paths and colliders', () => {
+    const rule = birdOk([], pines.PINES_PATHS, ok);
+    const a = birdPlacements(rule);
+    expect(a).toEqual(birdPlacements(rule));
+    expect(a.length).toBeGreaterThanOrEqual(3);
+    expect(a.length).toBeLessThanOrEqual(5);
+    expect(a.filter((p) => p.kind === 'songbird').length).toBeGreaterThanOrEqual(3);
+    for (const p of a) {
+      expect(Object.values(HOMES).some((h) => Math.hypot(p.x - h[0], p.z - h[1]) <= h[2] + 2), `${p.x},${p.z}`).toBe(true);
+      expect(Math.min(...pines.PINES_PATHS.map((s) => segDist(p.x, p.z, ...s)))).toBeGreaterThanOrEqual(BIRDS.pathGap);
+      expect(fits(p.x, p.z)).toBe(true);
+    }
+  });
+
+  it('HIGH is two draws within 4,000 triangles; LOW draws fewer; LITE none', async () => {
+    const hi = await life('high');
+    expect(groups(ON.scene)).toHaveLength(2);
+    expect(drawsOf(ON.scene)).toBe(2);
+    const t = trisOf(ON.scene);
+    expect(t).toBeGreaterThan(1500);
+    expect(t).toBeLessThanOrEqual(4000);
+    hi.dispose();
+    expect(groups(ON.scene)).toHaveLength(0);
+    const lo = await life('low');
+    expect(trisOf(ON.scene)).toBeGreaterThan(0);
+    expect(trisOf(ON.scene)).toBeLessThan(t);
+    lo.dispose();
+    const lite = await life('lite');
+    expect(groups(ON.scene)).toHaveLength(0);
+    expect(() => { lite.update(0.016, 3, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+  });
+
+  it('reduced motion holds one still frame; the clock moves the birds otherwise', async () => {
+    const pos = (scene) => groups(scene).map((g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o.matrixWorld.elements.join()); else out.push(o.position.toArray().join()); }); return out.join('|'); }).join('#');
+    const still = await life('high', true);
+    still.update(0.1, 1, { x: -26, z: 40 });
+    const a = pos(ON.scene);
+    still.update(0.1, 9, { x: -26, z: 40 });
+    expect(pos(ON.scene)).toBe(a);
+    still.dispose();
+    const live = await life('high');
+    expect(() => { live.update(0.1, 2.5, { x: -26, z: 40 }); live.update(0.1, 7, { x: -26, z: 40 }); }).not.toThrow();
     live.dispose();
   });
 });

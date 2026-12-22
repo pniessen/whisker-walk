@@ -27,6 +27,7 @@ const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
 const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
 const fv = await import('../src/world/gorgefirstview.js');
 const { segDist } = await import('../src/segdist.js');
+const { WILD, wildPlaces, wrapWild } = await import('../src/world/gorgewild.js');
 
 // One Gorge build shared by every row below.
 const scene = new THREE.Scene();
@@ -973,5 +974,49 @@ describe('wind and motion (beauty pass: pines, reeds, ferns and dry leaves)', ()
     expect(low.sway().amp).toBeCloseTo(hi.sway().amp / 2, 6);
     expect(low.breeze.geometry.getAttribute('position').count).toBe(hi.breeze.geometry.getAttribute('position').count / 2);
     low.dispose(); hi.dispose();
+  });
+});
+
+describe('wild animals (beauty pass: rock squirrels and a collared lizard, the nature kit\'s bodies)', () => {
+  const deps = { ground: area.ground, paths: gorge.GORGE_PATHS, colliders: area.colliders, keep: gorge.GORGE_KEEP_CLEAR, rects: gorge.GORGE_KEEP_CLEAR_RECTS, stream: gorge.GORGE_WATERS[0] };
+  const pathGap = (x, z) => Math.min(...gorge.GORGE_PATHS.map(([x1, z1, x2, z2]) => { const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (z - z1) * (z2 - z1)) / ((x2 - x1) ** 2 + (z2 - z1) ** 2))); return Math.hypot(x - x1 - t * (x2 - x1), z - z1 - t * (z2 - z1)); }));
+  const withWild = (ctx) => { const s = new THREE.Scene(); const life = wrapWild({ update() {}, dispose() {} }, { scene: s, ...ctx }, deps); return { s, life }; };
+
+  it('puts the same animals in the same places every time, each in its own zone', () => {
+    const a = wildPlaces(deps), b2 = wildPlaces(deps);
+    expect(a).toEqual(b2);
+    expect(a.map((p) => p.kind)).toEqual(WILD.kinds.map((k) => k.kind));
+    a.forEach((p, i) => { const z = WILD.kinds[i].zone; expect(p.x).toBeGreaterThanOrEqual(z.minX); expect(p.x).toBeLessThanOrEqual(z.maxX); expect(p.z).toBeGreaterThanOrEqual(z.minZ); expect(p.z).toBeLessThanOrEqual(z.maxZ); });
+  });
+
+  it('keeps every animal on the level floor, 1 to 4 m from a path\'s edge, off colliders, the stream, finds, caves and dens', () => {
+    for (const p of wildPlaces(deps)) {
+      expect(area.ground.y(p.x, p.z)).toBe(0);
+      const edge = pathGap(p.x, p.z) - 1.5;
+      expect(edge).toBeGreaterThanOrEqual(0.7); expect(edge).toBeLessThanOrEqual(4);
+      expect(area.colliders.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r + 0.5)).toBe(true);
+      expect(Math.abs(p.x - (gorge.GORGE_WATERS[0].minX + gorge.GORGE_WATERS[0].maxX) / 2)).toBeGreaterThan(2);
+      expect(gorge.GORGE_KEEP_CLEAR.every(([x, z]) => Math.hypot(p.x - x, p.z - z) > 1.5)).toBe(true);
+      expect(gorge.GORGE_KEEP_CLEAR_RECTS.every((r) => !(p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ))).toBe(true);
+    }
+  });
+
+  it('is one draw call and under 2,500 triangles; LOW draws fewer than half the triangles, LITE none', () => {
+    const hi = withWild({ tier: { rung: 0, name: 'high' } }).life.wild.info, lo = withWild({ tier: { rung: 3, name: 'low' } }).life.wild.info, lite = withWild({ tier: { rung: 6, name: 'lite' } });
+    expect(hi.count).toBe(3); expect(hi.drawCalls).toBe(1); expect(hi.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2);
+    expect(lite.life.wild.info.count).toBe(0); expect(lite.s.children.length).toBe(0);
+    expect(withWild({ tier: { bare: true, rung: 0 } }).life.wild.info.count).toBe(0);
+  });
+
+  it('holds one still frame under reduced motion and leaves the scene on dispose', () => {
+    const { s, life } = withWild({ reducedMotion: true, tier: { rung: 0, name: 'high' } });
+    const at = () => JSON.stringify(life.wild.animals.map((a) => [a.x, a.z, a.yaw]));
+    const before = at();
+    life.update(1, 5, { x: -2, z: 0 }); life.update(1, 9, undefined);
+    expect(at()).toBe(before);
+    expect(s.children.length).toBe(1);
+    life.dispose();
+    expect(s.children.length).toBe(0);
   });
 });

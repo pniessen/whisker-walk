@@ -4,6 +4,6 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep"},
   "coop": false,
   "life": true,
-  "staged": {"label":"redrockdesert stages","stageCeiling":65,"totalCeiling":150,"stages":[["redrockdesertb","b",["src/world/redrockdesertstageb.js"],"the drawn pieces: out of the landing"]]},
+  "staged": {"label":"redrockdesert stages","stageCeiling":65,"totalCeiling":150,"stages":[["redrockdesertb","b",["src/world/redrockdesertstageb.js"],"the drawn pieces: out of the landing"],["redrockdesertc","c",["src/world/redrockdesertstagec.js"],"the nature kit's ground animals (a lizard and two cottontails): out of stage b"]]},
   "budget": {"meshes":25,"casters":6,"triangles":22300,"note":"x Red Rock Desert slice 1 (2026-12-22, the layout behind ?redrockdesert=1): measured 21 meshes (the trail strips, the paint and water, the stage's merged buckets), 4 casters and 19,934 triangles built, +12%. The spec's whole-world estimate was 62,000; the plan's scatter is only 38 plants. x Red Rock Desert slice 1 (2026-12-22, the layout behind ?redrockdesert=1): measured 22 meshes (the trail strips, the paint and water, the stage's merged buckets), 5 casters and 19,870 triangles built, +12%. The spec's whole-world estimate was 62,000; the plan's scatter is only 38 plants."}
 }

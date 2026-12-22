@@ -661,6 +661,44 @@ describe('the undergrowth drifts', () => {
   });
 });
 
+// Birds and insects (src/world/seasidenature.js): three oystercatcher-style waders on the wet strip and two butterflies over the sea hollies, from the nature kit.
+const NAT = await import('../src/world/seasidenature.js');
+describe('the birds and insects (seasidenature.js)', () => {
+  const triangles = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; };
+  const run = async (/** @type {number} */ rung, /** @type {boolean} */ still) => {
+    const scene = new THREE.Scene(), n = NAT.createSeasideNature({ scene, tier: { rung }, reducedMotion: still });
+    await n.ready;
+    const tris = triangles(scene), calls = scene.children.length;
+    n.update(1, { x: 17, z: 40 }); n.update(5, { x: 17, z: 40 });
+    const info = n.info;
+    n.dispose();
+    return { tris, calls, left: scene.children.length, info };
+  };
+  it('the same seed gives the same birds and insects, and no random number is used', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(NAT.NATURE_SEED).toBe(5231);
+    expect(readSource('src/world/seasidenature.js')).not.toMatch(/Math\.random|Date\.now/);
+    expect(readSource('src/world/seasidelife.js')).toMatch(/createSeasideNature/);
+  });
+  it('the waders stand on the wet strip (east of the boardwalk) and the butterflies sit over the holly drifts', () => {
+    for (const w of NAT.WADERS) expect(w.x).toBeGreaterThan(22);
+    const area = build(new THREE.Scene(), {});
+    for (const w of NAT.WADERS) for (const c of area.colliders) expect(Math.hypot(w.x - c.x, w.z - c.z)).toBeGreaterThan(c.r);
+    expect(NAT.BUTTERFLY_HEIGHT).toBeGreaterThan(0.3);
+    expect(NAT.BUTTERFLY_HEIGHT).toBeLessThan(1.2);
+  });
+  it('is two new draw calls, under the triangle ceiling, LOW about half, LITE nothing, and reduced motion holds one still frame', async () => {
+    const hi = await run(0, false), lo = await run(3, false), lite = await run(6, false), still = await run(0, true);
+    expect(hi.calls).toBe(2);
+    expect(hi.info.drawCalls).toBe(2);
+    expect(hi.tris).toBeLessThanOrEqual(2500);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris * 0.75);
+    expect(lite.tris).toBe(0); expect(lite.calls).toBe(0);
+    expect(still.tris).toBe(hi.tris);
+    expect(hi.left).toBe(0);
+  });
+});
+
 // Wind and motion (src/world/seasidewind.js): the breeze moves what already stands there; one new mesh of blown blades.
 const WIND = await import('../src/world/seasidewind.js');
 describe('wind and motion (seasidewind.js)', () => {
@@ -972,5 +1010,60 @@ describe('the wild animals (src/world/seasidewild.js: the shared animals kit, tw
     for (let i = 0; i < 20; i++) w.update(0.1, { x: 22.5, z: 31.5 });
     expect(snap()).toBe(a);
     w.dispose();
+  });
+});
+
+// ---- Seaside beauty pass: rock and bark (src/world/seasiderock.js). The bluff and the overlook wear weathered beds, joints and pits; the boulders are worn stone. Rows, not a new file. ----
+describe('Seaside rock and bark', () => {
+  const rockScene = () => { const s = new THREE.Scene(); build(s); return s; };
+  const boxes = (s) => s.children.filter((c) => c.isMesh && c.geometry.type === 'BoxGeometry' && c.geometry.parameters.height === 8);
+  const trisOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+
+  it('is the same every build (seeded by position only)', () => {
+    const a = rockScene(); const c = rockScene();
+    const stones = (s) => s.children.filter((c) => c.isMesh && c.geometry.attributes.color && c.geometry.attributes.position.count === 240 && Math.abs(c.position.y - 0.3) < 1e-9);
+    const arr = (s) => [...boxes(s), ...stones(s)].flatMap((m) => [Array.from(m.geometry.attributes.position.array), Array.from(m.geometry.attributes.color.array)]);
+    expect(arr(a).length).toBe(18);
+    expect(arr(a)).toEqual(arr(c));
+  });
+
+  it('the faces nobody sees are not drawn, and the two rock boxes together draw fewer triangles than before the pass (7056 + 2320)', () => {
+    const [cliff, overlook] = boxes(rockScene());
+    for (const m of [cliff, overlook]) { expect(m.geometry.groups[3].count).toBe(0); expect(m.geometry.groups[5].count).toBe(0); expect(m.geometry.groups[4].count).toBeGreaterThan(0); }
+    expect(trisOf(cliff.geometry) + trisOf(overlook.geometry)).toBeLessThanOrEqual(7056 + 2320);
+  });
+
+  it('the beds, joints and pits are painted, not cut: the face depth is a function of the column alone, and the face carries many distinct tones', () => {
+    const [cliff] = boxes(rockScene());
+    const pos = cliff.geometry.attributes.position;
+    const col = cliff.geometry.attributes.color;
+    const g = cliff.geometry.groups[4];
+    const idx = cliff.geometry.index.array;
+    const depthAt = new Map(); const tones = new Set(); let flat = 0; let seen = 0;
+    for (let k = g.start; k < g.start + g.count; k++) {
+      const v = idx[k]; const d = Math.round((9 - pos.getZ(v)) * 1e4); const x = pos.getX(v).toFixed(3);
+      if (depthAt.has(x)) expect(depthAt.get(x)).toBe(d); else depthAt.set(x, d);
+      tones.add(Math.round((col.getX(v) + col.getY(v) + col.getZ(v)) * 200)); seen++; if (d < 1) flat++;
+    }
+    expect(tones.size).toBeGreaterThan(40);
+    expect(flat).toBeGreaterThan(seen * 0.03);
+  });
+
+  it('never leaves its box: every push is into the rock (the collider line stays on the face)', () => {
+    for (const m of boxes(rockScene())) {
+      const { width, depth } = m.geometry.parameters; const pos = m.geometry.attributes.position;
+      for (let v = 0; v < pos.count; v++) { expect(Math.abs(pos.getX(v))).toBeLessThanOrEqual(width / 2 + 1e-5); expect(Math.abs(pos.getZ(v))).toBeLessThanOrEqual(depth / 2 + 1e-5); }
+    }
+  });
+
+  it('the seven beach boulders are worn vertex-coloured stone, still at their places, no taller than the old ones (top 0.8) so the perches stand on them', () => {
+    const s = rockScene();
+    const rocks = s.children.filter((c) => c.isMesh && c.geometry.attributes.color && c.geometry.attributes.position.count === 240 && Math.abs(c.position.y - 0.3) < 1e-9);
+    expect(rocks).toHaveLength(7);
+    for (const r of rocks) {
+      r.geometry.computeBoundingBox();
+      expect(r.position.y + r.geometry.boundingBox.max.y).toBeLessThanOrEqual(0.8 + 0.06);
+      expect(r.material.vertexColors).toBe(true);
+    }
   });
 });
