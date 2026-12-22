@@ -14,8 +14,8 @@ function ih(/** @type {number} */ x, /** @type {number} */ y, /** @type {number}
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-const COOL = Object.freeze([0.4, 0.54, 0.72]); // what shaded turf is multiplied by: darker, and blue-green, not grey
-const LITTER = Object.freeze([66, 58, 44]); // spruce needles and bark flakes
+const COOL = Object.freeze([0.79, 0.84, 0.91]); // what shaded turf is multiplied by: darker, and blue-green, not grey
+const LITTER = Object.freeze([62, 60, 54]); // spruce needles and bark flakes
 const SUN_X = 0.25, SUN_Z = 0.18; // shade falls south-east: the pool's centre sits this fraction of its radius off the trunk
 
 /** @type {{ x: number, z: number, R: number }[] | null} */ let trees = null;
@@ -48,16 +48,16 @@ export function shadeGround(/** @type {number} */ x, /** @type {number} */ z, /*
     wallShade = Math.max(wallShade, 1 - sst(0, 3.4, long));
   }
   if (shade <= 0 && foot <= 0 && wallShade <= 0) return c;
-  if (litter > 0) { const m = litter * 0.8; c[0] += (LITTER[0] - c[0]) * m; c[1] += (LITTER[1] - c[1]) * m; c[2] += (LITTER[2] - c[2]) * m; }
+  if (litter > 0) { const m = litter * 0.28; c[0] += (LITTER[0] - c[0]) * m; c[1] += (LITTER[1] - c[1]) * m; c[2] += (LITTER[2] - c[2]) * m; }
   if (shade > 0) { // sun flecks: round dapples one to two paces apart, warm, only inside the shade
     const gx = x / 1.1, gz = z / 1.1, cx = Math.floor(gx), cz = Math.floor(gz), h = ih(cx, cz, 61);
     const fleck = h > 0.55 ? 1 - sst(0.25, 0.95, Math.hypot(gx - cx - 0.2 - 0.6 * ((h * 7.3) % 1), gz - cz - 0.2 - 0.6 * ((h * 13.1) % 1)) / (0.28 + 0.14 * ((h * 29.7) % 1))) : 0;
     const s = shade * (1 - 0.85 * fleck);
     c[0] *= 1 - s * (1 - COOL[0]); c[1] *= 1 - s * (1 - COOL[1]); c[2] *= 1 - s * (1 - COOL[2]);
-    c[0] *= 1 - 0.45 * core; c[1] *= 1 - 0.45 * core; c[2] *= 1 - 0.4 * core;
-    if (fleck > 0) { const w = fleck * shade * 0.5; c[0] *= 1 + 0.45 * w; c[1] *= 1 + 0.38 * w; c[2] *= 1 + 0.1 * w; }
+    c[0] *= 1 - 0.22 * core; c[1] *= 1 - 0.22 * core; c[2] *= 1 - 0.2 * core;
+    if (fleck > 0) { const w = fleck * shade * 0.5; c[0] *= 1 + 0.3 * w; c[1] *= 1 + 0.22 * w; c[2] *= 1 + 0.1 * w; }
   }
   const w = Math.max(wallShade * 0.6, foot * 0.75);
-  if (w > 0) { c[0] *= 1 - w * 0.5; c[1] *= 1 - w * 0.4; c[2] *= 1 - w * 0.3; }
+  if (w > 0) { c[0] *= 1 - w * 0.28; c[1] *= 1 - w * 0.23; c[2] *= 1 - w * 0.17; }
   return c;
 }

@@ -642,7 +642,7 @@ describe('Fjord Harbour: light and colour (beauty pass)', async () => {
   it('shades under each spruce and leaves open ground and the paths away from trees and houses untouched', () => {
     for (const s of spruce) {
       const under = lit(s.x + 0.5, s.z + 0.3);
-      expect(under[1], 'darker under the crown').toBeLessThan(150 * 0.8);
+      expect(under[1], 'darker under the crown').toBeLessThan(150 * 0.95);
       expect(under[2] / under[1], 'cooler, not grey').toBeGreaterThan(90 / 150);
     }
     for (const [x, z] of [[0, 20], [0, -30], [-10, 10], [20, -10]]) expect(lit(x, z)).toEqual([120, 150, 90]);
