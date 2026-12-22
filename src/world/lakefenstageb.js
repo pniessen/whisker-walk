@@ -6,6 +6,7 @@ import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
+import { createLakefenNature } from './lakefennature.js';
 import { stageBark, toGeometry } from './lakefenbark.js';
 import { addGround } from './lakefenground.js';
 import { addLandmark } from './lakefenlandmark.js';
@@ -111,8 +112,22 @@ ST.b = Object.freeze({
   },
   colliders: () => [],
   life(/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) { // the spruces' wind rides on the life's own update and goes with it
-    const l = addLandmark(addGround(createLakefenLife(ctx), ctx), ctx), mine = plants, fv = firstView;
+    const l = addLandmark(addGround(createLakefenLifeWithNature(ctx), ctx), ctx), mine = plants, fv = firstView;
     let T = 0;
     return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); fv?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); fv?.dispose(); if (plants === mine) plants = null; if (firstView === fv) firstView = null; } };
   },
 });
+
+/** The life (slice 2) and the shared nature kit's dressing (lakefennature.js: shore foam, pebbles and weed, willow leaves) as one thing to update and dispose. `nature: false` leaves the kit out (the "before" pictures). */
+function createLakefenLifeWithNature(/** @type {Parameters<typeof createLakefenLife>[0] & { nature?: boolean }} */ ctx) {
+  const life = createLakefenLife(ctx);
+  const nature = ctx.nature === false ? null : createLakefenNature(ctx);
+  return {
+    ...life,
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) {
+      life.update(dt, t, cat, camera);
+      nature?.update(t, cat);
+    },
+    dispose() { nature?.dispose(); life.dispose(); },
+  };
+}
