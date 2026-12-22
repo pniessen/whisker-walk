@@ -18,7 +18,7 @@ import { hash01 } from './hashmath.js';
 /** @typedef {THREE.BufferGeometry[]} Geos */
 
 const QY = P.LEVELS.quayY;
-const CREAM_DARK = 0xb5a582, CREAM_LIGHT = 0xeadfc2, PALE = 0xf0e6cf, STREAK = 0xc9b98f, SHUTTER = 0x6f8f7a, GLASS = 0x35404a, ZINC_SEAM = 0x6f7b84, ZINC_LIGHT = 0xb7c1c8;
+const CREAM_DARK = 0xb5a582, CREAM_LIGHT = 0xeadfc2, PALE = 0xf0e6cf, STREAK = 0xc9b98f, SHUTTER = 0x6f8f7a, GLASS = 0x35404a, ZINC_SEAM = 0x7f8c97, ZINC_LIGHT = 0x93a2ae, ZINC_WEATHER = 0x8a98a4;
 
 /** 'lite' (bare or rung 7+): none; 'low' (name low, no shadows, rung 3+): about half; else 'high'. */
 export function parisDetailLevel(/** @type {Tier} */ tier) {
@@ -83,10 +83,14 @@ function seams(/** @type {Geos} */ g, /** @type {number} */ x0, /** @type {numbe
   const dz = zR - zA, dy = yR - yA, len = Math.hypot(dz, dy), a = Math.atan2(dy, dz);
   const cz = (zA + zR) / 2, cy = (yA + yR) / 2, nz = -Math.sin(a) * 0.012, ny = Math.cos(a) * 0.012;
   const n = Math.floor((x1 - x0) / pitch);
-  for (let i = 0; i < n; i++) {
-    const x = x0 + (i + 0.5) * pitch;
-    if (sheets && i % 2) g.push(K.paint(K.place(new THREE.PlaneGeometry(pitch - 0.06, len), x, cy + ny * 0.5, cz + nz * 0.5, { pitch: -Math.PI / 2 - a }), ZINC_LIGHT, 0)); // an alternate sheet, a shade lighter
-    g.push(K.paint(K.place(new THREE.PlaneGeometry(0.05, len), x - pitch / 2, cy + ny, cz + nz, { pitch: -Math.PI / 2 - a }), ZINC_SEAM, 0)); // the standing seam
+  g.push(K.paint(K.place(new THREE.PlaneGeometry(x1 - x0, len), (x0 + x1) / 2, cy + ny * 0.5, cz + nz * 0.5, { pitch: -Math.PI / 2 - a }), ZINC_LIGHT, 0)); // every sheet one blue-grey, no stripes
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + i * pitch;
+    g.push(K.paint(K.place(new THREE.PlaneGeometry(0.035, len), x, cy + ny, cz + nz, { pitch: -Math.PI / 2 - a }), ZINC_SEAM, 0)); // a thin seam, only a little darker
+  }
+  if (sheets) for (let i = 0; i < 3; i++) { // slight weathering: a faint darker run down the slope
+    const x = x0 + (x1 - x0) * (0.15 + 0.3 * i + 0.1 * hash01(i, n, 77));
+    g.push(K.paint(K.place(new THREE.PlaneGeometry(0.3, len * 0.6), x, cy - dy * 0.1 + ny * 0.7, cz - dz * 0.1 + nz * 0.7, { pitch: -Math.PI / 2 - a }), ZINC_WEATHER, 0));
   }
 }
 
