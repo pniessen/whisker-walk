@@ -15,9 +15,10 @@ import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
 import { createVeniceBirds } from './venicebirds.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
+import { addLight } from './venicelight.js'; // the soft shade at the feet of the walls and under the parasols, laid with the life
 import { addLandmark } from './venicelandmark.js'; // the landmark's faces (tower brick, spire plates, the front's stone), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js'; import { addGroundTexture } from './veniceground.js';
-import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js'; import { drawFirstView } from './venicefirstview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -142,6 +143,7 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
+  const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
   const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
   return {
     ...gondola,
@@ -157,6 +159,7 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
       pigeons.dispose();
       birds.dispose();
       stone?.dispose();
+      light?.dispose();
       landmark?.dispose();
     },
   };
@@ -177,7 +180,7 @@ ST.b = Object.freeze({
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
     drawDistance(kit);
-    drawFarSolids(kit, detail);
+    drawFarSolids(kit, detail); drawFirstView(kit, detail);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);

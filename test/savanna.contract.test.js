@@ -920,7 +920,7 @@ describe('Sunset Savanna beauty pass: the landmark (the kopje) and the termite m
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const area = (/** @type {string} */ q) => { const sc = new THREE.Scene(); const w = build(sc, { water: { quality: q } }); return { sc, w }; };
   const rockTris = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; for (const name of ['savanna:rock', 'savanna:den', 'savanna:decor']) { const m = /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name)); if (m) n += tris(m.geometry); } return n; };
-  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) n++; }); return n; };
+  const meshCount = (/** @type {string} */ q) => { const { sc } = area(q); let n = 0; sc.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.name !== 'savanna-shade') n++; }); return n; };
   const rockPos = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('savanna:rock')).geometry.attributes.position;
 
   it('is the same every time (same seed, same triangles, same vertices)', async () => {
@@ -1188,5 +1188,98 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
   it('is plain code: no Math.random, no clock, no new collider (the plan\'s trunk circle stays)', () => {
     expect(readSource('src/world/savannatrees.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
     expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
+  });
+});
+
+describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; main keeps its grass tufts)', () => {
+  const first = async () => import('../src/world/savannafirst.js');
+  const drawn = async (/** @type {string} */ tier) => {
+    const { drawFirstView } = await first();
+    const kit = K.createKit('f');
+    const tris = drawFirstView(kit, K.savannaMaterials(), tier);
+    return { tris, meshes: kit.meshes() };
+  };
+
+  it('draws the same logs every time, only into the kit\'s own decor bucket (no new draw call), each sunk no more than a hand into the ground', async () => {
+    const a = await drawn('high'), b = await drawn('high');
+    expect(a.tris).toBe(b.tris);
+    expect(a.tris).toBeGreaterThan(0);
+    expect(a.tris).toBeLessThan(1500);
+    expect(a.meshes.map((m) => m.name)).toEqual(['f:decor']);
+    expect(a.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60)))).toEqual(b.meshes.map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60))));
+    for (const m of a.meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { expect(p.getY(i)).toBeLessThan(1.15); expect(p.getY(i)).toBeGreaterThan(-0.25); }
+    }
+  });
+
+  it('LOW draws plainer logs (at most 0.6 of HIGH), LITE none and leaves main\'s logs', async () => {
+    const hi = await drawn('high'), low = await drawn('low'), lite = await drawn('lite');
+    const { skipDecor } = await first();
+    expect(low.tris).toBeLessThanOrEqual(hi.tris * 0.6);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0);
+    expect(lite.meshes).toHaveLength(0);
+    expect(skipDecor('small-stone')).toBe(false);
+    expect(skipDecor('grass-tuft')).toBe(false); // main's tufts stay
+  });
+
+  it('is plain code with nothing moving: no random number, no clock, no animation hook', () => {
+    expect(readSource('src/world/savannafirst.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+
+  it('rebuilds every log (never a hole) and leaves the collider list as it was', async () => {
+    const { skipDecor } = await first();
+    const { SAVANNA_DECOR } = await import('../src/world/savannadecor2plan.js');
+    const logs = SAVANNA_DECOR.filter((d) => d.kind === 'dry-log');
+    expect(logs.length).toBeGreaterThan(0);
+    for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
+    for (const d of logs) expect(skipDecor(d.kind)).toBe(true);
+    const w = build(new THREE.Scene());
+    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+  });
+});
+
+describe('Sunset Savanna: light and color (soft ground shade, savannalight.js)', async () => {
+  const L = await import('../src/world/savannalight.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const high = L.lightPads('high'), low = L.lightPads('low');
+
+  it('is seeded: the same pads and the same geometry every time', () => {
+    expect(L.lightPads('high')).toEqual(high);
+    expect(Array.from(L.lightGeometry(high).attributes.position.array)).toEqual(Array.from(L.lightGeometry(L.lightPads('high')).attributes.position.array));
+  });
+
+  it('adds at most 500 triangles, round (12 sides), as one mesh that casts nothing, and adds no collider', () => {
+    expect(high.length).toBeLessThanOrEqual(L.MAX_PADS);
+    expect(tris(L.lightGeometry(high))).toBeLessThanOrEqual(500);
+    expect(tris(L.lightGeometry(high))).toBe(high.length * 12);
+    const scene = new THREE.Scene();
+    L.drawLight(scene, 'high');
+    expect(scene.children).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (scene.children[0]).castShadow).toBe(false);
+    expect(readSource('src/world/savannalight.js')).not.toMatch(/new THREE\.\w*Light|colliders:/);
+  });
+
+  it('keeps every pad inside the bounds and off the trail and the water (shade under trees and things, never a path mark)', () => {
+    for (const p of high) {
+      expect(inside(p.x, p.z, 1), `pad ${p.x},${p.z}`).toBe(true);
+      expect(P.trailDistance(p.x, p.z), `pad ${p.x},${p.z} off the trail`).toBeGreaterThan(1.6);
+      expect(Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz), 'off the water').toBeGreaterThan(P.HOLE.r);
+      expect(p.a).toBeLessThanOrEqual(0.65);
+    }
+  });
+
+  it('LOW draws at most about half of the pads and LITE none', () => {
+    expect(low.length).toBeGreaterThan(0);
+    expect(low.length).toBeLessThanOrEqual(Math.ceil(high.length * 0.6));
+    expect(L.lightPads('lite')).toHaveLength(0);
+    const scene = new THREE.Scene();
+    expect(L.drawLight(scene, 'lite')).toBeNull();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('is plain code: no Math.random, no clock, nothing moves (reduced motion is the same still frame)', () => {
+    expect(readSource('src/world/savannalight.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
   });
 });
