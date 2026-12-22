@@ -7,6 +7,7 @@ import { ST } from './chimneyvalestages.js';
 import * as P from './chimneyvaleplan.js';
 import { createKit, hollowMaterials, paint, place, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { createChimneyvaleLife } from './chimneyvalelife.js';
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
 const SOLID = 'solid', FLAT = 'flat';
@@ -196,4 +197,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => P.cappadociaValleyColliders(),
+  life: createChimneyvaleLife, // slice 2: the villagers, strays, doves and the fleet (chimneyvalelife.js)
 });
