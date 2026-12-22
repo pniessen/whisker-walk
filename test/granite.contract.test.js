@@ -684,7 +684,7 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
     expect(Math.hypot(a.bow.position.x - P.POOL.x, a.bow.position.z - P.POOL.z)).toBeLessThan(P.POOL.r);
     expect(a.bow.position.z).toBeGreaterThan(P.FALLS.z + 1.5); // in front of the face, in the mist
     expect(free({ x: a.bow.position.x, z: a.bow.position.z }, 0)).toBe(true);
-    expect(a.scene.children.length).toBe(a.base + 6); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js) and the grove crowns (one instanced mesh)
+    expect(a.scene.children.length).toBe(a.base + 7); // the life's group, the raft, the bow (one extra draw, no collider), the birds and insects (two groups: granitewings.js), the grove crowns (one instanced mesh) and the ground's stones and tufts (one merged mesh: granitegroundkit.js)
     expect(lights(a.scene)).toBe(lights(bowOf({ dusk: true }).scene));
   });
   it('is hidden at dusk, and LITE or bare draws none', () => {
@@ -709,7 +709,7 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
   it('draws the cast, the gadgets, the raft and the glow in under 50 meshes and 12,500 triangles (the birds and insects pass added 2,456 triangles and two meshes on 2026-12-22: measured 12,098; the old cap 10,200 was measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
-    for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
+    for (const child of scene.children.slice(base).filter((c) => c.name !== 'natureground:dressing')) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
     expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(13800); // both passes (2026-12-22): measured 13,730 and 49 meshes
     expect(meshes).toBeLessThan(46 + 4);
   });
@@ -1142,5 +1142,49 @@ describe('Granite Valley: the big plants (beauty pass, 2026-12-21): fluted giant
     expect(readSource('src/world/granitelive.js')).toMatch(/granitegiantlife\.js/);
     expect(readSource('src/world/granitestageb.js')).toMatch(/granitegiants\.js/);
     expect(readSource('src/world/granitegiants.js')).not.toMatch(/natureplant|Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+describe('Granite Valley: the painted ground (beauty pass, 2026-12-22): the nature kit\'s floor under the meadow, and its stones and tufts', async () => {
+  const GK = await import('../src/world/granitegroundkit.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = build(scene); const life = a.life({ scene, ground: a.ground, reducedMotion: reduced, dusk: false, player: null, doc: null, tier }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every path, the water, the colliders and the climb\'s raised ground', () => {
+    const a = GK.graniteDressingPlacements();
+    expect(a.length).toBeGreaterThan(40);
+    expect(JSON.stringify(GK.graniteDressingPlacements())).toBe(JSON.stringify(a));
+    for (const p of a) {
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      expect(P.pathGap(p.x, p.z)).toBeGreaterThan(0);
+      expect(P.riverGap(p.x, p.z)).toBeGreaterThan(0.4);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      expect(G.y(p.x, p.z)).toBeLessThan(0.01);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is one painted meadow (no new draw) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    o.life.dispose();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture; dispose puts the scene back', () => {
+    const hi = trisOf(dressOf(lifeOf(null))), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(liteT).toBe(0);
+    expect(trisOf(dressOf(lifeOf(null, true)))).toBe(hi);
+    const before = lo.scene.children.length;
+    lo.life.dispose(); lite.life.dispose();
+    expect(lo.scene.children.length).toBeLessThan(before);
+  });
+  it('is only in the stages: the kit file is imported by the two stage files, never by the start-up place, and draws no random number', () => {
+    expect(readSource('src/world/granitestageb.js')).toMatch(/granitegroundkit\.js/);
+    expect(readSource('src/world/granitestagelife.js')).toMatch(/granitegroundkit\.js/);
+    expect(readSource('src/world/granite.js')).not.toMatch(/granitegroundkit/);
+    expect(readSource('src/world/granitegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
