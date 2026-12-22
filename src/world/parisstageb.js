@@ -175,5 +175,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx), ctx), // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => addAir(/** @type {ReturnType<typeof createParisLife>} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx), // the landmark-and-walls detail and the far view's cloud shadows; the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });
