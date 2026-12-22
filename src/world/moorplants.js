@@ -64,5 +64,5 @@ export function addMoorPlants({ scene, tier: given, reducedMotion = false, group
     for (const b of builds) scene.add(b.object);
     void reducedMotion; // (every tree is the still frame either way)
     return builds;
-  });
+  }).catch(() => null); // if the kit cannot load (or the walk is already gone) every old tree simply stays
 }
