@@ -25,6 +25,7 @@ export function stampedIds(walks) {
 // renderPassportHtml(state, kit) -> the Journal's passport section; kit = { icons, name(id), esc }. Reads state.walks only.
 // With ?postcards=1 (src/postcardsflag.js) each stamp opens into its postcard (src/postcards.js, a lazy chunk: `cards` is that module,
 // or null while it loads, when the stamps stay plain). Off, the output is exactly what it always was.
+/** @param {{ walks?: unknown }} state @param {{ icons: Record<string, string>, name: (id: string) => string, esc: (s: unknown) => string, cards?: typeof import('./postcards.js') | null }} kit */
 export function renderPassportHtml(state, { icons, name, esc: escapeHtml, cards = null }) {
   const have = new Set(stampedIds(state?.walks));
   const groups = REGIONS.map((r) => {

@@ -19,8 +19,10 @@ export function postcardRow(id) {
 }
 
 /** The card's inside. kit = { icon, name, esc }. */
+/** @typedef {{ icon: string, name: string, esc: (s: unknown) => string }} CardKit */
+/** @param {string} id @param {CardKit} kit */
 function cardHtml(id, { icon, name, esc }) {
-  const row = postcardRow(id) ?? {};
+  const row = /** @type {{ look?: string, fact?: string }} */ (postcardRow(id) ?? {});
   const nm = esc(name);
   const pic = NO_THUMB.includes(id) ? '' : `<img class="postcard-pic" src="${esc(thumbUrl(id))}" alt="${nm}" width="400" height="225" loading="lazy" decoding="async">`;
   const look = row.look ? `<p class="postcard-note"><b>${esc(phrase('postcard.look'))}</b> ${esc(row.look)}</p>` : '';
@@ -29,14 +31,14 @@ function cardHtml(id, { icon, name, esc }) {
     + `<p class="postcard-from">${esc(phrase('postcard.from'))} <span class="postcard-place">${nm}</span></p>${look}${fact}</div></div>`;
 }
 
-/** A stamp that opens into its postcard. kit = { icon, name, esc }. */
+/** A stamp that opens into its postcard. @param {string} id @param {CardKit} kit */
 export function postcardStampHtml(id, kit) {
   return `<details class="journal-card spotted passport-stamp postcard-stamp"><summary>`
     + `<span class="journal-emoji" aria-hidden="true">${kit.esc(kit.icon)}</span><span class="journal-name">${kit.esc(kit.name)}</span></summary>`
     + `${cardHtml(id, kit)}</details>`;
 }
 
-/** The blank dotted postcard under the empty-state line. */
+/** The blank dotted postcard under the empty-state line. @param {(s: unknown) => string} esc */
 export function postcardEmptyHtml(esc) {
   return `<div class="postcard-blank"><span class="postcard-blank-stamp" aria-hidden="true"></span><p>${esc(phrase('postcard.empty'))}</p></div>`;
 }

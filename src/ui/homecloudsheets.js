@@ -61,7 +61,7 @@ export function createHomeCloudSheets(ctx) {
   let postcards = /** @type {typeof import('../postcards.js') | null} */ (null);
   function passportHtml(s) {
     const cards = postcardsOn();
-    if (passport && (!cards || postcards)) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml, cards: cards ? postcards : null });
+    if (passport && (!cards || postcards)) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml, cards: cards ? postcards : undefined });
     passportP ??= Promise.all([import('../passport.js'), cards ? import('../postcards.js') : null]).then(([m, c]) => { passport = m; postcards = c; if (S.openSheet === 'journal') H.render(); }).catch((err) => { passportP = null; note('ui', err); });
     return '';
   }

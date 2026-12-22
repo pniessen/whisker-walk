@@ -499,7 +499,7 @@ const LATER = Object.freeze({
 
   // ---- the passport's new-stamp line and the pause card's Back button (interconnectivity I4) ----
   'passport.stamp': (place) => `A new stamp: ${place}`,
-  'passport.stampcard': (place) => `A new stamp and postcard: ${place}`,
+  'passport.stampcard': (/** @type {string} */ place) => `A new stamp and postcard: ${place}`,
   'walk.back': (place) => `Back to ${place}`,
   // One kind of small thing to do (the owner, 2026-12-08): Today's errands, the daily tallies and the world errands in one list. The same in every set.
   'errands.today': "Today's errands",
