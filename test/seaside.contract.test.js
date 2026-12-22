@@ -557,3 +557,69 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// Far view and air (beauty pass): src/world/seasidefar.js, hooked into the Seaside's life. Soft layered downs and a far coast, cumulus banks and drifting cloud shadows, two draw calls.
+describe('Seaside: the far view and its air', async () => {
+  const F = await import('../src/world/seasidefar.js');
+  const { createSeasideLife } = await import('../src/world/seasidelife.js');
+  const tris = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
+  const mk = (extra = {}) => { const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe8e0d0, 40, 130); const far = F.createFarView({ scene, ...extra }); return { scene, far }; };
+  it('is two draw calls and at most 2,500 triangles, the same on every build', () => {
+    const a = mk(), b = mk();
+    let meshes = 0;
+    a.far.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) meshes++; });
+    expect(meshes).toBe(2);
+    expect(tris(a.far.group)).toBeLessThanOrEqual(F.FAR_RULE.triCap);
+    expect(F.FAR_RULE.triCap).toBeLessThanOrEqual(2500);
+    expect(Array.from(a.far.group.children[0].geometry.attributes.position.array)).toEqual(Array.from(b.far.group.children[0].geometry.attributes.position.array));
+    expect(a.far.group.children.every((m) => m.userData.noCast && !m.castShadow)).toBe(true);
+    a.far.dispose(); b.far.dispose();
+  });
+  it('stands far beyond the beach, the paths, the pier and every collider, and the cloud shadows stay over the sand and sea', () => {
+    const { far } = mk();
+    const solid = far.group.children[0].geometry.attributes.position.array;
+    for (let i = 0; i < solid.length; i += 3) expect(Math.hypot(solid[i] - 20, solid[i + 2])).toBeGreaterThan(95);
+    for (let i = 0; i < solid.length; i += 3) expect(solid[i + 1]).toBeLessThan(80); // low hills and clouds: no tall sheet over the sky
+    for (const p of F.shadowPlan()) expect(p.x - p.rx).toBeGreaterThan(-90);
+    for (const p of F.shadowPlan()) expect(p.x + p.rx).toBeLessThan(40);
+    far.dispose();
+  });
+  it('adds no collider, no light and no random number', () => {
+    const { scene, far } = mk();
+    let lights = 0;
+    scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(CUTS_SEASIDE_read('src/world/seasidefar.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|colliders/);
+    far.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE or the bare rung', () => {
+    const full = mk(), low = mk({ tier: { rung: 3 } });
+    expect(tris(low.far.group)).toBeLessThanOrEqual(tris(full.far.group) * 0.55);
+    expect(tris(low.far.group)).toBeGreaterThan(0);
+    expect(mk({ tier: { rung: 6 } }).far).toBeNull();
+    expect(mk({ tier: { rung: 7 } }).far).toBeNull();
+    expect(mk({ tier: { bare: true } }).far).toBeNull();
+    expect(F.farTriangles(0.5).solid).toBeLessThanOrEqual(F.farTriangles(1).solid * 0.55);
+    full.far.dispose(); low.far.dispose();
+  });
+  it('lets the cloud shadows drift with the clock, and holds one steady frame under reduced motion', () => {
+    const moving = mk(), still = mk({ reducedMotion: true });
+    const z0 = moving.far.group.children[1].position.z, s0 = still.far.group.children[1].position.z;
+    for (let i = 0; i < 100; i++) { moving.far.update(0.1); still.far.update(0.1); }
+    expect(moving.far.group.children[1].position.z).not.toBe(z0);
+    expect(moving.far.group.children[1].position.z).toBeLessThan(F.FAR_RULE.shade.period);
+    expect(still.far.group.children[1].position.z).toBe(s0);
+    moving.far.dispose(); still.far.dispose();
+  });
+  it('is hooked into the Seaside life, goes with it, and LITE leaves the scene alone', () => {
+    const scene = new THREE.Scene();
+    const life = createSeasideLife({ scene, reducedMotion: true, tier: null });
+    expect(scene.children.some((c) => c.name === 'seaside:farview-group')).toBe(true);
+    life.update(0.1, 0, { x: 0, z: 0 });
+    life.dispose();
+    expect(scene.children.some((c) => c.name === 'seaside:farview-group')).toBe(false);
+    const lite = createSeasideLife({ scene, tier: { rung: 7 } });
+    expect(scene.children.some((c) => c.name === 'seaside:farview-group')).toBe(false);
+    lite.dispose();
+  });
+});

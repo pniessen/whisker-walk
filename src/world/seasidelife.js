@@ -17,6 +17,7 @@ import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
 import { gullPieces, gullGeometry } from './gullshape.js';
 import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
+import { withFarView } from './seasidefar.js';
 
 // THE WALK'S OWN GULLS (critters.js 'seagull', the ones she can chase) wear the same gull here as the rest of the beach: wings folded, one mesh in place of the
 // two plain ones. Their group still moves and turns as it did. (critters.js rides in start-up, so the better model is put on here, from the Seaside's chunk.)
@@ -57,7 +58,7 @@ export function createSeasideLife(ctx = {}) {
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
   let gone = false;
-  return {
+  const life = {
     folk, gulls,
     borrowFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id); gulls.hide(JOB_BORROWS.gulls); },
     restoreFolk() { for (const id of JOB_BORROWS.folk) folk.hide(id, false); gulls.show(); },
@@ -74,6 +75,7 @@ export function createSeasideLife(ctx = {}) {
       undress();
     },
   };
+  return withFarView(life, { scene: /** @type {THREE.Scene} */ (scene), reducedMotion, tier: /** @type {{ tier?: { bare?: boolean, rung?: number } | null }} */ (ctx).tier }); // beauty pass: the far view and the air
 }
 
 // PLACE JOBS: the quiet while a job runs. The job has its own thief and its own boy, so the gull-heist moment sits out (as the Park's picnic thief does), and so do the boy at the mound,
