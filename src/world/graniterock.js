@@ -20,7 +20,7 @@ export function grainPixels() {
     const k = (y * TEX + x) * 4;
     const grain = 0.5 * hash01(x, y, 5) + 0.3 * tile(x, y, 48, 6) + 0.2 * tile(x, y, 16, 7);
     const blob = 0.35 * hash01(x, y, 8) + 0.4 * tile(x, y, 40, 9) + 0.25 * tile(x, y, 14, 10);
-    px[k] = Math.round(grain * 255); px[k + 1] = Math.round(Math.min(1, blob * 1.25 - 0.05) * 255); px[k + 2] = Math.round(hash01(x >> 2, y >> 2, 11) * 255); px[k + 3] = 255;
+    px[k] = Math.round(grain * 255); px[k + 1] = Math.round(Math.min(1, blob * 1.25 - 0.05) * 255); px[k + 2] = Math.round(hash01(x, y, 11) * 255); px[k + 3] = 255;
   }
   return px;
 }
@@ -43,11 +43,12 @@ export function graniteRockMaterial() {
       float grain = mix(gr.r, 0.5, far);
       diffuseColor.rgb *= 0.78 + 0.44 * grain;
       diffuseColor.rgb *= mix(1.0 - 0.34 * step(gr.r, 0.17) + 0.26 * step(0.83, gr.r), 1.0, far);
-      float cover = min(1.0, vMark * 1.5);
+      float cover = min(1.0, vMark * 1.6);
       float lich = mix(1.0 - smoothstep(cover - 0.05, cover, gr.g), cover * 0.9, far);
-      vec3 sage = mix(vec3(0.30, 0.38, 0.21), vec3(0.45, 0.52, 0.34), gr.r);
-      vec3 rust = vec3(0.62, 0.22, 0.04);
-      vec3 lc = mix(sage, rust, mix(step(0.9, gr.b), 0.1, far));
+      vec3 sage = mix(vec3(0.20, 0.27, 0.13), vec3(0.34, 0.41, 0.22), gr.r);
+      vec3 rust = vec3(0.55, 0.19, 0.035);
+      float core = (1.0 - smoothstep(cover * 0.2, cover * 0.45, gr.g)) * step(0.4, gr.b);
+      vec3 lc = mix(sage, rust, mix(core, 0.06, far));
       diffuseColor.rgb = mix(diffuseColor.rgb, lc, lich * 0.92);
       vec3 cw = vAl * (0.034 + (gr.r - 0.5) * 0.014) + 0.0001;
       float crack = max(max(1.0 - smoothstep(0.0, cw.x, abs(vCr.x)), 1.0 - smoothstep(0.0, cw.y, abs(vCr.y))), 1.0 - smoothstep(0.0, cw.z, abs(vCr.z)));
