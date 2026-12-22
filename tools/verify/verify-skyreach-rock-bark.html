@@ -11,6 +11,8 @@
   import { createPlayer } from '/src/player.js';
   import { buildCat } from '/src/cat/model.js';
   import { build } from '/src/world/skyreach.js';
+  import * as P from '/src/world/skyreachplan.js';
+  import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
   const q = new URLSearchParams(location.search);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -41,7 +43,13 @@
   };
   const tier = q.get('tier') ? { name: q.get('tier'), shadows: q.get('tier') !== 'low' && q.get('tier') !== 'lite' } : null;
   const life = area.life({ scene, ground: null, tier, reducedMotion: q.get('still') === '1' });
-  if (q.get('before') === '1') for (const n of ['skyreach:rock', 'skyreach:bark']) scene.getObjectByName(n)?.removeFromParent(); // the look before this pass
+  if (q.get('before') === '1') { // the look on main: no rock, no bark, the plain rim again
+    for (const n of ['skyreach:rock', 'skyreach:bark']) scene.getObjectByName(n)?.removeFromParent();
+    const gs = P.ISLANDS.flatMap((isl) => P.rimPuffs(isl).filter((_, i) => i % 2 === 0).map((p, i) => new THREE.SphereGeometry(1, 7, 4).scale(1.0 + (i % 4) * 0.1, (1.0 + (i % 4) * 0.1) * 0.8, 1.0 + (i % 4) * 0.1).translate(p.x, 0.15 + (i % 3) * 0.06, p.z)));
+    const rim = scene.getObjectByName('skyreach:rim');
+    rim.geometry = mergeGeometries(gs, false);
+    rim.material = new THREE.MeshStandardMaterial({ color: 0xe6ebf5, roughness: 1, emissive: 0xe6ebf5, emissiveIntensity: 0.18 });
+  }
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {

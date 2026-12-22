@@ -1,5 +1,6 @@
 // Skyreach: the one contract for the place's beauty passes (a new pass adds rows here, not a new test file).
-// Row 1: "rock and bark" (src/world/skyreachrock.js): the layered rock under each island, the tors on the rim, the bell arch as weathered timber.
+// Row 1: "rock and bark" (src/world/skyreachrock.js): the layered rock under each island, the bell arch as weathered timber.
+// Row 2 (round two): the soft cloud rim and a few low mossy stones half sunk in the grass (the spurs, the tors and the rope flaps of round one are gone).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -10,7 +11,7 @@ const P = await import('../src/world/skyreachplan.js');
 const R = await import('../src/world/skyreachrock.js');
 const { build } = await import('../src/world/skyreach.js');
 
-const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += m.geometry.getAttribute('position').count / 3; }); return n; };
+const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
 const named = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:rock' || o.name === 'skyreach:bark') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
 const walk = (tier = /** @type {any} */ (null), reducedMotion = false) => {
   const scene = new THREE.Scene();
@@ -46,12 +47,12 @@ describe('rock and bark (skyreachrock.js)', () => {
     expect(R.rockDetail(null)).toBe(1);
   });
 
-  it('stays in its zone: hangs under the islands, the tors stand on the rim, the timber is the arch', () => {
+  it('stays in its zone: hangs under the islands, the stones lie low, the timber is the arch', () => {
     const g = R.rockGeometry(1);
     g.computeBoundingBox();
     const box = /** @type {THREE.Box3} */ (g.boundingBox);
     expect(box.min.y).toBeGreaterThan(-8.5);
-    expect(box.max.y).toBeLessThan(3.2); // tors rise out of the rim, no higher
+    expect(box.max.y).toBeLessThan(0.7); // only the half-sunk stones rise above the grass
     expect(box.min.x).toBeGreaterThan(P.ISLAND_A.x - P.ISLAND_A.rx * 1.2);
     expect(box.max.x).toBeLessThan(P.ISLAND_B.x + P.ISLAND_B.rx * 1.2);
     expect(box.min.z).toBeGreaterThan(-P.ISLAND_A.rz * 1.2);
@@ -65,19 +66,44 @@ describe('rock and bark (skyreachrock.js)', () => {
     expect(b.max.y).toBeLessThan(2.6);
   });
 
-  it('keeps off the paths and the story spots, and each tor stands on the rim colliders (no new collider)', () => {
+  it('keeps the stones off the paths and story spots, inside their island, and low', () => {
     const spots = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT, P.SKYREACH_SPAWN, P.SKYREACH_ARRIVE_B];
-    const all = [
-      ...R.torSpots(P.ISLAND_A, [38, 322, 100, 255, 165, 205]).map((s) => ({ s, isl: P.ISLAND_A })),
-      ...R.torSpots(P.ISLAND_B, [35, 325, 125]).map((s) => ({ s, isl: P.ISLAND_B })),
-    ];
-    for (const { s, isl } of all) {
-      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < 0.01), 'on a rim puff').toBe(true);
-      for (const p of spots) expect(Math.hypot(p.x - s.x, p.z - s.z), `clear of ${JSON.stringify(p)}`).toBeGreaterThan(4);
-      expect(Math.abs(s.z - isl.z), 'off the path along z = 0').toBeGreaterThan(3);
+    for (const [id, x, z, r] of R.STONES) {
+      const isl = id === 'A' ? P.ISLAND_A : P.ISLAND_B;
+      expect(((x - isl.x) / isl.rx) ** 2 + ((z - isl.z) / isl.rz) ** 2, 'inside the grass, clear of the rim').toBeLessThan(0.9);
+      expect(Math.abs(z - isl.z), 'off the path along z = 0').toBeGreaterThan(3);
+      expect(r).toBeLessThan(0.9);
+      for (const p of spots) expect(Math.hypot(p.x - x, p.z - z), `clear of ${JSON.stringify(p)}`).toBeGreaterThan(2.5);
     }
     const { area } = walk();
     expect(area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // the pass adds none
+  });
+
+  it('the cloud rim stays on the island edge, rounded and of varied sizes, shaded underneath', () => {
+    const puffs = R.cloudRim();
+    expect(puffs.length).toBeGreaterThan(15);
+    const radii = puffs.map((g) => { g.computeBoundingBox(); const b = /** @type {THREE.Box3} */ (g.boundingBox); return (b.max.x - b.min.x) / 2; });
+    expect(Math.max(...radii) - Math.min(...radii)).toBeGreaterThan(0.5);
+    for (const g of puffs) {
+      g.computeBoundingBox();
+      const b = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(b.max.y).toBeLessThan(1.9); // low: a soft bank, not a wall
+      const c = /** @type {THREE.BufferAttribute} */ (g.getAttribute('color'));
+      const pos = g.getAttribute('position');
+      let top = 0, under = 0;
+      for (let i = 0; i < pos.count; i++) { if (pos.getY(i) === b.max.y) top = c.getX(i); if (pos.getY(i) === b.min.y) under = c.getX(i); }
+      expect(under).toBeLessThan(top);
+    }
+    // the soft puffs stand where the plain rim's puffs did, with the same triangles and the same draw call; lite keeps the plain rim
+    const plainTris = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.name === 'skyreach:rim') n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
+    const lite = walk({ name: 'lite' });
+    const full = walk();
+    expect(full.scene.getObjectByName('skyreach:rim')).toBeTruthy();
+    expect(Boolean(/** @type {THREE.Mesh} */ (full.scene.getObjectByName('skyreach:rim')).geometry.getAttribute('color'))).toBe(true);
+    expect(Boolean(/** @type {THREE.Mesh} */ (lite.scene.getObjectByName('skyreach:rim')).geometry.getAttribute('color'))).toBe(false);
+    expect(trisOf(full.scene) + plainTris(full.scene) - plainTris(lite.scene), 'the pass\'s new triangles, rim swap included').toBeLessThanOrEqual(R.ROCK_CAPS.triangles);
+    full.life.dispose();
+    expect(Boolean(/** @type {THREE.Mesh} */ (full.scene.getObjectByName('skyreach:rim')).geometry.getAttribute('color'))).toBe(false); // put back as it was
   });
 
   it('adds no light and casts no shadow', () => {

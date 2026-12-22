@@ -1,13 +1,13 @@
-// Skyreach beauty pass "rock and bark": the stone and the wood of the place, made with the place's life (skyreachlife.js), so a lite phone never builds them.
+// Skyreach beauty pass "rock and bark" (round two): the stone, the cloud rim and the wood of the place, made with the place's life (skyreachlife.js), so a lite phone never builds them.
 //   * ROCK (one merged, flat-shaded mesh): under each island, a hanging body of layered rock (turf and earth on top, then sandstone, limestone, iron-stained rust, pale
-//     sandstone, dark basalt) with hard strata that stand out and soft ones that are cut back, ribs running down the face, moss on the side the sun misses, lichen on the
-//     ledges and a few spurs hanging from the underside; and on each island's rim a few weathered tors that rise out of the cloud puffs (each one stands on the rim's own
-//     colliders, so no new collider is needed). It wraps the pale cloud body that was there before, which stays as the mist round its tip.
-//   * BARK (one mesh): the bell's arch drawn as weathered timber: furrowed, twisted posts with root flare, a split and knotted beam, rope lashings, lichen and moss.
+//     sandstone, dark basalt) with hard strata that stand out and soft ones that are cut back, ribs running down the face, moss on the side the sun misses and lichen on the
+//     ledges; and a few low mossy stones half sunk in the grass. It wraps the pale cloud body that was there before, which stays as the mist round its tip.
+//   * SOFT (one smooth-shaded mesh): the cloud rim, rounded puffs of different sizes along each island's edge, white on top and shaded underneath; and the bell's arch as
+//     round, weathered timber.
 // Only still geometry from fixed numbers (hash01 below, no stream, no Math.random): the same every walk, and it holds still under reduced motion. No light, no collider.
 // Budget (the owner's pass): up to 2,500 triangles and 2 draw calls; LOW builds about half the triangles, LITE none.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './skyreachplan.js';
 
@@ -113,102 +113,79 @@ export function islandRock(isl, segs, seed) {
   return g;
 }
 
-/** Spurs of rock that hang from the underside: tapering five-sided points, a few each island. @param {P.Island} isl @param {number} count @param {number} seed */
-export function spurs(isl, count, seed) {
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2 + hash01(seed + i) * 0.9;
-    const f = 0.2 + 0.28 * hash01(seed + i * 3.1);
-    const dTop = 3.4 + hash01(seed + i * 7) * 1.6; // where it clings to the face
-    const len = Math.min(2.6 + hash01(seed + i * 11) * 2.4, 8.3 - dTop); // never below the cloud tip
-    const r = 0.6 + hash01(seed + i * 13) * 0.5;
-    const g = bare(new THREE.ConeGeometry(r, len, 5, 1, true).rotateX(Math.PI));
-    g.rotateY(hash01(seed + i) * 6);
-    const rr = Math.max(f, cone(dTop) * 0.9);
-    g.translate(isl.x + Math.cos(a) * isl.rx * rr, -dTop - len / 2, isl.z + Math.sin(a) * isl.rz * rr);
-    paintBy(g, (p) => mix(STRATA[4].c, STRATA[5].c, (-p.y - dTop) / len).multiplyScalar(0.9 + 0.2 * hash01(p.x * 3.3 + p.z)));
-    out.push(g);
+/** A smooth-shaded puff of cloud: a squashed, lumpy dome, white on top and blue-grey underneath. 8 sides, 4 rings (the plain puff it replaces had 7). @param {{ x: number, y: number, z: number, r: number }} p @param {number} seed */
+export function cloudPuff(p, seed) {
+  const g = new THREE.SphereGeometry(1, 8, 4);
+  const pos = g.getAttribute('position');
+  const colr = new Float32Array(pos.count * 3);
+  const memo = new Map();
+  for (let v = 0; v < pos.count; v++) {
+    const key = `${pos.getX(v).toFixed(3)},${pos.getY(v).toFixed(3)},${pos.getZ(v).toFixed(3)}`; // shared corners move together: no cracks
+    if (!memo.has(key)) memo.set(key, 0.9 + 0.2 * hash01(seed * 7 + memo.size));
+    const k = memo.get(key);
+    const ny = pos.getY(v);
+    pos.setXYZ(v, pos.getX(v) * p.r * k, ny * p.r * 0.7 * (ny < 0 ? 0.8 : 1), pos.getZ(v) * p.r * k);
+    const t = Math.min(1, Math.max(0, (ny + 0.75) / 1.35)); // 0 at the underside, 1 on top
+    mix(col(0x8496bd), col(0xfdfdff), t * t * (3 - 2 * t)).toArray(colr, v * 3);
   }
+  g.translate(p.x, p.y, p.z);
+  g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+  g.deleteAttribute('uv');
+  return g;
+}
+
+/** The cloud rim: a soft, rounded puff where the old plain rim drew one (every second collider puff), in many sizes, some sunk low, a few bold ones standing a little out over the edge, each shaded underneath. */
+export function cloudRim() {
+  /** @type {THREE.BufferGeometry[]} */ const out = [];
+  P.ISLANDS.forEach((isl, n) => {
+    P.rimPuffs(isl).filter((_, i) => i % 2 === 0).forEach((p, i) => {
+      const big = hash01(n * 99 + i * 2.3) > 0.78;
+      const r = big ? 1.55 + 0.35 * hash01(i + n * 7) : 0.95 + 0.5 * hash01(n * 31 + i * 1.9); // 0.95 to 1.9 m, a few bold ones among the small
+      const out_ = Math.max(0, r - 1.15) + (big ? 0.2 : 0); // a big puff leans out over the edge so it never reaches far in over the grass
+      const dx = (p.x - isl.x) / isl.rx, dz = (p.z - isl.z) / isl.rz, dl = Math.hypot(dx, dz) || 1;
+      out.push(cloudPuff({ x: p.x + (dx / dl) * out_, y: 0.05 + 0.3 * hash01(i * 11 + n) - (big ? 0 : 0.08), z: p.z + (dz / dl) * out_, r }, n * 400 + i));
+    });
+  });
   return out;
 }
 
-/** Where the tors stand: on the rim puffs (so each sits on the rim's own colliders), clear of the pads, the path and the places the story uses. @param {P.Island} isl @param {number[]} angles degrees */
-export function torSpots(isl, angles) {
-  const ring = P.rimPuffs(isl);
-  return angles.map((deg) => {
-    const want = (deg * Math.PI) / 180;
-    let best = ring[0];
-    let bd = 9;
-    for (const p of ring) {
-      const a = Math.atan2((p.z - isl.z) / isl.rz, (p.x - isl.x) / isl.rx);
-      const dd = Math.abs(Math.atan2(Math.sin(a - want), Math.cos(a - want)));
-      if (dd < bd) { bd = dd; best = p; }
-    }
-    // tangent direction at the puff (along the rim), and the inward one
-    const a = Math.atan2((best.z - isl.z) / isl.rz, (best.x - isl.x) / isl.rx);
-    const tx = -Math.sin(a) * isl.rx, tz = Math.cos(a) * isl.rz;
-    const tl = Math.hypot(tx, tz);
-    return { x: best.x, z: best.z, r: best.r, tx: tx / tl, tz: tz / tl, a };
-  });
-}
+/** Low mossy stones half sunk in the grass: [island, x, z, radius], each clear of the path (z = 0), the pads and the story spots. */
+export const STONES = Object.freeze([
+  ['A', -6.2, 3.7, 0.7], ['A', -1.0, -3.9, 0.55], ['A', 2.6, 3.8, 0.8], ['A', 6.4, -3.7, 0.65], ['A', 9.6, 3.9, 0.55], ['A', -12.5, 6.4, 0.6],
+  ['A', 4.2, 7.2, 0.7], ['A', 10.6, -6.4, 0.6], ['A', -13.6, -3.4, 0.5], ['A', -0.5, 10.4, 0.5], ['B', 33.2, 4.0, 0.5], ['B', 41.2, 3.3, 0.55],
+].map((s) => Object.freeze(s)));
 
-/** One tor: a stack of weathered boulders along the rim's line (wide along it, narrow across it: they stand inside the rim puffs' colliders), lichen on top, moss at the foot on the shaded side. @param {ReturnType<typeof torSpots>[number]} s @param {number} seed */
-export function tor(s, seed) {
-  /** @type {THREE.BufferGeometry[]} */ const parts = [];
-  const plan = [ // [along the rim, height of its centre, half-length along, half-height, half-width across]
-    [-0.7, 0.5, 1.15, 0.7, 0.52], [0.6, 0.45, 1.2, 0.65, 0.54], [-0.2, 1.4, 1.0, 0.75, 0.5], [0.6, 1.85, 0.7, 0.55, 0.42], [-0.45, 2.4, 0.55, 0.45, 0.36],
-  ];
-  plan.forEach(([along, cy, hl, hh, hw], i) => {
-    const g = bare(new THREE.IcosahedronGeometry(1, 0));
-    const pos = g.getAttribute('position');
-    const memo = new Map();
-    for (let v = 0; v < pos.count; v++) { // each corner is nudged the same way in every face it belongs to
-      const key = `${pos.getX(v).toFixed(3)},${pos.getY(v).toFixed(3)},${pos.getZ(v).toFixed(3)}`;
-      if (!memo.has(key)) memo.set(key, 0.9 + 0.2 * hash01(seed * 5 + i * 13 + memo.size));
-      const k = memo.get(key);
-      pos.setXYZ(v, pos.getX(v) * k, pos.getY(v) * k, pos.getZ(v) * k);
-    }
-    g.scale(hl, hh, hw);
-    g.rotateY(Math.atan2(-s.tz, s.tx) * 1); // length along the rim
-    g.translate(s.x + s.tx * along, cy - 0.12, s.z + s.tz * along);
-    const away = -(Math.cos(s.a) * SUN.x + Math.sin(s.a) * SUN.z) / Math.hypot(SUN.x, SUN.z);
-    const baseCols = [0xa89878, 0x8a8780, 0xb28a64, 0x7a746c];
-    paintBy(g, (p, vi) => {
-      const hgt = Math.max(0, p.y);
-      const yy = p.y * 3.2; // bedding: the tor is layered, warm sandstone and grey limestone in bands that run right round it
-      let c = mix(col(baseCols[Math.floor(yy + seed) & 3]), col(baseCols[(Math.floor(yy + seed) + 1) & 3]), yy - Math.floor(yy)).multiplyScalar(0.85 + 0.2 * hash01(seed + i * 5 + Math.floor(vi / 3) * 0.7));
-      c = mix(c, MOSS, Math.max(0, away) * Math.max(0, 1 - hgt / 1.1) * 0.75 + 0.1 * hash01(vi + i)); // moss at the foot, on the shaded side
-      if (hash01(seed * 3 + i * 11 + Math.floor(vi / 3)) > 0.7) c = mix(c, LICHEN, 0.3 + 0.15 * hash01(vi)); // splashes of lichen on its faces
-      else if (hash01(seed + i * 17 + Math.floor(vi / 3)) > 0.8) c = mix(c, col(0xd8d2c6), 0.5); // a pale grey one
-      if (hgt < 0.25) c.multiplyScalar(0.8); // the foot is stained dark by rain and moss
-      return c;
-    });
-    parts.push(g);
+/** One stone: a half-buried, rounded dome (smooth-shaded, lumpy), grey stone at the foot and moss over the top, thicker on the side the sun misses. @param {readonly (string | number)[]} s @param {number} k */
+export function stone(s, k) {
+  const [sx, sz, r] = [/** @type {number} */ (s[1]), /** @type {number} */ (s[2]), /** @type {number} */ (s[3])];
+  const g = new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+  g.deleteAttribute('uv');
+  const pos = g.getAttribute('position');
+  const memo = new Map();
+  for (let v = 0; v < pos.count; v++) {
+    const key = `${pos.getX(v).toFixed(3)},${pos.getY(v).toFixed(3)},${pos.getZ(v).toFixed(3)}`;
+    if (!memo.has(key)) memo.set(key, 0.88 + 0.24 * hash01(k * 13 + memo.size));
+    const m = memo.get(key);
+    pos.setXYZ(v, pos.getX(v) * r * 1.2 * m, Math.max(0, pos.getY(v)) * r * 0.62 * (0.85 + 0.3 * hash01(k + 3)), pos.getZ(v) * r * m);
+  }
+  g.rotateY(hash01(k * 5) * 6);
+  g.translate(sx, -0.02, sz);
+  const grey = hash01(k * 9) > 0.5 ? 0x7d7b75 : 0x9a9082;
+  return paintBy(g, (p) => {
+    const hgt = Math.min(1, Math.max(0, p.y) / (r * 0.55));
+    const away = -((p.x - sx) * SUN.x + (p.z - sz) * SUN.z) / (Math.hypot(SUN.x, SUN.z) * r + 1e-6);
+    const h = hash01(k * 3 + p.x * 7.1 + p.z * 5.3); // by place, so a welded corner keeps one colour
+    let c = col(grey).multiplyScalar(0.85 + 0.25 * h);
+    c = mix(c, MOSS, 0.3 + 0.5 * hgt * hgt + 0.2 * Math.max(0, away)); // moss over most of it, grey showing at the foot and on the sunny side
+    if (h > 0.82) c = mix(c, LICHEN, 0.3);
+    if (hgt < 0.05) c.multiplyScalar(0.7); // the foot sits in the dark of the grass
+    return c;
   });
-  return parts;
-}
-
-// where each island's tors stand, in degrees round the rim (0 is east): off the pads (A's at 0, B's at 180), the spawn (west on A) and the path along z = 0
-const TORS = Object.freeze({ A: [38, 322, 100, 255, 165, 205], B: [35, 325, 125] });
-const TORS_B = Object.freeze({ A: 1, B: 2 }); // seeds
-
-/** The island rocks, the spurs and the tors as one geometry. @param {number} detail 1 full, 0.5 low */
-export function rockGeometry(detail) {
-  const half = detail < 1;
-  /** @type {THREE.BufferGeometry[]} */ const parts = [];
-  P.ISLANDS.forEach((isl) => {
-    const seed = (TORS_B[/** @type {'A' | 'B'} */ (isl.id)] ?? 1) * 11;
-    parts.push(bare(islandRock(isl, (isl.id === 'A' ? 30 : 20) / (half ? 2 : 1), seed)));
-    parts.push(...spurs(isl, (isl.id === 'A' ? 9 : 5) / (half ? 2 : 1), seed + 3));
-    const angles = /** @type {number[]} */ (TORS[/** @type {'A' | 'B'} */ (isl.id)]);
-    torSpots(isl, angles.slice(0, isl.id === 'A' ? (half ? 2 : 4) : (half ? 1 : 2))).forEach((s, i) => parts.push(...tor(s, seed + i * 3).slice(0, half ? 3 : 5)));
-  });
-  return mergeGeometries(parts.map((g) => { g.deleteAttribute('normal'); return g.index ? g.toNonIndexed() : g; }), false);
 }
 
 /** One weathered post or beam: a furrowed, slightly twisted round timber from `a` to `b`, thicker at the foot, with bark ridges (alternating dark and pale), moss and lichen. @param {THREE.Vector3} a @param {THREE.Vector3} b @param {number} r @param {number} seed @param {boolean} post @param {boolean} [half] */
 export function timber(a, b, r, seed, post, half = false) {
-  const sides = half ? 5 : 9, rows = half ? 4 : 7;
+  const sides = half ? 6 : 8, rows = half ? 3 : 4;
   const axis = b.clone().sub(a);
   const len = axis.length();
   const up = axis.clone().normalize();
@@ -217,15 +194,15 @@ export function timber(a, b, r, seed, post, half = false) {
   const pos = [], colr = [], idx = [];
   for (let j = 0; j < rows; j++) {
     const t = j / (rows - 1);
-    const flare = post ? Math.max(0, 1 - t / 0.12) ** 2 * 0.1 : 0; // the roots spread at the foot
+    const flare = post ? Math.max(0, 1 - t / 0.25) ** 2 * 0.05 : 0; // the roots spread at the foot
     const burl = Math.abs(t - 0.55) < 0.12 ? 0.018 : 0; // a knot
     for (let k = 0; k < sides; k++) {
       const ang = (k / sides) * Math.PI * 2 + t * 0.5 + seed; // the grain twists a little
-      const ridge = k % 2 === 0 ? 1.0 : 0.88; // furrowed bark: ridge, furrow
+      const ridge = k % 2 === 0 ? 1.0 : 0.95; // faint furrows: round, not ribbed
       const rad = (r * (half ? 1.12 : 1.05) + flare + burl + 0.014 * (hash01(seed + j * 7 + k) - 0.5)) * ridge * (1 - t * 0.12);
       const p = a.clone().addScaledVector(up, t * len).addScaledVector(side1, Math.cos(ang) * rad).addScaledVector(side2, Math.sin(ang) * rad);
       pos.push(p.x, p.y, p.z);
-      let c = col(k % 2 === 0 ? 0x8a7458 : 0x4f3f2f).multiplyScalar(0.85 + 0.3 * hash01(seed * 2 + j * 5 + k));
+      let c = col(k % 2 === 0 ? 0x86705a : 0x5e4b38).multiplyScalar(0.85 + 0.3 * hash01(seed * 2 + j * 5 + k));
       if (post) c = mix(c, MOSS, Math.max(0, 1 - t / 0.5) * (0.35 + 0.4 * hash01(seed + k * 3))); // moss climbs from the foot
       if (hash01(seed * 9 + j * 3 + Math.floor(k / 2)) > 0.72) c = mix(c, col(0xb8c29a), 0.55); // lichen, in grey-green crusts
       if (j === 0 || j === rows - 1) c.multiplyScalar(0.7); // weathered end grain
@@ -245,16 +222,7 @@ export function timber(a, b, r, seed, post, half = false) {
   return g;
 }
 
-/** A band of rope round a timber: a thin dark-tan ring a little wider than it. @param {THREE.Vector3} at @param {'x' | 'y' | 'z'} axis @param {number} r */
-function lashing(at, axis, r) {
-  const g = bare(new THREE.CylinderGeometry(r, r, 0.07, 8, 1, true));
-  if (axis === 'z') g.rotateX(Math.PI / 2);
-  if (axis === 'x') g.rotateZ(Math.PI / 2);
-  g.translate(at.x, at.y, at.z);
-  return paintBy(g, (p, i) => col(i % 2 === 0 ? 0x9b8458 : 0x6e5c3c));
-}
-
-/** The bell's arch as weathered timber (the colliders stay the plan's two posts). */
+/** The bell's arch as weathered timber, smooth-shaded and round (the colliders stay the plan's two posts). Indexed, so it can share one smooth mesh with the cloud rim. @param {boolean} [half] */
 export function barkGeometry(half = false) {
   const top = 2.3;
   const [p1, p2] = P.BELL_POSTS;
@@ -262,38 +230,56 @@ export function barkGeometry(half = false) {
     timber(new THREE.Vector3(p1.x, 0, p1.z), new THREE.Vector3(p1.x, top - 0.1, p1.z), 0.12, 1.1, true, half),
     timber(new THREE.Vector3(p2.x, 0, p2.z), new THREE.Vector3(p2.x, top - 0.1, p2.z), 0.115, 2.7, true, half),
     timber(new THREE.Vector3(p1.x, top, p1.z - 0.17), new THREE.Vector3(p2.x, top, p2.z + 0.17), 0.105, 4.2, false, half),
-  ].map(bare);
-  if (half) return mergeGeometries(parts.map((g) => { g.deleteAttribute('normal'); return g.index ? g.toNonIndexed() : g; }), false);
-  parts.push(lashing(new THREE.Vector3(p1.x, top - 0.16, p1.z), 'y', 0.15), lashing(new THREE.Vector3(p2.x, top - 0.16, p2.z), 'y', 0.145));
-  // a bracket shelf fungus on the north post and a split knot, small and real: two flat half-discs
-  const shelf = bare(new THREE.CylinderGeometry(0.16, 0.12, 0.05, 7, 1, false, 0, Math.PI)).rotateY(1.2);
-  shelf.translate(p1.x + 0.1, 1.1, p1.z - 0.06);
-  parts.push(paintBy(shelf, () => col(0xd9c9a3)));
+  ];
+  return mergeGeometries(parts, false);
+}
+
+/** The rock mesh's geometry: the layered island rock (flat-shaded). @param {number} detail 1 full, 0.5 low */
+export function rockGeometry(detail) {
+  const half = detail < 1;
+  /** @type {THREE.BufferGeometry[]} */ const parts = [];
+  P.ISLANDS.forEach((isl) => {
+    const seed = (isl.id === 'B' ? 2 : 1) * 11; // the seeds round one drew with
+    parts.push(bare(islandRock(isl, (isl.id === 'A' ? 30 : 20) / (half ? 2 : 1), seed)));
+  });
   return mergeGeometries(parts.map((g) => { g.deleteAttribute('normal'); return g.index ? g.toNonIndexed() : g; }), false);
 }
 
+/** The smooth mesh's geometry: the arch timber and the low mossy stones, indexed and welded so the normals blend. @param {number} detail */
+export function softGeometry(detail) {
+  const half = detail < 1;
+  const parts = [barkGeometry(half), ...STONES.filter((_, i) => !half || i % 3 === 0).map((st) => stone(st, STONES.indexOf(st)))].map((g) => { g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; });
+  return mergeVertices(mergeGeometries(parts, false), 1e-4);
+}
+
 /**
- * Build the rock and the bark into the scene. `detail` comes from rockDetail(tier): 0 builds nothing.
+ * Build the rock, the stones, the cloud rim and the bark into the scene. `detail` comes from rockDetail(tier): 0 builds nothing.
  * @param {THREE.Object3D} scene @param {number} detail
  */
 export function createRockAndBark(scene, detail) {
   /** @type {THREE.Mesh[]} */ const meshes = [];
   if (detail <= 0) return { meshes, triangles: 0, dispose() {} };
-  const mk = (/** @type {THREE.BufferGeometry} */ geo, /** @type {string} */ name, /** @type {number} */ rough) => {
+  const mk = (/** @type {THREE.BufferGeometry} */ geo, /** @type {string} */ name, /** @type {boolean} */ flat) => {
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, litMaterial(0xffffff, { roughness: rough, vertexColors: true, flatShading: true }));
+    const m = new THREE.Mesh(geo, litMaterial(0xffffff, { roughness: 1, vertexColors: true, flatShading: flat }));
     m.name = name;
     m.userData.noCast = true;
     scene.add(m);
     meshes.push(m);
     return m;
   };
-  mk(rockGeometry(detail), 'skyreach:rock', 1);
-  mk(barkGeometry(detail < 1), 'skyreach:bark', 1);
-  const triangles = meshes.reduce((n, m) => n + m.geometry.getAttribute('position').count / 3, 0);
+  mk(rockGeometry(detail), 'skyreach:rock', true);
+  mk(softGeometry(detail), 'skyreach:bark', false);
+  // the cloud rim: the plain rim mesh (skyreach.js) gets soft, shaded, varied puffs in place of its own, a few more triangles (counted in the cap) and the same draw call; lite never gets here and keeps the plain one
+  const plain = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('skyreach:rim'));
+  const soft = plain ? { geometry: mergeVertices(mergeGeometries(cloudRim().map((g) => { g.deleteAttribute('normal'); return g; }), false), 1e-4), material: litMaterial(0xffffff, { roughness: 1, vertexColors: true, emissive: 0xe6ebf5, emissiveIntensity: 0.18 }) } : null;
+  const was = plain && soft ? { geometry: plain.geometry, material: plain.material } : null;
+  if (plain && soft) { soft.geometry.computeVertexNormals(); plain.geometry = soft.geometry; plain.material = soft.material; }
+  const tri = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+  const triangles = meshes.reduce((n, m) => n + tri(m.geometry), 0);
   return {
     meshes,
     triangles,
-    dispose() { for (const m of meshes) { scene.remove(m); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); } },
+    dispose() { if (plain && soft && was) { plain.geometry = was.geometry; plain.material = was.material; soft.geometry.dispose(); soft.material.dispose(); } for (const m of meshes) { scene.remove(m); m.geometry.dispose(); /** @type {THREE.Material} */ (m.material).dispose(); } },
   };
 }
