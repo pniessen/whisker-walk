@@ -13,8 +13,10 @@ import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
+import { createVeniceBirds } from './venicebirds.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -139,16 +141,20 @@ function drawWaterBus(/** @type {Kit} */ kit) {
 /** The place's life: the gondola ride, and the pigeons on the square. */
 function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
+  const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
   return {
     ...gondola,
     pigeons,
+    birds,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
+      birds.dispose();
       stone?.dispose();
     },
   };
@@ -156,7 +162,8 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
 
 ST.b = Object.freeze({
   life,
-  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean, quality?: Parameters<typeof farDetail>[0] }} */ { reducedMotion = false, quality } = {}) {
+    const detail = farDetail(quality);
     const kit = createKit();
     drawWaterside(kit);
     drawHouses(kit);
@@ -168,9 +175,11 @@ ST.b = Object.freeze({
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
     drawDistance(kit);
+    drawFarSolids(kit, detail);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
+    drawFarHaze(scene, reducedMotion, detail);
     drawLampGlow(scene);
   },
   colliders: () => [],

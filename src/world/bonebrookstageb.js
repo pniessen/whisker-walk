@@ -5,6 +5,7 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
+import { createBonebrookBirds } from './bonebrookbirds.js';
 import { withRock } from './bonebrookrock.js';
 import { dressLawn, findLawn } from './bonebrooksoil.js';
 
@@ -176,5 +177,14 @@ ST.b = Object.freeze({
     if (lawn) dressLawn(lawn); // the grain map, bump and patch map on the lawn's own material (bonebrooksoil.js)
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withRock(createBonebrookLife(ctx), ctx), // slice 2: the herd and Digby (bonebrooklife.js); the rock pass (bonebrookrock.js)
+  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withRock(createBonebrookLife(ctx), ctx)), ctx), // slice 2: the herd and Digby (bonebrooklife.js), the rock pass (bonebrookrock.js), then the birds and insects (bonebrookbirds.js)
 });
+
+/** The raven, the soarer and the dragonflies ride on the life: they move with its update and go with its dispose. */
+function withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ life, /** @type {Parameters<typeof createBonebrookBirds>[0]} */ ctx) {
+  const birds = createBonebrookBirds({ ...ctx, scene: life.group }), update = life.update, done = life.dispose;
+  let clock = 0;
+  life.update = (dt, t, cat) => { update(dt, t, cat); clock += Math.min(dt, 0.1); birds.update(clock, cat); };
+  life.dispose = () => { birds.dispose(); done.call(life); };
+  return Object.assign(life, { birds });
+}
