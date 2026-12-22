@@ -5,9 +5,11 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as L from './graniteliveplan.js';
-import { drawBramwell, drawPika, drawDeer, drawJay, drawMarmot, drawTrout } from './granitecritters.js';
+import { drawPika, drawDeer, drawJay, drawMarmot, drawTrout } from './granitecritters.js';
+import { drawBramwell, setSmile } from './granitebear.js';
 
 const TAU = Math.PI * 2;
+const NAP_SEAT = [1.21, 1.33, 1.03]; // how high each pika sits at the picnic nap: on the napping bear's top there (his big body is measured by a contract row), not inside him
 const turn = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ max) => { let d = ((to - from + Math.PI * 3) % TAU) - Math.PI; if (d > max) d = max; if (d < -max) d = -max; return from + d; };
 
 /** @param {{ group: THREE.Group, gy: (x: number, z: number) => number, reduced: boolean }} o */
@@ -64,17 +66,19 @@ export function createCast({ group, gy, reduced }) {
     r.position.set(s.x, gy(s.x, s.z) + lift, s.z);
     r.rotation.set(0, s.yaw, 0);
     head.rotation.set(0, 0, 0);
-    B.hat.position.y = 0;
+    B.hat.visible = false; // the paw over his eyes: only for the gag
+    B.brow.position.y = 0;
+    setSmile(B.mouth, false);
     B.eyes.scale.y = 1;
     B.eyes.visible = true;
     B.body.scale.y = 1 + 0.015 * Math.sin(t * 1.6) * sway;
     switch (s.pose) {
-      case 'nap': r.rotation.x = -0.25; head.rotation.x = 0.42; B.eyes.scale.y = 0.12; B.hat.position.y = -0.07; break;
-      case 'tug': r.rotation.z = Math.sin(t * 5) * 0.06 * sway; head.rotation.x = 0.15; B.eyes.scale.y = 0.7; break;
+      case 'nap': r.rotation.x = -0.25; head.rotation.x = 0.42; B.eyes.scale.y = 0.12; B.brow.position.y = -0.02; break;
+      case 'tug': r.rotation.z = Math.sin(t * 5) * 0.06 * sway; head.rotation.x = 0.15; B.eyes.scale.y = 0.7; B.brow.position.y = -0.02; break;
       case 'walk': r.rotation.z = Math.sin(t * 4) * 0.05 * sway; r.position.y += Math.abs(Math.sin(t * 4)) * 0.025 * sway; break;
-      case 'sigh': head.rotation.x = 0.5; B.body.scale.y = 0.97; B.eyes.scale.y = 0.45; break;
-      case 'laugh': r.position.y += Math.abs(Math.sin(t * 14)) * 0.04 * sway; head.rotation.x = -0.3; B.eyes.scale.y = 0.12; B.hat.position.y = 0.02 * Math.sin(t * 14) * sway; break;
-      case 'hat': B.hat.position.y = -0.3; B.eyes.visible = false; head.rotation.x = 0.1; break;
+      case 'sigh': head.rotation.x = 0.5; B.body.scale.y = 0.97; B.eyes.scale.y = 0.45; B.brow.position.y = -0.035; break;
+      case 'laugh': r.position.y += Math.abs(Math.sin(t * 14)) * 0.04 * sway; head.rotation.x = -0.3; B.eyes.scale.y = 0.12; B.brow.position.y = 0.05 + 0.008 * Math.sin(t * 14) * sway; setSmile(B.mouth, true); break;
+      case 'hat': B.hat.visible = true; B.eyes.visible = false; head.rotation.x = 0.1; break; // a paw drawn over his eyes (the pose keeps its old name)
       default: head.rotation.y = 0.15 * Math.sin(t * 0.5) * sway; B.eyes.scale.y = reduced || (t * 0.37) % 1 < 0.94 ? 1 : 0.15; break; // sits, now and then a slow blink
     }
   }
@@ -213,7 +217,7 @@ export function createCast({ group, gy, reduced }) {
       if (!mode) { bear.pin(null); pins = null; return; }
       const spots = mode === 'nap' ? L.PICNIC.nap : L.PICNIC.pikas;
       bear.pin(L.PICNIC.bear, mode === 'nap' ? 'nap' : 'sit');
-      pins = spots.map((p, i) => ({ x: p.x, z: p.z, y: mode === 'nap' ? 0.55 + 0.04 * i : 0, yaw: Math.atan2(L.PICNIC.bear.x - p.x, L.PICNIC.bear.z - p.z) + (mode === 'nap' ? 0.6 * i : 0) }));
+      pins = spots.map((p, i) => ({ x: p.x, z: p.z, y: mode === 'nap' ? NAP_SEAT[i] ?? 1.1 : 0, yaw: Math.atan2(L.PICNIC.bear.x - p.x, L.PICNIC.bear.z - p.z) + (mode === 'nap' ? 0.6 * i : 0) }));
     },
     bear, nibCarry, parts: { bear: B, pikas, deer, jays, marmot, trout, ripples },
     /** Is any trout in view right now (the contract: never while the jar is out)? */
