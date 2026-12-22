@@ -110,7 +110,7 @@ function paintWall(ctx, rnd, shaded) {
  * @param {CanvasRenderingContext2D} ctx @param {() => number} rnd @param {boolean} shaded */
 function paintRim(ctx, rnd, shaded) {
   const W = 128, H = 512;
-  const ys = []; let yy = H - 70 - rnd() * 30;
+  const ys = /** @type {number[]} */ ([]); let yy = H - 70 - rnd() * 30;
   while (yy > 30) { ys.push(yy); yy -= 36 + rnd() * 64; }
   ys.forEach((y, i) => { // bedding planes, and between them bands of honey and grey stone
     const up = ys[i + 1] ?? 0;

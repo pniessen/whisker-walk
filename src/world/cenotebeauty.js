@@ -40,7 +40,11 @@ const rgb = (hex) => { let v = rgbs.get(hex); if (!v) { _c.setHex(hex); rgbs.set
 
 /** Flat-shaded triangles gathered into one geometry. */
 class Buf {
-  constructor() { /** @type {number[]} */ this.p = []; /** @type {number[]} */ this.n = []; /** @type {number[]} */ this.c = []; /** @type {number[]} */ this.u = []; this.tris = 0; }
+  /** @type {number[]} */ p = [];
+  /** @type {number[]} */ n = [];
+  /** @type {number[]} */ c = [];
+  /** @type {number[]} */ u = [];
+  tris = 0;
   /** One triangle; `n` (or, null, "the way that faces up") says which side is the front.
    * @param {number[]} a @param {number[]} b @param {number[]} c @param {number[] | null} n @param {number} hex @param {number[][]} [uv] */
   tri(a, b, c, n, hex, uv) {
