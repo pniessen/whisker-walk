@@ -83,7 +83,7 @@ export function createStoryCues(host) {
     const st = doc.createElement('style');
     st.id = id;
     st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}@media (max-width:600px){#hud-story-cue{top:calc(max(16px,env(safe-area-inset-top)) + 240px);font-size:16px}}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
-    (doc.head ?? doc.documentElement).appendChild(st);
+    (doc.head ?? doc.documentElement)?.appendChild(st); // (a page with no head draws the words unstyled: never a throw that ends the marks)
   };
   const closeCueCard = () => {
     if (cueCard) { cueCard.remove(); cueCard = null; }
@@ -142,7 +142,7 @@ export function createStoryCues(host) {
     const f = frameBeat({ x: goal.x, y: gy(goal), z: goal.z }, cat, { blocked });
     const stop = { x: f.pos.x, y: f.pos.y, z: f.pos.z, lookX: f.look.x, lookY: f.look.y, lookZ: f.look.z };
     stopBeat();
-    if (cueText) showCueCard(cueText);
+    if (cueText) { try { showCueCard(cueText); } catch { cueShown = cueText; } } // (the words are a help, as in update: never the end of the marks)
     const cards = cardsNow();
     const card = cards[host.place];
     const titleText = typeof card?.title === 'function' ? card.title() : (card?.title ?? null);
