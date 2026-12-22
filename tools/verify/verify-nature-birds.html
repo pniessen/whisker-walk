@@ -15,6 +15,7 @@
   import { createPlayer } from '/src/player.js';
   import { buildCat } from '/src/cat/model.js';
   import { makeBirds } from '/src/world/naturebirds.js';
+  import * as Shape from '/src/world/naturebirdshape.js';
   import { makeInsects } from '/src/world/natureinsects.js';
   import '/src/world/alpinestageb.js';
   import { build } from '/src/world/alpine.js';
@@ -148,11 +149,104 @@
   };
   // [camera x, height above the ground, z, look x, height above the ground, z]
   const CAMS = { 'wide-east': [42, 3.5, 2, 31, 0.3, -9], 'wide-meadow': [24, 5, 0, 31, 0.2, -8] };
-  const names = { stage: ['close-songbird', 'close-chough', 'close-crow', 'close-duck', 'close-wader', 'close-soarer', 'close-songbird-open', 'close-crow-open', 'close-duck-open', 'close-soarer-open', 'close-butterfly', 'close-dragonfly', 'close-bee', 'duck-wake', 'lineup-near', 'lineup-12m', 'insects-near', 'insects-12m', ...Object.keys(STRIPS).map((k) => `strip-${k}`)] };
+  // ---- the kit's repairs (2026-12-22): one spot per point, the same on the old kit and the new ------------------------------------------------------------------
+  // (the guineafowl recipe is copied here so the old kit, which has no RECIPES, draws the same words: there `belly` is ignored)
+  const GUINEA = Shape.RECIPES?.guineafowl ?? { kind: 'crow', look: { size: 1.15, belly: 1.55, girth: 0.085, head: 0.024, neck: 0.03, legLen: 0.075, beak: { len: 0.028, depth: 0.014, curve: 0.3, wide: 1 }, tail: { len: 0.06, width: 0.05 }, colours: [0x3b414e, 0x4a5060, 0x86a9c9, 0x262a33], beakColour: 0xcfb07a, legColour: 0x55565a } };
+  const fresh = () => { clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c)); stageCat.position.set(-30, 0, 0); };
+  const prop = (geo, colour, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6 })); m.position.set(x, y, z); m.userData.prop = true; stage.add(m); return m; };
+  const sideOn = (water, onPond) => { // a duck at rest (not dipping, not under way), seen side on from a little above the water
+    fresh(); if (onPond) { pond.scale.set(3.2, 3.2, 1); pond.position.set(0, 0.012, 0); }
+    const b = makeBirds({ birds: [{ kind: 'duck', x: 0, z: 0 }], seed: 6, water, ground: () => 0 });
+    stage.add(b.object); live.push(b);
+    const s = b.birds[0]; let t = 0;
+    for (let i = 0; i < 30 * 60 && !(t > 2 && !s.mv && s.pk < 0.01 && s.wake === 0); i++, t += 1 / 30) b.update(t, null);
+    look(s.x + Math.cos(s.yaw) * 1.1, 0.1, s.z - Math.sin(s.yaw) * 1.1, s.x, 0.07, s.z);
+  };
+  const FIXES = {
+    // 1: a duck on the pond, side on at the water's height, and three quarters from above (the wake from the breast)
+    'fix1-duck-side': () => sideOn(0.016, true),
+    'fix1-duck-swim': () => {
+      fresh(); pond.scale.set(3.2, 3.2, 1); pond.position.set(0, 0.012, 0);
+      const b = makeBirds({ birds: [{ kind: 'duck', x: 0, z: 0 }], seed: 6, water: 0.016, ground: () => 0 });
+      stage.add(b.object); live.push(b);
+      const s = b.birds[0]; let t = 0;
+      for (let i = 0; i < 30 * 60 && !(t > 1 && s.mv && s.mprog > 0.35); i++, t += 1 / 30) b.update(t, null);
+      look(s.x + Math.sin(s.yaw + 0.9) * 1.3, 0.45, s.z + Math.cos(s.yaw + 0.9) * 1.3, s.x, 0.04, s.z);
+    },
+    'fix1-duck-ashore': () => sideOn(-0.5, false), // the same duck where the ground is above the water: on its feet
+    // 2: a crow by a fence (red posts at x = 0.8) over a minute of its round and one flush from the east; the dots are where it stood each second (orange: past the fence)
+    'fix2-fence': () => {
+      fresh();
+      const ok = (x) => x < 0.8;
+      for (let z = -3; z <= 3; z += 0.5) prop(new THREE.BoxGeometry(0.04, 0.4, 0.04), 0xb03020, 0.8, 0.2, z);
+      const b = makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0 }], seed: 3, ok });
+      stage.add(b.object); live.push(b);
+      const s = b.birds[0];
+      for (let i = 0; i < 30 * 60; i++) {
+        const t = i / 30, cat = i > 30 * 40 && i < 30 * 42 ? { x: s.x + 2, z: s.z } : null;
+        b.update(t, cat);
+        if (i % 30 === 0 && (s.mode === 0 || s.mode === 2)) prop(new THREE.SphereGeometry(0.035, 8, 6), ok(s.x) ? 0x2050c0 : 0xff8a00, s.x, 0.03, s.z);
+      }
+      look(0.6, 6.5, 2.2, 0.6, 0, 0);
+    },
+    'fix2-pen': () => { // nowhere it may go but its own spot: it goes up and circles (the frames of one flush, overlaid)
+      fresh();
+      prop(new THREE.TorusGeometry(0.5, 0.01, 6, 40), 0xb03020, 0, 0.01, 0).rotation.x = -Math.PI / 2;
+      const ok = (x, z) => Math.hypot(x, z) < 0.5;
+      const birds = [];
+      for (let f = 0; f < 7; f++) {
+        const b = makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0 }], seed: 3, ok });
+        const s = b.birds[0];
+        for (let i = 0; i < 40; i++) b.update(i / 20, null);
+        for (let i = 0; i <= f * 10; i++) b.update(2.05 + i / 20, { x: 2, z: 0 });
+        stage.add(b.object); live.push(b); birds.push(s);
+      }
+      look(-1.2, 3.2, 3.6, 0.4, 0.3, 0);
+    },
+    // 3: standing birds from behind: the folded wings on the back, tips together over the tail
+    'fix3-back-soarer': () => { fresh(); const b = makeBirds({ birds: [{ kind: 'soarer', x: 0, z: 0, yaw: 0, look: STAND }], seed: 4, reducedMotion: true }); stage.add(b.object); live.push(b); look(0.12, 0.55, -1.0, 0, 0.25, 0); },
+    'fix3-back-crow': () => { fresh(); const b = makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0, yaw: 0 }], seed: 4, reducedMotion: true }); stage.add(b.object); live.push(b); look(0.08, 0.35, -0.65, 0, 0.13, 0); },
+    'fix3-side-soarer': () => { fresh(); const b = makeBirds({ birds: [{ kind: 'soarer', x: 0, z: 0, yaw: Math.PI / 2, look: STAND }], seed: 4, reducedMotion: true }); stage.add(b.object); live.push(b); look(0, 0.35, 1.3, 0, 0.25, 0); },
+    // 4: LOW, a duck and a heron by the pond (the old kit halved them to the duck alone), and three crows
+    'fix4-low-pair': () => {
+      fresh();
+      const b = makeBirds({ birds: [{ kind: 'duck', x: 3.4, z: 0 }, { kind: 'wader', x: 2, z: 0.3, yaw: 1.2 }, { kind: 'crow', x: 0, z: 0 }, { kind: 'crow', x: 0.6, z: 0.5 }, { kind: 'crow', x: 0.2, z: -0.6 }], seed: 4, quality: 'low', reducedMotion: true, water: 0.016, ground: () => 0 });
+      stage.add(b.object); live.push(b); look(1.7, 1.2, 4.2, 1.7, 0.25, 0);
+    },
+    // 5: a group of five crows from 3 m (one full, four lean), and the full and lean body side by side from 3 m and from 1 m
+    'fix5-five-3m': () => {
+      fresh();
+      const b = makeBirds({ birds: [0, 1, 2, 3, 4].map((i) => ({ kind: 'crow', x: i * 0.45 - 0.9, z: (i % 2) * 0.3, yaw: 0.6 + i * 0.4 })), seed: 4, reducedMotion: true });
+      stage.add(b.object); live.push(b); look(0, 0.9, 3, 0, 0.12, 0);
+    },
+    'fix5-lean-vs-full-3m': () => {
+      fresh();
+      const full = makeBirds({ birds: [{ kind: 'crow', x: -0.25, z: 0, yaw: 0.9 }], seed: 4, reducedMotion: true }), lean = makeBirds({ birds: [{ kind: 'crow', x: 0.25, z: 0, yaw: 0.9 }], seed: 4, quality: 'low', reducedMotion: true });
+      stage.add(full.object, lean.object); live.push(full, lean); look(0, 0.9, 3, 0, 0.12, 0);
+    },
+    'fix5-lean-vs-full-1m': () => {
+      fresh();
+      const full = makeBirds({ birds: [{ kind: 'crow', x: -0.25, z: 0, yaw: 0.9 }], seed: 4, reducedMotion: true }), lean = makeBirds({ birds: [{ kind: 'crow', x: 0.25, z: 0, yaw: 0.9 }], seed: 4, quality: 'low', reducedMotion: true });
+      stage.add(full.object, lean.object); live.push(full, lean); look(0, 0.35, 1, 0, 0.12, 0);
+    },
+    // 6: the guineafowl recipe beside a crow, near and from 3 m
+    'fix6-guineafowl': () => {
+      fresh();
+      const b = makeBirds({ birds: [{ kind: GUINEA.kind, x: -0.2, z: 0, yaw: 1.2, look: GUINEA.look }, { kind: 'crow', x: 0.35, z: 0.1, yaw: 0.9 }], seed: 4, reducedMotion: true });
+      stage.add(b.object); live.push(b); look(0.05, 0.3, 1.1, 0.05, 0.15, 0);
+    },
+    'fix6-guineafowl-3m': () => {
+      fresh();
+      const b = makeBirds({ birds: [0, 1, 2].map((i) => ({ kind: GUINEA.kind, x: i * 0.5 - 0.5, z: (i % 2) * 0.3, yaw: 0.5 + i * 0.7, look: GUINEA.look })), seed: 4, reducedMotion: true });
+      stage.add(b.object); live.push(b); look(0, 0.9, 3, 0, 0.15, 0);
+    },
+  };
+  const names = { stage: [...Object.keys(FIXES), 'close-songbird', 'close-chough', 'close-crow', 'close-duck', 'close-wader', 'close-soarer', 'close-songbird-open', 'close-crow-open', 'close-duck-open', 'close-soarer-open', 'close-butterfly', 'close-dragonfly', 'close-bee', 'duck-wake', 'lineup-near', 'lineup-12m', 'insects-near', 'insects-12m', ...Object.keys(STRIPS).map((k) => `strip-${k}`)] };
   window.__spots = [...names.stage, ...[...Object.keys(SPOTS), ...Object.keys(CAMS)].flatMap((k) => [`${k}-after`, `${k}-before`])];
   const kit = (on) => { life.choughs.object.visible = on; life.butterflies.object.visible = on && life.butterflies.object.visible; };
   window.__shot = (name) => {
     size();
+    if (FIXES[name]) { pond.scale.set(1, 1, 1); pond.position.set(3.6, 0.012, 0); FIXES[name](); renderer.setClearColor(0xa9cfea); renderer.render(stage, camera); pond.scale.set(1, 1, 1); pond.position.set(3.6, 0.012, 0); return name; }
     if (name === 'lineup-near' || name === 'lineup-12m') {
       lineup(); renderer.setClearColor(0xa9cfea);
       if (name === 'lineup-near') look(1.8, 0.6, 4.6, 1.8, 0.3, 0); else look(1.8, 1.3, 12.5, 1.8, 0.3, 0);
