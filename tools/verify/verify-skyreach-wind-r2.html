@@ -1,9 +1,9 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Skyreach wind and motion: pictures from the cat's eye</title>
+<title>Skyreach wind and motion (round two): pictures from the cat's eye</title>
 <style>html,body{margin:0;overflow:hidden;background:#000}</style>
-<!-- Skyreach beauty pass (wind and motion). The built place and its life drawn with the game's renderer settings, sun, cat and follow camera, one frame per picture.
-     Driven by tools/verify/skyreach-wind-shot.mjs: window.__shot(name), window.__stats(). Query: ?tier=low|lite, ?still=1, ?before=1 (no swallows, butterflies or bee: main's look). -->
+<!-- Skyreach beauty pass (wind and motion r2). The built place and its life drawn with the game's renderer settings, sun, cat and follow camera, one frame per picture.
+     Driven by tools/verify/skyreach-wind-r2-shot.mjs: window.__shot(name), window.__stats(). Query: ?tier=low|lite, ?still=1. -->
 <script type="module">
   import * as THREE from 'three';
   import { setUpRenderer } from '/src/boot/rendersetup.js';
@@ -36,29 +36,30 @@
   const N = 0, E = -90, S = 180, W = 90;
   // [x, z, view yaw degrees, height of the cat]
   const SPOTS = {
-    spawn: [-9, 0, E, 0], 'mid-path': [2, 0, E, 0], 'pad-a': [11.5, 0, E, 0], 'island-b': [34.5, 1.5, W, 0],
-    'flower-close': [-9.2, -3.6, N, 0], 'flower-3': [3.4, -5.2, N, 0], 'bell-close': [36, -1.8, E, 0], 'grass-close': [-7.2, 1.0, S, 0],
-    'strip-0': [-4, 0, E, 0], 'strip-1': [-4, 0, E, 0], 'strip-2': [-4, 0, E, 0], 'strip-3': [-4, 0, E, 0],
+    spawn: [-9, 0, E, 0], 'mid-path': [2, 0, E, 0], 'pad-a': [11.5, 0, E, 0],
+    'spawn-cat': [-8, 0.2, E, 0], 'close-path': [-5.5, 0, E, 0],
+    'close-side': [-9.6, 2.6, S, 0],
+    'strip-1': [-9, 0, E, 0], 'strip-2': [-9, 0, E, 0], 'strip-3': [-9, 0, E, 0], 'strip-4': [-9, 0, E, 0],
   };
   const tier = q.get('tier') ? { name: q.get('tier'), shadows: q.get('tier') !== 'low' && q.get('tier') !== 'lite' } : null;
   const life = area.life({ scene, ground: null, tier, reducedMotion: q.get('still') === '1' });
-  if (q.get('before') === '1') for (const n of ['skyreach:wind-sway']) scene.getObjectByName(n)?.removeFromParent(); // main's look (only the new meshes of this pass)
+  if (q.get('before') === '1') scene.traverse((o) => { if (o.name === 'skyreach:tussocks' || o.name === 'skyreach:pebbles') o.visible = false; }); // the world as main has it
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
-  window.__shot = (name) => {
+  window.__shot = (name, jump = 0) => {
     const [x, z, deg, y] = SPOTS[name];
-    const extra = name.startsWith('strip-') ? Number(name.slice(6)) * 30 : 0; // one second apart
     player.setAvatar(cat, 3.5);
     cat.position.set(x, y, z);
     cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
     player.setViewYaw((deg * Math.PI) / 180);
     player.enable();
-    for (let i = 0; i < 120 + extra; i++) {
+    for (let i = 0; i < 120; i++) {
       player.update(1 / 30, area.colliders, area.bounds, []);
       cat.position.y = y;
       clock += 1 / 30;
       life.update(1 / 30, clock, cat.position, camera, null);
     }
+    if (jump) { clock += jump; life.update(1 / 30, clock, cat.position, camera, null); }
     renderer.render(scene, camera);
     return name;
   };

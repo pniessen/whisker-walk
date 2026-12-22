@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Skyreach beauty pass (wind and motion): the pictures of verify-skyreach-wind.html, in headless Chrome (software GL where there is no graphics card).
-//   node tools/verify/skyreach-wind-shot.mjs <out-dir> [spot,spot] [wxh] [query]
+// Skyreach beauty pass (first view): the pictures of verify-skyreach-first-view.html, in headless Chrome (software GL where there is no graphics card).
+//   node tools/verify/skyreach-first-view-shot.mjs <out-dir> [spot,spot] [wxh] [query]
 // Same spots before and after. The pictures are gitignored.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -9,7 +9,7 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/skyreach-wind-and-motion-pics/after', only, dims = '1180x820', query = ''] = process.argv.slice(2);
+const [out = 'tools/verify/skyreach-first-view-pics/after', only, dims = '1180x820', query = ''] = process.argv.slice(2);
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-skyreach-wind.html${query ? `?${query}` : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-skyreach-first-view.html${query ? `?${query}` : ''}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);

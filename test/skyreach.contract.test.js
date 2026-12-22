@@ -14,8 +14,8 @@ const R = await import('../src/world/skyreachrock.js');
 const W = await import('../src/world/skyreachwings.js');
 const L = await import('../src/world/skyreachlandmark.js');
 const { build } = await import('../src/world/skyreach.js');
+const F = await import('../src/world/skyreachfirst.js');
 const { skyreachTreeSpots, addSkyreachTrees, TREE_SPREAD } = await import('../src/world/skyreachtrees.js');
-const S = await import('../src/world/skyreachsway.js');
 
 const trisOf = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.name.match(/^skyreach:(rock|bark)$/)) n += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3; }); return n; };
 const named = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:rock' || o.name === 'skyreach:bark') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
@@ -259,6 +259,84 @@ describe('big plants (skyreachtrees.js)', () => {
   });
 });
 
+// Row 4: the first view (src/world/skyreachfirst.js): tussock clumps across the arrival meadow, stones along the path edge and round the first pad.
+describe('first view (skyreachfirst.js)', () => {
+  const meshes = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if (o.name === 'skyreach:tussocks' || o.name === 'skyreach:pebbles') out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const tris = (/** @type {THREE.Object3D} */ root) => meshes(root).reduce((n, m) => n + m.geometry.getAttribute('position').count / 3, 0);
+  const arrays = (/** @type {THREE.Object3D} */ root) => meshes(root).map((m) => Array.from(m.geometry.getAttribute('position').array));
+
+  it('the same seed gives the same result', () => {
+    expect(F.tussockSpots()).toEqual(F.tussockSpots());
+    expect(F.stoneSpots()).toEqual(F.stoneSpots());
+    expect(arrays(walk().scene)).toEqual(arrays(walk().scene));
+  });
+
+  it('is capped: 2 draw calls, at most 1,500 triangles', () => {
+    const { scene } = walk();
+    expect(meshes(scene)).toHaveLength(2);
+    expect(F.FIRST_CAPS.drawCalls).toBe(2);
+    expect(tris(scene)).toBeGreaterThan(900);
+    expect(tris(scene)).toBeLessThanOrEqual(F.FIRST_CAPS.triangles);
+  });
+
+  it('keeps inside its zone and off the path, the pads, the story spots, the stones and the rim', () => {
+    const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.WISP_SPOT, P.BELL_SPOT, P.CUSHION_SPOT];
+    for (const t of F.tussockSpots()) {
+      expect(t.x).toBeGreaterThanOrEqual(F.TUSSOCK_ZONE.minX - 1);
+      expect(t.x).toBeLessThanOrEqual(F.TUSSOCK_ZONE.maxX + 1);
+      expect(Math.abs(t.z), 'off the path').toBeGreaterThan(F.PATH_HALF + 0.9);
+      expect(Math.hypot(t.x / P.ISLAND_A.rx, t.z / P.ISLAND_A.rz), 'clear of the rim').toBeLessThan(0.95);
+      for (const k of keep) expect(Math.hypot(t.x - k.x, t.z - k.z)).toBeGreaterThan(1.2);
+      expect(t.h).toBeLessThan(0.9);
+    }
+    for (const s of F.stoneSpots()) {
+      expect(s.r).toBeLessThan(0.3);
+      expect(P.PADS.every((p) => Math.hypot(p.x - s.x, p.z - s.z) > p.r + 0.2), 'off the pad discs').toBe(true);
+      expect(Math.abs(s.z) > F.PATH_HALF + 0.05 || s.x > P.PAD_A.x, 'off the path').toBe(true);
+      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < c.r + s.r)).toBe(false);
+    }
+    expect(walk().area.colliders).toHaveLength(P.SKYREACH_COLLIDERS.length); // the pass adds none
+  });
+
+  it('LOW draws at most half, LITE none', () => {
+    const full = tris(walk().scene), low = tris(walk({ name: 'low' }).scene);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(meshes(walk({ name: 'lite' }).scene)).toHaveLength(0);
+  });
+
+  it('adds no light and no shadow; reduced motion holds one steady frame; dispose takes it away', () => {
+    const w = walk(null, true);
+    let lights = 0;
+    w.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    for (const m of meshes(w.scene)) expect(m.userData.noCast).toBe(true);
+    const before = arrays(w.scene);
+    for (let i = 0; i < 40; i++) w.life.update(1 / 30, i / 30, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    expect(arrays(w.scene)).toEqual(before);
+    w.life.dispose();
+    expect(meshes(w.scene)).toHaveLength(0);
+  });
+
+  // Row 4 (round two): wind and motion. The same tussocks sway in the kit's gusts through their material; nothing new is drawn.
+  it('wind: the tussocks sway with the clock, the pebbles do not, and reduced motion holds one still frame', () => {
+    const key = (/** @type {THREE.Scene} */ sc, /** @type {string} */ n) => /** @type {THREE.Mesh} */ (sc.getObjectByName(n)).material.customProgramCacheKey();
+    const step = (/** @type {any} */ w, /** @type {number} */ t) => w.life.update(1 / 30, t, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    const w = walk();
+    expect(key(w.scene, 'skyreach:tussocks')).toContain('grasswind');
+    expect(key(w.scene, 'skyreach:pebbles')).not.toContain('grasswind');
+    expect(meshes(w.scene)).toHaveLength(2); // no new draw call
+    const fv = /** @type {any} */ (w.life).firstView;
+    step(w, 1);
+    const t1 = fv.wind.uniforms.uTime.value;
+    step(w, 9);
+    expect(fv.wind.uniforms.uTime.value).not.toBe(t1);
+    const r = walk(null, true), rv = /** @type {any} */ (r.life).firstView, t0 = rv.wind.uniforms.uTime.value;
+    step(r, 1); step(r, 9);
+    expect(rv.wind.uniforms.uTime.value).toBe(t0);
+  });
+});
+
 describe('landmark and walls (skyreachlandmark.js)', () => {
   const lmTris = (/** @type {THREE.Object3D} */ root) => { const m = /** @type {THREE.Mesh | undefined} */ (root.getObjectByName('skyreach:landmark')); return m ? (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3 : 0; };
 
@@ -316,77 +394,5 @@ describe('landmark and walls (skyreachlandmark.js)', () => {
     expect(m.matrixWorld.toArray().join()).toBe(before);
     life.dispose();
     expect(scene.getObjectByName('skyreach:landmark')).toBeFalsy();
-  });
-});
-
-// Row 4: wind and motion (src/world/skyreachsway.js): tussocks of long grass that ripple in the nature kit's gusts.
-describe('wind and motion (skyreachsway.js)', () => {
-  const make = (/** @type {unknown} */ tier = undefined, reducedMotion = false) => {
-    const scene = new THREE.Scene();
-    const life = /** @type {any} */ (S.addSkyreachSway({ scene, tier, reducedMotion }, { update() {}, dispose() {} }));
-    return { scene, life };
-  };
-  const tris = (/** @type {any} */ life) => life.sway.count * life.sway.trianglesEach;
-
-  it('the same seed gives the same grass', () => {
-    expect(S.skyreachSwaySpots()).toEqual(S.skyreachSwaySpots());
-    expect(matrices(make().scene)).toEqual(matrices(make().scene));
-    expect(Array.from(S.swayGeometry(true).getAttribute('position').array)).toEqual(Array.from(S.swayGeometry(true).getAttribute('position').array));
-  });
-
-  it('every tussock is inside an island, off the path, the pads, the story spots and the stones', () => {
-    const keep = [...P.PADS, ...P.HOP_OFFS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT, P.SKYREACH_SPAWN, P.SKYREACH_ARRIVE_B];
-    const spots = S.skyreachSwaySpots();
-    expect(spots.length).toBeGreaterThanOrEqual(8);
-    for (const s of spots) {
-      const { k } = oval(s);
-      expect(k).toBeLessThan(0.8);
-      for (const q of keep) expect(Math.hypot(s.x - q.x, s.z - q.z)).toBeGreaterThan(2.5);
-      expect(s.x > P.SKYREACH_SPAWN.x - 1 && s.x < P.PAD_A.x + 1 && Math.abs(s.z) < 2.5).toBe(false);
-      for (const st of R.STONES) expect(Math.hypot(s.x - /** @type {number} */ (st[1]), s.z - /** @type {number} */ (st[2]))).toBeGreaterThan(/** @type {number} */ (st[3]));
-      expect(P.SKYREACH_COLLIDERS.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 0.5)).toBe(false);
-    }
-  });
-
-  it('is capped: one draw call and at most 500 triangles', () => {
-    const { life } = make();
-    expect(life.sway.draws).toBeLessThanOrEqual(S.SWAY_CAPS.draws);
-    expect(tris(life)).toBeLessThanOrEqual(S.SWAY_CAPS.triangles);
-    expect(tris(life)).toBeGreaterThan(300);
-  });
-
-  it('LOW draws at most half, LITE none', () => {
-    const high = make().life.sway.count;
-    const low = make('low').life.sway.count;
-    expect(tris(make('low').life)).toBeLessThanOrEqual(250);
-    expect(low).toBeLessThanOrEqual(Math.ceil(high * 0.6));
-    expect(low).toBeLessThan(high);
-    const lite = make('lite');
-    expect(lite.life.sway.count).toBe(0);
-    expect(drawn(lite.scene)).toHaveLength(0);
-  });
-
-  it('adds no light and no shadow, moves with the clock, and holds one still frame under reduced motion', () => {
-    const { scene, life } = make();
-    life.update(0.1, 1, { x: 0, z: 0 });
-    const mesh = drawn(scene)[0];
-    expect(mesh.castShadow).toBe(false);
-    scene.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
-    const u = /** @type {any} */ (mesh.material).userData.plantUniforms.uTime.value;
-    life.update(0.1, 9, { x: 0, z: 0 });
-    expect(/** @type {any} */ (mesh.material).userData.plantUniforms.uTime.value).not.toBe(u);
-    const still = make(undefined, true);
-    const t0 = /** @type {any} */ (drawn(still.scene)[0].material).userData.plantUniforms.uTime.value;
-    still.life.update(0.1, 1, { x: 0, z: 0 });
-    still.life.update(0.1, 9, { x: 1, z: 1 });
-    expect(/** @type {any} */ (drawn(still.scene)[0].material).userData.plantUniforms.uTime.value).toBe(t0);
-    still.life.dispose();
-    expect(drawn(still.scene)).toHaveLength(0);
-  });
-
-  it('the world wires it in: the life carries the grass beside the trees', () => {
-    const { life, scene } = walk();
-    expect(/** @type {any} */ (life).sway.count).toBeGreaterThan(0);
-    expect(scene.getObjectByName('skyreach:wind-sway')).toBeTruthy();
   });
 });
