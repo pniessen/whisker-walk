@@ -72,7 +72,7 @@ export function logGeometry(detail) {
   for (const m of [...capRows].reverse()) rows.push({ t: 1, m, cap: 1 });
   const pos = [];
   const colours = [];
-  const dirs = [];
+  /** @type {number[]} */ const dirs = [];
   for (let ri = 0; ri < rows.length; ri++) {
     const { t, m, cap } = rows[ri];
     for (let s = 0; s < S; s++) {
