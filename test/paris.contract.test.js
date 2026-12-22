@@ -1013,6 +1013,8 @@ describe('The Zinc Quays: light and colour (beauty pass)', async () => {
     expect(mine(s).length).toBe(1);
     life.dispose();
     expect(mine(s).length).toBe(0);
+  });
+});
 
 describe('The Zinc Quays: nature corners (beauty pass, parisnature.js)', () => {
   const tris = (gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
