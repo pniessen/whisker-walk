@@ -30,11 +30,11 @@ const STIPES = Object.freeze({
   second: Object.freeze([[0.045, 0.055, 0, 0], [0.3, 0.042, -0.1, 0.07], [0.62, 0.034, -0.22, 0.13]]),
 });
 /** The blades: [stipe, ring index just below, fraction up that segment, facing (radians), reach (m), rise (unit height), width (m)]. In the order they are kept on LOW. */
-const BLADES = Object.freeze([
+const BLADES = /** @type {readonly (readonly [string, number, number, number, number, number, number])[]} */ (Object.freeze([
   ['main', 1, 0.5, 0.4, 0.3, 0.2, 0.2], ['main', 2, 0.35, 3.7, 0.32, 0.19, 0.19],
   ['second', 1, 0.6, 2.4, 0.28, 0.17, 0.17], ['main', 0, 0.8, 5.3, 0.26, 0.17, 0.16],
   ['second', 0, 0.85, 5.9, 0.24, 0.15, 0.15], ['main', 2, 0.85, 1.9, 0.28, 0.16, 0.15], ['second', 1, 0.2, 3.9, 0.22, 0.13, 0.13],
-]);
+]));
 
 /** @param {'high' | 'low'} look */
 export function kelpPlantGeometry(look = 'high') {
