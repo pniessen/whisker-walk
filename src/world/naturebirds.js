@@ -21,7 +21,7 @@ import { newBird, stepBirds } from './naturebirdmove.js';
 /** @typedef {import('./naturebirdshape.js').Look} Look */
 /** @typedef {{ kind?: string, x: number, z: number, y?: number, yaw?: number, scale?: number, look?: Look }} BirdPlace */
 /** @typedef {'high' | 'low' | 'lite'} Tier */
-/** @typedef {{ birds: BirdPlace[], seed?: number, quality?: Tier, reducedMotion?: boolean, ground?: ((x: number, z: number) => number) | null, water?: number | null, ok?: ((x: number, z: number) => boolean) | null, look?: Look, name?: string }} BirdOptions */
+/** @typedef {{ birds: BirdPlace[], seed?: number, quality?: Tier, reducedMotion?: boolean, ground?: ((x: number, z: number) => number) | null, water?: number | null, ok?: ((x: number, z: number) => boolean) | null, look?: Look, name?: string, lean?: boolean }} BirdOptions */
 
 /** How many birds each tier draws at most. */
 export const BIRD_CAPS = Object.freeze({ high: 16, low: 8, lite: 0 });
@@ -58,18 +58,18 @@ function flatten(/** @type {ReturnType<typeof birdPieces>} */ tpl) {
  * @param {BirdOptions} options
  */
 export function makeBirds(options) {
-  const { seed = 1, quality = 'high', reducedMotion = false, ground = null, water = null, ok = null, look = {}, name = 'natureBirds' } = options;
+  const { seed = 1, quality = 'high', reducedMotion = false, ground = null, water = null, ok = null, look = {}, name = 'natureBirds', lean = false } = options;
   const all = options.birds ?? [];
   const wanted = quality === 'lite' ? [] : quality === 'low' ? all.filter((_, i) => i % 2 === 0) : all;
   const places = wanted.slice(0, BIRD_CAPS[quality] ?? 0);
   const object = new Group();
   object.name = name;
   if (!places.length) return { object, update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }), birds: /** @type {import('./naturebirdmove.js').Bird[]} */ ([]) };
-  return withLocalUuids(`nature-birds-${name}-${seed}`, () => build(places, { seed, quality, reducedMotion, ground, water, ok, look, name }, object));
+  return withLocalUuids(`nature-birds-${name}-${seed}`, () => build(places, { seed, quality, reducedMotion, ground, water, ok, look, name, lean }, object));
 }
 
-function build(/** @type {BirdPlace[]} */ places, /** @type {{ seed: number, quality: Tier, reducedMotion: boolean, ground: ((x: number, z: number) => number) | null, water: number | null, ok: ((x: number, z: number) => boolean) | null, look: Look, name: string }} */ o, /** @type {Group} */ object) {
-  const low = o.quality === 'low';
+function build(/** @type {BirdPlace[]} */ places, /** @type {{ seed: number, quality: Tier, lean?: boolean, reducedMotion: boolean, ground: ((x: number, z: number) => number) | null, water: number | null, ok: ((x: number, z: number) => boolean) | null, look: Look, name: string }} */ o, /** @type {Group} */ object) {
+  const low = o.quality === 'low' || !!o.lean; // (lean: the LOW body at any tier, for a world whose triangle cap is tight)
   const cache = new Map();
   const birds = places.map((p, i) => {
     const kind = p.kind ?? 'songbird', lk = { ...o.look, ...p.look };

@@ -8,20 +8,25 @@ import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { createPolderLife } from './polderlife.js';
 import { makeFlowers } from './natureplantflora.js';
+import { createPolderWings } from './polderbirds.js';
 
 /** The polder's life and its tulips as one. */
 function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) {
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
+  const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
+  life.group.add(wings.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
+      wings.update(t, cat);
     },
     dispose() {
-      life.group.remove(tulips.object);
+      life.group.remove(tulips.object, wings.object);
+      wings.dispose();
       tulips.dispose();
       life.dispose();
     },
