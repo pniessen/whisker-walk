@@ -584,7 +584,8 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     // also exclude the PRK-4 picnic (folded into parkBeauty, so counted by tier) and parkGlint, which aren't part of dapple
     const own = (s, tier) => {
       const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-      return triCount(s) - glintTris - picnicTriangles(tier);
+      const shadeTris = s.children.filter((o) => o.name === 'parkShade').reduce((n, o) => n + o.geometry.index.count / 3, 0);
+      return triCount(s) - glintTris - shadeTris - picnicTriangles(tier);
     };
     expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
@@ -926,5 +927,85 @@ describe('cut scenes: Park', () => {
       for (let k = 0; k < 20; k++) expect(tl.starts.length).toBeGreaterThan(0);
       expect(s.skipTo).toBe('end');
     }
+  });
+});
+
+// Light and colour pass (src/world/parkshade.js): soft shade at the foot of every big tree, one flat black-with-alpha mesh.
+// It replaced the flat mulch disc and four root flares of parkbeauty.js.
+describe('City Park — soft shade at the tree feet (light and colour)', async () => {
+  const { shadeTrees, shadeSpots, shadeRadius, SHADE, SHADE_TRIS, SHADE_SIDES, SHADE_MAX } = await import('../src/world/parkshade.js');
+  const { nearWalk, nearHoliday } = await import('../src/world/parkbeauty.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const lite = { name: 'low', label: 'lite', rung: 5 };
+  const shade = (scene) => scene.children.find((o) => o.name === 'parkShade');
+  const tris = (m) => m.geometry.index.count / 3;
+  const pos = (m) => Array.from(m.geometry.attributes.position.array);
+
+  it('adds one flat, noCast mesh that does not glow: no collider, no perch', () => {
+    const { scene, area } = built();
+    const bare = built(low);
+    const m = shade(scene);
+    expect(scene.children.filter((o) => o.name === 'parkShade')).toHaveLength(1);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.depthWrite).toBe(false);
+    expect(m.material.blending).toBe(THREE.NormalBlending);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
+    expect(area.colliders).toEqual(bare.area.colliders);
+    expect(area.perches).toEqual(bare.area.perches);
+  });
+
+  it('is black with an alpha: the same factor in red, green and blue, about a fifth at the foot, none at the rim', () => {
+    const c = shade(built().scene).geometry.attributes.color;
+    expect(c.itemSize).toBe(4);
+    let max = 0, min = 1;
+    for (let i = 0; i < c.count; i++) {
+      expect([c.getX(i), c.getY(i), c.getZ(i)]).toEqual([0, 0, 0]);
+      max = Math.max(max, c.getW(i));
+      min = Math.min(min, c.getW(i));
+    }
+    expect(max).toBeGreaterThanOrEqual(0.2);
+    expect(max).toBeLessThanOrEqual(0.35);
+    expect(min).toBe(0);
+  });
+
+  it('has a round pool for every big crown, close by, off the walks and the holiday props, counts capped', () => {
+    const { scene } = built();
+    const trees = shadeTrees(scene);
+    expect(trees.length).toBeGreaterThanOrEqual(12);
+    expect(trees.length).toBeLessThanOrEqual(SHADE_MAX);
+    const spots = shadeSpots(trees);
+    expect(spots).toHaveLength(trees.length);
+    expect(tris(shade(scene))).toBe(spots.length * SHADE_TRIS);
+    expect(tris(shade(scene))).toBeLessThanOrEqual(600);
+    expect(SHADE_SIDES).toBeGreaterThanOrEqual(12);
+    expect(SHADE.y).toBeLessThan(0.05);
+    for (const s of spots) {
+      expect(nearWalk(s.x, s.z, s.R)).toBe(false);
+      expect(nearHoliday(s.x, s.z)).toBe(false);
+      expect(s.R).toBeLessThan(2.4); // wide pools look like dirt
+    }
+    expect(shadeRadius(1.65)).toBeLessThan(2.4);
+  });
+
+  it('is the same on every build, drawn from no random stream', () => {
+    const a = pos(shade(built().scene));
+    const spy = vi.spyOn(Math, 'random');
+    const b = pos(shade(built().scene));
+    spy.mockRestore();
+    expect(b).toEqual(a);
+  });
+
+  it('keeps about half on the low tier and none on lite', () => {
+    const hi = tris(shade(built().scene));
+    const lo = tris(shade(built(low).scene));
+    expect(lo).toBeLessThanOrEqual(hi / 2 + SHADE_TRIS);
+    expect(lo).toBeGreaterThan(0);
+    expect(shadeSpots(shadeTrees(built().scene), lite)).toHaveLength(0);
+  });
+
+  it('is still: reduced motion changes nothing', () => {
+    expect(pos(shade(built({ water: { reducedMotion: true } }).scene))).toEqual(pos(shade(built().scene)));
   });
 });
