@@ -23,8 +23,8 @@ import { SUN_INTENSITY } from '../render/rig.js';
 export const LIGHT = Object.freeze({
   lift: 0.1, // metres above the ground (over the path's own lift and the brook)
   shadeTint: Object.freeze([0.83, 0.89, 0.98]), // what shade multiplies by at full strength: a cooler version of whatever lies there (12% darker by luminance)
-  sunTint: Object.freeze([0.09, 0.066, 0.017]), // what warm light adds at full strength (linear)
-  glowTint: Object.freeze([1, 0.97, 0.7]), // the sunlit glades: the same ground, golden (a little warm light is added over it, so the brightness stays: the colour does the work)
+  sunTint: Object.freeze([0.07, 0.062, 0.045]), // what warm light adds at full strength (linear)
+  glowTint: Object.freeze([1, 0.97, 0.9]), // the sunlit glades: the same ground, golden (a little warm light is added over it, so the brightness stays: the colour does the work)
   maxDark: 0.1, // no point is ever more than this much darker than unshaded
   maxTris: 500,
   lee: Object.freeze([0.83, 0.55]), // the way shade falls: away from the sun (it stands to the north-west, rig.js)
