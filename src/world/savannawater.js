@@ -15,7 +15,7 @@ export function createSavannaWater(/** @type {{ scene: THREE.Scene, reducedMotio
   const waters = [HOLE];
   const base = { seed: SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
   // dusk on a dry-season hole: the water is the teal one, the foam is lifted toward the warm sky (never white), the wet is dark brown mud
-  const shore = makeShoreline({ ...base, waters, y: WATER_Y, ground: 0.012, strength: 0.7, wetWidth: 3.2, water: 0xa8cbc4, light: P.LOOK.hemiSky, wet: 0x2e2012 });
+  const shore = makeShoreline({ ...base, waters, y: WATER_Y, ground: 0.012, strength: 0, wetWidth: 3.2, water: 0xa8cbc4, light: P.LOOK.hemiSky, wet: 0x2e2012 });
   const spots = shallowSpots({ waters, count: STONE_COUNT, seed: SEED, near: 0.25, far: 1.5, clump: 3 });
   const stones = makeStones({ ...base, spots, y: WATER_Y, size: 0.3 });
   const pieces = [shore, stones];
