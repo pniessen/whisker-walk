@@ -50,8 +50,8 @@ export const SUNREED_GROUND_RECIPE = Object.freeze({
     { near: (x, z) => rectGap({ minX: 4, maxX: 12, minZ: 3, maxZ: 15.5 }, x, z), within: 2, ground: 'packedEarth', colour: 0xb69a64, amount: 0.65, wobble: 1 }, // the market's trampled floor
     { near: (x, z) => Math.hypot(x - P.WELL.x, z - P.WELL.z) - 1.2, within: 2, ground: 'dampSand', amount: 0.55, wobble: 0.7 }, // a dark wet ring at the well
     { near: 'path', from: 0.1, within: 1.5, colour: 0xcdb680, amount: 0.3, modeAmount: 0.2, wobble: 0.6 }, // the worn, swept verge
-    { near: 'path', from: -0.2, within: 0.3, colour: 0xc4a870, amount: 0.95, mode: 0.1, wobble: 0.25 }, // the paths: packed, calm and the clearest strip
-    { near: SAND_PATH, from: -0.2, within: 0.3, colour: 0xd3b57b, amount: 0.95, mode: 0.1, wobble: 0.25 }, // the same path up on the sand: paler, as dry packed sand is
+    { near: 'path', from: -0.2, within: 0.3, colour: 0xe8d49c, amount: 0.95, mode: 0.1, wobble: 0.25 }, // the paths: packed, calm and the clearest strip
+    { near: SAND_PATH, from: -0.2, within: 0.3, colour: 0xa87c3c, amount: 0.95, mode: 0.1, wobble: 0.25 }, // the same path up on the sand: paler, as dry packed sand is
   ]),
   key: 'sunreed',
 });
