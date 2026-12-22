@@ -3,7 +3,7 @@
 // terraces, a kitten by its sleeping mother, a very old cat by the lane's sunny wall, one on the ferry's deck: they sit, loaf and doze, a few stroll a short way and rest, and each turns its head
 // to the cat when she is near; none flees, fights or begs), the gulls on the quay and the pigeons on the terraces (they bob and turn their heads), three swifts high at dusk, and two small boats and
 // a far ferry drifting slowly on the strait (scenery: no ride). Where each one IS comes from kettlequaylifepose.js (from istanbulcatslifeplan.js) as a pure function of the life's one clock T; under
-// reduced motion T stays at STILL_T and everything holds still. NO PERSON IS DRAWN (spec section 12, D1: the plan's six doorway spots and the plates wait for a reader from the city's culture).
+// reduced motion T stays at STILL_T and everything holds still. THE SIX SHOPKEEPERS AND THE ROUND OF DOORS are kettlequayfolk.js (the native reader has confirmed the names and lines; this file only hands them the walk's people kit and lets the gull and the garden's strays answer a plate).
 // The sound spots ring EXISTING sounds only. Part of the lazy stage (kettlequaystageb.js); nothing here runs at start-up. No random number, no clock.
 // =============================================================================
 
@@ -12,11 +12,12 @@ import { litMaterial } from '../render/materials.js';
 import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
+import { createKettlequayFolk } from './kettlequayfolk.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
 
-export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
+export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null, people?: unknown, lodNear?: () => number }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const ground = P.createKettlequayGround();
@@ -91,6 +92,8 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
   const boats = bare ? [] : Q.BOATS.map((b) => { const r = boat(b); r.name = 'kettlequay:' + b.name; group.add(r); return r; });
   const swifts = bare ? [] : Array.from({ length: Q.SWIFTS }, (_, i) => { const r = swift(); r.name = 'kettlequay:swift' + i; group.add(r); return r; });
 
+  // the six shopkeepers and the round of doors (kettlequayfolk.js): the people only when the walk hands the people kit
+  const folk = createKettlequayFolk({ scene, people: ctx.people, lodNear: ctx.lodNear, reducedMotion: still, audio, ground });
   const pose = { x: 0, z: 0, yaw: 0, go: false }, bp = { x: 0, z: 0, yaw: 0 }, sp = { x: 0, y: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -104,7 +107,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     frames++;
     cats.forEach(({ c, f }, i) => {
       if (c.route) Q.routePose(c.route, 0.35, T, i, pose); else { pose.x = c.spot.x; pose.z = c.spot.z; pose.yaw = 0.4 + i; pose.go = false; }
-      const w = noticed[c.name] = Q.notice(pose.x, pose.z, catAt, Q.NOTICE.cat);
+      const w = noticed[c.name] = Math.max(Q.notice(pose.x, pose.z, catAt, Q.NOTICE.cat), c.name.startsWith('garden') ? folk.fx.heads() : 0); // (the tea keeper's plate: the wall's strays turn to her)
       // they turn to look at her, gently; none moves toward or away because of her (nothing here follows, flees or begs)
       const want = catAt && w > 0 && !pose.go ? Q.turnToward(pose.yaw, Math.atan2(catAt.x - pose.x, catAt.z - pose.z), w) : pose.yaw;
       f.root.position.set(pose.x, ground.y(pose.x, pose.z) + (still ? 0 : pose.go ? Math.abs(Math.sin(T * 5 + i)) * 0.015 : 0), pose.z);
@@ -116,7 +119,9 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     birds.forEach(({ b, f }, i) => {
       const w = noticed[b.name] = Q.notice(b.spot.x, b.spot.z, catAt, Q.NOTICE[b.kind]);
       const hd = Q.birdHead(i, T);
-      f.root.position.set(b.spot.x, ground.y(b.spot.x, b.spot.z) - (still ? 0 : hd.bob), b.spot.z);
+      const pl = i === 0 ? folk.plateAt('d3') : null, pull = pl ? folk.fx.gull() : 0; // (the fishmonger's plate: the first gull steps over for a bite and back)
+      const gx = pl ? b.spot.x + (pl.x - 1.2 - b.spot.x) * pull : b.spot.x, gz = pl ? b.spot.z + (pl.z - 0.4 - b.spot.z) * pull : b.spot.z;
+      f.root.position.set(gx, ground.y(gx, gz) - (still ? 0 : hd.bob), gz);
       const yaw = (b.kind === 'gull' ? 0.5 : 2.2) + i;
       f.root.rotation.y = catAt && w > 0 ? Q.turnToward(yaw, Math.atan2(catAt.x - b.spot.x, catAt.z - b.spot.z), w * 0.8) : yaw;
       f.head.rotation.y = still || w > 0 ? 0 : hd.yaw;
@@ -129,6 +134,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       const flap = still ? 0.05 : Math.sin(T * 14 + i) * 0.4;
       (r.children[1]?.children ?? []).forEach((w, k) => { w.rotation.z = flap * (k ? -1 : 1); });
     });
+    folk.update(dt, _t, catAt);
     const near = new Set(Q.soundsNear(catAt));
     L.SOUND_SPOTS.forEach((_s, i) => {
       const k = Math.floor(S / Q.SOUND_PERIOD + i * 0.37);
@@ -143,6 +149,8 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
   return {
     update,
     group,
+    /** The round of doors: E at a lit plate (the eat pose is the walk's: interact answers 'eat'); cat two is lent the same pair of calls, and second() tells the plates it is in the walk. */
+    promptAt: folk.promptAt, interact: folk.interact, second: folk.second, folk,
     /** What the last frame shows (a test and the picture sheet read it): each stray's place, how much each noticed the cat, the counts and the frame count. */
     state: () => ({
       frames, noticed: { ...noticed }, cats: cats.map(({ c, f }) => ({ name: c.name, x: f.root.position.x, y: f.root.position.y, z: f.root.position.z, yaw: f.root.rotation.y })),
@@ -151,6 +159,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     dispose() {
       if (disposed) return;
       disposed = true;
+      folk.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

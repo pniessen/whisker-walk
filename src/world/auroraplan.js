@@ -14,6 +14,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { spruceColliders } from './auroraplantplan.js';
 
 export const AURORA_NAME = 'Aurora Ice Bay';
 export const AURORA_BOUNDS = Object.freeze({ minX: -32, maxX: 32, minZ: -32, maxZ: 34 });
@@ -119,6 +120,7 @@ export function auroraColliders() {
     ...[-1.1, 0, 1.1].map((dx) => ({ x: CAVE.x + dx, z: CAVE.z - 0.4, r: 1.1 })), // the painted mouth: she stops at it, not through it
     { x: BENCH.x, z: BENCH.z, r: BENCH.r },
     ...LAMPS.map((k) => ({ x: k.x, z: k.z, r: 0.18 })),
+    ...spruceColliders(), // the big plants beauty pass: the spruce by the arrival trail
   ];
 }
 

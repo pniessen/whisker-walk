@@ -1,12 +1,13 @@
 // =============================================================================
 // PLACE JOBS, GRANITE VALLEY: ACTORS AND FINISH SCENES (lazy jobs chunk only). registerGraniteActs() is called once, from granite.js.
-// A pika (Wick, Tuft: the world's own drawing, world/granitecritters.js, small and hopping) and Bramwell asleep with his hat down (the sneak's watcher), and the three finishes.
+// A pika (Wick, Tuft: the world's own drawing, world/granitecritters.js, small and hopping) and Bramwell asleep with his head down (the sneak's watcher), and the three finishes.
 // No text anywhere: every effect is a picture or a sound. The bear is only ever asleep or calm in a job: never moving, never toward her. Reduced motion: no hop, the sparkles hold steady.
 // =============================================================================
 import { registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE } from '../tools.js';
-import { drawPika, drawBramwell } from '../../world/granitecritters.js';
+import { drawPika } from '../../world/granitecritters.js';
+import { drawBramwell } from '../../world/granitebear.js';
 import { SNACK_PATH, LOCKER_AT, HAY_BOX } from './granitedata.js';
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
@@ -70,7 +71,7 @@ function makePika(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts,
 }
 
 // ---- Bramwell, asleep ----------------------------------------------------------------------------------------------------------------
-// Sitting against his nap rock with his hat over his eyes and his head down. He never moves; the sneak's watcher turns his head (lookAt) and shows a faint cone, and a woken bear only sighs.
+// Sitting against his nap rock with his eyes shut and his head down. He never moves; the sneak's watcher turns his head (lookAt) and shows a faint cone, and a woken bear only sighs.
 function makeBear(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts) {
   const drawn = drawBramwell();
   const group = new THREE.Group();

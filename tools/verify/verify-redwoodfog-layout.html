@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redwood Fog slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Redwood Fog slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/redwoodfog-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound.
+     A spot is [x, z, view yaw in degrees, look up in radians] with the cat there, or ['top', ...camera and target] for a map-like view with the fog off. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRedwoodfogStages } from '/src/world/redwoodfogstages.js';
+  import { build } from '/src/world/redwoodfog.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRedwoodfogStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const fog = scene.fog;
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [-42, 34, -45], landing: [-40, 31, -100], 'trail-trees': [-27, 26, -30], 'tree-foot': [-20, 20, 60], 'trail-bend': [-9, 14, -10],
+    ford: [-2, -2, 0], meadow: [-9, -8, 20], 'door-tree': [-11, -14, 40], 'bridge-south': [4.2, -6.5, 0], 'bridge-middle': [4.2, -12.5, 0], 'bridge-north': [4.2, -17.5, S],
+    'trail-logs': [14, -22, -60], 'ramp-foot': [14.8, -24, 0], 'log-top-a': [18, -30, E], 'log-top-a-far': [26, -30, W], 'hollow-a-mouth': [10, -22.5, 0], 'hollow-a-inside': [10, -30, 0], 'hollow-a-out': [10, -37.5, S],
+    'hollow-b-inside': [20, -36.5, E], 'hollow-b-mouth': [31, -36.5, W], 'walk-b-foot': [32.8, -30, 0], 'log-top-b': [36, -36.5, E], cabin: [31, -26.5, -80], porch: [32.5, -29, -90], 'north-edge': [0, -34, 0], 'south-edge': [20, 36, S],
+    overview: ['top', 0, 78, 52, 0, 0, -6], 'overview-north': ['top', 18, 60, 8, 18, 0, -30],
+  };
+
+  const life = area.life({ scene, ground: area.ground });
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    if (s[0] === 'top') {
+      scene.fog = null; // a map-like view: the fog would hide the far half
+      cat.position.set(-100, 0, -100);
+      camera.position.set(s[1], s[2], s[3]);
+      camera.lookAt(s[4], s[5], s[6]);
+      camera.updateMatrixWorld();
+      render();
+      scene.fog = fog;
+      return name;
+    }
+    const [x, z, deg, up] = s;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+      scene.traverse((o) => o.userData.viewFade?.update(1 / 30, { cam: camera.position, look: { x: cat.position.x, y: cat.position.y + 0.4, z: cat.position.z } }));
+    }
+    if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    render();
+    return name;
+  };
+  let fade = null;
+  scene.traverse((o) => { if (o.userData.viewFade) fade = o.userData.viewFade; });
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, faded: fade ? fade.parts().filter((p) => p.op < 1).map((p) => `${p.id}:${p.op.toFixed(2)}`) : null });
+  window.__ready = true;
+</script>
