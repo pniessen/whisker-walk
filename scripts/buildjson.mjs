@@ -126,6 +126,7 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
+    ['lighthousewater', 'water', ['src/world/lighthousestagewater.js']], // the rock pools' damp bank and pebbles (the nature kit's shoreline and stones), kept out of the story stage
   ] },
   { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['reeflab', 'lab', ['src/world/reefstagelab.js']],

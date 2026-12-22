@@ -8,13 +8,13 @@ import './lighthousewords.js';
 import { TOWER, GALLERY_Y, LAMP_ROOM, LEVER, LEVER_KIND, BELL_KIND, BELL, GULL_ROCK, POOLS } from './lighthouseplan.js';
 import { getSeason, SEASONS } from './lighthouseseason.js';
 import { findAt, noteLighthouseFind } from './lighthousefinds.js';
-import { ST, loadLighthouseStoryStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
+import { ST, loadLighthouseStoryStage, loadLighthouseWaterStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
 import { LIGHTHOUSE_JOB_PAGES } from '../lighthousepages.js';
 import { noteFinish } from '../jobs/jobsave.js';
 
 // Under vitest the story stage loads here (the headland's life side: the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats), so every test that imports this file gets it.
 // (The flag is undefined in a build, so this line and its top-level await are dropped; the game's own loader awaits the stage with this chunk.)
-if (import.meta.env?.VITEST) await loadLighthouseStoryStage();
+if (import.meta.env?.VITEST) await Promise.all([loadLighthouseStoryStage(), loadLighthouseWaterStage()]);
 
 // =============================================================================
 // THE LIGHTHOUSE'S LIFE (milestone 2: the lamp). Made once a walk by walk.js from the area's `life`
@@ -194,7 +194,7 @@ export function createLighthouseLife(ctx = {}) {
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
-  const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion }); const pools = ctx.nowater || !scene ? null : ST.story.createLighthouseWater({ scene, reducedMotion: !!ctx.reducedMotion, tier }); // beauty pass: the rock pools' damp bank and pebbles (lighthousewater.js)
+  const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion }); const pools = ctx.nowater || !scene ? null : ST.water.createLighthouseWater({ scene, reducedMotion: !!ctx.reducedMotion, tier }); // beauty pass: the rock pools' damp bank and pebbles (lighthousewater.js)
   const cats = createKeeperCats({ jobActive: quiet, audio, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
   // her own meow button (game/interactions.js doMeow tells the bus): the cave's echo answers it
   let meowed = false;
