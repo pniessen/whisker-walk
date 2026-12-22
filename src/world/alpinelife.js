@@ -12,7 +12,9 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './alpinevillagelifeplan.js';
 import * as M from './alpinelifemove.js';
-import { slopeY, slopeTrees, slopeRocks, pathGap, ALPINEVILLAGE_BOUNDS } from './alpinevillageplan.js';
+import { slopeY, flowers, slopeTrees, slopeRocks, pathGap, ALPINEVILLAGE_BOUNDS as BOUNDS } from './alpinevillageplan.js';
+import { makeBirds, birdTier } from './naturebirds.js';
+import { makeInsects } from './natureinsects.js';
 import { createFountainDrips } from './alpinefountaindrips.js';
 import { makeAnimals, animalTier } from './natureanimals.js';
 import { makeBurrow } from './natureanimalhome.js';
@@ -22,6 +24,9 @@ const COW_LOOKS = ['patches', 'brown', 'brown'], GOAT_LOOKS = ['white', 'tan']; 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
+
+/** The alpine chough: the kit's crow, glossy black, a slim yellow beak that curves down, red legs. */
+const CHOUGH = Object.freeze({ size: 1, beak: { len: 0.05, depth: 0.0125, curve: 0.38, wide: 0.85 }, tail: { len: 0.14, width: 0.055 }, colours: [0x1c1d23, 0x2d2e36, 0x1c1d23, 0x111217], beakColour: 0xf2c230, legColour: 0xd2392b });
 
 /** A little brass bell on its strap: a cone and a clapper, hung at the neck. */
 const bellGeo = () => merged([K.paint(K.place(new THREE.ConeGeometry(0.07, 0.11, 8, 1, true), 0, 0, 0), 0xd9a93a, 0), ball(0.025, 0, -0.07, 0, 0x7a5a1e), K.paint(K.place(new THREE.TorusGeometry(0.07, 0.015, 4, 10), 0, 0.06, 0, { pitch: Math.PI / 2 }), 0x6b4a2e, 0)]);
@@ -55,7 +60,7 @@ function personGeos() {
 }
 
 /** Where the wild ground animals may go: inside the rim, off the paths, clear of the pines and boulders. */
-const BOUNDS = ALPINEVILLAGE_BOUNDS, BLOCKED = [...slopeTrees().map((t) => [t.x, t.z, 0.45 * t.s + 0.35]), ...slopeRocks().map((r) => [r.x, r.z, r.r + 0.35])];
+const BLOCKED = [...slopeTrees().map((t) => [t.x, t.z, 0.45 * t.s + 0.35]), ...slopeRocks().map((r) => [r.x, r.z, r.r + 0.35])];
 const wildFree = (/** @type {number} */ x, /** @type {number} */ z) => x > BOUNDS.minX + 2 && x < BOUNDS.maxX - 2 && z > BOUNDS.minZ + 2.6 && z < BOUNDS.maxZ - 2 && pathGap(x, z) > 0.4 && !BLOCKED.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]);
 
 export function createAlpineLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null }} */ ctx) {
@@ -100,11 +105,19 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
   const eagle = { pose: /** @type {M.Pose & { y: number, bank: number }} */ ({ ...M.newPose(), y: 0, bank: 0 }), ...makeBird('alpine:eagle', eagleG, 2.4) };
 
   // ---- the wild ground animals (the nature kit): the marmot and its mate at their burrow under the north wall, a mountain hare on the mid meadow ---------------------
-  const quality = ctx.tier?.bare ? 'lite' : ctx.tier?.name === 'low' && animalTier(ctx.tier?.rung ?? 0) === 'high' ? 'low' : animalTier(ctx.tier?.rung ?? 0);
-  const marmots = makeAnimals({ animals: L.MARMOTS.map((m) => ({ kind: 'marmot', scale: 1.15, ...m })), seed: 11, quality, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:marmot' });
-  const hare = makeAnimals({ animals: [{ kind: 'hare', scale: 1.15, ...L.HARE, look: { coat: 0x8f7d66 } }], seed: 12, quality, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:hare' });
-  const burrow = makeBurrow({ homes: [L.MARMOT_BURROW], seed: 3, quality, ground: slopeY, name: 'alpine:burrow' });
+  const wildQ = ctx.tier?.bare ? 'lite' : ctx.tier?.name === 'low' && animalTier(ctx.tier?.rung ?? 0) === 'high' ? 'low' : animalTier(ctx.tier?.rung ?? 0);
+  const marmots = makeAnimals({ animals: L.MARMOTS.map((m) => ({ kind: 'marmot', scale: 1.15, ...m })), seed: 11, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:marmot' });
+  const hare = makeAnimals({ animals: [{ kind: 'hare', scale: 1.15, ...L.HARE, look: { coat: 0x8f7d66 } }], seed: 12, quality: wildQ, reducedMotion: still, ground: slopeY, ok: wildFree, name: 'alpine:hare' });
+  const burrow = makeBurrow({ homes: [L.MARMOT_BURROW], seed: 3, quality: wildQ, ground: slopeY, name: 'alpine:burrow' });
   group.add(marmots.object, hare.object, burrow.object);
+
+  // ---- the nature kit's proof: the choughs on the east meadow and the butterflies over its flowers (never in a pine or a boulder) -----------------------------
+  const quality = ctx.tier?.bare ? 'lite' : birdTier(ctx.tier?.rung ?? 0);
+  const blocked = [...slopeTrees().map((t) => [t.x, t.z, 0.5 * t.s + 0.6]), ...slopeRocks().map((r) => [r.x, r.z, r.r + 0.5])];
+  const free = (/** @type {number} */ x, /** @type {number} */ z) => x > BOUNDS.minX + 3 && x < BOUNDS.maxX - 3 && z > BOUNDS.minZ + 6 && z < BOUNDS.maxZ - 3 && !blocked.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]);
+  const choughs = makeBirds({ birds: L.CHOUGHS.map((c, i) => ({ kind: 'crow', x: c.x, z: c.z, y: slopeY(c.x, c.z), yaw: i * 1.3 })), look: CHOUGH, seed: 21, quality, reducedMotion: still, ground: slopeY, ok: free, name: 'alpine:choughs' });
+  const butterflies = makeInsects({ insects: L.BUTTERFLY_HOMES.map((b) => ({ kind: 'butterfly', x: b.x, z: b.z, y: slopeY(b.x, b.z) + 0.3, scale: 1.5 })), sites: flowers().map((f) => [f.x, slopeY(f.x, f.z) + 0.3, f.z]), seed: 5, quality, reducedMotion: still, name: 'alpine:butterflies' });
+  scene.add(choughs.object, butterflies.object); // (in the scene, beside the life's group: the group's own draws are another pass's to count)
 
   // ---- the cheesemakers ----------------------------------------------------------------------------------------------------------------
   const pg = personGeos();
@@ -153,6 +166,8 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
     eagle.wings[0].rotation.z = glide; eagle.wings[1].rotation.z = -glide;
     marmots.update(t, cat ?? null);
     hare.update(t, cat ?? null);
+    choughs.update(t, cat);
+    butterflies.update(t, cat);
     for (const m of makers) {
       M.cheesemakerPose(m.def, t, cat, m.pose);
       const p = m.pose;
@@ -175,14 +190,18 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
       marmot: marmots.animals[0] ? { x: marmots.animals[0].x, z: marmots.animals[0].z, yaw: marmots.animals[0].yaw, look: marmots.animals[0].alert } : { x: L.MARMOT.x, z: L.MARMOT.z, yaw: 0, look: 0 },
       wild: [...marmots.animals, ...hare.animals].map((a) => ({ x: a.x, z: a.z, yaw: a.yaw, mode: a.mode, alert: a.alert, sit: a.sit })),
       cheesemakers: makers.map((m) => ({ x: m.pose.x, z: m.pose.z, yaw: m.pose.yaw, look: m.pose.look })),
+      choughs: choughs.birds.map((/** @type {import("./naturebirdmove.js").Bird} */ b) => ({ x: b.x, z: b.z, y: b.y, mode: b.mode, alert: b.alert })),
+      butterflies: butterflies.insects.map((/** @type {import("./natureinsectmove.js").Insect} */ b) => ({ x: b.x, y: b.y, z: b.z })),
     }),
     /** The nature kit's animals and burrow (a test and the picture page read them). */
     wild: { marmots, hare, burrow },
+    choughs, butterflies,
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(group);
       marmots.dispose(); hare.dispose(); burrow.dispose();
+      choughs.dispose(); butterflies.dispose();
       for (const g of geos) g.dispose();
       drips.dispose();
       mat.dispose();
