@@ -11,7 +11,7 @@ import { createJungleVisitors } from './junglebeauty13.js';
 import { drawLodgeWalls } from './junglelodgewalls.js'; // pass 25: the lodge's lap siding, frames, reed fringe and ridge cap
 import { createFirstView } from './junglefirstview.js'; import { createStoneLife } from './junglebeauty24.js'; // pass 24: the stepping stones' wet rims, ripples and a drifting leaf
 import { createUndergrowth } from './jungleundergrowth.js'; // the undergrowth pass: kit meadow drifts and wildflowers by the arrival
-import { createJungleWind } from './junglewind.js'; // wind and motion: crowns, clumps, ferns and vines sway in travelling gusts, a few leaves drift down
+import { createJungleWings } from './junglewings.js'; import { createJungleWind } from './junglewind.js'; // wind and motion: crowns, clumps, ferns and vines sway in travelling gusts, a few leaves drift down
 import { createRoomBeds } from './junglebeauty15.js';
 import { createSmallSounds } from './junglebeauty16.js';
 import { createSmallSounds17 } from './junglebeauty17.js';
@@ -33,7 +33,10 @@ Object.assign(ST, {
   const first = createFirstView({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // the first view (junglefirstview.js)
       const nine = ST.b?.groundLife?.(ctx) ?? { dispose() {} }; // the painted floor's tier and its tufts and stones (junglegroundkit.js, held by stage b so this chunk stays its size)
         const gusts = createJungleWind({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // wind and motion (junglewind.js): the shaders of the meshes that already stand, and a few drifting leaves
-      return { one, two, three, four, five, six, seven, eight, nine, under, first, gusts, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); seven.update(dt, t, catPos, rain, dayAt(t)); eight.update(dt, t, camera); under.update(t, catPos); first.update(dt, t, catPos); gusts.update(dt, t); }, dispose() { gusts.dispose(); first.dispose(); under.dispose(); nine.dispose(); eight.dispose(); seven.dispose(); six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
+      /** @type {{ update: (t: number, cat?: { x: number, z: number } | null) => void, dispose: () => void } | null} */ let corners = null; let gone = false; // pass 25: the nature corners (one merged mesh and the kit's ferns), from their own lazy chunk
+      import('./junglenature.js').then((m) => { if (!gone) corners = m.createNatureCorners({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); });
+        const wings = createJungleWings({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // birds and insects (junglewings.js)
+      return { one, two, three, four, five, six, seven, eight, nine, under, first, gusts, wings, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); seven.update(dt, t, catPos, rain, dayAt(t)); eight.update(dt, t, camera); under.update(t, catPos); first.update(dt, t, catPos); gusts.update(dt, t); wings.update(t, catPos); corners?.update(t, catPos); }, dispose() { gone = true; corners?.dispose(); gusts.dispose(); wings.dispose(); first.dispose(); under.dispose(); nine.dispose(); eight.dispose(); seven.dispose(); six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
     },
   }),
 });
