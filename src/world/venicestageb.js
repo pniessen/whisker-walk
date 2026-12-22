@@ -14,6 +14,7 @@ import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
 import { createVeniceBirds } from './venicebirds.js';
+import { createVeniceWild } from './venicewild.js'; // the lizards and crabs (the nature kit, stage c)
 import { createVeniceWind, tagWind } from './venicewind.js';
 import { drawBunting } from './venicebunting.js';
 import { addStone } from './venicestone.js'; // the rock-and-bark layer (stone parapets, plaster, feet, steps, sills), laid with the life
@@ -148,22 +149,26 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
   const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx), stone = addStone(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier), landmark = addLandmark(ctx.scene, /** @type {{ tier?: Parameters<typeof addStone>[1] }} */ (ctx).tier);
   const light = addLight(ctx.scene, /** @type {{ tier?: Parameters<typeof addLight>[1] }} */ (ctx).tier);
   const birds = createVeniceBirds(ctx); // the gulls and the swan: venicebirds.js
+  const wild = createVeniceWild(ctx);
   const wind = createVeniceWind(ctx); // the breeze: the clock of the swaying cloth and boats (venicewind.js)
   return {
     ...gondola,
     pigeons,
     birds,
+    wild,
     wind,
     update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
       gondola.update(...args);
       pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
       birds.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+      wild.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
       wind.update(args[0]);
     },
     dispose() {
       gondola.dispose();
       pigeons.dispose();
       birds.dispose();
+      wild.dispose();
       wind.dispose();
       stone?.dispose();
       light?.dispose();
