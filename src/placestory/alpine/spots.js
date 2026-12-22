@@ -13,6 +13,6 @@ export const CALL_R = 5; // metres: near enough to call
 export const FOUND_R = 9; // metres: near enough to see her, and the story says so
 export const HOME = pt(-12, 27.5); // inside the pasture, just past the open gate
 export const HOME_R = 3; // an animal this near the gate is home
-export const BELL_POST = pt(3.4, 31.5); // the village bell, by the lane
+export const BELL_POST = pt(-2.6, 31.5); // the village bell, by the lane (west side: the nature corners' log and stump now have colliders on the east side)
 export const CHEESE = pt(DAIRY.x + 3.1, DAIRY.z + 1.7); // the new cheese, on a bench by the dairy
 export const FOUNTAIN_AT = pt(FOUNTAIN.x, FOUNTAIN.z);

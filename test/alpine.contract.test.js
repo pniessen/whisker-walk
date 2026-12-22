@@ -890,14 +890,19 @@ describe('Alpine Village: the nature corners (a fallen spruce, a cut stump and a
     expect(readSource('src/world/alpinecorners.js') + readSource('src/world/alpinecornerlathe.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     a.life.dispose(); b.life.dispose();
   });
-  it('stays inside the place, 1 to 3 m off every path, and off every collider; adds no collider; at most 2,500 triangles (own mesh plus ferns)', () => {
+  it('stays inside the place, 1 to 3 m off every path, and off every collider but its own three small ones (log, stump, boulder); at most 2,500 triangles (own mesh plus ferns)', () => {
     const { mesh, life } = mk(null, false), p = /** @type {THREE.Mesh} */ (mesh).geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       expect(x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ, `${x}, ${z}`).toBe(true);
       if (y < P.slopeY(x, z) + 0.3) expect(P.pathGap(x, z), `low piece at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
-      expect(colliders.some((k) => Math.hypot(x - k.x, z - k.z) < k.r), `piece at ${x}, ${z} is inside a collider`).toBe(false);
+      expect(colliders.some((k) => !P.CORNER_COLLIDERS.includes(k) && Math.hypot(x - k.x, z - k.z) < k.r), `piece at ${x}, ${z} is inside a collider`).toBe(false);
     }
+    // the log, the stump and the boulder each have a small collider that holds them (the log's four circles sit on its axis)
+    const { log, stump, boulder } = C.CORNERS, onLog = (/** @type {{ x: number, z: number }} */ k) => { const t = ((k.x - log.a[0]) * (log.b[0] - log.a[0]) + (k.z - log.a[1]) * (log.b[1] - log.a[1])) / (Math.hypot(log.b[0] - log.a[0], log.b[1] - log.a[1]) ** 2); return t > 0 && t < 1 && Math.hypot(log.a[0] + t * (log.b[0] - log.a[0]) - k.x, log.a[1] + t * (log.b[1] - log.a[1]) - k.z) < 0.1; };
+    expect(P.CORNER_COLLIDERS.filter(onLog)).toHaveLength(4);
+    expect(P.CORNER_COLLIDERS.some((k) => k.x === stump.x && k.z === stump.z && k.r >= stump.r - 0.05)).toBe(true);
+    expect(P.CORNER_COLLIDERS.some((k) => k.x === boulder.x && k.z === boulder.z && k.r >= boulder.r)).toBe(true);
     for (const f of C.cornerFootprints()) { expect(f.gap, 'a big piece stands clear of the path').toBeGreaterThan(0.7); expect(f.gap).toBeLessThan(3.2); }
     for (const f of C.FERNS) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.9); expect(colliders.every((k) => Math.hypot(f.x - k.x, f.z - k.z) > k.r + 0.3)).toBe(true); }
     expect(own(mesh) + fernTris(life)).toBeLessThanOrEqual(2500);

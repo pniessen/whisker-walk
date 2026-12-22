@@ -197,8 +197,15 @@ export function alpineVillageColliders() {
     { x: VALLEY_STATION.x, z: VALLEY_STATION.z, r: 2.4 },
     { x: TOP_STATION.x, z: TOP_STATION.z, r: 2.2 },
     ...pastureFencePosts(),
+    ...CORNER_COLLIDERS,
   ];
 }
+/** The nature corners' three big things (alpinecorners.js CORNERS, kept in step by a test): the fallen log as four circles along it, the cut stump and the mossy boulder. Small, so the cat cannot walk through them. */
+export const CORNER_COLLIDERS = freeze([
+  [2.77, 34.04], [2.83, 33.34], [2.87, 32.66], [2.93, 31.96], // the log, lying from (2.75, 34.3) to (2.95, 31.7)
+  [3.3, 30.8], // the stump
+  [-32.8, 20.5], // the boulder (the only big one, r 0.7)
+].map(([x, z]) => freeze({ x, z, r: x < 0 ? 0.7 : 0.26 }))); // the log and stump circles are small: they are the real log's own width
 
 // ---- the look (start: a bright clear day; the sky may ease into a warm gold late afternoon, never into darkness) ---------------------------------------------------------------------------
 export const LOOK = freeze({
