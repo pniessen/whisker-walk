@@ -7,10 +7,14 @@
 
 import { STEP_MAX, MAX_GRADE, SUBSTEP, LEVEL_TOL, groundTilt } from '../ground.js';
 import { mulberry32 } from '../rng.js';
+import { skihillOn } from '../skihillflag.js';
 
 export const SNOWVILLE_NAME = 'Snowville';
 export const SNOWVILLE_BOUNDS = Object.freeze({ minX: -40, maxX: 40, minZ: -36, maxZ: 36 }); // 80 x 72 m
 export const SNOWVILLE_SPAWN = Object.freeze({ x: 0, z: 30 });
+// The ski hill (?skihill=1, src/skihillflag.js) grows out of the village's north edge: SNOWVILLE_BOUNDS stays today's edge (the sled, the skis, the snowmobile and every test measure from it);
+// the walk's bounds with the hill on are snowvillehillplan.js's. HILL_GAP is the opening in the north firs: with the hill on, no fir or north-rim fir stands in it, so the hill shows from the square.
+export const HILL_GAP = Object.freeze({ halfW: 14, z: -18 });
 export const GROUND_SIZE = 150; // the drawn ground reaches 75 m from the middle; the walk stops at the bounds and the haze closes the rest
 export const HILL = Object.freeze({ x: 22, z: -18, r: 17, h: 3 }); // the sled hill's bank (stage B dresses it; the ground is here)
 export const POND = Object.freeze({ x: -24, z: -10, r: 8 }); // flat; stage B draws the ice
@@ -56,8 +60,7 @@ export function snowY(x, z) {
 
 const EPS = 0.25;
 // The ground in the shape the walk reads (src/ground.js's), made from the function above; a step legal under the same rule as every raised ground.
-export function createSnowvilleGround() {
-  const y = snowY;
+export function createSnowvilleGround(y = snowY, bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ (SNOWVILLE_BOUNDS)) {
   /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */
   function canStep(ax, az, bx, bz) {
     const dx = bx - ax;
@@ -86,6 +89,7 @@ export function createSnowvilleGround() {
   const self = Object.freeze({
     flat: false,
     y,
+    clip: (/** @type {number} */ x, /** @type {number} */ z) => [clamp(x, bounds.minX, bounds.maxX), clamp(z, bounds.minZ, bounds.maxZ)], // a partner's spot, held inside this ground's edge (remotecats.js): a partner without the hill stays inside today's
     ceil: () => Infinity, // open sky: no real ceiling
     canStep,
     slide,
@@ -189,8 +193,9 @@ export function scatterFirs() {
   side(14, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.minX + t * (B.maxX - B.minX), B.maxZ + off()]));
   side(12, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.minX - off(), B.minZ + t * (B.maxZ - B.minZ)]));
   side(12, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.maxX + off(), B.minZ + t * (B.maxZ - B.minZ)]));
-  // the arch's own gap stays open
-  return out.filter((k) => !k.rim || Math.hypot(k.x - ARCH.x, k.z - ARCH.z) > 6);
+  // the arch's own gap stays open; with the hill on, the north rim and the fir wood's middle step aside
+  const hill = skihillOn();
+  return out.filter((k) => (!k.rim || Math.hypot(k.x - ARCH.x, k.z - ARCH.z) > 6) && !(hill && (k.z < B.minZ || (k.z < HILL_GAP.z && Math.abs(k.x) < HILL_GAP.halfW))));
 }
 export const firColliders = () => scatterFirs().filter((k) => !k.rim).map((k) => Object.freeze({ x: Math.round(k.x * 100) / 100, z: Math.round(k.z * 100) / 100, r: Math.round(0.42 * k.s * 100) / 100 + 0.05 }));
 
