@@ -15,6 +15,7 @@ import * as M from './alpinelifemove.js';
 import { slopeY, flowers, slopeTrees, slopeRocks, ALPINEVILLAGE_BOUNDS as BOUNDS } from './alpinevillageplan.js';
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
+import { createAlpineWings } from './alpinewings.js';
 import { createFountainDrips } from './alpinefountaindrips.js';
 
 const COW_SIZE = 1.1, GOAT_SIZE = 1.25; // as the farm draws them (src/farmsimcore.js, src/farmpose.js)
@@ -119,7 +120,8 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
   const free = (/** @type {number} */ x, /** @type {number} */ z) => x > BOUNDS.minX + 3 && x < BOUNDS.maxX - 3 && z > BOUNDS.minZ + 6 && z < BOUNDS.maxZ - 3 && !blocked.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]);
   const choughs = makeBirds({ birds: L.CHOUGHS.map((c, i) => ({ kind: 'crow', x: c.x, z: c.z, y: slopeY(c.x, c.z), yaw: i * 1.3 })), look: CHOUGH, seed: 21, quality, reducedMotion: still, ground: slopeY, ok: free, name: 'alpine:choughs' });
   const butterflies = makeInsects({ insects: L.BUTTERFLY_HOMES.map((b) => ({ kind: 'butterfly', x: b.x, z: b.z, y: slopeY(b.x, b.z) + 0.3, scale: 1.5 })), sites: flowers().map((f) => [f.x, slopeY(f.x, f.z) + 0.3, f.z]), seed: 5, quality, reducedMotion: still, name: 'alpine:butterflies' });
-  scene.add(choughs.object, butterflies.object); // (in the scene, beside the life's group: the group's own draws are another pass's to count)
+  const wings = createAlpineWings({ tier: ctx.tier, reducedMotion: still }); // the village songbirds and two bees (alpinewings.js)
+  scene.add(choughs.object, butterflies.object, ...wings.objects); // (in the scene, beside the life's group: the group's own draws are another pass's to count)
 
   // ---- the cheesemakers ----------------------------------------------------------------------------------------------------------------
   const pg = personGeos();
@@ -171,6 +173,7 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
     marmot.rotation.y = marmotP.yaw;
     choughs.update(t, cat);
     butterflies.update(t, cat);
+    wings.update(t, cat);
     for (const m of makers) {
       M.cheesemakerPose(m.def, t, cat, m.pose);
       const p = m.pose;
@@ -195,12 +198,12 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
       choughs: choughs.birds.map((/** @type {import("./naturebirdmove.js").Bird} */ b) => ({ x: b.x, z: b.z, y: b.y, mode: b.mode, alert: b.alert })),
       butterflies: butterflies.insects.map((/** @type {import("./natureinsectmove.js").Insect} */ b) => ({ x: b.x, y: b.y, z: b.z })),
     }),
-    choughs, butterflies,
+    choughs, butterflies, wings,
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(group);
-      choughs.dispose(); butterflies.dispose();
+      choughs.dispose(); butterflies.dispose(); wings.dispose();
       for (const g of geos) g.dispose();
       drips.dispose();
       mat.dispose();

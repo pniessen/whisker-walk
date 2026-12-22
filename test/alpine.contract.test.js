@@ -265,6 +265,32 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(JSON.stringify({ ...still.state(), frames: 0 })).toBe(first);
     for (const l of [life, lo, lite, bare, still]) { l.dispose(); l.dispose(); }
   });
+  it('birds and insects pass: two songbirds and two bees, two draws, about 2,300 triangles, inside the walk, off the lanes and every collider, half on LOW, none on LITE, steady under reduced motion, the same every time', async () => {
+    const W2 = await import('../src/world/alpinewings.js'), V = await import('../src/world/alpinevillageplan.js');
+    const make = (/** @type {any} */ tier, /** @type {boolean} */ still) => W2.createAlpineWings({ tier, reducedMotion: still });
+    const a = make({ rung: 0 }, false), b = make({ rung: 0 }, false), lo = make({ rung: 4 }, false), lite = make({ rung: 6 }, false), bare = make({ bare: true, rung: 7 }, false), held = make({ rung: 0 }, true);
+    expect(a.songbirds.info).toMatchObject({ count: 2, drawCalls: 1 });
+    expect(a.bees.info).toMatchObject({ count: 2, drawCalls: 1 });
+    expect(a.songbirds.info.triangles + a.bees.info.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.songbirds.info.count + lo.bees.info.count).toBeLessThanOrEqual(2);
+    expect(lo.songbirds.info.triangles + lo.bees.info.triangles).toBeLessThanOrEqual((a.songbirds.info.triangles + a.bees.info.triangles) / 2 + 1);
+    for (const l of [lite, bare]) { expect(l.songbirds.info.count).toBe(0); expect(l.bees.info.count).toBe(0); }
+    // where they live: inside the walk, off every lane (with the lane's visible edge), clear of colliders, trees and rocks
+    const solid = V.alpineVillageColliders();
+    for (const h of [...W2.SONGBIRDS, ...W2.BEE_HOMES]) {
+      expect(inside(h.x, h.z), `${h.x},${h.z} inside`).toBe(true);
+      expect(V.pathGap(h.x, h.z), `${h.x},${h.z} off the lanes`).toBeGreaterThan(1.3);
+      for (const c of solid) expect(Math.hypot(h.x - c.x, h.z - c.z), `${h.x},${h.z} clear of a collider`).toBeGreaterThan(c.r + 0.5);
+    }
+    // the same seed, the same story; the birds stay on grass off the lanes while she walks about; a held frame does not move
+    const run = (/** @type {ReturnType<typeof make>} */ w, /** @type {number} */ secs) => { for (let i = 0; i < secs * 10; i++) w.update(i * 0.1, { x: 0, z: 34 }); return JSON.stringify([...w.songbirds.birds.map((/** @type {any} */ q) => [q.x, q.z, q.y]), ...w.bees.insects.map((/** @type {any} */ q) => [q.x, q.y, q.z])]); }
+    expect(run(a, 40)).toBe(run(b, 40));
+    for (const q of a.songbirds.birds) { expect(inside(q.x, q.z)).toBe(true); expect(V.pathGap(q.x, q.z)).toBeGreaterThan(-0.5); }
+    const first = run(held, 0.1), last = run(held, 30);
+    expect(last).toBe(first);
+    expect(readSource('src/world/alpinewings.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const w of [a, b, lo, lite, bare, held]) { w.dispose(); w.dispose(); }
+  });
   it('is pure and seeded, loads with the stage chunk behind the one flag, and its sound is the existing ambient layers', () => {
     for (const f of ['src/world/alpinelifemove.js', 'src/world/alpinelife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/alpinelifemove.js')).not.toMatch(/from 'three'/);
