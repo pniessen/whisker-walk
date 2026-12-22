@@ -13,6 +13,7 @@ import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
 import { createKettlequayFolk } from './kettlequayfolk.js';
+import { createKettlequayUndergrowth } from './kettlequayundergrowth.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
@@ -94,6 +95,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
 
   // the six shopkeepers and the round of doors (kettlequayfolk.js): the people only when the walk hands the people kit
   const folk = createKettlequayFolk({ scene, people: ctx.people, lodNear: ctx.lodNear, reducedMotion: still, audio, ground });
+  const under = createKettlequayUndergrowth({ scene, tier: ctx.tier, reducedMotion: still }); // the weeds at the railing's foot, the garden entry and the plane trees, the pots' flowers (kettlequayundergrowth.js)
   const pose = { x: 0, z: 0, yaw: 0, go: false }, bp = { x: 0, z: 0, yaw: 0 }, sp = { x: 0, y: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -134,7 +136,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       const flap = still ? 0.05 : Math.sin(T * 14 + i) * 0.4;
       (r.children[1]?.children ?? []).forEach((w, k) => { w.rotation.z = flap * (k ? -1 : 1); });
     });
-    folk.update(dt, _t, catAt);
+    folk.update(dt, _t, catAt); under.update(_t, catAt);
     const near = new Set(Q.soundsNear(catAt));
     L.SOUND_SPOTS.forEach((_s, i) => {
       const k = Math.floor(S / Q.SOUND_PERIOD + i * 0.37);
@@ -159,7 +161,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     dispose() {
       if (disposed) return;
       disposed = true;
-      folk.dispose();
+      folk.dispose(); under.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
