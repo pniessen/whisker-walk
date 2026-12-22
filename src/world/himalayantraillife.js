@@ -18,24 +18,25 @@ const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = merg
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.ConeGeometry(r, h, 5), x, y, z, o), hex, 0);
 
+/** @typedef {Readonly<{ coat: number, shag: number, fringe: number, muzzle: number, horn: number }>} Coat */
 /** The two coats: the calf's small dark one with a pale fringe, and its mother's. */
 const CALF = Object.freeze({ coat: 0x3f2c22, shag: 0x2e1f18, fringe: 0xe8d8b8, muzzle: 0xc9a98a, horn: 0.09 });
 const MOTHER = Object.freeze({ coat: 0x30241f, shag: 0x221915, fringe: 0xcdbb9c, muzzle: 0xb39478, horn: 0.2 });
 const DARK = 0x17100c;
 
 /** A yak's body facing +z, standing on y 0: a long round trunk, a shoulder hump, a shaggy skirt of locks down each side and a bushy tail. */
-function yakBody(/** @type {typeof CALF} */ c) {
+function yakBody(/** @type {Coat} */ c) {
   const parts = [ball(0.3, 0, 0.56, -0.05, c.coat, { sz: 1.45, sy: 0.95 }), ball(0.22, 0, 0.72, 0.18, c.coat), ball(0.2, 0, 0.62, -0.32, c.coat)];
   for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) parts.push(ball(0.11, sx * 0.19, 0.45 - (i % 2) * 0.035, -0.36 + i * 0.13, i % 2 ? c.coat : c.shag, { sx: 0.8, sy: 1.35 }));
   parts.push(ball(0.11, 0, 0.55, -0.52, c.shag, { sy: 1.9, sz: 0.9 }), ball(0.08, 0, 0.7, -0.47, c.coat));
   return merged(parts);
 }
 /** Two legs on a diagonal, swinging together from the hip (the mesh's origin is the hip height). */
-function yakLegs(/** @type {typeof CALF} */ c, /** @type {number} */ sx) {
+function yakLegs(/** @type {Coat} */ c,/** @type {number} */ sx) {
   return merged([[sx, 0.27], [-sx, -0.3]].flatMap(([x, z]) => [paint(place(new THREE.CylinderGeometry(0.075, 0.06, 0.42, 6), x * 0.17, -0.2, z, {}), c.coat, 0), ball(0.07, x * 0.17, -0.38, z + 0.01, DARK, { sy: 0.65 })]));
 }
 /** The head, its origin at the neck: muzzle, eyes, ears, two little horns and the pale fringe over the brow. */
-function yakHead(/** @type {typeof CALF} */ c) {
+function yakHead(/** @type {Coat} */ c) {
   const parts = [ball(0.19, 0, 0.02, 0.16, c.coat, { sz: 1.1 }), ball(0.09, 0, -0.08, 0.33, c.muzzle, { sx: 1.1, sy: 0.75 }), ball(0.12, 0, -0.02, 0.0, c.coat)];
   for (const sx of [-1, 1]) {
     parts.push(ball(0.03, sx * 0.11, 0.05, 0.32, DARK), ball(0.01, sx * 0.102, 0.062, 0.348, 0xffffff), ball(0.013, sx * 0.035, -0.065, 0.42, DARK));
@@ -105,7 +106,7 @@ export function createHimalayantrailLife(/** @type {{ scene: import('three').Sce
   const geos = /** @type {THREE.BufferGeometry[]} */ ([]);
   const mesh = (/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Material} */ m = mat) => { geos.push(g); return /** @type {THREE.Mesh} */ (mark(new THREE.Mesh(g, m))); };
 
-  const yak = (/** @type {typeof CALF} */ coat, /** @type {number} */ size, /** @type {string} */ name) => {
+  const yak = (/** @type {Coat} */ coat,/** @type {number} */ size, /** @type {string} */ name) => {
     const root = mark(new THREE.Group());
     root.name = name;
     root.scale.setScalar(size);
