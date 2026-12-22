@@ -1,6 +1,6 @@
 // =============================================================================
 // KETTLE QUAY (Istanbul Cats, slice 1: the place). A made-up harbour city at dusk, 96 x 84 m: a wide strait behind a railing, the ferry quay with its tied-up ferry, the covered spice lane,
-// the washing steps up to three rooftop terraces, and the tea garden (docs/superpowers/specs/2026-12-10-istanbul-cats-design.md, section 4). Walkable and quiet: nothing alive, no story, no jobs, no
+// the washing steps up to three rooftop terraces, and the tea garden (docs/superpowers/specs/2026-12-10-istanbul-cats-design.md, section 4). Walkable and quiet: slice 2 adds only animals and boats (kettlequaylife.js, lazy; no person is drawn: spec section 12, D1), no story, no jobs, no
 // map circle, no catalogue row. This landing holds the sky, the light, the ground, the strait and the skyline; the drawn pieces are the lazy stage (kettlequaystageb.js).
 // Behind ?kettlequay=1 only: no catalog row, no map place, no gate, no save key (the id is reserved already, src/reservedplaces.js). Always dusk (the walk's "evening" switch: no weather). Draws
 // no random number and reads no clock; builds in withLocalUuids. The plan's numbers are istanbulcatsplan.js (via kettlequayplan.js).
@@ -71,6 +71,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...DUSK },
       evening: true, // the walk's one switch for "no weather": the dusk is the place's own light
       strayCap: 0,
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }

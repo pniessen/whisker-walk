@@ -192,6 +192,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/cenote/index.js',
     load: () => import('./cenote/index.js'),
   },
+  // Zinc's Postcards (The Zinc Quays, a dev-switch world: ?paris=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  paris: {
+    module: 'src/placestory/paris/index.js',
+    load: () => import('./paris/index.js'),
+  },
   // The Drying Day (Fjord Harbour, a dev-switch world: ?fjord=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   fjord: {
     module: 'src/placestory/fjord/index.js',
