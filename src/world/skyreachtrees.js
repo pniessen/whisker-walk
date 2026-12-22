@@ -6,6 +6,7 @@
 import * as P from './skyreachplan.js';
 import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
 import { hash01 } from './hashmath.js';
+import { createSkyLight } from './skyreachlight.js';
 
 const RAD = Math.PI / 180;
 const SEED = 41;
@@ -47,6 +48,7 @@ export function addSkyreachTrees(ctx, life) {
   const spruce = makeTreeCrown({ ...common, kind: 'conifer', placements: place('spruce'), colours: SPRUCE, trunk: 0x56402f });
   const rose = makeShrub({ ...common, blossom: true, placements: place('rose').map((p, i) => ({ ...p, colour: ALPENROSE_BLOOM[i % ALPENROSE_BLOOM.length] })), colours: ALPENROSE_LEAF });
   ctx.scene.add(spruce.object, rose.object);
+  const light = createSkyLight(ctx.scene, ctx.tier, spots); // the near world's light and shade, laid under the stand (skyreachlight.js)
   const update = life.update;
   const dispose = life.dispose;
   life.update = (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number }} */ cat, /** @type {unknown[]} */ ...rest) => {
@@ -59,6 +61,7 @@ export function addSkyreachTrees(ctx, life) {
     ctx.scene.remove(spruce.object, rose.object);
     spruce.dispose();
     rose.dispose();
+    light.dispose();
     dispose.call(life);
   };
   return Object.assign(life, { trees: { spruce: spruce.stats, rose: rose.stats } });
