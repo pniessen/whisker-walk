@@ -32,7 +32,7 @@ export function undergrowthPlacements(kind) {
 
 /** The two plants for a tier. @param {{ tier?: unknown, reducedMotion?: boolean }} ctx */
 export function createUndergrowth(ctx) {
-  const o = { tier: /** @type {any} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion };
+  const o = { tier: /** @type {import('./natureplantbase.js').PlantOptions['tier']} */ (ctx.tier), reducedMotion: !!ctx.reducedMotion };
   const ferns = makeFern({ ...o, placements: undergrowthPlacements('f'), frond: 0x3f7f38, seed: 11 });
   const grass = makeGrassClump({ ...o, placements: undergrowthPlacements('g'), blade: 0x8c9f48, dry: 0.85, seed: 12 });
   return { ferns, grass };
