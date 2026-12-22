@@ -46,7 +46,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     band.userData.noCast = true;
     band.traverse((m) => { /** @type {import('three').Mesh} */ (m).castShadow = false; });
     scene.add(band);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water);
     return {
       name: P.KETTLEQUAY_NAME,
       bounds: { ...P.KETTLEQUAY_BOUNDS },

@@ -577,3 +577,68 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(moving[0]).not.toBe(moving[1]);
   });
 });
+
+// The big-plants beauty pass (kettlequaytrees.js): the plane trees, replaced whole, three more on the quay. Rows here, not a new test file.
+describe('Kettle Quay: the plane trees (big plants)', async () => {
+  const T = await import('../src/world/kettlequaytrees.js');
+  const fresh = (/** @type {string} */ tier, rm = false) => { const sc = new THREE.Scene(); const done = T.drawCrowns(sc, tier, rm); return { sc, done }; };
+  const meshesOf = (/** @type {THREE.Scene} */ sc) => { /** @type {THREE.InstancedMesh[]} */ const out = []; sc.traverse((o) => { if (/** @type {THREE.InstancedMesh} */ (o).isInstancedMesh) out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const all = () => { const p = T.treePlan(); return [...p.garden, ...p.quay]; };
+
+  it('is seeded: the same plan twice, the same triangles twice, and no clock or random number in the file', () => {
+    expect(T.treePlan()).toEqual(T.treePlan());
+    const a = fresh('high'), na = T.crownTriangles(); a.sc.clear();
+    const b = fresh('high'), nb = T.crownTriangles(); b.sc.clear();
+    expect(nb).toBe(na);
+    expect(readSource('src/world/kettlequaytrees.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('stands three trees in the tea garden and three on the quay, inside the bounds, off every path and the water, each on a collider as wide as its trunk', () => {
+    const p = T.treePlan();
+    expect(p.garden.length).toBe(3);
+    expect(p.quay.length).toBe(3);
+    for (const t of all()) {
+      expect(t.x).toBeGreaterThan(B.minX); expect(t.x).toBeLessThan(B.maxX); expect(t.z).toBeGreaterThan(B.minZ); expect(t.z).toBeLessThan(B.maxZ);
+      expect(R.pathGap(t.x, t.z) - 0.4 * t.scale, `tree ${t.x}, ${t.z}`).toBeGreaterThanOrEqual(0.5);
+      expect(R.inWater(t.x, t.z)).toBe(false);
+      expect(area.colliders.some((c) => c.x === t.x && c.z === t.z && c.r >= 0.4 * t.scale - 0.01), `collider at ${t.x}, ${t.z}`).toBe(true);
+      expect(Math.hypot(t.x - area.spawn.x, t.z - area.spawn.z)).toBeGreaterThan(4);
+    }
+  });
+  it('draws at most two meshes, at most 1,100 triangles a tree, and adds at most 5,000 net triangles over the old drawing (an old tree: a stump and four lumps, about 350)', () => {
+    const { sc, done } = fresh('high');
+    expect(done.size).toBe(6);
+    expect(meshesOf(sc).length).toBeLessThanOrEqual(2);
+    for (const m of meshesOf(sc)) expect(m.geometry.attributes.position.count / 3).toBeLessThanOrEqual(1100);
+    expect(T.crownTriangles() - 6 * 350).toBeLessThanOrEqual(5000);
+    sc.clear();
+  });
+  it('keeps every tree on LOW in a shape of at most half the triangles, and draws none on LITE (the old drawing stays there)', () => {
+    const hi = fresh('high'), nHigh = T.crownTriangles(); hi.sc.clear();
+    const low = fresh('low');
+    expect(low.done.size).toBe(6);
+    expect(T.crownTriangles()).toBeLessThanOrEqual(nHigh / 2);
+    low.sc.clear();
+    const lite = fresh('lite');
+    expect(lite.done.size).toBe(0);
+    expect(meshesOf(lite.sc).length).toBe(0);
+    expect(T.crownTriangles()).toBe(0);
+  });
+  it('leaves the old stump and lumps off exactly the trees it drew: LITE still draws the old lumps, HIGH does not', () => {
+    const leaves = (/** @type {string} */ quality) => { const sc = new THREE.Scene(); build(sc, { water: { quality, reducedMotion: false } }); const m = sc.children.find((c) => c.name === 'kettlequay:leaves'); return m ? /** @type {THREE.Mesh} */ (m).geometry.attributes.position.count / 3 : 0; };
+    const lite = leaves('lite'), high = leaves('high');
+    expect(lite - high).toBeGreaterThan(0);
+  });
+  it('holds one clock under reduced motion and lets the breeze run otherwise', () => {
+    const still = fresh('high', true);
+    for (let i = 0; i < 20; i++) T.tickCrowns(i * 0.7, { x: 0, z: 30 });
+    expect(new Set(T.liveClocks()).size).toBe(1);
+    const a = T.liveClocks()[0];
+    for (let i = 0; i < 20; i++) T.tickCrowns(i * 0.9, { x: 0, z: 30 });
+    expect(T.liveClocks()[0]).toBe(a);
+    still.sc.clear();
+    const moving = fresh('high');
+    T.tickCrowns(1, undefined); const c1 = T.liveClocks()[0]; T.tickCrowns(2.5, undefined);
+    expect(T.liveClocks()[0]).not.toBe(c1);
+    moving.sc.clear();
+  });
+});

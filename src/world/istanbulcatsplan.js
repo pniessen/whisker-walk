@@ -99,6 +99,7 @@ export const GARDEN_TABLES = freeze([ // a few low tables with tulip-shaped glas
 ]);
 export const PLANE_TREES = freeze([ // the plane trees of the tea garden: seeded below, these are their spots
   freeze({ x: 20, z: -2 }), freeze({ x: 35, z: 1 }), freeze({ x: 39.5, z: 12 }),
+  freeze({ x: 26.5, z: 28.4 }), freeze({ x: 13.5, z: 28.6 }), freeze({ x: 9, z: 28.5 }), // the quay's three: street trees on its landward side, in view from the arrival (clear of the promenade, the spawn and the garden's entry)
 ]);
 
 // ---- slice 1's additions: what the hull, the quay and the lanes needed so that every wall is a wall and every edge a rim -----------------------------
