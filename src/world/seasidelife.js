@@ -14,6 +14,7 @@
 import { createSeasideFolk, NO_FOLK } from './seasidefolk.js';
 import * as THREE from 'three';
 import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
+import { createUndergrowth } from './seasideundergrowth.js';
 import { gullPieces, gullGeometry } from './gullshape.js';
 import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
@@ -56,6 +57,8 @@ export function createSeasideLife(ctx = {}) {
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
   const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
+  const own = /** @type {{ noUndergrowth?: boolean, tier?: unknown }} */ (ctx);
+  const plants = createUndergrowth({ scene: own.noUndergrowth ? null : scene, tier: own.tier, reducedMotion }); // the dune plants by the kerb (seasideundergrowth.js)
   let gone = false;
   return {
     folk, gulls,
@@ -65,10 +68,12 @@ export function createSeasideLife(ctx = {}) {
       if (gone || !catPos) return;
       folk.update(dt, t, catPos);
       gulls.update(dt, t, catPos);
+      plants.update(t, catPos);
     },
     dispose() {
       if (gone) return;
       gone = true;
+      plants.dispose();
       folk.dispose();
       gulls.dispose();
       undress();
