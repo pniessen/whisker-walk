@@ -15,6 +15,7 @@ import { addRockAndBark } from './hillpathrock.js'; // the weathering painted on
 import { gateGeometry } from './hillpathgate.js'; // the gate: sagging black-capped top beam, tie beam through the posts, strut
 import { addWalls } from './hillpathwalls.js'; // the tea house's timber frame, lattice, deck boards and stone courses (one mesh, same slot)
 import { addFarView } from './hillpathfar.js'; // the far hills, clouds and cloud shadows
+import { addWeather } from './hillpathweather.js'; // bamboo leaves on the hill wind and low morning mist (the nature kit's drift and mist, two meshes)
 import { bakeLight, addLight } from './hillpathlight.js'; // the sun's warm and cool sides baked into the colours, and a soft pool at every rock's foot
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
@@ -139,5 +140,5 @@ ST.b = Object.freeze({
     bakeLight(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx)), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addWeather(addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx), ctx)), ctx),
 });
