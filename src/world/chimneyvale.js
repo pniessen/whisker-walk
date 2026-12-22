@@ -70,6 +70,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...P.DAWN, groundDim: 0.95, lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }) },
       evening: true, // the walk's one switch for "no weather": the soft first-light sun is the place's own light
       strayCap: 0,
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, people: ctx?.people, lodNear: ctx?.lodNear, ground: ctx?.ground }) ?? { update() {}, dispose() {} },
     };
   });
 }

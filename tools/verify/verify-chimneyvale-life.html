@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Chimney Valley: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Chimney Valley (Cappadocia Valley) slice 2 (the life; ?before leaves the life out, for the before pictures). The built place drawn with the game's renderer settings, a first-light sun and fill, sky, fog, cat and follow camera (src/player.js, headless).
+     Driven by tools/verify/chimneyvale-life-shot.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera (the whole stack). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadChimneyvaleStages } from '/src/world/chimneyvalestages.js';
+  import { build } from '/src/world/chimneyvale.js';
+  import { createPeopleKit, lodNearFor } from '/src/people/index.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadChimneyvaleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  if (area.evening) applyDusk({ scene, sun, fill, areaData: area }); // the place's own first-light look, as the walk applies it
+  const fog = scene.fog;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const before = new URLSearchParams(location.search).has('before');
+  const life = before ? null : area.life({ people: createPeopleKit, lodNear: () => lodNearFor(0), ground: area.ground, reducedMotion: false });
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    spawn: [-40, 34, 8],
+    'lane-wall': [-40, 12, 20],
+    'wall-near': { eye: [-34, 2.2, 6], look: [-44, 5, -2] },
+    grove: [-20, -4, N],
+    'grove-doors': [-20, 4, -35],
+    bakery: [-20, 22, 50],
+    pottery: [-8, 29, N],
+    well: [7, 10, 5],
+    'field-foot': [15, -8, N],
+    'field-top': [16, -19.5, N],
+    'field-hut': [10, -24, E],
+    orchard: [-30, -9, W],
+    'from-above': { eye: [50, 50, 70], look: [-10, 0, -5] },
+    'baker-close': [-22, 18, 20],
+    'keeper-hut': [22, -14, 10],
+    'potter-yard': [-4, 26, 0],
+    'doves-wall': [-38, -2, 90],
+    'stray-lane': [-34, 14, 15],
+    'kiln-doze': [-13, 26, 0],
+    'balloons-sky': { eye: [10, 3, -20], look: [14, 24, -56] },
+    'plan-view': { eye: [0, 120, 8], look: [0, 0, 0] },
+    'wall-from-field': { eye: [-10, 4, -10], look: [-40, 4, 2] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    if (life) { const at = Array.isArray(s) ? { x: s[0], z: s[1] } : undefined; for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at ?? { x: 0, z: 40 }, camera); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
