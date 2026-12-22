@@ -5,12 +5,12 @@
 // Small colliders (greatwallplan.js CORNER_COLLIDERS) stop the cat walking through the log, stump and boulders; each is 1 m or more clear of the trail.
 // True to the place: a northern-China ridge of Chinese pine and Mongolian oak, where a fallen pine carries turkey-tail brackets, a snail (Bradybaena) rests on a damp stump, oak acorns drop where the oaks
 // stand. The shared nature kit (docs/nature-kit/plants.md) grows the ferns (one draw); the rest is ONE merged, non-casting mesh of
-// painted vertices (moss and lichen are colour on the surface, never separate lumps). Seeded by hash01 of the place; no collider, no light, nothing see-through. LOW draws a plainer, lighter version of
+// painted vertices (moss and lichen are colour on the surface, never separate lumps). Seeded by hash01 of the place; its small colliders live in greatwallplan.js, no light, nothing see-through. LOW draws a plainer, lighter version of
 // each corner (about half the triangles), LITE nothing. Only the ferns move (the kit's wind; reduced motion holds its still frame). Part of the lazy life stage (greatwallstagelife.js).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { makeFern } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
 import * as P from './greatwallplan.js';
 import { stoneLevel } from './greatwallstone.js';
 
