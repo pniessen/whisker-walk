@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as P from './graniteplan.js';
 import * as L from './graniteliveplan.js';
+import { createFallsBow } from './granitebow.js';
 
-/** @param {{ scene: THREE.Object3D, reducedMotion: boolean, dusk: boolean, low?: boolean }} o */
-export function createFallsLife({ scene, reducedMotion, dusk, low = false }) {
+/** @param {{ scene: THREE.Object3D, reducedMotion: boolean, dusk: boolean, low?: boolean, bare?: boolean }} o */
+export function createFallsLife({ scene, reducedMotion, dusk, low = false, bare = false }) {
+  const bow = createFallsBow({ scene, reducedMotion, dusk, low, bare }); // a faint rainbow in the spray, by day only
   const falls = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('granite:falls'));
   const mist = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('granite:mist'));
   const fm = /** @type {THREE.MeshBasicMaterial | undefined} */ (falls?.material);
@@ -46,13 +48,16 @@ export function createFallsLife({ scene, reducedMotion, dusk, low = false }) {
   return {
     get glowing() { return level > 0; },
     get streakCount() { return N; },
+    bow,
     update(/** @type {number} */ t) {
+      bow.update(t);
       if (reducedMotion) return; // glow, mist and streaks stay exactly as set
       if (mm && mist) { mm.opacity = was.mo * (0.92 + 0.08 * Math.sin(t * 0.6)); mist.position.x = was.mx + Math.sin(t * 0.23) * 0.35; }
       if (level > 0 && fm) fm.opacity = 0.88 * L.glowPulse(t, false);
       place(t);
     },
     dispose() {
+      bow.dispose();
       fm?.color.setHex(was.f);
       mm?.color.setHex(was.m);
       if (mm) mm.opacity = was.mo;
