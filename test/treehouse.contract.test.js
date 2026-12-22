@@ -44,7 +44,7 @@ const M_treehousegroundkit = await import('../src/world/treehousegroundkit.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
 // meshes 23 -> 24 (2026-12-22, ground texture pass): the kit's one merged dressing mesh; triangles stay far under (the pass removed the flat ground sheets)
-const CEILINGS = [['meshes', 26], ['casters', 1], ['triangles', 63300]]; // birds and insects pass 2026-12-22: meshes 24 -> 26 (the lawn flock and the daisy bed, two draw calls), triangles 60413 -> 63300 (the flock, the bed and the kit's rail songbirds)
+const CEILINGS = [['meshes', 25], ['casters', 1], ['triangles', 63300]]; // birds and insects pass, round 2 (2026-12-22): meshes stay at 25 (the daisy bed is gone; the lawn flock is one mesh), triangles stay at 63300 (measured 63111)
 /** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
 const EVERY_PASS = { cells: [], hours: [] };
 
@@ -2655,7 +2655,7 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
     expect(cats.meshes).toBe(3);
     expect(cats.casters).toBe(0);
     expect(cats.triangles, JSON.stringify(cats)).toBeLessThanOrEqual(3900);
-    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(26); // birds and insects pass 2026-12-22: 24 -> 26, the lawn flock and the daisy bed (ground texture pass: 23 -> 24, the one merged mesh of floor tufts and stones)
+    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(25); // birds and insects pass, round 2: 25 (the lawn flock; the daisy bed is gone). Birds and insects pass round 1: 24 -> 26 (ground texture pass: 23 -> 24, the one merged mesh of floor tufts and stones)
     expect(r.whole.casters).toBeLessThanOrEqual(2);
     expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(63300); // birds and insects pass 2026-12-22: 66200 was the old row; the one raise to 63300 is in CEILINGS
   });
