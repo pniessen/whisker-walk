@@ -665,7 +665,7 @@ describe('Clockbend: light and color (beauty pass)', () => {
   });
 });
 
-// Beauty pass "first view" (clockbendfirst.js): the embankment's flagstones, fallen plane leaves, four lamp baskets and a poplar beyond each end hedge. Two draws, no collider, no light.
+// Beauty pass "first view" (clockbendfirst.js): the embankment's flagstones, four lamp baskets and a poplar beyond each end hedge. Two draws, no collider, no light.
 describe('Clockbend: first view (beauty pass)', () => {
   const F = () => import('../src/world/clockbendfirst.js');
   const tris = (m) => (m ? m.geometry.index.count / 3 : 0);
@@ -673,7 +673,6 @@ describe('Clockbend: first view (beauty pass)', () => {
   it('is seeded, and every slab, leaf, basket and poplar lies in its zone, off the water, and clear of the Landing and the ramp', async () => {
     const f = await F();
     expect(f.slabPlan()).toEqual(f.slabPlan());
-    expect(f.leafPlan()).toEqual(f.leafPlan());
     expect(f.poplarPlan()).toEqual(f.poplarPlan());
     for (const s of f.slabPlan()) {
       expect(s.x - s.w / 2).toBeGreaterThanOrEqual(f.WALK.minX - 0.01); expect(s.x + s.w / 2).toBeLessThanOrEqual(f.WALK.maxX + 0.01);
@@ -682,7 +681,7 @@ describe('Clockbend: first view (beauty pass)', () => {
       const L = P.LANDING;
       expect(s.x > L.x - L.w / 2 && s.x < L.x + L.w / 2 && s.z < L.z + L.d / 2).toBe(false);
     }
-    for (const l of f.leafPlan()) { expect(inside(l.x, l.z)).toBe(true); expect(P.inWater(l.x, l.z)).toBe(false); expect(l.s).toBeGreaterThanOrEqual(0.12); expect(l.s).toBeLessThanOrEqual(0.16); }
+    expect(f.leafPlan).toBeUndefined(); // no fallen leaves lying about as loose shapes
     for (const b of f.basketPlan()) expect(P.LAMPS.some((l) => l.x === b.x && l.z === b.z)).toBe(true); // hung on a lamp post that has a collider
     for (const p of f.poplarPlan()) { expect(inside(p.x, p.z)).toBe(false); expect(Math.abs(p.x) > B.maxX || p.z > B.maxZ).toBe(true); expect(P.pathGap(p.x, p.z)).toBeGreaterThan(1); } // past the hedges: nobody can reach it
     expect(P.parkTrees()).toHaveLength(13); // the plan and the colliders are untouched

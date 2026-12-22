@@ -1,10 +1,9 @@
 // CLOCKBEND, beauty pass "first view": what a child sees in the first ten seconds, on the embankment walk. The biggest thing in every one of those views is the paving: one flat grey sheet 88 m long.
-// It becomes real paving: 2.2 x 1.1 m flagstones laid in a running bond, each a shade of its own (warm, cool, pale, worn: never stripes), with the dark joints showing between them. On it lie
-// a few fallen plane leaves (14 cm, in drifts at the wall's foot and the kerb, where the wind from the park's trees would leave them), and each of the four lamp posts on the walk carries a hanging basket
+// It becomes real paving: 2.2 x 1.1 m flagstones laid in a running bond, each a shade of its own (warm, cool, pale, worn: never stripes), with the dark joints showing between them. Each of the four lamp posts on the walk carries a hanging basket
 // of pelargoniums (a bowl, a green mound, a few blooms: London's own lamp-post flowers, 2.5 m up, over a cat's head). Beyond the two end hedges stand a lombardy poplar each (a tall slim tree the
 // Thames-side parks really have), so the path leads to a tree and not to a flat dark wall. All of the near things are ONE merged mesh (one draw call), the poplars the nature kit's own instanced mesh (one
-// draw call): two in all, about 1,300 triangles. No light, no collider (the baskets hang on posts that have one; the poplars stand past the bounds), no random number, no clock of its own (the poplars take
-// the life's time, which is still under reduced motion). LOW draws the middle three rows of flagstones, two baskets, half the leaves and one poplar (under half of FULL); LITE draws none of it.
+// draw call): two in all, about 1,100 triangles. No light, no collider (the baskets hang on posts that have one; the poplars stand past the bounds), no random number, no clock of its own (the poplars take
+// the life's time, which is still under reduced motion). LOW draws the middle three rows of flagstones, two baskets and one poplar (under half of FULL); LITE draws none of it.
 import * as THREE from 'three';
 import * as P from './clockbendplan.js';
 import { hash01 } from './hashmath.js';
@@ -13,17 +12,15 @@ import { makeTreeCrown } from './natureplant.js';
 import { rockLevel } from './clockbendrock.js';
 
 /** @typedef {{ x: number, z: number, w: number, d: number, hex: number }} Slab */
-/** @typedef {{ x: number, z: number, yaw: number, s: number, hex: number }} Leaf */
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
 
-export const SLAB_Y = 0.04, JOINT_Y = 0.036, LEAF_Y = 0.047;
+export const SLAB_Y = 0.04, JOINT_Y = 0.036;
 export const MAX_TRIANGLES = 1500;
 /** The paved strip the slabs lie on: the embankment walk between the river wall and the street kerb. The Landing steps and the foreshore ramp are left bare of slabs. */
 export const WALK = Object.freeze({ minX: -43, maxX: 43, minZ: 8.55, maxZ: 15.05 });
 const ROWS = 6, ROW_D = (WALK.maxZ - WALK.minZ) / ROWS, SLAB_W = 2.2, GAP = 0.03;
 const TONES = [0xc2bdae, 0xbab5a7, 0xc6c1b2, 0xb4afa1, 0xbeb9aa, 0xb7b2a4, 0xc0bbac];
 const JOINT = 0x8c887d;
-const LEAVES = [0xb98a3a, 0x9c6a2e, 0xc4a048, 0x8a5a2a, 0xa87a34];
 const FLOWERS = [0xd04e78, 0xf0eee8, 0x9a5fb0, 0xc83a32];
 const POPLARS = Object.freeze([{ x: 47.2, z: 12.4, k: 2.0 }, { x: -47.4, z: 11.6, k: 2.1 }]);
 const POPLAR_GREENS = [0x58803f, 0x6e9650, 0x4a7138];
@@ -52,21 +49,6 @@ export function slabPlan(rows = [0, 1, 2, 3, 4, 5]) {
   return out;
 }
 
-/** The fallen leaves, pure: drifts at the wall's foot, along the kerb and round each lamp's foot, clear of the Landing. `n` of them (LOW: every second). */
-export function leafPlan(every = 1) {
-  /** @type {Leaf[]} */ const out = [];
-  const drifts = [[-34, 8.9], [-26, 14.7], [-16, 8.9], [-9, 14.7], [6, 14.7], [12, 8.9], [20, 14.7], [30, 8.9]];
-  const per = 3;
-  drifts.forEach(([cx, cz], d) => {
-    for (let i = 0; i < per; i++) {
-      const a = hash01(d, i, 771) * 6.283, rr = 0.15 + hash01(d, i, 772) * 0.6;
-      const x = cx + Math.cos(a) * rr * 1.6, z = cz + Math.sin(a) * rr * 0.5;
-      if (clear(x, z) && (d * per + i) % every === 0) out.push({ x, z, yaw: hash01(d, i, 773) * 6.283, s: 0.12 + hash01(d, i, 774) * 0.03, hex: LEAVES[Math.floor(hash01(d, i, 775) * LEAVES.length)] });
-    }
-  });
-  return out;
-}
-
 /** The hanging baskets: on the walk's lamp posts (the plan's own, which have a collider). LOW keeps the first and the third. */
 export function basketPlan(every = 1) {
   return P.LAMPS.filter((l) => l.z > 0).filter((_l, i) => i % every === 0).map((l, i) => ({ x: l.x, z: l.z, y: 2.5, hex: FLOWERS[(i * every) % FLOWERS.length] }));
@@ -78,7 +60,7 @@ export function poplarPlan(count = POPLARS.length) {
 }
 
 /** One mesh: a dark joint sheet, the flagstones, the leaves and the baskets. Vertex colours, normals up for the flat parts. */
-export function buildFirst(/** @type {{ slabs: Slab[], leaves: Leaf[], baskets: ReturnType<typeof basketPlan> }} */ plan) {
+export function buildFirst(/** @type {{ slabs: Slab[], baskets: ReturnType<typeof basketPlan> }} */ plan) {
   const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
   const c = new THREE.Color();
   const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, j = 0) => { c.setHex(hex); pos.push(x, y, z); col.push(c.r * (1 + j), c.g * (1 + j), c.b * (1 + j)); return pos.length / 3 - 1; };
@@ -98,13 +80,6 @@ export function buildFirst(/** @type {{ slabs: Slab[], leaves: Leaf[], baskets: 
     });
   }
   for (const s of plan.slabs) quad(s.x - s.w / 2, s.x + s.w / 2, s.z - s.d / 2, s.z + s.d / 2, SLAB_Y, s.hex, (hash01(s.x, s.z, 777) - 0.5) * 0.05);
-  for (const l of plan.leaves) { // a plane leaf: three pointed lobes, a notch between each, a stem end; six triangles
-    const cs = Math.cos(l.yaw), sn = Math.sin(l.yaw), S = l.s;
-    const tip = [[0, 0.5], [-0.5, 0.25], [-0.2, 0.1], [-0.12, -0.5], [0.12, -0.5], [0.2, 0.1], [0.5, 0.25]]; // top lobe, left lobe, left notch, stem base (two), right notch, right lobe
-    const ids = tip.map(([lx, lz]) => vert(l.x + (lx * cs + lz * sn) * S * 2, LEAF_Y + (Math.abs(lx) > 0.4 ? 0.004 : 0), l.z + (-lx * sn + lz * cs) * S * 2, l.hex, (hash01(lx, lz, 778) - 0.5) * 0.12));
-    const m = vert(l.x, LEAF_Y, l.z, l.hex, -0.05);
-    for (let k = 0; k < tip.length; k++) idx.push(m, ids[k], ids[(k + 1) % tip.length]);
-  }
   for (const b of plan.baskets) { // a bowl (open cone), a green mound, and five blooms; hangs on the lamp post
     const add = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, j = 0) => {
       const p = g.attributes.position, base = pos.length / 3;
@@ -128,11 +103,11 @@ export function buildFirst(/** @type {{ slabs: Slab[], leaves: Leaf[], baskets: 
   return mesh;
 }
 
-/** What each tier draws: FULL all of it; LOW the middle three rows, half the leaves, two baskets and one poplar; LITE none. */
+/** What each tier draws: FULL all of it; LOW the middle three rows, two baskets and one poplar; LITE none. */
 export function firstPlan(/** @type {number} */ level) {
-  if (level <= 0) return { slabs: [], leaves: [], baskets: [], poplars: [] };
-  if (level < 1) return { slabs: slabPlan([1, 2, 3]), leaves: leafPlan(2), baskets: basketPlan(2), poplars: poplarPlan(1) };
-  return { slabs: slabPlan(), leaves: leafPlan(), baskets: basketPlan(), poplars: poplarPlan() };
+  if (level <= 0) return { slabs: [], baskets: [], poplars: [] };
+  if (level < 1) return { slabs: slabPlan([1, 2, 3]), baskets: basketPlan(2), poplars: poplarPlan(1) };
+  return { slabs: slabPlan(), baskets: basketPlan(), poplars: poplarPlan() };
 }
 
 /** @type {Plant | null} */ let live = null;
