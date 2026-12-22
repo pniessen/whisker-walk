@@ -238,6 +238,49 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(readSource('src/world/alpinestageb.js')).toMatch(/createAlpineLife/);
     expect(readSource('src/audioambient.js')).toMatch(/areaKey === 'alpine'/);
   });
+  it('trickles water from the fountain bowl: pooled, capped, seeded, inside the basin, LOW half, LITE none, frozen under reduced motion, no new light or collider', async () => {
+    const D = await import('../src/world/alpinefountaindrips.js');
+    const F = P.FOUNTAIN;
+    expect(readSource('src/world/alpinefountaindrips.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(D.dripSpots(12)).toEqual(D.dripSpots(12)); // same seed, same result
+    const lip = 3, water = 1;
+    for (const s of D.dripSpots(12)) for (let t = 0; t < 30; t += 0.37) {
+      const d = D.dripAt(s, t, lip, water), r = Math.hypot((d.fall ? d.x : d.rx) - F.x, (d.fall ? d.z : d.rz) - F.z);
+      expect(r).toBeGreaterThan(0.3); expect(r).toBeLessThan(F.r - 0.28); // outside the pillar, inside the basin's water
+      if (d.fall) { expect(d.y).toBeLessThanOrEqual(lip); expect(d.y).toBeGreaterThanOrEqual(water); }
+      expect(d).toEqual(D.dripAt(s, t, lip, water));
+    }
+    for (const c of colliders) if (!(c.x === F.x && c.z === F.z)) for (const s of D.dripSpots(12)) expect(Math.hypot(F.x + Math.cos(s.a) * 0.78 - c.x, F.z + Math.sin(s.a) * 0.78 - c.z)).toBeGreaterThanOrEqual(c.r); // clear of every other collider
+    expect([D.dripSlots(null), D.dripSlots({ name: 'low' }), D.dripSlots({ shadows: false }), D.dripSlots({ bare: true })]).toEqual([24, 12, 0, 0]);
+    const run = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => {
+      const s = new THREE.Scene(), before = { lights: 0, meshes: 0 };
+      s.traverse((o) => { if (/** @type {any} */ (o).isLight) before.lights++; });
+      const life = build(s).life({ reducedMotion, tier }), pts = [];
+      s.traverse((o) => { if (o instanceof THREE.Points && o.name === 'alpine:fountaindrips') pts.push(o); });
+      const snap = () => JSON.stringify([...(pts[0]?.geometry.getAttribute('position').array ?? [])]);
+      const a = snap(); for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, undefined);
+      const b = snap(); let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+      const out = { n: pts.length, count: pts[0]?.geometry.drawRange.count ?? 0, a, b, lights: lights - before.lights };
+      life.dispose(); return out;
+    };
+    const hi = run(null, false), lo = run({ name: 'low' }, false), lite = run({ shadows: false }, false), still = run(null, true);
+    expect([hi.n, hi.count, lo.count, lite.count]).toEqual([1, 24, 12, 0]);
+    expect(hi.b).not.toBe(hi.a); // it moves
+    expect(still.b).toBe(still.a); // reduced motion holds one frame
+    expect(still.a).toBe(run(null, true).a); // the same frame every time
+    expect(hi.lights + lo.lights + still.lights).toBe(0);
+  });
+  it('keeps the fountain\'s water cheap: one merged mesh of 1728 triangles (4-sided tubes) plus the one Points, so two new draws; the rim stones are 20-faced', () => {
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false, tier: null });
+    const water = [], pts = [];
+    s.traverse((o) => { if (o instanceof THREE.Mesh && o.name.startsWith('alpine:fountain')) water.push(o); if (o instanceof THREE.Points && o.name === 'alpine:fountaindrips') pts.push(o); });
+    expect(water.map((m) => m.name)).toEqual(['alpine:fountainwater']); // arcs, plume, streaks and rings in one draw
+    const g = water[0].geometry;
+    expect((g.index ? g.index.count : g.attributes.position.count) / 3).toBe(1728); // 12 arcs 8x4, 6 plume 6x4, 48 streaks of 8, 12 rings of 24
+    expect(water.length + pts.length).toBe(2);
+    life.dispose();
+    expect(readSource('src/world/alpinebuildings.js')).toMatch(/lump\(c, 'stone'[^\n]*\{ detail: 0 \}/);
+  });
 });
 
 describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => {
