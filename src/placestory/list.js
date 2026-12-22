@@ -307,6 +307,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/railwayhalt/index.js',
     load: () => import('./railwayhalt/index.js'),
   },
+  // The First Water (Red Rock Desert, a dev-switch world: ?redrockdesert=1). Three chapters in one walk, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  redrockdesert: {
+    module: 'src/placestory/redrockdesert/index.js',
+    load: () => import('./redrockdesert/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
