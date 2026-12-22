@@ -63,7 +63,7 @@ export function flattenCrown(object) {
 export function addMoorPlants({ scene, tier: given, reducedMotion = false, groups, thorns, pines }) {
   const tier = /** @type {Parameters<typeof tierName>[0]} */ (given);
   const high = tierName(tier) === 'high';
-  return import('./natureplant.js').then(({ makeTreeCrown }) => {
+  return import('./natureplantwoody.js').then(({ makeTreeCrown }) => {
     const plan = plantPlan({ thorns, pines });
     const old = high ? scene.getObjectByName('oldHawthorn') : undefined; // the Old Hawthorn too, so no old-style tree stands among the new (its collider, fork and the mouse's limb stay)
     if (old) plan.thorn.push({ x: old.position.x, z: old.position.z, scale: 1 });

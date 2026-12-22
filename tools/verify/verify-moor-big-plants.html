@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Moor, big plants: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Moor, big-plants pass. The built Moor drawn with the game's rig, one frame per picture.
+     ?before=1 draws origin/main's Moor (src/world/moorbefore.js, a scratch copy that is never committed);
+     ?tier=low draws the LOW tier (about half the kit plants). Driven by tools/verify/moor-big-plants-shots.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { waterRig } from '/src/render/water.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+
+  const q = new URLSearchParams(location.search);
+  const { build } = q.get('before') === '1'
+    ? await import('/src/world/moorbefore.js')
+    : await import('/src/world/moor.js');
+
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const low = q.get('tier') === 'low';
+  const tier = low ? { name: 'low', rung: 3, envIntensity: 0.45 } : { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+
+  // The rig in the game's order: the sun before the build, the fill after it, then the shadow fit and the caster sweep.
+  const sun = createSun();
+  scene.add(sun);
+  const wind = createWind({ reducedMotion: false });
+  const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
+  scene.add(createFill(area.groundBounce));
+  const water = waterRig(area.waterFx ?? []);
+
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  cat.position.set(0, -50, 0); // hidden unless a spot puts it on the ground
+
+  // [camera position, look target], plus an optional cat [x, z, yaw] on the ground.
+  const SPOTS = {
+    'path-trail':    { cam: [-22, 1.5, -9, -8, 1.2, -8] },
+    'path-camp':     { cam: [40, 1.6, 40, -2, 2, 38] },
+    'path-hawthorn': { cam: [4, 1.6, 48, -2, 2.2, 38] },
+    'path-north':    { cam: [-12, 1.6, 52, -2, 2.4, 38] },
+    'close-hawthorn': { cam: [1.5, 1.2, 40, -1.5, 1.9, 38] },
+    'cat-hawthorn':  { cam: [-4, 1.5, 47.5, -3, 1, 41], cat: [-4, 42, 0] },
+    'cat-trail':     { cam: [-14, 1.5, -6, -20, 0.9, -10.5], cat: [-18, -10.5, Math.PI / 2] },
+    'wide-moor':     { cam: [0, 24, 58, 0, 0, 0] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__trees = () => {
+    const oh = scene.getObjectByName('oldHawthorn');
+    const limb = oh?.getObjectByName('hawthornLimb');
+    let meshes = 0; scene.traverse((o) => { if (o.isMesh) meshes++; });
+    return { meshes, oldHawthorn: !!oh, limbVisible: !!limb?.visible, tier: tier.name };
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    const [px, py, pz, lx, ly, lz] = s.cam;
+    if (s.cat) { cat.position.set(s.cat[0], 0, s.cat[1]); cat.rotation.y = s.cat[2]; } else { cat.position.set(0, -50, 0); }
+    camera.position.set(px, py, pz); camera.lookAt(lx, ly, lz);
+    shadows.update();
+    for (const w of area.waterFx ?? []) w.update?.(2);
+    renderer.render(scene, camera);
+    document.title = `${name} ${low ? 'low' : 'high'}`;
+    return name;
+  };
+  window.__ready = true;
+</script>

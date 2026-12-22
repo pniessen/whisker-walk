@@ -161,7 +161,8 @@ describe('with the switch on, the core did not move', () => {
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
     // ground texture (moorground.js): +1 mesh, 64,890 -> 66,304 (+1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons, now painted into the floor)
-    expect(off).toEqual({ meshes: 88, casters: 47, triangles: 66304 });
+    // the Old Hawthorn's limb now ends in a point (a cone, 12 triangles fewer than the cut stub): 66,304 -> 66,292
+    expect(off).toEqual({ meshes: 88, casters: 47, triangles: 66292 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);

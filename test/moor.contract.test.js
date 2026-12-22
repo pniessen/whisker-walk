@@ -509,6 +509,7 @@ describe('big plants: the kit hawthorns and pines', () => {
     const limb = scene.getObjectByName('oldHawthorn').getObjectByName('hawthornLimb');
     const p = limb.geometry.parameters;
     expect(p.radiusTop).toBeLessThan(p.radiusBottom); // thin at the mouse's end, thick at the trunk
+    expect(p.radiusTop).toBe(0); // it ends in a point, so no flat cut face shows
     expect(limb.visible).toBe(true); // the golden mouse's perch stays carried
   });
 
