@@ -51,7 +51,7 @@ function greatFall(/** @type {Acc} */ A, /** @type {() => boolean} */ ok) {
   const zf = P.FJORDHARBOUR_BOUNDS.minZ - 0.3, fh = P.GREAT_FALL.wide / 2, cols = Math.max(3, Math.round(P.GREAT_FALL.wide / 1.6)), cw = P.GREAT_FALL.wide / cols; // zf: the head's wall face
   // soft streaks painted into the sheet: each starts at its column's own lip (a hair under it, never above), a thread at the top, swelling into a plume, thinning to the foot; the colour steps from the sheet's own white or pale blue toward a bluer or whiter tone and back, so no edge is hard
   const SHEET = [0xf4f8fb, 0xcfe4f0], TONE = [0xffffff, 0x86a9c2, 0xffffff, 0x7c9fb8], N = 5;
-  for (let c = 0; c < cols; c++) for (let m = 0; m < (c % 4 ? 1 : 2); m++) {
+  for (let c = 0; c < cols; c++) for (let m = 0; m < (c % 8 ? 1 : 2); m++) {
     if (!ok()) continue;
     const k = c * 2 + m, cx = -fh + cw * (c + 0.5) + (m ? 0.3 : -0.25) * (h(k, 35) - 0.2), wmax = lerp(0.5, 0.95, h(k, 36)), lean = (h(k, 38) - 0.5) * 0.5;
     const top = lipAt(cx) - 0.12, foot = lerp(0.4, 3.2, h(k, 39)), tone = TONE[(c + m) % 4], base = SHEET[(c + m) % 2], len = top - foot;
