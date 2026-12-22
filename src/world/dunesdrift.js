@@ -40,12 +40,12 @@ export function driftAt(/** @type {number} */ i, /** @type {number} */ t) {
   const lands = [0.7, 0.8, 0.9, 1].every((k) => { const e = at(k); return SOLIDS.every((c) => Math.hypot(e.x - c.x, e.z - c.z) > c.r + 0.25) && Math.abs(e.x) < 46 && Math.abs(e.z) < 40; }); // (a round whose last stretch would cross a rock, a tent or the edge is not shown)
   const grow = lands ? Math.min(1, u / 0.06, (1 - u) / 0.1) : 0;
   const size = (0.12 + 0.03 * hash01(i, 3, 61)) * grow;
-  return { x, y, z, size, yaw: u * (4 + 5 * hash01(i, 4, 67)) + hash01(i, 5, 71) * 6.28, roll: 0.9 * Math.sin(u * 9 + i * 2.3), pitch: 0.5 * Math.sin(u * 7.3 + i) };
+  return { x, y, z, size, yaw: u * (4 + 5 * hash01(i, 4, 67)) + hash01(i, 5, 71) * 6.28, roll: 1.1 * Math.sin(u * 9 + i * 2.3), pitch: 0.7 * Math.sin(u * 7.3 + i) };
 }
 
 /** The leaflet: a lanceolate blade folded along its midrib, one unit long, pointing along +z, lying flat (two faces: the material draws both). */
 export function leafletGeometry() {
-  const B = [0, 0, -0.5]; const T = [0, 0.012, 0.5]; const M = [0, -0.03, 0.02]; const L = [-0.13, 0.03, -0.04]; const R = [0.13, 0.03, -0.04];
+  const B = [0, 0, -0.5]; const T = [0, 0.012, 0.5]; const M = [0, -0.03, 0.02]; const L = [-0.2, 0.05, -0.06]; const R = [0.2, 0.05, -0.06];
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...B, ...L, ...M, ...M, ...L, ...T, ...B, ...M, ...R, ...M, ...T, ...R]), 3));
   g.computeVertexNormals();
@@ -57,7 +57,7 @@ export function createDrift(/** @type {{ quality: 'high' | 'low' | 'lite', reduc
   const n = o.reducedMotion ? 0 : LEAFLETS[o.quality];
   if (n === 0) return { object: /** @type {THREE.InstancedMesh | null} */ (null), count: 0, triangles: 0, drawCalls: 0, update(/** @type {number} */ _t) {}, dispose() {} };
   const geo = leafletGeometry();
-  const mat = litMaterial(0xffffff, { roughness: 0.8, side: THREE.DoubleSide });
+  const mat = litMaterial(0xffffff, { roughness: 0.8, side: THREE.DoubleSide, emissive: 0x5a5230 }) // (a leaflet seen from below against the sky is lit through, never black);
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.name = 'dunes:drift';
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
