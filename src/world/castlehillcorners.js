@@ -1,8 +1,7 @@
-// CASTLE HILL, NATURE CORNERS. Three small scenes at the cat's height, each one big thing, some middle things and a few tiny ones, true to an old English oak meadow round a ruined castle:
+// CASTLE HILL, NATURE CORNERS. Two small scenes at the cat's height, each one big thing, some middle things and a few tiny ones, true to an old English oak meadow round a ruined castle:
 //   1. THE FALLEN BOUGH by the arrival: an oak log 2.6 m long (moss painted into the top of its bark and over its root end, a pale broken end with growth rings, a broken stub), sulphur bracket fungi on its path side
 //      (chicken-of-the-woods grows on old oaks), a snail on its top, acorns and little toadstools at its foot, a fern at each end;
-//   2. THE HOLLOW STUMP beside it: a rotten oak stump with moss over its rim, brackets, and a robin's nest with three eggs in the hollow, toadstools at its foot, two ferns;
-//   3. THE TUMBLED MASONRY at the path's first bend: three blocks of the old wall gone green on top and damp at the foot, a toadstool pair and two ferns.
+//   2. THE TUMBLED MASONRY at the path's first bend: three blocks of the old wall gone green on top and damp at the foot, a toadstool pair and two ferns.
 // ONE merged vertex-coloured mesh (castlehill:corners) plus the nature kit's fern call (castlehill:corner-ferns): two draw calls, no collider, no light. Seeded (hash01), pure plan; nothing moves but the ferns' own
 // sway (the kit's clock, reduced motion holds a still frame). LOW draws the three big pieces in a plainer build (no finds) and half the ferns; LITE (bare, rung 5+) draws none. Part of the lazy stage
 // (castlehillstageb.js chains it onto the life slot); nothing here runs at start-up.
@@ -18,11 +17,10 @@ import * as K from './castlehillcornerparts.js';
 export const cornersLevel = (/** @type {Tier} */ tier) => (!tier ? 'high' : tier.bare || (tier.rung ?? 0) >= 5 ? 'lite' : tier.name === 'low' || (tier.rung ?? 0) >= 3 ? 'low' : 'high');
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
-/** Where everything stands (pure, seeded by hash01 of the corner's number; nothing moves). The log and the stump are in the arrival view, the masonry at the first bend. */
+/** Where everything stands (pure, seeded by hash01 of the corner's number; nothing moves). The log (1 m further off the path since round two) is in the arrival view, the masonry at the first bend. */
 export function cornersPlan() {
   const jit = (/** @type {number} */ k, /** @type {number} */ salt, /** @type {number} */ m) => (hash01(k, salt, 71) - 0.5) * 2 * m;
-  const log = { x: r2(-1.5 + jit(1, 1, 0.1)), z: r2(32.7 + jit(1, 2, 0.1)), yaw: r2(0.4 + jit(1, 3, 0.05)), L: 2.4, r: 0.32, seed: 5 };
-  const stump = { x: r2(2.0 + jit(2, 1, 0.1)), z: r2(31.2 + jit(2, 2, 0.1)), yaw: r2(hash01(2, 3, 71) * 6.28), R: 0.44, H: 0.6, seed: 9 };
+  const log = { x: P.CORNER_LOG.x, z: P.CORNER_LOG.z, yaw: P.CORNER_LOG.yaw, L: P.CORNER_LOG.L, r: 0.32, seed: 5 };
   const bend = { x: r2(14.9 + jit(3, 1, 0.1)), z: r2(34.3 + jit(3, 2, 0.1)) };
   const at = (/** @type {{ x: number, z: number, yaw: number }} */ f, /** @type {number} */ lx, /** @type {number} */ lz) => ({ x: r2(f.x + lx * Math.cos(f.yaw) + lz * Math.sin(f.yaw)), z: r2(f.z - lx * Math.sin(f.yaw) + lz * Math.cos(f.yaw)) });
   const blocks = [
@@ -32,17 +30,16 @@ export function cornersPlan() {
   ];
   const ferns = [
     { ...at(log, -1.5, 0.15), scale: 1, yaw: 0.4 }, { ...at(log, 1.45, 0.05), scale: 0.95, yaw: 2.4 }, // the log's two ends
-    { ...at(stump, 0.62, -0.1), scale: 1, yaw: 1.2 }, 
     { ...at({ ...bend, yaw: 0 }, -0.95, 0.15), scale: 1, yaw: 0.9 },
   ];
-  return { log, stump, bend, blocks, ferns, spots: [{ x: log.x, z: log.z, r: 1.7 }, { x: stump.x, z: stump.z, r: 0.9 }, { x: bend.x + 0.3, z: bend.z + 0.4, r: 1.5 }] };
+  return { log, bend, blocks, ferns, spots: [{ x: log.x, z: log.z, r: 1.7 }, { x: bend.x + 0.3, z: bend.z + 0.4, r: 1.5 }] };
 }
 
 /** The merged triangles at a level ('lite' none). Returns the buffer (positions, colours, indices). */
 export function cornersBuffer(/** @type {'high' | 'low' | 'lite'} */ level) {
   const B = new K.Buf();
   if (level === 'lite') return B;
-  const hi = level === 'high', plan = cornersPlan(), L = plan.log, S = plan.stump;
+  const hi = level === 'high', plan = cornersPlan(), L = plan.log;
   const nu = hi ? 11 : 7, nl = hi ? 10 : 6;
   // ---- 1. the fallen bough
   const lf = { x: L.x, y: 0, z: L.z, yaw: L.yaw, s: 1 };
@@ -58,20 +55,7 @@ export function cornersBuffer(/** @type {'high' | 'low' | 'lite'} */ level) {
     for (const [i, [x, z]] of [[-0.2, 0.52], [0.12, 0.62], [0.72, 0.5]].entries()) B.add(K.acornPiece(i), K.child(lf, x, 0, z, hash01(i, 5, 71) * 6.28));
     for (const [i, [x, z, h]] of [[0.9, 0.45, 0.08], [0.99, 0.53, 0.055], [1.06, 0.43, 0.065]].entries()) B.add(K.toadstoolPiece(h, 0xb5683a, i), K.child(lf, x, -0.005, z, hash01(i, 6, 71) * 6.28));
   }
-  // ---- 2. the hollow stump
-  const sf = { x: S.x, y: 0, z: S.z, yaw: S.yaw, s: 1 };
-  B.add(K.stumpPiece(S.R, S.H, S.seed, hi ? 12 : 8, hi ? 5 : 3), sf);
-  if (hi) {
-    for (const [i, [a, y, R]] of [[Math.PI / 2 - S.yaw, 0.22, 0.13], [Math.PI / 2 - S.yaw - 0.8, 0.34, 0.1]].entries()) {
-      const rr = S.R * 1.04; // the flared foot is a little wider than the shaft: the shelf is pressed into it
-      B.add(K.bracketPiece(R, 40 + i), K.child(sf, rr * Math.cos(a) * 0.93, y, rr * Math.sin(a) * 0.93, -a));
-    }
-    const nest = { x: 0, y: S.H - 0.14, z: 0 };
-    B.add(K.nestPiece(0.15, 4), K.child(sf, nest.x, nest.y, nest.z));
-    for (let i = 0; i < 3; i++) { const a = 0.4 + i * 2.1; B.add(K.eggPiece(60 + i), K.child(sf, Math.cos(a) * 0.04, nest.y + 0.05, Math.sin(a) * 0.04, a)); }
-    for (const [i, [x, z, h]] of [[0.55, 0.2, 0.08], [0.48, 0.36, 0.055], [-0.3, 0.55, 0.07]].entries()) B.add(K.toadstoolPiece(h, i === 2 ? 0xd9c9a8 : 0xb5683a, 10 + i), K.child(sf, x, -0.005, z, hash01(i, 7, 71) * 6.28));
-  }
-  // ---- 3. the tumbled masonry (a plainer pair of blocks on LOW)
+  // ---- 2. the tumbled masonry (a plainer pair of blocks on LOW)
   for (const [i, b] of plan.blocks.entries()) {
     if (!hi && i > 0) continue;
     B.add(K.blockPiece(b.w, b.h, b.d, b.seed, hi ? 8 : 6, hi ? 4 : 3), { x: b.x, y: -0.07, z: b.z, yaw: b.yaw, s: 1 });

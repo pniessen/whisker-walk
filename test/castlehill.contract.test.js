@@ -1059,18 +1059,19 @@ describe('Castle Hill: nature corners (beauty pass)', async () => {
       expect(s.x > B.minX + 2 && s.x < B.maxX - 2 && s.z > B.minZ + 2 && s.z < B.maxZ - 2).toBe(true);
       expect(P.hillY(s.x, s.z)).toBe(0);
       expect(P.pathGap(s.x, s.z), `path gap at ${s.x},${s.z}`).toBeGreaterThanOrEqual(s.r * 0.5 + 0.8);
-      for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, 'collider').toBeGreaterThan(0.6);
+      for (const c of colliders()) if (Math.hypot(plan.log.x - c.x, plan.log.z - c.z) > 1) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, 'collider').toBeGreaterThan(0.6); // (the log's own three are the log)
       for (const a of animals) expect(Math.hypot(s.x - a.x, s.z - a.z)).toBeGreaterThan(2.2);
       expect(Math.hypot(s.x - P.BENCH.x, s.z - P.BENCH.z)).toBeGreaterThan(2.5);
       expect(Math.hypot(s.x - P.CASTLEHILL_SPAWN.x, s.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(3); // in the arrival view, but never on the spot
     }
+    expect(colliders().filter((c) => Math.hypot(plan.log.x - c.x, plan.log.z - c.z) <= 1 && c.r <= 0.3)).toHaveLength(3); // the log has three small colliders along it
+    expect(P.pathGap(plan.log.x, plan.log.z)).toBeGreaterThan(3); // and lies more than 3 m from the path's edge
     for (const f of plan.ferns) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.6); expect(f.scale).toBeLessThanOrEqual(1); }
-    expect(Math.hypot(plan.log.x - plan.stump.x, plan.log.z - plan.stump.z)).toBeGreaterThan(3);
   });
   it('adds at most 2,500 triangles in two draws; LOW at most half of that; LITE none', () => {
     const hi = live({}), lo = live({ tier: { name: 'low', rung: 3 } }), lite = live({ tier: { bare: true } });
     expect(added(hi)).toBeLessThanOrEqual(2500);
-    expect(added(hi)).toBeGreaterThan(1000);
+    expect(added(hi)).toBeGreaterThan(700);
     expect(added(lo)).toBeLessThanOrEqual(added(hi) / 2);
     expect(added(lo)).toBeGreaterThan(0);
     expect(lite.scene.getObjectByName('castlehill:corners')).toBeUndefined();

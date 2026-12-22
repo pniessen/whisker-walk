@@ -131,56 +131,6 @@ export function boughPiece(/** @type {number} */ len, /** @type {number} */ r, /
   P.skin(nu, 1, (i, j) => { const a = (i / nu) * TAU, R = r * 0.8 * (1 - j * 0.9); return [[R * Math.cos(a) + 0.06, len - 0.01 * j, R * Math.sin(a)], WOOD[j === 0 ? 1 : 2]]; }, [0, 1, 0]);
   return P;
 }
-
-// ---- the stump and the nest ----------------------------------------------------------------------------------------------------------------------------------------------------------
-/** A hollow oak stump: root flare, ragged top rim, a sunken rotten middle with moss over the rim; `H` high, `R` wide. The hollow's floor is at y = H - 0.13. */
-export function stumpPiece(/** @type {number} */ R, /** @type {number} */ H, /** @type {number} */ seed, nu = 12, nv = 5) {
-  const P = new Prim([0, H * 0.4, 0]);
-  const rimH = (/** @type {number} */ i) => H * (0.88 + 0.24 * vn(i * 0.7, 2, seed + 4) + 0.1 * Math.sin((i / nu) * TAU * 2 + seed));
-  const flare = (/** @type {number} */ i, /** @type {number} */ v) => 1 + (0.38 * Math.pow(Math.max(0, Math.cos((i / nu) * TAU * 3 + seed)), 2) + 0.12) * Math.exp(-v * 5.5);
-  const stuff = (/** @type {number} */ i, /** @type {number} */ v) => {
-    const a = (i / nu) * TAU, north = 0.5 + 0.5 * Math.cos(a - 1.2), wet = vn(i * 1.9 + v * 2, v * 2.2, seed + 8);
-    let c = mix(BARK[Math.floor(hash01(i, v, seed) * 3)], FURROW, Math.sin(a * 4 + seed) < -0.5 ? 0.4 : 0);
-    const m = sm(clamp((wet * (0.4 + 0.8 * north) + 0.12 * v - 0.55) / 0.14));
-    c = mix(c, mix(MOSS[0], MOSS[2], wet), clamp(m));
-    return c;
-  };
-  P.skin(nu, nv, (i, j) => {
-    const v = j / nv, a = (i / nu) * TAU, rr = R * flare(i, v) * (1 + 0.05 * (vn(i * 0.8, v * 4, seed + 1) - 0.5) * 2);
-    return [[rr * Math.cos(a), -0.04 + (rimH(i) + 0.04) * v, rr * Math.sin(a)], stuff(i, v)];
-  });
-  // the top: a rim of moss over rotten, darker wood that dips into the hollow
-  P.skin(nu, 4, (i, j) => {
-    const a = (i / nu) * TAU, k = j / 4, rr = R * (j === 4 ? 0 : 1 - 0.14 * Math.min(1, k * 4) - 0.4 * Math.max(0, k - 0.25) / 0.75) * (1 + 0.05 * Math.sin(a * 3 + seed));
-    const y = rimH(i) + (H - 0.04 - rimH(i)) * sm(clamp(k / 0.5)) - 0.11 * sm(clamp((k - 0.22) / 0.4)) + 0.02 * (1 - k);
-    const rim = clamp(1 - k * 3), rot = mix(rgb(0x5a4630), rgb(0x2f241a), clamp(k * 1.3));
-    return [[rr * Math.cos(a), y, rr * Math.sin(a)], mix(rot, mix(MOSS[1], MOSS[0], vn(i, 3, seed)), sm(rim) * (0.4 + 0.6 * vn(i * 0.6, 1, seed + 2)))];
-  }, [0, 1, 0]);
-  return P;
-}
-/** A robin's nest: a cup of woven straw with a feathery lining, `r` wide. Local origin the cup's floor. */
-export function nestPiece(/** @type {number} */ r, /** @type {number} */ seed, nu = 9) {
-  const P = new Prim([0, r * 0.3, 0]);
-  const prof = [[0.0, 0.0], [0.72, 0.01], [1.0, 0.22], [1.12, 0.52], [1.02, 0.78], [0.82, 0.62], [0.55, 0.3], [0.0, 0.18]];
-  P.skin(nu, prof.length - 1, (i, j) => {
-    const a = (i / nu) * TAU, [k, h] = prof[j], wob = 1 + 0.08 * Math.sin(a * 4 + seed) + 0.06 * (hash01(i, j, seed) - 0.5);
-    const straw = mix(rgb(0xa98a4f), rgb(0x7d6234), hash01(i * 3 + j, seed, 7)), lining = rgb(0xcbb98f);
-    return [[r * k * wob * Math.cos(a), r * h, r * k * wob * Math.sin(a)], j >= 5 ? lining : straw];
-  });
-  P.t = P.t.map(([a, b, c]) => [a, c, b]); P.raw = true; // a cup: the whole profile is wound one way (outside down and out, inside up and in), so no turning by the centre
-  return P;
-}
-/** One egg: pale blue-green with a few brown freckles, about 2.2 cm. */
-export function eggPiece(/** @type {number} */ seed, nu = 6) {
-  const P = new Prim([0, 0, 0]);
-  P.skin(nu, 4, (i, j) => {
-    const t = j / 4, a = (i / nu) * TAU, ph = Math.PI * t, rr = 0.014 * Math.sin(ph) * (1 + 0.18 * Math.cos(ph));
-    const freckle = hash01(i, j, seed) > 0.8 ? rgb(0x8a7452) : rgb(0xa6d1c8);
-    return [[rr * Math.cos(a), -0.011 * Math.cos(ph) * 1.25, rr * Math.sin(a)], freckle];
-  });
-  return P;
-}
-
 // ---- finds: bracket fungi, little toadstools, a snail, acorns ----------------------------------------------------------------------------------------------------------------------
 /** A bracket of sulphur-yellow fungus, a half-disc shelf sticking out along +x from where it grows, `R` deep. Pale underneath, an orange crown, a thin pale lip. */
 export function bracketPiece(/** @type {number} */ R, /** @type {number} */ seed, nu = 6) {
