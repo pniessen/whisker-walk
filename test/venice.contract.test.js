@@ -1074,3 +1074,52 @@ describe('Venice: rock and bark, second round (beauty pass, venicestone.js)', ()
     life.dispose();
   });
 });
+
+// ---- beauty pass: the far view and the air (venicefarview.js) ----------------------------------------------------------------------------------------------
+describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)', async () => {
+  const F = await import('../src/world/venicefarview.js');
+  const { createKit } = await import('../src/world/venicekit.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const solids = (detail) => { const kit = createKit(); F.drawFarSolids(kit, detail); return kit.meshes().reduce((n, m) => n + tris(m.geometry), 0); };
+  const hazeScene = (still, detail = 1) => { const s = new THREE.Scene(); F.drawFarHaze(s, still, detail); return s; };
+  const hazeTris = (detail) => { const m = hazeScene(true, detail).getObjectByName('venice:farhaze'); return m ? tris(m.geometry) : 0; };
+
+  it('is the same every time (the ridges, the haze and the clouds)', () => {
+    expect(F.ridgeHeights(144, 30, 7)).toEqual(F.ridgeHeights(144, 30, 7));
+    expect(Array.from(F.buildFarHaze().geo.attributes.position.array)).toEqual(Array.from(F.buildFarHaze().geo.attributes.position.array));
+    expect(solids(1)).toBe(solids(1));
+  });
+  it('keeps every crest in its height and every piece past the bounds, off the paths and the colliders', () => {
+    expect(Math.max(...F.ridgeHeights(144, 13, 7))).toBeLessThanOrEqual(13); // round two: ridges stay low, under the rooftops, so the evening glow shows
+    for (const [x, z] of [...F.POLES, ...F.MARSH.map(([mx, mz]) => [mx, mz])]) expect(inside(x, z, -3), `(${x}, ${z})`).toBe(false);
+    const pos = F.buildFarHaze().geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(inside(pos.getX(i), pos.getZ(i)), `haze at ${pos.getX(i)},${pos.getZ(i)}`).toBe(false);
+    for (const [x, z] of F.POLES) expect(isWalkableAt({ bounds: B, colliders: P.veniceColliders() }, x, z), `a pole at (${x}, ${z}) is not on walkable ground`).toBe(false);
+  });
+  it('stays under 2,500 triangles and adds one draw call (the solid pieces join the skyline mesh)', () => {
+    expect(solids(1) + hazeTris(1)).toBeLessThanOrEqual(2500);
+    const s = new THREE.Scene();
+    build(s);
+    expect(s.children.filter((c) => c.name === 'venice:farhaze')).toHaveLength(1);
+    expect(s.children.filter((c) => c.name === 'venice:skyline')).toHaveLength(1);
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    expect(F.farDetail('high')).toBe(1);
+    expect(F.farDetail({ name: 'low', rung: 3 })).toBe(0.5);
+    expect(F.farDetail({ name: 'high', rung: 5 })).toBe(0);
+    expect(solids(0.5)).toBeLessThanOrEqual(solids(1) / 2 + 60); // the cypress isle stays whole
+    expect(hazeTris(0.5)).toBeLessThanOrEqual(hazeTris(1) / 2 + 40); // the haze ring stays whole
+    expect(solids(0)).toBe(0);
+    expect(hazeTris(0)).toBe(0);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: { name: 'high', rung: 5 } } });
+    expect(lite.getObjectByName('venice:farhaze')).toBeUndefined();
+  });
+  it('drifts with the clock, and holds one pleasant still frame under reduced motion', () => {
+    const live = hazeScene(false).getObjectByName('venice:farhaze'), still = hazeScene(true).getObjectByName('venice:farhaze');
+    expect(live.onBeforeRender).not.toBe(THREE.Mesh.prototype.onBeforeRender);
+    expect(still.onBeforeRender).toBe(THREE.Mesh.prototype.onBeforeRender);
+    expect(still.position.x).toBe(0);
+    expect(live.material.transparent && !live.material.depthWrite && !live.castShadow && live.userData.noCast).toBe(true);
+  });
+});
