@@ -41,14 +41,13 @@ class Soup {
     this.tri(a, b, c, c0, c0, c1, out);
     this.tri(a, c, d, c0, c1, c1, out);
   }
-  /** An axis-aligned block, minus its bottom and the faces listed in `skip` ('-x', '+x', '-z', '+z'). */
+  /** An axis-aligned block seen from outside only: its faces except those listed in `skip` ('-x', '+x', '-z', '+z'), each capped by a steep bevel that slopes back into the wall (no flat lid, so nothing shows from behind or above the wall). */
   block(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {THREE.Color} */ col, skip = '') {
-    const lo = mix(col, C(0x000000), 0.18);
-    if (!skip.includes('-x')) this.quad([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], lo, col, [-1, 0, 0]);
-    if (!skip.includes('+x')) this.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], lo, col, [1, 0, 0]);
-    if (!skip.includes('-z')) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], lo, col, [0, 0, -1]);
-    if (!skip.includes('+z')) this.quad([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], lo, col, [0, 0, 1]);
-    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], mix(col, C(0xffffff), 0.1), mix(col, C(0xffffff), 0.1), [0, 1, 0]);
+    const lo = mix(col, C(0x000000), 0.18), hi = mix(col, C(0xffffff), 0.1), b = 0.075, up = 0.13;
+    if (!skip.includes('-x')) { this.quad([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], lo, col, [-1, 0, 0]); this.quad([x0, y1, z1], [x0, y1, z0], [x0 + b, y1 + up, z0], [x0 + b, y1 + up, z1], col, hi, [-1, 1, 0]); }
+    if (!skip.includes('+x')) { this.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], lo, col, [1, 0, 0]); this.quad([x1, y1, z0], [x1, y1, z1], [x1 - b, y1 + up, z1], [x1 - b, y1 + up, z0], col, hi, [1, 1, 0]); }
+    if (!skip.includes('-z')) { this.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], lo, col, [0, 0, -1]); this.quad([x0, y1, z0], [x1, y1, z0], [x1, y1 + up, z0 + b], [x0, y1 + up, z0 + b], col, hi, [0, 1, -1]); }
+    if (!skip.includes('+z')) { this.quad([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], lo, col, [0, 0, 1]); this.quad([x1, y1, z1], [x0, y1, z1], [x0, y1 + up, z1 - b], [x1, y1 + up, z1 - b], col, hi, [0, 1, 1]); }
   }
   /** A box geometry (any placement) as faces of one colour, darker underneath; the bottom is left out. */
   addBox(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Color} */ col) {
@@ -117,7 +116,7 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
     for (const y of [1.9, 3.1]) {
       const edge = (/** @type {number} */ a, /** @type {number} */ b) => {
         S.quad(at(a, y, 0.075), at(b, y, 0.075), at(b, y + 0.09, 0.075), at(a, y + 0.09, 0.075), C(0x8a4636), C(0xa65c46), out);
-        S.quad(at(a, y + 0.09, 0.075), at(b, y + 0.09, 0.075), at(b, y + 0.1, 0.0), at(a, y + 0.1, 0.0), C(0xc27058), C(0xc27058), [0, 1, 0]);
+        S.quad(at(a, y + 0.09, 0.075), at(b, y + 0.09, 0.075), at(b, y + 0.21, 0.0), at(a, y + 0.21, 0.0), C(0xc27058), C(0xc27058), [f.n[0], 1.2, f.n[1]]); // a steep bevel back into the wall, never a flat lid
       };
       if (door && y < 3.2) { edge(-f.L / 2, -door); edge(door, f.L / 2); } else edge(-f.L / 2, f.L / 2);
     }
@@ -139,7 +138,7 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
         S.quad(at(s0, ry0, 0.075), at(s1, ry0, 0.075), at(s1, ry1 - h1 * 0.06, 0.075), at(s0, ry1 - h2 * 0.06, 0.075), mix(col, C(0x2a2620), 0.28), col, out);
       }
     }
-    S.quad(at(a0, plinthH, 0.075), at(a1, plinthH, 0.075), at(a1, plinthH + 0.045, 0.0), at(a0, plinthH + 0.045, 0.0), C(0xb4ae9f), C(0xb4ae9f), [0, 1, 0]);
+    S.quad(at(a0, plinthH, 0.075), at(a1, plinthH, 0.075), at(a1, plinthH + 0.13, 0.0), at(a0, plinthH + 0.13, 0.0), C(0xb4ae9f), C(0xb4ae9f), [f.n[0], 1.2, f.n[1]]);
   }
   // the quoins: pale corner stones, long and short in turn, one box a course; every other corner stone on the low rungs
   const hw = w / 2, hd = d / 2;
@@ -175,18 +174,18 @@ function barnSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
     }
   }
   // the roof: pantiles laid in rolls (ridges and troughs run down the slope), three courses to a slope, weathered; a ridge capping on top
-  const waves = Math.round(16 / k), halfWaves = waves * 2, sections = k === 1 ? 2 : 1, rl = w + 1, rise = ridge - wall, run = d / 2 + 0.6;
+  const waves = k === 1 ? 16 : 6, halfWaves = waves * 2, sections = k === 1 ? 2 : 1, rl = w + 1, rise = ridge - wall, run = d / 2 + 0.6;
   for (const sd of [-1, 1]) {
     const len = Math.hypot(rise, run), nrm = [0, run / len, (sd * rise) / len]; // up and out of the slope
     /** @type {(c: number, u: number, off: number) => V3} */
     const rp = (c, u, off) => [x - rl / 2 + (rl * c) / halfWaves, wall + rise * u + nrm[1] * off, z + sd * run * (1 - u) + nrm[2] * off];
     for (let c = 0; c < halfWaves; c++) {
-      for (let m = 0; m < sections; m++) {
+      for (let m = 0; m < (sd < 0 ? 1 : sections); m++) {
         const o0 = 0.03 + (c % 2 ? 0.1 : 0), o1 = 0.03 + ((c + 1) % 2 ? 0.1 : 0);
         const tone = (hash01(c >> 1, m + sd * 5, 311) - 0.5) * 0.07, crest = c % 2 ? 1 : 0;
         let col = C(crest ? 0x6b625a : 0x3a3430, tone);
         if (sd < 0) col = mix(col, C(MOSS), Math.max(0, 0.5 - m * 0.2) * hash01(c, m, 312) * (crest ? 0.35 : 0.6)); // the shaded north slope greens at its foot
-        const u0 = m / sections, u1 = (m + 1) / sections;
+        const u0 = m / (sd < 0 ? 1 : sections), u1 = (m + 1) / (sd < 0 ? 1 : sections);
         S.quad(rp(c, u0, o0), rp(c + 1, u0, o1), rp(c + 1, u1, o1), rp(c, u1, o0), mix(col, C(0x1c1816), 0.22), mix(col, C(0x8a8076), 0.06), /** @type {V3} */ ([0, nrm[1], nrm[2]]));
       }
     }
@@ -273,7 +272,7 @@ function millSkin(/** @type {Soup} */ S, /** @type {number} */ k) {
   S.addBox(new THREE.BoxGeometry(1.75, 0.26, 0.55).translate(x, 3.4, dz - 0.15), C(0xb2ac9d));
   S.addBox(new THREE.BoxGeometry(2.0, 0.14, 0.7).translate(x, 0.97, z + r + 0.5), C(0x827c70));
   // the gallery's underside: planks that run out from the mill like spokes, alternate boards darker
-  const spokes = Math.round(24 / k);
+  const spokes = k === 1 ? 24 : 6;
   for (let i = 0; i < spokes; i++) {
     const a0 = (i / spokes) * Math.PI * 2 + 0.01, a1 = ((i + 1) / spokes) * Math.PI * 2 - 0.01, col = C(i % 2 ? 0x7d6040 : 0x6b5338, (hash01(i, 1, 329) - 0.5) * 0.06);
     const pt = (/** @type {number} */ a, /** @type {number} */ rad) => /** @type {V3} */ ([x + Math.sin(a) * rad, 3.88, z + Math.cos(a) * rad]);
