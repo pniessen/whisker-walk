@@ -11,6 +11,7 @@ const { loadGraniteStages } = await import('../src/world/granitestages.js');
 await loadGraniteStages();
 const { build } = await import('../src/world/granite.js');
 const W = await import('../src/world/granitewings.js');
+const rockMod = await import('../src/world/graniterock.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
@@ -161,6 +162,69 @@ describe('Granite Valley: the built place', () => {
   it('life is quiet in slice 1 (no animals, no gadgets, no story) and disposes cleanly', () => {
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
+  });
+});
+
+describe('Granite Valley: granite boulders with cracks, grain and lichen in the surface (beauty pass, round 2)', () => {
+  const { graniteBoulder, graniteRockMaterial, grainPixels } = rockMod;
+  const scene = new THREE.Scene();
+  build(scene);
+  const stone = /** @type {THREE.Mesh} */ (scene.getObjectByName('graniteb:stone'));
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  it('draws the boulders and the nap rock as ONE new merged mesh (one draw) that casts no shadow (the area keeps its 3 casters), under 2,800 triangles', () => {
+    expect(stone).toBeTruthy();
+    expect(stone.material.vertexColors).toBe(true);
+    expect(stone.castShadow).toBe(false);
+    expect(tris(stone.geometry)).toBeLessThan(2800);
+    expect(tris(stone.geometry)).toBeGreaterThan(1200); // real shapes, not the old 20-triangle blobs
+    let lights = 0, meshes = 0;
+    scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh) meshes++; });
+    expect(lights).toBe(0);
+    expect(meshes).toBeLessThan(40);
+    expect(colliders.length).toBe(P.graniteColliders().length); // no new collider
+  });
+  it('is the same rock every time (no random number) and the grain picture is the same too', () => {
+    const o = { hex: 0x9a8f80, detail: 4, cracks: 2 };
+    const a = graniteBoulder(3, 0.4, -33, 1.2, 401, o), b = graniteBoulder(3, 0.4, -33, 1.2, 401, o), c = graniteBoulder(3, 0.4, -33, 1.2, 402, o);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.aMark.array)).toEqual(Array.from(b.attributes.aMark.array));
+    expect(Array.from(a.attributes.position.array)).not.toEqual(Array.from(c.attributes.position.array));
+    expect(Array.from(grainPixels())).toEqual(Array.from(grainPixels()));
+    expect(readSource('src/world/graniterock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('sits in the ground: no rock floats, none leaves the walk\'s colliders\' circles by much, and every rock is irregular (not a plain squashed ball)', () => {
+    for (const bd of P.boulders().filter((q) => q.r >= 0.3)) {
+      const g = graniteBoulder(bd.x, bd.r * 0.3, bd.z, bd.r, 400, { hex: 0x9a8f80, detail: 3 });
+      g.computeBoundingBox();
+      const bb = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(bb.min.y, `rock at ${bd.x},${bd.z}`).toBeLessThan(0.05); // its foot is in the ground
+      expect(bb.max.x - bb.min.x).toBeLessThan(bd.r * 2 * 1.9);
+      const p = g.attributes.position; let lo = 9, hi = 0;
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - bd.x, p.getZ(i) - bd.z) / bd.r; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+      expect(hi - lo).toBeGreaterThan(0.4);
+    }
+  });
+  it('puts the lichen on the shaded side and low, thinning out towards the top; the cracks are a few long ones', () => {
+    const g = graniteBoulder(0, 0.5, 0, 1.5, 400, { hex: 0x9a8f80, detail: 5, cracks: 2 });
+    const m = g.attributes.aMark, n = g.attributes.normal, p = g.attributes.position;
+    let top = 0, topN = 0, side = 0, sideN = 0, max = 0;
+    for (let i = 0; i < m.count; i++) {
+      max = Math.max(max, m.getX(i));
+      expect(m.getX(i)).toBeGreaterThanOrEqual(0); expect(m.getX(i)).toBeLessThanOrEqual(1);
+      if (n.getY(i) > 0.85) { top += m.getX(i); topN++; } else if (n.getY(i) < 0.4 && p.getY(i) > 0) { side += m.getX(i); sideN++; }
+    }
+    expect(max).toBeGreaterThan(0.3); // lichen is there
+    expect(top / topN).toBeLessThan(side / sideN);
+    const al = g.attributes.aAl; let long = 0;
+    for (let i = 0; i < al.count; i += 3) if (al.getX(i) > 0.9 || al.getY(i) > 0.9) long++;
+    expect(long).toBeGreaterThan(0);
+    expect(al.getZ(0)).toBe(0); // only two cracks asked for: the third slot stays empty
+  });
+  it('is still, whatever the tier or reduced motion: the rock is plain static geometry and a shader, nothing in the life updates it', () => {
+    const mat = graniteRockMaterial();
+    expect(mat.userData.grain.generateMipmaps).toBe(false);
+    expect(readSource('src/world/graniterock.js')).not.toMatch(/\bupdate\b|requestAnimationFrame|clock|uTime/);
+    expect(readSource('src/world/granitelive.js')).not.toMatch(/graniterock|graniteb:stone/);
   });
 });
 
