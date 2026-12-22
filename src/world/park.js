@@ -8,7 +8,7 @@ import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
-import { addParkGlint } from './parkglint.js'; import { addParkRockBark } from './parkrockbark.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
+import { addParkGlint } from './parkglint.js'; import { addParkRockBark } from './parkrockbark.js'; import { parkCornerLife, CORNER_COLLIDERS } from './parkcorners.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
 import { picnicParts } from './parkpicnic.js';
 import { createUndergrowthLife } from './parkundergrowthlife.js'; // the meadow drifts (lazy kit)
 import { createParkWater } from './parkwater.js';
@@ -413,7 +413,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     { x: 9.65, z: 27.9, top: 2.9, size: 1, color: 0xb0aea2, kind: 'furniture', requires: SURE_CLAWS_ID, label: 'the drey seat', vantage: true },
   ]);
   addDrey(scene, 9.9, 2.9, 27.9);
-  for (const c of wall.colliders) addC(c.x, c.z, c.r);
+  for (const c of [...wall.colliders, ...CORNER_COLLIDERS]) addC(c.x, c.z, c.r);
   scene.add(b.bench(-4, 14, 0.7));
   scene.add(b.bench(-10, -20, 2.2));
   // The meadow bench — the one bench in the park that never got a perch,
@@ -503,7 +503,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     moments,
     // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so WHILE a job runs the picnic-thief moment sits out
     // (jobQuiet: the walk says when, and the moment is back after).
-    life: (/** @type {Parameters<typeof createUndergrowthLife>[0] & Parameters<typeof createParkWater>[0]} */ ctx) => { const ug = createUndergrowthLife(ctx), pw = createParkWater(ctx), wild = createParkWild(/** @type {Parameters<typeof createParkWild>[0]} */ (ctx), PARK_PATHS); return addParkWind({ ...ug, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown} */ cat) { const at = /** @type {{ x: number, z: number } | undefined} */ (cat); ug.update(dt, t, at); pw.update(t, at); wild.update(t, at); }, dispose() { wild.dispose(); pw.dispose(); ug.dispose(); }, wild, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }, /** @type {Record<string, unknown> | undefined} */ (/** @type {unknown} */ (ctx)), colliders); },
+    life: (/** @type {Parameters<typeof createUndergrowthLife>[0] & Parameters<typeof createParkWater>[0]} */ ctx) => { const ug = createUndergrowthLife(ctx), pw = createParkWater(ctx), wild = createParkWild(/** @type {Parameters<typeof createParkWild>[0]} */ (ctx), PARK_PATHS); return parkCornerLife(ctx, addParkWind({ ...ug, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown} */ cat) { const at = /** @type {{ x: number, z: number } | undefined} */ (cat); ug.update(dt, t, at); pw.update(t, at); wild.update(t, at); }, dispose() { wild.dispose(); pw.dispose(); ug.dispose(); }, wild, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }, /** @type {Record<string, unknown> | undefined} */ (/** @type {unknown} */ (ctx)), colliders)); },
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is

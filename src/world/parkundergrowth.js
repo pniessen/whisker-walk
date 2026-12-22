@@ -5,6 +5,7 @@ import { makeMeadow, makeFlowers } from './natureplant.js';
 import { meadowPlacements } from './natureplantmeadow.js';
 import { nearWalk } from './parkbeauty.js';
 import { tierName } from './natureplantbase.js';
+import { CORNER_COLLIDERS } from './parkcorners.js';
 
 export const UNDERGROWTH_SEED = 4417;
 /** The drift: an ellipse (centre, half-axes), the west bank round the foot of the oak at (-6, 34). (The east drift was taken out in round two.) */
@@ -29,7 +30,10 @@ export function inDrift(/** @type {number} */ x, /** @type {number} */ z) {
   return !KEEP.some(([kx, kz, r]) => Math.hypot(x - kx, z - kz) < r);
 }
 
-const meadowOptions = () => ({ area: AREA, ok: inDrift, count: COUNT, edge: 1.4, flowers: 0.45, colours: [...PALETTE], grass: GRASS, seed: UNDERGROWTH_SEED });
+/** Off the nature corners' stones. */
+export const offStones = (/** @type {number} */ x, /** @type {number} */ z) => !CORNER_COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.35);
+
+const meadowOptions = () => ({ area: AREA, ok: inDrift, clear: offStones, count: COUNT, edge: 1.4, flowers: 0.45, colours: [...PALETTE], grass: GRASS, seed: UNDERGROWTH_SEED });
 
 /** The daisies' spots: in the thick of the drifts, kit size. */
 export function daisySpots() {

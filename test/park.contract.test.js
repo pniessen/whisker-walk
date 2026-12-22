@@ -1005,7 +1005,7 @@ describe('City Park: the undergrowth (beauty pass)', async () => {
   const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
   const { nearWalk } = await import('../src/world/parkbeauty.js');
   const HIGH = { name: 'high', rung: 0 }, LOW = { name: 'low', rung: 3 }, LITE = { name: 'low', rung: 5, bare: true };
-  const spots = () => meadowPlacements({ area: { minX: -6.8, maxX: 9.5, minZ: 29.4, maxZ: 40.2 }, ok: U.inDrift, count: U.COUNT, edge: 1.4, flowers: 0.45, colours: [...U.PALETTE], grass: U.GRASS, seed: U.UNDERGROWTH_SEED });
+  const spots = () => meadowPlacements({ area: { minX: -6.8, maxX: 9.5, minZ: 29.4, maxZ: 40.2 }, ok: U.inDrift, clear: U.offStones, count: U.COUNT, edge: 1.4, flowers: 0.45, colours: [...U.PALETTE], grass: U.GRASS, seed: U.UNDERGROWTH_SEED });
   const draw = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const d = U.drawUndergrowth(scene, { tier, reducedMotion }); return { scene, d }; };
   const instanced = (scene) => { const out = []; scene.traverse((o) => { if (o.isInstancedMesh) out.push(o); }); return out; };
   const trisOf = (scene) => instanced(scene).reduce((n, m) => n + (m.geometry.attributes.position.count / 3) * m.count, 0);
@@ -1058,7 +1058,7 @@ describe('City Park: the undergrowth (beauty pass)', async () => {
     const scene = new THREE.Scene();
     const life = area.life({ scene, tier: HIGH, reducedMotion: false });
     await life.ready;
-    expect(instanced(scene).length).toBe(2);
+    expect(instanced(scene).length).toBe(3); // the undergrowth's two and the corners' ferns
     life.update(0.02, 1, { x: 0, z: 40 });
     life.dispose();
     expect(instanced(scene).length).toBe(0);
@@ -1082,7 +1082,7 @@ describe('City Park — the pond\'s water and weather dressing', async () => {
 
   it('adds one mesh (the plants), the same every time, and takes it away on dispose', () => {
     const a = lifeScene(), b = lifeScene();
-    expect(a.added).toBe(2); // the plants, and the wind's drifting leaves (parkwind.js)
+    expect(a.added).toBe(3); // the plants, the wind's drifting leaves (parkwind.js) and the corners' group (parkcorners.js)
     for (const n of NAMES) expect(a.scene.getObjectByName(n), n).toBeTruthy();
     expect(JSON.stringify(snap(a.scene))).toBe(JSON.stringify(snap(b.scene)));
     a.life.update(0.05, 12, { x: 0, z: 25 });
@@ -1464,5 +1464,164 @@ describe('City Park: wild animals (PRK-8)', async () => {
   it('go calmly off when she comes near, always staying off the walks', async () => {
     const m = await make(undefined);
     for (let t = 0; t < 60; t += 0.1) { m.life.update(0.1, t, { x: -2, z: 38 }); for (const s of m.life.wild.wild.animals) expect(W.wildFree(s.x, s.z, PARK_PATHS)).toBe(true); }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Beauty pass: nature corners (src/world/parkcorners.js). A fallen log and a mossy stump close beside the south walk, with ferns, in the Park's life stage.
+// One painted mesh plus the kit's fern (2 draws), at most 2,500 triangles in all; LOW at most half; LITE nothing; reduced motion holds still.
+// ---------------------------------------------------------------------------
+describe('City Park, nature corners', () => {
+  const loaded = import('../src/world/parkcorners.js');
+  const make = async (/** @type {any} */ tier, still = false) => {
+    const m = await loaded, scene = new THREE.Scene(), c = m.createParkCorners({ scene, tier, reducedMotion: still });
+    return { m, scene, c };
+  };
+  // the mesh's triangles plus every fern instance's
+  const tris = (/** @type {any} */ c) => c.triangles() + c.ferns.object.children.reduce((/** @type {number} */ n, /** @type {any} */ o) => n + (o.isMesh ? ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) * o.count : 0), 0);
+  const verts = (/** @type {any} */ c) => { const p = c.mesh.geometry.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+
+  it('builds the same result from the same seed', async () => {
+    const a = await make(null), b = await make(null);
+    expect(Array.from(a.c.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.c.mesh.geometry.attributes.position.array));
+    expect(Array.from(a.c.mesh.geometry.attributes.color.array)).toEqual(Array.from(b.c.mesh.geometry.attributes.color.array));
+    expect(a.m.fernPlacements()).toEqual(b.m.fernPlacements());
+  });
+  it('stays inside its own zone (3.5 m of the log or the stump) and clear of the walks, colliders and every spot the game points at', async () => {
+    const { m, c } = await make(null), { PARK_PATHS: paths } = await import('../src/world/park.js');
+    const area = build(new THREE.Scene());
+    const near = (/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number }} */ k, /** @type {number} */ r) => Math.hypot(x - k.x, z - k.z) <= r;
+    const segDist = (/** @type {number} */ px, /** @type {number} */ pz, /** @type {readonly number[]} */ [x1, z1, x2, z2]) => {
+      const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+    };
+    const pts = [...verts(c).map((v) => [v[0], v[2]]), ...m.fernPlacements().map((/** @type {any} */ p) => [p.x, p.z])];
+    const spots = [...area.pois, ...area.collectibles, ...area.scenics, ...area.boxes, ...area.tippables, ...area.puddles];
+    for (const [x, z] of pts) {
+      expect(near(x, z, m.CORNERS.log, 3.5) || near(x, z, m.CORNERS.stump, 3.5)).toBe(true);
+      for (const seg of paths) expect(segDist(x, z, seg)).toBeGreaterThan(1.6); // the walks are 3 m wide
+      for (const col of area.colliders.filter((k) => !m.CORNER_COLLIDERS.some((o) => o.x === k.x && o.z === k.z))) expect(Math.hypot(x - col.x, z - col.z)).toBeGreaterThan(col.r);
+      for (const s of spots) expect(Math.hypot(x - s.x, z - s.z)).toBeGreaterThan(0.9);
+    }
+  });
+  it('is one painted mesh and one fern call (2 draws), 2,500 triangles at most, and LOW draws at most half of HIGH', async () => {
+    const hi = await make(null), lo = await make({ name: 'low', rung: 3 });
+    expect(hi.c.group.children.length).toBe(2);
+    expect(hi.c.group.children[0].isMesh).toBe(true);
+    expect(tris(hi.c)).toBeLessThanOrEqual(2500);
+    expect(tris(lo.c)).toBeLessThanOrEqual(tris(hi.c) / 2);
+  });
+  it('the log has three colliders of 0.36 m and the stump one of 0.5 m, all on their corner and off the walks, so the cat goes round them', async () => {
+    const m = await loaded, area = build(new THREE.Scene());
+    expect(m.CORNER_COLLIDERS.map((c) => c.r)).toEqual([0.36, 0.36, 0.36, 0.5]);
+    for (const c of m.CORNER_COLLIDERS) {
+      expect(area.colliders).toContainEqual({ x: c.x, z: c.z, r: c.r });
+      expect(Math.abs(c.x)).toBeGreaterThan(c.r + 1.5); // the south walk is 3 m wide
+    }
+    for (const c of m.CORNER_COLLIDERS.slice(0, 3)) expect(Math.hypot(c.x - m.CORNERS.log.x, c.z - m.CORNERS.log.z)).toBeLessThan(m.CORNERS.log.len / 2);
+    expect(Math.hypot(m.CORNER_COLLIDERS[3].x - m.CORNERS.stump.x, m.CORNER_COLLIDERS[3].z - m.CORNERS.stump.z)).toBe(0);
+  });
+  it('LITE draws none of it, and a bare life call (no scene) adds nothing', async () => {
+    const m = await loaded, scene = new THREE.Scene();
+    expect(m.createParkCorners({ scene, tier: { bare: true, rung: 7 } })).toBeNull();
+    expect(scene.children.length).toBe(0);
+    const base = { update() {}, dispose() {} };
+    expect(m.parkCornerLife(undefined, base)).toBe(base);
+  });
+  it('the Park life carries them, and takes them away again', () => {
+    const scene = new THREE.Scene(), area = build(scene), before = scene.children.length;
+    const life = area.life({ scene, reducedMotion: false, tier: null });
+    expect(scene.children.length).toBe(before + 3); // the corners' group, the pond's dressing and the wild animals
+    expect(life.jobQuiet).toBeTypeOf('function');
+    life.update(0.1, 0.1, { x: 0, z: 40 }, null, null);
+    life.dispose();
+    expect(scene.children.length).toBe(before);
+  });
+  it('reduced motion holds one still frame: the ferns ignore the clock and the cat', async () => {
+    const { c } = await make(null, true), u = /** @type {any} */ (c.ferns.object.children[0].material).userData.plantUniforms;
+    c.update(1, { x: 0, z: 40 });
+    const t1 = u.uTime.value;
+    c.update(9, { x: -2, z: 37 });
+    expect(u.uTime.value).toBe(t1);
+    const { c: moving } = await make(null, false), um = /** @type {any} */ (moving.ferns.object.children[0].material).userData.plantUniforms;
+    moving.update(1, null);
+    const a = um.uTime.value;
+    moving.update(9, null);
+    expect(um.uTime.value).not.toBe(a);
+  });
+});
+
+// Rock and bark (parkrockbark.js): the furrowed trunks, painted into what the park already draws.
+describe('City Park — rock and bark', async () => {
+  const rb = await import('../src/world/parkrockbark.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const lite = { water: { quality: { name: 'lite', bare: true } } }, lowT = { water: { quality: { name: 'low' } } };
+  const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const total = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n += tri(o.geometry); }); return n; };
+  const meshes = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh && o.name !== 'parkShade' && o.name !== 'natureground:dressing' /* other passes' meshes, not on LITE */) n++; }); return n; };
+  const stones = () => []; // the seat-wall stones are another pass's: this one leaves them as they were
+  const trunks = (scene) => scene.children.filter((o) => o.userData?.canopyKind && o.userData.canopyKind !== 'birch').map((o) => o.children[0]);
+  const fountainBasin = (scene) => scene.children.find((o) => o.isGroup && o.getObjectByName?.('fountainBasin')).getObjectByName('fountainBasin');
+  const high = built(), plain = built(lite), low = built(lowT);
+
+  it('adds no mesh and no collider or perch, and stays inside the park\'s own triangle cap', () => {
+    expect(meshes(high.scene)).toBe(meshes(plain.scene));
+    expect(high.area.colliders).toEqual(plain.area.colliders);
+    expect(high.area.perches).toEqual(plain.area.perches);
+    const added = high.scene.userData.rockBarkTris;
+    expect(added).toBeGreaterThan(300);
+    expect(added).toBeLessThanOrEqual(rb.RB.trianglesMax);
+    expect(total(high.scene)).toBeLessThanOrEqual(39350);
+  });
+
+  it('is the same on every build (seeded, no random stream)', () => {
+    const again = built();
+    const key = (s) => [...trunks(s), ...stones(s)].map((m) => Array.from(m.geometry.attributes.position.array).join(',')).join('|');
+    expect(key(again.scene)).toBe(key(high.scene));
+    const real = Math.random;
+    let draws = 0;
+    Math.random = () => { draws++; return real(); };
+    try { built(); const a = draws; draws = 0; built(lite); expect(draws).toBe(a); } finally { Math.random = real; }
+  });
+
+  it('leaves the seat-wall stones and the fountain exactly as they were', () => {
+    for (const [x, z] of [[4.7, 25], [6.4, 26], [6.5, 27.9], [9.65, 27.9]]) {
+      const m = high.scene.children.find((o) => o.isMesh && o.position.x === x && o.position.z === z);
+      expect(m.geometry.type).toBe('BoxGeometry');
+      expect(m.geometry.attributes.color).toBeUndefined();
+    }
+    expect(fountainBasin(high.scene).geometry.attributes.color).toBeUndefined();
+  });
+
+  it('keeps every trunk inside its old radius plus a root flare', () => {
+    for (const t of trunks(high.scene)) {
+      const p = t.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(0.35 * 1.3);
+      expect(t.geometry.attributes.color.count).toBe(p.count);
+    }
+  });
+
+  it('stands every tree it dresses clear of the walks', () => {
+    for (const t of high.scene.children.filter((o) => o.userData?.canopyKind)) {
+      for (const [x1, z1, x2, z2] of PARK_PATHS) {
+        const dx = x2 - x1, dz = z2 - z1, u = Math.max(0, Math.min(1, ((t.position.x - x1) * dx + (t.position.z - z1) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(t.position.x - (x1 + u * dx), t.position.z - (z1 + u * dz))).toBeGreaterThan(2.1);
+      }
+    }
+  });
+
+  it('keeps about half on the low tier and nothing on lite', () => {
+    const addedLow = low.scene.userData.rockBarkTris, addedHigh = high.scene.userData.rockBarkTris; // the pass's own count: the low tier also drops other passes' meshes
+    expect(addedLow).toBeLessThanOrEqual(addedHigh / 2);
+    expect(addedLow).toBeGreaterThan(0);
+    expect(rb.tierLevel({ name: 'lite' })).toBe(0);
+    for (const m of [...trunks(plain.scene), ...stones(plain.scene)]) expect(m.geometry.attributes.color).toBeUndefined();
+    expect(fountainBasin(plain.scene).geometry.attributes.color).toBeUndefined();
+  });
+
+  it('stands still: no clock, no per-frame hook, the same under reduced motion', () => {
+    const still = built({ water: { reducedMotion: true } });
+    expect(total(still.scene)).toBe(total(high.scene));
+    for (const m of [...trunks(high.scene), ...stones(high.scene)]) expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
   });
 });
