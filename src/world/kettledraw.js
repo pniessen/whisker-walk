@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './kettleplan.js';
+import { drawMound } from './kettlemound.js';
 
 /** @typedef {{ put: (part: string, mat: THREE.Material, geo: THREE.BufferGeometry, o?: { noCast?: boolean }) => void }} Kit */
 /** @typedef {ReturnType<typeof K.hollowMaterials>} Mats */
@@ -90,14 +91,8 @@ export function drawMud(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 /** The big geyser: three pale terraces rising to a gold crown and a small teal crater (it stays fenced; the plan's collider is one circle round it). */
 export function drawGeyser(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const G = P.GEYSER;
-  const tier = (/** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ h, /** @type {number} */ y, /** @type {number} */ hex) =>
-    kit.put('b', M.paint, K.paint(K.place(new THREE.CylinderGeometry(1, 1.1, h, 20), G.x, y, G.z, { sx: rx, sz: rz }), hex, 0));
   flatDisc(kit, M, G.x, 0.02, G.z, G.w / 2 + 1.2, G.d / 2 + 1.2, 0xeadfc2, 32);
-  tier(G.w / 2, G.d / 2, 0.36, 0.18, 0xe6d8b8);
-  tier(G.w / 2 * 0.72, G.d / 2 * 0.72, 0.36, 0.54, 0xdccaa0);
-  tier(G.w / 2 * 0.42, G.d / 2 * 0.42, 0.44, 0.94, 0xd9b97e);
-  flatDisc(kit, M, G.x, 1.17, G.z, 1.15, 0.85, 0x5aa39c, 18);
-  flatDisc(kit, M, G.x, 1.18, G.z, 0.5, 0.36, 0xc9efe3, 14);
+  drawMound(kit, M, G.x, G.z, G.w / 2, G.d / 2); // the stepped, banded sinter cone (kettlemound.js)
 }
 
 /** The six vents (a ring of rust, a pale cone, a dark mouth) and the three paw plates on the boards beside them. */

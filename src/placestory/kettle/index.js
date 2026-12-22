@@ -9,6 +9,7 @@ import './words.js';
 import { BEAT, NUDGE_S, PUFF_S, REACH, SIGN_REACH, MUD_R, GEYSER_S, GEYSER_TOTAL, GEYSER_TOP, IVY_AT, DECK_RANGER_AT, SIGN_AT, GEYSER_AT, MUD_AT, DECK_AT, HELLO_SPOTS, onDeck, plateAt, ventBeats, helloOrder, plumeAt, beatAfter } from './beats.js';
 import { bubble, plateGlow } from './props.js';
 import { kettleCue } from './cue.js';
+import { erupt } from '../../world/kettleerupt.js'; // the plume the life draws reads this (kettleplume.js)
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Pt */
@@ -154,12 +155,13 @@ export function start(host) {
       if (geyserT >= 0) {
         const before = geyserT;
         geyserT += d;
+        erupt.level = plumeAt(geyserT); erupt.t = geyserT;
         if (Math.floor(before / PLUME_EVERY) !== Math.floor(geyserT / PLUME_EVERY)) {
           const h = plumeAt(geyserT) * GEYSER_TOP;
           puff(at(GEYSER_AT, Math.max(0.8, h * [0.3, 0.65, 1][Math.floor(geyserT / PLUME_EVERY) % 3])), 48, PLUME);
         }
         if (!cheered && geyserT >= GEYSER_S.up) cheer();
-        if (geyserT >= GEYSER_TOTAL) { geyserT = -1; geyserDone = true; progress(); }
+        if (geyserT >= GEYSER_TOTAL) { erupt.level = 0; erupt.t = 0; geyserT = -1; geyserDone = true; progress(); }
       }
 
       // a gag: the mud pots say plop (a line, once)
@@ -183,6 +185,7 @@ export function start(host) {
     cue: () => kettleCue({ beat, next: nextPlate(), geyserDone }),
     dispose() {
       gone = true;
+      erupt.level = 0; erupt.t = 0;
       if (running.now === live) running.now = null;
     },
     // (for the tests)
