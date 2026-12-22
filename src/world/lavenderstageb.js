@@ -6,6 +6,7 @@ import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
 import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; import { addFirstView } from './lavenderfirst.js'; // the far ridges, clouds and cloud shadows; the first view's verge
+import { drawCrowns, crownTier } from './lavendertrees.js'; // the big plants: cypresses and the spreading trees
 
 import { paintLavenderGround, withLavenderGround } from './lavenderground.js';
 /** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintLavenderGround>>>} */ const painted = new WeakMap(); // each build's painted earth, tiered and dressed by that scene's life
@@ -13,7 +14,7 @@ import { paintLavenderGround, withLavenderGround } from './lavenderground.js';
 const BUCKET = /** @type {Record<string, string>} */ ({ top: 'earthflat', ramp: 'earthflat', bed: 'earthflat', path: 'earthflat', stone: 'earth', bloom: 'rows', leaf: 'rows' });
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: unknown, reducedMotion?: boolean } | undefined} */ water) {
     const M = K.lavenderMaterials();
     const lawn = /** @type {import('three').Mesh | undefined} */ (scene.children.find((c) => /** @type {import('three').Mesh} */ (c).isMesh && c.userData.ground)); // the outer lawn (lavender.js), painted with the terraces
     const base = createKit('lavender');
@@ -30,7 +31,7 @@ ST.b = Object.freeze({
     S.drawBarn(kit, M, ground);
     S.drawHive(kit, M, ground);
     S.drawBench(kit, M, ground);
-    S.drawTrees(kit, M, ground);
+    S.drawTrees(kit, M, ground, drawCrowns(scene, crownTier(water?.quality), !!water?.reducedMotion));
     S.drawVillage(kit, M);
     for (const m of kit.meshes()) {
       if (m.name === 'lavender:earth' || m.name === 'lavender:earthflat') m.userData.ground = true; // the walk's ground: the dusk tint takes it, and it is a floor she stands on, not a prop
