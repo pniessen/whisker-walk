@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
+import { createUndergrowth } from './savannaundergrowth.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
 
 ST.b = Object.freeze({
@@ -12,12 +13,13 @@ ST.b = Object.freeze({
     for (const n of ['savanna:leaf', 'savanna:tuft', 'savanna:decorsoft', 'savanna:pole']) { const m = scene.getObjectByName(n); if (m instanceof THREE.Mesh && addSway(m, u) && n === 'savanna:pole') m.receiveShadow = false; } // (the cloth is thin and double-faced: no shadow acne on it)
   },
   life(/** @type {Parameters<typeof createSavannaLife>[0]} */ ctx) {
-    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);
+    const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx), under = createUndergrowth(ctx);
     return {
       ...herds,
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); under.update(t, cat); },
       wind,
-      dispose() { wind.dispose(); herds.dispose(); },
+      under,
+      dispose() { under.dispose(); wind.dispose(); herds.dispose(); },
     };
   },
 });

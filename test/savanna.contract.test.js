@@ -1190,3 +1190,55 @@ describe('Sunset Savanna: the acacias, whole trees (big plants pass, savannatree
     expect(P.savannaColliders().filter((c) => P.ACACIAS.some((a) => a.x === c.x && a.z === c.z))).toHaveLength(28);
   });
 });
+
+describe('Sunset Savanna: undergrowth (savannaundergrowth.js)', () => {
+  const lifeFor = async (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const life = area.life({ reducedMotion: false, ...opts });
+    return { scene, area, life };
+  };
+  const tris = (/** @type {import('three').Object3D} */ g) => { let n = 0; g.traverse((o) => { const m = /** @type {any} */ (o); if (m.isInstancedMesh) n += m.count * (m.geometry.attributes.position.count / 3); }); return n; };
+  const draws = (/** @type {import('three').Object3D} */ g) => { let n = 0; g.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+
+  it('is the same every time, inside the bounds, off the trail, the mud, the pool and every collider', async () => {
+    const U = await import('../src/world/savannaundergrowth.js');
+    const a = U.tuftSpots(), b = U.tuftSpots();
+    expect(a.length).toBeGreaterThan(30);
+    expect(a).toEqual(b);
+    expect(U.daisySpots()).toEqual(U.daisySpots());
+    const cols = [...P.savannaColliders(), ...(await import('../src/world/savannadecor.js')).decorColliders()];
+    for (const p of [...a, ...U.daisySpots()]) {
+      expect(inside(p.x, p.z, 1)).toBe(true);
+      expect(P.trailDistance(p.x, p.z)).toBeGreaterThan(2.4);
+      expect(Math.hypot(p.x - P.HOLE.cx, p.z - P.HOLE.cz)).toBeGreaterThan(P.HOLE.mudR);
+      expect(Math.hypot(p.x - P.SAVANNA_SPAWN.x, p.z - P.SAVANNA_SPAWN.z)).toBeGreaterThan(3);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), `collider ${c.x},${c.z}`).toBeGreaterThan(c.r);
+    }
+  });
+
+  it('counts: at most 2,500 triangles and 2 draws on the full setting, about half on LOW, none on LITE; no light', async () => {
+    const high = await lifeFor({ tier: { name: 'high' } }), low = await lifeFor({ tier: { rung: 3 } }), lite = await lifeFor({ tier: { rung: 5 } });
+    const g = (/** @type {any} */ s) => s.scene.getObjectByName('savanna:undergrowth');
+    expect(tris(g(high))).toBeGreaterThan(1500);
+    expect(tris(g(high))).toBeLessThanOrEqual(2500);
+    expect(draws(g(high))).toBeLessThanOrEqual(2);
+    expect(tris(g(low))).toBeLessThanOrEqual(tris(g(high)) / 2 + 150);
+    expect(tris(g(lite))).toBe(0);
+    expect(draws(g(lite))).toBe(0);
+    let lights = 0;
+    g(high).traverse((/** @type {any} */ o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    high.life.dispose();
+    expect(high.scene.getObjectByName('savanna:undergrowth')).toBeUndefined();
+  });
+
+  it('holds one still frame under reduced motion and is plain code (no Math.random, no clock)', async () => {
+    const calm = await lifeFor({ reducedMotion: true });
+    const sum = () => { let s = 0; calm.scene.getObjectByName('savanna:undergrowth').traverse((/** @type {any} */ o) => { if (o.isInstancedMesh) s += o.instanceMatrix.array.reduce((/** @type {number} */ a, /** @type {number} */ v) => a + v, 0); }); return s; };
+    const s0 = sum();
+    for (const t of [2, 9, 30]) calm.life.update(0.016, t, { x: -38, z: 43 }, { position: { x: -38, z: 46 } });
+    expect(sum()).toBe(s0);
+    expect(readSource('src/world/savannaundergrowth.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+});

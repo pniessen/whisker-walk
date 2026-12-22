@@ -40,9 +40,11 @@
   const cat = buildCat('tabby');
   scene.add(cat);
   const bare = new URLSearchParams(location.search).get('bare') === '1'; // ?bare=1: the bottom rung (every other cut-out, no far dots)
+  const qs = new URLSearchParams(location.search);
   const life = area.life({ reducedMotion: false, tier: { bare } });
   if (bare) life.group.getObjectByName('savanna:far').visible = false; // the game hides every pooled Points draw on this rung (render/baregate.js)
 
+  if (qs.get('noundergrowth') === '1') life.under.group.visible = false; // the 'before' pictures: the same build with the undergrowth hidden
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   // [x, z, yaw, y of the cat]
   const SPOTS = {
@@ -67,6 +69,13 @@
     'trail-north': [-8, -12, N + 40, 0],
     'acacia-close': [-16.2, 32.2, 152, 0],
     'acacia-under': [-16.5, 35, 135, 0],
+    // undergrowth pass
+    'ug-arrival': [-40, 45, 40, 0],
+    'ug-spur': [-40, 45, -42, 0],
+    'ug-spur-mid': [-33, 38, -45, 0],
+    'ug-hole': [-4, 24, N + 10, 0],
+    'ug-kopje': [-14, -14, W + 20, 0],
+    'ug-close': [-36.5, 41.5, -40, 0],
   };
   const T_STEPS = { 'hole-herd': 0, 'north-zebra': 0 }; // seconds of herd time the picture runs on from the still frame (a different moment of the same route)
   window.__spots = Object.keys(SPOTS);
