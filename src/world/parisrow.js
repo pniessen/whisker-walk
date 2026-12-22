@@ -1,20 +1,21 @@
 // THE ZINC QUAYS: THE FAR ROW OF HOUSES (beauty pass, far view, round 2). The north skyline as separate tall town houses of uneven height: cream stone fronts in haze, rows of tall windows with a stone band at
-// the balcony floors, a steep blue-grey zinc mansard with a shallow top and a row of chimneys, a lit front and a darker side. Far out of bounds (z -140 to -100), tall enough (24 to 38 m) to stand clear above the
+// the balcony floors, a steep blue-grey zinc mansard with a shallow top and a row of chimneys, a lit front and a darker side. Far out of bounds (z -112 to -86), tall enough (17 to 26 m with the roof) to stand clear above the
 // four hill rings, each turned to face the walk. One flat-shaded unlit geometry (vertex colours, no texture, no light), seeded by hash01 only, about 1,000 triangles. Part of the lazy stage (parisfar.js calls it).
 import * as THREE from 'three';
 import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 
-export const HOUSES = 14; // separate houses along the north, left to right
+export const HOUSES = 12; // separate houses along the north, left to right
 const HAZE = new THREE.Color(0xf3e0b8); // the horizon's own colour
-const STONE = [0xe2d3b4, 0xdccdb0, 0xe6d8bc, 0xd8cab0], ZINC = [0x7f8c9a, 0x76848f, 0x86929e, 0x7a8896], PANE = 0x6f7886, BAND = 0xc4b698, CHIM = 0xb09684;
-const FLOOR = 3.6;
+const STONE = [0xe8d9b8, 0xd4c4a6, 0xe9decb, 0xd0c6b4, 0xdfc8a8, 0xe3d6bc], ZINC = [0x6c7d90, 0x62748a, 0x77889a, 0x6a7a8c], PANE = 0x6f7886, BAND = 0xc4b698, CHIM = 0xb09684;
+const FLOOR = 3.3;
 const _c = new THREE.Color();
 
 /** Collects flat quads and triangles with their own colours; `quad` takes four corners in order round the face. */
 function sink() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   /** @type {(a: number[], b: number[], c: number[], hex: number, haze: number, shade?: number) => void} */
   const tri = (a, b, c, hex, haze, shade = 1) => {
     _c.setHex(hex).multiplyScalar(shade).lerp(HAZE, haze);
@@ -25,8 +26,8 @@ function sink() {
 
 /** One house, facing +z, centred on x 0, foot at y 0: eaves height h, width w, depth d. Windows sit a hand off the front, so they never z-fight. */
 function house(/** @type {ReturnType<typeof sink>} */ s, /** @type {number} */ i, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ haze) {
-  const d = w * 0.55, x0 = -w / 2, x1 = w / 2, z1 = d / 2, z0 = -d / 2, stone = STONE[i % STONE.length], zinc = ZINC[(i + 1) % ZINC.length];
-  const m = Math.max(5, Math.round(h * 0.2)), top = h + m, inset = m * 0.55, deck = 1.2; // the mansard: steep sides, then a shallow top
+  const d = w * 0.55, x0 = -w / 2, x1 = w / 2, z1 = d / 2, z0 = -d / 2, stone = STONE[(i * 5 + 1) % STONE.length], zinc = ZINC[(i + 1) % ZINC.length];
+  const m = Math.max(4, Math.round(h * 0.3)), top = h + m, inset = m * 0.55, deck = 1.2; // the mansard: steep sides, then a shallow top
   s.quad([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], stone, haze); // the front
   s.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], stone, haze, 0.84); // the side toward the next house
   s.quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], stone, haze, 0.84);
@@ -61,10 +62,11 @@ function house(/** @type {ReturnType<typeof sink>} */ s, /** @type {number} */ i
 
 /** The whole row as one geometry (position, normal, uv, colour: the kit's own layout), every house turned to face the walk. */
 export function houseRow() {
-  const S = P.HORIZON.skyline, parts = [];
+  const S = P.HORIZON.skyline;
+  /** @type {THREE.BufferGeometry[]} */ const parts = [];
   for (let i = 0; i < HOUSES; i++) {
-    const x = -104 + i * (208 / (HOUSES - 1)) + (hash01(i, 1, 90) - 0.5) * 5, z = S.minZ + hash01(i, 2, 91) * 0.5 * (S.maxZ - S.minZ);
-    const w = 13 + hash01(i, 3, 92) * 6, h = 20 + hash01(i, 4, 93) * 12 + (i % 3 === 0 ? 4 : 0), haze = 0.2 + 0.2 * (-z - 100) / 40 + hash01(i, 5, 94) * 0.06;
+    const x = -100 + i * (200 / (HOUSES - 1)) + (hash01(i, 1, 90) - 0.5) * 5, z = S.minZ + 28 + hash01(i, 2, 91) * 26;
+    const w = 12 + hash01(i, 3, 92) * 5, h = 13 + hash01(i, 4, 93) * 6 + (i % 3 === 0 ? 3 : 0), haze = 0.14 + 0.14 * (-z - 86) / 26 + hash01(i, 5, 94) * 0.05;
     const s = sink();
     house(s, i, w, h, haze);
     const g = new THREE.BufferGeometry();
