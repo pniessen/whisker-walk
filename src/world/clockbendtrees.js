@@ -5,7 +5,7 @@
 // through tick). LOW keeps the kit's half (the trees it drops keep the old crowns, so none stands bare), LITE draws none of this, reduced motion holds the kit's still frame.
 import * as P from './clockbendplan.js';
 import { hash01 } from './hashmath.js';
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js'; // the exact kit module, not the kit's door (which pulls every plant)
 
 /** @typedef {{ x: number, z: number, scale: number, yaw: number, y: number }} Crown */
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */

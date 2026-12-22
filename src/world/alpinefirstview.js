@@ -2,7 +2,7 @@
 // (Campanula, the kit's 'bell' flower: it grows in exactly these dry mountain meadows, nodding blue-violet bells on thin stems) rising from the same root. Each stand shares one root, so every blade and every stem meets
 // the ground. Two builder calls, two draws; LOW keeps about half (the kit's rule), LITE none. No collider, no light, no random number (hash01 of the place, a fixed search order); the wind
 // moves the tips with the walk's clock and reduced motion holds the kit's still frame. Lazy stage (alpinestageb.js wraps the life slot with withFirstView); nothing runs at start-up.
-import { makeGrassClump, makeFlowers } from './natureplant.js';
+import { makeGrassClump, makeFlowers } from './natureplantflora.js'; // the flora module itself, not the kit's door (which pulls every plant)
 import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
 import { slopeY, pathGap, CHALETS, PASTURE, FOUNTAIN, ALPINEVILLAGE_SPAWN, slopeTrees, slopeRocks } from './alpinevillageplan.js';

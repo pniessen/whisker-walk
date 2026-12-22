@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { treeFerns } from './bonebrookplan.js';
-import { makeFern, makeTreeCrown } from './natureplant.js';
+import { makeFern } from './natureplantflora.js'; // the exact kit modules, not the kit's door (which pulls every plant)
+import { makeTreeCrown } from './natureplantwoody.js';
 import { tierName } from './natureplantbase.js';
 import { litMaterial } from '../render/materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

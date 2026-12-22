@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { makeShrub, makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js'; // the exact kit modules, not the kit's door: a world that imports the door then never downloads the shrub
+import { makeShrub } from './natureplantshrub.js';
 import * as P from './canyonplan.js';
 
 /** The plan, as data. Trees: the trunk stands half a metre past the floor edge, on the wall side. The oleanders are the plan's own four (canyonplan's oleanders()), drawn at `shrubScale` of their size. */

@@ -1,4 +1,4 @@
-// NATURE KIT, PLANTS: THE WOODY ONES. makeShrub (a bush leafy from the ground up, with optional blossom) and makeTreeCrown (a tapering, branching trunk with leaf clusters that have depth and gaps:
+// NATURE KIT, PLANTS: THE WOODY ONES. makeTreeCrown (a tapering, branching trunk with leaf clusters that have depth and gaps; the shrub is natureplantshrub.js):
 // 'broadleaf', 'poplar', 'conifer' or 'willow'). The trunk and branches are RIGID (aBend 0: what is seen matches the collider, src/render/wind.js's rule); only the leaves and crown tips bend. Same call shape
 // as the soft plants: { placements, colours, seed, tier, reducedMotion } -> { object, update(t, cat), dispose() }, one draw each (natureplantbase.js). Docs: docs/nature-kit/plants.md.
 import { createMesher, rgb, lerp3, stream, clamp } from './natureplantgeo.js';
@@ -9,63 +9,6 @@ import { hash01 } from './hashmath.js';
 /** @typedef {import('./natureplantbase.js').PlantOptions} PlantOptions */
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
 const TAU = Math.PI * 2;
-
-/**
- * A soft shrub leaf from its stalk point `p` along `dir` (its length direction, about unit), `side` across: [stalk, left shoulder, tip, right shoulder]. Widest past the middle (half-width `s`), the tip only a
- * little beyond the shoulders, so it ends blunt and rounded (a wide angle), never in a thorn-like point. @param {V3} p @param {V3} dir @param {V3} side @param {number} s @param {number} l @returns {[V3, V3, V3, V3]}
- */
-export function softLeaf(p, dir, side, s, l) {
-  const at = (/** @type {number} */ f, /** @type {number} */ w) => /** @type {V3} */ ([p[0] + dir[0] * l * f + side[0] * w, p[1] + dir[1] * l * f + side[1] * w, p[2] + dir[2] * l * f + side[2] * w]);
-  return [p, at(0.6, -s), at(0.9, 0), at(0.6, s)];
-}
-
-/**
- * A shrub: a real bush, leafy from the ground up. A skirt of leaf lumps sits on the ground, a smaller middle layer and one or two uneven top lumps above it, in two or three greens, with leaf points
- * breaking the outline; no trunk shows. `blossom` adds small flower clusters on the outside. Scale 1: about 1.05 m tall, 1.4 m wide. `colours` are the leaf greens (the placement's `colour` tints the blossom
- * only); `twig` darkens the hollow at the foot of the bush.
- * @param {PlantOptions & { blossom?: boolean, twig?: number }} o
- */
-export function makeShrub(o) {
-  const hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 19 + 11), m = createMesher();
-  const g = o.colours && o.colours.length ? o.colours : [0x4f8a3e, 0x5d9a48, 0x3f7a35];
-  const bendOf = (/** @type {number} */ _x, /** @type {number} */ y) => clamp(y / 1.05, 0, 1) * 0.8, twig = rgb(o.twig ?? 0x5a4632);
-  /** @type {{ at: V3, r: V3 }[]} */ const lumps = [];
-  const layers = /** @type {[number, number, number, number, number][]} */ ([[hi ? 4 : 3, 0.38, 0.36, 0.24, 0.12], [hi ? 2 : 1, 0.18, 0.33, 0.56, 0.1], [1, 0.14, 0.26, 0.8, 0.1]]); // count, ring, radius, height, height jitter
-  layers.forEach(([n, ring, r0, y0, yj], L) => {
-    const rot = rnd() * TAU;
-    for (let i = 0; i < n; i++) {
-      const a = rot + (i / n) * TAU + (rnd() - 0.5) * 0.7, d = ring * (0.75 + rnd() * 0.5), r = r0 * (0.85 + rnd() * 0.3), c = g[(i + L) % g.length], y = L === 0 ? r * 0.78 : y0 + (rnd() - 0.5) * yj * 2;
-      const at = /** @type {V3} */ ([Math.cos(a) * d, y, Math.sin(a) * d]), radii = /** @type {V3} */ ([r * 1.2, r * (L === 2 ? 1.05 : 0.92), r * 1.2]);
-      lumps.push({ at, r: radii });
-      m.blob(at, radii, 20 + lumps.length, rgb(c, 1.18 - L * 0.04 + (L === 2 ? 0.1 : 0)), lerp3(rgb(c, 0.42 + L * 0.1), twig, L === 0 ? 0.3 : 0.1), bendOf, { jitter: 0.24, lowest: L === 0 ? 0.85 : 0.6 });
-    }
-  });
-  /** A spot on the outside of a lump, facing mostly away from the bush's middle: the point, its outward normal, the across and the up-the-surface directions. @param {number} i */
-  const onLump = (i) => {
-    const k = lumps[i % lumps.length], top = Math.hypot(k.at[0], k.at[2]) < 0.05, a = (top ? rnd() * TAU : Math.atan2(k.at[2], k.at[0]) + (rnd() - 0.5) * 2.6), e = -0.45 + rnd() * 1.75, ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
-    const n = /** @type {V3} */ ([ce * ca, se, ce * sa]), p = /** @type {V3} */ ([k.at[0] + n[0] * k.r[0] * 0.96, Math.max(0.02, k.at[1] + n[1] * k.r[1] * 0.96), k.at[2] + n[2] * k.r[2] * 0.96]);
-    return { p, n, a, side: /** @type {V3} */ ([-sa, 0, ca]), up: /** @type {V3} */ ([-se * ca, ce, -se * sa]) };
-  };
-  const leaves = hi ? 58 : 30;
-  for (let i = 0; i < leaves; i++) { // leaf shingles over every lump, down to the ground: the outline is leaves, not smooth balls, and the dark lumps between them read as depth
-    // each leaf is a soft oval (two triangles: narrow at the stalk, widest past the middle, a blunt wide-angled tip), never a single sharp point that reads as a thorn
-    const { p, n, side, up } = onLump(i), c = g[(i * 5 + 1) % g.length], k = 0.9 + rnd() * 0.4;
-    const [b, lc, tip, rc] = softLeaf(p, [up[0] * 0.8 + n[0] * 0.5, up[1] * 0.8 + n[1] * 0.5, up[2] * 0.8 + n[2] * 0.5], side, 0.075 + rnd() * 0.03, 0.17 + rnd() * 0.07), base = rgb(c, k * 0.62), mid = rgb(c, k * 0.85);
-    m.tri(b, lc, rc, base, mid, mid, bendOf);
-    m.tri(lc, tip, rc, mid, rgb(c, k * 1.12), mid, bendOf);
-  }
-  if (o.blossom) {
-    m.tint = 1;
-    const n = hi ? 16 : 8, pale = /** @type {V3} */ ([0.82, 0.8, 0.8]), white = /** @type {V3} */ ([1, 1, 1]);
-    for (let i = 0; i < n; i++) {
-      const { p: c, a } = onLump(i * 2 + 1), s = 0.055, nx = Math.cos(a), nz = Math.sin(a);
-      m.tri([c[0] + nz * s, c[1], c[2] - nx * s], [c[0] - nz * s, c[1], c[2] + nx * s], [c[0] + nx * s * 0.8, c[1] + s * 1.2, c[2] + nz * s * 0.8], pale, pale, white, bendOf);
-      m.tri([c[0], c[1] - s, c[2]], [c[0], c[1] + s, c[2]], [c[0] + nx * s * 1.1, c[1], c[2] + nz * s * 1.1], pale, white, white, bendOf);
-    }
-    m.tint = 0;
-  }
-  return assemble({ ...o, kind: 'shrub', geometry: m.build(), amp: 0.07, push: 0.07, reach: 0.9, shadowGeometry: o.shadow ? shadowShape('shrub') : null });
-}
 
 /** A branch from the trunk to a crown point: a tapering tube, rigid. @param {ReturnType<typeof createMesher>} m @param {V3} from @param {V3} to @param {number} r0 @param {V3} bark */
 function branch(m, from, to, r0, bark) {

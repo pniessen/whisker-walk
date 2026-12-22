@@ -21,7 +21,7 @@ const BUILDERS = /** @type {[string, (o: any) => any, number][]} */ ([
   ['hanging vine', K.makeVine, 700],
   ['reeds', K.makeReeds, 320],
   ['fern', K.makeFern, 220],
-  ['shrub', K.makeShrub, 290],
+  ['shrub', K.makeShrub, 332], // HQ 2026-12-22: up to 30 % more on HIGH (256 -> 332) for more, smaller leaves; LOW stays 160
   ['broadleaf crown', (o) => K.makeTreeCrown({ ...o, kind: 'broadleaf' }), 840],
   ['poplar crown', (o) => K.makeTreeCrown({ ...o, kind: 'poplar' }), 230],
   ['conifer crown', (o) => K.makeTreeCrown({ ...o, kind: 'conifer' }), 275],
@@ -123,7 +123,7 @@ describe('nature kit: plants, together', () => {
   it('uses the lawn\'s wind direction, no Math.random and no clock of its own', () => {
     const base = readSource('src/world/natureplantbase.js');
     expect(base).toMatch(/WIND_DIR/);
-    for (const f of ['natureplant', 'natureplantbase', 'natureplantgeo', 'natureplantflora', 'natureplantwoody', 'natureplantheads', 'natureplantmeadow', 'natureplantvine', 'natureplantfar']) {
+    for (const f of ['natureplant', 'natureplantbase', 'natureplantgeo', 'natureplantflora', 'natureplantwoody', 'natureplantshrub', 'natureplantheads', 'natureplantmeadow', 'natureplantvine', 'natureplantfar']) {
       const src = readSource(`src/world/${f}.js`);
       expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now/);
       expect(src.split('\n').length, f).toBeLessThan(500);
@@ -152,6 +152,17 @@ function crownFoot(g) {
   const p = g.attributes.position, b = g.attributes.aBend; let low = Infinity;
   for (let i = 0; i < p.count; i++) if (b.getX(i) > 0 && Math.hypot(p.getX(i), p.getZ(i)) < 1) low = Math.min(low, p.getY(i));
   return low;
+}
+
+/** The distance from p to the nearest of a set of polylines. @param {number[]} p @param {number[][][]} lines */
+function nearestLine(p, lines) {
+  let best = Infinity;
+  for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) {
+    const a = pts[k], b = pts[k + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l2));
+    best = Math.min(best, Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t));
+  }
+  return best;
 }
 
 describe('nature kit: round 3', () => {
@@ -213,7 +224,7 @@ describe('nature kit: round 3', () => {
     expect(new Set(pl.map((p) => p.colour)).size).toBeGreaterThan(2); // flowers and seed heads, mixed
     for (const r of [hi, lo, lite]) r.dispose();
   });
-  it('hangs a joined vine: a rigid woody stem from the ground, then many small separate bract clusters over leaves, a ragged mass with loose ends below it', () => {
+  it('joins the climber: a rigid woody stem from the ground, many small separate bract clusters among the leaves, spread across the wall and reaching low', () => {
     const r = K.makeVine({ placements: one, seed: 2 }), g = meshes(r.object)[0].geometry, p = g.attributes.position, t = g.attributes.aTint, b = g.attributes.aBend;
     let groundRigid = false, bract = 0, bigBract = 0, lowBract = Infinity, minX = Infinity, maxX = -Infinity;
     for (let i = 0; i < p.count; i += 3) {
@@ -285,6 +296,89 @@ describe('nature kit: round 3', () => {
     }
     expect(nearTop.size).toBeGreaterThanOrEqual(50); // forty fronds' top ends meet over the crown
     r.dispose();
+  });
+  it('makes the shrub a loose dome of 5 to 9 leafy sprays from ONE foot, every leaf on a stem, lit on top and dark beneath, within its triangle ceilings (HIGH 332, LOW 160), one draw', async () => {
+    const { shrubPlan } = await import('../src/world/natureplantshrub.js');
+    for (const tier of /** @type {const} */ (['high', 'low'])) {
+      for (const seed of [1, 8, 11]) {
+        const plan = shrubPlan({ placements: one, seed, tier }), lines = plan.stems.map((s) => s.pts);
+        const fromFoot = lines.filter((pts) => Math.hypot(pts[0][0], pts[0][2]) < 0.05 && pts[0][1] <= 0);
+        expect(fromFoot.length, `${tier} ${seed}`).toBeGreaterThanOrEqual(5); expect(fromFoot.length, `${tier} ${seed}`).toBeLessThanOrEqual(9);
+        for (const pts of lines) if (!fromFoot.includes(pts)) expect(nearestLine(pts[0], lines.filter((l) => l !== pts)), 'a twig forks off a spray').toBeLessThan(1e-6); // one foot: every other stem forks off one
+        for (const L of plan.leaves) expect(nearestLine(L.p, lines), `${tier} ${seed}: a leaf off its stem`).toBeLessThan(1e-6);
+        expect(plan.leaves.length).toBeGreaterThanOrEqual(tier === 'high' ? 70 : 40);
+      }
+      const r = K.makeShrub({ placements: one, seed: 8, tier }), g = meshes(r.object)[0].geometry, plan = shrubPlan({ placements: one, seed: 8, tier }), p = g.attributes.position;
+      for (const L of plan.leaves.slice(0, 20)) { let hit = false; for (let i = 0; i < p.count && !hit; i++) hit = Math.hypot(p.getX(i) - L.p[0], p.getY(i) - L.p[1], p.getZ(i) - L.p[2]) < 1e-5; expect(hit, 'the mesh is the plan').toBe(true); }
+      const c = g.attributes.color, lum = (/** @type {(y: number) => boolean} */ f) => { let s = 0, n = 0; for (let i = 0; i < p.count; i++) if (f(p.getY(i)) && Math.hypot(p.getX(i), p.getZ(i)) > 0.35) { s += c.getX(i) + c.getY(i) + c.getZ(i); n++; } return s / n; };
+      expect(lum((y) => y > 0.7)).toBeGreaterThan(lum((y) => y < 0.3) * 1.4); // light on top, dark beneath
+      expect(meshes(r.object)).toHaveLength(1);
+      expect(r.stats.trianglesEach, tier).toBeLessThanOrEqual(tier === 'high' ? 332 : 160);
+      const b = K.makeShrub({ placements: one, seed: 8, tier, blossom: true });
+      expect(b.stats.trianglesEach, `${tier} blossom`).toBeLessThanOrEqual(tier === 'high' ? 364 : 176);
+      expect(tintedTris(meshes(b.object)[0].geometry)).toBeGreaterThanOrEqual(tier === 'high' ? 24 : 12);
+      r.dispose(); b.dispose();
+    }
+  });
+  it('gives the shrub no stone inside, small narrow blunt leaves with a few big ones inside, a skirt resting ON the ground, and no two bushes in a row alike', async () => {
+    const { shrubPlan, softLeaf } = await import('../src/world/natureplantshrub.js');
+    for (const tier of /** @type {const} */ (['high', 'low'])) {
+      for (const seed of [1, 4, 8, 9, 10, 11]) {
+        const plan = shrubPlan({ placements: one, seed, tier });
+        for (const L of plan.leaves) {
+          const [, lc, tip, rc] = softLeaf(L.p, L.dir, L.side, L.s, L.l, L.sh), a = lc.map((v, i) => v - tip[i]), b = rc.map((v, i) => v - tip[i]);
+          expect(Math.min(...[L.p, lc, tip, rc].map((q) => q[1])), `${tier} ${seed}: a leaf under the ground`).toBeGreaterThanOrEqual(0.01);
+          expect(Math.acos((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b))) * 180 / Math.PI, 'a blunt tip, never a thorn').toBeGreaterThan(90);
+        }
+        const r = K.makeShrub({ placements: one, seed, tier }); // nothing but leaves and stems: no lump in the middle to read as a stone
+        expect(r.stats.trianglesEach).toBe(plan.leaves.length * 2 + plan.stems.reduce((n, s) => n + 2 * (s.pts.length - 1), 0));
+        r.dispose();
+      }
+      const plan = shrubPlan({ placements: one, seed: 8, tier }), outer = plan.leaves.filter((L) => !L.inner), inner = plan.leaves.filter((L) => L.inner), mid = outer.map((L) => L.l).sort((x, y) => x - y)[outer.length >> 1];
+      expect(inner.length).toBeGreaterThanOrEqual(8); expect(inner.length).toBeLessThan(plan.leaves.length * 0.3);
+      for (const L of inner) { expect(L.l).toBeGreaterThan(mid); for (const q of softLeaf(L.p, L.dir, L.side, L.s, L.l, L.sh)) expect(Math.hypot(q[0], q[2])).toBeLessThan(0.62); } // big ones, inside the outline
+      if (tier === 'high') { expect(mid).toBeLessThanOrEqual(0.24); for (const L of outer) expect((2 * L.s) / (0.9 * L.l)).toBeLessThan(0.7); } // small, narrow leaves on HIGH
+    }
+    const row = K.makeShrub({ placements: [{ x: 0, z: 0 }, { x: 1.8, z: 0.1 }, { x: 3.6, z: -0.1 }, { x: 5.4, z: 0 }], seed: 8, tier: 'high' }), m = meshes(row.object)[0].instanceMatrix.array;
+    const h = [0, 1, 2, 3].map((i) => m[i * 16 + 5]), w = [0, 1, 2, 3].map((i) => Math.hypot(m[i * 16], m[i * 16 + 2])), lean = [0, 1, 2, 3].map((i) => [m[i * 16 + 4] / m[i * 16 + 5], m[i * 16 + 6] / m[i * 16 + 5]]);
+    expect(Math.max(...h) - Math.min(...h)).toBeGreaterThan(0.1); expect(Math.max(...w) - Math.min(...w)).toBeGreaterThan(0.05);
+    for (const v of [...h, ...w]) { expect(v).toBeGreaterThan(0.65); expect(v).toBeLessThan(1.35); }
+    for (const [x, z] of lean) expect(Math.hypot(x, z)).toBeLessThanOrEqual(0.18 + 1e-6);
+    expect(new Set(lean.map(([x, z]) => Math.round(Math.atan2(z, x) * 2))).size).toBeGreaterThan(1); // they lean different ways
+    row.dispose();
+    const grass = K.makeGrassClump({ placements: [{ x: 0, z: 0, scale: 1.2 }], seed: 8, tier: 'high' }), g = meshes(grass.object)[0].instanceMatrix.array; // the other builders stay upright and even
+    expect([g[4], g[5], g[6]]).toEqual([0, expect.closeTo(1.2, 5), 0]); expect(Math.hypot(g[0], g[2])).toBeCloseTo(1.2, 5);
+    grass.dispose();
+  });
+  it('lays the climber flat ON its wall: 2 or 3 stems from one foot that fork, leaves and bracts on every stem and thicker toward the top, trailing ends, no lumps, sized by width and height', async () => {
+    const { vinePlan } = await import('../src/world/natureplantvine.js');
+    for (const tier of /** @type {const} */ (['high', 'low'])) {
+      const plan = vinePlan({ placements: one, seed: 3, tier }), lines = plan.stems.map((s) => s.pts), main = plan.stems.filter((s) => s.kind === 'stem');
+      expect(main.length).toBeGreaterThanOrEqual(2); expect(main.length).toBeLessThanOrEqual(3);
+      for (const s of main) { expect(Math.abs(s.pts[0][0])).toBeLessThan(0.1); expect(s.pts[0][1]).toBeLessThanOrEqual(0); }
+      for (const s of plan.stems) if (s.kind !== 'stem') expect(nearestLine(s.pts[0], lines.filter((l) => l !== s.pts)), `a ${s.kind} forks off a stem`).toBeLessThan(1e-6);
+      expect(plan.stems.filter((s) => s.kind === 'branch').length).toBeGreaterThanOrEqual(3);
+      expect(plan.stems.filter((s) => s.kind === 'trail').length).toBeGreaterThanOrEqual(3);
+      for (const L of plan.leaves) expect(nearestLine(L.p, lines)).toBeLessThan(1e-6);
+      for (const k of plan.clusters) expect(nearestLine(k.p, lines)).toBeLessThan(1e-6);
+      lines.forEach((pts) => { // every stem carries leaves and bracts
+        expect(plan.leaves.some((L) => nearestLine(L.p, [pts]) < 1e-6)).toBe(true);
+        expect(plan.clusters.some((k) => nearestLine(k.p, [pts]) < 1e-6)).toBe(true);
+      });
+      const upper = plan.leaves.filter((L) => L.p[1] > plan.H / 2).length + plan.clusters.filter((k) => k.p[1] > plan.H / 2).length;
+      expect(upper).toBeGreaterThan((plan.leaves.length + plan.clusters.length) * 0.6); // thicker toward the top
+      const r = K.makeVine({ placements: one, seed: 3, tier }), p = meshes(r.object)[0].geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        expect(p.getZ(i)).toBeGreaterThan(-0.01); expect(p.getZ(i)).toBeLessThan(0.3); // flat on the wall, nothing bulging out
+        expect(nearestLine([p.getX(i), p.getY(i), p.getZ(i)], lines)).toBeLessThan(0.25); // no lump of its own: every corner is close to a stem
+      }
+      expect(r.stats.trianglesEach, tier).toBeLessThanOrEqual(tier === 'high' ? 662 : 346);
+      r.dispose();
+    }
+    const span = (/** @type {any} */ plan) => { const xs = plan.stems.flatMap((/** @type {any} */ s) => s.pts.map((/** @type {number[]} */ q) => q[0])), ys = plan.stems.flatMap((/** @type {any} */ s) => s.pts.map((/** @type {number[]} */ q) => q[1])); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys)]; };
+    const [w0, h0] = span(vinePlan({ placements: one, seed: 3 })), [w1, h1] = span(vinePlan({ placements: one, seed: 3, width: 3.2, height: 4 }));
+    expect(w0).toBeGreaterThan(1.2); expect(w0).toBeLessThanOrEqual(1.8);
+    expect(w1).toBeGreaterThan(w0 * 1.4); expect(h1).toBeGreaterThan(h0 * 1.3); expect(h1).toBeLessThanOrEqual(4);
   });
   it('clears the view: every kit plant material takes the shared hole uniforms and cuts its screen-door hole; trees on the line, low plants only round the camera', async () => {
     const fake = () => ({ uniforms: {}, vertexShader: '#include <common>\n#include <color_vertex>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\nvoid main() {\n#include <clipping_planes_fragment>\n}' });
@@ -392,13 +486,13 @@ describe('nature kit: round 3', () => {
     C.resetClear();
   });
   it('gives the shrub soft leaves: each a blunt rounded oval (a wide tip), not a thorn', async () => {
-    const { softLeaf } = await import('../src/world/natureplantwoody.js');
+    const { softLeaf } = await import('../src/world/natureplantshrub.js');
     for (const [s, l] of [[0.075, 0.17], [0.105, 0.17], [0.075, 0.24], [0.105, 0.24]]) {
       const [, lc, tip, rc] = softLeaf([0, 0, 0], [0, 1, 0], [1, 0, 0], s, l);
       const a = [lc[0] - tip[0], lc[1] - tip[1]], b = [rc[0] - tip[0], rc[1] - tip[1]];
       const angle = Math.acos((a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]))) * 180 / Math.PI;
       expect(angle).toBeGreaterThan(90);
     }
-    expect(readSource('src/world/natureplantwoody.js')).toMatch(/softLeaf\(p,/);
+    expect(readSource('src/world/natureplantshrub.js')).toMatch(/softLeaf\(p,/);
   });
 });

@@ -4,7 +4,8 @@
 // They stand ON the rim (the ring of collider puffs the cat is pushed back from), never on the grass, so nothing needs a collider and no path, pad or story spot is touched.
 // Made with the place's life (skyreachlife.js, lazy with the world) and moved by its clock; reduced motion holds the kit's still frame; LOW keeps about half, LITE none (the kit's rule).
 import * as P from './skyreachplan.js';
-import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
+import { makeTreeCrown } from './natureplantwoody.js';
+import { makeShrub } from './natureplantshrub.js';
 import { hash01 } from './hashmath.js';
 import { createSkyLight } from './skyreachlight.js';
 
