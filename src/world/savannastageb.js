@@ -4,10 +4,14 @@ import * as THREE from 'three';
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
+import { drawCorners } from './savannacorners.js';
+
+/** @type {ReturnType<typeof drawCorners> | null} */ let corners = null; // the nature corners' grass (savannacorners.js), moved by the life's update
 
 ST.b = Object.freeze({
   /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle). */
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {'high' | 'low' | 'lite'} */ rung = 'high', /** @type {boolean} */ reducedMotion = false) {
+    corners = drawCorners(scene, rung, reducedMotion);
     const u = windUniforms();
     for (const n of ['savanna:leaf', 'savanna:tuft', 'savanna:decorsoft', 'savanna:pole']) { const m = scene.getObjectByName(n); if (m instanceof THREE.Mesh && addSway(m, u) && n === 'savanna:pole') m.receiveShadow = false; } // (the cloth is thin and double-faced: no shadow acne on it)
   },
@@ -15,7 +19,7 @@ ST.b = Object.freeze({
     const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);
     return {
       ...herds,
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) { herds.update(dt, t, cat, camera); wind.update(dt, t, cat, camera); corners?.update(t, cat); },
       wind,
       dispose() { wind.dispose(); herds.dispose(); },
     };
