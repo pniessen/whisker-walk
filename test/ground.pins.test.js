@@ -34,6 +34,7 @@ const EXEMPT = [
   [/^cat\//, 'the cat model: rig offsets and the water look, all relative to the cat'],
   [/^world\//, 'static scenery builders, built at y 0; plan 2 seats them with seatOnGround after each builder call'],
   [/^thumbnails\.js$|^ui\/catstage\.js$/, 'off-world stages (album thumbnails, the cat builder), not in a walk'],
+  [/^tour\/view\/(basket|below)\.js$/, 'the World Tour balloon view\'s own scenes (the basket, the land below), drawn on their own canvas, not in a walk'],
 ];
 // Remaining literal heights in scanned files: local child offsets inside a
 // group (the group itself is placed on the ground), a measuring pose, or a

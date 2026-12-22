@@ -211,7 +211,9 @@ describe('the door', () => {
   });
   it('is a lazy chunk: only the door imports it, and only with import()', () => {
     const hits = globSync('src/**/*.js').filter((f) => !f.startsWith('src/worldwalk/')).filter((f) => /^[^/\n]*(from|import\()\s*'[^']*worldwalk\//m.test(readFileSync(f, 'utf8')));
-    expect(hits.map((f) => f.split('\\').join('/'))).toEqual(['src/ui/walkmaphook.js']);
+    expect(hits.map((f) => f.split('\\').join('/')).sort()).toEqual(['src/tour/view/index.js', 'src/ui/walkmaphook.js']); // (the World Tour's balloon view borrows the landscape through it)
+    expect(readFileSync('src/tour/view/index.js', 'utf8')).toMatch(/import\('\.\.\/\.\.\/worldwalk\/index\.js'\)/);
+    expect(readFileSync('src/tour/view/index.js', 'utf8')).not.toMatch(/^import .*worldwalk/m);
     expect(readFileSync('src/ui/walkmaphook.js', 'utf8')).toMatch(/import\('\.\.\/worldwalk\/index\.js'\)/);
     expect(readFileSync('src/ui/walkmaphook.js', 'utf8')).not.toMatch(/^import .*worldwalk/m);
   });
