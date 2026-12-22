@@ -10,4 +10,5 @@ export const RESERVED_PLACE_IDS = Object.freeze([
   'aurora', // format 20
   'piratecove', 'tinytown', 'redwoodfog', 'railwayhalt', 'templegarden', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'desertsouthwest', // format 21
   'starobservatory', 'mangroveboardwalk', 'steppe', 'tidepoolcove', 'tumbleford', // format 22
+  'scentmeadow', // format 23
 ]);
