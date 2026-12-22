@@ -38,11 +38,12 @@ export function setupSelf(areaData, areaId, camera, ground, player, progression,
   // her own custom cat wears its name on her own screen, like a co-walker
   attachOwnTag(cat, state);
   cat.position.set(areaData.spawn.x, ground.y(areaData.spawn.x, areaData.spawn.z), areaData.spawn.z);
-  cat.rotation.y = 0; // rotation 0 faces -z, into the area
+  cat.rotation.y = areaData.spawnFace ?? 0; // rotation 0 faces -z, into the area (a place may turn its first view: areaData.spawnFace)
   scene.add(cat);
   // your pace IS the world's pace: breed speed sets how fast anything scrolls
   const pace = paceFor(active.breed, (cat.userData.stars = effectStars(state, walkedCatId(state), active.breed))); // Speed, Senses and Courage for this walk (catstats/effects.js)
   player.setAvatar(cat, placePace(pace, areaId));
+  player.setViewYaw(cat.rotation.y); // (setAvatar resets the view to 0)
   player.setFloat(placeFloat(areaId)); // the Reef's float row (null everywhere else: nothing moves)
   player.setGround(ground);
   player.setCameraGround(/** @type {Parameters<typeof player.setCameraGround>[0]} */ (areaData.cameraGround)); // the house's floors without the furniture tops; elsewhere none
@@ -71,7 +72,7 @@ export function setupSelf(areaData, areaId, camera, ground, player, progression,
   const zoomStep = clampZoomStep(settings.get('cameraZoom'), maxZoomStep(areaId));
   player.setCameraZoom(zoomStep, { instant: true });
   const startView = zoomView(zoomStep);
-  camera.position.copy(cat.position).add(cameraOffset(0, 0.18, startView.dist, startView.height));
+  camera.position.copy(cat.position).add(cameraOffset(cat.rotation.y, 0.18, startView.dist, startView.height));
   camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   return [pace, suitLook, cat, active, myScarKey, startView];
 }

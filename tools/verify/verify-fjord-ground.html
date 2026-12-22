@@ -46,6 +46,7 @@
 
 
   applyDusk({ scene, sun, fill, areaData: area });
+  if (new URLSearchParams(location.search).get('nowater')) for (const n of ['naturewater:shoreline', 'fjord:wind']) scene.getObjectByName(n)?.removeFromParent(); // ?nowater=1: the "before" pictures of the water pass
   const life = area.life({ scene, ground: area.ground });
   let clock = 0;
   window.__spots = Object.keys(SPOTS);

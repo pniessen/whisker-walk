@@ -24,7 +24,7 @@ import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
 import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
-import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js'; import { addFirstView } from './gorgefirstview.js';
+import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js'; import { addWind } from './gorgewind.js'; import { addFirstView } from './gorgefirstview.js'; import { paintGorgeFloor, withGorgeGround } from './gorgegroundkit.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 import {
   CAVE_COLORS, CAVE_PATH_CLEAR, CAVE_FIND_CLEAR, CRYSTAL_SIZE, caveFinds, cavePathDist, caveClear, chamberOf, chamberRockAt,
@@ -537,7 +537,7 @@ export const FLOOR_WALLS = [
   [-50, -6, -18, -6, 0, -1], // the Narrows' south side
   [2, -50, 2, 34, -1, 0], // the east wall, from the north rim to leg A's foot
   [5.4, 34, 5.4, 50, -1, 0], // the approach's east side
-];
+]; const FLOOR_PLAN = { paths: GORGE_PATHS, width: PATH_W, walls: FLOOR_WALLS, stream: STREAM, segDist }; // what the painted floor is drawn from (gorgegroundkit.js)
 let screeOnce = /** @type {readonly Readonly<{ x: number, z: number, nx: number, nz: number }>[] | null} */ (null);
 export function gorgeScree() {
   if (screeOnce) return screeOnce;
@@ -752,7 +752,7 @@ function meadowMesh() {
   const pos = [], col = [];
   const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
   const gravel = new THREE.Color(MEADOW_TALUS), sand = new THREE.Color(GORGE_FLOOR_COLOR);
-  for (const t of talus) {
+  for (const t of talus.slice(0, 0)) { // the floor's painted map does this now (gorgegroundkit.js): flat cells would show as cut paper on it
     // wall edge in gravel, outer edge faded into the floor
     const tx = -t.nz * t.w / 2, tz = t.nx * t.w / 2;
     const ox = t.x - t.nx * t.d / 2, oz = t.z - t.nz * t.d / 2;
@@ -774,7 +774,7 @@ function meadowMesh() {
     if (p.kind !== 'bank') continue;
     for (const [x, z] of [[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]]) touching.set(ck(x, z), (touching.get(ck(x, z)) ?? 0) + 1);
   }
-  for (const p of patches) {
+  for (const p of patches) { if (p.kind === 'bank') continue; // the stream's verge is painted into the floor now
     // Colour is a pure function of world position, so cells that share a
     // corner share its colour and the patches read as soft blobs, not tiles.
     const corner = (/** @type {number} */ x, /** @type {number} */ z) => (p.kind === 'bank' ? bankColor(_ca, x, z, touching.get(ck(x, z)) === 4) : topColor(_ca, x, z));
@@ -1506,7 +1506,7 @@ export function paintGorgeDay(/** @type {THREE.Object3D} */ scene) {
 
 export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const ground = gorgeGround();
-  const colliders = [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   const perches = [];
   b.applySky(scene, GORGE_SKY.top, GORGE_SKY.horizon);
   /** @type {THREE.Fog} */ (scene.fog).near = GORGE_FOG.near;
@@ -1516,7 +1516,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   plane.name = 'groundPlane';
   washFloor(plane);
   trimHiddenGround(plane, MASSES);
-  scene.add(plane);
+  scene.add(plane); withLocalUuids('gorge-uuids-floor', () => paintGorgeFloor(plane, FLOOR_PLAN, scene)); // the nature kit's painted floor (gorgegroundkit.js); the life tiers it and adds the stones
   scene.add(b.horizonBand(GORGE_HORIZON));
 
   // --- the rock ---------------------------------------------------------------
@@ -1692,7 +1692,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return firstView.wrap(bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx));
+      return addWind(firstView.wrap(withGorgeGround(bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx), /** @type {Parameters<typeof withGorgeGround>[1]} */ (/** @type {unknown} */ (ctx)), { plan: FLOOR_PLAN, colliders, onFloor: (/** @type {number} */ x, /** @type {number} */ z) => inBounds(x, z) && ground.y(x, z) === FLOOR && oneShape(x, z, 0.3), free: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && rectDist(STEPPING_STONES, x, z) > 0.6 })), ctx, { colliders });
     },
     skyBirdY: GORGE_BIRD_Y,
   };

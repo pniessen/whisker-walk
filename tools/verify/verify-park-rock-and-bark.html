@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Park, rock and bark beauty pass: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built Park with the game's renderer settings, daylight, sky, cat and follow camera (src/player.js), one frame per picture; the objects with a name are free cameras.
+     Driven by tools/verify/park-rock-and-bark-shot.mjs: window.__shot(name), window.__stats(). No post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/park.js';
+  import { FLAT_GROUND } from '/src/ground.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, { water: { quality: 'high', reducedMotion: true } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = { y: () => 0 };
+
+  const W = 90, E = -90, N = 0, S = 180;
+  const SPOTS = {
+    gate: [0, 44, N], lawn: [-2, 33, N], wall: [-1, 28, E], pond: [-2, 9, W], meadow: [-7, -12, N], cat: [0.4, 30, N],
+    'close-trunk': { eye: [-4.2, 1.1, 36.2], at: [-6, 0.9, 34] },
+    'close-oak': { eye: [2.2, 1.0, 29.6], at: [4.5, 0.9, 27.3] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    if (!Array.isArray(s)) {
+      cat.visible = false;
+      camera.position.set(...s.eye); camera.lookAt(...s.at);
+      renderer.render(scene, camera);
+      return name;
+    }
+    cat.visible = true;
+    const [x, z, deg] = s;
+    player.setAvatar(cat, 3.5);
+    player.setGround(FLAT_GROUND);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

@@ -38,7 +38,8 @@
   "BufferGeometry#598f48": 84,
   "BufferGeometry#58984b": 72,
   "BufferGeometry#649b4d": 80,
-  "BufferGeometry#6c9a4e": 68
+  "BufferGeometry#6c9a4e": 68,
+  "natureground:dressing": 28
  },
  "seaside": {
   "BufferGeometry#ffffff": 38,
@@ -73,7 +74,7 @@
   "lookoutRock": 1,
   "logBridge": 16,
   "campRing": 935,
-  "CylinderGeometry#6a4a2e": 113
+  "BufferGeometry#ffffff": 101
  },
  "river": {
   "dressing": 312,

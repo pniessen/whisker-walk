@@ -18,7 +18,7 @@ import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
-import * as south from './woodssouth.js';
+import * as south from './woodssouth.js'; import { dressGreatOak, dressFallenLog } from './woodslandmark.js';
 
 // =============================================================================
 // The Woods.
@@ -824,7 +824,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // --- the fallen log -----------------------------------------------------------
   // Three colliders 1.6 m apart along it, so a cat walks round it rather than
   // through it, and a perch on top at its middle.
-  scene.add(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw));
+  scene.add(dressFallenLog(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw), FALLEN_LOG.length, { quality: water.quality }));
   for (const k of [-1, 0, 1]) {
     addC(r2(FALLEN_LOG.x + k * 1.6 * Math.sin(FALLEN_LOG.yaw)), r2(FALLEN_LOG.z + k * 1.6 * Math.cos(FALLEN_LOG.yaw)), 0.4);
   }
@@ -846,7 +846,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   );
   limb.rotation.z = Math.PI / 2;
   limb.position.set(-0.6 / s, 1.9 / s, 0);
-  oak.add(limb);
+  oak.add(limb); dressGreatOak(oak, { quality: water.quality }); // the grown trunk and limb (woodslandmark.js)
   scene.add(oak);
   addC(GREAT_OAK.x, GREAT_OAK.z, GREAT_OAK.r);
   for (const { x, z, r } of CHAIN_ROCKS) {
