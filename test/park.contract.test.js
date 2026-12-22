@@ -1410,3 +1410,59 @@ describe('City Park — wind and motion', async () => {
     expect(PARK_readSource('src/world/parkwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+// PRK-8 (park beauty pass: wild animals, src/world/parkwild.js): two rabbits and a hedgehog from the nature kit on the lawn beside the south walk.
+// One mesh, one draw call, loaded lazily; same seed gives the same animals; off the walks and the avoided things; LOW half, LITE none; reduced motion steady.
+describe('City Park: wild animals (PRK-8)', async () => {
+  const W = await import('../src/world/parkwild.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const make = async (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const life = built().area.life({ scene, tier, reducedMotion });
+    for (let i = 0; i < 100 && !life.wild.wild && W.wildQuality(tier) !== 'lite'; i++) await new Promise((r) => setTimeout(r, 10));
+    return { scene, life };
+  };
+  it('are the same every walk and inside the lawn, off the walks and everything avoided', () => {
+    expect(W.WILD_PLACES.map((p) => p.kind)).toEqual(['rabbit', 'hedgehog', 'rabbit']);
+    for (const p of W.WILD_PLACES) {
+      expect(W.wildFree(p.x, p.z, PARK_PATHS)).toBe(true);
+      expect(Math.abs(p.x)).toBeGreaterThanOrEqual(2.4); // the south walk runs along x 0, 1.5 m a side
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(4.5);
+    }
+    expect(W.wildFree(0, 40, PARK_PATHS)).toBe(false);
+    expect(W.wildFree(-14, 2, PARK_PATHS)).toBe(false);
+    expect(W.wildFree(0, 60, PARK_PATHS)).toBe(false); // the walk runs on past the gate
+  });
+  it('is one mesh, one draw call, at most 2,500 triangles, and the kit is not in the start-up code', async () => {
+    const { scene, life } = await make(undefined);
+    const wild = life.wild.wild;
+    expect(wild.info.count).toBe(3);
+    expect(wild.info.drawCalls).toBe(1);
+    expect(wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(scene.children.filter((o) => o.name === 'park:wild')).toHaveLength(1);
+    expect(PARK_readSource('src/world/parkwild.js')).not.toMatch(/^import .*natureanimals/m);
+    life.dispose();
+    expect(scene.children.filter((o) => o.name === 'park:wild')).toHaveLength(0);
+  });
+  it('LOW draws about half, LITE none', async () => {
+    const hi = (await make(undefined)).life.wild.wild.info.triangles;
+    const low = (await make({ rung: 3, name: 'low' })).life.wild.wild;
+    expect(low.info.count).toBeLessThanOrEqual(2);
+    expect(low.info.triangles).toBeLessThanOrEqual(hi * 0.75);
+    const lite = await make({ rung: 6 });
+    expect(lite.life.wild.wild).toBeNull();
+    expect(lite.scene.children.filter((o) => o.name === 'park:wild')).toHaveLength(0); // (the life's other passes keep their own on this rung)
+  });
+  it('same seed, same animals; under reduced motion they never move', async () => {
+    const a = await make(undefined, true), b = await make(undefined, true);
+    const at = (m) => m.life.wild.wild.animals.map((s) => [s.x, s.z, s.yaw]);
+    expect(at(a)).toEqual(at(b));
+    const before = JSON.stringify(at(a));
+    for (let t = 1; t < 30; t++) a.life.update(1 / 60, t, { x: -3, z: 36 });
+    expect(JSON.stringify(at(a))).toBe(before);
+  });
+  it('go calmly off when she comes near, always staying off the walks', async () => {
+    const m = await make(undefined);
+    for (let t = 0; t < 60; t += 0.1) { m.life.update(0.1, t, { x: -2, z: 38 }); for (const s of m.life.wild.wild.animals) expect(W.wildFree(s.x, s.z, PARK_PATHS)).toBe(true); }
+  });
+});
