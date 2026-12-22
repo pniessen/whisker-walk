@@ -9,7 +9,7 @@ import { paint, place, createKit, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js'; import { drawGround } from './cenoteground.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
-import { createCenoteLife } from './cenotelife.js'; import { withWings } from './cenotewings.js'; import { addWeathering } from './cenotebeauty.js'; import { addLight } from './cenotelight.js'; import { withCorners } from './cenotecorners.js';
+import { createCenoteLife } from './cenotelife.js'; import { withWings } from './cenotewings.js'; import { addWeathering } from './cenotebeauty.js'; import { addLight } from './cenotelight.js'; import { addLandmark } from './cenotelandmark.js'; import { withCorners } from './cenotecorners.js';
 
 const WALL = { whitewash: Q.LOOK.whitewash, ochre: Q.LOOK.ochre, palepink: 0xe6c4c0, paleblue: 0xc4d4e0 };
 const ROOF = { terracotta: Q.LOOK.terracotta };
@@ -112,7 +112,7 @@ ST.b = Object.freeze({
     const pond = drawCenote(kit, m, scene, water);
     drawEdges(kit, m);
     drawScatter(kit, m); drawGround(scene, water);
-    for (const mesh of kit.meshes()) scene.add(mesh); addWeathering(scene, water.quality); addLight(scene, water.quality);
+    for (const mesh of kit.meshes()) scene.add(mesh); addWeathering(scene, water.quality); addLandmark(scene, water.quality); addLight(scene, water.quality);
     return pond;
   },
   colliders: () => [],
