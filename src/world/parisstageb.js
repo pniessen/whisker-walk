@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
 import { createParisLife } from './parislife.js';
+import { drawCrowns, limeWall } from './parisplants.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -24,8 +25,8 @@ function prism(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {string}
   kit.put(key, M.paint, K.paint(g, hex, 0));
 }
 
-function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.planeTrees()) planeTree(kit, M, t.x, yAt(t.z), t.z, t.s, t.colour);
+function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) { // the old whole tree only where no kit tree stands (parisplants.js)
+  for (const t of P.planeTrees()) if (!done.has(`${t.x},${t.z}`)) planeTree(kit, M, t.x, yAt(t.z), t.z, t.s, t.colour);
 }
 
 /** The eight booksellers' boxes on the shelf: a dark-green body, a lid on top (shut: the cat hops onto it in a later slice), a brass clasp and a hinge. */
@@ -144,20 +145,21 @@ function drawBarge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 }
 
 /** The edge: a hedge to the north, a stone wall to the east and south (the mansard block's back), and a wall of lime trees to the west: nothing real to walk out through. */
-function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set<string>} */ done) {
   const B = P.PARIS_BOUNDS;
   box(kit, M, 'hedge', 0, 0, B.minZ - 1.4, 2 * B.maxX + 8, 2.6, 2.4, 0x4f7a3f);
   box(kit, M, 'stone', B.maxX + 1.4, 0, 0, 2.4, 3.6, 2 * B.maxZ + 8, 0xb7a98c);
   box(kit, M, 'stone', 0, 0, B.maxZ + 1.4, 2 * B.maxX + 8, 3.7 + 2.0, 2.4, 0xb7a98c);
-  for (let z = B.minZ + 2; z <= B.maxZ - 2; z += 6.5) planeTree(kit, M, B.minX - 3.2, yAt(z), z, 1.7, 0x8aa65a);
+  for (const t of limeWall()) if (!done.has(`${t.x},${t.z}`)) planeTree(kit, M, t.x, yAt(t.z), t.z, t.s, 0x8aa65a);
   box(kit, M, 'stone', B.minX - 1.0, 0, 0, 0.8, 1.2, 2 * B.maxZ + 8, 0xb7a98c);
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {boolean} */ reducedMotion) {
     const M = parisMaterials();
     const kit = K.createKit('parisb');
-    drawTrees(kit, M);
+    const done = drawCrowns(scene, quality, reducedMotion);
+    drawTrees(kit, M, done);
     drawBoxes(kit, M);
     drawLamps(kit, M);
     drawBenches(kit, M);
@@ -166,7 +168,7 @@ ST.b = Object.freeze({
     drawCafe(kit, M);
     drawTown(kit, M);
     drawBarge(kit, M);
-    drawEdges(kit, M);
+    drawEdges(kit, M, done);
     drawFar(kit, M);
     addKit(scene, kit);
   },

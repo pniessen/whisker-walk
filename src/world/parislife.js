@@ -12,6 +12,7 @@ import * as K from './hollowkit.js';
 import * as P from './parisplan.js';
 import * as L from './parislifeplan.js';
 import * as M from './parislifemove.js';
+import { tickCrowns } from './parisplants.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -90,7 +91,7 @@ export function createParisLife(/** @type {{ scene: import('three').Scene, reduc
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
-    frames++;
+    frames++; tickCrowns(T, cat);
     for (const c of cast) {
       M.animalPose(c.a, T, cat, pose, still);
       const hop = !still && pose.walk > 0 && c.a.kind === 'sparrow' ? Math.abs(Math.sin(T * 9 + c.a.offset)) * 0.07 : 0;
