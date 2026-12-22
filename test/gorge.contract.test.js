@@ -775,3 +775,54 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     expect(tris).toBeLessThan(1000);
   });
 });
+
+// Beauty pass: light and color (gorgeshade.js). Pure vertex-colour paint of the walls: no mesh, no draw, no triangle, nothing random.
+describe('gorge light and color: the walls\' foot and rim', async () => {
+  const { gorgeWallShade, shadeGorgeWalls, GORGE_SHADE } = await import('../src/world/gorgeshade.js');
+  const fake = () => {
+    const root = new THREE.Group(); root.name = 'gorgeRock';
+    const g = new THREE.BufferGeometry();
+    const ys = [0, 0.5, 1.5, 3, 6, 9, 11.5];
+    const pos = [], nor = [], col = [];
+    for (const y of ys) { pos.push(0, y, 0, 1, y, 0, 0, y, 1); for (let i = 0; i < 3; i++) { nor.push(1, 0, 0); col.push(0.8, 0.4, 0.2); } }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); m.name = 'rockFaces'; root.add(m);
+    return { root, m, ys };
+  };
+  it('darkens a wall at its foot by about 20% and fades it out by a few metres', () => {
+    expect(gorgeWallShade(0, 0)).toBeLessThan(0.86);
+    expect(gorgeWallShade(0, 0)).toBeGreaterThan(0.7);
+    expect(gorgeWallShade(GORGE_SHADE.foot.reach + 1, 0)).toBeGreaterThan(0.95);
+    for (let y = 0; y < 3.5; y += 0.25) expect(gorgeWallShade(y + 0.25, 0)).toBeGreaterThanOrEqual(gorgeWallShade(y, 0));
+  });
+  it('lifts the rim a little and never lights a wall by more than 15%', () => {
+    expect(gorgeWallShade(11.5, 0)).toBeGreaterThan(1);
+    for (let y = 0; y <= 12; y += 0.5) expect(gorgeWallShade(y, 0)).toBeLessThan(1.15);
+  });
+  it('leaves floors and tops (flat faces) alone', () => {
+    expect(gorgeWallShade(0, 1)).toBe(1);
+    expect(gorgeWallShade(11.9, 1)).toBe(1);
+  });
+  it('multiplies red, green and blue by the same factor (a shaded side keeps its colour), the same way every time', () => {
+    const a = fake(), b2 = fake();
+    expect(shadeGorgeWalls(a.root)).toBe(1);
+    shadeGorgeWalls(b2.root);
+    const ca = a.m.geometry.getAttribute('color'), cb = b2.m.geometry.getAttribute('color');
+    expect(Array.from(ca.array)).toEqual(Array.from(cb.array));
+    for (let i = 0; i < ca.count; i++) {
+      const k = ca.getX(i) / 0.8;
+      expect(ca.getY(i) / 0.4).toBeCloseTo(k, 5);
+      expect(ca.getZ(i) / 0.2).toBeCloseTo(k, 5);
+    }
+  });
+  it('adds no mesh, no triangle and no draw', () => {
+    const a = fake();
+    const before = a.root.children.length, tris = a.m.geometry.getAttribute('position').count;
+    shadeGorgeWalls(a.root);
+    expect(a.root.children.length).toBe(before);
+    expect(a.m.geometry.getAttribute('position').count).toBe(tris);
+    expect(shadeGorgeWalls(new THREE.Group())).toBe(0);
+  });
+});

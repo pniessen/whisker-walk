@@ -23,7 +23,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
-import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
+import { noise3 } from './rockrelief.js'; import { shadeGorgeWalls } from './gorgeshade.js'; import { addMouthLight } from './gorgemouthlight.js';
 import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 import {
@@ -1691,7 +1691,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // A clear day repaints the canyon first (polish-gorgeday2; after the prop
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
-      if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
+      if (gorgeDayPaints(ctx)) { paintGorgeDay(ctx.scene); shadeGorgeWalls(ctx.scene); }
       return bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx);
     },
     skyBirdY: GORGE_BIRD_Y,
