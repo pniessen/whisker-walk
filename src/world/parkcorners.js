@@ -16,7 +16,7 @@ import { TONE, TAU, mix, shade, surface, outward, finish, frameAt, logShape, cut
 
 /** Where the corners stand (metres, world). The south walk runs x = 0 from z 48 to z 20, three wide. */
 export const CORNERS = Object.freeze({
-  log: Object.freeze({ x: -4.2, z: 41.5, yaw: 0.69, len: 3.2, r0: 0.36, r1: 0.3 }),
+  log: Object.freeze({ x: -3, z: 42.5, yaw: 1.27, len: 3.2, r0: 0.36, r1: 0.3 }),
   stump: Object.freeze({ x: 2.7, z: 34, yaw: -Math.PI / 2, r: 0.5, h: 0.6 }),
 });
 /** The ferns: [corner, local x, local z, scale]. */
