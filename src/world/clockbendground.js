@@ -25,7 +25,7 @@ const POND = P.WATERS[1];
 /** Zones that lay slabs over a rectangle, then cool them a touch to the town's grey (the kit's flagstone is warmer). */
 const slabsIn = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ wobble = 0.25) => /** @type {Zone[]} */ ([
   { near: rectD(r), within: 0.3, ground: 'slabs', amount: 1, modeAmount: 1, wobble },
-  { near: rectD(r), within: 0.3, colour: 0xbcbab2, amount: 0.5, modeAmount: 0, wobble },
+  { near: rectD(r), within: 0.3, colour: 0xcdcbc3, amount: 0.72, modeAmount: 0, wobble },
 ]);
 
 /** The recipe: the lawn's whole 120 m square, edge to edge. */
@@ -34,7 +34,7 @@ export const CLOCKBEND_GROUND_RECIPE = Object.freeze({
   box: Object.freeze({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 }),
   size: 1024, // 12 cm a texel: the pavements' edges and the kerb stay crisp (the joints themselves come from the tile)
   seed: 41,
-  colours: Object.freeze([0x96b478, 0x8ca56e, 0xa1bd82, 0x86a368]), // the lawn's own green (P.LOOK.lawn) and its near neighbours, lifted a little so the picture is as bright as before (the painted grain darkens it)
+  colours: Object.freeze([0x8fac73, 0x869f68, 0x9ab67b, 0x809d63]), // the lawn's own green (P.LOOK.lawn) and its near neighbours, lifted a little so the picture is as bright as before (the painted grain darkens it)
   paths: P.PATHS,
   trees: TREES,
   water: (/** @type {number} */ x, /** @type {number} */ z) => rectD(POND)(x, z),
@@ -45,7 +45,7 @@ export const CLOCKBEND_GROUND_RECIPE = Object.freeze({
     { near: (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...P.LAWNS.map((l) => rectD(l)(x, z))), within: 1.5, ground: 'turf', amount: 0.4, modeAmount: 0, wobble: 1.5 }, // the two park lawns, mown
     { near: 'tree', within: 1.5, ground: 'litter', amount: 0.7, modeAmount: 0, wobble: 0.5 }, // fallen leaves round the plane trees
     { near: 'water', within: 1.1, from: 0.1, ground: 'moss', amount: 0.55, modeAmount: 0, wobble: 0.5 }, // the pond's damp edge
-    { near: 'path', within: 0.45, from: 0.05, colour: 0xa7a89c, amount: 0.5, modeAmount: 0, wobble: 0.3 }, // a pale stone-dust verge along the paths
+    { near: 'path', within: 0.45, from: 0.05, colour: 0xa7a89c, amount: 0.25, modeAmount: 0, wobble: 0.3 }, // a pale stone-dust verge along the paths
     ...slabsIn(PAVING), ...slabsIn(WALK, 0.15), ...slabsIn(P.CLOCK_COURT, 0.2), ...slabsIn(P.MARKET_HALL, 0.2),
     { near: rectD(ROAD), within: 0.25, colour: 0x575d61, amount: 1, modeAmount: 1, mode: 0.12, wobble: 0.15 }, // the street's tarmac, fine-grained
     { near: rectD(SHORE), within: 0.4, ground: 'sand', amount: 0.9, modeAmount: 1, mode: 0.14, wobble: 0.3 }, // the foreshore's sand

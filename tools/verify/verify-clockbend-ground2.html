@@ -21,7 +21,7 @@
   await loadClockbendStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
-  const life = area.life({ scene, reducedMotion: true, tier: null });
+  const life = area.life({ scene, reducedMotion: true, tier: location.search.includes('low') ? 'low' : null });
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
