@@ -51,14 +51,15 @@ function fan(/** @type {Decal} */ d, /** @type {number[]} */ pos, /** @type {num
 
 /**
  * The decal mesh, or null on LITE and the bare rung. LOW keeps every other decal.
- * @param {{ tier?: unknown, reducedMotion?: boolean } | null} [ctx]
+ * @param {{ tier?: Parameters<typeof tierName>[0], reducedMotion?: boolean } | null} [ctx]
  */
 export function makeSunreedLight(ctx = null) {
-  const tier = tierName(/** @type {any} */ (ctx?.tier));
+  const tier = tierName(ctx?.tier);
   if (tier === 'lite') return null;
   const all = lightDecals().slice(0, Math.floor(LIGHT_MAX_TRIANGLES / LIGHT_SIDES));
   const decals = tier === 'low' ? all.filter((_, i) => i % 2 === 0).slice(0, Math.floor(all.length / 2)) : all;
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   for (const d of decals) fan(d, pos, col);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
@@ -73,7 +74,7 @@ export function makeSunreedLight(ctx = null) {
 }
 
 /** Hooks the decals onto a life (as sunreedfar.js's withFarView does): added to the scene with it, gone with it. */
-export function withSunreedLight(/** @type {any} */ life, /** @type {{ scene: THREE.Scene, tier?: unknown, reducedMotion?: boolean }} */ ctx) {
+export function withSunreedLight(/** @type {{ update: Function, dispose: () => void }} */ life, /** @type {{ scene: THREE.Scene, tier?: Parameters<typeof tierName>[0], reducedMotion?: boolean }} */ ctx) {
   const light = makeSunreedLight(ctx);
   if (!light) return life;
   ctx.scene.add(light.object);
