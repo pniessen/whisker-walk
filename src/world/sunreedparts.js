@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { smoothstep, lerp3, lin } from './dressing.js';
 import * as P from './pyramidsplan.js';
+import { drawReedBank } from './sunreedfirst.js';
 
 /** A box centred at (x, y, z). */
 export const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, o = {}) => K.place(new THREE.BoxGeometry(w, h, d), x, y, z, o);
@@ -90,15 +91,7 @@ export function drawWater(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const [x, w, hex] of [[33, 5, 0xa9b6a2], [27.5, 1.4, 0xb4baa0], [41, 2.5, 0xb0bba5]]) flat(kit, M, 'flat', flatQuad(x - w / 2, x + w / 2, -90, 90, 0.04), hex); // slow bands of light on the water
 }
 export function drawReeds(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const clear = (/** @type {number} */ z) => P.RAIL.gaps.some(([a, b]) => z > a - 1.6 && z < b + 1.6);
-  for (let z = P.REED_BANK.minZ + 0.5; z < P.REED_BANK.maxZ; z += 0.7) {
-    if (clear(z)) continue;
-    for (let k = 0; k < 2; k++) {
-      if (k && hash01(z, 9, 96) < 0.9) continue; // thinned: the tall reeds (sunreedwind.js) stand above the low ones
-      const x = 21.55 + hash01(z, k, 91) * 0.8, zz = z + (hash01(z, k, 92) - 0.5) * 0.6, h = 1.1 + hash01(z, k, 93) * 0.9;
-      solid(kit, M, K.place(new THREE.ConeGeometry(0.07, h, 4, 1), x, h / 2, zz, { roll: (hash01(z, k, 94) - 0.5) * 0.3 }), k ? 0x8aa14e : 0x6f8c3e, hash01(z, k, 95));
-    }
-  }
+  drawReedBank(kit, M); // sunreedfirst.js: bending blades and plumes (beauty pass: first view)
 }
 export function drawRail(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const gaps = [...P.RAIL.gaps].sort((a, b) => a[0] - b[0]);

@@ -674,20 +674,20 @@ describe('Sunreed: rock and bark (beauty pass)', async () => {
   });
 });
 
-// Beauty pass: wind and motion (sunreedwind.js). Striped, rippling awnings and shade cloth with swinging hems, and tall plume reeds along the bank. Two draws, seeded, clock-driven.
+// Beauty pass: wind and motion (sunreedwind.js). Striped, rippling awnings and shade cloth with swinging hems, and tall reeds (blades only) along the bank. Two draws, seeded, clock-driven.
 describe('Sunreed: wind and motion (beauty pass)', async () => {
   const { createSunreedWind, reedPlaces, clothGeometry } = await import('../src/world/sunreedwind.js');
   const { createSunreedLife } = await import('../src/world/sunreedlife.js');
   const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const scene = new THREE.Scene(); const w = createSunreedWind({ scene, ...o }); return { scene, w }; };
   const sum = (/** @type {THREE.Object3D} */ root) => { let s = 0; root.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) s += p.getX(i) * 3 + p.getY(i) * 5 + p.getZ(i) * 7; } }); return s; };
 
-  it('draws the same breeze for the same seed, in two draw calls and at most 1,150 triangles (about 500 net of the old reed cones it thins)', () => {
+  it('draws the same breeze for the same seed, in two draw calls and at most 1,150 triangles', () => {
     const a = mk(), b = mk();
     expect(a.w.info()).toEqual(b.w.info());
     expect(sum(a.scene)).toBe(sum(b.scene));
     expect(a.w.info().drawCalls).toBeLessThanOrEqual(2);
     expect(a.w.info().triangles).toBeLessThanOrEqual(1150);
-    expect(a.w.info().triangles).toBeGreaterThan(300);
+    expect(a.w.info().triangles).toBeGreaterThan(150);
     expect(reedPlaces()).toEqual(reedPlaces());
   });
   it('puts the reeds on the bank behind the rail, clear of the jetties, paths and solid circles, and the cloth over the stalls and the shade', () => {
@@ -720,6 +720,32 @@ describe('Sunreed: wind and motion (beauty pass)', async () => {
     expect(uni(live.scene)).toEqual([3.5]);
     expect(readSource('src/world/sunreedwind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame/);
   });
+  it('moves the first view\'s stall cloths instead of drawing a second one; every hem and edge hangs from a still top edge; no plumes', async () => {
+    const K = await import('../src/world/hollowkit.js');
+    const F = await import('../src/world/sunreedfirst.js');
+    const kit = K.createKit('sunreedb');
+    F.drawStallCloth(kit, K.hollowMaterials(), PP.STALLS[0], 1, 0xc9553c);
+    const cloth = kit.meshes().find((m) => m.name === 'sunreedb:cloth');
+    const mv = cloth?.geometry.attributes.aMove;
+    expect(mv, 'the stall cloth carries its wind share').toBeTruthy();
+    let still = 0, swing = 0;
+    for (let i = 0; i < (mv?.count ?? 0); i++) { if (mv?.getX(i) === 0 && mv?.getY(i) === 0) still++; if ((mv?.getX(i) ?? 0) === 1) swing++; }
+    expect(still).toBeGreaterThan(0); expect(swing).toBeGreaterThan(0);
+    const scene = new THREE.Scene(); scene.add(...kit.meshes());
+    const was = cloth?.material;
+    const w = createSunreedWind({ scene });
+    const wind = scene.getObjectByName('sunreedb:cloth');
+    expect(/** @type {THREE.Mesh} */ (wind).material).not.toBe(was);
+    expect(w.info().drawCalls).toBeLessThanOrEqual(2);
+    w.dispose();
+    expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('sunreedb:cloth')).material).toBe(was);
+    const lite = createSunreedWind({ scene, tier: { bare: true } });
+    expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('sunreedb:cloth')).material).toBe(was);
+    lite.dispose();
+    const hem = readSource('src/world/sunreedwind.js');
+    expect(hem).toMatch(/mov\.push\(\(y - yy\) \/ len, 0\)/);
+    expect(hem, 'the plume loop is gone').not.toMatch(/ribbon\(\[\[top/);
+  });
   it('rides with the life and goes with it; a LITE life has none', () => {
     const scene = new THREE.Scene();
     const life = createSunreedLife({ scene });
@@ -730,5 +756,56 @@ describe('Sunreed: wind and motion (beauty pass)', async () => {
     const l = createSunreedLife({ scene: lite, tier: { bare: true } });
     expect(lite.getObjectByName('sunreed:wind')?.children.length).toBe(0);
     l.dispose();
+  });
+});
+
+// The first view (a beauty pass): the bean rows, the reed bank and the stall cloths are drawn again (src/world/sunreedfirst.js), static, merged into the kit's own buckets.
+describe('Sunreed: the first view (beauty pass)', async () => {
+  const F = await import('../src/world/sunreedfirst.js');
+  const K = await import('../src/world/hollowkit.js');
+  const M = K.hollowMaterials();
+  const tris = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const meshesOf = (/** @type {(kit: import('../src/world/hollowkit.js').Kit) => number} */ draw) => { const kit = K.createKit('t'); const n = draw(kit); return { n, ms: kit.meshes() }; };
+  const solids = PP.pyramidsColliders();
+
+  it('is seeded: the same plan twice is the same, and the drawn geometry is byte-for-byte the same', () => {
+    expect(F.reedClumps()).toEqual(F.reedClumps());
+    const a = meshesOf((k) => F.drawBeanRows(k, M)), b = meshesOf((k) => F.drawBeanRows(k, M));
+    expect(a.n).toBe(b.n);
+    expect(Array.from(a.ms[0].geometry.attributes.position.array)).toEqual(Array.from(b.ms[0].geometry.attributes.position.array));
+  });
+  it('keeps the reeds in their old band, off the jetties, the paths and every collider; and the bean rows inside their fields, off the paths and every collider', () => {
+    for (const r of F.reedClumps()) {
+      expect(r.x).toBeGreaterThan(P.RAIL.x); expect(r.x).toBeLessThan(P.REED_BANK.maxX + 0.4);
+      expect(P.RAIL.gaps.some(([a, b]) => r.z > a - 1.4 && r.z < b + 1.4), `${r.z} in a jetty gap`).toBe(false);
+      expect(P.pathGap(r.x, r.z)).toBeGreaterThan(0.3); expect(Math.cos(r.yaw)).toBeGreaterThan(0);
+    }
+    for (const f of P.BEAN_FIELDS) {
+      const xs = F.beanStations(f, 0.55);
+      expect(xs[0]).toBeGreaterThanOrEqual(f.minX); expect(xs[xs.length - 1]).toBeLessThanOrEqual(f.maxX);
+      for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) {
+        expect(PP.pathGap(xs[0], z)).toBeGreaterThan(0.3); expect(PP.pathGap(xs[xs.length - 1], z)).toBeGreaterThan(0.3);
+        for (const c of solids) expect(Math.hypot((xs[0] + xs[xs.length - 1]) / 2 - c.x, z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+      }
+    }
+  });
+  it('is capped: well under 1,500 more triangles than the cones, slabs and mounds it replaces, and no draw call of its own', () => {
+    const beans = meshesOf((k) => F.drawBeanRows(k, M)), reeds = meshesOf((k) => F.drawReedBank(k, M));
+    const cloth = meshesOf((k) => PP.STALLS.reduce((n, s) => n + F.drawStallCloth(k, M, s, 1, 0xc9553c), 0));
+    const old = 14 * 12 + F.reedClumps().length * 8 + 6 * 12; // the old mounds, cones (four sides, a cap) and slabs
+    const now = beans.n + reeds.n + cloth.n;
+    expect(now - old).toBeLessThanOrEqual(1500);
+    expect(now - old).toBeGreaterThan(300);
+    expect(tris(beans.ms.map((m) => m.geometry)) + tris(reeds.ms.map((m) => m.geometry)) + tris(cloth.ms.map((m) => m.geometry))).toBe(now);
+    for (const m of [...beans.ms, ...reeds.ms, ...cloth.ms]) expect(['t:solid', 't:flat', 't:cloth'], 'only the kit buckets the old pieces were in (the cloths in their own, so the wind can move them)').toContain(m.name);
+  });
+  it('draws on every setting (a rebuild, never a hole) and holds one still frame: static, no clock, no random number', () => {
+    const src = readSource('src/world/sunreedfirst.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|update\(/);
+    for (const f of ['sunreedparts.js', 'sunreedstageb.js']) expect(readSource(`src/world/${f}`), f).toMatch(/sunreedfirst\.js/);
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(area.life({ tier: { rung: 7 }, reducedMotion: true })).toBeTruthy();
+    const names = new Set(scene.children.map((c) => c.name));
+    expect(names.has('sunreed:solid') && names.has('sunreedb:solid')).toBe(true);
   });
 });
