@@ -1,8 +1,8 @@
 // THE LONG HILL: ROCK AND BARK (beauty pass). The texture of what stands there, painted on from the outside: ONE merged non-casting mesh of soft smudges and a bark sleeve laid over what already stands.
-//   the red posts of the gates: a damp dark stain rising from the foot stone, paint worn off to grey wood, a chalky sun-bleached top on every lintel, and moss on the shaded side of each foot stone
+//   the red posts of the gates: a six-sided sleeve right round every post (black at the foot like the painted gates, dull and dark above it, faint uneven grain, ending in the post's own red)
 //   the cedars: a ridged, slightly twisting bark sleeve (dark furrows, pale ridges, moss on the shaded side of the foot) round every trunk
 //   the mossy rocks: a damp mossy skirt round each foot, so the pale stone sits in the hill
-//   the tea house: tile courses and hip caps on the roof, moss on its shaded slopes
+//   the tea house: tile courses and hip caps on the roof
 // Why these: tall hill cedars (stringy, furrowed, slightly twisting bark), granite boulders with moss on the shaded side, and red lacquered timber that weathers from the foot up are what a real hill like this one carries.
 // The shaded side is the side away from the sun (the sun stands north-west in the walk's rig), so moss goes on the +x +z faces. Every smudge fades into the colour under it (its rim is the surface's own colour), so none has a hard edge.
 // Nothing new is solid: no collider, no light, no perch, no word, no random draw (hash01 of the place), nothing moves, so reduced motion shows the same frame. LOW keeps every other piece of each kind (half), LITE (bare,
@@ -35,7 +35,6 @@ export function rockBarkPlan(/** @type {string} */ level = 'high') {
   /** @type {{ kind: string, n: number }[]} */ const tea = [];
   for (let n = 0; n < 12; n++) tea.push({ kind: 'course', n });
   for (let n = 0; n < 4; n++) tea.push({ kind: 'hip', n });
-  for (let n = 0; n < 4; n++) tea.push({ kind: 'moss', n });
   return {
     level,
     gates: P.gates().filter((_, i) => keep(level, i)),
@@ -64,52 +63,36 @@ function paintTris(/** @type {[THREE.Vector3, THREE.Color][][]} */ tris, /** @ty
   return g;
 }
 
-/** A soft smudge standing RAISE off a face: `c` the face point, `right` and `up` the face's axes, `facing` its outward normal; `rim` is [u, v, colour] points in turning order (u, v in metres from c); the middle point
- *  is at `mid` and takes `midHex`, so the stain is strongest there and fades to the rim's colour (the surface's own). */
-function smudge(/** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ right, /** @type {THREE.Vector3} */ up, /** @type {THREE.Vector3} */ facing, /** @type {number[][]} */ rim, /** @type {number} */ midHex, j = 0, /** @type {number[]} */ mid = [0, 0]) {
-  const at = (/** @type {number} */ u, /** @type {number} */ v) => c.clone().addScaledVector(right, u).addScaledVector(up, v).addScaledVector(facing, RAISE);
-  const cm = new THREE.Color(midHex);
-  if (j) cm.offsetHSL(j * 0.012, 0, j * 0.04);
-  const m = at(mid[0], mid[1]);
-  const pts = /** @type {[THREE.Vector3, THREE.Color][]} */ (rim.map((p) => [at(p[0], p[1]), new THREE.Color(p[2])]));
-  return paintTris(pts.map((p, i) => /** @type {[THREE.Vector3, THREE.Color][]} */ ([[m, cm], p, pts[(i + 1) % pts.length]])), facing);
-}
-/** A smudge on an upright face whose outward normal points along angle `a` (x = sin a, z = cos a), centred at (cx, y, cz). */
-function onWall(/** @type {number} */ cx, /** @type {number} */ y, /** @type {number} */ cz, /** @type {number} */ a, /** @type {number[][]} */ rim, /** @type {number} */ midHex, j = 0, /** @type {number[]} */ mid = [0, 0]) {
-  return smudge(V(cx, y, cz), V(Math.cos(a), 0, -Math.sin(a)), V(0, 1, 0), V(Math.sin(a), 0, Math.cos(a)), rim, midHex, j, mid);
-}
 const shade = (/** @type {number} */ a) => Math.sin(a) + Math.cos(a); // how far a face turns from the sun: the shaded side has the highest value
 
-// ---- the gates ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// ---- the gates: a six-sided sleeve right round each post, wear as soft vertex colour (12 triangles a post) --------------------------------------------------------------------------------
+/** Black at the foot (the base band of the painted gates), dull and dark above it, and the paint comes back to the post's own red where the sleeve ends. Each corner ends at its own height, so the wear climbs unevenly,
+ *  in faint streaks like grain, and the top edge is never a straight line; it ends in the red under it, so nothing has a hard edge. The same sleeve on every gate. */
 function gateParts(/** @type {ReturnType<typeof P.gates>[number]} */ g, /** @type {THREE.BufferGeometry[]} */ out) {
-  const y0 = terrainY(g.x, g.z), yaw = Math.atan2(-g.dz, g.dx), off = P.POSTS.off, r = P.POSTS.r, h = g.h, RED = P.LOOK.red, STONE = P.LOOK.stone;
-  const stoneH = 0.12 * h;
+  const y0 = terrainY(g.x, g.z), yaw = Math.atan2(-g.dz, g.dx), off = P.POSTS.off, r = P.POSTS.r, h = g.h;
+  const dim = 0.92 + hash01(g.x, g.z, 3) * 0.14, RED = new THREE.Color(P.LOOK.red).multiply(new THREE.Color(dim, dim * (1 + 0.8 * g.fade), dim * (1 + 1.1 * g.fade))), BLACK = new THREE.Color(0x14100e), foot = 0.12; // dim: the gate's own shade, as the stage gives it (hillpathstageb.js) // the foot stone is 0.12 m tall: the sleeve starts on top of it
   for (const sg of [-1, 1]) {
-    const px = g.x + g.dx * off * sg, pz = g.z + g.dz * off * sg, s = hash01(px, pz, 11);
-    const face = (/** @type {number} */ k) => yaw + (Math.PI / 6) + k * (Math.PI / 3); // the hexagonal post's faces
-    const k0 = Math.floor(s * 6), j = s - 0.5;
-    const onPost = (/** @type {number} */ k, /** @type {number} */ yc, /** @type {number[][]} */ rim, /** @type {number} */ midHex, /** @type {number[]} */ mid = [0, 0]) => {
-      const a = face(k), rad = r * (1 - 0.15 * (yc / h)), d = rad * Math.cos(Math.PI / 6);
-      return onWall(px + Math.sin(a) * d, y0 + yc, pz + Math.cos(a) * d, a, rim, midHex, j, mid);
+    const px = g.x + g.dx * off * sg, pz = g.z + g.dz * off * sg;
+    const tris = /** @type {[THREE.Vector3, THREE.Color][][]} */ ([]);
+    const at = (/** @type {number} */ k, /** @type {number} */ yc) => { // the post's corner k at height yc, a hair outside the post (it narrows 15% over its height)
+      const a = yaw + k * (Math.PI / 3), rad = r * (1 - 0.15 * (yc / h)) + 0.012;
+      return V(px + Math.sin(a) * rad, y0 + yc, pz + Math.cos(a) * rad);
     };
-    const hw = r * 0.5;
-    // the damp, dark foot: paint stained from below, darkest at the stone and rising in a flame-shaped streak that fades into the red
-    out.push(onPost(k0, stoneH, [[-hw * 1.5, 0, 0x5a1c12], [hw * 1.5, 0, 0x5a1c12], [hw * 0.2, 0.9 + s * 0.7, RED]], 0x240c08, [0, 0.1]));
-    // paint worn off to grey wood: a long lens higher up that fades back into the red at both ends and sides
-    const wy = h * (0.3 + hash01(px, pz, 12) * 0.3), wl = 0.5 + hash01(px, pz, 13) * 0.4;
-    out.push(onPost((k0 + 2) % 6, wy, [[0, wl, RED], [-hw * 1.4, -wl * 0.6, RED], [hw * 1.4, -wl * 0.5, RED]], 0xa09076, [0, -wl * 0.15]));
-    // the foot stone: moss on its shaded face, thickest at the ground and thinning up the stone
-    let best = 0;
-    for (let k = 1; k < 6; k++) if (shade(face(k)) > shade(face(best))) best = k;
-    const a = face(best), ds = 0.2775 * Math.cos(Math.PI / 6) + 0.004;
-    out.push(onWall(px + Math.sin(a) * ds, y0, pz + Math.cos(a) * ds, a, [[-0.2, 0, 0x45683a], [0.2, 0, 0x45683a], [0.03, stoneH * (0.8 + s * 0.2), STONE]], 0x2c4a22, j, [0, stoneH * 0.15]));
+    const ring = (/** @type {number} */ k) => {
+      const top = h * (0.3 + 0.1 * hash01(px + k, pz, 51)); // how high the wear climbs on this corner
+      const grain = 1 - 0.05 * (k % 2) - 0.03 * hash01(px, pz + k, 52); // a faint streak: every other corner a shade deeper
+      return { lo: /** @type {[THREE.Vector3, THREE.Color]} */ ([at(k, foot), BLACK]), hi: /** @type {[THREE.Vector3, THREE.Color]} */ ([at(k, top), RED.clone().multiplyScalar(grain).lerp(RED, 0.6)]) };
+    };
+    const rs = [0, 1, 2, 3, 4, 5].map(ring);
+    for (let k = 0; k < 6; k++) {
+      const a = rs[k], b = rs[(k + 1) % 6];
+      tris.push([a.lo, b.lo, a.hi], [b.lo, b.hi, a.hi]);
+    }
+    const sleeve = paintTris(tris, V(0, 0, 0)); // wound as written: outward by the ring's turn
+    const sp = sleeve.attributes.position, sn = sleeve.attributes.normal; // smooth round shading like the post under it (its normals run straight out from the axis), so the two shade alike
+    for (let i = 0; i < sp.count; i++) { const dx = sp.getX(i) - px, dz = sp.getZ(i) - pz, l = Math.hypot(dx, dz) || 1; sn.setXYZ(i, dx / l, 0.1, dz / l); }
+    out.push(sleeve);
   }
-  // the lintel's top: chalky and sun-bleached in the middle, fading into the red at its edges
-  const top = y0 + 1.025 * h, along = V(g.dx, 0, g.dz), across = V(-g.dz, 0, g.dx);
-  const mid = hash01(g.x, g.z, 15) - 0.5;
-  const L = [new THREE.Color(RED), new THREE.Color(0xc88470)], e = mid > 0 ? 1 : 0;
-  const p = (/** @type {number} */ u, /** @type {number} */ v) => V(g.x, top + RAISE, g.z).addScaledVector(along, u).addScaledVector(across, v);
-  out.push(paintTris([[[p(-1.9, -0.13), L[e]], [p(1.9, -0.13), L[1 - e]], [p(1.9, 0.13), L[1 - e]]], [[p(-1.9, -0.13), L[e]], [p(1.9, 0.13), L[1 - e]], [p(-1.9, 0.13), L[e]]]], V(0, 1, 0)));
 }
 
 // ---- the cedars: a ridged, slightly twisting bark sleeve round the trunk, furrows dark and ridges pale, moss at the foot on the shaded side -----------------------------------------------
@@ -141,7 +124,7 @@ function treeParts(/** @type {ReturnType<typeof P.hillTrees>[number]} */ t, /** 
 function rockParts(/** @type {ReturnType<typeof P.hillRocks>[number]} */ k, /** @type {THREE.BufferGeometry[]} */ out) {
   const yk = terrainY(k.x, k.z), j = hash01(k.x, k.z, 31) - 0.5;
   // a damp, mossy skirt round the foot, so the pale stone sits in the hill and does not rest on it (a flat diamond, just inside the rock's collider ring)
-  out.push(K.paint(K.place(new THREE.OctahedronGeometry(k.r * 1.04, 0), k.x, yk + 0.04, k.z, { sy: 0.2, yaw: j * 6 }), 0x6b8256, j));
+  out.push(K.paint(K.place(new THREE.ConeGeometry(k.r * 1.04, 1, 6, 1, true).translate(0, 0.5, 0), k.x, yk + 0.02, k.z, { sy: k.r * 0.2, yaw: j * 6 }), 0x6b8256, j));
 }
 
 // ---- the tea house ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -175,11 +158,6 @@ function teaParts(/** @type {{ kind: string, n: number }[]} */ items, /** @type 
       const b = base[it.n % 4], dir = V(apex.x - b.x, 0, apex.z - b.z).normalize(), sd = V(-dir.z, 0, dir.x).multiplyScalar(0.13);
       const up = V(0, 1, 0).add(V(b.x - centre.x, 0, b.z - centre.z).normalize().multiplyScalar(0.5));
       out.push(line([b.clone().add(sd), b.clone().sub(sd), lerp(b, 0.96).sub(sd.clone().multiplyScalar(0.25)), lerp(b, 0.96).add(sd.clone().multiplyScalar(0.25))], up, HIP, 0x5d6567));
-    } else { // moss on the shaded slopes: thick near the eaves, fading up the slope into the slate
-      const f = faces[it.n % 2], t0 = 0.28 + (it.n >> 1) * 0.3 + hash01(T.x, it.n, 41) * 0.1;
-      const foot = f.b0.clone().lerp(f.b1, t0 + 0.12), edge = f.b1.clone().sub(f.b0), upS = lerp(foot, 0.5).sub(foot).normalize();
-      const rim = [[-0.1 * edge.length(), 0, SLATE], [0.1 * edge.length(), 0, SLATE], [0.05, 1.1, SLATE]];
-      out.push(smudge(foot, edge.clone().normalize(), upS, f.nrm, rim.map((p, i) => (i < 2 ? [p[0], p[1], 0x4b6538] : p)), 0x35502b, it.n - 1.5, [0, 0.25]));
     }
   }
 }
