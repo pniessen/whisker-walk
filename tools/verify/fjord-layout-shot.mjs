@@ -9,7 +9,7 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/fjord-layout-pics', only, dims = '1280x800'] = process.argv.slice(2);
+const [out = 'tools/verify/fjord-layout-pics', only, dims = '1280x800', tier = 'high'] = process.argv.slice(2); // tier: high | low | lite
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-fjord-layout.html`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-fjord-layout.html?tier=${tier}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
@@ -35,7 +35,7 @@ try {
   for (const name of only && only !== 'all' ? only.split(',') : await evalIn(tab, 'window.__spots')) {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(out, `${name}-${dims}.png`), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(out, `${name}-${dims}${tier === 'high' ? '' : '-' + tier}.png`), Buffer.from(shot.data, 'base64'));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);

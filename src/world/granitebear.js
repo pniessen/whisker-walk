@@ -34,15 +34,15 @@ export function drawBramwell() {
     ...[-1, 1].map((s) => ell(0.085, 0.07, 0.02, s * 0.4, 0.2, 0.92, PAD, {}, 4)), // heel pads
     ell(0.14, 0.12, 0.13, 0, 0.3, -0.64, SADDLE, {}, 4), // a stubby tail
     // the locks, each patch flowing along its part
-    ...coat([0, 0.46, -0.05], [0.7, 0.46, 0.58], { rows: [-0.1, 1.0], az: [0.9, 5.4], len: 0.55, wid: 0.46, lift: 0.09, liftTop: -0.07, cols: COAT, seed: 1 }), // the seat and hips: tips free at the seat
-    ...coat([0, 0.72, 0.12], [0.56, 0.5, 0.46], { rows: [-0.2, 0.7], az: [-1.3, 1.3], len: 0.50, wid: 0.44, lift: 0.08, liftTop: -0.06, cols: BELLY, seed: 2 }), // the belly: free tips along its lower edge
-    ...coat([0, 1.0, 0], [0.54, 0.5, 0.44], { rows: [-0.1, 1.15], len: 0.55, wid: 0.46, lift: 0.02, cols: COAT, seed: 3 }), // the chest and back
-    ...coat([0, 1.27, -0.2], [0.46, 0.34, 0.42], { rows: [0.1, 1.3], len: 0.53, wid: 0.46, lift: 0.03, liftTop: 0.04, drift: [0, 0, -0.5], cols: BACK, seed: 4 }), // the hump: dark, its tips a little free at the back of the neck
-    ...coat([0, 1.2, 0.12], [0.42, 0.26, 0.34], { rows: [0.0, 1.0], az: [-2.4, 2.4], len: 0.38, wid: 0.34, lift: 0.045, cols: CHEEK, seed: 5 }), // the ruff
+    ...coat([0, 0.46, -0.05], [0.7, 0.46, 0.58], { rows: [-0.1, 1.0], az: [0.9, 5.4], len: 0.63, wid: 0.53, lift: 0.09, liftTop: -0.07, cols: COAT, seed: 1 }), // the seat and hips: tips free at the seat
+    ...coat([0, 0.72, 0.12], [0.56, 0.5, 0.46], { rows: [-0.2, 0.7], az: [-1.3, 1.3], len: 0.57, wid: 0.50, lift: 0.08, liftTop: -0.06, cols: BELLY, seed: 2 }), // the belly: free tips along its lower edge
+    ...coat([0, 1.0, 0], [0.54, 0.5, 0.44], { rows: [-0.1, 1.15], len: 0.63, wid: 0.53, lift: 0.02, cols: COAT, seed: 3 }), // the chest and back
+    ...coat([0, 1.27, -0.2], [0.46, 0.34, 0.42], { rows: [0.1, 1.3], len: 0.60, wid: 0.53, lift: 0.03, liftTop: 0.04, drift: [0, 0, -0.5], cols: BACK, seed: 4 }), // the hump: dark, its tips a little free at the back of the neck
+    ...coat([0, 1.2, 0.12], [0.42, 0.26, 0.34], { rows: [0.0, 1.0], az: [-2.4, 2.4], len: 0.44, wid: 0.38, lift: 0.045, cols: CHEEK, seed: 5 }), // the ruff
     ...[-1, 1].flatMap((s, i) => [
-      ...coat([s * 0.4, 0.26, 0.42], [0.3, 0.26, 0.5], { rows: [-0.1, 1.2], len: 0.46, wid: 0.39, lift: 0.03, dir: fwd, cols: PAWS, seed: 6 + i }), // the legs: toward the foot
-      ...coat([s * 0.66, 0.98, 0], [0.25, 0.4, 0.24], { rows: [-0.9, 1.1], len: 0.43, wid: 0.37, lift: 0.03, liftTop: 0.03, cols: COAT, seed: 8 + i }), // the upper arms: elbows a little free
-      ...coat([s * 0.7, 0.6, 0.15], [0.22, 0.32, 0.22], { rows: [-0.7, 0.9], len: 0.38, wid: 0.34, lift: 0.03, cols: PAWS, seed: 10 + i }), // the forearms
+      ...coat([s * 0.4, 0.26, 0.42], [0.3, 0.26, 0.5], { rows: [-0.1, 1.2], len: 0.53, wid: 0.45, lift: 0.03, dir: fwd, cols: PAWS, seed: 6 + i }), // the legs: toward the foot
+      ...coat([s * 0.66, 0.98, 0], [0.25, 0.4, 0.24], { rows: [-0.9, 1.1], len: 0.49, wid: 0.43, lift: 0.03, liftTop: 0.03, cols: COAT, seed: 8 + i }), // the upper arms: elbows a little free
+      ...coat([s * 0.7, 0.6, 0.15], [0.22, 0.32, 0.22], { rows: [-0.7, 0.9], len: 0.44, wid: 0.38, lift: 0.03, cols: PAWS, seed: 10 + i }), // the forearms
     ]),
   ], true);
   const head = new THREE.Group();
@@ -58,9 +58,9 @@ export function drawBramwell() {
     ell(0.024, 0.03, 0.02, -0.045, 0.225, 0.7, INK, {}, 4), ell(0.024, 0.03, 0.02, 0.045, 0.225, 0.7, INK, {}, 4), // its nostrils
     sub(0.115, 0.115, 0.05, -0.34, 0.58, -0.04, UNDER, {}, 5), sub(0.115, 0.115, 0.05, 0.34, 0.58, -0.04, UNDER, {}, 5), // small round ears, set wide
     ell(0.065, 0.065, 0.03, -0.34, 0.58, -0.005, 0xb9775a, {}, 5), ell(0.065, 0.065, 0.03, 0.34, 0.58, -0.005, 0xb9775a, {}, 5),
-    ...coat([0, 0.3, 0], [0.4, 0.34, 0.36], { rows: [-0.35, 1.15], az: [0.75, 5.5], len: 0.31, wid: 0.26, lift: 0.025, drift: [0, 0, -0.9], cols: COAT, seed: 20 }), // the skull: locks lie back from the brow
-    ...coat([0, 0.3, 0], [0.4, 0.34, 0.36], { rows: [0.8, 1.2], az: [-0.8, 0.8], len: 0.26, wid: 0.25, lift: 0.02, drift: [0, 0, -1.2], cols: BACK, seed: 21 }), // the forehead and crown
-    ...[-1, 1].flatMap((s, i) => coat([s * 0.27, 0.1, 0.1], [0.19, 0.14, 0.2], { rows: [-0.3, 0.8], az: [s * 0.4, s * 2.7].sort((a, b) => a - b), len: 0.26, wid: 0.23, lift: 0.06, liftTop: -0.02, dir: [s * 0.5, -0.8, -0.5], cols: CHEEK, seed: 22 + i })), // cheek ruffs: tips free
+    ...coat([0, 0.3, 0], [0.4, 0.34, 0.36], { rows: [-0.35, 1.15], az: [0.75, 5.5], len: 0.35, wid: 0.30, lift: 0.025, drift: [0, 0, -0.9], cols: COAT, seed: 20 }), // the skull: locks lie back from the brow
+    ...coat([0, 0.3, 0], [0.4, 0.34, 0.36], { rows: [0.8, 1.2], az: [-0.8, 0.8], len: 0.30, wid: 0.29, lift: 0.02, drift: [0, 0, -1.2], cols: BACK, seed: 21 }), // the forehead and crown
+    ...[-1, 1].flatMap((s, i) => coat([s * 0.27, 0.1, 0.1], [0.19, 0.14, 0.2], { rows: [-0.3, 0.8], az: [s * 0.4, s * 2.7].sort((a, b) => a - b), len: 0.30, wid: 0.26, lift: 0.06, liftTop: -0.02, dir: [s * 0.5, -0.8, -0.5], cols: CHEEK, seed: 22 + i })), // cheek ruffs: tips free
   ]));
   const eyes = mesh('granite:bear-eyes', [ // drawn round their own centre (y 0.31), so scaling y shuts them in place: a line, not a vanishing
     ell(0.056, 0.06, 0.03, -0.16, 0, 0.335, AMBER, {}, 5), ell(0.056, 0.06, 0.03, 0.16, 0, 0.335, AMBER, {}, 5),
