@@ -1,6 +1,6 @@
 // =============================================================================
 // ANDEAN TERRACES (slice 2: life): THE NUMBERS OF THE LIFE. Pure data and pure functions (no THREE, no clock, no random number): the llama family and its pen, the way down to the pool, the vizcacha's
-// wall, the condors' circle, the sun-stone's walk-local sun, the maize trough. terraceslife.js draws them, src/jobs/places/terracesdata.js reads them, test/terraces.contract.test.js pins them.
+// wall, the sun-stone's walk-local sun, the maize trough. terraceslife.js draws them, src/jobs/places/terracesdata.js reads them, test/terraces.contract.test.js pins them.
 // North is -z, east is +x, heights are metres. Design: docs/superpowers/specs/2026-12-09-andean-terraces-design.md (sections 3, 4, 5).
 // =============================================================================
 import * as P from './terracesplan.js';
@@ -54,18 +54,6 @@ export function vizcachaOut(/** @type {number} */ d, /** @type {number} */ was, 
   const step = VIZCACHA.hideSpeed * Math.min(dt, 0.1);
   return Math.max(0, Math.min(1, was + Math.max(-step, Math.min(step, want - was))));
 }
-
-// ---- the condors: two flat birds on slow circles far over the high terrace (never near, never a swoop, never a shadow) ----------------------------------------------------------------
-export const CONDORS = Object.freeze([
-  Object.freeze({ cx: -4, cz: -34, r: 30, y: 24, period: 160, phase: 0.0, size: 11 }),
-  Object.freeze({ cx: 14, cz: -30, r: 40, y: 31, period: 210, phase: 2.4, size: 9 }),
-]);
-/** A condor's place at walk time `t` seconds (reduced motion passes a fixed t). */
-export function condorAt(/** @type {number} */ i, /** @type {number} */ t) {
-  const c = CONDORS[i], a = c.phase + (t / c.period) * Math.PI * 2;
-  return { x: c.cx + Math.cos(a) * c.r, y: c.y + Math.sin(a * 2) * 1.2, z: c.cz + Math.sin(a) * c.r * 0.55 };
-}
-export const CONDOR_STILL_T = 40; // the seeded still frame under reduced motion
 
 // ---- the sun-stone: the walk-local sun (design 5.3). A loop of 90 s that starts when the walk does: rising, high for 30 s, setting low again. The stone's shadow swings from the west to lie along its groove ----------------
 export const SUN = Object.freeze({

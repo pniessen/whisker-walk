@@ -8,6 +8,7 @@ import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
 import { hash01 } from './hashmath.js';
 import * as P from './terracesplan.js';
+import { makeCondorMarks } from './terracescondormarks.js';
 import { quinoaPlan } from './terracesquinoa.js';
 
 const GROUND = P.createTerracesGround();
@@ -15,7 +16,7 @@ const COLS = P.terracesColliders();
 /** The rufous-collared sparrow: a streaked brown back, a pale belly, a grey head, a dark brown wing and tail end. True size (the kit's songbird is a 12 cm bird; this look is a little larger, as the real one is). */
 export const SPARROW = Object.freeze({ size: 1.25, colours: [0x8a6a4a, 0xd2cabb, 0x7f8187, 0x5e4630], beakColour: 0x9a8a66, legColour: 0xb89a7a });
 /** The Andean condor: the kit's soarer, black with a bare grey head and an ivory beak, big (about 3 m across) and slow. The white ruff and wing bars are the one thing the kit's four colour zones cannot paint. */
-export const CONDOR = Object.freeze({ size: 2.4, span: 0.92, roam: 5.4, speed: 2.1, colours: [0x1d1b1a, 0x2a2725, 0x8d8078, 0x161514], beakColour: 0xdcd5be, legColour: 0x6b625c });
+export const CONDOR = Object.freeze({ size: 2.4, span: 0.92, roam: 5.2, speed: 2.1, colours: [0x1d1b1a, 0x2a2725, 0x8d8078, 0x161514], beakColour: 0xdcd5be, legColour: 0x6b625c });
 /** Where the three sparrows feed together: one terrace (T1, east of the start's path), a spot each, a hand apart (jittered by a hash, never twice the same). */
 export const HOMES = Object.freeze([
   Object.freeze({ kind: 'songbird', look: SPARROW, x: 3.1, z: 21.2, y: 0, scale: 1 }),
@@ -23,7 +24,7 @@ export const HOMES = Object.freeze([
   Object.freeze({ kind: 'songbird', look: SPARROW, x: 3.5, z: 21.9, y: 0, scale: 1 }),
 ]);
 /** The condor rides a slow circle high over the high terrace's back (y: how high it flies), far from the path: it never swoops and never comes near. */
-export const CONDOR_HOME = Object.freeze({ kind: 'soarer', look: CONDOR, x: -3, z: -26, y: 16, scale: 1 });
+export const CONDOR_HOME = Object.freeze({ kind: 'soarer', look: CONDOR, x: -1, z: 6, y: 8.5, scale: 1 });
 /** The insects are drawn over twice life size (as the kit's own butterflies are), so a child notices them from the path. */
 export const INSECT_COUNT = Object.freeze({ butterflies: 2, bees: 1 });
 
@@ -65,18 +66,20 @@ export function createTerracesBirds({ scene, tier = null, reducedMotion = false 
   // The kit's 'low' body is the lean one and it keeps every other bird (indices 0, 2, 4...): so the three sparrows sit at 0, 2 and 4 with a spare between (dropped, never built), and on the lower tier only the first goes in.
   const spare = plan.birds[0], b = plan.birds;
   const sparrows = makeBirds({ birds: quality === 'high' ? [b[0], spare, b[1], spare, b[2]] : quality === 'low' ? [b[0]] : [], seed: 31, quality: quality === 'lite' ? 'lite' : 'low', reducedMotion, ground, ok: birdMayLand, name: 'terraces:birds' });
-  const condor = makeBirds({ birds: [plan.condor], seed: 5, quality, reducedMotion, ground, name: 'terraces:condor' });
+  const condor = makeBirds({ birds: [plan.condor], seed: 5, quality, reducedMotion, name: 'terraces:condor' }); // (no ground: its height is its own, over the steps)
+  const marks = makeCondorMarks({ group: condor, look: CONDOR, low: quality === 'low' });
   const insects = makeInsects({ insects: plan.insects, sites: plan.sites, seed: 7, quality, reducedMotion, near: 30, name: 'terraces:insects' });
   scene.add(sparrows.object, condor.object, insects.object);
+  if (marks.object) scene.add(marks.object);
   let T = 0;
   return {
-    birds: sparrows, condor, insects,
-    cost: () => ({ draws: sparrows.info.drawCalls + condor.info.drawCalls + insects.info.drawCalls, triangles: sparrows.info.triangles + condor.info.triangles + insects.info.triangles }),
+    birds: sparrows, condor, insects, marks,
+    cost: () => ({ draws: sparrows.info.drawCalls + condor.info.drawCalls + insects.info.drawCalls + marks.info.drawCalls, triangles: sparrows.info.triangles + condor.info.triangles + insects.info.triangles + marks.info.triangles }),
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       if (!reducedMotion) T += Math.min(dt, 0.1);
       const c = cat ? { x: cat.x, z: cat.z } : null;
-      sparrows.update(T, c); condor.update(T, c); insects.update(T, c);
+      sparrows.update(T, c); condor.update(T, c); marks.update(); insects.update(T, c);
     },
-    dispose() { scene.remove(sparrows.object, condor.object, insects.object); sparrows.dispose(); condor.dispose(); insects.dispose(); },
+    dispose() { scene.remove(sparrows.object, condor.object, insects.object); marks.dispose(); sparrows.dispose(); condor.dispose(); insects.dispose(); },
   };
 }

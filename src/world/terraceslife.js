@@ -1,11 +1,11 @@
 // =============================================================================
-// ANDEAN TERRACES (slice 2: life). THE LLAMA FAMILY, THE VIZCACHA, THE CONDORS, THE SUN-STONE'S SHADOW AND THE POOL'S WISPS. The lazy life stage (terracesstagelife.js); the mist is slice 1's (terracesmist.js,
+// ANDEAN TERRACES (slice 2: life). THE LLAMA FAMILY, THE VIZCACHA, THE SUN-STONE'S SHADOW AND THE POOL'S WISPS. The lazy life stage (terracesstagelife.js); the mist is slice 1's (terracesmist.js,
 // joined to this in terraces.js). Nothing here is saved, draws a random number or reads a clock: the walk's dt arrives in update, and the walk-local sun runs on it.
 //   * The family: five llamas, drawn by four InstancedMeshes (torso, neck and head, two diagonal pairs of legs: 4 draws for all). They graze in the pen, look up at the cat, and a lead job walks the young one
 //     (the chain: terracesherd.js) down the terraces to the pool. The jobs reach them through terracesherdlink.js. Nothing frightens or chases the cat, and a llama is never in her way (no collider).
-//   * The vizcacha peeps from a hole in the wall of the third terrace, and ducks in when she comes close. Two condors circle far overhead as flat painted cells (one Points draw). Wisps hang over the pool.
+//   * The vizcacha peeps from a hole in the wall of the third terrace, and ducks in when she comes close. Wisps hang over the pool.
 //   * The sun-stone's shadow is the walk-local sun (terraceslifeplan.js sunAt): it swings from the west to lie along the groove for 30 s of every 90, and the groove's far end glows then.
-// Reduced motion holds still: the llamas stand (no graze, no turn), the vizcacha sits out, the condors hold a seeded still frame, the wisps hang, the sun holds at noon.
+// Reduced motion holds still: the llamas stand (no graze, no turn), the vizcacha sits out, the wisps hang, the sun holds at noon.
 // =============================================================================
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -137,20 +137,7 @@ export function createTerracesLife({ scene, tier = null, reducedMotion = false }
   let vizOut = 1;
   spottable[N].pos.set(L.VIZCACHA.x, L.VIZCACHA.y + 0.4, L.VIZCACHA.z);
 
-  // ---- the condors: two painted cells on slow circles, far overhead ---------------------------------------------------------------------------------------------
-  const condorTex = A.condorCell();
-  const condorGeo = new THREE.BufferGeometry();
-  condorGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(L.CONDORS.length * 3), 3));
-  const condorMat = new THREE.PointsMaterial({ color: 0xffffff, size: 9, map: condorTex, transparent: true, alphaTest: 0.04, depthWrite: false, fog: true, sizeAttenuation: true });
-  const condors = new THREE.Points(condorGeo, condorMat);
-  condors.name = 'terraces:condors'; condors.frustumCulled = false;
-  Object.assign(condors.userData, { noMerge: true, noCast: true, noContactShadow: true });
-  group.add(condors);
-  function updateCondors() {
-    const t = still ? L.CONDOR_STILL_T : T, a = condorGeo.attributes.position;
-    for (let i = 0; i < L.CONDORS.length; i++) { const c = L.condorAt(i, t); a.setXYZ(i, c.x, c.y, c.z); }
-    a.needsUpdate = true;
-  }
+  // (the condor is the nature kit's: terracesbirds.js draws one real bird, not a painted cell)
 
   // ---- the wisps over the pool (the lower tiers draw half) -------------------------------------------------------------------------------------------------------------
   const puffTex = A.puffCell();
@@ -215,7 +202,7 @@ export function createTerracesLife({ scene, tier = null, reducedMotion = false }
     vizOut = L.vizcachaOut(Math.hypot(catAt.x - L.VIZCACHA.x, catAt.z - L.VIZCACHA.z), vizOut, dt, still);
     viz.scale.setScalar(Math.max(0.001, vizOut));
     viz.visible = vizOut > 0.02;
-    updateCondors(); updateWisps(); updateSun(dt);
+    updateWisps(); updateSun(dt);
   }
   setSun(sun);
   update(0, 0, undefined); // the first frame is already drawn
@@ -229,15 +216,15 @@ export function createTerracesLife({ scene, tier = null, reducedMotion = false }
     sun,
     spottable,
     /** Meshes and triangles the life adds to a frame (the points cost no triangle): a test and the budget note read it. */
-    cost: () => ({ meshes: drawn.length, draws: drawn.length + 2, triangles: Math.round(drawn.reduce((n, [m, g]) => n + trisOf(/** @type {THREE.BufferGeometry} */ (g)) * ((/** @type {THREE.InstancedMesh} */ (m)).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (m).count : 1), 0)) }),
+    cost: () => ({ meshes: drawn.length, draws: drawn.length + 1, triangles: Math.round(drawn.reduce((n, [m, g]) => n + trisOf(/** @type {THREE.BufferGeometry} */ (g)) * ((/** @type {THREE.InstancedMesh} */ (m)).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (m).count : 1), 0)) }),
     state: () => ({ vizOut, sunT, aligned: wasAligned, llamas: herd.positions(), eating: led.eat > 0 }),
     dispose() {
       setHerd(null); setSun(null);
       scene.remove(group);
-      for (const g of [...Object.values(geos), vizGeo, holeGeo, troughGeo, flatGeo, glowGeo, condorGeo, wispGeo]) g.dispose();
-      for (const m of [mat, vizMat, shadowMat, grooveMat, glowMat, condorMat, wispMat]) m.dispose();
+      for (const g of [...Object.values(geos), vizGeo, holeGeo, troughGeo, flatGeo, glowGeo, wispGeo]) g.dispose();
+      for (const m of [mat, vizMat, shadowMat, grooveMat, glowMat, wispMat]) m.dispose();
       for (const m of Object.values(herdMesh)) m.dispose();
-      condorTex?.dispose(); puffTex?.dispose();
+      puffTex?.dispose();
     },
   };
 }
