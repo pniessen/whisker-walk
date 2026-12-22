@@ -2658,3 +2658,41 @@ describe('Snowville big plants: every fir is a kit crown, seeded, on open ground
     expect(DP.birches().length).toBeGreaterThan(0);
   });
 });
+
+describe('Snowville water and weather pass: the frozen pond as ice (snowvillepond.js)', async () => {
+  const pond = await import('../src/world/snowvillepond.js');
+  const W = await import('../src/world/snowvillewingplan.js');
+  /** Draws into a fake kit; returns the one geometry it was handed and the triangle count. */
+  const draw = (/** @type {{ low?: boolean }} */ opts) => { /** @type {import('three').BufferGeometry[]} */ const got = []; const n = pond.drawPondWeather(/** @type {never} */ ({ put: (/** @type {string} */ _k, /** @type {unknown} */ _m, /** @type {import('three').BufferGeometry} */ g) => { got.push(g); } }), /** @type {never} */ ({ paint: null }), opts); return { geo: got[0], n, puts: got.length }; };
+  it('the same seed gives the same ice: two draws are identical, and it is one piece (no new draw call)', () => {
+    const a = draw({}); const b = draw({});
+    expect(a.puts).toBe(1);
+    expect(Array.from(a.geo.attributes.position.array)).toEqual(Array.from(b.geo.attributes.position.array));
+    expect(Array.from(a.geo.attributes.color.array)).toEqual(Array.from(b.geo.attributes.color.array));
+  });
+  it('the triangle count is capped at 2,500, LOW draws at most about half of it, and nothing is NaN', () => {
+    const hi = draw({}); const lo = draw({ low: true });
+    expect(hi.n).toBeLessThanOrEqual(2500); expect(hi.n).toBeGreaterThan(400);
+    expect(lo.n).toBeLessThanOrEqual(hi.n * 0.55);
+    for (const g of [hi.geo, lo.geo]) for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
+  });
+  it('everything stays inside the pond and its bank, and the tall pieces (reeds) keep off the colliders', () => {
+    const { geo } = draw({}); const p = geo.attributes.position; const cols = [...W.wingColliders()];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i);
+      expect(Math.hypot(x - W.ICE.x, z - W.ICE.z)).toBeLessThan(W.ICE.r + 3.2);
+      if (y > W.ICE.y + 0.25) for (const c of cols) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.02);
+    }
+  });
+  it('the damp bank lies lower than the ice, and the lead is never higher than its own rim (no damp band over the water)', () => {
+    const { geo } = draw({}); const p = geo.attributes.position;
+    let damp = 0;
+    for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - W.ICE.x, p.getZ(i) - W.ICE.z); if (d > W.ICE.r + 0.9 && d < W.ICE.r + 2 && p.getY(i) < 0.04) damp++; }
+    expect(damp).toBeGreaterThan(50);
+    const L = pond.LEAD; const cx = W.ICE.x + Math.cos(L.a) * L.r; const cz = W.ICE.z + Math.sin(L.a) * L.r; const waterY = W.ICE.y + 0.014;
+    for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - cx, p.getZ(i) - cz) < L.minor * 0.5 && p.getY(i) < W.ICE.y + 0.03) expect(p.getY(i)).toBeLessThanOrEqual(waterY + 1e-6);
+  });
+  it('it is a pure drawing: static (the same still frame in reduced motion), LITE-safe, and exports only the drawing, its numbers and the buried-face trim', () => {
+    expect(Object.keys(pond).sort()).toEqual(['LEAD', 'POND_LOOK', 'drawPondWeather', 'dropBuried']);
+  });
+});

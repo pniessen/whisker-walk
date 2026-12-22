@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as P from './snowvilleplan.js';
 import * as W from './snowvillewingplan.js';
-import { COL, paint, firParts } from './snowvilleparts.js';
+import { COL, paint, firParts } from './snowvilleparts.js'; import { dropBuried } from './snowvillepond.js';
 
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
@@ -56,14 +56,14 @@ export function drawPond(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     const a = (i / n) * Math.PI * 2 + 0.2;
     const s = 0.34 + 0.16 * Math.sin(i * 2.7) ** 2;
     const x = I.x + Math.cos(a) * (I.r + 0.35); const z = I.z + Math.sin(a) * (I.r + 0.35);
-    kit.put('paint', M.paint, paint(at(rock(s).scale(1, 0.7, 1), x, z, s * 0.25, a), ICE.bank, Math.sin(i * 1.9)));
+    kit.put('paint', M.paint, dropBuried(paint(at(rock(s).scale(1, 0.7, 1), x, z, s * 0.25, a), ICE.bank, Math.sin(i * 1.9)))); // (the faces under the snow are not drawn)
     if (i % 2 === 0) kit.put('paint', M.paint, paint(at(ball(s * 0.8, 6, 4).scale(1, 0.4, 1), x, z, s * 0.62, a), COL.snowBright), { noCast: true });
   }
   for (let i = 0; i < 9; i++) {
     const a = Math.PI * (0.15 + 0.1 * i); // the south-east bank
     const x = I.x + Math.cos(a) * (I.r + 1.0 + 0.3 * Math.sin(i * 3.1)); const z = I.z + Math.sin(a) * (I.r + 1.0 + 0.3 * Math.sin(i * 3.1));
-    kit.put('paint', M.paint, paint(at(cyl(0.015, 0.03, 1.1 + 0.25 * Math.sin(i * 2.3)), x, z, 0.55), 0x8a7a4a), { noCast: true });
-    kit.put('paint', M.paint, paint(at(cyl(0.04, 0.04, 0.22, 5), x, z, 1.15 + 0.12 * Math.sin(i * 2.3)), 0x6a4a32), { noCast: true });
+    kit.put('paint', M.paint, paint(at(new THREE.CylinderGeometry(0.015, 0.03, 1.1 + 0.25 * Math.sin(i * 2.3), 4, 1, true), x, z, 0.55), 0x8a7a4a), { noCast: true });
+    kit.put('paint', M.paint, paint(at(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 5, 1, true), x, z, 1.15 + 0.12 * Math.sin(i * 2.3)), 0x6a4a32), { noCast: true });
   }
   // the stump the second candle waits on: a short log with its rings, snow on one side
   const S = W.STUMP;
