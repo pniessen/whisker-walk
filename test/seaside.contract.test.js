@@ -578,16 +578,20 @@ describe('Seaside rock and bark', () => {
     expect(trisOf(cliff.geometry) + trisOf(overlook.geometry)).toBeLessThanOrEqual(7056 + 2320);
   });
 
-  it('the face has soft beds cut back, joints and pits: many distinct depths, and some stone left at the old face line', () => {
+  it('the beds, joints and pits are painted, not cut: the face depth is a function of the column alone, and the face carries many distinct tones', () => {
     const [cliff] = boxes(rockScene());
     const pos = cliff.geometry.attributes.position;
+    const col = cliff.geometry.attributes.color;
     const g = cliff.geometry.groups[4];
     const idx = cliff.geometry.index.array;
-    const depths = new Set(); let flat = 0; let deep = 0; let seen = 0;
-    for (let k = g.start; k < g.start + g.count; k++) { const v = idx[k]; const d = 9 - pos.getZ(v); depths.add(Math.round(d * 20)); seen++; if (d < 1e-6) flat++; if (d > 0.5) deep++; }
-    expect(depths.size).toBeGreaterThan(25);
+    const depthAt = new Map(); const tones = new Set(); let flat = 0; let seen = 0;
+    for (let k = g.start; k < g.start + g.count; k++) {
+      const v = idx[k]; const d = Math.round((9 - pos.getZ(v)) * 1e4); const x = pos.getX(v).toFixed(3);
+      if (depthAt.has(x)) expect(depthAt.get(x)).toBe(d); else depthAt.set(x, d);
+      tones.add(Math.round((col.getX(v) + col.getY(v) + col.getZ(v)) * 200)); seen++; if (d < 1) flat++;
+    }
+    expect(tones.size).toBeGreaterThan(40);
     expect(flat).toBeGreaterThan(seen * 0.03);
-    expect(deep).toBeGreaterThan(0);
   });
 
   it('never leaves its box: every push is into the rock (the collider line stays on the face)', () => {

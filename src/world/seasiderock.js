@@ -4,11 +4,12 @@
 //   * BEDS THAT WEATHER UNEVENLY: every layer is hard or soft by its own hash. A soft layer is eaten back at its foot into a shadowed notch, the hard layer above it stands out as a ledge with a bright, sun-dried lip.
 //   * JOINTS: each bed is cut into blocks (its own width and offset), so the cracks never line up from one layer to the next, as in real bedded sandstone. Some joints stop short.
 //   * PITTING in the soft layers (honeycomb weathering, the sea-spray look of a bluff on a beach), and rain streaks, darker and long, running down from the grass lip.
-// Every change is a push INTO the rock or a brightness multiplier on one of the four band tones, so the collider line (z -37), the shape tests and the old mean colour stand. Seeded by position only (hash1); no clock, nothing moves.
+// Every change is a brightness multiplier on one of the four band tones (painted, never pushed by height: every column still tops out at 7 m), so the collider line (z -37), the shape tests and the old mean colour stand. Seeded by position only (hash1); no clock, nothing moves.
 // The faces nobody can see (the bluff's back and underside, the overlook's north and underside) are dropped from the index, which pays for the finer grid.
 // =============================================================================
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
+import { withLocalUuids } from './localuuids.js';
 
 /** A deterministic 0..1 value for a number, for the strata tones. */
 export function hash1(/** @type {number} */ n) {
@@ -57,7 +58,7 @@ function weather(/** @type {number} */ u, /** @type {number} */ q, /** @type {nu
   const hard = hash1(band * 3.1 + salt * 7) > 0.42;
   const depth = (hard ? 0.05 : 0.14 + 0.3 * hash1(band * 5.3 + salt)) * (1 - smooth(0, 0.42, s));
   let push = depth;
-  let light = 1 - 0.16 * (depth / 0.44) + (hard && s > 0.5 ? 0.05 * smooth(0.5, 0.95, s) : 0); // a notch is shadow, a hard lip is sun-dried
+  let light = 1 - 0.3 * (depth / 0.44) + (hard && s > 0.5 ? 0.05 * smooth(0.5, 0.95, s) : 0); // a notch is shadow, a hard lip is sun-dried
   // joints: this bed's blocks are w wide from its own offset; the vertex nearest a joint is cut in (some joints stop short)
   const w = 2.2 + 2.6 * hash1(band * 1.7 + salt * 3);
   const off = w * hash1(band * 2.9 + salt * 5);
@@ -66,10 +67,10 @@ function weather(/** @type {number} */ u, /** @type {number} */ q, /** @type {nu
   if (d < col * 0.6 && hash1(band * 11 + k * 7 + salt) > 0.3 && s > 0.04) {
     const j = 1 - d / (col * 0.6);
     push += 0.34 * j;
-    light *= 1 - 0.42 * j;
+    light *= 1 - 0.5 * j;
   }
   // honeycomb pits in the soft beds
-  if (!hard && s < 0.8 && hash1(rowKey * 0.37 + salt * 9) > 0.93) { push += 0.13; light *= 0.84; }
+  if (!hard && s < 0.8 && hash1(rowKey * 0.37 + salt * 9) > 0.93) { push += 0.13; light *= 0.76; }
   return { push, light };
 }
 // A rain streak: dark and long, falling from the grass lip, narrow, a few to the 10m (by the column's own hash).
@@ -131,7 +132,7 @@ export function strata(/** @type {THREE.BufferGeometry} */ geo, /** @type {numbe
     /** @type {number | null} */ let lipKey = null;
     const faceAt = (/** @type {number} */ u, /** @type {number} */ g, /** @type {number} */ colW, /** @type {number} */ key) => {
       const wv = weather(u, q, colW, salt, key + Math.round(h * 4) * 131);
-      const p = Math.min(PUSH_MAX, g + (h > 0.6 ? wv.push : 0));
+      const p = Math.min(PUSH_MAX, g); // the push is by column only (never by height): the beds, joints and pits are painted, so every column still stands the full 7 m
       return { p, light: wv.light * streak(u, top - y0, salt) };
     };
     if (lz > max.z - eps) {
@@ -180,8 +181,11 @@ const STONE = [0x9a9aa2, 0x8e8c92, 0xa6a39f, 0x84858d].map((h) => new THREE.Colo
  * Seeded by the boulder's own place. Same mesh, one shared material, so no new draw call.
  */
 /** The one material every boulder shares (so the walk merges them as it merged the plain ones). */
-export const stoneMaterial = () => litMaterial(0xffffff, { vertexColors: true, flatShading: true, roughness: 0.95 });
+export const stoneMaterial = () => withLocalUuids('seaside-rock-mat', () => litMaterial(0xffffff, { vertexColors: true, flatShading: true, roughness: 0.95 }));
 export function weatherBoulder(/** @type {THREE.Mesh} */ mesh, /** @type {THREE.Material} */ material) {
+  return withLocalUuids('seaside-rock-' + mesh.position.x + ',' + mesh.position.z, () => weatherBoulderIn(mesh, material));
+}
+function weatherBoulderIn(/** @type {THREE.Mesh} */ mesh, /** @type {THREE.Material} */ material) {
   const seed = mesh.position.x * 3.7 + mesh.position.z * 5.3;
   const geo = new THREE.IcosahedronGeometry(0.5, 1).toNonIndexed();
   const pos = geo.attributes.position;
