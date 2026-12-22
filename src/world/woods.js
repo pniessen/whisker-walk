@@ -13,7 +13,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { forestFloorMesh, woodsFloorTint } from './forestfloor.js';
-import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js';
+import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js'; import { addWoodsLeaves, addWoodsSway } from './woodswind.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -891,7 +891,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
   addCamp(scene, { colliders }, 'woods');
-  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); // dusk fireflies: one Points, 0 triangles (woodsfireflies.js)
+  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); addWoodsLeaves(scene, { colliders, paths: WOODS_PATHS, waters: WOODS_WATERS, decks: DECKS, trees: treeSpots }, water.quality, water.reducedMotion); // dusk fireflies: one Points, 0 triangles (woodsfireflies.js); falling leaves: one mesh (woodswind.js)
   // --- the south strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
@@ -913,7 +913,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     perches.push(...south.southTreePerches(), ...south.SOUTH_PERCHES);
   }
 
-  return {
+  addWoodsSway(scene, { quality: water.quality, reducedMotion: water.reducedMotion, beds: [{ mesh: reedMesh, amp: 0.3, top: 1 }, { mesh: fernMesh, amp: 0.14, top: 0.5 }, { mesh: brambleMesh, amp: 0.07, top: 0.9 }] }); return {
     name: 'The Woods',
     colliders,
     bounds: { ...(G ? G.bounds : BOUNDS) },
