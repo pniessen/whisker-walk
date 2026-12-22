@@ -34,7 +34,9 @@ function free(/** @type {number} */ x, /** @type {number} */ z, /** @type {Retur
 export function streamSites() {
   const ground = P.createLavenderGround(), sol = P.lavenderColliders();
   const at = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) => ({ x, z, y: ground.y(x, z) + 0.02, s });
-  /** @type {Site[]} */ const cobbles = [], reeds = [], stones = [];
+  /** @type {Site[]} */ const cobbles = [];
+  /** @type {Site[]} */ const reeds = [];
+  /** @type {Site[]} */ const stones = [];
   // gravel bars: a bar is a long low drift of cobbles, thick in the middle, lying along the old flow
   for (let b = 0; b < 16 && cobbles.length < CAPS.cobbles; b++) {
     const first = cobbles.length, cz = P.STREAM.minZ + 4 + b * 5.4 + 1.6 * (hash01(b, 1, SALT) - 0.5), cx = b % 2 ? -0.95 + 0.3 * hash01(b, 2, SALT) : 0.1 + 0.9 * hash01(b, 2, SALT), len = 0.9 + 0.8 * hash01(b, 3, SALT);
