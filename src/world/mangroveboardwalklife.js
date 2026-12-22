@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as L from './mangroveboardwalklifeplan.js';
 import * as Q from './mangroveboardwalklifepose.js';
 import { heronFigure } from './mangroveboardwalkheron.js';
+import { setWaterClock } from './mangroveboardwalkwaterlook.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D }} Figure */
@@ -76,6 +77,7 @@ export function createMangroveBoardwalkLife(/** @type {{ scene: import('three').
     S += step;
     if (!still) T += step;
     frames++;
+    setWaterClock(scene, T); // the ripples, the drifting leaves and the fish rings, on the same clock (held still under reduced motion)
     // the heron: a standing bird that turns its head to the cat and steps to its second mark when she is about 2 m off
     const hw = still ? 0 : Q.notice(L.HERON_SPOT.x, L.HERON_SPOT.z, cat, Q.NOTICE.heron);
     heronNoticed = hw;
