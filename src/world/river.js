@@ -21,6 +21,7 @@ import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
+import { addRiverRocks } from './riverrocks.js';
 import { addCloudShade } from './moorshade.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
@@ -515,19 +516,6 @@ function critterSpawns() {
   ];
 }
 
-// A mossy boulder, the first step of each chain: builder.rock's shape and
-// height (its top is just over the 0.72 perch), in a greener stone. build()
-// makes one material per scene and hands it to both boulders: walk.js
-// disposes every material at the end of a walk, so a module-level cache would
-// hand the next walk a disposed one.
-const MOSSY = 0x7f8a6c;
-/** @param {number} x @param {number} z @param {THREE.Material} material */
-function mossyBoulder(x, z, material) {
-  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), material);
-  m.position.set(x, 0.3, z);
-  return m;
-}
-
 // Bigger areas (src/grow.js; off by default). With the switch on the River
 // gains its west strip (riverwest.js) and its south strip (riversouth.js):
 // the walkable bounds become x -90..50, z -50..90 (140 x 140 m), the river
@@ -683,21 +671,12 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   willow.add(limb);
   scene.add(willow);
   addC(W.x, W.z, W.r);
-  const mossy = litMaterial(MOSSY, surfaceProps('cobble'));
-  for (const { x, z, r } of CHAIN_ROCKS) {
-    scene.add(mossyBoulder(x, z, mossy));
-    addC(x, z, r);
-  }
+  addRiverRocks(scene); // the three layered rocks (riverrocks.js), where the boulders and the tall pillar stood
+  for (const { x, z, r } of CHAIN_ROCKS) addC(x, z, r);
   // The boulder sits in the willow's roots. The crevice between their
   // colliders is narrower than a cat, so one more collider closes it rather
   // than leave a dead-end notch.
   addC(WILLOW_ROOT.x, WILLOW_ROOT.z, WILLOW_ROOT.r);
-  const warm = new THREE.Mesh(
-    new THREE.CylinderGeometry(WARM_TOP.rTop, WARM_TOP.rBottom, WARM_TOP.y, 7),
-    litMaterial(0x9a9288, surfaceProps('cobble')),
-  );
-  warm.position.set(WARM_TOP.x, WARM_TOP.y / 2, WARM_TOP.z);
-  scene.add(warm);
   addC(WARM_TOP.x, WARM_TOP.z, WARM_TOP.r);
   perches.push(...CHAIN_PERCHES.map((p) => ({ ...p })));
 

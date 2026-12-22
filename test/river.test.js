@@ -435,17 +435,28 @@ describe('the River: things to find, climb and race', () => {
     for (const [x, z] of [[4.51, 19.42], [6, 20], [7.49, 20.58]]) expect(collider(x, z)?.r, `(${x}, ${z})`).toBe(0.4);
   });
 
+  // The tall rock and the two low ones are layered rocks (src/world/riverrocks.js), one mesh each, where a plain
+  // cylinder and two dodecahedra stood. Same pins as before, on the new shapes: the foot is as wide as its
+  // collider, the walked top is flat at the perch's height, and the two low rocks share one material.
+  const rockBox = (name) => { const m = scene.getObjectByName(name); m.updateMatrixWorld(); return { m, box: new THREE.Box3().setFromObject(m) }; };
   it('the tall rock is as wide at its foot as its collider', () => {
-    const pillar = scene.children.find((o) => o.position.x === 33 && o.position.z === -27 && o.geometry?.type === 'CylinderGeometry');
-    expect(pillar).toBeTruthy();
-    expect(pillar.geometry.parameters.radiusBottom).toBe(0.9);
-    expect(pillar.geometry.parameters.radiusTop).toBe(0.75);
+    const { m, box } = rockBox('warmRock');
+    expect([m.position.x, m.position.z]).toEqual([33, -27]);
+    expect(box.max.y).toBeCloseTo(1.9, 5);
+    const foot = Math.max(box.max.x - 33, 33 - box.min.x, box.max.z + 27, -27 - box.min.z);
+    expect(foot).toBeGreaterThan(0.8 * 0.9);
+    expect(foot).toBeLessThanOrEqual(0.9 * 1.12);
   });
 
-  it('the two chain boulders share one material', () => {
-    const boulders = [[-14, -24.5], [34, -26]].map(([x, z]) => scene.children.find((o) => o.position.x === x && o.position.z === z && o.geometry?.type === 'DodecahedronGeometry'));
-    for (const m of boulders) expect(m).toBeTruthy();
-    expect(boulders[0].material).toBe(boulders[1].material);
+  it('the low rocks top out at their perch and the three rocks share one material', () => {
+    const rocks = [['willowRock', -14, -24.5], ['warmStepRock', 34, -26]].map(([n, x, z]) => ({ ...rockBox(n), x, z }));
+    for (const { m, box, x, z } of rocks) {
+      expect([m.position.x, m.position.z]).toEqual([x, z]);
+      expect(box.max.y).toBeCloseTo(0.72, 5);
+      expect(Math.max(box.max.x - x, x - box.min.x, box.max.z - z, z - box.min.z)).toBeLessThanOrEqual(0.7 * 1.12);
+    }
+    expect(rocks[0].m.material).toBe(rocks[1].m.material);
+    expect(rockBox('warmRock').m.material).toBe(rocks[0].m.material);
   });
 
   it('puts the climbing golden mice on the chain tops and hides the third among three bushes', () => {

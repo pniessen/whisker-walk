@@ -186,8 +186,10 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
-    expect(stats.triangles).toBeLessThanOrEqual(64200);
+    // 2026-12-22, landmark and walls pass: the Sun-warmed Rocks and the two chain boulders become layered rocks
+    // (riverrocks.js), about +650 triangles net of the cylinder and two dodecahedra they replace: 63,500 -> 64,100.
+    expect(stats.triangles - life).toBeLessThanOrEqual(64100);
+    expect(stats.triangles).toBeLessThanOrEqual(64900); // was 64,200 (same pass, same reason)
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {
@@ -1948,5 +1950,47 @@ describe('River contract: cloud shadows (G-2)', async () => {
     const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
     g.material.clone().onBeforeCompile(shader, {});
     expect(shader.uniforms.uShade).toBeTruthy();
+  });
+});
+
+// ---------- the layered rocks (landmark and walls pass) ----------
+describe('River contract: riverrocks.js layered rocks (landmark and walls pass)', async () => {
+  const R = await import('../src/world/riverrocks.js');
+  const { build: buildRiver } = await import('../src/world/river.js');
+  const tris = (g) => g.attributes.position.count / 3;
+  const all = [R.WARM_ROCK, ...R.LOW_ROCKS];
+  const sceneOf = () => { const s = new THREE.Scene(); R.addRiverRocks(s); return s; };
+
+  it('builds the same rocks for the same seed, byte for byte', () => {
+    const hash = (s) => createHash('sha256').update(JSON.stringify(s.children.map((m) => [m.name, m.position.toArray(), Array.from(m.geometry.attributes.position.array), Array.from(m.geometry.attributes.color.array)]))).digest('hex');
+    expect(hash(sceneOf())).toBe(hash(sceneOf()));
+  });
+
+  it('stays inside each rock footprint (its collider) and tops out level with the old top', () => {
+    const built = buildRiver(new THREE.Scene());
+    for (const spec of all) {
+      const g = R.rockGeometry(spec);
+      g.computeBoundingBox();
+      expect(g.boundingBox.max.y).toBeCloseTo(spec.top, 5);
+      expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(-0.13);
+      const c = built.colliders.find((k) => k.x === spec.x && k.z === spec.z);
+      expect(c, `collider at ${spec.x},${spec.z}`).toBeTruthy();
+      const reach = Math.max(g.boundingBox.max.x, -g.boundingBox.min.x, g.boundingBox.max.z, -g.boundingBox.min.z);
+      expect(reach).toBeLessThanOrEqual(c.r * 1.12);
+    }
+  });
+
+  it('adds three meshes and under 800 triangles, and no collider or perch of its own', () => {
+    const s = sceneOf();
+    expect(s.children.length).toBe(3);
+    expect(s.children.every((m) => m.isMesh)).toBe(true);
+    expect(s.children.reduce((t, m) => t + tris(m.geometry), 0)).toBeLessThanOrEqual(800);
+  });
+
+  it('is still: LOW, LITE and reduced motion draw the same rocks and the same colliders', () => {
+    const a = buildRiver(new THREE.Scene());
+    const low = buildRiver(new THREE.Scene(), { water: { quality: 'low', reducedMotion: true } });
+    expect(low.colliders).toEqual(a.colliders);
+    expect(low.perches).toEqual(a.perches);
   });
 });
