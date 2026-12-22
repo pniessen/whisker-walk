@@ -24,7 +24,7 @@ export const PLACES = deepFreeze({
   // home
   pines: ['home', 1700, 1120], moor: ['home', 2020, 1040], gorge: ['home', 2320, 1104], river: ['home', 1660, 1380], woods: ['home', 1970, 1360], neighborhood: ['home', 2270, 1520], roofs: ['home', 2380, 1310], park: ['home', 2600, 1460], fair: ['home', 2620, 1230], house: ['home', 1920, 1620], market: ['home', 2200, 1720], tinytown: ['home', 2640, 1670], greenhouse: ['home', 2840, 1580],
   // farm
-  hollow: ['farm', 2880, 940], farm: ['farm', 3000, 1180], lavender: ['farm', 3240, 940], lakefen: ['farm', 3240, 1380], railwayhalt: ['farm', 3380, 1170], steppe: ['farm', 3300, 670],
+  hollow: ['farm', 2880, 940], farm: ['farm', 3000, 1180], lavender: ['farm', 3240, 940], lakefen: ['farm', 3240, 1380], railwayhalt: ['farm', 3380, 1170], steppe: ['farm', 3300, 670], scentmeadow: ['farm', 2960, 1400],
   // coast
   docks: ['coast', 2720, 1870], venice: ['coast', 3090, 1650], seaside: ['coast', 3490, 1490], lighthouse: ['coast', 3800, 1270], tidepoolcove: ['coast', 3280, 2120], reef: ['coast', 3580, 1850], kettlequay: ['coast', 4140, 1260], piratecove: ['coast', 4360, 1724], windisle: ['coast', 4470, 2250],
   // drylands
@@ -96,7 +96,7 @@ export const ROADS = deepFreeze([
   row('hillpath', 'redwoodfog', 'road'), row('hillpath', 'templegarden', 'road'),
   row('park', 'tinytown', 'road'), row('farm', 'lavender', 'road'), row('lakefen', 'railwayhalt', 'road'),
   row('bamboo', 'tidepoolcove', 'road'), row('arches', 'redrockdesert', 'road'), row('canyon', 'tumbleford', 'road'),
-  row('dunes', 'chimneyvale', 'road'), row('floatingmarket', 'mangrove', 'road'),
+  row('dunes', 'chimneyvale', 'road'), row('floatingmarket', 'mangrove', 'road'), row('farm', 'scentmeadow', 'road'),
   // boats
   row('docks', 'seaside', 'boat', [[3000, 1780], [3240, 1700]]),
   row('docks', 'windisle', 'boat', [...DOCKS_OUT, [3920, 2140], [4160, 2250]]),
