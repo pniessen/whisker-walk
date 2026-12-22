@@ -89,12 +89,14 @@ vec3 cloudShade(vec2 p, float t) {
 
 /** Lets one lit material take the cloud shadows: its colour is multiplied by a soft moving pattern of the ground's own (x, z). No extra mesh, no texture. */
 export function takeCloudShade(/** @type {THREE.Material} */ mat, /** @type {{ value: number }} */ clock) {
-  mat.onBeforeCompile = (sh) => {
+  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey(); // chained, so the painted ground's own patch (parisground.js) stays
+  mat.onBeforeCompile = (sh, renderer) => {
+    before.call(mat, sh, renderer);
     sh.uniforms.uCloudT = clock;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCloudXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloudXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${SHADE_GLSL}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= cloudShade(vCloudXZ, uCloudT);');
   };
-  mat.customProgramCacheKey = () => 'paris-cloudshade';
+  mat.customProgramCacheKey = () => `${key}paris-cloudshade`;
   mat.needsUpdate = true;
 }
 

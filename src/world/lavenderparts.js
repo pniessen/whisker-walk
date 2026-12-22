@@ -6,62 +6,20 @@ import { hash01 } from './hashmath.js';
 import { blob, paint, place } from './hollowkit.js';
 import { box } from './lavenderland.js';
 import * as P from './lavenderplan.js';
+import { drawBarnRoof } from './lavenderhouse.js';
 
 /** @typedef {import('./lavenderland.js').Kit} Kit */
 /** @typedef {import('./lavenderland.js').Mats} Mats */
 /** @typedef {{ y: (x: number, z: number) => number }} Ground */
-const WOOD = 0x9a7650, WOOD_DARK = 0x6e5238, LIME = 0xe6dcc4, TILE = 0xb5694a, BLUE = 0x4f73a8, HEDGE = [0x5f7a52, 0x6b8759];
+const WOOD = 0x9a7650, WOOD_DARK = 0x6e5238, TILE = 0xb5694a, HEDGE = [0x5f7a52, 0x6b8759];
 
-/** A gable roof's solid: a triangle (width `d` across, `h` high) extruded `w` along x, its eaves at `y`, centred on (cx, cz). */
-function gable(/** @type {number} */ cx, /** @type {number} */ y, /** @type {number} */ cz, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h) {
-  const s = new THREE.Shape();
-  s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, h); s.lineTo(-d / 2, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false });
-  g.translate(0, 0, -w / 2);
-  g.rotateY(Math.PI / 2);
-  g.translate(cx, y, cz);
-  return g;
-}
-
-/** The farmhouse: walls of pale stone, a hipped tile roof, blue shutters, a door on the north face where the track ends, and the courtyard's well and lavender pots. */
-export function drawFarmhouse(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Ground} */ ground) {
-  const F = P.FARMHOUSE, y = ground.y(F.x, F.z), W = 5, D = 3.6, H = 3;
-  kit.put('solid', M.paint, paint(place(box(W, H, D), F.x, y + H / 2, F.z), LIME));
-  kit.put('solid', M.paint, paint(place(new THREE.ConeGeometry(1, 1.5, 4), F.x, y + H + 0.75, F.z, { sx: (W + 0.8) / Math.SQRT2, sz: (D + 0.8) / Math.SQRT2, yaw: Math.PI / 4 }), TILE));
-  kit.put('solid', M.paint, paint(place(box(0.5, 1.2, 0.5), F.x + 1.2, y + H + 0.9, F.z - 0.6), 0xcfc4a8)); // a chimney
-  for (const side of [1, -1]) { // the two faces: south (windows with blue shutters) and north (the door, one window)
-    const z = F.z + side * (D / 2 + 0.03);
-    for (const dx of side > 0 ? [-1.5, 0, 1.5] : [1.4]) {
-      kit.put('glass', M.paint, paint(place(box(0.7, 0.9, 0.06), F.x + dx, y + 1.9, z), 0x3a4452), { noCast: true });
-      for (const s of [-1, 1]) kit.put('shutter', M.paint, paint(place(box(0.38, 0.95, 0.06), F.x + dx + s * 0.55, y + 1.9, z + side * 0.02), BLUE), { noCast: true });
-    }
-  }
-  for (const side of [-1, 1]) { // the two ends: a window each, with its blue shutters
-    const x = F.x + side * (W / 2 + 0.03);
-    kit.put('glass', M.paint, paint(place(box(0.06, 0.9, 0.7), x, y + 1.9, F.z), 0x3a4452), { noCast: true });
-    for (const s of [-1, 1]) kit.put('shutter', M.paint, paint(place(box(0.06, 0.95, 0.38), x + side * 0.02, y + 1.9, F.z + s * 0.55), BLUE), { noCast: true });
-  }
-  kit.put('door', M.paint, paint(place(box(0.95, 1.9, 0.08), F.x - 1.6, y + 0.95, F.z - D / 2 - 0.04), WOOD_DARK), { noCast: true });
-  kit.put('door', M.paint, paint(place(box(1.5, 0.12, 0.6), F.x - 1.6, y + 0.06, F.z - D / 2 - 0.3), 0xbfb7a6), { noCast: true }); // the doorstep
-  // the courtyard: a well (a ring of stone, two posts and a little roof) and five pots of lavender
-  const wx = F.x + 4.2, wz = F.z + 2.6;
-  kit.put('solid', M.paint, paint(place(new THREE.CylinderGeometry(0.62, 0.68, 0.8, 10), wx, y + 0.4, wz), P.LOOK.stone));
-  kit.put('solid', M.paint, paint(place(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 10), wx, y + 0.78, wz), 0x3a4a4a), { noCast: true });
-  for (const s of [-1, 1]) kit.put('solid', M.paint, paint(place(box(0.1, 1.6, 0.1), wx + s * 0.6, y + 1.5, wz), WOOD_DARK));
-  kit.put('solid', M.paint, paint(place(box(1.6, 0.08, 0.9), wx, y + 2.35, wz, { roll: 0 }), WOOD));
-  kit.put('solid', M.paint, paint(place(new THREE.ConeGeometry(1, 0.5, 4), wx, y + 2.65, wz, { sx: 1.0, sz: 0.6, yaw: Math.PI / 4 }), TILE));
-  for (let i = 0; i < 5; i++) {
-    const px = F.x - 3.2 + i * 0.75, pz = F.z - D / 2 - 1.3 - (i % 2) * 0.35;
-    kit.put('solid', M.paint, paint(place(new THREE.CylinderGeometry(0.22, 0.16, 0.34, 8), px, y + 0.17, pz), TILE));
-    kit.put('bloom', M.paint, paint(place(new THREE.ConeGeometry(0.28, 0.42, 6), px, y + 0.52, pz), P.LOOK.lavender, hash01(px, pz, 21) - 0.5), { noCast: true });
-  }
-}
+export { drawFarmhouse } from './lavenderhouse.js'; // the farmhouse is rebuilt there (the landmark and walls beauty pass)
 
 /** The drying barn: a gable roof on eight posts (open sides), and three racks of purple bunches hanging inside, in the middle where the plan's collider stands. */
 export function drawBarn(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Ground} */ ground) {
   const b = P.BARN, y = ground.y(b.x, b.z), hw = b.w / 2 - 0.4, hd = b.d / 2 - 0.4, top = 3.6;
   for (const x of [-hw, -hw / 3, hw / 3, hw]) for (const z of [-hd, hd]) kit.put('solid', M.paint, paint(place(box(0.28, top, 0.28), b.x + x, y + top / 2, b.z + z), WOOD_DARK, hash01(x, z, 22) - 0.5));
-  kit.put('solid', M.paint, paint(gable(b.x, y + top, b.z, b.w + 0.8, b.d + 1.0, 2.2), TILE));
+  drawBarnRoof(kit, M, b.x, y + top, b.z, b.w, b.d, 2.2); // the roof: tile courses, a timber gable (the beauty pass)
   kit.put('solid', M.paint, paint(place(box(b.w, 0.2, 0.2), b.x, y + top - 0.1, b.z - hd), WOOD));
   kit.put('solid', M.paint, paint(place(box(b.w, 0.2, 0.2), b.x, y + top - 0.1, b.z + hd), WOOD));
   for (const z of [-2.4, 0, 2.4]) { // a rack: a beam with bunches hung by their stalks, tips down

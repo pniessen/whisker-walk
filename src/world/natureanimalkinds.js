@@ -1,0 +1,118 @@
+// =============================================================================
+// THE NATURE KIT, ANIMALS (kinds): each named animal as a recipe of about twenty numbers laid over its form's defaults, its true markings, and how it behaves.
+// One telling feature per kind, made a little bigger than life so it reads from the path: the marmot sits up tall with a dark-tipped tail on the ground, the
+// hare's ears are long with black tips, the squirrel's tail curls up over its back, the hedgehog is spines, the fox's tail is bushy with a white tip, the fawn
+// is dappled, the goat has horns and a beard, the turtle a plated dome, the heron an S-neck, a dagger beak and a black plume, the crab its claws up...
+// Metres; the colours are 0xrrggbb. Plain data (natureanimalbody.js builds the body, natureanimalmove.js runs the behaviour).
+// =============================================================================
+
+/** @typedef {import('./natureanimalbody.js').Body} Body */
+/** @typedef {import('./natureanimalbody.js').Mark} Mark */
+/** @typedef {import('./natureanimalmove.js').Act} Act */
+/** @typedef {{ body: Partial<Body>, act: Partial<Act> }} Recipe */
+/** A placement's or a world's changes to one kind: any body number, `colours` [coat, belly], extra `marks` laid on last, `size` (every length), and any behaviour word. */
+/** @typedef {Partial<Body> & Partial<Act> & { size?: number, colours?: number[] }} Look */
+
+const FORM = /** @type {Record<string, Body>} */ ({
+  quad: { form: 'quad', len: 0.5, girth: 0.12, wide: 0.9, hips: 1, waist: 0.9, deep: 1, lean: 0, legLen: 0.15, hindLen: 0.15, legR: 0.03, hindR: 0.035, foot: 0.05, hindFoot: 0.06, splay: 0, neckLen: 0.08, neckUp: 0.6, neckS: 0, headLen: 0.16, headR: 0.07, headW: 0.065, snout: 0.4, snoutR: 0.55, snoutDrop: 0.1, headDown: 0.25, earLen: 0.05, earW: 0.03, earBack: 0.3, earOut: 0.3, earTip: 0.4, tailLen: 0.2, tailR: 0.025, tailUp: -0.3, tailBush: 0, tailCurl: 0, tailJoin: false, tailFlat: 1, tailDroop: 0.3, eye: 0.012, eyeUp: 0.3, eyeFwd: 0.78, eyeHex: 0x120d0a, eyeRing: -1, coat: 0x8a7458, belly: 0xd8c8a8, marks: [], extra: {} },
+});
+FORM.bird = { ...FORM.quad, form: 'bird', earLen: 0, tailJoin: true, tailFlat: 0.35, tailBush: 0.2, tailUp: -0.45, tailDroop: 0.2, eyeUp: 0.25, eyeFwd: 0.7, neckS: 0.4 };
+FORM.lizard = { ...FORM.quad, form: 'lizard', earLen: 0, tailJoin: true, tailUp: -0.08, tailDroop: 0.1, deep: 0.85, neckUp: 0.2, headDown: 0.05, snoutDrop: 0.02, eyeUp: 0.35, eyeFwd: 0.62 };
+FORM.turtle = { ...FORM.lizard, form: 'turtle' };
+FORM.frog = { ...FORM.quad, form: 'frog', earLen: 0, tailLen: 0, neckLen: 0, neckUp: 0.4, headDown: -0.08, snoutDrop: 0, eyeUp: 0.72, eyeFwd: 0.55 };
+FORM.crab = { ...FORM.quad, form: 'crab', earLen: 0, tailLen: 0, neckLen: 0, eye: 0, snout: 0.2, headDown: 0 };
+
+const ACT = /** @type {Act} */ ({ gait: 'walk', speed: 0.35, flee: 1.1, roam: 2.5, notice: 7, near: 3, sitter: 0, nibble: 0.3, groom: 0.15, bask: 0, shy: 'move', step: 0.4, tail: 'sway', bob: false, den: false });
+
+/** Every kind the kit names: its form, its body numbers and marks, its behaviour. */
+export const RECIPES = /** @type {Record<string, Recipe & { form: string }>} */ (Object.freeze({
+  marmot: { form: 'quad', body: { len: 0.46, girth: 0.118, wide: 1.02, hips: 1.08, waist: 0.95, legLen: 0.065, hindLen: 0.055, legR: 0.026, hindR: 0.032, foot: 0.045, hindFoot: 0.07, neckLen: 0.05, neckUp: 0.5, headLen: 0.14, headR: 0.07, headW: 0.074, snout: 0.36, snoutR: 0.62, snoutDrop: 0.14, headDown: 0.15, earLen: 0.032, earW: 0.028, earTip: 0.85, earBack: 0.5, earOut: 0.65, tailLen: 0.2, tailR: 0.032, tailBush: 0.45, tailUp: -0.1, tailDroop: 0.55, eye: 0.0145, coat: 0x8f7a5c, belly: 0xc8a978,
+    marks: [{ on: 'trunk', a: [0, 0.32], hex: 0x6a5641, soft: 0.14 }, { on: 'trunk', a: [0.6, 1], hex: 0xc9a46c, soft: 0.12 }, { on: 'neck', a: [0, 0.4], hex: 0x5a4836, soft: 0.1 }, { on: 'head', a: [0, 0.48], hex: 0x3a2c20, soft: 0.1 }, { on: 'head', u: [0.5, 0.66], a: [0, 0.3], hex: 0xb8a88e, soft: 0.06 }, { on: 'head', u: [0.68, 1], a: [0.4, 1], hex: 0xe6dac2, soft: 0.08 }, { on: 'head', u: [0.95, 1], a: [0.15, 0.6], hex: 0x1e1612, soft: 0.03 }, { on: 'tail', u: [0.55, 1], hex: 0x1e1612, soft: 0.1 }, { on: 'legs', u: [0.7, 1], hex: 0x3a2c20, soft: 0.08 }, { on: 'ear', hex: 0x4a3a2a }] },
+    act: { gait: 'walk', speed: 0.3, flee: 1.3, roam: 1.8, notice: 8, near: 3.5, sitter: 0.55, nibble: 0.35, groom: 0.15, tail: 'flick', den: true, step: 0.45 } },
+  hyrax: { form: 'quad', body: { len: 0.42, girth: 0.11, wide: 1.05, hips: 1.22, waist: 1, legLen: 0.055, hindLen: 0.05, legR: 0.028, hindR: 0.034, foot: 0.04, hindFoot: 0.05, neckLen: 0.02, neckUp: 0.3, headLen: 0.11, headR: 0.058, headW: 0.058, snout: 0.3, snoutR: 0.78, snoutDrop: 0.15, headDown: 0.1, earLen: 0.022, earW: 0.024, earTip: 0.95, earBack: 0.85, earOut: 0.7, tailLen: 0, coat: 0x7b6a56, belly: 0xb9a78c,
+    marks: [{ on: 'trunk', a: [0, 0.25], hex: 0x5e4f3f, soft: 0.14 }, { on: 'body', u: [0.38, 0.56], a: [0, 0.1], hex: 0xe6c482, soft: 0.05 }, { on: 'head', u: [0.32, 0.5], a: [0.12, 0.3], hex: 0xd8c6a6, soft: 0.05 }, { on: 'head', u: [0.95, 1], a: [0.15, 0.6], hex: 0x1e1814, soft: 0.03 }, { on: 'legs', u: [0.8, 1], hex: 0x3a3028 }] },
+    act: { gait: 'walk', speed: 0.22, flee: 0.8, roam: 1.4, notice: 6, near: 2.5, nibble: 0.3, bask: 0.45, tail: 'still' } },
+  hare: { form: 'quad', body: { len: 0.46, girth: 0.095, wide: 0.82, hips: 1.25, waist: 0.82, legLen: 0.17, hindLen: 0.07, legR: 0.017, hindR: 0.05, foot: 0.035, hindFoot: 0.15, neckLen: 0.06, neckUp: 0.75, headLen: 0.125, headR: 0.052, headW: 0.048, snout: 0.42, snoutR: 0.62, headDown: 0.2, earLen: 0.17, earW: 0.036, earTip: 0.3, earBack: 0.42, earOut: 0.1, tailLen: 0.06, tailR: 0.026, tailBush: 0.3, tailUp: 0.7, tailDroop: 0, eye: 0.014, eyeRing: 0xc0883a, coat: 0x9a7b56, belly: 0xeae2d2,
+    marks: [{ on: 'trunk', a: [0, 0.35], hex: 0x7d6244, soft: 0.14 }, { on: 'trunk', a: [0.62, 1], hex: 0xeae2d2, soft: 0.1 }, { on: 'ear', u: [0.8, 1], hex: 0x17110d, soft: 0.05 }, { on: 'ear', a: [0.55, 1], u: [0.1, 0.78], hex: 0xc9a88a, soft: 0.08 }, { on: 'tail', hex: 0xf4f0e8 }, { on: 'tail', a: [0, 0.35], hex: 0x241a14, soft: 0.08 }, { on: 'head', u: [0.65, 1], a: [0.5, 1], hex: 0xe8dccb, soft: 0.08 }] },
+    act: { gait: 'hop', speed: 0.5, flee: 1.6, roam: 3, notice: 9, near: 4, sitter: 0.3, nibble: 0.4, groom: 0.15, tail: 'still' } },
+  rabbit: { form: 'quad', body: { len: 0.34, girth: 0.09, wide: 0.92, hips: 1.3, waist: 0.88, legLen: 0.08, hindLen: 0.05, legR: 0.016, hindR: 0.042, foot: 0.03, hindFoot: 0.1, neckLen: 0.03, neckUp: 0.6, headLen: 0.1, headR: 0.048, headW: 0.047, snout: 0.36, snoutR: 0.72, headDown: 0.25, earLen: 0.095, earW: 0.03, earTip: 0.55, earBack: 0.5, earOut: 0.12, tailLen: 0.055, tailR: 0.032, tailBush: 0.45, tailUp: 1.1, tailDroop: 0, eye: 0.012, coat: 0x8b7762, belly: 0xe8e0d2,
+    marks: [{ on: 'trunk', a: [0, 0.3], hex: 0x76634e, soft: 0.14 }, { on: 'trunk', a: [0.62, 1], hex: 0xe8e0d2, soft: 0.1 }, { on: 'tail', hex: 0xfbfaf6 }, { on: 'ear', a: [0.55, 1], u: [0.1, 0.85], hex: 0xd4a898, soft: 0.08 }, { on: 'ear', u: [0.85, 1], hex: 0x6e5c4a, soft: 0.05 }] },
+    act: { gait: 'hop', speed: 0.4, flee: 1.4, roam: 2, notice: 7, near: 3, sitter: 0.25, nibble: 0.45, groom: 0.2, tail: 'still' } },
+  squirrel: { form: 'quad', body: { len: 0.19, girth: 0.048, wide: 0.88, hips: 1.18, waist: 0.85, legLen: 0.05, hindLen: 0.035, legR: 0.009, hindR: 0.018, foot: 0.018, hindFoot: 0.055, neckLen: 0.02, neckUp: 0.7, headLen: 0.062, headR: 0.03, headW: 0.029, snout: 0.36, snoutR: 0.6, headDown: 0.15, earLen: 0.04, earW: 0.016, earTip: 0, earBack: 0.05, earOut: 0.15, tailLen: 0.26, tailR: 0.024, tailBush: 1.5, tailUp: 1.3, tailCurl: 1.6, tailDroop: 0, eye: 0.0085, coat: 0xb4552a, belly: 0xf2e8d8,
+    marks: [{ on: 'trunk', a: [0.6, 1], hex: 0xf2e8d8, soft: 0.06 }, { on: 'head', u: [0.5, 1], a: [0.55, 1], hex: 0xf2e8d8, soft: 0.06 }, { on: 'tail', hex: 0xa44a22 }, { on: 'tail', u: [0.6, 1], hex: 0x8c3c1c, soft: 0.15 }, { on: 'ear', u: [0.7, 1], hex: 0x6a2a12, soft: 0.06 }] },
+    act: { gait: 'hop', speed: 0.6, flee: 1.8, roam: 2.5, notice: 6, near: 3, sitter: 0.45, nibble: 0.4, groom: 0.2, tail: 'flick' } },
+  hedgehog: { form: 'quad', body: { len: 0.17, girth: 0.065, wide: 1.1, hips: 1, deep: 0.8, legLen: 0.022, hindLen: 0.022, legR: 0.011, hindR: 0.013, foot: 0.018, hindFoot: 0.02, neckLen: 0.01, neckUp: 0.1, headLen: 0.075, headR: 0.032, headW: 0.034, snout: 0.58, snoutR: 0.34, snoutDrop: 0.15, headDown: 0.35, earLen: 0, earW: 0.012, earTip: 0.9, earBack: 0.6, tailLen: 0, eye: 0.0065, coat: 0xa88d6c, belly: 0xc6ad8a,
+    marks: [{ on: 'head', u: [0.35, 0.7], a: [0.15, 0.5], hex: 0x5e4a38, soft: 0.1 }, { on: 'head', u: [0.92, 1], hex: 0x1a1410, soft: 0.03 }, { on: 'legs', hex: 0x4a3a2c }], extra: { spines: [0x3a2e22, 0xeee4cc] } },
+    act: { gait: 'walk', speed: 0.15, flee: 0.3, roam: 2, notice: 4, near: 1.8, nibble: 0.55, groom: 0, shy: 'hide', step: 0.55, tail: 'still' } },
+  otter: { form: 'quad', body: { len: 0.56, girth: 0.09, wide: 1.02, hips: 1.12, waist: 0.92, legLen: 0.055, hindLen: 0.085, legR: 0.022, hindR: 0.028, foot: 0.045, hindFoot: 0.065, neckLen: 0.11, neckUp: 0.3, headLen: 0.11, headR: 0.044, headW: 0.052, snout: 0.3, snoutR: 0.78, snoutDrop: 0.05, headDown: 0.05, earLen: 0.012, earW: 0.012, earTip: 0.95, earBack: 0.3, earOut: 0.9, tailLen: 0.38, tailR: 0.07, tailJoin: true, tailUp: -0.12, tailDroop: 0.15, coat: 0x5a3e2c, belly: 0x8a6a50,
+    marks: [{ on: 'neck', a: [0.45, 1], hex: 0xd6c2a2, soft: 0.1 }, { on: 'head', u: [0.15, 1], a: [0.55, 1], hex: 0xd6c2a2, soft: 0.08 }, { on: 'head', u: [0.93, 1], a: [0, 0.6], hex: 0x1a1410, soft: 0.03 }, { on: 'trunk', a: [0, 0.3], hex: 0x4a3222, soft: 0.15 }] },
+    act: { gait: 'walk', speed: 0.38, flee: 1.1, roam: 3, notice: 7, near: 3, sitter: 0, nibble: 0.1, groom: 0.3, tail: 'sway', step: 0.5 } },
+  fox: { form: 'quad', body: { len: 0.58, girth: 0.1, wide: 0.78, hips: 0.95, waist: 0.82, legLen: 0.27, hindLen: 0.28, legR: 0.021, hindR: 0.03, foot: 0.04, hindFoot: 0.05, neckLen: 0.12, neckUp: 0.55, headLen: 0.18, headR: 0.055, headW: 0.062, snout: 0.56, snoutR: 0.38, headDown: 0.1, earLen: 0.09, earW: 0.046, earTip: 0, earBack: 0.08, earOut: 0.28, tailLen: 0.48, tailR: 0.044, tailBush: 1.3, tailUp: -0.5, tailDroop: 0.25, coat: 0xc9662c, belly: 0xf3ece0,
+    marks: [{ on: 'trunk', a: [0.68, 1], hex: 0xf3ece0, soft: 0.08 }, { on: 'neck', a: [0.5, 1], hex: 0xf3ece0, soft: 0.08 }, { on: 'head', u: [0.35, 1], a: [0.55, 1], hex: 0xf6f1e8, soft: 0.06 }, { on: 'head', u: [0.94, 1], hex: 0x1c1410, soft: 0.03 }, { on: 'legs', u: [0.5, 1], hex: 0x21160f, soft: 0.1 }, { on: 'tail', u: [0.8, 1], hex: 0xf6f2ea, soft: 0.05 }, { on: 'tail', u: [0.3, 0.78], a: [0, 0.4], hex: 0x9e4e22, soft: 0.12 }, { on: 'ear', a: [0, 0.5], hex: 0x22170f, soft: 0.1 }, { on: 'ear', a: [0.55, 1], u: [0.1, 0.8], hex: 0xf0e4d0, soft: 0.08 }] },
+    act: { gait: 'walk', speed: 0.45, flee: 1.3, roam: 4, notice: 9, near: 4, nibble: 0.15, groom: 0.25, tail: 'sway', step: 0.42 } },
+  deer: { form: 'quad', body: { len: 0.55, girth: 0.1, wide: 0.72, hips: 1, waist: 0.86, legLen: 0.4, hindLen: 0.42, legR: 0.016, hindR: 0.025, foot: 0.018, hindFoot: 0.018, neckLen: 0.22, neckUp: 0.9, headLen: 0.17, headR: 0.048, headW: 0.045, snout: 0.5, snoutR: 0.5, headDown: 0.55, earLen: 0.105, earW: 0.05, earTip: 0.35, earBack: 0.0, earOut: 0.9, tailLen: 0.07, tailR: 0.022, tailUp: -0.6, eye: 0.0145, coat: 0xa96a3a, belly: 0xece2d0,
+    marks: [{ on: 'trunk', a: [0.66, 1], hex: 0xece2d0, soft: 0.08 }, { on: 'body', a: [0.1, 0.4], u: [0.1, 0.92], hex: 0xf8f2e6, spots: 0.28, soft: 0.02 }, { on: 'head', u: [0.9, 1], hex: 0x1c1410, soft: 0.03 }, { on: 'head', u: [0.55, 0.9], a: [0.5, 1], hex: 0xe8dccb, soft: 0.06 }, { on: 'legs', u: [0.92, 1], hex: 0x241a12, soft: 0.02 }, { on: 'tail', a: [0.5, 1], hex: 0xf8f4ec }, { on: 'ear', a: [0.55, 1], u: [0.1, 0.85], hex: 0xe8d4c0, soft: 0.08 }, { on: 'ear', u: [0.86, 1], hex: 0x3a2a1e, soft: 0.05 }] },
+    act: { gait: 'walk', speed: 0.35, flee: 1.2, roam: 4, notice: 10, near: 4.5, nibble: 0.5, groom: 0.15, tail: 'flick', step: 0.35 } },
+  goat: { form: 'quad', body: { len: 0.72, girth: 0.16, wide: 0.78, hips: 0.95, waist: 0.92, legLen: 0.36, hindLen: 0.38, legR: 0.026, hindR: 0.035, foot: 0.025, hindFoot: 0.025, neckLen: 0.2, neckUp: 0.75, headLen: 0.22, headR: 0.062, headW: 0.058, snout: 0.5, snoutR: 0.58, headDown: 0.6, earLen: 0.09, earW: 0.035, earTip: 0.3, earBack: -0.15, earOut: 1.3, tailLen: 0.075, tailR: 0.024, tailUp: 0.95, tailDroop: 0, coat: 0xb08a5c, belly: 0x2a2018,
+    marks: [{ on: 'trunk', a: [0.72, 1], hex: 0x2a2018, soft: 0.08 }, { on: 'trunk', a: [0, 0.07], hex: 0x241a12, soft: 0.03 }, { on: 'legs', u: [0.35, 1], hex: 0x241a12, soft: 0.1 }, { on: 'head', a: [0, 0.3], u: [0.2, 0.9], hex: 0x241a12, soft: 0.06 }, { on: 'tail', hex: 0x241a12 }], extra: { horns: { len: 0.3, r: 0.026, hex: 0x6e5e48 }, beard: 0x3a2e22 } },
+    act: { gait: 'walk', speed: 0.3, flee: 0.9, roam: 3, notice: 6, near: 2.5, nibble: 0.55, groom: 0.1, tail: 'flick', step: 0.35 } },
+  turtle: { form: 'turtle', body: { len: 0.2, girth: 0.045, wide: 1.25, legLen: 0.028, hindLen: 0.028, legR: 0.016, hindR: 0.018, splay: 0.06, foot: 0.022, hindFoot: 0.022, neckLen: 0.075, neckUp: 0.3, headLen: 0.058, headR: 0.021, headW: 0.023, snout: 0.3, snoutR: 0.7, headDown: 0.05, tailLen: 0.05, tailR: 0.012, eye: 0.0055, coat: 0x5e6438, belly: 0xc8b060,
+    marks: [{ on: 'neck', a: [0.2, 0.36], hex: 0xd8c048, soft: 0.04 }, { on: 'head', a: [0.22, 0.34], hex: 0xd8c048, soft: 0.04 }, { on: 'neck', a: [0.6, 1], hex: 0xb8a860, soft: 0.1 }], extra: { shell: [0x5c5a30, 0x2a2816, 0x4a4626] } },
+    act: { gait: 'waddle', speed: 0.05, flee: 0.05, roam: 1, notice: 3, near: 1.6, nibble: 0.25, groom: 0, bask: 0.6, shy: 'hide', step: 0.4, tail: 'still' } },
+  lizard: { form: 'lizard', body: { len: 0.11, girth: 0.016, wide: 1.2, hips: 0.95, legLen: 0.011, hindLen: 0.011, legR: 0.0055, hindR: 0.0068, splay: 0.03, foot: 0.012, hindFoot: 0.018, neckLen: 0.012, neckUp: 0.2, headLen: 0.033, headR: 0.011, headW: 0.013, snout: 0.46, snoutR: 0.5, tailLen: 0.18, tailR: 0.012, tailCurl: 0.1, eye: 0.0035, coat: 0x7a7048, belly: 0xd8d0a0,
+    marks: [{ on: 'trunk', a: [0.62, 1], hex: 0xd8d0a0, soft: 0.06 }, { on: 'trunk', a: [0, 0.28], hex: 0x3a3424, spots: 0.45, soft: 0.04 }, { on: 'tail', a: [0, 0.3], hex: 0x4a4430, spots: 0.4 }, { on: 'trunk', a: [0.3, 0.38], hex: 0xc8c090, soft: 0.03 }] },
+    act: { gait: 'scurry', speed: 0.6, flee: 1.5, roam: 1.2, notice: 4, near: 2, nibble: 0, groom: 0, bask: 0.55, bob: true, step: 0.6, tail: 'still' } },
+  gecko: { form: 'lizard', body: { len: 0.075, girth: 0.014, wide: 1.35, hips: 0.95, legLen: 0.009, hindLen: 0.009, legR: 0.0045, hindR: 0.0055, splay: 0.022, foot: 0.01, hindFoot: 0.012, neckLen: 0.006, neckUp: 0.2, headLen: 0.03, headR: 0.011, headW: 0.016, snout: 0.35, snoutR: 0.65, tailLen: 0.065, tailR: 0.012, tailBush: 0.35, eye: 0.0055, eyeRing: 0xc8b070, eyeUp: 0.5, coat: 0xe0c88a, belly: 0xf2ead2,
+    marks: [{ on: 'trunk', a: [0, 0.5], hex: 0x3a2a1a, spots: 0.35, soft: 0.03 }, { on: 'tail', u: [0.1, 1], a: [0, 0.5], hex: 0x3a2a1a, spots: 0.3 }, { on: 'head', a: [0, 0.4], hex: 0x4a3622, spots: 0.3 }, { on: 'trunk', a: [0.62, 1], hex: 0xf2ead2, soft: 0.05 }] },
+    act: { gait: 'scurry', speed: 0.4, flee: 1.2, roam: 1, notice: 3, near: 1.5, nibble: 0, groom: 0, bask: 0.6, step: 0.6, tail: 'still' } },
+  skink: { form: 'lizard', body: { len: 0.12, girth: 0.016, wide: 1.05, hips: 1, waist: 1, legLen: 0.006, hindLen: 0.006, legR: 0.0042, hindR: 0.0048, splay: 0.014, foot: 0.007, hindFoot: 0.008, neckLen: 0.002, neckUp: 0.1, headLen: 0.026, headR: 0.012, headW: 0.012, snout: 0.45, snoutR: 0.55, tailLen: 0.12, tailR: 0.014, eye: 0.003, coat: 0x2a2620, belly: 0x8a8478,
+    marks: [{ on: 'all', a: [0.22, 0.3], hex: 0xe6d890, soft: 0.03 }, { on: 'trunk', a: [0, 0.04], hex: 0xe6d890, soft: 0.02 }, { on: 'tail', u: [0.15, 1], hex: 0x3a6cc8, soft: 0.12 }, { on: 'head', u: [0.5, 1], hex: 0xc85a2a, soft: 0.15 }] },
+    act: { gait: 'scurry', speed: 0.5, flee: 1.4, roam: 1, notice: 3.5, near: 1.8, nibble: 0, groom: 0, bask: 0.5, step: 0.7, tail: 'still' } },
+  frog: { form: 'frog', body: { len: 0.075, girth: 0.025, wide: 1.3, hips: 0.95, deep: 0.85, waist: 0.95, legLen: 0.026, hindLen: 0.004, legR: 0.0058, hindR: 0.011, foot: 0.012, hindFoot: 0.034, headLen: 0.038, headR: 0.016, headW: 0.028, snout: 0.3, snoutR: 0.7, eye: 0.0085, eyeRing: 0xd8b040, coat: 0x5c8a3a, belly: 0xe2e2b4,
+    marks: [{ on: 'trunk', a: [0.62, 1], hex: 0xe2e2b4, soft: 0.06 }, { on: 'trunk', a: [0, 0.4], hex: 0x2e4a20, spots: 0.3, soft: 0.04 }, { on: 'head', a: [0.42, 0.55], hex: 0xd2dc9c, soft: 0.03 }, { on: 'trunk', a: [0.2, 0.26], hex: 0xa8bc62, soft: 0.03 }, { on: 'legs', a: [0, 0.5], hex: 0x3a5a26, spots: 0.5 }] },
+    act: { gait: 'hop', speed: 0.3, flee: 1, roam: 1, notice: 3, near: 1.6, nibble: 0, groom: 0, bask: 0.65, step: 0.4, tail: 'still' } },
+  toad: { form: 'frog', body: { len: 0.09, girth: 0.033, wide: 1.35, hips: 1.02, deep: 0.85, legLen: 0.024, hindLen: 0.008, legR: 0.0078, hindR: 0.0078, foot: 0.013, hindFoot: 0.024, headLen: 0.034, headR: 0.017, headW: 0.031, snout: 0.25, snoutR: 0.8, eye: 0.0078, eyeRing: 0xc0682a, eyeUp: 0.62, coat: 0x8a6a44, belly: 0xd8c8a0,
+    marks: [{ on: 'trunk', a: [0.62, 1], hex: 0xd8c8a0, soft: 0.06 }, { on: 'trunk', a: [0, 0.5], hex: 0x5a4228, spots: 0.25 }, { on: 'head', u: [0, 0.25], a: [0.15, 0.35], hex: 0xa8865a, soft: 0.05 }], extra: { warts: 0.22 } },
+    act: { gait: 'walk', speed: 0.06, flee: 0.15, roam: 0.8, notice: 3, near: 1.4, nibble: 0, groom: 0, bask: 0.6, step: 0.5, tail: 'still' } },
+  heron: { form: 'bird', body: { len: 0.4, girth: 0.085, wide: 0.72, hips: 0.85, waist: 0.95, lean: 0.4, legLen: 0.4, hindLen: 0.4, legR: 0.006, hindR: 0.0085, hindFoot: 0.075, neckLen: 0.44, neckUp: 1.2, neckS: 0.7, headLen: 0.26, headR: 0.03, headW: 0.026, snout: 0.62, snoutR: 0.3, snoutDrop: 0.04, headDown: 0.06, tailLen: 0.1, tailR: 0.045, eye: 0.0065, eyeRing: 0xe8d040, coat: 0x98a2ad, belly: 0xe8eaea,
+    marks: [{ on: 'body', a: [0.55, 1], hex: 0xd6dadc, soft: 0.1 }, { on: 'body', u: [0, 0.38], a: [0, 0.62], hex: 0x2c3038, soft: 0.06 }, { on: 'tail', hex: 0x3a3e46 }, { on: 'body', u: [0.85, 1], a: [0.25, 0.5], hex: 0x1a1c20, soft: 0.05 }, { on: 'neck', hex: 0xeceeee }, { on: 'neck', a: [0.82, 1], hex: 0x30343a, spots: 0.45 }, { on: 'head', hex: 0xf2f2ee }, { on: 'head', u: [0, 0.38], a: [0.12, 0.4], hex: 0x15161a, soft: 0.04 }, { on: 'head', u: [0.4, 1], hex: 0xd8a030, soft: 0.03 }, { on: 'legs', hex: 0x8a7a4a }], extra: { crest: 0x15161a, toes: 0x7a6a40 } },
+    act: { gait: 'stalk', speed: 0.18, flee: 0.6, roam: 3, notice: 10, near: 5, nibble: 0.35, groom: 0.2, step: 0.3, tail: 'still' } },
+  stork: { form: 'bird', body: { len: 0.44, girth: 0.095, wide: 0.75, hips: 0.85, lean: 0.18, legLen: 0.46, hindLen: 0.46, legR: 0.0065, hindR: 0.0095, hindFoot: 0.08, neckLen: 0.3, neckUp: 1.15, neckS: 0.15, headLen: 0.28, headR: 0.033, headW: 0.028, snout: 0.64, snoutR: 0.34, snoutDrop: 0.02, headDown: 0.25, tailLen: 0.1, tailR: 0.05, eye: 0.006, coat: 0xf4f4f0, belly: 0xf4f4f0,
+    marks: [{ on: 'body', u: [0, 0.6], a: [0, 0.62], hex: 0x15161a, soft: 0.05 }, { on: 'head', u: [0.42, 1], hex: 0xd8382a, soft: 0.02 }, { on: 'legs', hex: 0xd84a2c }, { on: 'head', u: [0.3, 0.42], a: [0.2, 0.5], hex: 0x2a2a2a, soft: 0.03 }], extra: { toes: 0xd84a2c } },
+    act: { gait: 'stalk', speed: 0.25, flee: 0.7, roam: 3, notice: 9, near: 4.5, nibble: 0.35, groom: 0.2, step: 0.3, tail: 'still' } },
+  crab: { form: 'crab', body: { len: 0.06, girth: 0.014, wide: 3, hips: 0.8, deep: 0.6, legLen: 0.013, hindLen: 0.013, legR: 0.0032, splay: 0.036, headLen: 0.006, headR: 0.009, headW: 0.024, coat: 0xbc5a2e, belly: 0xe8d4a8,
+    marks: [{ on: 'body', a: [0.55, 1], hex: 0xe8d4a8, soft: 0.06 }, { on: 'body', a: [0, 0.3], hex: 0x8c3e1e, spots: 0.3 }], extra: { claws: [0xbc5a2e, 0x2a1a14], stalks: 0xb4562c } },
+    act: { gait: 'side', speed: 0.25, flee: 0.7, roam: 1, notice: 3, near: 1.5, nibble: 0.3, groom: 0, bask: 0.3, step: 0.35, tail: 'still' } },
+  mouse: { form: 'quad', body: { len: 0.085, girth: 0.024, wide: 0.95, hips: 1.18, waist: 0.92, legLen: 0.011, hindLen: 0.01, legR: 0.0045, hindR: 0.0068, foot: 0.009, hindFoot: 0.019, neckLen: 0.008, neckUp: 0.5, headLen: 0.036, headR: 0.017, headW: 0.016, snout: 0.5, snoutR: 0.42, headDown: 0.12, earLen: 0.022, earW: 0.018, earTip: 0.95, earBack: 0.15, earOut: 0.65, tailLen: 0.1, tailR: 0.0038, tailUp: 0.1, tailDroop: 0.45, eye: 0.0055, coat: 0x8c6a48, belly: 0xece4d6,
+    marks: [{ on: 'trunk', a: [0.6, 1], hex: 0xece4d6, soft: 0.06 }, { on: 'ear', a: [0.5, 1], u: [0.15, 0.9], hex: 0xd8a8a0, soft: 0.1 }, { on: 'tail', hex: 0xb89a88 }, { on: 'head', u: [0.94, 1], hex: 0xd08a88, soft: 0.02 }] },
+    act: { gait: 'scurry', speed: 0.45, flee: 1.2, roam: 1, notice: 3, near: 1.6, sitter: 0.3, nibble: 0.35, groom: 0.3, step: 0.6, tail: 'still' } },
+  llama: { form: 'quad', body: { len: 1.1, girth: 0.25, wide: 0.82, hips: 0.95, waist: 0.92, legLen: 0.62, hindLen: 0.64, legR: 0.042, hindR: 0.058, foot: 0.06, hindFoot: 0.06, neckLen: 0.62, neckUp: 1.35, headLen: 0.3, headR: 0.075, headW: 0.07, snout: 0.48, snoutR: 0.72, headDown: 0.25, earLen: 0.17, earW: 0.042, earTip: 0.25, earBack: -0.08, earOut: 0.05, tailLen: 0.16, tailR: 0.045, tailBush: 0.45, tailUp: 0.2, tailDroop: 0.6, eye: 0.017, coat: 0xeee4d2, belly: 0xeee4d2,
+    marks: [{ on: 'trunk', u: [0.2, 0.75], a: [0, 0.55], hex: 0x8a5e3a, soft: 0.12 }, { on: 'head', hex: 0x8a5e3a }, { on: 'head', u: [0.6, 1], hex: 0x6e4a2e, soft: 0.1 }, { on: 'ear', hex: 0x6e4a2e }, { on: 'legs', u: [0.85, 1], hex: 0x3a2a1e, soft: 0.04 }] },
+    act: { gait: 'walk', speed: 0.4, flee: 0.8, roam: 3, notice: 8, near: 3, nibble: 0.5, groom: 0.1, step: 0.32, tail: 'still' } },
+}));
+/** The names the kit knows. */
+export const KINDS = Object.freeze(Object.keys(RECIPES));
+
+const LENGTHS = /** @type {const} */ (['len', 'girth', 'legLen', 'hindLen', 'legR', 'hindR', 'foot', 'hindFoot', 'splay', 'neckLen', 'headLen', 'headR', 'headW', 'earLen', 'earW', 'tailLen', 'tailR', 'eye']);
+const ACT_WORDS = /** @type {const} */ (['gait', 'speed', 'flee', 'roam', 'notice', 'near', 'sitter', 'nibble', 'groom', 'bask', 'shy', 'step', 'tail', 'bob', 'den']);
+
+/**
+ * A kind's body and behaviour with a look laid over it. Same kind and look, same animal.
+ * @param {string} kind @param {Look} [look]
+ * @returns {{ body: Body, act: Act }}
+ */
+export function animalSpec(kind, look = {}) {
+  const r = RECIPES[kind] ?? RECIPES.marmot, base = FORM[r.form] ?? FORM.quad;
+  const body = /** @type {Body} */ ({ ...base, ...r.body, extra: { ...base.extra, ...r.body.extra }, marks: [...(r.body.marks ?? [])] });
+  const act = /** @type {Act} */ ({ ...ACT, ...r.act });
+  for (const [k, v] of Object.entries(look)) {
+    if (k === 'size' || k === 'colours' || v === undefined) continue;
+    if (k === 'marks') body.marks.push(.../** @type {Mark[]} */ (v));
+    else if (/** @type {readonly string[]} */ (ACT_WORDS).includes(k)) /** @type {Record<string, unknown>} */ (act)[k] = v;
+    else /** @type {Record<string, unknown>} */ (body)[k] = v;
+  }
+  if (look.colours) { body.coat = look.colours[0] ?? body.coat; if (look.colours[1] !== undefined) body.belly = look.colours[1]; }
+  const z = look.size ?? 1;
+  if (z !== 1) { for (const k of LENGTHS) body[k] *= z; act.roam *= Math.sqrt(z); act.speed *= Math.sqrt(z); act.flee *= Math.sqrt(z); }
+  return { body, act };
+}

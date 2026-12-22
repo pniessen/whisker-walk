@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
+    expect(s.children.length).toBe(before + 1 + 1 + 2); // the life's group, plus the first view's ferns, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -586,5 +586,155 @@ describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the natu
   it('is part of the life (one update, one dispose) and reads no random number and no clock', async () => {
     expect(readSource('src/world/cenotewings.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     expect(readSource('src/world/cenotestageb.js')).toMatch(/withWings\(createCenoteLife\)/);
+  });
+});
+
+const LT = await import('../src/world/cenotelight.js');
+describe('Cenote Pueblo beauty pass: light and colour (cenotelight.js)', () => {
+  const pts = (/** @type {THREE.BufferGeometry | null} */ g) => Array.from(/** @type {ArrayLike<number>} */ (g ? g.attributes.position.array : []));
+  const high = LT.buildLight('high'), low = LT.buildLight('low'), lite = LT.buildLight('lite');
+  const wallColours = (/** @type {string} */ quality) => { const s = new THREE.Scene(); build(s, { water: { quality } }); return Array.from(/** @type {THREE.Mesh} */ (s.getObjectByName('cenoteb:walls')).geometry.attributes.color.array); };
+  it('is the same every time (seeded, no clock, no random number)', () => {
+    expect(pts(LT.buildLight('high').geometry)).toEqual(pts(high.geometry));
+    expect(LT.lightPlan()).toEqual(LT.lightPlan());
+    expect(readSource('src/world/cenotelight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('keeps every pool inside the place, on the ground, off the water, and its middle off the lane, the colliders and the points of interest (sun patches lie on the lane on purpose)', () => {
+    for (const p of high.pools) {
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(45); expect(p.z).toBeGreaterThanOrEqual(-50); expect(p.z).toBeLessThanOrEqual(50);
+      if (p.kind === 'sun') { expect(Q.pathGap(p.x, p.z), `sun ${p.x},${p.z}`).toBeLessThanOrEqual(0); expect(hit(p.x, p.z, 0), `sun ${p.x},${p.z}`).toBeUndefined(); }
+      else if (p.kind !== 'prop') { expect(hit(p.x, p.z, 0), `${p.kind} ${p.x},${p.z}`).toBeUndefined(); expect(Q.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThan(0); }
+      for (const poi of P.CENOTE_POIS) expect(Math.hypot(p.x - poi.x, p.z - poi.z), `poi ${poi.x},${poi.z}`).toBeGreaterThan(0.9);
+    }
+    const a = pts(high.geometry);
+    for (let i = 0; i < a.length; i += 3) {
+      expect(a[i + 1] - P.hillY(a[i + 2])).toBeGreaterThan(0.05); expect(a[i + 1] - P.hillY(a[i + 2])).toBeLessThan(0.12);
+      expect(Math.hypot(a[i] - Q.CENOTE.x, a[i + 2] - Q.CENOTE.z)).toBeGreaterThan(Q.APRON.rMax);
+    }
+  });
+  it('counts: at most 500 triangles in one draw call, round 12-sided pools; LOW at most half; LITE none, and no collider or light is added', () => {
+    expect(high.tris).toBeLessThanOrEqual(LT.LIGHT.maxTriangles); expect(high.tris).toBeGreaterThan(300);
+    expect(high.tris % LT.LIGHT.sides).toBe(0); expect(LT.LIGHT.sides).toBeGreaterThanOrEqual(12);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2); expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0); expect(lite.geometry).toBeNull();
+    const s = new THREE.Scene(), area = build(s);
+    expect(area.colliders).toEqual(P.cenoteColliders());
+    expect(s.children.filter((c) => c.name === 'cenote:light').length).toBe(1);
+    expect(s.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    const m = /** @type {THREE.Mesh} */ (s.getObjectByName('cenote:light'));
+    expect(m.castShadow).toBe(false); expect(m.userData.noMerge).toBe(true); expect(/** @type {any} */ (m).update).toBeUndefined(); expect(LT.LIGHT.drawCalls).toBe(1);
+    const lowScene = new THREE.Scene(); build(lowScene, { water: { quality: 'low' } });
+    expect(/** @type {THREE.Mesh} */ (lowScene.getObjectByName('cenote:light')).geometry.attributes.position.count / 3).toBeLessThanOrEqual(high.tris / 2);
+    const liteScene = new THREE.Scene(); build(liteScene, { water: { quality: 'lite' } });
+    expect(liteScene.getObjectByName('cenote:light')).toBeUndefined();
+  });
+  it('re-lights the village\'s colours (warm and cool sides, a deeper foot) on high and LOW, and leaves them alone on LITE', () => {
+    const h = wallColours('high'), l = wallColours('lite'), lo = wallColours('low');
+    expect(h.length).toBe(l.length);
+    expect(h).not.toEqual(l); expect(lo).toEqual(h);
+    let darker = 0, warm = 0, cool = 0;
+    for (let i = 0; i < h.length; i += 3) { if (h[i] < l[i] * 0.9) darker++; if (h[i] > h[i + 2]) warm++; if (h[i + 2] > h[i]) cool++; }
+    expect(darker).toBeGreaterThan(100); expect(warm).toBeGreaterThan(50); expect(cool).toBeGreaterThan(50);
+    for (const v of h) expect(v).toBeLessThanOrEqual(1);
+  });
+  it('holds one still frame: reduced motion draws exactly the same pools and colours', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    build(a, { water: { quality: 'high', reducedMotion: false } }); build(b, { water: { quality: 'high', reducedMotion: true } });
+    const get = (/** @type {THREE.Scene} */ s) => Array.from(/** @type {THREE.Mesh} */ (s.getObjectByName('cenote:light')).geometry.attributes.position.array).join();
+    expect(get(a)).toBe(get(b));
+  });
+});
+
+describe('Cenote Pueblo beauty pass: landmark and walls (cenotelandmark.js)', () => {
+  const pts = (/** @type {THREE.BufferGeometry | null} */ g) => Array.from(/** @type {ArrayLike<number>} */ (g ? g.attributes.position.array : []));
+  /** @type {any} */ let L;
+  beforeAll(async () => { L = await import('../src/world/cenotelandmark.js'); });
+  it('is the same every time (seeded, no clock, no random number)', () => {
+    const a = L.buildLandmark('high'), b = L.buildLandmark('high');
+    expect(a.tris).toBe(b.tris);
+    expect(pts(a.geo)).toEqual(pts(b.geo));
+    expect(readSource('src/world/cenotelandmark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('stays inside the place and off the lane, the paths and the points of interest', () => {
+    const p = pts(L.buildLandmark('high').geo);
+    expect(p.length).toBeGreaterThan(3000);
+    for (let i = 0; i < p.length; i += 3) {
+      const [x, y, z] = [p[i], p[i + 1], p[i + 2]];
+      expect(Math.abs(x), `${x},${z}`).toBeLessThanOrEqual(46); expect(z).toBeGreaterThanOrEqual(-51); expect(z).toBeLessThanOrEqual(57); // (the rim's outer ring itself reaches z 54)
+      expect(y).toBeGreaterThan(-0.3); expect(y).toBeLessThan(10);
+      expect(Q.pathGap(x, z), `path ${x},${z}`).toBeGreaterThan(-0.01);
+      for (const c of P.CENOTE_POIS) expect(Math.hypot(x - c.x, z - c.z), `poi at ${x},${z}`).toBeGreaterThan(0.9);
+    }
+  });
+  it('adds no collider, light, word or motion: one mesh with no update, and the plan\'s colliders unchanged', () => {
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(area.colliders).toEqual(P.cenoteColliders());
+    const m = scene.children.filter((c) => c.name === 'cenote:landmark');
+    expect(m.length).toBe(1);
+    expect(/** @type {any} */ (m[0]).update).toBeUndefined();
+    expect(scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(L.LANDMARK.drawCalls).toBeLessThanOrEqual(2);
+  });
+  it('counts: the net gain (the whole layer, nothing taken away) is at most 1,500 triangles; LOW at most half of high; LITE none; main\'s root sticks stay on every setting', () => {
+    const hi = L.buildLandmark('high'), lo = L.buildLandmark('low'), li = L.buildLandmark('lite');
+    expect(hi.tris - L.LANDMARK.removedTriangles).toBeLessThanOrEqual(1500);
+    expect(hi.tris).toBeLessThanOrEqual(L.LANDMARK.maxTriangles);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris / 2);
+    expect(li.tris).toBe(0); expect(li.geo).toBeNull();
+    const s = new THREE.Scene(); build(s, { water: { quality: 'lite' } });
+    expect(s.children.some((c) => c.name === 'cenote:landmark')).toBe(false);
+    expect(readSource('src/world/cenotestageb.js')).not.toContain("water.quality === 'lite'"); // the root sticks are drawn on every setting, as on main
+    const low = new THREE.Scene(); build(low, { water: { quality: 'low' } });
+    expect(low.children.some((c) => c.name === 'cenote:landmark')).toBe(true);
+  });
+  it('holds one still frame: reduced motion draws the same geometry as full motion', () => {
+    const get = (/** @type {boolean} */ rm) => { const s = new THREE.Scene(); build(s, { water: { quality: 'high', reducedMotion: rm } }); return pts(/** @type {THREE.Mesh} */ (s.children.find((c) => c.name === 'cenote:landmark')).geometry); };
+    expect(get(false)).toEqual(get(true));
+  });
+});
+
+describe('Cenote Pueblo beauty pass: the first view (two fern clumps north of the pool; the village keeps its own bougainvillea)', () => {
+  const tierOf = (/** @type {string} */ r) => (r === 'low' ? { rung: 3 } : r === 'lite' ? { bare: true } : { rung: 0 });
+  const make = async (/** @type {string} */ rung = 'high', reducedMotion = false) => {
+    const M = await import('../src/world/cenotefirstview.js'), scene = new THREE.Scene(), layer = M.createFirstView({ scene, reducedMotion, tier: tierOf(rung) });
+    return { M, scene, layer, tris: layer.ferns.stats.count * layer.ferns.stats.trianglesEach, calls: layer.ferns.stats.draws };
+  };
+  it('gives the same plan twice, inside the bounds, off the lane, off every collider and every point of interest', async () => {
+    const M = await import('../src/world/cenotefirstview.js'), p = M.firstViewPlan();
+    expect(M.firstViewPlan()).toEqual(p);
+    expect(p.ferns.length).toBeGreaterThanOrEqual(2);
+    for (const s of p.ferns) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(Q.pathGap(s.x, s.z)).toBeGreaterThan(1.5);
+      expect(Math.hypot(s.x - Q.CENOTE.x, s.z - Q.CENOTE.z)).toBeGreaterThan(Q.APRON.rMax);
+      for (const q of P.CENOTE_POIS) expect(Math.hypot(s.x - q.x, s.z - q.z)).toBeGreaterThan(2);
+      expect(hit(s.x, s.z, 0.5)).toBeUndefined();
+    }
+  });
+  it('plants no shrub: the village stage still draws every bougainvillea blob itself', async () => {
+    const M = await import('../src/world/cenotefirstview.js'), hi = await make();
+    expect(M.firstViewPlan()).not.toHaveProperty('shrubs');
+    expect(hi.layer).not.toHaveProperty('shrubs');
+    expect(M.FIRSTVIEW).not.toHaveProperty('shrubs');
+    const stage = readSource('src/world/cenotestageb.js');
+    expect(stage).not.toMatch(/replacesBloom|rebuilt/);
+    expect(stage).toMatch(/for \(const b of Q\.bougainvillea\(\)\)[\s\S]*?kit\.put\('bloom', m, paint\(blob\(b\.x/);
+  });
+  it('draws at most 1,500 net new triangles in one draw call; LOW at most half; LITE none', async () => {
+    const hi = await make(), lo = await make('low'), lite = await make('lite');
+    expect(hi.tris).toBeLessThanOrEqual(hi.M.FIRSTVIEW.maxTriangles);
+    expect(hi.calls).toBeLessThanOrEqual(hi.M.FIRSTVIEW.drawCalls);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris / 2);
+    expect(lite.tris).toBe(0);
+    expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('holds one still frame under reduced motion, reads no random number and no clock, and is part of the life', async () => {
+    const snap = (/** @type {any} */ l) => JSON.stringify([...l.ferns.object.children].map((m) => m.matrixWorld?.elements ?? 0));
+    const a = await make('high', true), s0 = snap(a.layer);
+    for (let i = 0; i < 100; i++) a.layer.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(snap(a.layer)).toBe(s0);
+    expect(readSource('src/world/cenotefirstview.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withFirstView\(withWings\(createCenoteLife\)\)/);
   });
 });

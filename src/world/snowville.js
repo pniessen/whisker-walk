@@ -100,8 +100,8 @@ export function build(scene, opts = {}) {
         const sled = ST.b?.sled?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier }); // the sled run down the hill (round two, stage b)
         const skis = ST.b?.skis?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the ski slope on the hill's west flank (round three, stage b)
         const mobile = ST.c?.mobile?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the snowmobile by the garage (round four, stage c)
-        const hillLive = hill?.live({ scene: ctx.scene, reducedMotion: ctx.reducedMotion }); // the trail board, the lodge door and the summit hut answer a press
-        const prompts = createSnowvillePrompts(tilly, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, sled, skis, mobile, hillLive);
+        const hillLive = hill?.live({ scene: ctx.scene, reducedMotion: ctx.reducedMotion }); const liftLive = hill?.lift?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion }); const trailsLive = hill?.trails?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, audio: ctx.audio, progression: ctx.progression }); // (and the three ski trails, slices 3 and 4) // the trail board, the lodge door and the summit hut answer a press; the chairlift (slice 2)
+        const prompts = createSnowvillePrompts(tilly, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, sled, skis, mobile, hillLive, liftLive, trailsLive);
         const finds = ST.b?.finds?.life({ ...ctx, marksLost: lost }); // the six discoveries (milestone V3)
         const strayNotes = ST.b?.strayNotes?.(); // a line the first time she meets each of the four friendly strays (round two); not said while a place job runs
         let hush = false;
@@ -118,14 +118,14 @@ export function build(scene, opts = {}) {
           jobOffers: () => (errand?.state?.eligible && !errand.state.done ? [errand.state.kind] : []), // today's errand while it can still be done (the welcome card, game/walkjobs.js)
           promptAt: (catPos) => prompts.promptAt(catPos),
           interact: () => prompts.interact(),
-          wing,
+          wing, lift: liftLive, trails: trailsLive, // (the chairlift and the ski trails: only with ?skihill=1)
           // a step done by anyone in the room (an `sv-` event): an errand done by a partner is credited to ours, a show begun by a partner starts ours, any other step is Tilly's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? tilly.credit(ev),
-          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos, camera, session); bed.update(t); if (!ctx.reducedMotion) zones.update(t, catPos?.x ?? 0, catPos?.z ?? 30); tilly.update(dt, t, catPos, camera, session); wing?.update(dt, t, catPos); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos); if (!hush) strayNotes?.update(catPos, session); sled?.frame(dt, t, catPos, camera, session); skis?.frame(dt, t, catPos, camera, session); mobile?.frame(dt, t, catPos, camera, session); hillLive?.update(dt); cues?.update(dt, catPos, camera, session, hush || coop.two); }, // (the cues last: their camera beat writes the camera)
+          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos, camera, session); bed.update(t); if (!ctx.reducedMotion) zones.update(t, catPos?.x ?? 0, catPos?.z ?? 30); tilly.update(dt, t, catPos, camera, session); wing?.update(dt, t, catPos); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos); if (!hush) strayNotes?.update(catPos, session); sled?.frame(dt, t, catPos, camera, session); skis?.frame(dt, t, catPos, camera, session); mobile?.frame(dt, t, catPos, camera, session); hillLive?.update(dt); liftLive?.frame(dt, t, catPos, camera, session); trailsLive?.frame(dt, t, catPos, camera, session); cues?.update(dt, catPos, camera, session, hush || coop.two); }, // (the cues last: their camera beat writes the camera)
           // while a place job runs the strays' lines are not said; when it is gone the robin and the fox are the world's again
           jobQuiet(/** @type {boolean} */ on) { hush = !!on; if (!on) { jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; } },
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: Tilly's errand is back
-          dispose() { gone = true; hillLive?.dispose(); cues?.dispose(); door.dispose();jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; zones.dispose(); mobile?.dispose(); skis?.dispose(); sled?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); tilly.dispose(); light.dispose(); },
+          dispose() { gone = true; trailsLive?.dispose(); liftLive?.dispose(); hillLive?.dispose(); cues?.dispose(); door.dispose();jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; zones.dispose(); mobile?.dispose(); skis?.dispose(); sled?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); tilly.dispose(); light.dispose(); },
         };
       },
     };

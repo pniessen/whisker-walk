@@ -13,7 +13,7 @@ import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep, lerp3, lin } from './dressing.js';
 import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
-import { tread } from './water.js';
+import { tread, waterClearance } from './water.js';
 import { ST } from './lakefenstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { LAKEFEN_NAME, LAKEFEN_BOUNDS, LAKEFEN_SPAWN } from './lakefenplan.js';
@@ -38,8 +38,8 @@ export function lakefenGroundTint(/** @type {number} */ x, /** @type {number} */
   const fen = smoothstep(17, 23, -z);
   if (fen > 0) c = lerp3(c, [m * FEN[0], m * FEN[1], m * FEN[2]], fen);
   const L = P.LAKE;
-  const d = Math.hypot(Math.max(L.minX - x, 0, x - L.maxX), Math.max(L.minZ - z, 0, z - L.maxZ));
-  const sand = 1 - smoothstep(0.4, 2.2, d);
+  const d = Math.max(0, waterClearance([L], x, z)); // to the real shore (capes and island included), never to the lake's bounding box
+  const sand = 1 - smoothstep(0.1, 1.2, d);
   if (sand > 0) c = lerp3(c, [m * SHORE[0], m * SHORE[1], m * SHORE[2]], sand * 0.55);
   _g[0] = c[0]; _g[1] = c[1]; _g[2] = c[2];
   return _g;
@@ -57,7 +57,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       { edge: P.LAKEFEN_BOUNDS.maxZ, extend: 14, decks: P.LAKE.decks, waters: [P.LAKE] });
     const waters = P.lakefenWaters();
     const opts = { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters };
-    const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
+    const waterFx = waters.map((w) => createWater(w, w.kind === 'rect' ? { ...opts, y: 0.03, color: P.LOOK.water, foamStrength: 0.18 } : { ...opts, y: 0.025, color: P.LOOK.pool, foamStrength: 0.15 }));
     for (const f of waterFx) scene.add(f.mesh);
     const M = K.lakefenMaterials(water.quality);
     const kit = K.createKit('lakefen');
@@ -90,7 +90,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...LIGHT },
       evening: true, // the walk's one switch for "no weather": dusk is the place's own light
       strayCap: 0,
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
   });
 }

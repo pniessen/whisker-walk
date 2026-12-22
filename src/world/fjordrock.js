@@ -26,7 +26,7 @@ const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {numbe
 const pick = (/** @type {readonly number[]} */ arr, /** @type {number} */ t) => arr[Math.min(arr.length - 1, Math.floor(t * arr.length))];
 
 /** The pieces' accumulator: triangles with a colour each, wound to face the way `out` points. */
-function createAcc() {
+export function createAcc() {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const col = [];
   const c = new THREE.Color();
@@ -146,7 +146,7 @@ function drawFaces(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {(i:
 // ---- the buildings ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const PAINT = /** @type {Record<string, number>} */ ({ ochre: 0xd6a54a, paleblue: 0x8fb0d4, barnred: 0xa94a3c, palegreen: 0x9cc08a });
 const darker = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
-const box = (/** @type {ReturnType<typeof createAcc>} */ A, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ z1, /** @type {number} */ hex, /** @type {number} */ hexTop = hex) => {
+export const box = (/** @type {ReturnType<typeof createAcc>} */ A, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ z1, /** @type {number} */ hex, /** @type {number} */ hexTop = hex) => {
   const P8 = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
   const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
   const q = (/** @type {number[]} */ ids, /** @type {number} */ hex2) => A.quad(P8[ids[0]], P8[ids[1]], P8[ids[2]], P8[ids[3]], hex2, [(P8[ids[0]][0] + P8[ids[2]][0]) / 2 - c[0], (P8[ids[0]][1] + P8[ids[2]][1]) / 2 - c[1], (P8[ids[0]][2] + P8[ids[2]][2]) / 2 - c[2]]);
@@ -198,10 +198,6 @@ function drawBoathouse(/** @type {ReturnType<typeof createAcc>} */ A, /** @type 
 }
 
 // ---- the shore: moss crowns on the boulders, driftwood on the strand ----------------------------------------------------------------------------------------------------------------
-/** Where the moss crowns sit: the drawn shore boulders (fjordstageb.js draws every other rock of the chain, not under the jetty), a third of them. */
-export function mossRocks() {
-  return P.shoreChain().flatMap((c, i) => (i % 2 || (Math.abs(c.x) < 2.6 && c.z > 40) || h1(i, 7) > 0.4 ? [] : [{ x: c.x, z: c.z, i }]));
-}
 /** The driftwood: where each log lies (centre, yaw, length, radius), on the dry strand, clear of the paths, the water, every collider and every drawn piece. Seeded, a fixed count. */
 export function driftwoodPlan() {
   const cols = P.fjordHarbourColliders();
@@ -219,11 +215,6 @@ export function driftwoodPlan() {
 }
 
 function drawShore(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {(i: number) => boolean} */ keep) {
-  mossRocks().forEach((c, k) => {
-    if (!keep(k)) return;
-    const hex = pick([...MOSS, ...MOSS, 0x9aa592, 0xb87a2a], h1(c.i, 61)), n = 4, ring = Array.from({ length: n }, (_, j) => { const a = (j / n) * Math.PI * 2 + c.i, q = 0.42 + 0.16 * h1(j, c.i); return [c.x + Math.cos(a) * q, 0.3, c.z + Math.sin(a) * q * 0.9]; });
-    for (let j = 0; j < n; j++) A.tri([c.x, 0.49, c.z], ring[j], ring[(j + 1) % n], hex, [ring[j][0] - c.x, 0.6, ring[j][2] - c.z]);
-  });
   driftwoodPlan().forEach((d, k) => {
     if (!keep(k)) return;
     const g = new THREE.CylinderGeometry(d.r * 0.9, d.r, d.len, 6, 1, false);
