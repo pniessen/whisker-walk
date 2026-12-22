@@ -163,7 +163,7 @@ export const GATEWAY_ENDS = Object.freeze({
     // round it, so the gate is the way through.
     end({ id: 'docks-seaside', gateway: 'docks-seaside', x: 35, z: -20, faces: 'east', to: 'seaside', twin: 'seaside-docks', look: 'promenade', wings: [18.6, 16.7] }),
     // Rock Canyon (the map step; on for everyone, ?canyon=0 turns it off): the Docks' south-west edge (bounds x -38), a signpost with its painted name board.
-    // Kettle Quay (the map step; only with ?kettlequay=1): the Docks' south edge (bounds z 40), a signpost with its painted name board.
+    // Kettle Quay (the map step; only with ?kettlequay=1): the Docks' south edge (bounds z 40), a signpost with its painted name board (its road leaves the Docks' south-east rim, east of Sunreed's, which leaves from the west edge).
     ...(kettlequayOn() ? [end({ id: 'docks-kettlequay', gateway: 'docks-kettlequay', x: -28, z: 38, faces: 'south', to: 'kettlequay', twin: 'kettlequay-docks', look: 'signpost', sign: true })] : []),
     ...(canyonOn() ? [end({ id: 'docks-canyon', gateway: 'docks-canyon', x: -35.5, z: 30, faces: 'west', to: 'canyon', twin: 'canyon-docks', look: 'signpost', sign: true })] : []),
     // Sunreed (the map step; only with ?sunreed=1): the Docks' west edge (bounds x -38), on open ground 12 m north of the Rock Canyon signpost (the Docks are the nearest walkable shore to Sunreed's spot), a signpost with its painted name board.

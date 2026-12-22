@@ -124,7 +124,7 @@ export const LAYOUT = Object.freeze({
   ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (on for everyone, ?alpine=0 at load turns it off: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(AURORA ? { aurora: [650, -400] } : {}), // Aurora Ice Bay (?aurora=1 at load: the map step), in its own slot in the Cold North, north over the pass from Snowville (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
-  ...(KETTLEQUAY ? { kettlequay: [100, 1250] } : {}), // Kettle Quay (?kettlequay=1 at load: the map step), in the Sunlands' first spare slot, across the south sea to the south-west of the Docks (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(KETTLEQUAY ? { kettlequay: [780, 1340] } : {}), // Kettle Quay (?kettlequay=1 at load: the map step), on its own free position out at sea in the middle of the Sunlands, south of the Docks, east of Sunreed's causeway (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(KETTLE ? { kettle: [1500, -450] } : {}), // Geyser Basin (?kettle=1 at load: the map step), in the third slot of the Cold North (geysers are a northern, volcanic-plateau thing), north-east of the Moon (src/maplands.js)
   ...(NIGHTMARKET ? { nightmarket: [2000, 400] } : {}), // Night Market (?nightmarket=1 at load: the map step), on the first East Sea island slot, east of Lake and Fen over a causeway (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(FJORD ? { fjord: [1100, -350] } : {}), // Fjord Harbour (?fjord=1 at load: the map step), in the second slot of the Cold North, north of the Treehouse and the Moon's side of Snowville (src/maplands.js)
@@ -347,8 +347,8 @@ export const GATEWAYS = Object.freeze([
   // Lake and Fen at Dusk to Night Market (behind ?nightmarket=1): east off the lake's shore, over a causeway to the island in the East Sea.
   ...(NIGHTMARKET ? [{ id: 'lakefen-nightmarket', from: 'lakefen', to: 'nightmarket', road: [[1724, 368], [1790, 375], [1860, 385], [1916, 394]] }] : []),
   // Snowville to Fjord Harbour (behind ?fjord=1): up between the cloud island and the Moon, into the Cold North.
-  // Docks to Kettle Quay (behind ?kettlequay=1): south from the Docks over the sea on a causeway, west to the Sunlands' harbour city.
-  ...(KETTLEQUAY ? [{ id: 'docks-kettlequay', from: 'docks', to: 'kettlequay', road: [[825, 855], [760, 1050], [420, 1260], [185, 1235]] }] : []),
+  // Docks to Kettle Quay (behind ?kettlequay=1): south-east off the Docks' rim, east of Sunreed's causeway (which it never meets), then south-west over the sea to the Sunlands' harbour city.
+  ...(KETTLEQUAY ? [{ id: 'docks-kettlequay', from: 'docks', to: 'kettlequay', road: [[895, 856], [960, 1060], [930, 1200], [840, 1282]] }] : []),
   ...(FJORD ? [{ id: 'snowville-fjord', from: 'snowville', to: 'fjord', road: [[915, 40], [1040, -20], [1100, -170], [1100, -285]] }] : []),
   // Snowville to Geyser Basin (behind ?kettle=1): east through the lane between the Treehouse village and the Moon, then north into the Cold North (it crosses Fjord Harbour's road once, on open ground).
   ...(KETTLE ? [{ id: 'snowville-kettle', from: 'snowville', to: 'kettle', road: [[915, 25], [1200, -5], [1500, 0], [1500, -365]] }] : []),

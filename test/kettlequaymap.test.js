@@ -19,7 +19,8 @@ async function load(search) {
   const model = await import('../src/worldwalk/model.js');
   const graph = await import('../src/worldwalk/graph.js');
   const lands = await import('../src/maplands.js');
-  return { gw, wm, CATALOG, regions, icons, model, graph, lands };
+  const terrain = await import('../src/worldwalk/terrain.js');
+  return { gw, wm, CATALOG, regions, icons, model, graph, lands, terrain };
 }
 
 /** @param {Record<string, any>} CATALOG @param {number} docksWalks */
@@ -33,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Kettle Quay on the maps: no switch (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0&nightmarket=0&windisle=0&fjord=0&aurora=0');
     expect(gw.GATEWAY_ENDS.kettlequay).toBeUndefined();
     expect((gw.GATEWAY_ENDS.docks ?? []).map((e) => e.id)).not.toContain('docks-kettlequay');
     expect(wm.LAYOUT.kettlequay).toBeUndefined();
@@ -49,17 +50,17 @@ describe('Kettle Quay on the maps: no switch (nothing changes)', () => {
   });
 
   it('the 3-D map keeps today\'s land: the same grid and pan outline as without the island', async () => {
-    await load('?aurora=0');
+    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });
 });
 
 describe('Kettle Quay on the maps: ?kettlequay=1', () => {
-  it('takes the Sunlands\' first spare slot, clear of every place, with a land colour, an icon, a region and a road from the Docks; open after two Docks walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?kettlequay=1');
+  it('takes its own free Sunlands slot in the middle of the south sea, east of Sunreed\'s causeway, clear of every place, with a land colour, an icon, a region and a road from the Docks; open after two Docks walks', async () => {
+    const { wm, CATALOG, regions, icons, lands } = await load('?kettlequay=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const [x, y] = wm.LAYOUT.kettlequay;
-    expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[4]);
+    expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[7]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['kettlequay']);
     expect(lands.landAt(x, y)).toBe('sunlands');
     const b = lands.MAPLANDS.sunlands.bounds;
@@ -82,12 +83,15 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
     expect(shut?.locked).toBe(true);
   });
 
-  it('the road keeps clear of the places it passes (Rock Canyon, the Seaside, the Docks)', async () => {
-    const { wm } = await load('?kettlequay=1&canyon=1');
+  it('the road keeps clear of the places it passes (Rock Canyon, the Seaside, the Docks) and of Sunreed\'s causeway', async () => {
+    const { wm } = await load('?kettlequay=1&canyon=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const road = wm.GATEWAYS.find((g) => g.id === 'docks-kettlequay')?.road ?? [];
     expect(Math.hypot(road[0][0] - wm.LAYOUT.docks[0], road[0][1] - wm.LAYOUT.docks[1])).toBeCloseTo(wm.PLACE_R, -1);
     expect(Math.hypot(road[3][0] - wm.LAYOUT.kettlequay[0], road[3][1] - wm.LAYOUT.kettlequay[1])).toBeCloseTo(wm.PLACE_R, -1);
     const bez = (/** @type {number} */ t) => { const u = 1 - t; return [0, 1].map((i) => u ** 3 * road[0][i] + 3 * u * u * t * road[1][i] + 3 * u * t * t * road[2][i] + t ** 3 * road[3][i]); };
+    const sunreed = (await load('?sunreed=1&kettlequay=1')).wm.GATEWAYS.find((g) => g.id === 'docks-sunreed')?.road ?? [];
+    const bz = (/** @type {number[][]} */ rd, /** @type {number} */ t) => { const u = 1 - t; return [0, 1].map((i) => u ** 3 * rd[0][i] + 3 * u * u * t * rd[1][i] + 3 * u * t * t * rd[2][i] + t ** 3 * rd[3][i]); };
+    for (let t = 0.1; t <= 1; t += 0.05) for (let q = 0; q <= 1; q += 0.02) expect(Math.hypot(bz(road, t)[0] - bz(sunreed, q)[0], bz(road, t)[1] - bz(sunreed, q)[1]), `Sunreed\'s causeway at ${t.toFixed(2)}`).toBeGreaterThan(t < 0.15 ? 40 : 60);
     for (let t = 0.1; t < 0.9; t += 0.05) {
       const [px, py] = bez(t);
       for (const id of ['seaside', 'market', 'canyon', 'crystal', 'house']) if (wm.LAYOUT[id]) expect(Math.hypot(px - wm.LAYOUT[id][0], py - wm.LAYOUT[id][1]), `${id} at ${t.toFixed(2)}`).toBeGreaterThan(84);
@@ -95,7 +99,7 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
   });
 
   it('the Docks have a named signpost to it (beside Rock Canyon\'s, in one list), the quay a way back, both live, each on open ground inside its bounds and reachable on foot', async () => {
-    const { gw, CATALOG } = await load('?kettlequay=1&canyon=1');
+    const { gw, CATALOG } = await load('?kettlequay=1&canyon=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     expect(gw.liveEndsFor('docks', CATALOG).find((e) => e.id === 'docks-kettlequay')).toMatchObject({ to: 'kettlequay', look: 'signpost', sign: true, faces: 'south' });
     expect(gw.liveEndsFor('docks', CATALOG).map((e) => e.id).sort()).toEqual(['docks-canyon', 'docks-kettlequay', 'docks-seaside', 'docks-town']);
     expect(gw.liveEndsFor('kettlequay', CATALOG)).toMatchObject([{ id: 'kettlequay-docks', to: 'docks', look: 'signpost', x: 48, z: 29, faces: 'east' }]);
@@ -130,12 +134,12 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
   });
 
   it('is gone with the switch: no signpost, no way back', async () => {
-    const { gw, CATALOG } = await load('?canyon=1');
+    const { gw, CATALOG } = await load('?canyon=1&sunreed=0');
     expect(gw.liveEndsFor('docks', CATALOG).map((e) => e.id).sort()).toEqual(['docks-canyon', 'docks-seaside', 'docks-town']);
   });
 
   it('is a stop of the 3-D map joined to the Docks; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?kettlequay=1');
+    const { CATALOG, model, graph } = await load('?kettlequay=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'kettlequay');
     const sav = m.stops.find((s) => s.id === 'docks');
@@ -157,7 +161,7 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
   });
 
   it('the 3-D land reaches the island: the grid is longer, the pan outline has a spur south, the island stands above the sea and so does the causeway', async () => {
-    const { wm } = await load('?kettlequay=1&aurora=0');
+    const { wm } = await load('?kettlequay=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND.length).toBe(t.COAST.length + 3);
     const [cx, cz] = [wm.LAYOUT.kettlequay[0] * 0.1, wm.LAYOUT.kettlequay[1] * 0.1];
@@ -171,14 +175,36 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
   });
 
   it('with Cenote Pueblo\'s and the East Sea islands on too, the island, its causeway and the other islands all still stand above the sea', async () => {
-    const { wm } = await load('?kettlequay=1&cenote=1&nightmarket=1&windisle=1');
+    const { wm } = await load('?kettlequay=1&cenote=1&nightmarket=1&windisle=1&aurora=0&fjord=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     for (const id of ['kettlequay', 'cenote', 'nightmarket', 'windisle']) expect(t.groundH(wm.LAYOUT[id][0] * 0.1, wm.LAYOUT[id][1] * 0.1), id).toBeGreaterThan(t.SEA_Y + 0.5);
-    expect(t.PAN_LAND.some((p) => p[0] < 0)).toBe(true);
+    expect(t.PAN_LAND.some((p) => p[0] === 58 && p[1] === 150)).toBe(true);
+  });
+
+  it('shares the south sea with Sunreed (both switches, Sunreed\'s rectangle holds both islands) and with Cenote Pueblo (both switches): one pan outline holds each island, each above the sea, the islands apart, and both roads stand over land', async () => {
+    const { inside } = await import('../src/worldwalk/camera.js');
+    for (const [others, ids] of /** @type {const} */ ([['sunreed=1&cenote=0', ['kettlequay', 'sunreed']], ['sunreed=0&cenote=1', ['kettlequay', 'cenote']], ['sunreed=1&cenote=1', ['kettlequay', 'sunreed', 'cenote']]])) {
+      const { terrain, wm } = await load(`?kettlequay=1&${others}&aurora=0&fjord=0&nightmarket=0&windisle=0`);
+      for (const id of ids) {
+        const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];
+        expect(inside(terrain.PAN_LAND, x, z), `${others} ${id}`).toBe(true);
+        expect(terrain.groundH(x, z), `${others} ${id}`).toBeGreaterThan(terrain.SEA_Y + 0.5);
+      }
+      const k = wm.LAYOUT.kettlequay;
+      for (const id of ids.slice(1)) expect(Math.hypot(k[0] - wm.LAYOUT[id][0], k[1] - wm.LAYOUT[id][1]), id).toBeGreaterThan(300);
+      for (const id of ['docks-kettlequay', ...(others.includes('sunreed=1') ? ['docks-sunreed'] : []), ...(others.includes('cenote=1') ? ['seaside-cenote'] : [])]) {
+        const road = wm.GATEWAYS.find((/** @type {{ id: string }} */ g) => g.id === id).road;
+        for (let q = 4; q <= 40; q++) {
+          const t = q / 40, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+          const px = w.reduce((a, wk, i) => a + wk * road[i][0], 0) / 10, pz = w.reduce((a, wk, i) => a + wk * road[i][1], 0) / 10;
+          expect(terrain.groundH(px, pz), `${others} ${id} t ${t}`).toBeGreaterThan(terrain.SEA_Y);
+        }
+      }
+    }
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?kettlequay=1');
+    await load('?kettlequay=1&aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
