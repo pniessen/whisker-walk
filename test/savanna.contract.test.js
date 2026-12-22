@@ -913,3 +913,45 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     expect(w.colliders.length - P.savannaColliders().length).toBe(27);
   });
 });
+
+describe('Sunset Savanna: rock and bark beauty pass (savannarock.js)', () => {
+  const tris = (/** @type {THREE.Scene} */ s) => { let n = 0; s.traverse((o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; if (g && o.name.startsWith('savanna:')) n += g.index ? g.index.count / 3 : g.attributes.position.count / 3; }); return n; };
+  const hs = new THREE.Scene(), ls = new THREE.Scene(), ts = new THREE.Scene();
+  const high = build(hs, { quality: 'high' }), lite = (build(ls, { quality: 'low' }), build(ts, { quality: 'lite' }));
+
+  it('adds at most 2,500 triangles over the plain shapes, and no mesh, collider or perch', () => {
+    expect(tris(hs) - tris(ts)).toBeGreaterThan(1000);
+    expect(tris(hs) - tris(ts)).toBeLessThanOrEqual(2500);
+    expect(hs.children.length).toBe(ts.children.length);
+    expect(JSON.stringify(high.colliders)).toBe(JSON.stringify(lite.colliders));
+    expect(JSON.stringify(high.perches)).toBe(JSON.stringify(lite.perches));
+  });
+
+  it('draws about half the new triangles on LOW and none on LITE', () => {
+    const add = tris(hs) - tris(ts), low = tris(ls) - tris(ts);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(add * 0.55);
+  });
+
+  it('is the same every time, and holds still (reduced motion makes no difference: nothing in it moves)', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    build(a, { quality: 'high', reducedMotion: true }); build(b, { quality: 'high', reducedMotion: false });
+    const key = (/** @type {THREE.Scene} */ s) => ['rock', 'bark', 'decor'].map((n) => { const m = /** @type {THREE.Mesh} */ (s.getObjectByName('savanna:' + n)); return [...m.geometry.attributes.position.array.slice(0, 600), ...m.geometry.attributes.color.array.slice(0, 600)].join(','); }).join('|');
+    expect(key(a)).toBe(key(b));
+    expect(key(a)).toBe(key(hs));
+  });
+
+  it('keeps every stone inside the place, on the ground and off the trail', () => {
+    const p = /** @type {THREE.Mesh} */ (hs.getObjectByName('savanna:rock')).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(inside(p.getX(i), p.getZ(i)), 'rock vertex in bounds').toBe(true);
+      expect(p.getY(i)).toBeGreaterThanOrEqual(-0.5);
+      expect(p.getY(i)).toBeLessThan(4.2);
+      expect(P.trailDistance(p.getX(i), p.getZ(i)), 'rock vertex off the trail').toBeGreaterThan(1.2);
+    }
+  });
+
+  it('has no Math.random, no clock and no new light in the pass', () => {
+    expect(readSource('src/world/savannarock.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|new THREE\.\w*Light/);
+  });
+});

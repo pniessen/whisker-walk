@@ -22,7 +22,7 @@
   renderer.setPixelRatio(1);
   await loadSavannaStages();
   const scene = new THREE.Scene();
-  const area = build(scene, {});
+  const area = build(scene, { quality: new URLSearchParams(location.search).get('rung') ?? 'high' }); // ?rung=lite draws the plain pre-beauty rock and bark
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
@@ -52,6 +52,8 @@
     'hole-bank': [0, 16, N, 0],
     'hole-side': [-14, 6, -75, 0],
     'tall-grass': [34, 28, -60, 0],
+    'rock-close': [-24, -20, 31, 0],
+    'rock-side': [-40, -26, -80, 0],
     'trail-east': [38, 10, N + 20, 0],
     // slice 2a: the herds
     'hole-herd': [-8, 17, -25, 0],
