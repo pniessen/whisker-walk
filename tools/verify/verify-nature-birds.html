@@ -93,7 +93,7 @@
     'wader-stalk': { make: () => makeBirds({ birds: [{ kind: 'wader', x: 0, z: 0 }], seed: 3 }), trig: (s) => s.mv > 0 && s.mprog > 0.1, dt: 0.5, dist: 2.6, h: 0.5, scale: 'bird' },
     'soarer-flap-glide': { make: () => makeBirds({ birds: [{ kind: 'soarer', x: 0, z: 0, y: 3 }], seed: 1 }), trig: (s) => Math.abs(s.flap) > 0.45, dt: 0.1, dist: 3.4, h: 0, scale: 'bird', side: 0 },
     butterfly: { make: () => makeInsects({ insects: [{ kind: 'butterfly', x: 0, z: 0, y: 0.4 }], sites: [[0, 0.4, 0], [1.2, 0.5, 0.6], [2, 0.4, -0.4], [0.8, 0.45, -1.4]], seed: 3 }), trig: (s) => s.perch === 0, dt: 0.1, dist: 0.9, h: 0, side: 1, scale: 'bug' },
-    dragonfly: { make: () => makeInsects({ insects: [{ kind: 'dragonfly', x: 0, z: 0, y: 0.3 }], sites: [[0, 0, 0], [2, 0, 0.6], [1, 0, -2], [-1, 0, -1]], seed: 3 }), trig: (s, p) => p && Math.hypot(s.x - p.x, s.z - p.z) > 0.05, dt: 0.075, dist: 1.1, h: 0, side: 1, scale: 'bug' },
+    dragonfly: { fixed: true, make: () => makeInsects({ insects: [{ kind: 'dragonfly', x: 0, z: 0, y: 0.3 }], sites: [[0, 0, 0], [2, 0, 0.6], [1, 0, -2], [-1, 0, -1]], seed: 3 }), trig: (s, p) => p && Math.hypot(s.x - p.x, s.z - p.z) > 0.05, dt: 0.06, dist: 1.6, h: 0, side: 1, scale: 'bug' },
     bee: { make: () => makeInsects({ insects: [{ kind: 'bee', x: 0, z: 0, y: 0.3 }], sites: [[0, 0.3, 0]], seed: 3 }), trig: () => true, dt: 0.5, dist: 0.9, h: 0, side: 1, scale: 'bug', t0: 2 },
   };
   function strip(name) {
@@ -113,6 +113,7 @@
     renderer.setClearColor(0xa9cfea); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.clear();
     const yaw = s.yaw, side = S.side ?? 1, baseY = s.y + (S.h ?? 0);
     // frames: back up a little first, if asked (so the build-up shows), then each dt apart
+    const still = S.fixed ? { x: s.x, z: s.z, y: s.y, yaw: s.yaw } : null; // a fixed camera lets the dart cross the frame
     for (let f = 0; f < 6; f++) {
       const until = t + S.dt;
       while (t < until) prev = step();
@@ -121,6 +122,7 @@
       camera.position.set(px + Math.sin(yaw + Math.PI / 2 * (side || 1)) * S.dist, py + S.dist * 0.18, pz + Math.cos(yaw + Math.PI / 2 * (side || 1)) * S.dist);
       void cx; void cz;
       camera.lookAt(px, py, pz);
+      if (still) { camera.position.set(still.x + Math.sin(still.yaw + Math.PI / 2) * S.dist + Math.sin(still.yaw) * 0.45, still.y + 0.3, still.z + Math.cos(still.yaw + Math.PI / 2) * S.dist + Math.cos(still.yaw) * 0.45); camera.lookAt(still.x + Math.sin(still.yaw) * 0.45, still.y, still.z + Math.cos(still.yaw) * 0.45); }
       if (S.cat) stageCat.position.set(catAt(t).x, 0, catAt(t).z);
       const col = f % 3, row = 1 - Math.floor(f / 3);
       renderer.setViewport(col * cw, row * ch, cw, ch); renderer.setScissor(col * cw, row * ch, cw, ch);

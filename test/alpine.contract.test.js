@@ -233,9 +233,9 @@ describe('Alpine Village: the life (slice 2)', () => {
   });
   it('proves the nature kit: five choughs and six butterflies on the meadows, one draw call each, fewer on LOW, none on LITE, held under reduced motion', async () => {
     const L = await import('../src/world/alpinevillagelifeplan.js');
-    const make = (/** @type {any} */ ctx) => build(new THREE.Scene()).life(ctx);
-    const life = make({ reducedMotion: false, tier: { rung: 0 } });
-    expect(life.group.children.map((/** @type {THREE.Object3D} */ c) => c.name)).toEqual(expect.arrayContaining(['alpine:choughs', 'alpine:butterflies']));
+    const scene = new THREE.Scene(), make = (/** @type {any} */ ctx) => build(new THREE.Scene()).life(ctx);
+    const life = build(scene).life({ reducedMotion: false, tier: { rung: 0 } });
+    expect(scene.children.map((/** @type {THREE.Object3D} */ c) => c.name)).toEqual(expect.arrayContaining(['alpine:choughs', 'alpine:butterflies']));
     expect(life.choughs.info).toMatchObject({ count: L.CHOUGHS.length, drawCalls: 1 });
     expect(life.butterflies.info).toMatchObject({ count: L.BUTTERFLY_HOMES.length, drawCalls: 1 });
     expect(life.choughs.info.triangles + life.butterflies.info.triangles).toBeLessThan(5500);

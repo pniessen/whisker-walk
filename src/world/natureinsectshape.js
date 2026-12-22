@@ -41,7 +41,7 @@ function chaikin(/** @type {number[][]} */ p) {
 }
 /**
  * A wing as a smooth fan: outline ring, a ring 62 % of the way in, and the middle; `rings` is [outline, middle ring, middle] colours. Right-hand (x > 0); `side` -1 mirrors it.
- * @param {number[][]} outline @param {number} side @param {number[]} tones @param {number} k size
+ * @param {number[][]} rough @param {number} side @param {number[]} tones @param {number} k size
  */
 function fan(rough, side, tones, k, spot = /** @type {number[] | null} */ (null), spotColour = 0) {
   const outline = chaikin(rough), m = empty(), n = outline.length;

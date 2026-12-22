@@ -109,7 +109,7 @@ function flyPose(/** @type {Bird} */ s, /** @type {number} */ t, /** @type {Env}
   const H = Math.min(1.3, 0.25 + 0.12 * dist) * (0.6 + 0.8 * Math.min(1, sp.len / 0.4)) * (swim ? 0.3 : 1);
   s.y = (swim ? env.water ?? s.y0 : env.ground ? env.ground(s.x, s.z) : s.y0) + H * Math.sin(Math.PI * u) ** 1.2;
   const flare = ss(0.7, 0.88, u) * (1 - ss(0.93, 1, u));
-  s.pitch = -0.38 * (1 - ss(0, 0.3, u)) - 0.75 * flare;
+  s.pitch = Math.atan(sp.lean) - 0.38 * (1 - ss(0, 0.3, u)) - 0.75 * flare; // (level in the air whatever its stance on the ground)
   s.fold = 1 - ss(0, 0.1, u) + ss(0.93, 1, u);
   if (sp.len < 0.2 && u > 0.12 && u < 0.7) s.fold = Math.max(s.fold, 0.7 * (1 - ss(-0.2, 0.3, Math.sin((t - s.mt0) * sp.rate * 0.23)))); // a songbird closes its wings between bursts
   s.tuck = ss(0.05, 0.25, u) * (1 - ss(0.68, 0.88, u));
@@ -128,7 +128,7 @@ function soarPose(/** @type {Bird} */ s, /** @type {number} */ t, /** @type {Env
   s.yaw = Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir);
   s.y = (env.ground ? env.ground(s.x, s.z) : 0) + s.y0 + 0.6 * Math.sin(0.35 * t + s.ph * 6);
   s.fold = 0; s.tuck = 1; s.step = 0; s.wake = 0; s.hp = 0.05; s.hy = 0.15 * Math.sin(t * 0.4 + s.ph * 5);
-  s.roll = dir * (0.3 + 0.06 * Math.sin(t * 0.5 + s.ph * 3)); s.pitch = 0.04 + 0.05 * Math.sin(t * 0.3 + s.ph * 4);
+  s.roll = dir * (0.3 + 0.06 * Math.sin(t * 0.5 + s.ph * 3)); s.pitch = Math.atan(sp.lean) + 0.04 + 0.05 * Math.sin(t * 0.3 + s.ph * 4);
   const beating = ss(0.2, 0.5, Math.sin(t * 0.23 + s.ph * 9));
   s.flap = 0.08 * Math.sin(t * 0.9 + s.ph * 5) + beating * 0.6 * Math.sin(t * sp.rate);
 }

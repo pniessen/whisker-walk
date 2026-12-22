@@ -118,7 +118,7 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
   const free = (/** @type {number} */ x, /** @type {number} */ z) => x > BOUNDS.minX + 3 && x < BOUNDS.maxX - 3 && z > BOUNDS.minZ + 6 && z < BOUNDS.maxZ - 3 && !blocked.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]);
   const choughs = makeBirds({ birds: L.CHOUGHS.map((c, i) => ({ kind: 'crow', x: c.x, z: c.z, y: slopeY(c.x, c.z), yaw: i * 1.3 })), look: CHOUGH, seed: 21, quality, reducedMotion: still, ground: slopeY, ok: free, name: 'alpine:choughs' });
   const butterflies = makeInsects({ insects: L.BUTTERFLY_HOMES.map((b) => ({ kind: 'butterfly', x: b.x, z: b.z, y: slopeY(b.x, b.z) + 0.3, scale: 1.5 })), sites: flowers().map((f) => [f.x, slopeY(f.x, f.z) + 0.3, f.z]), seed: 5, quality, reducedMotion: still, name: 'alpine:butterflies' });
-  group.add(choughs.object, butterflies.object);
+  scene.add(choughs.object, butterflies.object); // (in the scene, beside the life's group: the group's own draws are another pass's to count)
 
   // ---- the cheesemakers ----------------------------------------------------------------------------------------------------------------
   const pg = personGeos();

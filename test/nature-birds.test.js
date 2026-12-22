@@ -1,6 +1,8 @@
 // THE NATURE KIT, BIRDS AND INSECTS (src/world/naturebird*.js, natureinsect*.js): same seed gives the same result, counts and triangles are capped per tier, LITE draws
 // none, reduced motion is steady, dispose frees everything, and nothing is allocated per frame. Rows for Alpine Village are in test/alpinevillage.contract.test.js.
 import { describe, it, expect } from 'vitest';
+import v8 from 'node:v8';
+import vm from 'node:vm';
 import { makeBirds, BIRD_CAPS, birdTier } from '../src/world/naturebirds.js';
 import { makeInsects, INSECT_CAPS } from '../src/world/natureinsects.js';
 import { KINDS, birdSpec, birdPieces } from '../src/world/naturebirdshape.js';
@@ -9,6 +11,9 @@ import { NOTICE_R, FLUSH_R } from '../src/world/naturebirdmove.js';
 import { readSource } from './helpers/readsrc.js';
 
 /** @typedef {import('../src/world/naturebirds.js').BirdPlace} Place */
+v8.setFlagsFromString('--expose_gc');
+const gc = /** @type {() => void} */ (vm.runInNewContext('gc')); // so the heap can be read with the garbage swept
+const heapNow = () => { gc(); gc(); return process.memoryUsage().heapUsed; };
 const flock = (/** @type {number} */ n) => /** @type {Place[]} */ (Array.from({ length: n }, (_, i) => ({ kind: KINDS[i % KINDS.length], x: (i % 5) * 1.2, z: Math.floor(i / 5) * 1.4, y: KINDS[i % KINDS.length] === 'soarer' ? 12 : 0, scale: 1 })));
 const bugs = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => ({ kind: /** @type {const} */ (['butterfly', 'dragonfly', 'bee'][i % 3]), x: i * 0.9, z: 0.5 * i, y: 0.4 }));
 const SITES = [[0, 0.4, 0], [1.5, 0.4, 1], [3, 0.45, 0.5], [2, 0.4, 3]];
@@ -117,12 +122,9 @@ describe('nature kit: birds', () => {
     const mesh = /** @type {import('three').Mesh} */ (b.object.children[0]);
     const arr = mesh.geometry.attributes.position.array;
     for (let i = 0; i < 200; i++) b.update(i / 30, { x: 2, z: 2 });
-    const g = /** @type {any} */ (globalThis).gc;
-    if (g) g();
-    const before = process.memoryUsage().heapUsed;
-    for (let i = 0; i < 1500; i++) b.update(7 + i / 30, { x: 2 + (i % 9) * 0.1, z: 2 });
-    if (g) g();
-    expect(process.memoryUsage().heapUsed - before).toBeLessThan(3_000_000);
+    const before = heapNow();
+    for (let i = 0; i < 3000; i++) b.update(7 + i / 30, { x: 2 + (i % 9) * 0.1, z: 2 });
+    expect(heapNow() - before).toBeLessThan(400_000);
     expect(mesh.geometry.attributes.position.array).toBe(arr);
     b.dispose();
   });
@@ -187,9 +189,9 @@ describe('nature kit: insects', () => {
     const mesh = /** @type {import('three').Mesh} */ (b.object.children[0]);
     const arr = mesh.geometry.attributes.position.array;
     for (let i = 0; i < 200; i++) b.update(i / 30, null);
-    const before = process.memoryUsage().heapUsed;
-    for (let i = 0; i < 1500; i++) b.update(7 + i / 30, null);
-    expect(process.memoryUsage().heapUsed - before).toBeLessThan(3_000_000);
+    const before = heapNow();
+    for (let i = 0; i < 3000; i++) b.update(7 + i / 30, null);
+    expect(heapNow() - before).toBeLessThan(400_000);
     expect(mesh.geometry.attributes.position.array).toBe(arr);
     let freed = 0;
     mesh.geometry.addEventListener('dispose', () => freed++);
