@@ -11,9 +11,10 @@ import { hash01 } from './hashmath.js';
 import { addSoukWalls } from './soukwalls.js';
 import { addSoukFirstView } from './soukfirst.js';
 import { addSoukShade } from './soukshade.js';
-import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
+import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; import { addSoukCorners } from './soukcorners.js'; import { addSoukWater } from './soukwater.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
+import { withPlants } from './soukplantlife.js';
 
-const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a, LEAF = 0x4f8a3c;
+const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
 const SHADE = 0xb9a98e, SUN = 0xf0d9a2; // the lane's floor: cool shade and warm bands (a painted stand-in for the stripes of sun; the real function is the next slice)
 const SPICE = [0xe0a21c, 0xb8402a, 0x8a5a2a, 0x6f8f3a, 0xd9792b];
@@ -132,7 +133,7 @@ function drawFountain(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('water', M.paint, K.paint(K.place(new THREE.CylinderGeometry(F.r - 0.1, F.r - 0.1, 0.04, 12), F.x, 0.62, F.z), 0x6fc3d9), { noCast: true });
   cyl(kit, M, 'basin', 0.28, 0.4, 1.2, 8, F.x, 0.6, F.z, CREAM);
   cyl(kit, M, 'basin', 0.8, 0.3, 0.2, 8, F.x, 1.25, F.z, BLUE);
-  kit.put('water', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.12, 0.7, 6), F.x, 1.7, F.z), 0xcfeaf2), { noCast: true });
+  // the jet, the curtain, the foam and the rings are soukwater.js (the lazy life)
   for (let i = 0; i < 12; i++) { // star-and-square tiles of our own, in the courtyard's paving round the fountain
     const a = (i / 12) * Math.PI * 2, r = 4.8;
     box(kit, M, 'tiles', 0.9, 0.02, 0.9, F.x + Math.cos(a) * r, 0.04, F.z + Math.sin(a) * r, i % 2 ? BLUE : TERRA, { yaw: a + Math.PI / 4 });
@@ -154,12 +155,7 @@ function drawCourtyard(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const s of [-1, 1]) box(kit, M, 'walls', 8.6, 4, 0.8, s * 7.9, 2, -7.6, WALL[s > 0 ? 1 : 0]); // the south wall either side of the lane's mouth
   for (let x = -9; x <= 9; x += 3) { cyl(kit, M, 'walls', 0.17, 0.18, 3.2, 8, x, 1.6, -28.4, CREAM); box(kit, M, 'walls', 0.5, 0.3, 0.5, x, 3.3, -28.4, TERRA); } // the north arcade's posts
   box(kit, M, 'walls', 18.5, 0.25, 0.35, 0, 3.45, -28.4, TERRA);
-  for (const t of P.orangeTrees()) { // the four orange trees in their pots
-    cyl(kit, M, 'trees', 0.5 * t.s, 0.38 * t.s, 0.6 * t.s, 8, t.x, 0.3 * t.s, t.z, TERRA, false);
-    cyl(kit, M, 'trees', 0.07 * t.s, 0.1 * t.s, 1.4 * t.s, 6, t.x, 1.2 * t.s, t.z, WOOD, false);
-    kit.put('trees', M.paint, K.paint(K.blob(t.x, 2.1 * t.s, t.z, 0.95 * t.s, 700 + Math.round(t.x * 10)), LEAF, hash01(t.x, t.z, 9) - 0.5), { noCast: false });
-    for (let k = 0; k < 6; k++) { const a = k * 1.05; kit.put('trees', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(0.1 * t.s, 0), t.x + Math.cos(a) * 0.8 * t.s, (2.0 + (k % 3) * 0.25) * t.s, t.z + Math.sin(a) * 0.8 * t.s), t.colour), { noCast: false }); }
-  }
+  for (const t of P.orangeTrees()) cyl(kit, M, 'trees', 0.5 * t.s, 0.38 * t.s, 0.6 * t.s, 8, t.x, 0.3 * t.s, t.z, TERRA, false); // the four orange trees' pots (the trees themselves: soukplants.js, from the life)
   P.jars().slice(0, 5).forEach((j) => drawJar(kit, M, j, 0));
 }
 
@@ -179,4 +175,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: unknown }
   addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality); addSoukFirstView(scene, water.quality); addSoukShade(scene, water.quality);
 }
 
-ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukWind(addRockAndBark(createSoukLife(ctx), ctx), ctx) });
+ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukCorners(addSoukWater(addSoukWind(addRockAndBark(withPlants(createSoukLife(ctx), ctx), ctx), ctx), ctx), ctx) });

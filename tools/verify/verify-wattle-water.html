@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wattle Creek: water and weather, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Wattle Creek beauty pass: water and weather. Same page as verify-wattle.html with the water dressing (wattlewater.js) added the way the lazy stage's life adds it; ?before=1 leaves it out (main's look).
+     Driven by tools/verify/wattle-water-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWattleStages } from '/src/world/wattlestages.js';
+  import { build } from '/src/world/wattle.js';
+  import { addBark } from '/src/world/wattlebark.js';
+  import { addWalls } from '/src/world/wattlewalls.js';
+  import { addWater } from '/src/world/wattlewater.js';
+  import * as PL from '/src/world/wattleplan.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWattleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  addBark({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums());
+  addWalls({ dispose() {} }, { scene });
+  const before = q.has('before');
+  const water = before ? null : addWater({ update() {}, dispose() {} }, { scene, reducedMotion: q.has('still'), tier: q.get('tier') ?? undefined });
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'billabong-bank': [-22, 17.5, S], // the north bank, the path's end, looking across the billabong
+    'billabong-east': [-8, 27, W], // the east end, looking along the long axis
+    'billabong-west': [-36, 26, E], // from the west end
+    'creek-bend': [-30, -9, E], // the dry creek's bend below the bluff
+    'creek-north': [-41, -24, N], // up the dry creek's west line
+    'rock-pool': [-25, -11.5, N], // the shaded pool at the bluff's foot
+    'billabong-cat': { eye: [-19, 1.5, 20], look: [-24, 0.3, 25] }, // cat height at the bank (free camera)
+    'billabong-close': { eye: [-21.4, 0.9, 18.6], look: [-22.2, 0.1, 21.8] }, // close: the shore, the damp, the foam, a cobble in the shallows
+    'creek-close': { eye: [-16.4, 0.9, 16.2], look: [-18.8, 0.1, 13.7] }, // close: a cobble on the creek's margin and the braid in the sand
+    'from-above': { eye: [-5, 40, 50], look: [-22, 0, 24] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name, t = 1.9) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    water?.update(0.03, t, undefined);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      player.setAvatar(cat, 3.5);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, 0, z);
+      }
+    } else {
+      cat.visible = name === 'billabong-cat';
+      if (cat.visible) { cat.position.set(-21, 0, 22.5); cat.rotation.y = Math.PI; }
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

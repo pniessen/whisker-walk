@@ -82,7 +82,6 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     K.drawGarden(kit, M);
     K.drawBell(kit, M);
     K.drawFlagpole(kit, M);
-    K.drawPlateauPaths(kit, M);
     K.drawPools(kit, M);
     K.drawBeach(kit, M);
     K.drawBoat(kit, M);

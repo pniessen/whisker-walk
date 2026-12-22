@@ -220,10 +220,6 @@ export function start(host) {
   function gondolaRideAct(/** @type {At} */ p) {
     const day = dayOf(st);
     if (day !== 4 || !(st.flags & FLAG.BELL_RUNG)) return null;
-    if (st.flags & FLAG.BELL_RUNG && st.bellHung) {
-      // after riding gondola, story finishes
-      return null;
-    }
 
     const dist = dist2d(p, GONDOLA_START);
     if (dist > GONDOLA_START_R) return null;
