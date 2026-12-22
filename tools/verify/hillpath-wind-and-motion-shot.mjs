@@ -45,8 +45,7 @@ try {
   };
   for (const name of only && only !== 'all' ? only.split(',') : await evalIn(tab, 'window.__spots')) await snap(name, name);
   if (strip) {
-    const spot = strip.replace(/^strip:/, '');
-    for (let i = 0; i < 4; i++) { await snap(spot, `strip-${spot}-${i}`); await evalIn(tab, 'window.__advance(1)'); }
+    for (const spot of strip.replace(/^strip:/, '').split(',')) for (let i = 0; i < 4; i++) { await snap(spot, `strip-${spot}-${i}`); await evalIn(tab, 'window.__advance(1)'); }
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
   tab.close();
