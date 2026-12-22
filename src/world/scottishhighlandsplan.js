@@ -32,13 +32,18 @@ const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 export const LOCH = freeze({ minX: -21, maxX: 19, minZ: -32, maxZ: -6 }); // the still loch, about 40 x 26 m
 export const NECK = freeze({ minX: 12, maxX: 16, minZ: -36, maxZ: -30 }); // the loch's narrow north neck, where the footbridge crosses
 export const BURN = freeze({ minX: -1, maxX: 2, minZ: -8, maxZ: 18 }); // the shallow burn, running out of the loch to the south
-export const STONE_DECKS = freeze(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([-3, -1.5, 0, 1.5, 3].map((cx) => freeze({ minX: cx - 0.7, maxX: cx + 0.7, minZ: 5.3, maxZ: 6.7 })))); // five broad flat stones, walk-over, each deck no wider than its visible stone
+export const STONE_DECKS = freeze(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([-3, -1.5, 0, 1.5, 3].map((cx) => freeze({ minX: cx - 0.8, maxX: cx + 0.8, minZ: 5.3, maxZ: 6.7 })))); // five broad flat stones, walk-over, each deck no wider than its visible stone
 export const BRIDGE_DECK = freeze({ minX: 10, maxX: 18, minZ: -34.4, maxZ: -32.8 }); // the short plank footbridge: 1.6 m wide over the neck
 export const WATERS = freeze(/** @type {{ id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([
   freeze({ id: 'loch', kind: /** @type {const} */ ('rect'), minX: LOCH.minX, maxX: LOCH.maxX, minZ: LOCH.minZ, maxZ: LOCH.maxZ }),
   freeze({ id: 'neck', kind: /** @type {const} */ ('rect'), minX: NECK.minX, maxX: NECK.maxX, minZ: NECK.minZ, maxZ: NECK.maxZ }),
   freeze({ id: 'burn', kind: /** @type {const} */ ('rect'), minX: BURN.minX, maxX: BURN.maxX, minZ: BURN.minZ, maxZ: BURN.maxZ }),
 ]));
+/** The waters as the walk and the water drawing want them: each footprint carries the decks that stand over it (the stones over the burn, the footbridge over the neck). */
+export function scottishhighlandsWaters() {
+  const over = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ w) => d.maxX > w.minX && d.minX < w.maxX && d.maxZ > w.minZ && d.minZ < w.maxZ;
+  return WATERS.map((w) => freeze({ ...w, decks: freeze([...STONE_DECKS, BRIDGE_DECK].filter((d) => over(d, w))) }));
+}
 /** True where the cat would be in the water: inside the loch, its neck or the burn, but not on a stepping stone or the bridge deck. */
 export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
   const onDeck = [...STONE_DECKS, BRIDGE_DECK].some((d) => x > d.minX && x < d.maxX && z > d.minZ && z < d.maxZ);
@@ -47,13 +52,13 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 }
 
 // ---- the landmarks (positions only; the builders draw them) ------------------------------------------------------------------------------
-export const BOTHY = freeze({ x: 26, z: -16, w: 5, d: 4, porch: freeze({ x: 23.8, z: -16 }), door: freeze({ yaw: -Math.PI / 2 }), lanternHook: freeze({ x: 24.6, z: -15.4 }), walls: freeze([freeze({ x: 25.6, z: -16, r: 1.25 }), freeze({ x: 28, z: -16, r: 1.25 })]) }); // the stone bothy: one room, a bench, a stove with a peat fire, a lamp hook; a kettle at most (R3: no drink of any kind)
+export const BOTHY = freeze({ x: 26, z: -16, w: 5, d: 4, porch: freeze({ x: 23.8, z: -16 }), door: freeze({ yaw: -Math.PI / 2 }), lanternHook: freeze({ x: 24.6, z: -15.4 }), walls: freeze([25.3, 26.5, 27.8, 28.6].flatMap((x) => [-17, -16, -15].map((z) => freeze({ x, z, r: 0.85 })))), hut: freeze({ minX: 24.4, maxX: 29.2, minZ: -17.6, maxZ: -14.4 }) }); // the stone bothy: one room, a bench, a stove with a peat fire, a lamp hook; a kettle at most (R3: no drink of any kind)
 export const PEAT_STACK = freeze({ x: 27.4, z: -13.5, r: 0.5 }); // the stacked peat and the swept floor: the "leave it ready for the next walker" cue, no writing needed
-export const BENCH = freeze({ x: 24.5, z: -12.5 }); // a bench by the bothy, facing the loch
+export const BENCH = freeze({ x: 24.5, z: -11.5, circles: freeze([freeze({ x: 24.5, z: -12, r: 0.4 }), freeze({ x: 24.5, z: -11, r: 0.4 })]) }); // a bench by the bothy, facing the loch
 export const GATE_WALL = freeze({ postR: 0.2, step: 1, line: freeze({ from: [1.9, 26], to: [1.9, 36] }) }); // the low dry-stone wall beside the south gate (a fence, not a rail: posts 1 m apart)
-export const DEER_RIDGE = freeze({ rocks: freeze(/** @type {{ x: number, z: number, r: number }[]} */ ([24, 25.5, 27, 28.5, 30, 31.5, 33, 34.5].map((x) => freeze({ x, z: -35.5, r: 1.1 })))), deer: freeze(/** @type {{ x: number, z: number }[]} */ ([
-  { x: 26, z: -36.6 }, { x: 29, z: -36.7 }, { x: 32, z: -36.5 },
-])) }); // the far deer: silhouettes on the ridge behind the rocks; they never come close and never give a job (slice-2 life)
+export const DEER_RIDGE = freeze({ rocks: freeze(/** @type {{ x: number, z: number, r: number }[]} */ ([22.5, 24, 25.5, 27, 28.5, 30, 31.5, 33, 34.5].map((x) => freeze({ x, z: -36, r: 1.1 })))), deer: freeze(/** @type {{ x: number, z: number }[]} */ ([
+  { x: 26, z: -39.4 }, { x: 29, z: -39.6 }, { x: 32, z: -39.3 },
+])) }); // the far deer: silhouettes on the ridge beyond the bounds, behind the rocks; they never come close and never give a job (slice-2 life)
 export const HERON_SPOT = freeze({ x: -14, z: -4.5 }); // one still heron at the loch's west corner (slice-2 life; it simply leaves if she comes near)
 
 // ---- the zones ---------------------------------------------------------------------------------------------------------------
@@ -77,8 +82,8 @@ export const PATHS = freeze([
   group(2, [[4.6, 6, 6, 3], [6, 3, 22, -1], [22, -1, 22, -28]]), // the trail along the east shore, past the bothy
   group(1.6, [[22, -28, 22, -33.6], [22, -33.6, 19.5, -33.6]]), // the spur up to the footbridge's east end
   group(1.6, [[8.5, -33.6, 19.5, -33.6]]), // the footbridge: over the loch's narrow neck (its deck covers the water)
-  group(1.4, [[22, -16, 23.8, -16]]), // the bothy's doorstep
-  group(1.4, [[22, -13.5, 27.4, -13.5]]), // the spur to the peat stack
+  group(1.4, [[22, -16, 23.2, -16]]), // the bothy's doorstep (its end cap reaches the wall's solid)
+  group(1.4, [[22, -13.5, 25.8, -13.5]]), // the spur to the peat stack (ends at its west side: the stack itself is solid)
   group(1.6, [[-4.4, 6, -7, 3], [-7, 3, -7, -2], [-7, -2, -16, -2], [-16, -2, -16, -5]]), // the west shore path: round to the loch's west corner
 ]);
 
@@ -140,6 +145,7 @@ export function scottishhighlandsColliders() {
   return [
     ...BOTHY.walls.map((w) => ({ x: w.x, z: w.z, r: w.r })),
     { x: PEAT_STACK.x, z: PEAT_STACK.z, r: PEAT_STACK.r },
+    ...BENCH.circles.map((c) => ({ x: c.x, z: c.z, r: c.r })),
     ...gatePosts(),
     ...DEER_RIDGE.rocks.map((k) => ({ x: k.x, z: k.z, r: k.r })),
     ...birches().map((t) => ({ x: t.x, z: t.z, r: round2(0.38 * t.s) })),
@@ -173,5 +179,5 @@ export const SCOTTISHHIGHLANDS_POIS = freeze(/** @type {{ x: number, z: number }
   [-16, -5], // the loch's west corner, on the west shore path
   [-14, -4.5], // the heron's spot at the loch edge
   [23.8, -16], // the bothy's doorstep
-  [27.4, -13.5], // the peat stack
+  [25.8, -13.5], // the peat stack, on its west side (the stack is solid)
 ].map(([x, z]) => freeze({ x, z }))));
