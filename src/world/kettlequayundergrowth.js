@@ -61,10 +61,11 @@ const area = (/** @type {typeof DRIFTS[number]} */ d) => ('r0' in d ? { minX: d.
 /** Every plant's place, seeded: the tufts (the kit's meadow spots inside each drift), the wild flowers (between the tufts) and the pots' flowers. */
 export function undergrowthSpots() {
   const ground = P.createKettlequayGround();
-  /** @type {Placement[]} */ const tufts = [], flowers = [];
+  /** @type {Placement[]} */ const tufts = [];
+  /** @type {Placement[]} */ const flowers = [];
   DRIFTS.forEach((d, k) => {
     const ok = (/** @type {number} */ x, /** @type {number} */ z) => inDrift(d, x, z) && undergrowthOk(x, z);
-    const mine = meadowPlacements({ area: area(d), ok, count: d.tufts, edge: 0.2, flowers: 0.35, colours: WILD, seedColours: [0xcfc07a, 0xbcb872, 0xd6cf9a], seed: SEED + k })
+    const mine = meadowPlacements({ area: area(d), ok, count: d.tufts, edge: 0.2, flowers: 0.35, colours: [...WILD], seedColours: [0xcfc07a, 0xbcb872, 0xd6cf9a], seed: SEED + k })
       .map((p) => ({ ...p, y: ground.y(p.x, p.z) }));
     tufts.push(...mine);
     // the open flowers stand in the gaps (0.8 m from any tuft), seeded on a grid walk over the drift
@@ -92,7 +93,7 @@ export function createKettlequayUndergrowth(ctx) {
   /** @type {import('./natureplantbase.js').PlantResult[]} */ const parts = [];
   if (name !== 'lite') {
     parts.push(assemble({ kind: 'undergrowth-grass', geometry: tuft(name === 'high', SEED, GRASS), placements: spots.tufts, colours: [0xffffff], seed: SEED, tier, reducedMotion, amp: 0.13, push: 0.14, reach: 0.7 }));
-    parts.push(makeFlowers({ head: 'open', petals: 5, placements: [...spots.flowers, ...spots.pots], colours: WILD, seed: SEED + 7, tier, reducedMotion }));
+    parts.push(makeFlowers({ head: 'open', petals: 5, placements: [...spots.flowers, ...spots.pots], colours: [...WILD], seed: SEED + 7, tier, reducedMotion }));
     for (const p of parts) object.add(p.object);
   }
   ctx.scene.add(object);
