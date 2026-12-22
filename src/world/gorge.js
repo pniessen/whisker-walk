@@ -24,7 +24,7 @@ import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
 import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
-import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js'; import { addFirstView } from './gorgefirstview.js'; import { paintGorgeFloor, withGorgeGround } from './gorgegroundkit.js';
+import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js'; import { addWind } from './gorgewind.js'; import { addFirstView } from './gorgefirstview.js'; import { paintGorgeFloor, withGorgeGround } from './gorgegroundkit.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 import {
   CAVE_COLORS, CAVE_PATH_CLEAR, CAVE_FIND_CLEAR, CRYSTAL_SIZE, caveFinds, cavePathDist, caveClear, chamberOf, chamberRockAt,
@@ -1692,7 +1692,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return firstView.wrap(withGorgeGround(bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx), /** @type {Parameters<typeof withGorgeGround>[1]} */ (/** @type {unknown} */ (ctx)), { plan: FLOOR_PLAN, colliders, onFloor: (/** @type {number} */ x, /** @type {number} */ z) => inBounds(x, z) && ground.y(x, z) === FLOOR && oneShape(x, z, 0.3), free: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && rectDist(STEPPING_STONES, x, z) > 0.6 }));
+      return addWind(firstView.wrap(withGorgeGround(bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx), /** @type {Parameters<typeof withGorgeGround>[1]} */ (/** @type {unknown} */ (ctx)), { plan: FLOOR_PLAN, colliders, onFloor: (/** @type {number} */ x, /** @type {number} */ z) => inBounds(x, z) && ground.y(x, z) === FLOOR && oneShape(x, z, 0.3), free: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && rectDist(STEPPING_STONES, x, z) > 0.6 })), ctx, { colliders });
     },
     skyBirdY: GORGE_BIRD_Y,
   };

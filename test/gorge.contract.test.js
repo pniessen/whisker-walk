@@ -880,3 +880,98 @@ describe('the painted floor and its stones (beauty: ground texture, gorgegroundk
     expect(flatOnFloor).toBe(0);
   });
 });
+
+describe('wind and motion (beauty pass: pines, reeds, ferns and dry leaves)', () => {
+  const W = () => import('../src/world/gorgewind.js');
+  const lifeCtx = (s, extra = {}) => ({ scene: s, sun: new THREE.DirectionalLight(0xffffff, 3), fill: new THREE.HemisphereLight(0xffffff, 0x5f5d52, 1), ground: area.ground, reducedMotion: false, ...extra });
+  const windScene = new THREE.Scene();
+  const windArea = build(windScene);
+  const colliders = windArea.colliders;
+
+  it('the leaf plan is the same twice, inside the floor, on bare ground, off the water and the tors', async () => {
+    const { leafPlan, LEAVES_HIGH, FLOOR_X, FLOOR_Z, STREAM_X } = await W();
+    const a = leafPlan(LEAVES_HIGH, windArea.ground, colliders), b2 = leafPlan(LEAVES_HIGH, windArea.ground, colliders);
+    expect(a).toEqual(b2);
+    expect(a.length).toBe(LEAVES_HIGH);
+    for (const L of a) {
+      for (const [x, z] of [[L.x, L.z], [L.ex, L.ez]]) {
+        expect(x).toBeGreaterThanOrEqual(FLOOR_X.min); expect(x).toBeLessThanOrEqual(FLOOR_X.max);
+        expect(z).toBeGreaterThanOrEqual(FLOOR_Z.min); expect(z).toBeLessThanOrEqual(FLOOR_Z.max);
+        expect(Math.abs(windArea.ground.y(x, z))).toBeLessThan(1e-6);
+        expect(colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 0.4)).toBe(true);
+      }
+      expect(L.x > STREAM_X.min && L.x < STREAM_X.max).toBe(false);
+      expect(L.ex > STREAM_X.min && L.ex < STREAM_X.max).toBe(false);
+      expect(L.len).toBeGreaterThanOrEqual(0.12 - 1e-9); expect(L.len).toBeLessThanOrEqual(0.15 + 1e-9); // 12 to 15 cm
+    }
+  });
+
+  it('the extra mesh is capped: HIGH within the triangle cap, LOW half of it, LITE none', async () => {
+    const { driftGeometry, LEAF_TRIS, LEAVES_HIGH, TRI_CAP, windLevel } = await W();
+    const tris = (lv) => driftGeometry(lv, windArea.ground, colliders).getAttribute('position').count / 3;
+    expect(tris('high')).toBe(LEAVES_HIGH * LEAF_TRIS);
+    expect(tris('high')).toBeLessThanOrEqual(TRI_CAP);
+    expect(tris('low')).toBe(tris('high') / 2);
+    expect(tris('lite')).toBe(0);
+    expect(windLevel(undefined)).toBe('high');
+    expect(windLevel({ name: 'low' })).toBe('low');
+    expect(windLevel({ bare: true })).toBe('lite');
+    expect(Array.from(driftGeometry('high', windArea.ground, colliders).getAttribute('aInfo').array)).toEqual(Array.from(driftGeometry('high', windArea.ground, colliders).getAttribute('aInfo').array));
+  });
+
+  it('only what stands moves, by its height: nothing at the ground, more higher up, a breeze at the top', async () => {
+    const { meadowSway, standSway, nearSway, hangSway } = await W();
+    for (const f of [meadowSway, standSway, nearSway, hangSway]) {
+      expect(f(0)).toBe(0);
+      expect(f(0.1)).toBeLessThan(f(0.5));
+      expect(f(0.5)).toBeLessThan(f(1.2));
+      expect(f(1.2)).toBeLessThan(1.3); // metres at the very top: a breeze
+    }
+    expect(meadowSway(0.04)).toBeLessThan(0.01); // a flat colour patch or a small stone stays put
+    const life = windArea.life(lifeCtx(windScene));
+    const meadow = windScene.getObjectByName('gorgeMeadow');
+    const w = meadow.geometry.getAttribute('aSway').array;
+    expect(w.length).toBe(meadow.geometry.getAttribute('position').count);
+    expect(Math.max(...w)).toBeGreaterThan(0.2);
+    expect(Math.max(...w)).toBeLessThan(0.75);
+    expect(w.filter((v) => v === 0).length).toBeGreaterThan(w.length * 0.4); // the patches, talus and stone feet
+    for (const n of ['standTrunks', 'standFoliage', 'gorgeHang']) expect(windScene.getObjectByName(n).geometry.getAttribute('aSway')).toBeTruthy();
+    expect(life.breeze.name).toBe('gorge:breeze');
+    life.dispose();
+  });
+
+  it('the wind is clock-driven and reduced motion holds one still frame with no leaves in the air', () => {
+    const s = new THREE.Scene();
+    const a2 = build(s);
+    const moving = a2.life(lifeCtx(s));
+    const t0 = moving.sway();
+    for (let i = 0; i < 50; i++) moving.update(0.1, i * 0.1, { x: -5, y: 0, z: 0 });
+    expect(moving.sway().t).toBeCloseTo(5, 6); expect(t0.t).toBe(4);
+    expect(moving.sway().leaves).toBe(1);
+    moving.dispose();
+    const s2 = new THREE.Scene();
+    const a3 = build(s2);
+    const still = a3.life(lifeCtx(s2, { reducedMotion: true }));
+    const before = still.sway();
+    for (let i = 0; i < 50; i++) still.update(0.1, i * 0.1, { x: -5, y: 0, z: 0 });
+    expect(still.sway()).toEqual(before);
+    expect(still.breeze).toBeNull();
+    expect(s2.getObjectByName('gorge:breeze')).toBeUndefined();
+    still.dispose();
+  });
+
+  it('LITE leaves the meshes alone and LOW sways at half strength with half the leaves', () => {
+    const s = new THREE.Scene();
+    const a2 = build(s);
+    const lite = a2.life(lifeCtx(s, { tier: { bare: true } }));
+    expect(lite.breeze).toBeUndefined();
+    expect(s.getObjectByName('gorgeMeadow').geometry.getAttribute('aSway')).toBeUndefined();
+    const s2 = new THREE.Scene();
+    const a3 = build(s2);
+    const low = a3.life(lifeCtx(s2, { tier: { name: 'low', rung: 3 } }));
+    const hi = windArea.life(lifeCtx(windScene));
+    expect(low.sway().amp).toBeCloseTo(hi.sway().amp / 2, 6);
+    expect(low.breeze.geometry.getAttribute('position').count).toBe(hi.breeze.geometry.getAttribute('position').count / 2);
+    low.dispose(); hi.dispose();
+  });
+});
