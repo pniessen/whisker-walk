@@ -1,6 +1,6 @@
 // Arches: the painted ground (the shared nature kit's ground, src/world/natureground*.js; lazy, with the stage). The red-rock plane keeps its mesh; its material is swapped for the kit's painted red earth, read by
 // world x and z, so the whole 120 m floor, edge to edge, is no longer one red: broad drifts of pale wind-laid sand pooled in the hollows and at the fins' feet, darker iron-stained red between them, the light
-// slickrock of the landing shelf and the bowl floor, the dark crust gardens, a pale silt halo round each pothole, rubble at the north wall, trodden dry sand along the slickrock lines and a worn verge beside them.
+// slickrock of the landing shelf and the bowl floor, the dark crust gardens, bare slickrock pads beside the lines cut by thin dark joint cracks (SLABS, JOINTS), a pale silt halo round each pothole, rubble at the north wall, trodden dry sand along the slickrock lines and a worn verge beside them.
 // Then a sprinkle of half-sunk sandstone stones, pebbles and a few dry bunch-grass tufts (galleta, ricegrass) in the life. No light, no collider, no see-through layer, nothing moves (reduced motion is the same picture).
 // Made at build (HIGH: no tier is known yet); the life sets the tier (LOW: less grain and half the dressing; LITE: the colours only, no dressing).
 import * as P from './archesplan.js';

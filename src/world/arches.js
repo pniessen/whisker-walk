@@ -1,7 +1,7 @@
 // =============================================================================
 // ARCHES (slice 1: the place). Behind ?arches=1 only: no catalog row, no map place, no gate, no walk count, no save key. A red-rock desert of slickrock, sandstone fins and stone windows, 100 x 80 m:
 // the landing (this file) holds the warm sky, the red-rock ground, the light slickrock paths and the solid things' colliders; the fins, the arches, Balanced Rock, the bowl, the dry potholes, the
-// crust gardens, the rim, the north wall and the far mountains are the lazy stage (archesstageb.js, archesparts.js). Always a bright desert day with no weather (the walk's "evening" switch carries
+// crust gardens, the rim, the north wall and the far skyline are the lazy stage (archesstageb.js, archesparts.js). Always a bright desert day with no weather (the walk's "evening" switch carries
 // a daylight look, as the Dune Oasis does). Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are archesplan.js; slice 2 adds the ambient animals (archeslife.js, lazy); the story and the jobs are later slices.
 // =============================================================================
 
@@ -41,7 +41,7 @@ export function archesGroundTint(/** @type {number} */ x, /** @type {number} */ 
 export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('arches-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
-    if (scene.fog instanceof THREE.Fog) { scene.fog.near = DAY_LIGHT.fogNear; scene.fog.far = DAY_LIGHT.fogFar; } // warm haze: the mountains and mesas melt into the horizon
+    if (scene.fog instanceof THREE.Fog) { scene.fog.near = DAY_LIGHT.fogNear; scene.fog.far = DAY_LIGHT.fogFar; } // warm haze: the far skyline rings melt into the horizon
     const rock = b.ground(120, P.LOOK.rock, { surface: 'sand' });
     rock.updateMatrix();
     tintGround(rock, archesGroundTint);

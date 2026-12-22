@@ -72,7 +72,7 @@ const FAR = [[1.2, -1], [1.02, 0.28], [0.94, 1]];
 const MESA2 = [[1.3, -1], [1.08, 0.3], [1, 0.33], [0.92, 1]]; // the middle ring: no ledge, too far to see one
 const FIN = [[1.4, -1], [1, 0.25], [0.9, 0.8], [0.7, 1]]; // a blunt, rounded top: a fin, never a spire
 
-/** Every piece of the far skyline as painted geometries, the same every time (about 2,000 triangles). */
+/** Every piece of the far skyline as painted geometries, the same every time (about 2,300 triangles). */
 export function skylinePieces() {
   /** @type {THREE.BufferGeometry[]} */ const out = [];
   SKY_RINGS.forEach((R, ri) => {

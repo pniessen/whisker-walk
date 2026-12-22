@@ -1,5 +1,5 @@
 // Arches, stage b: the drawn pieces of the place. The six fins, Balanced Rock, the freestanding arch and its frame stone, the Long Span, the Double Arch, the Peek Window, the nine dry
-// potholes, the three crust gardens and their cairns, the fallen stones, the landing shelf and its cairn, the rim rocks and the north wall, and the far mountains and mesa as flat cards.
+// potholes, the three crust gardens and their cairns, the fallen stones, the landing shelf and its cairn, the rim rocks and the north wall, and the far skyline (archesskyline.js).
 // Fills ST.b when it loads (archesstages.js); arches.js calls draw(scene) inside its own withLocalUuids. Every number is archesplan.js's; plain geometry merged by colour into a few meshes.
 import * as THREE from 'three';
 import { ST } from './archesstages.js';
