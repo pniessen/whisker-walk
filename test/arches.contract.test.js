@@ -205,7 +205,7 @@ describe('Arches: the life (slice 2)', () => {
     life.dispose();
   });
   it('is behind the stage: the life ships in archesstageb, base arches.js has none of it; no people, no rock art, no clock, no random number, no new words', () => {
-    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withWind\()?(withBigPlants\()?createArchesLife/);
+    expect(readSource('src/world/archesstageb.js')).toMatch(/life: (withUndergrowth\()?(withWind\()?(withBigPlants\()?createArchesLife/);
     expect(readSource('src/world/arches.js')).not.toMatch(/from '\.\/archeslife/);
     for (const f of ['archeslife', 'archeslifepose', 'archeslifeplan']) {
       const src = readSource(`src/world/${f}.js`);
@@ -756,5 +756,68 @@ describe('Arches: birds and insects (beauty pass)', () => {
     for (let t = 0; t < 40; t += 0.5) one.w.update(t, cat);
     expect(pts(one.scene)).not.toEqual(before);
     for (const x of [one, two, still]) x.w.dispose();
+  });
+});
+
+describe('Arches beauty pass: undergrowth (a green meadow bank and blanketflower drifts beside the first paths; two kit draws)', () => {
+  /** @type {any} */ let U;
+  /** @type {any} */ let M;
+  beforeAll(async () => { U = await import('../src/world/archesundergrowth.js'); M = await import('../src/world/natureplantmeadow.js'); });
+  const tufts = () => M.meadowPlacements({ seed: 21, area: U.UNDERGROWTH.area, ok: U.undergrowthOk, count: U.UNDERGROWTH.tufts, edge: 1.0, flowers: 0.55, height: 1 });
+  const tris = (r) => { const g = r.object.children[0]?.geometry; return g ? (g.index ? g.index.count : g.attributes.position.count) / 3 : 0; };
+  const drawn = (r) => (r.object.children[0] ? r.object.children[0].count * tris(r) : 0);
+  it('places the same tufts and blanketflowers every time, capped, in a few drifts', () => {
+    expect(tufts()).toEqual(tufts());
+    expect(U.bloomDrifts()).toEqual(U.bloomDrifts());
+    expect(tufts().length).toBeGreaterThan(30);
+    expect(tufts().length).toBeLessThanOrEqual(U.UNDERGROWTH.tufts);
+    expect(U.bloomDrifts().length).toBeGreaterThanOrEqual(2);
+    expect(U.bloomDrifts().length).toBeLessThanOrEqual(4);
+    for (const d of U.bloomDrifts()) expect(d.scale).toBeLessThanOrEqual(1); // the kit's own size, never enlarged
+  });
+  it('keeps every tuft and flower inside a drift, off paths and colliders, clear of the crust, the dishes, the arrival and the ravens', async () => {
+    const holes = P.potholes(), r = (await import('../src/world/archesbirds.js')).ravenSpot();
+    for (const s of [...tufts(), ...U.bloomDrifts()]) {
+      const at = JSON.stringify(s);
+      expect(inside(s.x, s.z), at).toBe(true);
+      expect(P.pathGap(s.x, s.z), at).toBeGreaterThan(0.9);
+      expect(hit(s.x, s.z, 1), at).toBeUndefined();
+      expect(U.UNDERGROWTH.zones.some((q) => Math.hypot(s.x - q.x, s.z - q.z) < q.r), at).toBe(true);
+      expect(Math.hypot(s.x - S.x, s.z - S.z), at).toBeGreaterThan(4);
+      for (const p of P.ARCHES_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z), at).toBeGreaterThan(2);
+      for (const g of P.CRUST_GARDENS) expect(Math.hypot(s.x - g.x, s.z - g.z), at).toBeGreaterThan(g.r + 1);
+      for (const h of holes) expect(Math.hypot(s.x - h.x, s.z - h.z), at).toBeGreaterThan(h.across / 2);
+    }
+    for (const s of tufts()) expect(Math.hypot(s.x - r.x, s.z - r.z)).toBeGreaterThan(3.9);
+  });
+  it('builds two kit draws of about 2,500 triangles at most; LOW draws about half, LITE keeps a few tufts and no flowers', () => {
+    const hi = U.makeUndergrowth({ tier: 'high' }), lo = U.makeUndergrowth({ tier: 'low' }), lite = U.makeUndergrowth({ tier: 'lite' });
+    expect(hi.meadow.stats.draws + hi.daisies.stats.draws).toBe(2);
+    expect(drawn(hi.meadow) + drawn(hi.daisies)).toBeLessThanOrEqual(2600);
+    expect(drawn(lo.meadow) + drawn(lo.daisies)).toBeLessThanOrEqual((drawn(hi.meadow) + drawn(hi.daisies)) * 0.6);
+    expect(drawn(lo.meadow)).toBeGreaterThan(0);
+    expect(drawn(lite.daisies)).toBe(0);
+    expect(drawn(lite.meadow)).toBeLessThan(drawn(hi.meadow) / 4);
+    for (const x of [hi, lo, lite]) for (const k of [x.meadow, x.daisies]) { k.update(1, { x: 0, z: 0 }); k.dispose(); }
+  });
+  it('holds one still frame under reduced motion, moves with the clock otherwise, and rides in the life group with no collider, light or random number', () => {
+    const still = U.makeUndergrowth({ tier: 'high', reducedMotion: true }), live = U.makeUndergrowth({ tier: 'high' });
+    const u = (r) => r.object.children[0].material.userData.plantUniforms.uTime.value;
+    still.meadow.update(1, { x: 0, z: 0 }); const a = u(still.meadow); still.meadow.update(9, { x: 3, z: 3 });
+    expect(u(still.meadow)).toBe(a);
+    live.meadow.update(1, { x: 0, z: 0 }); const b = u(live.meadow); live.meadow.update(9, { x: 0, z: 0 });
+    expect(u(live.meadow)).not.toBe(b);
+    for (const x of [still, live]) { x.meadow.dispose(); x.daisies.dispose(); }
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    expect(area.colliders.length).toBe(P.archesColliders().length);
+    const life = area.life({ reducedMotion: false, tier: 'high' });
+    expect(life.group.children.some((c) => c.name === 'arches-undergrowth')).toBe(true);
+    let lights = 0;
+    life.group.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    life.update(0.1, 1, { x: 0, z: 0 });
+    life.dispose();
+    expect(readSource('src/world/archesundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
