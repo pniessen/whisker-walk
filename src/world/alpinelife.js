@@ -13,6 +13,7 @@ import * as K from './hollowkit.js';
 import * as L from './alpinevillagelifeplan.js';
 import * as M from './alpinelifemove.js';
 import { slopeY } from './alpinevillageplan.js';
+import { createFountainDrips } from './alpinefountaindrips.js';
 
 const COW_SIZE = 1.1, GOAT_SIZE = 1.25; // as the farm draws them (src/farmsimcore.js, src/farmpose.js)
 const COW_LOOKS = ['patches', 'brown', 'brown'], GOAT_LOOKS = ['white', 'tan']; // two brown-and-white cows and a tan one are the plan's order; the goats are one white, one tan
@@ -121,6 +122,8 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
     return { def, root, arm, pose: /** @type {M.Pose & { sway: number }} */ ({ ...M.newPose(), sway: 0 }) };
   });
 
+  const drips = createFountainDrips({ scene, tier: ctx.tier, reducedMotion: still }); // the fountain's trickle: one small pooled Points
+
   // ---- per frame -----------------------------------------------------------------------------------------------------------------------
   let T = 0, drawn = 0, disposed = false;
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
@@ -128,6 +131,7 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
     if (!still) T += Math.min(dt, 0.1);
     const t = T;
     drawn++;
+    drips.update(dt);
     for (const h of herd) {
       M.herdPose(h.def, t + (still ? 0 : h.off), cat, h.pose);
       const p = h.pose;
@@ -179,6 +183,7 @@ export function createAlpineLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of geos) g.dispose();
+      drips.dispose();
       mat.dispose();
       animalMat.dispose();
       group.traverse((o) => { if (o instanceof THREE.Mesh && !geos.includes(o.geometry)) o.geometry.dispose(); });
