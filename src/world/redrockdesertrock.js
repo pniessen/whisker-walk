@@ -1,5 +1,5 @@
 // =============================================================================
-// RED ROCK DESERT beauty pass: rock and bark (round 2). The two buttes at the Gap, the six fins, Balanced Rock and the knoll, drawn as layered sandstone instead of stacked drums and boxes.
+// RED ROCK DESERT beauty pass: rock and bark (round 2). The six fins and the knoll (the buttes, arches and Balanced Rock are redrockdesertstone.js), drawn as layered sandstone instead of stacked drums and boxes.
 // Nature: red-bed sandstone country. Hard beds stand out as ledges, soft beds are cut back under them, so a face reads as many horizontal courses of unequal thickness; the foot is a sloping
 // skirt of fallen rock, the top a pale hard caprock that overhangs. Each bed has its own colour (rust, maroon, cream, buff); each ledge top is lit and its underside shaded; each bed is a
 // little darker at its foot and paler at its lip. There are no vertical stripes: the plan is a lumpy ellipse, not a drum, and the courses run level all round.
@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 const _c = new THREE.Color();
 
 /** The beds' colours: rust, maroon (soft), brick, pale salmon (hard), cream (hard), and the buff of the scree and the caprock. */
-export const BEDS = Object.freeze({ rust: 0xb0563a, maroon: 0x8e4232, brick: 0xa44a34, salmon: 0xc77a54, cream: 0xd6ab86, scree: 0xb08462, cap: 0xcf9468, dark: 0x7c3a2c });
+export const BEDS = Object.freeze({ rust: 0xb0563a, maroon: 0x8e4232, brick: 0xa44a34, salmon: 0xc77a54, cream: 0xd6ab86, scree: 0xb08462, cap: 0xcf9468, dark: 0x7c3a2c, mid1: 0xb05a3c, mid2: 0xb8643f, mid3: 0xc06f48, mid4: 0xc87a52 });
 
 /**
  * Lofts closed rings (each `n` points in plan, clockwise seen from above) into a painted solid: row k joins ring k to ring k+1, in the colour `hexes[k]`; the last ring is closed by a flat cap.
@@ -32,7 +32,7 @@ function loft(rings, ys, hexes, cap, salt) {
     const flat = Math.abs(dy) < 1e-6;
     const mean = (/** @type {number[][]} */ r) => r.reduce((s, p) => s + Math.hypot(p[0], p[1]), 0) / n;
     const out = flat && mean(rings[k + 1]) > mean(rings[k]); // the bed above reaches further out: this face looks down (shade)
-    const lo = flat ? (out ? 0.66 : 1.1) : 0.86; const hi = flat ? lo : 1.05; // a bed is darker at its foot, paler at its lip; a ledge top is lit
+    const lo = flat ? (out ? 0.82 : 1.05) : 0.9; const hi = flat ? lo : 1.05; // a bed is darker at its foot, paler at its lip; a ledge top is lit
     for (let j = 0; j < n; j++) {
       const t = 1 + (hash01(salt + k, j, 4) - 0.5) * 0.1; // each facet its own tone: chipped, not printed
       const hex = hexes[k];
@@ -74,27 +74,6 @@ export function mass(x, y0, z, R, H, steps, cap, o = {}) {
 }
 
 /**
- * A butte's profile: a sloping skirt of fallen rock, then beds of unequal thickness, hard ones standing out and soft ones cut back, tapering up to a pale caprock that overhangs.
- * @param {number} salt @returns {Step[]}
- */
-export function butteSteps(salt) {
-  const B = BEDS; const hard = [B.salmon, B.cream, B.rust]; const soft = [B.maroon, B.brick, B.dark];
-  /** @type {Step[]} */ const s = [[0, 1.12, B.scree], [0.1, 0.94, B.scree]];
-  let y = 0.1; let i = 0;
-  while (y < 0.78) {
-    const t = 0.065 + hash01(salt, i, 5) * 0.06; const taper = 1 - 0.2 * y;
-    const sh = (0.9 + hash01(salt, i, 6) * 0.05) * taper; // a soft bed, cut back
-    const hd = (0.99 + hash01(salt, i, 7) * 0.04) * taper; // a hard bed, standing out
-    const c = i % 2 ? soft[(i + salt) % 3] : hard[(i + salt) % 3];
-    s.push([y, i % 2 ? sh : hd, c], [Math.min(y + t, 0.8), i % 2 ? sh : hd, c]); // the next bed's first ring, at this height, makes the ledge
-    y += t; i++;
-  }
-  const t = 0.8;
-  s.push([t, 0.8, B.maroon], [0.86, 0.8, B.maroon], [0.86, 0.97, B.cream], [0.97, 1.0, B.cream], [0.97, 0.96, B.cap], [1, 0.95, B.cap]);
-  return s;
-}
-
-/**
  * A fin: a long wall of courses with the same ledges all along, but each side bumpy and chipped; the top is flat (its height is the plan's). `w` is the width at the middle line.
  * @param {number} x @param {number} cz @param {number} w @param {number} len @param {number} h @param {number} salt
  */
@@ -102,8 +81,8 @@ export function fin(x, cz, w, len, h, salt) {
   const B = BEDS; const S = 2; // 3 points down each side
   /** @type {Step[]} */ const steps = [
     [0, 1.03, B.scree], [0.1, 0.9, B.scree],
-    [0.1, 0.99, B.maroon], [0.36, 0.97, B.salmon], [0.36, 0.89, B.brick], [0.56, 0.91, B.rust],
-    [0.56, 0.99, B.cream], [0.76, 0.97, B.cream], [0.76, 0.9, B.maroon], [0.9, 0.92, B.salmon], [0.9, 0.99, B.cap], [1, 0.99, B.cap],
+    [0.1, 0.99, B.mid1], [0.36, 0.97, B.mid2], [0.36, 0.89, B.mid1], [0.5, 0.91, B.mid3],
+    [0.5, 0.99, B.mid2], [0.76, 0.97, B.mid4], [0.76, 0.9, B.mid2], [0.9, 0.92, B.mid3], [0.9, 0.99, B.cap], [1, 0.99, B.cap],
   ];
   const side = hash01(x, salt, 3);
   const rings = steps.map(([, s], k) => {
@@ -121,15 +100,7 @@ export function fin(x, cz, w, len, h, salt) {
   return loft(rings, steps.map(([y]) => y * h), steps.slice(0, -1).map(([, , c]) => c), B.cap, salt);
 }
 
-/** Balanced Rock's pedestal: a flared foot, a waisted neck, a wide shoulder under the boulder. */
-export const PEDESTAL = /** @type {Step[]} */ ([
-  [0, 1.15, BEDS.scree], [0.12, 0.92, BEDS.scree], [0.12, 1.0, BEDS.maroon], [0.4, 0.78, BEDS.brick], [0.4, 0.84, BEDS.salmon], [0.62, 0.7, BEDS.rust], [0.62, 0.8, BEDS.cream], [0.84, 0.82, BEDS.maroon], [0.84, 1.0, BEDS.salmon], [1, 0.96, BEDS.cap],
-]);
-/** The boulder that sits on it: round-shouldered, in courses, narrow at the foot where it rests. */
-export const BOULDER = /** @type {Step[]} */ ([
-  [0, 0.55, BEDS.maroon], [0.16, 0.9, BEDS.rust], [0.16, 0.96, BEDS.salmon], [0.42, 1.0, BEDS.cream], [0.42, 0.97, BEDS.brick], [0.66, 0.92, BEDS.rust], [0.66, 0.86, BEDS.salmon], [0.86, 0.76, BEDS.cap], [1, 0.6, BEDS.cap],
-]);
 /** The knoll: a low mound of rounded courses. */
 export const KNOLL = /** @type {Step[]} */ ([
-  [0, 1.05, BEDS.scree], [0.18, 0.95, BEDS.scree], [0.18, 1.0, BEDS.rust], [0.5, 0.88, BEDS.salmon], [0.5, 0.84, BEDS.brick], [0.78, 0.66, BEDS.rust], [1, 0.4, BEDS.cap],
+  [0, 1.05, BEDS.scree], [0.18, 0.95, BEDS.scree], [0.18, 1.0, BEDS.mid1], [0.5, 0.88, BEDS.mid3], [0.5, 0.84, BEDS.mid2], [0.78, 0.66, BEDS.mid3], [1, 0.4, BEDS.cap],
 ]);

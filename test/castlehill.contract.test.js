@@ -535,6 +535,14 @@ describe('Castle Hill: the ground beauty pass', async () => {
     build(lite, { water: { quality: 'lite' } });
     expect(lite.getObjectByName('castlehill:verge')).toBeUndefined();
   });
+
+  it('the fallen log has its three colliders everywhere but on LITE, which draws no log', async () => {
+    const { build } = await import('../src/world/castlehill.js');
+    const near = (/** @type {{ x: number, z: number }[]} */ cs) => cs.filter((c) => Math.hypot(c.x - P.CORNER_LOG.x, c.z - P.CORNER_LOG.z) < 1);
+    expect(near(build(new THREE.Scene(), { water: { quality: 'high' } }).colliders)).toHaveLength(3);
+    expect(near(build(new THREE.Scene(), { water: { quality: 'lite' } }).colliders)).toHaveLength(0);
+    expect(P.castleHillColliders(true).length).toBe(P.castleHillColliders().length - 3);
+  });
 });
 
 // ---- the light and colour pass (castlehilllight.js: the drawn pieces re-lit once from their normals, plus ONE soft decal mesh) ------------------------------------------------------------------
@@ -1102,6 +1110,75 @@ describe('Castle Hill: landmark and walls', async () => {
   });
 });
 
+describe('Castle Hill: nature corners (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const C = await import('../src/world/castlehillcorners.js');
+  const W = await import('../src/world/castlehillwildplan.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  /** Every triangle the pass adds at a setting: the merged mesh plus the kit's ferns. */
+  const added = (r) => { const m = r.scene.getObjectByName('castlehill:corners'), f = r.life.corners?.ferns; return (m ? tris(m.geometry) : 0) + (f ? f.stats.count * f.stats.trianglesEach : 0); };
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(C.cornersPlan()).toEqual(C.cornersPlan());
+    expect(C.cornersBuffer('high').pos).toEqual(C.cornersBuffer('high').pos);
+    expect(readSource('src/world/castlehillcorners.js') + readSource('src/world/castlehillcornerparts.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/castlehillcorners.js')).not.toMatch(/PointLight|SpotLight|DirectionalLight/);
+  });
+  it('stands on the meadow, inside the bounds, off every path, collider, animal, the bench and the arrival spot', () => {
+    const plan = C.cornersPlan(), wild = W.wildPlan();
+    const animals = [...wild.rabbits, wild.mound, wild.hog, wild.toad];
+    for (const s of plan.spots) {
+      expect(s.x > B.minX + 2 && s.x < B.maxX - 2 && s.z > B.minZ + 2 && s.z < B.maxZ - 2).toBe(true);
+      expect(P.hillY(s.x, s.z)).toBe(0);
+      expect(P.pathGap(s.x, s.z), `path gap at ${s.x},${s.z}`).toBeGreaterThanOrEqual(s.r * 0.5 + 0.8);
+      for (const c of colliders()) if (Math.hypot(plan.log.x - c.x, plan.log.z - c.z) > 1) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, 'collider').toBeGreaterThan(0.6); // (the log's own three are the log)
+      for (const a of animals) expect(Math.hypot(s.x - a.x, s.z - a.z)).toBeGreaterThan(2.2);
+      expect(Math.hypot(s.x - P.BENCH.x, s.z - P.BENCH.z)).toBeGreaterThan(2.5);
+      expect(Math.hypot(s.x - P.CASTLEHILL_SPAWN.x, s.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(3); // in the arrival view, but never on the spot
+    }
+    expect(colliders().filter((c) => Math.hypot(plan.log.x - c.x, plan.log.z - c.z) <= 1 && c.r <= 0.3)).toHaveLength(3); // the log has three small colliders along it
+    expect(P.pathGap(plan.log.x, plan.log.z)).toBeGreaterThan(3); // and lies more than 3 m from the path's edge
+    for (const f of plan.ferns) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.6); expect(f.scale).toBeLessThanOrEqual(1); }
+  });
+  it('adds at most 2,500 triangles in two draws; LOW at most half of that; LITE none', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low', rung: 3 } }), lite = live({ tier: { bare: true } });
+    expect(added(hi)).toBeLessThanOrEqual(2500);
+    expect(added(hi)).toBeGreaterThan(700);
+    expect(added(lo)).toBeLessThanOrEqual(added(hi) / 2);
+    expect(added(lo)).toBeGreaterThan(0);
+    expect(lite.scene.getObjectByName('castlehill:corners')).toBeUndefined();
+    expect(lite.scene.getObjectByName('castlehill:corner-ferns')).toBeUndefined();
+    expect(hi.scene.getObjectByName('castlehill:corners').castShadow).toBe(false);
+    let meshes = 0;
+    hi.scene.traverse((o) => { if (o.name === 'castlehill:corners' || o.name === 'castlehill:corner-ferns') meshes++; });
+    expect(meshes).toBe(2);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName('castlehill:corners')).toBeUndefined(); }
+  });
+  it('has no broken geometry: real indices, finite points, colours in range, nothing far below the ground', () => {
+    const b = C.cornersBuffer('high');
+    expect(b.idx.length % 3).toBe(0);
+    expect(b.idx.reduce((m, v) => Math.max(m, v), 0)).toBeLessThan(b.pos.length / 3);
+    expect(b.pos.every(Number.isFinite) && b.col.every((c) => c >= 0 && c <= 1)).toBe(true);
+    expect(b.pos.filter((_, i) => i % 3 === 1).reduce((m, v) => Math.min(m, v), 9)).toBeGreaterThan(-0.3);
+  });
+  it('holds one steady picture under reduced motion', () => {
+    const { scene, life } = live({ reducedMotion: true });
+    const a = Array.from(scene.getObjectByName('castlehill:corners').geometry.attributes.position.array).join();
+    const ferns = scene.getObjectByName('castlehill:corner-ferns');
+    const before = JSON.stringify(ferns.children.map((c) => c.matrixWorld.elements));
+    for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(Array.from(scene.getObjectByName('castlehill:corners').geometry.attributes.position.array).join()).toBe(a);
+    expect(JSON.stringify(ferns.children.map((c) => c.matrixWorld.elements))).toBe(before);
+    life.dispose();
+  });
+});
+
 describe('Castle Hill: plain words and no doubled article (play-test 2026-12-22)', () => {
   it('uses no "nook", "twine", "jackdaws" or "broken corner" in what a child reads', async () => {
     const { readSource } = await import('./helpers/readsrc.js');
@@ -1209,5 +1286,72 @@ describe('Castle Hill: the undergrowth (beauty pass)', async () => {
     expect(lights).toBe(0);
     expect(build(new THREE.Scene()).colliders).toEqual(P.castleHillColliders());
     a.life.dispose();
+  });
+});
+
+// ---- beauty pass: water and weather (rain puddles with wet mud, rushes and pebbles beside the winding path; the kit's drifting seed): two draws, seeded, nothing to enter -----------------------------------------
+describe('Castle Hill: water and weather (beauty pass)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const W = await import('../src/world/castlehillweather.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const pos = (g) => Array.from(g.attributes.position.array).join();
+
+  it('is the same every time, with no clock and no Math.random', () => {
+    expect(pos(W.puddleGeometry('high').geometry)).toBe(pos(W.puddleGeometry('high').geometry));
+    expect(W.puddleSpots()).toEqual(W.puddleSpots());
+    expect(readSource('src/world/castlehillweather.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('lays each puddle wholly on level meadow, off every path and collider, the bench, the hop-downs and the spawn', () => {
+    const spots = W.puddleSpots();
+    expect(spots.length).toBeGreaterThanOrEqual(3);
+    for (const s of spots) {
+      expect(s.r).toBeGreaterThanOrEqual(0.8);
+      expect(P.pathGap(s.x, s.z), `puddle ${s.x},${s.z}`).toBeGreaterThan(s.r * 2);
+      for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + s.r);
+      for (const h of P.HOP_DOWNS) expect(Math.hypot(s.x - h.x, s.z - h.z)).toBeGreaterThan(s.r * 2);
+      expect(Math.hypot(s.x - P.CASTLEHILL_SPAWN.x, s.z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(s.r * 2);
+    }
+    const g = W.puddleGeometry('high').geometry.attributes.position;
+    for (let i = 0; i < g.count; i++) expect(P.pathGap(g.getX(i), g.getZ(i)), 'a vertex on a path').toBeGreaterThan(0);
+  });
+  it('keeps every puddle clear of every grove of trees (round two)', () => {
+    const spots = W.puddleSpots();
+    expect(spots.length).toBeGreaterThanOrEqual(3);
+    for (const s of spots) for (const g of P.GROVES) expect(Math.hypot(s.x - g[0], s.z - g[1]), `puddle ${s.x},${s.z} near grove ${g[0]},${g[1]}`).toBeGreaterThan(g[2] * 1.2 + s.r * 2);
+  });
+  it('is capped: 2,500 triangles at most with the seed, LOW at most half, LITE none, no waters entry', () => {
+    const hi = W.puddleGeometry('high').tris, lo = W.puddleGeometry('low').tris;
+    expect(hi + 300).toBeLessThanOrEqual(W.WEATHER_TRI_CAP);
+    expect(hi).toBeGreaterThan(800);
+    expect(lo).toBeLessThanOrEqual(hi / 2 + 1);
+    expect(W.puddleGeometry('lite').tris).toBe(0);
+    expect(W.weatherLevel({ bare: true })).toBe('lite');
+    expect(W.weatherLevel({ rung: 6 })).toBe('lite');
+    expect(W.weatherLevel({ name: 'low' })).toBe('low');
+    expect(build(new THREE.Scene()).waters).toEqual([]);
+  });
+  it('adds two draws on HIGH, one on LOW, none on LITE, and takes them away twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    const count = (r) => r.life.group.children.filter((o) => o.name === 'castlehill:puddles' || o.name === 'naturewater:drift').length;
+    expect(count(hi)).toBe(2);
+    expect(lo.scene.getObjectByName('castlehill:puddles')).toBeTruthy();
+    expect(count(lite)).toBe(0);
+    expect(lite.life.group.getObjectByName('castlehill:puddles')).toBeUndefined();
+    expect(hi.life.puddles.castShadow).toBe(false);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.life.group.getObjectByName('castlehill:puddles')).toBeUndefined(); }
+  });
+  it('lets the seed drift with the clock and holds one steady frame under reduced motion', () => {
+    const run = live({}), still = live({ reducedMotion: true });
+    const at = (r) => pos(r.life.seed.object.geometry);
+    const a = at(run), s = at(still);
+    for (let i = 0; i < 60; i++) { run.life.update(0.1, i * 0.1, { x: 0, z: 30 }); still.life.update(0.1, i * 0.1, { x: 0, z: 30 }); }
+    expect(at(run)).not.toBe(a);
+    expect(at(still)).toBe(s);
+    run.life.dispose(); still.life.dispose();
   });
 });

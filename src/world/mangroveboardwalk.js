@@ -23,7 +23,7 @@ const LIGHT = Object.freeze({
 export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('mangroveboardwalk-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
-    const mud = b.ground(120, P.LOOK.mud, { surface: 'sand' });
+    const mud = b.ground(120, P.LOOK.mud, { surface: 'sand', segs: 16 }); // flat under the water: few rows
     mud.position.y = -0.35; // the mud under the water; she walks on the shapes of mangroveboardwalkground.js
     scene.add(mud);
     ST.b?.draw?.(scene);

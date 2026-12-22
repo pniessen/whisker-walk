@@ -17,7 +17,7 @@ export function setJobsForced(/** @type {number} */ v) { forced = v === null || 
 
 export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville', 'moor', 'river', 'pines', 'gorge', 'venice', 'savanna', 'granite'];
 /** Worlds behind a dev switch that have place jobs but are not job places of the save yet: the save's id fingerprint (test/saveids.test.js) reads JOB_PLACES, so a world joins that list with its save step and never before. */
-export const DEV_JOB_PLACES = ['terraces', 'redrockdesert'];
+export const DEV_JOB_PLACES = ['terraces', 'redrockdesert', 'tumbleford'];
 export const isJobPlace = (/** @type {unknown} */ id) => JOB_PLACES.includes(/** @type {string} */ (id)) || DEV_JOB_PLACES.includes(/** @type {string} */ (id));
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, a place with a story (STORY_DONE_STEP) only once it is told, and in a room only when every member advertises the jobs capability (roomCaps).
