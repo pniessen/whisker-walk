@@ -8,6 +8,7 @@ import { drawRockAndBark, weatherLevel } from './silverleafweather.js';
 import { setPlantLevel } from './silverleafplants.js';
 import { dressGround } from './silverleafgroundtex.js';
 import { createSilverleafLife } from './silverleaflife.js';
+import { addWind } from './silverleafwind.js';
 import { drawBuilt } from './silverleafbuilt.js';
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
@@ -22,4 +23,4 @@ function draw(scene, ctx) {
   dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [], life: createSilverleafLife });
+ST.b = Object.freeze({ draw, colliders: () => [], life: (/** @type {Parameters<typeof createSilverleafLife>[0]} */ ctx) => addWind(createSilverleafLife(ctx), ctx) }); // the birds and insects, plus the wind (silverleafwind.js)

@@ -653,3 +653,103 @@ describe('Silverleaf: the landmark and the walls (the temple roof and gables, th
     expect(ridge, `ridge ${ridge} eave ${eave}`).toBeGreaterThan(eave + 0.4);
   });
 });
+
+describe('Silverleaf: wind and motion (crowns, pads, cypresses and tufts sway, the boat rocks, a few olive leaves drift)', () => {
+  /** @type {typeof import('../src/world/silverleafwind.js')} */ let W;
+  beforeAll(async () => { W = await import('../src/world/silverleafwind.js'); });
+  /** A fresh place and its life under a tier (the stage's life is the birds and insects plus the wind). */
+  const live = (/** @type {{ tier?: { bare?: boolean, rung?: number }, reducedMotion?: boolean }} */ o = {}) => {
+    const sc = new THREE.Scene(), a = build(sc);
+    const life = /** @type {any} */ (a.life({ scene: sc, ...o }));
+    return { sc, life };
+  };
+  const meshOf = (/** @type {THREE.Scene} */ sc, /** @type {string} */ name) => /** @type {THREE.Mesh | undefined} */ (sc.getObjectByName(name));
+  const swaying = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => /** @type {THREE.Mesh} */ (c).isMesh && /** @type {THREE.Mesh} */ (c).geometry.attributes.aSway).map((c) => c.name).sort();
+  const leavesOf = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.InstancedMesh | undefined} */ (meshOf(sc, 'silverleaf:leaves'));
+
+  it('is seeded: the same leaves every time, no random number and no real clock in the file', () => {
+    expect(W.leafPlan(24)).toEqual(W.leafPlan(24));
+    expect(W.boatAt(7.3)).toEqual(W.boatAt(7.3));
+    expect(readSource('src/world/silverleafwind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('makes the crowns, pads, cypresses and tufts sway and nothing else: limbs, trunks, stone, walls and the ground hold still', () => {
+    const { sc, life } = live();
+    expect(swaying(sc)).toEqual(['silverleaf:cypress', 'silverleaf:olive', 'silverleaf:pine', 'silverleaf:tufts']);
+    for (const name of ['silverleaf:bark', 'silverleaf:stone', 'silverleaf:wall', 'silverleaf:rock', 'silverleaf:ground', 'silverleaf:built']) expect(meshOf(sc, name)?.geometry.attributes.aSway, name).toBeUndefined();
+    for (const name of ['silverleaf:cypress', 'silverleaf:olive', 'silverleaf:pine', 'silverleaf:tufts']) {
+      const w = /** @type {THREE.BufferAttribute} */ (meshOf(sc, name)?.geometry.attributes.aSway);
+      let max = 0, still = 0;
+      for (let i = 0; i < w.count; i++) { max = Math.max(max, w.getX(i)); if (w.getX(i) === 0) still++; expect(w.getX(i)).toBeGreaterThanOrEqual(0); expect(w.getX(i)).toBeLessThanOrEqual(1); }
+      expect(max, name).toBeGreaterThan(0.3);
+      if (name === 'silverleaf:cypress' || name === 'silverleaf:tufts') expect(still, `${name}: the foot holds`).toBeGreaterThan(0);
+    }
+    expect(W.swayWeight('olive', 0, 0.2 + H.surfaceY(0, 20), 20)).toBe(0); // the foot of a crown is fixed
+    expect(W.swayWeight('cypress', 0, 7 + H.surfaceY(0, 20), 20)).toBeGreaterThan(W.swayWeight('cypress', 0, 2 + H.surfaceY(0, 20), 20)); // a flame bends most at its tip
+    life.dispose();
+  });
+  it('moves with the clock: a gust leans the crowns along the wind, the boat rocks a degree or two, and nothing runs away', () => {
+    const { life } = live();
+    const u = life.wind.uniforms;
+    const amps = new Set(), rolls = [];
+    for (let i = 0; i < 400; i++) { life.update(0.1, i * 0.1); amps.add(u.uWindAmp.value.toFixed(3)); const b = life.wind.boat; if (b) rolls.push(b.rotation.z); }
+    expect(amps.size).toBeGreaterThan(20);
+    expect(Math.max(...Array.from(amps, Number))).toBeLessThan(0.75); // a breeze, never a storm
+    expect(Math.max(...rolls.map(Math.abs))).toBeGreaterThan(0.01);
+    expect(Math.max(...rolls.map(Math.abs))).toBeLessThan(0.045); // under 2.6 degrees
+    for (let t = 0; t < 120; t += 0.5) { const g = W.windAt(t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+    life.dispose();
+  });
+  it('lets a few olive leaves go: 13 to 15 cm, one draw call, under 500 triangles, each over open ground (never in a wall, a trunk or a collider), never under the ground, and lying flat when it is down', () => {
+    const { sc, life } = live();
+    const lv = /** @type {THREE.InstancedMesh} */ (leavesOf(sc));
+    expect(lv.count).toBeGreaterThan(8);
+    expect(lv.count).toBeLessThanOrEqual(W.WIND_SPEC.leaves);
+    expect(sc.children.filter((c) => c.name === 'silverleaf:leaves').length).toBe(1);
+    const tris = lv.count * lv.geometry.attributes.position.count / 3;
+    expect(tris, `triangles ${tris}`).toBeLessThanOrEqual(500);
+    expect(lv.castShadow).toBe(false);
+    expect(/** @type {THREE.Material} */ (lv.material).type).toBe('MeshBasicMaterial'); // unlit: never black from below
+    const g = W.leafGeometry();
+    g.computeBoundingBox();
+    const box = /** @type {THREE.Box3} */ (g.boundingBox), out = [0, 0, 0, 0, 0, 0];
+    expect(box.max.z - box.min.z).toBeCloseTo(1, 5);
+    const solid = P.greeceColliders();
+    for (const l of W.leafPlan(W.WIND_SPEC.leaves)) {
+      expect(l.len, 'a leaf is 12 to 15 cm').toBeGreaterThanOrEqual(0.12);
+      expect(l.len).toBeLessThanOrEqual(0.15);
+      for (let t = 0; t < l.period * 2; t += 0.7) {
+        W.leafAt(l, t, out);
+        expect(out[0]).toBeGreaterThan(B.minX); expect(out[0]).toBeLessThan(B.maxX); expect(out[2]).toBeGreaterThan(B.minZ); expect(out[2]).toBeLessThan(B.maxZ);
+        expect(out[1], 'never under the ground').toBeGreaterThanOrEqual(H.greeceY(out[0], out[2]) + 0.01);
+        if (out[5] === 1 && out[1] - H.greeceY(out[0], out[2]) < 0.03) { // lying: flat, on open ground
+          expect(out[4], 'lying flat').toBeLessThan(0.05);
+          expect(solid.some((c) => Math.hypot(out[0] - c.x, out[2] - c.z) < c.r), `a leaf lies in a collider at ${out[0]}, ${out[2]}`).toBe(false);
+        }
+      }
+    }
+    life.dispose();
+  });
+  it('is the same drawn place with reduced motion: no sway, no leaf in the air, the boat where it was drawn', () => {
+    const { sc, life } = live({ reducedMotion: true });
+    expect(swaying(sc)).toEqual([]);
+    expect(leavesOf(sc)).toBeUndefined();
+    expect(meshOf(sc, 'silverleaf:boat')?.position.toArray()).toEqual([0, 0, 0]);
+    expect(life.wind).toBeUndefined();
+    life.update(0.1, 5);
+    expect(meshOf(sc, 'silverleaf:boat')?.rotation.z).toBe(0);
+    life.dispose();
+  });
+  it('draws half the leaves on LOW and none of the wind on LITE; the sway adds no triangle and no collider', () => {
+    const hi = live(), lo = live({ tier: { rung: 3 } }), lite = live({ tier: { bare: true, rung: 8 } });
+    const n = (/** @type {{ sc: THREE.Scene }} */ x) => leavesOf(x.sc)?.count ?? 0;
+    expect(n(lo)).toBeGreaterThan(0);
+    expect(n(lo)).toBeLessThanOrEqual(n(hi) / 2);
+    expect(n(lite)).toBe(0);
+    expect(swaying(lite.sc)).toEqual([]);
+    expect(meshOf(lite.sc, 'silverleaf:boat')?.position.toArray()).toEqual([0, 0, 0]);
+    expect(swaying(lo.sc).length).toBe(4);
+    const a = build(new THREE.Scene());
+    expect(a.colliders.length).toBe(P.greeceColliders().length);
+    for (const x of [hi, lo, lite]) x.life.dispose();
+  });
+});
