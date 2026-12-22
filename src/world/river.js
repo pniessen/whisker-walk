@@ -21,7 +21,7 @@ import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
-import { addCloudShade } from './moorshade.js';
+import { addCloudShade } from './moorshade.js'; import { withRiverNature } from './rivernature.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -790,7 +790,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
     life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
-      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
+      const marsh = withRiverNature(createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), ctx, { waters: RIVER_WATERS, decks: DECKS }); // + the banks and shallows from the nature kit (rivernature.js)
       return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },
   };

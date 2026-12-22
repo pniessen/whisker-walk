@@ -1950,3 +1950,75 @@ describe('River contract: cloud shadows (G-2)', async () => {
     expect(shader.uniforms.uShade).toBeTruthy();
   });
 });
+
+// ---------- the banks and shallows from the nature kit (beauty pass: water and weather, 2026-12-22; docs/nature-kit/water.md) ----------
+const RV = await import("./../src/world/river.js"), { inWater: wet } = await import("./../src/world/builder.js");
+describe('The River: the nature kit (damp banks round the pond and pools, stones in the shallows)', () => {
+  const NAMES = ['naturewater:shoreline', 'naturewater:stones'];
+  const { build, RIVER_WATERS, RIVER_DECKS, RIVER_PATHS } = RV;
+  const R = { waters: RIVER_WATERS, decks: RIVER_DECKS };
+  const OPEN = RIVER_WATERS.map((w) => ({ ...w, decks: [] }));
+  const rectDist = (d, x, z) => Math.hypot(Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
+  const segDist = (x, z, [x1, z1, x2, z2]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz)); };
+  const snap = (scene) => NAMES.map((n) => { const m = scene.getObjectByName(n); return m ? Array.from(m.geometry.attributes.position.array) : null; });
+  const tris = (scene) => NAMES.reduce((n, k) => { const m = scene.getObjectByName(k); return n + (m ? (m.geometry.index?.count ?? 0) / 3 * (m.count ?? 1) : 0); }, 0);
+  const life = (scene, ctx = {}) => build(scene, {}).life({ scene, ...ctx });
+
+  it('adds two seeded meshes (one draw call each), the same every time, within 2,500 triangles, and takes them away on dispose', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    const l = life(a); life(b);
+    for (const n of NAMES) expect(a.getObjectByName(n), n).toBeTruthy();
+    expect(JSON.stringify(snap(a))).toBe(JSON.stringify(snap(b)));
+    expect(tris(a)).toBeGreaterThan(1000);
+    expect(tris(a)).toBeLessThanOrEqual(2500);
+    l.update(0.05, 30, { x: 0, z: 25 }, undefined);
+    expect(snap(a).every((p) => p && p.every(Number.isFinite))).toBe(true);
+    l.dispose();
+    for (const n of NAMES) expect(a.getObjectByName(n), n).toBeUndefined();
+    expect(() => l.dispose()).not.toThrow();
+  });
+
+  it('draws nothing at the lite rung, at most half at the low one, and holds one still frame under reduced motion', () => {
+    const lite = new THREE.Scene(); life(lite, { tier: { name: 'low', rung: 6, bare: true } });
+    for (const n of NAMES) expect(lite.getObjectByName(n), n).toBeUndefined();
+    const hi = new THREE.Scene(), lo = new THREE.Scene(); life(hi); life(lo, { tier: { name: 'low', rung: 3 } });
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 1);
+    const still = new THREE.Scene(), l = life(still, { reducedMotion: true });
+    const before = JSON.stringify(snap(still));
+    for (const t of [0, 7, 90]) l.update(0.05, t, { x: 4, z: 20 }, undefined);
+    expect(JSON.stringify(snap(still))).toBe(before);
+    l.dispose();
+  });
+
+  it('is left out with nature:false, and the walk\'s own mist and flies still run', () => {
+    const s = new THREE.Scene(); const l = life(s, { nature: false });
+    for (const n of NAMES) expect(s.getObjectByName(n), n).toBeUndefined();
+    expect(() => l.update(0.05, 1, { x: 0, z: 0 }, undefined)).not.toThrow();
+    expect(typeof l.jobQuiet).toBe('function');
+  });
+
+  it('lays the stones in the water, off every deck, path and collider, inside the bounds; the shore is only the closed outlines (no ends across a river)', async () => {
+    const s = new THREE.Scene(); const a = build(s, {}); a.life({ scene: s });
+    const stones = s.getObjectByName('naturewater:stones'), m = new THREE.Matrix4(), at = new THREE.Vector3();
+    expect(stones.count).toBeLessThanOrEqual(12);
+    for (let i = 0; i < stones.count; i++) {
+      stones.getMatrixAt(i, m); at.setFromMatrixPosition(m);
+      expect(wet(OPEN, at.x, at.z), `stone ${i} in water`).toBe(true);
+      expect(Math.abs(at.x) <= 50 && Math.abs(at.z) <= 50, `stone ${i} inside`).toBe(true);
+      for (const d of RIVER_DECKS) expect(rectDist(d, at.x, at.z), `stone ${i} off the decks`).toBeGreaterThan(0.2);
+      for (const p of RIVER_PATHS) expect(segDist(at.x, at.z, p), `stone ${i} off the paths`).toBeGreaterThan(1);
+      for (const c of a.colliders) expect(Math.hypot(at.x - c.x, at.z - c.z), `stone ${i} off a collider`).toBeGreaterThan(c.r);
+    }
+    const N = await import('../src/world/rivernature.js');
+    const round = N.riverRoundWaters(R);
+    expect(round.map((w) => w.id)).toEqual(['pond', 'pool-1', 'pool-2', 'pool-3']);
+    expect(round.every((w) => w.kind === 'circle')).toBe(true);
+  });
+
+  it('is its own file with no Math.random and no clock read, and river.js stays at 800 lines', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/rivernature.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+    expect(readSource('src/world/river.js').split('\n').length).toBeLessThanOrEqual(801);
+  });
+});
