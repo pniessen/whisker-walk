@@ -328,7 +328,7 @@ describe('pineslandmarks data', () => {
 });
 
 describe('the built Pines', () => {
-  it('draws the landmarks from the data, keeps colliders and perches, and peats the mire', () => {
+  it('draws the landmarks from the data, keeps colliders and perches, and peats the mire', async () => {
     const scene = new THREE.Scene();
     const area = pines.build(scene);
     const truce = scene.getObjectByName('truceStones');
@@ -345,9 +345,13 @@ describe('the built Pines', () => {
     }
     // Colliders and perches, recorded from main before polish-cosy
     // (127 colliders, 15 perches): sha256 of their JSON.
-    expect(area.colliders).toHaveLength(127);
+    // (the nature corners' own colliders are pinned in their own row below, so they are taken out here)
+    const { cornerColliders } = await import('../src/world/pinescorners.js');
+    const mine = cornerColliders('high').map((c) => JSON.stringify(c));
+    const core = area.colliders.filter((c) => !mine.includes(JSON.stringify(c)));
+    expect(core).toHaveLength(127);
     expect(area.perches).toHaveLength(15);
-    const json = JSON.stringify({ colliders: area.colliders, perches: area.perches });
+    const json = JSON.stringify({ colliders: core, perches: area.perches });
     expect(createHash('sha256').update(json).digest('hex'))
       .toBe('07f7a139f01f251cb168db793f31f36a75de57b34b3af79cec8f80469ddd13ab');
     // the mire's soft glare (polish-dusk7: lowered from 0.18 so no white glints)
@@ -455,10 +459,19 @@ describe('the Pines nature corners', () => {
     expect(trisOf(buildWith({ bare: true, rung: 7 })).t).toBe(0);
     expect(hashOf(buildWith('high', true))).toBe(hashOf(buildWith('high', false)));
   });
-  it('adds no light and no collider, and the mesh stays out of the shadow pass', () => {
+  it('adds no light, only small colliders for the solid pieces (1 m clear of paths, none on LITE), and the mesh stays out of the shadow pass', async () => {
+    const { cornerColliders } = await import('../src/world/pinescorners.js');
+    const { segDist } = await import('../src/segdist.js');
     const base = buildWith({ bare: true, rung: 7 }).area.colliders.length;
     const { scene, area } = buildWith('high');
-    expect(area.colliders.length).toBe(base);
+    const mine = cornerColliders('high');
+    expect(mine.length).toBeGreaterThan(0);
+    expect(cornerColliders('lite').length).toBe(0);
+    expect(area.colliders.length).toBe(base + mine.length);
+    for (const c of mine) {
+      expect(c.r).toBeLessThanOrEqual(0.6);
+      for (const p of pines.PINES_PATHS) expect(segDist(c.x, c.z, p[0], p[1], p[2], p[3]) - c.r).toBeGreaterThan(1);
+    }
     scene.getObjectByName('pinesCorners').traverse((o) => { expect(o.isLight).toBeFalsy(); if (o.name === 'pinesCornersShapes') expect(o.castShadow).toBe(false); });
   });
 });

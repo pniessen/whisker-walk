@@ -1,7 +1,7 @@
 // The Pines beauty pass: NATURE CORNERS. Three small scenes close beside the first path, at the cat's height, each ONE composed group (one big thing, some middle things, a few tiny ones) of things that really lie
 // together on the floor of a boreal pine wood with bogs: a fallen pine log with moss painted into its bark, rust-banded bracket fungi on the path side, bracken at its ends and cones; a mossy stump with a snail and a bolete;
 // a mossy stone with fly agarics at its foot (they grow with pines), cones and a fern. One merged mesh of painted round shapes (smooth round logs, domes, no flat patches) plus the plant kit's ferns (one more draw).
-// Seeded and fixed, no light, no collider, nothing taller than 0.4 m except the ferns. Nothing moves (the ferns hold the kit's still frame), so reduced motion is the same picture. LOW keeps the corners that fit in half the
+// Seeded and fixed, no light, small colliders for the solid pieces (cornerColliders), nothing taller than 0.7 m (the log's top) except the ferns. Nothing moves (the ferns hold the kit's still frame), so reduced motion is the same picture. LOW keeps the corners that fit in half the
 // triangles, LITE none. Built once, under local uuids, by pines.js. The shape code is the Granite Valley corners' (the same mesher).
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
@@ -175,12 +175,28 @@ export function cornersFor(/** @type {'high' | 'low' | 'lite'} */ tier) {
 }
 
 /** @typedef {import('./natureplantbase.js').TierLike} TierLike */
+/** The setting a quality value means: 'high', 'low' or 'lite'. */
+function tierOf(/** @type {TierLike | undefined} */ t) {
+  return /** @type {'high' | 'low' | 'lite'} */ (!t ? 'high' : typeof t === 'string' ? (t === 'lite' || t === 'low' ? t : 'high') : t.bare || (t.rung ?? 0) >= 5 ? 'lite' : t.name === 'low' || (t.rung ?? 0) >= 3 ? 'low' : 'high');
+}
+/** Small colliders for the solid pieces (circles in metres, world): five along the log, one on the stump, one on the stone (the same corners the setting draws). The cat walks round them; each stands 2 m or more from a path. */
+export function cornerColliders(/** @type {TierLike | undefined} */ quality) {
+  const ids = cornersFor(tierOf(quality));
+  /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
+  for (const c of PINES_CORNERS) {
+    if (!ids.includes(c.id)) continue;
+    const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+    /** @type {[number, number, number][]} */ const spots = c.id === 'log' ? [-1.8, -0.9, 0, 0.9, 1.8].map((lx) => [lx, 0.03, 0.4]) : c.id === 'stump' ? [[0, 0, 0.5]] : [[0, 0, 0.6]];
+    for (const [lx, lz, r] of spots) out.push({ x: c.x + (lx * cs + lz * sn) * c.k, z: c.z + (lz * cs - lx * sn) * c.k, r });
+  }
+  return out;
+}
 /**
  * The corners as one group at the world's origin: one merged mesh of the shapes, and the kit's ferns (one more draw). `update(t, cat)` sways the ferns (the mesh holds still); reduced motion holds the ferns' still frame.
  * @param {{ tier?: TierLike, reducedMotion?: boolean }} o
  */
 export function makePinesCorners(o) {
-  const tier = /** @type {'high' | 'low' | 'lite'} */ (!o.tier ? 'high' : typeof o.tier === 'string' ? (o.tier === 'lite' || o.tier === 'low' ? o.tier : 'high') : o.tier.bare || (o.tier.rung ?? 0) >= 5 ? 'lite' : o.tier.name === 'low' || (o.tier.rung ?? 0) >= 3 ? 'low' : 'high');
+  const tier = tierOf(o.tier);
   const group = new THREE.Group();
   group.name = 'pinesCorners';
   const ids = cornersFor(tier);
