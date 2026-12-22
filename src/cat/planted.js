@@ -36,6 +36,8 @@ export const PLANT = Object.freeze({
   fade: 0.05, step: 0.12, stepBend: 0.55, lead: 0.15, // s: a let-go paw's fade, a step's length; the step's lift (the stride's bend), and how far ahead of her turn it lands (s)
   stepOff: 0.07, stepSettle: 0.025, // m: how far a paw may stand from its home spot before a standing cat steps it, while she turns and once she is still
   reach: 0.74, leanReach: 0.4, // the leg's fore-aft and sideways swing past which a paw is let go (rad)
+  turnOn: 0.5, // rad/s: a cat that comes out of another pose is left to it until she walks or turns this fast,
+  still: 1e-5, stillFrames: 15, near: 0.015, // or her paw has been home (within this, m) and still (this much a frame, m) for this many frames
   flight: 0.02, // the stair climb's share above which the old gait keeps the stairs
   jump: 1.5, // m: a move this far in a frame is a teleport, not a walk
   treadHold: 0.4, treadmill: 0.25, // s, share: a walk the group's own position does not follow (less than this share of her speed) is left to the gait for this long
@@ -52,10 +54,10 @@ const wrap = (a) => a - TAU * Math.round(a / TAU);
 /** @param {number} x */
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
-/** @typedef {{ s: number, k: number, ax: number, az: number, sx: number, sz: number, tx: number, tz: number, hx: number, hz: number, u: number, dx: number, dz: number, gx: number, gz: number, fx: number, fz: number, sc: number, lk: number, init: boolean, fromGait: boolean, cap: boolean, walk: boolean, aim: boolean, over: boolean }} PawRec */
+/** @typedef {{ s: number, k: number, ax: number, az: number, sx: number, sz: number, tx: number, tz: number, hx: number, hz: number, u: number, dx: number, dz: number, gx: number, gz: number, fx: number, fz: number, sc: number, lk: number, init: boolean, quiet: boolean, first: boolean, still: number, fromGait: boolean, cap: boolean, walk: boolean, aim: boolean, over: boolean }} PawRec */
 /** @typedef {{ t: number, on: boolean, pending: boolean, walking: boolean, reduced: boolean, px: number, py: number, pz: number, yaw: number, w: number, dt: number, treadT: number, vel: number, mx: number, mz: number, paws: PawRec[] }} PlantRecord */
 
-const newPaw = () => ({ s: HELD, k: 1, ax: 0, az: 0, sx: 0, sz: 0, tx: 0, tz: 0, hx: 0, hz: 0, u: 0, dx: 0, dz: 0, gx: 0, gz: 0, fx: 0, fz: 0, sc: 0, lk: 0, init: true, fromGait: false, cap: false, walk: false, aim: false, over: false });
+const newPaw = () => ({ s: HELD, k: 1, ax: 0, az: 0, sx: 0, sz: 0, tx: 0, tz: 0, hx: 0, hz: 0, u: 0, dx: 0, dz: 0, gx: 0, gz: 0, fx: 0, fz: 0, sc: 0, lk: 0, init: true, quiet: false, first: true, still: 0, fromGait: false, cap: false, walk: false, aim: false, over: false });
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 // The paw's centre in the cat's frame as the leg stands now (into _v).
@@ -98,7 +100,13 @@ export function plantBegin(cat, state, t, speed, reduced) {
   remember(r, cat);
   for (let i = 0; i < 4; i++) {
     const L = r.paws[i], ud2 = legs[i].userData;
-    if (fresh) { L.init = true; L.fromGait = false; L.cap = false; L.walk = false; L.s = r.walking && !ud2.stance ? FREE : HELD; L.k = L.s === HELD ? 1 : 0; L.over = false; continue; }
+    if (fresh) { // she starts, or comes out of another pose: a walking paw on the ground is held where it is; a standing one is left to the pose (a nap, a landing's give) until she walks or turns
+      L.init = true; L.fromGait = false; L.cap = false; L.walk = false; L.over = false;
+      L.quiet = !r.walking; L.first = true; L.sc = 0;
+      L.s = r.walking ? (ud2.stance ? HELD : FREE) : FREE;
+      L.k = L.s === HELD ? 1 : 0;
+      continue;
+    }
     advance(L, r.walking ? +(ud2.stance === 1 && !strideLift(ud2.gait, ud2.gaitAmp)) : -1, dt); // on the ground, and its heel not yet lifting
     const air = L.s === STEP ? L.u : L.s === FADING ? 1 - L.k : -1, size = L.s === STEP ? 1 : L.lk; // a stepping paw, or one the gait lifts from far off its anchor, lifts as it moves
     if (L.s !== HELD && L.s !== STEP && !reduced && L.sc > PLANT.scuff) ud2.bend = Math.max(ud2.bend ?? 0, Math.min(PLANT.stepBend, L.sc * PLANT.scuffLift)); // a paw skimming the ground lifts
@@ -150,9 +158,10 @@ function advance(L, stance, dt) {
     } else if (L.s === HELD && !stance) { L.s = FADING; L.k = 1; L.cap = true; L.lk = Math.min(1, Math.hypot(L.ax - L.gx, L.az - L.gz) / PLANT.liftOff); } // the gait lifts it: from its anchor over to its own pose
     else if (L.s === HELD && L.over) { L.s = STEP; L.walk = true; L.aim = true; L.u = 0; L.sx = L.ax; L.sz = L.az; L.over = false; }
     else if (L.s === FADING) { L.k -= dt / PLANT.fade; if (L.k <= 0) { L.k = 0; L.s = FREE; } }
-    else if (L.s === FREE && stance) { L.s = HELD; L.k = 1; L.init = true; L.over = false; }
+    else if (L.s === FREE && stance) { L.s = HELD; L.k = 1; L.init = true; L.over = false; L.quiet = false; }
     return;
   }
+  if (L.s === FREE && L.quiet) return; // standing, not yet home: the pose that is bringing her there is in charge
   if (L.s === FADING || L.s === FREE) { L.s = STEP; L.u = 0; L.fromGait = true; L.walk = false; L.over = false; return; } // just stopped, in the air: put down at home
   if (L.s === STEP) {
     L.u += dt / PLANT.step;
@@ -168,7 +177,7 @@ function startStep(r) {
   if (n > 1 || (n === 1 && r.paws[3 - busy].s !== HELD)) return;
   for (let i = 0; i < 4; i++) {
     const L = r.paws[i];
-    if (L.s !== HELD) continue;
+    if (L.s !== HELD || L.init) continue; // (a paw just put down has no anchor yet)
     const d = L.over ? 1 : Math.hypot(L.ax - L.hx, L.az - L.hz);
     if (d > off && (n === 0 || i === 3 - busy)) { off = d; best = i; }
   }
@@ -192,7 +201,14 @@ export function plantEnd(cat) {
     L.gx = p.x; L.gz = p.z;
     const home = leg.userData.rest.pos[leg.userData.rest.paw];
     L.hx = leg.position.x + home.x * leg.scale.x; L.hz = leg.position.z + home.z * leg.scale.z;
-    if (L.s === FREE) { scuffed(r, L, p.x, p.z); continue; }
+    if (L.s === FREE) {
+      scuffed(r, L, p.x, p.z);
+      if (L.quiet) { // out of another pose, standing: planted where it stands once it is home and still, or as she begins to turn on the spot
+        L.still = L.sc < PLANT.still && Math.hypot(p.x - L.hx, p.z - L.hz) < PLANT.near ? L.still + 1 : 0;
+        if (L.still >= PLANT.stillFrames || Math.abs(r.w) > PLANT.turnOn) { L.s = HELD; L.k = 1; L.quiet = false; L.init = true; L.still = 0; }
+      }
+      continue;
+    }
     if (L.init) { L.ax = p.x; L.az = p.z; L.init = false; if (L.s === HELD) L.k = 1; }
     if (L.cap) { L.dx = L.ax - p.x; L.dz = L.az - p.z; L.cap = false; }
     if (L.aim) aimStep(r, leg, L);
@@ -209,7 +225,8 @@ export function plantEnd(cat) {
 // How far the paw moved over the ground since the last frame (m, in her frame): the next frame lifts a paw that skims it.
 /** @param {PlantRecord} r @param {PawRec} L @param {number} x @param {number} z */
 function scuffed(r, L, x, z) {
-  L.sc = Math.hypot(x - L.fx - r.mx, z - L.fz - r.mz);
+  L.sc = L.first ? 0 : Math.hypot(x - L.fx - r.mx, z - L.fz - r.mz);
+  L.first = false;
   L.fx = x; L.fz = z;
 }
 
