@@ -1175,7 +1175,7 @@ describe('Venice: light and color pass (warm and cool sides, soft shade at the f
     expect(L.sunFacing(away)).toBeLessThan(-0.5);
     const lit = new THREE.Color(L.bakeLight(hex, toward, 4, 6)), shaded = new THREE.Color(L.bakeLight(hex, away, 4, 6));
     expect(lit.r - lit.b, 'warm on the lit side').toBeGreaterThan(shaded.r - shaded.b);
-    expect(shaded.b / shaded.r, 'cooler on the shaded side').toBeGreaterThan(lit.b / lit.r);
+    expect(shaded.b / shaded.r, 'a shaded wall keeps its own colour (no lilac mix, round two)').toBeCloseTo(new THREE.Color(hex).b / new THREE.Color(hex).r, 1);
     expect(lum(L.bakeLight(hex, toward, 4, 6))).toBeGreaterThan(lum(L.bakeLight(hex, away, 4, 6)));
     expect(lum(L.bakeLight(hex, toward, 0, 6))).toBeLessThan(lum(L.bakeLight(hex, toward, 4, 6)));
     const mean = (lum(L.bakeLight(hex, toward, 3, 6)) + lum(L.bakeLight(hex, away, 3, 6))) / 2;

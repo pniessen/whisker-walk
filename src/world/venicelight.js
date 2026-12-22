@@ -17,7 +17,7 @@ import { hash01 } from './hashmath.js';
 
 export const SUN_AZ = Object.freeze({ x: 36 / Math.hypot(36, 24), z: 24 / Math.hypot(36, 24) }); // the way the sun lies from the middle of the place (render/rig.js SUN_POSITION is (-36, 15, -24): it sits north-west)
 export const SHADE_Y = 0.036; // over the square's stone (0.02) and its inlay (0.024), under the kerbs
-const WARM = 0xffc98a, COOL = 0xaaa6d8, DEEP = 0x34294a;
+const WARM = 0xffc98a, COOL = 0xaaa6d8, DEEP = 0x34294a, COOL_MIX = 0;
 
 /** 'lite' (bare or rung 7+): nothing; 'low' (name low, no shadows, rung 3+): half; else 'high'. */
 export function lightLevel(/** @type {Tier} */ tier) {
@@ -38,7 +38,7 @@ export function bakeLight(/** @type {number} */ hex, /** @type {number} */ yaw, 
   const f = sunFacing(yaw), lit = Math.max(0, f), away = Math.max(0, -f), top = smooth(0.4, Math.max(2, h), y), foot = 1 - smooth(0, 2.4, y);
   _a.setHex(hex);
   _a.lerp(_b.setHex(WARM), 0.3 * lit * (0.5 + 0.5 * top));
-  _a.lerp(_b.setHex(COOL), 0.2 * away);
+  _a.lerp(_b.setHex(COOL), COOL_MIX * away); // 0: a shaded wall is only a darker version of its own colour
   _a.multiplyScalar((1 + 0.1 * lit - 0.03 * away) * (1 + 0.05 * top) * (1 - 0.07 * foot));
   return _a.getHex();
 }
@@ -55,10 +55,19 @@ function band(/** @type {Piece[]} */ out, /** @type {number} */ x, /** @type {nu
   reach = dryReach({ x, z, yaw, len: u1 - u0 }, reach); // a band stops short of a canal
   if (reach < 0.5) return;
   const at = (/** @type {number} */ u, /** @type {number} */ o) => /** @type {V3} */ ([x + Math.sin(yaw) * o + Math.cos(yaw) * u, SHADE_Y, z + Math.cos(yaw) * o - Math.sin(yaw) * u]);
-  const steps = rows === 2 ? [[0, a], [reach * 0.3, a * 0.62], [reach * 0.65, a * 0.24], [reach, 0]] : [[0, a], [reach, 0]];
-  for (let i = 0; i + 1 < steps.length; i++) {
-    const [o0, a0] = steps[i], [o1, a1] = steps[i + 1];
-    put(out, [at(u0, o0), at(u1, o0), at(u1, o1), at(u0, o1)], [[...col, a0], [...col, a0], [...col, a1], [...col, a1]]);
+  const steps = rows === 2 ? [[0, a], [reach * 0.4, a * 0.42], [reach, 0]] : [[0, a], [reach, 0]];
+  const f = Math.min(0.9, (u1 - u0) / 4), us = [[u0, 0], [u0 + f, 1], [u1 - f, 1], [u1, 0]]; // the ends fade out over `f` metres, so no square-cut end shows
+  for (let j = 0; j + 1 < us.length; j++) {
+    const ua = us[j][0], ub = us[j + 1][0];
+    if (j !== 1) { // a faded end is one soft triangle: full at the inner corner of the wall foot, nothing at the cut end and at the far edge
+      const [fa, fb] = j === 0 ? [at(ua, 0), at(ub, 0)] : [at(us[j + 1][0], 0), at(us[j][0], 0)], tip = j === 0 ? at(ub, reach) : at(us[j][0], reach);
+      put(out, [fa, fb, tip], j === 0 ? [[...col, 0], [...col, a], [...col, 0]] : [[...col, 0], [...col, a], [...col, 0]]);
+      continue;
+    }
+    for (let i = 0; i + 1 < steps.length; i++) {
+      const [o0, a0] = steps[i], [o1, a1] = steps[i + 1];
+      put(out, [at(ua, o0), at(ub, o0), at(ub, o1), at(ua, o1)], [[...col, a0], [...col, a0], [...col, a1], [...col, a1]]);
+    }
   }
 }
 
