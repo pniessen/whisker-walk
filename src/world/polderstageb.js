@@ -10,7 +10,7 @@ import { drawRockAndBark } from './polderrock.js';
 import { createPolderLife } from './polderlife.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
-import { createPolderWings } from './polderbirds.js';
+import { createPolderWings } from './polderbirds.js'; import { createPolderVerge } from './polderverge.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -20,18 +20,18 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
-  const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
-  life.group.add(wings.object);
+  const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's grass, cow parsley and dandelions (polderverge.js): two more
+  life.group.add(wings.object, verge.object);
   return {
     ...life,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
-      wings.update(t, cat);
+      wings.update(t, cat); verge.update(t, cat);
     },
     dispose() {
       life.group.remove(tulips.object, wings.object);
-      wings.dispose();
+      wings.dispose(); verge.dispose();
       tulips.dispose();
       life.dispose();
     },
