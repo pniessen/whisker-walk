@@ -1,4 +1,4 @@
-// The World Tour's balloon view (?balloonview=1, off by default; a lazy chunk of its own, fetched by src/tour/index.js only with the
+// The World Tour's balloon view (?balloonview=0 turns it off; a lazy chunk of its own, fetched by src/tour/index.js only with the
 // switch on and motion allowed). The cat looks out of the basket: lift-off beside the Fairground, a drift over the landscape map's
 // land with cloud shadows and birds below, a bank of cloud (as long as the stop's world takes to load: the cloud moves, never a
 // still picture), then down into the stop's own world, drawn by the game itself (world.js). Home the same way, shorter.

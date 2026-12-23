@@ -308,7 +308,7 @@ describe('the card and the flight', () => {
 describe('a trip there and home', () => {
   it('flies to the stop, sets down, and Juniper flies her home; the save gains nothing', async () => {
     const { doc, win } = page();
-    go('?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0&silverleaf=0&paris=0'); // terraces, greatwall, castlehill, polder, clockbend, canallock and silverleaf are on by default; this trip is to the practice stop (Harvest Hollow)
+    go('?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0&silverleaf=0&paris=0&balloonview=0'); // the balloon view is on by default, this trip checks the drawing; terraces, greatwall, castlehill, polder, clockbend, canallock and silverleaf are on by default; this trip is to the practice stop (Harvest Hollow)
     vi.stubGlobal('document', fakeDocument()); // the walk's own
     const h = walkHarness();
     const before = structuredClone(h.progression.state);
