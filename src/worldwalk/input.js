@@ -1,23 +1,27 @@
 // Every hand on the world map: pointers, the wheel and the right button (through the gesture reader, gestures.js), the held
 // arrow keys, the camera keys (zoom, tilt, back to the cat), Space to grab the map, the game pad, and a pad's or Tab's hop onto a place. What comes of it goes to the walker, the
 // camera and the controller (index.js) through the callbacks here.
-import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js';
+import { createGestures, wheelIntent, keyIntent } from './gestures.js';
 import { stickToMove } from '../gamepadinput.js';
 import { tripToPoint } from './model.js';
 import { TAP_SNAP } from './graph.js';
 import { createArrows } from './arrows.js';
-
 /** @typedef {import('./gestures.js').Intent} Intent */
 
-/** The first standard game pad, or null. */
-function standardPad() {
-  try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard') ?? null; } catch { return null; }
+let lazy = /** @type {typeof import('./padmap.js') | null} */ (null), asked = false; // the pad's own map (padmap.js, padjoin.js), fetched when any pad is first seen: the map's own chunk stays small
+const padsIn = () => { try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].filter((p) => p?.connected); } catch { return []; } };
+/** Every standard game pad plugged in, as one (padjoin.js), or null; `odd` when only a pad the map cannot read is. Until that file is here, the first standard pad. @param {Element} [root] the map, whose hint line speaks of an odd pad */
+function standardPads(root) {
+  if (lazy) return lazy.standardPads(root);
+  const all = padsIn();
+  if (all.length && !asked) { asked = true; import('./padmap.js').then((m) => { lazy = m; }, () => { asked = false; }); }
+  return { pad: all.find((p) => p?.mapping === 'standard') };
 }
 
 const FIRM = 0.6; // with a card up, the stick must mean it: a thumb letting go (the stick springs past its middle) does not walk her off and shut the card
 
 /** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
-function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @type {{ x: number, z: number, mag: number } | null} */ drag, /** @type {number} */ dt, /** @type {number} */ least) {
+function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @type {{ x: number, z: number, mag: number } | null} */ drag, /** @type {number} */ dt, /** @type {number} */ least, /** @type {boolean | undefined} */ padOwns) {
   const { keys: held, secs: keySecs } = arrows.frame(dt);
   let secs = held.size ? keySecs : dt;
   let dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
@@ -25,7 +29,7 @@ function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @ty
   let mag = dx || dz ? 1 : 0;
   if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
   if (drag && drag.mag > mag) { ({ x: dx, z: dz, mag } = drag); secs = dt; }
-  const pad = standardPad();
+  const pad = padOwns ? null : standardPads().pad; // (a pad that owns the map goes place to place: padmap.js)
   if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag && s.mag >= least) { ({ x: dx, z: dz, mag } = s); secs = dt; } }
   return { dx, dz, mag, secs };
 }
@@ -70,17 +74,19 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  *   walker: ReturnType<typeof import('./walker.js').createWalker>,
  *   attached: () => boolean, listOpen: () => boolean, cardOpen: () => boolean, closeCard: () => unknown,
  *   forget: () => void,
- *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string, hop?: boolean) => void,
+ *   go: (trip: ReturnType<typeof tripToPoint>, place?: string) => unknown, visit: (id: string, hop?: boolean) => void,
  *   intents: (list: Intent[]) => void,
  *   redraw: () => void }} o `forget`: the place she was sent to no longer counts (a hand took over)
  */
-export function createMapInput({ root, view, doc, getScene, getModel, walker, attached, listOpen, cardOpen, closeCard, forget, go, visit, intents, redraw }) {
+export function createMapInput(o) {
+  const { root, view, doc, getScene, getModel, walker, attached, listOpen, cardOpen, closeCard, forget, go, visit, intents, redraw } = o;
   const gestures = createGestures();
   const arrows = createArrows(); // arrow keys held now
   let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a mouse's left button dragging on the map: a stick (a finger looks around)
   let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
   let grab = false, over = false; // Space is held (a left drag looks around); the mouse is over the map
   const setGrab = (/** @type {boolean} */ on) => { grab = on; view.classList?.toggle('grab', on); };
+  let padmap = /** @type {ReturnType<typeof import('./padmap.js').createPadMap> | null} */ (null); // the pad's own map, made when a standard pad is first seen
 
   /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
   function apply(/** @type {Intent[]} */ list) {
@@ -107,16 +113,16 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   /** Her walking by hand, this frame. */
   function steer(/** @type {number} */ dt) {
     if (listOpen()) { walker.drive(0, 0, 0, dt); return; }
-    const { dx, dz, mag, secs } = handPush(arrows, drag, dt, cardOpen() ? FIRM : 0);
+    const { dx, dz, mag, secs } = handPush(arrows, drag, dt, cardOpen() ? FIRM : 0, padmap?.own()); // (a pad that owns the map: padmap.js)
     if (mag > 0 && walker.cancel()) forget(); // a hand on the map ends a walk she was sent on
     const [mx, mz] = getScene()?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
     if (walker.drive(mx, mz, mag, secs)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
   }
   /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
   function lookAround(/** @type {number} */ dt) {
-    const cam = listOpen() || !getScene() ? null : padCamera(standardPad(), dt);
-    if (cam) apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
-    const looking = !!cam?.pan || ['mouse', 'pan', 'pinch', 'tilt'].includes(gestures.mode); // a hand is moving the view, so her walking does not pull it back yet
+    const { pad } = standardPads(root); // (a pad the browser cannot read: one friendly line on the map, not silence)
+    if (pad && lazy && !padmap) try { padmap = lazy.createPadMap({ ...o, apply }); } catch { lazy = null; } // (a map without a page to draw on keeps the pad as before)
+    const looking = (pad && padmap?.frame(pad, dt)) || ['mouse', 'pan', 'pinch', 'tilt'].includes(gestures.mode); // a hand is moving the view, so her walking does not pull it back yet
     const scene = getScene();
     if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();
   }
@@ -158,7 +164,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     arrows.release(ev.key);
   };
   /** Every hand let go. */
-  const release = () => { arrows.clear(); drag = null; setGrab(false); gestures.reset(); };
+  const release = () => { arrows.clear(); drag = null; setGrab(false); gestures.reset(); padmap?.free(); }; // (the map put away hands the pad back: gamepad.js)
   const onShow = () => redraw(); // (a page put away may come back with its picture gone: draw it again)
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('keyup', onKeyUp);
@@ -173,6 +179,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     /** The hand's part of a frame. */
     frame(/** @type {number} */ dt) { steer(dt); lookAround(dt); },
     dispose() {
+      padmap?.dispose();
       doc.removeEventListener('keydown', onKey);
       doc.removeEventListener('keyup', onKeyUp);
       doc.removeEventListener('visibilitychange', onShow);

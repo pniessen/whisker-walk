@@ -13,7 +13,7 @@ export function clockbendCue(n) {
   if (n.beat === BEAT.RAVEN) return { key: '2.raven', goal: RAVEN_AT, caller: RAVEN_AT, cueText: 'Ask the oldest raven at the keep to help' };
   if (n.beat === BEAT.KEY) {
     if (n.holding === 'key' || !n.lying.includes('key')) return { key: '3.carry', goal: HOOK, caller: PERCH, cueText: 'Carry the key over the footbridge, and hang it on the hook under the tower' };
-    return { key: '3.finds', goal: FINDS.key, caller: PERCH, take: [{ x: FINDS.key.x, z: FINDS.key.z, id: 'key' }], cueText: 'Pick up the brass key, on the pebbles by the river wall' };
+    return { key: '3.finds', goal: FINDS.key, caller: PERCH, take: [{ x: FINDS.key.x, z: FINDS.key.z, id: 'key' }], cueText: 'Pick up the brass key, on the pebbles by the river wall, just below the raven: walk up to it and press E' };
   }
   if (n.beat === BEAT.HOOK) return { key: '4.hook', goal: HOOK, caller: n.tuppence, cueText: 'Hang the key on the hook under the tower' };
   return null; // (the chime, the rainbow and the end: she only watches)

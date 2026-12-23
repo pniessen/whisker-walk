@@ -14,6 +14,7 @@ import { groundH, landColor, SEA_Y } from '../src/worldwalk/terrain.js';
 import { seam } from '../src/worldwalk/lsseam.js';
 import { install, uninstall, everyPlaceModel } from '../src/worldwalk/landscape/index.js';
 import { markFor } from '../src/worldwalk/landscape/marks.js';
+import { drawLandscapeScenery } from '../src/worldwalk/landscape/scenery.js';
 import { setLandscape } from '../src/landscapeflag.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
@@ -195,5 +196,18 @@ describe('the landscape chunk', () => {
     walk('src/worldwalk/landscape/index.js');
     expect([...seen].some((f) => f.endsWith('render/grass.js') || f.endsWith('world/natureplant.js'))).toBe(false);
     expect(seen.has('src/mapregions.js')).toBe(true);
+  });
+});
+
+describe('the jungle palms', () => {
+  it('every frond shows from above, so no palm is a bare brown spike', () => {
+    for (const v of [0.05, 0.4, 0.9]) {
+      /** @type {number[][][]} */ const fronds = [];
+      const soup = /** @type {any} */ ({ tri: (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ col) => { if (col[1] > col[0] * 1.5) fronds.push([a, b, c]); }, cone() {} });
+      drawLandscapeScenery(soup, [{ kind: 'palm', x: 200, z: 200, s: 1, v }]);
+      const up = fronds.filter(([a, b, c]) => (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0);
+      expect(fronds.length).toBeGreaterThanOrEqual(4);
+      expect(up.length).toBeGreaterThanOrEqual(4); // (a face-up winding for each of the four fronds)
+    }
   });
 });
