@@ -69,6 +69,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -22, z: -17 }, { x: 24, z: -17 }],
   yarn: [{ x: 3, z: -13 }, { x: -25, z: 7 }],
+  playthings: [ // a ship's bell by the start, chimes of shells, a ball on the shingle, a kite on the breeze, a telescope to the skerry, a pile of weed
+    { id: 'cove-bell', kind: 'bell', x: -11, z: -17 },
+    { id: 'cove-chimes', kind: 'chimes', x: 10, z: -9.5, y: 1.4 },
+    { id: 'cove-ball', kind: 'ball', x: -2, z: -6.5, roam: 2 },
+    { id: 'cove-kite', kind: 'kite', x: 23.5, z: -9.5 },
+    { id: 'cove-telescope', kind: 'telescope', x: -17, z: -8, looks: ['cove-skerry', 'cove-east', 'cove-west'] },
+    { id: 'cove-weed', kind: 'pile', x: 19, z: -14, c: 0x5a7a3a },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -26, z: 14, roam: 4 }, { x: 25, z: 3, roam: 4 }, { x: 4, z: -21, roam: 4 }],
 };

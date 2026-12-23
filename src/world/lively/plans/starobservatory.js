@@ -71,6 +71,13 @@ export const PLAN = {
   ],
   boxes: [{ x: -16, z: 28 }, { x: 26, z: 22 }, { x: -4, z: -24 }],
   yarn: [{ x: 16, z: 12 }, { x: -20, z: 5 }],
+  playthings: [ // a bell by the gate, a tuned row of bells north of the dome path, a lantern to light, a kite on the hill and a telescope looking at the dome and the pond
+    { id: 'so-bell', kind: 'bell', x: -13, z: 32 },
+    { id: 'so-bells', kind: 'bells', x: 0.5, z: -19 },
+    { id: 'so-lamp', kind: 'lamp', x: 23, z: 21.5 },
+    { id: 'so-kite', kind: 'kite', x: 12.5, z: 2 },
+    { id: 'so-telescope', kind: 'telescope', x: -28, z: 3.5, looks: ['so-dome', 'so-pond', 'so-window'] },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -18, z: 25, roam: 2 }, { x: 27, z: 13, roam: 2 }, { x: -9, z: -18, roam: 2 }],
 };

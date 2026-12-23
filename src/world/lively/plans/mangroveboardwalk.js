@@ -70,6 +70,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -48, z: 2.5 }, { x: 19, z: 10.2 }, { x: 40, z: -6.4 }],
   yarn: [{ x: -39.5, z: 0.3 }, { x: 12.5, z: 0.4 }],
+  playthings: [ // a bell at the Landing, shell chimes, a fisher's pulley, a lamp, a kite on the sea wind, a telescope to the open sea
+    { id: 'mg-bell', kind: 'bell', x: -53.5, z: -7 },
+    { id: 'mg-chimes', kind: 'chimes', x: -29.5, z: 2, y: 1.4 },
+    { id: 'mg-pulley', kind: 'pulley', x: -14.5, z: 11 },
+    { id: 'mg-lamp', kind: 'lamp', x: -1, z: 9.5 },
+    { id: 'mg-kite', kind: 'kite', x: 18.5, z: 8 },
+    { id: 'mg-telescope', kind: 'telescope', x: 38, z: -8.5, looks: ['mg-sea', 'mg-loop'] },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -45.5, z: -3, roam: 2 }, { x: -18.5, z: 0.5, roam: 2 }, { x: 44.5, z: -7.5, roam: 2 }],
 };

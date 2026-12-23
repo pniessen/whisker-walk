@@ -71,6 +71,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -23, z: -9 }, { x: 8, z: 12 }, { x: 27, z: -9 }],
   yarn: [{ x: -21, z: 14 }, { x: 2, z: -19.5 }],
+  playthings: [ // toy-table things that answer: a drum by the Depot, the toy-box lid, a ball by the hill, a seesaw, a telescope, a kite
+    { id: 'tt-drum', kind: 'drum', x: -30, z: 4, c: 0xc03a3a },
+    { id: 'tt-lid', kind: 'lid', x: -22.5, z: -6.5 },
+    { id: 'tt-ball', kind: 'ball', x: -12, z: -0.5, roam: 2 },
+    { id: 'tt-seesaw', kind: 'seesaw', x: -3, z: 13, s: 0.9 },
+    { id: 'tt-telescope', kind: 'telescope', x: 3, z: 5.5, looks: ['tt-hill', 'tt-mill'] },
+    { id: 'tt-kite', kind: 'kite', x: 21, z: -3 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -25, z: -2, roam: 2 }, { x: 6, z: 16, roam: 2 }, { x: 22, z: -15, roam: 2 }],
 };
