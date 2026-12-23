@@ -1123,7 +1123,8 @@ describe('The Zinc Quays: water and weather (beauty pass)', () => {
   });
   it('is made of the shared nature kit and plain seeded code: no random number, no clock, no points, no glow, nothing at start-up', () => {
     const src = readSource('src/world/pariswater.js');
-    expect(src).toMatch(/from '\.\/naturewater\.js'/);
+    expect(src).toMatch(/from '\.\/naturewatercore\.js'/); // the kit's water: the module that defines what this pass takes from it (the barrel is not imported)
+    expect(src).toMatch(/from '\.\/naturedrift\.js'/);
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|SpotLight|THREE\.Points|AdditiveBlending|emissive|canvas/i);
     expect(readSource('src/world/paris.js')).not.toMatch(/pariswater/);
   });

@@ -22,7 +22,7 @@ export function splitPlan(/** @type {number} */ w, /** @type {number} */ h, dpr 
 }
 
 /**
- * createSplit({ renderer, camera, now }) -> { draw(session), hud, dispose() }.
+ * createSplit({ renderer, camera, now }) -> { draw(session), clear(), hud, dispose() }.
  * draw returns true when it drew the frame (two cats out and the dynamic rule, src/coop/splitrule.js,
  * says split or mid-slide), false to let the normal path draw (one cat, or the cats share one picture).
  * active() is what coop.frame asks (via ctx.split): true while each cat must keep its own camera.
@@ -43,6 +43,8 @@ export function createSplit(/** @type {{ renderer: import('three').WebGLRenderer
     divider = doc.createElement('div');
     divider.style.cssText = 'position:fixed;top:0;bottom:0;width:6px;margin-left:-3px;z-index:8;pointer-events:none;display:none;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.75) 35%,rgba(0,0,0,.75) 65%,rgba(0,0,0,0))';
     doc.body.appendChild(divider);
+  }
+  if (doc && /[?&](split=1|perf)\b/.test(doc.defaultView?.location?.search ?? '')) { // the numbers line is for developers: only when the address asks
     el = doc.createElement('div');
     el.style.cssText = 'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:9;font:11px monospace;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:4px;pointer-events:none';
     doc.body.appendChild(el);
@@ -74,16 +76,21 @@ export function createSplit(/** @type {{ renderer: import('three').WebGLRenderer
     }
   }
 
+  /** One picture again, now: the half HUDs, the divider and the page's split classes go. The frame loop stops drawing when a walk ends, so draw() cannot be the one to tidy up. */
+  function clear() {
+    if (res.active) { rule.reset(); res = { mode: 'shared', t: 0, dividerX: 1, reason: 'start', active: false }; }
+    coop.splitRes = null; poseFrom = null;
+    sh?.update(res);
+    if (divider) divider.style.display = 'none';
+    if (el) el.textContent = '';
+    return false;
+  }
+  coop.splitEnd = clear; // called when the walk changes or ends (src/coop/cattwo.js switchSession)
+
   function draw(/** @type {import('../types/session.js').WalkSession | null | undefined} */ session) {
     const cam2 = coop.second?.();
     const info0 = coop.splitInfo;
-    if (!cam2 || !info0 || !session?.scene) {
-      if (res.active) { rule.reset(); res = { mode: 'shared', t: 0, dividerX: 1, reason: 'start', active: false }; }
-      coop.splitRes = null; poseFrom = null;
-      sh?.update(res);
-      if (divider) divider.style.display = 'none';
-      return false;
-    }
+    if (!cam2 || !info0 || !session?.scene) return clear();
     const t0 = now();
     const dtRule = lastRule >= 0 ? Math.min(0.25, (t0 - lastRule) / 1000) : 0;
     lastRule = t0;
@@ -147,5 +154,5 @@ export function createSplit(/** @type {{ renderer: import('three').WebGLRenderer
     readout(t1);
     return true;
   }
-  return { draw, active: () => res.active, state: () => res, stats: () => ({ frameMs: ema, drawMs: ms, calls, tris }), dispose() { sh?.dispose(); el?.remove(); divider?.remove(); } };
+  return { draw, clear, active: () => res.active, state: () => res, stats: () => ({ frameMs: ema, drawMs: ms, calls, tris }), dispose() { if (coop.splitEnd === clear) coop.splitEnd = null; sh?.dispose(); el?.remove(); divider?.remove(); } };
 }

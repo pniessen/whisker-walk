@@ -403,9 +403,11 @@ export function createHud() {
     },
     setToastHold(on, card = false) { const was = toastHold || cardHold; if (card) cardHold = !!on; else toastHold = !!on; if (was !== (toastHold || cardHold)) pumpToasts(); }, // a story part is played, or (card) the story card is up: the walk's toasts, the visitor's too, wait in the queue (nextToast), then show
     // Only the first unfinished goal shows its "how" line: one thing to read at a time (guided-first-walk design, section 5).
-    setGoals(goals) {
+    // `folded` (a place story's step is open, goals.js storyOpen): the box shows its title alone, and opens while pressed or focused (style.css `.hud-goals.folded`).
+    setGoals(goals, folded = false) {
       const el = /** @type {HTMLElement} */ (root.querySelector('#hud-goals'));
       el.classList.toggle('hidden', !goals);
+      el.classList.toggle('folded', !!goals && !!folded);
       if (goals) {
         const next = goals.find((g) => !g.done);
         // `next` marks the first unfinished goal: the narrowest phones show

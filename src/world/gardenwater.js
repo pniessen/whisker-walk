@@ -5,7 +5,7 @@
 // nothing hangs loose); LOW draws about half; LITE nothing. No light, no collider, no Points.
 import * as THREE from 'three';
 import { tierOf, nothing, bin, paintMaterial, liveMesh, streamOf, rgbOf, gridIndex, clamp01, noise1, countFor } from './naturewatercore.js';
-import { makeRipples } from './naturewater.js';
+import { makeRipples } from './naturewaterripples.js';
 import { FOUNTAIN_LEVELS as L } from './gardenfountain.js';
 /** @import { KitBase, Built } from './naturewatercore.js' */
 

@@ -14,6 +14,7 @@
 // session.hints (setBlocked(true) while one of its steps is open).
 
 import { createHints } from '../hints.js';
+import { storyOpen } from '../goals.js';
 import { line } from '../tutorialwords.js';
 import { onTv } from '../tvseam.js';
 import { bus } from '../events.js';
@@ -244,6 +245,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       const jobOpen = !!session.stepNear || !!session.job?.active || (!!session.job?.done && !session.job?.over) || !!session.story?.busy?.(); // (until the finish box has gone; while a place story is played; by an open step's target)
       if (jobOpen && !live.jobBlocked && !live.engine.blocked) { live.jobBlocked = true; live.engine.setBlocked(true); }
       else if (!jobOpen && live.jobBlocked) { live.jobBlocked = false; live.engine.setBlocked(false); } // only the job's own block is lifted
+      live.engine.setStory?.(storyOpen(session)); // a place story's step is open: the hints that send her off to do a thing wait (hints.js `task`)
       f.t += real;
       if (answer > 0 && (answer -= real) <= 0) showLine(null);
       // Turning the view (a drag, the mouse): once she has, she knows how.
