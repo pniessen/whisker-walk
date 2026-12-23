@@ -7,7 +7,8 @@ import * as P from './dunesplan.js';
 import { TRACKS, poolEdgeDist } from './dunesground.js';
 import { runDist, RUNS } from './dunesboardplan.js';
 import { kerbPlan } from './dunesfirst.js'; // the first view's kerb of stones beside the tracks that leave the court
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.DUNES_BOUNDS, H = P.GROUND_SIZE / 2;

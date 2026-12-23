@@ -10,7 +10,8 @@ import { litMaterial } from '../render/materials.js';
 import { mulberry32 } from '../rng.js';
 import { hash01 } from './hashmath.js';
 import * as P from './floatingmarketplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 export const GROUND_LIMITS = Object.freeze({ triangles: 2500, draws: 2, x: 36, nearZ: 12, farZ: -12, edgeZ: 23.8 });

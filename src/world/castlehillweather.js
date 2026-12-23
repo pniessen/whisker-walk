@@ -6,7 +6,7 @@
 // the seed lies still on the turf (the kit's still frame). Lazy: castlehillstageb.js chains addWeather onto the life slot; nothing here runs at start-up.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
-import { makeDrift } from './naturewater.js';
+import { makeDrift } from './naturedrift.js';
 import * as P from './castlehillplan.js';
 import { wildPlan } from './castlehillwildplan.js';
 

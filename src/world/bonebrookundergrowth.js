@@ -7,7 +7,8 @@
 // Part of the lazy stage (bonebrookstageb.js hands it to the life); nothing here runs at start-up.
 // =============================================================================
 
-import { makeMeadow, makeFern } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFern } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
 import { BONEBROOK_BOUNDS as B, BONEBROOK_SPAWN, pathGap, brookGap, bonebrookColliders } from './bonebrookplan.js';
 

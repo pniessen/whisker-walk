@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { makeGrassClump } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
 import { hash01 } from './hashmath.js';
 import * as P from './windisleplan.js';
 import { rockBarkLevel, soup, rgb } from './windislerock.js';

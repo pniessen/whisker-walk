@@ -7,7 +7,8 @@ import * as P from './lighthouseplan.js';
 import { PLATEAU_PATH_LINES, vnoise } from './lighthouseparts.js';
 import { COL, mix, shade } from './lighthousekit.js';
 import { seasonData } from './lighthouseseason.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('./naturegroundpaint.js').PathGroup} PathGroup */
