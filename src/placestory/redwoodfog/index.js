@@ -12,8 +12,9 @@ import * as THREE from 'three';
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, JAY_SPEED, JAY_FLY, JAY_WAIT_R, GOLD_S, REACH, JAY_ROUTE, SLUGS, LANTERN_AT, HOOK_AT, HOOK_STAND, JAY_PORCH, DOOR_AT, DOOR_FACE, JAY_DOOR, beatAfter } from './beats.js';
+import { BEAT, NUDGE_S, JAY_SPEED, JAY_FLY, JAY_WAIT_R, JAY_FAR, JAY_BACK, GOLD_S, REACH, JAY_ROUTE, SLUGS, LANTERN_AT, HOOK_AT, HOOK_STAND, JAY_PORCH, DOOR_AT, DOOR_FACE, JAY_DOOR, beatAfter } from './beats.js';
 import { jay as makeJay, lantern as makeLantern, halo, doorway, bubble } from './props.js';
+import { coop } from '../../coopseam.js';
 import { redwoodfogCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -70,8 +71,16 @@ export function start(host) {
   const nearer = (/** @type {Pt} */ p, /** @type {Pt} */ goal) => { const d = dist(p, goal); if (d < best - 3) { best = d; progress(); } };
 
   // ---- the jay: it leads (beat 1) or flies on to wait (a new place) ------------------------------------------------------------------------------------------------------------------------------------
-  function moveJay(/** @type {number} */ d, /** @type {Pt} */ p) {
+  function moveJay(/** @type {number} */ d, /** @type {Pt} */ cat1) {
     jayAt.flying = false;
+    const mate = coop.secondPos?.();
+    const p = mate && dist(mate, jayAt) < dist(cat1, jayAt) ? mate : cat1; // (the nearer of the two cats leads it: either player's cat counts)
+    if (!dest && beat === BEAT.JAY && !jayDone && dist(p, jayAt) > JAY_FAR) { // she has wandered off: the jay flies back to her, calls, and leads again
+      const gap = dist(p, jayAt);
+      dest = { x: p.x + ((jayAt.x - p.x) / gap) * JAY_BACK, z: p.z + ((jayAt.z - p.z) / gap) * JAY_BACK };
+      walk.audio?.trill?.(1);
+      host.say(phrase('redwoodfog.story.jaycall'));
+    }
     if (dest) {
       const gap = dist(jayAt, dest);
       if (reduced || gap <= JAY_FLY * d) { jayAt.x = dest.x; jayAt.z = dest.z; dest = null; }

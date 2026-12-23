@@ -26,6 +26,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       bounds: { ...P.CASTLEHILL_BOUNDS },
       spawn: { ...P.CASTLEHILL_SPAWN },
       ground: P.createCastleHillGround(), // the hill, the bank, the wall's walk and the stairs: every edge a rim, nothing she can fall from
+      cameraGround: P.createCastleHillCameraGround(), // the same, with lids under the gate's arch: the camera never rises into the arch or the lintel
       colliders: P.castleHillColliders(water.quality === 'lite'),
       waters: [],
       waterFx: [],

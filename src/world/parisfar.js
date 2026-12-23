@@ -1,11 +1,11 @@
-// The Zinc Quays: the far cards (out of bounds, in haze, never walked to): a skyline of eight zinc-roofed buildings to the north, and the tower far in the west, drawn as one flat iron-coloured cut-out with the arches
+// The Zinc Quays: the far cards (in haze): a skyline of eight zinc-roofed buildings to the north (never walked to), and the tower's far form on its lawn until its real stage is drawn (paristowerlife.js hides it), one flat iron-coloured cut-out with the arches
 // cut through it. The tower is plain and UNLIT on purpose (spec section 4): an unlit material with no map, no emissive and no light near it, so night code can leave it as dark as the sky behind it. No random number.
 import * as THREE from 'three';
 import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { houseRow } from './parisrow.js';
 
-const TOWER = 0xa89888, TOWER_DARK = 0x8d7d6e; // iron in haze, and its darker cross-bars
+const TOWER = 0xa89888, TOWER_DARK = 0x8d7d6e, WIDE = 1.35; // iron in haze, and its darker cross-bars; the card drawn a little wider than its outline, to stand for the real foot
 
 const HALF = [[0.17, 0], [0.145, 0.1], [0.09, 0.25], [0.105, 0.265], [0.07, 0.3], [0.045, 0.5], [0.06, 0.525], [0.035, 0.55], [0.022, 0.8], [0.01, 0.95], [0.003, 1]];
 /** The outline's half width at height y (unit height). */
@@ -46,7 +46,7 @@ export function drawFar(/** @type {K.Kit} */ kit, /** @type {import('./pariskit.
   for (const g of houseRow()) kit.put('far', M.far, g, { noCast: true }); // the skyline: separate tall zinc-roofed houses of uneven height (parisrow.js)
   const T = P.HORIZON.tower;
   const g = new THREE.ShapeGeometry(towerShape());
-  g.scale(T.h, T.h, 1);
+  g.scale(T.h * WIDE, T.h, 1); // as broad at the foot as the real tower (paristowerplan.js TOWER.half)
   kit.put('tower', M.far, K.paint(K.place(g, T.x, 0, T.z, { yaw: Math.PI / 2 }), TOWER, 0), { noCast: true });
-  for (const band of towerBands()) { band.scale(T.h, T.h, 1); kit.put('tower', M.far, K.paint(K.place(band, T.x + 0.5, 0, T.z, { yaw: Math.PI / 2 }), TOWER_DARK, 0), { noCast: true }); } // the platforms, a half metre toward the walker
+  for (const band of towerBands()) { band.scale(T.h * WIDE, T.h, 1); kit.put('tower', M.far, K.paint(K.place(band, T.x + 0.5, 0, T.z, { yaw: Math.PI / 2 }), TOWER_DARK, 0), { noCast: true }); } // the platforms, a half metre toward the walker
 }
