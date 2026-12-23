@@ -5,13 +5,14 @@
 import { hollowMaterials } from '../hollowkit.js';
 import { drawPlan, stackTop, tipBuild } from './draw.js';
 import { SOLID_R } from './pieces.js';
+import { familyOf, familyPiece } from './families.js';
 import { lazyPlaythings } from './playlazy.js';
 
 /** @typedef {[string, number, number, { y?: number, s?: number, c?: number, yaw?: number }?]} Piece */
-/** @typedef {{ x: number, z: number, y?: number, yaw?: number, pieces: Piece[] }} Cluster */
+/** @typedef {{ x: number, z: number, y?: number, yaw?: number, family?: string, pieces: Piece[] }} Cluster */
 /** @typedef {{ x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, y0: number, y1: number, base?: number, every?: number, kinds?: string[], c?: number }} Wall */
 /** @typedef {{ x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, y: number, base?: number, c?: number }} Roof */
-/** @typedef {{ id: string, x: number, z: number, kind: 'low' | 'high' | 'barrel' | 'bales' | 'logs', yaw?: number, c?: number, label?: string, vantage?: boolean }} Stack */
+/** @typedef {{ id: string, x: number, z: number, kind: 'low' | 'high' | 'barrel' | 'bales' | 'logs', yaw?: number, c?: number, family?: string, label?: string, vantage?: boolean }} Stack */
 /** @typedef {{ id: string, x: number, z: number, on?: string, label: string }} Find */
 /** @typedef {{ id: string, x: number, z: number, label: string }} Scenic */
 /** @typedef {{ type: string, x: number, z: number, x2?: number, z2?: number }} Animal */
@@ -20,7 +21,7 @@ import { lazyPlaythings } from './playlazy.js';
 /** @typedef {{ x: number, z: number, yaw?: number }} Box */
 /** @typedef {{ x: number, z: number, roam: number }} Home */
 /**
- * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], playthings?: import('./play.js').Plaything[], noCast?: boolean }} Plan
+ * @typedef {{ id: string, family?: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], playthings?: import('./play.js').Plaything[], noCast?: boolean }} Plan
  */
 
 /** The errands a lively world can finish (goals.js): everything a plan gives her a thing for. Never 'pet' (its friend cats have no pet errand). */
@@ -32,12 +33,13 @@ export function stackPerch(/** @type {Stack} */ s) {
   return { perch: { x: s.x, z: s.z, y: k.top, kind: 'furniture', ...(s.label ? { label: s.label } : {}), ...(s.vantage ? { vantage: true } : {}) }, collider: { x: s.x, z: s.z, r: k.r } };
 }
 
-/** One collider for each solid piece a cluster stands on the ground (SOLID_R), where draw.js puts it; a piece lifted on another, or a cluster up on a roof (its own y), needs none. */
+/** One collider for each solid piece a cluster stands on the ground (SOLID_R, of the piece its family makes it), where draw.js puts it; a piece lifted on another, or a cluster up on a roof (its own y), needs none. */
 export function clusterColliders(/** @type {Plan} */ plan) {
   return (plan.clusters ?? []).filter((cl) => cl.y == null).flatMap((cl) => {
     const cy = Math.cos(cl.yaw ?? 0), sy = Math.sin(cl.yaw ?? 0);
-    return cl.pieces.filter(([kind, , , o = {}]) => SOLID_R[kind] && !((o.y ?? 0) > 0.1))
-      .map(([kind, dx, dz, o = {}]) => ({ x: cl.x + dx * cy + dz * sy, z: cl.z - dx * sy + dz * cy, r: SOLID_R[kind] * (o.s ?? 1) }));
+    const fam = familyOf(plan, cl.family); // (the piece as the world's family has it: a farm's crate is an apple crate)
+    return cl.pieces.map(([kind, dx, dz, o = {}]) => /** @type {const} */ ([familyPiece(fam, kind).kind, dx, dz, o])).filter(([kind, , , o]) => SOLID_R[kind] && !((o.y ?? 0) > 0.1))
+      .map(([kind, dx, dz, o]) => ({ x: cl.x + dx * cy + dz * sy, z: cl.z - dx * sy + dz * cy, r: SOLID_R[kind] * (o.s ?? 1) }));
   });
 }
 

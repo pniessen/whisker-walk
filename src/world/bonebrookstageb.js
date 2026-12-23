@@ -12,6 +12,7 @@ import { createFirstView } from './bonebrookfirstview.js';
 import { withLight } from './bonebrooklight.js';
 import { createBonebrookAnimals } from './bonebrookanimals.js';
 import { dressLawn, findLawn } from './bonebrooksoil.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/bonebrook.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
 /** @typedef {(key: string, geo: THREE.BufferGeometry, hex: number, tone?: number) => void} Put */
@@ -173,6 +174,7 @@ ST.b = Object.freeze({
     if (lawn) dressLawn(lawn); // the grain map, bump and patch map on the lawn's own material (bonebrooksoil.js)
   },
   colliders: () => [],
+  lively: livelyStage(LIVELY),
   life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: Parameters<typeof withRock>[1]['tier'] }} */ ctx) => addWind(withAnimals(withFirstView(withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ (withLight(withRock(createBonebrookLife({ ...ctx, plants: createBigPlants, rock: { rockPlan, digFade, rockGrain } }), ctx), ctx)), ctx), ctx), ctx), ctx), // (the frogs and a turtle: bonebrookanimals.js; then the wind: bonebrookwind.js) slice 2: the herd and Digby (bonebrooklife.js), the big plants (bonebrookgreen.js), the rock pass (bonebrookrock.js), the light and shade (bonebrooklight.js), then the birds and insects (bonebrookbirds.js)
 });
 

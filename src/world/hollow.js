@@ -54,7 +54,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     P.ringTrees().forEach((t) => K.autumnTree(spare, M, t.x, t.z, t.s, t.colour, t.hue)); // every ring tree: the kit (hollowtrees.js) draws all of them on every setting
     for (const m of kit.meshes()) scene.add(m);
     ST.b?.draw?.(scene, spare); // the stage adds the spare's meshes with its own
-    return {
+    const area = {
       name: P.HOLLOW_NAME,
       bounds: { ...P.HOLLOW_BOUNDS },
       spawn: { ...P.HOLLOW_SPAWN },
@@ -79,5 +79,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/hollow.js), drawn and added by its lazy stage (hollowstagelively.js)
   });
 }

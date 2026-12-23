@@ -1062,6 +1062,15 @@ describe('toasts held while a story part is played', () => {
     expect(texts().join('|')).toContain('Errand done: Find the river  +15 🐾');
   });
 
+  it('a new story line takes the old story line’s place, and leaves the walk’s own toasts (play-replay 13b)', () => {
+    const hud = createHud();
+    hud.toast('Nice view', 8);
+    hud.toast('Rusk waves you down the slope', 0, { story: true });
+    hud.toast('Rusk hops once and points', 0, { story: true });
+    vi.advanceTimersByTime(1000);
+    expect(texts()).toEqual(['Nice view  +8 🐾', 'Rusk hops once and points']);
+  });
+
   it('a story card up holds the visitor toast and the rest; they show once it is gone, points kept', () => {
     const hud = createHud();
     hud.setToastHold(true, true);
