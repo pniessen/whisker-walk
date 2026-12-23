@@ -111,11 +111,12 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
     addPerch: (perch) => push((w.areaData.perches ??= []), perch),
     addCollider: (collider) => push((w.areaData.colliders ??= []), collider),
     // A thing of the story's own, lying in the world for her mouth: never slips in rain, never kept as a den keepsake.
-    addItem({ id, kind, label, mesh, x, z }) {
+    addItem({ id, kind, label, mesh, x, z, reach }) {
       const full = itemId(place, id);
       const it = session.carry?.items.addHidden({ id: full, kind, label, mesh });
       if (!it) return false;
       it.story = true;
+      if (reach) it.reach = reach;
       items.add(full);
       session.carry?.items.placeAt(full, x, z);
       return true;
