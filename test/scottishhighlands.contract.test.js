@@ -326,14 +326,22 @@ describe('Scottish Highlands: look pass 3 (the smooth shore)', async () => {
     const [b0, b1] = across(6); expect(b0).toBeGreaterThan(-3.8); expect(b1).toBeLessThan(3.8); // the burn under the five stones
     const [n0, n1] = across(-33.5); expect(n0).toBeGreaterThan(10); expect(n1).toBeLessThan(18); // the loch's neck under the footbridge
   });
-  it('lays the heather as a carpet: wide low mats, off the trails and the water, with sprigs standing on them', async () => {
+  it('lays the heather as a carpet of thousands of small sprigs in drifts: taller in the middle, three close purples, off the trails and the water', async () => {
     const F = await import('../src/world/scottishhighlandsflora.js'), Hm = await import('../src/world/scottishhighlandsheather.js');
-    const mats = F.heatherMats();
-    expect(mats.length).toBeGreaterThan(80);
-    expect(mats.filter((m) => m.rx >= 0.9).length).toBeGreaterThan(40); // wide ones in the drifts
-    expect(mats.every((m) => m.h <= 0.3 && m.h < m.rx / 2)).toBe(true); // low to the ground
-    expect(mats.every((m) => P.pathGap(m.x, m.z) > Math.max(m.rx, m.rz) && P.waterGap(m.x, m.z) > Math.max(m.rx, m.rz))).toBe(true);
-    expect(F.heatherPlacements().filter((h) => Hm.matHeightAt(mats, h.x, h.z) > 0).length).toBeGreaterThan(300);
+    const drifts = F.heatherDrifts(), carpet = Hm.carpetPlacements(drifts, [], () => true);
+    expect(drifts.length).toBeGreaterThan(15);
+    expect(carpet.length).toBeGreaterThan(3000);
+    expect(new Set(carpet.map((c) => c.colour)).size).toBe(3);
+    const mean = (/** @type {typeof carpet} */ a) => a.reduce((s, c) => s + c.scale, 0) / a.length;
+    const mid = carpet.filter((c) => Hm.driftDepth(drifts, c.x, c.z) < 0.4), rim = carpet.filter((c) => Hm.driftDepth(drifts, c.x, c.z) > 0.8);
+    expect(mean(mid)).toBeGreaterThan(mean(rim) * 1.2); // taller in the middle
+    expect(rim.length / mid.length).toBeLessThan(1.5); // and thinning at the edge
+    const room = (/** @type {number} */ x, /** @type {number} */ z) => P.pathGap(x, z) > 0.1 && P.waterGap(x, z) > 0.1;
+    expect(Hm.carpetPlacements(drifts, [], room).every((c) => room(c.x, c.z))).toBe(true);
+    const g = Hm.tuftGeometry(), tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+    expect(tris).toBeLessThanOrEqual(16); // small sprigs, cheap enough for thousands
+    expect(F.rustBrackenPlacements().every((b) => Hm.driftDepth(drifts, b.x, b.z) >= 1.4)).toBe(true); // the rust bracken stands apart
+    expect(Hm.driftGap(drifts, drifts[0].x, drifts[0].z)).toBeLessThan(0); // the ground under a drift is painted from its edge in
   });
   it('raises the hills as one ground with one ridge line, burns down the folds and the crag on its slope, all outside the walk and the deer', async () => {
     const R = await import('../src/world/scottishhighlandsridge.js');

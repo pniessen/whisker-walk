@@ -1,12 +1,12 @@
-// Scottish Highlands: the living plants (the shared nature kit, src/world/natureplant*.js). Broad drifts of purple and rust heather on the glen's sides and soft clumps along every trail's edge
+// Scottish Highlands: the living plants (the shared nature kit, src/world/natureplant*.js). Broad drifts of purple heather (a carpet of small sprigs, scottishhighlandsheather.js) on the glen's sides, rust bracken between them, and soft clumps along every trail's edge
 // (thick enough to walk through: no collider), bracken in golden-brown stands, pale bent-grass, reeds in the loch's shallows and bays, a shingle beach of pebbles in one bay, groups of Scots pine
 // and rowan (their trunks are the plan's colliders), and a thin mist lying on the loch. Seeded, so the same every time; all of it in the life, so the stage's build budget is untouched.
 // Lazy: only the ground's life wraps it (scottishhighlandsground.js).
 import * as P from './scottishhighlandsplan.js';
 import { mulberry32 } from '../rng.js';
 import { makeFlowers, makeFern, makeGrassClump, makeReeds } from './natureplantflora.js';
-import { makeTreeCrown } from './natureplantwoody.js';
-import { makeHeatherMats, matHeightAt } from './scottishhighlandsheather.js';
+import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
+import { makeHeatherCarpet, carpetPlacements, driftDepth } from './scottishhighlandsheather.js';
 import { makeGroundDressing } from './naturegrounddress.js';
 import { makeMist } from './naturedriftmist.js';
 
@@ -39,32 +39,36 @@ function cluster(/** @type {() => number} */ rnd, /** @type {number} */ cx, /** 
 }
 const pick = (/** @type {() => number} */ rnd, /** @type {readonly number[]} */ list) => list[Math.floor(rnd() * list.length) % list.length];
 
-/** The heather: broad drifts on the sides (two in three purple, the rest rust) and soft clumps hugging the trails' edges. */
-export function heatherPlacements() {
-  const rnd = mulberry32(0x4ea7), out = /** @type {Placement[]} */ ([]);
-  for (let d = 0, tries = 0; d < 22 && tries < 600; tries++) {
-    const side = d % 2 ? 1 : -1, x = 1 + side * (17 + rnd() * 15), z = -30 + rnd() * 62;
-    if (!floraRoom(x, z, 1)) continue;
-    const rust = d % 3 === 2, palette = rust ? HEATHER_RUST : HEATHER_PURPLE;
-    for (const s of cluster(rnd, x, z, 4.2, 34, (px, pz) => floraRoom(px, pz, 0.3))) out.push({ ...s, yaw: rnd() * 6.283, scale: 1.1 + rnd() * 0.7, colour: pick(rnd, palette) });
-    d++;
+/** The heather's drifts: long ovals on the glen's sides, lying along the slope (north to south), so that from afar they read as bands. */
+export function heatherDrifts() {
+  const rnd = mulberry32(0x4ea7), out = /** @type {import('./scottishhighlandsheather.js').HeatherDrift[]} */ ([]);
+  for (let tries = 0; out.length < 22 && tries < 600; tries++) {
+    const side = out.length % 2 ? 1 : -1, x = 1 + side * (17 + rnd() * 15), z = -30 + rnd() * 62, rx = 2.6 + rnd() * 1.6, rz = 4.5 + rnd() * 3;
+    if (floraRoom(x, z, 1)) out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, rx, rz });
   }
+  return out;
+}
+
+/** The heather's taller flower sprigs: thick in the drifts' middles, and soft clumps hugging the trails' edges. All purple: the rust is the bracken's, apart from the drifts. */
+export function heatherPlacements() {
+  const rnd = mulberry32(0x4ea8), out = /** @type {Placement[]} */ ([]);
+  for (const d of heatherDrifts()) for (const s of cluster(rnd, d.x, d.z, d.rx * 0.6, 30, (px, pz) => floraRoom(px, pz, 0.3) && Math.abs(pz - d.z) < d.rz * 0.7)) out.push({ ...s, yaw: rnd() * 6.283, scale: 1 + rnd() * 0.6, colour: pick(rnd, HEATHER_PURPLE) });
   for (let k = 0, n = 0; k < 2000 && n < 110; k++) {
     const x = B.minX + rnd() * (B.maxX - B.minX), z = B.minZ + rnd() * (B.maxZ - B.minZ), g = P.pathGap(x, z);
     if (g < 0.35 || g > 1.1 || !floraRoom(x, z, 0.3, 0.05)) continue;
-    out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw: rnd() * 6.283, scale: 0.9 + rnd() * 0.6, colour: pick(rnd, rnd() < 0.75 ? HEATHER_PURPLE : HEATHER_RUST) });
+    out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw: rnd() * 6.283, scale: 0.9 + rnd() * 0.6, colour: pick(rnd, HEATHER_PURPLE) });
     n++;
   }
   return out;
 }
 
-/** The heather's carpet: wide low mats laid over the heather's own spots (overlapping a little, so a drift closes up), narrower ones by the trails. */
-export function heatherMats() {
-  const rnd = mulberry32(0x3a75), out = /** @type {import('./scottishhighlandsheather.js').HeatherMat[]} */ ([]);
-  for (const s of heatherPlacements()) {
-    const edge = P.pathGap(s.x, s.z) < 1.4, r = edge ? 0.45 + rnd() * 0.3 : 1 + rnd() * 0.8, rz = r * (0.6 + rnd() * 0.35), yaw = rnd() * 6.283, h = edge ? 0.06 + rnd() * 0.03 : 0.09 + rnd() * 0.06;
-    if (out.some((m) => Math.hypot(s.x - m.x, s.z - m.z) < (Math.max(m.rx, m.rz) + r) * 0.48) || !floraRoom(s.x, s.z, r * 1.15, edge ? 0 : 0.3)) continue;
-    out.push({ x: s.x, z: s.z, rx: r, rz, h, yaw, colour: s.colour ?? HEATHER_PURPLE[0] });
+/** A few rust bracken fronds, on open ground between the drifts (never in one). */
+export function rustBrackenPlacements() {
+  const rnd = mulberry32(0x7a51), drifts = heatherDrifts(), out = /** @type {Placement[]} */ ([]);
+  for (let k = 0; k < 3000 && out.length < 28; k++) {
+    const x = 1 + (rnd() < 0.5 ? -1 : 1) * (14 + rnd() * 19), z = -30 + rnd() * 62;
+    if (driftDepth(drifts, x, z) < 1.4 || !floraRoom(x, z, 0.45)) continue;
+    for (const s of cluster(rnd, x, z, 0.8, 3, (px, pz) => floraRoom(px, pz, 0.4) && driftDepth(drifts, px, pz) >= 1.4)) out.push({ ...s, yaw: rnd() * 6.283, scale: 0.8 + rnd() * 0.4 });
   }
   return out;
 }
@@ -121,10 +125,12 @@ const treeSpot = (/** @type {{ x: number, z: number, s: number, yaw: number }} *
 /** Adds the plants and the mist to the place's life; the life comes back with its update and dispose wrapped. @template {{ dispose: () => void, update(dt?: number, ...rest: unknown[]): unknown }} T */
 export function withFlora(/** @type {T} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx) {
   const tier = /** @type {import('./natureplantbase.js').TierLike} */ (ctx.tier), reducedMotion = !!ctx.reducedMotion;
-  const mats = heatherMats(), sprigs = heatherPlacements().filter((_, i) => i % 2 === 0).map((h) => ({ ...h, y: matHeightAt(mats, h.x, h.z) * 0.8 })); // loose sprigs, between the mats and standing out of them
+  const drifts = heatherDrifts(), heather = heatherPlacements(), edge = heather.filter((h) => P.pathGap(h.x, h.z) < 1.2);
   const parts = [
-    makeHeatherMats(mats, { tier }),
-    makeFlowers({ placements: sprigs, head: 'sprig', leaf: 0x4e5a34, seed: 61, tier, reducedMotion, near: 22 }),
+    makeHeatherCarpet({ placements: carpetPlacements(drifts, edge, (x, z) => floraRoom(x, z, 0.08, 0.1)), tier, reducedMotion }), // the carpet of small sprigs
+    makeShrub({ placements: drifts.filter((d) => floraRoom(d.x, d.z, 0.4)).map((d) => ({ x: d.x, z: d.z, yaw: d.x, scale: 0.2 })), colours: [0x4e3a4e, 0x463446, 0x54403c], blossom: true, twig: 0x2a201a, seed: 60, tier, reducedMotion, near: 20 }), // a low dark woody mound in a drift's middle
+    makeFlowers({ placements: heather.filter((_, i) => i % 3 === 0), head: 'sprig', leaf: 0x4e5a34, seed: 61, tier, reducedMotion, near: 20 }), // the taller flower sprigs standing out of it
+    makeFern({ placements: rustBrackenPlacements(), frond: 0x9a5434, seed: 62, tier, reducedMotion, near: 24 }), // a few rust fronds apart from the heather
     makeFern({ placements: brackenPlacements(), frond: 0x8c7a3c, seed: 63, tier, reducedMotion, near: 26 }),
     makeGrassClump({ placements: paleGrassPlacements(), blade: 0xb8b47a, dry: 0.7, seed: 65, tier, reducedMotion, near: 26 }),
     makeReeds({ placements: reedPlacements(), head: 'plume', seed: 67, tier, reducedMotion, near: 30 }),

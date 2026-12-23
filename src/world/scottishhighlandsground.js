@@ -8,7 +8,8 @@ import { makePaintedGround } from './naturegroundmat.js';
 import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { makeShoreline } from './naturewatershore.js';
 import { SHORE_PIECES } from './scottishhighlandsshore.js'; // the bank follows the drawn outline itself
-import { withFlora } from './scottishhighlandsflora.js';
+import { withFlora, heatherDrifts } from './scottishhighlandsflora.js';
+import { driftGap } from './scottishhighlandsheather.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
@@ -19,7 +20,7 @@ const rectGap = (/** @type {Rect} */ r, /** @type {number} */ x, /** @type {numb
 /** How far (x, z) is from the nearest water's edge (negative: in it): the loch, its neck and the burn. */
 export const waterGap = P.waterGap;
 const TREES = [...P.birches(), ...P.pines(), ...P.rowans()].map((t) => ({ x: t.x, z: t.z, r: Math.round(40 * t.s) / 100 }));
-const H = P.BOTHY.hut;
+const H = P.BOTHY.hut, DRIFTS = heatherDrifts();
 const slopeIn = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(31 - Math.abs(x - 1), z + 40); // metres short of the heather's line: the two sides and the north ridge
 
 /** The recipe: the glen's whole 120 m floor, edge to edge. */
@@ -36,6 +37,8 @@ export const SCOTTISHHIGHLANDS_GROUND_RECIPE = Object.freeze({
     { near: slopeIn, from: 0, within: 16, colour: 0x8a7656, amount: 0.75, modeAmount: 0, wobble: 6 }, // the heather's brown, coming down off both slopes
     { near: (x, z) => slopeIn(x, z) + 3, from: 0, within: 9, colour: 0x7c5f72, amount: 0.6, modeAmount: 0, wobble: 5 }, // and its plum flowers, thicker near the foot of the slopes
     { near: 'noise', scale: 5, within: 0.66, colour: 0x6f5e62, amount: 0.4, modeAmount: 0 }, // heather patches out on the floor
+    { near: (x, z) => driftGap(DRIFTS, x, z), from: -1.4, within: 0.6, colour: 0x54462e, amount: 0.6, modeAmount: 0.2, wobble: 1.6 }, // dark olive-brown woody ground under each heather drift, with a broken edge
+    { near: (x, z) => driftGap(DRIFTS, x, z) + 1.6, from: -1, within: 1.4, colour: 0x5c3f56, amount: 0.55, modeAmount: 0, wobble: 1.2 }, // and plum in its middle, where the bells are thick
     { near: 'noise', scale: 7, within: 0.7, ground: 'moss', amount: 0.45, modeAmount: 0.3 }, // soft green bog-moss
     { near: 'noise', scale: 4, within: 0.72, ground: 'straw', amount: 0.35, modeAmount: 0 }, // dry pale bent-grass
     { near: (x, z) => waterGap(x, z) - 3, within: 4, ground: 'moss', amount: 0.55, wobble: 2 }, // damp moss beyond the shore
