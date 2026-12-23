@@ -57,7 +57,7 @@ const _to = new THREE.Vector3(); // scratch for scanWorld bearings
 function scanWorld(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP, /** @type {PromptDeps} */ k) {
   const { progression, log, player, claimFoundGift, maybeScuffle } = k;
   const reveal = revealRange(s.cat.userData.breed, s.cat.userData.stars); // Senses (catstats/effects.js)
-  for (const [id, m] of s.collectibleMeshes) {
+  if (!k.second) for (const [id, m] of s.collectibleMeshes) { // (second: couch play's asking for cat two, src/coop/acts.js)
     const c = /** @type {{ x: number, z: number }} */ (s.areaData.collectibles.find((x) => x.id === id));
     m.visible = Math.hypot(c.x - catP.x, c.z - catP.z) < reveal;
   }
@@ -563,7 +563,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // The teleport gates (?gates=1, src/teleport.js, lazy): either edition, just after the map's gates and on the same terms;
   // a gate she can go through is a 'gate' prompt (its own card), a refusal a sign. Couch play is shut out of a gate
   // until both places' couch rows are ready; a room's host may take one (a guest reads the sign).
-  const tg = tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
+  const tg = k.second ? null : tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
     !s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing, !s.net || !!s.net.isHost?.());
   if (tg) { s.prompt = /** @type {PlaySession['prompt']} */ (/** @type {unknown} */ (tg.prompt)); setPrompt(tg.text); }
   // Border crossings: a waymark post. After the rest (so

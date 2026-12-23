@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Arches: the look from the walking cat</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Arches look pass. The built place in the walk's own light (applyDusk with the area's duskLight), the life run, the cat on a path and the walk's follow camera behind her, one frame per picture;
+     window.__sheet(names) tiles up to six spots into one small contact sheet. Driven by tools/verify/arches-look-shot.mjs. No post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadArchesStages } from '/src/world/archesstages.js';
+  import { build } from '/src/world/arches.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadArchesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  applyDusk({ scene, sun, fill, areaData: area });
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, tier: "high" }); // once: its dispose would put the plain ground back
+
+  // [cat x, z, heading toward x, z] on the paths, as a player walks them: the walk's follow camera, 4.2 m behind her, 1.6 m over her, looking 6 m ahead
+  const SPOTS = {
+    '1-spawn': [-40, 27, -22, 12],
+    '2-flats': [-26, 15, 0, 16],
+    '3-fins': [0, 8, 0, -12],
+    '4-to-bowl': [10, -17, 26, -24],
+    '5-long-span': [-6, -32, -38, -32],
+    '6-west-slope': [-39, -10, -40, 28],
+    '7-east-look': [-10, 15, 40, 20],
+    '8-north-look': [-22, 12, -22, -40],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, hx, hz] = SPOTS[name];
+    for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, { x, z });
+    const d = new THREE.Vector3(hx - x, 0, hz - z).normalize();
+    cat.position.set(x, 0, z);
+    cat.rotation.y = Math.atan2(d.x, d.z);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    camera.position.set(x - d.x * 4.2, 1.6, z - d.z * 4.2);
+    camera.lookAt(x + d.x * 6, 0.5, z + d.z * 6);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__sheet = (/** @type {string[] | null} */ list) => {
+    const names = (list ?? ['1-spawn', '2-flats', '3-fins', '5-long-span', '7-east-look', '8-north-look']).slice(0, 6), cols = 3, w = 400, h = Math.round(400 * innerHeight / innerWidth);
+    const c = document.createElement('canvas'); c.width = cols * w; c.height = Math.ceil(names.length / cols) * h;
+    const g = c.getContext('2d'); g.font = '14px sans-serif';
+    names.forEach((nm, i) => {
+      window.__shot(nm);
+      const x = (i % cols) * w, y = Math.floor(i / cols) * h;
+      g.drawImage(renderer.domElement, x, y, w, h);
+      g.fillStyle = '#000a'; g.fillRect(x, y, 120, 20); g.fillStyle = '#fff'; g.fillText(nm, x + 4, y + 15);
+    });
+    return c.toDataURL('image/png');
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

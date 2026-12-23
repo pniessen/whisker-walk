@@ -10,7 +10,7 @@
 // named: no real place, person, arch or building; no rock art, at all (sacred heritage, so the world leaves it out rather than
 // draw it). The life (the wren, the lizard, the kit fox, the raven, the bighorn), the story and the jobs are later slices.
 //
-//   N: the north wall (a 4 m rise); snow-topped mountains and a low mesa line as flat cards in fog (0 walkable)
+//   N: the north wall (a 4 m rise); a layered skyline of banded mesas, buttes and fins in haze (0 walkable)
 //   ================================================================ THE FIN MAZE (six sandstone fins, slots and hop gaps) ========================================
 //        six fins side by side (each 18 to 26 m long, 2.4 m high, round-topped), slots 1.2 m wide between them, three gaps
 //        narrowed to 1.0 m at the top for hops; the Peek Window (a cat-sized hidden arch, 0.8 m) at the west end
@@ -77,8 +77,8 @@ export function inWater(/** @type {number} */ _x, /** @type {number} */ _z) {
   return false;
 }
 
-// ---- the horizon: flat cards in fog (0 walkable) ----------------------------------------------------------------------------------------------------------------------------------------------------
-export const HORIZON = freeze({ mountains: true, mesa: true, cards: true, walkable: false, fog: true }); // snow-topped mountains on the far north horizon and a low mesa line, as flat cards in fog: 0 walkable, a few hundred triangles
+// ---- the horizon: a layered skyline in haze (0 walkable) ---------------------------------------------------------------------------------------------------------------------------------------------
+export const HORIZON = freeze({ skyline: true, rings: 3, walkable: false, fog: true }); // three rings of banded mesas, buttes, fins and far arches (archesskyline.js), paler ring by ring: 0 walkable, about 2,600 triangles
 
 // ---- the Peek Window: a cat-sized hidden arch at the fin maze's west end (the secret) --------------------------------------------------------------------------------------------
 export const PEEK_WINDOW = freeze({ x: 2.5, z: 4, wide: 0.8 }); // a cat-sized hidden arch (0.8 m) at the west end of the fin maze: the secret of the walk, never a locked door
@@ -205,7 +205,7 @@ export function archesColliders() {
 
 // ---- the look (red rock and a pale sky; the sun sets over the west, the moon rises in the east; no water anywhere) ---------------------------------------------------------------------------
 export const LOOK = freeze({
-  top: 0xe8c9a0, horizon: 0xf2e3c8, // a warm desert sky; the mountains and mesa are flat cards in fog
+  top: 0x7fb0d8, horizon: 0xf0dcc0, // a clear desert blue overhead, a warm haze at the horizon (the far skyline sits in it)
   rock: 0xb5623e, rockShade: 0x8f4a30, slickrock: 0xc98a5a, // the red-rock fins, the lighter slickrock
   path: 0xd9a878, crust: 0x4a3f38, // the light slickrock lines, the dark crust of the gardens
   water: 0x000000, // none: the desert is dry, there is no water here

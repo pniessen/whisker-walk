@@ -67,6 +67,7 @@ export const STORY_HOOKS = Object.freeze({
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
   starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
+  steppe: 'a tent cat looks out at a far cloud of dust', // (a dev-switch world: nothing points here yet; Where Did the Herd Go?, ?steppe=1)
 });
 
 export const NEXT_TIME = 'Next time';
