@@ -253,7 +253,7 @@ export function createWalkMap(deps) {
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
     if (!t) return;
-    if (t.hasAttribute('data-wwm-stop')) { visit(/** @type {string} */ (t.getAttribute('data-wwm-stop'))); return; }
+    if (t.hasAttribute('data-wwm-stop')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-stop')); if (id !== cardId || !cards?.padGo(root)) visit(id); return; }
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
     if (t.hasAttribute('data-wwm-lands') || t.hasAttribute('data-wwm-land') || t.hasAttribute('data-wwm-lands-close') || t.hasAttribute('data-wwm-land-close')) { landsClick(t); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }

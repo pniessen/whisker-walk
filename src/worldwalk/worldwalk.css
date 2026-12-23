@@ -1,7 +1,7 @@
 /* The walkable world map (src/worldwalk/): the picture and the place flags over it. The picture card and the list are card.css. */
 .wwm { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 260px; color: #f1e0c2; }
 .wwm-view { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; border-radius: 14px; background: #bfe6f5; touch-action: none; }
-.wwm-canvas { display: block; width: 100%; height: 100%; }
+.wwm-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; } /* out of the flow: in it, its own pixels held the map as tall as the tallest window it ever had, and a card opened below the screen */
 .wwm-stops { position: absolute; inset: 0; pointer-events: none; }
 .wwm-stop { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0;
   border: 0; background: none; color: #2a2118; font: inherit; cursor: pointer; pointer-events: auto; visibility: hidden; will-change: transform; }
