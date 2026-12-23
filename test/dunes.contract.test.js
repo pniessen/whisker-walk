@@ -1813,6 +1813,64 @@ describe('Dune Oasis beauty pass: big plants (src/world/dunespalms.js)', () => {
   });
 });
 
+describe('Dune Oasis beauty pass: nature corners', () => {
+  it('draws the same two corners every time, inside the walk, clear of the water, every collider and the places of interest, 1.5 to 3 m off a track', async () => {
+    const C = await import('../src/world/dunescorners.js');
+    const a = C.buildCornerGeometry(); const b = C.buildCornerGeometry();
+    expect(Array.from(a.geometry.attributes.position.array)).toEqual(Array.from(b.geometry.attributes.position.array));
+    expect(a.groups.length).toBe(2);
+    for (const f of C.cornerFootprints()) { expect(inside(f.x, f.z, 3), JSON.stringify(f)).toBe(true); expect(P.inPool(f.x, f.z, 2)).toBe(false); }
+    expect(C.cornerClear()).toBe(true);
+    for (const d of C.cornerTrackDist()) { expect(d).toBeGreaterThan(1.4); expect(d).toBeLessThan(3.1); }
+  });
+  it('stays under 2,500 triangles in two draw calls, with no light', async () => {
+    const C = await import('../src/world/dunescorners.js');
+    const c = C.createCorners({ tier: 'high' });
+    expect(c.triangles).toBeLessThanOrEqual(2500);
+    expect(c.drawCalls).toBeLessThanOrEqual(2);
+    let meshes = 0; let lights = 0; c.object.traverse((o) => { if (o.isMesh) meshes++; if (o.isLight) lights++; });
+    expect(meshes).toBeLessThanOrEqual(2); expect(lights).toBe(0);
+    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    for (const s of [C.CORNER_PLAN.slab, C.CORNER_PLAN.stump]) expect(BP.boardColliders().some((k) => k.x === s.x && k.z === s.z && k.r >= 0.4 && k.r <= 0.8), `small collider at ${s.x},${s.z}`).toBe(true); // round two: the slab and the stump are solid, the palm is gone
+    c.dispose();
+  });
+  it('the corners\' small colliders follow what is drawn: LOW the slab alone, LITE neither, and the built area carries the same', async () => {
+    const C = await import('../src/world/dunescorners.js');
+    const at = (/** @type {any} */ list, /** @type {any} */ s) => list.some((/** @type {any} */ k) => k.x === s.x && k.z === s.z);
+    const { slab, stump } = C.CORNER_PLAN;
+    expect([at(BP.boardColliders('high'), slab), at(BP.boardColliders('high'), stump)]).toEqual([true, true]);
+    expect([at(BP.boardColliders('low'), slab), at(BP.boardColliders('low'), stump)]).toEqual([true, false]);
+    expect([at(BP.boardColliders('lite'), slab), at(BP.boardColliders('lite'), stump)]).toEqual([false, false]);
+    const D = await import('../src/world/dunes.js');
+    const { Scene } = await import('three');
+    for (const [q, want] of [[{ name: 'low', rung: 3 }, [true, false]], [{ name: 'lite', bare: true, rung: 5 }, [false, false]]]) {
+      const a = D.build(new Scene(), { water: { quality: q } });
+      expect([at(a.colliders, slab), at(a.colliders, stump)]).toEqual(want);
+    }
+  });
+  it('LOW draws at most half, LITE none, and reduced motion holds one steady frame', async () => {
+    const C = await import('../src/world/dunescorners.js');
+    const hi = C.createCorners({ tier: 'high' }); const lo = C.createCorners({ tier: 'low' }); const lite = C.createCorners({ tier: 'lite' });
+    expect(lo.triangles).toBeGreaterThan(0);
+    expect(lo.triangles).toBeLessThanOrEqual(Math.ceil(hi.triangles / 2));
+    expect(lite.triangles).toBe(0); expect(lite.drawCalls).toBe(0);
+    const still = C.createCorners({ tier: 'high', reducedMotion: true });
+    const snap = () => { const arr = []; still.object.traverse((o) => { if (o.isInstancedMesh) arr.push(Array.from(o.instanceMatrix.array)); }); return JSON.stringify(arr); };
+    const first = snap(); still.update(3, { x: 0, z: 30 }); still.update(9, { x: 1, z: 28 });
+    expect(snap()).toBe(first);
+    for (const c of [hi, lo, lite, still]) c.dispose();
+  });
+  it('arrives in the walk\'s life as its own lazy chunk (the stage keeps its size), reads no clock and no random number', async () => {
+    expect(readSource('src/world/dunesstageb.js')).toMatch(/import\('\.\/dunescorners\.js'\)/);
+    const sc = new THREE.Scene(); const l = area.life({ scene: sc, reducedMotion: false, tier: null });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(sc.getObjectByName('dunes:corners')).toBeTruthy();
+    l.dispose();
+    expect(sc.children.length).toBe(0);
+    for (const f of ['dunescorners', 'dunescornerparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+});
+
 describe('Dune Oasis beauty pass: wind and motion (dunesdrift.js, the valances, the gust)', async () => {
   const DF = await import('../src/world/dunesdrift.js');
   const DR = await import('../src/world/dunesdress.js');

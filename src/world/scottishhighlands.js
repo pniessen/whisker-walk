@@ -60,7 +60,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       groundBounce: P.LOOK.grass,
       skyDusk: { ...SKY },
       skySunset: { ...SKY },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {{ reducedMotion?: boolean, audio?: Record<string, ((arg?: number | string) => void) | undefined> | null, tier?: { bare?: boolean } | null } | undefined} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
