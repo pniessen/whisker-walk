@@ -12,7 +12,7 @@ const freeze = Object.freeze;
 
 // The third cloud: a round cloud 30 m up, high above the gap and a little north of the line between the islands (A reaches x 12.6 at z -8, B starts at x 27).
 export const CLOUD_C = freeze({ id: 'C', x: 21, z: -8, rx: 4.5, rz: 4.5, r: 4.5, top: 30 });
-// Its rim of puffs, the colliders that keep her on it (her height up there is the walk's hopLift, skychutestage.js: no floor).
+// Its rim of puffs, the colliders that keep her on it (the walk's floor, CLOUD_C_FLOOR given as skyreach.js `floors`, holds her up there: src/floors.js).
 export const CLOUD_C_COLLIDERS = freeze(rimPuffs(CLOUD_C).map((p) => freeze({ x: p.x, z: p.z, r: p.r })));
 export const CLOUD_C_FLOOR = freeze({ x: CLOUD_C.x, z: CLOUD_C.z, r: CLOUD_C.r, top: CLOUD_C.top });
 

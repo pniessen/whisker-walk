@@ -101,7 +101,7 @@ export function chooseSpot(st, taken = []) {
   const list = [onTarget, ...SAFE_SPOTS.slice(1), { x: TARGET.x, z: TARGET.z - 1.3 }, { x: TARGET.x, z: TARGET.z + 1.3 }, { x: TARGET.x + 1.3, z: TARGET.z }];
   // the target is where a drift is aimed: it wins unless another spot is clearly nearer
   const cost = (/** @type {XZ} */ p, /** @type {number} */ i) => Math.hypot(p.x - here.x, p.z - here.z) - (i === 0 ? 2.5 : 0);
-  let best = null, bestC = Infinity;
+  /** @type {XZ | null} */ let best = null; let bestC = Infinity;
   list.forEach((p, i) => { const c = cost(p, i); if (free(p) && c < bestC) { best = p; bestC = c; } });
   return best ?? onTarget;
 }
@@ -161,7 +161,7 @@ export function stepChute(st, dt, aim = null, taken = []) {
   if (st.phase === 'done') return ev;
   let d = Math.max(0, num(dt));
   if (st.reduced || d >= CHUTE.hitchSec) return place(st, taken, ev);
-  if (st.kind !== 'jump') { st.t += d; spiral(st); if (st.phase === 'done') ev.push('arrive'); return ev; }
+  if (st.kind !== 'jump') { st.t += d; spiral(st); if (/** @type {Phase} */ (st.phase) === 'done') ev.push('arrive'); return ev; }
   if (st.phase === 'run') {
     const dist = Math.hypot(STEP_EDGE.x - st.x0, STEP_EDGE.z - st.z0), T = CHUTE.runSec + dist / CHUTE.runSpeed;
     st.t += d;
