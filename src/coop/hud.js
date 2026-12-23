@@ -29,6 +29,7 @@ export const CSS = `
 .coop-edge.s1{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0}
 .coop-edge span{display:block;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.7)}
 html.coop-on .hud-prompt{left:5vw !important;right:auto !important;transform:none !important;max-width:30vw !important}
+html.coop-on #hud .hud-toasts{bottom:calc(max(5vh,24px) + 74px + var(--tv-s,1) * 82px)}
 html.tv .coop-slot,html.tv .coop-chip{font-size:24px}
 html.tv .coop-pop{font-size:28px}
 `;

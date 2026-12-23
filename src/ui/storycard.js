@@ -218,6 +218,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
       const top = Math.round(Math.min(low + 6, h * 0.55));
       Object.assign(card.style, { top: `${top}px`, maxHeight: phone ? `${Math.min(h - top - 8, h / 4)}px` : '' });
     }
+    if (!phone && card.getBoundingClientRect) { const r = card.getBoundingClientRect(); if (r.height > 0 && r.bottom > h - 8) card.style.top = `${Math.max(8, Math.round(h - 8 - r.height))}px`; } // the whole card, OK button too, always on screen
     if (phone) card.style.pointerEvents = short || card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
   };
 
@@ -225,7 +226,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     const el = doc.documentElement;
     phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
     let f = phone ? 12 : 16; const up = cuesOn(); // (cues on: the card stands high, so the goal stays in view; small on a desktop only, a phone keeps 14 px)
-    Object.assign(card.style, phone ? { width: win.innerWidth > win.innerHeight ? 'min(78vw, 520px)' : 'calc(100vw - 16px)', top: up ? '2%' : win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '25vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { width: 'min(90vw, 26em)', top: up ? '2%' : '22%', maxHeight: up ? '24vh' : '', overflowY: up ? 'auto' : '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
+    Object.assign(card.style, phone ? { width: win.innerWidth > win.innerHeight ? 'min(78vw, 520px)' : 'calc(100vw - 16px)', top: up ? '2%' : win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '25vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { width: 'min(90vw, 26em)', top: up ? '2%' : '22%', maxHeight: '', overflowY: '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
     if (el?.classList?.contains?.('tv')) { let px = NaN; try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ } f = 28 * (Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1); }
     card.style.fontSize = `${f + 2 - (up && !phone ? 2 : 0)}px`;
   };

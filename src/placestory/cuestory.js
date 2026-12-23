@@ -26,6 +26,7 @@ import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
 import { GLANCE_HOLD } from '../jobs/glimpse.js';
 import { cardsNow } from './cards.js';
+import { placeCue } from './cueplace.js';
 import { createCueRoute, cueRouteOn } from '../cueroute.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
@@ -67,6 +68,7 @@ export function createStoryCues(host) {
   const rings = callRings(callerAt, { reduced, job: true, max: 4.5, tag: { cls: 0 } });
   scene.add(rings.obj);
   let cueCard = /** @type {HTMLElement | null} */ (null);
+  let stopFit = /** @type {(() => void) | null} */ (null);
   let cueMarker = /** @type {HTMLElement | null} */ (null);
   let cueShown = ''; // the words on screen now: a step's words stay up until the step is over, whatever the camera does (play-test 2026-12-22)
   // The Twinkles. `x`, `z`, `level`: the spot (of a point with no id) that last gave this key, so the same spot next frame needs no new string.
@@ -107,6 +109,7 @@ export function createStoryCues(host) {
     (doc.head ?? doc.documentElement)?.appendChild(st); // (a page with no head draws the words unstyled: never a throw that ends the marks)
   };
   const closeCueCard = () => {
+    if (stopFit) { stopFit(); stopFit = null; }
     if (cueCard) { cueCard.remove(); cueCard = null; }
     if (cueMarker) { cueMarker.remove(); cueMarker = null; }
     cueShown = '';
@@ -147,6 +150,7 @@ export function createStoryCues(host) {
     cueCard.className = reduced ? 'reduced' : '';
     cueCard.textContent = text;
     hud.appendChild(cueCard);
+    stopFit = placeCue(cueCard, doc);
     if (reduced) cueCard.classList.add('on');
     else { void cueCard.offsetWidth; cueCard.classList.add('on'); }
   }
