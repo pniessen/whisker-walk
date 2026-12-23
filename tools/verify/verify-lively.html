@@ -54,6 +54,20 @@
     await loadCenoteStages();
     area = build(scene, {});
     SPOTS = { 'start': [0, 31.4, 0, 0.1], 'lane': [0, 12, 0, 0.1], 'door': [-14, -6, -90, 0.1], 'plaza': [0, -26, 0, 0.12] };
+  } else if (['piratecove', 'castlehill', 'railwayhalt', 'clockbend'].includes(world)) {
+    const cap = world[0].toUpperCase() + world.slice(1);
+    const stages = await import(`/src/world/${world}stages.js`);
+    const { build } = await import(`/src/world/${world}.js`);
+    const { PLAN } = await import(`/src/world/lively/plans/${world}.js`);
+    await stages[`load${cap}Stages`]();
+    area = build(scene, {});
+    // four spots: 5 m from a cluster (spread along the plan's list), on the side of the map's middle, looking at it
+    const cl = PLAN.clusters, pick = [0, 1, 2, 3].map((i) => cl[Math.floor((i * cl.length) / 4)]);
+    SPOTS = {};
+    pick.forEach((c, i) => {
+      const d = Math.hypot(c.x, c.z) || 1, sx = c.x - (c.x / d) * 5, sz = c.z - (c.z / d) * 5;
+      SPOTS[`c${i + 1}`] = [sx, sz, (Math.atan2(c.x - sx, -(c.z - sz)) * 180) / Math.PI * -1, 0.12];
+    });
   } else {
     const { loadSoukStages } = await import('/src/world/soukstages.js');
     const { build } = await import('/src/world/souk.js');
