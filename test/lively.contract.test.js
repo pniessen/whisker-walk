@@ -49,6 +49,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/dunesplan.js')).inPool,
   },
+  savanna: {
+    build: async () => {
+      const { loadSavannaStages } = await import('../src/world/savannastages.js');
+      await loadSavannaStages();
+      const { build } = await import('../src/world/savanna.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { HOLE } = await import('../src/world/savannaplan.js'); return (x, z) => Math.hypot(x - HOLE.cx, z - HOLE.cz) < HOLE.r; },
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
