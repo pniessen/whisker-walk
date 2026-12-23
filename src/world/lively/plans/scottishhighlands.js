@@ -65,6 +65,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -18, z: 6 }, { x: 16, z: 16 }],
   yarn: [{ x: -6, z: 24 }, { x: 8, z: -2 }],
+  playthings: [ // things that answer (../playkinds.js), scattered so something answers within a short walk; one within sight of the start
+    { id: 'scot-stones-1', kind: 'stones', x: 4, z: 28 },
+    { id: 'scot-pile-2', kind: 'pile', x: -26.5, z: -3.5 },
+    { id: 'scot-ball-3', kind: 'ball', x: 19, z: -30.5, roam: 2.5 },
+    { id: 'scot-windmill-4', kind: 'windmill', x: 26, z: 9.5 },
+    { id: 'scot-branch-5', kind: 'branch', x: -17, z: 31 },
+    { id: 'scot-kite-6', kind: 'kite', x: 13.5, z: 19 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -30, z: 22, roam: 4 }, { x: 28, z: 24, roam: 4 }, { x: -16, z: 12, roam: 4 }, { x: 22, z: 6, roam: 4 }],
 };

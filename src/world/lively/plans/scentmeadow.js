@@ -64,6 +64,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -8, z: -6 }, { x: 12, z: -16 }],
   yarn: [{ x: -4, z: 14 }, { x: 6, z: 20 }],
+  playthings: [ // things that answer (../playkinds.js), scattered so something answers within a short walk; one within sight of the start
+    { id: 'scen-ball-1', kind: 'ball', x: -9, z: 21.5, roam: 2.5 },
+    { id: 'scen-pile-2', kind: 'pile', x: -4, z: 3.5 },
+    { id: 'scen-branch-3', kind: 'branch', x: 22.5, z: -5.5 },
+    { id: 'scen-kite-4', kind: 'kite', x: -32.5, z: 17.5 },
+    { id: 'scen-windmill-5', kind: 'windmill', x: -30, z: -3 },
+    { id: 'scen-chimes-6', kind: 'chimes', x: -3.5, z: -27.5 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -22, z: 24, roam: 4 }, { x: 20, z: -4, roam: 4 }, { x: -8, z: -24, roam: 4 }, { x: 26, z: 8, roam: 4 }],
 };
