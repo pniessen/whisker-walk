@@ -11,12 +11,12 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 33 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 33 | 0 |
-| swift | 68 | 0 | 4 |
+| web | 0 | 34 | 0 |
+| ios | 0 | 30 | 0 |
+| android | 0 | 30 | 0 |
+| board | 0 | 30 | 0 |
+| family | 0 | 34 | 0 |
+| swift | 69 | 0 | 4 |
 
 ## All entries
 
@@ -96,6 +96,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-dunes | ?dunes (on for everyone; ?dunes=0 turns it off) | on | on | on | on | on | missing |
 | place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
+| skyreach-skychute | ?skychute (off) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
