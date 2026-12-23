@@ -15,7 +15,7 @@ export const CHUTE_POSE = Object.freeze({ leapFront: 0.95, leapHind: -0.85, leap
 
 /** @typedef {ReturnType<typeof startJump>} Chute */
 /** @typedef {{ x: number, z: number }} XZ */
-/** @typedef {{ userData: { parts?: any } }} PosedCat */
+/** @typedef {{ userData: { parts?: { legs?: import('three').Object3D[], body: import('three').Object3D, head: import('three').Object3D, tailPivots: import('three').Object3D[] } } }} PosedCat */
 
 /** One cat's parachute. @param {import('three').Object3D} scene @param {{ reduced?: boolean }} [o] */
 export function createChuteCat(scene, o = {}) {
@@ -35,7 +35,7 @@ export function createChuteCat(scene, o = {}) {
   /** The legs, body, head and tail over the walk's pose (it writes them all afresh next frame). @param {PosedCat} cat @param {number} t */
   function pose(cat, t) {
     const parts = cat.userData.parts;
-    if (!st || !parts?.legs?.[0]?.userData.folds || !(parts.tailPivots?.length >= 5)) return; // Hagrid hangs in his plain pose
+    if (!st || !parts?.legs?.[0]?.userData.folds || !((parts.tailPivots?.length ?? 0) >= 5)) return; // Hagrid hangs in his plain pose
     const P = CHUTE_POSE, ph = st.phase;
     if (ph !== 'leap' && ph !== 'drift' && ph !== 'wriggle') return;
     const w = reduced ? 0 : t;

@@ -22,12 +22,12 @@ export function toyAt(x, z) {
 
 /**
  * @param {import('three').Object3D} scene
- * @param {{ reduced?: () => boolean, sound?: { play: (name: any, i?: number) => void } | null, lite?: boolean }} [o]
+ * @param {{ reduced?: () => boolean, sound?: ReturnType<typeof import('./skychutesound.js').createChuteSound> | null, lite?: boolean }} [o]
  */
 export function createSkyreachToys(scene, o = {}) {
   const parts = buildToyParts(scene, { lite: o.lite });
   const reduced = () => !!o.reduced?.();
-  const play = (/** @type {string} */ name, /** @type {number} */ i = 0) => { try { o.sound?.play(name, i); } catch { /* a sound never stops a toy */ } };
+  const play = (/** @type {Parameters<NonNullable<typeof o.sound>['play']>[0]} */ name, /** @type {number} */ i = 0) => { try { o.sound?.play(name, i); } catch { /* a sound never stops a toy */ } };
   /** @type {{ x: number, z: number, side: number, drum: number, bounce: number }[]} */
   const cats = [];
   const wiggle = new Array(HARP.strings).fill(0);

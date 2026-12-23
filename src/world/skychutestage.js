@@ -22,7 +22,7 @@ const say = (/** @type {string} */ label) => bus.emit('discovery', { type: 'gree
 const LAND_PUFF = Object.freeze([60, 36, 20]); // petals by circle: the nearer the middle, the bigger the puff
 
 /** @typedef {{ x: number, z: number }} XZ */
-/** @typedef {{ position: { x: number, y: number, z: number, set: (x: number, y: number, z: number) => void }, rotation: { y: number }, scale?: { x: number }, userData: Record<string, any> }} CatLike */
+/** @typedef {{ position: { x: number, y: number, z: number, set: (x: number, y: number, z: number) => void }, rotation: { y: number }, scale?: { x: number }, userData: Record<string, unknown> }} CatLike */
 /** @typedef {{ halt?: () => void, speedFactor?: number, inputActive?: boolean, inputDirection?: () => XZ, pitchMax?: number, carried?: boolean, addOrbit?: (dx: number, dy: number) => void, perchY?: number }} PlayerLike */
 /** @typedef {{ cat?: CatLike, traversal?: unknown, hopLift?: number, idleTime?: number, perched?: unknown, fight?: unknown, fx?: { burst: (pos: unknown, color: number, count: number, opts?: object) => void } }} SessionLike */
 /** @typedef {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number | null }} Traversal */
@@ -35,7 +35,7 @@ export function createSkychuteStage(ctx) {
   const lite = ctx.tier?.shadows === false || ctx.tier?.name === 'low';
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0);
   const floorAt = (/** @type {number} */ x, /** @type {number} */ z) => ctx.ground?.lift?.(x, z) ?? 0;
-  const sound = createChuteSound(/** @type {any} */ (ctx.audio));
+  const sound = createChuteSound(/** @type {Parameters<typeof createChuteSound>[0]} */ (ctx.audio));
   const scene = buildSkychuteScene(ctx.scene, { lite });
   const toys = createSkyreachToys(ctx.scene, { reduced: () => reduced, sound, lite });
   const me = createChuteCat(ctx.scene, { reduced });
