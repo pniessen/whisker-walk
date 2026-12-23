@@ -33,7 +33,7 @@ import { stepTurns } from './viewease.js';
 import { coop } from '../coopseam.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
-/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null, viaLive?: boolean }} Cue */
+/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, turn?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null, viaLive?: boolean }} Cue */
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 
 const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
@@ -295,7 +295,7 @@ export function createStoryCues(host) {
     me.h.update(dt, cat, frame);
     me.col?.update(dt, cat);
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
-    const turning = turnStep(me, dt, cat, paused || jobOpen || !!c.paused, goalAt ?? aim);
+    const turning = turnStep(me, dt, cat, paused || jobOpen || !!c.paused || c.turn === false, goalAt ?? aim); // (turn: false: a story that turns the view itself, Long Dry's moor and gorge)
     if (me.beatIn > 0 && !event && !c.paused && !cardUp && me.turns?.length === 0) { // (the beat waits for the card: the light is seen after it closes; where her look can turn, the turn leads and no beat flies)
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(goalAt ?? aim, cat, c.cueText ?? null); // (the camera beat looks at the goal itself)

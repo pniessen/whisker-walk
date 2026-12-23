@@ -229,10 +229,10 @@ function build(host, due) {
     // what the open step wants of her, for the cue marks (?cues=1)
     cue() {
       const lead0 = runner.group.position;
-      if (stage === 'meet') return { key: 'meet', goal: lead0, caller: lead0, n: said };
-      if (stage === 'race') return { key: 'race', goal: lead0, caller: lead0 };
-      if (stage === 'stand') { const side = /** @type {Side[]} */ (['gale', 'dusk']).find((s) => !calmed.has(s)); const at = side ? standoff[side][0].group.position : null; return { key: `stand${calmed.size}`, goal: at, caller: at }; }
-      return stage === 'slap' ? { key: 'slap', goal: RINGS, take: [RINGS] } : null;
+      if (stage === 'meet') return { key: 'meet', goal: lead0, caller: lead0, n: said, turn: false }; // (turn: false: this chapter turns the view itself, once, on arrival)
+      if (stage === 'race') return { key: 'race', goal: lead0, caller: lead0, turn: false };
+      if (stage === 'stand') { const side = /** @type {Side[]} */ (['gale', 'dusk']).find((s) => !calmed.has(s)); const at = side ? standoff[side][0].group.position : null; return { key: `stand${calmed.size}`, goal: at, caller: at, turn: false }; }
+      return stage === 'slap' ? { key: 'slap', goal: RINGS, take: [RINGS], turn: false } : null;
     },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;

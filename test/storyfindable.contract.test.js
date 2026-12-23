@@ -146,6 +146,16 @@ describe('every story step with a place has a mark in the world', () => {
     expect(stepTurns(mk(), at, { reduced: false, two: true, split: true, second: () => two, secondAt: () => ({ x: 4, z: 4 }) })).toHaveLength(2);
   });
 
+  it('the turn: none on a step whose story turns the view itself (turn: false, Long Dry\'s moor and gorge)', () => {
+    expect(readSource('src/placestory/cuestory.js')).toMatch(/turnStep\([^)]*c\.turn === false/);
+    for (const ch of ['moor', 'gorge']) {
+      const cue = readSource(`src/placestory/longdry/${ch}.js`).split('cue() {')[1].split('\n    },')[0];
+      const steps = cue.match(/\{ key: /g) ?? [];
+      expect(steps.length, ch).toBeGreaterThan(0);
+      expect((cue.match(/turn: false \}/g) ?? []).length, ch).toBe(steps.length);
+    }
+  });
+
   it('the map pin leads round a wall, but in the last 12 m of open ground stands on the goal itself (even one in a collider)', () => {
     const wall = [];
     for (let z = -30; z <= 6; z += 1) wall.push({ x: 0, z, r: 0.6 });
