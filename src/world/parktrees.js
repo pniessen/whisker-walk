@@ -3,6 +3,7 @@
 // firs in the four corners. Seeded only (hash01 of the place), no random number, no clock of its own (the crowns' wind runs off the render clock, as parkglint.js does; reduced motion holds the kit's still frame).
 // The trees keep exactly their places, so the colliders, the Sure Claws forks, the oak's branch perch and the drey in park.js stay where they were. Each is replaced WHOLE: the old trunk and ball are taken off a tree
 // the kit draws (park.js calls `dress`), and kept on one it drops (LOW draws about half, LITE none), so no tree is ever bare. Plants are never drawn larger than the kit's natural size.
+import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { makeTreeCrown } from './natureplantwoody.js';
 
@@ -48,7 +49,7 @@ export function drawParkTrees(/** @type {import('three').Object3D} */ scene, /**
     scene.add(plant.object);
     const mesh = /** @type {import('three').Mesh | undefined} */ (plant.object.children[0]);
     if (mesh && !reducedMotion) mesh.onBeforeRender = () => plant.update(performance.now() / 1000);
-    for (const c of list) if (level === 'high' || keptOnLow(c, kind)) done.add(`${c.x},${c.z}`);
+    for (const c of list) if (level === 'high' || keptOnLow(c, kind)) { done.add(`${c.x},${c.z}`); scene.add(footprintAnchor(c.x, c.z)); }
   }
   return done;
 }
@@ -58,4 +59,15 @@ export function dress(/** @type {import('three').Group} */ g, /** @type {Set<str
   if (!done.has(`${g.position.x},${g.position.z}`)) return g;
   for (const m of g.children.splice(0)) { const mm = /** @type {import('three').Mesh} */ (m); mm.geometry?.dispose(); /** @type {import('three').Material} */ (mm.material)?.dispose(); mm.parent = null; }
   return g;
+}
+
+const ANCHOR = new THREE.CylinderGeometry(0.3, 0.35, 2, 6);
+const ANCHOR_MAT = new THREE.MeshBasicMaterial({ visible: false });
+/** An unseen trunk-sized post at a crown's foot: the contact-shadow scan makes one blob per top-level child, and the emptied tree Group (see `dress`) no longer gives it one. */
+function footprintAnchor(/** @type {number} */ x, /** @type {number} */ z) {
+  const m = new THREE.Mesh(ANCHOR, ANCHOR_MAT);
+  m.position.set(x, 1, z);
+  m.visible = false;
+  m.name = 'parkTreeFoot';
+  return m;
 }
