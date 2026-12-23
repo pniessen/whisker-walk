@@ -21,6 +21,17 @@ export const poolGap = (/** @type {number} */ x, /** @type {number} */ z) => Mat
 const holeGap = (/** @type {number} */ x, /** @type {number} */ z) => HOLES.reduce((m, h) => Math.min(m, Math.hypot(x - h.x, z - h.z) - h.r), 99);
 const crustGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - C.x, z - C.z) - C.r;
 const shadeGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - J.x, z - J.z) - 2.4;
+/** Look round two: bare slickrock pads in the middle flats ({ x, z, r, a }: a is the joints' heading), each crossed by two dark joints, and one animal's line of tracks across the open sand. */
+const PADS = [[16, 8, 3.2, 0.4], [-9, 4, 2.6, 1.2], [-24, -10, 3.6, 0.2], [30, -8, 2.8, 2.0], [-33, 18, 3, 0.9], [4, 24, 2.4, 1.6], [20, -22, 3.4, 0.7], [-16, -28, 2.6, 2.4], [44, 2, 2.6, 1.1], [-44, 4, 3, 0.5]];
+const padGap = (/** @type {number} */ x, /** @type {number} */ z) => PADS.reduce((m, p) => Math.min(m, Math.hypot(x - p[0], (z - p[1]) * 1.25) - p[2]), 99);
+const seg = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => {
+  const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+};
+const JOINTS = PADS.flatMap(([px, pz, r, a]) => [0, 1.45].map((turn) => { const c = Math.cos(a + turn) * r * 0.85, s = Math.sin(a + turn) * r * 0.85 / 1.25, o = turn ? 0.25 * r : 0; return [px - c + o, pz - s, px + c + o, pz + s]; }));
+const jointGap = (/** @type {number} */ x, /** @type {number} */ z) => (padGap(x, z) > 0.5 ? 9 : JOINTS.reduce((m, j) => Math.min(m, seg(x, z, j[0], j[1], j[2], j[3])), 99));
+const PRINTS = Array.from({ length: 46 }, (_, i) => { const t = i * 0.62, side = i % 2 ? 0.13 : -0.13; return [-6 + t * 0.92 + Math.sin(t * 0.35) * 1.4 + side * 0.4, 30 - t * 0.38 + side]; }); // a fox-sized trail, left-right, wandering east
+const trackGap = (/** @type {number} */ x, /** @type {number} */ z) => (Math.abs(z - 22) > 10 ? 9 : PRINTS.reduce((m, p) => Math.min(m, Math.hypot(x - p[0], z - p[1])), 99) - 0.09);
 
 /** The recipe: the sand plane's whole 200 m square, edge to edge. */
 export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
@@ -53,6 +64,10 @@ export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
     { near: crustGap, from: -0.2, within: 0.9, colour: 0x4e4538, amount: 0.8, mode: 0.55, wobble: 0.5 }, // the living crust: dark, knobbly skin
     { near: crustGap, from: -1.2, within: 0.6, ground: 'moss', amount: 0.25, wobble: 0.4 }, // greenish where it is oldest
     { near: shadeGap, from: -0.4, within: 1.8, ground: 'litter', amount: 0.5, wobble: 0.6 }, // juniper litter under Mosey's tree
+    { near: WASH, from: 1.1, within: 0.9, ground: 'shingle', amount: 0.1, mode: 0.2, modeAmount: 0.4, wobble: 0.7 }, // the wash's banks: a thin line of washed-up stones at its edge (a sprinkle only)
+    { near: padGap, from: -0.4, within: 0.9, colour: 0xe7b994, amount: 0.85, mode: 0, modeAmount: 1, wobble: 1.1 }, // bare slickrock pads in the flats, pale cream-orange and smooth
+    { near: jointGap, from: 0, within: 0.16, colour: 0x6e3a2a, amount: 0.85, mode: 0, wobble: 0.08 }, // the dark joints across each pad
+    { near: trackGap, from: 0, within: 0.08, colour: 0x9c5c42, amount: 0.55, mode: 0, wobble: 0.03 }, // a line of small tracks across the sand
     { near: 'path', from: -0.1, within: 1.9, colour: 0xd8a47c, amount: 0.7, mode: 0.1, wobble: 0.7 }, // the paths: packed, warm, calm and the clearest strip, fading softly into the red sand (never a pale ribbon)
   ]),
   key: 'redrockdesert',

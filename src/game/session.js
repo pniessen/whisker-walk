@@ -163,6 +163,7 @@ const FIELDS = [
   'storyCard', // late (walkcards.js): the story card (ui/storycard.js, a lazy chunk), or null until it has loaded or where there is none
   'trial', // late (trialhook.js)
   'trialWake', // late (trialhook.js)
+  'tallyFeat', // late (walkareas.js): records a crossing or leap feat and shows a new skill's card at once (cat two's crossings, src/coop/acts.js)
   'wants', // late (trialhook.js): the keyed spots' wants (trials/keywants.js, a lazy chunk), or undefined
   'trialStory', // late
   'storyLooking', // late (placestory/roofs): she may look for the spike, so no moon over the telescope view
