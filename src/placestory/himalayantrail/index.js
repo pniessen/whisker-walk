@@ -206,7 +206,7 @@ export function start(host) {
       // walking toward the goal is getting on: only standing about (or wandering) lets the 90 seconds run
       const goal = cue()?.goal;
       if (goal) {
-        const to = Math.max(dist(p, goal), Math.abs(alongTrail(p) - alongTrail(goal))); // the way left along the trail: up a switchback leg she walks away from him and is still getting on (play-test 2026-12-23)
+        const to = p.x < FAR_END.x ? Math.max(dist(p, goal), Math.abs(alongTrail(p) - alongTrail(goal))) : dist(p, goal); // the way left along the trail: up a switchback leg she walks away from him and is still getting on (play-test 2026-12-23)
         if (to < best - NEARER_M) { if (best !== Infinity) idle = 0; best = to; }
       }
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();

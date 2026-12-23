@@ -373,8 +373,12 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null }).goal).toEqual(FB.STOVE);
     expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: [FB.HANKS[1]] }).goal).toEqual(FB.HANKS[1]);
     expect(cue({ beat: FB.BEAT.WOOL, holding: 'hank1' }).goal).toEqual(FB.WOOL_LINE);
-    expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: FB.HANKS, at: FB.WOOL_LINE }).goal).toEqual(FB.HANKS[2]); // the nearest wool, not the far one over the bridge (play-test 2026-12-23)
+    expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: FB.HANKS, at: FB.WOOL_LINE }).goal).toEqual(FB.HANKS[2]); // the nearest wool, not a farther one (play-test 2026-12-23)
     expect(cue({ beat: FB.BEAT.TOLD })).toBeNull();
+    const behind = cue({ beat: FB.BEAT.WOOL, holding: 'hank2', at: { x: 15, z: -17 } }).via; // behind the tea house: led round its yard side, never through the room (play-test 2026-12-23)
+    expect(behind.length).toBeGreaterThan(0);
+    for (const q of behind) expect(Math.hypot(q.x - P.TEA_HOUSE.x, q.z - P.TEA_HOUSE.z)).toBeGreaterThan(P.TEA_HOUSE.r + 1);
+    expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null, at: { x: 20, z: -11 } }).via).toEqual([]); // in the yard in front: straight on
   });
   it('keeps its words plain: the same in both word sets, no series word, nothing sacred and no flag', async () => {
     await load();

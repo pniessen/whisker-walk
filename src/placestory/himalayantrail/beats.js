@@ -31,6 +31,16 @@ export function trailVia(/** @type {Pt} */ from, /** @type {Pt} */ to) {
   const a = alongTrail(from), b = alongTrail(to), out = TRAIL.filter((_, i) => (a < b ? AT[i] > a + 0.5 && AT[i] < b - 0.5 : AT[i] < a - 0.5 && AT[i] > b + 0.5));
   return Object.freeze(a < b ? out : out.reverse());
 }
+const RING = Object.freeze(Array.from({ length: 12 }, (_, i) => pt(TEA_HOUSE.x + 4 * Math.sin((i * Math.PI) / 6), TEA_HOUSE.z + 4 * Math.cos((i * Math.PI) / 6))).filter((q) => q.z >= TEA_HOUSE.z - 2)); // way-points 4 m round the tea house, on the yard's side (its back is the wall)
+const hits = (/** @type {Pt} */ a, /** @type {Pt} */ b) => { const dx = b.x - a.x, dz = b.z - a.z, t = ((TEA_HOUSE.x - a.x) * dx + (TEA_HOUSE.z - a.z) * dz) / (dx * dx + dz * dz || 1); return t > 0 && t < 1 && Math.hypot(a.x + dx * t - TEA_HOUSE.x, a.z + dz * t - TEA_HOUSE.z) < TEA_HOUSE.r + 0.5; };
+const len = (/** @type {Pt[]} */ ps) => ps.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - ps[i].x, b.z - ps[i].z), 0);
+/** The way round the tea house, not through it, when it stands between `from` and `to` (play-test 2026-12-23: a pin straight through the room kept her behind it, on the wall at the yard's back). */
+export function roundHouse(/** @type {Pt} */ from, /** @type {Pt} */ to) {
+  if (!hits(from, to)) return Object.freeze([]);
+  let best = /** @type {Pt[] | null} */ (null);
+  for (const a of RING) for (const b of [null, ...RING]) { const w = b ? [a, b] : [a], ps = [from, ...w, to]; if (ps.slice(1).every((q, i) => !hits(ps[i], q)) && (!best || len(ps) < len([from, ...best, to]))) best = w; }
+  return Object.freeze(best ?? []);
+}
 /** Way-points up the winding trail from the flask to Tufty: every turn of it (the first draft's points stood off the trail's edge at the first bend). */
 export const HELLO_VIA = trailVia(FLASK_AT, TUFTY_WAIT);
 export const FAR_END = pt(BRIDGE.toX + 1.4, BRIDGE.z); // where she stands to call him
@@ -39,9 +49,9 @@ export const TUFTY_WAY = Object.freeze([TUFTY_WAIT, pt(-1, BRIDGE.z), pt(BRIDGE.
 export const STOVE = pt(JOB_TEA_END.x, JOB_TEA_END.z);
 export const WOOL_LINE = pt(TEA_HOUSE.x + 4, TEA_HOUSE.z - 1); // a short line of its own, in front of the cloth line
 export const HANKS = Object.freeze([
-  Object.freeze({ id: 'hank0', colour: 'red', hex: 0xd0413a, x: -9, z: -5 }), // on the way down the west rim
-  Object.freeze({ id: 'hank1', colour: 'gold', hex: 0xe8b032, x: 7, z: BRIDGE.z }), // in the middle of the bridge
-  Object.freeze({ id: 'hank2', colour: 'blue', hex: 0x3f6fc0, x: 26.5, z: -6 }), // by the pen
+  Object.freeze({ id: 'hank0', colour: 'red', hex: 0xd0413a, x: 18, z: -12 }), // by the path up from the bridge (play-test 2026-12-23: over the bridge and down the west rim she never found it)
+  Object.freeze({ id: 'hank1', colour: 'gold', hex: 0xe8b032, x: 21.5, z: -10.5 }), // out on the yard, in sight of the line
+  Object.freeze({ id: 'hank2', colour: 'blue', hex: 0x3f6fc0, x: 24, z: -13.5 }), // nearest, between the line and the shed: all three blown the one way, south
 ]);
 export const PICK_REACH = 2.4;
 export const HELLO_REACH = 3.8;
