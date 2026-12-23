@@ -15,6 +15,7 @@ html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) { font-size: 14px !importan
 html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) .hud-hint-pic { display: none; }
 html.phone .hud-hint .hud-hint-text, html.phone .hud-hint .hud-hint-more { font-size: 14px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 html.phone .hud-hint .hud-hint-more { -webkit-line-clamp: 1; }
+html.phone .hud-hint .hud-hint-more:empty, html.phone .hud-hint .hud-hint-keys:empty { display: none; }
 
 /* 4b. Toasts: 14 px and two lines (one on its side); a first tap holds one (hud.js tapToast) and opens the rest of it, up to a quarter of the screen. */
 html.phone .toast { font-size: 14px; line-height: 1.25; max-height: 25vh; }
