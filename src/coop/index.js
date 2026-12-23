@@ -20,7 +20,6 @@ import { bandFactor, createFollow, createToastQueue } from './rules.js';
 import { createCoopHud } from './hud.js';
 import { createCards } from './cards.js';
 import { createFights } from './fights.js';
-import { createFightMate } from './fightmate.js';
 import { createRides } from './rides.js';
 import { createGroom, createTag } from './verbs.js';
 import { SECOND_ID } from './second.js';
@@ -30,11 +29,13 @@ import { createCatTwo } from './cattwo.js';
 import { createLines } from './lines.js';
 import { createTogether } from './together.js';
 import { createSharedView } from './sharedcam.js';
+import { createWaiting } from './waiting.js';
 import './words.js';
 import { phrase } from '../clanphrases.js';
 import { glyphify, plainify, padKind } from '../tv/glyphs.js';
 import { getProfile } from '../profile.js';
 import { DEFAULT_PITCH } from '../player.js';
+import { pushOutOfColliders } from '../playermove.js';
 import { PAD_BUTTONS } from '../gamepadinput.js';
 import { tvToastTiming } from '../tv/toasttime.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
@@ -114,7 +115,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   });
   const profile = ctx.profile ?? getProfile;
   const fights = createFights({ ctx }); // one fight at a time; the challenger's pad drives (src/coop/fights.js)
-  const groom = createGroom(), tagGame = createTag(), mate = createFightMate();
+  const groom = createGroom(), tagGame = createTag();
   const rides = createRides(); // cat two on the rides of the Fairground (src/coop/rides.js)
   const air = [false, false]; // each cat was in the air last frame (a landing beside the friend is a tag)
 
@@ -152,6 +153,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   const { lostCard, menuKind, readyLine, hintStrip, joinPill } = createLines(kit, leave);
   const { calm, verbs, late } = createTogether(kit);
   const sharedView = createSharedView(kit, { view, lens, vel, scr });
+  const waiting = createWaiting(kit);
 
   function onEvent(/** @type {import('../types/coop.js').PadEvent} */ ev, /** @type {boolean} */ engaged, /** @type {string} */ kind) {
     if (ev.type === 'join') join();
@@ -183,7 +185,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (w.tallyLeft > 0 && (w.tallyLeft -= dt) <= 0) cards?.hideTally();
     const s = /** @type {NonNullable<typeof w.cur>} */ (ctx.getSession?.() ?? null);
     if (s !== w.cur) switchSession(s);
-    const pads = standardPads(ctx.nav);
+    const all = standardPads(ctx.nav), pads = hub.distinct(all);
     state.pads = pads.length;
     state.ready = !!s && !s.net && coopReady(s.areaId);
     const prof = profile();
@@ -196,26 +198,27 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (!live) {
       if (state.joined) leave(false, state.couch); // a place that is not ready yet: cat two waits, and is brought back to the next ready one
       if (!state.couch) w.carry = false;
-      if (!w.carry) hub.reset();
+      waiting.step(all, s, dt, state.couch);
       cards?.hideLost();
       cards?.showHints(null);
       hud?.hideAll();
       joinPill(pads, !!ctx.player.engaged, state.couch);
+      waiting.say();
       readyLine(false);
       return;
     }
     const engaged = !!ctx.player.engaged;
     const kind = menuKind();
     const ready = kind === 'ready';
-    if (engaged) w.menuOwner = 0;
+    if (engaged) { w.menuOwner = 0; w.cardTwo = w.clock - w.pressTwo < 1; }
     const fightOn = state.joined && fights.on; // a fight sheet is up: the challenger's pad plays it, the other cat sits
     const playing = engaged && !s.cameraMode && !fightOn;
-    const { events, two: pad2, pressed } = hub.step(pads, { joinOpen: (engaged || ready) && !state.joined && !!hub.seats()[0] && !hub.seats()[0]?.lost, engaged: playing, dt });
+    const { events, two: pad2, pressed } = hub.step(all, { joinOpen: (engaged || ready || SHARED.has(kind)) && !state.joined && !hub.seats()[0]?.lost, engaged: playing, dt, keepDriver: true });
     // Safe menus (the Ready card, the pause card, the map) answer to whichever pad was used last; every other screen (home, dressing room, shops, a place with a price) is pad one's, so the two cannot fight over a purchase.
     if (!engaged && kind !== 'unknown') {
       const seated = hub.seats();
       if (SHARED.has(kind)) { for (const i of [1, 0]) if (pressed[i] && seated[i] && !seated[i].lost) w.menuOwner = i; }
-      else w.menuOwner = 0;
+      else w.menuOwner = w.cardTwo && kind === 'other' ? 1 : 0; // (a card cat two's own press opened is cat two's to answer)
     }
     for (const ev of events) onEvent(ev, engaged, kind);
     state.seats = hub.seats();
@@ -240,7 +243,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (p0) kinds[0] = padKind(p0.id);
     if (p1) kinds[1] = padKind(p1.id);
     coop.mate = state.joined && !!p0 && !!p1; // both pads there: the tag-team has a partner
-    if (state.joined && live2) mate.step(s?.clanFight, fights.fighter, (i) => (i ? p1 : p0)); // the ?flow=1 tag-team
+    if (state.joined && live2) w.acts?.mate.step(s?.clanFight, fights.fighter, (i) => (i ? p1 : p0)); // the ?flow=1 tag-team
     lostCard();
     hintStrip(live2 && state.joined && !fights.on);
     joinPill(pads, live2 || ready, true); // in the walk, and on the Ready card before it starts
@@ -258,6 +261,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     const s = w.cur;
     coop.shared = false;
     if (!state.joined || !w.mover || !s) return;
+    w.acts?.frame(dt); // whose the story's step is this frame, and cat two's perch
     const cat = s.cat;
     const area = s.areaData;
     const fightAny = fights.on, fightTwo = fights.twoFights;
@@ -289,6 +293,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       stop(body.position, prev.b, prev.a, limit);
     } else if (!fightAny && boarding(s) && !w.carried) stop(body.position, prev.b, prev.a, limit); // cat one on a skateboard: the leash still holds cat two
     const towed = !fightAny && keepUp(dt, s, wide); // cat two behind cat one's skateboard
+    if (!w.carried && !w.mover.player.perchY) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, /** @type {{ x: number, z: number, r: number }[]} */ (area.colliders)); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
     vel.a.set((cat.position.x - prev.a.x) / Math.max(dt, 1e-3), (cat.position.z - prev.a.y) / Math.max(dt, 1e-3));
     vel.b.set((body.position.x - prev.b.x) / Math.max(dt, 1e-3), (body.position.z - prev.b.y) / Math.max(dt, 1e-3));
     prev.a.set(cat.position.x, cat.position.z);
@@ -318,7 +323,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     msg.speed = speed;
     msg.h = Math.max(0, body.position.y - gy) + w.mover.player.floatY; // the Reef's float rides the same height, as it does on the wire
     /** @type {typeof msg & { seat?: string | null }} */ (msg).seat = rides.seat?.rideId === 'slide' ? null : rides.seat?.id ?? null; // the slide is slid on the own clock of each device: drawn where she is
-    msg.pose = rides.leaping || w.seat?.leaping ? 'pounce' : w.seat?.stance ?? (rides.busy || w.carried ? 'perch' : w.mover.player.hopY > 0.01 ? 'pounce'
+    msg.pose = rides.leaping || w.seat?.leaping ? 'pounce' : w.seat?.stance ?? w.acts?.pose ?? (rides.busy || w.carried ? 'perch' : w.mover.player.hopY > 0.01 ? 'pounce'
       : speed > 0.3 ? (w.mover.player.stalking ? 'stalk' : 'follow')
         : w.idle > NAP_AT ? 'nap' : w.idle > SIT_AT ? 'requestPet' : w.idle > GROOM_AT ? 'groom' : 'follow');
     if (fightTwo) { // the fight's pose, lift and pace, on cat two's picture
@@ -339,11 +344,17 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     sharedView(dt, s, split, top, mid, one, two);
   };
 
+  let stopped = false;
+  const ready = import('./acts.js').then((m) => { if (stopped) return; w.acts = m.createActs(kit); coop.story = true; if (state.joined) w.acts.attach(w.cur); }).catch(() => {}); // (without it cat two keeps its finds, and the place's story waits)
+
   const handle = {
     state,
     hub,
     ctx,
     fights,
+    ready, // cat two's hands (src/coop/acts.js) have come
+    get acts() { return w.acts; },
+    get finds() { return w.finds; },
     get mover() { return w.mover; }, // the walker of cat two (a test places it)
     /** A find by cat `slot` (0 or 1): a toast with the finder's chip; two cats finding the same `key` within 1.5 s fold into "You both found". */
     found(/** @type {number} */ slot, /** @type {string} */ what, /** @type {string | null} */ key = null) {
@@ -354,6 +365,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     /** A line in cat `slot`'s prompt slot (words with ⟦tokens⟧); null clears it. */
     prompt(/** @type {number} */ slot, /** @type {string | null} */ text) { ext[slot] = text || null; },
     stop() {
+      stopped = true; delete coop.story;
       leave(false);
       cards?.dispose();
       hud?.dispose();

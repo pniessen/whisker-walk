@@ -32,6 +32,7 @@ import { phrase } from '../clanphrases.js';
 import { startRest, REST_TOASTS, NAP_PURR_LEN, REST_REACH } from '../rests.js';
 import { bus } from '../events.js';
 import { note, track } from '../diagnostics.js';
+import { coop } from '../coopseam.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
@@ -170,11 +171,12 @@ export function createInteractions({
   const { pickUpYarn, pickUpCarryable, putDownCarried, tickCarryRain } = createInteractCarry({ hud, player, audio });
 
   // Built here, after the stray and carry helpers it hands on (a const is not usable before its line).
-  const updateInteractions = createPromptScan({
+  const scanDeps = {
     progression, log, hud, audio, player, pid, getSession, getIsTouch, colonySync, prefetchArea, askCrossing, askGate, askGateBuy,
     setPrompt, spendablePoints, outsider, livesElsewhere, restInReach, markableToScratch, borderDecalToScent, openScenicNear,
     claimFoundGift, maybeScuffle, prefetchNearGates, updateSenses, canFeedStray, catVoice, petNameFor, MP, getCloud, getPsecret,
-  });
+  };
+  const updateInteractions = createPromptScan(scanDeps);
 
   // Every press answers (src/answers/index.js): a lazy chunk fetched once here, at walk start. A press before it has arrived keeps its old toast only.
   /** @type {{ answer?: typeof import('../answers/index.js').answer, answerWalk?: typeof import('../answers/index.js').answerWalk }} */
@@ -192,6 +194,7 @@ export function createInteractions({
   };
   /** @param {import("../game/interacthandle.js").Loose} s */
   function handleInteract(s) { runInteract(s, interactCtx); }
+  coop.hands = { scan: (over) => createPromptScan({ ...scanDeps, ...over }), press: handleInteract, jump: doPounceOrClimb }; // couch play: cat two's own asking and press (src/coop/acts.js)
 
   return {
     doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,

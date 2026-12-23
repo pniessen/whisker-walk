@@ -232,7 +232,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   size();
   const offTv = onTv?.(size);
 
-  const padOf = () => { try { return [...(nav?.getGamepads?.() ?? [])].find((p) => p?.connected) ?? null; } catch { return null; } };
+  const padOf = () => { try { const all = [...(nav?.getGamepads?.() ?? [])].filter((p) => p?.connected); return all.length < 2 ? all[0] ?? null : { buttons: all[0].buttons.map((/** @type {GamepadButton} */ b, /** @type {number} */ i) => ({ ...b, pressed: i === PAD_TOGGLE ? b.pressed : all.some((p) => p.buttons?.[i]?.pressed) })) }; } catch { return null; } };
   let t = 0;
   let gone = false;
   let prev = /** @type {boolean[]} */ ([]);
