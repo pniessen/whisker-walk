@@ -97,6 +97,8 @@ export function ridgeGeometry() {
     return [x, Math.max(y, -0.08), z];
   });
   const p = g.attributes.position, hills = finish(g, (k, ny) => hillPaint(p.getX(k), p.getY(k), p.getZ(k), se[k][0], se[k][1], 1 - ny));
+  const hp = hills.attributes.position; // one piece per fold: each fold's cells sit 3 mm lower on its bed column, so no box of one piece spans the glen
+  for (let q = 0; q < hp.count / 6; q++) if ((q % (nc - 1)) % PER === 0 && q % (nc - 1) > 0) for (const v of [0, 3, 5]) hp.setY(q * 6 + v, hp.getY(q * 6 + v) - 0.003);
   const burns = [];
   for (let i = PER; i < nc - PER; i += PER) { // each fold's bed column (ds apart from its flanks), from the foot up to under the crest
     if (hash01(i, 5, 91) < 0.3) continue; // not every fold runs with water
