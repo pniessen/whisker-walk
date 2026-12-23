@@ -5,7 +5,8 @@
 import * as P from './scottishhighlandsplan.js';
 import { mulberry32 } from '../rng.js';
 import { makeFlowers, makeFern, makeGrassClump, makeReeds } from './natureplantflora.js';
-import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
+import { makeTreeCrown } from './natureplantwoody.js';
+import { makeHeatherMats, matHeightAt } from './scottishhighlandsheather.js';
 import { makeGroundDressing } from './naturegrounddress.js';
 import { makeMist } from './naturedriftmist.js';
 
@@ -53,6 +54,17 @@ export function heatherPlacements() {
     if (g < 0.35 || g > 1.1 || !floraRoom(x, z, 0.3, 0.05)) continue;
     out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw: rnd() * 6.283, scale: 0.9 + rnd() * 0.6, colour: pick(rnd, rnd() < 0.75 ? HEATHER_PURPLE : HEATHER_RUST) });
     n++;
+  }
+  return out;
+}
+
+/** The heather's carpet: wide low mats laid over the heather's own spots (overlapping a little, so a drift closes up), narrower ones by the trails. */
+export function heatherMats() {
+  const rnd = mulberry32(0x3a75), out = /** @type {import('./scottishhighlandsheather.js').HeatherMat[]} */ ([]);
+  for (const s of heatherPlacements()) {
+    const edge = P.pathGap(s.x, s.z) < 1.4, r = edge ? 0.45 + rnd() * 0.3 : 1 + rnd() * 0.8, rz = r * (0.6 + rnd() * 0.35), yaw = rnd() * 6.283, h = edge ? 0.1 + rnd() * 0.06 : 0.16 + rnd() * 0.12;
+    if (out.some((m) => Math.hypot(s.x - m.x, s.z - m.z) < (Math.max(m.rx, m.rz) + r) * 0.48) || !floraRoom(s.x, s.z, r * 1.15, edge ? 0 : 0.3)) continue;
+    out.push({ x: s.x, z: s.z, rx: r, rz, h, yaw, colour: s.colour ?? HEATHER_PURPLE[0] });
   }
   return out;
 }
@@ -109,10 +121,10 @@ const treeSpot = (/** @type {{ x: number, z: number, s: number, yaw: number }} *
 /** Adds the plants and the mist to the place's life; the life comes back with its update and dispose wrapped. @template {{ dispose: () => void, update(dt?: number, ...rest: unknown[]): unknown }} T */
 export function withFlora(/** @type {T} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx) {
   const tier = /** @type {import('./natureplantbase.js').TierLike} */ (ctx.tier), reducedMotion = !!ctx.reducedMotion;
-  const heather = heatherPlacements();
+  const mats = heatherMats(), sprigs = heatherPlacements().filter((_, i) => i % 3 === 0).map((h) => ({ ...h, y: matHeightAt(mats, h.x, h.z) * 0.8 })); // loose sprigs, between the mats and standing out of them
   const parts = [
-    makeShrub({ placements: heather.filter((_, i) => i % 3 === 0).map((h) => ({ ...h, scale: (h.scale ?? 1) * 0.3 })), colours: [0x6e4a72, 0x62445e, 0x7a5848], blossom: true, twig: 0x33261e, seed: 60, tier, reducedMotion, near: 20 }), // the low woody heather mounds the flower sprigs rise from
-    makeFlowers({ placements: heather, head: 'sprig', leaf: 0x4e5a34, seed: 61, tier, reducedMotion, near: 26 }),
+    makeHeatherMats(mats, { tier }),
+    makeFlowers({ placements: sprigs, head: 'sprig', leaf: 0x4e5a34, seed: 61, tier, reducedMotion, near: 22 }),
     makeFern({ placements: brackenPlacements(), frond: 0x8c7a3c, seed: 63, tier, reducedMotion, near: 26 }),
     makeGrassClump({ placements: paleGrassPlacements(), blade: 0xb8b47a, dry: 0.7, seed: 65, tier, reducedMotion, near: 26 }),
     makeReeds({ placements: reedPlacements(), head: 'plume', seed: 67, tier, reducedMotion, near: 30 }),

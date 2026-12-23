@@ -326,4 +326,13 @@ describe('Scottish Highlands: look pass 3 (the smooth shore)', async () => {
     const [b0, b1] = across(6); expect(b0).toBeGreaterThan(-3.8); expect(b1).toBeLessThan(3.8); // the burn under the five stones
     const [n0, n1] = across(-33.5); expect(n0).toBeGreaterThan(10); expect(n1).toBeLessThan(18); // the loch's neck under the footbridge
   });
+  it('lays the heather as a carpet: wide low mats, off the trails and the water, with sprigs standing on them', async () => {
+    const F = await import('../src/world/scottishhighlandsflora.js'), Hm = await import('../src/world/scottishhighlandsheather.js');
+    const mats = F.heatherMats();
+    expect(mats.length).toBeGreaterThan(80);
+    expect(mats.filter((m) => m.rx >= 0.9).length).toBeGreaterThan(40); // wide ones in the drifts
+    expect(mats.every((m) => m.h <= 0.3 && m.h < m.rx / 2)).toBe(true); // low to the ground
+    expect(mats.every((m) => P.pathGap(m.x, m.z) > Math.max(m.rx, m.rz) && P.waterGap(m.x, m.z) > Math.max(m.rx, m.rz))).toBe(true);
+    expect(F.heatherPlacements().filter((h) => Hm.matHeightAt(mats, h.x, h.z) > 0).length).toBeGreaterThan(300);
+  });
 });
