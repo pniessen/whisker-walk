@@ -184,7 +184,7 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
 
   it('shares the south sea with Sunreed (both switches, Sunreed\'s rectangle holds both islands) and with Cenote Pueblo (both switches): one pan outline holds each island, each above the sea, the islands apart, and both roads stand over land', async () => {
     const { inside } = await import('../src/worldwalk/camera.js');
-    for (const [others, ids] of /** @type {const} */ ([['sunreed=1&cenote=0', ['kettlequay', 'sunreed']], ['sunreed=0&cenote=1', ['kettlequay', 'cenote']], ['sunreed=1&cenote=1', ['kettlequay', 'sunreed', 'cenote']]])) {
+    for (const [others, ids] of /** @type {const} */ ([['sunreed=1&cenote=0&piratecove=0', ['kettlequay', 'sunreed']], ['sunreed=0&cenote=1&piratecove=0', ['kettlequay', 'cenote']], ['sunreed=1&cenote=1&piratecove=0', ['kettlequay', 'sunreed', 'cenote']]])) {
       const { terrain, wm } = await load(`?kettlequay=1&${others}&aurora=0&fjord=0&nightmarket=0&windisle=0`);
       for (const id of ids) {
         const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];
