@@ -61,10 +61,12 @@
     const { PLAN } = await import(`/src/world/lively/plans/${world}.js`);
     await stages[`load${cap}Stages`]();
     area = build(scene, {});
-    // four spread-out ground clusters, each seen from 5 m south of it looking north (the cat is placed there; the player pushes her out of anything solid)
+    // one spot per ground cluster (all of Great Wall's, four spread out in the others): the cat stands 4 m from it (from the south, else toward the middle of the map) and looks at it (the player pushes her out of anything solid)
     const cl = PLAN.clusters.filter((/** @type {any} */ c) => c.y === undefined);
+    const pick = world === 'greatwall' ? cl : [0, 1, 2, 3].filter(() => cl.length).map((k) => cl[Math.floor((k + 0.5) * cl.length / 4)]);
+    const mid = { x: (area.bounds.minX + area.bounds.maxX) / 2, z: (area.bounds.minZ + area.bounds.maxZ) / 2 };
     SPOTS = {};
-    for (let k = 0; k < 4 && cl.length; k++) { const c = cl[Math.floor((k + 0.5) * cl.length / 4)]; SPOTS[`c${k}`] = [c.x, c.z + 5, 0, 0.15]; }
+    pick.forEach((/** @type {any} */ c, k) => { const south = c.z + 4 <= area.bounds.maxZ - 1, l = Math.hypot(mid.x - c.x, mid.z - c.z) || 1, sx = south ? c.x : c.x + (4 * (mid.x - c.x)) / l, sz = south ? c.z + 4 : c.z + (4 * (mid.z - c.z)) / l; SPOTS[`c${k + 1}`] = [sx, sz, (Math.atan2(sx - c.x, sz - c.z) * 180) / Math.PI, 0.15]; });
   } else if (['arches', 'kettle', 'kettlequay', 'lavender'].includes(world)) {
     const stages = await import(`/src/world/${world}stages.js`);
     await Object.values(stages).find((f) => typeof f === 'function' && /^load/.test(f.name))();

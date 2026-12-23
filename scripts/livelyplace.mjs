@@ -133,6 +133,7 @@ try {
     for (const p of ps) {
       if (p.x < B.minX + 1 || p.x > B.maxX - 1 || p.z < B.minZ + 1 || p.z > B.maxZ - 1) return no('bounds');
       if (water(p.x, p.z)) return no('water');
+      if (!base[Math.round((p.x - B.minX) / STEP) * nz + Math.round((p.z - B.minZ) / STEP)]) return no('unreachable'); // ground the cat cannot walk from the spawn (the Wall's pit under the deck, a cell inside a wall)
       if (pathGap(p.x, p.z) < p.r + 0.3) return no('path');
       for (const c of theirs) if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + p.r + 0.02) return no('collider');
       for (const s of stacks) if (Math.hypot(p.x - s.x, p.z - s.z) < STACKS[s.kind].r + p.r + 0.05) return no('stack');
