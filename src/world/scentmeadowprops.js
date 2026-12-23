@@ -37,6 +37,23 @@ export function place(/** @type {THREE.BufferGeometry} */ geo, /** @type {number
 /** The haycock's body: a bell, widest low, drawn in on a rounded top (a lathe of 6 rings, 12 sides). */
 const hayBell = () => new THREE.LatheGeometry([[1.28, 0], [1.25, 0.28], [1.1, 0.7], [0.82, 1.15], [0.45, 1.55], [0.12, 1.8], [0, 1.84]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
 
+/** A haycock's coat: three overlapping tiers of thatch, each with a lip, and straw wisps poking out of the bell, so it reads as forked hay, not a smooth cone. */
+function hayThatch(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ i) {
+  const out = [], up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), q = new THREE.Quaternion();
+  [[1.62, 0.47, 1.2, 0.9], [1.2, 0.88, 0.76, 1.17], [0.76, 1.16, 0.5, 1.29]].forEach(([y0, r0, y1, r1], k) => {
+    out.push(paint(place(new THREE.CylinderGeometry(r0, r1, y0 - y1, 14, 1, true), x, (y0 + y1) / 2, z, { yaw: hash01(i, k, 20) * 6 }), [0xd2b060, 0xe0c070, 0xc9a654][k], i - 1));
+  });
+  for (let k = 0; k < 16; k++) { // the wisps: thin straw spikes leaning out and down from the bell (above the mouse's low doorway)
+    const a = hash01(i, k, 21) * 6.28, y = 0.6 + hash01(i, k, 22) * 1.0, r = 1.3 - (y / 1.84) * 1.05;
+    dir.set(Math.cos(a), -0.35 - hash01(i, k, 23) * 0.4, Math.sin(a)).normalize();
+    const g = new THREE.ConeGeometry(0.035, 0.42 + hash01(i, k, 24) * 0.2, 3);
+    g.translate(0, 0.2, 0);
+    g.applyQuaternion(q.setFromUnitVectors(up, dir));
+    out.push(paint(place(g, x + Math.cos(a) * r, y, z + Math.sin(a) * r), STRAW, k % 3 - 1));
+  }
+  return out;
+}
+
 /** The gate's wood: square posts on the colliders' spots (scentmeadowplan.js), the five-bar leaf standing open outside the east post (every bar 0.5 m up or more: a cat slips under, never into it), a two-rail wing west to the hedge. */
 function gateWood() {
   const out = [], GX = P.GATE.x, GZ = P.GATE.z, half = P.GATE.w / 2, back = P.BOUNDARY.line - 0.15, OLD = 0x7a6448, GREY = 0x8c8070;
@@ -84,6 +101,7 @@ export function propGeometry({ hedge = true } = {}) {
     G.hay.push(paint(place(hayBell(), h.x, 0, h.z, { yaw: t * 6, sx: 1 + t * 0.04 }), 0xd8b868, i - 1));
     G.hay.push(paint(place(new THREE.TorusGeometry(1.2, 0.09, 5, 14), h.x, 0.34, h.z, { pitch: Math.PI / 2, yaw: t * 3 }), 0xb99448)); // a binding of twisted straw
     G.hay.push(paint(place(new THREE.ConeGeometry(0.18, 0.5, 5), h.x + 0.03, 1.95, h.z, { roll: (t - 0.5) * 0.4 }), 0xe6c878)); // the twisted tip
+    G.hay.push(...hayThatch(h.x, h.z, i));
     for (let k = 0; k < 7; k++) {
       const a = hash01(i, k, 8) * 6.28, d = 1.2 + hash01(i, k, 9) * 0.9;
       G.hay.push(paint(place(new THREE.BoxGeometry(0.55 + hash01(i, k, 10) * 0.4, 0.025, 0.05), h.x + Math.cos(a) * d, 0.03 + k * 0.002, h.z + Math.sin(a) * d, { yaw: hash01(i, k, 11) * 3.1 }), STRAW, k % 3));
