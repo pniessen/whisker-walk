@@ -21,7 +21,7 @@ import { ST } from './snowvillestages.js'; // the two stages' slots (filled by t
 import { createDoorLight, archDoor } from './doorlight.js';
 import { cuesOn } from '../cues.js';
 import { note as record } from '../diagnostics.js';
-import { coop } from '../coopseam.js';
+import { solo } from '../coopsolo.js';
 import { skihillOn } from '../skihillflag.js';
 
 export { SNOWVILLE_NAME, SNOWVILLE_BOUNDS, SNOWVILLE_SPAWN } from './snowvilleplan.js';
@@ -121,7 +121,7 @@ export function build(scene, opts = {}) {
           wing, lift: liftLive, trails: trailsLive, // (the chairlift and the ski trails: only with ?skihill=1)
           // a step done by anyone in the room (an `sv-` event): an errand done by a partner is credited to ours, a show begun by a partner starts ours, any other step is Tilly's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? tilly.credit(ev),
-          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos, camera, session); bed.update(t); if (!ctx.reducedMotion) zones.update(t, catPos?.x ?? 0, catPos?.z ?? 30); tilly.update(dt, t, catPos, camera, session); wing?.update(dt, t, catPos); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos); if (!hush) strayNotes?.update(catPos, session); sled?.frame(dt, t, catPos, camera, session); skis?.frame(dt, t, catPos, camera, session); mobile?.frame(dt, t, catPos, camera, session); wild?.update(dt, catPos); hillLive?.update(dt); liftLive?.frame(dt, t, catPos, camera, session); trailsLive?.frame(dt, t, catPos, camera, session); cues?.update(dt, catPos, camera, session, hush || coop.two); }, // (the cues last: their camera beat writes the camera)
+          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t, catPos, camera, session); bed.update(t); if (!ctx.reducedMotion) zones.update(t, catPos?.x ?? 0, catPos?.z ?? 30); tilly.update(dt, t, catPos, camera, session); wing?.update(dt, t, catPos); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos); if (!hush) strayNotes?.update(catPos, session); sled?.frame(dt, t, catPos, camera, session); skis?.frame(dt, t, catPos, camera, session); mobile?.frame(dt, t, catPos, camera, session); wild?.update(dt, catPos); hillLive?.update(dt); liftLive?.frame(dt, t, catPos, camera, session); trailsLive?.frame(dt, t, catPos, camera, session); cues?.update(dt, catPos, camera, session, hush || !solo()); }, // (the cues last: their camera beat writes the camera)
           // while a place job runs the strays' lines are not said; when it is gone the robin and the fox are the world's again
           jobQuiet(/** @type {boolean} */ on) { hush = !!on; if (!on) { jobFlags.robin.on = false; jobFlags.fox.on = false; jobFlags.glow = 0; } },
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: Tilly's errand is back

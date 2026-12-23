@@ -239,6 +239,25 @@ describe('the card on a walk', () => {
     const c = createStoryCard({ doc: p.doc, win: p.win, place: 'house', progression: prog('house'), visits: 0 });
     expect(c.isOpen()).toBe(false);
   });
+  it('couch play: either pad closes the card, both in the same moment is one press, and the pad’s open button stays the first pad’s', () => {
+    const p = page();
+    const down = [[], []];
+    const nav = { getGamepads: () => down.map((d) => ({ connected: true, buttons: Array.from({ length: 12 }, (_, i) => ({ pressed: d.includes(i) })) })) };
+    const c = createStoryCard({ doc: p.doc, win: p.win, nav, place: 'house', progression: prog('house') });
+    const tap = (a, b) => { down[0] = a; down[1] = b; c.update(0.05); down[0] = []; down[1] = []; c.update(0.05); };
+    c.update(1);
+    expect(c.isOpen()).toBe(true);
+    tap([], [0]);
+    expect(c.isOpen()).toBe(false);
+    tap([], [8]);
+    expect(c.isOpen()).toBe(false);
+    tap([8], []);
+    expect(c.isOpen()).toBe(true);
+    c.update(1);
+    tap([0], [0]);
+    expect(c.isOpen()).toBe(false);
+    c.dispose();
+  });
   it('comes when the walk begins: the hidden overlay keeps the pause card\'s button for the whole walk (walkevents.js)', () => {
     // the real page: #overlay holds the pause card (with #btn-resume) before and after the walk engages; only its "hidden" class says whether it is up
     const p = page();
