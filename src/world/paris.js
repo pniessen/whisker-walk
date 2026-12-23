@@ -110,7 +110,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, player: /** @type {import('./paristowerlife.js').RidePlayer | null} */ (ctx?.player ?? null) }) ?? { update() {}, dispose() {} },
     };
   });
 }

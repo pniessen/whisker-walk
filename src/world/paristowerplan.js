@@ -84,7 +84,7 @@ function ring(/** @type {number} */ o, /** @type {number} */ i, /** @type {numbe
   const floor = (/** @type {number} */ u, /** @type {number} */ v) => !(Math.abs(u) < i && Math.abs(v) < i) && !(Math.abs(u) > lo && Math.abs(u) < hi && Math.abs(v) > lo && Math.abs(v) < hi) && !(hole && u > hole.u0 && u < hole.u1 && v > hole.v0 && v < hole.v1);
   const out = /** @type {Strip[]} */ ([]);
   for (let j = 0; j < vs.length - 1; j++) {
-    const vm = (vs[j] + vs[j + 1]) / 2; let start = null;
+    const vm = (vs[j] + vs[j + 1]) / 2; let start = /** @type {number | null} */ (null);
     for (let k = 0; k <= us.length - 1; k++) {
       const on = k < us.length - 1 && floor((us[k] + us[k + 1]) / 2, vm);
       if (on && start === null) start = us[k];

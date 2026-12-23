@@ -2,7 +2,7 @@
 // lattice legs on stone feet, a great arch on each side, two railed platforms, the stair, the cat-only girders, and a narrowing top
 // with a small cabin and a spire. Every bar is a box in a merged bucket (hollowkit.js): a handful of meshes for thousands of bars, never
 // one mesh a bar. Warm brown iron, darker low; plates and rivets at a cat's eye height on the feet. Every number is paristowerplan.js's.
-// UNLIT on purpose (spec section 4): one lit vertex-colour material, no emissive, no map, no light anywhere in it, so at night it stands
+// UNLIT on purpose (spec section 4): one lit vertex-colour material, no self-lit colour, no map, no lamp anywhere in it, so at night it stands
 // as dark as the sky. The fine lattice (the ties and small diagonals) casts nothing and is hidden far off, where the big bars read alone.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -243,7 +243,7 @@ function props(/** @type {Buckets} */ B) {
   B.put('props', K.paint(K.place(new THREE.BoxGeometry(1.4, 0.03, 1.0), lk.x, TW.p2.y + 0.015, lk.z), 0x8a4b3a, 0));
 }
 
-/** One small moving piece: its own mesh (the life moves it), lit like the rest, never glowing. */
+/** One small moving piece: its own mesh (the life moves it), lit like the rest, never self-lit. */
 function piece(/** @type {THREE.Material} */ mat, /** @type {string} */ name, /** @type {THREE.BufferGeometry[]} */ geos) {
   const g = geos.length === 1 ? geos[0] : mergeGeometries(geos);
   const m = new THREE.Mesh(g, mat);

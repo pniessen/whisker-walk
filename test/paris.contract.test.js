@@ -1278,3 +1278,137 @@ describe('The Zinc Quays: the iron tower she can explore (paristowerplan.js)', (
     expect(bad).toEqual([]);
   });
 });
+
+describe('The Zinc Quays: the iron tower drawn and alive (paristower.js, paristowerlife.js)', async () => {
+  const TL = await import('../src/world/paristowerlife.js');
+  const { loadParisTower } = await import('../src/world/parisstages.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  /** The whole place's life, a fake session and camera, and a way to run frames until the tower is up. */
+  async function make(ctx = {}) {
+    const sc = new THREE.Scene(), a = build(sc), heard = [];
+    const audio = new Proxy({}, { get: (_, k) => () => heard.push(k) });
+    const player = { perchY: 0, halt() {}, inputActive: false };
+    const life = a.life({ scene: sc, tier: null, audio, player, ...ctx });
+    const cat = new THREE.Vector3(P.PARIS_SPAWN.x, 0, P.PARIS_SPAWN.z), camera = new THREE.PerspectiveCamera();
+    const session = { cat: { position: cat }, ground: G, perched: null, perchHold: null, idleTime: 0 };
+    let t = 0;
+    const frames = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) life.update(dt, (t += dt), cat, camera, session); };
+    const ask = async () => { cat.set(T.TOWER_FETCH_X - 2, 0, -12); frames(1); await loadParisTower(); await Promise.resolve(); };
+    const draw = async () => { await ask(); for (let i = 0; i < 400 && !life.tower().drawn; i++) frames(1); };
+    return { sc, life, cat, camera, session, player, heard, frames, ask, draw };
+  }
+  const movers = (sc) => {
+    const out = {};
+    sc.getObjectByName('paristower').traverse((o) => { if (/^paristower:/.test(o.name)) out[o.name] = [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()].map((v) => v.toFixed(3)).join() + o.visible; });
+    return out;
+  };
+  it('is not fetched until she walks into the garden; then it draws in short steps, and the far card goes in the same frame the real tower shows (never both)', async () => {
+    const m = await make();
+    m.frames(30);
+    expect(m.life.tower().drawn).toBe(false);
+    expect(m.sc.getObjectByName('paristower')).toBeUndefined();
+    const far = m.sc.getObjectByName('parisb:tower');
+    expect(far.visible).toBe(true);
+    await m.ask();
+    let both = 0, n = 0;
+    for (; n < 400 && !m.life.tower().drawn; n++) { m.frames(1); if (m.life.tower().drawn && far.visible) both++; }
+    expect(m.life.tower().drawn).toBe(true);
+    expect(n).toBeGreaterThan(3); // drawn over several frames, not one long one
+    expect(far.visible).toBe(false);
+    expect(both).toBe(0);
+    m.life.dispose();
+    expect(m.sc.getObjectByName('paristower')).toBeUndefined();
+  });
+  it('keeps to the iPad budget: at most 17 draws, 3 shadow casters and 31,000 triangles (low: 23,000), and the fine lattice hides far off', async () => {
+    const m = await make(), low = await make({ tier: { bare: true } });
+    await m.draw(); await low.draw();
+    const i = m.life.tower().info, l = low.life.tower().info;
+    expect(i.meshes).toBeLessThanOrEqual(17);
+    expect(i.casters).toBeLessThanOrEqual(3);
+    expect(i.triangles).toBeLessThanOrEqual(31000);
+    expect(l.triangles).toBeLessThanOrEqual(23000);
+    const fine = () => { const v = []; m.sc.getObjectByName('paristower').traverse((o) => { if (o.isMesh && /fine/.test(o.name)) v.push(o.visible); }); return v; };
+    expect(fine().length).toBeGreaterThan(0);
+    m.camera.position.set(40, 10, 20); m.frames(1);
+    expect(fine().every((v) => !v)).toBe(true);
+    m.life.dispose(); low.life.dispose();
+  });
+  it('stays unlit at night (spec section 4): no light, no glowing material, no emissive map, no sparkle in the tower or its life', async () => {
+    const m = await make();
+    await m.draw();
+    m.sc.getObjectByName('paristower').traverse((o) => {
+      expect(o.isLight, o.name).toBeFalsy();
+      for (const mat of [o.material].flat().filter(Boolean)) {
+        expect(mat.emissiveMap ?? null, o.name).toBeNull();
+        if (mat.emissive) expect(mat.emissive.getHex(), o.name).toBe(0);
+        expect(mat.blending ?? THREE.NormalBlending, o.name).not.toBe(THREE.AdditiveBlending);
+      }
+    });
+    for (const f of ['src/world/paristower.js', 'src/world/paristowerlife.js', 'src/world/paristowerplan.js']) expect(readSource(f), f).not.toMatch(/PointLight|SpotLight|RectAreaLight|emissive|AdditiveBlending|sparkle|glow|THREE\.Points|Math\.random\(|Date\.now\(/i);
+    m.life.dispose();
+  });
+  it('answers every E spot: each says what to press, answers with something seen and an existing sound, and the words name no real place', async () => {
+    const m = await make();
+    await m.draw();
+    for (const s of T.TOWER_SPOTS) {
+      const line = m.life.promptAt(new THREE.Vector3(s.x + s.reach * 0.7, s.y, s.z));
+      expect(line, s.id).toBe(phrase(TL.SPOT_PROMPTS[s.id]));
+      expect(line).toMatch(/^E — [a-z ]+$/);
+      expect(line).not.toMatch(/paris|france|french|eiffel|fall|danger/i);
+      m.cat.set(s.x, s.y, s.z); m.frames(1);
+      const before = movers(m.sc), cam = m.camera.position.clone(), heard = m.heard.length;
+      m.life.promptAt(m.cat);
+      expect(m.life.interact(), s.id).toBe(s.id);
+      m.frames(40);
+      const after = movers(m.sc);
+      const moved = Object.keys(before).filter((k) => before[k] !== after[k]).length + (m.camera.position.distanceTo(cam) > 0.05 ? 1 : 0);
+      expect(moved, `${s.id} answers with something seen`).toBeGreaterThan(0);
+      expect(m.heard.length, `${s.id} answers with a sound`).toBeGreaterThan(heard);
+      m.player.inputActive = true; m.frames(60 * 16); m.player.inputActive = false;
+    }
+    expect(m.life.promptAt(new THREE.Vector3(T.TOWER.x + 40, 0, T.TOWER.z))).toBeNull();
+    m.life.dispose();
+  });
+  it('rides the basket lawn, platform 1, platform 2, then all the way down, carrying her seated and leaving her on the stop’s own floor', async () => {
+    const m = await make();
+    await m.draw();
+    const S = T.LIFT.stops;
+    expect(S.map((s) => s.y)).toEqual([0, T.TOWER.p1.y, T.TOWER.p2.y]);
+    for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
+      m.cat.set(S[from].x, S[from].y, S[from].z); m.frames(1);
+      const lift = m.life.lift(m.cat);
+      expect(lift.line, `stop ${from}`).toBe(phrase(to > from ? 'paris.prompt.towerLiftUp' : 'paris.prompt.towerLiftDown'));
+      lift.then();
+      let seated = true;
+      for (let i = 0; i < 60 * 30 && m.life.tower().basketAt !== to; i++) { m.frames(1); if (m.life.tower().riding && !m.session.perched) seated = false; }
+      expect(seated).toBe(true);
+      expect(m.life.tower().basketAt).toBe(to);
+      expect(Math.hypot(m.cat.x - S[to].x, m.cat.z - S[to].z)).toBeLessThan(0.05);
+      expect(m.cat.y).toBeCloseTo(S[to].y, 1);
+      expect(m.session.perched).toBeNull();
+      G.focus(m.cat.y, m.cat.x, m.cat.z);
+      expect(G.y(m.cat.x, m.cat.z)).toBeCloseTo(S[to].y, 1);
+      G.focus(Infinity, 0, 0);
+    }
+    expect(m.life.lift(new THREE.Vector3(S[0].x + 6, 0, S[0].z))).toBeNull();
+    m.life.dispose();
+  });
+  it('calls the basket to her when it waits at another stop, and the sit-and-look turns the camera slowly round her until she moves', async () => {
+    const m = await make();
+    await m.draw();
+    const S = T.LIFT.stops;
+    m.cat.set(S[1].x, S[1].y, S[1].z); m.frames(1);
+    m.life.lift(m.cat).then();
+    for (let i = 0; i < 60 * 30 && m.life.tower().basketAt !== 2; i++) m.frames(1);
+    expect(m.life.tower().basketAt).toBe(2);
+    const look = T.TOWER_SPOTS.find((s) => s.id === 'look');
+    m.cat.set(look.x, look.y, look.z); m.life.promptAt(m.cat); m.life.interact();
+    expect(m.life.tower().looking).toBe(true);
+    m.frames(60 * 3); const a = m.camera.position.clone(); m.frames(60 * 3);
+    expect(m.camera.position.distanceTo(a)).toBeGreaterThan(0.1);
+    expect(m.camera.position.distanceTo(a)).toBeLessThan(4);
+    m.player.inputActive = true; m.frames(1);
+    expect(m.life.tower().looking).toBe(false);
+    m.life.dispose();
+  });
+});
