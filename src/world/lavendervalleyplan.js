@@ -178,7 +178,7 @@ export function lavenderValleyColliders() {
 
 // ---- the look (a pale summer valley on a still afternoon) ---------------------------------------------------------------------------------------------------------------------------------------
 export const LOOK = freeze({
-  top: 0xcfe0e8, horizon: 0xe8e2d0, // a pale sky and a warm painted horizon
+  top: 0x8fbde6, horizon: 0xe8e2d0, // a clear summer-blue sky and a warm painted horizon
   lavender: 0x8a7bb5, leaf: 0x7d8f6a, // the lavender's purple, the olives' silver-green
   stone: 0xd8c6a2, sand: 0xd8c9a8, // the dry-stone walls, the cart track's sand
   water: 0x000000, // none: the stream is dry, there is no water here
