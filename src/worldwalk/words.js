@@ -5,6 +5,7 @@ export const LINES = Object.freeze({
   'wwm.title': 'Choose a place',
   'wwm.hint.touch': 'Tap a place or a path to walk there. Drag to look around. Two fingers zoom and tilt.',
   'wwm.hint.keys': 'Click a place or path, or use the arrows. + - zoom, [ ] tilt, Space-drag looks around.',
+  'wwm.hint.padodd': 'This browser cannot read your controller here. Try another browser, or use the keys.',
   'wwm.list': 'List',
   'wwm.list.title': 'All places',
   'wwm.list.back': 'Back to the map',

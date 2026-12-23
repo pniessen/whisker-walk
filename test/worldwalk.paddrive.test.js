@@ -6,6 +6,9 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { BUTTONS, STRIP, createPadMap } from '../src/worldwalk/padmap.js';
 import { pickToward, groupsOf } from '../src/worldwalk/padpick.js';
+import { joinPads, standardPads, oddPadLine } from '../src/worldwalk/padjoin.js';
+import { LINES } from '../src/worldwalk/words.js';
+import { addPhrases } from '../src/clanphrases.js';
 
 const ids = Object.keys(CATALOG.areas);
 const save = () => ({
@@ -127,5 +130,40 @@ describe('the pad on the map, a frame at a time', () => {
   });
   it('the strip says choose, go, next area, zoom, look and back, in button pictures', () => {
     for (const t of ['⟦move⟧ choose', '⟦confirm⟧ go', '⟦zoomOut⟧⟦zoomIn⟧ next area', '⟦mapOut⟧⟦mapIn⟧ zoom', '⟦look⟧ look', '⟦back⟧ back']) expect(STRIP).toContain(t);
+  });
+});
+
+describe('every pad plugged in drives the map (padjoin.js)', () => {
+  const p = (/** @type {number[]} */ down, /** @type {number[]} */ axes = [0, 0, 0, 0], mapping = 'standard') => ({ connected: true, mapping, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })) });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('both players: a button on either is pressed, the stick pushed furthest wins', () => {
+    const j = joinPads([p([0], [0.1, 0, 0, 0]), p([5], [-0.8, 0.3, 0, 0])]);
+    expect(j?.buttons[0].pressed).toBe(true);
+    expect(j?.buttons[5].pressed).toBe(true);
+    expect(j?.buttons[1].pressed).toBe(false);
+    expect(j?.axes[0]).toBe(-0.8);
+    expect(j?.axes[1]).toBe(0.3);
+  });
+  it('a pad plugged in or out while the map is open is read the next frame', () => {
+    /** @type {any[]} */
+    const list = [];
+    vi.stubGlobal('navigator', { getGamepads: () => list });
+    expect(standardPads().pad).toBeNull();
+    list.push(p([0]));
+    expect(standardPads().pad?.buttons[0].pressed).toBe(true);
+    list.length = 0;
+    expect(standardPads().pad).toBeNull();
+  });
+  it('a pad the browser cannot read is said in one friendly line, and the line goes with it', () => {
+    addPhrases(LINES);
+    vi.stubGlobal('navigator', { getGamepads: () => [p([0], [0, 0], '')] });
+    const r = standardPads();
+    expect(r.pad).toBeNull();
+    expect(r.odd).toBe(true);
+    const hint = { textContent: 'Click a place' };
+    oddPadLine(/** @type {any} */ (hint), true);
+    expect(hint.textContent).toBe(LINES['wwm.hint.padodd']);
+    oddPadLine(/** @type {any} */ (hint), false);
+    expect(hint.textContent).toBe('Click a place');
   });
 });
