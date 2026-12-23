@@ -43,7 +43,9 @@ describe('the cycle', () => {
   it('?cartweek pins the week, and a piece is on sale only with the switch on, in its week', () => {
     setCartWeekForced(3);
     expect(cartWeek(new Date())).toBe(2);
-    expect(cartOpen(2)).toBe(false); // switch off by default
+    expect(cartOpen(2)).toBe(true); // on for everyone
+    setCartForced(false);
+    expect(cartOpen(2)).toBe(false);
     setCartForced(true);
     expect(cartOpen(2)).toBe(true); expect(cartOpen(3)).toBe(false); expect(cartOpen(undefined)).toBe(true);
   });
@@ -52,7 +54,8 @@ describe('the cycle', () => {
 describe('selling', () => {
   const wear = CART_WEAR[0], den = CART_DEN[0];
   const rich = () => { const p = createProgression(memoryStorage()); p.state.points = 1000; return p; };
-  it('is off by default: nothing buys', () => {
+  it('switched off, nothing buys', () => {
+    setCartForced(false);
     const p = rich();
     expect(p.canBuy('accessories', wear.id)).toBe(false);
     expect(p.buyDenItem(den.id)).toBe(false);
