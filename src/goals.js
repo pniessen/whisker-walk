@@ -1,3 +1,4 @@
+import { errandsLater } from './storyfirst.js';
 // Titles and "how" keys: guided-first-walk design, section 5 (2026-11-15). The
 // title is the short line the HUD and the finished-goal toast read; `how`
 // names the one sentence in tutorialwords.js that says how to do it, shown
@@ -107,4 +108,4 @@ export function goalRows(goalsObj, /** @type {readonly object[] | null | undefin
 }
 
 /** Is a place story's step open on this walk (the cue card is up)? Read by every place that draws the rows. */
-export const storyOpen = (/** @type {object | null | undefined} */ s) => !!(/** @type {{ story?: { cueOpen?: () => boolean } | null } | null | undefined} */ (s))?.story?.cueOpen?.();
+export const storyOpen = (/** @type {object | null | undefined} */ s) => !!(/** @type {{ story?: { cueOpen?: () => boolean } | null } | null | undefined} */ (s))?.story?.cueOpen?.() || errandsLater(s); // (or the world's story is not told yet: src/storyfirst.js)

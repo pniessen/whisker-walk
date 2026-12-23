@@ -18,7 +18,7 @@ import { sheetTopFrom } from '../sheettop.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';
-import { goalRows, storyOpen } from '../goals.js';
+import { goalRows, storyOpen } from '../goals.js'; import { holdErrands } from '../storyfirst.js';
 let foldedFor = /** @type {object | null} */ (null); // the walk whose errands box is folded (a story step open)
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
@@ -165,7 +165,7 @@ function tickFinds(session, dt, t) {
   if (arrival && handleFindArrival(session, arrival, { progression, log, hud, audio, card: findCard })) noteWalk();
   // The holiday errand's finds (a lazy chunk; none outside a window): the same frame, its own arrivals.
   session.storyCard?.update(dt); hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); session.trial?.update(dt); session.wants?.update(dt); // the keyed spots' wants (trials/keywants.js); the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
-  const open = storyOpen(session); if (session.goals && open !== (foldedFor === session)) { foldedFor = open ? session : null; hud.setGoals(goalRows(/** @type {Parameters<typeof goalRows>[0]} */ (session.goals), session.errandRows, open), open); } // a place story's step opened or closed: the errands box folds to its title or opens again (hud.js setGoals), errands chunk loaded or not
+  holdErrands(session); const open = storyOpen(session); if (session.goals && open !== (foldedFor === session)) { foldedFor = open ? session : null; hud.setGoals(goalRows(/** @type {Parameters<typeof goalRows>[0]} */ (session.goals), session.errandRows, open), open); } // a place story's step opened or closed: the errands box folds to its title or opens again (hud.js setGoals), errands chunk loaded or not
   const holidayArrival = session.holidayFinds?.update(dt, t, findFrame);
   if (holidayArrival && session.holidayFinds?.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
 }
