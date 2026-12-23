@@ -91,7 +91,7 @@ export async function openGame({ place, item = undefined, extra = undefined, ini
     const seed = `if (!sessionStorage.getItem('pt')) { sessionStorage.setItem('pt', '1'); localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(JSON.stringify(save))}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(JSON.stringify(settings))}); }`;
     const only = item?.only ? `window.__ptOnly = ${JSON.stringify(item.only)};` : '';
     await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: `${seed}\n${only}\n${readFileSync(new URL('./clock.js', import.meta.url), 'utf8')}\n${init}` });
-    await tab.send('Page.navigate', { url: `${server.localUrl}?${new URLSearchParams({ playtest: '1', sound: '1', rung: '3', ...(item?.query ?? {}) })}` });
+    await tab.send('Page.navigate', { url: `${server.localUrl}?${new URLSearchParams({ playtest: '1', sound: '1', rung: '3', ...(item?.query ?? {}), ...(existsSync(join(ROOT, 'playtest-out/extra-query.json')) ? JSON.parse(readFileSync(join(ROOT, 'playtest-out/extra-query.json'), 'utf8')) : {}) })}` });
 
     const run = (/** @type {string} */ js) => evalIn(tab, js);
     const advance = (/** @type {number} */ ms, breath = 0) => run(`window.__ptClock.advance(${Math.round(ms)}, ${breath})`);
