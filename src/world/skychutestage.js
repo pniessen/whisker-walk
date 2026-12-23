@@ -1,4 +1,4 @@
-// Skyreach's parachute on a walk (behind ?skychute=1; the lazy stage, loaded by skychutewrap.js only): the third cloud, its rack, step and corner, the drift down
+// Skyreach's parachute on a walk (off with ?skychute=0; the lazy stage, loaded by skychutewrap.js only): the third cloud, its rack, step and corner, the drift down
 // through six rings to the target cushion, and the five toys, for cat one here and for cat two through second() (skychutesecond.js).
 //   * THE PRESS: E (or a hop at the step) is read through this stage's promptAt and interact, before the rest of the place's life. Nothing starts by walking.
 //   * THE HOOK (the same pattern as the glide's live module): a copy of the walk's traversal whose update carries her along the ride (skychute.js, pure: her height is a function of

@@ -1,5 +1,5 @@
 // =============================================================================
-// SKYREACH: THE PARACHUTE'S PLAN (behind ?skychute=1). Pure data and pure helpers, no three.js: the third cloud high above the gap, its pad on island A,
+// SKYREACH: THE PARACHUTE'S PLAN (off with ?skychute=0). Pure data and pure helpers, no three.js: the third cloud high above the gap, its pad on island A,
 // the rack, the step, the target cushion on B, the safe spots a drift may end on, the six cloud rings and the five toys' places. The rules are skychute.js;
 // the meshes skychuteparts.js and skyreachtoyparts.js; the walk's side skychutestage.js. Read by the tests (test/skychute*.test.js) too.
 //

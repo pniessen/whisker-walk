@@ -1,4 +1,4 @@
-// Cat two's parachute in Skyreach (behind ?skychute=1; made by skychutestage.js second(), read by the couch seat src/coop/seatskate.js through life.skate.second):
+// Cat two's parachute in Skyreach (off with ?skychute=0; made by skychutestage.js second(), read by the couch seat src/coop/seatskate.js through life.skate.second):
 // the same pad, rack, step, corner and toys as cat one's, and the same pure ride (skychute.js), driven by cat two's stick and buttons, with her own canopy.
 //   * A seat of couch play: while she rides the walk's own step does not move her, so this places her body each frame and carries her split-screen camera along.
 //   * Her A (pounce) is the hop: at the step with a chute on it jumps; in the drift it folds the canopy for a swoop. X (the prompt) does everything else.

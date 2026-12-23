@@ -1,4 +1,4 @@
-// The parachute on a walk (src/world/skychutestage.js, skychutesecond.js, skychutewrap.js, skyreachtoys.js; behind ?skychute=1): cat one and cat two ride up,
+// The parachute on a walk (src/world/skychutestage.js, skychutesecond.js, skychutewrap.js, skyreachtoys.js; off with ?skychute=0): cat one and cat two ride up,
 // take a chute, jump and land on a safe spot; a pause holds her, a hitch or a hidden tab or the walk ending places her; reduced motion places her at once;
 // the awards are existing types; the toys answer either cat; the wrapper leaves Skyreach untouched with the switch off.
 import { describe, it, expect, afterEach } from 'vitest';
