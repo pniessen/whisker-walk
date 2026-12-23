@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 253 items: 249 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 264 items: 260 released, 4 behind a flag. Released ones run first.
 
-By kind: story 59, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 14.
+By kind: story 63, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 21.
 
 ## reef
 
@@ -481,6 +481,31 @@ By kind: story 59, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `canyon-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## tumbleford
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `tumbleford-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `tumbleford-roundup` | job | job: roundup | yes | every step of the job (the game's own step counter) |
+| `tumbleford-calf` | job | job: calf | yes | every step of the job (the game's own step counter) |
+| `tumbleford-milk` | job | job: milk | yes | every step of the job (the game's own step counter) |
+
+## steppe
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `steppe-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## redrockdesert
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `redrockdesert-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `redrockdesert-run` | job | job: run | yes | every step of the job (the game's own step counter) |
+| `redrockdesert-wash` | job | job: wash | yes | every step of the job (the game's own step counter) |
+| `redrockdesert-window` | job | job: window | yes | every step of the job (the game's own step counter) |
+| `redrockdesert-pools` | job | job: pools | yes | every step of the job (the game's own step counter) |
 
 ## scentmeadow
 

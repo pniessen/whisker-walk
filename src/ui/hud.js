@@ -215,6 +215,7 @@ export function createHud() {
     t.gone = setTimeout(() => t.el.remove(), TOAST_FADE_MS);
     pumpToasts();
   };
+  let storyToast = /** @type {{ el: Element } | null} */ (null); // the story line on screen: the next story line takes its place
   const startToastLife = (t) => {
     clearTimeout(t.life);
     t.life = setTimeout(() => retireToast(t), tvState.toastTiming ? tvState.toastTiming.life(t.el.textContent, toastQueue.length) : toastLifeMs(t.el.textContent));
@@ -241,6 +242,7 @@ export function createHud() {
     const t = { ...item, el, shownAt: Date.now(), ripe: false, held: false, life: null, ripeTimer: null, gone: null };
     el.addEventListener?.('click', () => tapToast(t));
     liveToasts.push(t);
+    if (item.story) storyToast = t;
     startToastLife(t); item.onShown?.();
     // Once read for MIN_SHOWN_MS it may give up its slot to a waiting line.
     t.ripeTimer = setTimeout(() => { t.ripe = true; pumpToasts(); }, tvState.toastTiming ? tvState.toastTiming.ripe : MIN_SHOWN_MS);
@@ -341,6 +343,7 @@ export function createHud() {
           return;
         }
       }
+      if (/** @type {{ story?: boolean }} */ (opts).story) { if (storyToast) retireToast(storyToast); storyToast = null; } // a new story line takes the old story line's place (never two stacked)
       toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story, onShown: opts.onShown });
       while (toastQueue.length > MAX_QUEUED_TOASTS) toastQueue.shift();
       pumpToasts();

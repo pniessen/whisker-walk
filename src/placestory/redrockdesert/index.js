@@ -181,7 +181,7 @@ export function start(host) {
     guide?.update(dt, p);
     waitCool = Math.max(0, waitCool - dt);
     waiting = !!guide && !guide.done && !reduced && dist(p, guide.at) > guideNear; // the guide waits for her: say so, and mark the guide herself
-    if (waiting && waitCool <= 0) { waitCool = 20; host.say(phrase('redrockdesert.story.waits')); }
+    if (waiting && waitCool <= 0) { waitCool = 20; host.say(guide?.id === 'rusk' ? phrase('redrockdesert.story.waits.rusk') : guide?.id === 'skitter' ? phrase('redrockdesert.story.waits.skitter') : phrase('redrockdesert.story.waits.mosey')); }
     if (beat === BEAT.TO_POOL && guide?.done && dist(p, S.POOL_SPOT) <= S.POOL_R + 2) enter(BEAT.EMPTY);
     else if (beat === BEAT.EMPTY && emptied && t >= 3.5) enter(BEAT.SKITTER);
     else if (beat === BEAT.SKITTER && guide?.done && dist(p, S.HEAD_SPOT) <= S.HEAD_R) enter(BEAT.SHELTER);
@@ -223,7 +223,7 @@ export function start(host) {
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() {}, // (calling: the help is the cue marks'; the animals only hum)
-    cue: () => redrockCue({ beat, waiting, goal: waiting && guide ? guide.at : goalPt, caller: SPEAKER[beat] ? cast.where(/** @type {string} */ (SPEAKER[beat])) : null, n: Math.floor(sat) + (emptied ? 1 : 0) + (peeked ? 1 : 0) }),
+    cue: () => redrockCue({ beat, waiting, guide: guide?.id, goal: waiting && guide ? guide.at : goalPt, caller: SPEAKER[beat] ? cast.where(/** @type {string} */ (SPEAKER[beat])) : null, n: Math.floor(sat) + (emptied ? 1 : 0) + (peeked ? 1 : 0) }),
     dispose() {
       gone = true;
       for (const id of ['mosey', 'skitter']) cast.release(id);
