@@ -1,5 +1,5 @@
 // Himalayan Trail, stage b: the drawn pieces of the place. The trail's rock (a slab of stone under every strip of the walk's ground, a round under every landing, so the legs stand up out of the gorge and every
-// edge is a wall to the eye as it is to the walk), the painted rim lines, the rope bridge (planks, hand ropes, hangers, posts), the village (tea house with its cloth awning, yak shed, pen fence, drying line, firewood),
+// edge is a wall to the eye as it is to the walk), the plain tops the ground paint covers, the rope bridge (planks, hand ropes, hangers, posts), the village (tea house with its cloth awning, yak shed, pen fence, drying line, firewood),
 // the lookout bench, the marked step on leg 3, the side stream and its plank log (on the gorge floor), the junipers and boulders, and the far ridges (unnamed flat cards with white caps, their haze painted in).
 // Fills ST.b when it loads (himalayantrailstages.js); himalayantrail.js calls draw(scene) inside its own withLocalUuids. Plain geometry merged by bucket into a handful of meshes. No random number, no clock.
 // Respect rules (the spec): no prayer flags, no sacred objects, plain unmarked cloth in mixed colours with no fixed order, no people.
@@ -11,13 +11,19 @@ import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
 import { massif } from './himalayantrailmassif.js';
-import { streamSheet } from './himalayantrailstream.js';
+import { drawBrook, brookColliders } from './himalayantrailbrook.js';
 import { drawTeaHouse, drawYakShed } from './himalayantrailhouse.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
+import { withTrailGreen, greenColliders } from './himalayantrailgreen.js';
+import { drawDress, dressColliders } from './himalayantraildress.js';
+import { drawShoulders } from './himalayantrailshoulders.js';
+import { drawYard, yardColliders } from './himalayantrailyard.js';
+import { bakeLight, withTrailLight } from './himalayantraillight.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
 const TOP = { strip: 0.02, disc: 0.035, landing: 0.05 }; // how far a drawn top stands over the ground's number, so two tops meeting never fight for a pixel
+const TOP_HEX = 0xc6b6a2; // the one plain base under every painted top (a light, low-colour earth, so the map's greys, browns and greens read true)
 const CLOTH = [0xc8503c, 0xe6dcc4, 0x3f7c86, 0xd9a23c, 0x7a4a6a, 0xe6dcc4, 0x5f8a50]; // plain cloth, mixed, no fixed order and no print
 
 /** A solid under a sloping strip: the top quad (a painted trail) and its four sides down to `bot` (rock), as two flat-shaded geometries. */
@@ -45,33 +51,22 @@ function slab(/** @type {{ x0: number, z0: number, y0: number, x1: number, z1: n
 /** A round landing: a column from the gorge floor to `y`, its top painted. */
 function drumAt(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number, r: number, y: number }} */ d, /** @type {number} */ topHex, /** @type {number} */ salt, /** @type {number} */ lift = TOP.disc) {
   kit.put('rock', M.paint, rockDrum(d, P.PIT, d.y, salt)); // the walls stop at the walk's own height (as before), only the painted top stands over it
-  kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 30), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, hash01(d.z, d.x, salt) - 0.5));
+  kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 30), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, 0));
 }
 
 function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.trailStrips().forEach((k, i) => {
     const s = slab(k, P.PIT, TOP.strip);
-    kit.put('trail', M.paint, K.paint(s.top, L.path, hash01(k.x0, k.z0, 5) - 0.5));
-    s.sides.dispose(); kit.put('rock', M.paint, rockSlab(k, P.PIT, TOP.strip, i));
-    // the rim line: a darker painted band along both edges of a leg (not at the bends, where the landings are), so the edge reads in every picture (flat, laid on the trail: a stone curb here would be a thing she could stand in)
-    const leg = i < 10; // the first ten strips are the three legs
-    const len = Math.hypot(k.x1 - k.x0, k.z1 - k.z0);
-    if (!leg || len < 5) return;
-    const ux = (k.x1 - k.x0) / len, uz = (k.z1 - k.z0) / len, trim = 1.6, f0 = trim / len, f1 = 1 - trim / len;
-    const yAt = (/** @type {number} */ f) => k.y0 + (k.y1 - k.y0) * f;
-    for (const side of [-1, 1]) {
-      const o = side * (k.width / 2 - 0.16);
-      const band = { x0: k.x0 + ux * trim - uz * o, z0: k.z0 + uz * trim + ux * o, y0: yAt(f0), x1: k.x0 + ux * (len - trim) - uz * o, z1: k.z0 + uz * (len - trim) + ux * o, y1: yAt(f1), width: 0.32 };
-      kit.put('trail', M.paint, K.paint(slab(band, P.PIT, TOP.strip + 0.012).top, L.rock, 0.1));
-    }
+    kit.put('trail', M.paint, K.paint(s.top, TOP_HEX, 0)); // every top one plain base, no jitter: the painted ground (trailRecipe) gives the gravel, earth, turf, wear and flagstones, so no strip, disc or landing reads as a flat shape
+    s.sides.dispose(); kit.put('rock', M.paint, rockSlab(k, P.PIT, TOP.strip, i)); // (the old painted rim bands are gone: the edge now reads by the broken turf and grit the paint lays along it, and the rim stones of the life)
   });
   const S = P.SHELF, W = P.WEST_RIM_LANDING, F = P.FAR_LOOKOUT_DISC;
-  drumAt(kit, M, S, L.ground, 1);
-  drumAt(kit, M, W, L.ground, 2);
-  drumAt(kit, M, F, L.ground, 3);
-  P.landings().forEach((d, i) => drumAt(kit, M, d, L.path, 10 + i, TOP.landing));
+  drumAt(kit, M, S, TOP_HEX, 1);
+  drumAt(kit, M, W, TOP_HEX, 2);
+  drumAt(kit, M, F, TOP_HEX, 3);
+  P.landings().forEach((d, i) => drumAt(kit, M, d, TOP_HEX, 10 + i, TOP.landing));
   const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0);
-  kit.put('trail', M.paint, K.paint(s.top, L.ground, 0));
+  kit.put('trail', M.paint, K.paint(s.top, TOP_HEX, 0));
   s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0, 40));
 }
 
@@ -140,16 +135,11 @@ function drawBenchAndStep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const S = P.STREAM, y = P.PIT + 0.05;
-  kit.put('water', M.paint, streamSheet(S, y), { noCast: true }); // banks that wander in, a deeper channel, white riffles (himalayantrailstream.js)
+  drawBrook(kit, M); // the whole course: the cleft's fall, the pool, the winding bed and its banks, the mouths under the legs, the run-out and the choke (himalayantrailbrook.js)
   const log = P.PLANK_LOG; // resting across the stream bed (its balance crossing is a later slice's press)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2, 0.2, log.len, 7), log.x, P.PIT + 0.3, log.z, { roll: Math.PI / 2 }), L.timber, 0.2));
-  for (const k of P.junipersScatter()) kit.put('leaves', M.paint, K.paint(K.blob(k.x, G.y(k.x, k.z) + 0.3 * k.s, k.z, 0.6 * k.s, 70 + Math.round(k.x), { detail: 1, squash: 0.75 }), L.juniper, hash01(k.x, k.z, 57) - 0.5));
-  for (let i = 0; i < 26; i++) { // boulders on the gorge floor, none on the trail or the stream
-    const x = -40 + hash01(i, 1, 60) * 80, z = -34 + hash01(i, 2, 61) * 68, s = 0.5 + hash01(i, 3, 62) * 1.1;
-    if (G.y(x, z) > P.PIT || P.inWater(x, z)) continue;
-    kit.put('rock', M.paint, K.paint(K.blob(x, P.PIT + 0.3 * s, z, s, 90 + i, { detail: 0, squash: 0.7 }), L.rock, hash01(i, 4, 63) - 0.5));
-  }
+  drawDress(kit, M, 0x9c8c7c); // flagstones and steps, the low walls, scree at every cliff foot, rock groups in three sizes (himalayantraildress.js)
+  drawYard(kit, M); // rim stones half over the drop, rocks fallen to the foot, moss cushions, the yard's pots, wood stack and hay (himalayantrailyard.js)
 }
 
 /** The near mountains: ridged peaks of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
@@ -206,9 +196,11 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   drawBenchAndStep(kit, M);
   drawGorgeFloor(kit, M);
   drawMassifs(kit, M);
+  drawShoulders(kit, M); // the middle distance: terraced green-brown shoulders, pine stands, three far roofs (himalayantrailshoulders.js)
   drawRidges(kit, far);
   const meshes = addKit(scene, kit);
   paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
+  bakeLight(meshes, floor ?? null); // warm on the sunlit heights, cool low in the gorge (himalayantraillight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: unknown }} */ ctx) => withTrailGround(createHimalayantrailLife(ctx), ctx) });
+ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders(), ...yardColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });

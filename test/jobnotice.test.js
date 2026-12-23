@@ -80,6 +80,38 @@ describe('noticing starts the job: the glimpse plays once, then the job; leaving
   });
 });
 
+describe('a place story\'s open step keeps the card and the pin (play-test 13)', () => {
+  const recipe = { id: 'docks-key', steps: [{ where: { x: 0, z: 0, r: 2 }, handoff: { at: { x: 0, z: 0 } } }] };
+  const make = (story) => {
+    const calls = [];
+    const session = { story };
+    const set = createJobSet({ session, scene: null }, [recipe], (r) => { calls.push(r.id); return { id: r.id, active: true, done: false, over: false, recipe: r, update() {}, afterCamera() {}, dispose() {}, snapshot: () => ({ id: r.id }) }; }, null, (r, anchor) => ({ update: (dt, cat) => (Math.hypot(cat.x - anchor.x, cat.z - anchor.z) <= NOTICE_R ? 'noticed' : 'idle'), dispose() {} }));
+    session.job = set;
+    return { set, calls, session };
+  };
+  it('a noticed trouble waits quietly while a story step is open, and E beside it starts the job', () => {
+    let open = true;
+    const { set, calls, session } = make({ cueOpen: () => open });
+    set.update(0.1, 1, { x: 50, z: 0 }, null, session);
+    set.update(0.1, 2, { x: 5, z: 0 }, null, session);
+    set.update(0.1, 3, { x: 1, z: 0 }, null, session);
+    expect(calls).toEqual([]);
+    expect(set.active).toBe(false);
+    const offer = set.lift({ x: 1, z: 0 });
+    expect(offer?.line).toMatch(/^E/);
+    offer.then();
+    expect(calls).toEqual(['docks-key']);
+  });
+  it('starts by itself as before when no story is open, or there is none', () => {
+    for (const story of [undefined, null, { cueOpen: () => false }, {}]) {
+      const { set, calls, session } = make(story);
+      set.update(0.1, 1, { x: 50, z: 0 }, null, session);
+      set.update(0.1, 2, { x: 5, z: 0 }, null, session);
+      expect(calls, String(story)).toEqual(['docks-key']);
+    }
+  });
+});
+
 describe('the real cue on a real scene', () => {
   it('every recipe\'s trouble builds, is noticed up close, and leaves nothing behind', async () => {
     const THREE = await import('three');

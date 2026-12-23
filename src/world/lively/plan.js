@@ -5,6 +5,7 @@
 import { hollowMaterials } from '../hollowkit.js';
 import { drawPlan, stackTop, tipBuild } from './draw.js';
 import { SOLID_R } from './pieces.js';
+import { lazyPlaythings } from './playlazy.js';
 
 /** @typedef {[string, number, number, { y?: number, s?: number, c?: number, yaw?: number }?]} Piece */
 /** @typedef {{ x: number, z: number, y?: number, yaw?: number, pieces: Piece[] }} Cluster */
@@ -19,7 +20,7 @@ import { SOLID_R } from './pieces.js';
 /** @typedef {{ x: number, z: number, yaw?: number }} Box */
 /** @typedef {{ x: number, z: number, roam: number }} Home */
 /**
- * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], noCast?: boolean }} Plan
+ * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], playthings?: import('./play.js').Plaything[], noCast?: boolean }} Plan
  */
 
 /** The errands a lively world can finish (goals.js): everything a plan gives her a thing for. Never 'pet' (its friend cats have no pet errand). */
@@ -53,7 +54,7 @@ export function applyPlan(/** @type {Record<string, unknown>} */ area, /** @type
   const add = (/** @type {string} */ key, /** @type {unknown[]} */ more) => [.../** @type {unknown[]} */ (area[key] ?? []), ...more];
   return {
     ...area,
-    colliders: add('colliders', [...made.map((m) => m.collider), ...clusterColliders(plan)]),
+    colliders: add('colliders', [...made.map((m) => m.collider), ...clusterColliders(plan)]), // (the playthings' own join on their first frame: playlazy.js)
     perches: add('perches', made.map((m) => m.perch)),
     collectibles: add('collectibles', (plan.finds ?? []).map((f) => findSpot(plan, f))),
     scenics: add('scenics', (plan.scenics ?? []).map((s) => ({ ...s }))),
@@ -73,6 +74,10 @@ export function livelyStage(/** @type {Plan} */ plan) {
     const ground = /** @type {import('./draw.js').Ground} */ (area.ground ?? { y: () => 0 });
     const mat = hollowMaterials().paint;
     for (const m of drawPlan(plan, ground, mat)) scene.add(m);
-    return applyPlan(area, plan, mat);
+    const done = applyPlan(area, plan, mat);
+    if (!plan.playthings?.length) return done;
+    const inner = /** @type {((ctx: Record<string, unknown>) => import('./play.js').Life | null | undefined) | undefined} */ (area.life);
+    const solid = /** @type {{ x: number, z: number, r: number }[]} */ (done.colliders);
+    return { ...done, life: (/** @type {Record<string, unknown>} */ ctx) => lazyPlaythings(inner?.(ctx) ?? { update() {}, dispose() {} }, plan, { ...ctx, scene: /** @type {import('three').Object3D} */ (ctx?.scene ?? scene) }, mat, solid) }; // (the playthings: play.js, a lazy chunk fetched when the walk starts)
   };
 }
