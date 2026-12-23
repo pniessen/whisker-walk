@@ -25,9 +25,9 @@ export function tinytownCue(n) {
       return { key: `3.coal.${n.delivered}`, goal: COAL_AT[i], caller, take, n: n.delivered, cueText: `A black lump of coal (${n.delivered} of 3 in the bunker)` };
     }
     case BEAT.FLAG:
-      if (n.holding === 'flag') return { key: '4.post', goal: POST, caller, cueText: 'The signal post' };
-      return { key: '4.flag', goal: FLAG_AT, caller, take: n.flagLying ? [{ ...FLAG_AT, id: 'flag' }] : null, cueText: 'The signal flag, on the Town platform' };
-    case BEAT.POINTS: return { key: '5.lever', goal: LEVER, caller, cueText: 'The points lever' };
+      if (n.holding === 'flag') return { key: '4.post', goal: POST, caller, cueText: 'Carry the flag to the signal post, and press E' };
+      return { key: '4.flag', goal: FLAG_AT, caller, take: n.flagLying ? [{ ...FLAG_AT, id: 'flag' }] : null, cueText: 'Walk to the small flag under the tall light on the Town platform, and press E to pick it up' };
+    case BEAT.POINTS: return { key: '5.lever', goal: LEVER, caller, cueText: 'Walk to the blue points lever under the tall light, next to the signal post, and press E' };
     case BEAT.RUN: {
       const goal = LAMPS[Math.min(n.lamp, LAMPS.length - 1)];
       return { key: `6.lamp.${n.lamp}${n.dwelling ? '.here' : '.on'}`, goal, caller, n: n.lamp, cueText: 'The station lamp', beat: n.dwelling };

@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Skyreach parachute (?skychute=1): pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The parachute on Skyreach's third cloud, drawn with the game's renderer settings, sun, cat and follow camera. The place's life is the real one (skyreach.js life, so
+     the wrapper skychutewrap.js and its lazy stage), driven in the walk's frame order (src/boot/walkframe.js): the moves, the player, the life, the moves' late part.
+     The pictures are one journey in order: window.__shot(name) runs the walk on to that moment and draws it. Driven by tools/verify/skychute-shot.mjs. Query: ?tier=low, ?still=1. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { avatarBaseY } from '/src/game/avatar.js';
+  import { liftFor } from '/src/floors.js';
+  import { setSkychute } from '/src/skychuteflag.js';
+  import * as PL from '/src/world/skychuteplan.js';
+  import { build } from '/src/world/skyreach.js';
+
+  setSkychute(true);
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = { flat: true, y: () => 0, lift: liftFor(area, 'skyreach') }; // the walk's flat ground with the area's floors (src/floors.js): the third cloud's top
+  player.setAvatar(cat, 3.5);
+  player.setGround(ground);
+  player.enable();
+
+  const reducedMotion = q.get('still') === '1';
+  const tier = q.get('tier') ? { name: q.get('tier'), shadows: q.get('tier') !== 'low' && q.get('tier') !== 'lite' } : null;
+  const awards = [];
+  const log = { awardOnce: (type, key) => { awards.push(`${type}:${key}`); } };
+  const life = area.life({ scene, ground, tier, reducedMotion, player, audio: undefined, log });
+  const traversal = { update() {}, jump: () => false, late() {}, busy: false, speed: null };
+  const session = { cat, traversal, hopLift: 0, idleTime: 0, perched: null, fight: null, fx: { burst() {} } };
+  const moveCtx = { cat, player, session };
+  let clock = 0;
+  const yaw = (deg) => (deg * Math.PI) / 180;
+  const N = 0, E = -90, S = 180, W = 90;
+
+  /** One walk frame, in walkframe.js's order. */
+  function frame(dt = 1 / 30) {
+    clock += dt;
+    session.hopLift = 0;
+    session.traversal.update(dt, clock, moveCtx);
+    player.update(dt, area.colliders, area.bounds, []);
+    life.update(dt, clock, cat.position, camera, session);
+    session.traversal.late(dt, clock, moveCtx);
+    animateCat(cat, 'follow', clock, 0, reducedMotion);
+    cat.position.y = avatarBaseY(ground, cat, player, session);
+  }
+  const run = (sec) => { for (let i = 0; i < Math.round(sec * 30); i++) frame(); };
+  const until = (fn, cap = 3000) => { let n = 0; while (!fn() && n++ < cap) frame(); };
+  const stage = () => life.skychute;
+  /** Stand her at a spot, facing a way, the camera behind her. */
+  const at = (p, deg) => { cat.position.set(p.x, ground.lift(p.x, p.z), p.z); cat.rotation.y = yaw(deg) + Math.PI; player.setViewYaw(yaw(deg)); };
+  let said = null;
+  const press = (p) => { const line = life.promptAt({ x: p.x, z: p.z }); life.interact(); said = line; return line; };
+  const settle = () => run(2);
+
+  const toward = (a, b) => (Math.atan2(-(b.x - a.x), -(b.z - a.z)) * 180) / Math.PI; // the view yaw that looks from a to b (yaw 0 looks along +z, -90 along +x)
+  const SHOTS = {
+    // the pad on island A and the cloud high above it
+    pad: () => { at({ x: 4.4, z: -6.2 }, toward({ x: 4.4, z: -6.2 }, PL.PAD_C)); settle(); },
+    // the updraft carries her round and up; halfway
+    updraft: () => { at({ x: PL.PAD_C.x - 0.6, z: PL.PAD_C.z }, E); press(PL.PAD_C); run(3); },
+    // on the cloud: the rack of three chutes
+    rack: () => { until(() => !stage()?.riding); at({ x: 21.5, z: -8.6 }, S); settle(); },
+    corner: () => { at({ x: 21.2, z: -6.6 }, N); settle(); },
+    // she puts on the rainbow chute and walks to the step
+    step: () => { at(PL.RACK, S); press(PL.RACK); run(0.5); at({ x: 22.6, z: -8 }, E); settle(); at(PL.STEP, E); run(0.3); },
+    leap: () => { press(PL.STEP); run(0.35); },
+    pop: () => { run(0.6); },
+    'pop-open': () => { run(0.5); },
+    'drift-1': () => { run(4); },
+    'drift-2': () => { run(5); },
+    near: () => { until(() => session.hopLift < 3 || !stage()?.riding); },
+    land: () => { until(() => !stage()?.riding); run(0.15); },
+    wriggle: () => { run(0.6); },
+    still: () => { run(1.5); },
+    target: () => { at({ x: 30.5, z: -3.5 }, E); settle(); },
+    harp: () => { at({ x: -1.5, z: 2.6 }, N); settle(); at({ x: -1.5, z: 4.1 }, N); for (let i = 0; i < 8; i++) { cat.position.x = PL.HARP.x0 + 0.5 * i; frame(); } },
+    drums: () => { at({ x: 7.9, z: 3.2 }, N); settle(); cat.position.set(PL.DRUMS[0].x, 0, PL.DRUMS[0].z); run(0.12); cat.position.set(7.9, 0, 3.2); },
+    pinwheels: () => { at({ x: -1.2, z: -6.2 }, S); settle(); },
+    vane: () => { at({ x: -6.4, z: -6.6 }, S); press(PL.VANE); run(0.8); },
+    pipe: () => { at({ x: -6.2, z: 6.0 }, N); press(PL.PIPE); run(1.2); },
+  };
+  // the strip: a second jump off the step, twelve frames from the leap to the wriggle
+  const STRIP = [0.3, 0.6, 0.9, 1.3, 2.5, 5, 8, 11, 'near', 'land', 'wriggle', 'still'];
+  let stripAt = 0;
+  STRIP.forEach((m, i) => {
+    SHOTS[`strip-${String(i + 1).padStart(2, '0')}`] = () => {
+      if (i === 0) { cat.position.set(PL.ARRIVE_C.x, PL.CLOUD_C.top, PL.ARRIVE_C.z); at(PL.RACK, S); press(PL.RACK); run(0.5); at(PL.STEP, E); run(0.5); press(PL.STEP); stripAt = 0; }
+      if (typeof m === 'number') { run(m - stripAt); stripAt = m; } else SHOTS[m]();
+    };
+  });
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => { SHOTS[name](); renderer.render(scene, camera); return name; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, riding: !!stage()?.riding, lift: +session.hopLift.toFixed(2), cat: [+cat.position.x.toFixed(2), +cat.position.y.toFixed(2), +cat.position.z.toFixed(2)], camY: +camera.position.y.toFixed(2), pitch: +(player.pitch ?? 0).toFixed?.(2), awards: awards.slice(), said });
+  // the stage is a lazy chunk (skychutewrap.js): walk frames, letting the import land between them, until it is made
+  at({ x: -9, z: 0 }, E);
+  const wake = () => { frame(); if (stage()) window.__ready = true; else setTimeout(wake, 50); };
+  wake();
+</script>

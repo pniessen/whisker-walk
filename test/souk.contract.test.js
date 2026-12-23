@@ -2,6 +2,7 @@
 // Slice 1 (the layout) walks the plan's own ground with the walk's rules: the flood below asks the ground's canStep and the colliders for every 0.25 m step.
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as P from '../src/world/soukplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/souk.js';
 import * as LP from '../src/world/marrakechsouklifeplan.js';
 import * as Z from '../src/world/soukpose.js';
 import { readSource } from './helpers/readsrc.js';
@@ -142,8 +143,8 @@ describe('Marrakech Souk: the built place', () => {
     expect(area.ground).toBe(P.MARRAKECHSOUK_GROUND);
     expect(area.colliders.length).toBeGreaterThan(300);
     expect(area.pois.length).toBeGreaterThanOrEqual(5);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // the lively plan's finds and animals (test/lively.contract.test.js)
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length);
     expect(area.ground.y(area.spawn.x, area.spawn.z)).toBe(0);
     expect(scene.children.length).toBeGreaterThan(10);
   });
@@ -1235,5 +1236,17 @@ describe('Marrakech Souk: the big plants (beauty pass)', () => {
     expect(() => life.update(0.1, 5, { x: 0, z: -12 })).not.toThrow();
     life.dispose();
     expect(scene.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false);
+  });
+});
+
+describe('Souk cues: say what, which and where, and lead round the walls (play-test batch 5)', () => {
+  it('sends the roof cue by the side alley and the stair foot, and the tray and skein cues through the courtyard', async () => {
+    const { soukCue } = await import('../src/placestory/souk/cue.js');
+    const base = { cumin: { x: 0, z: 0 }, holding: null, tipped: false, skeinOut: false, set: {} };
+    const all = [0, 1, 2, 3, 4].map((beat) => soukCue({ ...base, beat })).filter(Boolean);
+    const roof = all.find((c) => c && c.key === '3.roof');
+    expect(roof && Array.isArray(roof.via) && roof.via.length).toBe(2);
+    expect(roof && roof.cueText).toMatch(/stair/);
+    for (const c of all) expect(c && c.cueText).toMatch(/^(Follow|Go|Pick|Carry|Turn|Tip|Climb)/);
   });
 });

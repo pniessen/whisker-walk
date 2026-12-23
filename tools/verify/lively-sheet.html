@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lively layer contact sheet</title>
+<style>html,body{margin:0;background:#111;color:#eee;font:12px sans-serif}div{display:inline-block;width:400px;height:270px;vertical-align:top}img{width:400px;height:250px;display:block}</style>
+<!-- Driven by tools/verify/lively-sheet.mjs: ?p=a.png,b.png lays the pictures out three across, each with its file name. -->
+<script type="module">
+  const pics = (new URLSearchParams(location.search).get('p') ?? '').split(',').filter(Boolean);
+  await Promise.all(pics.map((p) => new Promise((done) => {
+    const box = document.createElement('div');
+    const img = document.createElement('img');
+    const label = document.createElement('span');
+    label.textContent = p.replace(/^.*lively-pics\//, '');
+    img.onload = img.onerror = done;
+    img.src = `/${p}`;
+    box.append(img, label);
+    document.body.append(box);
+  })));
+  window.__ready = true;
+</script>

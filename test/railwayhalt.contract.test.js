@@ -286,6 +286,15 @@ describe('Railway Halt: the story, The Ticket Cat (slice 4)', () => {
     expect(rig.story.beat).toBe(SB.BEAT.TOLD);
     expect(rig.writes).toEqual([]);
   });
+  it('leads round to the shelter\'s open side and the footpath bend, with the ticket glow raised over the shelter wall', () => {
+    expect(railwayhaltCue({ beat: 1, holding: null })?.via).toEqual([{ x: -4, z: -2.5 }]);
+    expect(railwayhaltCue({ beat: 2, holding: 'stamped' })?.via).toEqual([{ x: 31, z: -3 }]);
+    expect(railwayhaltCue({ beat: 3, holding: null })?.via).toEqual([{ x: 31, z: -3 }]);
+    const rig = storyRig({ reducedMotion: false });
+    rig.frames(1);
+    const g = rig.sc.children.find((c) => c.name === 'railwayhalt-story:halo' && c.visible);
+    expect(g?.position.y).toBeGreaterThan(1);
+  });
   it('shows each beat in the world: a glow on the next goal, a bubble picture, and a cue with a caller', () => {
     const rig = storyRig({ reducedMotion: false });
     rig.frames(1);
