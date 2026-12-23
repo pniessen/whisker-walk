@@ -187,7 +187,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
   function cross() {
     if (!s.areaData.traversal || !s.traversal?.pressKind) return still;
     const run = createTraversalLive(s.areaData.traversal, { ground: s.ground, reducedMotion: !!s.reducedMotion, abilities: () => moveAbilities(/** @type {Loose} */ (ctx.progression).state),
-      onEvent: (/** @type {Parameters<typeof traversalEventEffects>[0]} */ e) => traversalEventEffects(e, { audio: ctx.audio, fx: s.fx, cat: s.cat, bus, tally: (/** @type {string} */ type) => /** @type {Loose} */ (ctx.progression)?.recordFeat?.(type) }) });
+      onEvent: (/** @type {Parameters<typeof traversalEventEffects>[0]} */ e) => traversalEventEffects(e, { audio: ctx.audio, fx: s.fx, cat: s.cat, bus, tally: (/** @type {string} */ type) => s.tallyFeat ? s.tallyFeat(type) : /** @type {Loose} */ (ctx.progression)?.recordFeat?.(type) }) });
     return run;
   }
   const moves = () => own.traversal;
