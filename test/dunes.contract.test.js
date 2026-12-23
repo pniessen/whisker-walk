@@ -1287,7 +1287,7 @@ describe('Dune Oasis story: on a walk', () => {
     expect(prints.via).toEqual(SP.TRAIL.slice(0, -1).map((p) => ({ x: p.x, z: p.z })));
     expect(prints.cueText).toMatch(/\bwest\b/);
     expect(shadow.via).toEqual({ x: SP.STONE.x, z: SP.STONE.z });
-    expect(shadow.cueText).toMatch(/tall stone.*north-east of the camp.*north/);
+    expect(shadow.cueText).toMatch(/tall stone.*north-east of the tents.*north/);
     expect(SP.STONE.x).toBeGreaterThan(SP.SAHAR.x); // (east of the camp: the words say so; north is -z)
     expect(SP.STONE.z).toBeLessThan(SP.SAHAR.z);
     expect(SP.SPRINGS[1].z).toBeLessThan(SP.STONE.z);
