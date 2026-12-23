@@ -154,6 +154,6 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {} } = /** @ty
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/windisle.js), added by the stage that draws it
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/windisle.js), drawn and added by its lazy stage (windislestagelively.js)
   });
 }

@@ -12,7 +12,6 @@ import { paintWindisleGround } from './windislepaint.js';
 import { addRockBark } from './windislerock.js'; import { addWorks } from './windisleworks.js'; import { addCorners } from './windislecorners.js';
 import { addBirdsAndInsects as addBirds } from './windislebirds.js'; import { addFirstView } from './windislefirstview.js';
 import { addLight } from './windislelight.js'; import { addWind } from './windislewind.js'; import { addUndergrowth } from './windisleundergrowth.js'; import { addWater } from './windislewater.js';
-import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/windisle.js';
 
 
 /** The life, with the island's big plants (the nature kit's pines and thorn scrub) beside it: they come and go with it, and move on its clock. */
@@ -101,7 +100,6 @@ function drawFarIslands(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  lively: livelyStage(LIVELY), // the small things, finds, animals and friendly strays (lively/plans/windisle.js), added to windisle.js's data
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials(), kit = K.createKit('windisleb');
     drawHut(kit, M);

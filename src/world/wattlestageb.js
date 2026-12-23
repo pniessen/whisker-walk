@@ -12,13 +12,10 @@ import { paintWattleGround, withWattleGround } from './wattleground.js'; // the 
 import { draw as drawGums, thin as thinGums } from './wattlegums.js'; // the big-plants beauty pass: the sixteen gums
 import { draw as drawFirst, thin as thinFirst } from './wattlefirst.js'; import { draw as drawCorners, thin as thinCorners } from './wattlecorners.js'; // the first-view pass: tussocks, shrubs, pebbles, ruts (one mesh); the nature corners (one mesh)
 
-import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/wattle.js';
-
 /** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintWattleGround>>>} */ const painted = new WeakMap(); // each build's painted plain, tiered and dressed by that scene's life
 const SOFT = new Set(['tussock', 'shrub']); // the parts that go in the soft bucket
 
 ST.b = Object.freeze({
-  lively: livelyStage(LIVELY), // the small things, finds, animals and friendly strays (lively/plans/wattle.js), added to wattle.js's data
   draw(/** @type {import('three').Scene} */ scene) {
     const paint = paintWattleGround(scene);
     if (paint) painted.set(scene, paint);

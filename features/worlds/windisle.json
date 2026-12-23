@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": true,
   "life": true,
-  "staged": {"label":"windisle stages","stageCeiling":73,"totalCeiling":150,"stages":[["windisleb","b",["src/world/windislestageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"windisle stages","stageCeiling":73,"totalCeiling":150,"stages":[["windisleb","b",["src/world/windislestageb.js"],"the drawn pieces: out of the landing"],["windislelively","lively",["src/world/windislestagelively.js"],"the lively layer: the lively plan and the shared lively kit (src/world/lively/), out of stage b so it stays under its ceiling"]]}
 }
