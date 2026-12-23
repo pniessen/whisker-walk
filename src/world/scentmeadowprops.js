@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import * as P from './scentmeadowplan.js';
+import { oakWood } from './scentmeadowoak.js';
 
 const _c = new THREE.Color();
 const WOOD = 0x6a4c36, BARK = 0x6a5238, CUT = 0xc9a878, MOSS = 0x6f8c48, WICKER = 0xb98a4e, CREAM = 0xe8dcc0, STRAW = 0xe2c878;
@@ -75,6 +76,7 @@ export function propGeometry({ hedge = true } = {}) {
   }
   G.paint.push(paint(place(new THREE.BoxGeometry(0.9, 0.18, 0.6), P.GATE.x - 3.2, 0.09, P.GATE.z + 0.9, { yaw: 0.2 }), 0x9a958a));
   G.paint.push(paint(place(new THREE.BoxGeometry(0.6, 0.27, 0.5), P.GATE.x - 3.7, 0.135, P.GATE.z + 0.55, { yaw: -0.1 }), 0x8c877d));
+  G.paint.push(...oakWood(paint)); // the great oak's broad trunk, roots and low limbs (its leaves are the kit's)
   // the picnic rug (red and cream squares) and the basket left behind
   const R = P.RUG;
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
