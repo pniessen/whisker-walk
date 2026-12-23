@@ -1,0 +1,75 @@
+// LIVELY PLAN: SILVERLEAF (a sunlit stone hillside: quay, olive grove, harbour hamlet). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// Quay, grove and farm things only (nets, floats, ropes, crates, jars, baskets, sacks, tools): no altar, offering or sacred thing, nothing climbable near the temple court,
+// the Thread Garden or the amphitheatre, and no spoken line. The goats, gulls and owl are never hunted: the small life here is mice, rabbits, squirrels, crabs and butterflies.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'silverleaf',
+  clusters: [
+    { x: -8, z: 34, pieces: [['net', 0, 0], ['float', 0.6, 0.3], ['float', -0.5, 0.4, { c: 0x3a6fb0 }], ['rope', 0.2, -0.6]] },
+    { x: 10, z: 35, pieces: [['crate', 0, 0], ['barrel', 0.9, 0.1], ['rope', -0.7, 0.3]] },
+    { x: -18, z: 33, yaw: 0.4, pieces: [['float', 0, 0], ['net', 0.8, 0.2], ['bucket', -0.7, 0.2]] },
+    { x: 22, z: 32, pieces: [['crate', 0, 0, { s: 0.8 }], ['jar', 0.8, 0.1], ['basket', -0.7, 0.3]] },
+    { x: -14, z: 24, pieces: [['jar', 0, 0], ['basket', 0.8, 0.1], ['sack', -0.7, 0.2]] },
+    { x: -4, z: 22, pieces: [['basket', 0, 0], ['sack', 0.8, 0.2], ['tool', -0.8, 0.1]] },
+    { x: 16, z: 22, pieces: [['basket', 0, 0], ['bucket', 0.8, 0.2], ['tool', -0.7, 0.2]] },
+    { x: -13, z: 6, pieces: [['sack', 0, 0], ['tool', 0.8, 0.2], ['basket', -0.7, 0.1]] },
+    { x: 6, z: 5, pieces: [['jar', 0, 0], ['jar', 0.6, 0.3, { s: 0.8 }], ['basket', -0.8, 0.2]] },
+    { x: -6, z: -4, pieces: [['logs', 0, 0], ['tool', 0.9, 0.2], ['sack', -0.7, 0.3]] },
+    { x: 16, z: -2, pieces: [['bale', 0, 0], ['bucket', 0.9, 0.1], ['tool', -0.8, 0.2]] },
+    { x: -20, z: -26, pieces: [['crate', 0, 0], ['rope', 0.8, 0.1], ['sack', -0.7, 0.3]] },
+    { x: 30, z: 16, pieces: [['crate', 0, 0], ['basket', 0.8, 0.2], ['jar', -0.7, 0.1]] },
+  ],
+  stacks: [
+    { id: 'q-barrel', x: -12, z: 36, kind: 'barrel' },
+    { id: 'q-low', x: 14, z: 36, kind: 'low' },
+    { id: 'q-high', x: 15.4, z: 36.8, kind: 'high', label: 'the quay crates', vantage: true },
+    { id: 'g-bales', x: -10, z: 16, kind: 'bales' },
+    { id: 'g-logs', x: 3, z: 20, kind: 'logs' },
+    { id: 'w-low', x: -20, z: 14, kind: 'low' },
+    { id: 'w-high', x: -21.4, z: 14.8, kind: 'high', label: 'the olive boxes', vantage: true },
+    { id: 'e-bales', x: 18, z: 12, kind: 'bales' },
+    { id: 'e-logs', x: 22, z: 2, kind: 'logs' },
+    { id: 'n-low', x: -6, z: -14, kind: 'low' },
+    { id: 'n-barrel', x: 14, z: -16, kind: 'barrel' },
+  ],
+  finds: [
+    { id: 'silverleaf-bead', x: 0, z: 0, on: 'q-high', label: 'a blue glass bead' },
+    { id: 'silverleaf-button', x: 0, z: 0, on: 'w-high', label: 'a brass button' },
+    { id: 'silverleaf-leaf', x: -4, z: 28, label: 'a silver olive leaf' },
+    { id: 'silverleaf-olive', x: 8, z: 24, label: 'a shiny olive' },
+    { id: 'silverleaf-pebble', x: -24, z: 26, label: 'a white pebble' },
+    { id: 'silverleaf-feather', x: 4, z: -8, label: 'a grey feather' },
+    { id: 'silverleaf-shell', x: -18, z: 36, label: 'a small shell' },
+    { id: 'silverleaf-fig', x: 24, z: 26, label: 'a dried fig' },
+  ],
+  scenics: [
+    { id: 'silverleaf-harbour', x: -2, z: 31, label: 'the harbour' },
+    { id: 'silverleaf-hamlet', x: 30, z: 32, label: 'the white hamlet' },
+    { id: 'silverleaf-grove', x: -2, z: 12, label: 'the olive grove' },
+    { id: 'silverleaf-press', x: 3, z: 10, label: 'the old press house' },
+    { id: 'silverleaf-hill', x: 0, z: -14, label: 'the hill above' },
+  ],
+  animals: [
+    { type: 'squirrel', x: -12, z: 12 }, { type: 'squirrel', x: -2, z: 16 }, { type: 'squirrel', x: 16, z: 14 },
+    { type: 'rabbit', x: -18, z: 4 }, { type: 'rabbit', x: 20, z: 8 }, { type: 'rabbit', x: -22, z: 20 },
+    { type: 'mouse', x: -16, z: 22 }, { type: 'mouse', x: 8, z: 26 }, { type: 'mouse', x: 24, z: 30 },
+    { type: 'butterfly', x: -6, z: 8 }, { type: 'butterfly', x: 14, z: 18 },
+    { type: 'crab', x: -32, z: 31 }, { type: 'crab', x: -30, z: 34 },
+  ],
+  moments: [
+    { id: 'silverleaf-crab', label: 'a crab at the cove', x: -32, z: 32, from: { x: -29, z: 32 }, type: 'crab' },
+    { id: 'silverleaf-rabbit', label: 'a rabbit under the olives', x: -20, z: 6, from: { x: -17, z: 6 }, type: 'rabbit' },
+  ],
+  tips: [
+    { x: -14, z: 22, piece: 'jar', prompt: 'Knock the jar' },
+    { x: 6, z: 27, piece: 'basket', prompt: 'Push the basket' },
+    { x: -8, z: 31, piece: 'bucket', prompt: 'Tip the bucket' },
+    { x: 18, z: 20, piece: 'float', prompt: 'Roll the float' },
+  ],
+  boxes: [{ x: -6, z: 26 }, { x: 14, z: 28 }],
+  yarn: [{ x: 6, z: 32 }, { x: -12, z: 4 }],
+  strayCap: 4,
+  strayHomes: [{ x: -8, z: 30, roam: 3 }, { x: 18, z: 30, roam: 3 }, { x: -14, z: 18, roam: 3 }, { x: 14, z: 6, roam: 3 }],
+};
+Object.freeze(PLAN);

@@ -65,6 +65,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/hillpathplan.js')).inWater,
   },
+  silverleaf: {
+    build: async () => {
+      const { loadSilverleafStages } = await import('../src/world/silverleafstages.js');
+      await loadSilverleafStages();
+      const { build } = await import('../src/world/silverleaf.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/greeceplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
