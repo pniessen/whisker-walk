@@ -40,6 +40,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  scentmeadow: {
+    build: async () => {
+      const { loadScentmeadowStages } = await import('../src/world/scentmeadowstages.js');
+      await loadScentmeadowStages();
+      const { build } = await import('../src/world/scentmeadow.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // a dry meadow: no water to keep clear of
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
