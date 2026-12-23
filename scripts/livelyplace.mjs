@@ -15,6 +15,10 @@ const WORLDS = {
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
+  granite: { stages: ['granitestages', 'loadGraniteStages'], plan: 'graniteplan', water: 'granite', ceiling: 2617, was: 10 },
+  terraces: { stages: ['terracesstages', 'loadTerracesStages'], plan: 'terracesplan', water: 'terraces', ceiling: 3276, was: 13 },
+  wattle: { stages: ['wattlestages', 'loadWattleStages'], plan: 'wattleplan', water: 'inWater', ceiling: 3116, was: 15 },
+  windisle: { stages: ['windislestages', 'loadWindisleStages'], plan: 'windisleplan', water: 'inWater', ceiling: 2228, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
@@ -43,8 +47,13 @@ try {
   const { SOLID_R } = await load('/src/world/lively/pieces.js');
   const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
 
-  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
-  const pathGap = wp.pathGap;
+  const inSlab = (x, z, m) => wp.SLABS.some((k) => x > k.x0 + m && x < k.x1 - m && z > k.z0 + m && z < k.z1 - m);
+  const stairGap = (x, z) => Math.min(...wp.STAIRS.map((k) => Math.max(Math.abs(x - k.x0) - k.w / 2, Math.min(k.z0, k.z1) - z, z - Math.max(k.z0, k.z1))));
+  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4
+    : w.water === 'granite' ? (x, z) => wp.riverGap(x, z) < 0.3 || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r // the shallow river and the falls pool
+    : w.water === 'terraces' ? (x, z) => !inSlab(x, z, 1.8) || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r + 0.5 || (x > wp.GAP.x0 - 1 && x < wp.GAP.x1 + 1 && z > wp.GAP.z0 - 1 && z < wp.GAP.z1 + 1) // the terraces' edges, the pool and the pit are not ground to dress
+    : w.water ? wp.inWater : () => false;
+  const pathGap = wp.pathGap ?? stairGap; // the terraces have no paths, only the four flights of stairs
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
@@ -72,7 +81,7 @@ try {
   const blocked = new Uint8Array(nx * nz);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = cx(i), z = cz(j);
-    if (water === wp.inWater && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
+    if (w.water !== 'brook' && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
     else if (fixed.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R)) blocked[i * nz + j] = 1;
   }
   const H = new Float32Array(nx * nz);
