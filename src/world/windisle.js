@@ -132,7 +132,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {} } = /** @ty
     const cove = createWater(coveWater(), { y: 0.03, color: 0x5aa6cc, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false });
     scene.add(lake.mesh, cove.mesh);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.WINDISLE_NAME,
       bounds: { ...P.WINDISLE_BOUNDS },
       spawn: { ...P.WINDISLE_SPAWN },
@@ -154,5 +154,6 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {} } = /** @ty
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/windisle.js), added by the stage that draws it
   });
 }
