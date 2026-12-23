@@ -71,7 +71,7 @@ describe('M4: a change of place moves both cats', () => {
   it('a walk that ends (home again) tells the split picture to go, though nothing is drawn after it', () => {
     const r = joined();
     let ended = 0; coop.splitEnd = () => { ended++; return false; };
-    try { r.setSession(null); r.player.disable(); r.tick(2); expect(ended).toBe(1); } finally { delete coop.splitEnd; }
+    try { r.setSession(null); coop.poll(1 / 60); coop.poll(1 / 60); expect(ended).toBe(1); } finally { delete coop.splitEnd; }
   });
   it('the new place\'s cat two stands on clear ground, never inside a wall', () => {
     const r = joined();
