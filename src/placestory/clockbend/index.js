@@ -141,7 +141,7 @@ export function start(host) {
   function act(/** @type {Pt} */ p) {
     if (beat === BEAT.HELLO && dist(p, whereOf('tuppence', TUPPENCE_AT)) <= HELLO_REACH) return { text: phrase('clockbend.prompt.hello'), run: hello };
     if (beat === BEAT.RAVEN && flyT < 0 && dist(p, RAVEN_AT) <= RAVEN_REACH) return { text: phrase('clockbend.prompt.raven'), run: sendRaven };
-    if (beat === BEAT.KEY && lying.has('key') && !host.holding() && dist(p, FINDS.key) <= KEY_REACH) return { text: phrase('clockbend.prompt.key'), run: () => { host.hold('key'); } };
+    if (beat === BEAT.KEY && lying.has('key') && !host.holding() && dist(p, FINDS.key) <= KEY_REACH) return { text: phrase('clockbend.prompt.key'), run: () => { host.hold('key'); say('take', { x: FINDS.key.x, y: gy(FINDS.key) + 0.4, z: FINDS.key.z }); } };
     if (beat === BEAT.HOOK && host.holding() === 'key' && dist(p, HOOK) <= HOOK_REACH) return { text: phrase('clockbend.prompt.hook'), run: hang };
     return null;
   }

@@ -125,7 +125,7 @@ export function start(host) {
     }
     if (beat === BEAT.FISH && !host.holding()) {
       const i = FISH_SPOTS.findIndex((f, k) => fishOut[k] && dist(p, f) <= FISH_REACH);
-      if (i >= 0) return { text: phrase('fjord.prompt.take'), run: () => { host.hold(`fish${i}`); } };
+      if (i >= 0) return { text: phrase('fjord.prompt.take'), run: () => { host.hold(`fish${i}`); say('take', at(FISH_SPOTS[i], 0.5)); } };
     }
     if (beat === BEAT.FLOATS) {
       const i = FLOAT_SPOTS.findIndex((f, k) => !found[k] && dist(p, f) <= FLOAT_REACH);
