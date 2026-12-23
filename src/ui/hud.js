@@ -6,6 +6,7 @@ import { soundButtonHtml, bindSoundButton } from './hudsound.js';
 import { toastLifeMs } from './toastlife.js';
 import { bothForms, hasLine } from '../tutorialwords.js';
 import { tvState, padHtml, padText, padFix, onTv } from '../tvseam.js';
+import { touchNow } from '../touchwords.js';
 import { escapeHtml } from '../escapehtml.js';
 import { getProfile } from '../profile.js';
 
@@ -431,7 +432,7 @@ export function createHud() {
       hintArgs = [text, pic];
       if (typeof text === 'string') text = padFix(text);
       const on = typeof text === 'string' && text !== '';
-      const key = on ? `${pic || ''}|${text}|${tvState.input}` : null;
+      const key = on ? `${pic || ''}|${text}|${tvState.input}${touchNow() ? 't' : ''}` : null;
       if (key === lastHint) return;
       lastHint = key;
       const el = /** @type {HTMLElement} */ (root.querySelector('#hud-hint'));

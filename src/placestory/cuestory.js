@@ -27,6 +27,8 @@ import { createGlimpseLive } from '../jobs/glimpselive.js';
 import { GLANCE_HOLD } from '../jobs/glimpse.js';
 import { cardsNow } from './cards.js';
 import { createCueRoute, cueRouteOn } from '../cueroute.js';
+import { tvState, padText, padFix } from '../tvseam.js';
+import { touchNow } from '../touchwords.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
 /** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null }} Cue */
@@ -68,6 +70,8 @@ export function createStoryCues(host) {
   scene.add(rings.obj);
   let cueCard = /** @type {HTMLElement | null} */ (null);
   let cueMarker = /** @type {HTMLElement | null} */ (null);
+  let cueMode = ''; // which input's words are on screen (keys, touch or pad), so a change of input re-words the line at once
+  const shownMode = () => (tvState.input === 'pad' ? 'pad' : touchNow() ? 'touch' : 'keys');
   let cueShown = ''; // the words on screen now: a step's words stay up until the step is over, whatever the camera does (play-test 2026-12-22)
   // The Twinkles. `x`, `z`, `level`: the spot (of a point with no id) that last gave this key, so the same spot next frame needs no new string.
   /** @type {{ key: string, x: number, z: number, level: number | undefined, t: ReturnType<typeof twinkle>, seen: number }[]} */ const stars = [];
@@ -145,7 +149,8 @@ export function createStoryCues(host) {
     cueCard = doc.createElement('div');
     cueCard.id = 'hud-story-cue';
     cueCard.className = reduced ? 'reduced' : '';
-    cueCard.textContent = text;
+    cueCard.textContent = padText(padFix(text));
+    cueMode = shownMode();
     hud.appendChild(cueCard);
     if (reduced) cueCard.classList.add('on');
     else { void cueCard.offsetWidth; cueCard.classList.add('on'); }
@@ -277,6 +282,7 @@ export function createStoryCues(host) {
     const cardUp = !!(card && /** @type {HTMLElement} */ (card).style.display !== 'none');
     const jobOpen = !!ses.job?.active; // (story first: one thing to do at a time; a light job's own card says what to do, the story line comes back when it is done or left)
     if (cueCard) cueCard.style.visibility = cardUp || jobOpen ? 'hidden' : ''; // (a card is open: the pin's line waits under it, never on top of its words)
+    if (cueCard && cueShown && cueMode !== shownMode()) { cueCard.textContent = padText(padFix(cueShown)); cueMode = shownMode(); }
     if (c.cueText && !cardUp && !jobOpen && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || cardUp);
     frame.event = event; frame.paused = paused;
