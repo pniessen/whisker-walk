@@ -16,7 +16,7 @@ import { buildSkychuteScene, TARGET_COLOURS } from './skychutescene.js';
 import { createChuteSound } from './skychutesound.js';
 import { createSkyreachToys, toyAt } from './skyreachtoys.js';
 import { createChuteSecond } from './skychutesecond.js';
-import './skychutewords.js';
+import { promptLine, landLine } from './skychutewords.js';
 
 const say = (/** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key: label, label, points: 0, repeat: false });
 const LAND_PUFF = Object.freeze([60, 36, 20]); // petals by circle: the nearer the middle, the bigger the puff
@@ -66,7 +66,7 @@ export function createSkychuteStage(ctx) {
         sound.play('land');
         if (c >= 0) sound.play('puff');
         burst({ x: st.spot.x, y: gy(st.spot.x, st.spot.z) + floor + 0.4, z: st.spot.z }, c >= 0 ? TARGET_COLOURS[c] : 0xb5e8b0, c >= 0 ? LAND_PUFF[c] : 14, { ttl: 1.6, gravity: 1.5 });
-        say(phrase(c >= 0 ? `skychute.land.${c}` : 'skychute.land.off'));
+        say(landLine(c));
         awardOnce('play', 'skychute-land', phrase('skychute.land.0'));
       } else if (e === 'arrive') { sound.play('whoosh'); if (st.kind === 'up') say(phrase('skychute.arrive')); }
     }
@@ -147,9 +147,9 @@ export function createSkychuteStage(ctx) {
       offer = null; toyHere = null;
       if (!p || me.riding || pending || /** @type {Traversal | null} */ (/** @type {unknown} */ (session?.traversal))?.busy) return null;
       offer = offerAt(p, me.worn, [two?.cat.worn ?? null]);
-      if (offer) return phrase(offer.key);
+      if (offer) return promptLine(offer.key);
       const key = toys.promptAt(p.x, p.z);
-      if (key) { toyHere = { x: p.x, z: p.z }; return phrase(key); }
+      if (key) { toyHere = { x: p.x, z: p.z }; return promptLine(key); }
       return null;
     },
     interact() {

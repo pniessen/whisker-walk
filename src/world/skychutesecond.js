@@ -9,6 +9,7 @@ import { coop } from '../coopseam.js';
 import { yawOf } from './skychute.js';
 import { createChuteCat } from './skychutecat.js';
 import { offerAt } from './skychuteoffer.js';
+import { promptLine } from './skychutewords.js';
 import { toyAt } from './skyreachtoys.js';
 
 /** @typedef {{ x: number, z: number }} XZ */
@@ -65,9 +66,9 @@ export function createChuteSecond(host, shared) {
       offer = null; toyHere = null;
       if (!c || cat.riding || pending) return null;
       offer = offerAt(c, cat.worn, [mine().worn]);
-      if (offer) return phrase(offer.key);
+      if (offer) return promptLine(offer.key);
       const key = toys.promptAt(c.x, c.z);
-      if (key) { toyHere = { x: c.x, z: c.z }; return phrase(key); }
+      if (key) { toyHere = { x: c.x, z: c.z }; return promptLine(key); }
       return null;
     },
     interact() {

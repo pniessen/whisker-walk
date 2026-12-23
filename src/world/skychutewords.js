@@ -1,7 +1,7 @@
 // Skyreach's parachute lines (behind ?skychute=1): the prompts on the third cloud and the five toys, and what the drift says. The same plain lines in both word sets.
 // A lazy file, imported by skychutestage.js only, so never start-up. "E — " is dropped on a phone and read as the pad's own button on a game pad (game/hud.js padFix).
 // Every line is a fixed string: no player text reaches them.
-import { addPhrases } from '../clanphrases.js';
+import { addPhrases, phrase } from '../clanphrases.js';
 
 export const SKYCHUTE_LINES = Object.freeze({
   'skychute.up': 'E — Ride the swirly updraft up to the high cloud',
@@ -29,3 +29,14 @@ export const SKYCHUTE_LINES = Object.freeze({
 });
 
 addPhrases(SKYCHUTE_LINES);
+
+// The prompts the offer (skychuteoffer.js) and the toys name by key, each read through phrase() by its own literal id (test/clanphrases.test.js checks every id is read).
+const PROMPTS = Object.freeze(/** @type {Record<string, () => string>} */ ({
+  'skychute.up': () => phrase('skychute.up'), 'skychute.down': () => phrase('skychute.down'), 'skychute.step': () => phrase('skychute.step'), 'skychute.step.pack': () => phrase('skychute.step.pack'),
+  'skychute.rack.paw': () => phrase('skychute.rack.paw'), 'skychute.rack.rainbow': () => phrase('skychute.rack.rainbow'), 'skychute.rack.bee': () => phrase('skychute.rack.bee'), 'skychute.corner': () => phrase('skychute.corner'),
+  'toy.vane': () => phrase('toy.vane'), 'toy.pipe': () => phrase('toy.pipe'), 'toy.drum': () => phrase('toy.drum'), 'toy.harp': () => phrase('toy.harp'), 'toy.pinwheels': () => phrase('toy.pinwheels'),
+}));
+/** @param {string} key @returns {string | null} */
+export const promptLine = (key) => PROMPTS[key]?.() ?? null;
+/** @param {number} c the target circle landed in (0 the middle), or -1 off it */
+export const landLine = (c) => (c === 0 ? phrase('skychute.land.0') : c === 1 ? phrase('skychute.land.1') : c === 2 ? phrase('skychute.land.2') : phrase('skychute.land.off'));
