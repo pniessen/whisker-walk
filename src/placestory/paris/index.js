@@ -9,7 +9,10 @@ import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
 import { BEAT, NUDGE_S, HEAR, LAMP_NEAR, SHOW_S, ZINC_AT, BOX, BOX_REACH, GREET_REACH, CARD_AT, LOAF_AT, FOOT, FOOT_REACH, PIGEON, OUT_AT, OUT_LOAF, RIDE_AT, RIDE_REACH, WALK_MPS, ROUTE, LAMPS, itemOf, beatAfter, zincAlong } from './beats.js';
-import { zincFigure, postcard, longLoaf, roofPigeon, boxCards, lampGlow, stampMark, bubble } from './props.js';
+import { animateCat } from '../../cat/animator.js';
+import { aimHead } from '../../cat/headaim.js';
+import { zincCat } from './zinccat.js';
+import { postcard, longLoaf, roofPigeon, boxCards, lampGlow, stampMark, bubble } from './props.js';
 import { parisCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -32,7 +35,7 @@ export function start(host) {
   const sparkle = (/** @type {{ x: number, y: number, z: number }} */ p, color = 0xfff2c0, n = 12) => { /** @type {{ fx?: { burst(at: object, color: number, count?: number): void } }} */ (host.session).fx?.burst(p, color, n); };
 
   // ---- the things she finds in the world --------------------------------------------------------------------------------------------------------------------------------------------------------
-  const zinc = zincFigure();
+  const zinc = zincCat();
   host.add(zinc.group);
   const inBox = boxCards();
   inBox.group.position.set(BOX.x, gy(BOX) + 1.15, BOX.z + 0.62);
@@ -56,6 +59,7 @@ export function start(host) {
   // ---- the story's state (in memory only) -------------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.MEET);
   let idle = 0, clock = 0, chimed = 0, walked = 0, fedT = -1, stampT = 0, lampT = /** @type {number[]} */ (LAMPS.map((_l, i) => (i % 2 ? -0.35 : 0))); // (the second lamp of a pair comes up a moment after the first: in turn)
+  let wokeT = 0;
   let met = false, cards = 0, fed = false, lamps = 0, stamped = false, out = false;
   /** the thing lying out for this beat, and where */
   let lying = /** @type {string | null} */ (null), lyingAt = /** @type {Pt | null} */ (null);
@@ -164,8 +168,13 @@ export function start(host) {
       const z = zincAt();
       if (beat === BEAT.LAMPS && !reduced) walked = Math.min(TRAIL, walked + WALK_MPS * d);
       zinc.group.position.set(z.x, gy(z), z.z);
-      zinc.group.rotation.y = beat === BEAT.LAMPS && z.x !== RIDE_AT.x ? z.yaw : Math.atan2(p.x - z.x, p.z - z.z);
-      zinc.group.scale.y = 1.8 * (!met && !reduced ? 1 + 0.02 * Math.sin(clock * 1.6) : 1); // (breathing in his sleep)
+      const striding = beat === BEAT.LAMPS && !reduced && !z.done;
+      zinc.group.rotation.y = (striding ? z.yaw : Math.atan2(p.x - z.x, p.z - z.z)) + Math.PI; // (the cat model faces -z)
+      if (met && wokeT < 1.6) wokeT += d;
+      const pose = !met ? 'nap' : stampT > 0 && stampT < 1 ? 'swipe' : striding ? 'follow' : wokeT < 1.6 && !reduced ? 'stretch' : 'requestPet'; // (asleep; a paw press for the stamp; a real walk; a stretch on waking; then sitting, looking at her)
+      const speed = striding ? WALK_MPS : 0;
+      animateCat(zinc.cat, pose, clock, speed, reduced);
+      if (!reduced) aimHead(zinc.cat, { x: p.x, y: gy(p) + 0.5, z: p.z }, d, pose, speed);
       // the faint chime, once, when she first comes near the next place (the clue is never the sound alone)
       const next = beat === BEAT.MEET ? ZINC_AT : beat === BEAT.RIDE ? z : lyingAt && holding() !== lying ? lyingAt : null;
       if (next && !chimed && dist(p, next) <= HEAR) { chimed = 1; walk.audio?.chime?.(); }
