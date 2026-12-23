@@ -12,7 +12,7 @@ import { BEAT, HELLO_VIA, FAR_END, STOVE, WOOL_LINE, ACROSS_X, trailVia, roundHo
 export function himalayantrailCue(n) {
   const caller = { x: n.tufty.x, z: n.tufty.z };
   const flaskTake = n.flask ? [{ x: n.flask.x, z: n.flask.z, id: 'flask' }] : undefined;
-  const way = (/** @type {Pt | null | undefined} */ to) => { if (!n.at || !to) return {}; const t = trailVia(n.at, to); return { via: [...t, ...roundHouse(t[t.length - 1] ?? n.at, to)], viaLive: true }; }; // (play-test 2026-12-23: the marks lead turn by turn along the trail, not across the drops, and round the tea house, not through it)
+  const way = (/** @type {Pt | null | undefined} */ to) => { if (!n.at || !to) return {}; const t = isAcross(n.at) && isAcross(to) ? [] : trailVia(n.at, to); return { via: [...t, ...roundHouse(t[t.length - 1] ?? n.at, to)], viaLive: true }; }; // (play-test 2026-12-23: the marks lead turn by turn along the trail, not across the drops; over the bridge, with no drops, straight across the yard; and round the tea house, not through it)
   if (n.beat === BEAT.FLASK) return { key: '1.flask', goal: n.flask, caller, take: flaskTake, cueText: 'The flask of tea, by the gateway' };
   if (n.beat === BEAT.HELLO) return { key: '2.tufty', goal: caller, caller, via: HELLO_VIA, ...way(caller), cueText: 'Follow the stone trail up to Tufty, at the rope bridge' };
   if (n.beat === BEAT.CROSS) return { key: `3.cross.${n.across ? 1 : 0}`, goal: n.across ? caller : FAR_END, caller, ...(n.across ? {} : way(FAR_END)), cueText: n.across ? 'Meow (or press E) to call Tufty across' : 'Walk over the rope bridge to the far side' };

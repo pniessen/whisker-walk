@@ -379,6 +379,7 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     expect(behind.length).toBeGreaterThan(0);
     for (const q of behind) expect(Math.hypot(q.x - P.TEA_HOUSE.x, q.z - P.TEA_HOUSE.z)).toBeGreaterThan(P.TEA_HOUSE.r + 1);
     expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null, at: { x: 20, z: -11 } }).via).toEqual([]); // in the yard in front: straight on
+    expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null, at: FB.FAR_END }).via).toEqual([]); // off the bridge: straight at the stove, not at a trail turn the other way (she ran on east, play-test 2026-12-23)
   });
   it('keeps its words plain: the same in both word sets, no series word, nothing sacred and no flag', async () => {
     await load();
