@@ -58,6 +58,15 @@ const WORLDS = {
     },
     water: async () => { const { HOLE } = await import('../src/world/savannaplan.js'); return (x, z) => Math.hypot(x - HOLE.cx, z - HOLE.cz) < HOLE.r; },
   },
+  canyon: {
+    build: async () => {
+      const { loadCanyonStages } = await import('../src/world/canyonstages.js');
+      await loadCanyonStages();
+      const { build } = await import('../src/world/canyon.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the channel and the spring are painted ribbons she steps over
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
