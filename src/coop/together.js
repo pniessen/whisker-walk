@@ -85,7 +85,7 @@ export function createTogether(/** @type {CoopKit} */ kit) {
     if (!text && w.seat && !fights.showing && !w.acts?.first()) area = w.seat.promptAt(body.position);
     w.areaOffer = !!area;
     const ride = !fights.showing && !w.acts?.first() ? rides.reach(s, w.mover) : null; // what the jump does at a fair ride: said, so the press matches the words
-    own[1] = (ride ? phrase(`coop.ride.${ride}`) : null) ?? w.acts?.line(r, area) /* what cat one's button would do here */ ?? text ?? (area ? padText(area) : null) ?? (near ? phrase('coop.groomhint', nameOne()) : null);
+    own[1] = (ride === 'on' ? phrase('coop.ride.on') : ride === 'off' ? phrase('coop.ride.off') : ride === 'up' ? phrase('coop.ride.up') : ride === 'slide' ? phrase('coop.ride.slide') : ride === 'wait' ? phrase('coop.ride.wait') : null) ?? w.acts?.line(r, area) /* what cat one's button would do here */ ?? text ?? (area ? padText(area) : null) ?? (near ? phrase('coop.groomhint', nameOne()) : null);
   }
 
   return { calm, verbs, late };
