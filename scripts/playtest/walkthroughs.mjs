@@ -24,7 +24,9 @@ const CASTLEHILL = Object.freeze({
 const GR_CLIMB = Object.freeze([...CLIMB.map((k, i) => pt(k.x0, k.z0, `the start of the climb's ${k.kind} ${i + 1}`)), pt(CLIMB.at(-1)?.x1 ?? GR_LOOKOUT.x, CLIMB.at(-1)?.z1 ?? GR_LOOKOUT.z, 'the gallery\'s east end'), pt(GR_LOOKOUT.x, GR_LOOKOUT.z, 'the lookout')]);
 const GRANITE = Object.freeze({ '4.climb': GR_CLIMB });
 
-export const WALKTHROUGHS = Object.freeze({ castlehill: CASTLEHILL, granite: GRANITE });
+// Pirate Cove: cross three is on the lookout stack, up the gull stack's boardwalk and over the rope bridge.
+const PIRATE = Object.freeze({ '4.x3': Object.freeze([pt(14, 8, 'the foot of the boardwalk'), pt(14, -14, 'the end of the boardwalk'), pt(14, -20, 'the gull stack top'), pt(20.5, -22.5, 'the middle of the rope bridge'), pt(27, -25, 'the lookout stack top')]) });
+export const WALKTHROUGHS = Object.freeze({ castlehill: CASTLEHILL, granite: GRANITE, piratecove: PIRATE });
 
 // A world's one way up from where the walk begins, followed (a few metres along at a time) while the cat is below `under` metres: Castle Hill's
 // winding path, from its plan's own PATHS. The route-finder's slope test let the second control run try a bank the cat cannot climb (2026-12-22).
