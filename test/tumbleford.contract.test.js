@@ -341,9 +341,9 @@ const paintMod = await import('../src/world/tumblefordpaint.js');
 describe('Tumbleford: the look', () => {
   const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (!g) return; const k = (g.index ? g.index.count : g.attributes.position.count) / 3; n += k * (/** @type {THREE.InstancedMesh} */ (m).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (m).count : 1); }); return n; };
 
-  it('paints the ground through natureground.js, with only the boards ribbon left over it', () => {
+  it('paints the ground through the nature kit\'s painted ground, with only the boards ribbon left over it', () => {
     const paint = readSource('src/world/tumblefordpaint.js'), ground = readSource('src/world/tumblefordground.js');
-    expect(paint).toMatch(/from '\.\/natureground\.js'/);
+    expect(paint).toMatch(/from '\.\/naturegroundmat\.js'/);
     expect(paintMod.TUMBLEFORD_GROUND_RECIPE.ground).toBe('sand');
     const box = paintMod.TUMBLEFORD_GROUND_RECIPE.box; // the painted floor covers the whole walk, edge to edge
     expect([box.minX <= B.minX, box.maxX >= B.maxX, box.minZ <= B.minZ, box.maxZ >= B.maxZ]).toEqual([true, true, true, true]);
