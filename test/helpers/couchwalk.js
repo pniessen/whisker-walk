@@ -42,15 +42,19 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
   if (split) coop.splitRes = { mode: 'split', active: true, t: 1, dividerX: 0.5 }; // each cat its own half (splitrule.js), as when they stand far apart
   let t = 0, speed = [0, 0];
   const held = [[], []];
+  let axes = [0, 0, 0, 0];
   const pace = (p, i) => { const d = Object.getOwnPropertyDescriptor(p, 'speed'); Object.defineProperty(p, 'speed', { ...d, get: () => speed[i] }); };
   pace(player, 0);
   const frame = (seconds = DT) => {
     for (let s = 0; s < seconds - 1e-9; s += DT) {
       t += DT;
-      pads.length = 0; pads.push(pad(0, held[0]), pad(1, held[1]));
+      pads.length = 0; pads.push(pad(0, held[0]), pad(1, held[1], axes));
       coop.poll(DT);
       const a = session.areaData;
+      const move = { cat: session.cat, player, session };
+      session.traversal?.update(DT, t, move);
       player.update(DT, a.colliders, a.bounds, a.waters);
+      player.speedFactor = 1; // (game/avatar.js writes it after player.update)
       coop.frame?.(DT);
       session.critters.update(DT, t, session.cat.position, session.cat.position, session.cat);
       session.strayCats.update(DT, t, session.cat.position, { stalking: false, catSpeed: 0, toy: session.toy });
@@ -88,7 +92,21 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
   const hop = (i) => { if (i === 0) { api.doPounceOrClimb(); return frame(); } held[1] = [PAD_BUTTONS.A]; frame(); held[1] = []; return frame(); };
   const up = (i) => (i ? mover().player : player).perchY;
   const setSplit = (v) => { split = v; };
-  const c = { camera, hop, up, setSplit, h, session, player, log, progression: h.progression, handle, frame, go, press, cats, held, prompts, toasts, api, speed, hud, acts, mover, SECOND_ID,
+  /** Cat i's stick pushed toward the world direction (wx, wz) and held so, as a thumb would; push(i) lets go. */
+  const push = (i, wx = 0, wz = 0) => {
+    const y = (i ? mover().player : player).viewYaw(), d = Math.hypot(wx, wz), k = d || 1, cs = Math.cos(y), sn = Math.sin(y);
+    const x = (wx / k) * cs - (wz / k) * sn, z = (wx / k) * sn + (wz / k) * cs;
+    if (i) axes = d ? [x, z, 0, 0] : [0, 0, 0, 0]; else player.setTouchMove(d ? { x, z, mag: 1 } : null);
+  };
+  /** Walks cat i by its stick to (x, z), at most `seconds`: true when it is within `r`. */
+  const walkTo = (i, x, z, { r = 0.35, seconds = 12 } = {}) => {
+    const far = () => Math.hypot(x - cats[i].at().position.x, z - cats[i].at().position.z);
+    for (let s = 0; s < seconds && far() > r; s += DT) { const p = cats[i].at().position; push(i, x - p.x, z - p.z); frame(); }
+    push(i); frame();
+    return far() <= r + 0.3;
+  };
+  const moves = (i) => (i ? acts().slots.traversal : session.traversal);
+  const c = { push, walkTo, moves, camera, hop, up, setSplit, h, session, player, log, progression: h.progression, handle, frame, go, press, cats, held, prompts, toasts, api, speed, hud, acts, mover, SECOND_ID,
     end() { h.w.endWalk(); frame.done = true; handle.stop(); } };
   await Promise.resolve();
   if (session.story?.host) session.story.host.walk.log = log;

@@ -10,7 +10,6 @@ import { applyDeadZone } from '../gamepadinput.js';
 const HOP_COOLDOWN = 0.8; // seconds between cat two's hops: a press in the air does not start another
 const START_APART = 1.6; // metres: where cat two appears, to cat one's right
 const TIGHT_FOLLOW = Object.freeze({ far: 1.9, stop: 1.2 }); // follow-when-idle in a tight place (metres)
-const TOW = Object.freeze({ keep: 4, speed: 10 }); // cat two behind a skateboard: the metres it may trail, and how fast it is drawn up (m/s)
 const STICK = (/** @type {import('../types/coop.js').PadSnapshot | undefined} */ pad) => (pad ? applyDeadZone(pad.axes?.[0] || 0, pad.axes?.[1] || 0).mag : 0);
 
 export function createMoves(/** @type {CoopKit} */ kit) {
@@ -72,7 +71,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     const me = slot === 0 ? s.cat : w.mover.body;
     const friend = slot === 0 ? w.mover.body : s.cat;
     if (slot === 1 && (rides.busy || w.carried)) return; // on a ride she stays on it
-    if (s.traversal?.busy) return; // a crossing or a leap is cat one alone: a hop would land on the plank or in the yard under it
+    if (s.traversal?.busy || w.acts?.busy) return; // a cat on a crossing or in a leap: a hop would land on the plank or in the yard under it
     let spot = /** @type {{ x: number, z: number } | null} */ (null);
     for (const radius of [1.3, 2.2, 3.2, 4.4]) {
       for (let i = 0; i < 8 && !spot; i++) {
@@ -97,18 +96,9 @@ export function createMoves(/** @type {CoopKit} */ kit) {
   /** ... and the board is on the move (over 1 m/s since the last frame). A cat one who only stands on it calls nobody. */
   const rolling = (/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s) => boarding(s) && Math.hypot(s.cat.position.x - prev.a.x, s.cat.position.z - prev.a.y) > dt;
 
-  // The board outruns any trot, and no leash can hold it mid-ride: cat two is drawn along behind, so both stay in the picture. What it cannot cross, it hops past. True when it moved.
+  // Behind a skateboard cat two is drawn along (src/coop/tow.js). True when it moved.
   function keepUp(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {number} */ wide) {
-    if (!rolling(dt, s) || !w.mover || w.carried || rides.busy) return false;
-    const a = s.cat.position, b = w.mover.body.position;
-    const gap = Math.hypot(a.x - b.x, a.z - b.z);
-    const keep = Math.min(wide, TOW.keep); // (well inside the picture whichever way the ride heads, and where a building pulls the camera in)
-    if (gap <= keep) return false;
-    const k = Math.min(gap - keep, TOW.speed * dt) / gap;
-    const x = b.x + (a.x - b.x) * k, z = b.z + (a.z - b.z) * k;
-    if (landsAt(s, b, x, z)) b.set(x, b.y + s.ground.y(x, z) - s.ground.y(b.x, b.z), z);
-    else hopFriend(1);
-    return true;
+    return rolling(dt, s) && !!w.mover && !w.carried && !rides.busy && !!w.acts?.tow(dt, s, w.mover.body.position, wide, landsAt, hopFriend);
   }
 
   /** Trot cat `slot` toward its friend, or give its stick back. */
@@ -171,7 +161,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     // Follow when idle: a cat whose stick has rested for 3 s trots to a friend farther than 8 m (any stick ends it).
     // Not while the picture is split: each player has a half and a camera of their own there, and neither cat is walked off by itself (the owner, 2026-12-22).
     const each = splitCtl.ctl === 'split' || !!coop.splitRes?.active;
-    const on = !each && follow && playing && !s.cameraMode && !rides.busy && !s.fair?.riding && !s.fair?.hopping && !s.traversal?.busy; // a cat on a ride or a crossing, or its friend, is not called away: cat two waits at the start
+    const on = !each && follow && playing && !s.cameraMode && !rides.busy && !s.fair?.riding && !s.fair?.hopping && !s.traversal?.busy && !w.acts?.busy; // a cat on a ride or a crossing, or its friend, is not called away: cat two waits at the start
     const sticks = [STICK(hub.padOf(0, pads)), STICK(hub.padOf(1, pads))];
     const seat0 = state.seats[0] && !state.seats[0].lost;
     const reach = w.tight ? TIGHT_FOLLOW : null; // a tight place holds the pair as close as they stand: the idle cat comes along at once, or the walking one is pinned
@@ -180,7 +170,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     // (two idle cats on two floors: only cat two comes, or they would trot to each other and change floors for ever)
     const goA = follows[0].step(dt, { stick: sticks[0], apart, on: on && seat0 && !(lv && !sticks[1] && state.seats[1] && !state.seats[1].lost), ...reach });
     const after = !each && follow && playing && !s.cameraMode && rolling(dt, s); // cat one skates off: cat two comes after it, as after a walking friend
-    const goB = follows[1].step(dt, { stick: sticks[1], apart, on: (on || after) && !w.carried && !w.acts?.perched, ...reach }); // (a stick that trots would steer her board)
+    const goB = follows[1].step(dt, { stick: sticks[1], apart, on: (on || after) && !w.carried && !w.acts?.stays, ...reach }); // (a stick that trots would steer her board)
     if (goA || trotting[0]) trot(0, goA, s.cat.position, w.mover.body.position, sticks[0], dt);
     if (goB || trotting[1]) trot(1, goB, w.mover.body.position, s.cat.position, sticks[1], dt);
     state.following = [goA, goB];
