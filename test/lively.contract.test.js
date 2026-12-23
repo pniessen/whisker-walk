@@ -60,6 +60,15 @@ const WORLDS = {
     },
     water: async () => { const { lakefenWaters } = await import('../src/world/lakefenplan.js'); const { inWater } = await import('../src/world/water.js'); const ws = lakefenWaters(); return (/** @type {number} */ x, /** @type {number} */ z) => inWater(ws, x, z); },
   },
+  polder: {
+    build: async () => {
+      const { loadPolderStages } = await import('../src/world/polderstages.js');
+      await loadPolderStages();
+      const { build } = await import('../src/world/polder.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/polderplan.js')).inWater,
+  },
   canallock: {
     build: async () => {
       const { loadCanallockStages } = await import('../src/world/canallockstages.js');
