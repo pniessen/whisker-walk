@@ -27,6 +27,7 @@ export const LAYOUT_CSS = `
 :root.coop-split-full #hud .hud-hint,:root.coop-split-full body.touch-mode #hud .hud-hint{left:25vw !important;right:auto !important;transform:translateX(-50%) !important;margin:0 !important;width:max-content;max-width:46vw !important}
 :root.coop-split #hud #hud-job-follow{bottom:18vh}
 :root.coop-split #hud-answer-line{bottom:38vh}
+@media (max-height:650px){:root.coop-split .sp-badges,:root.coop-split .sp-map .hud-area{display:none !important}}
 :root.coop-split:has(#hud-prompt:not(.hidden)) #sp-hud-0 .sp-low{bottom:calc(148px * var(--sp-s))}
 :root.coop-split:has(#hud.fighting) .sp-low{bottom:40vh}
 :root.coop-split:has(#hud-preview-frame,#hud-story-frame) .sp-head{visibility:hidden}

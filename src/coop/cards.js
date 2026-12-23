@@ -17,6 +17,7 @@ body:has(>.coop-hints:not([hidden])) #hud-controls{display:none}
 .coop-hints span+span{border-bottom-color:#f59e0b}
 .coop-hints .pad-glyph{width:1.2em;height:1.2em;vertical-align:-.25em}
 html.tv .coop-hints{font-size:20px;bottom:max(5vh,24px)}
+@media (max-height:500px){html.coop-on .coop-hints{font:600 13px/1.3 Avenir,system-ui,sans-serif !important;bottom:6px !important}}
 .coop-ready{margin:.7em 0 0;font:600 17px/1.35 Avenir,system-ui,sans-serif;text-align:center}
 .coop-ready .pad-glyph{width:1.3em;height:1.3em;vertical-align:-.3em}
 html.tv .coop-ready{font-size:24px}

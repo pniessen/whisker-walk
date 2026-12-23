@@ -26,6 +26,7 @@ import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
 import { GLANCE_HOLD } from '../jobs/glimpse.js';
 import { cardsNow } from './cards.js';
+import { placeCue } from './cueplace.js';
 import { createCueRoute, cueRouteOn } from '../cueroute.js';
 import { goalBeacon } from './goalmark.js';
 import { edgePointer } from '../edgepointer.js';
@@ -79,6 +80,7 @@ export function createStoryCues(host) {
   /** @type {ReturnType<typeof edgePointer> | null} */ let pointer = null;
   const thingAt = { x: 0, y: 0, z: 0 }; // (reused: where the pointer points)
   let cueCard = /** @type {HTMLElement | null} */ (null);
+  let stopFit = /** @type {(() => void) | null} */ (null);
   let cueMarker = /** @type {HTMLElement | null} */ (null);
   let cueMode = ''; // which input's words are on screen (keys, touch or pad), so a change of input re-words the line at once
   const shownMode = () => (tvState.input === 'pad' ? 'pad' : touchNow() ? 'touch' : 'keys');
@@ -121,6 +123,7 @@ export function createStoryCues(host) {
     (doc.head ?? doc.documentElement)?.appendChild(st); // (a page with no head draws the words unstyled: never a throw that ends the marks)
   };
   const closeCueCard = () => {
+    if (stopFit) { stopFit(); stopFit = null; }
     if (cueCard) { cueCard.remove(); cueCard = null; }
     if (cueMarker) { cueMarker.remove(); cueMarker = null; }
     cueShown = '';
@@ -163,6 +166,7 @@ export function createStoryCues(host) {
     cueCard.textContent = padText(padFix(text));
     cueMode = shownMode();
     hud.appendChild(cueCard);
+    stopFit = placeCue(cueCard, doc);
     if (reduced) cueCard.classList.add('on');
     else { void cueCard.offsetWidth; cueCard.classList.add('on'); }
   }
