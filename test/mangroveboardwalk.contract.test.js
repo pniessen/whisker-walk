@@ -366,7 +366,7 @@ describe('Mangrove Boardwalk: the look (mangroves, water, bank)', () => {
     const W = await import('../src/world/mangroveboardwalkwater.js');
     for (const [x, z] of P.MUD_FLAT.ribbon) expect(W.bankY(x, z)).toBe(P.MUD_FLAT.y);
     const tris = meshes.reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
-    expect(tris).toBeLessThanOrEqual(40000);
+    expect(tris).toBeLessThanOrEqual(46000); // was 40000: the lively plan's small things (lively/plans/mangroveboardwalk.js) add about 3,300 triangles (measured 43,322)
     expect(meshes.length).toBeLessThanOrEqual(60);
   });
 });
