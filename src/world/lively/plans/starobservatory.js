@@ -5,15 +5,16 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'starobservatory',
-  clusters: [
-    { x: -10, z: 26, pieces: [['lantern', 0, 0], ['plate', 0.7, 0.2], ['peg', -0.6, 0.1]] },
-    { x: 10, z: 25.5, yaw: 0.3, pieces: [['crate', 0, 0], ['sack', 0.8, 0.1], ['jar', -0.6, 0.2]] },
-    { x: -30, z: 28, pieces: [['jar', 0, 0], ['plate', 0.7, 0.1], ['stool', -0.7, 0.2]] },
-    { x: 30, z: 26, yaw: -0.2, pieces: [['barrel', 0, 0], ['peg', 0.8, 0.1], ['tool', -0.6, 0.2]] },
-    { x: -31, z: 5, pieces: [['crate', 0, 0], ['tool', 0.7, 0.2], ['peg', -0.6, 0.1]] },
-    { x: 31, z: -26, pieces: [['crate', 0, 0], ['tool', 0.7, 0.1], ['peg', -0.6, 0.2]] },
-    { x: -14, z: -28, pieces: [['crate', 0, 0], ['peg', 0.7, 0.2], ['tool', -0.7, 0.1]] },
-    { x: 20, z: -18, yaw: 0.4, pieces: [['crate', 0, 0], ['plate', 0.8, 0.1], ['tool', -0.6, 0.2]] },
+  family: 'village',
+  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+    { x: -33.69, z: 28.24, yaw: 1.8, pieces: [['barrel', -0.3, -0.05, { s: 0.9, yaw: 0.77 }], ['basket', 0.55, 0.05, { s: 0.79, yaw: 0.66 }], ['sack', -0.9, 0.45, { s: 0.76, yaw: -0.68 }]] },
+    { x: -12.99, z: 22.82, yaw: 0.89, pieces: [['crate', -0.3, -0.05, { s: 0.95, yaw: 0.21 }], ['jar', 0.55, 0.05, { s: 0.79, yaw: -0.38 }], ['basket', -0.9, 0.45, { s: 0.88, yaw: 0.31 }]] },
+    { x: 19.07, z: -16.67, yaw: 2.21, pieces: [['barrel', -0.3, -0.05, { s: 0.95, yaw: 0.59 }], ['jar', 0.55, 0.05, { s: 0.9, yaw: -0.41 }], ['sack', -0.9, 0.45, { s: 0.78, yaw: 0.57 }]] },
+    { x: 14.33, z: -21.86, yaw: 2.05, pieces: [['crate', -0.3, -0.05, { s: 0.96, yaw: 0 }], ['jar', 0.55, 0.05, { s: 0.85, yaw: -0.4 }], ['sack', -0.9, 0.45, { s: 0.91, yaw: 0.11 }]] },
+    { x: -9.93, z: 29.17, yaw: -2.3, pieces: [['crate', -0.3, -0.05, { s: 0.92, yaw: 0.15 }], ['sack', 0.55, 0.05, { s: 0.8, yaw: 0.49 }], ['basket', -0.9, 0.45, { s: 0.93, yaw: -0.75 }]] },
+    { x: 14.8, z: -10.97, yaw: -1.73, pieces: [['barrel', -0.3, -0.05, { s: 1.07, yaw: 0.17 }], ['basket', 0.55, 0.05, { s: 0.81, yaw: 0.52 }], ['jar', -0.9, 0.45, { s: 0.86, yaw: 0.65 }]] },
+    { x: -29.19, z: 33.82, yaw: 2.67, pieces: [['crate', -0.3, -0.05, { s: 1.1, yaw: 0.24 }], ['basket', 0.55, 0.05, { s: 0.78, yaw: -0.76 }], ['jar', -0.9, 0.45, { s: 0.92, yaw: -0.14 }]] },
+    { x: -7.91, z: 16.19, yaw: -0.62, pieces: [['crate', -0.3, -0.05, { s: 1.06, yaw: -0.19 }], ['sack', 0.55, 0.05, { s: 0.92, yaw: 0.24 }], ['jar', -0.9, 0.45, { s: 0.79, yaw: -0.61 }]] },
   ],
   stacks: [
     { id: 'so-gate-low', x: -9, z: 30, kind: 'low' },
