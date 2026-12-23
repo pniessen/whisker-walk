@@ -41,6 +41,17 @@ describe('which pad answers which menu', () => {
     expect(r.h.state.owner).toBe(0);
   });
 
+  it('on the world map with its own pad steering (src/worldwalk/padmap.js), the menu presses nothing and Circle goes back one step', () => {
+    let backs = 0, owned = false;
+    const r = menuRig('walk', { doc: { querySelector: (s) => (owned && s === '[data-pad-own]' ? {} : null) }, padBack: () => { backs++; } });
+    r.pause('map'); owned = true;
+    r.presses.length = 0;
+    r.tap(0, A); expect(r.presses.length).toBe(0);
+    r.tap(0, PAD_BUTTONS.B); expect(backs).toBe(1);
+    owned = false;
+    r.tap(0, A); expect(r.presses.length).toBe(1);
+  });
+
   it('a card handed to pad two on the map goes back to pad one when a priced card opens', () => {
     const r = menuRig('map');
     r.tap(1, A);

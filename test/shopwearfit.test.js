@@ -116,9 +116,14 @@ describe('the bigger shop: the forty things to wear', () => {
 
 describe('the bigger shop: the switch', () => {
   afterAll(() => setNewshopForced(null));
-  it('is off by default (the ids need save format 24)', () => {
-    expect(NEWSHOP_DEFAULT_ON).toBe(false);
+  it('is on by default, and off with ?newshop=0', () => {
+    expect(NEWSHOP_DEFAULT_ON).toBe(true);
     setNewshopForced(null);
-    expect(newshopOn()).toBe(false);
+    expect(newshopOn()).toBe(true);
+    const was = globalThis.location;
+    try {
+      globalThis.location = { search: '?newshop=0' };
+      expect(newshopOn()).toBe(false);
+    } finally { globalThis.location = was; }
   });
 });

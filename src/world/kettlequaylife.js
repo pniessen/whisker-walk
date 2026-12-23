@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
+import { createWorldCat, catBelonging, coat as catCoat } from './lively/cat.js';
 import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
@@ -19,6 +20,7 @@ import { createKettlequayRock } from './kettlequayrock.js'; // the rock-and-bark
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
+const MODE = /** @type {const} */ ({ sit: 'sit', loaf: 'loaf', lie: 'sleep' });
 
 export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, people?: unknown, lodNear?: () => number }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
@@ -39,24 +41,6 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
   };
   const ball = (/** @type {number} */ r) => new THREE.SphereGeometry(r, 8, 6);
 
-  /** A stray: body, head on its own pivot (two ears, two eyes, a pale muzzle), a tail on its own pivot. `pose` sets how it sits. Faces +z; scaled by `k`. */
-  function cat(/** @type {typeof Q.CATS[number]} */ c) {
-    const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();
-    const [fur, pale] = c.coat;
-    body.scale.setScalar(c.k); root.add(body);
-    const lie = c.pose === 'lie', loaf = c.pose === 'loaf';
-    const h = lie ? 0.12 : loaf ? 0.2 : 0.3; // the body's height
-    part(body, ball(0.24), fur, 0, h, -0.05, lie ? [1, 0.5, 1.5] : loaf ? [1, 0.8, 1.35] : [0.9, 1.1, 1.15]);
-    if (!lie && !loaf) part(body, ball(0.1), pale, 0, 0.3, 0.16, [1, 1.3, 0.6]); // the sitting cat's pale chest
-    head.position.set(0, lie ? 0.16 : loaf ? 0.34 : 0.62, lie ? 0.34 : 0.2); body.add(head);
-    part(head, ball(0.14), fur, 0, 0, 0, [1, 0.9, 0.95]);
-    part(head, ball(0.06), pale, 0, -0.04, 0.1, [1.2, 0.8, 0.8]);
-    part(head, ball(0.02), 0x2a1c14, 0, -0.01, 0.15);
-    for (const sx of [-1, 1]) { part(head, new THREE.ConeGeometry(0.05, 0.1, 4), fur, sx * 0.09, 0.14, -0.01); part(head, ball(0.018), lie ? fur : 0x1c1410, sx * 0.06, 0.03, 0.12); }
-    tail.position.set(0, 0.1, -0.28); body.add(tail);
-    part(tail, new THREE.CylinderGeometry(0.035, 0.045, 0.4, 5), fur, 0, 0.02, -0.14).rotation.x = Math.PI / 2 - 0.5;
-    return /** @type {Figure} */ ({ root, head, tail });
-  }
   /** A gull (white with grey wings and a yellow bill) or a pigeon (blue-grey with a paler neck); faces +z. */
   function bird(/** @type {'gull' | 'pigeon'} */ kind) {
     const root = new THREE.Group(), head = new THREE.Group(), g = kind === 'gull', k = g ? 1.35 : 1;
@@ -90,7 +74,9 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
   }
 
   // ---- the cast: the plan's spots; the strays stand on the ground's own height, the boats and swifts are far and high ----------------------------------------------------------------
-  const cats = Q.CATS.map((c) => { const f = cat(c); f.root.name = 'kettlequay:cat:' + c.name; group.add(f.root); return { c, f }; });
+  const cats = Q.CATS.map((c, i) => ({ c, wc: createWorldCat({ name: 'kettlequay:cat:' + c.name, coat: catCoat('tabby', c.coat[0], c.coat[1], c.coat[0], { scale: c.k }), seed: 1 + i, reducedMotion: still, notice: Q.NOTICE.cat + 1 }) })); // the same ten strays, spots and names, drawn by the shared cat
+  for (const { wc } of cats) group.add(wc.root);
+  for (const [i, s] of [Q.CATS[3].spot, Q.CATS[9].spot].entries()) { const b = catBelonging(i ? 'cushion' : 'bowl', i ? 0xb85a3c : 0xd8d0c0); b.position.set(s.x + 0.7, ground.y(s.x + 0.7, s.z + 0.3), s.z + 0.3); b.name = 'kettlequay:belonging' + i; group.add(b); } // a bowl by the bench's stray, a cushion by the ferry's
   const birds = Q.BIRDS.map((b) => { const f = bird(b.kind); f.root.name = 'kettlequay:' + b.name; group.add(f.root); return { b, f }; });
   const boats = bare ? [] : Q.BOATS.map((b) => { const r = boat(b); r.name = 'kettlequay:' + b.name; group.add(r); return r; });
   const swifts = bare ? [] : Array.from({ length: Q.SWIFTS }, (_, i) => { const r = swift(); r.name = 'kettlequay:swift' + i; group.add(r); return r; });
@@ -112,16 +98,10 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     S += step;
     if (!still) T += step;
     frames++; tickCrowns(T, catAt);
-    cats.forEach(({ c, f }, i) => {
+    cats.forEach(({ c, wc }, i) => {
       if (c.route) Q.routePose(c.route, 0.35, T, i, pose); else { pose.x = c.spot.x; pose.z = c.spot.z; pose.yaw = 0.4 + i; pose.go = false; }
-      const w = noticed[c.name] = Math.max(Q.notice(pose.x, pose.z, catAt, Q.NOTICE.cat), c.name.startsWith('garden') ? folk.fx.heads() : 0); // (the tea keeper's plate: the wall's strays turn to her)
-      // they turn to look at her, gently; none moves toward or away because of her (nothing here follows, flees or begs)
-      const want = catAt && w > 0 && !pose.go ? Q.turnToward(pose.yaw, Math.atan2(catAt.x - pose.x, catAt.z - pose.z), w) : pose.yaw;
-      f.root.position.set(pose.x, ground.y(pose.x, pose.z) + (still ? 0 : pose.go ? Math.abs(Math.sin(T * 5 + i)) * 0.015 : 0), pose.z);
-      f.root.rotation.y = want;
-      const breathe = still ? 0 : Math.sin(T * 1.3 + i) * 0.015;
-      f.head.rotation.x = c.pose === 'lie' ? 0.2 : -0.1 * w + breathe;
-      if (f.tail) f.tail.rotation.set(0, still ? 0 : Math.sin(T * 1.1 + i * 1.9) * 0.4 * (1 + w), 0);
+      const heads = c.name.startsWith('garden') ? folk.fx.heads() : 0; // (the tea keeper's plate: the wall's strays turn to her)
+      noticed[c.name] = Math.max(wc.pose(T, { x: pose.x, y: ground.y(pose.x, pose.z), z: pose.z, yaw: pose.yaw }, pose.go ? 'walk' : MODE[c.pose], 0.35, catAt), heads);
     });
     birds.forEach(({ b, f }, i) => {
       const w = noticed[b.name] = Q.notice(b.spot.x, b.spot.z, catAt, Q.NOTICE[b.kind]);
@@ -161,13 +141,13 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     promptAt: folk.promptAt, interact: folk.interact, second: folk.second, folk,
     /** What the last frame shows (a test and the picture sheet read it): each stray's place, how much each noticed the cat, the counts and the frame count. */
     state: () => ({
-      frames, noticed: { ...noticed }, cats: cats.map(({ c, f }) => ({ name: c.name, x: f.root.position.x, y: f.root.position.y, z: f.root.position.z, yaw: f.root.rotation.y })),
+      frames, noticed: { ...noticed }, cats: cats.map(({ c, wc }) => ({ name: c.name, x: wc.root.position.x, y: wc.root.position.y, z: wc.root.position.z, yaw: wc.root.rotation.y })),
       wild: wild.animals.map((/** @type {{ x: number, z: number, yaw: number }} */ a) => ({ x: a.x, z: a.z, yaw: a.yaw })), wildInfo: wild.info, birds: birds.length, boats: boats.length, swifts: swifts.length,
     }),
     dispose() {
       if (disposed) return;
       disposed = true;
-      folk.dispose(); under.dispose();
+      folk.dispose(); under.dispose(); for (const { wc } of cats) wc.dispose();
       wild.dispose();
       rock?.dispose();
       scene.remove(group);

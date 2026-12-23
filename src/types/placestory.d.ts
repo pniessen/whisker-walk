@@ -85,6 +85,8 @@ export interface StoryItem {
   mesh?: THREE.Object3D;
   x: number;
   z: number;
+  /** how near she must come to be offered it, if further than a carried thing's own reach (metres) */
+  reach?: number;
 }
 
 /** What a story's start(host) is handed (src/placestory/host.js). */
@@ -187,7 +189,7 @@ export interface StorySession {
   carry?: {
     mouth: { held: { id: string } | null; grip: number };
     items: {
-      addHidden(c: object): { story?: boolean } | null;
+      addHidden(c: object): { story?: boolean; reach?: number } | null;
       placeAt(id: string, x: number, z: number): void;
       showAt(id: string, x: number, z: number): void;
       hold(id: string, holder: object): void;

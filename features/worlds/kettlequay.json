@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": true,
   "life": true,
-  "staged": {"label":"kettlequay stages","stageCeiling":73,"totalCeiling":150,"stages":[["kettlequayb","b",["src/world/kettlequaystageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"kettlequay stages","stageCeiling":73,"totalCeiling":150,"stages":[["kettlequayb","b",["src/world/kettlequaystageb.js"],"the drawn pieces: out of the landing"],["kettlequaylively","lively",["src/world/kettlequaystagelively.js"],"the lively layer: the lively plan and the shared lively kit, out of stage b so it stays under its ceiling"]]}
 }

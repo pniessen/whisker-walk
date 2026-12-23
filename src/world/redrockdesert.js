@@ -52,7 +52,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     for (const m of kit.meshes()) { m.userData.noCast = true; scene.add(m); }
     ST.b?.draw?.(scene);
     const mid = ST.b?.middle, things = mid?.things ?? {}, copy = (/** @type {readonly object[] | undefined} */ a) => (a ?? []).map((t) => ({ ...t })); // the middle's rocks, ledges and things to do (redrockdesertmiddle.js)
-    return {
+    const area = {
       name: P.REDROCKDESERT_NAME,
       bounds: { ...P.REDROCKDESERT_BOUNDS },
       spawn: { ...P.REDROCKDESERT_SPAWN },
@@ -75,5 +75,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0, // no strays: the desert's own animals are the life (drawn by the lazy stage)
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

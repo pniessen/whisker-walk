@@ -7,8 +7,8 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, HEAR, REACH, SELLERS, AT, MAT, MAT_REACH, CUSHION, beatAfter } from './beats.js';
-import { mango, herbs, bowl, posy, lunchMat, cushion, bubble } from './props.js';
+import { BEAT, NUDGE_S, HEAR, REACH, PICK_REACH, SELLERS, AT, MAT, MAT_REACH, CUSHION, beatAfter } from './beats.js';
+import { mango, herbs, bowl, posy, lunchMat, cushion, bubble, blueBird, glint } from './props.js';
 import { floatingmarketCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -44,6 +44,17 @@ export function start(host) {
   host.add(warm.group);
   const bub = bubble();
   host.add(bub.group);
+  const shine = glint(); // (turns over the thing she is sent to pick up)
+  host.add(shine);
+  const bird = blueBird(); // (flies from the noodle seller to the herbs, and hops there until she takes them)
+  bird.group.visible = false;
+  host.add(bird.group);
+  const PERCH = { x: AT.herbs.x + 0.7, z: AT.herbs.z + 0.35 };
+  const birdAt = (/** @type {Pt} */ a, /** @type {Pt} */ b, /** @type {number} */ k, /** @type {number} */ up) => {
+    bird.group.position.set(a.x + (b.x - a.x) * k, gy(b) + up, a.z + (b.z - a.z) * k);
+    bird.group.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
+  };
+  let landed = false;
 
   // ---- the story's state (in memory only) -------------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.FRUIT);
@@ -53,7 +64,7 @@ export function start(host) {
   const progress = () => { idle = 0; };
   const lay = (/** @type {Id} */ id) => {
     if (out[id]) return;
-    out[id] = host.addItem({ id, kind: 'ribbon', label: ITEM_LABEL[id](), mesh: MESH[id](), x: AT[id].x, z: AT[id].z });
+    out[id] = host.addItem({ id, kind: 'ribbon', label: ITEM_LABEL[id](), mesh: MESH[id](), x: AT[id].x, z: AT[id].z, reach: PICK_REACH });
   };
   const take = (/** @type {Id} */ id) => { if (out[id]) host.removeItem(id); out[id] = false; given[id] = true; progress(); };
 
@@ -87,8 +98,18 @@ export function start(host) {
   function enter(/** @type {number} */ next) {
     beat = next;
     idle = 0; chimed = 0;
-    if (next === BEAT.HERBS) { lay('herbs'); host.say(phrase('floatingmarket.story.herbs')); }
+    if (next === BEAT.HERBS) { lay('herbs'); host.say(phrase('floatingmarket.story.herbs')); flyIn(); }
     else if (next === BEAT.LUNCH) { lay('bowl'); lay('posy'); host.say(phrase('floatingmarket.story.lunch')); }
+  }
+  /** The blue bird flashes from the noodle seller over the water and lands by the herbs (reduced motion: it is there at once). */
+  function flyIn() {
+    const from = sellers()[1];
+    bird.group.visible = true;
+    run(3, (k) => {
+      birdAt(from, PERCH, k, 0.4 + 3 * Math.sin(Math.PI * k) + 1.6 * (1 - k));
+      bird.flap(Math.sin(k * 40));
+      if (k >= 1 && !landed) { landed = true; bird.flap(-0.2); host.say(phrase('floatingmarket.story.bird')); }
+    });
   }
   /** Ninety seconds with nothing done: the story takes the next step itself, so no walk can stall. */
   function nudge() {
@@ -137,6 +158,12 @@ export function start(host) {
       const now = wants()[0];
       bub.show(now ? /** @type {'fruit'} */ (now.icon) : null);
       if (now) { const o = at(now.p, 2.1); bub.group.position.set(o.x, o.y + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), o.z); }
+      // the glint over the thing lying where she is sent (none once it is in her mouth)
+      shine.visible = !!now && !host.holding() && beat !== BEAT.TOLD;
+      if (now && shine.visible) { const o = at(now.p, 1.1); shine.position.set(o.x, o.y, o.z); if (!reduced) shine.rotation.y = clock * 2.5; }
+      // the bird hops by the herbs while they lie there, and is gone once she has them
+      if (landed && (beat !== BEAT.HERBS || host.holding() === 'herbs')) { landed = false; bird.hop(0); run(1.5, (k) => { birdAt(PERCH, sellers()[1], k * 0.5, 0.4 + 4 * k); bird.flap(Math.sin(k * 30)); bird.group.visible = k < 1; }); }
+      else if (landed && !reduced) { const k = Math.max(0, Math.sin(clock * 3)); bird.hop(0.12 * k); bird.flap(k > 0.6 ? Math.sin(clock * 30) : -0.2); }
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },

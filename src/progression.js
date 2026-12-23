@@ -44,7 +44,7 @@ export function createProgression(storage) {
   // A newer version's save is on the main key: leave it be (see loadState).
   // Only an explicit Start over, cloud load or restore writes over it, and
   // each of those keeps its own copy first.
-  let keepMain = false; const changes = createChangeStamp();
+  let keepMain = false; const changes = createChangeStamp(); let apiMade = false; // a write during the load (below) comes before `api` exists
   // Whether the last write threw (a full device): Game settings tells a
   // grown-up. A keepMain skip is not a write and leaves it as it was.
   let lastWriteFailed = false;
@@ -56,7 +56,7 @@ export function createProgression(storage) {
     try {
       storage.setItem(SAVE_KEY, JSON.stringify(state));
       lastWriteFailed = false;
-      api.onSaved?.(state); // the loading screen keeps her cat's colours (src/splash/coatof.js)
+      if (apiMade) api.onSaved?.(state); // the loading screen keeps her cat's colours (src/splash/coatof.js)
     } catch (err) {
       lastWriteFailed = true;
       console.warn('Whisker Walk: could not write save', err);
@@ -198,5 +198,6 @@ export function createProgression(storage) {
       return line;
     },
   };
+  apiMade = true;
   return api;
 }
