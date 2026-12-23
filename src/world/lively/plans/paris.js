@@ -6,6 +6,7 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'paris',
+  lean: true,
   clusters: [
     { x: -34, z: 12.6, pieces: [['basket', 0, 0], ['jar', 0.5, 0.1, { s: 0.8 }], ['broom', -0.5, 0]] },
     { x: -12, z: 13, pieces: [['crate', 0, 0, { s: 0.7 }], ['sack', 0.6, 0], ['bucket', -0.6, 0.1]] },
@@ -26,6 +27,17 @@ export const PLAN = {
     { x0: 4, z0: 24.5, x1: 24, z1: 24.5, nx: 0, nz: -1, y0: 1.9, y1: 3.2, every: 2 },
   ],
   roofs: [{ x0: 4, z0: 24.5, x1: 24, z1: 24.5, nx: 0, nz: -1, y: 3 }],
+  playthings: [ // things that answer (../playkinds.js): on the quay by the start, then along the row and into the garden
+    { id: 'pa-lid', kind: 'lid', x: 3, z: 28, c: 0xb8643a },
+    { id: 'pa-bells', kind: 'bells', x: -17, z: 23 },
+    { id: 'pa-drum', kind: 'drum', x: -30, z: 16, c: 0x8a4a2a },
+    { id: 'pa-stones', kind: 'stones', x: 14, z: 10 },
+    { id: 'pa-lamp', kind: 'lamp', x: 28, z: 10, c: 0x6a4a20 },
+    { id: 'pa-pump', kind: 'pump', x: -20, z: 8, c: 0x2f6a78 },
+    { id: 'pa-ball', kind: 'ball', x: 8, z: -22 },
+    { id: 'pa-chimes', kind: 'chimes', x: 28, z: -26, y: 2.3 },
+    { id: 'pa-pile', kind: 'pile', x: -22, z: -22 },
+  ],
   stacks: [
     { id: 'quay-w-low', x: -36, z: 18, kind: 'low' },
     { id: 'quay-w-high', x: -37.2, z: 19.2, kind: 'high', label: 'the west quay crates', vantage: true },

@@ -6,6 +6,7 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'floatingmarket',
+  lean: true,
   clusters: [
     { x: -28, z: 12.6, pieces: [['basket', 0, 0], ['jar', 0.5, 0.1, { s: 0.8 }], ['rope', -0.5, 0]] },
     { x: -16, z: 13, pieces: [['crate', 0, 0, { s: 0.7 }], ['sack', 0.6, 0], ['bucket', -0.6, 0.1]] },
@@ -27,6 +28,14 @@ export const PLAN = {
     { x0: 4, z0: -22.4, x1: 34, z1: -22.4, nx: 0, nz: 1, y0: 1.4, y1: 2.6, every: 2 },
   ],
   roofs: [{ x0: 8, z0: -22.4, x1: 32, z1: -22.4, nx: 0, nz: 1, y: 3.4 }],
+  playthings: [ // things that answer (../playkinds.js): a lid on the walk by the start, then along both banks
+    { id: 'fm-lid', kind: 'lid', x: -26, z: 15.5, c: 0xb8643a },
+    { id: 'fm-bells', kind: 'bells', x: -4, z: 17 },
+    { id: 'fm-drum', kind: 'drum', x: 8, z: 15, c: 0x8a4a2a },
+    { id: 'fm-stones', kind: 'stones', x: 21, z: 17.5 },
+    { id: 'fm-lamp', kind: 'lamp', x: -20, z: -16, c: 0x6a4a20 },
+    { id: 'fm-pump', kind: 'pump', x: 6, z: -16, c: 0x2f6a78 },
+  ],
   stacks: [
     { id: 'near-low', x: -29.3, z: 18.3, kind: 'low' },
     { id: 'near-high', x: -30.5, z: 19.6, kind: 'high', label: 'the palm-grass crates', vantage: true },

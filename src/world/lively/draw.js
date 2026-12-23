@@ -1,5 +1,6 @@
 // LIVELY WORLDS: THE KIT. Draws a plan's small things (plans/<id>.js): its clusters, its stacks, its boxes, its dressed walls and roofs, all merged into ONE
 // mesh for the whole world (one material, vertex colours), and gives each tippable its own little group (a tippable must fall alone).
+// A plan with `lean` (the busy night streets) draws its clusters, stacks, boxes, walls and roofs as one InstancedMesh of single boxes, 12 triangles a piece, to stay inside a small triangle ceiling.
 // Nothing here is random and nothing is timed: hash01 of a spot picks a wall's next little thing, so the same wall is dressed the same every walk.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -23,6 +24,26 @@ export const STACKS = Object.freeze({
 
 /** The perch on top of a stack, and its collider. */
 export const stackTop = (/** @type {Stack} */ s) => STACKS[s.kind];
+
+/** A plan with `lean` draws its clusters, boxes, walls and roofs as ONE InstancedMesh of a single box (12 triangles for all of them): each piece is its body's bounding box, in its colour. */
+function leanBox(/** @type {import('./pieces.js').Part[]} */ parts) {
+  const [g, hex] = parts[0];
+  g.computeBoundingBox();
+  const b = /** @type {THREE.Box3} */ (g.boundingBox);
+  g.dispose();
+  return { c: b.getCenter(new THREE.Vector3()), d: b.getSize(new THREE.Vector3()), hex };
+}
+
+/** The lean boxes as one InstancedMesh (its geometry counts once). */
+function leanMesh(/** @type {{ c: THREE.Vector3, d: THREE.Vector3, hex: number }[]} */ list, /** @type {THREE.Material} */ mat, /** @type {string} */ id) {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+  const m = new THREE.InstancedMesh(geo, mat, list.length), at = new THREE.Matrix4(), col = new THREE.Color();
+  list.forEach((l, i) => { m.setMatrixAt(i, at.makeScale(l.d.x, l.d.y, l.d.z).setPosition(l.c)); m.setColorAt(i, col.setHex(l.hex)); });
+  m.name = `lively:${id}:lean`;
+  m.frustumCulled = false;
+  return m;
+}
 
 /** Puts one piece's parts into the kit, at ground + y. */
 function putPiece(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {THREE.Material} */ mat, /** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number, noCast?: boolean }} */ o) {
@@ -63,24 +84,33 @@ export function drawPlan(/** @type {Plan} */ plan, /** @type {Ground} */ ground,
   const kit = createKit(`lively:${plan.id}`);
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);
   const put = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number }} */ o) => putPiece(kit, mat, kind, x, y, z, { ...o, noCast: plan.noCast });
+  /** @type {{ c: THREE.Vector3, d: THREE.Vector3, hex: number }[]} */
+  const lean = [];
+  const putSmall = plan.lean ? (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number }} */ o) => { lean.push(leanBox(pieceParts(kind, x, y, z, o))); } : put;
   for (const cl of plan.clusters ?? []) {
     const cy = Math.cos(cl.yaw ?? 0), sy = Math.sin(cl.yaw ?? 0);
     for (const [kind, dx, dz, o = {}] of cl.pieces) {
       const x = cl.x + dx * cy + dz * sy, z = cl.z - dx * sy + dz * cy;
-      put(kind, x, (cl.y ?? gy(x, z)) + (o.y ?? 0), z, { s: o.s, c: o.c, yaw: (cl.yaw ?? 0) + (o.yaw ?? 0) });
+      putSmall(kind, x, (cl.y ?? gy(x, z)) + (o.y ?? 0), z, { s: o.s, c: o.c, yaw: (cl.yaw ?? 0) + (o.yaw ?? 0) });
     }
   }
   for (const s of plan.stacks ?? []) {
     let y = gy(s.x, s.z);
     for (const [kind, size] of stackTop(s).parts) {
-      put(kind, s.x, y, s.z, { s: /** @type {number} */ (size), yaw: s.yaw ?? 0, c: s.c });
+      putSmall(kind, s.x, y, s.z, { s: /** @type {number} */ (size), yaw: s.yaw ?? 0, c: s.c });
       y += TOP[/** @type {string} */ (kind)] * /** @type {number} */ (size);
     }
   }
-  for (const bx of plan.boxes ?? []) put('box', bx.x, gy(bx.x, bx.z), bx.z, { yaw: bx.yaw ?? 0 });
-  for (const w of plan.walls ?? []) dressWall(put, w, w.base ?? 0);
-  for (const r of plan.roofs ?? []) dressRoof(put, r, r.base ?? 0);
-  return kit.meshes((m) => { if (plan.noCast) m.userData.noCast = true; }); // the shadow pass and the budget read userData.noCast
+  for (const bx of plan.boxes ?? []) putSmall('box', bx.x, gy(bx.x, bx.z), bx.z, { yaw: bx.yaw ?? 0 });
+  for (const w of plan.walls ?? []) dressWall(putSmall, w, w.base ?? 0);
+  for (const r of plan.roofs ?? []) dressRoof(putSmall, r, r.base ?? 0);
+  const meshes = kit.meshes((m) => { if (plan.noCast) m.userData.noCast = true; }); // the shadow pass and the budget read userData.noCast
+  if (lean.length) {
+    const lm = leanMesh(lean, mat, plan.id);
+    if (plan.noCast) lm.userData.noCast = true;
+    meshes.push(lm);
+  }
+  return meshes;
 }
 
 /** A tippable's own group: its piece, merged, standing at the group's origin (createTippables seats and turns it). */

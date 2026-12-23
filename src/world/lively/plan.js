@@ -20,7 +20,7 @@ import { lazyPlaythings } from './playlazy.js';
 /** @typedef {{ x: number, z: number, yaw?: number }} Box */
 /** @typedef {{ x: number, z: number, roam: number }} Home */
 /**
- * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], playthings?: import('./play.js').Plaything[], noCast?: boolean }} Plan
+ * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], playthings?: import('./play.js').Plaything[], noCast?: boolean, lean?: boolean }} Plan
  */
 
 /** The errands a lively world can finish (goals.js): everything a plan gives her a thing for. Never 'pet' (its friend cats have no pet errand). */
