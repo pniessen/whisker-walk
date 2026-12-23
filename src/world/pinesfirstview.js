@@ -1,6 +1,6 @@
 import { hash01 } from './builder.js';
 import { segDist } from '../segdist.js';
-import { makeFern, makeGrassClump } from './natureplant.js';
+import { makeFern, makeGrassClump } from './natureplantflora.js';
 import { PINES_PATHS } from './pinespaths.js';
 
 // The Pines' first view beauty pass (docs/superpowers/specs/2026-11-19-bigger-areas-pines.md; the design: a dark pine forest and a boggy swamp).

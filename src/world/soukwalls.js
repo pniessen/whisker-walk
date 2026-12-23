@@ -12,6 +12,7 @@ import { groundRung } from './soukground.js';
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50]; // the same three plasters as the stage's walls (soukstageb.js)
 const STONE = [0xd9c49a, 0xcdb68c, 0xe0cba2, 0xc9b087]; // cut limestone, honey and cream
+export const END_H = 0.3; // the gate's end wall: at 1.1 m it filled the lower half of the arrival and phone views from 2 m behind (world score 2026-12-22); now a kerb the follow camera sees over
 const MORTAR = 0x94775a, DARK = 0x3b2a1e, BLUE = 0x2f6f9f, WOOD = 0x7a5430, TERRA = 0xc4683a, CREAM = 0xefd9b0;
 
 const _c = new THREE.Color();
@@ -143,14 +144,14 @@ function gate(s, detail) {
   }
 }
 
-/** The low wall at the gate's end (1.1 m): a coping that juts out, and courses of cut blocks on the outside, where the follow camera sees it from behind. @param {Sink} s @param {number} detail */
+/** The kerb at the gate's end (END_H): a coping that juts out, and courses of cut blocks on the outside, where the follow camera sees it from behind. @param {Sink} s @param {number} detail */
 function endWall(s, detail) {
   const z = 26.6, map = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ n) => [u, v, z + n];
-  solid(s, map, [-3.75, 3.75], [1.1, 1.22], [-0.9, 0.12], STONE[2], { skip: '', k: 1.06 }); // the coping, jutting over the face
+  solid(s, map, [-3.75, 3.75], [END_H, END_H + 0.08], [-0.9, 0.12], STONE[2], { skip: '', k: 1.06 }); // the coping, jutting over the face
   if (!detail) return;
   const back = [0, 0.5, z - 3], mc = rgb(MORTAR, 1);
-  quad(s, [[-3.6, 0.04, z + 0.02], [3.6, 0.04, z + 0.02], [3.6, 1.1, z + 0.02], [-3.6, 1.1, z + 0.02]], [rgb(MORTAR, 0.7), rgb(MORTAR, 0.7), mc, mc], [0, 0.5, z - 3]);
-  const rows = detail === 2 ? 3 : 2, bh = 1.06 / rows;
+  quad(s, [[-3.6, 0.04, z + 0.02], [3.6, 0.04, z + 0.02], [3.6, END_H, z + 0.02], [-3.6, END_H, z + 0.02]], [rgb(MORTAR, 0.7), rgb(MORTAR, 0.7), mc, mc], [0, 0.5, z - 3]);
+  const rows = 1, bh = END_H - 0.04; // one course of blocks under the coping
   for (let r = 0; r < rows; r++) {
     const nb = detail === 2 ? 8 : 5, bw = 7.2 / nb, off = (r % 2) * bw * 0.5;
     for (let i = -1; i < nb; i++) {

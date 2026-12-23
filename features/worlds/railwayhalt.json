@@ -2,7 +2,7 @@
   "row": {"budget":"staged","flag":null,"gate":null,"id":"railwayhalt","jobs":null,"map":null,"modules":["src/world/railwayhalt.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"railwayhalt","walksKey":"railwayhalt"},
   "edition": {"id":"world-railwayhalt","kind":"feature","desc":"a little country station: a platform, a signal box and a level crossing; the walk-scoped story The Ticket Cat (carry a blown ticket to the stationmaster, then along the footpath to the post at Far End, watch the hen and the ducks at the pond, and walk home)","switches":["?railwayhalt"],"default":"on for everyone (on the maps); ?railwayhalt=0 turns it off; ?railwayhalt=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"railwayhalt stages","stageCeiling":65,"totalCeiling":150,"stages":[["railwayhaltb","b",["src/world/railwayhaltstageb.js"],"the drawn pieces: out of the landing"]]},
   "budget": {"meshes":46,"casters":26,"triangles":29200,"note":"measuring 2026-12-21 slice 1 (the layout): measured 41 meshes, 23 casters, 26,016 triangles, +12%"}

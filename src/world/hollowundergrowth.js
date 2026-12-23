@@ -5,7 +5,8 @@
 // triangles; LOW draws about half; LITE none; under reduced motion each holds one still, mid-breeze frame. Part of the lazy stage (hollowlife.js). Seeded, no clock.
 // =============================================================================
 
-import { makeMeadow, tierName } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { tierName } from './natureplantbase.js';
 import * as P from './hollowplan.js';
 
 export const UG = Object.freeze({ tufts: 64, maxTriangles: 2500, name: 'hollow:undergrowth' });

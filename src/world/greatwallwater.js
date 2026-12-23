@@ -7,7 +7,9 @@
 // petals lie on the court plane (a group tilted with the ridge, as the cloud shadows are), the pads on the pond's own level. Seeded, clock-driven by the walk's t; reduced motion holds
 // one still frame; LOW halves it, LITE none. Part of the lazy life stage (greatwallstagelife.js).
 import * as THREE from 'three';
-import { makeDrift, makeWaterPlants, tierOf } from './naturewater.js';
+import { makeDrift } from './naturedrift.js';
+import { makeWaterPlants } from './naturewaterbed.js';
+import { tierOf } from './naturewatercore.js';
 import * as P from './greatwallplan.js';
 import { pondLevel } from './greatwallplan.js';
 

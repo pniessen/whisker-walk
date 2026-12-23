@@ -172,7 +172,8 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     const reach = w.tight ? TIGHT_FOLLOW : null; // a tight place holds the pair as close as they stand: the idle cat comes along at once, or the walking one is pinned
     const lv = !s.ground.flat && !s.ground.sameLevel(s.cat.position.x, s.cat.position.z, w.mover.body.position.x, w.mover.body.position.z); // a friend on another floor (a stair round a tower, a ledge above) is far however close it stands on the map
     const apart = lv ? Math.max(state.apart, 99) : state.apart;
-    const goA = follows[0].step(dt, { stick: sticks[0], apart, on: on && seat0, ...reach });
+    // (two idle cats on two floors: only cat two comes, or they would trot to each other and change floors for ever)
+    const goA = follows[0].step(dt, { stick: sticks[0], apart, on: on && seat0 && !(lv && !sticks[1] && state.seats[1] && !state.seats[1].lost), ...reach });
     const after = follow && playing && !s.cameraMode && rolling(dt, s); // cat one skates off: cat two comes after it, as after a walking friend
     const goB = follows[1].step(dt, { stick: sticks[1], apart, on: (on || after) && !w.carried, ...reach }); // (a stick that trots would steer her board)
     if (goA || trotting[0]) trot(0, goA, s.cat.position, w.mover.body.position, sticks[0], dt);

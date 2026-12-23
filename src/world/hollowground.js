@@ -4,7 +4,8 @@
 // of dry tufts, half-sunk fieldstones and pebbles (thicker at path edges and tree feet) in the life. No loose patches or strips: it is all the lawn's own surface. Seeded, no clock, no random number.
 // Lazy: hollowstageb.js calls paint(scene) with the build and dress(life, ctx) in the life. The tier comes with the life (LOW: half the dressing, less grain; LITE: colours only, no dressing).
 import * as P from './hollowplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const rectGap = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));

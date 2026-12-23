@@ -3,7 +3,7 @@
 // soft-edged, calm, the clearest strip, with no separate sheet to show a rim or a notch. The turf's grain is the kit's, turned down: a short fine blade texture, no tussock starbursts.
 // No new draw (the kit swaps the turf mesh's material), no light, no collider, no random number, nothing moves.
 import * as P from './terracesplan.js';
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = Object.freeze({ minX: -32, maxX: 32, minZ: -28, maxZ: 32 });

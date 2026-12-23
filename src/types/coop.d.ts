@@ -25,6 +25,7 @@ export interface CoopSession {
   collectibleMeshes: Map<string, THREE.Object3D>;
   // the rest of what the finds, the rides, the fights and the split view reach
   walk: { carried: number; carryCap: number };
+  hopLift?: number; // a ride of the place (Skyreach's glide) lifts cat one this far
   farm: { secondStep?: (dt: number, cat: FarmCat) => void; secondAction?: (cat: FarmCat) => FarmAction | null; secondAct: (action: FarmAction, cat: FarmCat) => unknown; reactToMeow?: (pos: THREE.Vector3) => void };
   carry: { mouth: Mouth; items: { list: (CarryItem & { mesh?: THREE.Object3D; homeX: number; homeZ: number })[]; nearest: (pos: THREE.Vector3, reach: number) => CarryItem | null; hold: (id: string, on?: THREE.Object3D) => void; placeAt: (id: string, x: number, z: number) => void } };
   scent: { nearestMound?: (pos: THREE.Vector3, reach: number) => { revealed?: boolean } | null; sniff: (pos: THREE.Vector3, range: number) => unknown; digAt: (pos: THREE.Vector3) => { id: string } | null; trailTo: (from: THREE.Vector3, to: XZ, opts: { maxDist: number }) => unknown };
@@ -71,7 +72,7 @@ export type XYZ = { x: number; y: number; z: number };
 export type Mover = ReturnType<typeof createMover>;
 export type SecondPick = ReturnType<typeof pickSecond>;
 export type SplitResult = ReturnType<ReturnType<typeof createSplitRule>['step']>;
-export type SplitInfo = { gap: number; maxSep: number; top: boolean; sameLevel: boolean };
+export type SplitInfo = { gap: number; maxSep: number; sameLevel: boolean };
 
 /** A browser Gamepad snapshot, or a copy of one with buttons masked out (booleans). */
 export interface PadSnapshot {
@@ -108,6 +109,7 @@ export interface CoopSeam {
   fightHalf?: () => number;
   splitInfo?: SplitInfo;
   splitRes?: SplitResult | null;
+  splitEnd?: (() => boolean) | null;
   chipHook?: ((slots: number[], text?: string) => void) | null;
 }
 

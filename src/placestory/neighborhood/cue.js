@@ -50,26 +50,26 @@ const HOOK_BITS = HOOK_OF.dog | HOOK_OF.squirrel | HOOK_OF.mouse;
 const STUB_BITS = STUB_OF.dog | STUB_OF.squirrel | STUB_OF.mouse;
 
 const roofCrack = onRoof(CRACK);
-const SEW = { key: 'sew', goal: WOMAN, caller: WOMAN };
-const BUTTON = { key: 'button', goal: roofCrack, take: [roofCrack] };
-const CRACK_GO = { key: 'crack', goal: roofCrack };
-const HELPER = { key: 'helper', goal: NEST, caller: NEST };
-const NEST_FIND = { key: 'nest', goal: NEST, caller: NEST };
-const CASE = { key: 'case', goal: WOMAN, caller: WOMAN };
-const giveCue = memo((/** @type {string} */ held) => ({ key: `give-${held}`, goal: NEST, caller: NEST }));
-const showCue = memo((/** @type {string} */ held) => ({ key: `show-${held}`, goal: WOMAN, caller: WOMAN }));
-const homeCue = memo((/** @type {string} */ held) => ({ key: `home-${held}`, goal: WOMAN, caller: WOMAN }));
-const trailCue = memo((/** @type {number} */ n) => ({ key: `trail${n}`, goal: WRONG_TRAILS[n - 1].to }));
+const SEW = { key: 'sew', cueText: 'Give the button to the woman by the washing line', goal: WOMAN, caller: WOMAN };
+const BUTTON = { key: 'button', cueText: 'Fetch the button from the crack in the porch roof', goal: roofCrack, take: [roofCrack] };
+const CRACK_GO = { key: 'crack', cueText: 'Go up on the porch roof and peek into the crack', goal: roofCrack };
+const HELPER = { key: 'helper', cueText: 'Ask the mouse under the porch to help', goal: NEST, caller: NEST };
+const NEST_FIND = { key: 'nest', cueText: 'Find the little nest under the porch', goal: NEST, caller: NEST };
+const CASE = { key: 'case', cueText: 'Go to the woman by the washing line and see what is wrong', goal: WOMAN, caller: WOMAN };
+const giveCue = memo((/** @type {string} */ held) => ({ key: `give-${held}`, cueText: 'Give the soft thing to the mouse under the porch', goal: NEST, caller: NEST }));
+const showCue = memo((/** @type {string} */ held) => ({ key: `show-${held}`, cueText: 'Show the woman by the washing line the stub of wool', goal: WOMAN, caller: WOMAN }));
+const homeCue = memo((/** @type {string} */ held) => ({ key: `home-${held}`, cueText: 'Give the sock back to the woman by the washing line', goal: WOMAN, caller: WOMAN }));
+const trailCue = memo((/** @type {number} */ n) => ({ key: `trail${n}`, cueText: 'Follow the line in the dirt to its end', goal: WRONG_TRAILS[n - 1].to }));
 const sockKey = memo((/** @type {number} */ n) => `sock-${n}`);
 const clueKey = memo((/** @type {number} */ read) => `clue-${read}`);
 const hookKey = memo((/** @type {number} */ n) => `hook-${n}`);
 const NONE = /** @type {Pt[]} */ ([]);
-const SOFT_STEP = { key: 'soft', goal: /** @type {Pt | null} */ (null), take: NONE, caller: NEST };
-const SOCK_STEP = { key: '', goal: NEST, take: NONE };
-const CLUE_STEP = { key: '', goal: /** @type {Pt} */ (TRAIL_END), take: NONE, caller: WOMAN, line: /** @type {Line} */ (null) };
-const HOOK_STEP = { key: '', goal: /** @type {Pt | null} */ (null), take: NONE, line: /** @type {Line} */ (null) };
-const AWAY = { key: 'away', goal: WAIT_AT, line: /** @type {Line} */ (null), beat: false };
-const STUB_STEP = { key: 'stub', goal: /** @type {Pt | null} */ (null), take: NONE };
+const SOFT_STEP = { key: 'soft', cueText: 'Fetch something soft to warm the nest under the porch', goal: /** @type {Pt | null} */ (null), take: NONE, caller: NEST };
+const SOCK_STEP = { key: '', cueText: 'Pick up a sock from the nest under the porch', goal: NEST, take: NONE };
+const CLUE_STEP = { key: '', cueText: 'Sniff the clues: the thread on the peg, the line in the dirt', goal: /** @type {Pt} */ (TRAIL_END), take: NONE, caller: WOMAN, line: /** @type {Line} */ (null) };
+const HOOK_STEP = { key: '', cueText: 'Hook a strand of wool by the next garden patch', goal: /** @type {Pt | null} */ (null), take: NONE, line: /** @type {Line} */ (null) };
+const AWAY = { key: 'away', cueText: 'Walk away from the patches for a while, then come back', goal: WAIT_AT, line: /** @type {Line} */ (null), beat: false };
+const STUB_STEP = { key: 'stub', cueText: 'Pick up a stub of wool that was pulled', goal: /** @type {Pt | null} */ (null), take: NONE };
 
 // The squirrel's case, on a later walk.
 /** @returns {Cue | null} */

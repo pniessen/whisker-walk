@@ -38,6 +38,10 @@ const { build: buildLighthouse } = await import('../src/world/lighthouse.js');
 const { build: buildDen } = await import('../src/world/den.js');
 await (await import('../src/world/venicestages.js')).loadVeniceStages();
 const { build: buildVenice } = await import('../src/world/venice.js');
+const { build: buildGarden } = await import('../src/world/garden.js');
+const { build: buildUpstairs } = await import('../src/world/upstairs.js');
+const { build: buildPlayroom } = await import('../src/world/playroom.js');
+const { build: buildSkyreach } = await import('../src/world/skyreach.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { CATALOG } = await import('../src/progression.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
@@ -126,6 +130,10 @@ const SCENES = [
   // 2026-12-22, shared trees (leafy crowns, real trunks): triangle ceilings below raised to the measured value plus about 100 (each under 1.05x), meshes and casters unchanged: neighborhood 70,350 -> 71,500, fair 99,950 -> 100,100, woods 100,270 -> 104,900, river 94,990 -> 99,200, pines 98,800 -> 100,700, den 45,400 -> 45,500, farm 86,470 -> 89,700, gorge 97,900 -> 99,300, park 62,200 -> 64,100
   // 2026-12-22, merging main into the shared trees (main's beauty passes + the leafier trees, each measured + about 100 and under main's row + the trees' own growth): woods 104,900 -> 106,200 (106,056), river 99,200 -> 99,400 (99,325), moor 95,350 -> 96,200 (96,110), pines 100,700 -> 101,100 (100,981), park 66,260 -> 66,500 (66,363)
   ['neighborhood', buildNeighborhood, 71500, 534, 454],
+  ['garden', buildGarden, 35100, 264, 205], // 2026-12-22: couch-ready, measured +1%
+  ['upstairs', buildUpstairs, 29200, 224, 150], // 2026-12-22: couch-ready, measured +1%
+  ['playroom', buildPlayroom, 28100, 188, 132], // 2026-12-22: couch-ready, measured +1%
+  ['skyreach', buildSkyreach, 33500, 120, 108], // 2026-12-22: couch-ready, measured +1%
   ['docks', buildDocks, 108750, 665, 559],
   ['fair', buildFair, 100100, 296, 226],
   ['woods', buildWoods, 106200, 308, 273],
@@ -196,4 +204,31 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
       expect(total.meshes).toBeLessThanOrEqual(meshCeil);
       expect(total.casters).toBeLessThanOrEqual(casterCeil);
     }), 120000);
+});
+
+// The registry's worlds, the same measurement: each row of test/fixtures/coop-budgets.json is [triangles, meshes, casters] for
+// the place + both cats as measured plus 5%. Every switched-on, couch-ready world needs its row (a dev-switch world gets one at its
+// switch-on). `COOP_BUDGET_REPORT=1` prints the rows to add.
+const { readCards, registryIds } = await import('../scripts/worldcards.mjs');
+const { coopReady } = await import('../src/coop/table.js');
+const { readFileSync } = await import('node:fs');
+const ROWS = JSON.parse(readFileSync(new URL('./fixtures/coop-budgets.json', import.meta.url), 'utf8'));
+const CARDS = new Map(readCards().map((c) => [c.id, c.card]));
+
+describe('couch play: every switched-on registry world, place + full cat + simple cat', () => {
+  const ids = registryIds().filter((id) => id !== 'venice' && coopReady(id) && CARDS.get(id)?.edition?.status?.web === 'on');
+
+  it('stays under its triangles, meshes and casters ceilings', async () => {
+    const marks = stats(markScene(true));
+    for (const id of ids) {
+      const scene = new THREE.Scene();
+      (await (await import(`../src/world/registry/${id}.js`)).default()).build(scene);
+      const place = stats(scene);
+      const total = [place.triangles + FULL.t + SIMPLE.t + marks.triangles, place.meshes + FULL.m + SIMPLE.m + marks.meshes, place.casters + FULL.m + SIMPLE.m + marks.casters];
+      if (process.env.COOP_BUDGET_REPORT) console.log(`ROW "${id}": [${total.map((v, i) => Math.ceil(v * 1.05 / (i ? 1 : 100)) * (i ? 1 : 100)).join(', ')}],`);
+      if (process.env.COOP_BUDGET_REPORT) continue;
+      expect(ROWS[id], `${id} has no couch budget row`).toBeTruthy();
+      total.forEach((v, i) => expect(v, `${id}: ${['triangles', 'meshes', 'casters'][i]}`).toBeLessThanOrEqual(ROWS[id][i]));
+    }
+  }, 120_000);
 });
