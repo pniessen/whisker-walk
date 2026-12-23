@@ -10,8 +10,8 @@ const thimble = { x: CAT_AT.x, z: CAT_AT.z, level: CAT_AT.y };
 /** @param {{ slot: number, waiting: number, torn: boolean, heard: boolean, done: boolean }} n @returns {Cue | null} */
 export function houseCue({ slot, waiting, torn, heard, done }) {
   if (done && slot < NAP_SLOT) return null; // told: a dream she has not looked at is hers to find
-  if (torn && (slot === TORN || heard)) return { key: heard ? 'latch' : 'door', goal: door, take: heard ? [door] : null, beat: false };
+  if (torn && (slot === TORN || heard)) return { key: heard ? 'latch' : 'door', cueText: heard ? 'Lift the latch of the little door in the attic' : 'Go up to the little door in the attic', goal: door, take: heard ? [door] : null, beat: false };
   const target = spotOfSlot(slot);
-  if (target) return { key: `corner${slot}`, goal: { x: target.spot.x, z: target.spot.z, level: target.spot.y }, beat: false };
-  return waiting ? { key: `ask${waiting}`, goal: thimble, caller: thimble, beat: false } : null;
+  if (target) return { key: `corner${slot}`, cueText: `Find the spot in the drawing, in the ${target.floor}`, goal: { x: target.spot.x, z: target.spot.z, level: target.spot.y }, beat: false };
+  return waiting ? { key: `ask${waiting}`, cueText: 'Go to Old Thimble on her cushion, a drawing waits', goal: thimble, caller: thimble, beat: false } : null;
 }

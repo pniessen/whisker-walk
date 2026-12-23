@@ -5,7 +5,7 @@ import { dueOn, dryNow, clueBit } from './rules.js';
 import { longDryNext } from './nextwords.js';
 import { tellSoFar } from './sofar.js';
 import { createDeepHelp } from './deep.js';
-import { coop } from '../../coopseam.js';
+import { solo } from '../../coopsolo.js';
 import { storedRank } from '../../catranks.js';
 import { walkedCatId } from '../../walkedcat.js';
 import { herNameNow } from './hername.js';
@@ -161,7 +161,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       // The apprentice ceremony (promotion.js): a kit's prologue ends with her rank raised (the host's part()); a cut sequence then shows it.
       // It waits for the lines already up, so the clan's own are not queued behind them. A second cat on this screen puts it away.
       const rank = () => (host.progression.state?.equipped ? storedRank(host.progression.state, walkedCatId(host.progression.state)) : 1);
-      const earns = due?.kind === 'prologue' && rank() < 1 && !coop.two;
+      const earns = due?.kind === 'prologue' && rank() < 1 && solo();
       const before = earns ? herNameNow(host.progression.state) : null;
       const loading = earns ? import('./promotion.js').catch(() => null) : null; // (a lazy piece of its own: fetched while she plays)
       let scene = /** @type {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, dispose(): void } | null} */ (null);
@@ -169,18 +169,18 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       const ceremony = (/** @type {number} */ dt) => {
         if (!earns || sceneState === 'shown' || gone) return;
         if (scene?.active()) { scene.update(dt); return; }
-        if (sceneState === 'starting' || !live?.over?.() || rank() < 1 || coop.two) return;
+        if (sceneState === 'starting' || !live?.over?.() || rank() < 1 || !solo()) return;
         waited += dt;
         if (waited < 1 || (linesUp() && waited < 12)) return;
         sceneState = 'starting';
         void loading?.then((mod) => {
-          if (gone || coop.two || !mod) { sceneState = 'shown'; return; }
+          if (gone || !solo() || !mod) { sceneState = 'shown'; return; }
           scene = mod.createApprentice(host, { territory, before, onDone: () => { sceneState = 'shown'; } });
           if (!scene) sceneState = 'shown';
         });
       };
       // The walk builds its intruders and patrol just after it starts its story, in the same tick: hush them before the first frame.
-      queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
+      queueMicrotask(() => { if (!gone && solo()) quiet(); });
       // A part is "being played" until its closing lines have left the screen: no tip, goals chip or card pops up over them.
       const playing = () => (!!live && (live.busy ? live.busy() : !live.over?.())) || !!scene?.active() || sceneState === 'starting';
       let closing = 0; // seconds left for those lines

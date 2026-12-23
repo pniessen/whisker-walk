@@ -6,7 +6,7 @@
 // Coastal facts it follows: a sheltered fjord is calm but never glass: the breeze brushes it in cat's-paw patches of fine ripple, lighter than the water; the bank above the line is damp and dark. Seeded (the kit's
 // own stream); motion is a pure function of the walk's clock; reduced motion holds one still frame; LOW draws half, LITE none. Part of the lazy stage (fjordstageb.js): nothing here runs at start-up.
 import * as P from './fjordharbourplan.js';
-import { makeShoreline } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
 import { tierOf, nothing, bin, paintMaterial, liveMesh, gridIndex, streamOf, rgbOf, clamp01 } from './naturewatercore.js';
 /** @import * as THREE from 'three' */
 

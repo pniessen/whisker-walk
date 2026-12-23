@@ -17,6 +17,7 @@ export const LINES = Object.freeze({
   'coop.hints.one': (/** @type {string} */ name) => `${name}: ⟦move⟧ walk · ⟦jump⟧ jump · ⟦interact⟧ do it · ⟦pause⟧ pause`, // cat one's pad is the walk's own: its words are the one-player strip's
   'coop.hints.two': (/** @type {string} */ name) => `${name}: ⟦move⟧ walk · ⟦jump⟧ pounce · ⟦interact⟧ pick up · ⟦pause⟧ pause · hold ⟦select⟧ step out`,
   'coop.notready': 'Two cats do not play here yet',
+  'coop.waiting': 'The second controller is ready',
   'coop.lost.title': (/** @type {string} */ name) => `${name}'s controller went to sleep.`,
   'coop.lost.hint': 'Press any button on it to wake it up.',
   'coop.lost.wait': 'Wait for it',
@@ -29,6 +30,7 @@ export const LINES = Object.freeze({
   'coop.pick': (/** @type {string} */ what) => `⟦interact⟧ pick up ${what}`,
   'coop.carry': (/** @type {string} */ what) => `⟦interact⟧ carry the ${what}`,
   'coop.drop': (/** @type {string} */ what) => `⟦interact⟧ put the ${what} down`,
+  'coop.onecan': (/** @type {string} */ name) => `${name} can do this`, // what only cat one's body can do (src/coop/acts.js)
   'coop.dig': '⟦interact⟧ dig it up',
   'coop.sniffed': 'You smell something… follow the paw prints!',
   'coop.nosniff': 'Nothing on the breeze.',

@@ -169,7 +169,7 @@ function init() {
   // Split screen (docs/split-screen-s0.md): a lazy two-view draw while couch play has two cats out; loads with couch play or ?split=1, never with ?split=0.
   let split = /** @type {ReturnType<typeof import('./coop/splitview.js').createSplit> | null} */ (null);
   let loadSplit = /** @type {(() => void) | null} */ (() => { loadSplit = null; import('./coop/splitview.js').then((m) => { split = m.createSplit({ renderer, camera }); if (import.meta.env.DEV) window.__split = split; }).catch((err) => note('split', err)); }); if (splitMode(location.search, false)) loadSplit?.();
-  const splitOn = () => splitMode(location.search, couchOn() && settings.get('splitScreen') !== false); const renderFrame = () => { if (!(split && splitOn() && split.draw(session))) composerRig.renderFrame(session); };
+  const splitOn = () => splitMode(location.search, couchOn() && settings.get('splitScreen') !== false); const renderFrame = () => { if (!(split && (splitOn() ? split.draw(session) : split.active() && split.clear()))) composerRig.renderFrame(session); };
 
   const player = createPlayer(camera, canvas);
   // isTouch gates which control surface is active; a hybrid device that only

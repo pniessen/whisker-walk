@@ -168,7 +168,7 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
   const focusEl = (el, layer, list) => {
     el.focus({ preventScroll: true });
     mem = { layer, list, el };
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!el.closest?.('.wwm-view')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (never the walk-around map's names: it would drag the whole map out of its frame)
     last = middle(rectOf(el));
     if (map) recentre(map, el);
   };

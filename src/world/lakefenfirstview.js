@@ -5,7 +5,7 @@
 // Nature: tussock grass (sedge, rush, tufted hair-grass) grows in clumps on damp lakeshore meadow, never in a straight row; it is left standing where the mower does not go: the trail's edge and the
 // foot of the camp's posts. The spots are seeded (hash01), clear of the trails, the jetty, the water, every collider and the camp's own things, so nothing here is solid and nothing hides the path.
 // No clock of its own, no random number; LITE draws none, LOW about half (the kit's own rule), reduced motion holds one still frame. Lazy: loaded with stage b (lakefenstageb.js), never at start-up.
-import { makeGrassClump } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
 import * as P from './lakefenplan.js';
 import { hash01 } from './hashmath.js';
 

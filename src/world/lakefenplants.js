@@ -3,7 +3,7 @@
 // trees they replace (lakefen.js skips only those listed in lakefenplan.js kitSpruces), so nothing new is solid. Two draws. Seeded only; LITE draws none (its plain trees stay), LOW about half
 // (the others keep their plain crown), reduced motion holds still.
 // Lazy: loaded with stage b (lakefenstageb.js), never at start-up.
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js';
 import * as P from './lakefenplan.js';
 import { hash01 } from './hashmath.js';
 

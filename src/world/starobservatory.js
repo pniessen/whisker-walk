@@ -28,16 +28,16 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
   return withLocalUuids('starobservatory-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = NIGHT_LIGHT.fogNear; scene.fog.far = NIGHT_LIGHT.fogFar; }
-    scene.add(b.ground(300, P.LOOK.hill, { surface: 'grass' }));
+    scene.add(b.ground(300, P.LOOK.hill, { surface: 'grass', segs: 24 })); // flat: the meadow is painted on it (starobservatorymeadow.js), so it needs few faces
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs.map((s) => [...s]) })), { surface: 'sand', color: P.LOOK.path }, 'starobservatory', { edge: P.STAROBSERVATORY_BOUNDS.maxZ, extend: 2 });
-    const fx = createWater(POND_WATER, { y: 0.04, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [POND_WATER] });
+    const fx = createWater(POND_WATER, { y: 0.04, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [POND_WATER], glare: 0.12, specCap: 0.25, foam: 0 }); // still: a calm pond that mirrors the stars, not a glittering one
     scene.add(fx.mesh);
     ST.b?.draw?.(scene);
     return {
       name: P.STAROBSERVATORY_NAME,
       bounds: { ...P.STAROBSERVATORY_BOUNDS },
       spawn: { ...P.STAROBSERVATORY_SPAWN },
-      colliders: P.starobservatoryColliders(),
+      colliders: [...P.starobservatoryColliders(), ...(ST.b?.colliders?.() ?? [])], // and the meadow's shrubs, bent trunks, stones and telescope (starobservatorydress.js)
       waters: [POND_WATER],
       waterFx: [fx],
       perches: [],

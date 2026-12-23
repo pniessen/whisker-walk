@@ -134,7 +134,7 @@ export function waterSets(waters) {
 // Her middle out of each collider in turn, to c.r + CAT_RADIUS from it (a
 // slide, never a shove).
 /** @param {import('./types/render.js').XZ} pos @param {readonly import('./types/render.js').Disc[]} colliders */
-function pushOutOfColliders(pos, colliders) {
+export function pushOutOfColliders(pos, colliders) {
   let x = pos.x, z = pos.z; // read once, not per collider (the Old House has 2,000)
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];

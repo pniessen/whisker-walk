@@ -56,6 +56,7 @@ export function listenView(view, gestures, apply, canWheel, grabbing = () => fal
     ev.preventDefault();
     apply([it]);
   }, { passive: false });
+  view.addEventListener('scroll', () => { if (view.scrollTop || view.scrollLeft) view.scrollTop = view.scrollLeft = 0; }); // the map's frame never scrolls: a focused name past its edge would drag the map away (older browsers, without overflow: clip)
   view.addEventListener('contextmenu', (ev) => ev.preventDefault()); // the right button looks around
 }
 
