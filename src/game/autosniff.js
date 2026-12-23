@@ -47,6 +47,11 @@ export function keySniff(session, toast, hop = () => false) {
   if (session.stepNear || session.areaLife?.holdsNose?.(session.cat.position)) return null; // by an open step's target, or a smell trail the area is laying (Scent Meadow): the nose goes down, no trail of another thing
   const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed, session.cat.userData.stars));
   if (found) toast('You smell something… follow the paw prints! 👃');
-  else if (!hop()) toast('Nothing on the breeze.'); // (something to get up on beside her is never "nothing": E gets up on it)
+  else if (!hop()) toast(stepWords(session) ?? 'Nothing on the breeze.'); // (something to get up on beside her is never "nothing": E gets up on it; a story step open says what it wants, play-test 15)
   return found;
+}
+
+// The open story step's own words, for a sniff that finds nothing (play-test 15: "Nothing on the breeze" in the Dunes' paw-print step was a dead end), else null.
+function stepWords(session) {
+  try { const c = session.story?.cue?.(); return c && !c.paused && c.cueText ? `Nothing on the breeze. ${c.cueText}.` : null; } catch { return null; }
 }
