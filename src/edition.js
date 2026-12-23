@@ -135,7 +135,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'starobservatory' && !starobservatoryOn()) return false; // The Star Observatory: on for everyone; ?starobservatory=0 turns it off (src/starobservatoryflag.js)
   if (entry && entry.flag === 'mangroveboardwalk' && !mangroveboardwalkOn()) return false; // Mangrove Boardwalk: on for everyone; ?mangroveboardwalk=0 turns it off (src/mangroveboardwalkflag.js)
   if (entry && entry.flag === 'tidepoolcove' && !tidepoolcoveOn()) return false; // Tidepool Cove: on for everyone; ?tidepoolcove=0 turns it off (src/tidepoolcoveflag.js)
-  if (entry && entry.flag === 'scentmeadow' && !scentmeadowOn()) return false; // Scent Meadow: behind ?scentmeadow=1 (src/scentmeadowflag.js)
+  if (entry && entry.flag === 'scentmeadow' && !scentmeadowOn()) return false; // Scent Meadow: on for everyone; ?scentmeadow=0 turns it off (src/scentmeadowflag.js)
   if (entry && entry.flag === 'tumbleford' && !tumblefordOn()) return false; // Tumbleford: on for everyone; ?tumbleford=0 turns it off (src/tumblefordflag.js)
   if (entry && entry.flag === 'steppe' && !steppeOn()) return false; // The Steppe: on for everyone; ?steppe=0 turns it off (src/steppeflag.js)
   if (entry && entry.flag === 'scottishhighlands' && !scottishhighlandsOn()) return false; // Scottish Highlands: behind ?scottishhighlands=1 (src/scottishhighlandsflag.js)
