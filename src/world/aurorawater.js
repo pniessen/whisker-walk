@@ -11,7 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
-import { makeShoreline } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './auroraplan.js';
 

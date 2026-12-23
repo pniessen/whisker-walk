@@ -3,7 +3,8 @@
 // cushion-daisies stand in the same drifts (makeFlowers 'open'): the bunchgrass, paper-daisy and buttercup family a 3,500 m terrace really carries beside the ichu. A fourth drift greens the bank at the first flight's head.
 // No tulips, no shrub, no vine, no fern (the kit's redraws are not in yet). Seeded only (hash01 and the kit's streams), no collider, no light, no shadow; two draws (the meadow, the daisies), under 2,500 triangles.
 // LOW draws about half (the kit's own rule), the bare tier and LITE none; reduced motion holds the kit's one still frame. The kit parts the plants round the cat.
-import { makeMeadow, makeFlowers } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { meadowPlacements } from './natureplantmeadow.js';
 import * as P from './terracesplan.js';
 import { blocked, firstViewPlan } from './terracesfirstview.js';

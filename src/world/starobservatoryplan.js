@@ -92,7 +92,7 @@ export const ZONES = Object.freeze([
 export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the landmarks the spec lists as positions ---------------------------------------------------------------------------------
-export const GATE = Object.freeze({ x: 0, z: 33, w: 7 }); // the low stone arch, 7 m wide; the lamp stones are not solid (she steps on them)
+export const GATE = Object.freeze({ x: 0, z: 27.5, w: 7 }); // 5.5 m in from the hedge gap, so the first view sees it whole; the low stone arch, 7 m wide; the lamp stones are not solid (she steps on them)
 export const DOME = Object.freeze({ x: DOME_XY.x, z: DOME_XY.z, r: 9, h: 7, slit: 2, door: 'south' }); // 18 m across, about 7 m high, a 2 m slit, the door facing south
 export const RING_WALK = Object.freeze({ r: 11, w: 3 }); // where she stands to turn the dome
 export const HUT = Object.freeze({ x: -27.25, z: -8, w: 9, h: 7 }); // the keeper's hut, a small cottage with a lit window (moved 2.25 m west of the spec's (-25,-8): the spec's own spiral passes within 0.37 m of that spot, against its 1.5 m clear rule — see results/T89.md)
@@ -168,7 +168,7 @@ export const LOOK = Object.freeze({
   top: 0x3a3f8f, horizon: 0xc98aa8, // the sky: indigo above, rose at the horizon
   hill: 0x6f7fa8, path: 0x9a90b8, // moonlit hill grass; the pale stone of the lamp path and the ring walk
   dome: 0xe8e4da, hut: 0xb08a5a, stone: 0x8f86a8, // the white dome; the hut's wood; the lamp stones' grey
-  water: 0x9aa8d8, // the mirror pond, still and bright
+  water: 0x3c4880, // the mirror pond: deep night blue and still, so the stars and the dome show in it
   lamp: 0xffe9a8, slit: 0x2a3160, // the warm lamp pools (additive quads, a later slice); the slit, dark blue and the only dark shape
 });
 

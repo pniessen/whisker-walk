@@ -7,7 +7,8 @@
 // Nothing moves (reduced motion is the same picture); no light, no collider, no see-through layer, no random number. Rungs: LOW half the dressing and less grain, LITE the colours only.
 import * as P from './wattleplan.js';
 import { creekDist } from './wattleland.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.WATTLE_BOUNDS, LR = P.LEANING_ROCK, ST = P.STATION, L = P.LOOK;

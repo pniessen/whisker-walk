@@ -1,5 +1,5 @@
 // =============================================================================
-// THE ZINC QUAYS (slice 2: life). THE DRAWING of the quays' animals: Zinc the booksellers' cat (grey-blue, a white bib, a brass key on a red ribbon), the baker's cat on the bakery step,
+// THE ZINC QUAYS (slice 2: life). THE DRAWING of the quays' animals: Zinc the booksellers' cat (blue-grey, a paler chest, a dark-green neckerchief with a postcard in it), the baker's cat on the bakery step,
 // three pigeons and two sparrows. Where each one is comes from parislifemove.js alone, a pure function of the life's one clock T and the cat's spot; under reduced motion each holds still at its
 // spot. They look at the cat, gently, and never flee or chase; nothing is solid. The ambient sound spots play the game's existing sounds through ctx.audio (nothing new; silent when muted).
 // Animals only, no people, no words. Part of the lazy stage (parisstageb.js); nothing here runs at start-up. Draws no random number and reads no clock.
@@ -18,28 +18,32 @@ const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = merg
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.ConeGeometry(r, h, 5), x, y, z, o), hex, 0);
 
-const COATS = Object.freeze({ zinc: { fur: 0x7d8ea0, dark: 0x5f6f82, bib: 0xf2f0ea }, baker: { fur: 0xc79a62, dark: 0xa87c48, bib: 0xf0e2c8 } });
+// (Zinc's colours are the story Zinc's, src/placestory/paris/zinccat.js ZINC_COAT: copied here so the life stage does not load the story chunk; a test keeps them equal.)
+const COATS = Object.freeze({
+  zinc: { fur: 0x6f7f92, dark: 0x5c6c80, bib: 0x9aa8b8, nose: 0x4a5058, eyes: 0xc47a2c, scarf: 0x3f6636, card: 0xf3ead4 },
+  baker: { fur: 0xc79a62, dark: 0xa87c48, bib: 0xf0e2c8, nose: 0x8a5a52, eyes: 0xb8863a, scarf: 0, card: 0 },
+});
 
-/** A cat's body (facing +z): trunk, haunch, four paws and a tail curled along the ground; Zinc's also wears a white bib and a red ribbon with a brass key. */
+/** A cat's body (facing +z): a sturdy trunk and haunch, four pale paws and a tail with dark rings curled along the ground; Zinc's also wears a pale chest and a dark-green neckerchief with a small cream postcard in it. */
 export function catBody(/** @type {'zinc' | 'baker'} */ coat) {
   const C = COATS[coat];
-  const parts = [ball(0.17, 0, 0.22, 0, C.fur, { sy: 0.95, sz: 1.7 }), ball(0.16, 0, 0.2, -0.17, C.dark, { sz: 1.2 })];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(ball(0.05, sx * 0.09, 0.04, sz * 0.2, C.bib, { sy: 0.8, sz: 1.3 }));
-  parts.push(ball(0.045, 0.07, 0.08, -0.4, C.fur, { sz: 3.2 }), ball(0.04, 0.12, 0.08, -0.62, C.dark, { sz: 2.6 }));
+  const parts = [ball(0.18, 0, 0.22, 0, C.fur, { sy: 0.97, sz: 1.7 }), ball(0.17, 0, 0.2, -0.17, C.fur, { sz: 1.2 })];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(ball(0.053, sx * 0.09, 0.04, sz * 0.2, C.bib, { sy: 0.8, sz: 1.3 }));
+  parts.push(ball(0.047, 0.07, 0.08, -0.4, C.fur, { sz: 3.2 }), ball(0.043, 0.1, 0.08, -0.55, C.dark, { sz: 1.1 }), ball(0.042, 0.12, 0.08, -0.66, C.fur, { sz: 1.1 }), ball(0.04, 0.13, 0.08, -0.76, C.dark, { sz: 1.3 }));
+  parts.push(ball(0.1, 0, 0.2, 0.2, C.bib, { sz: 0.7 }));
   if (coat === 'zinc') {
-    parts.push(ball(0.1, 0, 0.2, 0.2, C.bib, { sz: 0.7 }));
-    parts.push(K.paint(K.place(new THREE.TorusGeometry(0.1, 0.014, 4, 10), 0, 0.3, 0.27, { yaw: 0 }), 0xb8402c, 0));
-    parts.push(ball(0.022, 0, 0.2, 0.34, 0xc9a23a));
+    parts.push(K.paint(K.place(new THREE.TorusGeometry(0.1, 0.02, 4, 10), 0, 0.3, 0.27, { yaw: 0 }), C.scarf, 0));
+    parts.push(K.paint(K.place(new THREE.BoxGeometry(0.05, 0.036, 0.006), 0.04, 0.27, 0.35), C.card, 0));
   }
   return merged(parts);
 }
-/** A cat's head: face, two ears, two dark eyes and a pale muzzle; its own pivot is the neck. */
+/** A cat's head: face, two ears, two eyes (copper for Zinc) and a pale muzzle with a nose; its own pivot is the neck. */
 export function catHead(/** @type {'zinc' | 'baker'} */ coat) {
   const C = COATS[coat];
   return merged([
-    ball(0.12, 0, 0, 0.04, C.fur, { sz: 1.05 }), ball(0.05, 0, -0.03, 0.15, C.bib, { sz: 0.8 }),
+    ball(0.125, 0, 0, 0.04, C.fur, { sz: 1.05 }), ball(0.05, 0, -0.03, 0.15, C.bib, { sz: 0.8 }),
     cone(0.04, 0.09, -0.07, 0.13, 0, C.dark), cone(0.04, 0.09, 0.07, 0.13, 0, C.dark),
-    ball(0.016, -0.045, 0.02, 0.13, 0x1c1410), ball(0.016, 0.045, 0.02, 0.13, 0x1c1410), ball(0.014, 0, -0.01, 0.19, 0x7a4a48),
+    ball(0.017, -0.045, 0.02, 0.13, C.eyes), ball(0.017, 0.045, 0.02, 0.13, C.eyes), ball(0.014, 0, -0.01, 0.19, C.nose),
   ]);
 }
 /** A bird's body (facing +z): a plump round body, a short tail and two thin legs. `s` scales it (a sparrow is small). */

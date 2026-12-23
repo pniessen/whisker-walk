@@ -325,3 +325,13 @@ describe('drawFloaterText', () => {
     expect(ellipses).toBe(10); // five pads, outlined then filled
   });
 });
+
+describe('footstep dust (world faults 2026-12-23)', () => {
+  it('draws a burst as soft round puffs, not hard squares: a map clear at its corner and solid at its centre', () => {
+    const scene = fakeScene(), fx = createFx(scene, fakeText);
+    fx.burst(new THREE.Vector3(), 0xffffff, 8);
+    const map = spawned(scene)[0].material.map, { data, width } = map.image;
+    expect(data[3]).toBe(0);
+    expect(data[((width / 2) * width + width / 2) * 4 + 3]).toBeGreaterThan(200);
+  });
+});

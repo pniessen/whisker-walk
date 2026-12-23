@@ -645,6 +645,7 @@ describe('The Great Wall: rock and bark (beauty pass, greatwallstone.js)', () =>
 
 const F = await import('../src/world/greatwallfar.js');
 const LT = await import('../src/world/greatwalllight.js');
+const RG = await import('../src/world/greatwallrange.js');
 
 describe('The Great Wall: the far view and the air (beauty pass, greatwallfar.js)', () => {
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -708,6 +709,55 @@ describe('The Great Wall: the far view and the air (beauty pass, greatwallfar.js
     expect(meshesNamed(scene, 'greatwall:farview')).toHaveLength(0);
     expect(F.cloudSlide(null)).toBe(F.CLOUD.still);
     expect(F.cloudSlide(1e6)).toBeLessThan(F.CLOUD.period);
+  });
+
+  it('the range (greatwallrange.js): the same every time, no random draw or clock; LOW lighter than HIGH, LITE none', () => {
+    expect(RG.rangePlan('high')).toEqual(RG.rangePlan('high'));
+    expect(readSource('src/world/greatwallrange.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|new THREE\.Clock/);
+    expect(RG.rangePlan('lite')).toBeNull();
+    const hi = /** @type {NonNullable<ReturnType<typeof RG.rangePlan>>} */ (RG.rangePlan('high')), lo = /** @type {NonNullable<ReturnType<typeof RG.rangePlan>>} */ (RG.rangePlan('low'));
+    expect(tris(RG.rangeGeometry(lo))).toBeLessThanOrEqual(tris(RG.rangeGeometry(hi)) / 2);
+    expect(lo.woods.length).toBeLessThan(hi.woods.length);
+    expect(lo.woods.length).toBeGreaterThan(0);
+  });
+
+  it('the range stands beyond the play area: woods, rocks and the far wall all outside the bounds, and the wall a joined line over the hills', () => {
+    const B = P.GREATWALL_BOUNDS, out = (/** @type {number} */ x, /** @type {number} */ z) => x < B.minX || x > B.maxX || z < B.minZ || z > B.maxZ;
+    for (const lv of ['high', 'low']) {
+      const p = /** @type {NonNullable<ReturnType<typeof RG.rangePlan>>} */ (RG.rangePlan(lv)), G = RG.GRIDS[/** @type {'high' | 'low'} */ (lv)];
+      for (const [x, y, z] of [...p.woods, ...p.rocks]) { expect(out(x, z), `woods/rock at ${x},${z}`).toBe(true); expect(Number.isFinite(y)).toBe(true); }
+      for (const line of p.lines) {
+        expect(line.length).toBeGreaterThan(1);
+        for (const [x, y, z] of line) { expect(out(x, z), `wall at ${x},${z}`).toBe(true); expect(Number.isFinite(y)).toBe(true); }
+        for (let i = 1; i < line.length; i++) expect(Math.hypot(line[i][0] - line[i - 1][0], line[i][2] - line[i - 1][2]), 'no gap in the far wall').toBeLessThanOrEqual(G.piece + 0.01);
+      }
+      const ys = p.lines.flat().map((q) => q[1]);
+      expect(Math.max(...ys) - Math.min(...ys), 'the wall climbs and falls with the hills').toBeGreaterThan(30);
+    }
+  });
+
+  it('the relay towers stand on the relay ridge, one at each far tower, just behind their beacon glows', () => {
+    const p = /** @type {NonNullable<ReturnType<typeof RG.rangePlan>>} */ (RG.rangePlan('high')), relay = p.towers.filter((t) => t[4] === 1);
+    expect(relay.map((t) => t[0])).toEqual([...P.FAR_TOWERS]);
+    for (const g of LP.FAR_GLOW) { expect(RG.RELAY.towerZ).toBeLessThan(g.z); expect(RG.RELAY.z).toBeLessThan(g.z); }
+  });
+
+  it('while the range is laid the flat skyline hides, and it comes back when the walk goes; the range casts nothing', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const scene = new THREE.Scene(), a = build(scene);
+    const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: null, audio: null }));
+    const sky = /** @type {THREE.Object3D} */ (scene.getObjectByName('greatwall:skyline'));
+    expect(sky, 'the build lays the flat skyline').toBeTruthy();
+    expect(sky.visible, 'hidden under the range').toBe(false);
+    for (const n of ['farview', 'farwall', 'fartowers', 'farwoods', 'farrocks', 'farmist']) {
+      const ms = meshesNamed(scene, `greatwall:${n}`);
+      expect(ms, n).toHaveLength(1);
+      expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
+    }
+    life.dispose();
+    expect(sky.visible, 'back when the walk goes').toBe(true);
+    expect(meshesNamed(scene, 'greatwall:farwoods')).toHaveLength(0);
   });
 });
 

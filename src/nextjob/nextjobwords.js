@@ -39,7 +39,7 @@ export const STORY_HOOKS = Object.freeze({
   alpine: 'a bell rings far up the meadow', // (The Bells of the Village; on for everyone, ?alpine=0 turns it off)
   polder: 'a mill cat waits beside a mill that has stood still all winter', // (on for everyone, ?polder=0 turns it off; The Storks Come Home)
   bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // (behind ?bamboo=1; The Quiet Chimes)
-  tinytown: 'a little wind-up engine has run down on a toy train table', // (a dev-switch world: nothing points here yet; Clack’s Grand Opening, ?tinytown=1)
+  tinytown: 'a little wind-up engine has run down on a toy train table', // (on for everyone; ?tinytown=0 turns it off; Clack’s Grand Opening)
   canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
   nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
   wattle: 'a young kangaroo on the creek bank has her ears up', // (on for everyone; ?wattle=0 turns it off; The Creek Runs)
@@ -52,7 +52,7 @@ export const STORY_HOOKS = Object.freeze({
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
   chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // (on for everyone; ?chimneyvale=0 turns it off; The Balloon Morning)
-  mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (a dev-switch world: ?mangroveboardwalk=1; The Lantern Walk)
+  mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (on for everyone; ?mangroveboardwalk=0 turns it off; The Lantern Walk)
   piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (on for everyone; ?piratecove=0 turns it off; Old Marrow's Map)
   redwoodfog: 'a little blue jay waits by a lantern hook in the fog', // (behind ?redwoodfog=1; The Ranger's Lantern: nothing points here yet)
   railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (on for everyone; ?railwayhalt=0 turns it off; The Ticket Cat)
@@ -66,7 +66,8 @@ export const STORY_HOOKS = Object.freeze({
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
   starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
-  tidepoolcove: 'a hermit crab has outgrown his shell', // (a dev-switch world: nothing points here yet; Button's New House, ?tidepoolcove=1)
+  tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
+  steppe: 'a tent cat looks out at a far cloud of dust', // (a dev-switch world: nothing points here yet; Where Did the Herd Go?, ?steppe=1)
 });
 
 export const NEXT_TIME = 'Next time';

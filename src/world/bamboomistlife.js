@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
+import { softPuff } from '../softpuff.js';
 import * as L from './bamboomistlifeplan.js';
 import * as M from './bamboomistlifemove.js';
 import { BOARD_Y, HERON_POST } from './bamboomistplan.js';
@@ -109,7 +110,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
   const nW = bare ? 10 : 24, wPos = new Float32Array(nW * 3);
   const wispGeo = new THREE.BufferGeometry();
   wispGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
-  const wispMat = new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: true, color: 0xdfe8e4, transparent: true, opacity: 0.16, depthWrite: false, fog: true });
+  const wispMat = new THREE.PointsMaterial({ map: softPuff(), size: 2.4, sizeAttenuation: true, color: 0xdfe8e4, transparent: true, opacity: 0.3, depthWrite: false, fog: true }); // a soft round puff: with no map each point drew as a hard grey 2.4 m square (world score 2026-12-22)
   const wisps = mark(new THREE.Points(wispGeo, wispMat));
   wisps.name = 'bamboo:wisps'; wisps.frustumCulled = false;
   group.add(wisps);
@@ -181,7 +182,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of [...geos, frogGeo, wispGeo]) g.dispose();
-      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); wild.birds.dispose(); wild.insects.dispose(); scene.remove(corners.object); corners.dispose(); for (const m of ground.meshes) scene.remove(m); ground.dispose(); for (const o of under.object) scene.remove(o); under.dispose();
+      wispMat.map?.dispose(); for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); wild.birds.dispose(); wild.insects.dispose(); scene.remove(corners.object); corners.dispose(); for (const m of ground.meshes) scene.remove(m); ground.dispose(); for (const o of under.object) scene.remove(o); under.dispose();
     },
   };
 }

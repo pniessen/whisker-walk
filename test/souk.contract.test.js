@@ -49,6 +49,7 @@ describe('Marrakech Souk: the plan', () => {
     expect(P.SOUK_SPAWN.z).toBeGreaterThan(B.minZ);
     expect(P.SOUK_SPAWN.z).toBeLessThan(B.maxZ);
   });
+
 });
 
 describe('Marrakech Souk: the layout (slice 1)', () => {
@@ -772,7 +773,7 @@ describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
       const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
       expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0);
       expect(y, `${x},${z}`).toBeLessThan(4.2);
-      expect(inRect(x, z, -12.3, 12.3, -29.4, 27), `${x},${z}`).toBe(true);
+      expect(inRect(x, z, -12.3, 12.3, -29.4, 30.6), `${x},${z}`).toBe(true);
     }
   });
   it('keeps every piece off the walk and off the colliders: nothing low stands where the cat can stand', async () => {

@@ -4,7 +4,8 @@
 // The two kit meshes are the only new draws, no light, no collider. Seeded; the clock is the walk's own; reduced motion holds a still frame; LOW draws about half, LITE none.
 import * as THREE from 'three';
 import * as P from './polderplan.js';
-import { makeShoreline, makeWaterPlants, shallowSpots } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
+import { makeWaterPlants, shallowSpots } from './naturewaterbed.js';
 import { tierOf } from './naturewatercore.js';
 
 const SEED = 0x70d3;

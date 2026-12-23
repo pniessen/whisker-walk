@@ -2,8 +2,8 @@
   "row": {"budget":"staged","flag":null,"gate":null,"id":"himalayantrail","jobs":null,"map":null,"modules":["src/world/himalayantrail.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"himalayantrail","walksKey":"himalayantrail"},
   "edition": {"id":"world-himalayantrail","kind":"feature","desc":"Himalayan Trail (a new world, behind a dev switch: the place, its animals and its story, Tufty at the Bridge; the story is walk-scoped, nothing saved)","switches":["?himalayantrail"],"default":"off; ?himalayantrail=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"himalayantrail stages","stageCeiling":65,"totalCeiling":150,"stages":[["himalayantrailb","b",["src/world/himalayantrailstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":15,"casters":11,"triangles":15600,"note":"slice 1 (the place): 13 meshes, 9 casters, 13,909 triangles measured (8,192 of them the gorge-floor plane), +12%"}
+  "budget": {"meshes":15,"casters":11,"triangles":28200,"note":"slice 1 (the place): 13 meshes, 9 casters, 13,909 triangles measured (8,192 of them the gorge-floor plane), +12%; look pass: 25,160 triangles measured (layered cliff rock, ridged peaks, stream sheet, built houses), +12%"}
 }

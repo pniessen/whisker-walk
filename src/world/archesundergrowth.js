@@ -4,7 +4,8 @@
 // (the dark soil crust is never trodden: the cairns ring it), a pothole's dish, a point of interest, the arrival or the ravens' ground. Two kit meshes (the meadow and the blanketflower), seeded only
 // (hash01 and the kit's own stream), no collider, no light, no clock of its own. Reduced motion holds the kit's still frame; LOW draws about half, LITE keeps one tuft in seven of the meadow and no flowers.
 import * as THREE from 'three';
-import { makeMeadow, makeFlowers } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { hash01 } from './hashmath.js';
 import * as P from './archesplan.js';
 import { ravenSpot } from './archesbirds.js';
