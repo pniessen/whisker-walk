@@ -126,7 +126,7 @@ export { build } from '../../src/world/${id}.js';
 
 /** src/world/lively/plans/<id>.js: the starter lively plan (finds, animals, cats and small things; docs/new-world.md "The lively standard"). */
 function livelyText(id, name) {
-  return `// LIVELY PLAN: ${name.toUpperCase()}. Pure data, read by ../plan.js and ../kit.js; the standard and how to fill this in: docs/new-world.md ("The lively standard").
+  return `// LIVELY PLAN: ${name.toUpperCase()}. Pure data, read by ../plan.js and ../draw.js; the standard and how to fill this in: docs/new-world.md ("The lively standard").
 // Fill every list to the standard for the place's area, keep everything clear of the story spots, wire it (two lines, docs/new-world.md) and add the world's
 // line to WORLDS in test/lively.contract.test.js. North is -z, east is +x.
 

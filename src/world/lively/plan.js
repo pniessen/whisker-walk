@@ -1,9 +1,10 @@
 // LIVELY WORLDS: A PLAN, ADDED TO A WORLD. A plan file (plans/<id>.js) is pure data: where the small things stand, what she can find, sit on, tip, chase and
 // look at, and where the friendly strays live. `livelyStage(plan)` is what the world's lazy stage puts in its slot: called once at build, it draws the plan
-// (kit.js) and hands back the world's data with the plan added. Every list it fills is one the walk already reads (walkcritters, walkprops, walkcast, the
+// (draw.js) and hands back the world's data with the plan added. Every list it fills is one the walk already reads (walkcritters, walkprops, walkcast, the
 // moments, goals, the prompts), so a plan needs no new system and no save key. A world with no plan is untouched.
 import { hollowMaterials } from '../hollowkit.js';
-import { drawPlan, stackTop, tipBuild } from './kit.js';
+import { drawPlan, stackTop, tipBuild } from './draw.js';
+import { SOLID_R } from './pieces.js';
 
 /** @typedef {[string, number, number, { y?: number, s?: number, c?: number, yaw?: number }?]} Piece */
 /** @typedef {{ x: number, z: number, y?: number, yaw?: number, pieces: Piece[] }} Cluster */
@@ -18,7 +19,7 @@ import { drawPlan, stackTop, tipBuild } from './kit.js';
 /** @typedef {{ x: number, z: number, yaw?: number }} Box */
 /** @typedef {{ x: number, z: number, roam: number }} Home */
 /**
- * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[] }} Plan
+ * @typedef {{ id: string, clusters?: Cluster[], walls?: Wall[], roofs?: Roof[], stacks?: Stack[], finds?: Find[], scenics?: Scenic[], animals?: Animal[], moments?: Moment[], tips?: Tip[], boxes?: Box[], yarn?: { x: number, z: number }[], strayCap?: number, strayHomes?: Home[], noCast?: boolean }} Plan
  */
 
 /** The errands a lively world can finish (goals.js): everything a plan gives her a thing for. Never 'pet' (its friend cats have no pet errand). */
@@ -28,6 +29,15 @@ export const LIVELY_GOALS = Object.freeze(['critter', 'collectible', 'mischief',
 export function stackPerch(/** @type {Stack} */ s) {
   const k = stackTop(s);
   return { perch: { x: s.x, z: s.z, y: k.top, kind: 'furniture', ...(s.label ? { label: s.label } : {}), ...(s.vantage ? { vantage: true } : {}) }, collider: { x: s.x, z: s.z, r: k.r } };
+}
+
+/** One collider for each solid piece a cluster stands on the ground (SOLID_R), where draw.js puts it; a piece lifted on another, or a cluster up on a roof (its own y), needs none. */
+export function clusterColliders(/** @type {Plan} */ plan) {
+  return (plan.clusters ?? []).filter((cl) => cl.y == null).flatMap((cl) => {
+    const cy = Math.cos(cl.yaw ?? 0), sy = Math.sin(cl.yaw ?? 0);
+    return cl.pieces.filter(([kind, , , o = {}]) => SOLID_R[kind] && !((o.y ?? 0) > 0.1))
+      .map(([kind, dx, dz, o = {}]) => ({ x: cl.x + dx * cy + dz * sy, z: cl.z - dx * sy + dz * cy, r: SOLID_R[kind] * (o.s ?? 1) }));
+  });
 }
 
 /** The find's spot: on its stack's top when it names one, on the ground when not. */
@@ -43,7 +53,7 @@ export function applyPlan(/** @type {Record<string, unknown>} */ area, /** @type
   const add = (/** @type {string} */ key, /** @type {unknown[]} */ more) => [.../** @type {unknown[]} */ (area[key] ?? []), ...more];
   return {
     ...area,
-    colliders: add('colliders', made.map((m) => m.collider)),
+    colliders: add('colliders', [...made.map((m) => m.collider), ...clusterColliders(plan)]),
     perches: add('perches', made.map((m) => m.perch)),
     collectibles: add('collectibles', (plan.finds ?? []).map((f) => findSpot(plan, f))),
     scenics: add('scenics', (plan.scenics ?? []).map((s) => ({ ...s }))),
@@ -60,7 +70,7 @@ export function applyPlan(/** @type {Record<string, unknown>} */ area, /** @type
 /** What a world's lazy stage puts in its slot: `(scene, area) => area`, drawing the plan's one mesh into the scene on the way. */
 export function livelyStage(/** @type {Plan} */ plan) {
   return (/** @type {import('three').Object3D} */ scene, /** @type {Record<string, unknown>} */ area) => {
-    const ground = /** @type {import('./kit.js').Ground} */ (area.ground ?? { y: () => 0 });
+    const ground = /** @type {import('./draw.js').Ground} */ (area.ground ?? { y: () => 0 });
     const mat = hollowMaterials().paint;
     for (const m of drawPlan(plan, ground, mat)) scene.add(m);
     return applyPlan(area, plan, mat);

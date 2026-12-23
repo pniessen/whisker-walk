@@ -1,4 +1,4 @@
-// LIVELY PLAN: THE FJORD (open country, about 9,800 m² she can walk). Pure data, read by ../plan.js and ../kit.js; see docs/new-world.md.
+// LIVELY PLAN: THE FJORD (open country, about 9,800 m² she can walk). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
 // The fjord's water fills the middle, so the small things go on the shores around it: the west shore and the ridge, the east shore by the hut and the
 // trees, the south beach round the village (clear of the drying racks), and the north strip. Clear of the gulls, the dipper and the otter (fjordlifeplan.js).
 
@@ -7,7 +7,7 @@ export const PLAN = {
   id: 'fjord',
   clusters: [
     { x: -11, z: -50, pieces: [['net', 0, 0], ['float', 0.6, 0.3], ['float', -0.5, 0.4, { c: 0x3a6fb0 }], ['rope', 0.2, -0.6]] },
-    { x: -16.5, z: 32, pieces: [['crate', 0, 0, { s: 0.7 }], ['rope', 0.7, 0], ['bucket', -0.6, 0.2]] },
+    { x: -16.2, z: 32, pieces: [['crate', 0, 0, { s: 0.7 }], ['rope', 0.7, 0], ['bucket', -0.6, 0.2]] },
     { x: -32, z: -20, pieces: [['logs', 0, 0], ['tool', 0.9, 0.2], ['bucket', -0.8, 0]] },
     { x: -33, z: 15, yaw: 0.6, pieces: [['crate', 0, 0], ['rope', 0.8, 0], ['float', -0.7, 0.2]] },
     { x: 13, z: -50, pieces: [['net', 0, 0], ['float', 0.5, -0.4], ['basket', -0.7, 0]] },

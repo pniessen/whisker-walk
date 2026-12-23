@@ -25,8 +25,8 @@ export const STACKS = Object.freeze({
 export const stackTop = (/** @type {Stack} */ s) => STACKS[s.kind];
 
 /** Puts one piece's parts into the kit, at ground + y. */
-function putPiece(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {THREE.Material} */ mat, /** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number }} */ o) {
-  for (const [g, hex] of pieceParts(kind, x, y, z, o)) kit.put('things', mat, paint(g, hex, hash01(x, z, 3) - 0.5));
+function putPiece(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {THREE.Material} */ mat, /** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number, noCast?: boolean }} */ o) {
+  for (const [g, hex] of pieceParts(kind, x, y, z, o)) kit.put('things', mat, paint(g, hex, hash01(x, z, 3) - 0.5), { noCast: !!o.noCast });
 }
 
 /** Dresses a wall's face from (x0, z0) to (x1, z1): its little things every `every` metres between heights y0 and y1, facing (nx, nz). */
@@ -62,7 +62,7 @@ export function dressRoof(/** @type {(kind: string, x: number, y: number, z: num
 export function drawPlan(/** @type {Plan} */ plan, /** @type {Ground} */ ground, /** @type {THREE.Material} */ mat = hollowMaterials().paint) {
   const kit = createKit(`lively:${plan.id}`);
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);
-  const put = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number }} */ o) => putPiece(kit, mat, kind, x, y, z, o);
+  const put = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number }} */ o) => putPiece(kit, mat, kind, x, y, z, { ...o, noCast: plan.noCast });
   for (const cl of plan.clusters ?? []) {
     const cy = Math.cos(cl.yaw ?? 0), sy = Math.sin(cl.yaw ?? 0);
     for (const [kind, dx, dz, o = {}] of cl.pieces) {
@@ -80,7 +80,7 @@ export function drawPlan(/** @type {Plan} */ plan, /** @type {Ground} */ ground,
   for (const bx of plan.boxes ?? []) put('box', bx.x, gy(bx.x, bx.z), bx.z, { yaw: bx.yaw ?? 0 });
   for (const w of plan.walls ?? []) dressWall(put, w, w.base ?? 0);
   for (const r of plan.roofs ?? []) dressRoof(put, r, r.base ?? 0);
-  return kit.meshes();
+  return kit.meshes((m) => { if (plan.noCast) m.userData.noCast = true; }); // the shadow pass and the budget read userData.noCast
 }
 
 /** A tippable's own group: its piece, merged, standing at the group's origin (createTippables seats and turns it). */

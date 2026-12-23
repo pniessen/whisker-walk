@@ -2,7 +2,7 @@
 // rope, buckets, ladders, planks, pots, jars, lanterns, tools, brooms, washing lines, picture signs, wheels, stools, and the wall's and roof's little
 // things (hooks, brackets, pipes, vents, gutters, bolts, plates, hinges, handles, cracks, patches, tiles, pegs). A piece is a list of painted parts in
 // its own frame: it stands on y 0, faces +z (a wall piece's back is on the wall at z 0), and its first colour is the one a plan may change (`c`).
-// kit.js places them and merges a whole world's into one mesh. No clock, no random number: the same piece every walk.
+// draw.js places them and merges a whole world's into one mesh. No clock, no random number: the same piece every walk.
 import * as THREE from 'three';
 import { place } from '../hollowkit.js';
 
@@ -56,7 +56,7 @@ export const PIECES = {
     for (let k = 0; k < 3; k++) { const a = (k * 2 * PI) / 3; out.push([cyl(0.025, 0.03, 0.44, 5, Math.cos(a) * 0.13, 0.22, Math.sin(a) * 0.13), HUE.dark]); }
     return out;
   },
-  box: (c) => [[box(0.56, 0.02, 0.5, 0, 0.01, 0), c], [box(0.56, 0.3, 0.02, 0, 0.15, -0.24), c], [box(0.56, 0.3, 0.02, 0, 0.15, 0.24), c], [box(0.02, 0.3, 0.5, -0.27, 0.15, 0), c], [box(0.02, 0.3, 0.5, 0.27, 0.15, 0), c], [box(0.56, 0.02, 0.2, 0, 0.36, -0.33, { roll: 0, pitch: -0.9 }), HUE.card], [box(0.56, 0.02, 0.2, 0, 0.36, 0.33, { pitch: 0.9 }), HUE.card]],
+  box: (c) => [[box(0.56, 0.02, 0.5, 0, 0.01, 0), c], [box(0.56, 0.26, 0.02, 0, 0.13, -0.24), c], [box(0.56, 0.26, 0.02, 0, 0.13, 0.24), c], [box(0.02, 0.26, 0.5, -0.27, 0.13, 0), c], [box(0.02, 0.26, 0.5, 0.27, 0.13, 0), c], [box(0.56, 0.02, 0.2, 0, 0.23, -0.33, { pitch: -0.4 }), HUE.card], [box(0.56, 0.02, 0.2, 0, 0.23, 0.33, { pitch: 0.4 }), HUE.card]], // open, and under 0.3 m: she climbs in (no collider, like the cardboard box)
   bale: (c) => [[box(1.0, 0.6, 0.62, 0, 0.3, 0), c], [box(1.02, 0.03, 0.64, 0, 0.18, 0), HUE.rope], [box(1.02, 0.03, 0.64, 0, 0.44, 0), HUE.rope]],
   logs: (c) => {
     /** @type {Part[]} */
@@ -86,7 +86,7 @@ export const PIECES = {
 export const BASE = Object.freeze(/** @type {Record<string, number>} */ ({ crate: HUE.wood, barrel: HUE.wood, sack: HUE.cloth, basket: HUE.straw, rope: HUE.rope, bucket: HUE.tin, ladder: HUE.wood, plank: HUE.wood, pot: HUE.clay, jar: HUE.clay, lantern: HUE.brass, tool: HUE.wood, broom: HUE.wood, line: 0xc45a5a, sign: HUE.cloth, wheel: HUE.wood, stool: HUE.wood, box: HUE.card, bale: HUE.hay, logs: 0x7a5430, float: 0xd9452c, net: HUE.net, hook: HUE.iron, bracket: HUE.iron, pipe: HUE.tin, vent: HUE.iron, gutter: HUE.tin, bolt: HUE.iron, plate: HUE.iron, hinge: HUE.iron, handle: HUE.iron, crack: HUE.crack, patch: HUE.plaster, tile: HUE.tile, peg: HUE.wood }));
 
 /** How tall each standing piece is at size 1 (a stack's top, a find's shelf); a wall piece is 0. */
-export const TOP = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.72, barrel: 0.8, sack: 0.55, basket: 0.3, rope: 0.22, bucket: 0.3, plank: 0.05, pot: 0.52, jar: 0.62, lantern: 0.37, stool: 0.48, box: 0.3, bale: 0.6, logs: 0.68, float: 0.32, net: 0.1, wheel: 0.84 }));
+export const TOP = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.72, barrel: 0.8, sack: 0.55, basket: 0.3, rope: 0.22, bucket: 0.3, plank: 0.05, pot: 0.52, jar: 0.62, lantern: 0.37, stool: 0.48, box: 0.26, bale: 0.6, logs: 0.68, float: 0.32, net: 0.1, wheel: 0.84 }));
 
 /** The parts of one piece, sized, turned and set down at (x, y, z). */
 export function pieceParts(/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { s = 1, yaw = 0, c = /** @type {number | undefined} */ (undefined) } = {}) {
@@ -94,3 +94,6 @@ export function pieceParts(/** @type {string} */ kind, /** @type {number} */ x, 
   if (!fn) throw new Error(`lively: no piece called ${kind}`);
   return fn(c ?? BASE[kind]).map(([g, hex]) => /** @type {Part} */ ([place(g, x, y, z, { sx: s, sy: s, sz: s, yaw }), hex]));
 }
+
+/** The collider's radius of each piece that stands solid on the ground at size 1 (wider than 0.4 m and taller than 0.3 m): she walks round it, never into it. A box is open (she climbs in), a net lies flat, a wall piece hangs. */
+export const SOLID_R = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.45, barrel: 0.32, sack: 0.3, basket: 0.3, pot: 0.26, jar: 0.2, bale: 0.5, logs: 0.46, wheel: 0.3, stool: 0.22 }));

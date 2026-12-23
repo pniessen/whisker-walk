@@ -10,8 +10,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import { perchHops } from './helpers/findreach.js';
 import { storySpots } from './helpers/storyspots.js';
-import { LIVELY_GOALS, stackPerch, findSpot } from '../src/world/lively/plan.js';
-import { drawPlan, STACKS } from '../src/world/lively/kit.js';
+import { LIVELY_GOALS, stackPerch, findSpot, clusterColliders } from '../src/world/lively/plan.js';
+import { drawPlan, STACKS } from '../src/world/lively/draw.js';
 import { PIECES } from '../src/world/lively/pieces.js';
 
 stubCanvasDocument();
@@ -156,7 +156,7 @@ for (const file of files) {
     });
 
     it('stands every stack and box clear of the colliders, the water, the story and the spawn', () => {
-      const theirs = area.colliders.filter((c) => c.r != null && !stacks.some((s) => s.x === c.x && s.z === c.z));
+      const theirs = area.colliders.filter((c) => c.r != null && !stacks.some((s) => s.x === c.x && s.z === c.z) && !clusterColliders(PLAN).some((k) => k.x === c.x && k.z === c.z));
       const solid = [...stacks.map((s) => ({ name: s.id, x: s.x, z: s.z, r: stackPerch(s).collider.r })), ...(PLAN.boxes ?? []).map((b, i) => ({ name: `box ${i}`, x: b.x, z: b.z, r: 0.4 }))];
       for (const s of solid) {
         expect(inWater(s.x, s.z), s.name).toBe(false);
@@ -197,7 +197,7 @@ for (const file of files) {
       const ground = area.ground ?? { y: () => 0 };
       const meshes = drawPlan(PLAN, ground, new THREE.MeshBasicMaterial());
       expect(meshes.length + (PLAN.tips ?? []).length).toBeLessThanOrEqual(6);
-      for (const f of ['plan.js', 'kit.js', 'pieces.js', 'cat.js', `plans/${file}`]) {
+      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'cat.js', `plans/${file}`]) {
         expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/localStorage|sessionStorage|saveKey|SAVE_KEYS|price|cost\b/);
       }
       expect(readSource('src/main.js')).not.toMatch(/lively/);

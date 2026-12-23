@@ -1,10 +1,11 @@
-// LIVELY PLAN: THE LANTERN SOUK (a dense town, about 2,240 m² she can walk). Pure data, read by ../plan.js and ../kit.js; see docs/new-world.md.
+// LIVELY PLAN: THE LANTERN SOUK (a dense town, about 2,240 m² she can walk). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
 // The lane stays clear (the story cat strolls it and the shops open on it): the small things fill the courtyard's corners and edges, the roof terrace and
 // the side alley. Clear of the story spots (marrakechsouklifeplan.js): Cumin's stripe and stroll, the three roof cats, the trays, the sun spot, the lamp hook.
 
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'souk',
+  noCast: true, // the Market Square rule: the souk's goods cast nothing (its one caster is the orange trees)
   clusters: [
     { x: 11.2, z: -24, yaw: -Math.PI / 2, pieces: [['pot', 0, 0], ['jar', 0.5, 0.3], ['pot', -0.5, 0.2, { s: 0.8 }], ['jar', 0.2, -0.5, { s: 0.7 }]] },
     { x: -11.2, z: -23, yaw: Math.PI / 2, pieces: [['sack', 0, 0], ['basket', 0.6, 0.1], ['sack', -0.6, 0, { s: 0.85 }], ['broom', 0.2, -0.4]] },
