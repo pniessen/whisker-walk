@@ -2,6 +2,7 @@
 import { ST } from './kettlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import * as D from './kettledraw.js';
+import { drawLand } from './kettleland.js';
 import { createKettleLife } from './kettlelife.js';
 
 ST.b = Object.freeze({
@@ -19,7 +20,7 @@ ST.b = Object.freeze({
     D.drawDeck(kit, M);
     D.drawHut(kit, M);
     D.drawScatter(kit, M);
-    D.drawEdge(kit, M);
+    drawLand(kit, M); // the land round the basin (kettleland.js): pines, dead trunks, terraces, hills, runoff and grass, in place of the old two-rail edge fence
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
