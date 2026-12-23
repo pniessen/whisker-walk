@@ -50,7 +50,7 @@ const viaAt = (/** @type {Pt | readonly Pt[]} */ v, /** @type {number} */ i) => 
 export function createStoryCues(host) {
   const { session, scene } = host;
   const walk = /** @type {{ camera?: import('three').Camera, audio?: { meow?: (v?: number, p?: number) => void } }} */ (/** @type {unknown} */ (host.walk));
-  const ses = /** @type {{ perched?: unknown, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
+  const ses = /** @type {{ perched?: unknown, job?: { active?: boolean }, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
   const gy = (/** @type {Pt} */ p) => p.level ?? host.ground.y(p.x, p.z);
   const at = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: p.level }); // a copy: a story's point may be a live thing
   const reduced = stillMotion(host.reducedMotion); // (the marks and the camera beat)
@@ -275,7 +275,9 @@ export function createStoryCues(host) {
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     if (!card || card.isConnected === false) card = globalThis.document?.querySelector?.('[data-story-card]');
     const cardUp = !!(card && /** @type {HTMLElement} */ (card).style.display !== 'none');
-    if (c.cueText && !cardUp && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
+    const jobOpen = !!ses.job?.active; // (story first: one thing to do at a time; a light job's own card says what to do, the story line comes back when it is done or left)
+    if (cueCard) cueCard.style.visibility = cardUp || jobOpen ? 'hidden' : ''; // (a card is open: the pin's line waits under it, never on top of its words)
+    if (c.cueText && !cardUp && !jobOpen && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || cardUp);
     frame.event = event; frame.paused = paused;
     me.h.update(dt, cat, frame);

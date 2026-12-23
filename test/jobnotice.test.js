@@ -1,9 +1,9 @@
 // Noticing a trouble (src/jobs/notice.js): sound, sparkle and a creature, never a word; noticed within NOTICE_R in sight; the glimpse then the job.
 import './helpers/jobtools.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { readSource } from './helpers/readsrc.js';
 import { NOTICE_R, createTroubleCue, troubleAnchor, troubleVoice, createJobSet } from '../src/jobs/notice.js';
-import { RECIPES_BY_PLACE, startJob } from '../src/jobs/index.js';
+import { RECIPES_BY_PLACE, loadPlace, startJob } from '../src/jobs/index.js';
 
 const at = { x: 10, z: 20 };
 const parts = () => {
@@ -135,5 +135,37 @@ describe('the real cue on a real scene', () => {
       expect(scene.children.length, place).toBe(0);
     }
     } finally { globalThis.document = realDocument; }
+  });
+});
+
+describe('the new worlds\' light jobs never cover a place story (clarity)', () => {
+  beforeAll(async () => { for (const w of ['piratecove', 'castlehill', 'nightmarket']) await loadPlace(w); });
+  const worlds = ['piratecove', 'castlehill', 'nightmarket'];
+  it('every light recipe shows its asker, its thing and its spot before it starts', () => {
+    for (const w of worlds) for (const r of RECIPES_BY_PLACE[w]) {
+      expect(r.noCritter, r.id).toBe(true);
+      expect(r.trouble?.type, r.id).toBe('light-scene');
+      expect(r.trouble.asker, r.id).toBeTruthy();
+      expect(r.trouble.props.length, r.id).toBeGreaterThan(0);
+      expect(r.trouble.spot, r.id).toBeTruthy();
+    }
+  });
+  it('while a story step is open the noticed job waits, E starts it; once closed it starts by itself', () => {
+    for (const w of worlds) for (const recipe of RECIPES_BY_PLACE[w]) {
+      const a = troubleAnchor(recipe);
+      let open = true;
+      const calls = [];
+      const session = { story: { cueOpen: () => open } };
+      const set = createJobSet({ session, scene: null }, [recipe], (r) => { calls.push(r.id); return { id: r.id, active: true, done: false, over: false, recipe: r, update() {}, afterCamera() {}, dispose() {}, snapshot: () => ({ id: r.id }) }; }, null, (r, anchor) => ({ update: (dt, cat) => (Math.hypot(cat.x - anchor.x, cat.z - anchor.z) <= NOTICE_R ? 'noticed' : 'idle'), dispose() {} }));
+      session.job = set;
+      set.update(0.1, 1, { x: a.x + 50, z: a.z }, null, session);
+      set.update(0.1, 2, { x: a.x + 1, z: a.z }, null, session);
+      set.update(0.1, 3, { x: a.x + 1, z: a.z }, null, session);
+      expect(calls, recipe.id).toEqual([]);
+      const offer = set.lift({ x: a.x + 1, z: a.z });
+      expect(offer?.line, recipe.id).toMatch(/^E/);
+      offer.then();
+      expect(calls, recipe.id).toEqual([recipe.id]);
+    }
   });
 });

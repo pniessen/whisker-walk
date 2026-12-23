@@ -68,7 +68,7 @@ export function spindleGeo(/** @type {number} */ len, /** @type {number} */ ry, 
 }
 
 // A round ball of radius r: `sides` round, `rings` from the bottom to the top (2 * sides * (rings - 1) triangles).
-function ballGeo(/** @type {number} */ r, sides = 10, rings = 7) {
+export function ballGeo(/** @type {number} */ r, sides = 10, rings = 7) {
   const pos = [0, -r, 0, 0, r, 0];
   for (let j = 1; j < rings; j++) {
     const b = (j / rings) * Math.PI - Math.PI / 2;
