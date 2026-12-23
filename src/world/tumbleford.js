@@ -24,7 +24,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(plain);
     drawTrails(scene);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.TUMBLEFORD_NAME,
       bounds: { ...P.TUMBLEFORD_BOUNDS },
       spawn: { ...P.TUMBLEFORD_SPAWN },
@@ -45,5 +45,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x3b4a6c, horizon: 0xe0a070 }, // the golden hour's sky, for the day's own dusk (no later slice's sundown yet)
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, visits: ctx?.visits }) ?? { update() {}, dispose() {} }, // slice 2: the animals (lazy)
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

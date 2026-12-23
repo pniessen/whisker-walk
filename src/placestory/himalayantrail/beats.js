@@ -13,22 +13,49 @@ export const CALL_S = 15; // Tufty's low call, this often, while he waits
 export const FOLLOW_MPS = 1.6; // his walk over the bridge
 export const GUST_S = 1.6; // how long the wool is in the air
 
+/** @typedef {{ x: number, z: number }} Pt */
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const FLASK_AT = pt(-32.2, 25.3); // on the first leg, a few steps from where she arrives
 export const TUFTY_WAIT = pt(-4, -6.8); // on the west rim, beside the bridge's start
+/** The trail's turns in walking order, gateway to tea house (the plan's PATHS): the cue marks lead from turn to turn, never across the drops. */
+export const TRAIL = Object.freeze([pt(-34, 28), pt(-30, 22), pt(-30, 20), pt(-8, 16), pt(-8, 12), pt(-28, 8), pt(-28, 6), pt(-26, 2), pt(-10, 2), pt(-10, -2), pt(-8, -8), pt(0, -8), pt(14, -8), pt(20, -8), pt(20, -15.1)]);
+const SEG = TRAIL.slice(1).map((b, i) => Math.hypot(b.x - TRAIL[i].x, b.z - TRAIL[i].z)), AT = SEG.reduce((a, l) => [...a, a[a.length - 1] + l], [0]);
+/** How far along the trail the spot nearest to (x, z) is. */
+export function alongTrail(/** @type {Pt} */ p) {
+  let best = Infinity, s = 0;
+  SEG.forEach((len, i) => { const a = TRAIL[i], b = TRAIL[i + 1], t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (len * len))), d = Math.hypot(p.x - a.x - (b.x - a.x) * t, p.z - a.z - (b.z - a.z) * t); if (d < best - 1e-9) { best = d; s = AT[i] + t * len; } });
+  return s;
+}
+/** The trail's turns between `from` and `to`, in the order she meets them (play-test 2026-12-23: a pin straight at the goal pointed her over the drops, and back the wrong way). */
+export function trailVia(/** @type {Pt} */ from, /** @type {Pt} */ to) {
+  const a = alongTrail(from), b = alongTrail(to), out = TRAIL.filter((_, i) => (a < b ? AT[i] > a + 0.5 && AT[i] < b - 0.5 : AT[i] < a - 0.5 && AT[i] > b + 0.5));
+  return Object.freeze(a < b ? out : out.reverse());
+}
+const RING = Object.freeze(Array.from({ length: 12 }, (_, i) => pt(TEA_HOUSE.x + 4 * Math.sin((i * Math.PI) / 6), TEA_HOUSE.z + 4 * Math.cos((i * Math.PI) / 6))).filter((q) => q.z >= TEA_HOUSE.z - 2)); // way-points 4 m round the tea house, on the yard's side (its back is the wall)
+const hits = (/** @type {Pt} */ a, /** @type {Pt} */ b) => { const dx = b.x - a.x, dz = b.z - a.z, t = ((TEA_HOUSE.x - a.x) * dx + (TEA_HOUSE.z - a.z) * dz) / (dx * dx + dz * dz || 1); return t > 0 && t < 1 && Math.hypot(a.x + dx * t - TEA_HOUSE.x, a.z + dz * t - TEA_HOUSE.z) < TEA_HOUSE.r + 0.5; };
+const len = (/** @type {Pt[]} */ ps) => ps.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - ps[i].x, b.z - ps[i].z), 0);
+/** The way round the tea house, not through it, when it stands between `from` and `to` (play-test 2026-12-23: a pin straight through the room kept her behind it, on the wall at the yard's back). */
+export function roundHouse(/** @type {Pt} */ from, /** @type {Pt} */ to) {
+  if (!hits(from, to)) return Object.freeze([]);
+  let best = /** @type {Pt[] | null} */ (null);
+  for (const a of RING) for (const b of [null, ...RING]) { const w = b ? [a, b] : [a], ps = [from, ...w, to]; if (ps.slice(1).every((q, i) => !hits(ps[i], q)) && (!best || len(ps) < len([from, ...best, to]))) best = w; }
+  return Object.freeze(best ?? []);
+}
+/** Way-points up the winding trail from the flask to Tufty: every turn of it (the first draft's points stood off the trail's edge at the first bend). */
+export const HELLO_VIA = trailVia(FLASK_AT, TUFTY_WAIT);
 export const FAR_END = pt(BRIDGE.toX + 1.4, BRIDGE.z); // where she stands to call him
 /** His way: from the rim, over the deck, past the village trunk and up to the tea house. */
 export const TUFTY_WAY = Object.freeze([TUFTY_WAIT, pt(-1, BRIDGE.z), pt(BRIDGE.toX, BRIDGE.z), pt(18, BRIDGE.z), pt(19.6, -11), pt(21.4, -13.8)]);
 export const STOVE = pt(JOB_TEA_END.x, JOB_TEA_END.z);
 export const WOOL_LINE = pt(TEA_HOUSE.x + 4, TEA_HOUSE.z - 1); // a short line of its own, in front of the cloth line
 export const HANKS = Object.freeze([
-  Object.freeze({ id: 'hank0', colour: 'red', hex: 0xd0413a, x: -9, z: -5 }), // on the way down the west rim
-  Object.freeze({ id: 'hank1', colour: 'gold', hex: 0xe8b032, x: 7, z: BRIDGE.z }), // in the middle of the bridge
-  Object.freeze({ id: 'hank2', colour: 'blue', hex: 0x3f6fc0, x: 26.5, z: -6 }), // by the pen
+  Object.freeze({ id: 'hank0', colour: 'red', hex: 0xd0413a, x: 18, z: -12 }), // by the path up from the bridge (play-test 2026-12-23: over the bridge and down the west rim she never found it)
+  Object.freeze({ id: 'hank1', colour: 'gold', hex: 0xe8b032, x: 21.5, z: -10.5 }), // out on the yard, in sight of the line
+  Object.freeze({ id: 'hank2', colour: 'blue', hex: 0x3f6fc0, x: 24, z: -13.5 }), // nearest, between the line and the shed: all three blown the one way, south
 ]);
 export const PICK_REACH = 2.4;
-export const HELLO_REACH = 3.8;
-export const STOVE_REACH = 2.9;
+export const HELLO_REACH = 4.8; // the whole of the west rim's landing that faces the bridge (play-test r2: a newcomer stood on its far edge, 4.4 m off, with no prompt)
+export const STOVE_REACH = 3.8; // the tea wall behind the stove stops a cat within this (play-test r2); a newcomer walking by on the yard side passed 3.4 m off it (r2e)
 export const LINE_REACH = 2.9;
 export const ACROSS_X = BRIDGE.toX - 0.5; // east of this she is across
 

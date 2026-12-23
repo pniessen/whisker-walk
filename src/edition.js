@@ -139,7 +139,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'tumbleford' && !tumblefordOn()) return false; // Tumbleford: on for everyone; ?tumbleford=0 turns it off (src/tumblefordflag.js)
   if (entry && entry.flag === 'steppe' && !steppeOn()) return false; // The Steppe: on for everyone; ?steppe=0 turns it off (src/steppeflag.js)
   if (entry && entry.flag === 'scottishhighlands' && !scottishhighlandsOn()) return false; // Scottish Highlands: behind ?scottishhighlands=1 (src/scottishhighlandsflag.js)
-  if (entry && entry.flag === 'himalayantrail' && !himalayantrailOn()) return false; // Himalayan Trail: behind ?himalayantrail=1 (src/himalayantrailflag.js)
+  if (entry && entry.flag === 'himalayantrail' && !himalayantrailOn()) return false; // Himalayan Trail: on for everyone; ?himalayantrail=0 turns it off (src/himalayantrailflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;
