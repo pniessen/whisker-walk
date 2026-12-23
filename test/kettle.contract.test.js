@@ -329,11 +329,13 @@ describe('Geyser Basin: the story (Three Hellos, slice 3)', () => {
     for (const s of SR.HELLO_SPOTS) { rig.at(s.plate); rig.frames(SR.PUFF_S + 0.5); }
     expect(rig.story.beat).toBe(SR.BEAT.BIG);
     expect(rig.story.cue().key).toBe('3.deck');
+    expect(rig.story.cue().cueText).toMatch(/viewing deck.*wait/); // (play-test batch 4: say to wait for the geyser)
     rig.at(SR.DECK_AT); rig.frame();
     expect(rig.story.state.geyserT).toBeGreaterThanOrEqual(0);
     rig.frames(SR.GEYSER_TOTAL + 1);
     expect(rig.story.state.geyserDone).toBe(true);
     expect(rig.story.cue().key).toBe('3.stamp');
+    expect(rig.story.cue().cueText).toMatch(/geyser has gone.*press E/);
     rig.at({ x: SR.DECK_RANGER_AT.x - 1, z: SR.DECK_RANGER_AT.z + 1 });
     expect(rig.story.prompt(rig.cat.position)).toBe(lines['kettle.prompt.stamp']);
     rig.press();

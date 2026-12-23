@@ -1,5 +1,5 @@
 // Tumbleford on the maps and its way in (the map step): its own slot of its land, road, icon, land, catalog row, region, Cenote Pueblo's signpost and its own way back,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?tumbleford=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?tumbleford=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address. Copied from the pattern of test/piratecovemap.test.js.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -56,20 +56,6 @@ describe('Tumbleford on the maps: switch off (nothing changes)', () => {
     expect(inside(terrain.PAN_LAND, 111.0, 160.0), 'no spur to it').toBe(false);
     expect(wm.worldMapModel(save(CATALOG, 9), CATALOG).regions.map((r) => r.id)).not.toContain('tumbleford');
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('tumbleford');
-  });
-
-  it('is off with no address bar and with no value, and on only with ?tumbleford=1 (a forced value wins)', async () => {
-    const { tumblefordOn, setTumbleford } = await import('../src/tumblefordflag.js');
-    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return tumblefordOn(); };
-    try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
-      expect(at('?tumbleford=0')).toBe(false);
-      expect(at('?tumbleford=1')).toBe(true);
-      setTumbleford(false); expect(at('?tumbleford=1')).toBe(false);
-      setTumbleford(true); expect(at('?tumbleford=0')).toBe(true);
-    } finally { setTumbleford(null); vi.unstubAllGlobals(); }
-    expect(tumblefordOn()).toBe(false);
   });
 });
 
@@ -160,5 +146,21 @@ describe('Tumbleford on the maps: ?tumbleford=1', () => {
     expect(mark.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(mark.tris).toBeLessThan(1500);
     expect(mark.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Tumbleford on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?tumbleford=0, a forced value wins, off with no address bar', async () => {
+    const { tumblefordOn, setTumbleford } = await import('../src/tumblefordflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return tumblefordOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?tumbleford=0')).toBe(false);
+      expect(at('?tumbleford=1')).toBe(true);
+      setTumbleford(false); expect(at('?tumbleford=1')).toBe(false);
+      setTumbleford(true); expect(at('?tumbleford=0')).toBe(true);
+    } finally { setTumbleford(null); vi.unstubAllGlobals(); }
+    expect(tumblefordOn()).toBe(false);
   });
 });

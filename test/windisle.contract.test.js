@@ -397,6 +397,7 @@ describe('Gull Crater Isle: the story (Four floats, slice 3)', () => {
     expect(windisleCue({ beat: BEAT.ASK, pumice: pu, holding: null, lying: [], floats: 0 })).toMatchObject({ caller: pu, goal: pu });
     expect(windisleCue({ beat: BEAT.LAKE, pumice: pu, holding: null, lying: [{ id: 'float2', ...FLOATS[2] }], floats: 2 })).toMatchObject({ goal: FLOATS[2], caller: pu, n: 2 });
     expect(windisleCue({ beat: BEAT.LAKE, pumice: pu, holding: 'float2', lying: [], floats: 2 })).toMatchObject({ goal: { x: BASKET.x, z: BASKET.z } });
+    expect(windisleCue({ beat: BEAT.LAKE, pumice: pu, holding: null, lying: [{ id: 'float2', ...FLOATS[2] }], floats: 2 }).cueText).toMatch(/Pick up a cork float \(E\).*basket by the jetty/); // (play-test batch 4: the action, the thing, where)
     expect(windisleCue({ beat: BEAT.TOLD, pumice: pu, holding: null, lying: [], floats: 4 })).toBeNull();
   });
 });

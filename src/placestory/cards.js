@@ -326,6 +326,12 @@ export const STORY_CARDS = {
     preview: 'Saffron, the Milk Bar cat, watches the windmill out past the town. Its wheel is not turning.',
     done: ['The wheel turns, the water runs, and the herd is home to drink.'],
   },
+  // The Lantern and the Lamb (Scottish Highlands, ?scottishhighlands=1): walk-scoped, so the card is the same at every start.
+  scottishhighlands: {
+    title: 'The Lantern and the Lamb',
+    preview: 'A lamb is calling far across the water, and the lantern by the bothy door is not lit.',
+    done: ['The lantern hangs on its hook, the window glows, and Bramble is back with her mum.'],
+  },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
     title: 'Zinc\'s Postcards',
