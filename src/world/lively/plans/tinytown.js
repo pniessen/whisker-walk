@@ -15,7 +15,7 @@ export const PLAN = {
     { x: 11, z: -17, yaw: 0.4, pieces: [['sign', 0, 0], ['box', 0.8, 0.2], ['bucket', -0.7, 0.1]] },
     { x: 20, z: -12, pieces: [['wheel', 0, 0], ['plank', 0.8, 0.1], ['bolt', -0.6, 0.2]] },
     { x: 30, z: -17, pieces: [['crate', 0, 0], ['stool', 0.7, 0.1], ['peg', -0.6, 0.2]] },
-    { x: 12, z: 3.5, pieces: [['barrel', 0, 0], ['sack', 0.7, 0.1], ['ladder', -0.8, 0.2]] },
+    { x: 12, z: 3.5, pieces: [['barrel', 0, 0], ['sack', 0.7, 0.1], ['bucket', -0.8, 0.2]] },
     { x: 5, z: 19.5, pieces: [['jar', 0, 0], ['pot', 0.7, 0.2], ['basket', -0.7, 0.1]] },
     { x: 24, z: 20, pieces: [['crate', 0, 0], ['float', 0.7, 0.1], ['rope', -0.7, 0.2]] },
   ],
