@@ -73,6 +73,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, people: ctx?.people, lodNear: ctx?.lodNear }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area;
+    return ST.lively?.lively?.(scene, area) ?? area; // its own lazy stage (kettlequaystagelively.js)
   });
 }
