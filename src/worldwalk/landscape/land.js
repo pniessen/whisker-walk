@@ -173,19 +173,21 @@ export function slopeAt(/** @type {number} */ x, /** @type {number} */ z) {
 // ---- colour ------------------------------------------------------------------------------------------------------------
 /** Each region's two ground colours (REGION_IDS order), blended by noise. */
 const PALETTE = [
-  [[0.56, 0.8, 0.44], [0.47, 0.73, 0.4]], // home: mild green
-  [[0.84, 0.8, 0.42], [0.66, 0.78, 0.38]], // farm: gold and green fields
+  [[0.68, 0.88, 0.4], [0.55, 0.8, 0.34]], // home: mild green
+  [[1, 0.8, 0.3], [0.8, 0.86, 0.3]], // farm: gold and green fields
   [[0.94, 0.96, 0.99], [0.8, 0.87, 0.93]], // snow
-  [[0.29, 0.5, 0.33], [0.22, 0.43, 0.29]], // mountains and big forests: dark green
-  [[0.91, 0.75, 0.48], [0.85, 0.56, 0.36]], // drylands: sand and ochre
-  [[0.2, 0.55, 0.3], [0.3, 0.63, 0.32]], // jungle: deep wet green
-  [[0.7, 0.85, 0.52], [0.62, 0.8, 0.48]], // coast: light green
+  [[0.2, 0.43, 0.3], [0.15, 0.36, 0.27]], // mountains and big forests: dark green
+  [[0.95, 0.73, 0.43], [0.87, 0.51, 0.31]], // drylands: sand and ochre
+  [[0.14, 0.56, 0.27], [0.25, 0.66, 0.29]], // jungle: deep wet green
+  [[0.74, 0.93, 0.62], [0.62, 0.88, 0.56]], // coast: light green
   [[0.9, 0.92, 0.98], [0.9, 0.92, 0.98]], // sky
 ];
+// a gentle light from the north-west (baked into the colours: the ranges get a lit and a shaded side from far away)
+const SUN = [-0.5, 0.75, -0.45].map((v, _i, a) => v / Math.hypot(a[0], a[1], a[2]));
 const ROCK = [0.5, 0.48, 0.45], RED_ROCK = [0.72, 0.42, 0.29], SNOWCAP = [0.96, 0.97, 1], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54];
 
 /** The land's colour at (x, z): its regions' colours blended, rock on the steep sides, snow high up, sand on the beaches. */
-export function landColor(/** @type {number} */ x, /** @type {number} */ z, tints = /** @type {{ x: number, z: number, rgb: number[] }[]} */ ([]), at = /** @type {{ h: number, slope: number, hollow: number } | null} */ (null)) {
+export function landColor(/** @type {number} */ x, /** @type {number} */ z, tints = /** @type {{ x: number, z: number, rgb: number[] }[]} */ ([]), at = /** @type {{ h: number, slope: number, hollow: number, n?: number[] } | null} */ (null)) {
   const h = at ? at.h : groundH(x, z), slope = at ? at.slope : slopeAt(x, z).slope, c = coastDist(x, z), w0 = regionWeights(x, z).map((v) => v * v * Math.sqrt(v));
   const sum = w0.reduce((n, v) => n + v, 0), w = w0.map((v) => v / sum); // (sharper than the land's own weights: a region's middle reads as its own colour)
   const v = noise(x / 9, z / 9, 3), field = (Math.floor(x / 6 + noise(x / 30, z / 30, 4) * 3) + Math.floor(z / 4.5)) % 3;
@@ -201,8 +203,10 @@ export function landColor(/** @type {number} */ x, /** @type {number} */ z, tint
   col = mix(col, SNOWCAP, smooth(7.2, 8.8, h) * smooth(0.9, 0.5, slope) * (1 - w[4]) * (1 - w[5])); // (snow on the high, gentler tops)
   if (c < 6) col = mix(col, SAND, smooth(1.3, 0.6, h) * smooth(6, 3, c));
   if (h < SEA_Y + 0.3) col = mix(col, WET, smooth(SEA_Y + 0.3, SEA_Y - 0.3, h));
-  const k = 1 - Math.min(0.16, Math.max(0, at ? at.hollow : 0) * 0.12);
-  return col.map((q) => q * k);
+  let k = 1 - Math.min(0.16, Math.max(0, at ? at.hollow : 0) * 0.12);
+  if (at?.n) k *= Math.min(1.18, Math.max(0.64, 1 + 1.5 * (at.n[0] * SUN[0] + at.n[1] * SUN[1] + at.n[2] * SUN[2] - SUN[1])));
+  k *= 1 - 0.12 * smooth(0.56, 0.68, noise(x / 34 + 3, z / 22, 17)); // (soft cloud shadows drifting over the land)
+  return col.map((q) => Math.min(1, q * k));
 }
 
 /** @type {{ key: string, p: number[], c: number[], n: number[] } | null} */
@@ -216,7 +220,7 @@ export function drawLand(soup, tints = /** @type {{ x: number, z: number, rgb: n
       const x = X0 + i * STEP, z = Z0 + j * STEP, y = corner(i, j);
       const n = Array.from(/** @type {Float64Array} */ (normals).subarray((j * (NX + 1) + i) * 3, (j * (NX + 1) + i) * 3 + 3));
       const slope = Math.hypot(n[0], n[2]) / n[1], hollow = (corner(i + 1, j) + corner(i - 1, j) + corner(i, j + 1) + corner(i, j - 1)) / 4 - y;
-      V.push({ x, y, z, col: y < SEA_Y - 1.2 ? WET : landColor(x, z, tints, { h: y, slope, hollow: hollow * 0.8 }), n });
+      V.push({ x, y, z, col: y < SEA_Y - 1.2 ? WET : landColor(x, z, tints, { h: y, slope, hollow: hollow * 0.8, n }), n });
     }
     /** @type {number[]} */ const p = [];
     /** @type {number[]} */ const c = [];

@@ -233,6 +233,11 @@ describe('the zoom levels', () => {
       for (const b of at.slice(i + 1)) expect(Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h).toBe(false);
     }
   });
+  it('keeps a region chip off a place name that is showing (the landscape map passes the names)', () => {
+    const name = { x: 300, y: 200, w: 120, h: 24 };
+    const [c] = layoutChips([{ x: 300, y: 200, w: 92, h: 44 }], [], 600, 400, [name]);
+    expect(Math.abs(c.x - name.x) * 2 < c.w + name.w && Math.abs(c.y - name.y) * 2 < c.h + name.h).toBe(false);
+  });
   it('sets data-zoom as the camera moves, and a chip glides to its region at the middle zoom', () => {
     const p = page();
     const f = createRegions(p.ctx);

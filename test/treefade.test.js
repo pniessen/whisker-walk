@@ -39,7 +39,7 @@ describe('treefade', () => {
     expect(fade.faded().has(near)).toBe(true);
     // the camera is 3 m from it, within R + NEAR_FOLIAGE: canopy 0, trunk at the floor (polish-closeups)
     for (const m of meshesOf(near)) {
-      expect(closeDiffs(m.material.opacity, m.geometry.type === 'CylinderGeometry' ? FADE_OPACITY : FOLIAGE_NEAR_OPACITY)).toEqual([]);
+      expect(closeDiffs(m.material.opacity, isTrunk(m) ? FADE_OPACITY : FOLIAGE_NEAR_OPACITY)).toEqual([]);
       expect(m.material.transparent).toBe(true);
       expect(m.material.depthWrite).toBe(false);
     }
@@ -153,7 +153,7 @@ describe('treefade', () => {
     near.visible = true; // and shows it again on exit
     fade.update(1 / 60, camera, LOOK);
     // close to the camera (polish-closeups): snaps to canopy 0, trunk at the floor
-    for (const m of meshesOf(near)) expect(closeDiffs(m.material.opacity, m.geometry.type === 'CylinderGeometry' ? FADE_OPACITY : FOLIAGE_NEAR_OPACITY)).toEqual([]);
+    for (const m of meshesOf(near)) expect(closeDiffs(m.material.opacity, isTrunk(m) ? FADE_OPACITY : FOLIAGE_NEAR_OPACITY)).toEqual([]);
     // a visible tree still eases in: one frame takes it only a little way down
     const w = world();
     const eased = createTreeFade(w.occ);
@@ -685,7 +685,8 @@ describe('treefade window panes', () => {
 // polish-closeups: a tree the camera is in or beside clears its foliage to
 // FOLIAGE_NEAR_OPACITY (0), its trunk stays at the FADE_OPACITY floor; far
 // line-of-sight fades and buildings/lamps are unchanged.
-const isTrunk = (m) => m.geometry.type === 'CylinderGeometry';
+// a trunk: the old plain cylinder, or the leafy trunk (treetrunks.js): the mesh at y 1 whose geometry stops at the trunk's top (local y 1), as src/treefade.js reads it
+const isTrunk = (m) => m.geometry.type === 'CylinderGeometry' || (m.position.y === 1 && (m.geometry.computeBoundingBox(), m.geometry.boundingBox.max.y <= 1.001));
 const sceneOf = (...objs) => { const s = new THREE.Scene(); s.add(...objs); return s; };
 const camAt = (x, y, z) => { const c = new THREE.PerspectiveCamera(60, 1, 0.1, 500); c.position.set(x, y, z); return c; };
 function expectSplit(g) {
