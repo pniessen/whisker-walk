@@ -1,6 +1,6 @@
 // LIVELY PLAN: HARVEST HOLLOW (a 60 m square of orchard, pumpkin patch and cart lane). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
 // Everything is a farm's own small stuff: apple crates, sacks, baskets, bales, a barrow, a bell on a post. Clear of the orchard trunks, the pumpkins, the leaf
-// piles, the scarecrow, the burrow and the great oak (hollowplan.js), and of Burdock and the squirrel (hollowlifeplan.js). No water here, and no people.
+// piles, the scarecrow, the burrow and the oak (hollowplan.js), and of Burdock and the squirrel (hollowlifeplan.js). No water here, and no people.
 
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
@@ -45,7 +45,7 @@ export const PLAN = {
     { id: 'hollow-lane', x: 0, z: 14, label: 'the cart lane' },
     { id: 'hollow-rows', x: -15, z: -6, label: 'the apple rows' },
     { id: 'hollow-patch', x: 17, z: 12, label: 'the pumpkin patch' },
-    { id: 'hollow-oak', x: 0, z: -15, label: 'the great oak' },
+    { id: 'hollow-oak', x: 0, z: -15, label: 'the oak' },
     { id: 'hollow-hills', x: 22, z: 18, label: 'the gold hills' },
   ],
   animals: [
