@@ -45,6 +45,7 @@ export const POSTCARD_ROWS = Object.freeze({
   canallock: { look: 'Look for the boats waiting at the canal lock.', fact: 'A canal lock lifts a boat by slowly filling up with water.' },
   canyon: { look: 'Look for the old cistern in the canyon.', fact: 'An echo is your own sound bouncing back from a wall or a cliff.' },
   bamboo: { look: 'Look for the chime posts among the bamboo.', fact: 'Bamboo may look like a tree, but it is really a kind of grass.' },
+  mangroveboardwalk: { look: 'Look for the big mangrove trees on their tall roots in the water.' },
   wattle: { look: 'Look for Leaning Rock, with its layers of stone.', fact: 'A kangaroo walking slowly uses its tail like a fifth leg.' },
   tinytown: { look: 'Look for the toy train rails that loop round the table.' },
   arches: { look: 'Look for Balanced Rock.', fact: 'Water, ice and weather can slowly carve a rock into an arch.' },
