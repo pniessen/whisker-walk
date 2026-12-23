@@ -168,7 +168,7 @@ export const TOWER_SPOTS = freeze([
   freeze({ id: 'pigeons', ...towerXZ(-11.2, 1.5), y: TOWER.p1.y, reach: 1.8 }), // two sleeping pigeons: one hops aside
   freeze({ id: 'paint', ...towerXZ(3, -11.6), y: TOWER.p1.y, reach: 1.8 }), // a painter's pot and brush on a plank: a dab of brown
   freeze({ id: 'rivet', ...towerXZ(8.2, -8.4), y: 0, reach: 1.9 }), // a loose rivet low on a foot: it rings and wobbles
-  freeze({ id: 'bird', ...towerXZ(-4.6, 5.6), y: TOWER.p2.y, reach: 1.8 }), // a folded paper bird: it glides down over the lawn
+  freeze({ id: 'bird', ...towerXZ(-3.4, 5.2), y: TOWER.p2.y, reach: 1.8 }), // a folded paper bird: it glides down over the lawn
   freeze({ id: 'look', ...towerXZ(5.4, 1.5), y: TOWER.p2.y, reach: 1.8 }), // the best sit-and-look: she sits, the camera takes in the town
 ]);
 /** Props on the first platform that do nothing but are there to see: the planted corner, the bench, the cafe cat's saucer. */
