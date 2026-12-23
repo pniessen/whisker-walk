@@ -17,7 +17,7 @@ import { HERON_SPOT, DEER_RIDGE } from './scottishhighlandsplan.js';
 const freeze = Object.freeze;
 
 /** The lamb s spot: at the end of the west shore path, by the loch s west corner, where it goes back to when the ewe calls. */
-export const LAMB_SPOT = freeze({ x: -16, z: -5 });
+export { LAMB_SPOT } from './scottishhighlandsplan.js';
 
 /** The lamb s short wandering route: a little walk along the west shore path and back, always on the walkable ground. */
 export const LAMB_ROUTE = freeze(/** @type {{ x: number, z: number }[]} */ ([

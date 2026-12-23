@@ -340,5 +340,10 @@ export const PLACE_STORIES = {
   river: longDry('river', () => import('./longdry/river.js')),
   moor: longDry('moor', () => import('./longdry/moor.js')),
   pines: longDry('pines', () => import('./longdry/pines.js')),
+  // The Lantern at the Bothy (Scottish Highlands, a dev-switch world: ?scottishhighlands=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  scottishhighlands: {
+    module: 'src/placestory/scottishhighlands/index.js',
+    load: () => import('./scottishhighlands/index.js'),
+  },
   gorge: longDry('gorge', () => import('./longdry/gorge.js')),
 };

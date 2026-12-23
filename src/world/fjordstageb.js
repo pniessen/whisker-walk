@@ -9,6 +9,7 @@ import { fjordMaterials, addKit, wedge } from './fjordkit.js';
 import { hash01 } from './hashmath.js';
 import { createFjordLife } from './fjordlife.js'; import { drawRockBark, settleRockBark } from './fjordrock.js'; import { drawLandmark, settleLandmark } from './fjordlandmark.js'; import { createFjordWater, addWater } from './fjordwater.js';
 import { drawGround } from './fjordground.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/fjord.js';
 import { drawFjordTrees, withFjordTrees } from './fjordtrees.js'; import { withFjordWild } from './fjordwild.js'; import { drawCorners, withCorners } from './fjordcorners.js'; import { drawFjordUndergrowth, withFjordUndergrowth } from './fjordundergrowth.js';
 
 /** The trees of the world now standing (drawn with the place, moved by its life). */
@@ -126,6 +127,7 @@ ST.b = Object.freeze({
     drawRockBark(scene); drawLandmark(scene);
     trees = drawFjordTrees(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); ug = drawFjordUndergrowth(scene, { water: { quality: tier, reducedMotion: !!water?.reducedMotion } }); fjordWater = createFjordWater({ scene, tier, reducedMotion: !!water?.reducedMotion }); corners = drawCorners(scene, tier, water);
   },
+  lively: livelyStage(LIVELY), // the small things, finds, animals and friendly strays (lively/plans/fjord.js), added to fjord.js's data
   colliders: () => [], // the plan's colliders are fjord.js's own (fjordHarbourColliders): this stage draws only
   life: (/** @type {Parameters<typeof createFjordLife>[0]} */ ctx) => withFjordWild(withCorners(withFjordUndergrowth(withFjordTrees(addWater(settleLandmark(settleRockBark(createFjordLife(ctx), ctx), ctx), fjordWater), trees), ug), corners), ctx),
 });

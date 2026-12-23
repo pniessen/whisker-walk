@@ -2,6 +2,7 @@
 // Row 1: "rock and bark" (src/world/skyreachrock.js): the layered rock under each island, the bell arch as weathered timber.
 // Row 3 (birds and insects, src/world/skyreachwings.js): three swallows over the islands, three butterflies and a bee on the sky-flowers.
 // Row 3 (landmark and walls, src/world/skyreachlandmark.js): the bell arch gets a shingled roof, gable boards, braces, rope lashings, fieldstone footings and stepping stones.
+// Row 6 (the parachute, behind ?skychute=1; src/world/skychutescene.js, skyreachtoyparts.js): the third cloud, six rings, three packs, two birds and the five toys; nothing with the switch off.
 // Row 2 (round two): the soft cloud rim and a few low mossy stones half sunk in the grass (the spurs, the tors and the rope flaps of round one are gone).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
@@ -616,5 +617,59 @@ describe('water and weather (skyreachweather.js)', () => {
     expect(key()).toBe(before);
     life.dispose();
     expect(pieces(scene)).toHaveLength(0);
+  });
+});
+
+const { setSkychute } = await import('../src/skychuteflag.js');
+const C = await import('../src/world/skychuteplan.js');
+const { buildSkychuteScene } = await import('../src/world/skychutescene.js');
+const { createSkyreachToys } = await import('../src/world/skyreachtoys.js');
+const { CHUTE, RINGS } = await import('../src/world/skychute.js');
+
+describe('the parachute (?skychute=1; skychutescene.js, skyreachtoyparts.js)', () => {
+  it('off by default: Skyreach builds as before, no third cloud rim and no floor', () => {
+    setSkychute(false);
+    const area = build(new THREE.Scene());
+    expect(/** @type {any} */ (area).floors).toBeUndefined();
+    expect(area.colliders.some((c) => C.CLOUD_C_COLLIDERS.some((k) => k.x === c.x && k.z === c.z))).toBe(false);
+    setSkychute(null);
+  });
+
+  it('on: the cloud has its rim and its floor 30 m up, and the pad is on the grass', () => {
+    setSkychute(true);
+    const area = build(new THREE.Scene());
+    expect(/** @type {any} */ (area).floors).toEqual([{ ...C.CLOUD_C_FLOOR }]);
+    for (const k of C.CLOUD_C_COLLIDERS) expect(area.colliders).toContainEqual(expect.objectContaining({ x: k.x, z: k.z }));
+    expect(C.CLOUD_C.top).toBeGreaterThanOrEqual(25);
+    expect(P.islandAt(C.PAD_C.x, C.PAD_C.z)).toBeTruthy();
+    setSkychute(null);
+  });
+
+  it('draws six rings, three packs and two birds; the camera looks at most about 26 degrees down; dispose takes it all away', () => {
+    const scene = new THREE.Scene();
+    const before = scene.children.length;
+    const sc = buildSkychuteScene(scene, {});
+    expect(sc.rings.length).toBe(RINGS.length);
+    expect(RINGS.length).toBe(6);
+    expect(sc.packs.length).toBe(C.CHUTES.length);
+    expect(sc.birds.length).toBe(2);
+    expect(CHUTE.pitchMax).toBeLessThanOrEqual((26 * Math.PI) / 180 + 1e-3);
+    sc.update(1, 1 / 60, { reduced: true, worn: [], passed: [], cats: [] });
+    sc.dispose();
+    expect(scene.children.length).toBe(before);
+  });
+
+  it('the toys: six pinwheels, eight harp strings, three drums, a vane and its clouds, a pipe of bubbles; dispose takes them away', () => {
+    const scene = new THREE.Scene();
+    const before = scene.children.length;
+    const toys = createSkyreachToys(scene, {});
+    expect(toys.parts.wheels.length).toBe(C.PINWHEELS.length);
+    expect(toys.parts.strings.length).toBe(C.HARP.strings);
+    expect(toys.parts.drums.length).toBe(C.DRUMS.length);
+    expect(toys.parts.arrow).toBeTruthy();
+    expect(toys.parts.clouds.length).toBeGreaterThan(0);
+    expect(toys.parts.bubbles.length).toBeGreaterThan(0);
+    toys.dispose();
+    expect(scene.children.length).toBe(before);
   });
 });
