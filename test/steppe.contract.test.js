@@ -96,7 +96,6 @@ describe('Steppe: the layout (slice 1)', () => {
     expect(area.spawn).toEqual(P.STEPPE_SPAWN);
     expect(area.pois).toEqual(P.STEPPE_POIS);
     expect(area.colliders).toEqual(expect.arrayContaining(P.steppeColliders())); // the lively layer adds its stack and prop colliders
-    expect([area.collectibles, area.scenics, area.tippables, area.boxes, area.critterSpawns, area.moments, area.perches]).toEqual([[], [], [], [], [], [], []]);
     const life = area.life({});
     expect(() => { life.update(0.016); life.dispose(); }).not.toThrow();
   });

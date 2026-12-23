@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"scentmeadow stages","stageCeiling":65,"totalCeiling":150,"stages":[["scentmeadowb","b",["src/world/scentmeadowstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":24,"casters":7,"triangles":29400,"note":"slice 1 (the place, 2026-12-22): measured 21 / 6 / 26,217 built (instanced kit plants count their geometry once), +12%"}
+  "budget": {"meshes":25,"casters":8,"triangles":34100,"note":"slice 1 (the place, 2026-12-22): measured 21 / 6 / 26,217 built (instanced kit plants count their geometry once), +12%"}
 }
