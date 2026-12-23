@@ -31,7 +31,7 @@ export const STORY_HOOKS = Object.freeze({
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
   tumbleford: 'the windmill out past the town has stopped', // (the Jammed Windmill; ?tumbleford=1)
-  redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
+  redrockdesert: 'a young roadrunner dashes across the red flat', // (on for everyone; ?redrockdesert=0 turns it off; The First Water)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
   terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
