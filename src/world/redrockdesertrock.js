@@ -74,30 +74,46 @@ export function mass(x, y0, z, R, H, steps, cap, o = {}) {
 }
 
 /**
- * A fin: a long wall of courses with the same ledges all along, but each side bumpy and chipped; the top is flat (its height is the plan's). `w` is the width at the middle line.
+ * A fin: a long, thin sandstone wall worn by weather. Its top is rounded (the cross-section domes over), its height rises and falls along it (lower, tapered ends; worn
+ * notches; no two fins alike), and its courses lie level across it (each bed at one height, squeezed only where the top is low). `w` is the width at the middle line; `h` the plan's height.
  * @param {number} x @param {number} cz @param {number} w @param {number} len @param {number} h @param {number} salt
  */
 export function fin(x, cz, w, len, h, salt) {
-  const B = BEDS; const S = 2; // 3 points down each side
-  /** @type {Step[]} */ const steps = [
-    [0, 1.03, B.scree], [0.1, 0.9, B.scree],
-    [0.1, 0.99, B.mid1], [0.36, 0.97, B.mid2], [0.36, 0.89, B.mid1], [0.5, 0.91, B.mid3],
-    [0.5, 0.99, B.mid2], [0.76, 0.97, B.mid4], [0.76, 0.9, B.mid2], [0.9, 0.92, B.mid3], [0.9, 0.99, B.cap], [1, 0.99, B.cap],
-  ];
-  const side = hash01(x, salt, 3);
-  const rings = steps.map(([, s], k) => {
-    const ring = /** @type {number[][]} */ ([]);
-    for (let i = 0; i <= S; i++) { // the right side, running south (+z)
-      const b = 1 + (hash01(x + i, salt + k, 11) - 0.5) * 0.1 * (k < 2 ? 1.3 : 1);
-      ring.push([x + (w / 2) * s * b, cz - len / 2 + (len * i) / S + (hash01(x, i + k, 12) - 0.5) * 0.3 * (i === 0 || i === S ? 0.4 : 1)]);
-    }
-    for (let i = S; i >= 0; i--) { // the left side, running north
-      const b = 1 + (hash01(x - i, salt + k, 13 + side) - 0.5) * 0.1 * (k < 2 ? 1.3 : 1);
-      ring.push([x - (w / 2) * s * b, cz - len / 2 + (len * i) / S + (hash01(x, i + k, 14) - 0.5) * 0.3 * (i === 0 || i === S ? 0.4 : 1)]);
-    }
-    return ring;
+  const B = BEDS, NS = 14; // stations along the fin
+  const LV = [0, 0.3, 0.72, 1.15, 1.55, 1.92].map((y) => (y * h) / 2.4); // the beds' tops, level across the fin
+  const FR = [0, 0.15, 0.38, 0.6, 0.8, 0.93]; // ...squeezed to these shares of a low station's top
+  const WD = [1.04, 0.95, 1.0, 0.88, 0.84, 0.58]; // half-width at each bed: a skirt, a soft bed cut back, a rounded shoulder
+  const COL = [B.scree, B.mid1, B.maroon, B.mid3, B.mid2, B.cream, B.cap];
+  const tall = 0.86 + hash01(x, salt, 21) * 0.2, notch = [2 + Math.floor(hash01(x, salt, 22) * 4), 8 + Math.floor(hash01(x, salt, 23) * 4)];
+  const st = Array.from({ length: NS }, (_, i) => {
+    const t = i / (NS - 1), end = Math.pow(Math.sin(Math.PI * t), 0.45);
+    const worn = notch.includes(i) ? 0.62 : notch.includes(i - 1) || notch.includes(i + 1) ? 0.86 : 1;
+    const top = h * Math.min(1.08, tall * (0.38 + 0.62 * end) * worn * (0.9 + hash01(x + i, salt, 24) * 0.14));
+    const half = (w / 2) * (0.72 + 0.28 * end) * (1 + (hash01(x - i, salt, 25) - 0.5) * 0.1);
+    const z = cz - len / 2 + len * t + (i > 0 && i < NS - 1 ? (hash01(x, i, 26) - 0.5) * 0.3 : 0);
+    /** @type {number[][]} */ const pr = [];
+    LV.forEach((y, l) => pr.push([x + half * WD[l], Math.min(y, top * FR[l]), z])); // up the east side
+    pr.push([x + (hash01(x, i, 27) - 0.5) * half * 0.3, top, z]); // the rounded crest
+    for (let l = LV.length - 1; l >= 0; l--) pr.push([x - half * WD[l] * (1 + (hash01(x + l, i, 28) - 0.5) * 0.08), Math.min(LV[l], top * FR[l]), z]); // down the west side
+    return pr;
   });
-  return loft(rings, steps.map(([y]) => y * h), steps.slice(0, -1).map(([, , c]) => c), B.cap, salt);
+  const NP = st[0].length, N = LV.length, pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+  const band = (/** @type {number} */ j) => (j < N ? j : 2 * N - j - 1); // the bed a profile segment belongs to
+  const tri = (/** @type {number[][]} */ ps, /** @type {number} */ hex, /** @type {number} */ shade) => { _c.setHex(hex).multiplyScalar(shade); for (const p of ps) { pos.push(p[0], p[1], p[2]); col.push(_c.r, _c.g, _c.b); } };
+  for (let i = 0; i < NS - 1; i++) for (let j = 0; j < NP - 1; j++) {
+    const a = st[i][j], b = st[i][j + 1], c = st[i + 1][j], d = st[i + 1][j + 1], l = band(j), crest = j === N - 1 || j === N;
+    const sh = (l === 3 ? 0.84 : 1) * (crest ? 1.08 : 1) * (1 + (hash01(salt + i, j, 4) - 0.5) * 0.1); // the soft bed shaded under its ledge; the crest lit
+    tri([a, b, c], crest ? COL[6] : COL[l], sh); tri([b, d, c], crest ? COL[6] : COL[l], sh);
+  }
+  for (const [s, flip] of /** @type {[number[][], boolean][]} */ ([[st[0], true], [st[NS - 1], false]])) for (let j = 1; j < NP - 2; j++) { // the two ends, closed
+    tri(flip ? [s[0], s[j + 1], s[j]] : [s[0], s[j], s[j + 1]], B.mid2, 0.92);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  return g;
 }
 
 /** The knoll: a low mound of rounded courses. */
