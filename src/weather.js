@@ -6,7 +6,7 @@ import { mulberry32, seedFromCode } from './rng.js';
 import { tintDuskLawn, duskLawnColor } from './render/dusk.js';
 import { storyRow } from './placestory/hook.js';
 import { dryNow } from './placestory/longdry/rules.js';
-import { coop } from './coopseam.js';
+import { solo } from './coopsolo.js';
 
 // How a sunset walk lights the ground (polish-light). Before this only the sky,
 // fog and sun colour changed, so lawns and trees sat in noon light under an
@@ -374,7 +374,7 @@ function buildRings(puddles, tier) {
 // so every later draw is the same.
 /** @param {string} condition @param {() => number} rng @param {{ areaId?: string, state?: { clanPick?: { mine?: string | null }, placeStories?: Record<string, object> }, roomSeed?: number }} at */
 function dried(condition, rng, { areaId, state, roomSeed }) {
-  if (condition !== 'rain' || !areaId || roomSeed !== undefined || coop.two || storyRow(areaId)?.record !== 'longdry') return condition;
+  if (condition !== 'rain' || !areaId || roomSeed !== undefined || !solo() || storyRow(areaId)?.record !== 'longdry') return condition;
   if (!dryNow(areaId, state?.placeStories?.longdry, state?.clanPick?.mine)) return condition;
   createRainSchedule(rng);
   for (let i = 0; i < 6; i++) rng();
