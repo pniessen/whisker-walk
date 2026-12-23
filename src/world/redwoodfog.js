@@ -36,7 +36,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(floor);
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'redwoodfog');
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.REDWOODFOG_NAME,
       bounds: { ...P.REDWOODFOG_BOUNDS },
       spawn: { ...P.REDWOODFOG_SPAWN },
@@ -58,5 +58,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

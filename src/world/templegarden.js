@@ -49,7 +49,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const pond = createWater(P.WATERS[0], { y: 0.02, ...PARK_POND_LOOK, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.2, waters: P.WATERS });
     scene.add(pond.mesh);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.TEMPLEGARDEN_NAME,
       bounds: { ...P.TEMPLEGARDEN_BOUNDS },
       spawn: { ...P.TEMPLEGARDEN_SPAWN },
@@ -72,5 +72,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       skySunset: { ...SKY },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio, player: ctx?.player }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

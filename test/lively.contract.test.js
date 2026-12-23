@@ -150,6 +150,45 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/clockbendplan.js')).inWater,
   },
+  redwoodfog: {
+    build: async () => {
+      const { loadRedwoodfogStages } = await import('../src/world/redwoodfogstages.js');
+      await loadRedwoodfogStages();
+      const { build } = await import('../src/world/redwoodfog.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/redwoodfogplan.js')).inWater,
+  },
+  tumbleford: {
+    build: async () => {
+      const { loadTumblefordStages } = await import('../src/world/tumblefordstages.js');
+      await loadTumblefordStages();
+      const { build } = await import('../src/world/tumbleford.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/tumblefordplan.js')).inWater,
+  },
+  templegarden: {
+    build: async () => {
+      const { loadTemplegardenStages } = await import('../src/world/templegardenstages.js');
+      await loadTemplegardenStages();
+      const { build } = await import('../src/world/templegarden.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/templegardenplan.js')).inWater,
+  },
+  himalayantrail: {
+    build: async () => {
+      const { loadHimalayantrailStages } = await import('../src/world/himalayantrailstages.js');
+      await loadHimalayantrailStages();
+      const { build } = await import('../src/world/himalayantrail.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { // the trail crosses the stream on a plank, so the path is not water for walking
+      const P = await import('../src/world/himalayantrailplan.js');
+      return (x, z) => P.inWater(x, z) && !P.onPath(x, z);
+    },
+  },
   scentmeadow: {
     build: async () => {
       const { loadScentmeadowStages } = await import('../src/world/scentmeadowstages.js');

@@ -3,6 +3,8 @@
 // (tumblefordlife.js); the story is src/placestory/tumbleford/ and the jobs src/jobs/places/tumbleford.js.
 import { ST } from './tumblefordstages.js';
 import { createTumblefordLife } from './tumblefordlife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/tumbleford.js';
 import * as K from './tumblefordkit.js';
 import { drawTown, propColliders } from './tumblefordtown.js';
 import { drawLand, WHEEL_HUB } from './tumblefordland.js';
@@ -11,6 +13,7 @@ import { paintTumblefordGround, withTumblefordGround } from './tumblefordpaint.j
 const painted = /** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintTumblefordGround>>>} */ (new WeakMap()); // the painted ground, by scene, for the life to tier and dispose
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene) {
     const paint = paintTumblefordGround(scene); // the look pass: the sand plane gets the nature kit's painted sand (tumblefordpaint.js; no new draw)
     if (paint) painted.set(scene, paint);

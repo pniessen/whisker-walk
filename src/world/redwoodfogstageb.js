@@ -7,8 +7,11 @@ import { redwoodfogMaterials, drawTrunks, drawFarCards, drawCreek, drawFootbridg
 import { paintRedwoodfogFloor, drawWindfall, drawCreekWater, createRedwoodfogFloorLife } from './redwoodfogfloor.js';
 import { createRedwoodfogFade } from './redwoodfogfade.js';
 import { createRedwoodfogLife } from './redwoodfoglife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/redwoodfog.js';
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene) {
     const M = redwoodfogMaterials();
     const kit = K.createKit('redwoodfog');

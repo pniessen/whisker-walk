@@ -9,6 +9,8 @@ import * as P from './himalayantrailplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/himalayantrail.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
 import { massif } from './himalayantrailmassif.js';
 import { drawBrook, brookColliders } from './himalayantrailbrook.js';
@@ -22,9 +24,11 @@ import { bakeLight, withTrailLight } from './himalayantraillight.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
-const TOP = { strip: 0.02, disc: 0.035, landing: 0.05 }; // how far a drawn top stands over the ground's number, so two tops meeting never fight for a pixel
+const TOP = { strip: 0.02, disc: 0.035, landing: 0.05, flat: 0.03 }; // how far a drawn top stands over the ground's number, so two tops meeting never fight for a pixel
 const TOP_HEX = 0xc6b6a2; // the one plain base under every painted top (a light, low-colour earth, so the map's greys, browns and greens read true)
 const CLOTH = [0xc8503c, 0xe6dcc4, 0x3f7c86, 0xd9a23c, 0x7a4a6a, 0xe6dcc4, 0x5f8a50]; // plain cloth, mixed, no fixed order and no print
+/** The washing on the low line: [metres along from the west post, width, drop, colour]; socks of three sizes. */
+export const WASHING = Object.freeze({ line: 0.95, towels: [[0.5, 0.6, 0.46, 0xe6dcc4], [2.75, 0.55, 0.5, 0x3f7c86]], shirt: [1.35, 0.42, 0.48, 0xd9a23c], socks: [[1.85, 0.07, 0.17, 0xc8503c], [2.05, 0.09, 0.23, 0x7a4a6a], [2.28, 0.11, 0.3, 0xe6dcc4]] });
 
 /** A solid under a sloping strip: the top quad (a painted trail) and its four sides down to `bot` (rock), as two flat-shaded geometries. */
 function slab(/** @type {{ x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, width: number }} */ k, /** @type {number} */ bot, /** @type {number} */ lift) {
@@ -60,14 +64,15 @@ function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     kit.put('trail', M.paint, K.paint(s.top, TOP_HEX, 0)); // every top one plain base, no jitter: the painted ground (trailRecipe) gives the gravel, earth, turf, wear and flagstones, so no strip, disc or landing reads as a flat shape
     s.sides.dispose(); kit.put('rock', M.paint, rockSlab(k, P.PIT, TOP.strip, i)); // (the old painted rim bands are gone: the edge now reads by the broken turf and grit the paint lays along it, and the rim stones of the life)
   });
+  P.bendFills().forEach((C, i) => { const c = slab(C, P.PIT, TOP.strip); kit.put('trail', M.paint, K.paint(c.top, TOP_HEX, 0)); c.sides.dispose(); kit.put('rock', M.paint, rockSlab(C, P.PIT, TOP.strip, 41 + i)); }); // the hairpin's filled corner and the bends' necks
   const S = P.SHELF, W = P.WEST_RIM_LANDING, F = P.FAR_LOOKOUT_DISC;
   drumAt(kit, M, S, TOP_HEX, 1);
   drumAt(kit, M, W, TOP_HEX, 2);
   drumAt(kit, M, F, TOP_HEX, 3);
   P.landings().forEach((d, i) => drumAt(kit, M, d, TOP_HEX, 10 + i, TOP.landing));
-  const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0);
+  const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, TOP.flat); // the village shelf stands over the strips that cross it (0.02), so their rock sides stay under it (a thin bright line across the yard before)
   kit.put('trail', M.paint, K.paint(s.top, TOP_HEX, 0));
-  s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0, 40));
+  s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, TOP.flat, 40));
 }
 
 /** One rope between two points in the (x, y) plane at depth z. */
@@ -118,9 +123,21 @@ function drawVillage(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }));
 
   const [a, b] = P.DRYING_POSTS;
-  for (const p of [a, b]) box(kit, M, 'wood', [p.x, P.DRYING_LINE.y + 0.95, p.z, 0.12, 1.9, 0.12], L.timber);
-  box(kit, M, 'wood', [(a.x + b.x) / 2, P.DRYING_LINE.y + 1.7, a.z, b.x - a.x, 0.03, 0.03], 0x8a7a5a);
-  CLOTH.forEach((c, i) => { const h = 0.5 + hash01(i, 1, 54) * 0.5, x = a.x + 0.3 + i * 0.44; box(kit, M, 'cloth', [x, P.DRYING_LINE.y + 1.68 - h / 2, a.z, 0.36, h, 0.02], c, 0); }); // bunting-sized cloth, mixed colours, no print
+  drawWashing(kit, M, a, b);
+}
+
+/** The washing: a low line on two short posts, and on it two towels, a shirt with its sleeves and three odd socks, each held by wooden pegs (play-test r2: tall bright cloths in a row were taken for something else). */
+function drawWashing(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) {
+  const line = P.DRYING_LINE.y + WASHING.line, z = a.z;
+  for (const p of [a, b]) box(kit, M, 'wood', [p.x, P.DRYING_LINE.y + (line - P.DRYING_LINE.y + 0.08) / 2, p.z, 0.1, line - P.DRYING_LINE.y + 0.08, 0.1], L.timber);
+  box(kit, M, 'wood', [(a.x + b.x) / 2, line, z, b.x - a.x, 0.02, 0.02], 0xd8d0c0);
+  const peg = (/** @type {number} */ x) => box(kit, M, 'wood', [x, line - 0.02, z, 0.025, 0.08, 0.04], 0xb89a6a);
+  for (const [at, w, h, hex] of WASHING.towels) { const x = a.x + at; box(kit, M, 'cloth', [x, line - h / 2, z, w, h, 0.015], hex, 0); peg(x - w / 2 + 0.06); peg(x + w / 2 - 0.06); }
+  const [sx, sw, sh, shex] = WASHING.shirt, x = a.x + sx;
+  box(kit, M, 'cloth', [x, line - sh / 2, z, sw, sh, 0.015], shex, 0);
+  for (const s of [-1, 1]) box(kit, M, 'cloth', [x + s * (sw / 2 + 0.06), line - 0.1, z, 0.13, 0.17, 0.014], shex, 0); // the sleeves, hanging from the shoulders
+  peg(x - sw / 2 + 0.05); peg(x + sw / 2 - 0.05);
+  for (const [at, w, h, hex] of WASHING.socks) { const x = a.x + at; box(kit, M, 'cloth', [x, line - h / 2, z, w, h, 0.015], hex, 0); box(kit, M, 'cloth', [x + w * 0.45, line - h + w * 0.5, z, w * 1.9, w, 0.015], hex, 0); peg(x); } // leg and foot
 }
 
 function drawBenchAndStep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -203,4 +220,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   bakeLight(meshes, floor ?? null); // warm on the sunlit heights, cool low in the gorge (himalayantraillight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders(), ...yardColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });
+ST.b = Object.freeze({ lively: livelyStage(LIVELY), draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders(), ...yardColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });

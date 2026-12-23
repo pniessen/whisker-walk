@@ -12,6 +12,8 @@ import { createTemplegardenLife } from './templegardenlife.js';
 import { rock, weather, TG_STONE } from './templegardenstones.js';
 import { paintTemplegardenGround, dressTemplegardenGround, withTemplegardenGround } from './templegardenground.js';
 import { addTemplegardenShrubs, addTemplegardenFarWoods, templegardenShrubColliders } from './templegardenplants.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/templegarden.js';
 
 const L = P.LOOK;
 const B = P.TEMPLEGARDEN_BOUNDS;
@@ -141,6 +143,7 @@ function drawGardenTrees(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */
 const laid = /** @type {WeakMap<THREE.Scene, { ground: ReturnType<typeof paintTemplegardenGround>, dress: ReturnType<typeof dressTemplegardenGround> }>} */ (new WeakMap());
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     laid.set(scene, { ground: paintTemplegardenGround(scene), dress: dressTemplegardenGround(scene, [...P.templegardenColliders(), ...templegardenShrubColliders()]) });
     addTemplegardenFarWoods(scene);

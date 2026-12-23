@@ -58,12 +58,12 @@ describe('Himalayan Trail on the maps: switch off (nothing changes)', () => {
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('himalayantrail');
   });
 
-  it('is off with no address bar and with no value, and on only with ?himalayantrail=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?himalayantrail=0, a forced value wins, off with no address bar', async () => {
     const { himalayantrailOn, setHimalayantrail } = await import('../src/himalayantrailflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return himalayantrailOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?himalayantrail=0')).toBe(false);
       expect(at('?himalayantrail=1')).toBe(true);
       setHimalayantrail(false); expect(at('?himalayantrail=1')).toBe(false);

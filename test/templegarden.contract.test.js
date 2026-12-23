@@ -12,6 +12,8 @@ import * as M from '../src/world/templegardenmove.js';
 import * as LP from '../src/world/templegardenlifeplan.js';
 import { readSource } from './helpers/readsrc.js';
 import { templegardenShrubColliders, templegardenShrubs, templegardenFarTrees } from '../src/world/templegardenplants.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/templegarden.js';
+import { clusterColliders } from '../src/world/lively/plan.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.TEMPLEGARDEN_BOUNDS;
@@ -134,19 +136,19 @@ describe('Temple Garden: the layout (slice 1)', () => {
     expect([P.STONES.length, P.LANTERNS.length, P.bambooPoles().length, P.mossMounds().length, P.BOULDERS.length, P.BASINS.length, P.SAND_ROCKS.length, P.POND_ISLANDS.length]).toEqual([9, 7, 160, 12, 5, 3, 3, 4]);
     for (const l of P.LANTERNS) expect(P.pathGap(l.x, l.z)).toBeLessThan(2);
   });
-  it('builds as a walkable place from the plan: its ground, waters, colliders, bounds, spawn and points, nothing alive', async () => {
+  it('builds as a walkable place from the plan: its ground, waters, colliders, bounds, spawn and points, the lively plan carried', async () => {
     await loadTemplegardenStages();
     const area = build(new THREE.Scene(), {});
     expect(area.name).toBe(P.TEMPLEGARDEN_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
     expect(area.ground).toBe(G);
-    expect(area.colliders).toEqual([...P.templegardenColliders(), ...templegardenShrubColliders()]); // the plan's solid things, then the look pass's shrubs
+    expect(area.colliders.length).toBe(P.templegardenColliders().length + templegardenShrubColliders().length + LIVELY.stacks.length + clusterColliders(LIVELY).length); // the plan's solid things, the look pass's shrubs, then the lively stacks and clusters
     expect(area.waters[0].decks).toEqual(P.WATERS[0].decks);
     expect(area.pois.length).toBe(P.TEMPLEGARDEN_POIS.length);
     expect(area.waterFx.length).toBe(1);
-    expect(area.collectibles).toEqual([]);
-    expect(area.perches).toEqual([]);
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id));
+    expect(area.perches).toHaveLength(LIVELY.stacks.length);
   });
 });
 

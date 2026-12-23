@@ -74,7 +74,7 @@ export const PLAN = {
     { id: 'tt-ball', kind: 'ball', x: -12, z: -0.5, roam: 2 },
     { id: 'tt-seesaw', kind: 'seesaw', x: -3, z: 13, s: 0.9 },
     { id: 'tt-telescope', kind: 'telescope', x: 3, z: 5.5, looks: ['tt-hill', 'tt-mill'] },
-    { id: 'tt-kite', kind: 'kite', x: 21, z: -3 },
+    { id: 'tt-kite', kind: 'kite', x: 25, z: 3 },
   ],
   strayCap: 3,
   strayHomes: [{ x: -25, z: -2, roam: 2 }, { x: 6, z: 16, roam: 2 }, { x: 22, z: -15, roam: 2 }],

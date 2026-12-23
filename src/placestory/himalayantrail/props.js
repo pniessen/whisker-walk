@@ -35,13 +35,14 @@ export function stove() {
   const puffs = [0, 1, 2].map((i) => { const p = mesh(new THREE.SphereGeometry(0.11, 8, 6), flat(0xffffff, 0.6), 0, 1.1 + i * 0.25, 0, g); p.visible = false; return p; });
   return {
     group: g,
-    steam(/** @type {number | null} */ t) {
+    /** `tall`: the lit stove's smoke while the tea is on its way, a column that rises well above the yard so it is seen from the bridge (play-test r2e: newcomers walked past the stove) */
+    steam(/** @type {number | null} */ t, tall = false) {
       puffs.forEach((p, i) => {
         p.visible = t !== null;
         if (t === null) return;
         const k = (t * 0.45 + i / 3) % 1;
-        p.position.set(Math.sin(k * 6 + i) * 0.08, 1.0 + k * 0.9, 0);
-        p.scale.setScalar(0.6 + k);
+        p.position.set(Math.sin(k * 6 + i) * 0.08, 1.0 + k * (tall ? 2.6 : 0.9), 0);
+        p.scale.setScalar(tall ? 1 + 2.4 * k : 0.6 + k);
       });
     },
   };
