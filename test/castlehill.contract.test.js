@@ -196,6 +196,35 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
     }
     expect(bad).toBe(0);
   });
+  it('meets the bridge with stone at both ends: the landing fills the corner the slanting path leaves, level with the planks and the path, no rim, no hole', () => {
+    const D = P.DRAWBRIDGE, end = D.z + D.d / 2;
+    for (let x = -1.2; x <= 1.2; x += 0.2) for (let z = end - 0.5; z <= end + 0.3; z += 0.1) expect(ground.y(x, z), `${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(P.HILL.y - 0.4); // no hole at the meadow end (the path, west of it, already leans down the bank)
+    for (const x of [-0.9, 0, 0.6, 1.0]) expect(ground.canStep(x, end - 0.6, x, end + 0.4), `off the bridge at x ${x}`).toBe(true);
+    expect(ground.canStep(1.0, end + 0.4, -0.4, end + 1.2)).toBe(true); // from the landing onto the path
+    for (let z = 3.2; z < D.z - D.d / 2; z += 0.25) expect(ground.y(0, z)).toBe(P.HILL.y); // the paved way from the gate to the sill is level
+  });
+  it('draws the stone the planks lie on: the sill and the landing flush with them, an abutment and a pier under the beams, the threshold and the hinge irons', async () => {
+    const THREE = await import('three');
+    const { bridgeStone, BRIDGE_STONE: BS } = await import('../src/world/castlehillbridge.js');
+    const got = [];
+    bridgeStone({ put: (bucket, _m, g) => { g.computeBoundingBox(); got.push({ bucket, b: g.boundingBox }); } }, { paint: new THREE.MeshBasicMaterial() });
+    const D = P.DRAWBRIDGE, y = D.y, near = (z0, z1) => got.filter((o) => o.b.max.z > z0 && o.b.min.z < z1 && o.bucket !== 'wood');
+    const top = (list) => Math.max(...list.map((o) => o.b.max.y)), foot = (list) => Math.min(...list.map((o) => o.b.min.y));
+    expect(top(near(BS.sillZ0 + 0.05, BS.sillZ1 - 0.05))).toBeCloseTo(y + 0.025, 2); // the sill: flush with the planks' top (y + 0.02)
+    expect(top(near(BS.paveZ0, BS.paveZ1 - 0.1))).toBeLessThan(y + 0.04); // the paving and threshold: no step
+    const L = P.BRIDGE_LANDING, landing = got.filter((o) => o.b.min.x > 0.2 && o.b.min.z > D.z + D.d / 2 - 0.2);
+    expect(Math.abs(top(landing) - (y + 0.02))).toBeLessThan(0.02); // level with the planks
+    expect(foot(landing)).toBeLessThan(0); // down into the meadow: no see-through edge under it
+    const abut = near(BS.abutZ0 + 0.1, BS.abutZ1 - 0.1).filter((o) => o.b.max.y < y - 0.3);
+    expect(Math.abs(top(abut) - (y - 0.32))).toBeLessThan(0.02); // the beams' underside rests on it
+    expect(foot(abut)).toBeLessThan(P.hillY(0, BS.abutZ1)); // into the ditch floor
+    expect(Math.min(...abut.map((o) => o.b.min.x))).toBeLessThan(-(D.w + 0.3) / 2); // wider than the beams
+    const pier = near(BS.pierZ0 + 0.1, BS.pierZ1 - 0.1).filter((o) => o.b.max.x < 0.3);
+    expect(Math.abs(top(pier) - (y - 0.32))).toBeLessThan(0.02);
+    expect(foot(pier)).toBeLessThan(0);
+    expect(BS.pierZ1).toBeGreaterThanOrEqual(D.z + D.d / 2); // under the beams' far end
+    expect(got.filter((o) => o.bucket === 'wood').length).toBeGreaterThanOrEqual(8); // the hinge straps, bolts and pins
+  });
   it("puts nothing solid on the path, the bridge or the gate's passage", () => {
     for (const c of area.colliders) {
       const isPillar = P.GATEHOUSE.pillars.some((p) => p.x === c.x && p.z === c.z);

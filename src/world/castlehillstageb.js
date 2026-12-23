@@ -6,7 +6,7 @@ import { createCastleHillLife } from './castlehilllife.js'; import { addGroundDe
 import { addRockAndBark } from './castlehillrock.js'; import { addWind } from './castlehillwind.js'; import { addLightAndColor } from './castlehilllight.js'; import { addFirstView } from './castlehillfirst.js';
 import { addBigPlants } from './castlehilltrees.js';
 import { addBirdsAndInsects } from './castlehillwings.js'; import { addWeather } from './castlehillweather.js';
-import { addLandmark } from './castlehilllandmark.js';
+import { addLandmark } from './castlehilllandmark.js'; import { bridgeStone } from './castlehillbridge.js';
 import { createCastleHillWild } from './castlehillwild.js'; import { addNatureCorners } from './castlehillcorners.js';
 import { addUndergrowth } from './castlehillundergrowth.js';
 
@@ -22,6 +22,7 @@ ST.b = Object.freeze({
     K.walls(kit, M);
     K.gate(kit, M);
     K.drawbridge(kit, M);
+    bridgeStone(kit, M);
     K.yard(kit, M);
     K.hopDowns(kit, M);
     K.crown(kit, M);

@@ -47,7 +47,7 @@ const BODY = Object.freeze({ parapet: P.PARAPET.wall, rail: P.PARAPET.rail, floo
 const JOINT = 0.025, SINK = 0.12; // the gap between blocks; how far the lowest course goes down into the walk's top slab
 
 /** A run of dressed blocks along a solid: `rows` courses from `top` (below the strip's own top line) down to `bot`, the joint colour behind them. */
-function coursed(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {P.CHSolid} */ s, /** @type {number} */ top, /** @type {number} */ bot, /** @type {number} */ rows, /** @type {number} */ seed) {
+export function coursed(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {P.CHSolid} */ s, /** @type {number} */ top, /** @type {number} */ bot, /** @type {number} */ rows, /** @type {number} */ seed) {
   const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), h = (bot - top) / rows;
   kit.put('stone', M.paint, paint(along(s, 0, -(top + bot) / 2, s.width - 0.04, bot - top - 0.02), STONE.joint, 0));
   for (let r = 0; r < rows; r++) {

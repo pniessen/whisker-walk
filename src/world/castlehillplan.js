@@ -227,9 +227,16 @@ function landStrips() {
   out.push(strip(0, T.minZ, 0, T.maxZ, T.maxX - T.minX, HILL.y)); // the hill's flat top
   const D = DRAWBRIDGE;
   out.push(strip(D.x, D.z + D.d / 2, D.x, D.z - D.d / 2, D.w, D.y)); // the drawbridge, flush with the path and the apron (its rails are rims: the ground beside it is the pit)
+  const Lg = BRIDGE_LANDING; out.push(strip(Lg.x0, Lg.z0, Lg.x1, Lg.z1, Lg.width, Lg.y)); // the stone landing at its meadow end
   out.push(...bankPieces());
   return out;
 }
+/** The stone landing at the drawbridge's meadow end: the path arrives at the bridge on a slant (from the south-west), so its end leaves the bridge's east corner over the drop; the landing fills that corner, level with both (y 6), a strip along the path's end line, on the bridge's side of it. */
+export const BRIDGE_LANDING = (() => {
+  const seg = PATHS[0].segs[PATHS[0].segs.length - 1], dx = seg[0] - seg[2], dz = seg[1] - seg[3], len = Math.hypot(dx, dz);
+  const ux = dx / len, uz = dz / len, px = uz, pz = -ux, ox = seg[2] - ux * 0.7, oz = seg[3] - uz * 0.7; // u: up the path; p: across it (east); o: the landing's middle line, 0.7 m behind the path's end
+  return freeze({ x0: round2(ox + px * -0.3), z0: round2(oz + pz * -0.3), x1: round2(ox + px * 1.7), z1: round2(oz + pz * 1.7), width: 1.4, y: HILL.y });
+})();
 /** The winding path (3 m) and the grassy bank it climbs on (6 m, to the last 11 m, which stay clear of the ditch): strips, drawn as a causeway with vertical sides (a step down off its edge is a rim). */
 export function bankPieces() {
   const w = winding();
