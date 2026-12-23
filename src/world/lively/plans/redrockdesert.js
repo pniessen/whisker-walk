@@ -1,0 +1,88 @@
+// LIVELY PLAN: THE RED ROCK DESERT (100 x 160 m of red flats, the dry wash, the rim and the fins). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// The design doc's rulings stay: animals only, no people, nothing of anyone's made by us, no coyote, no rock art, no ledge or perch on a butte or an arch.
+// So the small things are NATURAL pieces (rock, pebbles, dead stump, tuft, flower, branch, cactus), and the perches are fallen dead trunks ('logs'), with two old crate stacks only because a high find needs one.
+// Plain labels only. Clear of the road, the wash, the pool, the potholes and the living crust (the contract checks that).
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'redrockdesert',
+  clusters: [
+    { x: -14, z: 26, pieces: [['rock', 0, 0], ['pebbles', 0.8, 0.2], ['tuft', -0.7, 0.3], ['flower', 0.2, 0.9, { c: 0xe0a030 }]] },
+    { x: 14, z: 24, yaw: 0.4, pieces: [['cactus', 0, 0], ['rock', 0.9, 0.2, { s: 0.7 }], ['tuft', -0.7, 0.3], ['pebbles', 0.1, -0.8]] },
+    { x: -28, z: 8, pieces: [['stump', 0, 0], ['branch', 0.9, 0.3], ['tuft', -0.7, 0.2], ['pebbles', 0.2, 0.9]] },
+    { x: 28, z: 4, pieces: [['rock', 0, 0], ['rock', 0.8, 0.3, { s: 0.7 }], ['flower', -0.7, 0.2, { c: 0xd8602a }], ['tuft', 0.2, 0.9]] },
+    { x: -18, z: -10, yaw: -0.3, pieces: [['mound', 0, 0], ['pebbles', 0.9, 0.1], ['tuft', -0.7, 0.4]] },
+    { x: 20, z: -16, pieces: [['cactus', 0, 0], ['cactus', 0.8, 0.4, { s: 0.7 }], ['rock', -0.8, 0.2], ['pebbles', 0.1, 0.9]] },
+    { x: -34, z: -22, pieces: [['stump', 0, 0], ['branch', 0.8, 0.2], ['rock', -0.7, 0.3, { s: 0.7 }]] },
+    { x: 34, z: -28, pieces: [['rock', 0, 0], ['pebbles', 0.8, 0.2], ['flower', -0.7, 0.3, { c: 0xe0a030 }], ['tuft', 0.2, 0.9]] },
+    { x: -10, z: -34, pieces: [['tuft', 0, 0], ['pebbles', 0.7, 0.2], ['mound', -0.8, 0.3], ['branch', 0.1, 0.9]] },
+    { x: 12, z: -40, pieces: [['rock', 0, 0], ['cactus', 0.9, 0.2, { s: 0.8 }], ['tuft', -0.7, 0.3]] },
+    { x: -38, z: 28, pieces: [['rock', 0, 0], ['flower', 0.7, 0.2, { c: 0xd8602a }], ['tuft', -0.7, 0.3], ['pebbles', 0.2, 0.9]] },
+    { x: 38, z: 24, pieces: [['stump', 0, 0], ['rock', 0.9, 0.2, { s: 0.7 }], ['tuft', -0.7, 0.3], ['branch', 0.1, 0.9]] },
+  ],
+  stacks: [
+    { id: 'rr-low1', x: -20, z: 22, kind: 'low' },
+    { id: 'rr-high1', x: -21.6, z: 22.8, kind: 'high', label: 'the old crates', vantage: true },
+    { id: 'rr-low2', x: 24, z: -6, kind: 'low' },
+    { id: 'rr-high2', x: 25.6, z: -6.8, kind: 'high', label: 'the crate stack', vantage: true },
+    { id: 'rr-log1', x: -16, z: 14, kind: 'logs', label: 'a fallen trunk', vantage: true },
+    { id: 'rr-log2', x: 16, z: 14, kind: 'logs' },
+    { id: 'rr-log3', x: -30, z: -2, kind: 'logs' },
+    { id: 'rr-log4', x: 30, z: 14, kind: 'logs' },
+    { id: 'rr-log5', x: -12, z: -22, kind: 'logs' },
+    { id: 'rr-log6', x: 14, z: -26, kind: 'logs', label: 'a dead trunk', vantage: true },
+    { id: 'rr-log7', x: -36, z: -34, kind: 'logs' },
+    { id: 'rr-log8', x: 36, z: -16, kind: 'logs' },
+    { id: 'rr-log9', x: -24, z: 32, kind: 'logs' },
+    { id: 'rr-log10', x: 22, z: 32, kind: 'logs' },
+    { id: 'rr-log11', x: 4, z: -44, kind: 'logs' },
+    { id: 'rr-log12', x: -40, z: 12, kind: 'logs' },
+  ],
+  finds: [
+    { id: 'rr-hfind-1', x: 0, z: 0, on: 'rr-high1', label: 'a bright red stone' },
+    { id: 'rr-hfind-2', x: 0, z: 0, on: 'rr-high2', label: 'a hawk\'s tail feather' },
+    { id: 'rr-lfind-1', x: -8, z: 22, label: 'a curl of bark' },
+    { id: 'rr-lfind-2', x: 8, z: 18, label: 'a white pebble' },
+    { id: 'rr-lfind-3', x: -22, z: 4, label: 'a dry seed pod' },
+    { id: 'rr-lfind-4', x: 22, z: 12, label: 'a striped feather' },
+    { id: 'rr-lfind-5', x: -26, z: -16, label: 'a bit of sandstone' },
+    { id: 'rr-lfind-6', x: 28, z: -22, label: 'a juniper twig' },
+    { id: 'rr-lfind-7', x: 8, z: -34, label: 'a tiny snail shell' },
+    { id: 'rr-lfind-8', x: -18, z: -34, label: 'a flat green stone' },
+    { id: 'rr-lfind-9', x: 18, z: -8, label: 'a dry flower head' },
+    { id: 'rr-lfind-10', x: -4, z: 32, label: 'a long grass seed' },
+  ],
+  scenics: [
+    { id: 'rr-sc-1', x: -20, z: 30, label: 'the long red flats' },
+    { id: 'rr-sc-2', x: 20, z: 28, label: 'the far mesa' },
+    { id: 'rr-sc-3', x: -34, z: 4, label: 'the sandy hollow' },
+    { id: 'rr-sc-4', x: 34, z: 10, label: 'a lone red rock' },
+    { id: 'rr-sc-5', x: -14, z: -18, label: 'the little rise' },
+    { id: 'rr-sc-6', x: 16, z: -20, label: 'the cactus patch' },
+    { id: 'rr-sc-7', x: -30, z: -30, label: 'the quiet corner' },
+    { id: 'rr-sc-8', x: 30, z: -34, label: 'the wide red sky' },
+  ],
+  animals: [
+    { type: 'rabbit', x: -20, z: 22 }, { type: 'rabbit', x: 20, z: 20 }, { type: 'rabbit', x: -34, z: -10 }, { type: 'rabbit', x: 36, z: -4 },
+    { type: 'bird', x: -26, z: 28 }, { type: 'bird', x: 26, z: 26 }, { type: 'bird', x: 0, z: -40 }, { type: 'bird', x: -38, z: 0 },
+    { type: 'mouse', x: -8, z: 10 }, { type: 'mouse', x: 10, z: 10 }, { type: 'mouse', x: 30, z: -12 }, { type: 'mouse', x: -30, z: -20 },
+    { type: 'squirrel', x: -12, z: 30 }, { type: 'squirrel', x: 32, z: 32 }, { type: 'squirrel', x: -34, z: 18 },
+    { type: 'butterfly', x: -4, z: 20 }, { type: 'butterfly', x: 14, z: 6 }, { type: 'butterfly', x: -24, z: 10 },
+    { type: 'frog', x: -16, z: -6 }, { type: 'frog', x: 26, z: -28 }, { type: 'goat', x: 38, z: -22 },
+  ],
+  moments: [
+    { id: 'rr-mom-rabbit', label: 'a rabbit in the sage', x: -32, z: 24, from: { x: -28, z: 26 }, type: 'rabbit' },
+    { id: 'rr-mom-mouse', label: 'a mouse by the red rock', x: 24, z: 18, from: { x: 20, z: 16 }, type: 'mouse' },
+    { id: 'rr-mom-bird', label: 'a bird on the dead trunk', x: -8, z: -28, from: { x: -4, z: -26 }, type: 'bird' },
+  ],
+  tips: [
+    { x: -12, z: 6, piece: 'rock', prompt: 'Roll the stone' },
+    { x: 10, z: 28, piece: 'branch', prompt: 'Push the branch' },
+    { x: -26, z: -4, piece: 'pebbles', prompt: 'Scatter the pebbles' },
+  ],
+  boxes: [{ x: 18, z: 8 }, { x: -20, z: -22 }],
+  yarn: [{ x: -6, z: 26 }, { x: 8, z: -30 }],
+  strayCap: 3,
+  strayHomes: [{ x: -26, z: 24, roam: 4 }, { x: 26, z: 20, roam: 4 }, { x: -22, z: -12, roam: 4 }],
+};
+Object.freeze(PLAN);

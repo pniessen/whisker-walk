@@ -49,6 +49,15 @@ const WORLDS = {
     },
     water: async () => () => false, // a dry meadow: no water to keep clear of
   },
+  redrockdesert: {
+    build: async () => {
+      const { loadRedrockdesertStages } = await import('../src/world/redrockdesertstages.js');
+      await loadRedrockdesertStages();
+      const { build } = await import('../src/world/redrockdesert.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/redrockdesertplan.js')).inWater,
+  },
   scottishhighlands: {
     build: async () => {
       const { loadScottishhighlandsStages } = await import('../src/world/scottishhighlandsstages.js');
