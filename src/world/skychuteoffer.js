@@ -1,4 +1,4 @@
-// Skyreach's parachute: what the third cloud offers a cat standing at (x, z) (behind ?skychute=1; a lazy file, skychutestage.js and skychutesecond.js only).
+// Skyreach's parachute: what the third cloud offers a cat standing at (x, z) (off with ?skychute=0; a lazy file, skychutestage.js and skychutesecond.js only).
 // Pure: the same for cat one and cat two, so either cat can ride up, take a chute, jump, curl up or float down. No three.js, no walk.
 //   offerAt(p, worn, others) -> { key, act, id? } | null
 //     key: the line's key (skychutewords.js); act: 'up' | 'down' | 'wear' | 'jump' | 'corner' | null (a hint that does nothing when pressed)

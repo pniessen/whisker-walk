@@ -8,7 +8,7 @@
     "neighborhood": { "treeCount": 12, "treeTris": 2464, "treeMeshes": 24, "worldTris": 43114, "worldMeshes": 325 },
     "farm": { "treeCount": 22, "treeTris": 7848, "treeMeshes": 60, "worldTris": 59778, "worldMeshes": 259 },
     "seaside": { "treeCount": 0, "treeTris": 0, "treeMeshes": 0, "worldTris": 34859, "worldMeshes": 73 },
-    "castlehill": { "treeCount": 0, "treeTris": 0, "treeMeshes": 0, "worldTris": 42659, "worldMeshes": 29 }
+    "castlehill": { "treeCount": 0, "treeTris": 0, "treeMeshes": 0, "worldTris": 45950, "worldMeshes": 30 }
   },
   "perTree": {
     "oak": 226, "birch": 172, "round": 180, "old": 280, "willow": 357, "pine": 120

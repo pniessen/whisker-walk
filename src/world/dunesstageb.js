@@ -14,11 +14,13 @@ import { drawArrival, trimArrival, createFirstGrass } from './dunesfirst.js'; //
 import { drawLight, trimLight } from './duneslight.js'; // the soft shade and sun patches (the light-and-color pass)
 import { createShrubs } from './dunesshrubs.js'; // the oasis shrubs (the big-plants pass: the nature kit's makeShrub)
 import { ST } from './dunesstages.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/dunes.js'; // the small things, finds, animals and strays
 import { paintDunesGround, withDunesGround } from './dunesgroundkit.js';
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintDunesGround>>>} */ const painted = new WeakMap(); // each build's painted sand (dunesgroundkit.js), made with the build, tiered and dressed by that scene's life
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const paint = paintDunesGround(scene);
     if (paint) painted.set(scene, paint);

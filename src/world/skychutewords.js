@@ -1,4 +1,4 @@
-// Skyreach's parachute lines (behind ?skychute=1): the prompts on the third cloud and the five toys, and what the drift says. The same plain lines in both word sets.
+// Skyreach's parachute lines (off with ?skychute=0): the prompts on the third cloud and the five toys, and what the drift says. The same plain lines in both word sets.
 // A lazy file, imported by skychutestage.js only, so never start-up. "E — " is dropped on a phone and read as the pad's own button on a game pad (game/hud.js padFix).
 // Every line is a fixed string: no player text reaches them.
 import { addPhrases, phrase } from '../clanphrases.js';

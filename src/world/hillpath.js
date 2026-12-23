@@ -36,7 +36,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       scene.add(m);
     }
     ST.b?.draw?.(scene, water.quality); // the walk's quality tier: the ground texture draws half on LOW and none on LITE
-    return {
+    const area = {
       name: P.HILLPATH_NAME,
       bounds: { ...P.HILLPATH_BOUNDS },
       spawn: { ...P.HILLPATH_SPAWN },
@@ -62,5 +62,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       strayCap: 0, // no strays: the hill's own three animals are the life
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },
     };
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan, added by its lazy stage (hillpathstagelively.js)
   });
 }

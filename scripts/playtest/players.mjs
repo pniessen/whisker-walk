@@ -5,6 +5,7 @@
 //              own data), so a step it cannot finish is a harness fault or a broken game. Its runs are never mixed with the newcomers'.
 // The two newcomers are told nothing but what the game shows.
 import { ERRAND_SPOTS } from '../../src/errands/spots.js';
+import { END_SPOTS } from '../../src/world/scentmeadowtrailplan.js';
 import { approachFor, nextWaypoint, waypointsFor } from './walkthroughs.mjs';
 
 export const PLAYERS = Object.freeze({
@@ -53,9 +54,20 @@ export async function loadJobStarts(/** @type {string} */ place) {
   for (const r of /** @type {any} */ (jobs.RECIPES_BY_PLACE)[place] ?? []) { const at = troubleAnchor(r); if (at) JOB_STARTS.set(r.id, at); }
 }
 
+/** Scent Meadow: the end of the nearest trail not yet found (where to sit or press E), or null once the family has gathered. */
+function nextScentEnd(/** @type {any} */ raw) {
+  const sc = raw.scent;
+  if (!sc || sc.gathered || !raw.cat) return null;
+  const left = Object.keys(END_SPOTS).filter((k) => !sc.found?.[k]);
+  const d = (/** @type {string} */ k) => Math.hypot(/** @type {any} */ (END_SPOTS)[k].cat.x - raw.cat.x, /** @type {any} */ (END_SPOTS)[k].cat.z - raw.cat.z);
+  left.sort((a, b) => d(a) - d(b));
+  return left.length ? /** @type {any} */ (END_SPOTS)[left[0]].cat : null;
+}
+
 /** The point the control player is walking to now (the step's goal, or an errand's start or end), or null. */
 export function goalFor(/** @type {import('./items.mjs').Item} */ item, /** @type {any} */ raw) {
   if (item.watch.type === 'story') return raw.story?.key && !raw.story.told ? raw.story.goal : null;
+  if (item.watch.type === 'scent') return nextScentEnd(raw);
   if (item.watch.type === 'job') return raw.job ? raw.aim ?? null : JOB_STARTS.get(item.watch.job) ?? null;
   if (item.watch.type === 'errand') {
     const spot = /** @type {any} */ (ERRAND_SPOTS)[item.place]?.[item.watch.kind];
@@ -160,6 +172,11 @@ function guideLine(/** @type {import('./items.mjs').Item} */ item, /** @type {an
     if (!s.key) return 'GUIDE: the story names no step just now (something may be playing: wait or look around).';
     const take = (s.take ?? []).filter(Boolean).map((/** @type {any} */ t) => whereWords(cat, yaw, t));
     return `GUIDE: the step now is "${s.words ?? s.key}". Its goal: ${whereWords(cat, yaw, { ...s.goal, level: s.level })}.${take.length ? ` Things to take: ${take.join('; ')}.` : ''} At the goal, press the key the game shows.`;
+  }
+  if (item.watch.type === 'scent') {
+    const goal = nextScentEnd(raw);
+    if (!goal) return raw.scent?.gathered ? 'GUIDE: the family has gathered at the rug. Nothing more to do.' : 'GUIDE: all three trails are found. Wait a few seconds: the family comes to the rug.';
+    return `GUIDE: three smell trails lead from the gate to a leaf bed, a haystack door and a picnic basket. At each end sit still, or press E when the button shows. The next end: ${whereWords(cat, yaw, goal)}.`;
   }
   if (item.watch.type === 'job') {
     const meant = raw.job === item.watch.job ? raw.meant?.[raw.index] : null;

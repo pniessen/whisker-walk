@@ -1,0 +1,80 @@
+// LIVELY PLAN: SUNREED (about 6,700 m²: a green riverbank village, a long sand slope up to the low wall, the river along the east side). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// Animals only, no people, no writing, no gods and nothing of the monuments: the small things are what a village leaves about (crates, sacks, baskets, pots, rope, bales), on the open sand and lawn,
+// clear of the river and its rail, the wall, the market, the grain yard, the bean fields, the well, the shade and the bench. No camels, no snakes, nothing hunts the mice.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'sunreed',
+  family: 'wet',
+  noCast: true,
+  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+    { x: -41.3, z: -3.99, yaw: 1.57, pieces: [['boulder', -0.3, -0.05, { s: 1.04, yaw: 0.47 }], ['stump', 0.55, 0.05, { s: 0.79, yaw: -0.62 }], ['reeds', -0.9, 0.45, { s: 0.95, yaw: -0.11 }]] },
+    { x: -41.32, z: -30.27, yaw: 1.73, pieces: [['boulder', -0.3, -0.05, { s: 1.02, yaw: -0.37 }], ['stump', 0.55, 0.05, { s: 0.75, yaw: -0.67 }], ['reeds', -0.9, 0.45, { s: 0.82, yaw: 0.02 }]] },
+    { x: 11.34, z: 13.75, yaw: 1.03, pieces: [['logs', -0.3, -0.05, { s: 1.06, yaw: 0.47 }], ['stump', 0.55, 0.05, { s: 0.8, yaw: -0.69 }], ['mossrock', -0.9, 0.45, { s: 0.78, yaw: -0.05 }]] },
+    { x: 0.34, z: -13.34, yaw: 0.36, pieces: [['logs', -0.3, -0.05, { s: 0.91, yaw: -0.4 }], ['mossrock', 0.55, 0.05, { s: 0.78, yaw: 0.21 }], ['reeds', -0.9, 0.45, { s: 0.84, yaw: -0.42 }]] },
+    { x: 15, z: 0.39, yaw: -2.46, pieces: [['logs', -0.3, -0.05, { s: 0.91, yaw: -0.6 }], ['mossrock', 0.55, 0.05, { s: 0.93, yaw: -0.48 }], ['reeds', -0.9, 0.45, { s: 0.82, yaw: -0.44 }], ['pebbles', 0.2, 0.75, { s: 0.73, yaw: 0.56 }]] },
+    { x: 12.52, z: -13.47, yaw: 1.67, pieces: [['boulder', -0.3, -0.05, { s: 0.91, yaw: -0.07 }], ['mossrock', 0.55, 0.05, { s: 0.9, yaw: 0.56 }], ['stump', -0.9, 0.45, { s: 0.85, yaw: 0.76 }], ['pebbles', 0.2, 0.75, { s: 0.88, yaw: 0.78 }]] },
+    { x: 15.87, z: 7.48, yaw: -0.28, pieces: [['boulder', -0.3, -0.05, { s: 0.92, yaw: -0.05 }], ['reeds', 0.55, 0.05, { s: 0.91, yaw: -0.52 }], ['stump', -0.9, 0.45, { s: 0.83, yaw: -0.46 }], ['pebbles', 0.2, 0.75, { s: 0.92, yaw: -0.28 }]] },
+    { x: 10.41, z: -6.73, yaw: -2.79, pieces: [['logs', -0.3, -0.05, { s: 1.02, yaw: -0.18 }], ['reeds', 0.55, 0.05, { s: 0.82, yaw: -0.38 }], ['mossrock', -0.9, 0.45, { s: 0.86, yaw: -0.08 }], ['pebbles', 0.2, 0.75, { s: 0.91, yaw: 0.3 }]] },
+  ],
+  stacks: [
+    { id: 'sand-low', x: -34, z: -26, kind: 'low' },
+    { id: 'sand-high', x: -35.6, z: -26.9, kind: 'high', label: 'the sand crates', vantage: true },
+    { id: 'slope-low', x: -24, z: -14, kind: 'low' },
+    { id: 'slope-high', x: -25.6, z: -14.9, kind: 'high' },
+    { id: 'lane-low', x: -30, z: 14, kind: 'low' },
+    { id: 'lane-high', x: -31.6, z: 13.1, kind: 'high', label: 'the lane crates', vantage: true },
+    { id: 'mid-low', x: -8, z: -8, kind: 'low' },
+    { id: 'mid-high', x: -9.6, z: -8.9, kind: 'high' },
+    { id: 'bank-low', x: -8, z: 28, kind: 'low' },
+    { id: 'bank-high', x: -9.6, z: 27.1, kind: 'high', label: 'the bank crates', vantage: true },
+    { id: 'bale-stack', x: 0, z: -30, kind: 'bales' },
+    { id: 'yard-barrel', x: -20, z: 24, kind: 'barrel' },
+  ],
+  finds: [
+    { id: 'sunreed-date', x: 0, z: 0, on: 'sand-high', label: 'a sweet dried date' },
+    { id: 'sunreed-feather', x: 0, z: 0, on: 'lane-high', label: 'a long pale feather' },
+    { id: 'sunreed-bead', x: 0, z: 0, on: 'bank-high', label: 'a small blue bead' },
+    { id: 'sunreed-reed', x: 0, z: 0, on: 'mid-high', label: 'a green reed whistle' },
+    { id: 'sunreed-pebble', x: -38, z: -9, label: 'a smooth river pebble' },
+    { id: 'sunreed-button', x: -22, z: 24, label: 'a clay button' },
+    { id: 'sunreed-bean', x: -18, z: -22, label: 'a fat brown bean' },
+    { id: 'sunreed-shell', x: 4, z: -18, label: 'a small river shell' },
+  ],
+  scenics: [
+    { id: 'sunreed-wall', x: -39.5, z: -26, label: 'the warm low wall' },
+    { id: 'sunreed-palms', x: -18, z: 2, label: 'the tall date palms' },
+    { id: 'sunreed-beans', x: 10, z: -27, label: 'the green bean rows' },
+    { id: 'sunreed-river', x: 19, z: -14, label: 'the slow wide river' },
+    { id: 'sunreed-haze', x: -38, z: 2, label: 'the pale shapes in the haze' },
+  ],
+  animals: [
+    { type: 'bird', x: -33, z: -24 }, { type: 'bird', x: -20, z: -4 }, { type: 'bird', x: -6, z: 6 }, { type: 'bird', x: -30, z: 24 },
+    { type: 'duck', x: 18.5, z: 9 }, { type: 'duck', x: 18, z: -12 }, { type: 'duck', x: 18.8, z: 17 },
+    { type: 'butterfly', x: -38, z: -18 }, { type: 'butterfly', x: -14, z: -12 }, { type: 'butterfly', x: -16, z: 18 }, { type: 'butterfly', x: 12, z: -20 },
+    { type: 'mouse', x: -26, z: 12 }, { type: 'mouse', x: -4, z: -22 }, { type: 'mouse', x: -34, z: 28 },
+  ],
+  moments: [
+    { id: 'sunreed-mouse-dash', label: 'a mouse by the sacks', x: -33, z: -2, from: { x: -37, z: -6 }, type: 'mouse' },
+    { id: 'sunreed-duck-paddle', label: 'a duck by the reeds', x: 18, z: 4, from: { x: 19.5, z: 8 }, type: 'duck' },
+    { id: 'sunreed-bird-lift', label: 'a bird off the sand', x: -22, z: -2, from: { x: -26, z: 2 }, type: 'bird' },
+  ],
+  tips: [
+    { x: -32, z: -10, piece: 'bucket', prompt: 'Knock the bucket' },
+    { x: -20, z: 16, piece: 'basket', prompt: 'Push the basket' },
+    { x: -4, z: -14, piece: 'pot', prompt: 'Tip the pot' },
+    { x: 8, z: -22, piece: 'jar', prompt: 'Knock the jar' },
+  ],
+  boxes: [{ x: -36, z: -12 }, { x: -14, z: 16 }, { x: 6, z: -20 }],
+  playthings: [
+    { id: 'sunreed-pump', kind: 'pump', x: 13, z: 22 },
+    { id: 'sunreed-windmill', kind: 'windmill', x: -5, z: 19 },
+    { id: 'sunreed-stones', kind: 'stones', x: -26, z: 34 },
+    { id: 'sunreed-pulley', kind: 'pulley', x: -17, z: -17 },
+    { id: 'sunreed-kite', kind: 'kite', x: 7, z: -29 },
+  ],
+  yarn: [{ x: -26, z: -26 }, { x: -22, z: 12 }],
+  strayCap: 3,
+  strayHomes: [{ x: -34, z: -16, roam: 3 }, { x: -14, z: 2, roam: 3 }, { x: -28, z: 22, roam: 3 }],
+};
+Object.freeze(PLAN);

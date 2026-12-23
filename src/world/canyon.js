@@ -24,7 +24,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('canyon-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.CANYON_NAME,
       bounds: { ...P.CANYON_BOUNDS },
       spawn: { ...P.CANYON_SPAWN },
@@ -50,5 +50,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
       ground: createCanyonGround(), // the rolling floor, the stair's treads, the terrace; the rock beside the walk is a wall both ways
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

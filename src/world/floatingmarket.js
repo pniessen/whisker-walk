@@ -39,7 +39,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(b.ground(120, GRASS, { surface: 'grass' }));
     drawCanal(scene);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.FLOATINGMARKET_NAME,
       bounds: { ...P.FLOATINGMARKET_BOUNDS },
       spawn: { ...P.FLOATINGMARKET_SPAWN },
@@ -59,8 +59,9 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: GRASS,
       skyDusk: { ...SKY },
-      strayCap: 0, // strays are bounds-only and would stroll on the canal (spec section 5)
+      strayCap: 0, // the lively plan gives strays small homes on dry land
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/floatingmarket.js), added by the stage that draws it
   });
 }

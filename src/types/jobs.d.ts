@@ -336,6 +336,7 @@ export interface JobStep {
   itemKind: string;
   itemAt: JobPoint;
   autoDrop?: boolean;
+  big?: number;
   failOnLose?: boolean;
   hold?: number;
   sniff?: { at: XZ; r?: number };

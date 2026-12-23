@@ -97,7 +97,7 @@ export function build(scene) {
   sea(scene);
   return {
     name: 'Skyreach',
-    colliders: [...P.SKYREACH_COLLIDERS, ...(skychuteOn() ? CLOUD_C_COLLIDERS : [])].map((c) => ({ ...c })), ...(skychuteOn() ? { floors: [{ ...CLOUD_C_FLOOR }] } : {}), // the third cloud (?skychute=1): its rim and its floor 30 m up
+    colliders: [...P.SKYREACH_COLLIDERS, ...(skychuteOn() ? CLOUD_C_COLLIDERS : [])].map((c) => ({ ...c })), ...(skychuteOn() ? { floors: [{ ...CLOUD_C_FLOOR }] } : {}), // the third cloud (on unless ?skychute=0): its rim and its floor 30 m up
     bounds: { ...P.SKYREACH_BOUNDS },
     spawn: { ...P.SKYREACH_SPAWN },
     boxes: [],
@@ -113,6 +113,6 @@ export function build(scene) {
     strays: false, // two small islands over open air: no strays, wanderer or ghost (they would stand on the cloud sea and take the pad's button)
     skyDusk: SKY_DUSK,
     // the glide from either pad (skyglidelive.js) inside the place's life (skyreachlife.js): Wisp, the sky-flowers, the bell, the rainbow
-    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => withSkychute(ctx, paintSkyreachGround(ctx).ride(addFirstView(ctx, addSkyreachWeather(ctx, addSkyreachTrees(ctx, createSkyreachLife(ctx, createGlideLive)))))), // the painted ground first, so the far view's cloud shadows reach it; the parachute (?skychute=1) outermost
+    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => withSkychute(ctx, paintSkyreachGround(ctx).ride(addFirstView(ctx, addSkyreachWeather(ctx, addSkyreachTrees(ctx, createSkyreachLife(ctx, createGlideLive)))))), // the painted ground first, so the far view's cloud shadows reach it; the parachute (on unless ?skychute=0) outermost
   };
 }

@@ -11,6 +11,7 @@ import { graniteBoulder, graniteRockMaterial } from './graniterock.js'; import {
 import { giantTrunk } from './granitegiants.js';
 import { drawWallFace } from './granitewallface.js';
 import { paintGraniteGround, painted } from './granitegroundkit.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/granite.js';
 
 const SAND = 0xb09f84, WOOD = 0x7a5430;
 const PINE = [0x2f6b3b, 0x3a7a43, 0x2a5e36, 0x44854b];
@@ -160,6 +161,7 @@ function drawFar(/** @type {K.Kit} */ kit, /** @type {ReturnType<typeof graniteM
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY), // the lively plan's small things, finds, animals and playthings (lively/plans/granite.js)
   draw(/** @type {THREE.Scene} */ scene) {
     const paint = paintGraniteGround(scene); // the meadow's painted ground (granitegroundkit.js); the life tiers it and adds the stones
     if (paint) painted.set(scene, paint);

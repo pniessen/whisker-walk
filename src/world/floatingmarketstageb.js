@@ -7,6 +7,7 @@ import * as P from './floatingmarketplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; import { addBirds } from './floatingmarketbirds.js'; import { addLandmark } from './floatingmarketlandmark.js'; import { addWind } from './floatingmarketwind.js'; import { addGroundCover } from './floatingmarketground.js'; import { addLight } from './floatingmarketlight.js'; import { addUndergrowth } from './floatingmarketundergrowth.js'; import { addFirstView } from './floatingmarketfirstview.js'; // (the worn wood and bark: one extra mesh, lazy)
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/floatingmarket.js'; // the small things, finds, animals and strays
 /** The nature corners come in a lazy chunk of their own (this stage stays under its size ceiling): until it lands the life runs on as it was; `natureReady` settles when the corners are in. */
 const withNature = (/** @type {ReturnType<typeof createFloatingMarketLife>} */ life, /** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => {
   let dead = false;
@@ -112,6 +113,7 @@ function palm(/** @type {Ctx} */ c, /** @type {{ x: number, z: number, s: number
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
     const kit = K.createKit('floatingmarketb');

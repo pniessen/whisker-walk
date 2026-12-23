@@ -9,6 +9,9 @@ import { readSource } from './helpers/readsrc.js';
 stubCanvasDocument({ pointerLock: true });
 
 const P = await import('../src/world/polderplan.js');
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/polder.js');
+const { stackPerch, clusterColliders } = await import('../src/world/lively/plan.js');
+const withLively = () => [...P.polderColliders(), ...LIVELY.stacks.map((st) => stackPerch(st).collider), ...clusterColliders(LIVELY)]; // (the lively layer's stacks and clusters join the place's own)
 const { loadPolderStages } = await import('../src/world/polderstages.js');
 await loadPolderStages(); // stage b (the dyke, fields, mill, barn and trees) is part of the place
 const { build } = await import('../src/world/polder.js');
@@ -73,13 +76,13 @@ describe('Tulip Polder: the layout (slice 1)', () => {
   it('is a place on for everyone (?polder=0 turns it off; ?polder=1 still starts a solo walk) with a lazy life (slice 2) and a walk-scoped story (slice 3) but no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('polder');
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(P.polderColliders());
+    expect(area.colliders).toEqual(withLively());
     expect(area.pois).toEqual(P.TULIPPOLDER_POIS);
     expect(area.waters).toBe(P.WATERS);
     expect(area.waterFx).toHaveLength(2); // the canal and the river; the sixteen ditch rings are painted
-    expect(area.perches).toEqual([]);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.perches).toHaveLength(LIVELY.stacks.length); // (the lively layer's stacks, finds and animals: lively/plans/polder.js)
+    expect(area.collectibles).toHaveLength(LIVELY.finds.length);
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length);
     expect(typeof area.life).toBe('function'); // the life (slice 2) is its own lazy stage; the jobs are a later slice
   });
   it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
@@ -209,7 +212,7 @@ describe('Tulip Polder: the life (slice 2)', async () => {
     const life = a.life({});
     expect(s.children.length).toBe(before + 2); // the life's group and the water pass's own object (polderwater.js: outside the group, whose ceilings are the creatures')
     let draws = 0, tris = 0;
-    life.group.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) { draws++; const g = m.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
+    life.group.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh && m.isInstancedMesh) { draws++; const g = m.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
     expect(draws).toBeLessThanOrEqual(LP.LIFE_COUNTS.lifeMeshes);
     expect(tris).toBeLessThan(LP.LIFE_COUNTS.lifeTris);
     const cat = { x: -36, z: -12 }, snap = (/** @type {any} */ l) => l.group.children.map((/** @type {any} */ c) => (c.isInstancedMesh ? Array.from(c.instanceMatrix.array).join() : c.position.toArray().join())).join('|');
@@ -539,7 +542,7 @@ describe('Tulip Polder: rock and bark (beauty pass)', async () => {
       const nearMillDoor = Math.hypot(v.x - P.MILL.x, v.z - (P.MILL.z + P.MILL.r)) < 2.5;
       if (!nearMillDoor) expect(P.pathGap(v.x, v.z), `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`).toBeGreaterThan(-1e-9);
     }
-    expect(P.polderColliders().length).toBe(area.colliders.length);
+    expect(withLively().length).toBe(area.colliders.length);
   });
   it('is capped at 2,500 triangles, about half of that on the low rungs, none on lite and bare, and adds no draw call', () => {
     expect(tris(full)).toBeLessThanOrEqual(2500);
@@ -594,7 +597,7 @@ describe('Tulip Polder: landmark and walls (beauty pass)', async () => {
       if (!atBarnDoor && !onDeck) expect(P.pathGap(v.x, v.z), `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`).toBeGreaterThan(-1e-9);
     }
     for (const v of verts(full)) if (decks.filter((d) => d.minX !== P.LIFT_BRIDGE.deck.minX || d.minZ !== P.LIFT_BRIDGE.deck.minZ).some((d) => v.x >= d.minX && v.x <= d.maxX && v.z >= d.minZ && v.z <= d.maxZ) && v.y < 1) expect(v.y).toBeLessThanOrEqual(P.DECK_TOP + 0.02);
-    expect(P.polderColliders().length).toBe(area.colliders.length);
+    expect(withLively().length).toBe(area.colliders.length);
   });
   it('is capped at 1,500 triangles, about half of that on the low rungs, none on lite and bare, and adds no draw call', () => {
     expect(tris(full)).toBeLessThanOrEqual(1500);
@@ -940,8 +943,8 @@ describe('Tulip Polder: wind and motion (beauty pass)', async () => {
   });
   it('adds no collider, light or perch: the walk\'s solids are the plan\'s', () => {
     const { area, scene } = make();
-    expect(area.colliders).toEqual(P.polderColliders());
-    expect(area.perches).toEqual([]);
+    expect(area.colliders).toEqual(withLively());
+    expect(area.perches).toHaveLength(LIVELY.stacks.length);
     const lights = []; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights.push(o); });
     expect(lights).toEqual([]);
     expect(WN.LEAN.crown).toBeLessThan(1); // a breeze, never a storm

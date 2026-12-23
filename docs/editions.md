@@ -11,12 +11,12 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 33 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 33 | 0 |
-| swift | 72 | 0 | 4 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 27 | 0 |
+| android | 0 | 27 | 0 |
+| board | 0 | 27 | 0 |
+| family | 0 | 31 | 0 |
+| swift | 73 | 0 | 4 |
 
 ## All entries
 
@@ -77,7 +77,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | feature-lands-on | ?lands (on for everyone; ?lands=0 turns it off) | on | on | on | on | on | missing |
 | feature-landscape | ?landscape (on for everyone; ?landscape=0 gives back the old maps) | on | on | on | on | on | missing |
-| feature-balloon-view | ?balloonview (off; ?balloonview=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| feature-balloon-view | ?balloonview (on for everyone; ?balloonview=0 gives back the drawing) | on | on | on | on | on | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (on; 3D is the default without a stored choice; 3D falls back to Drawn if too slow or unavailable; ?splash=flat|3d|off forces one for a page load) | on | on | on | on | on | na |
 | splash-3d | ?splash (on; this is the default; ?splash=3d forces it, ?splash=flat forces Drawn, ?splash=off gives today's splash) | on | on | on | on | on | na |
@@ -96,7 +96,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-dunes | ?dunes (on for everyone; ?dunes=0 turns it off) | on | on | on | on | on | missing |
 | place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
-| skyreach-skychute | ?skychute (off) | flag | flag | flag | flag | flag | missing |
+| skyreach-skychute | ?skychute (on for everyone; ?skychute=0 turns it off) | on | on | on | on | on | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
@@ -107,6 +107,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
 | cue-language | ?cues (on) | on | on | on | on | on | missing |
+| story-first | ?storyfirst (on) | on | on | on | on | on | missing |
 | cue-route | ?cueroute (on) | on | on | on | on | on | missing |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |

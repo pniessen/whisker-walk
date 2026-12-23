@@ -1,4 +1,4 @@
-// The parachute on a walk (src/world/skychutestage.js, skychutesecond.js, skychutewrap.js, skyreachtoys.js; behind ?skychute=1): cat one and cat two ride up,
+// The parachute on a walk (src/world/skychutestage.js, skychutesecond.js, skychutewrap.js, skyreachtoys.js; off with ?skychute=0): cat one and cat two ride up,
 // take a chute, jump and land on a safe spot; a pause holds her, a hitch or a hidden tab or the walk ending places her; reduced motion places her at once;
 // the awards are existing types; the toys answer either cat; the wrapper leaves Skyreach untouched with the switch off.
 import { describe, it, expect, afterEach } from 'vitest';
@@ -16,6 +16,7 @@ const { offerAt } = await import('../src/world/skychuteoffer.js');
 const { toyAt, createSkyreachToys, BOUNCE } = await import('../src/world/skyreachtoys.js');
 const { islandAt } = await import('../src/world/skyreachplan.js');
 const { build } = await import('../src/world/skyreach.js');
+const { hopIfAny } = await import('../src/game/walkreach.js');
 
 const rng = (/** @type {number} */ a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ground = { y: () => 0, lift: (/** @type {number} */ x, /** @type {number} */ z) => (PL.onCloudC(x, z) ? PL.CLOUD_C.top : 0) };
@@ -160,6 +161,12 @@ describe('cat one on the third cloud (skychutestage.js)', () => {
     while (w.stage.me.st?.phase !== 'drift' || w.stage.me.st.s < CHUTE.popSec + 0.2) w.frame(1 / 60);
     expect(w.session.traversal.jump({})).toBe(true);
     expect(w.stage.me.st.swoop).toBeGreaterThan(0);
+    // the pad's X (and the touch E) with no prompt is the walk's hop (game/walkreach.js hopIfAny): in the drift it reaches the same fold
+    while (w.stage.me.st.swoop > 0) w.frame(1 / 60);
+    let hopped = 0;
+    expect(hopIfAny(w.session, /** @type {never} */ (w.player), /** @type {never} */ ({}), () => { hopped++; w.session.traversal.jump({}); })).toBe(true);
+    expect(hopped).toBe(1);
+    expect(w.stage.me.st.swoops).toBe(2);
     rideOut(w, () => 1 / 60);
     expect(onGrass(w.cat.position)).toBe(true);
     w.stage.dispose();
@@ -219,7 +226,13 @@ describe('cat two has her own canopy (skychutesecond.js)', () => {
     c.press(PL.PAD_C); c.ride(); c.press(PL.RACK);
     c.w.press(PL.STEP); c.at(PL.STEP); expect(c.two.press('pounce')).toBe(true);
     let n = 0;
-    do { c.w.frame(1 / 60); c.two.carry(1 / 60, c.body, c.player); } while ((c.w.stage.riding || c.two.riding()) && n++ < 40000);
+    let folded = false;
+    do {
+      c.w.frame(1 / 60); c.two.carry(1 / 60, c.body, c.player);
+      // her prompt button (pad Square) in the drift folds too: the pop line says "E to swoop"
+      if (!folded && c.two.cat.st?.phase === 'drift' && c.two.cat.st.s > CHUTE.popSec) { folded = true; expect(c.two.press('interact')).toBe(true); expect(c.two.cat.st.swoops).toBe(1); }
+    } while ((c.w.stage.riding || c.two.riding()) && n++ < 40000);
+    expect(folded).toBe(true);
     expect(n).toBeGreaterThan(600); // both drifted down, not placed
     expect(onGrass(c.w.cat.position) && onGrass(c.body.position)).toBe(true);
     expect(Math.hypot(c.w.cat.position.x - c.body.position.x, c.w.cat.position.z - c.body.position.z)).toBeGreaterThan(CHUTE.free - 1e-6);
@@ -319,6 +332,9 @@ describe('the switch (skychutewrap.js, skyreach.js)', () => {
     expect(l.interact()).toBe('their E');
     expect(l.promptAt(PL.PAD_C)).toMatch(/updraft/);
     expect(l.interact()).toBeNull();
+    // Skyreach's story comes first (on for everyone since 2026-12-23): at each of its spots the place's own prompt shows, never the parachute's or a toy's.
+    const SP = await import('../src/world/skyreachplan.js');
+    for (const s of [...SP.PADS, ...SP.HOP_OFFS, ...SP.FLOWER_SPOTS, SP.BELL_SPOT, SP.WISP_SPOT, SP.CUSHION_SPOT, SP.SKYREACH_SPAWN]) expect(l.promptAt({ x: s.x, z: s.z }), JSON.stringify(s)).toBe('theirs');
     expect(/** @type {any} */ (l).skate.second({ session: () => w.session, life: null })).not.toBeNull();
     l.dispose();
     w.stage.dispose();

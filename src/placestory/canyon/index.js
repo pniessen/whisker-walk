@@ -10,6 +10,7 @@ import './words.js';
 import { BEAT, GLINTS, NUDGE_S, SHOW_AGAIN_S, SHOW_R, BRIM_S, LIGHT_S, PITCH, orderFrom, touch, shownAt, showLength, beatAfter } from './rules.js';
 import { GLINT_SPOTS, GLINT_R, RIM, RIM_REACH, STONE_SPOTS, STONE_REACH, DOOR, SHELF, SHELF_R, JAR_SPOT, JAR_DOWN, JAR_REACH, LAMP, LAMP_REACH } from './spots.js';
 import { glint, stoneGlow, bowl, jar, shelf as makeShelf, brim, lampFlame, bubble } from './props.js';
+import { lightColumn, placeColumn } from '../lightcolumn.js';
 import { canyonCue } from './cue.js';
 import { CISTERN, TERRACE } from '../../world/rockcanyonplan.js';
 
@@ -52,6 +53,7 @@ export function start(host) {
   host.add(bub.group);
   function TERRACE_Y() { return gy({ x: TERRACE.minX + 1, z: TERRACE.minZ + 1 }); }
   const jarDown = host.add(jar());
+  const column = host.add(lightColumn('canyon-story', 0xffe8c4));
   jarDown.position.set(JAR_DOWN.x, gy(JAR_DOWN), JAR_DOWN.z);
   jarDown.visible = false;
 
@@ -84,14 +86,15 @@ export function start(host) {
   const showing = () => showT >= 0 && showT < showLength(order) + 0.4;
   function answerStone(/** @type {number} */ i) {
     const r = touch(order, got, i);
-    got = r.got;
-    progress();
     const p = STONE_SPOTS[i];
-    if (r.kind === 'wrong') {
+    if (r.kind === 'wrong') { // (play-fix 17: the stones already right stay right, and a wrong touch is not a step forward, so the nudge still comes)
       say('notyet', at(p, 0.5), { line: phrase('canyon.story.dim') });
       wait = SHOW_AGAIN_S - 1.5; // (the tune shows again soon)
       return;
     }
+    got = r.got;
+    progress();
+    wait = 0; // (a right touch: the tune waits its full time again before it shows once more)
     walk.audio?.trill?.(PITCH[i]);
     say('use', at(p, 0.5), { line: phrase('canyon.story.stone') });
     if (r.done) { door = true; doorBowl.light(true); walk.audio?.findChime?.(); host.say(phrase('canyon.story.door')); }
@@ -127,12 +130,12 @@ export function start(host) {
       if (showT >= showLength(order) + 0.4) { showT = -1; wait = 0; lastShown = -1; }
     } else if ((atStones = dist(p, STONE_SPOTS[1]) <= SHOW_R)) {
       wait += d;
-      if (wait >= SHOW_AGAIN_S) { showT = 0; got = 0; if (!tuneSaid) { tuneSaid = true; host.say(phrase('canyon.story.tune')); } }
+      if (wait >= SHOW_AGAIN_S) { showT = 0; if (!tuneSaid) { tuneSaid = true; host.say(phrase('canyon.story.tune')); } }
     }
     glows.forEach((g, i) => {
       const on = showT >= 0 && shownAt(order, showT) === i;
       const kept = showT < 0 && order.slice(0, got).includes(i);
-      g.show(on ? 1 : kept ? 0.6 : 0);
+      g.show(on ? 1 : kept ? 0.6 : 0.2); // (a faint glow on every stone still to touch, so she sees all three from the stair head)
     });
   }
 
@@ -177,6 +180,8 @@ export function start(host) {
       const k = kitAt(), icon = ICON[/** @type {keyof typeof ICON} */ (beat)];
       bub.show(icon);
       bub.group.position.set(k.x, gy(k) + 1.0 + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), k.z);
+      const near = goals().reduce((/** @type {Pt | null} */ a, g) => (!a || dist(p, g) < dist(p, a) ? g : a), null); // (play-fix 17: the light over the nearest place wanted)
+      placeColumn(column, near, near ? gy(near) : 0, p, beat === BEAT.ECHO ? 7 : 5);
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },

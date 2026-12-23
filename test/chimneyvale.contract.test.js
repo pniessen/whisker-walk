@@ -7,6 +7,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/chimneyvaleplan.js';
 import * as G from '../src/ground.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/chimneyvale.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
 
 stubCanvasDocument();
 const { loadChimneyvaleStages } = await import('../src/world/chimneyvalestages.js');
@@ -109,10 +111,10 @@ describe('Chimney Valley: the built place', () => {
     expect(built.name).toBe(P.CHIMNEYVALE_NAME);
     expect(built.bounds).toEqual(B);
     expect(built.spawn).toEqual(SPAWN);
-    expect(built.colliders).toEqual(colliders);
+    expect(built.colliders).toEqual([...colliders, ...LIVELY.stacks.map((st) => stackPerch(st).collider), ...clusterColliders(LIVELY)]); // (the lively layer's stacks and clusters join the valley's own)
     expect(built.ground.y(P.RIM.x, P.RIM.z)).toBeCloseTo(1.2, 5);
     expect(built.evening).toBe(true);
-    expect(built.strayCap).toBe(0);
+    expect(built.strayCap).toBe(LIVELY.strayCap); // (the lively layer's own few strays)
     expect(built.pois).toHaveLength(P.CHIMNEYVALE_POIS.length);
     expect(built.waters).toEqual([]);
     expect(typeof built.life).toBe('function'); // slice 2 gave the place its life (the stage's; the landing alone draws nothing alive)
@@ -200,8 +202,9 @@ describe('Chimney Valley: the life (slice 2)', async () => {
   it('shows no writing, flags, names or symbols, dresses villagers in plain work clothes, and draws the life in a handful of meshes', () => {
     for (const f of [...sources, 'src/world/chimneyvalelifeplan.js']) expect(readSource(f), f).not.toMatch(/CanvasTexture|fillText|createElement|flag\b|emblem|crest/i);
     const scene = new THREE.Scene(), life = build(scene).life({}), names = [];
-    life.group.traverse((o) => { if (o.isMesh) names.push(o.name); });
-    expect(names.sort()).toEqual(['chimneyvale:balloons', 'chimneyvale:doves', 'chimneyvale:strays']); // (the people join when the walk hands over its factory)
+    life.group.traverse((o) => { if (o.isMesh && o.isInstancedMesh) names.push(o.name); });
+    expect(names.sort()).toEqual(['chimneyvale:balloons', 'chimneyvale:doves']); // (the strays are proper cats now, one group each; the people join when the walk hands over its factory)
+    expect(life.group.children.filter((c) => /^chimneyvale:stray-\d$/.test(c.name))).toHaveLength(6);
     expect(life.state()).toMatchObject({ strays: 6, doves: 20, balloons: 5 });
     expect(() => { life.update(0.016, 0, at(-40, 34)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(scene.children.some((c) => c.name === 'chimneyvale:life')).toBe(false);

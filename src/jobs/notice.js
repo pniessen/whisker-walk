@@ -18,7 +18,7 @@ import { phrase } from './tools.js';
 /** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
 /** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean, onBlockedTrouble?: (text: string) => void }} SetCtx */
-/** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
+/** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number, cat?: Pt) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
 
 export const NOTICE_R = 6; // metres at which a trouble is noticed (a recipe's own `noticeR` is shorter: gorge-echo waits beside the spawn, so she has to walk up to it)
 export const START_R = 4; // m from the rings: E starts the job
@@ -54,7 +54,7 @@ export function createTroubleCue(/** @type {{ id: string, noticeR?: number, noti
       t += dt;
       if (t >= nextCall) { nextCall = t + CUE_EVERY; actor?.act?.('call'); } // the creature calls when its sound does
       actor?.light?.(t % 2 < 1.2); // a thing that lights (a crystal) winks
-      actor?.update?.(dt);
+      actor?.update?.(dt, cat);
       // noticeAt: where she must be, when that is not where the trouble waits (a wall between, the spawn beside it); noticeY: and at least this high (a roof it is only seen from)
       const from = job.noticeAt ?? anchor;
       if (!cat || dist2d(cat, from) > radius || (job.noticeY !== undefined && !(((/** @type {{ y?: number }} */ (cat)).y ?? -Infinity) >= job.noticeY))) return 'idle';
@@ -130,7 +130,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
         for (const make of [() => (recipe.noCritter ? null : createCritterActor(actorCtx, { type, at })), () => (recipe.trouble ? buildActor({ at, ...recipe.trouble }, actorCtx) : null), () => (recipe.also ? buildActor({ at, ...recipe.also }, actorCtx) : null)]) {
           try { const a = make(); if (a) made.push(a); } catch (err) { ctx.note?.('job', err); }
         }
-        return { update: (dt) => made.forEach((a) => a.update?.(dt)), act: (v) => made.forEach((a) => a.act?.(v)), light: (on) => made.forEach((a) => a.light?.(on)), dispose: () => made.forEach((a) => a.dispose?.()) };
+        return { update: (dt, cat) => made.forEach((a) => a.update?.(dt, cat)), act: (v) => made.forEach((a) => a.act?.(v)), light: (on) => made.forEach((a) => a.light?.(on)), dispose: () => made.forEach((a) => a.dispose?.()) };
       },
     });
   };

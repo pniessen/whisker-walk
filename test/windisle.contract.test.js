@@ -9,6 +9,9 @@ import { waterGap, deckDistance } from '../src/world/water.js';
 const B = P.WINDISLE_BOUNDS;
 const G = P.WINDISLE_GROUND;
 const rocks = P.islandColliders();
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/windisle.js');
+const { stackPerch, clusterColliders } = await import('../src/world/lively/plan.js');
+const COLL = [...rocks, ...LIVELY.stacks.map((s) => stackPerch(s).collider), ...clusterColliders(LIVELY)]; // the island's, then the lively plan's stacks and cluster pieces
 
 /** A built world, once (the lazy stage is loaded the way areas.js loads it). */
 let built;
@@ -71,7 +74,7 @@ describe('Gull Crater Isle: the layout (slice 1)', () => {
     expect(w.bounds).toEqual(B);
     expect(w.spawn).toEqual(P.WINDISLE_SPAWN);
     expect(w.pois).toEqual(P.WINDISLE_POIS.map((p) => ({ ...p })));
-    expect(w.colliders).toEqual(P.islandColliders());
+    expect(w.colliders).toEqual(COLL);
     expect(w.ground).toBe(G);
     expect(w.waters.map((x) => x.id)).toEqual(['lake', 'cove']);
     expect(w.waters[0]).toMatchObject({ x: P.LAKE.x, z: P.LAKE.z, r: P.LAKE.r, shallow: P.LAKE.shallow });
@@ -81,8 +84,8 @@ describe('Gull Crater Isle: the layout (slice 1)', () => {
 
   it('is nothing alive: no life, no jobs, no collectibles, no story', async () => {
     const w = await world();
-    expect(w.collectibles).toEqual([]);
-    expect(w.critterSpawns).toEqual([]);
+    expect(w.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // the lively plan's finds (test/lively.contract.test.js)
+    expect(w.critterSpawns).toHaveLength(LIVELY.animals.length); // (the lively plan's animals)
     expect(w.life({})).toMatchObject({ update: expect.any(Function) });
     expect(P.EASTERISLAND_POIS.length).toBeGreaterThan(0);
   });
@@ -194,7 +197,7 @@ describe('Gull Crater Isle: the life (slice 2)', () => {
     const cat = { x: 2, z: 20 };
     const snap = (l) => l.group.children.map((c) => c.position.toArray().join() + c.rotation.toArray().join()).join('|');
     const live = a.life({ reducedMotion: false }), held = a.life({ reducedMotion: true });
-    expect(live.group.children.map((c) => c.name)).toEqual(['windisle:pumice', 'windisle:tropicbird:0', 'windisle:tropicbird:1', 'windisle:gull:0', 'windisle:gull:1', 'windisle:gull:2', 'windisle:crab']);
+    expect(live.group.children.map((c) => c.name)).toEqual(['windisle:pumice', 'lively:belonging:cushion', 'windisle:tropicbird:0', 'windisle:tropicbird:1', 'windisle:gull:0', 'windisle:gull:1', 'windisle:gull:2', 'windisle:crab']);
     const f0 = snap(live), h0 = snap(held);
     const away = { x: -40, z: 40 };
     for (let i = 0; i < 60; i++) { live.update(0.1, i * 0.1, away); held.update(0.1, i * 0.1, away); }
@@ -205,7 +208,7 @@ describe('Gull Crater Isle: the life (slice 2)', () => {
     for (const l of [live, held]) expect(() => { l.update(0.016, 0, { x: 0, z: 20 }); l.dispose(); l.dispose(); l.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
     const bare = a.life({ tier: { bare: true } });
-    expect(bare.group.children.length).toBe(6);
+    expect(bare.group.children.length).toBe(7);
     bare.dispose();
   });
 
@@ -550,7 +553,7 @@ describe('Gull Crater Isle: rock and bark (beauty pass)', () => {
     expect(N.life.rockbark).toBeUndefined();
     expect(lights(H.s)).toBe(0);
     expect(H.life.rockbark.castShadow).toBe(false);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
   });
   it('draws no random number and no clock', async () => {
@@ -605,7 +608,7 @@ describe('Gull Crater Isle: landmark and walls (beauty pass)', () => {
     expect(N.life.works).toBeUndefined();
     expect(lights(H.s)).toBe(0);
     expect(H.life.works.castShadow).toBe(false);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
   });
   it('draws no random number and no clock', async () => {
@@ -654,7 +657,7 @@ describe('Gull Crater Isle: light and colour (beauty pass)', () => {
     expect(mean(lit.geometry)).not.toBe(mean(plain.geometry));
     let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     expect(L.relight(new THREE.BufferGeometry())).toBe(1);
     H.life.dispose();
   });
@@ -730,7 +733,7 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(tris(W.thriftGeometry())).toBeLessThanOrEqual(800);
     let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L]) r.life.dispose();
   });
   it('draws no random number and no clock', async () => {
@@ -833,7 +836,7 @@ describe('Gull Crater Isle: wind and motion (beauty pass: crowns, reeds and tuft
     expect(H.life.wind.flag.geometry.attributes.position.count / 3 + 12 * 4, 'about 100 triangles at most').toBeLessThanOrEqual(120);
     let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N, S]) { r.life.dispose(); r.life.dispose(); }
   });
   it('holds one steady frame under reduced motion (no sway, no leaves) and moves by the clock otherwise, the same every run', async () => {
@@ -918,7 +921,7 @@ describe('Gull Crater Isle: the first view (beauty pass)', () => {
     let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
     expect(H.life.firstview.castShadow).toBe(false);
-    expect(H.a.colliders).toEqual(rocks);
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
   });
   it('merges the rim into one mesh (two draws fewer than before) and draws no random number and no clock', async () => {
@@ -975,7 +978,7 @@ describe('Gull Crater Isle: undergrowth (beauty pass)', () => {
     expect(N.life.undergrowth).toBeUndefined();
     let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
   });
   it('draws no random number and no clock', async () => {
@@ -1019,7 +1022,7 @@ describe('Gull Crater Isle: water and weather (beauty pass)', () => {
     expect(N.life.water).toBeUndefined();
     let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
   });
   it('draws no random number and no clock', async () => {
@@ -1071,7 +1074,7 @@ describe('Gull Crater Isle: nature corners (beauty pass)', () => {
     let named = 0, lights = 0; H.s.traverse((o) => { if (o.name === 'windisle:corners' || o.name === 'windisle:cornergrass') named++; if (o.isLight) lights++; });
     expect(named).toBe(2); // two new draws
     expect(lights).toBe(0);
-    expect(H.a.colliders).toEqual(P.islandColliders());
+    expect(H.a.colliders).toEqual(COLL);
     for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
   });
   it('draws no random number and no clock', async () => {

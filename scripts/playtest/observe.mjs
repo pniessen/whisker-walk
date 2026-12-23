@@ -32,11 +32,12 @@ export function progressOf(/** @type {import('./items.mjs').Watch} */ watch, /**
     return { p: done ? 2 : s && s !== 'idle' ? 1 : 0, done };
   }
   if (watch.type === 'quest') return { p: raw.quest?.state === 'complete' ? 2 : raw.quest?.state === 'active' ? 1 : 0, done: raw.quest?.state === 'complete' };
+  if (watch.type === 'scent') { const f = Object.values(raw.scent?.found ?? {}).filter(Boolean).length; return { p: f + (raw.scent?.gathered ? 1 : 0), done: !!raw.scent?.gathered }; }
   if (watch.type === 'goals') { const done = (raw.goals ?? []).some((/** @type {{ done?: boolean }} */ g) => g.done); return { p: done ? 1 : 0, done }; }
   return { p: 0, done: false };
 }
 
-const LABEL = { save: 'story', award: 'quick', errand: 'errand', quest: 'quest', goals: 'tally' };
+const LABEL = { save: 'story', award: 'quick', errand: 'errand', quest: 'quest', goals: 'tally', scent: 'trail' };
 
 /**
  * A new world's story, by the steps its own cue names (src/placestory/cuestory.js: a new key is a new step). Each key met is a step;

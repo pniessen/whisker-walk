@@ -32,6 +32,9 @@ const BY_PLACE = Object.freeze({
   redrockdesert: () => import('./places/redrockdesertjobs.js'),
   tumbleford: () => import('./places/tumblefordjobs.js'),
   scottishhighlands: () => import('./places/scottishhighlandsjobs.js'),
+  piratecove: () => import('./places/piratecovejobs.js'),
+  castlehill: () => import('./places/castlehilljobs.js'),
+  nightmarket: () => import('./places/nightmarketjobs.js'),
 });
 
 /** One place's rows and words (they register as the file is imported); resolves at once for a place with no jobs file. */

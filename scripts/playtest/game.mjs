@@ -70,12 +70,12 @@ export function plantedSave(item, place, cat, extra) {
   return save;
 }
 
-export async function openGame({ place, item = undefined, extra = undefined, init = '', dist = join(ROOT, 'dist'), cat = 'tabby' }) {
+export async function openGame({ place, item = undefined, extra = undefined, init = '', dist = join(ROOT, 'dist'), cat = 'tabby', size = SIZE }) {
   if (item) place = item.place;
   else if (!Object.hasOwn(PLACES, place)) throw new Error(`no such play-test place: ${place} (${Object.keys(PLACES).join(', ')})`);
   checkDist(dist);
   const server = await startServer(dist, { inject: false });
-  const chrome = await launchChrome({ chrome: pickChrome(), headed: false, gpu: process.platform === 'darwin' ? 'mac' : 'software', w: SIZE.w, h: SIZE.h, extra: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [] });
+  const chrome = await launchChrome({ chrome: pickChrome(), headed: false, gpu: process.platform === 'darwin' ? 'mac' : 'software', w: size.w, h: size.h, extra: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [] });
   const close = async () => { try { await chrome.stop(); } finally { await server.close(); } };
   try {
     const tab = await openTab(chrome.port, 'about:blank');
@@ -85,7 +85,7 @@ export async function openGame({ place, item = undefined, extra = undefined, ini
     await tab.send('Page.enable');
     await tab.send('Network.enable');
     await tab.send('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
-    await tab.send('Emulation.setDeviceMetricsOverride', { width: SIZE.w, height: SIZE.h, deviceScaleFactor: 1, mobile: false });
+    await tab.send('Emulation.setDeviceMetricsOverride', { width: size.w, height: size.h, deviceScaleFactor: 1, mobile: false });
     const save = plantedSave(item, place, cat, extra);
     const settings = { ...seedSettings({}), showTips: true, perfReadout: false, quality: 'auto' };
     const seed = `if (!sessionStorage.getItem('pt')) { sessionStorage.setItem('pt', '1'); localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(JSON.stringify(save))}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(JSON.stringify(settings))}); }`;
@@ -134,7 +134,7 @@ export async function openGame({ place, item = undefined, extra = undefined, ini
         const toasts = await run('window.__ptClock.toasts()');
         const sounds = await run('window.__ptGame.sounds()');
         // a short burst, so that what moves can be noticed: two small pictures a moment apart, then the picture as it is now
-        const shoot = async (/** @type {number} */ scale, quality = 70) => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'jpeg', quality, clip: { x: 0, y: 0, width: SIZE.w, height: SIZE.h, scale } })).data, 'base64');
+        const shoot = async (/** @type {number} */ scale, quality = 70) => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'jpeg', quality, clip: { x: 0, y: 0, width: size.w, height: size.h, scale } })).data, 'base64');
         const before = [];
         for (let i = 0; i < 2; i++) { before.push(await shoot(0.5)); await advance(BURST_MS); }
         return { before, jpeg: await shoot(1, 80), text, toasts, sounds };
@@ -170,7 +170,7 @@ export async function openGame({ place, item = undefined, extra = undefined, ini
       },
       /** A click on a spot in the picture (x, y in its 960x600 pixels), as a mouse would. */
       async clickAt(/** @type {number} */ x, /** @type {number} */ y) {
-        await mouse({ x: Math.max(0, Math.min(SIZE.w - 1, Math.round(Number(x) || 0))), y: Math.max(0, Math.min(SIZE.h - 1, Math.round(Number(y) || 0))) });
+        await mouse({ x: Math.max(0, Math.min(size.w - 1, Math.round(Number(x) || 0))), y: Math.max(0, Math.min(size.h - 1, Math.round(Number(y) || 0))) });
         await advance(1200, 10);
         await run('window.__ptGame.engage()');
       },
@@ -178,7 +178,7 @@ export async function openGame({ place, item = undefined, extra = undefined, ini
       // the judge's own (never the player's): a long wait, and the cat put at a spot
       idle: (/** @type {number} */ ms) => advance(ms, 2),
       words: () => run('window.__ptClock.screenText()'),
-      shot: async () => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip: { x: 0, y: 0, width: SIZE.w, height: SIZE.h, scale: 1 } })).data, 'base64'),
+      shot: async () => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip: { x: 0, y: 0, width: size.w, height: size.h, scale: 1 } })).data, 'base64'),
       route: (/** @type {number} */ x, /** @type {number} */ z) => run(`window.__ptGame.route(${Number(x)}, ${Number(z)})`),
       place: async (/** @type {number} */ x, /** @type {number} */ z) => { const ok = await run(`window.__ptGame.place(${Number(x)}, ${Number(z)})`); await advance(1500, 5); return ok; },
       run,
