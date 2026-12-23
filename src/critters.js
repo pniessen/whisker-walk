@@ -276,8 +276,8 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
     }
   } else if (type === 'villager' && kit) {
     buildPeopleVillager(g, def, kit, area);
-  }
-  return g;
+  } // A spawn's `tint` (a colour) shades the whole animal: the Himalayan Trail's yak calf is the goat's body, dark brown
+  const tint = /** @type {{ tint?: number }} */ (def).tint; if (tint) { const t = new THREE.Color(tint); g.traverse((o) => { if (o instanceof THREE.Mesh) o.material.color.multiply(t); }); } return g;
 }
 
 let nextId = 1;
@@ -557,7 +557,7 @@ export function createCritters(scene, spawns, opts = {}) {
     // and there is not a squirrel in the district. `moment.type` is optional
     // and defaults to 'squirrel', so every existing moment is unchanged.
     playMoment(moment) {
-      const runner = spawn({ type: moment.type ?? 'squirrel', x: moment.from.x, z: moment.from.z });
+      const runner = spawn({ type: moment.type ?? 'squirrel', x: moment.from.x, z: moment.from.z, labelAs: moment.labelAs, tint: moment.tint });
       runner.moment = { target: new THREE.Vector3(moment.x, 0, moment.z), t: 0 };
     },
     dismayNear(pos, range) {
