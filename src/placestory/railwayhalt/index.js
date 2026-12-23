@@ -34,8 +34,8 @@ export function start(host) {
   // ---- the things she finds in the world ------------------------------------------------------------------------------------------------------------------------------------------------------------
   const postMesh = host.add(makePost());
   postMesh.position.set(POST_AT.x, gy(POST_AT), POST_AT.z);
-  const glowTicket = host.add(halo(0.5));
-  glowTicket.position.set(TICKET_AT.x, gy(TICKET_AT) + 0.2, TICKET_AT.z);
+  const glowTicket = host.add(halo(0.8)); // (taller, so it is seen over the shelter wall from any side)
+  glowTicket.position.set(TICKET_AT.x, gy(TICKET_AT) + 1.3, TICKET_AT.z);
   const glowMaster = host.add(halo(0.7));
   glowMaster.position.set(MASTER_AT.x, gy(MASTER_AT) + 1.1, MASTER_AT.z);
   glowMaster.visible = false;

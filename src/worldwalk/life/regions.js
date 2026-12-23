@@ -94,6 +94,7 @@ export const REGIONS = Object.freeze({
     'cenote',
     'tumbleford',
     'steppe',
+    'scentmeadow',
     'scottishhighlands',
   ],
   moon: [

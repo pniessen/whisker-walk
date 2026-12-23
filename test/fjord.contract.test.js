@@ -7,6 +7,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/fjordharbourplan.js';
 import * as N from '../src/world/fjordplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/fjord.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
 
 stubCanvasDocument();
 const { loadFjordStages } = await import('../src/world/fjordstages.js');
@@ -18,7 +20,7 @@ const { devWorldShortcut } = await import('../src/devworlds.js');
 const B = P.FJORDHARBOUR_BOUNDS;
 const inside = (x, z, m = 0) => x >= B.minX + m && x <= B.maxX - m && z >= B.minZ + m && z <= B.maxZ - m;
 const G = P.FJORDHARBOUR_GROUND;
-const colliders = P.fjordHarbourColliders();
+const colliders = [...P.fjordHarbourColliders(), ...LIVELY.stacks.map((s) => stackPerch(s).collider), ...clusterColliders(LIVELY)]; // the place's, then the lively plan's stacks and its clusters' solid pieces
 const walked = P.walkFlood({ colliders });
 const open = P.openCells({ colliders });
 const key = (x, z) => `${x},${z}`;
@@ -117,8 +119,8 @@ describe('Fjord Harbour: the built place', () => {
     expect(area.waters).toEqual([]);
     expect(area.pois).toHaveLength(P.FJORDHARBOUR_POIS.length);
     expect(area.evening).toBe(true);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // the lively plan's finds and animals (test/lively.contract.test.js)
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length);
     expect(area.sky).toBeUndefined();
   });
   it('draws the walls, the falls, the water, the village, the shelf and the cove in a handful of meshes under a triangle ceiling', () => {
@@ -126,8 +128,8 @@ describe('Fjord Harbour: the built place', () => {
     for (const k of ['fjord:wall', 'fjord:falls', 'fjord:mist', 'fjord:water', 'fjord:far', 'fjordb:village', 'fjordb:glow', 'fjordb:jetty', 'fjordb:rocks', 'fjordb:shore', 'fjordb:beach']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(27626); // (the undergrowth, water and nature corners passes together: 27,311 built + 1%)
-    expect(scene.children.length).toBeLessThan(33); // (the landmark pass adds its one mesh)
+    expect(tris).toBeLessThan(33874); // (the undergrowth, water and nature corners passes together: 27,311 built; the lively plan's one mesh adds 6,228: 33,539 + 1%)
+    expect(scene.children.length).toBeLessThan(34); // (the landmark pass adds its one mesh, the lively plan one more)
   });
   it('draws the ridges without fog (their haze is painted in) and the falls and spray transparent; the windows are unlit', () => {
     const by = (n) => /** @type {THREE.Mesh} */ (scene.getObjectByName(n));
@@ -585,7 +587,7 @@ describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
     let lights = 0;
     s.traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
+    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length - LIVELY.stacks.length - clusterColliders(LIVELY).length); // (the lively stacks and cluster pieces are the only colliders added)
   });
 });
 
@@ -620,7 +622,7 @@ describe('Fjord Harbour: the landmark and the walls (beauty pass)', async () => 
       expect(Math.abs(p.getZ(i) - zf) > 0.5 || p.getY(i) < 3, `${p.getX(i)},${p.getY(i)}`).toBe(true);
       expect(p.getZ(i) > -69 && p.getZ(i) < -62 && p.getY(i) < 0.5 && Math.abs(p.getX(i)) < 11, `pool ${p.getX(i)},${p.getZ(i)}`).toBe(false);
     }
-    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
+    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length - LIVELY.stacks.length - clusterColliders(LIVELY).length); // (the lively stacks and cluster pieces are the only colliders added)
   });
   it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
     const high = trisOf(L.landmarkGeometry('high')), low = trisOf(L.landmarkGeometry('low'));
