@@ -31,6 +31,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/marrakechsoukplan.js')).inWater,
   },
+  arches: {
+    build: async () => {
+      const { loadArchesStages } = await import('../src/world/archesstages.js');
+      await loadArchesStages();
+      const { build } = await import('../src/world/arches.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/archesplan.js')).inWater,
+  },
   fjord: {
     build: async () => {
       const { loadFjordStages } = await import('../src/world/fjordstages.js');
