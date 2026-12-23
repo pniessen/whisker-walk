@@ -13,7 +13,6 @@ import { addSoukFirstView } from './soukfirst.js';
 import { addSoukShade } from './soukshade.js';
 import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; import { addSoukCorners } from './soukcorners.js'; import { addSoukWater } from './soukwater.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
 import { withPlants } from './soukplantlife.js';
-import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/souk.js'; // the small things, finds, animals and strays
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
@@ -177,4 +176,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: unknown }
   addKit(scene, kit); addSoukGround(scene, water.quality); addSoukWalls(scene, water.quality); addSoukFirstView(scene, water.quality); addSoukShade(scene, water.quality);
 }
 
-ST.b = Object.freeze({ draw, lively: livelyStage(LIVELY), life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukCorners(addSoukWater(addSoukWind(addRockAndBark(withPlants(createSoukLife(ctx), ctx), ctx), ctx), ctx), ctx) });
+ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addSoukCorners(addSoukWater(addSoukWind(addRockAndBark(withPlants(createSoukLife(ctx), ctx), ctx), ctx), ctx), ctx) });

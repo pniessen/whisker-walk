@@ -54,7 +54,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     raiseHill(lawn);
     scene.add(lawn);
     const pond = ST.b?.draw?.(scene, water);
-    return {
+    const area = {
       name: P.CENOTE_NAME,
       bounds: { ...P.CENOTE_BOUNDS },
       spawn: { ...P.CENOTE_SPAWN },
@@ -80,5 +80,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
