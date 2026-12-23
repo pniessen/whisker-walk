@@ -5,7 +5,8 @@
 // Tiers: HIGH every tree; LOW the kit's half of the near ten, my half of the far ones (the dropped trees keep the old whole tree, so none stands bare); LITE draws none of this. Reduced motion holds the kit's still frame.
 import * as P from './parisplan.js';
 import { hash01 } from './hashmath.js';
-import { makeTreeCrown, tierName } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js';
+import { tierName } from './natureplantbase.js';
 
 /** @typedef {{ x: number, z: number, scale: number, y: number }} Crown */
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */

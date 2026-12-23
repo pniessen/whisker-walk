@@ -2,7 +2,8 @@
 // heath turf, read by world x and z, so there is no new draw and nothing to flicker: tussocky olive moor-grass, drifts of dry straw and dark peat across the open, green sphagnum cushions and black peat in the damp
 // hollows by the water, grey granite grit round the tors and shingle along the lake's shore, and the paths' own calm, trodden strip (the sheep tracks too). Then one merged mesh of moor-grass tufts, half-sunk
 // granite stones and pebbles. Seeded, no light, no collider, nothing moves. Not a start-up file: the Moor's own download carries it. It imports nothing of the moor (moor.js hands in its facts), so no import cycle.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { waterGap } from './builder.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */

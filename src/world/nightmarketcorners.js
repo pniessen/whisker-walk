@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { makeFern } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
 import * as P from './nightmarketplan.js';
 

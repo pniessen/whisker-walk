@@ -46,6 +46,7 @@ export const POSTCARD_ROWS = Object.freeze({
   canyon: { look: 'Look for the old cistern in the canyon.', fact: 'An echo is your own sound bouncing back from a wall or a cliff.' },
   bamboo: { look: 'Look for the chime posts among the bamboo.', fact: 'Bamboo may look like a tree, but it is really a kind of grass.' },
   wattle: { look: 'Look for Leaning Rock, with its layers of stone.', fact: 'A kangaroo walking slowly uses its tail like a fifth leg.' },
+  tinytown: { look: 'Look for the toy train rails that loop round the table.' },
   arches: { look: 'Look for Balanced Rock.', fact: 'Water, ice and weather can slowly carve a rock into an arch.' },
   floatingmarket: { look: 'Look for the little market boats on the water.', fact: 'A boat floats because the water pushes up on it from underneath.' },
   aurora: { look: 'Look for the penguins on the snow.', fact: 'Polar lights glow when tiny fast bits bump into the air high above, stirred by the Sun.' },
@@ -59,6 +60,7 @@ export const POSTCARD_ROWS = Object.freeze({
   lavender: { look: 'Look for the farmhouse with blue shutters.', fact: 'Honeybees do a dance to tell other bees where the flowers are.' },
   paris: { look: 'Look for the pink carousel in the garden.', fact: 'When the Sun is low, its light turns golden after travelling through more air.' },
   hillpath: { look: 'Look for the tea house at the foot of the path.', fact: 'Tea is made from the leaves of a bush that stays green all year.' },
+  piratecove: { look: 'Look for the big wrecked ship on the beach.' },
   kettlequay: { look: 'Look for the last ferry, tied up at the end of the quay.' },
   railwayhalt: { look: 'Look for the train standing at the little station.' },
 });

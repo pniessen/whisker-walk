@@ -76,7 +76,10 @@ export function startupFiles(manifest) {
 // The shared world kit (start-up diet 3): src/world/builder.js, the tree, rock and interior builders it re-exports and what
 // they import. Every place's chunk imports it, so it is fetched once, with the first place's build, not in start-up. It has
 // its own ceiling here; each place's own ceiling counts what the place adds on top of it.
-export const WORLD_KIT_GZIP_CEILING_KB = 65;
+// 2026-12-22, shared trees (leafy crowns, trunks, pines, willow fronds, leaf flutter: src/world/tree*.js): 65 -> 68 on purpose, measured 66.7 kB.
+// The new builders are the real growth (about 8 kB minified and gzipped); the old tree code moved, whole, into treesold.js for ?trees=old and the LOW tier.
+// Start-up is untouched (632.2 kB of 720).
+export const WORLD_KIT_GZIP_CEILING_KB = 68;
 /** The kit's files: the shared chunk that holds builder.js and every file it reaches statically, less start-up. */
 export function worldKitFiles(manifest) {
   const start = new Set(startupFiles(manifest));
@@ -241,7 +244,7 @@ export function walkmapDownloads(manifest) {
 // The map's places as miniatures (src/worldwalk/landmarks.js and landmarks2.js; 2026-12-10, to make room for new places): their own
 // lazy chunk, fetched by the map's door before the first picture. Without it the map opens with bare plazas. A new place's miniature goes here.
 export const MAPLANDMARK_ENTRY_MODULES = { maplandmarks: ['src/worldwalk/places.js'] };
-export const MAPLANDMARK_GZIP_CEILING_KB = 14;
+export const MAPLANDMARK_GZIP_CEILING_KB = 14.1; // 2026-12-22: 14.001 kB measured (main 13.994) from the split of the nature kits into separate modules, not from new content
 
 // The world map's board-game style (src/worldwalk/boardstyle.js, ?mapstyle=board) is its own lazy chunk on top of the map's,
 // fetched only when that style is chosen, so the default map does not carry it. Its own small ceiling.

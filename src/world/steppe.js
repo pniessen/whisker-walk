@@ -2,8 +2,8 @@
 // THE STEPPE (slice 1: the place). Behind ?steppe=1 only: no catalog row, no map place, no gate, no walk count. A wide grassland under a big pale sky: the camp's fold where the cat arrives, a slow
 // river with one ford, two far hollows and a broad rise with a plain stone cairn, all from the plan (steppeplan.js). The landing (this file) holds the sky, the light, the grass (one heightfield,
 // steppeland.js), the river's ribbon and its water footprints, the tracks and the far ridge; the tents, the rack, the lone trees, the springs, the ford stones and the cairn are the lazy stage
-// (steppestageb.js). Nothing lives here yet (no herd, no story, no jobs): the life is a later slice. Always a plain bright day with no weather. Draws no random number and reads no clock;
-// builds in withLocalUuids.
+// (steppestageb.js), which also carries the life (slice 2: the herd, flock, cranes, smoke and calm sounds, steppelife.js; no story or jobs yet). Always a plain bright day with no weather.
+// The place draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -64,7 +64,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...SUN_LIGHT },
       evening: true, // the walk's one switch for "no weather": a plain bright day
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }), // nothing alive yet (slice 2)
+      life: (/** @type {Parameters<typeof import('./steppelife.js').createSteppeLife>[0]} */ ctx) => ST.b?.life?.(ctx) ?? { update() {}, dispose() {} },
     };
   });
 }
