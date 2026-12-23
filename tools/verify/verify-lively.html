@@ -21,7 +21,21 @@
   /** @type {any} */ let area;
   // [x, z, view yaw in degrees (0 looks north, -z), look-up radians]
   /** @type {Record<string, number[]>} */ let SPOTS;
-  if (world === 'fjord') {
+  const BATCH6 = /** @type {Record<string, number[][]>} */ ({ // [x, z, look-at x, look-at z]: four spots a world, at the start, a stack, a find
+    canallock: [[-52, 28, -47, 24], [-36, 22, -31, 15.5], [-6, 26, -10, 32], [-50, 30, -44, 24]],
+    chimneyvale: [[-42, 34, -36, 30], [-28, 34, -32, 28], [36, 24, 40, 12], [-30, -24, -34, -36]],
+    lakefen: [[4, 33, -3, 33], [-22, 35, -27.6, 30.8], [8, 30, 14, 36], [-22, 22, -28, 16]],
+    polder: [[50, 44, 43, 41], [41, 26, 46.6, 20.8], [-16, 34, -21.6, 28.8], [0, -12, -6.4, -18.2]],
+  });
+  if (BATCH6[world]) {
+    const cap = world[0].toUpperCase() + world.slice(1);
+    const stages = await import(`/src/world/${world}stages.js`);
+    const { build } = await import(`/src/world/${world}.js`);
+    await stages[`load${cap}Stages`]();
+    area = build(scene, { water: { quality: 'high' } });
+    area.ground ??= { y: () => 0, flat: true };
+    SPOTS = Object.fromEntries(BATCH6[world].map(([x, z, tx, tz], i) => [`spot${i + 1}`, [x, z, (Math.atan2(-(tx - x), -(tz - z)) * 180) / Math.PI, 0.12]]));
+  } else if (world === 'fjord') {
     const { loadFjordStages } = await import('/src/world/fjordstages.js');
     const { build } = await import('/src/world/fjord.js');
     await loadFjordStages();
