@@ -9,6 +9,7 @@ import * as P from './himalayantrailplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
+import { rockSlab, rockDrum } from './himalayantrailrock.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -39,16 +40,15 @@ function slab(/** @type {{ x0: number, z0: number, y0: number, x1: number, z1: n
 
 /** A round landing: a column from the gorge floor to `y`, its top painted. */
 function drumAt(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number, r: number, y: number }} */ d, /** @type {number} */ topHex, /** @type {number} */ salt, /** @type {number} */ lift = TOP.disc) {
-  const h = d.y - P.PIT;
-  kit.put('rock', M.paint, K.paint(K.place(new THREE.CylinderGeometry(d.r, d.r * 1.04, h, 18, 1, true), d.x, P.PIT + h / 2, d.z), L.rock, hash01(d.x, d.z, salt) - 0.5));
-  kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 18), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, hash01(d.z, d.x, salt) - 0.5));
+  kit.put('rock', M.paint, rockDrum(d, P.PIT, d.y + lift, salt));
+  kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 30), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, hash01(d.z, d.x, salt) - 0.5));
 }
 
 function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.trailStrips().forEach((k, i) => {
     const s = slab(k, P.PIT, TOP.strip);
     kit.put('trail', M.paint, K.paint(s.top, L.path, hash01(k.x0, k.z0, 5) - 0.5));
-    kit.put('rock', M.paint, K.paint(s.sides, L.rock, hash01(k.x1, k.z1, 6) - 0.5));
+    s.sides.dispose(); kit.put('rock', M.paint, rockSlab(k, P.PIT, TOP.strip, i));
     // the rim line: a darker painted band along both edges of a leg (not at the bends, where the landings are), so the edge reads in every picture (flat, laid on the trail: a stone curb here would be a thing she could stand in)
     const leg = i < 10; // the first ten strips are the three legs
     const len = Math.hypot(k.x1 - k.x0, k.z1 - k.z0);
@@ -68,7 +68,7 @@ function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.landings().forEach((d, i) => drumAt(kit, M, d, L.path, 10 + i, TOP.landing));
   const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0);
   kit.put('trail', M.paint, K.paint(s.top, L.ground, 0));
-  kit.put('rock', M.paint, K.paint(s.sides, L.rock, 0.1));
+  s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0, 40));
 }
 
 /** One rope between two points in the (x, y) plane at depth z. */
