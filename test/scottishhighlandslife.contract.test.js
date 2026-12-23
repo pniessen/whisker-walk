@@ -119,6 +119,7 @@ describe("Scottish Highlands: the life (slice 2)", () => {
     const out = highlandsCue({ beat: 3, cat: { x: 24, z: -16 }, lamb });
     expect([out?.goal, out?.viaLive, out?.via]).toEqual([lamb, true, [{ x: 22, z: -1 }, { x: 4.6, z: 6 }, { x: -4.6, z: 6 }]]);
     expect(highlandsCue({ beat: 3, cat: { x: -8, z: 2 }, lamb })?.via).toEqual([]);
+    expect(highlandsCue({ beat: 3, cat: { x: 25, z: -28 }, lamb })?.via).toEqual([{ x: 22, z: -14 }, { x: 22, z: -1 }, { x: 4.6, z: 6 }, { x: -4.6, z: 6 }]); // (wandered past the bothy: back to the path first)
     const home = highlandsCue({ beat: 4, cat: lamb, lamb });
     expect(home?.via).toEqual([{ x: -4.4, z: 6 }, { x: 4.8, z: 6 }, { x: 21.5, z: -2 }]);
     expect(highlandsCue({ beat: 4, cat: { x: 22, z: -6 }, lamb })?.via).toEqual([]);
