@@ -52,6 +52,8 @@ async function walk(place, save = () => {}) {
     const at = recipe.noticeAt ?? troubleAnchor(recipe);
     stand({ x: at.x, z: at.z, y: recipe.noticeY });
     frames(90);
+    // while the story's step is open a job is offered quietly (play-test 13): she presses E to start it
+    if (!session.job.active && session.story?.cueOpen?.()) { const offer = session.job.lift(session.cat.position); expect(offer?.line, `${recipe.id} offered`).toMatch(/^E/); offer.then(); frames(2); }
     expect(session.job.active, `${recipe.id} noticed`).toBe(true);
     expect(session.job.recipe.id).toBe(recipe.id);
   };

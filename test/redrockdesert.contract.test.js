@@ -364,6 +364,27 @@ describe('Red Rock Desert: the story (The First Water)', async () => {
     for (const id of ids.filter((i) => i.includes('.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(150);
   });
 
+  it('says so, and marks the guide herself, while the guide waits for a cat that ran ahead (play-test 13)', () => {
+    const r = rig();
+    r.at({ x: SP.MOSEY_HOME.x - 1.5, z: SP.MOSEY_HOME.z }); r.frame(); r.press();
+    expect(r.story.beat).toBe(BEAT.TO_POOL);
+    r.at({ x: SP.POOL_SPOT.x, z: SP.POOL_SPOT.z }); r.frames(1); // she ran ahead to the pool: Mosey is far behind
+    expect(r.said.filter((l) => l === phrase('redrockdesert.story.waits.mosey')).length).toBe(1);
+    const mosey = r.story.state.mosey, cue = r.story.cue();
+    expect(cue.goal).toEqual({ x: mosey.x, z: mosey.z });
+    expect(cue.cueText).toBe('Mosey is waiting for you');
+    expect(r.story.targets()).toEqual([{ x: mosey.x, z: mosey.z }]);
+    r.at({ x: mosey.x + 1, z: mosey.z }); r.frame(); // back beside her: the pin goes to the pool again
+    expect(r.story.cue().goal).toEqual({ x: SP.POOL_SPOT.x, z: SP.POOL_SPOT.z });
+  });
+
+  it('names each guide in the waiting line and the cue, and never calls Rusk "her" (play-replay 13b)', () => {
+    for (const g of ['mosey', 'skitter', 'rusk']) expect(phrase(`redrockdesert.story.waits.${g}`)).toContain(g[0].toUpperCase() + g.slice(1));
+    expect(phrase('redrockdesert.story.waits.rusk')).not.toMatch(/\b(her|she|him|he)\b/i);
+    expect(redrockCue({ beat: BEAT.GAP, waiting: true, guide: 'skitter', goal: { x: 0, z: 0 }, caller: null, n: 0 })?.cueText).toBe('Skitter is waiting for you');
+    expect(redrockCue({ beat: BEAT.WREN, waiting: true, guide: 'rusk', goal: { x: 0, z: 0 }, caller: null, n: 0 })?.cueText).toBe('Rusk is waiting for you');
+  });
+
   it('puts the weather and the pictures back as it found them when the walk ends', () => {
     const r = rig();
     const bg = r.scene.background;
