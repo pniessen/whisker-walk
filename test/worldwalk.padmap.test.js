@@ -138,7 +138,7 @@ describe('the pad on the map', () => {
     const cls = (/** @type {string[]} */ names) => ({ contains: (/** @type {string} */ c) => names.includes(c), add() {}, remove() {}, toggle() {} });
     let goes = 0;
     const root = { classList: cls(['wwm']), closest: () => null, lastChild: null, tabIndex: 0, focus() {}, toggleAttribute() {}, removeAttribute() {}, querySelectorAll: () => [],
-      querySelector: (/** @type {string} */ s) => (s === '.wwm-card .wwm-go' ? { click: () => { goes++; } } : null) };
+      querySelector: (/** @type {string} */ s) => (s === '.wwm-card .wwm-go' ? { click: () => { goes++; }, getAttribute: (/** @type {string} */ a) => (a === 'data-dr-place' ? 'park' : null) } : null) }; // (the card is the lit place's: park, where she stands)
     const layers = [root, { classList: cls([]), closest: () => null, querySelector: () => null }]; // (the map, the World Tour over it)
     const doc = { body: { classList: cls(['pad-focus']) }, activeElement: root, createElement: () => ({ setAttribute() {} }), getElementById: () => null, querySelectorAll: () => layers };
     vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s });
