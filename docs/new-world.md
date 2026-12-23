@@ -191,6 +191,7 @@ ceilings from `scripts/buildjson.mjs`; never raise one). A new world must add no
   and no spot where the second cat is boxed in or lands a level away. A world that cannot pass yet says `"coop": false` on its card AND
   `<id>: false` in the table, with the reason.
 - Check the three rows of `npm run headroom` in the world's pull request text.
+- **Three quick jobs for a world: `docs/light-jobs.md`** (the light kit, `src/jobs/places/lightkit.js`: a carry, a find and a copy-the-order job, the world's own cats asking).
 
 ## `scripts/manifest-from-today.mjs`
 
