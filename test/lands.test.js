@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { badgesHtml } from '../src/ui/mapbadges.js';
 import { setLands, landsOn } from '../src/landsflag.js';
+import { setLandscape } from '../src/landscapeflag.js';
 import { barHtml } from '../src/worldwalk/views.js';
 import { landsListHtml, landCardHtml, landKeys } from '../src/worldwalk/lands.js';
 
@@ -26,6 +27,8 @@ describe('lands on', () => {
   it('puts a Lands button on the walkable map bar, and a list and a card for every land but the Home Land and the atlas', () => {
     setLands(true);
     expect(barHtml({ hasScene: true })).toContain('data-wwm-lands');
+    setLandscape(true); // (the landscape map's own List groups every place by region: the old lands' button would count only a few)
+    try { expect(barHtml({ hasScene: true })).not.toContain('data-wwm-lands'); } finally { setLandscape(null); }
     expect(landKeys()).not.toContain('atlas');
     expect(landKeys()).not.toContain('homeLand');
     for (const k of landKeys()) {
