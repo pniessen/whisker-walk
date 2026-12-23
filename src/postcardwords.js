@@ -59,6 +59,7 @@ export const POSTCARD_ROWS = Object.freeze({
   cenote: { look: 'Look for the bell post in the plaza.', fact: 'A cenote is a natural pool, made where water slowly dissolved away the rock.' },
   windisle: { look: 'Look for the pennant flying on the island.', fact: 'A lake in a volcano\'s crater can fill up with rain and melted snow.' },
   lavender: { look: 'Look for the farmhouse with blue shutters.', fact: 'Honeybees do a dance to tell other bees where the flowers are.' },
+  redwoodfog: { look: 'Look for the five giant redwood trees by the creek.' },
   tidepoolcove: { look: 'Look for the stone arch standing out in the sea.' },
   paris: { look: 'Look for the pink carousel in the garden.', fact: 'When the Sun is low, its light turns golden after travelling through more air.' },
   starobservatory: { look: 'Look for the big white dome on the hill.' },
