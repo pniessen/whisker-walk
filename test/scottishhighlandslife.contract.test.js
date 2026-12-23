@@ -96,6 +96,22 @@ describe("Scottish Highlands: the life (slice 2)", () => {
     expect(tick).toHaveBeenCalled();
     life.dispose();
   });
+  it("offers nothing while the lantern is off its hook, so only the story's prompt shows (ready pass)", () => {
+    const { life } = make();
+    life.tell({ hook: false });
+    for (const at of [L.LAMB_SPOT, L.EWE_SPOT, P.BOTHY.porch]) expect(life.promptAt(at)).toBeNull();
+    life.tell({ hook: true });
+    expect(life.promptAt(P.BOTHY.porch)).toMatch(/^E — /);
+    life.dispose();
+  });
+  it("the shore jobs wait for the story, and the feather lies off the gate-to-bothy trail (ready pass)", async () => {
+    const J = await import("../src/jobs/places/scottishhighlands.js");
+    const recipes = Object.values(J).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((r) => r && typeof r === "object" && "noticeStill" in r);
+    expect(recipes.length).toBeGreaterThan(0);
+    for (const r of recipes) expect(r.waitStory).toBe(true);
+    expect(readSource("src/jobs/notice.js")).toMatch(/t\.recipe\.waitStory && storyHolds\(session\)/);
+    expect(readSource("src/world/lively/plans/scottishhighlands.js")).toMatch(/id: 'highland-feather', x: -26, z: 26/);
+  });
   it("plays only existing quiet sounds near their spots", () => {
     const src = readSource("src/audiosounds.js") + readSource("src/audionoise.js");
     for (const o of Object.values(Q.SOUND_OF)) expect(src).toContain(o.call);
