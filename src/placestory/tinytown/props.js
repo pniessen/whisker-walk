@@ -84,6 +84,15 @@ export function lever() {
   arm.rotation.z = -0.6;
   return { group: g, pull(/** @type {number} */ u) { arm.rotation.z = -0.6 + 1.2 * Math.max(0, Math.min(1, u)); } };
 }
+/** A tall beacon (pole, red pennant, soft light pillar) so the small flag and lever can be seen from far off. Hidden until shown. */
+export function beacon() {
+  const g = named('beacon');
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 4, 6), lit(0x3a3a3a), 0, 2, 0, g);
+  mesh(new THREE.BoxGeometry(0.9, 0.5, 0.05), lit(RED), 0.45, 3.7, 0, g);
+  mesh(new THREE.CylinderGeometry(0.35, 0.35, 7, 12, 1, true), glow(0xfff0b0, 0.16), 0, 3.5, 0, g);
+  g.visible = false;
+  return g;
+}
 /** The short way's dots: round gold-white discs laid along a polyline every 1.5 m, hidden until the lever is pulled. `reveal(k)` shows the first share k (0..1). */
 export function dots(/** @type {readonly { x: number, z: number }[]} */ pts, /** @type {(x: number, z: number) => number} */ y) {
   const g = named('dots');

@@ -8,7 +8,7 @@ import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
 import { BEAT, NUGGETS, NUDGE_S, WIND_S, COUGH_S, SPEED, DWELL_S, WAIT_S, CLOSE, GO_S, TOLD_S, REACH, CLACK_AT, KEY_AT, BUNKER, COAL_AT, COAL_ID, FLAG_AT, POST, LEVER, LAMPS, STOPS, SHORT_WAY, LEGS, lengthOf, along, dist, nearestNugget } from './beats.js';
-import { keyMesh, coalMesh, flagMesh, tipperTruck, bunker, signalPost, lever, dots, lampPost, rimLights, bubble } from './props.js';
+import { keyMesh, coalMesh, flagMesh, tipperTruck, bunker, signalPost, lever, beacon, dots, lampPost, rimLights, bubble } from './props.js';
 import { tinytownCue } from './cue.js';
 import { TINYTOWN_BOUNDS } from '../../world/tinytownplan.js';
 
@@ -42,6 +42,8 @@ export function start(host) {
   place(post.group, POST);
   const lv = lever();
   place(lv.group, LEVER);
+  const beam = beacon();
+  host.add(beam);
   const way = dots(SHORT_WAY, (x, z) => host.ground.y(x, z));
   host.add(way.group);
   const lamps = LAMPS.map((p) => { const l = lampPost(); place(l.group, p); return l; });
@@ -211,6 +213,7 @@ export function start(host) {
         }
       }
       if (leverT >= 0 && leverT < 2) { leverT += d; lv.pull(reduced ? 1 : leverT / 0.5); way.reveal(reduced ? 1 : Math.max(0, (leverT - 0.3) / 1.6)); if (leverT >= 2) { way.reveal(1); lv.pull(1); } }
+      { const at0 = beat === BEAT.FLAG && flagOut && held() !== 'flag' ? FLAG_AT : beat === BEAT.POINTS ? LEVER : null; beam.visible = !!at0; if (at0) beam.position.set(at0.x, gy(at0), at0.z); }
       if (beat === BEAT.RUN) { idle = 0; lap(d, p); }
       if (beat === BEAT.TOLD) {
         idle = 0; toldT += d; turnTo(p, d);

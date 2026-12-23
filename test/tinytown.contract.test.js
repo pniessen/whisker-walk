@@ -458,3 +458,18 @@ describe('Tinytown: the story (Clack\'s Grand Opening, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+describe('Tinytown: the play-test 2026-12-22 clear-steps pass (flag and lever)', () => {
+  it('says the action, the thing and where for the flag, the post and the lever', async () => {
+    const { tinytownCue } = await import('../src/placestory/tinytown/cue.js');
+    const SBx = await import('../src/placestory/tinytown/beats.js');
+    const base = { cat: { x: 0, z: 0 }, clack: { x: 1, z: 1 }, holding: null, keyLying: false, lying: [], delivered: 3, flagLying: true, lamp: 0, winding: false, dwelling: false };
+    expect(tinytownCue({ ...base, beat: SBx.BEAT.FLAG })?.cueText).toMatch(/^Walk to the small flag .*press E/);
+    expect(tinytownCue({ ...base, beat: SBx.BEAT.FLAG, holding: 'flag' })?.cueText).toMatch(/signal post.*press E/);
+    expect(tinytownCue({ ...base, beat: SBx.BEAT.POINTS })?.cueText).toMatch(/^Walk to the blue points lever .*press E/);
+  });
+  it('has a tall beacon that starts hidden', async () => {
+    const { beacon } = await import('../src/placestory/tinytown/props.js');
+    expect(beacon().visible).toBe(false);
+  });
+});
