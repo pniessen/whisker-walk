@@ -40,8 +40,10 @@ async function session(place) {
   await sleep(1500);
   await evalIn(tab, 'document.querySelector("#btn-resume")?.click(); window.__ww.player.setTouchEngaged(true)');
   const snap = async (name) => { const s = await tab.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, `${place}-${name}-${w}x${h}.png`), Buffer.from(s.data, 'base64')); console.log('shot', place, name); };
-  await sleep(14000);
-  const state = () => evalIn(tab, 'JSON.stringify({open: !!window.__ww.session.story?.cueOpen?.(), folded: document.getElementById("hud-goals")?.className, cue: document.querySelector(".hud-objective")?.textContent})');
+  await sleep(5000);
+  await evalIn(tab, 'document.querySelector("[data-story-card] button")?.click()'); // the story's card read and closed, as a player would
+  await sleep(9000);
+  const state = () => evalIn(tab, 'JSON.stringify({open: !!window.__ww.session.story?.cueOpen?.(), folded: document.getElementById("hud-goals")?.className, cue: document.getElementById("hud-story-cue")?.textContent ?? null})');
   console.log(place, await state());
   await snap('1-step-open');
   await sleep(22000); // stuck about 20 s: the help ladder's pillar on the goal
