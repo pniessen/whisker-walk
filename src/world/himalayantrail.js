@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import * as P from './himalayantrailplan.js';
+import * as F from './himalayantrailfinds.js'; // the things to do (plain data)
 import { ST } from './himalayantrailstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { HIMALAYANTRAIL_NAME, HIMALAYANTRAIL_BOUNDS, HIMALAYANTRAIL_SPAWN } from './himalayantrailplan.js';
@@ -26,19 +27,20 @@ export function build(/** @type {import('three').Scene} */ scene) {
       name: P.HIMALAYANTRAIL_NAME,
       bounds: { ...P.HIMALAYANTRAIL_BOUNDS },
       spawn: { ...P.HIMALAYANTRAIL_SPAWN },
-      colliders: [...P.himalayantrailColliders(), ...(ST.b?.colliders?.() ?? [])],
+      colliders: [...P.himalayantrailColliders(), ...(ST.b?.colliders?.() ?? []), { ...F.FIREWOOD_COLLIDER }],
       ground: P.HIMALAYANTRAIL_GROUND, // the trail's legs, landings, bridge and village: every edge a rim, nothing she can fall from
       waters: [],
       waterFx: [],
-      perches: [],
+      perches: F.himalayantrailPerches(),
       pois: P.HIMALAYANTRAIL_POIS.map((p) => ({ ...p })),
-      collectibles: [],
-      scenics: [],
+      collectibles: F.FINDS.map((c) => ({ ...c })),
+      scenics: F.SCENICS.map((c) => ({ ...c })),
       goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
       tippables: [],
       boxes: [],
-      critterSpawns: [],
-      moments: [],
+      critterSpawns: F.himalayantrailCritters(),
+      hides: F.HIDES.map((h) => ({ ...h })),
+      moments: F.MOMENTS.map((m) => ({ ...m, from: { ...m.from } })),
       puddles: [],
       groundBounce: FLOOR,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },

@@ -13,7 +13,7 @@ export function labelFor(type) {
     dog: 'the neighbor’s dog', villager: 'a friendly neighbor',
     firefly: 'a glowing firefly', mouse: 'a quick little mouse',
     rat: 'a dockside rat', rabbit: 'a bounding rabbit', frog: 'a croaking frog',
-    goat: 'a mountain goat',
+    goat: 'a mountain goat', pika: 'a round little pika', chough: 'a red-billed chough',
     cow: 'a gentle cow', farmgoat: 'a cheeky goat', hen: 'a pecking hen',
     chick: 'a fluffy chick', sheepdog: 'the farm’s sheepdog', duckling: 'a little duckling',
   })[/** @type {string} */ (type)] ?? 'something interesting';

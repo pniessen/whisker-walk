@@ -549,13 +549,13 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.6, y + 0.03, z + 3.4, 3.4, 0.02, 0.6, 0x8a5a44, 0.3);
     k.box(x - 1.0, y + 0.03, z + 1.8, 5.0, 0.02, 0.5, 0xc08a66); // (the dry wash)
   },
-  himalayantrail(k) { // Himalayan Trail: a snow ridge with three white-capped peaks, and a line of prayer flags
+  himalayantrail(k) { // Himalayan Trail: a snow ridge with three white-capped peaks, a little tea house and a rope bridge
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0xe4ecf1, 20);
     for (const [dx, dz, r, h] of [[-2.6, -1.4, 2.0, 4.6], [0.4, -2.6, 2.4, 5.8], [3.0, -0.8, 1.8, 4.0]]) {
       k.cone(x + dx, y + 0.1, z + dz, r, h, 0x7d8794, 6); k.cone(x + dx, y + h * 0.55, z + dz, r * 0.5, h * 0.45, 0xffffff, 6); // (a peak and its snow cap)
     }
-    k.box(x - 0.4, y + 1.9, z + 2.2, 2.4, 0.4, 0.04, 0xd8473a); // (the prayer flags)
+    k.house(x + 2.6, z + 2.6, 1.6, 1.2, 1.0, 0xe8dcc4, 0x6a4a3a); k.box(x - 1.4, y + 0.6, z + 2.6, 3.2, 0.08, 0.5, 0x8a6a44); k.box(x - 1.4, y + 1.0, z + 2.85, 3.2, 0.05, 0.05, 0xc8b48a); // (the tea house, and the rope bridge)
   },
   scottishhighlands(k) { // Scottish Highlands: a heather moor with a still loch, two grey crags, and a small stone cottage
     const { x, y, z } = k;

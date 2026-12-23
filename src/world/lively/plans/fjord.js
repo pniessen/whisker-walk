@@ -73,6 +73,18 @@ export const PLAN = {
   ],
   boxes: [{ x: -24, z: 20 }, { x: 26, z: 40 }],
   yarn: [{ x: -22, z: 0 }, { x: 24, z: -6 }],
+  playthings: [ // things that answer (../playkinds.js): a harbour bell by the start, a seesaw and a ball on the quay, the net loft's pulley, a windmill,
+    // singing stones by the stone circle, a hay pile and a kite in the far meadow, and a telescope looking out over the water
+    { id: 'fjord-bell', kind: 'bell', x: 5, z: 49, yaw: Math.PI / 2 },
+    { id: 'fjord-seesaw', kind: 'seesaw', x: 14, z: 55, c: 0x6a8aa0 },
+    { id: 'fjord-ball', kind: 'ball', x: -3, z: 56, roam: 3, c: 0xe0d040 },
+    { id: 'fjord-pulley', kind: 'pulley', x: -22, z: 56.6, c: 0x9a7040 },
+    { id: 'fjord-windmill', kind: 'windmill', x: -30, z: 36, s: 1.2, c: 0xc84030 },
+    { id: 'fjord-singing', kind: 'stones', x: -25, z: 49, yaw: Math.PI / 2, s: 1.2 },
+    { id: 'fjord-hay', kind: 'pile', x: -15, z: -65, c: 0xd8b860 },
+    { id: 'fjord-kite', kind: 'kite', x: 22, z: -52, c: 0x3a70c8 },
+    { id: 'fjord-telescope', kind: 'telescope', x: 33, z: -6, yaw: -Math.PI / 2, looks: ['fjord-falls', 'fjord-cliffs', 'fjord-still', 'fjord-ridge'] },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -30, z: -35, roam: 4 }, { x: 31, z: 45, roam: 4 }, { x: -10, z: 66, roam: 4 }, { x: -25, z: 25, roam: 4 }],
 };
