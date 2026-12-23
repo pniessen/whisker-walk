@@ -49,7 +49,8 @@ export function createMoves(/** @type {CoopKit} */ kit) {
   // X on cat two's pad: the walk's own finds (src/coop/finds.js), told in its own words.
   function interact() {
     if (!w.finds || !w.cur) return;
-    if (w.areaOffer && w.seat) { w.seat.interact(); return; } // the seat's own offer (a seal, Dot's seat): it hears the press
+    if (w.areaOffer && w.seat) { w.seat.interact(); return; } // the seat's own offer (a seal, Dot's seat, a skateboard): it hears the press
+    if (w.acts?.square()) return; // whatever cat one's button would do here (src/coop/acts.js)
     const r = w.finds.interact(w.cur, /** @type {NonNullable<typeof w.mover>} */ (w.mover), /** @type {NonNullable<typeof w.mover>} */ (w.mover).body);
     if (r?.kind === 'sniff') ctx.toast?.(phrase(r.found ? 'coop.sniffed' : 'coop.nosniff'));
   }
@@ -59,6 +60,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     if (w.clock < w.hopAt || !w.mover || w.carried) return; // (carried: a seal or Dot's seat has it; the area's own press sets it down)
     if (w.mover.player.canFloat) return; // under the sea A is the kick (setKick), as for cat one: no pounce hop there
     w.hopAt = w.clock + HOP_COOLDOWN;
+    if (w.acts?.jump()) return; // a story's use of the button, or a perch: up, along or down
     w.mover.player.pounce(/** @type {Parameters<typeof w.mover.player.pounce>[0]} */ (pounceArc(ctx.getState?.() ?? {}, { reducedMotion: !!/** @type {NonNullable<typeof w.cur>} */ (w.cur).reducedMotion })));
     w.hopT = 0.35;
   }
@@ -83,6 +85,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     if (!spot && !s.ground.flat && !s.ground.sameLevel(me.position.x, me.position.z, friend.position.x, friend.position.z)) spot = { x: friend.position.x, z: friend.position.z }; // no room on the perch of the friend: on its own spot, same level by being there
     if (!spot) return; // nowhere clear beside the friend: stay put
     me.position.set(spot.x, s.ground.y(spot.x, spot.z), spot.z);
+    if (slot === 1 && w.acts) w.acts.perched = null;
     (slot === 0 ? prev.a : prev.b).set(spot.x, spot.z);
     follows[slot].reset(); trotting[slot] = false;
     w.markers?.puff(spot.x, me.position.y, spot.z, !!s.reducedMotion);
@@ -152,7 +155,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
         if ((a === 'interact' || a === 'meow') && fights.answer(a)) continue; // the pill is cat two's: its Square and Circle answer it
         if (w.seat?.press?.(a)) continue; // on a skateboard A, Circle and Triangle are its tricks
         if (a === 'pounce') hop();
-        else if (a === 'meow') { ctx.voice?.(1.26); w.finds?.meow(/** @type {NonNullable<typeof w.cur>} */ (w.cur), w.mover.body); }
+        else if (a === 'meow') { ctx.voice?.(1.26); w.finds?.meow(/** @type {NonNullable<typeof w.cur>} */ (w.cur), w.mover.body); w.acts?.meow(); }
         else if (a === 'interact') interact();
         else if (a === 'camera') ctx.act?.('camera');
       }
@@ -166,7 +169,9 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     if (w.heldTwo && !w.mover.player.inputActive) { w.mover.player.setInputYaw(null); w.heldTwo = false; }
     state.yaw = heading.target;
     // Follow when idle: a cat whose stick has rested for 3 s trots to a friend farther than 8 m (any stick ends it).
-    const on = follow && playing && !s.cameraMode && !rides.busy && !s.fair?.riding && !s.fair?.hopping && !s.traversal?.busy; // a cat on a ride or a crossing, or its friend, is not called away: cat two waits at the start
+    // Not while the picture is split: each player has a half and a camera of their own there, and neither cat is walked off by itself (the owner, 2026-12-22).
+    const each = splitCtl.ctl === 'split' || !!coop.splitRes?.active;
+    const on = !each && follow && playing && !s.cameraMode && !rides.busy && !s.fair?.riding && !s.fair?.hopping && !s.traversal?.busy; // a cat on a ride or a crossing, or its friend, is not called away: cat two waits at the start
     const sticks = [STICK(hub.padOf(0, pads)), STICK(hub.padOf(1, pads))];
     const seat0 = state.seats[0] && !state.seats[0].lost;
     const reach = w.tight ? TIGHT_FOLLOW : null; // a tight place holds the pair as close as they stand: the idle cat comes along at once, or the walking one is pinned
@@ -174,8 +179,8 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     const apart = lv ? Math.max(state.apart, 99) : state.apart;
     // (two idle cats on two floors: only cat two comes, or they would trot to each other and change floors for ever)
     const goA = follows[0].step(dt, { stick: sticks[0], apart, on: on && seat0 && !(lv && !sticks[1] && state.seats[1] && !state.seats[1].lost), ...reach });
-    const after = follow && playing && !s.cameraMode && rolling(dt, s); // cat one skates off: cat two comes after it, as after a walking friend
-    const goB = follows[1].step(dt, { stick: sticks[1], apart, on: (on || after) && !w.carried, ...reach }); // (a stick that trots would steer her board)
+    const after = !each && follow && playing && !s.cameraMode && rolling(dt, s); // cat one skates off: cat two comes after it, as after a walking friend
+    const goB = follows[1].step(dt, { stick: sticks[1], apart, on: (on || after) && !w.carried && !w.acts?.perched, ...reach }); // (a stick that trots would steer her board)
     if (goA || trotting[0]) trot(0, goA, s.cat.position, w.mover.body.position, sticks[0], dt);
     if (goB || trotting[1]) trot(1, goB, w.mover.body.position, s.cat.position, sticks[1], dt);
     state.following = [goA, goB];
