@@ -30,7 +30,7 @@ export const STORY_HOOKS = Object.freeze({
   sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
-  tumbleford: 'the windmill out past the town has stopped', // (the Jammed Windmill; ?tumbleford=1)
+  tumbleford: 'the windmill out past the town has stopped', // (on for everyone; ?tumbleford=0 turns it off; The Jammed Windmill)
   redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
