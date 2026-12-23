@@ -3,13 +3,13 @@
 //   polderb: the drawn pieces of the place
 //   polderc: the nature kit's ground animals (the hares and the otter), read by polderwild.js
 // A slot with nothing in it answers null, so a later milestone never edits polder.js.
-export const ST = /** @type {{ b?: import('../types/stages.js').StageSlot, c?: import('./polderstagec.js').AnimalKit }} */ ({});
+export const ST = /** @type {{ b?: import('../types/stages.js').StageSlot, c?: import('./polderstagec.js').AnimalKit, lively?: import('../types/stages.js').StageSlot }} */ ({});
 
-export const POLDER_STAGE_MODULES = Object.freeze(['src/world/polderstageb.js', 'src/world/polderstagec.js']);
+export const POLDER_STAGE_MODULES = Object.freeze(['src/world/polderstageb.js', 'src/world/polderstagec.js', 'src/world/polderstagelively.js']);
 
 /** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the stage; the same promise every time. */
 export function loadPolderStages() {
-  loading ??= Promise.all([import('./polderstageb.js'), import('./polderstagec.js')]).then(() => ST).catch((e) => { loading = null; throw e; });
+  loading ??= Promise.all([import('./polderstageb.js'), import('./polderstagec.js'), import('./polderstagelively.js')]).then(() => ST).catch((e) => { loading = null; throw e; });
   return loading;
 }

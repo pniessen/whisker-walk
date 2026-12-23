@@ -16,6 +16,7 @@ import { drawTent, drawLog, blanketGeometry } from './lakefencamp.js';
 import { drawBigPlants } from './lakefenplants.js'; import { addAnimals } from './lakefenanimals.js';
 import { drawUndergrowth } from './lakefenundergrowth.js';
 import { drawFirstView } from './lakefenfirstview.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/lakefen.js';
 
 /** @type {ReturnType<typeof drawUndergrowth> | null} */ let under = null; // the meadow drifts and buttercups (lakefenundergrowth.js)
 /** @type {ReturnType<typeof drawBigPlants> | null} */ let plants = null; // the kit's spruces (lakefenplants.js), drawn with the place, moved by its life
@@ -96,6 +97,7 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene, /** @type {string | undefined} */ tier, reducedMotion = false) {
     plants = drawBigPlants(scene, { quality: tier, reducedMotion });
     under = drawUndergrowth(scene, { quality: tier, reducedMotion });

@@ -13,6 +13,7 @@ import { paint, place } from './hollowkit.js';
 import * as L from './tulippolderlifeplan.js';
 import * as M from './polderlifemove.js';
 import { polderColliders } from './polderplan.js';
+import { createWorldCat, coat } from './lively/cat.js';
 import { storkBodyGeo as storkBody, storkWingsGeo as storkWings } from './polderstork.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -29,9 +30,6 @@ const sheepHead = () => merged([ball(0.16, 0, 0, 0.12, FACE, { sz: 1.3 }), cone(
 /** A duck, facing +z: a white body with an orange bill and feet. */
 const lump = (/** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.SphereGeometry(r, 5, 3), 0, y, z, o), hex, 0); // (a coarse ball: the pairs stand far off)
 const duckBody = () => merged([lump(0.17, 0.17, 0, WHITE, { sy: 0.8, sz: 1.5 }), lump(0.1, 0.36, 0.17, 0x2f6f4a), cone(0.04, 0.12, 0, 0.35, 0.3, ORANGE, { pitch: Math.PI / 2 }), cone(0.07, 0.16, 0, 0.22, -0.28, WHITE, { pitch: -Math.PI / 2 })]);
-/** Wiek: a stocky cream cat with a flour-grey back, white socks and a red neckerchief (about 450 triangles), facing +z, sitting on her paws as she paces. */
-const wiekBody = () => merged([ball(0.3, 0, 0.36, -0.05, CREAM, { sz: 1.5, sy: 0.9 }), ball(0.26, 0, 0.46, -0.1, FLOUR, { sy: 0.55, sz: 1.5 }), ball(0.2, 0, 0.62, 0.42, CREAM), cone(0.07, 0.15, -0.12, 0.8, 0.4, CREAM), cone(0.07, 0.15, 0.12, 0.8, 0.4, CREAM), ball(0.03, -0.07, 0.65, 0.6, 0x1c1410), ball(0.03, 0.07, 0.65, 0.6, 0x1c1410), ball(0.03, 0, 0.58, 0.62, 0xd88a8a), paint(place(new THREE.TorusGeometry(0.17, 0.04, 5, 9), 0, 0.5, 0.36, { pitch: 1.2 }), RED, 0), ...[[-0.14, 0.3], [0.14, 0.3], [-0.14, -0.3], [0.14, -0.3]].map(([x, z]) => limb(0.06, 0.3, x, 0.15, z, CREAM)), ...[[-0.14, 0.32], [0.14, 0.32], [-0.14, -0.28], [0.14, -0.28]].map(([x, z]) => ball(0.07, x, 0.05, z, WHITE))]);
-const wiekTail = () => merged([paint(place(new THREE.CylinderGeometry(0.04, 0.06, 0.55, 5), 0, 0.27, 0, {}), FLOUR, 0), ball(0.06, 0, 0.56, 0, CREAM)]);
 
 export function createPolderLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
@@ -42,17 +40,13 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
 
   const sheep = [...L.LAMBS.map((c) => ({ ...c, ewe: false })), ...L.EWES.map((c) => ({ ...c, ewe: true }))];
   const solids = polderColliders(), ducks = L.DUCK_PAIRS.flatMap((c, i) => { const route = M.trimRoute(c.route, solids); return [0, 1].map((k) => ({ route, lag: k * 2.6, phase: i * 1.7 + k })); });
-  const geos = [sheepBody(), sheepHead(), duckBody(), storkBody(), storkWings(), wiekBody(), wiekTail()];
-  const [gSheep, gHead, gDuck, gStork, gWings, gWiek, gTail] = geos;
+  const geos = [sheepBody(), sheepHead(), duckBody(), storkBody(), storkWings()];
+  const [gSheep, gHead, gDuck, gStork, gWings] = geos;
   const inst = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ n, /** @type {string} */ name, /** @type {THREE.Material} */ material = mat) => { const m = mark(new THREE.InstancedMesh(g, material, n)); m.name = name; m.frustumCulled = false; group.add(m); return /** @type {THREE.InstancedMesh} */ (m); };
   const sheepMesh = inst(gSheep, sheep.length, 'polder:sheep'), headMesh = inst(gHead, sheep.length, 'polder:sheep-heads'), duckMesh = inst(gDuck, ducks.length, 'polder:ducks');
   const storkMesh = inst(gStork, 2, 'polder:storks'), wingMesh = inst(gWings, 2, 'polder:stork-wings', wingMat);
-  const wiek = mark(new THREE.Group());
-  wiek.name = 'polder:wiek';
-  wiek.add(mark(new THREE.Mesh(gWiek, mat)));
-  const tail = mark(new THREE.Mesh(gTail, mat));
-  tail.position.set(0, 0.3, -0.45);
-  wiek.add(tail);
+  const wiekCat = createWorldCat({ name: 'polder:wiek', coat: coat('tabby', 0xe9dcc0, 0xf6f3ec, 0xa8a49a), seed: 5, reducedMotion: still, notice: 5 }); // Wiek: the game's real cat (lively/cat.js), cream with a flour-grey back
+  const wiek = wiekCat.root, wiekAt = { x: 0, z: 0, moved: false };
   group.add(wiek);
 
   const pose = { x: 0, z: 0, yaw: 0 }, sp = { x: 0, y: 0, z: 0, yaw: 0, perched: false, flap: 0 };
@@ -78,9 +72,8 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
     M.routePose(L.WIEK.route, M.SPEED.wiek, T, pose);
     if (told.wiek) { pose.x = told.wiek.x; pose.z = told.wiek.z; }
     const wn = noticed.wiek = M.notice(pose.x, pose.z, cat, M.NOTICE.wiek);
-    wiek.position.set(pose.x, (told.wiek?.y ?? 0) + (still ? 0 : Math.abs(Math.sin(T * 2)) * 0.03 * wn), pose.z);
-    wiek.rotation.y = facing(pose.yaw, pose.x, pose.z, wn, cat);
-    tail.rotation.x = -0.3 - wn * 0.9 + (still ? 0 : Math.sin(T * 1.5) * 0.1);
+    wiekAt.moved = Math.hypot(pose.x - wiekAt.x, pose.z - wiekAt.z) > 0.002; wiekAt.x = pose.x; wiekAt.z = pose.z;
+    wiekCat.pose(T, { x: pose.x, y: told.wiek?.y ?? 0, z: pose.z, yaw: facing(pose.yaw, pose.x, pose.z, wn, cat) }, wiekAt.moved && wn < 0.3 && !told.wiek ? 'walk' : 'sit', wiekAt.moved && wn < 0.3 ? 0.5 : 0, cat ?? null);
     // ---- the lambs and ewes: lambs race their circles and hop when she is near; ewes graze and lift their heads ----
     let lambN = 0, eweN = 0;
     sheep.forEach((s, i) => {
@@ -160,6 +153,7 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      wiekCat.dispose();
       for (const g of geos) g.dispose();
       mat.dispose(); wingMat.dispose();
       for (const m of [sheepMesh, headMesh, duckMesh, storkMesh, wingMesh]) m.dispose();

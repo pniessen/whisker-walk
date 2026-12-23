@@ -7,6 +7,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
 import * as L from '../src/world/lakefenlifeplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/lakefen.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
 import * as K from '../src/world/lakefenkit.js';
 
 stubCanvasDocument();
@@ -104,7 +106,7 @@ describe('Lake and Fen at Dusk: the built place', () => {
     expect(area.name).toBe('Lantern Lake and Fen');
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(P.LAKEFEN_SPAWN);
-    expect(area.colliders).toEqual(P.lakefenColliders());
+    expect(area.colliders).toEqual([...P.lakefenColliders(), ...LIVELY.stacks.map((st) => stackPerch(st).collider), ...clusterColliders(LIVELY)]); // (the lively layer's stacks and clusters join the place's own)
     expect(area.waters).toEqual(P.lakefenWaters());
     expect(area.waterFx).toHaveLength(8);
     expect(area.evening).toBe(true);
@@ -130,7 +132,8 @@ describe('Lake and Fen at Dusk: the built place', () => {
     expect(none.children.some((c) => c.name === 'lakefen:life')).toBe(false);
   });
   it('offers only errands that can be finished here', () => {
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    const types = GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type);
+    for (const t of ['critter', 'friend', 'photo', 'treasure']) expect(types, t).toContain(t); // (the lively layer widens the errands: finds, sits, scenics, play)
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
 });
@@ -666,7 +669,7 @@ describe('Lake and Fen at Dusk: rock and bark (beauty pass, 2026-12-21)', () => 
     expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame|\bclock\b/i);
   });
   it('keeps every collider exactly as the plan has it', () => {
-    expect(build(new THREE.Scene(), { water: { quality: 'high' } }).colliders).toEqual(P.lakefenColliders());
+    expect(build(new THREE.Scene(), { water: { quality: 'high' } }).colliders).toEqual([...P.lakefenColliders(), ...LIVELY.stacks.map((st) => stackPerch(st).collider), ...clusterColliders(LIVELY)]);
   });
 });
 
