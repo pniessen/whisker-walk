@@ -16,7 +16,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | android | 0 | 32 | 0 |
 | board | 0 | 32 | 0 |
 | family | 0 | 36 | 0 |
-| swift | 71 | 0 | 4 |
+| swift | 72 | 0 | 4 |
 
 ## All entries
 
@@ -107,6 +107,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
 | cue-language | ?cues (on) | on | on | on | on | on | missing |
+| cue-route | ?cueroute (on) | on | on | on | on | on | missing |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |
 | errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
