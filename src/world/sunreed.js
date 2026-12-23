@@ -72,6 +72,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0, // no strays: the village's own animals are the life below (the felucca and the story are later slices)
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area;
+    return ST.lively?.lively?.(scene, area) ?? area;
   });
 }

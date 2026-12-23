@@ -5,20 +5,17 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'canyon',
+  family: 'desert',
   noCast: true,
-  clusters: [
-    { x: -52.5, z: -3.4, pieces: [['crate', 0, 0, { s: 0.7 }], ['sack', 0.7, 0.1], ['bucket', -0.6, 0.1]] },
-    { x: -37, z: -6.8, yaw: 0.4, pieces: [['basket', 0, 0], ['rope', 0.7, 0.1], ['tool', -0.6, 0.2]] },
-    { x: -30, z: 6.6, pieces: [['sack', 0, 0], ['sack', 0.6, 0.2, { s: 0.8 }], ['bucket', -0.6, 0]] },
-    { x: -9, z: -6.8, pieces: [['crate', 0, 0, { s: 0.8 }], ['rope', 0.7, 0], ['basket', -0.6, 0.1]] },
-    { x: -4, z: 6.4, yaw: 0.6, pieces: [['barrel', 0, 0, { s: 0.8 }], ['bucket', 0.7, 0.1], ['rope', -0.6, 0.2]] },
-    { x: 4, z: -5.4, pieces: [['crate', 0, 0], ['sack', 0.6, 0.2], ['tool', -0.6, 0.1]] },
-    { x: 24, z: 0.6, yaw: -0.4, pieces: [['basket', 0, 0], ['bucket', 0.6, 0.1], ['rope', -0.5, 0.3]] },
-    { x: 24, z: -5, pieces: [['sack', 0, 0], ['crate', 0.7, 0.1, { s: 0.7 }], ['bucket', -0.6, 0.2]] },
-    { x: 11, z: -11.8, pieces: [['crate', 0, 0, { s: 0.7 }], ['basket', 0.7, 0.1], ['sack', -0.6, 0]] },
-    { x: 15, z: -11.8, pieces: [['bucket', 0, 0], ['rope', 0.6, 0.1], ['sack', -0.6, 0.2]] },
-    { x: -22, z: -6.8, yaw: 0.3, pieces: [['barrel', 0, 0, { s: 0.7 }], ['sack', 0.7, 0.1], ['tool', -0.6, 0.3]] },
-    { x: -44, z: 6.8, pieces: [['crate', 0, 0, { s: 0.6 }], ['rope', 0.6, 0.1], ['basket', -0.6, 0]] },
+  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+    { x: -10.26, z: -5.1, yaw: 2.4, pieces: [['boulder', -0.3, -0.05, { s: 0.97, yaw: -0.35 }], ['pot', 0.55, 0.05, { s: 0.76, yaw: -0.78 }], ['agave', -0.9, 0.45, { s: 0.78, yaw: -0.32 }], ['stone', 0.2, 0.75, { s: 0.97, yaw: -0.05 }]] },
+    { x: 14.53, z: -22.41, yaw: 2.53, pieces: [['jar', -0.3, -0.05, { s: 1.09, yaw: -0.04 }], ['agave', 0.55, 0.05, { s: 0.75, yaw: 0.2 }], ['pot', -0.9, 0.45, { s: 0.93, yaw: 0.18 }], ['pebbles', 0.2, 0.75, { s: 0.87, yaw: -0.37 }]] },
+    { x: 5.53, z: 3.83, yaw: 2.39, pieces: [['jar', -0.3, -0.05, { s: 0.93, yaw: -0.02 }], ['cactus', 0.55, 0.05, { s: 0.84, yaw: 0.41 }], ['agave', -0.9, 0.45, { s: 0.83, yaw: -0.69 }], ['stone', 0.2, 0.75, { s: 0.79, yaw: 0 }]] },
+    { x: -43.23, z: 4.86, yaw: 1.29, pieces: [['jar', -0.3, -0.05, { s: 1.04, yaw: -0.75 }], ['pot', 0.55, 0.05, { s: 0.83, yaw: -0.54 }], ['agave', -0.9, 0.45, { s: 0.76, yaw: 0.59 }], ['pebbles', 0.2, 0.75, { s: 0.97, yaw: -0.4 }]] },
+    { x: -1.77, z: 6.75, yaw: -1.52, pieces: [['jar', -0.3, -0.05, { s: 0.94, yaw: 0.45 }], ['pot', 0.55, 0.05, { s: 0.77, yaw: 0.07 }], ['cactus', -0.9, 0.45, { s: 0.77, yaw: -0.16 }], ['pebbles', 0.2, 0.75, { s: 0.83, yaw: 0.28 }]] },
+    { x: -41.92, z: 2.11, yaw: 2.73, pieces: [['jar', -0.3, -0.05, { s: 1.01, yaw: -0.8 }], ['agave', 0.55, 0.05, { s: 0.8, yaw: 0.2 }], ['cactus', -0.9, 0.45, { s: 0.76, yaw: -0.09 }], ['pot', 0.2, 0.75, { s: 0.92, yaw: -0.14 }]] },
+    { x: -46.6, z: 3.16, yaw: -1.01, pieces: [['boulder', -0.3, -0.05, { s: 0.98, yaw: -0.3 }], ['pot', 0.55, 0.05, { s: 0.95, yaw: 0.35 }], ['agave', -0.9, 0.45, { s: 0.83, yaw: -0.58 }], ['stone', 0.2, 0.75, { s: 0.87, yaw: -0.17 }]] },
+    { x: -46.97, z: 6.57, yaw: -0.03, pieces: [['boulder', -0.3, -0.05, { s: 0.99, yaw: 0.35 }], ['cactus', 0.55, 0.05, { s: 0.8, yaw: 0.56 }], ['agave', -0.9, 0.45, { s: 0.75, yaw: -0.33 }], ['pebbles', 0.2, 0.75, { s: 0.84, yaw: 0.54 }]] },
   ],
   stacks: [
     { id: 'gate-low', x: -51, z: -4.4, kind: 'low' },

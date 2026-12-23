@@ -14,6 +14,10 @@ const WORLDS = {
   bamboo: { stages: ['bamboostages', 'loadBambooStages'], plan: 'bamboomistplan', water: 'inWater', ceiling: 7416, was: 16 },
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
+  dunes: { stages: ['dunesstages', 'loadDunesStages'], plan: 'dunesplan', water: 'inPool', ceiling: 5900, was: 14 },
+  savanna: { stages: ['savannastages', 'loadSavannaStages'], plan: 'savannaplan', water: 'hole', ceiling: 5804, was: 14 },
+  canyon: { stages: ['canyonstages', 'loadCanyonStages'], plan: 'canyonplan', water: null, ceiling: 4424, was: 12, min: 8, gap: 3 },
+  sunreed: { stages: ['sunreedstages', 'loadSunreedStages'], plan: 'sunreedplan', water: 'inWater', ceiling: 4696, was: 12, min: 8 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
@@ -25,7 +29,7 @@ const ctx = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? (_x, _y
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: ctx, style: {} }) };
 const vite = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 
-const CAT_R = 0.35, STEP = 0.5, GAP = 7, NEAR_STACK = 2;
+const CAT_R = 0.35, STEP = 0.5, GAP = w.gap ?? 7, NEAR_STACK = 2;
 const tris = (meshes) => meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -43,8 +47,10 @@ try {
   const { SOLID_R } = await load('/src/world/lively/pieces.js');
   const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
 
-  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
-  const pathGap = wp.pathGap;
+  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water === 'hole' ? (x, z) => Math.hypot(x - wp.HOLE.cx, z - wp.HOLE.cz) < wp.HOLE.r : w.water ? wp[w.water] : () => false;
+  // dunes: the slide's runs; savanna: the trail (a trail is about 2 m wide); canyon: anywhere off the walkable floor counts as "path" (refused)
+  const pathGap = wp.pathGap ?? (id === 'dunes' ? (await load('/src/world/dunesboardplan.js')).runDist
+    : id === 'savanna' ? (x, z) => wp.trailDistance(x, z) - 1.5 : (x, z) => (wp.canWalk(x, z) ? 99 : -1));
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
@@ -53,7 +59,7 @@ try {
   const isStack = (c) => stacks.some((s) => s.x === c.x && s.z === c.z);
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
-  const N = Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
+  const N = Math.max(w.min ?? 8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [
@@ -72,7 +78,7 @@ try {
   const blocked = new Uint8Array(nx * nz);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = cx(i), z = cz(j);
-    if (water === wp.inWater && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
+    if (['inWater', 'inPool', 'hole'].includes(String(w.water)) && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
     else if (fixed.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R)) blocked[i * nz + j] = 1;
   }
   const H = new Float32Array(nx * nz);
