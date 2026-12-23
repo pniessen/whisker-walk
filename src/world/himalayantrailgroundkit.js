@@ -28,7 +28,7 @@ function segDist(/** @type {number} */ x, /** @type {number} */ z, /** @type {nu
 /** Every piece of the trail's rock as a footprint: strips (and the village flat) and the round landings. */
 function footprints() {
   const V = P.VILLAGE_FLAT;
-  const strips = [...P.trailStrips(), { x0: V.x0, z0: V.z0, x1: V.x1, z1: V.z1, width: V.width }];
+  const strips = [...P.trailStrips(), { x0: V.x0, z0: V.z0, x1: V.x1, z1: V.z1, width: V.width }, ...P.bendFills()];
   /** @type {{ x: number, z: number, r: number }[]} */ const discs = [P.SHELF, P.WEST_RIM_LANDING, P.FAR_LOOKOUT_DISC, ...P.landings()];
   return { strips, discs };
 }
@@ -76,7 +76,7 @@ const TOPS_BOX = { minX: -42, maxX: 40, minZ: -24, maxZ: 36 }; // the trail's to
 /** The trodden lines: down every strip, and across the village yard from the trail to the byre, the pen gate and the woodpile. */
 export function wornLines() {
   const T = P.TEA_HOUSE, Y = P.YAK_SHED, W = P.FIREWOOD, N = P.PEN;
-  const legs = P.trailStrips().map((k) => [k.x0, k.z0, k.x1, k.z1]);
+  const legs = [...P.trailStrips(), P.CORNER_FILL, P.CORNER_FILL_EAST].map((k) => [k.x0, k.z0, k.x1, k.z1]); // (the hairpin's filled corner is trodden too: it is the way cats cut; the necks' worn line is their own strip's)
   const yard = [[20, -12, Y.x - Y.r - 0.3, Y.z + 0.4], [20, -9.5, N.x - N.w / 2, N.z - N.d / 2 + 0.6], [T.x + T.r * 0.7, T.z + T.r * 0.7, W.x - W.r - 0.4, W.z], [Y.x, Y.z + Y.r + 0.2, N.x - 1, N.z - N.d / 2]];
   return { legs, yard };
 }
