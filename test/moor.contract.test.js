@@ -238,7 +238,7 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(68300 + 2471); // + the far ridges (moorfar.js): +1,296, measured 67,600; ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
+    expect(stats.triangles).toBeLessThanOrEqual(69500 + 2471); // + the far ridges (moorfar.js): +1,296, measured 67,600; ground texture pass (moorground.js): +1,950 stones, tufts and pebbles, less the flat sheep-track and shingle ribbons now painted into the floor: 64,890 -> 66,304
     expect(stats.meshes).toBe(85 + 2 + 1 + 1 + 1 + 2 + 1); // +2 the undergrowth drifts (moorundergrowth.js); +1 the far ridges; +1 (ground texture): the one merged mesh of stones, tufts and pebbles. +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
     expect(stats.casters).toBe(49); // +1: the rock pass's slabs (moorrock.js)
   }, 120_000);

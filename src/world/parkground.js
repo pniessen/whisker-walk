@@ -2,7 +2,8 @@
 // turf, read by world x and z, so it has no new draw and nothing to flicker: a mown lawn in several soft greens with fresher clover patches and drier, sun-warmed ones; trodden earth under the benches and the
 // lamp posts; litter and moss at the trees' feet; a damp, mossy bank round the duck pond; an earthy ring at the fountain's beds; and the gravel walks' own calm, dry strip with a worn verge. Then one merged
 // mesh of tufts, half-sunk stones and pebbles (thicker at the walks, the pond and the trees). Seeded, no light, no collider, nothing moves. Not a start-up file: the Park's own download carries it.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { PARK_BENCHES, PARK_LAMPS } from './parkbeauty.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */

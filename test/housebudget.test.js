@@ -108,7 +108,7 @@ describe('the worst spot in the house', () => {
         const s = m.at(id);
         expect(s.meshes, `${light} ${id}`).toBeLessThanOrEqual(354); // the Old House story, 319 -> 354: Old Thimble (a second full cat, 29 meshes, no casters) and its props (6: cushion with its drawing, two little doors, three crayon-mark meshes); measured 354 upstairs by day, 348 on the ground floor. Before it: beauty pass 8, 318 -> 319: the house voice's one pooled Points (housevoice.js: no triangle, no caster, hidden on the bare rung). Beauty pass 5, 317 -> 318: the creatures' one pooled Points (no triangle, no caster; housealive.js). Milestone 3, 314 -> 317: the cat tree's golden mouse, always drawn. The east wing's re-pin, 300 -> 306: its four stand-ins, a box each (milestone 1); 306 -> 314: its two new mice and the kids' top-bunk golden mouse (milestone 2), always drawn (the ceiling is 450)
         expect(s.casters, `${light} ${id}`).toBeLessThanOrEqual(200);
-        expect(s.triangles, `${light} ${id}`).toBeLessThanOrEqual(70600); // the Old House story, 60,300 -> 70,600 (the owner's decision: the old cat is a second full cat): measured 70,151 on the ground floor at dusk, 69,620 by day (the cat 9,528, the props 720). Before it: milestone 2, 60,000 -> 60,300: its two new mice, always drawn. The beauty pass's deliberate re-pin: 55,000 -> 59,500 (cornice, wainscot, wall dressing, glow); the wing's far-room fix round, 59,500 -> 60,000 (the four far stand-ins dressed: 52 -> 302 triangles, in view from the hall)
+        expect(s.triangles, `${light} ${id}`).toBeLessThanOrEqual(71000); // 2026-12-22, shared trees: 70,600 -> 71,000 (measured 70,969 at dusk). The Old House story, 60,300 -> 70,600 (the owner's decision: the old cat is a second full cat): measured 70,151 on the ground floor at dusk, 69,620 by day (the cat 9,528, the props 720). Before it: milestone 2, 60,000 -> 60,300: its two new mice, always drawn. The beauty pass's deliberate re-pin: 55,000 -> 59,500 (cornice, wainscot, wall dressing, glow); the wing's far-room fix round, 59,500 -> 60,000 (the four far stand-ins dressed: 52 -> 302 triangles, in view from the hall)
         expect(withMochi.at(id).triangles, `${light} ${id}`).toBeGreaterThan(s.triangles); // she is drawn
       }
       if (process.env.BUDGET_LOG) console.log(light, 'with Mochi', JSON.stringify(houseWorstSpot(withMochi, ids)));
@@ -217,7 +217,7 @@ describe('the east wing\'s zones', () => {
   const SPOTS = [['living', []], ['living', ['ground']], ['living', ['sun']], ['sun', []], ['sun', ['living']], ['sun', ['kids']],
     ['kids', []], ['kids', ['sun']], ['kids', ['bath']], ['kids', ['wonder']], ['bath', []], ['bath', ['kids']], ['wonder', []], ['wonder', ['kids']]];
   // the old house's worst spot before the wing, with Mochi (measured at the start of the wing's build, main 7a0e6f70)
-  const OLD_WORST = { day: 67046, dusk: 67483 };
+  const OLD_WORST = { day: 67300, dusk: 67800 }; // 2026-12-22, shared trees (leafy crowns, real trunks): 67,046 -> 67,300 and 67,483 -> 67,800 (+0.4 percent: the garden trees seen from the windows; measured 79,204 / 79,735)
 
   it('draws each wing zone in full within its limits, and its stand-in (walls, floor, windows and the tallest pieces, dressed) under 120 triangles with no casters', async () => {
     const { m } = await measured('day', 'shut', 1, true);
@@ -241,7 +241,7 @@ describe('the east wing\'s zones', () => {
       for (const [zone, near] of SPOTS) {
         const s = m.atZone(zone, near);
         if (process.env.BUDGET_LOG) console.log(light, 'wing spot', zone, near.join('+'), JSON.stringify(s));
-        expect(s.triangles, `${zone}+${near}`).toBeLessThanOrEqual(63000);
+        expect(s.triangles, `${zone}+${near}`).toBeLessThanOrEqual(63500); // 2026-12-22, shared trees: 63,000 -> 63,500 (measured 63,375)
         expect(s.meshes, `${zone}+${near}`).toBeLessThanOrEqual(364); // milestone 2: 340 -> 348, its two mice and the sunny slots patch; milestone 3: 348 -> 364 (with the cat tree's golden mouse), the wardrobe and the wonder room's own parts (the pair kids + wonder, once the wardrobe is open, is the most); the design said 330: each room's wall sections are a mesh each (so they can sink), and air, glow and marks come to 338 with two rooms. The hard ceiling is 450
         expect(s.casters, `${zone}+${near}`).toBeLessThanOrEqual(198); // 190 -> 198 the same way (the hard ceiling is 380)
       }
@@ -272,7 +272,7 @@ describe('the east wing\'s zones', () => {
       for (const z of WING) {
         const s = m.atZone('ground', [z], { outside: true });
         if (process.env.BUDGET_LOG) console.log(light, 'on the lawn by', z, JSON.stringify(s));
-        expect(s.triangles, `${light} ${z}`).toBeLessThanOrEqual(63000);
+        expect(s.triangles, `${light} ${z}`).toBeLessThanOrEqual(63500); // 2026-12-22, shared trees: 63,000 -> 63,500
         expect(s.meshes, `${light} ${z}`).toBeLessThanOrEqual(352);
         expect(s.casters, `${light} ${z}`).toBeLessThanOrEqual(190);
       }

@@ -525,7 +525,7 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(39350); // 12-22: with the rock-and-bark trunks, 38,923 measured + 1%
+    expect(total).toBeLessThanOrEqual(39750); // 2026-12-22, merging main into the shared trees: 39,350 -> 39,750 (17 leafier trees, +756 over main's 38,923; measured 39,679); // 12-22: with the rock-and-bark trunks, 38,923 measured + 1%
     expect(fountain).toBeLessThan(6000);
   });
 });

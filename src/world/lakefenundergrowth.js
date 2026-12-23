@@ -4,7 +4,8 @@
 // Nothing stands on a trail, the jetty, the boardwalk, in the water, or by a collider, the fire, the logs, the tents or the dark lantern. Two kit draws (a meadow, a flower set), no collider, no light.
 // Seeded only (hash01 and mulberry32), no clock of its own: the kit's wind rides on the life's update. LOW draws about half (the kit's own rule), LITE none, reduced motion holds a still frame.
 // Lazy: loaded with stage b (lakefenstageb.js), never at start-up.
-import { makeMeadow, makeFlowers, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { mulberry32 } from '../rng.js';
 import { waterClearance } from './water.js';
 import * as P from './lakefenplan.js';

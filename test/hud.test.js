@@ -831,6 +831,17 @@ describe('the goals\' how line', () => {
     expect(goalsEl().innerHTML.match(/class="goal /g)).toHaveLength(3);
   });
 
+  it('folds to its title while a place story\'s step is open, and unfolds when it ends', () => {
+    const hud = createHud();
+    hud.setGoals(three(), true);
+    expect(goalsEl().cls.has('folded')).toBe(true); // (style.css: the title alone, until a press opens it)
+    expect(goalsEl().innerHTML).toContain('Pick up 2 treasures'); // the rows are all there for the press
+    hud.setGoals(three());
+    expect(goalsEl().cls.has('folded')).toBe(false);
+    hud.setGoals(null, true);
+    expect(goalsEl().cls.has('folded')).toBe(false);
+  });
+
   it('a goal title with markup in it comes out as text', () => {
     const hud = createHud();
     hud.setGoals([{ id: 'x', text: '<b>&"', progress: 0, target: 1, done: false }]);

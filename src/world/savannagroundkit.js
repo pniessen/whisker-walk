@@ -5,7 +5,7 @@
 // LOW: one grain sample; LITE: the colours only. Nothing moves, so reduced motion is the same picture.
 import { BufferAttribute } from 'three';
 import * as P from './savannaplan.js';
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const H = 60;

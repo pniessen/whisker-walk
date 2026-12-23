@@ -14,7 +14,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { makeGrassClump, tierName } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
+import { tierName } from './natureplantbase.js';
 import { withLocalUuids } from './localuuids.js';
 
 /** @typedef {{ id: string, rank: number, x: number, z: number, yaw: number, len?: number, marram: number[][] }} Corner */

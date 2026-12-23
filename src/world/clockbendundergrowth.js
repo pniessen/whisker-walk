@@ -6,7 +6,8 @@
 // tickUndergrowth). LOW keeps the kit's half, LITE draws none of this, reduced motion holds the kit's still frame. Lazy: clockbendstageb.js draws it, clockbendlife.js ticks it.
 import * as P from './clockbendplan.js';
 import { hash01 } from './hashmath.js';
-import { makeMeadow, makeFlowers, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
 

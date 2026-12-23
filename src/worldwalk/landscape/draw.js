@@ -7,7 +7,8 @@ import { PLAZA_R } from '../graph.js';
 import { burrowMarks } from '../tunnels.js';
 import { drawCamp } from '../water.js';
 import { drape } from '../graph.js';
-import { SEA_Y, LAKE, LAKE_Y, RIVER_LINES, groundH, slopeAt, drawLand, riverDist } from './land.js';
+import { SEA_Y, LAKE, LAKE_Y, RIVER_LINES, W, H, groundH, slopeAt, drawLand, riverDist, coastDist } from './land.js';
+import { hash } from '../terrain.js';
 import { landscapeScenery, drawLandscapeScenery } from './scenery.js';
 import { markFor } from './marks.js';
 
@@ -69,6 +70,27 @@ function grow(p, /** @type {number} */ from, /** @type {number} */ x, /** @type 
   for (let i = from; i < p.length; i += 3) { p[i] = x + (p[i] - x) * k; p[i + 1] = y0 + (p[i + 1] - y0) * k; p[i + 2] = z + (p[i + 2] - z) * k; }
 }
 
+const RIPPLE = rgb(0xd4ecf8), UP = [0, 1, 0];
+/** A triangle lying on the water, wound to face up. @param {Soup} soup @param {number[]} a @param {number[]} b @param {number[]} c */
+function flat(soup, a, b, c) {
+  const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0;
+  if (up) soup.tri(a, b, c, RIPPLE, UP, UP, UP); else soup.tri(a, c, b, RIPPLE, UP, UP, UP);
+}
+/** Ripple on the sea near the shores: small light chevrons lying on the water (a few hundred triangles, no pass). @param {Soup} soup */
+function ripples(soup) {
+  for (let j = -2; j < H / 9 + 2; j++) for (let i = -2; i < W / 9 + 2; i++) {
+    if (hash(i, j, 91) > 0.42) continue;
+    const x = (i + 0.2 + hash(i, j, 92) * 0.6) * 9, z = (j + 0.2 + hash(i, j, 93) * 0.6) * 9, c = coastDist(x, z);
+    if (c > -3.5 || c < -15) continue;
+    const L = 1.5 + hash(i, j, 94), w = 0.22, y = SEA_Y + 0.05;
+    for (const k of [-1, 1]) { // (a flat chevron: two little strips meeting at the middle, bowed to the south)
+      const ax = x, az = z, bx = x + k * L, bz = z - 0.5;
+      flat(soup, [ax, y, az - w], [bx, y, bz - w], [bx, y, bz + w]);
+      flat(soup, [ax, y, az - w], [bx, y, bz + w], [ax, y, az + w]);
+    }
+  }
+}
+
 /**
  * The whole picture, as one geometry (scene.js buildTerrain's contract: `parts` and `glow` as there).
  * @param {LandscapeModel} model @param {{ id: string, pivot: number[], geometry: import('three').BufferGeometry }[] | null} parts
@@ -82,6 +104,7 @@ export function landscapeTerrain(model, parts = null, glow = null, landmarks = n
     for (let k = 0; k < 3; k++) soup.band(pts.slice(Math.floor((k * n) / 3), Math.min(n, Math.floor(((k + 1) * n) / 3) + 1)), 1.4 + k * 0.6, 0.16, WATER, groundH, normalAt);
   });
   lake(soup);
+  ripples(soup);
   for (const l of model.later ?? []) dashes(soup, l.pts, l.kind === 'boat' ? BOAT : LATER, 1.2, 3, 0.8, l.kind === 'boat');
   for (const l of model.links) {
     if (l.kind === 'boat') dashes(soup, l.pts, BOAT, 1.6, 2.6, 0.9, true);

@@ -9,7 +9,7 @@
 // The plan (bigPlantsPlan) is pure data; createBigPlants turns it into the mesh.
 // =============================================================================
 
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js';
 import { spruceSpots, PLANT_SEED } from './auroraplantplan.js';
 
 export const BP = Object.freeze({ maxTris: 3000, seed: PLANT_SEED });
