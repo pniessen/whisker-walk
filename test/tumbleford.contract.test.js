@@ -333,3 +333,63 @@ describe('Tumbleford: the three jobs', async () => {
     for (const r of recipes) for (const s of r.steps) for (const [g, gr] of goals) expect(Math.hypot(s.where.x - g.x, s.where.z - g.z), `${r.id} vs ${g.x},${g.z}`).toBeGreaterThan(s.where.r + gr + 1.5);
   });
 });
+
+// ---- the look pass: painted sand, the nature kit's plants, banded buttes, ribbed cacti --------------------------------------------------------------------------------------------------
+const plants = await import('../src/world/tumblefordplants.js');
+const paintMod = await import('../src/world/tumblefordpaint.js');
+
+describe('Tumbleford: the look', () => {
+  const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (!g) return; const k = (g.index ? g.index.count : g.attributes.position.count) / 3; n += k * (/** @type {THREE.InstancedMesh} */ (m).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (m).count : 1); }); return n; };
+
+  it('paints the ground through natureground.js, with only the boards ribbon left over it', () => {
+    const paint = readSource('src/world/tumblefordpaint.js'), ground = readSource('src/world/tumblefordground.js');
+    expect(paint).toMatch(/from '\.\/natureground\.js'/);
+    expect(paintMod.TUMBLEFORD_GROUND_RECIPE.ground).toBe('sand');
+    const box = paintMod.TUMBLEFORD_GROUND_RECIPE.box; // the painted floor covers the whole walk, edge to edge
+    expect([box.minX <= B.minX, box.maxX >= B.maxX, box.minZ <= B.minZ, box.maxZ >= B.maxZ]).toEqual([true, true, true, true]);
+    expect(ground).not.toMatch(/naturegroundpaint|render\/grass/);
+  });
+
+  it('takes its plants from the nature kit\'s own modules, never the barrels or the old grass', () => {
+    for (const f of ['src/world/tumblefordplants.js', 'src/world/tumblefordpaint.js', 'src/world/tumblefordland.js', 'src/world/tumblefordstageb.js']) {
+      expect(readSource(f), f).not.toMatch(/natureplant\.js'|naturewater\.js'|render\/grass\.js'/);
+    }
+    const s = readSource('src/world/tumblefordplants.js');
+    expect(s).toMatch(/from '\.\/natureplantwoody\.js'/);
+    expect(s).toMatch(/from '\.\/natureplantflora\.js'/);
+  });
+
+  it('puts every sage and grass clump on clear plain ground, and the mesquite hedge outside the rails', () => {
+    const p = plants.plantPlan();
+    expect(p.sage.length).toBeGreaterThanOrEqual(20);
+    expect(p.grass.length).toBeGreaterThanOrEqual(30);
+    expect(p.hedge.length).toBeGreaterThanOrEqual(20);
+    for (const g of p.grass) expect([g.x, g.z, plants.clearForPlant(g.x, g.z, 0.25)]).toEqual([g.x, g.z, true]);
+    for (const s of p.sage) expect([s.x, s.z, inside(s.x, s.z), P.pathGap(s.x, s.z) > 0.5, hit(s.x, s.z, 0.3)]).toEqual([s.x, s.z, true, true, undefined]);
+    for (const h of p.hedge) expect([h.x, h.z, inside(h.x, h.z)]).toEqual([h.x, h.z, false]);
+    expect(plants.plantPlan()).toEqual(p); // seeded: the same every walk
+  });
+
+  it('keeps the plants to three draws and a modest triangle count on every tier', () => {
+    /** @type {Record<string, number>} */ const counts = {};
+    for (const tier of ['high', 'low', 'lite']) {
+      const made = plants.createTumblefordPlants({ tier, reducedMotion: true });
+      let meshes = 0; made.object.traverse((m) => { if (/** @type {THREE.Mesh} */ (m).isMesh) meshes++; });
+      counts[tier] = 0; // the sage and grass draw only a ring round the cat: the most at any of a few spots
+      for (const c of [S, { x: 0, z: 0 }, { x: 20, z: 20 }, { x: -20, z: 10 }, { x: 10, z: -30 }]) { made.update(1, c); counts[tier] = Math.max(counts[tier], tris(made.object)); }
+      expect(meshes, tier).toBeLessThanOrEqual(3);
+      made.dispose();
+    }
+    expect(counts.high).toBeLessThanOrEqual(18000); // measured 16,060 (the life itself is about 40,000)
+    expect(counts.low).toBeLessThan(counts.high);
+    expect(counts.lite).toBeLessThanOrEqual(counts.low);
+  });
+
+  it('stands the buttes far beyond the fences, shadowless, ribs the cacti, and drops the old ball row at the edge', () => {
+    const land = readSource('src/world/tumblefordland.js');
+    expect(land).toMatch(/ExtrudeGeometry\(butteShape/);
+    expect(land).toMatch(/c\.kit\.put\('mesa', c\.M\.paint, p, \{ noCast: true \}\)/);
+    expect(land).not.toMatch(/pear/i);
+    expect(land).toMatch(/function ribbed\(/);
+  });
+});
