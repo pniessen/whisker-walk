@@ -232,7 +232,7 @@ export function tvDownloads(manifest) {
 // only when the sheet opens. It must never fold into start-up, and has its own ceiling (its scripts and its stylesheet; three.js is start-up's).
 export const WALKMAP_ENTRY_MODULES = { walkmap: ['src/worldwalk/index.js'] };
 // Raised from 30 to 34 on 2026-12-07: the owner asked for twice the detail and a living-diorama look (start-up unchanged).
-export const WALKMAP_GZIP_CEILING_KB = 34.2; // 2026-12-23: +0.2 for Scent Meadow's map step (its spot, place, road, island and signposts, all behind ?scentmeadow=1)
+export const WALKMAP_GZIP_CEILING_KB = 34;
 
 /** Files the world map's chunk downloads on top of start-up: its scripts and its stylesheet. */
 export function walkmapDownloads(manifest) {
@@ -244,7 +244,7 @@ export function walkmapDownloads(manifest) {
 // The map's places as miniatures (src/worldwalk/landmarks.js and landmarks2.js; 2026-12-10, to make room for new places): their own
 // lazy chunk, fetched by the map's door before the first picture. Without it the map opens with bare plazas. A new place's miniature goes here.
 export const MAPLANDMARK_ENTRY_MODULES = { maplandmarks: ['src/worldwalk/places.js'] };
-export const MAPLANDMARK_GZIP_CEILING_KB = 14.3; // 2026-12-23: +0.2 for Scent Meadow's little landmark (map step); earlier: // 2026-12-22: 14.001 kB measured (main 13.994) from the split of the nature kits into separate modules, not from new content
+export const MAPLANDMARK_GZIP_CEILING_KB = 14.1; // 2026-12-22: 14.001 kB measured (main 13.994) from the split of the nature kits into separate modules, not from new content
 
 // The world map's board-game style (src/worldwalk/boardstyle.js, ?mapstyle=board) is its own lazy chunk on top of the map's,
 // fetched only when that style is chosen, so the default map does not carry it. Its own small ceiling.
