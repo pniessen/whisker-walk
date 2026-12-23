@@ -10,6 +10,8 @@ import { createStoryCues } from '../src/placestory/cuestory.js';
 import { BEACON_HEIGHT, beaconLook } from '../src/placestory/goalmark.js';
 import { setCuesForced } from '../src/cues.js';
 import { edgePointer } from '../src/edgepointer.js';
+import { viewTurn, stepTurns, yawToward, TURN_S, TURN_HOLD } from '../src/placestory/viewease.js';
+import { createCueRoute } from '../src/cueroute.js';
 
 afterEach(() => { setCuesForced(null); delete globalThis.document; });
 
@@ -107,5 +109,51 @@ describe('every story step with a place has a mark in the world', () => {
     expect(Math.abs(Number(m?.[2]) - (64 + (600 - 54)) / 2)).toBeLessThan(2); // its middle, not a bottom corner
     p.update(cam, { x: 0, z: 0 }, null);
     expect(p.on).toBe(false);
+  });
+
+  it('the pointer is about 44 px, in the map pin\'s gold with a dark rim', () => {
+    const src = readSource('src/edgepointer.js');
+    expect(src).toMatch(/width:44px;height:44px/);
+    expect(src).toMatch(/background:\$\{cueCss\(CUE\.take\)\}/);
+    expect(src).toMatch(/background:#2a2620/);
+  });
+
+  it('the turn: eases toward the goal for 1.2 s, holds 0.8 s, and stops at once if she moves the look or walks', () => {
+    const mk = (/** @type {number} */ y) => ({ y, viewYaw() { return this.y; }, setViewYaw(/** @type {number} */ v) { this.y = v; } });
+    const goal = { x: 0, z: 20 }, at = { x: 0, z: 0 }; // (behind her: she faces -z at yaw 0)
+    const look = mk(0), t = viewTurn(look, at);
+    let n = 0;
+    while (t.update(1 / 60, at, goal) === 'turning') n++;
+    expect(t.state).toBe('done');
+    expect(n / 60).toBeGreaterThan(TURN_S + TURN_HOLD - 0.05);
+    expect(Math.abs(Math.abs(look.y) - Math.PI)).toBeLessThan(0.01); // (now facing the goal)
+    const l2 = mk(0), t2 = viewTurn(l2, at);
+    t2.update(0.1, at, goal); l2.y += 0.3; // she takes the look
+    expect(t2.update(0.1, at, goal)).toBe('cut');
+    const l3 = mk(0), t3 = viewTurn(l3, at);
+    t3.update(0.1, at, goal);
+    expect(t3.update(0.1, { x: 0.5, z: 0 }, goal)).toBe('cut'); // she walks
+    expect(viewTurn(mk(yawToward(at, goal)), at).update(0.1, at, goal)).toBe('none'); // already in view
+  });
+
+  it('the turn: none with reduced motion or on a shared screen; in split screen each half turns for its own cat', () => {
+    const mk = () => ({ y: 0, viewYaw() { return this.y; }, setViewYaw(/** @type {number} */ v) { this.y = v; } });
+    const at = { x: 0, z: 0 };
+    expect(stepTurns(mk(), at, { reduced: true, two: false, split: false })).toHaveLength(0);
+    expect(stepTurns(mk(), at, { reduced: false, two: true, split: false })).toHaveLength(0);
+    expect(stepTurns(mk(), at, { reduced: false, two: false, split: false })).toHaveLength(1);
+    const two = mk();
+    expect(stepTurns(mk(), at, { reduced: false, two: true, split: true, second: () => two, secondAt: () => ({ x: 4, z: 4 }) })).toHaveLength(2);
+  });
+
+  it('the map pin leads round a wall, but in the last 12 m of open ground stands on the goal itself (even one in a collider)', () => {
+    const wall = [];
+    for (let z = -30; z <= 6; z += 1) wall.push({ x: 0, z, r: 0.6 });
+    const goal = { x: 8, z: 0 };
+    const posts = [...wall, { x: goal.x, z: goal.z, r: 0.8 }]; // (the goal is a character: a collider)
+    const r = createCueRoute({ area: { bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }, colliders: posts, waters: [] } });
+    for (let i = 0; i < 500 && !r.ready; i++) { r.aim(0, { x: -3, z: 0 }, goal, 0); r.work(5); }
+    expect(r.aim(0, { x: -3, z: 0 }, goal, 1)).not.toBe(goal); // behind the wall: round it
+    expect(r.aim(0, { x: 8, z: 11 }, goal, 2)).toBe(goal); // 11 m off, open ground
   });
 });
