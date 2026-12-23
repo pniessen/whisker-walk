@@ -13,6 +13,7 @@ import * as R from './redrockdesertrock.js'; // the layered sandstone (rock and 
 import { createRedrockdesertLife } from './redrockdesertlife.js'; import { withUndergrowth } from './redrockdesertundergrowth.js'; // the ambient animals (lazy, with this stage)
 import { drawRedrockWater, createRedrockWater } from './redrockdesertwater.js'; // the rock pool, the wash's cobbles, the damp bank and the rings (lazy, with this stage)
 import { paintRedrockdesertGround, withRedrockdesertGround } from './redrockdesertgroundkit.js'; // the painted floor (the kit's ground) and its stones and tufts
+import { drawMiddle, middleColliders, middlePerches, MIDDLE_THINGS } from './redrockdesertmiddle.js'; // the middle distance: rock groups, low ledges to hop, and the finds
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
 const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
@@ -93,12 +94,14 @@ ST.b = Object.freeze({
     drawFins(kit, M);
     drawStones(kit, M);
     drawCairns(kit, M);
+    drawMiddle(kit, M);
     drawPlants(kit, M);
     drawFar(kit);
     paintRedrockdesertGround(scene); // the sand plane's own material, painted; the life tiers it and adds the stones
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => butteColliders(), // the broad buttes' walls (redrockdesertstone.js); redrockdesert.js adds them to the plan's
+  middle: Object.freeze({ colliders: middleColliders, perches: middlePerches, things: MIDDLE_THINGS }), // the middle's rocks, ledge perches and things to do (redrockdesert.js reads them)
   water: drawRedrockWater, // the rock pool and the wash's cobbles, painted into the place's own paint and water meshes (redrockdesert.js calls it)
   life(/** @type {Parameters<typeof createRedrockdesertLife>[0] & { water?: boolean }} */ ctx) { // the animals, and the pool's damp bank and rings (`water: false` leaves them out)
     const life = createRedrockdesertLife(ctx), water = ctx.water === false ? null : createRedrockWater(ctx);
