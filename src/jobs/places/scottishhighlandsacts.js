@@ -90,9 +90,9 @@ const block = (/** @type {number} */ w, /** @type {number} */ h, /** @type {numb
 function peatMesh() {
   const g = new THREE.Group();
   g.add(solid(block(0.34, 0.16, 0.22), 0x4a3426));
-  const top = solid(block(0.3, 0.04, 0.18), 0x6b4c34);
-  top.position.y = 0.1;
-  g.add(top);
+  const lid = block(0.3, 0.04, 0.18);
+  lid.translate(0, 0.1, 0); // the top turf sits on the block, inside the group
+  g.add(solid(lid, 0x6b4c34));
   return g;
 }
 function bobbinMesh() {

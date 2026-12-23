@@ -23,6 +23,7 @@ export const running = { now: /** @type {ReturnType<typeof start> | null} */ (nu
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const ITEM = 'story-scottishhighlands-lantern'; // (the host's own id for the item 'lantern')
 const PICKUP_REACH = 1.4;
+const AT_REST = 0, IN_MOUTH = -0.36; // the lantern body's height inside its own group: set down, or hanging from the cat's mouth
 
 /** @param {StoryHost} host */
 export function start(host) {
@@ -115,7 +116,7 @@ export function start(host) {
     const c = host.cat.position;
     host.removeItem('lantern');
     carry.carry?.items.placeAt(ITEM, c.x, c.z);
-    lamp.body.position.y = 0;
+    lamp.body.position.y = AT_REST;
     sparkle(at(c, 0.3), 0xffe0a0, 6);
   }
   function pickUpAgain() { if (host.hold('lantern')) { progress(); sparkle(at(host.cat.position, 0.8), 0xffe0a0, 6); } }
@@ -169,7 +170,7 @@ export function start(host) {
   /** The lantern's own light, the bubble over who needs it, and what the life is told. */
   function show(/** @type {Pt} */ p) {
     const mine = carried();
-    lamp.body.position.y = mine ? -0.36 : 0;
+    lamp.body.position.y = mine ? IN_MOUTH : AT_REST;
     const where = mine ? p : lamp.group.position;
     const shining = lit && beat < BEAT.TOLD ? where : beat === BEAT.TOLD ? HOOK : null;
     pool.visible = shining !== null || held > 0;

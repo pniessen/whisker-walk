@@ -82,7 +82,7 @@ const HERON = Object.freeze({
     },
     {
       kind: 'follow', where: { x: HERON_END.x, z: HERON_END.z, r: HERON_END_R }, retry: at2(HERON_PATH[0]),
-      mover: { type: 'follow', path: HERON_PATH.map(at2), wake: 3, lag: 6, speed: 1.2, actor: { who: 'heron', act: 'show' } },
+      mover: { type: 'follow', path: HERON_PATH.map(at2), wake: 3, lag: 2.8, speed: 1.2, actor: { who: 'heron', act: 'show' } },
       handoff: { sight: 'The heron steps slowly along the shore and waits for her', at: at2(HERON_PATH[0]), sound: 'call', actor: { who: 'heron', act: 'call' } },
       beacon: { sight: 'twinkles follow the heron along the shore', at: at2(HERON_PATH[1]) },
       notice: { x: HERON_END.x, y: 0.8, z: HERON_END.z }, state: 'she followed the heron along the shore', stamp: '🐾',
