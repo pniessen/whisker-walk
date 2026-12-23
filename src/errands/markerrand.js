@@ -37,7 +37,10 @@ export function createMarkErrand(
   const { scene, spot, ground, cat, log, blocked = () => false } = ctx;
   const { mark } = parts;
   mark.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
-  if (!cuesOn() || parts.startTake) scene.add(mark); // cues on: no start mark (the Pillar shows the way), except under a Twinkle: a star always has a thing under it
+  mark.userData.drape?.(ground.y);
+  mark.userData.pulse?.(0);
+  scene.add(mark); // a waiting start is always drawn: the words name it (startline.js)
+  let clock = 0;
 
   let state = /** @type {'idle'|'running'|'done'} */ ('idle');
   let armed = true;
@@ -84,6 +87,7 @@ export function createMarkErrand(
     cue: () => (state === 'idle' ? (parts.startTake && cuesOn() ? { to: spot, take: blocked() ? undefined : { x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z } } : { to: spot }) : state === 'running' ? parts.cue?.() ?? {} : {}),
     abandon() { if (state === 'running') reset(); },
     update(/** @type {number} */ dt) {
+      if (mark.visible) { clock += dt; mark.userData.pulse?.(ctx.reducedMotion ? 0 : clock); }
       if (state === 'idle') {
         const d = flat(cat.position, spot);
         if (d > REARM_R) answer.away();

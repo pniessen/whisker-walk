@@ -140,8 +140,9 @@ export function createWalkErrands(
   }
   // Where a start is, said in words (startline.js): a kind waits when it is idle, nothing blocks it and it is not done on this walk.
   const waiting = (/** @type {string} */ kind) => { const e = kinds[/** @type {keyof typeof kinds} */ (kind)]; return !!e && e.state === 'idle' && !blocked() && o.log.count(errandKey(kind)) === 0; };
+  const spotOf = (/** @type {string} */ kind, /** @type {{ x: number, z: number, look: string }} */ spot) => (kind === 'lend' && lend ? lend.startSpot() : spot);
   const nameLine = (/** @type {{ x: number, z: number }} */ at) => {
-    const line = startLine(place, at, waiting);
+    const line = startLine(place, at, waiting, spotOf);
     return line ? { line, note: true, again: () => answer('notyet', { x: session.cat.position.x, z: session.cat.position.z }, { fx: session.fx, audio: o.audio, scene, ground, reduced: !!o.reducedMotion, line: null }) } : null;
   };
   let rowIn = 0, heldBack = false;
@@ -150,10 +151,11 @@ export function createWalkErrands(
     rowIn = 0.5;
     const open = storyOpen(session); if (open !== heldBack) { heldBack = open; o.onRows?.(); } // (a story step opening or closing: the rows are drawn again, goals.js goalRows)
     const running = rowKeys.some(([kind]) => kinds[kind]?.state === 'running');
-    const want = running ? null : startRow(place, session.cat.position, waiting);
-    const had = /** @type {{ start?: ListRow | null }} */ (rows).start ?? null;
+    const want = running ? null : startRow(place, session.cat.position, waiting, spotOf);
+    const had = /** @type {{ start?: ListRow & { x?: number, z?: number } | null }} */ (rows).start ?? null;
     if (!want) { if (had) { /** @type {{ start?: ListRow | null }} */ (rows).start = null; o.onRows?.(); } } // (kept beside the started rows, never among them: goals.js goalRows adds it last)
     else if (!had || had.text !== want.text) { /** @type {{ start?: ListRow | null }} */ (rows).start = { ...want, type: 'errand', target: 1, progress: 0, done: false }; o.onRows?.(); }
+    else { had.x = want.x; had.z = want.z; } // (a neighbour strolls: the map follows)
   }
   // ?cues=1: the one look for all six (cueerrands.js)
   let cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;

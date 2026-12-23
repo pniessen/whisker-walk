@@ -307,7 +307,7 @@ function tickMap(session) {
     mapFrame.visitedScenics = session.scenicsVisited;
     mapFrame.camp = session.campMarker;
     mapFrame.posts = session.postMarkers;
-    mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : session.greetCue?.dot ?? null; // the guided walk's follow step: the guide's dot; else the greet cue's cat
+    mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : session.greetCue?.dot ?? null; mapFrame.start = storyOpen(session) ? null : /** @type {{ start?: { x: number, z: number } } | null | undefined} */ (session.errandRows)?.start ?? null; // the errand start the list names; the guided walk's follow step: the guide's dot; else the greet cue's cat
     mapRemotes.length = 0;
     // a co-walker's dot from its first state, as its cat is drawn (remotecats.js)
     for (const r of session.remotes.placed) {
