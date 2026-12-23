@@ -194,7 +194,7 @@ export function createInteractions({
   };
   /** @param {import("../game/interacthandle.js").Loose} s */
   function handleInteract(s) { runInteract(s, interactCtx); }
-  coop.hands = { scan: (over) => createPromptScan({ ...scanDeps, ...over }), press: handleInteract, jump: doPounceOrClimb }; // couch play: cat two's own asking and press (src/coop/acts.js)
+  coop.hands = { scan: (over) => createPromptScan({ ...scanDeps, ...over }), press: handleInteract, jump: doPounceOrClimb, hop: doHopIfAny }; // couch play: cat two's own asking and press (src/coop/acts.js)
 
   return {
     doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
