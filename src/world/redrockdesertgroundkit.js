@@ -41,9 +41,9 @@ export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
     { near: 'noise', scale: 5, within: 0.7, ground: 'shingle', amount: 0.1, modeAmount: 0, wobble: 1.5 }, // a faint desert pavement of small stones in a few patches
     { near: (x, z) => z + 40, from: -2, within: 7, colour: 0xc2744c, amount: 0.55, modeAmount: 0, wobble: 3 }, // the Stone Windows: pale red slickrock
     { near: (x, z) => z + 52, from: -4, within: 9, ground: 'scree', amount: 0.12, modeAmount: 0.1, wobble: 2 }, // broken sandstone grit scattered on the slickrock
-    { near: WASH, from: 0.2, within: 1.2, ground: 'shingle', amount: 0.2, mode: 1, modeAmount: 0.8, wobble: 0.9 }, // the dry wash: pale pebbly bed
-    { near: WASH, from: 0.8, within: 2.8, colour: 0xd8b48e, amount: 0.55, modeAmount: 0, wobble: 1.6 }, // washed pale
-    { near: WASH, from: -0.2, within: 1.2, colour: 0xb89572, amount: 0.45, modeAmount: 0, wobble: 0.6 }, // its channel, a shade darker
+    { near: WASH, from: 0.2, within: 1.2, ground: 'shingle', amount: 0.08, mode: 0.3, modeAmount: 0.3, wobble: 0.9 }, // the dry wash: a few pebbles, not a grey cobbled road
+    { near: WASH, from: 0.8, within: 2.8, colour: 0xd6a47c, amount: 0.4, modeAmount: 0, wobble: 1.6 }, // washed sand, still warm
+    { near: WASH, from: -0.2, within: 1.2, colour: 0xa87658, amount: 0.45, modeAmount: 0, wobble: 0.6 }, // its channel, a shade darker red-brown
     { near: poolGap, from: 0.2, within: 2.4, ground: 'dampSand', amount: 0.55, mode: 0.12, modeAmount: 1, wobble: 0.9 }, // the damp ring round the rock pool
     { near: poolGap, from: -0.2, within: 0.8, colour: 0x7a5440, amount: 0.75, mode: 0, wobble: 0.4 }, // its dark wet lip (calm, no pale stones: the lip boulders are the stones)
     { near: holeGap, from: 0, within: 0.4, colour: 0xe6c49e, amount: 0.9, mode: 0, wobble: 0.15 }, // each pothole's pale lip

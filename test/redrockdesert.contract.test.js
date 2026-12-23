@@ -489,6 +489,17 @@ describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
     expect(readSource('src/world/redrockdesertwater.js')).not.toMatch(/from '\.\/naturewater\.js'/);
     expect(readSource('src/world/redrockdesertwater.js')).toMatch(/naturewatershore\.js/);
   });
+  it('look pass round 3: the dry wash is warm red-brown sand with a few pebbles, not a grey cobbled road', () => {
+    const src = readSource('src/world/redrockdesertgroundkit.js');
+    const wash = src.split('\n').filter((l) => /near: WASH/.test(l));
+    expect(wash.length).toBeGreaterThanOrEqual(3);
+    for (const l of wash) {
+      const m = l.match(/colour: 0x([0-9a-f]{6})/);
+      if (m) { const n = parseInt(m[1], 16), r = n >> 16, b = n & 255; expect(r - b, `warm, not grey: ${m[1]}`).toBeGreaterThan(70); }
+      const s = l.match(/ground: 'shingle', amount: ([\d.]+)/);
+      if (s) expect(Number(s[1]), 'only a sprinkle of pebbles').toBeLessThanOrEqual(0.1);
+    }
+  });
 });
 
 // ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
