@@ -42,11 +42,11 @@ export function templegardenGroundRecipe() {
       { near: 'tree', from: 0.2, within: 2, ground: 'litter', amount: 0.45, modeAmount: 0.45, wobble: 0.6 }, // needles and maple leaves under the trees
       { near: pond, from: 0, within: 1.4, ground: 'mud', colour: 0x5e5a40, amount: 0.5, modeAmount: 0.3, wobble: 0.5 }, // the damp rim at the water
       { near: (x, z) => rectDist(P.MOSS, x, z), from: -0.4, within: 1.6, ground: 'moss', colour: 0x5e8a48, amount: 0.9, modeAmount: 0.6, wobble: 1 }, // the moss garden: deep, soft moss
-      { near: court, from: -1.5, within: 1.5, ground: 'shingle', colour: 0xcbc3ac, amount: 0.85, mode: 0.25, wobble: 0.8 }, // the gate court's raked gravel
+      { near: court, from: -1.5, within: 1.5, colour: 0xcdbb94, amount: 0.85, mode: 0.25, wobble: 0.8 }, // the gate court's raked gravel
       { near: (x, z) => rectDist(P.SAND, x, z), from: -0.3, within: 0.5, ground: 'sand', colour: 0xddd4ba, amount: 0.95, mode: 0.12, wobble: 0.2 }, // the raked sand (the rake lines are the stage's)
-      { near: 'path', from: 0.1, within: 0.5, colour: 0x5f7f47, amount: 0.25, modeAmount: 0.3, wobble: 0.3 }, // the lawn a little lusher along the walks
-      { near: 'path', from: -0.1, within: 0.25, ground: 'shingle', colour: 0xbdb49b, amount: 0.92, mode: 0.16, wobble: 0.1 }, // the gravel walks
-      { near: LOOP, from: -0.1, within: 0.25, ground: 'packedEarth', colour: 0xa8977a, amount: 0.6, mode: 0.2, wobble: 0.15 }, // the pond loop: trodden earth
+      { near: 'path', from: 0, within: 0.18, colour: 0x8f8a5e, amount: 0.55, mode: 0.2, wobble: 0.12 }, // the walks' worn, mossy rim: a clear edge
+      { near: 'path', from: -0.1, within: 0.25, colour: 0xc9b48c, amount: 0.95, mode: 0.16, wobble: 0.1 }, // the gravel walks
+      { near: LOOP, from: -0.1, within: 0.25, ground: 'packedEarth', colour: 0x9a7f5c, amount: 0.8, mode: 0.2, wobble: 0.15 }, // the pond loop: trodden earth
     ]),
     key: 'templegarden',
   };

@@ -74,7 +74,7 @@ function drawPond(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ mat) {
   });
 }
 
-/** The 160 bamboo poles: a six-sided pole, two node rings and two leaf cones each (about 60 triangles). */
+/** The 160 bamboo poles: a six-sided pole, one node ring and two leaf cones each (about 60 triangles). */
 function drawBamboo(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ mat) {
   for (const p of P.bambooPoles()) {
     const r = 0.05 + (p.h - 4) * 0.008, tone = hash01(p.x, p.z, 81) * 2 - 1;
@@ -129,7 +129,8 @@ function drawGardenTrees(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */
   const H = P.HERON_ROCK;
   stone(kit, mat, 'boulder', H.x, 0.08, H.z, H.r * 1.1, 160, { squash: 0.45, top: 0.2, stretch: 0.15 }, 0.2, 0.25); // flat on top: the heron stands here
   const M = P.MAPLE;
-  K.autumnTree(kit, /** @type {K.Mats} */ (/** @type {unknown} */ ({ paint: mat })), M.x, M.z, M.s, MAPLE_RED, 0.2, { leafy: 4 });
+  for (const [dx, dy, dz, r, tone] of [[0, 3.1, 0, 1.55, 0], [0.85, 2.55, 0.35, 1.05, 0.7], [-0.8, 2.7, -0.5, 1.15, -0.6], [0.2, 2.35, -0.95, 0.95, 0.3], [-0.45, 2.4, 0.85, 1, -0.3]]) kit.put('leaves', mat, K.paint(K.blob(M.x + dx * M.s, dy * M.s, M.z + dz * M.s, r * M.s, 31 + dx * 9, { detail: r > 1 ? 2 : 1 }), MAPLE_RED, tone - 0.6)); // the maple's crown: rounder, finer lobes than the kit's tree
+  kit.put('bark', mat, K.paint(K.place(new THREE.CylinderGeometry(0.2 * M.s, 0.32 * M.s, 2.4 * M.s, 7, 1), M.x, 1.2 * M.s, M.z), 0x6b4a2e, 0.2));
   for (const t of P.PINES) {
     kit.put('bark', mat, K.paint(K.place(new THREE.CylinderGeometry(0.16 * t.s, 0.26 * t.s, 2 * t.s, 6), t.x, t.s, t.z), BARK, 0));
     for (let k = 0; k < 3; k++) kit.put('pine', mat, K.paint(K.place(new THREE.ConeGeometry((1.7 - k * 0.4) * t.s, 2.2 * t.s, 7), t.x, (2.6 + k * 1.3) * t.s, t.z, { yaw: k }), PINE, k * 0.3 - 0.3));
