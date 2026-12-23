@@ -6,14 +6,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ERRAND_SPOTS, errandsFor } from '../../src/errands/spots.js';
 
-export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'tumbleford', 'steppe', 'redrockdesert']);
+export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'piratecove', 'tumbleford', 'steppe', 'redrockdesert', 'scentmeadow', 'fjord', 'redwoodfog']);
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const read = (/** @type {string} */ p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '');
 
 /** The recipe ids a world's job file deals, in their order there. */
 export function jobIdsOf(/** @type {string} */ world) {
-  return [...read(`src/jobs/places/${world}.js`).matchAll(/\bid: '([a-z0-9-]+)', place: '([a-z0-9]+)'/g)].filter((m) => m[2] === world).map((m) => m[1]);
+  const src = read(`src/jobs/places/${world}.js`); // (a light-kit job is written `place: '<world>', short: '<short>'`: docs/light-jobs.md)
+  return [...[...src.matchAll(/\bid: '([a-z0-9-]+)', place: '([a-z0-9]+)'/g)].filter((m) => m[2] === world).map((m) => m[1]), ...[...src.matchAll(/\bplace: '([a-z0-9]+)', short: '([a-z0-9-]+)'/g)].filter((m) => m[1] === world).map((m) => `${world}-${m[2]}`)];
 }
 export const hasStory = (/** @type {string} */ world) => existsSync(join(ROOT, `src/placestory/${world}/index.js`));
 
@@ -28,6 +29,8 @@ const fresh = (/** @type {string} */ world) => (/** @type {Record<string, any>} 
 export function worldItems(/** @type {string} */ world) {
   const base = { place: world, released: true, query: ['canyon','clockbend','dunes','fjord'].includes(world) ? { [world]: '1' } : world === 'redrockdesert' ? { redrockdesert: '1' } : world === 'steppe' ? { steppe: '1' } : {}, world };
   /** @type {import('./items.mjs').Item[]} */ const out = [];
+  // Scent Meadow has no story, job or errand: its three smell trails and the shared picnic are the walk (a solo walk there: ?scentmeadow=1)
+  if (world === 'scentmeadow') out.push({ ...base, id: 'scentmeadow-trails', group: 'story', name: 'the three trails and the picnic', query: { scentmeadow: '1' }, watch: { type: 'scent' } });
   // the story is played with everything laid out as on a real walk there (its jobs and errands too: no `only`)
   if (hasStory(world)) out.push({ ...base, id: `${world}-story`, group: 'story', name: 'the story, from arrival', watch: { type: 'story' }, seed: fresh(world) });
   for (const id of jobIdsOf(world)) out.push({ ...base, id, group: 'job', name: `job: ${id.slice(world.length + 1)}`, watch: { type: 'job', job: id }, only: id, seed: told(world) });

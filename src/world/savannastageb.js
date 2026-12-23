@@ -3,6 +3,8 @@
 // The ground skin (cracked mud, trail-edge gravel, soft patches: savannaground.js) rides on the life slot, so it is in this chunk too.
 import * as THREE from 'three';
 import { ST } from './savannastages.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/savanna.js';
 import { createSavannaLife } from './savannalife.js';
 import { drawLight } from './savannalight.js';
 import { addGround } from './savannaground.js';
@@ -14,6 +16,7 @@ import { createSavannaWater } from './savannawater.js';
 /** @type {ReturnType<typeof drawCorners> | null} */ let corners = null; // the nature corners' grass (savannacorners.js), moved by the life's update
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY), // the lively plan (lively/plans/savanna.js): finds, animals, perches, friendly cats and small things, built in the landing's last step
   first: First,
   /** The nature corners' solid-looking pieces (a log, two lumps of granite) as colliders, where they are drawn. */
   cornerColliders,

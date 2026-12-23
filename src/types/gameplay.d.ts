@@ -160,7 +160,7 @@ export interface PlaySession extends SessionArg {
   lesson?: WalkSession['lesson']; roleWalk?: { clanCatSays(role: string | undefined, id: string, name: string): string | null } | null;
   quest: { state?: string; target: Spot; texts: { offer: string; objective: string; done: string; prompt: string }; accept(): void; tryComplete(pos: THREE.Vector3): boolean };
   questGiver: Critter & { marker?: THREE.Object3D }; questObject?: THREE.Object3D | null; questTrailAt?: number;
-  race: { state?: string; promptAt(pos: THREE.Vector3): string | null; begin(): void };
+  race: { state?: string; held?: boolean; promptAt(pos: THREE.Vector3): string | null; begin(): void };
   birthday?: { promptAt(pos: THREE.Vector3): unknown; blow(): void } | null;
   scenicsVisited?: Set<string> | null; farmObjective?: boolean;
   secrets: { list: Secret[] };

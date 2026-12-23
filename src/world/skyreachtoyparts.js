@@ -1,4 +1,4 @@
-// Skyreach's five toys, the meshes (behind ?skychute=1; a lazy file, skyreachtoys.js only): a wind harp, three cloud drums, a field of pinwheels,
+// Skyreach's five toys, the meshes (off with ?skychute=0; a lazy file, skyreachtoys.js only): a wind harp, three cloud drums, a field of pinwheels,
 // a weathervane with its little clouds, and a bubble pipe with its bubbles. Only drawing: what they do is skyreachtoys.js. Soft colours, round shapes,
 // nothing sharp and nothing that casts a shadow.
 import * as THREE from 'three';

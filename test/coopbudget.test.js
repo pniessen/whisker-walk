@@ -232,3 +232,29 @@ describe('couch play: every switched-on registry world, place + full cat + simpl
     }
   }, 120_000);
 });
+
+// SkyReach's parachute (on for everyone since 2026-12-23) is a lazy stage the row above does not build: its third cloud, rack,
+// steps, target and the sky toys. Pinned here on top of the place, as the Reef's and Moon's rows count their stages: measured
+// 18,266 triangles / 123 meshes / 0 casters for place + stage (114 meshes of it the stage); 47,330 / 245 with both cats; ceiling = measured + 5%.
+describe('couch play: SkyReach with its parachute stage, place + full cat + simple cat', () => {
+  it('stays under its triangles and meshes ceilings, and the stage casts no shadow', async () => {
+    const PL = await import('../src/world/skychuteplan.js');
+    const { createSkychuteStage } = await import('../src/world/skychutestage.js');
+    const scene = new THREE.Scene();
+    buildSkyreach(scene);
+    const place = stats(scene);
+    const ground = { y: () => 0, lift: (/** @type {number} */ x, /** @type {number} */ z) => (PL.onCloudC(x, z) ? PL.CLOUD_C.top : 0) };
+    const player = { halt() {}, speedFactor: 1, inputActive: false, inputDirection: () => null, pitchMax: 1.2, carried: false, addOrbit() {} };
+    const stage = createSkychuteStage({ scene, player, reducedMotion: false, tier: null, audio: undefined, ground, log: { awardOnce() {} } });
+    try {
+      const all = stats(scene);
+      const marks = stats(markScene(true));
+      const total = { triangles: all.triangles + FULL.t + SIMPLE.t + marks.triangles, meshes: all.meshes + FULL.m + SIMPLE.m + marks.meshes };
+      if (process.env.COOP_BUDGET_REPORT) console.log('skyreach + parachute', place, all, total);
+      expect(all.meshes - place.meshes).toBeGreaterThan(0); // the stage really built
+      expect(all.casters - place.casters).toBe(0);
+      expect(total.triangles).toBeLessThanOrEqual(49700);
+      expect(total.meshes).toBeLessThanOrEqual(258);
+    } finally { stage.dispose(); }
+  }, 120_000);
+});

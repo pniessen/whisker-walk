@@ -1,4 +1,4 @@
-// Skyreach's parachute, one cat's ride (behind ?skychute=1; a lazy file, skychutestage.js only): her chute state (skychute.js), the parachute she wears
+// Skyreach's parachute, one cat's ride (off with ?skychute=0; a lazy file, skychutestage.js only): her chute state (skychute.js), the parachute she wears
 // (skychuteparts.js), her shadow and her riding pose. The same for cat one and cat two: nothing here knows which cat it is, or reads the walk.
 //   * wear(id) buckles a chute from the rack on her back; after a jump's landing the pack is used and goes back on the rack (worn = null).
 //   * start(kind, x, z) begins the spiral up, the spiral down or the jump; step() moves it one frame and returns its events; end() places her at once.

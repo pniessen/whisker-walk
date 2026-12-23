@@ -8,6 +8,8 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/hillpathplan.js';
 import * as L from '../src/world/hillpathlifeplan.js';
 import * as M from '../src/world/hillpathlifemove.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/hillpath.js';
+import { stackPerch, clusterColliders, LIVELY_GOALS } from '../src/world/lively/plan.js';
 
 stubCanvasDocument();
 const { loadHillpathStages } = await import('../src/world/hillpathstages.js');
@@ -20,6 +22,8 @@ const { devWorldShortcut } = await import('../src/devworlds.js');
 // built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
 let cached;
 const colliders = () => (cached ??= P.hillPathColliders());
+
+const withLively = () => [...P.hillPathColliders(), ...LIVELY.stacks.map((x) => stackPerch(x).collider), ...clusterColliders(LIVELY)]; // the place's colliders, then the lively plan's stacks and cluster pieces (test/lively.contract.test.js)
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's centre this far outside every collider
 const B = P.HILLPATH_BOUNDS;
@@ -161,11 +165,11 @@ describe('The Long Hill: the built place', () => {
     expect(area.name).toBe('The Long Hill');
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(P.HILLPATH_SPAWN);
-    expect(area.colliders).toEqual(P.hillPathColliders());
+    expect(area.colliders).toEqual(withLively());
     expect(area.ground).toBe(G.HILLPATH_GROUND);
-    expect(area.perches).toEqual([]); // R7: the posts are no perch
+    expect(area.perches).toHaveLength(LIVELY.stacks.length); // R7: the posts are no perch (only the lively plan's farm stacks, well off the gates)
     expect(area.waters).toEqual([]);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap); // (the lively plan's friendly cats)
     expect(area.pois).toHaveLength(P.HILLPATH_POIS.length);
     expect(area.life().update).toBeTypeOf('function');
   });
@@ -177,7 +181,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(42500); // bundle 27: the undergrowth on top; HQ allows 42,500 for Hillpath; bundle 22: the ground-texture and first-view passes together measure 39,670 (HQ's rule: up to 40,000); 30000 until the 2026-12-22 passes (38300 after them: 37,964 measured); the ground-texture pass adds about 1,160 (39,128 measured, under 40,000); rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
+    expect(tris).toBeLessThan(54600); // the lively plan's small detail adds about 7,000 and the two tea-house cats, now the shared proper cat (lively/cat.js), about 6,800 more (54,060 measured in all, +1%; the brief allows a budget to move by the measured amount); bundle 27: the undergrowth on top; HQ allows 42,500 for Hillpath; bundle 22: the ground-texture and first-view passes together measure 39,670 (HQ's rule: up to 40,000); 30000 until the 2026-12-22 passes (38300 after them: 37,964 measured); the ground-texture pass adds about 1,160 (39,128 measured, under 40,000); rock, far view, birds and the landmark-and-walls pass together measure 37,964 (+1%, under 40,000: the slowest device is now an M1 iPad Air)
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -680,7 +684,7 @@ describe('The Long Hill: rock and bark (beauty pass)', () => {
     expect(lite.life.rockbark).toBeUndefined();
     expect(hi.life.rockbark.castShadow).toBe(false);
     expect(lights(hi.s)).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     for (const k of ['update', 'state', 'dispose', 'group']) expect(hi.life, k).toHaveProperty(k);
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
     expect(readSource('src/world/hillpathrock.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
@@ -746,7 +750,7 @@ describe('The Long Hill: light and colour (beauty pass)', () => {
     let lights = 0;
     hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
     expect(named(hi.s)).toHaveLength(0);
     expect(readSource('src/world/hillpathlight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
@@ -828,7 +832,7 @@ describe('The Long Hill: birds and insects (beauty pass)', () => {
     let lights = 0;
     hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh && /hillpath:(birds|insects)/.test(o.parent?.name ?? '')) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
     expect(lights).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     for (const k of ['update', 'state', 'dispose', 'group', 'rockbark']) expect(hi.life, k).toHaveProperty(k);
     hi.life.dispose(); hi.life.dispose(); lite.life.dispose();
     expect(hi.s.children.map((c) => c.name)).not.toContain('hillpath:birds');
@@ -905,7 +909,7 @@ describe('The Long Hill: landmark and walls (beauty pass)', () => {
     expect(meshesIn(lo.life.group) - meshesIn(lite.life.group)).toBe(1);
     expect(lite.life.walls).toBeUndefined();
     expect(hi.life.walls.castShadow).toBe(false);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     const a = Array.from(hi.life.walls.geometry.attributes.position.array).join();
     for (let i = 0; i < 20; i++) hi.life.update(0.1, i, { x: 0, z: 60 });
     expect(Array.from(hi.life.walls.geometry.attributes.position.array).join()).toBe(a);
@@ -968,7 +972,7 @@ describe('The Long Hill: wind and motion (beauty pass)', () => {
     }
     expect(stoneMax, 'the stepping stones do not move').toBe(0);
     expect(tipMax, 'a blade tip is free').toBeGreaterThan(0.8);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     const cedar = /** @type {THREE.Mesh} */ (hi.s.getObjectByName('hillpathb:cedar'));
     const w = cedar.geometry.attributes.aSway, p = cedar.geometry.attributes.position;
     let lowMax = 0, topMax = 0;
@@ -1054,7 +1058,7 @@ describe('The Long Hill: first view (beauty pass)', () => {
     expect(meshesIn(lite.life.group)).toBe(0);
     expect(lite.life.firstView).toBeUndefined();
     expect(hi.life.firstView.castShadow).toBe(false);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     const a = Array.from(hi.life.firstView.geometry.attributes.position.array).join();
     for (let i = 0; i < 20; i++) hi.life.update(0.1, i, { x: 0, z: 60 });
     expect(Array.from(hi.life.firstView.geometry.attributes.position.array).join()).toBe(a);
@@ -1107,7 +1111,7 @@ describe('The Long Hill: undergrowth (beauty pass)', () => {
     let lights = 0;
     hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; if (/** @type {THREE.Mesh} */ (o).isMesh && /hillpath:(meadow|asters)/.test(o.parent?.name ?? '')) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
     expect(lights).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     for (const k of ['update', 'state', 'dispose', 'group', 'birds', 'rockbark']) expect(hi.life, k).toHaveProperty(k);
     hi.life.dispose(); hi.life.dispose(); lite.life.dispose();
     expect(hi.s.children.map((c) => c.name)).not.toContain('hillpath:meadow');
@@ -1159,7 +1163,7 @@ describe('The Long Hill: water and weather (beauty pass)', () => {
     expect(tris(L.leaves)).toBeLessThanOrEqual(tris(H.leaves) / 2 + 1);
     expect(hi.life.leaves).toBeDefined();
     expect(lite.life.leaves).toBeUndefined();
-    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
     expect(parts(hi.s).leaves, 'freed from the scene').toBeUndefined();
   });

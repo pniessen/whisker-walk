@@ -1,4 +1,4 @@
-// Skyreach's parachute beside the place's own life (behind ?skychute=1, src/skychuteflag.js). With the switch off the life is returned untouched and nothing of the
+// Skyreach's parachute beside the place's own life (off with ?skychute=0, src/skychuteflag.js). With the switch off the life is returned untouched and nothing of the
 // parachute is fetched; with it on the stage (skychutestage.js, a lazy chunk: no start-up growth) is fetched on the first frame and made on the next.
 //   * Its prompt is read first (the third cloud and the toys sit where the life offers nothing), then the life's; E goes to whichever showed the prompt.
 //   * Cat two: the couch reaches her rider through `life.skate.second` (src/coop/seats.js loads src/coop/seatskate.js for a life that has `skate`), so src/coop is not edited.

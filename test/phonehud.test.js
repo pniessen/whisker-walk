@@ -14,6 +14,12 @@ function topLevel(/** @type {string} */ list) { // split on commas outside any b
   return [...out, cur.trim()].filter(Boolean);
 }
 
+describe('the hint bubble on a phone', () => {
+  it('hides its empty keys and second line, so the text sits centred, not against the top edge', () => {
+    expect(css).toMatch(/html\.phone \.hud-hint \.hud-hint-more:empty, html\.phone \.hud-hint \.hud-hint-keys:empty \{ display: none; \}/);
+  });
+});
+
 describe('phonehud.css', () => {
   it('starts every selector with html.phone (the tablet, the laptop and the TV never see it)', () => {
     const flat = css.replace(/@media[^{]*\{/g, '');

@@ -21,7 +21,7 @@ import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
 import { answer } from '../answers/index.js';
 import { startLine, startRow } from './startline.js';
-import { storyOpen } from '../goals.js';
+import { storyOpen } from '../goals.js'; import { Group } from 'three'; import { errandsLater } from '../storyfirst.js';
 
 export { ERRAND_SPOTS, errandsFor };
 import { errandKey } from './pay.js';
@@ -61,12 +61,12 @@ export function createWalkErrands(
   /** @type {ErrandSession} */ session,
   /** @type {ErrandWalk} */ o,
 ) {
-  const { areaId: place, scene, ground } = o;
+  const { areaId: place, ground } = o, scene = o.scene, marks = /** @type {import('three').Scene} */ (/** @type {unknown} */ (new Group())); marks.name = 'errand-marks'; scene.add(marks); // (the errands' own marks in one layer: hidden while the story comes first, src/storyfirst.js)
   const blocked = () => !!(session.job?.active || /** @type {{ busyOwn?: boolean } | null | undefined} */ (session.job)?.busyOwn); // a place job, of either sort
   const daily = /** @type {WalkSession['race'] & { rings?: readonly { x: number, z: number }[], kind?: string }} */ (session.race);
   let hop = /** @type {ReturnType<typeof createHopErrand> | null} */ (null);
   const race = /** @type {ReturnType<typeof createRaceErrand> | null} */ (createErrand('race', {
-    place, scene, ground, blocked: () => blocked() || hop?.state === 'running', dusk: !!o.dusk, audio: o.audio, fx: () => session.fx, reducedMotion: o.reducedMotion,
+    place, scene: marks, ground, blocked: () => blocked() || hop?.state === 'running', dusk: !!o.dusk, audio: o.audio, fx: () => session.fx, reducedMotion: o.reducedMotion,
     course: daily?.rings?.length ? daily.rings : undefined, // today's course for this place (or the Gorge's climb)
     kind: daily?.kind === 'climb' ? 'climb' : 'daily',
     held: () => !!session.glimpseHold,
@@ -80,7 +80,7 @@ export function createWalkErrands(
     session.race = race;
   }
   const shared = {
-    place, scene, ground, blocked, seed: o.seed >>> 0, log: o.log, audio: o.audio, reducedMotion: o.reducedMotion,
+    place, scene: marks, ground, blocked, seed: o.seed >>> 0, log: o.log, audio: o.audio, reducedMotion: o.reducedMotion,
     cat: session.cat, fx: () => session.fx, area: session.areaData, breed: session.cat?.userData?.breed,
   };
   const lend = /** @type {ReturnType<typeof createLendErrand> | null} */ (createErrand('lend', {
@@ -158,9 +158,9 @@ export function createWalkErrands(
     else { had.x = want.x; had.z = want.z; } // (a neighbour strolls: the map follows)
   }
   // ?cues=1: the one look for all six (cueerrands.js)
-  let cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
+  let cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene: marks, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
   return {
-    cue,
+    cue, marks,
     race,
     lend,
     hop,
@@ -168,7 +168,7 @@ export function createWalkErrands(
     stalk,
     brave,
     // what the button says by a start she is by (game/starpress.js), or null: { line, run } E takes it; { line, note, again } it cannot be taken now (and says why). A start that runs is answered by answered() (accept), as every press is.
-    offer: (/** @type {unknown} */ _at = session.cat.position) => answered(lend?.offer() ?? stalk?.offer() ?? nameLine(/** @type {{ x: number, z: number }} */ (_at))),
+    offer: (/** @type {unknown} */ _at = session.cat.position) => errandsLater(session) ? null : answered(lend?.offer() ?? stalk?.offer() ?? nameLine(/** @type {{ x: number, z: number }} */ (_at))),
     // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step, but E does nothing in them (button)
     near(/** @type {{ x: number, z: number }} */ at, button = false) {
       const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
@@ -178,6 +178,6 @@ export function createWalkErrands(
     },
     // a cue mark that throws is noted once and its marks taken down: the errands and the rows carry on without it
     update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); if (cue) { try { cue.update(dt, t); } catch (err) { note('errand', err); try { cue.dispose(); } catch { /* dropped anyway */ } cue = null; } } syncRows(); syncStartRow(dt); },
-    dispose() { cue?.dispose(); for (const e of others) e?.dispose(); },
+    dispose() { cue?.dispose(); for (const e of others) e?.dispose(); scene.remove(marks); },
   };
 }

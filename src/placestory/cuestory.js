@@ -50,7 +50,7 @@ const viaAt = (/** @type {Pt | readonly Pt[]} */ v, /** @type {number} */ i) => 
 export function createStoryCues(host) {
   const { session, scene } = host;
   const walk = /** @type {{ camera?: import('three').Camera, audio?: { meow?: (v?: number, p?: number) => void } }} */ (/** @type {unknown} */ (host.walk));
-  const ses = /** @type {{ perched?: unknown, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
+  const ses = /** @type {{ perched?: unknown, job?: { active?: boolean }, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
   const gy = (/** @type {Pt} */ p) => p.level ?? host.ground.y(p.x, p.z);
   const at = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: p.level }); // a copy: a story's point may be a live thing
   const reduced = stillMotion(host.reducedMotion); // (the marks and the camera beat)
@@ -103,7 +103,7 @@ export function createStoryCues(host) {
     if (doc.getElementById(id)) return;
     const st = doc.createElement('style');
     st.id = id;
-    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}@media (max-width:600px){#hud-story-cue{top:calc(max(16px,env(safe-area-inset-top)) + 240px);font-size:16px}}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
+    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;white-space:pre-line;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}@media (max-width:600px){#hud-story-cue{top:calc(max(16px,env(safe-area-inset-top)) + 240px);font-size:16px}}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
     (doc.head ?? doc.documentElement)?.appendChild(st); // (a page with no head draws the words unstyled: never a throw that ends the marks)
   };
   const closeCueCard = () => {
@@ -275,7 +275,9 @@ export function createStoryCues(host) {
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     if (!card || card.isConnected === false) card = globalThis.document?.querySelector?.('[data-story-card]');
     const cardUp = !!(card && /** @type {HTMLElement} */ (card).style.display !== 'none');
-    if (c.cueText && !cardUp && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
+    const jobOpen = !!ses.job?.active; // (story first: one thing to do at a time; a light job's own card says what to do, the story line comes back when it is done or left)
+    if (cueCard) cueCard.style.visibility = cardUp || jobOpen ? 'hidden' : ''; // (a card is open: the pin's line waits under it, never on top of its words)
+    if (c.cueText && !cardUp && !jobOpen && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || cardUp);
     frame.event = event; frame.paused = paused;
     me.h.update(dt, cat, frame);
