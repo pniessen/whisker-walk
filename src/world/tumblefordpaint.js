@@ -4,7 +4,8 @@
 // darker sand at every wall's foot, and dry straw-coloured scrub belts out toward the fences. Then half-sunk stones, pebbles and dry bunch-grass tufts in the life (one draw). No light, no collider, nothing moves.
 // Made at build (HIGH: no tier is known yet); the life sets the tier (LOW: less grain and half the dressing; LITE: the colours only, no dressing).
 import * as P from './tumblefordplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { propColliders } from './tumblefordtown.js';
 import { createTumblefordPlants } from './tumblefordplants.js';
 

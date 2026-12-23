@@ -343,7 +343,8 @@ describe('Tumbleford: the look', () => {
 
   it('paints the ground through natureground.js, with only the boards ribbon left over it', () => {
     const paint = readSource('src/world/tumblefordpaint.js'), ground = readSource('src/world/tumblefordground.js');
-    expect(paint).toMatch(/from '\.\/natureground\.js'/);
+    expect(paint).toMatch(/from '\.\/naturegroundmat\.js'/); // (the kit's own module, not its barrel: test/nature-barrels.test.js)
+    expect(paint).toMatch(/from '\.\/naturegrounddress\.js'/);
     expect(paintMod.TUMBLEFORD_GROUND_RECIPE.ground).toBe('sand');
     const box = paintMod.TUMBLEFORD_GROUND_RECIPE.box; // the painted floor covers the whole walk, edge to edge
     expect([box.minX <= B.minX, box.maxX >= B.maxX, box.minZ <= B.minZ, box.maxZ >= B.maxZ]).toEqual([true, true, true, true]);
