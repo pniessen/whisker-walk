@@ -1,11 +1,14 @@
 // The world map with a game pad (a TV and a controller): fetched by input.js the first time a pad is seen on the map. While the pad is
-// the last input it owns the map: a push of the left stick or the D-pad picks the next place that way on the screen and she trots
-// there by herself (the place is lit at once, its card opens when she is there), Cross presses the card's button, Triangle goes to
-// the balloon, Square opens the list, L1/R1 go round the open places, L2/R2 zoom, the right stick looks around, R3 goes back to her.
+// the last input it owns the map: a push of the left stick or the D-pad lights the best place that way on the screen at once (padpick.js)
+// and she runs after it (leaping on when it is far), a held push slides on quicker and quicker, Cross goes into the lit place even
+// while she runs, L1/R1 jump between the map's neighbourhoods (the name said large), Triangle lights the balloon, Square opens the
+// list, L2/R2 zoom, the right stick looks around, R3 goes back to her. The left stick never walks her here: it chooses.
 // Circle is the game's own back (gamepad.js, through padBack). Mouse, touch and keys are untouched. The board table keeps its own rules.
 import { padHtml } from '../tvseam.js';
 import { padCamera } from './padcam.js';
 import { tripTo, tripToPoint, targetNode } from './model.js';
+import { pickToward, slideGap, GROUP_GAP, SHUT, groupsOf, groupStep, groupLanding, groupName, groupKey } from './padpick.js';
+import { landscapeOn } from '../landscapeflag.js';
 import './padmap.css';
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} WalkModel */
@@ -16,8 +19,8 @@ export const CONE = 0.5; // a push picks a place within 60° of it on the screen
 const HELD = 0.5; // the stick past this is a push
 const LIST_REPEAT = 0.32; // seconds between list steps while up/down is held
 export const BUTTONS = Object.freeze({ cross: 0, circle: 1, square: 2, triangle: 3, l1: 4, r1: 5, l2: 6, r2: 7, r3: 11, up: 12, down: 13, left: 14, right: 15 });
-export const STRIP = '⟦move⟧ move · ⟦confirm⟧ go · ⟦photo⟧ balloon · ⟦interact⟧ list · ⟦zoomOut⟧⟦zoomIn⟧ next place · ⟦back⟧ back';
-const STRIP_PLAIN = '✕ go · △ balloon · □ list · L1 R1 next place · ○ back';
+export const STRIP = '⟦move⟧ choose · ⟦confirm⟧ go · ⟦zoomOut⟧⟦zoomIn⟧ next area · ⟦mapOut⟧⟦mapIn⟧ zoom · ⟦look⟧ look · ⟦photo⟧ balloon · ⟦interact⟧ list · ⟦back⟧ back';
+const STRIP_PLAIN = '✛ choose · ✕ go · L1 R1 next area · L2 R2 zoom · △ balloon · □ list · ○ back';
 
 const pressed = (/** @type {Gamepad} */ pad, /** @type {number} */ i) => { const b = pad.buttons?.[i]; return !!b && (b.pressed || b.value > 0.5); };
 
@@ -104,6 +107,11 @@ export function ringStep(/** @type {string[]} */ ring, /** @type {string | null}
   return ring[i < 0 ? (step > 0 ? 0 : ring.length - 1) : (i + step + ring.length) % ring.length];
 }
 
+
+const LEAP = 1.4; // a trip longer than this (seconds): she leaps on, so she is never far behind the light
+const LEAP_LEFT = 0.5; // and runs the last of it
+const AREA_SHOW = 1.6; // seconds a neighbourhood's name stays up
+
 /**
  * @param {{
  *   root: HTMLElement, doc: Document,
@@ -118,10 +126,11 @@ export function createPadMap(ctx) {
   const { root, doc, walker } = ctx;
   let prev = /** @type {boolean[]} */ ([]);
   let held = /** @type {number | null} */ (null); // the way the push is held (sector)
-  let cur = /** @type {string | null} */ (null); // the place she is at (or the balloon)
-  let target = /** @type {string | null} */ (null); // the place she trots to
-  let from = /** @type {string | null} */ (null); // where that trot began
-  let listWait = 0;
+  let slid = 0, slideWait = 0; // the steps of a held push, and the time to the next one
+  let shoulder = 0, groupWait = 0; // L1 (-1) or R1 (1) held, and the time to the next neighbourhood
+  let lit = /** @type {string | null} */ (null); // the lit place (or the balloon): what Cross means, even while she runs there
+  let follow = false; // the view keeps the lit place in sight while she goes
+  let listWait = 0, areaWait = 0;
   let started = false;
   const strip = doc.createElement('p');
   strip.className = 'wwm-padstrip';
@@ -129,20 +138,32 @@ export function createPadMap(ctx) {
   const html = padHtml(STRIP);
   if (html) strip.innerHTML = html; else strip.textContent = STRIP_PLAIN;
   (root.querySelector('.wwm-hint') ?? root.lastChild)?.after?.(strip);
+  const area = doc.createElement('p'); // a neighbourhood's name, large, as L1 / R1 lands in it
+  area.className = 'wwm-padarea';
+  area.setAttribute('aria-live', 'polite');
+  root.append?.(area);
 
   const scene = () => ctx.getScene();
+  const landscape = () => landscapeOn();
   const balloonEl = () => /** @type {HTMLElement | null} */ (root.querySelector('[data-tour-balloon]'));
   const spot = () => { const b = balloonEl(); return b?.dataset.x ? { x: Number(b.dataset.x), z: Number(b.dataset.z), h: Number(b.dataset.h) || 0 } : null; };
   const anchor = () => { const s = spot(); return s ? balloonAnchor(ctx.getModel(), s) : null; };
   const stopEl = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-wwm-stop="${CSS.escape(id)}"]`));
-  /** A place's spot on the screen. */
-  const at = (/** @type {string} */ id) => {
+  const stopOf = (/** @type {string | null} */ id) => (id ? ctx.getModel().stops.find((t) => t.id === id) ?? null : null);
+  /** A place's spot on the map. */
+  const where = (/** @type {string} */ id) => (id === BALLOON ? spot() : stopOf(id));
+  /** A place's spot on the screen (off it too: a flag the names or the edge hide is still a push away). */
+  const at = (/** @type {string} */ id) => { const sc = scene(), p = where(id); return sc && p ? sc.project(p.x, p.z, /** @type {{ h?: number }} */ (p).h ?? 0) : null; };
+  /** Every place on the screen, a shut one dearer to light, and the balloon. @returns {import('./padpick.js').Spot[]} */
+  function spots() {
     const sc = scene();
-    if (!sc) return null;
-    if (id === BALLOON) { const s = spot(); return s ? sc.project(s.x, s.z, s.h) : null; }
-    const s = ctx.getModel().stops.find((t) => t.id === id);
-    return s ? sc.project(s.x, s.z, s.h ?? 0) : null;
-  };
+    if (!sc) return [];
+    const out = [];
+    for (const s of ctx.getModel().stops) { const p = sc.project(s.x, s.z, s.h ?? 0); if (p) out.push({ id: s.id, x: p.x, y: p.y, far: s.open ? 1 : SHUT }); }
+    const b = spot(), p = b ? sc.project(b.x, b.z, b.h) : null;
+    if (p) out.push({ id: BALLOON, x: p.x, y: p.y });
+    return out;
+  }
   const placeOf = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
   const nearPlace = () => {
     const p = walker.pos, m = ctx.getModel();
@@ -154,55 +175,53 @@ export function createPadMap(ctx) {
   const owns = () => !scene()?.style && mapOnTop(doc);
 
   function light() {
-    const want = target ?? cur;
-    for (const el of root.querySelectorAll('.wwm-lit')) if (el.getAttribute('data-wwm-stop') !== want && !(want === BALLOON && el.hasAttribute('data-tour-balloon'))) el.classList.remove('wwm-lit');
+    for (const el of root.querySelectorAll('.wwm-lit')) if (el.getAttribute('data-wwm-stop') !== lit && !(lit === BALLOON && el.hasAttribute('data-tour-balloon'))) el.classList.remove('wwm-lit');
     const b = balloonEl();
-    if (b) b.toggleAttribute('data-lit', want === BALLOON);
-    if (want && want !== BALLOON) stopEl(want)?.classList.add('wwm-lit');
-    b?.classList.toggle('wwm-lit', want === BALLOON);
+    if (b) b.toggleAttribute('data-lit', lit === BALLOON);
+    if (lit && lit !== BALLOON) stopEl(lit)?.classList.add('wwm-lit');
+    b?.classList.toggle('wwm-lit', lit === BALLOON);
   }
   function shake() {
-    const el = (target ?? cur) === BALLOON ? balloonEl() : stopEl(/** @type {string} */ (target ?? cur));
+    const el = lit === BALLOON ? balloonEl() : lit ? stopEl(lit) : null;
     if (!el) return;
     el.classList.remove('wwm-shake');
     void el.offsetWidth; // (start the shake again)
     el.classList.add('wwm-shake');
     setTimeout(() => el.classList.remove('wwm-shake'), 400);
   }
-  /** Send her to a place (or the balloon), the place lit at once. */
-  function send(/** @type {string} */ id) {
+  /** Light a place at once and send her after it: no card on the way or on arrival (Cross is the choice); a long way, she leaps. */
+  function choose(/** @type {string} */ id) {
+    lit = id;
+    follow = true;
+    light();
     const m = ctx.getModel();
     walker.cancel();
-    from = cur;
-    if (id === BALLOON) {
-      const s = spot();
-      if (!s) return;
-      ctx.go(tripToPoint(m, walker.pos, s.x, s.z, 1e6), BALLOON); // (no place's card on the way: the balloon's own opens)
-    } else ctx.go(tripTo(m, walker.pos, id));
-    target = id;
-    if (!walker.moving) arrived();
-    light();
+    if (id === BALLOON) { const s = spot(); if (s) ctx.go(tripToPoint(m, walker.pos, s.x, s.z, 1e6), BALLOON); }
+    else ctx.go(tripTo(m, walker.pos, id), id);
+    if (walker.moving && walker.seconds > LEAP) walker.tick(walker.seconds - LEAP_LEFT);
   }
-  function arrived() {
-    cur = target;
-    target = null;
-    if (cur === BALLOON) { ctx.closeCard(); balloonEl()?.click(); }
-    else if (cur && !ctx.cardOpen()) ctx.visit(cur); // (already there: the card)
-  }
-  /** A push: the best place that way, or a shake. */
+  /** A push: the best place that way on the screen from the lit one, or a shake. */
   function push(/** @type {Pt} */ dir, /** @type {boolean} */ fresh) {
-    const here = cur ?? target;
-    if (!here) return;
-    const a = anchor();
-    let list = neighbours(ctx.getModel(), here, a);
-    let origin = at(here);
-    if (target) { // on the way: turn round, or on past where she is going
-      const sc = scene();
-      origin = sc ? sc.project(walker.x, walker.z, walker.h) : origin;
-      list = [...new Set([...(from ? [from, ...neighbours(ctx.getModel(), from, a)] : []), target, ...neighbours(ctx.getModel(), target, a)])].filter((id) => id !== target);
-    }
-    const best = origin ? pushTarget(list, origin, dir, at) : null;
-    if (best) send(best); else if (fresh) shake(); // (held on: it shook once)
+    const sc = scene();
+    const origin = (lit && at(lit)) ?? (sc ? sc.project(walker.x, walker.z, walker.h) : null);
+    const best = origin ? pickToward(spots(), origin, dir, lit) : null;
+    if (best) choose(best); else if (fresh) shake();
+  }
+  /** L1 / R1: the next neighbourhood round the map, its name said large, lit on its open place nearest the middle. */
+  function jump(/** @type {number} */ step) {
+    const ls = landscape(), m = ctx.getModel(), groups = groupsOf(m, ls);
+    const s = stopOf(lit === BALLOON ? anchor() : lit);
+    const here = s ? groups.find((g) => g.key === groupKey(s, ls))?.ids[0] ?? null : null;
+    const one = groups.length < 2; // a map with one land (today's, early on): L1 / R1 step round its places instead
+    const g = one ? null : groupStep(groups, here, step);
+    const id = one ? ringStep(ringOrder(m), lit === BALLOON ? anchor() : lit, step) : g ? groupLanding(g, where) : null;
+    if (!id) { shake(); return; }
+    area.textContent = g ? groupName(g.key, ls) : stopOf(id)?.name ?? '';
+    area.classList?.add('on');
+    areaWait = AREA_SHOW;
+    choose(id);
+    const p = where(id);
+    if (p) scene()?.cam.lookAtPoint(p.x, p.z);
   }
   function stepList(/** @type {number} */ step) {
     const rows = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.wwm-list-slot .wwm-row')]);
@@ -212,22 +231,34 @@ export function createPadMap(ctx) {
     next.focus({ preventScroll: false });
     next.scrollIntoView?.({ block: 'nearest' });
   }
+  const goButton = () => /** @type {HTMLElement | null} */ (root.querySelector('.wwm-card .wwm-go'));
+  /** Cross: the lit place, even while she runs there (an open world: in; a shut one: its card, to see what opens it). */
   function cross() {
     const act = /** @type {HTMLElement | null} */ (doc.activeElement);
-    if (walker.moving && target) { walker.tick(1e9); if (!walker.moving && target) arrived(); return; }
     if (act?.closest?.('.wwm-card-slot, .wwm-list-slot') && act.tagName === 'BUTTON') { act.click(); return; }
-    const go = /** @type {HTMLElement | null} */ (root.querySelector('.wwm-card .wwm-go'));
+    const go = goButton();
     if (go) { go.click(); return; }
-    if (cur === BALLOON) { balloonEl()?.click(); return; }
-    if (cur) ctx.visit(cur);
+    if (lit === BALLOON) { ctx.closeCard(); balloonEl()?.click(); return; }
+    if (!lit) return;
+    ctx.visit(lit, true); // (the card, at once; she goes on running)
+    const now = goButton();
+    if (stopOf(lit)?.open && now?.getAttribute('data-dr-place') === lit) now.click(); // (an open world: straight in; a price to pay waits on its card)
   }
   function list() {
     /** @type {HTMLElement | null} */ (root.querySelector('[data-wwm-list]'))?.click();
     if (ctx.listOpen()) /** @type {HTMLElement | null} */ (root.querySelector('.wwm-list-slot .wwm-row'))?.focus();
   }
+  /** The view: on the lit place while she goes there, back on her when she is there. */
+  function keepInView() {
+    const sc = scene();
+    if (!sc || !follow) return;
+    if (!walker.moving) { follow = false; sc.cam.backToCat(); return; }
+    const p = lit ? where(lit) : null;
+    if (p) sc.cam.lookAtPoint(p.x, p.z);
+  }
 
   return {
-    /** The pad's part of a frame; true while the right stick looks around (her walking must not pull the view back). */
+    /** The pad's part of a frame; true while the view looks away from her (her walking must not pull it back). */
     frame(/** @type {Gamepad} */ pad, /** @type {number} */ dt) {
       const down = (pad.buttons ?? []).map((_, i) => pressed(pad, i));
       const was = prev;
@@ -235,7 +266,7 @@ export function createPadMap(ctx) {
       const own = owns();
       root.toggleAttribute('data-pad-own', own);
       if (!own) { // (the board, or a card's question on top: the pad's camera as before, L1 / R1 tilting)
-        held = null;
+        held = null; shoulder = 0;
         prev = down.map(() => true); // (the press that shut the card on top was its own: none counts again when the map has the pad back)
         const cam = ctx.listOpen() || !scene() ? null : padCamera(pad, dt);
         if (cam) ctx.apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
@@ -244,14 +275,13 @@ export function createPadMap(ctx) {
       if (!was.length) { held = (padDir(pad) && sector(/** @type {Pt} */ (padDir(pad)))) ?? null; }
       const edge = (/** @type {number} */ i) => down[i] && !was[i];
       const padUsed = !!doc.body?.classList?.contains('pad-focus');
-      if (!started) { started = true; if (padUsed) ctx.closeCard(); } // (the map opens with her own place lit, the card shut)
+      if (!started) { started = true; lit = nearPlace(); if (padUsed) ctx.closeCard(); } // (the map opens on her own place, lit, the card shut)
       if (padUsed) {
         root.tabIndex = -1;
         const act = doc.activeElement;
         if (act !== root && !act?.closest?.('.wwm-card-slot, .wwm-list-slot')) root.focus({ preventScroll: true });
       }
-      if (target && !walker.moving) arrived();
-      if (!target && !walker.moving && cur !== BALLOON) cur = nearPlace();
+      if (areaWait > 0 && (areaWait -= dt) <= 0) area.classList?.remove('on');
       const dir = padDir(pad);
       const sec = dir ? sector(dir) : null;
       const fresh = sec !== null && sec !== held;
@@ -264,18 +294,24 @@ export function createPadMap(ctx) {
         light();
         return false;
       }
-      if (dir && (fresh || (!target && !walker.moving))) push(dir, fresh);
+      if (fresh) { slid = 0; slideWait = slideGap(0); if (dir) push(dir, true); } // (a push answers at once)
+      else if (dir && (slideWait -= dt) <= 0) { slideWait = slideGap(++slid); push(dir, false); } // (held: it slides on, quicker and quicker)
+      const way = (down[BUTTONS.r1] ? 1 : 0) - (down[BUTTONS.l1] ? 1 : 0);
+      if (way && way !== shoulder) { groupWait = GROUP_GAP; jump(way); }
+      else if (way && (groupWait -= dt) <= 0) { groupWait = GROUP_GAP; jump(way); }
+      shoulder = way;
       if (edge(BUTTONS.cross)) cross();
-      if (edge(BUTTONS.triangle) && balloonEl()) send(BALLOON);
+      if (edge(BUTTONS.triangle) && balloonEl()) choose(BALLOON);
       if (edge(BUTTONS.square)) list();
-      if (edge(BUTTONS.l1) || edge(BUTTONS.r1)) { const id = ringStep(ringOrder(ctx.getModel()), (target ?? cur) === BALLOON ? anchor() : target ?? cur, edge(BUTTONS.r1) ? 1 : -1); if (id) send(id); }
       const sc = scene();
-      if (edge(BUTTONS.r3)) sc?.cam.backToCat();
+      if (edge(BUTTONS.r3)) { follow = false; sc?.cam.backToCat(); }
       const cam = padCamera(pad, dt);
+      if (cam?.pan) follow = false; // (the right stick looks on its own)
       if (cam && (cam.pan || cam.zoom !== 1)) ctx.apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom }]);
+      keepInView();
       light();
-      return !!cam?.pan;
+      return follow || !!cam?.pan;
     },
-    dispose() { strip.remove(); root.removeAttribute('data-pad-own'); },
+    dispose() { strip.remove(); area.remove?.(); root.removeAttribute('data-pad-own'); },
   };
 }
