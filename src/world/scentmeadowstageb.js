@@ -8,6 +8,7 @@ import { propMeshes } from './scentmeadowprops.js';
 import { drawPlants } from './scentmeadowplants.js';
 import { withLocalUuids } from './localuuids.js';
 import { createTrailsLife } from './scentmeadowtrailslife.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/scentmeadow.js';
 
 /** @type {ReturnType<typeof drawPlants> | null} */ let plants = null;
 /** @type {ReturnType<typeof paintScentmeadowGround>} */ let painted = null;
@@ -19,6 +20,7 @@ ST.b = Object.freeze({
     plants = drawPlants(scene, { quality: tier, reducedMotion });
   },
   colliders: () => [],
+  lively: livelyStage(LIVELY), // the small things, finds, animals and friendly strays (lively/plans/scentmeadow.js), added to scentmeadow.js's data
   life(/** @type {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: unknown, audio?: Record<string, ((...a: number[]) => void) | undefined> | null }} */ ctx) {
     const mine = plants, ground = painted, trails = withLocalUuids('scentmeadow-trails', () => createTrailsLife(ctx)); // (no uuid draws Math.random: the walk's stream stays its own)
     let T = 0;

@@ -41,7 +41,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     addTrails(scene, legs, { surface: 'sand', color: TRACK }, 'steppe', { edge: 1e6 });
     scene.add(b.horizonBand({ ...RIDGE }));
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.STEPPE_NAME,
       bounds: { ...P.STEPPE_BOUNDS },
       spawn: { ...P.STEPPE_SPAWN },
@@ -67,5 +67,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Parameters<typeof import('./steppelife.js').createSteppeLife>[0]} */ ctx) => ST.b?.life?.(ctx) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

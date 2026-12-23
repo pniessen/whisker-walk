@@ -22,7 +22,8 @@ export const RACK_STAND = Object.freeze(RACK_AT.map((r) => pt(r.x, r.z + 1.9)));
 export const RACK_REACH = 2.4;
 export const HOOK_Y = 1.7; // the hooks' bottom; a hung fish dangles below the bar
 export const FLOAT_SPOTS = Object.freeze([pt(-18, 38), pt(-18, 31), pt(-17.8, 26.5)]); // glass floats washed up on the west bank, beside the shelf path's foot
-export const FLOAT_REACH = 1.9;
+export const FLOAT_REACH = 2.6; // (play-test 15: at 1.9 m a newcomer took about 30 tries a float)
+export const FISH_REACH = 3; // E picks up the nearest lying fish from this near (play-test 15: the carry's own reach is only right beside one)
 export const RAIL = Object.freeze([pt(-17.6, 50.2), pt(-17.6, 50.9), pt(-17.6, 51.6)]); // the boathouse rail, by the door's side
 export const LEDGE_AT = pt(CURTAIN_LEDGE.x, CURTAIN_LEDGE.z);
 export const LEDGE_R = 3.4;

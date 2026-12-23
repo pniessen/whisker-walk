@@ -77,7 +77,7 @@ export function drawLandscapeScenery(soup, things) {
       case 'palm': {
         const lean = (v - 0.5) * 0.8, tx = x + lean, ty = y + 2.6 * s, c = JUNGLE[Math.floor(v * 3)];
         soup.tri([x - 0.18, y, z], [x + 0.18, y, z], [tx, ty, z], TRUNK); soup.tri([x, y, z - 0.18], [x, y, z + 0.18], [tx, ty, z], TRUNK);
-        for (let k = 0; k < 4; k++) { const a = k * 1.57 + v * 3, ex = tx + Math.sin(a) * 1.5 * s, ez = z + Math.cos(a) * 1.5 * s; soup.tri([tx, ty + 0.15, z], [ex + Math.cos(a) * 0.4, ty - 0.5, ez - Math.sin(a) * 0.4], [ex - Math.cos(a) * 0.4, ty - 0.5, ez + Math.sin(a) * 0.4], c); }
+        for (let k = 0; k < 4; k++) { const a = k * 1.57 + v * 3, ex = tx + Math.sin(a) * 1.5 * s, ez = z + Math.cos(a) * 1.5 * s, o = [tx, ty + 0.15, z], p = [ex + Math.cos(a) * 0.4, ty - 0.5, ez - Math.sin(a) * 0.4], q = [ex - Math.cos(a) * 0.4, ty - 0.5, ez + Math.sin(a) * 0.4]; soup.tri(o, q, p, c); soup.tri(o, p, q, c); } // (a frond both ways round: one side only showed from below, and from above the palm was a bare spike)
         break;
       }
       case 'cactus': soup.cone(x, y, z, 0.32 * s, 2 * s, CACTUS, 4); soup.cone(x + 0.45 * s, y + 0.7 * s, z, 0.18 * s, 0.9 * s, CACTUS, 3); break;

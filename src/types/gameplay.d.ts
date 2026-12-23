@@ -50,7 +50,7 @@ export interface Secret { key: string; label: string; award: string; spotRange: 
 export interface Animal { type: string; label?: string; range?: number; pos: THREE.Vector3 }
 export interface Tippable { id: string; tipped?: boolean; prompt?: string; group: THREE.Object3D }
 export interface Knockable { id: string; kind: string; group: THREE.Object3D }
-export interface CarryItem { id: string; kind?: string; label?: string; job?: boolean; toy?: boolean; treat?: boolean; story?: boolean; onGround?: boolean; homeX?: number; homeZ?: number; mesh?: THREE.Object3D }
+export interface CarryItem { id: string; kind?: string; label?: string; job?: boolean; toy?: boolean; treat?: boolean; story?: boolean; reach?: number; onGround?: boolean; homeX?: number; homeZ?: number; mesh?: THREE.Object3D }
 export interface Mouth { held: CarryItem | null; grip: number; dropped: Map<string, unknown> }
 export interface Carry {
   mouth: Mouth;

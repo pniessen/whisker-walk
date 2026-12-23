@@ -44,7 +44,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
     scene.add(lawn);
     scene.add(b.horizonBand(HORIZON));
     ST.b?.draw?.(scene, water);
-    return {
+    const area = {
       name: P.LAVENDER_NAME,
       bounds: { ...P.LAVENDER_BOUNDS },
       spawn: { ...P.LAVENDER_SPAWN },
@@ -70,5 +70,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       evening: true, // the walk's one switch for "no weather": the still gold afternoon is the place's own light
       strayCap: 0,
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

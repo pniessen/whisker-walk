@@ -30,6 +30,7 @@ export const GLYPHS = Object.freeze({
     triangle: ps('<path d="M12 6.6l5.2 9H6.8z" fill="none" stroke="var(--ps-triangle,#4fd18b)" stroke-width="2.2" stroke-linejoin="round"/>'),
     l1: pill('L1'),
     r1: pill('R1'),
+    l2: pill('L2'), r2: pill('R2'),
     options: bars(3),
     create: bars(2),
     dpad,
@@ -43,6 +44,7 @@ export const GLYPHS = Object.freeze({
     y: xb('Y', '#e0a82e'),
     lb: pill('LB'),
     rb: pill('RB'),
+    lt: pill('LT'), rt: pill('RT'),
     menu: bars(3),
     view: bars(2),
     dpad,
@@ -55,7 +57,7 @@ export const GLYPHS = Object.freeze({
 // (gamepadinput.js) and the menus' (A = press, B = back).
 const XBOX_TOKENS = Object.freeze({
     confirm: 'a', jump: 'a', back: 'b', meow: 'b', interact: 'x', photo: 'y',
-    zoomOut: 'lb', zoomIn: 'rb', pause: 'menu', select: 'view', move: 'lstick', look: 'rstick', dpad: 'dpad',
+    zoomOut: 'lb', zoomIn: 'rb', mapOut: 'lt', mapIn: 'rt', pause: 'menu', select: 'view', move: 'lstick', look: 'rstick', dpad: 'dpad',
   });
 export const TOKEN_GLYPH = Object.freeze({
   // A Nintendo pad (vendor 057e) is laid out like an Xbox one but labelled the other way round:
@@ -64,11 +66,11 @@ export const TOKEN_GLYPH = Object.freeze({
   nin: Object.freeze({ ...XBOX_TOKENS, confirm: 'b', jump: 'b', back: 'a', meow: 'a', interact: 'y', photo: 'x' }),
   ps: Object.freeze({
     confirm: 'cross', jump: 'cross', back: 'circle', meow: 'circle', interact: 'square', photo: 'triangle',
-    zoomOut: 'l1', zoomIn: 'r1', pause: 'options', select: 'create', move: 'lstick', look: 'rstick', dpad: 'dpad',
+    zoomOut: 'l1', zoomIn: 'r1', mapOut: 'l2', mapIn: 'r2', pause: 'options', select: 'create', move: 'lstick', look: 'rstick', dpad: 'dpad',
   }),
   xbox: Object.freeze({
     confirm: 'a', jump: 'a', back: 'b', meow: 'b', interact: 'x', photo: 'y',
-    zoomOut: 'lb', zoomIn: 'rb', pause: 'menu', select: 'view', move: 'lstick', look: 'rstick', dpad: 'dpad',
+    zoomOut: 'lb', zoomIn: 'rb', mapOut: 'lt', mapIn: 'rt', pause: 'menu', select: 'view', move: 'lstick', look: 'rstick', dpad: 'dpad',
   }),
 });
 
@@ -76,9 +78,9 @@ export const TOKENS = Object.freeze(Object.keys(TOKEN_GLYPH.ps));
 
 // Plain symbols for text that cannot hold a picture (a toast, a button label).
 const PLAIN = Object.freeze({
-  nin: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'L', rb: 'R', menu: '+', view: '−', dpad: '✚', lstick: 'L', rstick: 'R' },
-  ps: { cross: '✕', circle: '○', square: '□', triangle: '△', l1: 'L1', r1: 'R1', options: '☰', create: '▭', dpad: '✚', lstick: 'L', rstick: 'R' },
-  xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', menu: '☰', view: '▭', dpad: '✚', lstick: 'L', rstick: 'R' },
+  nin: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR', menu: '+', view: '−', dpad: '✚', lstick: 'L', rstick: 'R' },
+  ps: { cross: '✕', circle: '○', square: '□', triangle: '△', l1: 'L1', r1: 'R1', l2: 'L2', r2: 'R2', options: '☰', create: '▭', dpad: '✚', lstick: 'L', rstick: 'R' },
+  xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', menu: '☰', view: '▭', dpad: '✚', lstick: 'L', rstick: 'R' },
 });
 
 /** 'nin' for a Nintendo pad (letters swapped), 'ps' for a Sony pad (vendor 054c, or a DualSense / DualShock / "Wireless Controller" id); 'xbox' for any other pad. No pad: 'ps'. */

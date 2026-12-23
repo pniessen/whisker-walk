@@ -8,6 +8,7 @@ export const BEAT = Object.freeze({ FRUIT: 1, HERBS: 2, LUNCH: 3, TOLD: 4 });
 export const NUDGE_S = 90; // seconds without a step forward, and the story takes the next step itself
 export const HEAR = 9; // metres: the faint chime sounds once when she first comes this near the next place
 export const REACH = 3; // how near a seller or the mat she must be to give
+export const PICK_REACH = 2.4; // how near a thing of the story's she is offered it (wider than a carried thing's own: a running cat is told in time)
 
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const SELLERS = Object.freeze({ fruit: pt(FRUIT_SELLER.x, FRUIT_SELLER.z), noodles: pt(NOODLE_SELLER.x, NOODLE_SELLER.z), flowers: pt(FLOWER_SELLER.x, FLOWER_SELLER.z), gran: pt(GRAN.x, GRAN.z) });

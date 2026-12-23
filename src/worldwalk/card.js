@@ -123,7 +123,7 @@ export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ 
     if (!s) continue;
     const news = newsOf(state, s, catalog), pin = b.querySelector('.wwm-pin');
     const can = !s.open && !!s.canOpen; // she can pay for it now: an open padlock and a glow (names.css), not a locked place
-    b.classList?.toggle('can', can);
+    b.classList?.toggle('can', can); b.classList?.toggle('wwm-new', news === 'new'); // (wwm-new: not yet visited, told apart from her last place on a pad, padmap.css)
     if (pin) pin.textContent = can && !s.next ? '🔓' : flagIcon(s, news);
     b.setAttribute('aria-label', can ? `${flagLabel(s, news)}. ${phrase('wwm.canopen')}` : flagLabel(s, news));
   }

@@ -16,6 +16,7 @@ export const HELLO_REACH = 4.2;
 export const RAVEN_REACH = 4.2;
 export const HOOK_REACH = 2.4;
 export const FIND_REACH = 2;
+export const KEY_REACH = 2.6; // E picks up the lying brass key from a step away (play-test 15: the walk's own pick-up wanted her on top of it)
 
 /** @param {number} beat @param {{ greeted: boolean, flown: boolean, keyTaken: boolean, hung: boolean }} done */
 export function beatAfter(beat, done) {

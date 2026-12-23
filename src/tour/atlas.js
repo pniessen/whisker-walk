@@ -73,6 +73,7 @@ export function openAtlas({ doc, words, stops, onPick }) {
   doc.addEventListener('keydown', onKey, true);
   doc.body.appendChild(wrap);
   tourSeam.close = close;
-  closeBtn.focus?.({ preventScroll: true });
+  const pad = doc.body.classList?.contains('pad-focus'); // (with a controller the first stop is ringed, scrolled into view; Circle is Back)
+  /** @type {HTMLElement} */ ((pad && buttonsContainer.querySelector('button')) || closeBtn).focus?.({ preventScroll: !pad });
   return close;
 }
