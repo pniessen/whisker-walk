@@ -2,6 +2,7 @@
 import { BEAT, LEDGE_AT, RACK_STAND, FLOAT_SPOTS, FISH_SPOTS } from './beats.js';
 
 /** @typedef {import('../cuestory.js').Cue} Cue */
+const SHELF_WAY = Object.freeze([{ x: -18, z: 24 }, { x: -13, z: 8 }, { x: -13, z: -18 }]); // the shelf path's bends (fjordharbourplan.js SHELF): the trail keeps to the path (play-test 15)
 
 /**
  * @param {{ beat: number, tangle: { x: number, z: number }, holding: string | null, hung: boolean[], floats: boolean[], fishOut: boolean[] }} n what the story is doing now (hung: which racks are full; floats: which are found; fishOut: which fish still lie by the crate)
@@ -24,6 +25,6 @@ export function fjordCue(n) {
     const next = FLOAT_SPOTS[n.floats.findIndex((f) => !f)] ?? FLOAT_SPOTS[0];
     return { key: `3.float.${found}`, goal: next, caller, take: [{ x: next.x, z: next.z }], cueText: `Pick up glass float ${found + 1} of 3, in the grass by the water south of the boathouse` };
   }
-  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, cueText: 'Climb the shelf path to the ledge behind the waterfall' };
+  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, via: SHELF_WAY, cueText: 'Climb the stone path along the west cliff, up to the ledge behind the waterfall' };
   return null; // (the day is done: she only listens)
 }
