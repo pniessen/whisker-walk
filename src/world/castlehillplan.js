@@ -248,7 +248,7 @@ function bendDiscs() {
   return winding().filter((w) => w[3] === 1).map(([x, z, y]) => ({ x, z, r: VERGE, y }));
 }
 
-/** @typedef {CHStrip & { kind: 'wall' | 'stair' | 'floor', open?: string }} CHPiece */
+/** @typedef {CHStrip & { kind: 'wall' | 'stair' | 'floor', open?: string, rubble?: boolean }} CHPiece */
 /**
  * The castle's raised walk as pieces that never overlap, each one a strip of the ground and one thing to draw: 'wall' (a stretch of the walk, parapets both sides), 'stair' (sloping
  * ground with treads and a rail), 'floor' (a nook, a landing or the tower's top; `open` lists the sides left without a parapet: n, s, e, w). The wall's walk (y 9, 2 m): the south
@@ -259,20 +259,22 @@ export function castlePieces() {
   const g = WALL.walkW, e = g / 2, Y = WALK_Y, N = NOOK_GATE, L = NOOK_LOOKOUT, T = BELL_TOWER, S = BROKEN_CORNER, h = N.size / 2, gate = GATEHOUSE.opening / 2;
   /** @type {CHPiece[]} */
   const out = [];
-  const add = (/** @type {CHPiece['kind']} */ kind, /** @type {number[]} */ a, open = '') => out.push({ ...strip(a[0], a[1], a[2], a[3], a[4], a[5], a[6] ?? a[5]), kind, open });
+  const add = (/** @type {CHPiece['kind']} */ kind, /** @type {number[]} */ a, open = '', rubble = false) => out.push({ ...strip(a[0], a[1], a[2], a[3], a[4], a[5], a[6] ?? a[5]), kind, open, ...(rubble ? { rubble } : {}) });
   for (const s of [WALL_STAIR, WALL_STAIR_E]) {
     const d = Math.sign(s.runTo - s.x);
-    add('stair', [s.x, s.z, s.runTo, s.z, g, HILL.y, Y]);
-    add('wall', [s.runTo, s.z, s.runTo + d * 2, s.z, g, Y]); // the landing at the top, beside the walk
+    add('stair', [s.x, s.z, s.runTo, s.z, g, HILL.y, Y], 's'); // its south side is the south wall's inner parapet
+    add('wall', [s.runTo, s.z, s.runTo + d * 2, s.z, g, Y], 's'); // the landing at the top, open onto the walk beside it
   }
-  // the south wall, the Gate nook (west corner) and the Lookout nook (east corner)
+  // the south wall, the Gate nook (west corner) and the Lookout nook (east corner); each half's inner parapet stops short of the landing (OPEN_X), so the landing opens onto the walk
   const gr = run(N.floorY - Y), lr = run(L.floorY - Y);
   add('floor', [N.x - h, N.z, N.x + h, N.z, N.size, N.floorY], 'en');
   add('stair', [N.x + h + gr, N.z, N.x + h, N.z, g, Y, N.floorY]);
-  add('wall', [-gate, RING.z1, N.x + h + gr, RING.z1, g, Y]);
+  add('wall', [-gate, RING.z1, -OPEN_X, RING.z1, g, Y], 'n');
+  add('wall', [-OPEN_X, RING.z1, N.x + h + gr, RING.z1, g, Y]);
   add('floor', [L.x - h, L.z, L.x + h, L.z, L.size, L.floorY], 'wn');
   add('stair', [L.x - h - lr, L.z, L.x - h, L.z, g, Y, L.floorY]);
-  add('wall', [gate, RING.z1, L.x - h - lr, RING.z1, g, Y]);
+  add('wall', [gate, RING.z1, OPEN_X, RING.z1, g, Y], 'n');
+  add('wall', [OPEN_X, RING.z1, L.x - h - lr, RING.z1, g, Y]);
   // the west wall: the slope up from the Gate nook's side, a level, the Bell Tower's flights
   const top = T.z + T.size / 2, foot2 = top + run(T.floorY - T.landingY), landEnd = foot2 + 2, foot1 = landEnd + run(T.landingY - Y), nookEnd = N.z - h - gr;
   add('stair', [N.x, N.z - h, N.x, nookEnd, g, N.floorY, Y]);
@@ -284,9 +286,9 @@ export function castlePieces() {
   // the north wall: from the Bell Tower's east face to the V of the gap, then to the broken corner
   const gap = gapEnds, nr = run(S.stumpY - Y), dr = STUMP_R;
   add('wall', [T.x + T.size / 2, RING.z0, gap[0], RING.z0, g, Y]);
-  add('wall', [gap[0], RING.z0, gap[1], RING.z0, g, Y, CRUMBLED_GAP.ledgeY]);
-  add('wall', [gap[1], RING.z0, gap[2], RING.z0, g, CRUMBLED_GAP.ledgeY]);
-  add('wall', [gap[2], RING.z0, gap[3], RING.z0, g, CRUMBLED_GAP.ledgeY, Y]);
+  add('wall', [gap[0], RING.z0, gap[1], RING.z0, g, Y, CRUMBLED_GAP.ledgeY], '', true);
+  add('wall', [gap[1], RING.z0, gap[2], RING.z0, g, CRUMBLED_GAP.ledgeY], '', true);
+  add('wall', [gap[2], RING.z0, gap[3], RING.z0, g, CRUMBLED_GAP.ledgeY, Y], '', true);
   add('wall', [gap[3], RING.z0, S.x - dr - nr, RING.z0, g, Y]);
   add('wall', [S.x - dr - nr, RING.z0, S.x - dr, RING.z0, g, Y, S.stumpY]);
   // the east wall: the stump's slope, a level, the slope up to the Lookout nook
@@ -296,11 +298,89 @@ export function castlePieces() {
   return out;
 }
 
+
+// ---- the solid stone she stands beside: one list, drawn by castlehillparts.js and laid into the ground (raised by CLEAR all round), so no cat stands in a drawn wall ----------------
+/** The walk's parapets: `lat` from the piece's centre line, `w` thick; tops above the walk (a wall's, a stair's rail, a floor's, the outer side's merlons, the gap's tumbled blocks). */
+export const PARAPET = freeze({ lat: 0.87, w: 0.26, wall: 0.8, rail: 0.6, floor: 0.8, floorW: 0.34, merlon: 0.28, rubble: 0.45 });
+/** How far a cat's centre keeps from any solid (her body's half width and a little). */
+export const CLEAR = 0.3;
+/** Where each south-wall half's inner parapet starts, counted out from the gate: the landing beside it opens onto the walk. */
+const OPEN_X = 4.6;
+/** The gatehouse: its two piers and the room over the arch stand on the walk's ends (castlehilllandmark.js: SPANX 2.45, the room's top 12.1). */
+export const GATE_BLOCK = freeze({ x0: 1.5, x1: 2.5, z0: 0.9, z1: 3.1, top: 12.1 });
+/** The fallen stones round the broken corner's stump: [angle, radius, height], all on the side away from the two ways up (west and south). */
+export const STUMP_STONES = freeze([[4.5, 1.3, 0.7], [4.85, 1.6, 0.9], [5.2, 1.2, 0.6], [5.55, 1.7, 1.0], [5.9, 1.4, 0.75], [6.25, 1.5, 0.85]].map(([a, r, h]) => freeze({ x: BROKEN_CORNER.x + Math.cos(a) * r, z: BROKEN_CORNER.z + Math.sin(a) * r, a, h, r: 0.42 })));
+/** @typedef {CHStrip & { kind: 'parapet' | 'rail' | 'rubble' | 'floor' | 'end' | 'pier' | 'bridge', outer?: boolean }} CHSolid y0, y1: its top at each end */
+/** @typedef {{ kind: 'post' | 'stone', x: number, z: number, r: number, y: number }} CHPost y: its top */
+const sideLetter = (/** @type {number} */ nx, /** @type {number} */ nz) => (nz > 0.5 ? 's' : nz < -0.5 ? 'n' : nx > 0.5 ? 'e' : 'w');
+const RING_MID = (RING.z0 + RING.z1) / 2;
+
+/** Every solid piece of stone (and the bridge's rails) beside the walk: strips with their tops, and round posts. The same list draws them and keeps the cats out of them. */
+export function castleSolids() {
+  /** @type {CHSolid[]} */
+  const strips = [];
+  /** @type {CHPost[]} */
+  const posts = [];
+  const Pp = PARAPET;
+  for (const p of castlePieces()) {
+    const dx = p.x1 - p.x0, dz = p.z1 - p.z0, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    if (p.kind === 'floor') { floorSolids(p, strips); continue; }
+    for (const s of [-1, 1]) {
+      const nx = -uz * s, nz = ux * s;
+      if ((p.open ?? '').includes(sideLetter(nx, nz))) continue;
+      const outer = nx * (p.x0 + dx / 2) + nz * (p.z0 + dz / 2 - RING_MID) > 0;
+      const up = p.rubble ? Pp.rubble : p.kind === 'stair' ? Pp.rail : Pp.wall + (outer ? Pp.merlon : 0);
+      const ox = nx * Pp.lat, oz = nz * Pp.lat;
+      strips.push({ ...strip(p.x0 + ox, p.z0 + oz, p.x1 + ox, p.z1 + oz, Pp.w, p.y0 + up, p.y1 + up), kind: p.rubble ? 'rubble' : p.kind === 'stair' ? 'rail' : 'parapet', outer });
+    }
+  }
+  for (const s of [WALL_STAIR, WALL_STAIR_E]) { // the landing's far end, short of the gatehouse pier
+    const d = Math.sign(s.runTo - s.x), x = s.runTo + d * 1.85;
+    strips.push({ ...strip(x, s.z - WALL.walkW / 2, x, GATE_BLOCK.z0, 0.3, WALK_Y + Pp.wall), kind: 'end' });
+  }
+  const G = GATE_BLOCK, gx = (G.x0 + G.x1) / 2;
+  for (const s of [-1, 1]) strips.push({ ...strip(s * gx, G.z0, s * gx, G.z1, G.x1 - G.x0, G.top), kind: 'pier' });
+  const D = DRAWBRIDGE; // its rails and posts (castlehillparts.js drawbridge())
+  for (const s of [-1, 1]) strips.push({ ...strip(D.x + s * (D.w / 2 - 0.06), D.z - D.d / 2, D.x + s * (D.w / 2 - 0.06), D.z + D.d / 2, 0.16, D.y + 1.01), kind: 'bridge' });
+  const T = BELL_TOWER;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) posts.push({ kind: 'post', x: T.x + sx * 1.2, z: T.z + sz * 1.2, r: 0.15, y: T.floorY + 2.6 });
+  for (const st of STUMP_STONES) posts.push({ kind: 'stone', x: st.x, z: st.z, r: st.r, y: BROKEN_CORNER.stumpY + 0.2 + st.h / 2 });
+  return { strips, posts };
+}
+/** A floor's parapets: a band PARAPET.floorW thick along each closed side. */
+function floorSolids(/** @type {CHPiece} */ p, /** @type {CHSolid[]} */ out) {
+  const v = p.x0 === p.x1, y = p.y0 + PARAPET.floor, t = PARAPET.floorW, half = t / 2;
+  const xa = v ? p.x0 - p.width / 2 : Math.min(p.x0, p.x1), xb = v ? p.x0 + p.width / 2 : Math.max(p.x0, p.x1);
+  const za = v ? Math.min(p.z0, p.z1) : p.z0 - p.width / 2, zb = v ? Math.max(p.z0, p.z1) : p.z0 + p.width / 2;
+  const open = p.open ?? '';
+  if (!open.includes('n')) out.push({ ...strip(xa, za + half, xb, za + half, t, y), kind: 'floor' });
+  if (!open.includes('s')) out.push({ ...strip(xa, zb - half, xb, zb - half, t, y), kind: 'floor' });
+  if (!open.includes('w')) out.push({ ...strip(xa + half, za, xa + half, zb, t, y), kind: 'floor' });
+  if (!open.includes('e')) out.push({ ...strip(xb - half, za, xb - half, zb, t, y), kind: 'floor' });
+}
+/** A solid made CLEAR bigger all round, as a piece of ground: a strip runs on past each end along its own slope. */
+function inflated(/** @type {CHSolid} */ s) {
+  const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), ux = (s.x1 - s.x0) / len, uz = (s.z1 - s.z0) / len, k = ((s.y1 - s.y0) / len) * CLEAR;
+  return strip(s.x0 - ux * CLEAR, s.z0 - uz * CLEAR, s.x1 + ux * CLEAR, s.z1 + uz * CLEAR, s.width + 2 * CLEAR, s.y0 - k, s.y1 + k);
+}
+/** @type {ReturnType<typeof castleSolids> | null} */
+let solidsMemo = null;
+/** Whether (x, z) is inside a drawn solid, or within `pad` of one (pad CLEAR: where the ground lifts round it). */
+export function inCastleSolid(/** @type {number} */ x, /** @type {number} */ z, pad = 0) {
+  const { strips, posts } = (solidsMemo ??= castleSolids());
+  for (const s of strips) {
+    const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz), t = ((x - s.x0) * dx + (z - s.z0) * dz) / len;
+    if (t >= -pad && t <= len + pad && Math.abs((x - s.x0) * (-dz / len) + (z - s.z0) * (dx / len)) <= s.width / 2 + pad) return true;
+  }
+  return posts.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + pad);
+}
+
 export function castleHillGroundSpec() {
+  const solid = castleSolids();
   return {
     base: PIT,
-    strips: [...landStrips(), ...castlePieces().map(({ kind: _k, open: _o, ...s }) => s)],
-    discs: [...bendDiscs(), { x: BROKEN_CORNER.x, z: BROKEN_CORNER.z, r: STUMP_R, y: BROKEN_CORNER.stumpY }],
+    strips: [...landStrips(), ...castlePieces().map(({ kind: _k, open: _o, rubble: _r, ...s }) => s), ...solid.strips.map(inflated)],
+    discs: [...bendDiscs(), { x: BROKEN_CORNER.x, z: BROKEN_CORNER.z, r: STUMP_R, y: BROKEN_CORNER.stumpY }, ...solid.posts.map(({ x, z, r, y }) => ({ x, z, r: r + CLEAR, y }))],
   };
 }
 export const createCastleHillGround = () => createGround(castleHillGroundSpec());

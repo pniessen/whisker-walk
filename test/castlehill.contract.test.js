@@ -78,7 +78,7 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
   const area = build(new THREE.Scene());
   const ground = area.ground;
   const STEP = 0.5;
-  const standable = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5;
+  const standable = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5 && !P.inCastleSolid(x, z, P.CLEAR + 1e-6); // not on the stone, nor in the lifted band round it
   /** The four-neighbour flood from the spawn across the ground's own step rule (a rim of 0.3 m or more is a wall both ways). */
   function floodGround() {
     const nx = Math.round((B.maxX - B.minX) / STEP) + 1, nz = Math.round((B.maxZ - B.minZ) / STEP) + 1, seen = new Uint8Array(nx * nz);
@@ -99,7 +99,7 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
       }
     }
     const free = [], lost = [];
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); if (standable(x, z)) { free.push([x, z]); if (!seen[i * nz + j]) lost.push([x, z]); } }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); if (standable(x, z)) { free.push([x, z]); if (!seen[i * nz + j] && [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]].some(([dx, dz]) => standable(x + dx, z + dz) && Math.abs(ground.y(x + dx, z + dz) - ground.y(x, z)) < 0.3)) lost.push([x, z]); } } // a lone grid point (a sliver between a rail and a drop) is no place
     return { free, lost, reached: (x, z) => seen[Math.round((x - B.minX) / STEP) * nz + Math.round((z - B.minZ) / STEP)] === 1 };
   }
   const flooded = floodGround();
@@ -120,6 +120,39 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
     expect(flooded.lost, `unreached: ${flooded.lost.slice(0, 8).join(' | ')}`).toEqual([]);
     for (const p of P.CASTLEHILL_POIS) expect(flooded.reached(p.x, p.z), `${p.x},${p.z}`).toBe(true);
     for (const [x, z] of [[-20, -26], [-20, -15], [20, -28], [-2, -28], [-13, 0], [13, 0]]) expect(flooded.reached(x, z), `${x},${z}`).toBe(true);
+    for (const [x, z] of [[-3, 0], [3, 0], [-4, 2], [4, 2], [-10, 2], [10, 2], [-20, 2], [20, 2], [-20, -10], [20, -10], [-10, -28], [8, -28], [-5, -28], [1, -28], [19, -28], [-20, -28], [-20, -18]]) expect(flooded.reached(x, z), `every stair, landing, nook and the gap: ${x},${z}`).toBe(true);
+  });
+  it('keeps every cat out of the drawn stone: a fine flood over the castle, walking the real ground from the courtyard, never stands within 0.12 m of a parapet, merlon, rail, pier or post', () => {
+    const S = 0.1, x0 = -24, z0 = -32, nx = 481, nz = 451, seen = new Uint8Array(nx * nz), at = (i, j) => [x0 + i * S, z0 + j * S];
+    const ok = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5;
+    const stack = [[240, 220]]; // (0, -10), the courtyard
+    seen[240 * nz + 220] = 1;
+    let n = 0, worst = '';
+    while (stack.length) {
+      const [i, j] = stack.pop(), [x, z] = at(i, j);
+      n++;
+      if (!worst && P.inCastleSolid(x, z, P.CLEAR - 0.12)) worst = `${x.toFixed(2)},${z.toFixed(2)} at ${ground.y(x, z).toFixed(2)}`;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const p = i + di, q = j + dj;
+        if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+        const [px, pz] = at(p, q);
+        if (!ok(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+        seen[p * nz + q] = 1;
+        stack.push([p, q]);
+      }
+    }
+    expect(n).toBeGreaterThan(50000);
+    expect(worst, 'a reachable point inside the stone').toBe('');
+    for (const [x, z] of [[-20, 2], [20, 2], [-20, -28], [20, -28], [-2, -28], [-8, 0], [8, 0], [-10, 2]]) expect(seen[Math.round((x - x0) / S) * nz + Math.round((z - z0) / S)], `${x},${z}`).toBe(1);
+  });
+  it('raises the solids round the walk in the ground itself (not wider circles): a parapet stands 0.8 over the walk, a rail 0.6, the outer merlons higher, the bridge rails a metre', () => {
+    const y = (x, z) => ground.y(x, z);
+    expect(y(-10, 2.87)).toBeCloseTo(P.WALL.y + P.PARAPET.wall + P.PARAPET.merlon, 6); // the south wall's outer side
+    expect(y(-10, 1.13)).toBeCloseTo(P.WALL.y + P.PARAPET.wall, 6); // its inner side
+    expect(y(-8, -0.87)).toBeGreaterThan(y(-8, 0) + 0.5); // the stair's rail
+    expect(y(1.44, 9.5)).toBeGreaterThan(P.DRAWBRIDGE.y + 0.9);
+    expect(y(2, 2)).toBe(P.GATE_BLOCK.top);
+    expect(area.colliders).toEqual(P.castleHillColliders()); // no circle grew to do it
   });
   it("stands her at the plan's heights: the spawn on the meadow, the courtyard and bridge at 6, the walk at 9, the nooks, the tower, the stump, the ledge", () => {
     const y = (x, z) => ground.y(x, z);
