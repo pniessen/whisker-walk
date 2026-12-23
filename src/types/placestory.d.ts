@@ -189,7 +189,7 @@ export interface StorySession {
   carry?: {
     mouth: { held: { id: string } | null; grip: number };
     items: {
-      addHidden(c: object): { story?: boolean } | null;
+      addHidden(c: object): { story?: boolean; reach?: number } | null;
       placeAt(id: string, x: number, z: number): void;
       showAt(id: string, x: number, z: number): void;
       hold(id: string, holder: object): void;
