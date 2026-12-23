@@ -549,13 +549,13 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.6, y + 0.03, z + 3.4, 3.4, 0.02, 0.6, 0x8a5a44, 0.3);
     k.box(x - 1.0, y + 0.03, z + 1.8, 5.0, 0.02, 0.5, 0xc08a66); // (the dry wash)
   },
-  himalayantrail(k) { // Himalayan Trail: a snow ridge with three white-capped peaks, and a line of prayer flags
+  himalayantrail(k) { // Himalayan Trail: a snow ridge with three white-capped peaks, a little tea house and a rope bridge
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0xe4ecf1, 20);
     for (const [dx, dz, r, h] of [[-2.6, -1.4, 2.0, 4.6], [0.4, -2.6, 2.4, 5.8], [3.0, -0.8, 1.8, 4.0]]) {
       k.cone(x + dx, y + 0.1, z + dz, r, h, 0x7d8794, 6); k.cone(x + dx, y + h * 0.55, z + dz, r * 0.5, h * 0.45, 0xffffff, 6); // (a peak and its snow cap)
     }
-    k.box(x - 0.4, y + 1.9, z + 2.2, 2.4, 0.4, 0.04, 0xd8473a); // (the prayer flags)
+    k.house(x + 2.6, z + 2.6, 1.6, 1.2, 1.0, 0xe8dcc4, 0x6a4a3a); k.box(x - 1.4, y + 0.6, z + 2.6, 3.2, 0.08, 0.5, 0x8a6a44); k.box(x - 1.4, y + 1.0, z + 2.85, 3.2, 0.05, 0.05, 0xc8b48a); // (the tea house, and the rope bridge)
   },
   scottishhighlands(k) { // Scottish Highlands: a heather moor with a still loch, two grey crags, and a small stone cottage
     const { x, y, z } = k;
@@ -570,6 +570,13 @@ export const BOARD_LANDMARKS = {
     k.drum(x - 1.0, y, y + 1.3, z - 0.6, 1.5, null, 0xece4cc, 10); k.cone(x - 1.0, y + 1.3, z - 0.6, 1.7, 1.0, 0xb2503a, 10); // (the tent)
     k.box(x + 2.8, y + 1.0, z - 2.0, 0.6, 2.0, 0.5, 0x8d8f94); // (the standing stone)
     k.box(x + 1.8, y + 0.8, z + 2.0, 1.2, 0.5, 0.4, 0x7a4a2c); k.box(x + 2.5, y + 1.2, z + 2.0, 0.3, 0.6, 0.3, 0x7a4a2c); // (a horse)
+  },
+  scentmeadow(k) { // Scent Meadow: a summer field of flower stripes, a row of straw beehives and a little drying shed
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9cc277, 20);
+    for (let i = 0; i < 4; i++) k.box(x - 1.2, y + 0.12, z - 2.4 + i * 1.0, 4.2, 0.2, 0.55, [0xb98fd0, 0xf2d86a, 0xe9a0b8, 0xf4f0e6][i]); // (the flower stripes)
+    for (let i = 0; i < 3; i++) { k.drum(x + 2.6, y, y + 0.6, z - 1.2 + i * 1.1, 0.4, null, 0xd8b868, 8); k.cone(x + 2.6, y + 0.6, z - 1.2 + i * 1.1, 0.45, 0.35, 0xb8903c, 8); } // (the beehives)
+    k.house(x - 2.4, z + 2.4, 1.8, 1.4, 1.2, 0xc9b79a, 0x7a5a3c); // (the drying shed)
   },
   tumbleford(k) { // Tumbleford: a dusty street of two small wooden houses and a tall water tower on legs
     const { x, y, z } = k;

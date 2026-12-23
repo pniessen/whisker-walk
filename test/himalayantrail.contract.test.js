@@ -156,7 +156,37 @@ describe('Himalayan Trail: the look pass (pure geometry)', () => {
   });
   it('keeps the look modules plain: nothing sacred, no flag, no script', async () => {
     const { readSource } = await import('./helpers/readsrc.js');
-    for (const f of ['rock', 'massif', 'stream', 'house', 'groundkit']) expect(readSource(`src/world/himalayantrail${f}.js`), f).not.toMatch(/pray|shrine|temple|sacred|stupa|monk|monastery|chant|\bflags?\b/i);
+    for (const f of ['rock', 'massif', 'stream', 'house', 'groundkit', 'dress', 'shoulders', 'light', 'finds']) expect(readSource(`src/world/himalayantrail${f}.js`), f).not.toMatch(/pray|shrine|temple|sacred|stupa|monk|monastery|chant|\bflags?\b/i);
+  });
+  it('shows a snowy peak with a tea house and a rope bridge on both maps, with no stupa and no flags', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    for (const f of ['src/worldwalk/landmarks2.js', 'src/worldwalk/landscape/marks.js']) { const all = readSource(f), a = all.indexOf('  himalayantrail(k) {'), s = all.slice(a, all.indexOf('\n  },', a)); expect(a, f).toBeGreaterThan(0); expect(s, f).toMatch(/tea house/); expect(s, f).toMatch(/rope bridge/); expect(s, f).not.toMatch(/stupa|prayer|\bflags?\b/i); }
+  });
+});
+
+describe('Himalayan Trail: things to do (look 2)', () => {
+  let F, cells, solid;
+  const near = (/** @type {number} */ x, /** @type {number} */ z) => cells.some((c) => Math.hypot(c.x - x, c.z - z) <= 0.36);
+  it('has at least 8 finds, 3 views, 6 perches, pikas and choughs, and 4 moments, with unique ids', async () => {
+    F = await import('../src/world/himalayantrailfinds.js');
+    const { greenColliders } = await import('../src/world/himalayantrailgreen.js');
+    const { dressColliders } = await import('../src/world/himalayantraildress.js');
+    solid = [...P.himalayantrailColliders(), ...P.propColliders(), ...greenColliders(), ...dressColliders(), F.FIREWOOD_COLLIDER];
+    cells = P.walkFlood({ colliders: solid });
+    expect(F.FINDS.length).toBeGreaterThanOrEqual(8); expect(F.SCENICS.length).toBeGreaterThanOrEqual(3); expect(F.himalayantrailPerches().length).toBeGreaterThanOrEqual(6); expect(F.MOMENTS.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(F.himalayantrailCritters().map((c) => c.labelAs))).toEqual(new Set(['pika', 'chough']));
+    const ids = [...F.FINDS, ...F.SCENICS, ...F.MOMENTS].map((t) => t.id); expect(new Set(ids).size).toBe(ids.length);
+  });
+  it('puts every find, view, animal and moment (start and end) on ground a cat walks to from the gateway, clear of every collider', () => {
+    const spots = [...F.FINDS, ...F.SCENICS, ...F.himalayantrailCritters(), ...F.himalayantrailCritters().filter((c) => c.x2 != null).map((c) => ({ x: c.x2, z: c.z2 })), ...F.MOMENTS, ...F.MOMENTS.map((m) => m.from)];
+    for (const s of spots) { expect(near(s.x, s.z), `${s.x},${s.z}`).toBe(true); expect(solid.every((c) => Math.hypot(c.x - s.x, c.z - s.z) >= c.r + 0.35), `${s.x},${s.z} clear`).toBe(true); }
+  });
+  it('stands every perch on a solid thing (a collider under it), within a jump of the ground beside it, with walkable ground next to it', () => {
+    for (const p of F.himalayantrailPerches()) {
+      expect(solid.some((c) => Math.hypot(c.x - p.x, c.z - p.z) <= c.r), `${p.x},${p.z} solid`).toBe(true);
+      const lift = p.y - P.HIMALAYANTRAIL_GROUND.y(p.x, p.z); expect(lift).toBeGreaterThan(0.3); expect(lift).toBeLessThan(1.2);
+      expect(cells.some((c) => Math.hypot(c.x - p.x, c.z - p.z) <= 1.5), `${p.x},${p.z} reached`).toBe(true);
+    }
   });
 });
 
