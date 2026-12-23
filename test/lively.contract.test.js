@@ -42,6 +42,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  canallock: {
+    build: async () => {
+      const { loadCanallockStages } = await import('../src/world/canallockstages.js');
+      await loadCanallockStages();
+      const { build } = await import('../src/world/canallock.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/canallockplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

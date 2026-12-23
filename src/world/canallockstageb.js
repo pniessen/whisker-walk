@@ -1,6 +1,7 @@
 // Canal Lock, stage b: the drawn pieces of the place (slice 1): the terrace and the lock (canallockbuild.js), and everything that stands about it (canallockscenery.js). Fills ST.b when it loads (canallockstages.js);
 // canallock.js calls draw(scene) inside its own withLocalUuids. Plain geometry merged by bucket into a handful of meshes. No random number.
 import { ST } from './canallockstages.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/canallock.js';
 import * as K from './hollowkit.js';
 import { canalLockMaterials } from './canallockkit.js';
 import { drawStructures } from './canallockbuild.js';
@@ -44,5 +45,6 @@ ST.b = Object.freeze({
     drawCornerFerns(scene, tier); bakeLight(scene); drawShade(scene, tier); // the light: warm and cool colours baked in, and the soft pools of shade (canallocklight.js)
   },
   colliders: () => [],
+  lively: livelyStage(LIVELY),
   life: (/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) => withPainted(createLifeAndTrees(ctx), ctx),
 });

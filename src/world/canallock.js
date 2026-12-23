@@ -38,7 +38,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       return fx;
     });
     ST.b?.draw?.(scene, water.quality);
-    return {
+    const area = {
       name: P.CANALLOCK_NAME,
       bounds: { ...P.CANALLOCK_BOUNDS },
       spawn: { ...P.CANALLOCK_SPAWN },
@@ -60,5 +60,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
