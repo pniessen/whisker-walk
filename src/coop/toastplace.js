@@ -16,6 +16,7 @@ export function toastSpot(doc, vw) {
 
 /** Stands the prompt slots just above the button lines (measured), and the toast under the story line; the toast is hidden when it would not fit above the prompts. @param {Document} doc @param {number} vw @param {number} vh */
 export function placeToast(doc, vw, vh) {
+  if (typeof doc.getElementById !== 'function') return; // (a test's stand-in page)
   const hints = /** @type {HTMLElement | null} */ (doc.querySelector?.('.coop-hints'));
   const hintsTop = hints && !hints.hidden ? hints.getBoundingClientRect().top : 0;
   let limit = vh;
