@@ -89,3 +89,21 @@ export function layoutLabels(places) {
 /** @param {LabelOut} l @returns {Rect} */
 export const labelRect = (l) => rect(l.cx, l.cy, l.w, l.h);
 export { overlap as rectOverlap };
+
+// Which names to show at a zoom where they no longer fit as laid out (from afar, where they keep a readable size): the most
+// important first (by `rank`, then by order), each only where it touches no name already shown, no other place's dot and no
+// kept-clear box (a region's caption). Pure. `r` is a dot's radius with its margin, in map units at this zoom.
+/** @param {(Rect & { rank: number, x: number, y: number })[]} boxes @param {Rect[]} clear @param {number} r @param {number} gap @returns {boolean[]} */
+export function pickNames(boxes, clear, r, gap) {
+  const order = boxes.map((_, i) => i).sort((a, b) => boxes[a].rank - boxes[b].rank || a - b);
+  const out = boxes.map(() => false), shown = [...clear];
+  const grow = (/** @type {Rect} */ b) => ({ x0: b.x0 - gap, y0: b.y0 - gap, x1: b.x1 + gap, y1: b.y1 + gap });
+  for (const i of order) {
+    const b = boxes[i], g = grow(b);
+    if (shown.some((o) => overlap(o, g) > 0)) continue;
+    if (boxes.some((d, j) => j !== i && d.x > b.x0 - r && d.x < b.x1 + r && d.y > b.y0 - r && d.y < b.y1 + r)) continue;
+    shown.push(b);
+    out[i] = true;
+  }
+  return out;
+}

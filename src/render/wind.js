@@ -24,6 +24,7 @@ import * as THREE from 'three';
 // worst-case note by MAX_INTENSITY below), the combined lean still tops out
 // at a few degrees, per the brief — over-swaying flat-shaded low-poly
 // foliage reads as jelly, not weather.
+export const WIND_CLOCK = { value: 0 }; // the walk's time, for the trees' leaf flutter shader (world/treeflutter.js); stays 0 under reduced motion
 export const UNIT_AMPLITUDE = 0.026; // radians, ≈1.5°
 
 // A unit prop's primary axis completes one full cycle roughly every
@@ -230,6 +231,7 @@ export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedM
   // owns — no per-frame object, array, or vector is created.
   function update(/** @type {number} */ t, intensity = 1) {
     if (reducedMotion) return; // kill the sway entirely — same "drop the exaggeration" rule as cat/animator.js's body-bob and fx.js's particles
+    WIND_CLOCK.value = t;
     const gust = (1 + GUST_DEPTH * Math.sin(t * GUST_FREQUENCY)) * clamp(intensity, 0, MAX_INTENSITY);
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];

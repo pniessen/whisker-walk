@@ -1899,7 +1899,7 @@ describe('The Fairground: the drawing budget', () => {
     // walk, which hands build() its gate ends; this bare build keeps it whole.)
     // The Viking boat (2026-11-28): the frame, the swinging ship and its lights, three meshes (two cast), 2,047 triangles.
     // Beauty pass 1 (2026-11-28): confetti, a lantern and a pennant at every pole, on existing lists (fairfinery.js): +700 triangles, no mesh, no caster.
-    expect(built).toEqual({ meshes: 178, casters: 111, triangles: 71511 });
+    expect(built).toEqual({ meshes: 178, casters: 111, triangles: 73327 }); // 2026-12-22, shared trees: 71,511 -> 73,327 (+2.5 percent, the Fair's few leafy trees)
     expect({ meshes: merged.meshes, casters: merged.casters }).toEqual({ meshes: 163, casters: 106 });
   });
 

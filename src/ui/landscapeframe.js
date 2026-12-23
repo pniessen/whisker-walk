@@ -6,8 +6,10 @@ import { FRAME, PLACES, REGION_IDS, TOUR_IDS, placesIn } from '../mapregions.js'
 /** @typedef {{ x: number, y: number, w: number, h: number }} View */
 /** @typedef {{ w: number, h: number }} Box */
 
-// The pan's limits: the frame, the sea round the land included.
-export const LS_WORLD = Object.freeze({ x: FRAME.x, y: FRAME.y, w: FRAME.w, h: FRAME.h });
+// The pan's limits: the frame, the sea round the land included, plus a strip of sea below it so the whole-map view keeps the
+// southern captions (Drylands, Jungle) clear of the hint bar at the bottom of the map.
+export const LS_SOUTH_SEA = 420;
+export const LS_WORLD = Object.freeze({ x: FRAME.x, y: FRAME.y, w: FRAME.w, h: FRAME.h + LS_SOUTH_SEA });
 // A place's tap circle: half the least spacing (184), so two never overlap; 180 units is 44 px at 0.245 px a unit.
 export const LS_HIT_R = 90;
 // Her board's lake, island, river, pond and bridge (src/territories.js) move as one group with the Woods, River and Pines
