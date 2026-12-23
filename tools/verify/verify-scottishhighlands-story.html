@@ -1,0 +1,147 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scottish Highlands: the lantern story, start to end</title>
+<style>html,body{margin:0;overflow:hidden;background:#000;font-family:system-ui,sans-serif;color:#fff}
+#prompt,#toast{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;background:rgba(20,26,38,0.72);border-radius:12px;padding:8px 14px;font-weight:700;font-size:17px;display:none}
+#prompt{bottom:24px}#toast{top:18px}</style>
+<div id="hud"></div><div id="toast"></div><div id="prompt"></div>
+<!-- The built place with its life, and the REAL story through src/placestory/hook.js and the story host with its cue marks, a scripted cat playing the six beats. Needs ?scottishhighlands=1.
+     Driven by tools/verify/scottishhighlands-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order). The carry list is a small stand-in. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createPlayer } from '/src/player.js';
+  import { createMouth } from '/src/carry.js';
+  import { loadScottishhighlandsStages } from '/src/world/scottishhighlandsstages.js';
+  import { build } from '/src/world/scottishhighlands.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as B from '/src/placestory/scottishhighlands/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadScottishhighlandsStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  if (!scene.background) scene.background = new THREE.Color(0xaec4d4);
+  if (!scene.fog) scene.fog = new THREE.Fog(0xaec4d4, 30, 140);
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
+  sun.position.setLength(90);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground?.y(x, z) ?? 0;
+  const player = createPlayer(camera, null, { headless: true });
+  player.setAvatar(cat, 3.5);
+  player.setGround(area.ground);
+  player.enable();
+
+  const things = new Map();
+  const mouth = createMouth();
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; return it; },
+      showAt() {},
+      hold(id) { const it = things.get(id); it.mesh.visible = true; it.onGround = false; },
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); if (mouth.held?.id === id) mouth.held = null; },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { scottishhighlands: 0 } };
+  const toastEl = document.getElementById('toast'), promptEl = document.getElementById('prompt');
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: { y: gy }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); toastEl.textContent = text; toastEl.style.display = 'block'; opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('scottishhighlands', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'scottishhighlands', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story: is ?scottishhighlands=1 in the address?');
+  await new Promise((r) => setTimeout(r, 1500)); // (the cue marks' own chunk)
+  const { running } = await import('/src/placestory/scottishhighlands/index.js');
+
+  // the walk's follow camera, unless a picture asks for a fixed one
+  let clock = 0, fixed = null, yaw = 0, prompt = null;
+  const look = (x, z) => { yaw = Math.atan2(-(x - cat.position.x), -(z - cat.position.z)); cat.rotation.y = yaw; player.setViewYaw(yaw); };
+  const frame = (dt) => {
+    clock += dt;
+    player.update(dt, area.colliders, area.bounds, area.waters);
+    if (mouth.held) {
+      const h = cat.rotation.y - Math.PI; // (the model faces -z at yaw 0)
+      things.get(mouth.held.id)?.mesh.position.set(cat.position.x + Math.sin(h) * 0.5, cat.position.y + 0.62, cat.position.z + Math.cos(h) * 0.5);
+    }
+    if (fixed) { camera.position.set(...fixed.at); camera.lookAt(...fixed.look); }
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, clock, cat.position);
+    prompt = null;
+    story.offer({ cat: { position: cat.position }, prompt: null }, (t) => { prompt = t; });
+    story.afterCamera(dt);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const catAt = (p, face, secs = 0.6) => { put(p); look(face.x, face.z); wait(secs); };
+  /** walk her along points (the follower needs the trail) */
+  const walkTo = (points, speed = 3) => {
+    for (const q of points) {
+      for (let i = 0; i < 900; i++) {
+        const dx = q.x - cat.position.x, dz = q.z - cat.position.z, d = Math.hypot(dx, dz);
+        if (d < 0.15) break;
+        const go = Math.min(d, speed / 30);
+        put({ x: cat.position.x + (dx / d) * go, z: cat.position.z + (dz / d) * go });
+        look(q.x, q.z);
+        frame(1 / 30);
+      }
+    }
+  };
+  const press = () => { frame(1 / 30); story.interact(); wait(0.2); };
+  const P = (x, z) => ({ x, z });
+  const need = (ok, what) => { if (!ok) throw new Error(`the story did not get to: ${what} (beat ${running.now.beat})`); };
+
+  const SHOTS = {
+    '1a-arrive': () => { fixed = null; catAt(P(17, -13), B.HOOK, 1); },
+    '1b-first-look': () => { wait(4.5); }, // the cue's camera beat on the lantern hook
+    '1c-take-prompt': () => { wait(4); catAt(P(B.HOOK.x - 1.4, B.HOOK.z + 0.7), B.HOOK, 1); },
+    '2a-taken': () => { press(); need(running.now.beat === B.BEAT.LIGHT, 'light'); wait(0.4); },
+    '2b-light-prompt': () => { catAt(P(B.GLOW.x - 1.3, B.GLOW.z + 0.3), B.GLOW, 0.3); },
+    '3a-lit': () => { press(); need(running.now.beat === B.BEAT.CROSS, 'cross'); wait(0.6); },
+    '3b-look-over': () => { walkTo([P(21, -14)]); wait(1.6); }, // mid camera beat
+    '3c-help-pillar': () => { wait(30); const g = B.outward(cat.position) ?? running.now.targets()[0]; look(g.x, g.z); const dx = g.x - cat.position.x, dz = g.z - cat.position.z, d = Math.hypot(dx, dz); fixed = { at: [cat.position.x - (dx / d) * 6, 3.4, cat.position.z - (dz / d) * 6], look: [g.x, 2, g.z] }; wait(0.8); }, // (from behind her, down the next leg of the way; the pillar's mark is there, and __stats says whether the shared limiter draws it)
+    '3d-stones': () => { fixed = null; walkTo([P(22, -1), P(10, 5), P(4.6, 6), P(0.4, 6)]); wait(0.5); },
+    '3e-find-prompt': () => { const l = life.state?.().lamb ?? B.LAMB_AT; walkTo([P(-4.6, 6), P(l.x + 4, l.z + 5)]); for (let n = 0; n < 2; n++) { const q = life.state().lamb; walkTo([P(q.x + 1.5, q.z + 1.2)]); } const q = life.state().lamb; look(q.x, q.z); wait(0.3); }, // (she grazes along her route: aim at where she is now)
+    '4a-found': () => { press(); need(running.now.beat === B.BEAT.LEAD, 'lead'); wait(0.8); },
+    '4b-leading': () => { walkTo([P(-4.6, 6), P(4.8, 6)]); fixed = { at: [9.5, 3.2, 12], look: [4, 0.3, 6] }; wait(0.5); },
+    '5a-nearly-home': () => { fixed = null; walkTo([P(10, 5), P(21.5, -2), P(23, -12), P(B.PORCH.x - 1.4, B.PORCH.z + 0.6)]); look(B.HOOK.x, B.HOOK.z); wait(3, () => running.now.beat === B.BEAT.HANG); need(running.now.beat === B.BEAT.HANG, 'hang'); wait(0.5); },
+    '6a-hung': () => { press(); need(running.now.beat === B.BEAT.TOLD, 'told'); wait(1); },
+    '6b-ewe-comes': () => { wait(12); fixed = { at: [15.5, 4, -6], look: [22.8, 0.5, -12] }; wait(1); },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    toastEl.style.display = 'none';
+    SHOTS[name]();
+    frame(1 / 30);
+    promptEl.textContent = prompt ?? '';
+    promptEl.style.display = prompt ? 'block' : 'none';
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ beat: running.now.beat, prompt, toast: toasts[toasts.length - 1], line: document.getElementById('hud-answer-line')?.textContent, cue: document.getElementById('hud-story-cue')?.textContent, at: [Math.round(cat.position.x), Math.round(cat.position.z)], lamb: life.state?.().lamb, marks: scene.children.filter((o) => o.name.startsWith('cue:')).map((o) => `${o.name}@${Math.round(o.position.x)},${Math.round(o.position.z)}${o.visible ? '' : ' hidden'} ${o.name === 'cue:pillar' ? `op=${o.children[0].material.opacity.toFixed(2)} y=${o.position.y.toFixed(1)} s=${o.scale.x.toFixed(1)} drawn=${o.children[0].material.visible}` : ''}`) });
+  window.__ready = true;
+</script>
