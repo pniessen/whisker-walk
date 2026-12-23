@@ -10,10 +10,13 @@ import { tripTo, tripToPoint, targetNode } from './model.js';
 import { pickToward, slideGap, GROUP_GAP, SHUT, groupsOf, groupStep, groupLanding, groupName, groupKey } from './padpick.js';
 import { landscapeOn } from '../landscapeflag.js';
 import './padmap.css';
-import { oddPadLine } from './padjoin.js';
-export { standardPads } from './padjoin.js'; // (input.js reaches the pad's joining through this one lazy file)
-/** The map's hint line while only an unreadable pad is plugged in (padjoin.js). */
-export const oddHint = (/** @type {Element} */ root, /** @type {boolean} */ odd) => oddPadLine(root.querySelector?.('.wwm-hint'), odd);
+import { oddPadLine, standardPads as joined } from './padjoin.js';
+/** The pads, as one (padjoin.js), for input.js through this one lazy file; given the map's root, its hint line says so while only an unreadable pad is plugged in. */
+export function standardPads(/** @type {Element | undefined} */ root) {
+  const r = joined();
+  if (root) oddPadLine(root.querySelector?.('.wwm-hint'), r.odd);
+  return r;
+}
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} WalkModel */
 /** @typedef {{ x: number, y: number }} Pt */
@@ -264,6 +267,10 @@ export function createPadMap(ctx) {
   }
 
   return {
+    /** The pad owns the map now (it goes place to place; the hands' stick does not walk her). */
+    own: () => root.hasAttribute('data-pad-own'),
+    /** The map put away: the pad goes back to the game (gamepad.js). */
+    free: () => root.removeAttribute('data-pad-own'),
     /** The pad's part of a frame; true while the view looks away from her (her walking must not pull it back). */
     frame(/** @type {Gamepad} */ pad, /** @type {number} */ dt) {
       const down = (pad.buttons ?? []).map((_, i) => pressed(pad, i));
