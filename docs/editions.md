@@ -11,11 +11,11 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 36 | 0 |
-| ios | 0 | 32 | 0 |
-| android | 0 | 32 | 0 |
-| board | 0 | 32 | 0 |
-| family | 0 | 36 | 0 |
+| web | 0 | 34 | 0 |
+| ios | 0 | 30 | 0 |
+| android | 0 | 30 | 0 |
+| board | 0 | 30 | 0 |
+| family | 0 | 34 | 0 |
 | swift | 72 | 0 | 4 |
 
 ## All entries
@@ -148,8 +148,8 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | cat-motion-elder-walk | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
-| newshop | ?newshop (off; ?newshop=1 turns it on) | flag | flag | flag | flag | flag | missing |
-| tints | ?tints (off; ?tints=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| newshop | ?newshop (on; ?newshop=0 turns it off) | on | on | on | on | on | missing |
+| tints | ?tints (on; ?tints=0 turns it off) | on | on | on | on | on | missing |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |
 | split-screen | ?split (on with couch mode; ?split=0 / ?split=1 override) | on | on | on | on | on | missing |
 | legacy-move-card |  | on | on | on | on | on | na |
