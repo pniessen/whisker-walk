@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 225 items: 221 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 229 items: 225 released, 4 behind a flag. Released ones run first.
 
-By kind: story 39, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 6.
+By kind: story 43, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 6.
 
 ## reef
 
@@ -266,6 +266,18 @@ By kind: story 39, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | `savanna-errand-hop` | errand | errand: hop | yes | the errand's own state and its award |
 | `savanna-errand-stalk` | errand | errand: stalk | yes | the errand's own state and its award |
 
+## hollow
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `hollow-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## lakefen
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `lakefen-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
 ## docks
 
 | Item | Kind | What it is | Released | The judge watches |
@@ -358,6 +370,18 @@ By kind: story 39, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | `granite-errand-race` | errand | errand: race | yes | the errand's own state and its award |
 | `granite-errand-hop` | errand | errand: hop | yes | the errand's own state and its award |
 | `granite-errand-stalk` | errand | errand: stalk | yes | the errand's own state and its award |
+
+## kettle
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `kettle-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## windisle
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `windisle-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
 ## Not judged
 
