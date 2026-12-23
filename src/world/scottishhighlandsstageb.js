@@ -51,15 +51,15 @@ function drawSlopes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     const g = rough(K.paint(K.place(new THREE.SphereGeometry(14, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), 6, -0.4, -70, { sx: 4.2, sy: 1.25, sz: 0.9 }), 0x6e6a58, 0), 2.2, 33);
     kit.put('slope', M.paint, tint(g, (gx, y, gz) => { const c = _h.setHex(0x6a6656).lerp(_k.setHex(0x7a8296), THREE.MathUtils.smoothstep(y, 4, 16) * 0.55); return (hash01(Math.round(gx / 3), Math.round(gz / 3), 34) > 0.6 ? c.lerp(_k.setHex(0x55524a), 0.3) : c).getHex(); }), { noCast: true });
   }
-  for (let i = 0; i < 5; i++) { // the far hills: big, soft and blue with distance, past the glen's own slopes
+  for (let i = 0; i < 5; i++) { // the far hills: big, soft and blue with distance, standing up behind the ridge's cols
     const x = -88 + i * 44 + hash01(i, 3, 21) * 10, z = -96 + hash01(i, 4, 22) * 10, r = 34 + hash01(i, 5, 23) * 10;
-    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), x, -0.5, z, { sy: 0.45 + hash01(i, 6, 24) * 0.2, sx: 1.4 }), 0x8a9ab4, 0), 3, 40 + i);
-    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.36 ? 0x98a6bc : (Math.round(gx) & 1) ? 0x8494ae : 0x8898b0)), { noCast: true });
+    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), x, -0.5, z, { sy: 0.85 + hash01(i, 6, 24) * 0.3, sx: 1.4 }), 0x8a9ab4, 0), 3, 40 + i);
+    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.62 ? 0x98a6bc : (Math.round(gx) & 1) ? 0x8494ae : 0x8898b0)), { noCast: true });
   }
   for (let i = 0; i < 4; i++) { // the farthest layer: low, pale and bluest, almost sky
     const x = -120 + i * 80 + hash01(i, 7, 25) * 20, z = -150 - hash01(i, 8, 26) * 14, r = 54 + hash01(i, 9, 27) * 12;
-    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2), x, -1, z, { sy: 0.36 + hash01(i, 10, 28) * 0.12, sx: 1.3 }), 0xaab6ca, 0), 3, 60 + i);
-    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.24 ? 0xb6c0d2 : 0xa8b4c8)), { noCast: true });
+    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2), x, -1, z, { sy: 0.8 + hash01(i, 10, 28) * 0.25, sx: 1.3 }), 0xaab6ca, 0), 3, 60 + i);
+    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.5 ? 0xb6c0d2 : 0xa8b4c8)), { noCast: true });
   }
   for (let i = 0; i < 6; i++) { // the crag's rocks, half sunk in the west slope above its scree
     const s = 1.3 + hash01(i, 1, 35) * 1.1, g = rough(K.paint(K.place(new THREE.DodecahedronGeometry(s, 0), CRAG.x - 1.5 + hash01(i, 2, 36) * 2.4, CRAG.y + (hash01(i, 3, 37) - 0.4) * 2.2, CRAG.z + (i - 2.5) * 1.3, { sy: 1.3, yaw: i * 1.3 }), 0x8a877e, hash01(i, 4, 38) * 2 - 1), 0.25, 39 + i);

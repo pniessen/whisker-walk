@@ -356,4 +356,25 @@ describe('Scottish Highlands: look pass 3 (the smooth shore)', async () => {
     expect(tris).toBeLessThan(2500); // few triangles: stage b's ceiling holds
     expect(R.CRAG.x).toBeLessThan(-38); expect(R.CRAG.y).toBeGreaterThan(1);
   });
+  it('breaks the ridge: real summits above a jagged line, burns as threads widening downwards, two small falls', async () => {
+    const R = await import('../src/world/scottishhighlandsridge.js');
+    const [hills, ...burns] = R.ridgeGeometry();
+    const hp = hills.attributes.position, ys = [];
+    for (let k = 0; k < hp.count; k++) ys.push(hp.getY(k));
+    const sorted = [...ys].sort((a, b) => a - b), line = sorted[Math.floor(sorted.length * 0.9)];
+    /** @type {number[][]} */ const peaks = [];
+    for (let k = 0; k < hp.count; k++) if (hp.getY(k) > line + 4 && peaks.every((q) => Math.hypot(q[0] - hp.getX(k), q[1] - hp.getZ(k)) > 30)) peaks.push([hp.getX(k), hp.getZ(k)]);
+    expect(peaks.length).toBeGreaterThanOrEqual(2); // two or three summits stand clear of the crest line
+    let falls = 0;
+    for (const b of burns) {
+      const p = b.attributes.position, c = b.attributes.color; /** @type {number[][]} */ const w = [];
+      for (let t = 0; t < p.count; t += 3) for (const [u, v] of [[t, t + 1], [t, t + 2], [t + 1, t + 2]]) if (Math.abs(p.getY(u) - p.getY(v)) < 1e-6 && c.getX(u) < 0.78) w.push([p.getY(u), Math.hypot(p.getX(u) - p.getX(v), p.getZ(u) - p.getZ(v))]);
+      w.splice(0, w.length, ...w.filter((q) => q[1] < 1).sort((a, b2) => a[0] - b2[0])); // the cross-pairs (a burn is under a metre wide), foot first
+      expect(w[0][1]).toBeGreaterThan(w[w.length - 1][1] * 2); // a thread at the top, wide at the foot (the white fall rows aside)
+      let white = false;
+      for (let k = 0; k < c.count; k++) if (c.getX(k) > 0.78) white = true;
+      if (white) falls++;
+    }
+    expect(falls).toBe(2);
+  });
 });
