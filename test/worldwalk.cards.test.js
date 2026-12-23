@@ -201,3 +201,52 @@ describe('the map card when its job rows do not load', () => {
     }
   });
 });
+
+describe('the card\'s one button is easy to press', () => {
+  /** A page with one card up; `pad`: the pad is the input; `at`: what has the focus ('back' is the sheet's Back button, outside the map). */
+  function withCard({ pad = false, at = 'back', card = true } = {}) {
+    const go = { click: vi.fn(), focus: vi.fn() }, back = {}, flag = {};
+    const slot = { querySelector: () => (card ? go : null) };
+    const doc = { body: { classList: { contains: (c) => pad && c === 'pad-focus' } }, activeElement: at === 'back' ? back : flag };
+    const root = { ownerDocument: doc, contains: (el) => el === flag, querySelector: (sel) => (sel === '.wwm-card-slot' ? slot : card ? go : null) };
+    return { go, doc, root: /** @type {any} */ (root) };
+  }
+  it('with a pad, a card reached by the stick takes the ring from the sheet\'s Back button', () => {
+    const p = withCard({ pad: true });
+    cards.focusCardIn(p.root);
+    expect(p.go.focus).toHaveBeenCalledTimes(1);
+  });
+  it('without a pad, the focus on another part of the page is left alone', () => {
+    const p = withCard();
+    cards.focusCardIn(p.root);
+    expect(p.go.focus).not.toHaveBeenCalled();
+  });
+  it('a pad\'s press on the place whose card is up presses the card\'s button; a mouse\'s does not', () => {
+    const p = withCard({ pad: true, at: 'flag' }), m = withCard({ at: 'flag' }), shut = withCard({ pad: true, card: false });
+    expect([cards.padGo(p.root), cards.padGo(m.root), cards.padGo(shut.root)]).toEqual([true, false, false]);
+    expect(p.go.click).toHaveBeenCalledTimes(1);
+    expect(m.go.click).not.toHaveBeenCalled();
+  });
+  it('E presses it, but not while typing, from a held key, with a modifier, or with no card up', () => {
+    const p = withCard();
+    const ev = (extra = {}) => /** @type {any} */ ({ key: 'e', preventDefault: vi.fn(), target: { closest: () => null }, ...extra });
+    vi.stubGlobal('document', p.root);
+    try {
+      expect(cards.cardKey(ev())).toBe(true);
+      expect(cards.cardKey(ev({ key: 'E' }))).toBe(true);
+      for (const no of [{ key: 'q' }, { repeat: true }, { metaKey: true }, { ctrlKey: true }, { defaultPrevented: true }, { target: { closest: () => ({}) } }]) expect(cards.cardKey(ev(no))).toBe(false);
+      expect(p.go.click).toHaveBeenCalledTimes(2);
+      vi.stubGlobal('document', withCard({ card: false }).root);
+      expect(cards.cardKey(ev())).toBe(false);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('says what to press', () => {
+    expect(cardHtml(walkMapModel(save(), CATALOG), save(), 'docks')).toContain('<kbd aria-hidden="true">E</kbd>');
+  });
+  it('its dark words win over the home sheet\'s own button colour, and the picture cannot hold the map taller than the screen', () => {
+    const css = readSource('src/worldwalk/card.css');
+    expect(css).toMatch(/\.wwm \.wwm-go \{[^}]*color: #2a2118/); // ('.dr-where button' in style.css outranks a lone class)
+    expect(css).toMatch(/\.wwm \.wwm-go \{ position: sticky/);
+    expect(readSource('src/worldwalk/worldwalk.css')).toMatch(/\.wwm-canvas \{ position: absolute; inset: 0;/);
+  });
+});

@@ -14,8 +14,10 @@ function standardPad() {
   try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard') ?? null; } catch { return null; }
 }
 
+const FIRM = 0.6; // with a card up, the stick must mean it: a thumb letting go (the stick springs past its middle) does not walk her off and shut the card
+
 /** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
-function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @type {{ x: number, z: number, mag: number } | null} */ drag, /** @type {number} */ dt) {
+function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @type {{ x: number, z: number, mag: number } | null} */ drag, /** @type {number} */ dt, /** @type {number} */ least) {
   const { keys: held, secs: keySecs } = arrows.frame(dt);
   let secs = held.size ? keySecs : dt;
   let dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
@@ -24,7 +26,7 @@ function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @ty
   if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
   if (drag && drag.mag > mag) { ({ x: dx, z: dz, mag } = drag); secs = dt; }
   const pad = standardPad();
-  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) { ({ x: dx, z: dz, mag } = s); secs = dt; } }
+  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag && s.mag >= least) { ({ x: dx, z: dz, mag } = s); secs = dt; } }
   return { dx, dz, mag, secs };
 }
 
@@ -104,7 +106,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   /** Her walking by hand, this frame. */
   function steer(/** @type {number} */ dt) {
     if (listOpen()) { walker.drive(0, 0, 0, dt); return; }
-    const { dx, dz, mag, secs } = handPush(arrows, drag, dt);
+    const { dx, dz, mag, secs } = handPush(arrows, drag, dt, cardOpen() ? FIRM : 0);
     if (mag > 0 && walker.cancel()) forget(); // a hand on the map ends a walk she was sent on
     const [mx, mz] = getScene()?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
     if (walker.drive(mx, mz, mag, secs)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
