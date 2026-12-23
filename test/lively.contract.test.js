@@ -47,6 +47,14 @@ const WORLDS = {
       return build(new THREE.Scene());
     },
     water: async () => (await import('../src/world/alpinevillageplan.js')).inWater,
+  },  aurora: {
+    build: async () => {
+      const { loadAuroraStages } = await import('../src/world/aurorastages.js');
+      await loadAuroraStages();
+      const { build } = await import('../src/world/aurora.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the bay is ice she can walk on
   },
 };
 
