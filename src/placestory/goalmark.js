@@ -23,7 +23,7 @@ export function beaconLook(scene) {
   const sky = scene?.fog?.color ?? (scene?.background instanceof THREE.Color ? scene.background : null);
   const bright = sky ? lum(sky) : 0.5;
   const thick = (scene?.fog?.far ?? 400) < 120;
-  const color = bright > 0.62 ? 0xffb43c : 0xfff2cf;
+  const color = bright > 0.62 ? 0xff8a1e : 0xfff2cf;
   const opacity = Math.min(0.95, (bright > 0.62 ? 0.85 : 0.78) + (thick ? 0.08 : 0));
   return { color, opacity, rim: RIM };
 }
@@ -71,7 +71,7 @@ export function goalBeacon(scene) {
       if (now.color !== look.color || now.opacity !== look.opacity) { Object.assign(look, now); mat.uniforms.uCore.value.setHex(now.color); }
       mat.opacity = look.opacity * k;
       mat.uniforms.uA.value = mat.opacity;
-      const w = Math.min(4.5, Math.max(0.8, d * 0.06)) * (0.4 + 0.6 * k); // (thin as she comes near)
+      const w = Math.min(5, Math.max(1, d * 0.08)) * (0.4 + 0.6 * k); // (thin as she comes near)
       obj.position.set(at.x, y, at.z);
       obj.scale.set(w, BEACON_HEIGHT, w);
     },
