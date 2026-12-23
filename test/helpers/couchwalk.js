@@ -10,6 +10,8 @@ import { createInteractions } from '../../src/game/interactions.js';
 import { createDiscoveryLog } from '../../src/discoveries.js';
 import { CATALOG } from '../../src/progression.js';
 import '../../src/coop/acts.js'; // (warm: index.js fetches it by itself)
+import { settled } from '../../src/coop/lazyload.js';
+import './couchwarm.js';
 
 export const DT = 1 / 20;
 /** The same dice on every run: Math.random replaced by a seeded one until the returned function is called. */
@@ -115,7 +117,7 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
   if (two) {
     held[0] = [PAD_BUTTONS.X]; frame(0.1); held[0] = []; frame(0.1);
     held[1] = [PAD_BUTTONS.A]; frame(0.1); held[1] = []; frame(0.1);
-    await handle.ready;
+    await handle.ready; await settled();
     frame(0.2);
     pace(mover().player, 1);
   }

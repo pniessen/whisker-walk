@@ -2,7 +2,7 @@
 // Lifted out of start() (src/coop/index.js).
 import { GROOM_CALM_S, GROOM_NEAR } from './verbs.js';
 import { SECOND_ID } from './second.js';
-import { padText } from './finds.js';
+import { padText } from './padtext.js';
 import { phrase } from '../clanphrases.js';
 import { revealRange } from '../catstats/effects.js';
 import { SIT_AT, GROOM_AT, nowSec } from './run.js';

@@ -18,7 +18,7 @@ import { moveAbilities } from '../traversal.js';
 import { createTraversalLive, traversalEventEffects } from '../traversallive.js';
 import { bus } from '../events.js';
 import { createMouth } from '../carry.js';
-import { padText } from './finds.js';
+import { padText } from './padtext.js';
 import { SECOND_ID } from './second.js';
 import { lendPlayer } from './lendplayer.js';
 import { createLead } from './lead.js';

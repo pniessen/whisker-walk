@@ -36,8 +36,8 @@ const NOSE_RANGE = 22, NOSE_TRAIL_DIST = 6, NOSE_REFRESH = 3.5, NOSE_RETRY = 1;
 const WHISKER_RANGE = 12, WHISKER_MIN_GAP = 0.6, WHISKER_MAX_GAP = 2.6;
 
 const air = new THREE.Vector3(), paws = new THREE.Vector3();
-/** The button's own words for a place's line: the walk's "E — ..." in the pad's picture. */
-export const padText = (/** @type {string | null | undefined} */ text) => (text ? `⟦interact⟧ ${text.replace(/^E\s*[—-]\s*/, '')}` : null);
+import { padText } from './padtext.js';
+export { padText };
 export const sniffRange = (/** @type {unknown} */ breed, /** @type {Parameters<typeof sniffReach>[1]} */ stars) => sniffReach(breed, stars);
 
 /**
