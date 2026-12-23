@@ -6,7 +6,6 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'nightmarket',
-  lean: true,
   noCast: true,
   clusters: [
     { x: -1.4, z: 24.5, pieces: [['basket', 0, 0], ['jar', 0.5, 0.1, { s: 0.8 }], ['lantern', -0.5, 0]] },

@@ -45,6 +45,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, tier: /** @type {import('./soukrock.js').Tier} */ (ctx?.tier), reducedMotion: !!ctx?.reducedMotion, audio: /** @type {Record<string, ((...a: number[]) => void) | undefined> | null | undefined} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/souk.js), added by the stage that draws it
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/souk.js), added by its lazy stage (soukstagelively.js)
   });
 }

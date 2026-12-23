@@ -5,7 +5,6 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'greatwall',
-  lean: true,
   clusters: [
     { x: -44, z: 8, pieces: [['basket', 0, 0], ['jar', 0.5, 0.1, { s: 0.8 }], ['broom', -0.5, 0]] },
     { x: -34, z: 13, pieces: [['crate', 0, 0, { s: 0.7 }], ['sack', 0.6, 0], ['bucket', -0.6, 0.1]] },

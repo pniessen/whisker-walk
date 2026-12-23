@@ -6,7 +6,6 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'floatingmarket',
-  lean: true,
   clusters: [
     { x: -28, z: 12.6, pieces: [['basket', 0, 0], ['jar', 0.5, 0.1, { s: 0.8 }], ['rope', -0.5, 0]] },
     { x: -16, z: 13, pieces: [['crate', 0, 0, { s: 0.7 }], ['sack', 0.6, 0], ['bucket', -0.6, 0.1]] },
