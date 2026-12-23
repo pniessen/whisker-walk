@@ -154,6 +154,7 @@ export function start(host) {
       // the faint chime, once, when she first comes near the next place (the clue is never the sound alone)
       const next = beat === BEAT.HELLO ? tangle() : beat === BEAT.FISH ? (holdingFish() ? null : FISH_SPOTS[0]) : beat === BEAT.FLOATS ? FLOAT_SPOTS[found.findIndex((f) => !f)] ?? null : beat === BEAT.LEDGE ? LEDGE_AT : null;
       if (next && !chimed && dist(p, next) <= HEAR) { chimed = 1; walk.audio?.chime?.(); }
+      floatMeshes.forEach((f, i) => { f.position.y = gy(FLOAT_SPOTS[i]) + (reduced ? 0 : 0.15 + 0.15 * Math.sin(clock * 2 + i)); }); // (the bank's floats bob, to be seen)
       if (beat === BEAT.LEDGE && !echoed && onLedge(p)) listen();
       if (echo >= 0) { echo = Math.min(ECHO_S, echo + d); rings.spread(reduced ? 1 : echo / ECHO_S); }
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();

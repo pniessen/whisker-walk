@@ -392,6 +392,23 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     walk.at(FB.LEDGE_AT);
     expect(walk.story.state.echoed).toBe(true);
   });
+  it('reaches a rack from its far side, a float from three metres, the ledge from the ramp\'s top, and the bank\'s floats are big and bob (play-fix 17)', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.at({ x: FB.TANGLE.x + 1.5, z: FB.TANGLE.z - 1 }); rig.press();
+    rig.pick('fish0'); rig.at({ x: FB.RACK_AT[0].x, z: FB.RACK_AT[0].z - 2.8 }); // (the posts' far side, away from the meadow)
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.fish']);
+    rig.press(); rig.pick('fish1'); rig.at(FB.RACK_STAND[1]); rig.press(); rig.pick('fish2'); rig.at(FB.RACK_STAND[2]); rig.press();
+    expect(rig.story.beat).toBe(FB.BEAT.FLOATS);
+    const f = rig.sc.getObjectByName('fjord-story:float');
+    expect(f.scale.x).toBeGreaterThanOrEqual(2);
+    const y0 = f.position.y; rig.frames(0.8);
+    expect(f.position.y).not.toBeCloseTo(y0, 2);
+    for (const p of FB.FLOAT_SPOTS) { rig.at({ x: p.x + 3, z: p.z }); expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.float']); rig.press(); }
+    expect(rig.story.beat).toBe(FB.BEAT.LEDGE);
+    rig.at({ x: -13, z: -23 }); // (the ramp's top, before the niche)
+    expect(rig.story.state.echoed).toBe(true);
+    expect(FB.FLOAT_REACH).toBeGreaterThanOrEqual(3.2);
+  });
   it('cannot stall: 90 s of doing nothing takes each next step, to the day told', () => {
     const rig = storyRig();
     rig.at(FB.TANGLE);
