@@ -40,7 +40,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const waterFx = waters.map((w) => createWater(w, opts));
     for (const f of waterFx) scene.add(f.mesh);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.SCOTTISHHIGHLANDS_NAME,
       bounds: { ...P.SCOTTISHHIGHLANDS_BOUNDS },
       spawn: { ...P.SCOTTISHHIGHLANDS_SPAWN },
@@ -62,5 +62,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       skySunset: { ...SKY },
       life: (/** @type {{ reducedMotion?: boolean, audio?: Record<string, ((arg?: number | string) => void) | undefined> | null, tier?: { bare?: boolean } | null } | undefined} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

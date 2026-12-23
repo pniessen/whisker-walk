@@ -67,7 +67,8 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
     expect(area.name).toBe(P.SCOTTISHHIGHLANDS_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
-    expect(area.colliders).toEqual(P.scottishhighlandsColliders());
+    // The lively layer adds the perch stacks' own colliders on top of the world's.
+    expect(area.colliders).toEqual(expect.arrayContaining(P.scottishhighlandsColliders()));
     expect(area.pois).toHaveLength(P.SCOTTISHHIGHLANDS_POIS.length);
     expect(area.waters.map((w) => w.id)).toEqual(['loch', 'neck', 'burn']);
     expect(area.waterFx).toHaveLength(3);
@@ -110,7 +111,8 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
     for (const k of ['scottishhighlandsb:slope', 'scottishhighlandsb:stones', 'scottishhighlandsb:walls', 'scottishhighlandsb:roof', 'scottishhighlandsb:drystone', 'scottishhighlandsb:deer', 'scottishhighlandsb:birch']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(13000);
+    // The lively layer (finds, perches, small natural pieces) adds about 5,100 triangles (measured 18,118); the ceiling grows by that and no more.
+    expect(tris).toBeLessThan(18500);
     expect(scene.children.length).toBeLessThan(40);
   });
 });

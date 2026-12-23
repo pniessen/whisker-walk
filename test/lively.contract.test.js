@@ -49,6 +49,15 @@ const WORLDS = {
     },
     water: async () => () => false, // a dry meadow: no water to keep clear of
   },
+  scottishhighlands: {
+    build: async () => {
+      const { loadScottishhighlandsStages } = await import('../src/world/scottishhighlandsstages.js');
+      await loadScottishhighlandsStages();
+      const { build } = await import('../src/world/scottishhighlands.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/scottishhighlandsplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

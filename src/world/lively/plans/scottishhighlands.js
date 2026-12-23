@@ -1,0 +1,71 @@
+// LIVELY PLAN: THE HIGHLAND LOCH (a misty glen, about 5,200 m²). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// The loch fills the middle, so the small things go on the heather slopes round it: the south glen, the west slope, the east slope by the bothy and the north strip.
+// Plain labels only, no new words spoken. The bothy's own lantern is the lamb's errand, so no lantern here. Clear of the stones, the bridge, the sheep and the heron.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'scottishhighlands',
+  clusters: [
+    { x: -28, z: -16, pieces: [['rock', 0, 0], ['tuft', 0.7, 0.2], ['flower', -0.6, 0.3, { c: 0x8a5aa8 }], ['pebbles', 0.2, -0.7]] },
+    { x: -12, z: -2, pieces: [['pebbles', 0, 0], ['rock', 0.8, 0.2, { s: 0.7 }], ['branch', -0.7, 0.4], ['tuft', 0.1, 0.8]] },
+    { x: 14, z: -2, yaw: 0.4, pieces: [['stump', 0, 0], ['branch', 0.8, 0.3], ['tuft', -0.6, 0.4]] },
+    { x: 30, z: -4, pieces: [['rock', 0, 0], ['rock', 0.8, 0.2, { s: 0.7 }], ['flower', -0.6, 0.3, { c: 0x8a5aa8 }], ['tuft', 0.2, 0.8]] },
+    { x: -28, z: 26, yaw: -0.3, pieces: [['stump', 0, 0], ['tuft', 0.7, 0.1], ['flower', -0.6, 0.3, { c: 0x96839c }], ['pebbles', 0.1, 0.8]] },
+    { x: 10, z: 26, pieces: [['rock', 0, 0], ['pebbles', 0.8, 0.1], ['tuft', -0.7, 0.3]] },
+    { x: 22, z: -8, yaw: 0.2, pieces: [['bucket', 0, 0], ['sack', 0.8, 0.1], ['broom', -0.8, 0.3], ['logs', 0.1, 0.9, { s: 0.7 }]] },
+    { x: -22, z: 22, pieces: [['rock', 0, 0], ['flower', 0.7, 0.1, { c: 0x8a5aa8 }], ['tuft', -0.6, 0.3], ['branch', 0.2, 0.8]] },
+    { x: 26, z: 18, pieces: [['pebbles', 0, 0], ['rock', 0.7, 0.2], ['tuft', -0.7, 0.2], ['flower', 0.1, 0.8, { c: 0x96839c }]] },
+    { x: -6, z: 20, pieces: [['branch', 0, 0], ['tuft', 0.7, 0.1], ['flower', -0.6, 0.2, { c: 0x8a5aa8 }], ['pebbles', 0.2, -0.7]] },
+    { x: 30, z: -24, pieces: [['rock', 0, 0], ['tuft', 0.7, 0.2], ['stump', -0.8, 0.2]] },
+  ],
+  stacks: [
+    { id: 'hl-logs1', x: -20, z: 10, kind: 'logs' },
+    { id: 'hl-logs2', x: 10, z: 20, kind: 'logs' },
+    { id: 'hl-low1', x: 22, z: 0, kind: 'low' },
+    { id: 'hl-high1', x: 23.6, z: 0.8, kind: 'high', label: 'the peat store', vantage: true },
+    { id: 'hl-low2', x: -26, z: 14, kind: 'low' },
+    { id: 'hl-high2', x: -27.6, z: 14.8, kind: 'high', label: 'the stone store', vantage: true },
+    { id: 'hl-barrel', x: 28, z: 6, kind: 'barrel' },
+    { id: 'hl-logs3', x: -30, z: -10, kind: 'logs', label: 'the old logs', vantage: true },
+    { id: 'hl-logs4', x: 26, z: -26, kind: 'logs' },
+    { id: 'hl-logs5', x: -10, z: 28, kind: 'logs' },
+  ],
+  finds: [
+    { id: 'highland-key', x: 0, z: 0, on: 'hl-high1', label: 'a worn brass key' },
+    { id: 'highland-sprig', x: 0, z: 0, on: 'hl-high2', label: 'a heather sprig' },
+    { id: 'highland-fern', x: -30, z: -20, label: 'a curled fern' },
+    { id: 'highland-feather', x: 12, z: -2, label: 'a grey feather' },
+    { id: 'highland-pebble', x: -14, z: 0, label: 'a round pebble' },
+    { id: 'highland-wool', x: 30, z: -6, label: 'a tuft of wool' },
+    { id: 'highland-cone', x: -8, z: 30, label: 'a pine cone' },
+    { id: 'highland-snail', x: 26, z: 24, label: 'a snail shell' },
+  ],
+  scenics: [
+    { id: 'highland-loch', x: -12, z: -4, label: 'the still loch' },
+    { id: 'highland-bothy', x: 22, z: -10, label: 'the stone bothy' },
+    { id: 'highland-slope', x: -30, z: -30, label: 'the heather slope' },
+    { id: 'highland-ridge', x: 0, z: -35, label: 'the far ridge' },
+    { id: 'highland-stones', x: -4, z: -4, label: 'the stepping stones' },
+  ],
+  animals: [
+    { type: 'rabbit', x: -24, z: 6 }, { type: 'rabbit', x: 24, z: 10 }, { type: 'rabbit', x: 30, z: -26 },
+    { type: 'bird', x: -14, z: 22 }, { type: 'bird', x: 14, z: 12 }, { type: 'bird', x: -30, z: -4 },
+    { type: 'frog', x: -14, z: -4 }, { type: 'goat', x: -32, z: -18 }, { type: 'mouse', x: 8, z: 28 },
+    { type: 'butterfly', x: -20, z: 16 }, { type: 'butterfly', x: 18, z: 24 }, { type: 'duck', x: 0, z: -35 },
+    { type: 'squirrel', x: 32, z: 24 },
+  ],
+  moments: [
+    { id: 'highland-west-rabbit', label: 'a rabbit in the heather', x: -24, z: -8, from: { x: -26, z: -10 }, type: 'rabbit' },
+    { id: 'highland-goat', label: 'a goat on the rocks', x: 32, z: -10, from: { x: 30, z: -8 }, type: 'goat' },
+  ],
+  tips: [
+    { x: 22, z: -12, piece: 'bucket', prompt: 'Tip the pail' },
+    { x: 10, z: 8, piece: 'basket', prompt: 'Push the basket' },
+    { x: -20, z: 0, piece: 'pot', prompt: 'Tip the pot' },
+  ],
+  boxes: [{ x: -18, z: 6 }, { x: 16, z: 16 }],
+  yarn: [{ x: -6, z: 24 }, { x: 8, z: -2 }],
+  strayCap: 4,
+  strayHomes: [{ x: -30, z: 22, roam: 4 }, { x: 28, z: 24, roam: 4 }, { x: -16, z: 12, roam: 4 }, { x: 22, z: 6, roam: 4 }],
+};
+Object.freeze(PLAN);
