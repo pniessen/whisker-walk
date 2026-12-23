@@ -1,5 +1,5 @@
 // Mangrove Boardwalk on the maps and its way in (the map step): its own sunlands slot, road, icon, land, catalog row, region, Kettle Quay's signpost and its own way back,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?mangroveboardwalk=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?mangroveboardwalk=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address. Copied from the pattern of test/piratecovemap.test.js.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -58,12 +58,12 @@ describe('Mangrove Boardwalk on the maps: switch off (nothing changes)', () => {
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('mangroveboardwalk');
   });
 
-  it('is off with no address bar and with no value, and on only with ?mangroveboardwalk=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?mangroveboardwalk=0, a forced value wins, off with no address bar', async () => {
     const { mangroveboardwalkOn, setMangroveboardwalk } = await import('../src/mangroveboardwalkflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return mangroveboardwalkOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?mangroveboardwalk=0')).toBe(false);
       expect(at('?mangroveboardwalk=1')).toBe(true);
       setMangroveboardwalk(false); expect(at('?mangroveboardwalk=1')).toBe(false);
