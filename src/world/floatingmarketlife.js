@@ -10,6 +10,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as P from './floatingmarketplan.js';
 import * as Q from './floatingmarketlifepose.js';
+import { createWorldCat, coat } from './lively/cat.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -23,12 +24,6 @@ const sellerBody = (/** @type {number} */ shirt, /** @type {number} */ skin) => 
 const sellerArm = (/** @type {number} */ shirt) => K.paint(K.place(new THREE.CylinderGeometry(0.045, 0.045, 0.6, 5), 0, -0.3, 0), shirt, 0);
 /** Gran's stool: a low round wooden seat she keeps by her boat (spec section 6). */
 const stool = () => merged([K.paint(K.place(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 8), 0, 0.3, 0), 0x9c7a52, 0), post(0.03, 0.3, -0.12, 0.15, 0, 0x7a5c3e), post(0.03, 0.3, 0.12, 0.15, 0, 0x7a5c3e)]);
-/** A cat (facing +z): body and four legs; head and tail are their own pieces. */
-const catBody = (/** @type {number} */ fur, /** @type {number} */ shade) => merged([ball(0.14, 0, 0.22, 0, fur, { sz: 1.7, sy: 0.9 }), ...[-1, 1].flatMap((s) => [post(0.04, 0.22, s * 0.07, 0.11, 0.17, shade), post(0.04, 0.22, s * 0.07, 0.11, -0.17, shade)])]);
-const catHead = (/** @type {number} */ fur, /** @type {number} */ shade) => merged([ball(0.1, 0, 0, 0, fur), cone(0.04, 0.09, -0.06, 0.1, 0, shade), cone(0.04, 0.09, 0.06, 0.1, 0, shade), ball(0.015, -0.035, 0.02, 0.09, 0x1c1410), ball(0.015, 0.035, 0.02, 0.09, 0x1c1410)]);
-const catTail = (/** @type {number} */ shade) => K.paint(K.place(new THREE.CylinderGeometry(0.025, 0.04, 0.4, 5), 0, 0.2, 0), shade, 0);
-/** A sleeping loaf (the bridge cat): one rounded body, head tucked, a tail curled round. Facing +z. */
-const loaf = () => merged([ball(0.2, 0, 0.14, 0, 0xcfc4b4, { sz: 1.5, sy: 0.7 }), ball(0.1, 0, 0.14, 0.26, 0xd8cdbd), cone(0.035, 0.08, -0.05, 0.25, 0.26, 0xb8aa98), cone(0.035, 0.08, 0.05, 0.25, 0.26, 0xb8aa98), K.paint(K.place(new THREE.TorusGeometry(0.16, 0.025, 4, 10, Math.PI), 0, 0.08, -0.05, { pitch: Math.PI / 2 }), 0xb8aa98, 0)]);
 /** An egret (facing +z): white, a slim body, a long neck, a yellow bill, dark legs; the wings are their own pieces. */
 const egretBody = () => merged([post(0.015, 0.4, -0.04, 0.2, 0, 0x3a3a34), post(0.015, 0.4, 0.04, 0.2, 0, 0x3a3a34), ball(0.1, 0, 0.5, 0, 0xf4f4ee, { sz: 1.9, sy: 1.1 }), post(0.025, 0.4, 0, 0.75, 0.12, 0xf4f4ee), ball(0.04, 0, 0.97, 0.14, 0xfafaf4), cone(0.015, 0.16, 0, 0.96, 0.26, 0xe8c040, { pitch: Math.PI / 2 })]);
 const egretWing = () => K.paint(K.place(new THREE.BoxGeometry(0.02, 0.05, 0.3), 0, 0, -0.1), 0xeeeee6, 0);
@@ -52,10 +47,12 @@ export function createFloatingMarketLife(/** @type {{ scene: import('three').Sce
   const sellers = Q.SELLERS.map((s, i) => { const g = figure(`floatingmarket:seller:${s.id}`); part(sellerBody(s.shirt, SKIN[i % SKIN.length]), g); const arm = pivot(g, 0.27, 1.45, 0); part(sellerArm(s.shirt), arm); return { g, arm }; });
   const gran = Q.SELLERS.findIndex((s) => s.id === 'gran');
   const seat = figure('floatingmarket:gran:stool'); part(stool(), seat); seat.position.set(Q.SELLERS[gran].x + 0.7, WALK_Y, Q.SELLERS[gran].z);
-  const cat = (/** @type {string} */ name, /** @type {number} */ fur, /** @type {number} */ shade) => { const g = figure(name); part(catBody(fur, shade), g); const head = pivot(g, 0, 0.34, 0.27); part(catHead(fur, shade), head); const tail = pivot(g, 0, 0.24, -0.3); part(catTail(shade), tail); return { g, head, tail }; };
-  const stepsCat = cat('floatingmarket:cat:steps', 0xd68a3c, 0xc67a30);
-  const farCat = cat('floatingmarket:cat:farwalk', 0x6f6a66, 0x5a5652);
-  const bridgeCat = figure('floatingmarket:cat:bridge'); part(loaf(), bridgeCat);
+  // the three cats are the shared proper cat (lively/cat.js): the steps cat (ginger, the teacher), the far-walk stroller (grey), the sleeper on the bridge post (cream)
+  const stepsCat = createWorldCat({ name: 'floatingmarket:cat:steps', coat: coat('tabby', 0xd68a3c, 0xf4e2c0, 0xc67a30, { stripes: 0xb06a28 }), seed: 1, reducedMotion: still });
+  const farCat = createWorldCat({ name: 'floatingmarket:cat:farwalk', coat: coat('tabby', 0x6f6a66, 0xcfc8c0, 0x5a5652, { stripes: 0x4a4642 }), seed: 2, reducedMotion: still });
+  const bridgeCat = createWorldCat({ name: 'floatingmarket:cat:bridge', coat: coat('tabby', 0xcfc4b4, 0xf2ece0, 0xb8aa98), seed: 3, reducedMotion: still });
+  const catAt = { x: 0, y: 0, z: 0, yaw: 0 };
+  for (const c of [stepsCat, farCat, bridgeCat]) group.add(c.root);
   const egrets = [0, 1].map((i) => { const g = figure(`floatingmarket:egret:${i}`); part(egretBody(), g); const wings = [-1, 1].map((s) => { const w = pivot(g, s * 0.1, 0.55, 0); part(egretWing(), w); return { w, s }; }); return { g, wings }; });
   const kingfisher = figure('floatingmarket:kingfisher'); part(kingfisherBody(), kingfisher);
   const ducks = Array.from({ length: 1 + Q.DUCK_LANE.ducklings }, (_, k) => { const g = figure(`floatingmarket:duck:${k}`); part(duckBody(), g); g.scale.setScalar(k ? 0.5 : 1); return g; });
@@ -71,10 +68,11 @@ export function createFloatingMarketLife(/** @type {{ scene: import('three').Sce
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
     sellers.forEach((s, i) => { Q.sellerPose(i, T, at, slp); put(s.g, slp, WALK_Y); s.g.rotation.z = still ? 0 : slp.sway; s.arm.rotation.z = still ? 0 : -slp.wave * 2.4; });
-    const setCat = (/** @type {ReturnType<typeof cat>} */ c) => { put(c.g, cp, WALK_Y + (cp.moving && !still ? Math.abs(Math.sin(T * 6)) * 0.01 : 0)); c.tail.rotation.x = -0.3 - cp.tail * 1.1; c.head.rotation.x = still ? 0 : -cp.head * 0.2; };
-    Q.stepsCatPose(T, at, cp); setCat(stepsCat);
-    Q.farCatPose(T, at, cp); setCat(farCat);
-    Q.bridgeCatPose(T, at, cp); put(bridgeCat, cp, bridgeTop); bridgeCat.scale.set(1, 1 + (still ? 0 : cp.breath * 0.05) + cp.head * 0.15, 1);
+    /** @param {ReturnType<typeof createWorldCat>} c @param {'sit' | 'loaf' | 'sleep' | 'walk'} mode @param {number} y */
+    const setCat = (c, mode, y) => { catAt.x = cp.x; catAt.y = y; catAt.z = cp.z; catAt.yaw = cp.yaw; c.pose(T, catAt, mode, mode === 'walk' ? 0.45 : 0, at ? { x: at.x, z: at.z } : null); };
+    Q.stepsCatPose(T, at, cp); setCat(stepsCat, 'sit', WALK_Y);
+    Q.farCatPose(T, at, cp); setCat(farCat, cp.moving ? 'walk' : 'sit', WALK_Y);
+    Q.bridgeCatPose(T, at, cp); setCat(bridgeCat, 'sleep', bridgeTop);
     egrets.forEach((e, i) => {
       Q.egretPose(i, T, at, ep); put(e.g, ep, postTop + ep.lift * 0.1);
       for (const { w, s } of e.wings) w.rotation.z = s * ep.lift * 0.9; // wings half open as it lifts
@@ -89,10 +87,11 @@ export function createFloatingMarketLife(/** @type {{ scene: import('three').Sce
     update,
     group,
     /** What the last frame shows (a test and the picture sheet read it). */
-    state: () => ({ frames: drawn, T, sellers: sellers.map((s) => ({ x: s.g.position.x, z: s.g.position.z, wave: -s.arm.rotation.z })), steps: { x: stepsCat.g.position.x, z: stepsCat.g.position.z }, farwalk: { x: farCat.g.position.x, z: farCat.g.position.z }, kingfisher: { x: kingfisher.position.x, y: kingfisher.position.y, z: kingfisher.position.z }, ducks: ducks.map((g) => ({ x: g.position.x, z: g.position.z })) }),
+    state: () => ({ frames: drawn, T, sellers: sellers.map((s) => ({ x: s.g.position.x, z: s.g.position.z, wave: -s.arm.rotation.z })), steps: { x: stepsCat.root.position.x, z: stepsCat.root.position.z }, farwalk: { x: farCat.root.position.x, z: farCat.root.position.z }, kingfisher: { x: kingfisher.position.x, y: kingfisher.position.y, z: kingfisher.position.z }, ducks: ducks.map((g) => ({ x: g.position.x, z: g.position.z })) }),
     dispose() {
       if (disposed) return;
       disposed = true;
+      for (const c of [stepsCat, farCat, bridgeCat]) c.dispose();
       scene.remove(group);
       for (const g of geos) g.dispose();
       mat.dispose();

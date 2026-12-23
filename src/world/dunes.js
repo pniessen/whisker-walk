@@ -33,7 +33,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
     drawPool(kit, M);
     for (const m of kit.meshes()) scene.add(m);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.DUNES_NAME,
       bounds: { ...P.DUNES_BOUNDS },
       spawn: { ...P.DUNES_SPAWN },
@@ -59,5 +59,6 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
       strayCap: 0,
       life: (/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) => ST.b?.life?.(ctx) ?? { update() {}, dispose() {} }, // the board and the dig (slice 2, stage b); the camels, wind and glints are slice 3 (duneslife.js); Sahar and the story are later
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/dunes.js), added by the stage that draws it
   });
 }

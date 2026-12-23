@@ -23,6 +23,8 @@ export const LAYOUT_CSS = `
 :root.coop-split #hud #hud-job-caption,:root.coop-split #hud #hud-story-cue{top:calc(30vh - var(--tv-safe-y,0px)) !important}
 :root.coop-split #hud .hud-hint,:root.coop-split #hud [data-story-card]{top:calc(43vh - var(--tv-safe-y,0px)) !important;bottom:auto !important}
 :root.coop-split #hud .hud-toasts{bottom:calc(24vh - var(--tv-safe-y,0px)) !important;max-width:38vw}
+:root.coop-split-full #hud .hud-toasts,:root.coop-split-full #cloud-toasts{left:25vw !important;max-width:46vw}
+:root.coop-split-full #hud .hud-hint,:root.coop-split-full body.touch-mode #hud .hud-hint{left:25vw !important;right:auto !important;transform:translateX(-50%) !important;margin:0 !important;width:max-content;max-width:46vw !important}
 :root.coop-split #hud #hud-job-follow{bottom:18vh}
 :root.coop-split #hud-answer-line{bottom:38vh}
 :root.coop-split:has(#hud-prompt:not(.hidden)) #sp-hud-0 .sp-low{bottom:calc(148px * var(--sp-s))}

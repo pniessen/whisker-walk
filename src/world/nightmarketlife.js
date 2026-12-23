@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as P from './nightmarketplan.js';
 import * as L from './nightmarketlifeplan.js';
+import { createWorldCat, coat } from './lively/cat.js';
 import { washStrength, washPose } from './nightmarketwash.js';
 import { trimGround } from './nightmarketground.js';
 import { createNightmarketUndergrowth } from './nightmarketundergrowth.js'; import { createNightmarketBirds } from './nightmarketbirds.js'; import { createNightmarketCorners } from './nightmarketcorners.js'; // the beauty pass: sparrows and lantern moths (the nature kit)
@@ -21,28 +22,6 @@ const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = merg
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
 const WHITE = 0xffffff;
 
-/** Kumquat's body: round and cream with two orange patches and a red collar whose ring hangs empty (no bell). Facing +z. */
-function kumquatBody() {
-  return merged([
-    ball(0.26, 0, 0.27, 0, 0xf2e2c0, { sy: 0.95, sz: 1.2 }),
-    ball(0.16, -0.12, 0.38, 0.04, 0xe0903c, { sy: 0.6 }), ball(0.13, 0.15, 0.3, -0.12, 0xe0903c, { sy: 0.6 }), // the orange patches
-    ball(0.075, -0.13, 0.05, 0.18, 0xf2e2c0), ball(0.075, 0.13, 0.05, 0.18, 0xf2e2c0), ball(0.075, -0.13, 0.05, -0.18, 0xf2e2c0), ball(0.075, 0.13, 0.05, -0.18, 0xf2e2c0),
-    K.paint(K.place(new THREE.TorusGeometry(0.17, 0.025, 5, 12), 0, 0.4, 0.2, { pitch: Math.PI / 2 - 0.4 }), 0xc8342a, 0), // the red collar
-    K.paint(K.place(new THREE.TorusGeometry(0.03, 0.008, 4, 8), 0, 0.27, 0.34), 0xc8342a, 0), // its empty ring
-  ]);
-}
-/** The head (pivots on the neck): a round face, two ears, two dark eyes, a pink nose. */
-function kumquatHead() {
-  return merged([
-    ball(0.17, 0, 0, 0.05, 0xf2e2c0, { sz: 0.95 }),
-    K.paint(K.place(new THREE.ConeGeometry(0.06, 0.11, 4), -0.1, 0.16, 0.02), 0xe0903c, 0), K.paint(K.place(new THREE.ConeGeometry(0.06, 0.11, 4), 0.1, 0.16, 0.02), 0xe0903c, 0),
-    ball(0.025, -0.06, 0.03, 0.2, 0x1c1410), ball(0.025, 0.06, 0.03, 0.2, 0x1c1410), ball(0.02, 0, -0.03, 0.22, 0xe8909a),
-  ]);
-}
-/** The tail: a plume pivoting at its root. */
-function kumquatTail() {
-  return merged([ball(0.06, 0, 0.12, 0, 0xe0903c, { sy: 2.2 }), ball(0.055, 0, 0.3, 0.02, 0xf2e2c0, { sy: 1.6 })]);
-}
 /** A pigeon (body, head, beak, tail), grey with a soft green-purple neck. Facing +z; instanced, so one geometry. */
 function pigeonGeo() {
   return merged([
@@ -87,13 +66,10 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
   const sp = { x: 0, y: 0, z: 0, fade: 0 };
 
   // ---- Kumquat --------------------------------------------------------------------------------------------------------------------------
-  const kumquat = mark(new THREE.Group());
-  kumquat.name = 'nightmarket:kumquat';
-  const kBody = kumquatBody(), kHead = kumquatHead(), kTail = kumquatTail();
-  kumquat.add(mark(new THREE.Mesh(kBody, mat)));
-  const head = mark(new THREE.Mesh(kHead, mat)); head.position.set(0, 0.5, 0.26); kumquat.add(head);
-  const tail = mark(new THREE.Mesh(kTail, mat)); tail.position.set(0, 0.2, -0.3); kumquat.add(tail);
-  group.add(kumquat);
+  // She is the game's own cat (lively/cat.js): cream with two orange patches.
+  const kumquat = createWorldCat({ name: 'nightmarket:kumquat', coat: coat('calico', 0xf2e2c0, 0xfff4dc, 0xe0903c), seed: 3, reducedMotion: still, notice: L.KUMQUAT.near });
+  const kAt = { x: 0, y: 0, z: 0, yaw: 0 };
+  group.add(kumquat.root);
   const kp = { x: 0, z: 0, yaw: 0, walking: false, u: 0, look: 0, head: 0, tail: 0, sit: true };
 
   // ---- the pigeons: one instanced mesh ---------------------------------------------------------------------------------------------------
@@ -144,11 +120,8 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
     steamGeo.attributes.position.needsUpdate = true; steamGeo.attributes.color.needsUpdate = true;
 
     L.kumquatPose(T, cat, kp);
-    kumquat.position.set(kp.x, yAt(kp.x, kp.z) + (kp.sit ? 0 : 0.04 + Math.abs(Math.sin(T * 5)) * 0.01), kp.z);
-    kumquat.rotation.y = kp.yaw;
-    kumquat.scale.y = kp.sit ? 0.9 : 1; // sitting low, standing tall
-    head.rotation.y = kp.head;
-    tail.rotation.set(-0.5 - kp.look * 0.2, 0, kp.tail);
+    kAt.x = kp.x; kAt.y = yAt(kp.x, kp.z); kAt.z = kp.z; kAt.yaw = kp.yaw;
+    kumquat.pose(T, kAt, kp.walking ? 'walk' : 'sit', kp.walking ? 0.6 : 0, cat); // sitting by the lantern tree, then a stroll; she turns to the player's cat herself
 
     for (let i = 0; i < nP; i++) {
       if (i < L.ROOF_PIGEONS.length) L.roofPigeonPose(i, T, cat, pp); else L.lanePigeonPose(i - L.ROOF_PIGEONS.length, T, pp);
@@ -187,7 +160,7 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
       if (disposed) return;
       disposed = true;
       scene.remove(group); wings.dispose(); green.dispose(); corners.dispose();
-      for (const g of [steamGeo, kBody, kHead, kTail, pGeo, bGeo, hGeo]) g.dispose();
+      for (const g of [steamGeo, pGeo, bGeo, hGeo]) g.dispose();
       for (const o of [pigeons, bodies, heads]) o.dispose();
       for (const x of [mat, steamMat]) x.dispose();
     },

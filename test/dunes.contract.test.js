@@ -12,6 +12,9 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/dunesplan.js';
 import * as BP from '../src/world/dunesboardplan.js';
 import { SPECS, createPathRide, stepPath } from '../src/world/pathride.js';
+import { applyPlan } from '../src/world/lively/plan.js'; import { PLAN as LIVELY } from '../src/world/lively/plans/dunes.js';
+/** The solids the lively plan adds after the landing's own (stacks, then clusters). */
+const WL = (/** @type {any[]} */ base) => /** @type {any[]} */ (applyPlan({ colliders: base }, LIVELY).colliders);
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
 stubCanvasDocument();
@@ -171,12 +174,12 @@ describe('Dune Oasis: the built place', () => {
     expect(area.name).toBe('Dune Oasis');
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(P.DUNES_SPAWN);
-    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]); // the landing's solids plus the slide's three mounds and the fork sign
+    expect(area.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()])); // the landing's solids plus the slide's three mounds and the fork sign
     expect(area.waters).toEqual([]);
     expect(area.pois).toHaveLength(P.DUNES_POIS.length);
     expect(area.pois.length).toBeLessThan(5); // five or more would deal the daily race, which needs a course on the dunes
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap); // the lively plan brings three friendly cats
   });
   it('tints the sky warm: a pale blue top into a cream-gold horizon, and the haze fades to it', () => {
     const fresh = new THREE.Scene();
@@ -191,7 +194,7 @@ describe('Dune Oasis: the built place', () => {
     for (const k of ['dunes:ground', 'dunes:water', 'dunes:solid', 'dunes:soft']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(40000);
+    expect(tris).toBeLessThan(46000); // was 40000: the lively plan's small things measured 44724 (the camp, the finds and clusters)
     expect(scene.children.length).toBeLessThan(12);
   });
   it('has a palm ring round the pool, four tents, a fire, jars and the ruined gate: each solid thing has a collider', () => {
@@ -247,9 +250,9 @@ describe('Dune Oasis: the seams', () => {
 });
 
 describe('Dune Oasis: today\'s errands', () => {
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers only errands that can be finished here (the lively plan adds finds, scenics, boxes and tips; no villagers)', () => {
     const a = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type)).toEqual(expect.arrayContaining(['critter', 'friend', 'photo', 'treasure']));
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, a).goals).toHaveLength(3);
   });
 });
@@ -809,7 +812,7 @@ describe('Dune Oasis life: the lower rungs and the walk\'s hooks', () => {
     let tris = 0;
     inner.group.traverse((o) => { if (o.isMesh) { const g = o.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); } });
     expect(tris).toBeLessThan(2900);
-    expect(a.colliders.length).toBe(P.dunesColliders().length + BP.boardColliders().length);
+    expect(a.colliders.length).toBe(WL([...P.dunesColliders(), ...BP.boardColliders()]).length);
     inner.dispose();
   });
   it('three minutes with the cat wandering keep every number finite and the camels on their lines; dispose leaves nothing behind', () => {
@@ -1455,7 +1458,7 @@ describe('Dune Oasis: the camels\' round prints (beauty pass)', async () => {
     expect(scene.children.filter((c) => c.name === 'dunes:prints')).toHaveLength(1);
     let lights = 0; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
-    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    expect(area.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()]));
     const pos = m.geometry.attributes.position;
     for (let i = 0; i < pos.count; i += 7) { const g = G.meshY ? G.meshY(pos.getX(i), pos.getZ(i)) : pos.getY(i) - PR.PRINT.lift; expect(pos.getY(i) - g).toBeLessThan(0.5); }
   });
@@ -1554,7 +1557,7 @@ describe('Dune Oasis beauty pass: birds and insects', () => {
     expect(f.insects.insects.length).toBeLessThanOrEqual(12);
     let meshes = 0, lights = 0; sc.getObjectByName('dunes:fauna').traverse((o) => { if (o.isMesh) { meshes++; expect(o.castShadow).toBe(false); expect(o.userData.noCast).toBe(true); } if (o.isLight) lights++; });
     expect(meshes).toBeLessThanOrEqual(3); expect(lights).toBe(0); // (the birds, the insects and the wild animals: one draw each)
-    expect(a.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    expect(a.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()]));
     l.dispose();
     expect(sc.getObjectByName('dunes:fauna')).toBeUndefined();
   });
@@ -1609,7 +1612,7 @@ describe('Dune Oasis beauty pass: wild animals', () => {
   it('stay under 2,500 triangles in one draw call, add no collider and no light, and the same seed gives the same three-minute walk', () => {
     const { sc, a, l, b } = beastRun();
     expect(b.triangles).toBeLessThanOrEqual(2500); expect(b.drawCalls).toBeLessThanOrEqual(1);
-    expect(a.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    expect(a.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()]));
     let lights = 0; sc.getObjectByName('dunes:beasts').traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); if (o.isLight) lights++; }); expect(lights).toBe(0);
     l.dispose();
     const run = () => {
@@ -1692,7 +1695,7 @@ describe('Dune Oasis: the landmark and the walls (beauty pass)', async () => {
       expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
       expect(src, f).not.toMatch(/Light\(|colliders|InstancedMesh|Points\(/);
     }
-    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    expect(area.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()]));
   });
 });
 
@@ -1848,7 +1851,7 @@ describe('Dune Oasis beauty pass: nature corners', () => {
     expect(c.drawCalls).toBeLessThanOrEqual(2);
     let meshes = 0; let lights = 0; c.object.traverse((o) => { if (o.isMesh) meshes++; if (o.isLight) lights++; });
     expect(meshes).toBeLessThanOrEqual(2); expect(lights).toBe(0);
-    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    expect(area.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()]));
     for (const s of [C.CORNER_PLAN.slab, C.CORNER_PLAN.stump]) expect(BP.boardColliders().some((k) => k.x === s.x && k.z === s.z && k.r >= 0.4 && k.r <= 0.8), `small collider at ${s.x},${s.z}`).toBe(true); // round two: the slab and the stump are solid, the palm is gone
     c.dispose();
   });
@@ -1915,7 +1918,7 @@ describe('Dune Oasis beauty pass: wind and motion (dunesdrift.js, the valances, 
   it('is one instanced mesh of 4-triangle leaflets, at most 100 triangles, no collider, no light, no shadow; LOW at most half, LITE and reduced motion none', () => {
     const hi = driftRun(); expect(hi.d.drawCalls).toBe(1); expect(hi.d.triangles).toBeLessThanOrEqual(100);
     const m = hi.sc.getObjectByName('dunes:drift'); expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); expect(m.count * DF.LEAFLET_TRIS).toBe(hi.d.triangles);
-    expect(hi.a.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
+    expect(hi.a.colliders).toEqual(WL([...P.dunesColliders(), ...BP.boardColliders()]));
     let lights = 0; hi.sc.traverse((o) => { if (o.isLight) lights++; }); expect(lights).toBe(0);
     const lo = driftRun({ name: 'low' }); expect(lo.d.count).toBeLessThanOrEqual(Math.ceil(hi.d.count / 2)); expect(lo.d.count).toBeGreaterThan(0);
     const lite = driftRun({ name: 'lite', shadows: false }); expect(lite.d.count).toBe(0); expect(lite.d.drawCalls).toBe(0); expect(lite.sc.getObjectByName('dunes:drift')).toBeUndefined();

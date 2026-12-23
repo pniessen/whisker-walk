@@ -13,6 +13,7 @@ import { drawCrowns, limeWall, tickCrowns } from './parisplants.js'; import { dr
 import { paintParisGround, withGround } from './parisground.js';
 import { addFirstView } from './parisfirst.js';
 import { addWind } from './pariswind.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/paris.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -161,6 +162,7 @@ function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintParisGround>>>} */ const painted = new WeakMap(); // each build's painted lawn (parisground.js), tiered and dressed by that scene's life
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {boolean} */ reducedMotion) {
     drawLawnGround(scene); const paint = paintParisGround(scene); // the lawn's ground first, so it keeps the plain grass
     if (paint) painted.set(scene, paint);

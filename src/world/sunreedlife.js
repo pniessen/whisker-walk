@@ -17,6 +17,7 @@ import { createSunreedWater } from './sunreedwater.js';
 import { createSunreedRock } from './sunreedrock.js';
 import { makeSunreedPalms } from './sunreedpalms.js';
 import { addSunreedBuilt } from './sunreedbuilt.js';
+import { createWorldCat, coat as catCoat, catBelonging } from './lively/cat.js'; // the doorway cats are the game's own cat (lively layer)
 import { createSunreedWind } from './sunreedwind.js'; // the wind-and-motion pass: cloth and tall reeds
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -24,7 +25,7 @@ const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = merg
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.SphereGeometry(r, 6, 4), x, y, z, o), hex, 0);
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => paint(place(new THREE.ConeGeometry(r, h, 5), x, y, z, o), hex, 0);
 
-/** A village cat, facing +z, sitting low: body, head, ears, a pale chest, a tail. `coat` and `patch` are the two colours. */
+/** Mishmish, facing +z, sitting low: body, head, ears, a pale chest, a tail. `coat` and `patch` are the two colours. */
 const catBody = (/** @type {number} */ coat, /** @type {number} */ patch) => merged([
   ball(0.22, 0, 0.26, 0, coat, { sy: 0.9, sz: 1.5 }), ball(0.15, 0, 0.42, 0.34, coat), ball(0.07, 0, 0.36, 0.46, patch, { sz: 0.8 }), ball(0.1, 0, 0.3, 0.2, patch, { sy: 0.8 }),
   cone(0.05, 0.12, -0.08, 0.58, 0.32, coat), cone(0.05, 0.12, 0.08, 0.58, 0.32, coat), ball(0.02, -0.05, 0.45, 0.48, 0x1c1410), ball(0.02, 0.05, 0.45, 0.48, 0x1c1410),
@@ -45,8 +46,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   const rock = createSunreedRock(ctx); // the rock-and-bark beauty pass (sunreedrock.js): null on a LITE tier
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
-  const geos = { mishmish: catBody(0xd98a3c, 0xf2dcb8), potter: catBody(0x7a6a5a, 0xe6d8c0), baker: catBody(0xe8dcc4, 0xfaf3e4), mouse: mouseBody(), hoopoe: hoopoeBody(), duck: duckBody() };
-  /** @type {{ mesh: THREE.Mesh, kind: keyof typeof M.NOTICE, route: readonly (readonly { x: number, z: number }[])[], spot: { x: number, z: number }, speed: number, lag: number, scale: number, phase: number }[]} */
+  const geos = { mishmish: catBody(0xd98a3c, 0xf2dcb8), mouse: mouseBody(), hoopoe: hoopoeBody(), duck: duckBody() };
+  /** @type {{ mesh: THREE.Mesh, kind: keyof typeof M.NOTICE, route: readonly (readonly { x: number, z: number }[])[], spot: { x: number, z: number }, speed: number, lag: number, scale: number, phase: number, wc?: ReturnType<typeof createWorldCat> }[]} */
   const folk = [];
   const add = (/** @type {keyof typeof geos} */ g, /** @type {string} */ name, /** @type {keyof typeof M.NOTICE} */ kind, /** @type {{ spot: { x: number, z: number }, route: readonly (readonly { x: number, z: number }[])[] }} */ c, /** @type {number} */ speed, lag = 0, scale = 1, phase = 0) => {
     const mesh = /** @type {THREE.Mesh} */ (mark(new THREE.Mesh(geos[g], mat)));
@@ -59,8 +60,16 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   L.MICE.forEach((c, i) => add('mouse', `mouse${i}`, 'mouse', c, M.SPEED.mouse, i * 1.5, i ? 1.1 : 1.6, i)); // (a child's eye must find them: bigger than life, the mother biggest)
   add('hoopoe', 'hoopoe', 'hoopoe', L.HOOPOE, M.SPEED.hoopoe);
   L.DUCKS.forEach((c, i) => add('duck', `duck${i}`, 'duck', c, M.SPEED.duck, i * 2.6, 1, i));
-  add('potter', 'potters-cat', 'village', L.VILLAGE_CATS[0], 0);
-  add('baker', 'bakers-cat', 'village', L.VILLAGE_CATS[1], 0, 0, 1, 2);
+  /** The two doorway cats: the game's own cat (lively/cat.js), sitting by her door with her one small belonging beside her (in the scene, so the life group stays animals only). */
+  /** @type {THREE.Object3D[]} */ const belongings = [];
+  const doorCat = (/** @type {string} */ name, /** @type {typeof L.VILLAGE_CATS[number]} */ c, /** @type {number} */ phase, /** @type {ReturnType<typeof catCoat>} */ cc, /** @type {'bowl' | 'cushion' | 'ball'} */ kind, /** @type {number} */ hex) => {
+    const wc = createWorldCat({ name: `sunreed:${name}`, coat: cc, seed: phase, reducedMotion: still, notice: M.NOTICE.village });
+    group.add(wc.root);
+    const b = catBelonging(kind, hex); b.position.set(c.spot.x + 0.55, sandY(c.spot.x), c.spot.z - 0.2); scene.add(b); belongings.push(b);
+    folk.push({ mesh: /** @type {THREE.Mesh} */ (/** @type {unknown} */ (wc.root)), kind: 'village', route: c.route, spot: c.spot, speed: 0, lag: 0, scale: 1, phase, wc });
+  };
+  doorCat('potters-cat', L.VILLAGE_CATS[0], 0, catCoat('tabby', 0x7a6a5a, 0xe6d8c0, 0x5a4a3a), 'bowl', 0xb0623a);
+  doorCat('bakers-cat', L.VILLAGE_CATS[1], 2, catCoat('tabby', 0xe8dcc4, 0xfaf3e4, 0xc9b48a), 'cushion', 0xd8b878);
 
   const wings = createSunreedWing({ scene, reducedMotion: still, tier: ctx.tier }); // the egret, the kite and the butterflies (sunreedwing.js): their own two draws, beside the group
   const water = createSunreedWater({ scene, reducedMotion: still, tier: ctx.tier }); // the river's ruffles and the bank's damp (sunreedwater.js): two draws
@@ -85,6 +94,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       const w = M.notice(pose.x, pose.z, cat, M.NOTICE[f.kind]);
       noticed[f.kind] = Math.max(noticed[f.kind] ?? 0, w);
       const yaw = cat && w > 0 ? M.turnToward(pose.yaw, Math.atan2(cat.x - pose.x, cat.z - pose.z), w * 0.85) : pose.yaw;
+      if (f.wc) { f.wc.pose(T, { x: pose.x, y: sandY(pose.x), z: pose.z, yaw: pose.yaw }, 'sit', 0, cat); continue; }
       let lift = 0, pitch = 0;
       if (!still) {
         if (f.kind === 'hoopoe') lift = Math.abs(Math.sin(T * 4 + f.phase)) * (0.02 + 0.05 * w); // its hop-and-flit; a bigger hop when she comes near
@@ -129,6 +139,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
       disposed = true;
       wings.dispose(); water.dispose();
       scene.remove(group);
+      for (const b of belongings) { scene.remove(b); /** @type {THREE.Mesh} */ (b).geometry.dispose(); }
+      for (const f of folk) f.wc?.dispose();
       rock?.dispose();
       breeze.dispose();
       scene.remove(palmsDrawn.object);
