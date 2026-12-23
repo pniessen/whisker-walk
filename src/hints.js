@@ -11,7 +11,9 @@
 //     (tutorial.hints), so a child is told once or twice and then left alone;
 //   - none while a guided step is open (setBlocked, for the guided walk);
 //   - a `task: true` hint (one that sends her off to do a thing, and would read like a story step) waits while a place story's step is open (setStory, game/tips.js);
-//   - none at all with "Show tips" off.
+//   - none at all with "Show tips" off;
+//   - a `device: true` row is counted on this device only (src/hintdevice.js), never on the save,
+//     so it is not in HINT_IDS and the save never keeps it.
 //
 // A hint is offered in one of two ways. A POLLED hint has a `when(f)` over
 // the facts the walk gathers a few times a second (game/tips.js builds them).
@@ -44,6 +46,10 @@ export const HINT_COUNT_MAX = 3;
 
 // "Walk two" in the design's table: any walk but the very first.
 const later = (f) => f.walkNo >= 2;
+/** @param {import('./types/gamefights.js').WalkFacts} f */
+const inGardenAfterAFew = (f) => f.place === 'garden' && (f.t ?? 0) >= 3 && !f.card;
+/** @param {import('./types/gamefights.js').WalkFacts} f */
+const cardUp = (f) => !!f.card;
 
 // A hint refused during the 60 s gap is not counted; it comes back later (intended).
 export const HINTS = Object.freeze([
@@ -53,6 +59,8 @@ export const HINTS = Object.freeze([
   { id: 'lighthouse', max: 1, task: true, ring: null, when: (f) => f.place === 'lighthouse' },
   { id: 'greenhouse', max: 1, task: true, ring: null, when: (f) => f.place === 'greenhouse' },
   { id: 'reef', max: 1, task: true, ring: null, when: (f) => f.place === 'reef' },
+  // The Secret Garden's first visit on this device: a few seconds in, never over a story or job card (`card`, tips.js walkFacts).
+  { id: 'garden', max: 1, device: true, ring: null, when: inGardenAfterAFew, until: cardUp },
   { id: 'look', max: 2, task: true, ring: 'look', when: (f) => later(f) && f.t >= 15 && !f.looked, until: (f) => f.looked },
   { id: 'creep', max: 2, ring: 'move', until: (f) => f.stalking },
   { id: 'jump', max: 2, ring: 'pounce', when: (f) => f.canJump && !f.perched, until: (f) => f.perched },
@@ -88,7 +96,9 @@ export const HINTS = Object.freeze([
   { id: 'tkey', max: 3, ring: null },
 ].map((h) => Object.freeze(h)));
 
-export const HINT_IDS = Object.freeze(HINTS.map((h) => h.id));
+// The save's hints: every row but the device-only ones (their counts live on the device, not in tutorial.hints).
+export const HINT_IDS = Object.freeze(HINTS.filter((h) => !h.device).map((h) => h.id));
+export const DEVICE_HINT_IDS = Object.freeze(HINTS.filter((h) => h.device).map((h) => h.id));
 const BY_ID = new Map(HINTS.map((h) => [h.id, h]));
 
 export function hintMax(id) {
