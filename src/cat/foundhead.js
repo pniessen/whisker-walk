@@ -33,7 +33,7 @@
 /** @import { Object3D } from 'three' */ /** @import { HenHeadAt } from '../types/catfound.js' */ import { buildHat } from './hats.js';
 import { SKULL } from './torso.js';
 import { HEN_SKULL } from './hen.js';
-import { hasEntry } from './wearkind.js';
+import { hasEntry } from './wearkind.js'; import { shopEntry } from '../shophook.js';
 
 // Hagrid wears the cat's own found hats (hats.js, the simple build: one
 // vertex-coloured mesh), carried from the cat's skull onto his: each axis
@@ -98,4 +98,5 @@ export const FOUND_HEN_HEADS = Object.freeze({
 // Hagrid's found hat, if `id` is one; nothing otherwise.
 export function addFoundHenHead(/** @type {Object3D} */ head, /** @type {unknown} */ id, /** @type {HenHeadAt} */ { k, y, rx, rz, ringY = y }) {
   if (hasEntry(FOUND_HEN_HEADS, id)) FOUND_HEN_HEADS[/** @type {keyof typeof FOUND_HEN_HEADS} */ (id)](head, { k, y, rx, rz, ringY });
+  else { const lift = /** @type {[number, boolean?] | null} */ (shopEntry('HEN', id)); if (lift) henHat(/** @type {string} */ (id), ...lift)(head); } // a bigger-shop hat: [lift, dome] (src/cat/shopkit.js)
 }

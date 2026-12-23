@@ -10,11 +10,11 @@ import { createProgression } from '../src/progression.js';
 import { DEN_OWNED_MAX } from '../src/denrecord.js';
 import { PLAYROOM_SPOTS } from '../src/denrooms.js';
 import { setUpstairsForced } from '../src/upstairsflag.js';
-import { setDenPacksForced } from '../src/denpackflag.js';
+import { setDenPacksForced } from '../src/denpackflag.js'; import { setNewshopForced } from '../src/shophook.js';
 import { STYLE_SPOT } from '../src/denpacks.js';
 // The den's own pieces: not the Travelling Cart's (test/cart.test.js) nor the Upstairs' rooms and room pieces (test/upstairs.test.js), which have ladders of their own.
 // (a style pack's 40 pieces are swapped in like the cart's, and its paper and floor stand on their own pseudo-spots, not an anchor)
-const downstairs = (/** @type {{ cart?: number, room?: boolean, forRoom?: string, pack?: string }} */ i) => i.cart === undefined && !i.room && !i.forRoom && !i.pack;
+const downstairs = (/** @type {{ cart?: number, room?: boolean, forRoom?: string, pack?: string, shop?: string }} */ i) => i.cart === undefined && !i.room && !i.forRoom && !i.pack && !i.shop; // (the bigger shop's rows have their own ladder and share the den's spots: test/shopwearfit.test.js)
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 // Must be installed before the world module imports.
@@ -75,13 +75,14 @@ describe('DEN_ITEMS', () => {
       setCartForced(item.cart !== undefined); setCartWeekForced(item.cart === undefined ? null : item.cart + 1);
       setUpstairsForced(!!(item.room || item.forRoom)); // the Upstairs' rows are sold only with ?upstairs=1
       setDenPacksForced(!!item.pack); // the style packs' rows are sold only with ?denpacks=1
+      setNewshopForced(!!item.shop); // the bigger shop's rows only with ?newshop=1
       if (item.forRoom) p.state.den.owned.push(item.forRoom); // a room's piece only once the room is hers
       expect(p.buyDenItem(id), id).toBe(true);
       expect(p.state.den.owned, id).toContain(id);
       // a room is never placed; a room's piece stands on its room's spots; everything else on the den's
       expect(p.placeDenItem(item.forRoom ? PLAYROOM_SPOTS[0].id : item.surface ? STYLE_SPOT[item.surface] : DEN_SPOTS[0].id, id), id).toBe(!item.room);
     }
-    setCartForced(null); setCartWeekForced(null); setUpstairsForced(null); setDenPacksForced(null);
+    setCartForced(null); setCartWeekForced(null); setUpstairsForced(null); setDenPacksForced(null); setNewshopForced(null);
   });
 });
 

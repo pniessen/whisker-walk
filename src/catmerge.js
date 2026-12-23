@@ -129,7 +129,7 @@ function relocateCustom(L, C, B, live = true) {
   const baseBy = new Map((Array.isArray(B?.customCats) ? B.customCats : []).map((x) => [x.id, x]));
   const slots = T.CUSTOM_IDS.slice(0, L.moreCatSlots || C.moreCatSlots ? T.CUSTOM_MAX : T.CUSTOM_BASE);
   const taken = new Map(); // slot -> cat
-  const localHas = (cc) => L.customCats.some((x) => x.id === cc.id || content(x) === content(cc));
+  const localHas = (cc) => L.customCats.some((x) => x.id === cc.id || (content(x) === content(cc) && content(cloudBy.get(x.id) ?? {}) !== content(x))); // a twin already matched in its own slot does not keep another
   for (const cc of C.customCats) {
     const bc = baseBy.get(cc.id);
     if (live && bc && same(bc, cc) && !localHas(cc)) continue; // removed on this device
