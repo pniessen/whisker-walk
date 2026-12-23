@@ -19,8 +19,9 @@ addPhrases(REGION_LINES);
 export const PICK_CONE = 0.42; // a push lights a place within about 65° of it
 const SIDE = 2.2; // how much a place off to the side of the push costs, against one straight along it
 
-/** The place a push lights from `from`: within the cone, the nearest along the push, a place off to its side counting dearer. Null when none. */
-export function pickToward(/** @type {Spot[]} */ spots, /** @type {Pt} */ from, /** @type {Pt} */ dir, /** @type {string | null} */ skip = null) {
+/** The place a push lights from `from`: within the cone, the nearest along the push, a place off to its side counting dearer. Null when none.
+ * A held push passes `line`, where it began: off to the side is then counted from that line, so a slide keeps to where the eye pointed. */
+export function pickToward(/** @type {Spot[]} */ spots, /** @type {Pt} */ from, /** @type {Pt} */ dir, /** @type {string | null} */ skip = null, /** @type {Pt} */ line = from) {
   let best = /** @type {{ id: string, cost: number } | null} */ (null);
   for (const s of spots) {
     if (s.id === skip) continue;
@@ -28,7 +29,8 @@ export function pickToward(/** @type {Spot[]} */ spots, /** @type {Pt} */ from, 
     if (n < 1) continue;
     const along = dx * dir.x + dy * dir.y;
     if (along / n < PICK_CONE) continue;
-    const cost = (along + SIDE * Math.abs(dx * dir.y - dy * dir.x)) * (s.far ?? 1);
+    const lx = s.x - line.x, ly = s.y - line.y;
+    const cost = (along + SIDE * Math.abs(lx * dir.y - ly * dir.x)) * (s.far ?? 1);
     if (!best || cost < best.cost) best = { id: s.id, cost };
   }
   return best?.id ?? null;

@@ -127,7 +127,7 @@ export function createPadMap(ctx) {
   const { root, doc, walker } = ctx;
   let prev = /** @type {boolean[]} */ ([]);
   let held = /** @type {number | null} */ (null); // the way the push is held (sector)
-  let slid = 0, slideWait = 0; // the steps of a held push, and the time to the next one
+  let slid = 0, slideWait = 0, rail = /** @type {string | null} */ (null); // the steps of a held push, the time to the next one, and where it began
   let shoulder = 0, groupWait = 0; // L1 (-1) or R1 (1) held, and the time to the next neighbourhood
   let lit = /** @type {string | null} */ (null); // the lit place (or the balloon): what Cross means, even while she runs there
   let follow = false; // the view keeps the lit place in sight while she goes
@@ -205,7 +205,8 @@ export function createPadMap(ctx) {
   function push(/** @type {Pt} */ dir, /** @type {boolean} */ fresh) {
     const sc = scene();
     const origin = (lit && at(lit)) ?? (sc ? sc.project(walker.x, walker.z, walker.h) : null);
-    const best = origin ? pickToward(spots(), origin, dir, lit) : null;
+    if (fresh) rail = lit; // (a held push keeps to the line from where it began: that place, seen where it is now)
+    const best = origin ? pickToward(spots(), origin, dir, lit, (rail && at(rail)) ?? origin) : null;
     if (best) choose(best); else if (fresh) shake();
   }
   /** L1 / R1: the next neighbourhood round the map, its name said large, lit on its open place nearest the middle. */

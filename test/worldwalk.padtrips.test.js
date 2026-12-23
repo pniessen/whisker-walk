@@ -53,7 +53,7 @@ function padMoves(/** @type {ReturnType<typeof walkMapModel>} */ m, /** @type {{
     for (const dir of WAYS) {
       let at = here, s = PUSH;
       for (let k = 0; k < 40; k++) {
-        const next = pickToward(spots, /** @type {{ x: number, y: number }} */ (pos.get(at)), dir, at);
+        const next = pickToward(spots, /** @type {{ x: number, y: number }} */ (pos.get(at)), dir, at, /** @type {{ x: number, y: number }} */ (pos.get(here))); // (held: kept to the line from where it began)
         if (!next || next === here) break;
         at = next;
         out.push([at, 1, k ? s + LET_GO : s]);
