@@ -5,7 +5,7 @@
 // cat (both players) reads her own way by walking down it. What the marks show is the NEXT TURN on that way she can see from where she stands; the goal
 // itself once the line to it is clear or the walk to it is short. Lazy: it comes with the story chunk, never in the start-up. ?cueroute=0 turns it off.
 //   createCueRoute({ area, ground }) -> { work(ms), aim(slot, cat, goal, now), ready, stats }
-//     work(ms)      does at most about `ms` milliseconds of building (the grid, then the field for the goal asked last): call it every frame
+//     work(ms)      does about `ms` milliseconds of building, counted in work done (not timed, so every machine makes the same pins) (the grid, then the field for the goal asked last): call it every frame
 //     aim(...)      the point to show for this cat (slot 0 or 1), or the goal itself (straight, as without the helper: no way known, a goal on a
 //                   roof, the field still being made). Steady: a turn she can still see and has not reached stays the turn.
 // A shut door is a collider and a tide is deep water, so neither is walkable; when the colliders or the waters change (a door opens) the grid is made
@@ -23,6 +23,8 @@ const AHEAD = 2; // metres further along the way a new turn must be before it re
 const LOOK_EVERY = 0.2; // seconds between looks along the way for each cat
 const LOOK_NODES = 160; // the most cells of the way looked along each time
 const LEVEL_OFF = 0.6; // metres above her ground a goal may stand and still be routed (a roof is not)
+// what one piece of building costs, about a microsecond of a tablet each (counted, not timed: a slice is the same work on every machine)
+const COST = { dry: 0.08, ask: 3, perWater: 0.6, cell: 0.2, pop: 0.5, step: 3 };
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** @type {boolean | null} */ let forced = null;
@@ -62,6 +64,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   /** @type {Field | null} */ let field = null; // the field she is led by
   /** @type {Field | null} */ let next = null; // one being made (the goal moved, or the first)
   /** @type {RoutePt | null} */ let wanted = null; // the goal asked last
+  let left = 0; const askCost = COST.ask + COST.perWater * (area?.waters?.length ?? 0); // (the work this slice may still do; one asking of the water)
   const stats = { gridMs: 0, fieldMs: 0, slices: 0, longest: 0, fields: 0 };
   /** @type {{ turn: Turn, at: number, f: Field | null, x: number, z: number }[]} */ const slots = [{ turn: null, at: -Infinity, f: null, x: NaN, z: NaN }, { turn: null, at: -Infinity, f: null, x: NaN, z: NaN }];
 
@@ -86,16 +89,17 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   /** @type {Map<number, RouteCollider[]>} */ const near = new Map();
   /** @type {Map<number, Uint8Array>} */ const sub = new Map();
   const wetNear = new Uint8Array(N); // 1 where a water's box is within reach of the cell
-  function raster(/** @type {number} */ until) {
+  function raster() {
     const cs = area?.colliders ?? [];
     for (; rasterAt < cs.length; rasterAt++) {
-      if ((rasterAt & 15) === 0 && now() >= until) return;
+      if (left <= 0) return;
       const c = cs[rasterAt], r = c.r + CAT_RADIUS;
       const i0 = Math.max(0, Math.ceil((c.x - r - cx(0)) / cell)), i1 = Math.min(W - 1, Math.floor((c.x + r - cx(0)) / cell));
       const j0 = Math.max(0, Math.ceil((c.z - r - cz(0)) / cell)), j1 = Math.min(H - 1, Math.floor((c.z + r - cz(0)) / cell));
       const rn = r + cell * 0.75; // (and the open cells it reaches into: a post thinner than a cell, asked exactly by a straight walk)
       const n0 = Math.max(0, Math.ceil((c.x - rn - cx(0)) / cell)), n1 = Math.min(W - 1, Math.floor((c.x + rn - cx(0)) / cell));
       const m0 = Math.max(0, Math.ceil((c.z - rn - cz(0)) / cell)), m1 = Math.min(H - 1, Math.floor((c.z + rn - cz(0)) / cell));
+      left -= COST.ask * 0.2 + COST.cell * Math.max(0, n1 - n0 + 1) * Math.max(0, m1 - m0 + 1);
       for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
         const d = Math.hypot(cx(i) - c.x, cz(j) - c.z), q = j * W + i;
         if (d < r && i >= i0 && i <= i1 && j >= j0 && j <= j1) open[q] = 2;
@@ -113,15 +117,15 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     }
     rastered = true;
   }
-  function gridSlice(/** @type {number} */ until) {
-    if (!rastered) { raster(until); if (!rastered) return; }
-    // (the clock after every cell asked: one near much water can cost a tenth of a millisecond. The first in water builds the shore
+  function gridSlice() {
+    if (!rastered) { raster(); if (!rastered) return; }
+    // (every cell asked is counted, and one near much water costs more. The first in water builds the shore
     // pieces once, world/water.js, a cost the player's first wade pays anyway; afterwards every slice stays short)
     for (; gridAt < N; gridAt++) {
       if (open[gridAt] !== 0) continue;
-      if (wetNear[gridAt] === 0) { open[gridAt] = 1; continue; }
+      if (wetNear[gridAt] === 0) { open[gridAt] = 1; left -= COST.dry; continue; }
       open[gridAt] = isWadeableAt(/** @type {never} */ (waterOnly), cx(gridAt % W), cz(Math.floor(gridAt / W))) ? 1 : 3;
-      if (now() >= until) { gridAt++; break; }
+      if ((left -= askCost) <= 0) { gridAt++; break; }
     }
     gridDone = gridAt >= N;
   }
@@ -134,7 +138,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     if (d >= 4 && (open[aj * W + bi] !== 1 || open[bj * W + ai] !== 1)) return false;
     if (!steps) return true;
     const e = a * 8 + d;
-    if (edge[e] === 0) edge[e] = /** @type {RouteGround} */ (ground).canStep?.(cx(ai), cz(aj), cx(bi), cz(bj)) ? 1 : 2;
+    if (edge[e] === 0) left -= COST.step, edge[e] =/** @type {RouteGround} */ (ground).canStep?.(cx(ai), cz(aj), cx(bi), cz(bj)) ? 1 : 2;
     return edge[e] === 1;
   }
   const BACK = [1, 0, 3, 2, 7, 6, 5, 4]; // the direction back along each of DIRS
@@ -174,8 +178,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     if (f.size === 0) f.done = true; // (nowhere open near the goal: no way, the straight line leads)
     return f;
   }
-  function fieldSlice(/** @type {Field} */ f, /** @type {number} */ until) {
-    let n = 0;
+  function fieldSlice(/** @type {Field} */ f) {
     while (f.size > 0) {
       const ku = f.keys[0], u = pop(f), du = f.dist[u];
       if (ku > du) continue; // (a stale entry: u was reached shorter since)
@@ -188,7 +191,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
         if (dv >= f.dist[v] || !canGo(v, BACK[d])) continue; // (she walks from v towards the goal: the step is v -> u)
         f.dist[v] = dv; f.parent[v] = u; push(f, v, dv);
       }
-      if ((++n & 7) === 0 && now() >= until) return;
+      if ((left -= COST.pop) <= 0) return;
     }
     f.done = true;
   }
@@ -196,14 +199,14 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   /** Building, for at most about `ms` milliseconds: the grid first, then the field for the goal asked last. */
   function work(/** @type {number} */ ms) {
     if (!b) return;
-    const t0 = now(), until = t0 + ms;
+    const t0 = now(); left = ms * 1000; // (counted in work, not read off the clock: the same visit leads the same way on any machine)
     if (gridDone && changed()) { // (a door opened, a collider came or went, the water changed): the grid again
       open.fill(0); edge.fill(0); wetNear.fill(0); near.clear(); sub.clear(); gridAt = 0; rasterAt = 0; gridDone = false; rastered = false; next = null; field = null;
     }
-    if (!gridDone) { gridSlice(until); stats.gridMs += now() - t0; }
+    if (!gridDone) { gridSlice(); stats.gridMs += now() - t0; }
     else {
       if (!next && wanted && (!field || Math.hypot(wanted.x - field.gx, wanted.z - field.gz) > REPLAN)) { next = newField(wanted); stats.fields++; }
-      if (next) { const t1 = now(); fieldSlice(next, until); stats.fieldMs += now() - t1; if (next.done) { field = next; next = null; } }
+      if (next) { const t1 = now(); fieldSlice(next); stats.fieldMs += now() - t1; if (next.done) { field = next; next = null; } }
     }
     const took = now() - t0;
     if (took > 0) { stats.slices++; stats.longest = Math.max(stats.longest, took); }
