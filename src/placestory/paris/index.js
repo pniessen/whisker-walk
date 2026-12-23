@@ -8,7 +8,7 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, HEAR, LAMP_NEAR, SHOW_S, ZINC_AT, BOX, BOX_REACH, GREET_REACH, CARD_AT, LOAF_AT, FOOT, FOOT_REACH, PIGEON, OUT_AT, OUT_LOAF, RIDE_AT, RIDE_REACH, WALK_MPS, ROUTE, LAMPS, itemOf, beatAfter, zincAlong } from './beats.js';
+import { BEAT, NUDGE_S, HEAR, LAMP_NEAR, SHOW_S, ZINC_AT, BOX, BOX_REACH, GREET_REACH, CARD_AT, LOAF_AT, FOOT, FOOT_REACH, PIGEON, OUT_AT, OUT_LOAF, RIDE_AT, RIDE_REACH, WALK_MPS, ZINC_WAIT_FAR, ROUTE, LAMPS, itemOf, beatAfter, zincAlong } from './beats.js';
 import { animateCat } from '../../cat/animator.js';
 import { aimHead } from '../../cat/headaim.js';
 import { zincCat } from './zinccat.js';
@@ -59,7 +59,7 @@ export function start(host) {
   // ---- the story's state (in memory only) -------------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.MEET);
   let idle = 0, clock = 0, chimed = 0, walked = 0, fedT = -1, stampT = 0, lampT = /** @type {number[]} */ (LAMPS.map((_l, i) => (i % 2 ? -0.35 : 0))); // (the second lamp of a pair comes up a moment after the first: in turn)
-  let wokeT = 0;
+  let wokeT = 0, saidWait = false;
   let met = false, cards = 0, fed = false, lamps = 0, stamped = false, out = false;
   /** the thing lying out for this beat, and where */
   let lying = /** @type {string | null} */ (null), lyingAt = /** @type {Pt | null} */ (null);
@@ -166,9 +166,13 @@ export function start(host) {
       hideLifeZinc();
       // Zinc: asleep by the box (head down, still) until she says hello; then he looks at her; he walks over the bridge while the lamps light and waits by the carousel
       const z = zincAt();
-      if (beat === BEAT.LAMPS && !reduced) walked = Math.min(TRAIL, walked + WALK_MPS * d);
+      // far ahead of her, Zinc stops, turns round and waits (and says so, once), then walks on when she is near again
+      const waiting = beat === BEAT.LAMPS && !reduced && !z.done && dist(p, z) > ZINC_WAIT_FAR;
+      if (beat === BEAT.LAMPS && !reduced && !waiting) walked = Math.min(TRAIL, walked + WALK_MPS * d);
+      if (waiting && !saidWait) { saidWait = true; host.say(phrase('paris.story.wait')); }
+      else if (!waiting && dist(p, z) < ZINC_WAIT_FAR * 0.6) saidWait = false;
       zinc.group.position.set(z.x, gy(z), z.z);
-      const striding = beat === BEAT.LAMPS && !reduced && !z.done;
+      const striding = beat === BEAT.LAMPS && !reduced && !z.done && !waiting;
       zinc.group.rotation.y = (striding ? z.yaw : Math.atan2(p.x - z.x, p.z - z.z)) + Math.PI; // (the cat model faces -z)
       if (met && wokeT < 1.6) wokeT += d;
       const pose = !met ? 'nap' : stampT > 0 && stampT < 1 ? 'swipe' : striding ? 'follow' : wokeT < 1.6 && !reduced ? 'stretch' : 'requestPet'; // (asleep; a paw press for the stamp; a real walk; a stretch on waking; then sitting, looking at her)

@@ -1,4 +1,4 @@
-// HIMALAYAN TRAIL, THE GROUND'S DRESSING (built once, into the kit's rock bucket: no new draw): worn flagstones on the level legs and stone steps on the climbing ones, a low dry wall on
+// HIMALAYAN TRAIL, THE GROUND'S DRESSING (built once, into the kit's rock bucket: no new draw): stone steps on the climbing legs (the level ones have their flagstones in the paint), a low dry wall on
 // the arrival shelf's rim and the village's south edge (both on walkable ground, so both give colliders), scree at the foot of every cliff, and rock groups in three sizes on the
 // gorge floor. Nothing here stands in the water, on a path's middle or in a landmark's ring.
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { FALL, SINK } from './himalayantrailbrook.js';
 import { wallStones } from './himalayantrailfinds.js'; // where the low walls' stones stand (the finds' perches stand on their caps)
 
 const G = P.HIMALAYANTRAIL_GROUND;
-const SLAB = [0xb6ab98, 0xa79c8a, 0xc2b8a4], WALL = [0x8d8376, 0x9a9083, 0x7f776c], SCREE = [0xaaa398, 0x9d968c, 0xb6afa2, 0x8e887f];
+const SLAB = [0x8e8474, 0x7c7366, 0x988d7c], WALL = [0x8d8376, 0x9a9083, 0x7f776c], SCREE = [0xaaa398, 0x9d968c, 0xb6afa2, 0x8e887f];
 const STEEP = 0.05; // a leg climbing faster than this gets steps, not flagstones
 
 /** Low open floor, clear of the brook's whole course (fall to choke). @param {number} x @param {number} z @param {number} pad */
@@ -19,17 +19,17 @@ function pitFree(x, z, pad) {
   return Math.hypot(x - SINK.x, z - SINK.z) > 3 + pad;
 }
 
-/** Flagstones and steps along every leg's top (the bridge's span is a deck and gets none). Each sits flush or a few cm proud; the walk's floor is the strip's own. */
+/** Steps on the climbing legs (the bridge's span is a deck and gets none). Each stands a few centimetres proud of the strip; the walk's floor is the strip's own. */
 function drawSlabs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.trailStrips().forEach((s, si) => {
     if (s.z0 === P.BRIDGE.z && s.z1 === P.BRIDGE.z && s.x0 >= P.BRIDGE.fromX && s.x1 <= P.BRIDGE.toX) return;
     const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, slope = (s.y1 - s.y0) / len, yaw = Math.atan2(-dz, dx);
-    const steep = Math.abs(slope) > STEEP, step = steep ? 1.15 : 1.5;
-    for (let t = 0.6, i = 0; t < len - 0.4; t += step * (0.85 + 0.3 * hash01(si, i, 401)), i++) {
-      const h = hash01(si, i, 402), across = steep ? 0.12 * (h - 0.5) : (i % 2 ? 0.32 : -0.28) + 0.2 * (h - 0.5);
+    if (Math.abs(slope) <= STEEP) return; // the level legs' flagstones are set into the ground's paint (himalayantrailgroundkit.js), not laid on it
+    for (let t = 0.6, i = 0; t < len - 0.4; t += 1.15 * (0.85 + 0.3 * hash01(si, i, 401)), i++) {
+      const h = hash01(si, i, 402), across = 0.18 * (h - 0.5);
       const x = s.x0 + ux * t - uz * across, z = s.z0 + uz * t + ux * across, y = s.y0 + slope * t;
-      const geo = steep ? new THREE.BoxGeometry(0.46, 0.08, s.width * 0.7 + 0.2 * h) : new THREE.BoxGeometry(0.7 + 0.3 * h, 0.06, 0.5 + 0.22 * hash01(si, i, 403));
-      kit.put('rock', M.paint, K.paint(K.place(geo, x, y + (steep ? 0.0 : -0.02), z, { yaw: yaw + 0.12 * (h - 0.5), roll: steep ? 0 : Math.atan(slope) }), SLAB[i % 3], h - 0.5));
+      const geo = new THREE.BoxGeometry(0.36 + 0.14 * hash01(si, i, 403), 0.08, s.width * (0.45 + 0.25 * h));
+      kit.put('rock', M.paint, K.paint(K.place(geo, x, y + 0.01, z, { yaw: yaw + 0.22 * (h - 0.5) }), SLAB[i % 3], h - 0.5));
     }
   });
 }

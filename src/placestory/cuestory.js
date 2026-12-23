@@ -160,7 +160,9 @@ export function createStoryCues(host) {
       ray.set(from, to.sub(from).normalize()); ray.far = len - 2.5; ray.camera = /** @type {never} */ (walk.camera); // (sprites need the camera)
       return ray.intersectObjects(scene.children, true).some((h) => h.object.isMesh && !h.object.name.startsWith('cue:') && h.object.visible);
     };
-    const f = frameBeat({ x: goal.x, y: gy(goal), z: goal.z }, cat, { blocked });
+    // the camera spot itself must not sit inside or behind a block (a wall, a roof): nothing solid straight above it either
+    const covered = (/** @type {{ x: number, y: number, z: number }} */ a) => blocked({ x: a.x, y: a.y + 5, z: a.z }, { x: a.x, y: a.y - 3, z: a.z }); // (blocked() stops 2.5 m short: this covers 5.5 m down to just under the camera)
+    const f = frameBeat({ x: goal.x, y: gy(goal), z: goal.z }, cat, { blocked: (a, b) => blocked(a, b) || covered(a) });
     const stop = { x: f.pos.x, y: f.pos.y, z: f.pos.z, lookX: f.look.x, lookY: f.look.y, lookZ: f.look.z };
     stopBeat();
     if (cueText) { try { showCueCard(cueText); } catch { cueShown = cueText; } } // (the words are a help, as in update: never the end of the marks)
