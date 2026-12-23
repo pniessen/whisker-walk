@@ -341,7 +341,12 @@ describe('Chimney Valley: the story and the balloon ride (slice 3)', () => {
     expect(rig.story.state.ready).toBe(true);
     expect(rig.said).toContain(lines['chimneyvale.story.step']);
     expect(rig.writes).toEqual([]);
-    expect(rig.story.cue()).toMatchObject({ key: '3.step' });
+    expect(rig.story.cue()).toMatchObject({ key: '3.step', cueText: 'Press E at the step by the basket' });
+  });
+  it('tells her to stay while the basket fills (no prompt exists for those three seconds), then what to press', () => {
+    const c = (/** @type {boolean} */ ready) => cueMod.chimneyvaleCue({ beat: SR.BEAT.VALLEY, ring: P.RINGS[1], stake: null, stool: SR.stoolFor(1), holding: null, lines: [], ready });
+    expect(c(false)).toMatchObject({ key: '3.wait', cueText: 'Stay by the basket: it is filling' });
+    expect(c(true)).toMatchObject({ key: '3.step', cueText: 'Press E at the step by the basket' });
   });
   it('says what to press at each thing, and never before the thing is ready; a line set down anywhere stays there', () => {
     const rig = storyRig();

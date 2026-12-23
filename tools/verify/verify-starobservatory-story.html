@@ -65,7 +65,7 @@
   const walkTo = (to, n = 6) => { const from = { x: at.x, z: at.z }; for (let i = 1; i <= n; i++) { put(from.x + (to.x - from.x) * i / n, from.z + (to.z - from.z) * i / n, faceTo(to)); step(0.2); } };
   const light = (upTo) => { for (let i = 0; i < upTo; i++) walkTo(LAMP_STONES[i], 2); };
   const press = () => { step(0.2); if (story.prompt(at)) { story.interact(); } step(0.4); };
-  const SPOTS = ['cue-beat', '1-start', '1-pillar', '1-lamps-lit', '1-halfway', '2-sight', '2-star1', '2-stars-done', '3-moon', '3-pillar', '3-answer', '4-told', 'overview'];
+  const SPOTS = ['cue-beat', '1-start', '1-pillar', '1-lamps-lit', '1-halfway', '2-sight', '2-star1', '2-stars-done', '3-moon', '3-pillar', '3-answer', '4-told', 'overview', 'beam-1', 'beam-7', 'beam-12', 'beam-13', 'beam-16'];
   window.__spots = SPOTS;
   window.__shot = (name) => {
     scene.fog.far = L.fogFar;
@@ -81,6 +81,7 @@
     else if (name === '3-answer') { walkTo(MOON_SIGHT, 3); step(0.2); story.prompt(at); story.interact(); step(2.2); follow(faceTo({ x: -60, z: -70 }), 0.35, 4.2, 2.2); }
     else if (name === '4-told') { step(6); follow(faceTo({ x: -60, z: -70 }), 0.3, 4.2, 2.2); }
     else if (name === '3-pillar') { put(8, 6, faceTo(MOON_SIGHT)); step(30); put(MOON_SIGHT.x - 1.5, MOON_SIGHT.z + 6, Math.PI); step(1); follow(Math.PI, 0.4, 4.6, 2.6); } // 24 s with nothing done: the Pillar over the Moon's sight stone
+    else if (/^beam-\d+$/.test(name)) { const n = +name.slice(5); light(n); step(1.5); follow(faceTo(LAMP_STONES[n]), 0.1); } // standing on lamp n (n lit), looking at the dark stone with the thin beam
     else if (name === 'overview') { camera.position.set(0, 80, 48); camera.lookAt(0, 0, -8); scene.fog.far = 2000; cat.position.set(-100, 0, -100); step(0.2); }
     for (const w of area.waterFx) w.update?.(2);
     renderer.render(scene, camera);
