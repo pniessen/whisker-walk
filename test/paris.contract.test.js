@@ -1249,7 +1249,8 @@ describe('The Zinc Quays: the iron tower she can explore (paristowerplan.js)', (
     expect(near(up, t(0, -15).x, t(0, -15).z, 0)).toBe(true); // the lawn by the lift
     expect(near(up, t(0, 0).x, t(0, 0).z, 0)).toBe(true); // between the legs, under the arches
     expect(near(up, t(-5.2, 8).x, t(-5.2, 8).z, 0)).toBe(true); // the stair's foot
-    for (const [u, v] of [[0, -9], [9, 0], [0, 11.4], [-9, 0], [-9, -9], [9, 9], [-9, 9], [9, -9]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p1.y), 'p1 ' + u + ',' + v).toBe(true);
+    for (const [u, v] of [[0, -9], [9, 0], [0, 11.4], [-9, 0], [-6.6, -6.6], [6.6, 6.6], [-6.6, 6.6], [6.6, -6.6]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p1.y), "p1 " + u + "," + v).toBe(true);
+    for (const [u, v] of [[-9, -9], [9, 9], [-9, 9], [9, -9]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p1.y), "leg at p1 " + u + "," + v).toBe(false); // the legs pass through the deck: she walks round them
     for (const [u, v] of [[0, -4.4], [4.4, 0], [0, 4.4], [-4.4, 0]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p2.y), 'p2 ' + u + ',' + v).toBe(true);
     for (const s of T.TOWER_SPOTS) expect(near(up, s.x, s.z, s.y, 1.2), s.id).toBe(true);
   });

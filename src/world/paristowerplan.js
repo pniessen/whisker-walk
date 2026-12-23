@@ -26,6 +26,8 @@ export const TOWER = freeze({
 });
 /** The legs' offset from the middle (each leg at (±o, ±o)) at height y: they lean in as they rise, curving. */
 export const LEG_CURVE = freeze(/** @type {[number, number][]} */ ([[0, 11], [7, 10.1], [14, 9], [21, 7.6], [28, 6], [36, 4.3], [45, 2.7], [53, 1.5], [60, 0.4]]));
+/** A leg's half width at height y (its square of four iron corners): 2 m at the foot, narrowing to 0.3 at the top. */
+export const legHalf = (/** @type {number} */ y) => r2(y < 28 ? 2 - y * 0.03 : Math.max(0.3, 1.16 - (y - 28) * 0.027));
 export function legAt(/** @type {number} */ y) {
   const C = LEG_CURVE;
   if (y <= C[0][0]) return C[0][1];
@@ -73,11 +75,22 @@ function run(/** @type {number} */ u0, /** @type {number} */ v0, /** @type {numb
   const a = towerXZ(u0, v0), b = towerXZ(u1, v1);
   return /** @type {Strip} */ ({ x0: a.x, z0: a.z, x1: b.x, z1: b.z, width, y0: r2(y0), y1: r2(y1) });
 }
-/** A square ring's four sides (outer half o, inner half i), level at y; `holes` are rectangles cut from the south side. */
+/** A square ring (outer half o, inner half i), level at y, with the four legs' squares cut out where they pass through
+ *  it (so she walks round a leg, never through its iron) and an optional `hole` (the stairwell): cut into a grid of cells,
+ *  each row's run of floor cells made one rectangle. */
 function ring(/** @type {number} */ o, /** @type {number} */ i, /** @type {number} */ y, /** @type {{ u0: number, u1: number, v0: number, v1: number } | null} */ hole) {
-  const out = [rect(-o, o, -o, -i, y), rect(-o, -i, -i, i, y), rect(i, o, -i, i, y)];
-  if (!hole) out.push(rect(-o, o, i, o, y));
-  else out.push(rect(-o, hole.u0, i, o, y), rect(hole.u1, o, i, o, y), rect(hole.u0, hole.u1, hole.v1, o, y));
+  const lo = r2(legAt(y) - legHalf(y) - 0.15), hi = r2(legAt(y) + legHalf(y) + 0.15), sym = [o, hi, lo, i].flatMap((a) => [-a, a]);
+  const us = [...new Set([...sym, ...(hole ? [hole.u0, hole.u1] : [])])].sort((a, b) => a - b), vs = [...new Set([...sym, ...(hole ? [hole.v0, hole.v1] : [])])].sort((a, b) => a - b);
+  const floor = (/** @type {number} */ u, /** @type {number} */ v) => !(Math.abs(u) < i && Math.abs(v) < i) && !(Math.abs(u) > lo && Math.abs(u) < hi && Math.abs(v) > lo && Math.abs(v) < hi) && !(hole && u > hole.u0 && u < hole.u1 && v > hole.v0 && v < hole.v1);
+  const out = /** @type {Strip[]} */ ([]);
+  for (let j = 0; j < vs.length - 1; j++) {
+    const vm = (vs[j] + vs[j + 1]) / 2; let start = null;
+    for (let k = 0; k <= us.length - 1; k++) {
+      const on = k < us.length - 1 && floor((us[k] + us[k + 1]) / 2, vm);
+      if (on && start === null) start = us[k];
+      if (!on && start !== null) { out.push(rect(start, us[k], vs[j], vs[j + 1], y)); start = null; }
+    }
+  }
   return out;
 }
 
