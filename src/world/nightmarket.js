@@ -30,7 +30,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(b.ground(120, FLOOR, { surface: 'wetStone' }));
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'flagstone', color: LANE }, 'nightmarket', { edge: P.NIGHTMARKET_BOUNDS.maxZ, extend: 0 });
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.NIGHTMARKET_NAME,
       bounds: { ...P.NIGHTMARKET_BOUNDS },
       spawn: { ...P.NIGHTMARKET_SPAWN },
@@ -42,7 +42,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       pois: P.NIGHTMARKET_POIS.map((p) => ({ ...p })),
       collectibles: [],
       scenics: [],
-      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
+      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // the lively plan widens this
       tippables: [],
       boxes: [],
       critterSpawns: [],
@@ -53,8 +53,8 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skySunset: { ...SKY },
       duskLight: { ...NIGHT_LIGHT },
       evening: true, // the walk's one switch for "always evening, no weather": the place's own light
-      strays: false,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/nightmarket.js), added by the stage that draws it
   });
 }

@@ -40,6 +40,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  nightmarket: {
+    build: async () => {
+      const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+      await loadNightmarketStages();
+      const { build } = await import('../src/world/nightmarket.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/nightmarketplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
