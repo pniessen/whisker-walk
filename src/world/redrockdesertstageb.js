@@ -7,7 +7,7 @@ import { ST } from './redrockdesertstages.js';
 import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { drawStone } from './redrockdesertstone.js';
+import { drawStone, butteColliders } from './redrockdesertstone.js';
 import { litMaterial } from '../render/materials.js';
 import * as R from './redrockdesertrock.js'; // the layered sandstone (rock and bark)
 import { createRedrockdesertLife } from './redrockdesertlife.js'; import { withUndergrowth } from './redrockdesertundergrowth.js'; // the ambient animals (lazy, with this stage)
@@ -98,7 +98,7 @@ ST.b = Object.freeze({
     paintRedrockdesertGround(scene); // the sand plane's own material, painted; the life tiers it and adds the stones
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
-  colliders: () => [],
+  colliders: () => butteColliders(), // the broad buttes' walls (redrockdesertstone.js); redrockdesert.js adds them to the plan's
   water: drawRedrockWater, // the rock pool and the wash's cobbles, painted into the place's own paint and water meshes (redrockdesert.js calls it)
   life(/** @type {Parameters<typeof createRedrockdesertLife>[0] & { water?: boolean }} */ ctx) { // the animals, and the pool's damp bank and rings (`water: false` leaves them out)
     const life = createRedrockdesertLife(ctx), water = ctx.water === false ? null : createRedrockWater(ctx);

@@ -317,6 +317,12 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = GOLD;
       ctx.stroke();
+    } else if (m.kind === 'start') { // an errand's waiting start: a white-ringed coral dot (never the cue gold)
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff5f57'; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke();
     } else if (m.kind === 'quest') {
       // A drop whose point sits on the target.
       ctx.beginPath();

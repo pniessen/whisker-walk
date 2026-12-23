@@ -50,7 +50,7 @@ const PEBBLES = [0xb89a7c, 0xa8806a, 0xc9a487, 0x9a6a50, 0x8d7a68, 0xc79a8d, 0xb
 
 /** The pool's own pieces, into the place's paint and water meshes: the water, the wet lip, the lip boulders, the pebbles and the rushes. */
 function drawPool(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const water = /** @type {[number, number, number][]} */ ([[0, 0x78aec0, 0], [0.55, 0x6aa2b2, 0], [0.9, 0x76a3a0, 0], [1, 0x8a9c82, 0.02]]); // pale sky in the middle, green-tan shallows over the sandy floor
+  const water = /** @type {[number, number, number][]} */ ([[0, 0x2f6f8e, 0], [0.55, 0x3d8098, 0], [0.88, 0x55908e, 0], [1, 0x6e8466, 0.02]]); // deep sky blue in the middle (deep enough to stay blue under the low sky's glare), green shallows at the edge
   kit.put('water', M.paint, disc(WATER_Y, 24, water), { noCast: true });
   kit.put('paint', M.paint, disc(0.034, 24, [[1, 0x4a2e22, -0.1], [1, 0x5a3b2c, 0.05], [1, 0x7a5640, 0.18]]), { noCast: true }); // the wet rock lip: dark right at the waterline, fading outward (the water lies above it)
   for (const [i, [a, out, r, hex]] of /** @type {[number, number, number, number][]} */ ([ // low boulders half sunk at the lip, in uneven groups (a big one with smaller ones against it), none where the wash comes in
