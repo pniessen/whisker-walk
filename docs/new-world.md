@@ -54,6 +54,43 @@ The bare world has two places of interest (never leave `pois` empty: a walk hide
 finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
 not part of this command (see `--promote` below). The generator was made from the hand wiring of the first such world, Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).
 
+## The lively standard (finds, animals, cats and small things)
+
+A new world should give as much to do and earn as the Woods or the Seaside. The generator writes a starter plan, `src/world/lively/plans/<id>.js`:
+pure data, drawn and added by `src/world/lively/` (no second system: it fills the area's own `collectibles`, `scenics`, `critterSpawns`, `moments`, `boxes`,
+`tippables`, `perches`, `yarnSpots`, `strayCap`, `strayHomes` and widens `goalTypes`, which the walk already reads). The souk and the fjord are the worked examples.
+
+**Per 8,000 m² of walkable area** (a smaller place still meets the whole standard; a bigger one scales up):
+
+| What | How many | Notes |
+|---|---|---|
+| finds (`finds`) | 6 to 8 | two up high (`on: '<stack id>'`) or tucked away |
+| scenics | 4 to 5 | a view worth sitting for |
+| animals | 10 to 14 | existing critter types only (`bird`, `mouse`, `butterfly`, `seagull`, `goat`...: `src/crittermodels.js`, `src/critters.js`) |
+| perches (`stacks`) | 8 or more | some in chains (a `low` next to a `high`); at least one `vantage: true` with a `label` |
+| tippables (`tips`) | 3 or more | `prompt` says what to press: `'Tip the pot'` (a capital, plain words) |
+| boxes, moments | 2 each | a moment is an animal that runs `from` one spot to another |
+| friendly cats | `strayCap` 3 to 5 | as many `strayHomes`, clear of the story cast |
+| clusters | about 12 | 3 to 7 pieces each, from `PIECES` (`src/world/lively/pieces.js`); every piece takes a colour `{ hex }` and a size `{ s }` |
+
+Stack kinds: `low` (0.72 m), `barrel`, `logs`, `bales` (1.2 m), `high` (1.9 m; reach it from a `low` within a hop). `walls` and `roofs` dress a wall face or an eave
+with small things (brackets, pipes, tiles, pegs...). Everything is merged into at most six meshes; solid pieces get colliders.
+
+**Write the plan** (about an hour): walk the place (`?<id>=1`), note clear corners and edges away from the story spots, the spawn and the water, and put the clusters
+there; chain the perches so a high find is a hop from a low one; put the animals where she will see them. Keep the prompts more than 1.5 m apart, and no prices, save keys,
+real place names, religious objects as toys or weapons.
+
+**Wire it** (two lines): the stage that draws the place imports it,
+`import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/<id>.js';` and adds `lively: livelyStage(LIVELY)` to its `ST.b`;
+the world's `build` ends `const area = { ... }; return ST.b?.lively?.(scene, area) ?? area;`.
+
+**Test it:** add the world's line to `WORLDS` in `test/lively.contract.test.js` (its builder and its `inWater`). That one contract checks every plan: the numbers above
+by area, the pay (at least 0.8 of the old worlds' median, scaled by area), a real walk or hop to every find, clearance from colliders, water, story spots and spawn,
+one prompt per spot, unique ids, and no save or price words. A world's own triangle ceiling in its contract grows by the lively mesh; say so in the row's reason.
+
+The cats: a world's own cats can use `createWorldCat` (`src/world/lively/cat.js`: the game's cat, simple when far, breathing, blinking, a tail, a look and a hello)
+and `catBelonging` (a bowl, a cushion or a ball). The souk's cats use it.
+
 ## Putting it on the map: `--promote`
 
 `node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule> [--icon E] [--land #rrggbb] [--root DIR] [--dry]` turns a dev-switch world into a place.

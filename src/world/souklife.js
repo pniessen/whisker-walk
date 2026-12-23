@@ -10,12 +10,12 @@ import { litMaterial } from '../render/materials.js';
 import { MARRAKECHSOUK_GROUND } from './marrakechsoukplan.js';
 import * as L from './marrakechsouklifeplan.js';
 import * as Z from './soukpose.js';
+import { createWorldCat, catBelonging, coat } from './lively/cat.js';
 import { createSoukFolk } from './soukfolk.js'; import { createSoukBirds } from './soukbirds.js'; import { createSoukWild } from './soukwild.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
-const COATS = Object.freeze([0xd9a05b, 0x8d8f96, 0xe8d9b8, 0x6b4a36]); // Cumin sandy ginger; then a grey, a cream, a tortoiseshell brown
-const NOSE = 0xd88f8f, DARK = 0x2a1c14;
+const COATS = Object.freeze([coat('tabby', 0xd9a05b, 0xf3d9a8, 0xa66a2c, { stripes: true }), coat('tabby', 0x8d8f96, 0xd8d8dc, 0x5e6068), coat('tabby', 0xe8d9b8, 0xf8f0e0, 0xc4a878), coat('calico', 0x6b4a36, 0xe0c8a8, 0x2a1c14, { patch2: 0xd9a05b, patches: true })]); // Cumin sandy ginger; then a grey, a cream, a tortoiseshell brown
 
 export function createSoukLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null, audio?: Record<string, ((...a: number[]) => void) | undefined> | null }} */ ctx) {
   const { scene, audio } = ctx, still = !!ctx.reducedMotion;
@@ -34,24 +34,13 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
   };
   const ball = (/** @type {number} */ r) => new THREE.SphereGeometry(r, 8, 6);
 
-  /** A cat facing +z: a body (a loaf when asleep, raised on four legs when up), a head on a neck pivot, two ears, a tail pivot and four legs. */
-  function makeCat(/** @type {string} */ name, /** @type {number} */ hex) {
-    const root = mark(new THREE.Group()), head = mark(new THREE.Group()), tail = mark(new THREE.Group());
-    root.name = name;
-    const body = part(root, ball(0.2), hex, 0, 0.2, 0, [0.85, 0.8, 1.45]);
-    head.position.set(0, 0.3, 0.3); root.add(head);
-    part(head, ball(0.13), hex, 0, 0, 0.04);
-    for (const s of [-1, 1]) { part(head, new THREE.ConeGeometry(0.045, 0.1, 4), hex, s * 0.075, 0.11, 0.0); part(head, ball(0.018), DARK, s * 0.05, 0.03, 0.15); }
-    part(head, ball(0.02), NOSE, 0, -0.01, 0.165);
-    tail.position.set(0, 0.2, -0.28); root.add(tail);
-    part(tail, new THREE.CylinderGeometry(0.03, 0.025, 0.36, 5), hex, 0, 0.05, -0.12, [1, 1, 1]).rotation.x = -1.2;
-    /** @type {THREE.Mesh[]} */ const legs = [];
-    for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) legs.push(part(root, new THREE.CylinderGeometry(0.035, 0.03, 0.2, 5), hex, sx * 0.1, 0.1, sz * 0.16));
-    return { root, head, tail, body, legs };
-  }
-  const cumin = makeCat('souk:cumin', COATS[0]);
-  const roof = L.ROOF_CATS.map((_, i) => makeCat(`souk:roofcat:${i}`, COATS[1 + (i % 3)]));
+  // the cats are the game's own cat (lively/cat.js: the simple build, breathing, blinking, a tail, a look and a hello), each in her coat
+  const cumin = createWorldCat({ name: 'souk:cumin', coat: COATS[0], seed: 1, reducedMotion: still, notice: Z.NOTICE.cumin });
+  const roof = L.ROOF_CATS.map((_, i) => createWorldCat({ name: `souk:roofcat:${i}`, coat: COATS[1 + (i % 3)], seed: 2 + i, reducedMotion: still, notice: Z.NOTICE.roof }));
   for (const c of [cumin, ...roof]) group.add(c.root);
+  const cushion = catBelonging('cushion', 0xb5452c); // Cumin's one belonging: a red cushion in her warm stripe by the gate
+  { const o = { x: 0, z: 0, yaw: 0, awake: 0, moving: false }; Z.cuminPose(Z.STILL_T, o); cushion.position.set(o.x, MARRAKECHSOUK_GROUND.y(o.x, o.z), o.z); }
+  group.add(cushion); geos.push(cushion.geometry); mats.set(-1, /** @type {THREE.Material} */ (cushion.material));
 
   // ---- the doves: a pale body, two wings that beat, a head; one small group each ----
   const doves = Array.from({ length: Z.DOVES }, (_, i) => {
@@ -74,17 +63,11 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
   /** @type {number[]} */ const noticed = [0, 0, 0, 0];
   let T = Z.STILL_T, S = 0, frames = 0, disposed = false;
 
-  /** Poses one cat: `awake` 0 is a loaf (legs tucked, head low), 1 stands; `w` is how much she has noticed the cat. */
-  function pose(/** @type {ReturnType<typeof makeCat>} */ c, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ awake, /** @type {number} */ w, /** @type {number} */ sway, /** @type {number} */ gait) {
-    c.root.position.set(x, G.y(x, z), z);
-    c.root.rotation.y = yaw;
-    c.body.position.y = 0.11 + 0.15 * awake;
-    c.body.scale.y = 0.62 + 0.18 * awake;
-    c.head.position.set(0, 0.17 + 0.17 * awake + 0.03 * w, 0.28);
-    c.head.rotation.x = still ? -0.2 * w : -0.2 * w + Math.sin(T * 0.8 + x) * 0.03; // a look up toward the cat
-    c.tail.position.y = 0.12 + 0.1 * awake;
-    c.tail.rotation.set(awake * 0.3 + w * 0.6, still ? 0 : sway * (0.25 + 0.4 * w), 0);
-    c.legs.forEach((l, k) => { l.scale.y = Math.max(0.01, awake); l.position.y = 0.1 * awake; l.rotation.x = awake * gait * (k % 3 === 0 ? 1 : -1) * 0.5; });
+  const at = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** Poses one cat at (x, z) on the ground, facing `yaw`, in `mode`; she turns to the player's cat herself (lively/cat.js). */
+  function pose(/** @type {ReturnType<typeof createWorldCat>} */ c, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {import('./lively/cat.js').CatMode} */ mode, /** @type {{ x: number, z: number } | undefined} */ cat) {
+    at.x = x; at.y = G.y(x, z); at.z = z; at.yaw = yaw;
+    c.pose(T, at, mode, mode === 'walk' ? Z.CUMIN_SPEED : 0, cat);
   }
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
@@ -94,16 +77,12 @@ export function createSoukLife(/** @type {{ scene: import('three').Scene, reduce
     if (!still) T += step;
     frames++;
     Z.cuminPose(T, cp);
-    const wc = noticed[0] = Z.notice(cp.x, cp.z, cat, Z.NOTICE.cumin);
-    // she turns to a cat that comes near, a little, even in her sleep: it only opens her eyes in spirit (she lifts her head, her tail moves)
-    const yawC = cat && wc > 0 && cp.awake < 1 ? Z.turnToward(cp.yaw, Math.atan2(cat.x - cp.x, cat.z - cp.z), wc * 0.6) : cp.yaw;
-    pose(cumin, cp.x, cp.z, yawC, cp.awake, wc * (0.4 + 0.6 * cp.awake), Math.sin(T * 1.7), cp.moving && !still ? Math.sin(T * 5) : 0);
-    cumin.root.position.y += cp.moving && !still ? Math.abs(Math.sin(T * 5)) * 0.015 : 0;
+    noticed[0] = Z.notice(cp.x, cp.z, cat, Z.NOTICE.cumin);
+    pose(cumin, cp.x, cp.z, cp.yaw, cp.moving && !still ? 'walk' : cp.awake > 0.5 ? 'sit' : 'sleep', cat); // asleep in her stripe, then up and strolling
     roof.forEach((c, i) => {
       Z.roofCatPose(i, T, rp);
-      const w = noticed[i + 1] = Z.notice(rp.x, rp.z, cat, Z.NOTICE.roof);
-      pose(c, rp.x, rp.z, cat && w > 0 ? Z.turnToward(rp.yaw, Math.atan2(cat.x - rp.x, cat.z - rp.z), w * 0.8) : rp.yaw, 0, w, Math.sin(T * 1.1 + i), 0);
-      c.body.scale.y += still ? 0 : rp.breath * 0.012; // a slow breath
+      noticed[i + 1] = Z.notice(rp.x, rp.z, cat, Z.NOTICE.roof);
+      pose(c, rp.x, rp.z, rp.yaw, 'loaf', cat); // resting in her sun patch, eyes open, breathing
     });
     doves.forEach((d, i) => {
       Z.dovePose(i, T, dp);

@@ -16,14 +16,14 @@ export const SCENTMEADOW_GROUND_RECIPE = Object.freeze({
   box: Object.freeze({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 }),
   size: 768, // 16 cm a texel: the mown path's edge and the drifts of colour stay soft; the tile's pattern and grain carry the fine detail
   seed: 41,
-  colours: Object.freeze([0x8aa858, 0x9ab25c, 0x7c9c52, 0xa8b862]),
+  colours: Object.freeze([0x6f9842, 0x80a44a, 0x60883a, 0x8eaa50]), // a fuller summer green (the paler set read as one washed-out colour from the cat's height)
   defaults: false, // this place's own zones, below (the mown path is a pale cut-grass strip, not trodden earth)
   paths: P.PATHS,
   trees: Object.freeze([{ x: P.OAK.x, z: P.OAK.z, r: 1.4 }]), // litter and roots round the oak's foot
   zones: /** @type {Zone[]} */ ([
     { near: 'noise', scale: 11, within: 0.5, colour: 0xd2c070, amount: 0.16, modeAmount: 0 }, // grass gone to seed: warm straw-gold drifts
     { near: 'noise', scale: 3.2, within: 0.45, ground: 'turf', amount: 0.3, modeAmount: 0 }, // fresher green hollows
-    { near: 'noise', scale: 18, within: 0.4, colour: 0xb9c878, amount: 0.12, modeAmount: 0 }, // broad pale-green swells
+    { near: 'noise', scale: 18, within: 0.4, colour: 0xa4b866, amount: 0.1, modeAmount: 0 }, // broad pale-green swells
     { near: (x, z) => dist(P.OAK, x, z) - 6, from: 0, within: 5, colour: 0x9aa456, amount: 0.3, modeAmount: 0, wobble: 2 }, // dappled under the oak
     { near: (x, z) => dist(P.HAWTHORN, x, z) - 4, from: 0, within: 4, colour: 0x5f8a4c, amount: 0.4, modeAmount: 0, wobble: 1.5 }, // damp shade at the hedge
     { near: (x, z) => dist(P.HAWTHORN, x, z) - 3, within: 2.5, ground: 'moss', amount: 0.45, modeAmount: 0.3, wobble: 0.8 }, // the nest's hollow: moss and leaf mould
