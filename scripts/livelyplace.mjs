@@ -23,6 +23,7 @@ const WORLDS = {
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
 if (!w) { console.error(`usage: node scripts/livelyplace.mjs <${Object.keys(WORLDS).join('|')}> [--dry] [--tris N]`); process.exit(2); }
+const mi = process.argv.indexOf('--min'), minPieces = mi > 0 ? Number(process.argv[mi + 1]) : 3;
 const ti = process.argv.indexOf('--tris'), ceiling = ti > 0 ? Number(process.argv[ti + 1]) : w.ceiling;
 
 const ctx = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? (_x, _y, ww, h) => ({ data: new Uint8ClampedArray(ww * h * 4) }) : (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({ addColorStop() {} }) : () => {} });
@@ -62,7 +63,8 @@ try {
   const isStack = (c) => stacks.some((s) => s.x === c.x && s.z === c.z);
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
-  const N = Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
+  const ni = process.argv.indexOf('--n');
+  const N = ni > 0 ? Number(process.argv[ni + 1]) : Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [
@@ -172,12 +174,24 @@ try {
   const clean = (cl) => { const { anchor, ...rest } = cl; void anchor; return rest; };
   const planOf = () => ({ ...PLAN, clusters: [...kept, ...accepted.map(clean)] });
   const count = () => tris(drawPlan(planOf(), { y: gy })) + extra;
+  const pieceTrisOf = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
   let t = count(), guard = 0;
   while (t > ceiling && guard++ < 200) {
     const pieceTris = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
-    const heavy = accepted.filter((cl) => cl.pieces.length > 4).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
+    const heavy = accepted.filter((cl) => cl.pieces.length > minPieces).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
     if (!heavy) break;
-    heavy.pieces.splice(heavy.pieces.length - 1, 1);
+    const one = (i) => pieceTris({ ...heavy, pieces: [heavy.pieces[i]] });
+    let at = heavy.pieces.length - 1; for (let i = 1; i < heavy.pieces.length; i++) if (one(i) > one(at)) at = i; // the dearest piece goes, never the first (the big one that holds the picture)
+    heavy.pieces.splice(Math.max(at, 1), 1);
+    t = count();
+  }
+  // Still over with the fewest pieces: the dearest piece after the first becomes a small stone (never a piece twice but stones).
+  for (let g = 0; t > ceiling && g < 100; g++) {
+    const costOf = (cl, i) => pieceTrisOf({ ...cl, pieces: [cl.pieces[i]] });
+    let best = null;
+    for (const cl of accepted) for (let i = 0; i < cl.pieces.length; i++) if (!(i === 0 ? ['stone'] : ['stone', 'stick', 'branch']).includes(cl.pieces[i][0]) && (!best || costOf(cl, i) > best.c)) best = { cl, i, c: costOf(cl, i) };
+    if (!best) break;
+    const p = best.cl.pieces[best.i], has = (k) => best.cl.pieces.some((q) => q[0] === k); best.cl.pieces[best.i] = [best.i === 0 ? (p[0] === 'mossrock' ? 'stone' : 'mossrock') : !has('branch') ? 'branch' : !has('stick') ? 'stick' : 'stone', p[1], p[2]];
     t = count();
   }
   console.log(`${id}: lively triangles ${Math.round(livelyNow)} before, ${Math.round(t)} now (ceiling ${ceiling}); pieces ${accepted.map((c) => c.pieces.length).join(' ')}`);
