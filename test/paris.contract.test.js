@@ -190,12 +190,12 @@ describe('The Zinc Quays (Paris): the built place', () => {
     expect(area.name).toBe('The Zinc Quays');
     expect(area.bounds).toEqual(T.PARIS_WALK_BOUNDS);
     expect(area.spawn).toEqual(P.PARIS_SPAWN);
-    expect(area.colliders).toEqual(allColliders);
+    expect(area.colliders.slice(0, allColliders.length)).toEqual(allColliders);
     expect(area.ground).toBe(G);
     expect(area.waters).toEqual([]);
     expect(area.pois).toHaveLength(P.PARIS_POIS.length);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.collectibles.length).toBeGreaterThan(0); // the lively plan (lively/plans/paris.js) adds the finds
+    expect(area.critterSpawns.length).toBeGreaterThan(0); // and the animals to stalk
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
   });
@@ -314,7 +314,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
     expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('natureground:dressing') ? 1 : 0) + (s.getObjectByName('paris:first-view') ? 1 : 0) + s.children.filter((c) => c.name.startsWith('paris-lc:')).length + (s.getObjectByName('pariswind:cloth-and-leaves') ? 1 : 0) + (s.getObjectByName('paris-water:river') ? 2 : 0) + (s.getObjectByName('paris:wild') ? 1 : 0)); // (the wild animals' one group, the water pass's river and leaf meshes, the life's group, the light-and-colour pass's two decals, the landmark-and-walls pass's one merged mesh, the far view's one hill mesh, the ground's one dressing mesh, the first view's one laid-on mesh, and the wind pass's one mesh of cloth and leaves)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
-    expect(meshes).toBe(LM.ANIMALS.length * 2);
+    expect(meshes).toBeGreaterThanOrEqual(LM.ANIMALS.length * 2); expect(meshes).toBeLessThanOrEqual(58); // the two cats are the shared multi-mesh cat (measured 58 in all, 24 meshes a cat; the birds stay two meshes each)
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
     for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 0, z: 9 });
     expect(life.state().noticed.pigeon0).toBe(true);
@@ -565,7 +565,7 @@ describe('The Zinc Quays (Paris) beauty pass: the landmark and the walls (parisd
     const s = new THREE.Scene(), a1 = build(s), life = a1.life({ scene: s }), m = meshOf(s);
     expect(m).toBeDefined();
     expect(m.castShadow).toBe(false);
-    expect(a1.colliders).toEqual(allColliders);
+    expect(a1.colliders.slice(0, allColliders.length)).toEqual(allColliders);
     s.traverse((o) => { expect(/** @type {any} */ (o).isLight, o.name).not.toBe(true); });
     life.dispose();
     expect(meshOf(s)).toBeUndefined();
@@ -683,7 +683,7 @@ describe('The Zinc Quays: rock and bark (beauty pass)', async () => {
     const tris = sum(ms.map(trisOf));
     expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(a.colliders).toEqual(allColliders);
+    expect(a.colliders.slice(0, allColliders.length)).toEqual(allColliders);
   });
   it('draws no tree skin at all (the trees belong to the big-plants pass)', () => {
     expect(RBK.chosenTrunks).toBeUndefined();
@@ -980,7 +980,7 @@ describe('The Zinc Quays: light and colour (beauty pass)', async () => {
     expect(total(s), `light triangles ${total(s)}`).toBeLessThanOrEqual(500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
     expect(/** @type {any} */ (ms[0]).material.blending).toBe(THREE.MultiplyBlending);
-    expect(build(new THREE.Scene()).colliders).toEqual(allColliders);
+    expect(build(new THREE.Scene()).colliders.slice(0, allColliders.length)).toEqual(allColliders);
   });
   it('keeps every shade at most a tenth darker at its centre and every disc round (12 sides or more)', () => {
     const { shade } = LT.lightBuffers(1);
@@ -1092,7 +1092,7 @@ describe('The Zinc Quays: water and weather (beauty pass)', () => {
     expect(total(a.sc)).toBeLessThanOrEqual(2500);
     expect(a.life.water.leaves).toBeGreaterThan(0);
     expect(a.sc.children.filter((o) => o.isLight)).toHaveLength(0);
-    expect(a.a.colliders).toEqual(allColliders);
+    expect(a.a.colliders.slice(0, allColliders.length)).toEqual(allColliders);
     a.life.dispose();
     expect(river(a.sc)).toBeUndefined();
     expect(leaves(a.sc)).toBeUndefined();

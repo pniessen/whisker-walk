@@ -1,0 +1,91 @@
+// LIVELY PLAN: THE ZINC QUAYS (the upper quay with the square, the bakery and the mansard block; the towpath under the booksellers' boxes; the carousel garden over the river).
+// Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md. Rulings kept (the design doc): a made-up place, no real names, no readable words, no flag or logo, nothing sacred.
+// The river is never entered, so nothing stands on it; the booksellers' boxes, the carousel, the cafe, the pond, the benches and the lamps are the world's own and are left alone.
+// Stacks and boxes keep clear of every collider and of the spawn on the square.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'paris',
+  clusters: [
+    { x: -34, z: 12.6, pieces: [['basket', 0, 0], ['jar', 0.5, 0.1, { s: 0.8 }], ['broom', -0.5, 0]] },
+    { x: -12, z: 13, pieces: [['crate', 0, 0, { s: 0.7 }], ['sack', 0.6, 0], ['bucket', -0.6, 0.1]] },
+    { x: 4, z: 14, pieces: [['pot', 0, 0], ['basket', 0.5, 0.1], ['stool', -0.5, 0]] },
+    { x: 24, z: 14, pieces: [['bucket', 0, 0], ['rope', 0.6, 0.2], ['jar', -0.6, 0, { s: 0.8 }]] },
+    { x: 36, z: 14, pieces: [['crate', 0, 0, { s: 0.7 }], ['lantern', 0.5, 0], ['basket', -0.5, 0.1]] },
+    { x: -30, z: 5, pieces: [['rope', 0, 0], ['bucket', 0.6, 0.1], ['plank', -0.6, 0]] },
+    { x: -14, z: 5.2, pieces: [['crate', 0, 0, { s: 0.7 }], ['rope', 0.6, 0], ['jar', -0.6, 0.1]] },
+    { x: 4, z: 5, pieces: [['bucket', 0, 0], ['sack', 0.5, 0.1], ['rope', -0.5, 0]] },
+    { x: 24, z: 5.2, pieces: [['basket', 0, 0], ['pot', 0.5, 0], ['broom', -0.5, 0.1]] },
+    { x: -34, z: -18, pieces: [['pot', 0, 0], ['basket', 0.5, 0.1], ['jar', -0.5, 0, { s: 0.8 }]] },
+    { x: -2, z: -22, pieces: [['crate', 0, 0, { s: 0.7 }], ['bucket', 0.6, 0], ['broom', -0.6, 0.1]] },
+    { x: 8, z: -32, pieces: [['sack', 0, 0], ['stool', 0.6, 0], ['pot', -0.6, 0.1, { s: 0.8 }]] },
+    { x: 36, z: -18, pieces: [['basket', 0, 0], ['rope', 0.5, 0.1], ['lantern', -0.5, 0]] },
+  ],
+  walls: [
+    { x0: -24, z0: 25, x1: -16, z1: 25, nx: 0, nz: -1, y0: 1.9, y1: 3.2, every: 2 },
+    { x0: 4, z0: 24.5, x1: 24, z1: 24.5, nx: 0, nz: -1, y0: 1.9, y1: 3.2, every: 2 },
+  ],
+  roofs: [{ x0: 4, z0: 24.5, x1: 24, z1: 24.5, nx: 0, nz: -1, y: 3 }],
+  stacks: [
+    { id: 'quay-w-low', x: -36, z: 18, kind: 'low' },
+    { id: 'quay-w-high', x: -37.2, z: 19.2, kind: 'high', label: 'the west quay crates', vantage: true },
+    { id: 'quay-w-barrel', x: -28, z: 21, kind: 'barrel' },
+    { id: 'quay-e-low', x: 32, z: 18, kind: 'low' },
+    { id: 'quay-e-high', x: 33.2, z: 19.2, kind: 'high', label: 'the east quay crates', vantage: true },
+    { id: 'quay-e-barrel', x: 38, z: 25, kind: 'barrel' },
+    { id: 'quay-mid-barrel', x: -6, z: 17, kind: 'barrel' },
+    { id: 'tow-low', x: -26, z: 5.2, kind: 'low' },
+    { id: 'tow-barrel', x: 18, z: 5.2, kind: 'barrel' },
+    { id: 'gar-w-low', x: -32, z: -24, kind: 'low' },
+    { id: 'gar-w-high', x: -33.2, z: -25.2, kind: 'high', label: 'the garden crates', vantage: true },
+    { id: 'gar-barrel', x: 2, z: -18, kind: 'barrel' },
+    { id: 'gar-e-low', x: 36, z: -24, kind: 'low' },
+    { id: 'gar-e-barrel', x: 24, z: -20, kind: 'barrel' },
+  ],
+  finds: [
+    { id: 'pa-bead', x: 0, z: 0, on: 'quay-w-high', label: 'a blue bead' },
+    { id: 'pa-marble', x: 0, z: 0, on: 'quay-e-high', label: 'a glass marble' },
+    { id: 'pa-reel', x: 0, z: 0, on: 'gar-w-high', label: 'a reel of thread' },
+    { id: 'pa-cork', x: -16, z: 18, label: 'a cork' },
+    { id: 'pa-spoon', x: 8, z: 18, label: 'a wooden spoon' },
+    { id: 'pa-ribbon', x: 22, z: 20, label: 'a red ribbon' },
+    { id: 'pa-button', x: -38, z: 28, label: 'a shiny button' },
+    { id: 'pa-shell', x: -8, z: 5, label: 'a little shell' },
+    { id: 'pa-clip', x: 28, z: 5.4, label: 'a bright hair clip' },
+    { id: 'pa-kite', x: 0, z: -16, label: 'a paper kite' },
+    { id: 'pa-coin', x: -22, z: -30, label: 'a brass button' },
+    { id: 'pa-feather', x: 24, z: -33, label: 'a grey feather' },
+  ],
+  scenics: [
+    { id: 'pa-river', x: 4, z: 12, label: 'the whole river' },
+    { id: 'pa-boxes', x: -14, z: 4, label: 'the booksellers’ boxes' },
+    { id: 'pa-square', x: 0, z: 22, label: 'the little square' },
+    { id: 'pa-bridge', x: 10, z: -5, label: 'the footbridge' },
+    { id: 'pa-carousel', x: -8, z: -23.5, label: 'the pink carousel' },
+    { id: 'pa-cafe', x: 16.5, z: -28, label: 'the cafe terrace' },
+    { id: 'pa-zinc', x: 30, z: 20, label: 'the zinc roofs' },
+  ],
+  animals: [
+    { type: 'bird', x: -30, z: 14 }, { type: 'bird', x: -4, z: 13.4 }, { type: 'bird', x: 20, z: 15 }, { type: 'bird', x: 36, z: 12 },
+    { type: 'bird', x: -20, z: 5.4 }, { type: 'bird', x: 10, z: 5.2 }, { type: 'bird', x: -16, z: -18 }, { type: 'bird', x: 20, z: -20 },
+    { type: 'mouse', x: -24, z: 18 }, { type: 'mouse', x: 14, z: 20 }, { type: 'mouse', x: -26, z: -30 }, { type: 'mouse', x: 30, z: -22 },
+    { type: 'mouse', x: -2, z: -30 },
+    { type: 'butterfly', x: -18, z: -22 }, { type: 'butterfly', x: 12, z: -20 }, { type: 'butterfly', x: -32, z: 24 }, { type: 'butterfly', x: 28, z: 22 },
+  ],
+  moments: [
+    { id: 'pa-quay-mouse', label: 'a mouse by the crates', x: -20, z: 19, from: { x: -20, z: 15 }, type: 'mouse' },
+    { id: 'pa-garden-mouse', label: 'a mouse in the gravel', x: -16, z: -26, from: { x: -16, z: -22 }, type: 'mouse' },
+    { id: 'pa-east-mouse', label: 'a mouse by the lamp', x: 30, z: 15, from: { x: 30, z: 13 }, type: 'mouse' },
+  ],
+  tips: [
+    { x: -22, z: 13.4, piece: 'bucket', prompt: 'Tip the bucket' },
+    { x: 14, z: 13.4, piece: 'basket', prompt: 'Push the basket' },
+    { x: -4, z: -26, piece: 'jar', prompt: 'Knock the jar' },
+    { x: 28, z: -16, piece: 'pot', prompt: 'Tip the pot' },
+  ],
+  boxes: [{ x: -14, z: 21 }, { x: 28, z: 24 }, { x: -12, z: -20 }],
+  yarn: [{ x: -32, z: 14 }, { x: 18, z: -22 }],
+  strayCap: 3,
+  strayHomes: [{ x: -26, z: 16, roam: 3 }, { x: 30, z: 14, roam: 3 }, { x: -20, z: -22, roam: 3 }],
+};
+Object.freeze(PLAN);

@@ -58,6 +58,15 @@ const WORLDS = {
     },
     water: async () => { const P = await import('../src/world/floatingmarketplan.js'); return (x, z) => P.inWater(x, z) && Math.abs(x - P.BRIDGE.x) > P.BRIDGE.w / 2 - 0.2; }, // the bridge crosses the canal on dry planks
   },
+  paris: {
+    build: async () => {
+      const { loadParisStages } = await import('../src/world/parisstages.js');
+      await loadParisStages();
+      const { build } = await import('../src/world/paris.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/parisplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
