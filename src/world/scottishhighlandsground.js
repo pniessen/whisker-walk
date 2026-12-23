@@ -7,6 +7,7 @@ import * as P from './scottishhighlandsplan.js';
 import { makePaintedGround } from './naturegroundmat.js';
 import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { makeShoreline } from './naturewatershore.js';
+import { SHORE_PIECES } from './scottishhighlandsshore.js'; // the bank follows the drawn outline itself
 import { withFlora } from './scottishhighlandsflora.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
@@ -75,7 +76,7 @@ export function withGround(/** @type {T} */ life, /** @type {{ scene: import('th
   paint?.setTier(tier);
   const dress = makeGroundDressing({ placements: scottishhighlandsDressingPlacements(), seed: 57, tier, reducedMotion: !!ctx.reducedMotion, colours: [0x8a8780, 0x7d776c, 0x6c6f74, 0x969084, 0x5f6066], tuftColours: [0x7a8a52, 0x8f9258, 0x6c7c4c, 0x9a9460, 0x76684e] });
   ctx.scene.add(dress.object);
-  const shore = makeShoreline({ seed: 59, tier, reducedMotion: !!ctx.reducedMotion, waters: P.scottishhighlandsWaters(), y: 0.03, ground: 0.012, minAcross: 0, strength: 0.25, width: 0.9, wetWidth: 1.1, dampAlpha: 1.8, water: P.LOOK.water, light: 0xd8d4d0, wet: 0x2a2418 }); // a dark peaty bank and a few calm wisps, so the water's edge is soft
+  const shore = makeShoreline({ seed: 59, tier, reducedMotion: !!ctx.reducedMotion, waters: P.scottishhighlandsWaters(), pieces: SHORE_PIECES, y: 0.03, ground: 0.012, minAcross: 0, strength: 0.25, width: 0.9, wetWidth: 1.1, dampAlpha: 1.8, water: P.LOOK.water, light: 0xd8d4d0, wet: 0x2a2418 }); // a dark peaty bank and a few calm wisps, so the water's edge is soft
   shore.object.userData.noMerge = true;
   shore.object.name = 'scottishhighlands:shore';
   ctx.scene.add(shore.object);

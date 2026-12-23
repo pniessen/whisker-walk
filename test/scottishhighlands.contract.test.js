@@ -70,7 +70,7 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
     expect(area.colliders).toEqual(P.scottishhighlandsColliders());
     expect(area.pois).toHaveLength(P.SCOTTISHHIGHLANDS_POIS.length);
     expect(area.waters.map((w) => w.id)).toEqual(['loch', 'neck', 'burn']);
-    expect(area.waterFx).toHaveLength(3);
+    expect(area.waterFx).toHaveLength(1); // look 3: one surface cut to the smooth shore
   });
   it('lets the cat reach every point of interest under the game\'s own walk rule (the water margin and the decks included)', () => {
     expect(gameFlood.seen.size).toBeGreaterThan(3000);
@@ -284,5 +284,46 @@ describe('Scottish Highlands: the two jobs', async () => {
       r.job.dispose();
       dom.restore();
     }
+  });
+});
+
+describe('Scottish Highlands: look pass 3 (the smooth shore)', async () => {
+  const S3 = await import('../src/world/scottishhighlandsshore.js');
+  const L = S3.SHORE, n = L.length;
+  it('draws the water, the bank and the shingle from one closed outline of short segments with no hard corner', () => {
+    expect(n).toBeGreaterThan(300);
+    let worst = 0;
+    for (let i = 0; i < n; i++) {
+      const a = L[(i + n - 1) % n], b = L[i], c = L[(i + 1) % n];
+      expect(Math.hypot(c[0] - b[0], c[1] - b[1])).toBeLessThan(0.6);
+      const t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), t2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+      worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))));
+    }
+    expect(worst).toBeLessThan(0.7); // under 40 degrees between neighbouring segments: no square corner
+    expect(S3.SHORE_PIECES).toHaveLength(n);
+    for (let i = 0; i < n; i += 7) expect(Math.abs(P.waterGap(L[i][0], L[i][1]))).toBeLessThan(0.1); // the walk rule's water edge is the drawn one
+  });
+  it('stops the cat within 0.4 m of the drawn shore and never lets her step past it (off the decks)', () => {
+    const area = { waters: P.scottishhighlandsWaters() };
+    const deck = (x, z) => P.onPath(x, z) || area.waters.some((w) => (w.decks ?? []).some((d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ));
+    let checked = 0;
+    for (let i = 0; i < n; i += 3) {
+      const a = L[(i + n - 1) % n], c = L[(i + 1) % n], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      let nx = -(c[1] - a[1]) / len, nz = (c[0] - a[0]) / len;
+      if (S3.shoreGap(L[i][0] + nx * 0.4, L[i][1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } // point the normal at dry land
+      const ox = L[i][0] + nx * 0.4, oz = L[i][1] + nz * 0.4, ix = L[i][0] - nx * 0.1, iz = L[i][1] - nz * 0.1;
+      if (S3.shoreDistance(ox, oz) < 0.38) continue; // a narrow spit: the 0.4 m point is near another stretch of shore
+      checked++;
+      expect(isWalkableAt(area, ox, oz), ox + ',' + oz).toBe(true);
+      if (!deck(ix, iz)) expect(isWalkableAt(area, ix, iz), ix + ',' + iz).toBe(false);
+    }
+    expect(checked).toBeGreaterThan(n / 4);
+  });
+  it('keeps the story places dry and the two crossings inside their decks', () => {
+    for (const s of [P.LAMB_SPOT, P.HERON_SPOT]) expect(P.waterGap(s.x, s.z)).toBeGreaterThan(1.2);
+    for (const p of P.SCOTTISHHIGHLANDS_POIS) if (!P.inWater(p.x, p.z) && !P.onPath(p.x, p.z)) expect(P.waterGap(p.x, p.z), p.x + ',' + p.z).toBeGreaterThan(0.35);
+    const across = (z) => { let lo = Infinity, hi = -Infinity; for (let x = -10; x <= 25; x += 0.05) if (P.waterGap(x, z) < 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return [lo, hi]; };
+    const [b0, b1] = across(6); expect(b0).toBeGreaterThan(-3.8); expect(b1).toBeLessThan(3.8); // the burn under the five stones
+    const [n0, n1] = across(-33.5); expect(n0).toBeGreaterThan(10); expect(n1).toBeLessThan(18); // the loch's neck under the footbridge
   });
 });

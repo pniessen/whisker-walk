@@ -94,10 +94,10 @@ export function reedPlacements() {
 export function shinglePlacements() {
   const rnd = mulberry32(0x5e11), out = /** @type {{ x: number, z: number, kind: 'pebble' | 'stone', scale: number, yaw: number }[]} */ ([]);
   for (let k = 0; k < 4000 && out.length < 150; k++) {
-    const x = -13 + rnd() * 11, z = -9 + rnd() * 7, g = P.waterGap(x, z);
+    const x = Math.round((-13 + rnd() * 11) * 100) / 100, z = Math.round((-9 + rnd() * 7) * 100) / 100, g = P.waterGap(x, z);
     if (g < 0.05 || g > 1.6 || P.pathGap(x, z) < 0.1 || SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3)) continue;
     if (Math.hypot(x - P.HERON_SPOT.x, z - P.HERON_SPOT.z) < 1.2) continue;
-    out.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, kind: out.length % 12 === 0 ? 'stone' : 'pebble', scale: 0.7 + rnd() * 0.8, yaw: rnd() * 6.283 });
+    out.push({ x, z, kind: out.length % 12 === 0 ? 'stone' : 'pebble', scale: 0.7 + rnd() * 0.8, yaw: rnd() * 6.283 });
   }
   return out;
 }
