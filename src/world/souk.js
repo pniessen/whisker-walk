@@ -23,7 +23,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     scene.add(b.ground(120, PAVING, { surface: 'sand' }));
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: PATH }, 'souk', { edge: P.SOUK_BOUNDS.maxZ, extend: 0 });
     ST.b?.draw?.(scene, water);
-    return {
+    const area = {
       name: P.SOUK_NAME,
       bounds: { ...P.SOUK_BOUNDS },
       spawn: { ...P.SOUK_SPAWN },
@@ -45,5 +45,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, tier: /** @type {import('./soukrock.js').Tier} */ (ctx?.tier), reducedMotion: !!ctx?.reducedMotion, audio: /** @type {Record<string, ((...a: number[]) => void) | undefined> | null | undefined} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/souk.js), added by the stage that draws it
   });
 }

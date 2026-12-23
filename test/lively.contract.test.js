@@ -1,0 +1,206 @@
+// The lively standard (src/world/lively/, docs/new-world.md): one contract over EVERY plan file in src/world/lively/plans/.
+// A new world's plan adds one line to WORLDS below (how to build it, and its water), and nothing else here.
+// It checks the plan against the built world: the minimums by area, that she reaches every thing by a real walk or a hop,
+// that nothing stands in a collider, the water, a story spot or the spawn, no two prompts on one spot, unique ids,
+// what a ten-minute wander can pay against the Woods and the Seaside, and that the plan adds no save key and few meshes.
+import { describe, it, expect } from 'vitest';
+import { readdirSync } from 'node:fs';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+import { perchHops } from './helpers/findreach.js';
+import { storySpots } from './helpers/storyspots.js';
+import { LIVELY_GOALS, stackPerch, findSpot } from '../src/world/lively/plan.js';
+import { drawPlan, STACKS } from '../src/world/lively/kit.js';
+import { PIECES } from '../src/world/lively/pieces.js';
+
+stubCanvasDocument();
+
+const CAT_R = 0.35; // src/player.js CAT_RADIUS
+const PAY = { critter: 5, collectible: 10, scenic: 8, moment: 12, mischief: 4, box: 8, friend: 6, vantage: 8 }; // the awards (src/goals, src/scenic, the perches)
+const OLD_MEDIAN = 202; // the Woods 172 and the Seaside 232, counted the same way (docs/new-world.md)
+
+/** How to build each world with its lazy stages loaded, and where its water is. A new plan adds its line here. */
+const WORLDS = {
+  souk: {
+    build: async () => {
+      const { loadSoukStages } = await import('../src/world/soukstages.js');
+      await loadSoukStages();
+      const { build } = await import('../src/world/souk.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/marrakechsoukplan.js')).inWater,
+  },
+  fjord: {
+    build: async () => {
+      const { loadFjordStages } = await import('../src/world/fjordstages.js');
+      await loadFjordStages();
+      const { build } = await import('../src/world/fjord.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
+  },
+};
+
+const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
+
+it('every plan file has its line in WORLDS, and every line its plan', () => {
+  expect(files.map((f) => f.replace(/\.js$/, '')).sort()).toEqual(Object.keys(WORLDS).sort());
+});
+
+/** The cells she walks to from the spawn on a 0.5 m grid: inside the bounds, out of the water and the colliders, no step over 0.6 m. */
+function walk(area, inWater) {
+  const B = area.bounds, step = 0.5;
+  const nx = Math.round((B.maxX - B.minX) / step) + 1, nz = Math.round((B.maxZ - B.minZ) / step) + 1;
+  const xz = (i, j) => [B.minX + i * step, B.minZ + j * step];
+  const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
+  const free = (x, z) => !inWater(x, z) && area.colliders.every((c) => (c.r == null) || Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R);
+  const seen = new Uint8Array(nx * nz);
+  const si = Math.round((area.spawn.x - B.minX) / step), sj = Math.round((area.spawn.z - B.minZ) / step);
+  const todo = [[si, sj]];
+  seen[si * nz + sj] = 1;
+  while (todo.length) {
+    const [i, j] = /** @type {number[]} */ (todo.pop());
+    const [x, z] = xz(i, j);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+      const [a, b] = xz(p, q);
+      if (!free(a, b) || Math.abs(gy(a, b) - gy(x, z)) > 0.6) continue;
+      seen[p * nz + q] = 1;
+      todo.push([p, q]);
+    }
+  }
+  const near = (x, z, r) => {
+    for (let i = Math.floor((x - r - B.minX) / step); i <= Math.ceil((x + r - B.minX) / step); i++) {
+      for (let j = Math.floor((z - r - B.minZ) / step); j <= Math.ceil((z + r - B.minZ) / step); j++) {
+        if (i < 0 || j < 0 || i >= nx || j >= nz || !seen[i * nz + j]) continue;
+        const [a, b] = xz(i, j);
+        if (Math.hypot(a - x, b - z) <= r) return true;
+      }
+    }
+    return false;
+  };
+  return { near };
+}
+
+for (const file of files) {
+  const id = file.replace(/\.js$/, '');
+  describe(`lively plan: ${id}`, async () => {
+    const { PLAN } = await import(`../src/world/lively/plans/${id}.js`);
+    const world = WORLDS[id];
+    if (!world) return;
+    const area = await world.build();
+    const inWater = await world.water();
+    const B = area.bounds;
+    const scale = Math.max(1, ((B.maxX - B.minX) * (B.maxZ - B.minZ)) / 8000);
+    const stacks = PLAN.stacks ?? [];
+    const finds = (PLAN.finds ?? []).map((f) => findSpot(PLAN, f));
+    const reach = walk(area, inWater);
+    const story = await storySpots(id);
+
+    it('is the plan of its own world, frozen, and the world carries it all', () => {
+      expect(PLAN.id).toBe(id);
+      expect(Object.isFrozen(PLAN)).toBe(true);
+      for (const f of finds) expect(area.collectibles.some((c) => c.id === f.id), f.id).toBe(true);
+      for (const s of PLAN.scenics ?? []) expect(area.scenics.some((c) => c.id === s.id), s.id).toBe(true);
+      for (const m of PLAN.moments ?? []) expect(area.moments.some((c) => c.id === m.id), m.id).toBe(true);
+      expect(area.critterSpawns.length).toBeGreaterThanOrEqual((PLAN.animals ?? []).length);
+      expect(area.goalTypes).toEqual(LIVELY_GOALS);
+    });
+
+    it('meets the standard for its area (per 8,000 square metres, never less than one portion)', () => {
+      const n = (k) => Math.ceil(k * scale - 1e-9);
+      expect(finds.length).toBeGreaterThanOrEqual(n(6));
+      expect(finds.filter((f) => (f.y ?? 0) > 0).length, 'finds up high or tucked away').toBeGreaterThanOrEqual(2);
+      expect((PLAN.scenics ?? []).length).toBeGreaterThanOrEqual(n(4));
+      expect((PLAN.animals ?? []).length).toBeGreaterThanOrEqual(n(10));
+      expect(stacks.length, 'perches').toBeGreaterThanOrEqual(n(8));
+      expect(stacks.filter((s) => s.vantage).length, 'perches with a view').toBeGreaterThanOrEqual(1);
+      expect((PLAN.tips ?? []).length).toBeGreaterThanOrEqual(3);
+      expect((PLAN.boxes ?? []).length).toBeGreaterThanOrEqual(2);
+      expect((PLAN.moments ?? []).length).toBeGreaterThanOrEqual(2);
+      expect(PLAN.strayCap).toBeGreaterThanOrEqual(3);
+      expect(PLAN.strayCap).toBeLessThanOrEqual(5);
+      expect((PLAN.strayHomes ?? []).length).toBeGreaterThanOrEqual(PLAN.strayCap);
+      expect((PLAN.clusters ?? []).length, 'kitbash clusters').toBeGreaterThanOrEqual(8);
+      for (const c of PLAN.clusters ?? []) {
+        expect(c.pieces.length, `cluster at ${c.x},${c.z}`).toBeGreaterThanOrEqual(3);
+        expect(c.pieces.length, `cluster at ${c.x},${c.z}`).toBeLessThanOrEqual(7);
+      }
+    });
+
+    it('uses only pieces and stacks the kit has, and existing animal types', async () => {
+      const kinds = [...(PLAN.clusters ?? []).flatMap((c) => c.pieces.map((p) => p[0])), ...(PLAN.tips ?? []).map((t) => t.piece), ...(PLAN.walls ?? []).flatMap((w) => w.kinds ?? [])];
+      for (const k of kinds) expect(Object.keys(PIECES), k).toContain(k);
+      for (const s of stacks) expect(Object.keys(STACKS), s.id).toContain(s.kind);
+      const critters = readSource('src/crittermodels.js') + readSource('src/critters.js'); // the models, and the ones critters.js builds itself (bird, seagull)
+      for (const a of PLAN.animals ?? []) expect(new RegExp(`\\b${a.type}\\b`).test(critters), a.type).toBe(true);
+    });
+
+    it('pays a ten-minute wander within 20% of the Woods and the Seaside', () => {
+      const views = new Set(stacks.filter((s) => s.vantage).map((s) => s.id)).size;
+      const pay = (PLAN.animals ?? []).length * PAY.critter + finds.length * PAY.collectible + (PLAN.scenics ?? []).length * PAY.scenic
+        + (PLAN.moments ?? []).length * PAY.moment + (PLAN.tips ?? []).length * PAY.mischief + (PLAN.boxes ?? []).length * PAY.box
+        + PLAN.strayCap * PAY.friend + views * PAY.vantage;
+      expect(pay).toBeGreaterThanOrEqual(0.8 * OLD_MEDIAN * scale);
+    });
+
+    it('has unique ids, its own and against the world\'s', () => {
+      const ids = [...finds.map((f) => f.id), ...(PLAN.scenics ?? []).map((s) => s.id), ...(PLAN.moments ?? []).map((m) => m.id), ...stacks.map((s) => s.id)];
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const key of ['collectibles', 'scenics', 'moments']) {
+        const all = area[key].map((c) => c.id);
+        expect(new Set(all).size, key).toBe(all.length);
+      }
+    });
+
+    it('stands every stack and box clear of the colliders, the water, the story and the spawn', () => {
+      const theirs = area.colliders.filter((c) => c.r != null && !stacks.some((s) => s.x === c.x && s.z === c.z));
+      const solid = [...stacks.map((s) => ({ name: s.id, x: s.x, z: s.z, r: stackPerch(s).collider.r })), ...(PLAN.boxes ?? []).map((b, i) => ({ name: `box ${i}`, x: b.x, z: b.z, r: 0.4 }))];
+      for (const s of solid) {
+        expect(inWater(s.x, s.z), s.name).toBe(false);
+        for (const c of theirs) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.name} vs collider at ${c.x},${c.z}`).toBeGreaterThanOrEqual(Math.min(c.r, s.r) - 1e-6);
+        expect(Math.hypot(s.x - area.spawn.x, s.z - area.spawn.z), `${s.name} vs the spawn`).toBeGreaterThan(3);
+        for (const p of story) expect(Math.hypot(s.x - p.x, s.z - p.z), `${s.name} vs ${p.name}`).toBeGreaterThan(p.reach + 1.5);
+      }
+    });
+
+    it('lets her walk to every ground thing, and hop to every high find', () => {
+      const ground = [
+        ...finds.filter((f) => !(f.y > 0)).map((f) => ({ name: f.id, ...f, r: 0.9 })),
+        ...(PLAN.scenics ?? []).map((s) => ({ name: s.id, ...s, r: 1.5 })),
+        ...(PLAN.moments ?? []).map((m) => ({ name: m.id, ...m.from, r: 1.5 })),
+        ...(PLAN.tips ?? []).map((t, i) => ({ name: `tip ${i}`, ...t, r: 1.5 })),
+        ...(PLAN.boxes ?? []).map((b, i) => ({ name: `box ${i}`, ...b, r: 1.5 })),
+        ...(PLAN.animals ?? []).map((a, i) => ({ name: `${a.type} ${i}`, ...a, r: 2.5 })),
+        ...(PLAN.strayHomes ?? []).map((h, i) => ({ name: `stray home ${i}`, ...h, r: 2.5 })),
+        ...stacks.map((s) => ({ name: s.id, ...s, r: stackPerch(s).collider.r + CAT_R + 0.5 })),
+      ];
+      for (const g of ground) expect(reach.near(g.x, g.z, g.r), `${g.name} at ${g.x},${g.z}`).toBe(true);
+      for (const f of finds.filter((f) => f.y > 0)) {
+        expect(perchHops(area.perches, f, { groundOk: (x, z) => reach.near(x, z, 1.2) }), f.id).toBeLessThan(Infinity);
+      }
+    });
+
+    it('puts no two prompts on one spot, its own or the world\'s', () => {
+      const prompts = [...area.tippables, ...area.boxes, ...(area.yarnSpots ?? [])].map((p) => ({ x: p.x, z: p.z }));
+      for (let i = 0; i < prompts.length; i++) {
+        for (let j = i + 1; j < prompts.length; j++) {
+          expect(Math.hypot(prompts[i].x - prompts[j].x, prompts[i].z - prompts[j].z), `${prompts[i].x},${prompts[i].z}`).toBeGreaterThan(1.5);
+        }
+      }
+      for (const t of PLAN.tips ?? []) expect(t.prompt).toMatch(/^[A-Z][a-z ]{2,24}$/);
+    });
+
+    it('adds at most six meshes, and no save key, price or start-up import', () => {
+      const ground = area.ground ?? { y: () => 0 };
+      const meshes = drawPlan(PLAN, ground, new THREE.MeshBasicMaterial());
+      expect(meshes.length + (PLAN.tips ?? []).length).toBeLessThanOrEqual(6);
+      for (const f of ['plan.js', 'kit.js', 'pieces.js', 'cat.js', `plans/${file}`]) {
+        expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/localStorage|sessionStorage|saveKey|SAVE_KEYS|price|cost\b/);
+      }
+      expect(readSource('src/main.js')).not.toMatch(/lively/);
+    });
+  });
+}
