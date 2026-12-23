@@ -41,7 +41,7 @@ describe('the parcel in Treehouse Village while the kite is stuck', () => {
   it('wears no star, and says to finish the job first every time she tries, in both word sets', () => {
     const v = village({ job: true });
     v.put(parcel.x + 6, parcel.z);
-    expect(stars(v.scene)).toHaveLength(0);
+    expect(stars(v.errands.marks)).toHaveLength(0);
     for (let visit = 0; visit < 3; visit++) {
       const o = v.put(parcel.x, parcel.z);
       expect(o.line).toBe('Finish your job first, then come back for this');
@@ -55,7 +55,7 @@ describe('the parcel in Treehouse Village while the kite is stuck', () => {
   it('with the job done wears the star, says what to press, and E picks it up from a step away', () => {
     const v = village();
     v.put(parcel.x + 6, parcel.z);
-    expect(stars(v.scene)).toHaveLength(1);
+    expect(stars(v.errands.marks)).toHaveLength(1);
     const o = v.put(parcel.x + 1.8, parcel.z);
     expect(o.line).toBe('E — pick up the parcel');
     o.run();
@@ -65,7 +65,7 @@ describe('the parcel in Treehouse Village while the kite is stuck', () => {
   it('with something in her mouth wears no star and says to put it down', () => {
     const v = village({ mouth: { id: 'sock' } });
     const o = v.put(parcel.x + 1, parcel.z);
-    expect(stars(v.scene)).toHaveLength(0);
+    expect(stars(v.errands.marks)).toHaveLength(0);
     expect(o.line).toBe('Put down what you are carrying first');
   });
 });

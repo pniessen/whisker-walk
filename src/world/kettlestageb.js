@@ -4,8 +4,11 @@ import { createKit, hollowMaterials } from './hollowkit.js';
 import * as D from './kettledraw.js';
 import { drawLand } from './kettleland.js';
 import { createKettleLife } from './kettlelife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/kettle.js';
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene) {
     const M = hollowMaterials();
     const base = createKit('kettle');

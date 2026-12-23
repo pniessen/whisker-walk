@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/alpineplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/alpine.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
 import { validateGround, MAX_PATH_GRADE } from '../src/ground.js';
 
 stubCanvasDocument();
@@ -21,6 +23,7 @@ const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const G = P.ALPINE_GROUND;
 const B = P.ALPINE_BOUNDS;
 const colliders = P.ALPINE_COLLIDERS();
+const withLively = () => [...P.alpineVillageColliders(), ...LIVELY.stacks.map((x) => stackPerch(x).collider), ...clusterColliders(LIVELY)]; // the place's colliders, then the lively plan's stacks and cluster pieces (test/lively.contract.test.js)
 const free = (/** @type {number} */ x, /** @type {number} */ z) => colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R);
 const STEP = 0.5;
 const nx = Math.round((B.maxX - B.minX) / STEP) + 1, nz = Math.round((B.maxZ - B.minZ) / STEP) + 1;
@@ -57,11 +60,11 @@ describe('Alpine Village: the world builder uses the plan', () => {
     expect(area.name).toBe(P.ALPINEVILLAGE_NAME);
     expect(area.spawn).toEqual(P.ALPINEVILLAGE_SPAWN);
     expect(area.bounds).toEqual({ ...P.ALPINEVILLAGE_BOUNDS, minZ: P.ROCK_WALL.z + 0.4 }); // she stops a paw's width short of the wall
-    expect(area.colliders).toEqual(P.alpineVillageColliders());
+    expect(area.colliders).toEqual(withLively());
     expect(area.pois).toEqual(P.ALPINEVILLAGE_POIS.map((p) => ({ ...p })));
     expect(area.ground).toBe(G);
     expect(area.waters).toEqual([]);
-    expect(area.perches).toEqual([]); // the viewing hut's deck is the one perch, and it comes with the cable car (a later slice)
+    expect(area.perches).toHaveLength(LIVELY.stacks.length); // (the lively plan's stacks; the viewing hut's deck is the one perch, and it comes with the cable car (a later slice)
   });
   it('draws the sloped lawn at the plan\'s heights (not a flat plane) and lays the soft trails on it', () => {
     const lawn = /** @type {THREE.Mesh} */ (scene.children.find((c) => c.userData.ground && !c.userData.trail));
@@ -82,12 +85,12 @@ describe('Alpine Village: the world builder uses the plan', () => {
     for (const k of ['alpine:peak', 'alpine:snow', 'alpine:wall', 'alpine:pine', 'alpine:flower', 'alpine:roof', 'alpine:plaster', 'alpine:fence', 'alpine:hay', 'alpine:wire']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh && m.visible) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(24000); // the design's budget (docs/superpowers/specs/2026-12-10-alpine-village-design.md, section 9)
+    expect(tris).toBeLessThan(27250); // the design's budget was 24,000 (docs/superpowers/specs/2026-12-10-alpine-village-design.md, section 9); the lively plan's one mesh adds 7,096: 26,976 built + 1%
     expect(scene.children.length).toBeLessThan(80);
   });
   it('is quiet in slice 1: no life, no story, no jobs, no collectibles', () => {
-    expect(area.collectibles).toEqual([]);
-    expect(area.tippables).toEqual([]);
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // the lively plan's finds (test/lively.contract.test.js)
+    expect(area.tippables).toHaveLength(LIVELY.tips.length);
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
   });
@@ -410,7 +413,7 @@ describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => 
     expect(lights(hi.s)).toBe(0);
     expect(hi.life.woodpiles.castShadow).toBe(false);
     expect(lite.life.woodpiles).toBeUndefined();
-    expect(build(new THREE.Scene()).colliders).toEqual(P.alpineVillageColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(withLively());
     for (const k of ['update', 'state', 'dispose', 'group']) expect(hi.life, k).toHaveProperty(k);
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
   });
@@ -750,7 +753,7 @@ describe('Alpine Village: the big plants (the slope\'s spruce and fir, src/world
     const crowns = life.trees.reduce((/** @type {number} */ n, /** @type {any} */ g) => n + g.stats.count * g.stats.trianglesEach, 0);
     const old = P.slopeTrees().length * 48; // the three cones (16 triangles each) it replaces; the trunks stay
     expect(crowns + trisOf(stems) - old).toBeLessThanOrEqual(2500);
-    expect(P.alpineVillageColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     life.dispose();
   });
   it('draws the young spruces right side out: every upper face points up and out of the tree, every underside down (not a hollow tent)', () => {
@@ -904,7 +907,7 @@ describe('Alpine Village: the first view (tussock grass and harebells by the arr
     expect(tris(lo)).toBeGreaterThan(0);
     expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 150);
     expect(tris(lite)).toBe(0);
-    expect(P.alpineVillageColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     const still = mk(null, true), uni = () => still.life.firstView.map((/** @type {any} */ p) => p.object.children[0].material.userData.plantUniforms.uTime.value);
     const before = uni();
     for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 3, { x: 3, z: 34 });

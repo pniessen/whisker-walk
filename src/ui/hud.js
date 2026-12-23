@@ -410,7 +410,7 @@ export function createHud() {
     setGoals(goals, folded = false) {
       const el = /** @type {HTMLElement} */ (root.querySelector('#hud-goals'));
       el.classList.toggle('hidden', !goals);
-      el.classList.toggle('folded', !!goals && !!folded);
+      el.classList.toggle('folded', !!goals && !!folded); if (el.dataset) el.dataset.head = phrase(folded ? 'errands.later' : 'errands.today'); // (folded: "Errands: later", src/storyfirst.js)
       if (goals) {
         const next = goals.find((g) => !g.done);
         // `next` marks the first unfinished goal: the narrowest phones show
