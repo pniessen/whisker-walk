@@ -224,6 +224,17 @@ describe('the Shop seam in Dress up (src/ui/dressingroomshop.js)', () => {
     expect(t.focus.at(-1)).toBe('[data-dr-shop]');
     expect(t.s.click({ drShopSort: '' }, true, true)).toBe(false); // the Shop is shut
   });
+  it('a pad on Colour lands on the chosen swatch; Done lands back on Colour (the Shop as it was before the press)', async () => {
+    const t = await seam();
+    t.s.click({ drShop: '' }, true, true);
+    t.s.click({ drShopPaint: 'peaksnood' }, true, true);
+    expect(t.focus.at(-1)).toBe('[data-dr-tint][aria-pressed="true"]');
+    t.s.click({ drPaintDone: '' }, true, true);
+    expect(t.ui().shop.paint).toBe(null);
+    expect(t.focus.at(-1)).toBe('[data-dr-shop-paint="peaksnood"]');
+    t.s.click({ drShopPaint: 'peaksnood' }, true, true); t.s.click({ drShopPaint: 'peaksnood' }, true, true); // Colour again shuts it
+    expect(t.focus.at(-1)).toBe('[data-dr-shop-paint="peaksnood"]');
+  });
   it('a buy in the Shop says "It\'s on!" and turns her cat once, after the next render only', async () => {
     const t = await seam();
     t.s.click({ drShop: '' }, false, false);
