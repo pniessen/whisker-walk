@@ -6,6 +6,7 @@ import * as P from './himalayantrailplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { FALL, SINK } from './himalayantrailbrook.js';
+import { wallStones } from './himalayantrailfinds.js'; // where the low walls' stones stand (the finds' perches stand on their caps)
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const SLAB = [0xb6ab98, 0xa79c8a, 0xc2b8a4], WALL = [0x8d8376, 0x9a9083, 0x7f776c], SCREE = [0xaaa398, 0x9d968c, 0xb6afa2, 0x8e887f];
@@ -31,19 +32,6 @@ function drawSlabs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
       kit.put('rock', M.paint, K.paint(K.place(geo, x, y + (steep ? 0.0 : -0.005), z, { yaw: yaw + 0.12 * (h - 0.5), roll: steep ? 0 : Math.atan(slope) }), SLAB[i % 3], h - 0.5));
     }
   });
-}
-
-/** The wall stones: [x, z, yaw] on the shelf's rim and the village's south edge, off every path. */
-export function wallStones() {
-  /** @type {[number, number, number][]} */ const out = [];
-  const Sh = P.SHELF, R = Sh.r - 0.45;
-  for (let a = 0; a < Math.PI * 2; a += 0.56 / R) {
-    const x = Sh.x + R * Math.cos(a), z = Sh.z + R * Math.sin(a);
-    if (P.pathGap(x, z) > 1.7 && Math.hypot(x - P.HIMALAYANTRAIL_SPAWN.x, z - P.HIMALAYANTRAIL_SPAWN.z) > 3.5) out.push([x, z, -a]);
-  }
-  const V = P.VILLAGE_FLAT, zs = V.z0 - V.width / 2 + 0.4;
-  for (let x = V.x0 + 0.6; x < V.x1 - 0.3; x += 0.56) if (P.pathGap(x, zs) > 1.7 && P.propColliders().every((c) => Math.hypot(c.x - x, c.z - zs) > c.r + 0.9)) out.push([x, zs, 0]);
-  return out;
 }
 
 /** The low walls: one course of rough blocks with a smaller cap on every other one, dry laid, no mortar. */
