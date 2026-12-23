@@ -1,0 +1,86 @@
+// LIVELY PLAN: BAMBOO MIST (an 84 x 66 m foggy grove: a boardwalk loop, a stream, a pond and a little stilt hut). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// Everything is the grove keeper's own plain small stuff: baskets, jars, pots, buckets, ropes, planks, sacks, crates, brooms, stools. No people, no temple parts (no gate, lantern, shrine, koi,
+// raked sand, tea ceremony, gong, prayer bell or flags), no ride-or-climb chain, no writing, plain English names, no bell of any kind (docs/superpowers/specs/2026-12-10-bamboo-mist-design.md).
+// Everything sits beside the boardwalk, never on it, clear of the stream, the pond, the hut's clearing, the chime posts, the heron post, the lookout and the five boulders.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'bamboo',
+  clusters: [
+    { x: -37, z: 24, pieces: [['basket', 0, 0], ['jar', 0.8, 0.1], ['broom', -0.7, 0.3]] },
+    { x: -35, z: 15, yaw: 0.3, pieces: [['crate', 0, 0, { s: 0.8 }], ['sack', 0.8, 0.1], ['pot', -0.7, 0.2]] },
+    { x: -27, z: 12.5, pieces: [['bucket', 0, 0], ['rope', 0.9, 0.1], ['jar', -0.7, 0.2]] },
+    { x: -17, z: 8, yaw: -0.3, pieces: [['basket', 0, 0], ['pot', 0.8, 0.2], ['tool', -0.8, 0.3]] },
+    { x: -11, z: -3, pieces: [['sack', 0, 0], ['plank', 0.9, 0.1], ['jar', -0.7, 0.2]] },
+    { x: -17, z: -10, yaw: 0.4, pieces: [['crate', 0, 0], ['broom', 0.8, 0.2], ['bucket', -0.7, 0.2]] },
+    { x: -6.5, z: -8, pieces: [['pot', 0, 0], ['basket', 0.8, 0.2], ['stool', -0.2, 0.9]] },
+    { x: 4, z: -17, pieces: [['jar', 0, 0], ['sack', 0.8, 0.2], ['rope', -0.7, 0.1]] },
+    { x: 8, z: -10, yaw: 0.2, pieces: [['bucket', 0, 0], ['pot', 0.8, 0.1], ['plank', -0.7, 0.3]] },
+    { x: 22, z: -13, pieces: [['crate', 0, 0, { s: 0.8 }], ['jar', 0.8, 0.2], ['basket', -0.7, 0.1]] },
+    { x: 19, z: 11, pieces: [['basket', 0, 0], ['broom', 0.8, 0.2], ['jar', -0.7, 0.2], ['bucket', 0.2, 0.9]] },
+    { x: 26, z: 19, yaw: -0.3, pieces: [['stool', 0, 0], ['pot', 0.8, 0.1], ['rope', -0.7, 0.2]] },
+    { x: 7.5, z: 22, yaw: 0.3, pieces: [['pot', 0, 0], ['basket', 0.8, 0.2], ['jar', -0.7, 0.1]] },
+    { x: 3, z: 21, pieces: [['bucket', 0, 0], ['stool', 0.9, 0.1], ['sack', -0.7, 0.2]] },
+    { x: 11, z: 29.5, pieces: [['crate', 0, 0], ['sack', 0.8, 0.2], ['jar', -0.7, 0.2]] },
+    { x: -8, z: 30.5, yaw: 0.2, pieces: [['basket', 0, 0], ['bucket', 0.8, 0.1], ['pot', -0.7, 0.3]] },
+  ],
+  stacks: [
+    { id: 'bb-low', x: -38, z: 10, kind: 'low' },
+    { id: 'bb-high', x: -39.4, z: 10.8, kind: 'high', label: 'the mossy crates', vantage: true },
+    { id: 'bb-bales', x: -24, z: 17, kind: 'bales' },
+    { id: 'bb-logs', x: -9, z: 12, kind: 'logs' },
+    { id: 'bb-barrel', x: -9, z: -2, kind: 'barrel' },
+    { id: 'bb-low2', x: -20, z: -8, kind: 'low' },
+    { id: 'bb-high2', x: -21.4, z: -7.2, kind: 'high', label: 'the quiet crates', vantage: true },
+    { id: 'bb-bales2', x: 6, z: -6, kind: 'bales' },
+    { id: 'bb-logs2', x: 3, z: -21, kind: 'logs' },
+    { id: 'bb-barrel2', x: 30, z: -8, kind: 'barrel' },
+    { id: 'bb-bales3', x: 31, z: 10, kind: 'bales' },
+  ],
+  finds: [
+    { id: 'bb-feather', x: 0, z: 0, on: 'bb-high', label: 'a speckled feather' },
+    { id: 'bb-seedpod', x: 0, z: 0, on: 'bb-high2', label: 'a round seed pod' },
+    { id: 'bb-leaf', x: -29, z: 17.5, label: 'a long bamboo leaf' },
+    { id: 'bb-pebble', x: -10, z: 6.5, label: 'a smooth river pebble' },
+    { id: 'bb-fern', x: 4, z: 17, label: 'a curled fern tip' },
+    { id: 'bb-shell', x: 24, z: -4, label: 'a little snail shell' },
+    { id: 'bb-sprout', x: -2, z: -19, label: 'a pale bamboo shoot' },
+    { id: 'bb-moss', x: 16, z: -9, label: 'a soft green moss tuft' },
+  ],
+  scenics: [
+    { id: 'bb-stream', x: -10, z: 8, label: 'the shallow stream' },
+    { id: 'bb-fog', x: 12, z: -11, label: 'the fog bank' },
+    { id: 'bb-pond', x: 8, z: 17, label: 'the quiet pond' },
+    { id: 'bb-hut', x: 17, z: 29, label: 'the little hut' },
+    { id: 'bb-lookout', x: -2, z: -21, label: 'the grove lookout' },
+  ],
+  animals: [
+    { type: 'frog', x: 9, z: 21 }, { type: 'frog', x: 19, z: 21 }, { type: 'duck', x: 14, z: 17 },
+    { type: 'bird', x: -30, z: -5 }, { type: 'bird', x: 20, z: -20 }, { type: 'bird', x: -20, z: 22 },
+    { type: 'butterfly', x: -12, z: 15 }, { type: 'butterfly', x: 8, z: 8 }, { type: 'butterfly', x: 28, z: 20 },
+    { type: 'mouse', x: -24, z: -2 }, { type: 'mouse', x: 10, z: -18 }, { type: 'mouse', x: 30, z: -14 },
+  ],
+  moments: [
+    { id: 'bb-pond-frog', label: 'a frog by the pond', x: 9, z: 21.5, from: { x: 7, z: 24 }, type: 'frog' },
+    { id: 'bb-stream-bird', label: 'a bird by the stream', x: -9, z: 7, from: { x: -10, z: 10 }, type: 'bird' },
+  ],
+  tips: [
+    { x: -19, z: 20, piece: 'bucket', prompt: 'Tip the bucket' },
+    { x: 13, z: -6, piece: 'basket', prompt: 'Push the basket' },
+    { x: -15, z: -14, piece: 'pot', prompt: 'Tip the pot' },
+  ],
+  boxes: [{ x: -27, z: 22 }, { x: 9, z: -3 }],
+  yarn: [{ x: -6, z: 16 }, { x: 26, z: -11 }],
+  playthings: [ // a ball on the landing's grass, a pump, a pulley, a windmill, a seesaw, a springy branch and a pile of leaves
+    { id: 'bb-ball', kind: 'ball', x: -30, z: 21, roam: 2, c: 0xc8d4a0 },
+    { id: 'bb-pump', kind: 'pump', x: -8, z: 9 },
+    { id: 'bb-pulley', kind: 'pulley', x: -26, z: 6 },
+    { id: 'bb-windmill', kind: 'windmill', x: 18, z: -5 },
+    { id: 'bb-seesaw', kind: 'seesaw', x: 30, z: 15 },
+    { id: 'bb-branch', kind: 'branch', x: 8, z: -14 },
+    { id: 'bb-pile', kind: 'pile', x: -5, z: 24 },
+  ],
+  strayCap: 4,
+  strayHomes: [{ x: -26, z: 24, roam: 4 }, { x: -8, z: 6, roam: 4 }, { x: 18, z: -9, roam: 4 }, { x: 8, z: 12, roam: 4 }],
+};
+Object.freeze(PLAN);

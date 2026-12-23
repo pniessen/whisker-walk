@@ -42,6 +42,12 @@
     await loadBonebrookStages();
     area = build(scene, {});
     SPOTS = { 'start': [0, 26, 0, 0.1], 'camp': [-1, 19, -70, 0.12], 'tent': [16, 3, 70, 0.1], 'dig': [-3, -9, -35, 0.12] };
+  } else if (world === 'bamboo') {
+    const { loadBambooStages } = await import('/src/world/bamboostages.js');
+    const { build } = await import('/src/world/bamboo.js');
+    await loadBambooStages();
+    area = build(scene, {});
+    SPOTS = { 'start': [-34, 26, 0, 0.1], 'bridge': [-14, 9, 0, 0.1], 'fog': [4, -14, 90, 0.1], 'pond': [4, 24, 60, 0.1] };
   } else if (world === 'cenote') {
     const { loadCenoteStages } = await import('/src/world/cenotestages.js');
     const { build } = await import('/src/world/cenote.js');

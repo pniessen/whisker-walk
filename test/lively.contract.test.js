@@ -60,6 +60,15 @@ const WORLDS = {
     },
     water: async () => () => false, // the brook is shallow (waters: []): she wades it, so it blocks no walk
   },
+  bamboo: {
+    build: async () => {
+      const { loadBambooStages } = await import('../src/world/bamboostages.js');
+      await loadBambooStages();
+      const { build } = await import('../src/world/bamboo.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the stream and the pond are shallow (waters: []): she wades them, so they block no walk
+  },
   cenote: {
     build: async () => {
       const { loadCenoteStages } = await import('../src/world/cenotestages.js');
