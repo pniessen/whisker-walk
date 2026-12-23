@@ -6,14 +6,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ERRAND_SPOTS, errandsFor } from '../../src/errands/spots.js';
 
-export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'tumbleford', 'steppe', 'redrockdesert', 'fjord', 'redwoodfog']);
+export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'piratecove', 'tumbleford', 'steppe', 'redrockdesert', 'fjord', 'redwoodfog']);
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const read = (/** @type {string} */ p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '');
 
 /** The recipe ids a world's job file deals, in their order there. */
 export function jobIdsOf(/** @type {string} */ world) {
-  return [...read(`src/jobs/places/${world}.js`).matchAll(/\bid: '([a-z0-9-]+)', place: '([a-z0-9]+)'/g)].filter((m) => m[2] === world).map((m) => m[1]);
+  const src = read(`src/jobs/places/${world}.js`); // (a light-kit job is written `place: '<world>', short: '<short>'`: docs/light-jobs.md)
+  return [...[...src.matchAll(/\bid: '([a-z0-9-]+)', place: '([a-z0-9]+)'/g)].filter((m) => m[2] === world).map((m) => m[1]), ...[...src.matchAll(/\bplace: '([a-z0-9]+)', short: '([a-z0-9-]+)'/g)].filter((m) => m[1] === world).map((m) => `${world}-${m[2]}`)];
 }
 export const hasStory = (/** @type {string} */ world) => existsSync(join(ROOT, `src/placestory/${world}/index.js`));
 
