@@ -6,7 +6,7 @@
 // corners that fit in half the triangles, LITE none. Lazy: only the life stage imports it. Names are our own.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
-import { makeFern } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
 
 /** @typedef {[number, number, number]} V3 */
 /** @typedef {{ pos: number[], col: number[], idx: number[], ox: number, oz: number, yaw: number }} Sink */

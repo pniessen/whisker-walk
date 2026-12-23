@@ -2,7 +2,8 @@
 // makeShoreline, docs/nature-kit/water.md), and the shallows get pebbles and small rocks showing their wet tops (makeStones): two draws in all, no light, no collider, no Points.
 // Part of the lazy stage (savannastageb.js): the kit is only downloaded with this world. Seeded; the clock is the walk's own; reduced motion holds one still frame; LOW draws half, LITE none.
 import * as P from './savannaplan.js';
-import { makeShoreline, makeStones, shallowSpots } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
+import { makeStones, shallowSpots } from './naturewaterbed.js';
 /** @import * as THREE from 'three' */
 
 const SEED = 0x5a7a;

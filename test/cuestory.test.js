@@ -50,7 +50,7 @@ describe('the Mochi cue', () => {
     expect(mochiCue(k, 'look', true, null, { x: 9, z: 9 }).take).toEqual([{ x: 9, z: 9 }]);
     expect(mochiCue(null, 'gate', false, { x: 3, z: 0 }, null)).toBeNull();
     const ask = { n: 2, at: { x: 4, z: 5 } }; // after a Hush show: a Twinkle on the next prey, and none once it is made
-    expect(mochiCue(k, 'follow', true, null, null, ask)).toEqual({ key: 'hush2', take: [{ x: 4, z: 5 }], beat: false });
+    expect(mochiCue(k, 'follow', true, null, null, ask)).toEqual({ key: 'hush2', cueText: 'Creep up softly on the little creature Mochi is watching', take: [{ x: 4, z: 5 }], beat: false });
     expect(mochiCue(k, 'follow', true, null, null, null)).toBeNull();
   });
 });
@@ -262,6 +262,53 @@ describe('the step\'s words stay up until the step is over (play-test 2026-12-22
     expect(words().map((w) => w.textContent)).toEqual(['two']);
     eng.update(0.1, cat, null);
     expect(words()).toHaveLength(0);
+    eng.dispose();
+  });
+});
+
+describe('every open step marks its place (play-test 2026-12-22)', () => {
+  const ringsIn = (scene) => scene.getObjectByName('cue:rings');
+  it('with no one calling, the Call rings stand on the goal, and go when she is on it', () => {
+    noCanvas();
+    const { host, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    eng.update(0.1, { x: 0, z: 0 }, { key: 'a', goal: { x: 6, z: 0 } });
+    expect(ringsIn(scene).visible).toBe(true);
+    expect(ringsIn(scene).position.x).toBe(6);
+    host.cat.position = { x: 5.5, y: 0, z: 0 };
+    eng.update(0.1, { x: 5.5, z: 0 }, { key: 'a', goal: { x: 6, z: 0 } });
+    expect(ringsIn(scene).visible).toBe(false);
+    eng.dispose();
+  });
+  it('the Pillar still shows when she is stuck a few metres from the goal', () => {
+    noCanvas();
+    const { host, session, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 5, z: 0 } };
+    for (let t = 0; t < WAITS.story + 1; t += 0.5) eng.update(0.5, { x: 0, z: 0 }, c);
+    session.cueAsk?.();
+    const col = scene.getObjectByName('cue:pillar');
+    expect(col).toBeTruthy();
+    expect(col.visible).toBe(true);
+    eng.dispose();
+  });
+  it('a way-point leads first: the pin and the rings go to it, then on to the goal; the answer is at the goal', () => {
+    noCanvas();
+    const { host, session, scene, bursts } = fakeHost();
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 40, z: 0 }, via: { x: 10, z: 10 }, cueText: 'Cross the bridge to the gate.' };
+    eng.update(0.1, { x: 0, z: 0 }, c);
+    expect(session.cuePin).toMatchObject({ x: 10, z: 10 });
+    expect(ringsIn(scene).position.x).toBe(10);
+    eng.update(0.1, { x: 9, z: 9 }, c);
+    expect(session.cuePin).toMatchObject({ x: 40, z: 0 });
+    expect(ringsIn(scene).position.x).toBe(40);
+    eng.update(0.1, { x: 0, z: 0 }, c); // (a way-point passed stays passed)
+    expect(session.cuePin).toMatchObject({ x: 40, z: 0 });
+    eng.update(0.1, { x: 39, z: 0 }, { key: 'b', goal: { x: 0, z: 40 }, via: [{ x: 20, z: 0 }, { x: 0, z: 20 }] });
+    expect(bursts.length).toBe(2);
+    expect(bursts[0][0]).toMatchObject({ x: 40 });
+    expect(session.cuePin).toMatchObject({ x: 20, z: 0 });
     eng.dispose();
   });
 });

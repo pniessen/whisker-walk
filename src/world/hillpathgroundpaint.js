@@ -3,7 +3,7 @@
 //   turf: sun-dried tussock patches and damp lush stripes, mossy banks along the climb, a dry worn verge, needle litter under the cedars, pale grit round the rocks, loam towards the far hills;
 //   path: packed earth with a darker trodden centre, fading into the verge by a wobbled, soft edge.
 // Seeded only. Reduced motion is the same picture (the ground holds still). LOW keeps the pattern with less grain, LITE the colours only.
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
 import * as P from './hillpathplan.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */

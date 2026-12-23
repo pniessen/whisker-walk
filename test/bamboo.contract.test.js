@@ -274,6 +274,15 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     for (const T of [0, 17.3, 91, 400]) for (let i = 0; i < 24; i++) { const w = LM.wispPose(i, T, { x: 0, y: 0, z: 0 }); expect(w.y).toBeGreaterThan(0); expect(Number.isFinite(w.x + w.z)).toBe(true); }
     life.dispose();
   });
+  it('draws the mist wisps as soft round puffs, not hard squares (a Points material with a map fading to clear at the rim; world score 2026-12-22)', () => {
+    const { life } = mk();
+    const m = /** @type {THREE.PointsMaterial} */ (/** @type {THREE.Points} */ (life.group.getObjectByName('bamboo:wisps')).material);
+    const img = /** @type {{ data: Uint8Array, width: number, height: number }} */ (m.map?.image);
+    expect(img && img.data.length).toBeTruthy();
+    expect(img.data[3]).toBe(0); // a corner is clear
+    expect(img.data[((img.height / 2) * img.width + img.width / 2) * 4 + 3]).toBeGreaterThan(200); // the middle is solid
+    life.dispose();
+  });
   it('is a pure function of the clock: same T, same pose, whatever was asked before', () => {
     const a = LM.heronPose(33, at(-10, 5), hp());
     LM.heronPose(80, at(30, 30), hp());

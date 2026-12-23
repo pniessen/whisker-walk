@@ -188,10 +188,10 @@ describe('Tinytown: the built place', () => {
     for (const n of ['tinytown:sponge', 'tinytown:fences', 'tinytown:dots', 'tinytown:grass']) expect(names, n).toContain(n);
     expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('tinytown:grass')).castShadow).toBe(false); // static grass: no shadow
     const turf = readSource('src/world/tinytownturf.js'), stage = readSource('src/world/tinytownstageb.js');
-    expect(turf).toMatch(/from '\.\/naturegroundmat\.js'/);
-    expect(turf).toMatch(/from '\.\/naturegrounddress\.js'/);
+    expect(turf).toMatch(/import \{ makePaintedGround \} from '\.\/naturegroundmat\.js'/); // the kit's own modules, not the barrel (test/nature-barrels.test.js)
+    expect(turf).toMatch(/import \{ makeGroundDressing \} from '\.\/naturegrounddress\.js'/);
     expect(turf).toMatch(/onto: felt/); // the felt's own material is swapped: no new draw
-    for (const src of [turf, stage]) expect(src).not.toMatch(/render\/grass\.js|natureplant\.js|naturewater\.js|natureground\.js'/);
+    for (const src of [turf, stage]) expect(src).not.toMatch(/render\/grass\.js|natureplant\.js|naturewater\.js/);
     expect(stage).toMatch(/withTurf\(createTinytownLife\(ctx\), ctx/);
   });
   it('sets the table in a soft child\'s room: one unlit, shadowless mesh with a window, a shelf and the lamp\'s glow', () => {

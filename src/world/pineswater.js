@@ -3,7 +3,8 @@
 // and yellow pond lilies (Nuphar, which really grow in the cool, still, peaty waters of northern pine country) float in the bay's shallows and the mire. Peaty, not sea-like: calm strength, a brown damp.
 // Two draw calls (one shoreline mesh, one lily mesh), no light, no collider, no Points. Part of the Pines' life (pinesjob.js), so only a walk with the bigger Pines downloads and draws it. Seeded; the clock is the walk's own;
 // LOW draws about half, LITE nothing, reduced motion holds one still frame.
-import { makeShoreline, makeWaterPlants, shallowSpots } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
+import { makeWaterPlants, shallowSpots } from './naturewaterbed.js';
 /** @import * as THREE from 'three' */
 
 export const PINES_WATER_SEED = 0x91e5;
