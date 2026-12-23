@@ -61,3 +61,18 @@ describe('Bamboo Mist: the plan', () => {
     expect(reach(P.LOOKOUT.x, P.LOOKOUT.z)).toBe(true);
   });
 });
+
+describe('Bamboo Mist: the story words (play-test 2026-12-22: name which post)', async () => {
+  const { bambooCue } = await import('../src/placestory/bamboo/cue.js');
+  const n = (/** @type {{ x: number, z: number }} */ cat) => ({ cat, holding: 'chime0', open: [false, true, true], out: [false, false, false], done: [true, false, false], hung: [false, false, false], guides: [{ x: 0, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 0 }] });
+  it('the carried chime names the post it is aimed at, a different line for each post', () => {
+    const seen = new Set();
+    P.CHIME_POSTS.forEach((p, i) => {
+      const c = bambooCue(n({ x: p.x, z: p.z }));
+      expect(c?.goal).toMatchObject({ x: P.CHIME_POSTS[i].x });
+      expect(c?.cueText).toMatch(/^Carry the chime to the empty post/);
+      seen.add(c?.cueText);
+    });
+    expect(seen.size).toBe(3);
+  });
+});

@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { WASH, POOL, POTHOLE_DISHES, POTHOLE_SPOT, SHADOWS, PEEK_ARCH, SUN_AT } from './spots.js';
 import { routeLength, routePoint } from './beats.js';
+import { mudPlates } from './mudplates.js';
 
-const SAND = 0xd9bf94, WATER = 0x5d9fc0;
+const WATER = 0x5d9fc0;
 const HEAD_Y = 0.7; // the bighorn's head inside its own group (the group stands on the ground)
 const FOAM_Y = 0.085; // the foam rides just over the flat wash bed (the dry bed is level, y 0)
 const noShadow = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; o.userData.noCast = true; o.userData.noMerge = true; o.userData.noContactShadow = true; return o; };
@@ -68,18 +69,23 @@ export function bighorn(grown = false) {
   return { group: g, head, body };
 }
 
-/** The dry cover of the rock pool: sand and a few pebbles laid over the world's water, so the pool is dry until the water comes. `set(k)`: 1 is dry, 0 is gone (it fades, then the pool shows). */
+/** The dry cover of the rock pool: sand, cracked mud plates and one last bright puddle laid over the world's water, so the pool is dry until the water comes. `set(k)`: 1 is dry, 0 is gone (it fades, then the pool shows). */
 export function dryPool() {
   const g = new THREE.Group();
   g.name = 'redrockdesert-story:drypool';
-  const m = flat(SAND, 1);
-  const sand = mesh(new THREE.PlaneGeometry(POOL.w + 0.2, POOL.d + 0.2), m, POOL.cx, 0.082, POOL.cz, g);
-  sand.rotation.x = -Math.PI / 2;
-  const mud = new THREE.MeshBasicMaterial({ color: 0xc5a679, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  mesh(new THREE.CircleGeometry(Math.min(POOL.w, POOL.d) / 2 - 0.6, 14), mud, POOL.cx, 0.09, POOL.cz, g).rotation.x = -Math.PI / 2; // the darker dish where the water was
-  const stone = new THREE.MeshBasicMaterial({ color: 0x9a8668, transparent: true });
-  for (let i = 0; i < 9; i++) { const a = i * 2.39996, d = 0.6 + (i % 4) * 0.9; mesh(new THREE.SphereGeometry(0.14 + (i % 3) * 0.05, 6, 4), stone, POOL.cx + Math.cos(a) * d, 0.11, POOL.cz + Math.sin(a) * d * 0.8, g).scale.y = 0.55; }
-  const mats = [m, mud, stone];
+  const dish = (/** @type {number} */ r, /** @type {number} */ wob, /** @type {number} */ seed) => { const c = new THREE.CircleGeometry(r, 36), p = c.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), f = 1 + wob * (Math.sin(a * 3 + seed) * 0.6 + Math.sin(a * 7 + seed * 2.3) * 0.4); p.setXY(i, p.getX(i) * f, p.getY(i) * f); } return c; }; // round and uneven, like the pool it hides (never a square slab)
+  const soft = (/** @type {number} */ color, /** @type {number} */ off) => new THREE.MeshStandardMaterial({ color, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off }); // lit like the ground, so it sits in it
+  const m = soft(0xc0805e, -3);
+  mesh(dish(3.55, 0.05, 1), m, POOL.cx, 0.082, POOL.cz, g).rotation.x = -Math.PI / 2; // dry red sand over the whole pool
+  const mud = soft(0x6e4232, -4);
+  mesh(dish(2.3, 0.09, 4), mud, POOL.cx, 0.09, POOL.cz, g).rotation.x = -Math.PI / 2; // the dark cracks between the mud plates
+  const plates = soft(0xffffff, -5); plates.vertexColors = true;
+  mesh(mudPlates(2.0, -0.95, 0.35, 0.62), plates, POOL.cx, 0.096, POOL.cz, g); // the cracked mud plates where the water was (look round two: no scattered pebbles)
+  const wet = soft(0x5e3a2c, -6), puddle = new THREE.MeshStandardMaterial({ color: 0x9fcbe0, emissive: 0x3d6270, roughness: 0.12, metalness: 0.05, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 });
+  mesh(dish(0.74, 0.12, 6), wet, POOL.cx - 0.95, 0.1, POOL.cz + 0.35, g).rotation.x = -Math.PI / 2; // its dark wet edge
+  mesh(dish(0.56, 0.16, 9), puddle, POOL.cx - 0.95, 0.104, POOL.cz + 0.35, g).rotation.x = -Math.PI / 2; // the last bright puddle, by the reeds on the west side
+  g.children.forEach((o, i) => { o.renderOrder = i; }); // drawn in layers, sand first and the puddle last (all flat and see-through, so their own order decides; before, the sand hid the mud)
+  const mats = [m, mud, plates, wet, puddle];
   return { group: g, set(/** @type {number} */ k) { for (const x of mats) x.opacity = k; g.visible = k > 0.01; } };
 }
 

@@ -36,8 +36,8 @@ const NOSE_RANGE = 22, NOSE_TRAIL_DIST = 6, NOSE_REFRESH = 3.5, NOSE_RETRY = 1;
 const WHISKER_RANGE = 12, WHISKER_MIN_GAP = 0.6, WHISKER_MAX_GAP = 2.6;
 
 const air = new THREE.Vector3(), paws = new THREE.Vector3();
-/** The button's own words for a place's line: the walk's "E — ..." in the pad's picture. */
-export const padText = (/** @type {string | null | undefined} */ text) => (text ? `⟦interact⟧ ${text.replace(/^E\s*[—-]\s*/, '')}` : null);
+import { padText } from './padtext.js';
+export { padText };
 export const sniffRange = (/** @type {unknown} */ breed, /** @type {Parameters<typeof sniffReach>[1]} */ stars) => sniffReach(breed, stars);
 
 /**
@@ -145,6 +145,9 @@ export function createFinds(/** @type {{ ctx: { progression: import('../types/co
     return { kind: r.kind, label: r.label };
   }
 
+  /** What fn pays is cat two's find, not cat one's (the tally). @template T @param {() => T} fn @returns {T} */
+  function credit(fn) { const was = busy; busy = true; try { return fn(); } finally { busy = was; } }
+
   /** B on cat two's pad: the meow's reactions (the voice itself is the caller's). */
   function meow(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D} */ body) {
     const far = hasSkill(ctx.progression.state, 'far-call');
@@ -220,5 +223,5 @@ export function createFinds(/** @type {{ ctx: { progression: import('../types/co
     s.carry.items.placeAt(id, x, z);
   }
 
-  return { tally, mouth, reach, interact, meow, frame, letGo, get held() { return mouth.held; }, get busy() { return busy; } };
+  return { tally, mouth, credit, reach, interact, meow, frame, letGo, get held() { return mouth.held; }, get busy() { return busy; } };
 }

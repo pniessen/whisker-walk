@@ -57,7 +57,7 @@ const _to = new THREE.Vector3(); // scratch for scanWorld bearings
 function scanWorld(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP, /** @type {PromptDeps} */ k) {
   const { progression, log, player, claimFoundGift, maybeScuffle } = k;
   const reveal = revealRange(s.cat.userData.breed, s.cat.userData.stars); // Senses (catstats/effects.js)
-  for (const [id, m] of s.collectibleMeshes) {
+  if (!k.second) for (const [id, m] of s.collectibleMeshes) { // (second: couch play's asking for cat two, src/coop/acts.js)
     const c = /** @type {{ x: number, z: number }} */ (s.areaData.collectibles.find((x) => x.id === id));
     m.visible = Math.hypot(c.x - catP.x, c.z - catP.z) < reveal;
   }

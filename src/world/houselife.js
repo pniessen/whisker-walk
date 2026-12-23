@@ -65,6 +65,7 @@ import { HOUSE_FINDS } from './housethings.js';
 import { OLD_HOUSE_PLAN, SECRET_WARDROBE } from './houseplan.js';
 import { hash01 } from './builder.js';
 import { createLedgeGuards, catScale } from './houseguards.js';
+import { createTwoWalls } from './housetwowalls.js';
 import { createStackColliders } from './housestack.js';
 
 const NO_PANES = Object.freeze(/** @type {never[]} */ ([]));
@@ -322,6 +323,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
       stack?.update(floor.stacked ? floor.focusY() : NaN);
     },
     guards,
+    wallsFor: createTwoWalls(colliders, floor), // couch play: what pushes a cat standing somewhere else than cat one (src/coop/acts.js)
     ...(jobActive && jobFlags ? { restoreErrand() { jobFlags.dog.on = false; jobFlags.dog.look = 0; } } : {}), // only on a job walk
     night, // beauty pass 10: the picture page forces the star and the mouse through it
     tales, // beauty pass 9: the picture page sets the jigsaw's pieces through it

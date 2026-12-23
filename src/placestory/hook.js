@@ -2,7 +2,7 @@
 // the place, hanging it on the session, and which job it quiets. The host (host.js) and each story are lazy chunks reached
 // through import() alone.
 import { PLACE_STORIES } from './list.js';
-import { coop } from '../coopseam.js';
+import { solo } from '../coopsolo.js';
 import { cuesOn } from '../cues.js';
 import { note as record } from '../diagnostics.js';
 import { longDryOn } from '../longdryflag.js';
@@ -31,9 +31,9 @@ let here = /** @type {string | null} */ (null);
 // A place's row, or null: no story there, or a story with its switch off (the Long Dry, the Seaside's raft, the Greenhouse's Moonflower, the Farm's round-up: then the place is as if it had none).
 export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (place !== 'seaside' || raftOn()) && (place !== 'greenhouse' || teaselOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) && (place !== 'savanna' || savannaOn()) && (place !== 'hollow' || hollowOn()) && (place !== 'bonebrook' || bonebrookOn()) && (place !== 'lakefen' || lakefenOn()) && (place !== 'terraces' || terracesOn()) && (place !== 'greatwall' || greatwallOn()) ? PLACE_STORIES[place] : null);
 
-// Stories run on a walk alone only: never in a room, never with a second cat on this screen. A room walk therefore has no story
+// Never in a room; with a second cat on this screen only once cat two can play them too (coopsolo.js). A room walk therefore has no story
 // and nothing a story opened.
-const alone = (/** @type {number | undefined} */ roomSeed) => roomSeed === undefined && !coop.two;
+const alone = (/** @type {number | undefined} */ roomSeed) => roomSeed === undefined && solo();
 
 // Mochi Grows Up (docs/superpowers/specs/2026-12-06-new-arcs-design.md): ON for everyone (owner, 2026-12-06); ?mochi=0 turns it off for one page load, ?mochi=1 is the same as nothing. A test forces it.
 /** @type {boolean | null} */ let mochiForced = null;
@@ -50,7 +50,7 @@ export const placeStoryHere = (/** @type {string} */ place) => here === place;
 export function loadPlaceStory(areaId, inRoom, note = () => {}) {
   const row = storyRow(areaId);
   const had = loaded.get(areaId); // (a story that came without its cue marks tries for them again on a later visit)
-  if (inRoom || coop.two || !row || (had && (had.cue || !cuesOn()))) return null;
+  if (inRoom || !solo() || !row || (had && (had.cue || !cuesOn()))) return null;
   // (the cue marks are only marks: without their chunk the story runs as it did before them. Recorded here: walk.js's first fetch gives no `note`)
   const marks = cuesOn() ? import('./cuestory.js').catch((err) => { record('area', err); return null; }) : null;
   // the place's cut scenes (?scenes=1 only: with the flag off their chunk is never fetched)

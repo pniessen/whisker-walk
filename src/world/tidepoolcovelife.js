@@ -231,6 +231,7 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
       fade = still ? want : fade + Math.sign(want - fade) * Math.min(Math.abs(want - fade), step * 3);
       bubble.sprite.visible = fade > 0.01;
       bubble.sprite.material.opacity = fade;
+      bubble.sprite.userData.fade = fade;
       bubble.sprite.position.set(bp.x, 1.5 + (still ? 0 : Math.sin(T * 3) * 0.03), bp.z);
     }
     if (moved && !still) moved.tiny.position.y = 0.05 + Math.abs(Math.sin(T * 2.2)) * 0.015; // the tiny crab fidgets in its new house

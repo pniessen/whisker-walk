@@ -9,7 +9,7 @@ export interface FrameRig { update(...args: unknown[]): unknown; dispose?(): voi
 /** The soft bumps (people) player.update keeps her out of. */
 export type Bumps = { x: number; z: number; r: number }[];
 /** The corner map's inputs main.js mutates every frame. */
-export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null; cuePin?: { x: number; z: number; still?: boolean } | null }
+export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null; cuePin?: { x: number; z: number; still?: boolean } | null; start?: { x: number; z: number } | null }
 export interface WalkSession {
   /** Settings "Fights: Buttons", read at walk start: the fight is the panel, not the dance. */
   fightButtons?: boolean;
@@ -52,7 +52,7 @@ export interface WalkSession {
   chatBubbles?: FrameRig; chatWheel?: { openFromKeyboard?: () => void; closeFromKeyboard?: () => void };
   sendPhrase(...args: unknown[]): void;
   storyCard?: { open(): void; isOpen?(): boolean; isPending?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
-  trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null; wants?: { update(dt: number): void; dispose(): void } | null;
+  trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null; tallyFeat?: ((type: string) => void) | null; wants?: { update(dt: number): void; dispose(): void } | null;
   trialStory?: { holdOffer(): boolean; failed(): void } | null; storyLooking?: boolean;
   findCard?: unknown; crossing?: import('./gamenet.js').CrossState | null;
   goals?: { goals: { id?: string; duo?: boolean; done?: boolean }[]; note(type: string): unknown };

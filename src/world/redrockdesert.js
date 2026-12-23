@@ -46,29 +46,31 @@ export function build(/** @type {import('three').Scene} */ scene) {
     rock.updateMatrix();
     tintGround(rock, redrockdesertGroundTint);
     scene.add(rock);
-    addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'redrockdesert', { edge: P.REDROCKDESERT_BOUNDS.maxZ, extend: 4 });
+    addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xc8906c }, 'redrockdesert', { edge: P.REDROCKDESERT_BOUNDS.maxZ, extend: 4 });
     const kit = K.createKit('redrockdesert'), M = K.hollowMaterials();
     drawGroundPaint(kit, M);
     for (const m of kit.meshes()) { m.userData.noCast = true; scene.add(m); }
     ST.b?.draw?.(scene);
+    const mid = ST.b?.middle, things = mid?.things ?? {}, copy = (/** @type {readonly object[] | undefined} */ a) => (a ?? []).map((t) => ({ ...t })); // the middle's rocks, ledges and things to do (redrockdesertmiddle.js)
     return {
       name: P.REDROCKDESERT_NAME,
       bounds: { ...P.REDROCKDESERT_BOUNDS },
       spawn: { ...P.REDROCKDESERT_SPAWN },
-      colliders: P.redrockdesertColliders(),
+      colliders: [...P.redrockdesertColliders(), ...(ST.b?.colliders?.() ?? []), ...(mid?.colliders?.() ?? [])], // the lazy stage's broad buttes add their walls, the middle its rocks and ledges
       waters: [], // the rock pool is ankle deep: she wades, never swims (the plan keeps the paths out of it)
       waterFx: [],
-      perches: [],
+      perches: [...(mid?.perches?.() ?? [])], // the low red ledges' tops
       pois: P.REDROCKDESERT_POIS.map((p) => ({ ...p })),
-      collectibles: [],
-      scenics: [],
-      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
+      collectibles: copy(things.collectibles),
+      scenics: copy(things.scenics),
+      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend', 'collectible', 'scenic', 'hunt']), // only the errands that can be finished here (goals.js)
       tippables: [],
       boxes: [],
-      critterSpawns: [],
-      moments: [],
+      critterSpawns: copy(things.critterSpawns),
+      moments: (things.moments ?? []).map((/** @type {{ from: object }} */ m) => ({ ...m, from: { ...m.from } })),
       puddles: [],
-      groundBounce: P.LOOK.sand,
+      groundBounce: 0xd88a5c, // a warm red-orange bounce off the red rock and sand into the shadow sides (look round two; the plan's pale sand read grey)
+      mapGround: P.LOOK.sand, // the minimap keeps the sand colour
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       strayCap: 0, // no strays: the desert's own animals are the life (drawn by the lazy stage)
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },

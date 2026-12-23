@@ -16,13 +16,22 @@ const HOLES = Array.from({ length: H.count }, (_, i) => {
   const a = i * 2.39996, d = H.r * Math.sqrt((i + 0.5) / H.count), across = 0.8 + ((i * 5) % 9) * 0.2125;
   return { x: H.x + Math.cos(a) * d, z: H.z + Math.sin(a) * d, r: across / 2 };
 });
-const poolGap = (/** @type {number} */ x, /** @type {number} */ z) => {
-  const dx = Math.max(R.minX - x, 0, x - R.maxX), dz = Math.max(R.minZ - z, 0, z - R.maxZ);
-  return dx === 0 && dz === 0 ? -Math.min(x - R.minX, R.maxX - x, z - R.minZ, R.maxZ - z) : Math.hypot(dx, dz);
-};
+/** Metres from the pool's waterline (a circle about its uneven rim, 3.15 to 3.41 m; negative under the water): round, so the damp bank and the wet lip follow the round pool, never the plan's square. */
+export const poolGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - (R.minX + R.maxX) / 2, z - (R.minZ + R.maxZ) / 2) - 3.3;
 const holeGap = (/** @type {number} */ x, /** @type {number} */ z) => HOLES.reduce((m, h) => Math.min(m, Math.hypot(x - h.x, z - h.z) - h.r), 99);
 const crustGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - C.x, z - C.z) - C.r;
 const shadeGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - J.x, z - J.z) - 2.4;
+/** Look round two: bare slickrock pads in the middle flats ({ x, z, r, a }: a is the joints' heading), each crossed by two dark joints, and one animal's line of tracks across the open sand. */
+const PADS = [[16, 8, 3.2, 0.4], [-9, 4, 2.6, 1.2], [-24, -10, 3.6, 0.2], [30, -8, 2.8, 2.0], [-33, 18, 3, 0.9], [4, 24, 2.4, 1.6], [20, -22, 3.4, 0.7], [-16, -28, 2.6, 2.4], [44, 2, 2.6, 1.1], [-44, 4, 3, 0.5]];
+const padGap = (/** @type {number} */ x, /** @type {number} */ z) => PADS.reduce((m, p) => Math.min(m, Math.hypot(x - p[0], (z - p[1]) * 1.25) - p[2]), 99);
+const seg = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => {
+  const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+};
+const JOINTS = PADS.flatMap(([px, pz, r, a]) => [0, 1.45].map((turn) => { const c = Math.cos(a + turn) * r * 0.85, s = Math.sin(a + turn) * r * 0.85 / 1.25, o = turn ? 0.25 * r : 0; return [px - c + o, pz - s, px + c + o, pz + s]; }));
+const jointGap = (/** @type {number} */ x, /** @type {number} */ z) => (padGap(x, z) > 0.5 ? 9 : JOINTS.reduce((m, j) => Math.min(m, seg(x, z, j[0], j[1], j[2], j[3])), 99));
+const PRINTS = Array.from({ length: 46 }, (_, i) => { const t = i * 0.62, side = i % 2 ? 0.13 : -0.13; return [-6 + t * 0.92 + Math.sin(t * 0.35) * 1.4 + side * 0.4, 30 - t * 0.38 + side]; }); // a fox-sized trail, left-right, wandering east
+const trackGap = (/** @type {number} */ x, /** @type {number} */ z) => (Math.abs(z - 22) > 10 ? 9 : PRINTS.reduce((m, p) => Math.min(m, Math.hypot(x - p[0], z - p[1])), 99) - 0.09);
 
 /** The recipe: the sand plane's whole 200 m square, edge to edge. */
 export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
@@ -36,26 +45,30 @@ export const REDROCKDESERT_GROUND_RECIPE = Object.freeze({
   paths: P.PATHS,
   zones: /** @type {Zone[]} */ ([
     { near: () => -3, within: 1, colour: 0xb0704f, amount: 0, mode: 0, modeAmount: 1 }, // open floor is calm: a soft base, no pattern (fully, not by chance)
-    { near: 'noise', scale: 46, within: 0.68, colour: 0xb0704f, amount: 0, mode: 0.5, modeAmount: 1 }, // the wind's ripples gather in a few broad drifts...
-    { near: 'noise', scale: 21, within: 0.76, colour: 0xb0704f, amount: 0, mode: 0.5, modeAmount: 1 }, // ...and a smaller scatter of them; each fades out softly into bare, calm sand
+    { near: 'noise', scale: 46, within: 0.8, colour: 0xb0704f, amount: 0, mode: 0.38, modeAmount: 1 }, // the wind's ripples gather in a few broad, soft drifts...
+    { near: 'noise', scale: 21, within: 0.86, colour: 0xb0704f, amount: 0, mode: 0.38, modeAmount: 1 }, // ...and a smaller scatter of them; each fades out softly into bare, calm sand
     { near: 'noise', scale: 44, within: 0.5, colour: 0xcc7a5a, amount: 0.38, modeAmount: 0, wobble: 10 }, // broad red-rock sweeps through the sand
     { near: 'noise', scale: 27, within: 0.55, colour: 0xcf9b78, amount: 0.2, modeAmount: 0, wobble: 7 }, // broad pale, bleached sweeps
     { near: 'noise', scale: 9, within: 0.6, colour: 0xb56b52, amount: 0.2, modeAmount: 0, wobble: 3 }, // soft darker blotches: iron-stained sand
     { near: 'noise', scale: 5, within: 0.7, ground: 'shingle', amount: 0.1, modeAmount: 0, wobble: 1.5 }, // a faint desert pavement of small stones in a few patches
     { near: (x, z) => z + 40, from: -2, within: 7, colour: 0xc2744c, amount: 0.55, modeAmount: 0, wobble: 3 }, // the Stone Windows: pale red slickrock
     { near: (x, z) => z + 52, from: -4, within: 9, ground: 'scree', amount: 0.12, modeAmount: 0.1, wobble: 2 }, // broken sandstone grit scattered on the slickrock
-    { near: WASH, from: 0.2, within: 1.2, ground: 'shingle', amount: 0.2, mode: 1, modeAmount: 0.8, wobble: 0.9 }, // the dry wash: pale pebbly bed
-    { near: WASH, from: 0.8, within: 2.8, colour: 0xd8b48e, amount: 0.55, modeAmount: 0, wobble: 1.6 }, // washed pale
-    { near: WASH, from: -0.2, within: 1.2, colour: 0xb89572, amount: 0.45, modeAmount: 0, wobble: 0.6 }, // its channel, a shade darker
-    { near: poolGap, from: 0.2, within: 3, ground: 'dampSand', amount: 0.7, mode: 0.12, modeAmount: 1, wobble: 0.9 }, // the damp ring round the rock pool
-    { near: poolGap, from: 0, within: 1.2, colour: 0xa08060, amount: 0.7, mode: 1, wobble: 0.5 }, // its wet rim of stone
+    { near: WASH, from: 0.2, within: 1.2, ground: 'shingle', amount: 0.08, mode: 0.3, modeAmount: 0.3, wobble: 0.9 }, // the dry wash: a few pebbles, not a grey cobbled road
+    { near: WASH, from: 0.8, within: 2.8, colour: 0xd6a47c, amount: 0.4, modeAmount: 0, wobble: 1.6 }, // washed sand, still warm
+    { near: WASH, from: -0.2, within: 1.2, colour: 0xa87658, amount: 0.45, modeAmount: 0, wobble: 0.6 }, // its channel, a shade darker red-brown
+    { near: poolGap, from: 0.2, within: 2.4, ground: 'dampSand', amount: 0.55, mode: 0.12, modeAmount: 1, wobble: 0.9 }, // the damp ring round the rock pool
+    { near: poolGap, from: -0.2, within: 0.8, colour: 0x7a5440, amount: 0.75, mode: 0, wobble: 0.4 }, // its dark wet lip (calm, no pale stones: the lip boulders are the stones)
     { near: holeGap, from: 0, within: 0.4, colour: 0xe6c49e, amount: 0.9, mode: 0, wobble: 0.15 }, // each pothole's pale lip
     { near: holeGap, from: -0.15, within: 0.3, colour: 0x9a6a4e, amount: 0.7, mode: 0, modeAmount: 1, wobble: 0.12 }, // its floor of dried, cracked mud
     { near: holeGap, from: -0.15, within: 0.3, colour: 0x8f5238, amount: 0.8, wobble: 0.1 },
     { near: crustGap, from: -0.2, within: 0.9, colour: 0x4e4538, amount: 0.8, mode: 0.55, wobble: 0.5 }, // the living crust: dark, knobbly skin
     { near: crustGap, from: -1.2, within: 0.6, ground: 'moss', amount: 0.25, wobble: 0.4 }, // greenish where it is oldest
     { near: shadeGap, from: -0.4, within: 1.8, ground: 'litter', amount: 0.5, wobble: 0.6 }, // juniper litter under Mosey's tree
-    { near: 'path', from: -0.1, within: 1.1, colour: 0xe2c79a, amount: 0.9, mode: 0.1, wobble: 0.4 }, // the paths: packed, pale, calm and the clearest strip
+    { near: WASH, from: 1.1, within: 0.9, ground: 'shingle', amount: 0.1, mode: 0.2, modeAmount: 0.4, wobble: 0.7 }, // the wash's banks: a thin line of washed-up stones at its edge (a sprinkle only)
+    { near: padGap, from: -0.4, within: 0.9, colour: 0xe7b994, amount: 0.85, mode: 0, modeAmount: 1, wobble: 1.1 }, // bare slickrock pads in the flats, pale cream-orange and smooth
+    { near: jointGap, from: 0, within: 0.16, colour: 0x6e3a2a, amount: 0.85, mode: 0, wobble: 0.08 }, // the dark joints across each pad
+    { near: trackGap, from: 0, within: 0.08, colour: 0x9c5c42, amount: 0.55, mode: 0, wobble: 0.03 }, // a line of small tracks across the sand
+    { near: 'path', from: -0.1, within: 1.9, colour: 0xd8a47c, amount: 0.7, mode: 0.1, wobble: 0.7 }, // the paths: packed, warm, calm and the clearest strip, fading softly into the red sand (never a pale ribbon)
   ]),
   key: 'redrockdesert',
 });

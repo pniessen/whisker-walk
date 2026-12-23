@@ -30,6 +30,7 @@ export const LINES = Object.freeze({
   'coop.pick': (/** @type {string} */ what) => `⟦interact⟧ pick up ${what}`,
   'coop.carry': (/** @type {string} */ what) => `⟦interact⟧ carry the ${what}`,
   'coop.drop': (/** @type {string} */ what) => `⟦interact⟧ put the ${what} down`,
+  'coop.onecan': (/** @type {string} */ name) => `${name} can do this`, // what only cat one's body can do (src/coop/acts.js)
   'coop.dig': '⟦interact⟧ dig it up',
   'coop.sniffed': 'You smell something… follow the paw prints!',
   'coop.nosniff': 'Nothing on the breeze.',
@@ -50,6 +51,11 @@ export const LINES = Object.freeze({
   'coop.seat.pillion.off': 'hop off',
   'coop.seat.pillion.tip': 'Hold on!',
   'coop.seat.pillion.end': 'The ride is over. Hop down!',
+  'coop.ride.on': '⟦jump⟧ hop on the ride', // what cat two's jump does at a fair ride (src/coop/rides.js reach), said before it is pressed
+  'coop.ride.off': '⟦jump⟧ hop off the ride',
+  'coop.ride.up': '⟦jump⟧ hop up',
+  'coop.ride.slide': '⟦jump⟧ slide down the helter-skelter',
+  'coop.ride.wait': 'The slide is busy: wait a moment',
   'coop.fightstart': (/** @type {string} */ name, /** @type {string} */ other) => `${name} takes the fight, and ${other} sits and cheers!`,
 });
 

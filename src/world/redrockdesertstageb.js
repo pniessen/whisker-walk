@@ -1,5 +1,5 @@
 // Red Rock Desert, stage b: the drawn pieces of the place that are not flat paint: the low rock rim and its Gap, the two buttes, the six fins, the freestanding arch, the Long Span, Balanced Rock,
-// the Double Arch, the knoll, the frame stone, the cairns round the living crust and on the landing shelf, the mile post, the sagebrush and junipers, and the far flat-topped mesas (drawn without fog,
+// the Double Arch, the knoll, the frame stone, the cairns round the living crust and on the landing shelf, the mile post, and the far skyline of mesas and buttes (the plants ride with the life; drawn without fog,
 // their haze painted in). Rock to look at, never to climb: no ledge, perch or collider on any top. Fills ST.b when it loads (redrockdesertstages.js); redrockdesert.js calls draw(scene) inside its own
 // withLocalUuids. Plain geometry painted one colour each and merged by bucket into a handful of meshes. Every number is the plan's; no random number.
 import * as THREE from 'three';
@@ -7,15 +7,16 @@ import { ST } from './redrockdesertstages.js';
 import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { drawStone } from './redrockdesertstone.js';
-import { litMaterial } from '../render/materials.js';
+import { drawStone, butteColliders } from './redrockdesertstone.js';
+import { drawSkyline } from './redrockdesertskyline.js'; // the far skyline: three rings of mesas and buttes, each paler
 import * as R from './redrockdesertrock.js'; // the layered sandstone (rock and bark)
 import { createRedrockdesertLife } from './redrockdesertlife.js'; import { withUndergrowth } from './redrockdesertundergrowth.js'; // the ambient animals (lazy, with this stage)
 import { drawRedrockWater, createRedrockWater } from './redrockdesertwater.js'; // the rock pool, the wash's cobbles, the damp bank and the rings (lazy, with this stage)
 import { paintRedrockdesertGround, withRedrockdesertGround } from './redrockdesertgroundkit.js'; // the painted floor (the kit's ground) and its stones and tufts
+import { drawMiddle, middleColliders, middlePerches, MIDDLE_THINGS } from './redrockdesertmiddle.js'; // the middle distance: rock groups, low ledges to hop, and the finds
+import { withRedrockdesertPlants } from './redrockdesertplants.js'; // the junipers, the dead snag, sage, prickly pear, grass, flowers and the pool's reeds (lazy, with the life)
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
-const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
 
 function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.rimRocks().forEach((c, i) => {
@@ -30,7 +31,7 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const F = P.FINS, len = Math.abs(F.maxZ - F.minZ) + F.w, cz = (F.minZ + F.maxZ) / 2;
-  F.cols.forEach((x, i) => kit.put('fins', M.paint, R.fin(x, cz, F.w, len, F.h + 0.02, 30 + i))); // courses of sandstone, flat on top (the hop gaps are a later slice)
+  F.cols.forEach((x, i) => kit.put('fins', M.paint, R.fin(x, cz, F.w, len, F.h * 1.3 + 0.02, 30 + i))); // courses of sandstone, standing 3.1 m (look round two: taller walls read as fins, the plan's 2.4 m read as logs; the colliders are the plan's)
 }
 
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -51,40 +52,6 @@ function drawCairns(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
 }
 
-/** The seeded plants: the smaller are sagebrush (low grey-green domes), the bigger junipers (a trunk and dark crowns). The collider is the trunk. */
-function drawPlants(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const all = [...P.flatsScatter(), ...P.windowsScatter()];
-  all.forEach((t, i) => {
-    if (t.s < 0.85) {
-      kit.put('sage', M.paint, K.paint(K.blob(t.x, 0.3 * t.s, t.z, 0.75 * t.s, 700 + i, { detail: 1, squash: 0.62 }), t.colour, 0.2), { noCast: true });
-      kit.put('sage', M.paint, K.paint(K.blob(t.x + 0.3 * t.s, 0.22 * t.s, t.z - 0.2 * t.s, 0.45 * t.s, 740 + i, { detail: 0, squash: 0.7 }), P.LOOK.sage, -0.3), { noCast: true });
-    } else {
-      kit.put('plants', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.14 * t.s, 0.22 * t.s, 1.3 * t.s, 5), t.x, 0.65 * t.s, t.z), 0x6a4a34, 0));
-      kit.put('plants', M.paint, K.paint(K.blob(t.x, 1.55 * t.s, t.z, 0.95 * t.s, 780 + i, { detail: 1, squash: 0.95 }), P.LOOK.juniper, t.yaw * 0.1 - 0.3));
-      kit.put('plants', M.paint, K.paint(K.blob(t.x + 0.4 * t.s, 1.05 * t.s, t.z + 0.2 * t.s, 0.6 * t.s, 820 + i, { detail: 0, squash: 0.9 }), P.LOOK.juniper, 0.3));
-    }
-  });
-  const J = P.JUNIPER_SHADE; // Mosey's juniper: older and wider than the rest, a pool of shade under it
-  kit.put('plants', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.28, 0.42, 1.8, 6), J.x, 0.9, J.z), 0x5e4230, 0));
-  kit.put('plants', M.paint, K.paint(K.blob(J.x, 2.5, J.z, 1.9, 850, { detail: 1, squash: 0.8 }), P.LOOK.juniper, 0));
-  kit.put('plants', M.paint, K.paint(K.blob(J.x - 1.0, 2.0, J.z + 0.5, 1.2, 851, { detail: 0, squash: 0.85 }), P.LOOK.juniper, 0.3));
-}
-
-/** The far skyline: flat-topped mesas only, ringed round the place beyond its edges, in haze (fog is off on these: the haze is painted). No spire, no pinnacle. */
-function drawFar(/** @type {K.Kit} */ kit) {
-  const far = litMaterial(0xffffff, { vertexColors: true, roughness: 1 });
-  far.fog = false;
-  // [x, z, radius at the foot, height] east and west of the Flats, to the north behind the Long Span, and far to the south
-  const mesas = [[-96, 20, 22, 20], [-88, -30, 28, 26], [-100, -85, 24, 22], [-70, -150, 30, 24], [-20, -165, 36, 28], [40, -160, 30, 22], [90, -140, 32, 26], [100, -80, 26, 20], [96, -25, 30, 24], [92, 30, 22, 18], [30, 85, 30, 18], [-50, 90, 34, 22], [-110, 70, 26, 16]];
-  const M = { paint: far };
-  mesas.forEach(([x, z, r, h], i) => {
-    for (let k = 0; k < 3; k++) {
-      const y0 = (h * k) / 3, y1 = (h * (k + 1)) / 3, f = (/** @type {number} */ v) => r * (1 - 0.28 * (v / h));
-      kit.put('far', M.paint, K.paint(K.place(new THREE.CylinderGeometry(k === 2 ? r * 0.74 : f(y1), f(y0), y1 - y0, 8), x, (y0 + y1) / 2, z, { yaw: i }), MESA[(i + k) % MESA.length], 0), { noCast: true });
-    }
-  });
-}
-
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
@@ -93,15 +60,16 @@ ST.b = Object.freeze({
     drawFins(kit, M);
     drawStones(kit, M);
     drawCairns(kit, M);
-    drawPlants(kit, M);
-    drawFar(kit);
+    drawMiddle(kit, M);
+    drawSkyline(kit);
     paintRedrockdesertGround(scene); // the sand plane's own material, painted; the life tiers it and adds the stones
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
-  colliders: () => [],
+  colliders: () => butteColliders(), // the broad buttes' walls (redrockdesertstone.js); redrockdesert.js adds them to the plan's
+  middle: Object.freeze({ colliders: middleColliders, perches: middlePerches, things: MIDDLE_THINGS }), // the middle's rocks, ledge perches and things to do (redrockdesert.js reads them)
   water: drawRedrockWater, // the rock pool and the wash's cobbles, painted into the place's own paint and water meshes (redrockdesert.js calls it)
   life(/** @type {Parameters<typeof createRedrockdesertLife>[0] & { water?: boolean }} */ ctx) { // the animals, and the pool's damp bank and rings (`water: false` leaves them out)
-    const life = createRedrockdesertLife(ctx), water = ctx.water === false ? null : createRedrockWater(ctx);
+    const life = withRedrockdesertPlants(createRedrockdesertLife)(ctx), water = ctx.water === false ? null : createRedrockWater(ctx);
     return withRedrockdesertGround(withUndergrowth({ ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); water?.update(t, cat); }, dispose() { water?.dispose(); life.dispose(); } }, ctx), ctx);
   },
 });
