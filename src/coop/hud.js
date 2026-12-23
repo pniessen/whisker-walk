@@ -7,6 +7,7 @@
 // the caller (src/coop/words.js).
 import { coop } from '../coopseam.js';
 import { EDGE_PX, EDGE_MARGIN } from './rules.js';
+import { placeToast } from './toastplace.js';
 import { MARK_ONE, MARK_TWO } from './markers.js';
 
 export const FLOOR_BODY = 24; // px, on the TV
@@ -29,6 +30,8 @@ export const CSS = `
 .coop-edge.s1{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0}
 .coop-edge span{display:block;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.7)}
 html.coop-on .hud-prompt{left:5vw !important;right:auto !important;transform:none !important;max-width:30vw !important}
+html.coop-on #hud .hud-toasts{bottom:calc(max(5vh,24px) + 74px + var(--tv-s,1) * 82px)}
+@media (max-height:500px){html.coop-on #hud-badges,html.coop-on #hud-area{display:none !important}}
 html.tv .coop-slot,html.tv .coop-chip{font-size:24px}
 html.tv .coop-pop{font-size:28px}
 `;
@@ -55,6 +58,7 @@ export function createCoopHud(/** @type {{ doc?: Document, view?: () => { w: num
   const pops = /** @type {{ el: HTMLElement, t: number, x: number, y: number, reduced: boolean }[]} */ ([]); // { el, t, x, y }
   let chipLeft = 0;
   let htmlOn = false;
+  let placeIn = 0;
 
   const at = (/** @type {HTMLElement} */ e, /** @type {number} */ x, /** @type {number} */ y, extra = '') => { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)${extra}`; };
 
@@ -111,8 +115,10 @@ export function createCoopHud(/** @type {{ doc?: Document, view?: () => { w: num
       const root = doc.documentElement ?? doc.body;
       if (!root) return;
       root.classList?.[on ? 'add' : 'remove']?.('coop-on');
+      if (!on) { const t = doc.getElementById?.('hud-toasts'); if (t) { const st = t.style; st.top = st.left = st.width = st.bottom = st.transform = st.visibility = ''; for (const e of slots) e.style.bottom = ''; } placeIn = 0; }
     },
     step(/** @type {number} */ dt) {
+      if (htmlOn && (placeIn -= dt) <= 0) { placeIn = 0.25; placeToast(doc, view().w, view().h); }
       if (!chip.hidden) { chipLeft -= dt; if (chipLeft <= 0) chip.hidden = true; }
       for (let i = pops.length - 1; i >= 0; i--) {
         const p = pops[i];

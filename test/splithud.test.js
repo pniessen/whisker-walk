@@ -306,3 +306,47 @@ describe('maps', () => {
     expect(m0.gone && m1.gone).toBe(true);
   });
 });
+
+// Words on the shared HUD never lie on each other (two players on one screen, any world): the story line at the top is fitted
+// between the errands box and the map; the message at the bottom stands above the prompt and the two players' button lines.
+describe('shared HUD: the boxes keep apart', () => {
+  const box = (/** @type {number} */ left, /** @type {number} */ right) => ({ classList: { contains: () => false }, getBoundingClientRect: () => ({ left, right, width: right - left, height: 100 }) });
+  it('the story line is fitted between the errands box and the map', async () => {
+    const { cueSpan, placeCue } = await import('../src/placestory/cueplace.js');
+    const parts = { 'hud-goals': box(80, 516), 'hud-map': box(980, 1200) };
+    const doc = { getElementById: (/** @type {string} */ id) => /** @type {Record<string, unknown>} */ (parts)[id] ?? null, defaultView: { innerWidth: 1280, addEventListener() {}, removeEventListener() {} } };
+    const span = cueSpan(/** @type {never} */ (doc), 1280);
+    expect(span.from).toBeGreaterThanOrEqual(516);
+    expect(span.to).toBeLessThanOrEqual(980);
+    const cue = { style: /** @type {Record<string, string>} */ ({}), offsetParent: { getBoundingClientRect: () => ({ left: 64 }) } };
+    placeCue(/** @type {never} */ (cue), /** @type {never} */ (doc));
+    const w = parseFloat(cue.style.maxWidth), mid = parseFloat(cue.style.left) + 64;
+    expect(mid - w / 2).toBeGreaterThanOrEqual(516);
+    expect(mid + w / 2).toBeLessThanOrEqual(980);
+    expect(cue.style.whiteSpace).toBe('normal'); // two lines if it must: the words are never shortened
+  });
+  it('the bottom message is lifted above the prompt and the players\' lines', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/coop/hud.js')).toMatch(/html\.coop-on #hud \.hud-toasts\{bottom:calc\(max\(5vh,24px\) \+ 74px \+ var\(--tv-s,1\) \* \d+px\)\}/);
+  });
+  it('at every size the story line, the message, the prompts and the button lines are apart', async () => {
+    const { placeToast } = await import('../src/coop/toastplace.js');
+    const R = (/** @type {number} */ l, /** @type {number} */ t, /** @type {number} */ r, /** @type {number} */ b) => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t });
+    for (const [vw, vh] of [[1280, 720], [960, 600], [844, 390], [1920, 1080], [1180, 820]]) {
+      const hintsTop = vh - 50;
+      const els = /** @type {Record<string, any>} */ ({
+        'hud-goals': { hidden: false, getBoundingClientRect: () => R(0.06 * vw, 0.15 * vh, 0.06 * vw + 215, 0.15 * vh + 53) },
+        'hud-map': { hidden: false, getBoundingClientRect: () => R(vw - 300, 40, vw - 80, 260) },
+        'hud-story-cue': { hidden: false, getBoundingClientRect: () => R(0.3 * vw, 0.15 * vh, 0.3 * vw + 300, 0.15 * vh + 66) },
+        'hud-toasts': { hidden: false, style: /** @type {Record<string, string>} */ ({}), getBoundingClientRect() { return R(0, parseFloat(this.style.top), 300, parseFloat(this.style.top) + 59); } },
+      });
+      const slot = { hidden: false, style: /** @type {Record<string, string>} */ ({}), getBoundingClientRect() { return R(0, vh - parseFloat(this.style.bottom) - 82, 250, vh - parseFloat(this.style.bottom)); } };
+      const doc = { getElementById: (/** @type {string} */ id) => els[id] ?? null, querySelector: (/** @type {string} */ q) => (q === '.coop-hints' ? { hidden: false, getBoundingClientRect: () => R(0, hintsTop, vw, vh) } : null), querySelectorAll: () => [slot], documentElement: { classList: { contains: () => false } } };
+      placeToast(/** @type {never} */ (doc), vw, vh);
+      const toast = els['hud-toasts'], tTop = parseFloat(toast.style.top);
+      expect(tTop, `${vw}x${vh}: the message is under the story line`).toBeGreaterThanOrEqual(els['hud-story-cue'].getBoundingClientRect().bottom);
+      expect(slot.getBoundingClientRect().bottom, `${vw}x${vh}: the prompt is above the button lines`).toBeLessThanOrEqual(hintsTop);
+      if (toast.style.visibility !== 'hidden') expect(tTop + 59, `${vw}x${vh}: the message is above the prompts`).toBeLessThanOrEqual(slot.getBoundingClientRect().top);
+    }
+  });
+});
