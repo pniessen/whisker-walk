@@ -257,7 +257,7 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     await load();
     const solid = [...P.himalayantrailColliders(), ...P.propColliders()];
     const cells = P.walkFlood();
-    for (const p of [FB.FLASK_AT, FB.FAR_END, FB.STOVE, ...FB.HANKS, { x: FB.WOOL_LINE.x, z: FB.WOOL_LINE.z + 1.2 }, FB.TUFTY_WAIT]) {
+    for (const p of [FB.FLASK_AT, FB.FAR_END, FB.STOVE, ...FB.HANKS, { x: FB.WOOL_LINE.x, z: FB.WOOL_LINE.z + 1.2 }, FB.TUFTY_WAIT, ...FB.HELLO_VIA]) {
       expect(cells.some((c) => Math.hypot(c.x - p.x, c.z - p.z) <= 0.5), `reached ${p.x},${p.z}`).toBe(true);
       for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `clear ${p.x},${p.z}`).toBeGreaterThan(0.3);
     }
@@ -334,6 +334,7 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     const cue = (o) => cueMod.himalayantrailCue({ ...base, ...o });
     expect(cue({ beat: FB.BEAT.FLASK }).take).toHaveLength(1);
     expect(cue({ beat: FB.BEAT.HELLO }).goal).toEqual({ ...FB.TUFTY_WAIT });
+    expect(cue({ beat: FB.BEAT.HELLO }).via).toEqual(FB.HELLO_VIA); // the trail's turns, so a newcomer is led up it (play-test)
     expect(cue({ beat: FB.BEAT.CROSS }).goal).toEqual(FB.FAR_END);
     expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null }).goal).toEqual(FB.STOVE);
     expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: [FB.HANKS[1]] }).goal).toEqual(FB.HANKS[1]);

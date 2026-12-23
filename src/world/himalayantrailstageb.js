@@ -22,7 +22,7 @@ import { bakeLight, withTrailLight } from './himalayantraillight.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
-const TOP = { strip: 0.02, disc: 0.035, landing: 0.05 }; // how far a drawn top stands over the ground's number, so two tops meeting never fight for a pixel
+const TOP = { strip: 0.02, disc: 0.035, landing: 0.05, flat: 0.03 }; // how far a drawn top stands over the ground's number, so two tops meeting never fight for a pixel
 const TOP_HEX = 0xc6b6a2; // the one plain base under every painted top (a light, low-colour earth, so the map's greys, browns and greens read true)
 const CLOTH = [0xc8503c, 0xe6dcc4, 0x3f7c86, 0xd9a23c, 0x7a4a6a, 0xe6dcc4, 0x5f8a50]; // plain cloth, mixed, no fixed order and no print
 
@@ -65,9 +65,9 @@ function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   drumAt(kit, M, W, TOP_HEX, 2);
   drumAt(kit, M, F, TOP_HEX, 3);
   P.landings().forEach((d, i) => drumAt(kit, M, d, TOP_HEX, 10 + i, TOP.landing));
-  const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0);
+  const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, TOP.flat); // the village shelf stands over the strips that cross it (0.02), so their rock sides stay under it (a thin bright line across the yard before)
   kit.put('trail', M.paint, K.paint(s.top, TOP_HEX, 0));
-  s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0, 40));
+  s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, TOP.flat, 40));
 }
 
 /** One rope between two points in the (x, y) plane at depth z. */

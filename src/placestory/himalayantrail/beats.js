@@ -16,6 +16,8 @@ export const GUST_S = 1.6; // how long the wool is in the air
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const FLASK_AT = pt(-32.2, 25.3); // on the first leg, a few steps from where she arrives
 export const TUFTY_WAIT = pt(-4, -6.8); // on the west rim, beside the bridge's start
+/** Way-points up the winding trail from the gateway to the bridge (play-test 2026-12-23: the newcomer walked off the trail's turns): east to the first bend, back west up the slope, then east again along the rim. */
+export const HELLO_VIA = Object.freeze([pt(-8, 10.5), pt(-26, 6), pt(-9, -3.5)]);
 export const FAR_END = pt(BRIDGE.toX + 1.4, BRIDGE.z); // where she stands to call him
 /** His way: from the rim, over the deck, past the village trunk and up to the tea house. */
 export const TUFTY_WAY = Object.freeze([TUFTY_WAIT, pt(-1, BRIDGE.z), pt(BRIDGE.toX, BRIDGE.z), pt(18, BRIDGE.z), pt(19.6, -11), pt(21.4, -13.8)]);
