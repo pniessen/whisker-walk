@@ -152,6 +152,48 @@ describe('Steppe: the layout (slice 1)', () => {
   });
 });
 
+// ---- the look pass: painted grass, ankle-high dressing, rounded springs, a river with depth -------------------------------------------------
+const MEADOW = await import('../src/world/steppemeadow.js');
+describe('Steppe: the look pass', () => {
+  it('paints the grass through the nature kit\'s own ground modules, never the old grass or the kit barrels', () => {
+    const src = readSource('src/world/steppemeadow.js');
+    expect(src).toMatch(/from '\.\/naturegroundmat\.js'/);
+    expect(src).toMatch(/from '\.\/naturegrounddress\.js'/);
+    for (const f of ['src/world/steppemeadow.js', 'src/world/steppestageb.js', 'src/world/steppeland.js']) expect(readSource(f)).not.toMatch(/natureplant\.js'|naturewater\.js'|natureground\.js'|render\/grass\.js'/);
+    expect(MEADOW.STEPPE_RECIPE.paths).toBe(MEADOW.STEPPE_TRACKS);
+    expect(MEADOW.STEPPE_TRACKS.length).toBe(P.PATHS.length);
+  });
+  it('keeps every stone, tuft and flower off the tracks\' middles, out of the water, clear of every solid thing and inside the bounds', () => {
+    const all = [...MEADOW.steppeStones(), ...MEADOW.steppeTufts(), ...MEADOW.steppeFlowers()];
+    expect(all.length).toBeGreaterThan(30);
+    for (const p of all) {
+      expect(inside(p.x, p.z), `${p.x},${p.z} outside`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} on a track`).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z), `${p.x},${p.z} in water`).toBe(false);
+      expect(hit(p.x, p.z, 0.2), `${p.x},${p.z} in a solid thing`).toBeUndefined();
+    }
+  });
+  it('draws each spring as a rounded pool whose shallow edge covers the whole square footprint the walk calls water', () => {
+    const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+    scene.updateMatrixWorld(true);
+    for (const s of P.SPRINGS) for (const [x, z] of [[s.minX + 0.05, s.minZ + 0.05], [s.maxX - 0.05, s.maxZ - 0.05], [s.minX + 0.05, s.maxZ - 0.05], [(s.minX + s.maxX) / 2, (s.minZ + s.maxZ) / 2]]) {
+      ray.set(new THREE.Vector3(x, 5, z), down);
+      const top = ray.intersectObjects(scene.children, true).find((h) => /** @type {THREE.Mesh} */ (h.object).isMesh && !h.object.userData.ground);
+      expect(top, `no pool over ${x},${z}`).toBeDefined();
+      expect(top?.point.y ?? 1, `pool at ${x},${z}`).toBeLessThan(0.06);
+    }
+  });
+  it('keeps the dressing light: the meadow adds two draws and under 5,000 triangles to the place\'s life, and gives them back on dispose', () => {
+    const s2 = new THREE.Scene(), base = { update() {}, dispose() {} };
+    const life = MEADOW.withSteppeMeadow(base, { scene: s2 }, null);
+    let tris = 0, meshes = 0;
+    s2.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh && m.visible) { meshes += 1; tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
+    expect(meshes).toBeLessThanOrEqual(2); expect(tris).toBeLessThan(5000); // 3,492 when written: the frame has little room under the 40k ceiling
+    expect(() => { life.update(0.016, 1); life.dispose(); }).not.toThrow();
+    expect(s2.children.length).toBe(0);
+  });
+});
+
 // ---- slice 3: the story (Where Did the Herd Go?, src/placestory/steppe/) ----------------------------------------------------------------------------------------------------------------------------
 describe('Steppe: the story (Where Did the Herd Go?)', () => {
   /** A stand-in host: records every way a story could write the save (there must be none) and every line said. */
