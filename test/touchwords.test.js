@@ -1,5 +1,5 @@
 // The touch form of every line that names a key (src/touchwords.js): no key name is left, and the live choice follows the input last used.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { touchWords, touchNow, resetTouchNow } from '../src/touchwords.js';
@@ -42,5 +42,11 @@ describe('the input last used decides', () => {
   it('a pad keeps the pad words even after a touch (the chunk fix wins)', () => {
     tvState.input = 'pad'; tvState.fix = (s) => s.replace('E', 'A');
     expect(padFix('Press E')).toBe('Press A');
+  });
+  it('cat one without a pad of their own keeps the touch words while the other cat plays on a pad', async () => {
+    const { coop } = await import('../src/coopseam.js');
+    tvState.input = 'pad'; tvState.fix = (s) => s.replace('E', 'A'); coop.oneOwn = true;
+    vi.stubGlobal('document', { addEventListener() {}, body: { classList: { contains: (c) => c === 'touch-mode' } } });
+    try { expect(padFix('Press E')).toBe('Tap the yellow button'); } finally { coop.oneOwn = false; vi.unstubAllGlobals(); }
   });
 });
