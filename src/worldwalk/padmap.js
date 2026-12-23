@@ -206,7 +206,7 @@ export function createPadMap(ctx) {
     const sc = scene();
     const origin = (lit && at(lit)) ?? (sc ? sc.project(walker.x, walker.z, walker.h) : null);
     if (fresh) rail = lit; // (a held push keeps to the line from where it began: that place, seen where it is now)
-    const best = origin ? pickToward(spots(), origin, dir, lit, (rail && at(rail)) ?? origin) : null;
+    const best = origin ? pickToward(spots(), origin, dir, lit, (rail ? at(rail) : null) ?? origin) : null;
     if (best) choose(best); else if (fresh) shake();
   }
   /** L1 / R1: the next neighbourhood round the map, its name said large, lit on its open place nearest the middle. */
