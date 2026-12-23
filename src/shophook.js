@@ -4,7 +4,7 @@
 // THE IDS ARE APPEND-ONLY: every one may be somebody's bought piece. An id is the collection plus an ending, 3 to 16 letters.
 // Switch: ?newshop=1 on in a browser, ?newshop=0 off; with nothing in the address (the iOS app, node tests) NEWSHOP_DEFAULT_ON.
 // Off: nothing here is sold, but a piece she owns stays hers and is drawn (the switch hides, it never deletes).
-// Off by default because the ids need save format 23: an older build drops ids it does not know (docs/save-format.md).
+// Off by default because the ids need save format 24: an older build drops ids it does not know (docs/save-format.md).
 export const NEWSHOP_DEFAULT_ON = false;
 /** @type {boolean | null} */ let forced = null;
 export function setNewshopForced(/** @type {boolean | null | undefined} */ v) { forced = v === null || v === undefined ? null : !!v; }

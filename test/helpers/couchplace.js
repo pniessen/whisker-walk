@@ -10,7 +10,7 @@ import { coopReady } from '../../src/coop/table.js';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** opts: { id, build(scene) -> record, session(s, record) extra wiring, knownLip: { x, z, why } a step of the place own ground that a solo cat meets too }. Returns the pieces a place file adds its own tests to. */
-export function placeSuite({ id, build, wire = null, ready = true, joinSpots = null, knownLip = null }) {
+export function placeSuite({ id, build, wire = null, ready = true, joinSpots = null, knownLip = null, minCells = 400 }) {
   afterEach(reset);
   const world = new THREE.Scene();
   const record = build(world);
@@ -51,7 +51,7 @@ export function placeSuite({ id, build, wire = null, ready = true, joinSpots = n
   describe(`couch play M5d: ${id}`, () => {
     it('is ready, with this file green', () => { expect(coopReady(id)).toBe(ready); });
 
-    it('has a real way on foot (the checks below are not empty)', () => { expect(cells.length).toBeGreaterThan(400); });
+    it('has a real way on foot (the checks below are not empty)', () => { expect(cells.length).toBeGreaterThan(minCells); });
 
     it('cat two joins beside cat one on clear floor of the same level, from the spawn and a spread of spots', () => {
       for (const at of spots) {

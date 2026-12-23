@@ -116,7 +116,7 @@ describe('the bigger shop: the forty things to wear', () => {
 
 describe('the bigger shop: the switch', () => {
   afterAll(() => setNewshopForced(null));
-  it('is off by default (the ids need save format 23)', () => {
+  it('is off by default (the ids need save format 24)', () => {
     expect(NEWSHOP_DEFAULT_ON).toBe(false);
     setNewshopForced(null);
     expect(newshopOn()).toBe(false);

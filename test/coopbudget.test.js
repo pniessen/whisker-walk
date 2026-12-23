@@ -38,6 +38,10 @@ const { build: buildLighthouse } = await import('../src/world/lighthouse.js');
 const { build: buildDen } = await import('../src/world/den.js');
 await (await import('../src/world/venicestages.js')).loadVeniceStages();
 const { build: buildVenice } = await import('../src/world/venice.js');
+const { build: buildGarden } = await import('../src/world/garden.js');
+const { build: buildUpstairs } = await import('../src/world/upstairs.js');
+const { build: buildPlayroom } = await import('../src/world/playroom.js');
+const { build: buildSkyreach } = await import('../src/world/skyreach.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { CATALOG } = await import('../src/progression.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
@@ -126,6 +130,10 @@ const SCENES = [
   // 2026-12-22, shared trees (leafy crowns, real trunks): triangle ceilings below raised to the measured value plus about 100 (each under 1.05x), meshes and casters unchanged: neighborhood 70,350 -> 71,500, fair 99,950 -> 100,100, woods 100,270 -> 104,900, river 94,990 -> 99,200, pines 98,800 -> 100,700, den 45,400 -> 45,500, farm 86,470 -> 89,700, gorge 97,900 -> 99,300, park 62,200 -> 64,100
   // 2026-12-22, merging main into the shared trees (main's beauty passes + the leafier trees, each measured + about 100 and under main's row + the trees' own growth): woods 104,900 -> 106,200 (106,056), river 99,200 -> 99,400 (99,325), moor 95,350 -> 96,200 (96,110), pines 100,700 -> 101,100 (100,981), park 66,260 -> 66,500 (66,363)
   ['neighborhood', buildNeighborhood, 71500, 534, 454],
+  ['garden', buildGarden, 35100, 264, 205], // 2026-12-22: couch-ready, measured +1%
+  ['upstairs', buildUpstairs, 29200, 224, 150], // 2026-12-22: couch-ready, measured +1%
+  ['playroom', buildPlayroom, 28100, 188, 132], // 2026-12-22: couch-ready, measured +1%
+  ['skyreach', buildSkyreach, 33500, 120, 108], // 2026-12-22: couch-ready, measured +1%
   ['docks', buildDocks, 108750, 665, 559],
   ['fair', buildFair, 100100, 296, 226],
   ['woods', buildWoods, 106200, 308, 273],

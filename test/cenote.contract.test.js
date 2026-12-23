@@ -399,6 +399,18 @@ describe('Cenote Pueblo: the story (The Bell Has No Rope, slice 3)', () => {
     expect(rig.story.cue()).toBeNull();
     expect(cueMod.cenoteCue({ beat: SR.BEAT.TOLD, miel: SR.MIEL, holding: null, lying: null, at: null })).toBeNull();
   });
+  it('the story words say the action, the thing and which way (play-test 2026-12-22)', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().cueText).toMatch(/^Walk up the lane to the plaza/);
+    rig.at({ x: SR.MIEL.x - 1, z: SR.MIEL.z + 1 }); rig.press(); rig.frame();
+    expect(rig.story.cue().cueText).toMatch(/blue door on the left.*cord/);
+    rig.pick('cord');
+    expect(rig.story.cue().cueText).toMatch(/^Carry it up the lane to the bell post/);
+    rig.nearPost(); rig.press();
+    expect(rig.story.cue().cueText).toMatch(/low garden wall on the right.*hook/);
+    rig.pick('hook'); rig.nearPost(); rig.press();
+    expect(rig.story.cue().cueText).toMatch(/down the lane to the pool.*handle/);
+  });
   it('rings once under reduced motion as a still ring, keeps its things under their names and frees them on dispose', () => {
     const rig = storyRig({ reducedMotion: true });
     rig.play();

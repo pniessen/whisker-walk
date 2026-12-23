@@ -28,6 +28,9 @@ export function createRun() {
     tight: false, // the camera could not frame both cats last frame
     menuOwner: 0, // the slot whose pad opened the menu: its pad moves the focus and answers every card
     carry: false, // cat two came along when the walk changed place: it is brought into the next ready place
+    acts: /** @type {ReturnType<typeof import('./acts.js').createActs> | null} */ (null), // cat two does what cat one can (src/coop/acts.js, lazy): null until it has come
+    pressTwo: -Infinity, // when cat two last pressed on something (the clock above)
+    cardTwo: false, // the card on screen came of cat two's press: its pad answers it
     dismissed: false, // "Wait for it" was chosen for the card on screen
     heldOne: false, heldTwo: false, // a stick held through a turn keeps its world direction
     padKindNow: 'ps',
