@@ -51,6 +51,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/windisleplan.js')).inWater,
   },
+  wattle: {
+    build: async () => {
+      const { loadWattleStages } = await import('../src/world/wattlestages.js');
+      await loadWattleStages();
+      const { build } = await import('../src/world/wattle.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/wattleplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
