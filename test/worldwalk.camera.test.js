@@ -4,7 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import { createCameraRig, clampToLand, inside, NEAR, TILT_MIN, TILT_MAX, TILT_START, CLEAR, PAN_SHOWN } from '../src/worldwalk/camera.js';
 import { createHopper } from '../src/worldwalk/boardhop.js';
-import { createGestures, wheelIntent, keyIntent, padCamera, TAP_PX, TILT_PER_PX } from '../src/worldwalk/gestures.js';
+import { createGestures, wheelIntent, keyIntent, TAP_PX, TILT_PER_PX } from '../src/worldwalk/gestures.js';
+import { padCamera } from '../src/worldwalk/padcam.js';
 import { groundHeight } from '../src/worldwalk/scene.js';
 import { groundH, SEA_Y } from '../src/worldwalk/terrain.js';
 
