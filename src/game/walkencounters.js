@@ -111,5 +111,5 @@ export function setupEncounters(areaData, areaId, audio, cat, createKittenEncoun
   // every frame, and tells the 'done' transition whether it's safe to
   // clear the objective (only if OUR text is still the one showing).
   session.raceRingShown = null;
-  session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(session, { rows: (session.errandRows = []), onRows: () => hud.setGoals(goalRows(session.goals, session.errandRows, storyOpen(session))), scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
+  session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(session, { rows: (session.errandRows = []), onRows: () => hud.setGoals(goalRows(session.goals, session.errandRows, storyOpen(session)), storyOpen(session)), scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
 }

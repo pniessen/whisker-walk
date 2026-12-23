@@ -8,7 +8,8 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './redrockdesertplan.js';
-import { makeShoreline, makeRipples } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
+import { makeRipples } from './naturewaterripples.js';
 
 const SEED = 0x7e4d;
 const R = P.ROCK_POOL;

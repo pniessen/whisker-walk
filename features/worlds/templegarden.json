@@ -2,7 +2,7 @@
   "row": {"budget":"staged","flag":null,"gate":null,"id":"templegarden","jobs":null,"map":null,"modules":["src/world/templegarden.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"templegarden","walksKey":"templegarden"},
   "edition": {"id":"world-templegarden","kind":"feature","desc":"Temple Garden (slices 1 to 3: the place, its life and its walk-scoped story Moss Sees the Koi; a walled garden with a koi pond, nine stepping stones, a bamboo grove, a tea house and a moss garden; Moss the turtle follows the cat to the pond, the koi come to a still cat, Moss rides a leaf among them and falls asleep on the veranda cushion; a dev switch, off until HQ has looked at the pictures for cultural care)","switches":["?templegarden"],"default":"off; ?templegarden=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"templegarden stages","stageCeiling":65,"totalCeiling":150,"stages":[["templegardenb","b",["src/world/templegardenstageb.js"],"the drawn pieces: out of the landing"]]},
   "budget": {"meshes":52,"casters":27,"triangles":31800,"note":"slice 1 (the layout): measured 46 meshes / 24 casters / 28,342 triangles, ceilings +12%"}

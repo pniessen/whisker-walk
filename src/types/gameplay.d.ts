@@ -182,6 +182,8 @@ export interface PlaySession extends SessionArg {
 
 /** The deps bag interactprompts.js's rungs take: what createInteractions has in scope. */
 export interface PromptDeps {
+  /** couch play: this ladder is asked for cat two (src/coop/acts.js); what cat one sees is left alone */
+  second?: boolean;
   progression: Omit<Progression, 'feedColonyCat' | 'colonyMembers' | 'hasGrudge'> & Partial<Pick<Progression, 'feedColonyCat' | 'colonyMembers' | 'hasGrudge'>>; log: Log; hud: Hud; audio: Audio; player: Player; pid: string;
   setPrompt: (text: string | null) => void;
   prefetchArea: (id: string) => void;

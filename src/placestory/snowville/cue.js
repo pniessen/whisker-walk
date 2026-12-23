@@ -11,9 +11,9 @@ const at = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
  */
 export function pocketCue({ no, stage }) {
   if (no < 0 || !stage) return null;
-  if (no === 0) return { key: 'burrow', goal: at(BURROW), caller: at(BURROW) };
-  if (no === 1) return { key: stage.found ? 'pond-found' : 'pond', goal: at(EARS_POND), caller: at(EARS_POND) };
-  if (no === 2) return { key: 'snowman', goal: at(DRIFT), caller: at(EARS_SNOWMAN) };
-  if (no === 3) return { key: stage.met ? 'cub-met' : 'cub', goal: at(HIDE_CUB), caller: at(HIDE_CUB) };
-  return { key: stage.found ? 'fir-found' : 'fir', goal: at(FIR) };
+  if (no === 0) return { key: 'burrow', cueText: 'Go to Pocket’s burrow and say hello', goal: at(BURROW), caller: at(BURROW) };
+  if (no === 1) return { key: stage.found ? 'pond-found' : 'pond', cueText: 'Look for Pocket hiding by the pond', goal: at(EARS_POND), caller: at(EARS_POND) };
+  if (no === 2) return { key: 'snowman', cueText: 'Hop up the snowdrift by the snowman to look for Pocket', goal: at(DRIFT), caller: at(EARS_SNOWMAN) };
+  if (no === 3) return { key: stage.met ? 'cub-met' : 'cub', cueText: 'Find the little fox cub where it hides', goal: at(HIDE_CUB), caller: at(HIDE_CUB) };
+  return { key: stage.found ? 'fir-found' : 'fir', cueText: 'Look for Pocket at the foot of the Great Fir', goal: at(FIR) };
 }

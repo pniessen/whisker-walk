@@ -622,7 +622,7 @@ describe('Clockbend: big plants (beauty pass)', () => {
     for (const m of meshesOf(scene)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
     scene.traverse((o) => expect(o.isLight).toBeFalsy());
     const src = readSource('src/world/clockbendtrees.js');
-    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).toMatch(/from '\.\/natureplantwoody\.js'/);
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
   });
   it('sways with the walk clock, and holds one still frame under reduced motion', async () => {
@@ -990,7 +990,7 @@ describe('Clockbend: undergrowth (beauty pass)', () => {
     for (const m of scene.children.flatMap((g) => g.children)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
     scene.traverse((o) => expect(o.isLight).toBeFalsy());
     const src = readSource('src/world/clockbendundergrowth.js');
-    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).toMatch(/from '\.\/natureplantmeadow\.js'/);
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawUndergrowth\(scene, /);
     expect(readSource('src/world/clockbendlife.js')).toMatch(/tickUndergrowth\(T, cat\)/);

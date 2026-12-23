@@ -3,7 +3,8 @@
 // each trunk a collider of the plan (terracesplan.js GROVES), none enlarged beyond the kit's natural size. Two kit draws (src/world/natureplant*.js) and their shadow stand-ins; every tree is drawn on every setting
 // (keep: 'all': the cheap shape on LOW, the far shape on LITE) and its crown shades the soil. Seeded; the walk's clock moves the leaves; reduced motion holds the kit's still frame.
 import { hash01 } from './hashmath.js';
-import { makeTreeCrown, tierName } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js';
+import { tierName } from './natureplantbase.js';
 import * as P from './terracesplan.js';
 
 export const BIG = Object.freeze({ maxTriangles: 5000, seed: 41 });

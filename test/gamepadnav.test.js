@@ -295,6 +295,14 @@ describe('createNav step', () => {
     expect(b.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(b.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
   });
+  it('never scrolls to a name on the walk-around map: it would drag the map out of its frame', () => {
+    const a = pad('button', 0, 0); const b = pad('button', 100, 0);
+    b.closest = (s) => (s === '.wwm-view' ? {} : null);
+    const { doc } = world([a, b]); doc.activeElement = a;
+    expect(createNav({ doc, back: () => false }).step('right', 0)).toBe(true);
+    expect(doc.activeElement).toBe(b);
+    expect(b.scrollIntoView).not.toHaveBeenCalled();
+  });
   it('null direction does nothing', () => {
     const a = pad('button', 0, 0); const { doc } = world([a]); doc.activeElement = a;
     expect(createNav({ doc, back: () => false }).step(null, 0)).toBe(false);

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { Soup } from './lavenderfirst.js';
 import { farLevel } from './lavenderfar.js';
-import { makeGrassClump } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
 import { limb, stub, bracket, fruit, block } from './lavendercornershape.js';
 import { hash01 } from './hashmath.js';
 

@@ -4,7 +4,8 @@
 // of the hill and the lawn to red scoria, the hill is a shade deeper than the lawn, and the paths are the calmest strip. Every edge is wobbled by noise.
 // No new draw (the two meshes' own materials are swapped and come back on dispose), no light, no collider, nothing moves. LITE shows the colours only. Lazy stage only.
 import * as P from './windisleplan.js';
-import { makePaintedGround, pathGap } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { pathGap } from './naturegroundpaint.js';
 import { dryness, field, surfaceY } from './windislegroundtex.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
