@@ -19,14 +19,14 @@ export const CRATE_AT = pt(CRATE.x, CRATE.z);
 /** The three racks' centres (the crossbar's middle) and where she stands to hang a fish: the meadow side, south of the posts. */
 export const RACK_AT = Object.freeze(Array.from({ length: RACKS.count }, (_, i) => pt(RACKS.minX + 2 + i * 4, RACKS.minZ + 3)));
 export const RACK_STAND = Object.freeze(RACK_AT.map((r) => pt(r.x, r.z + 1.9)));
-export const RACK_REACH = 2.4;
+export const RACK_REACH = 3; // (play-fix 17: from any side of the rack, not only its meadow side)
 export const HOOK_Y = 1.7; // the hooks' bottom; a hung fish dangles below the bar
 export const FLOAT_SPOTS = Object.freeze([pt(-18, 38), pt(-18, 31), pt(-17.8, 26.5)]); // glass floats washed up on the west bank, beside the shelf path's foot
-export const FLOAT_REACH = 2.6; // (play-test 15: at 1.9 m a newcomer took about 30 tries a float)
+export const FLOAT_REACH = 3.2; // (play-test 15: at 1.9 m a newcomer took about 30 tries a float; play-fix 17: still about 30 at 2.6, so wider again)
 export const FISH_REACH = 3; // E picks up the nearest lying fish from this near (play-test 15: the carry's own reach is only right beside one)
 export const RAIL = Object.freeze([pt(-17.6, 50.2), pt(-17.6, 50.9), pt(-17.6, 51.6)]); // the boathouse rail, by the door's side
 export const LEDGE_AT = pt(CURTAIN_LEDGE.x, CURTAIN_LEDGE.z);
-export const LEDGE_R = 3.4;
+export const LEDGE_R = 4.4; // (play-fix 17: the top of the ramp counts, she need not find the niche's middle)
 export const LEDGE_UP = 3.5; // metres above the village: she has climbed (the ledge stands 5 m up)
 export const ECHO_AT = pt(-5.5, -19); // where the splash rings spread: the water below the ledge
 export const SPOTS = Object.freeze({ TANGLE, CRATE: CRATE_AT, LEDGE: LEDGE_AT, ECHO: ECHO_AT });

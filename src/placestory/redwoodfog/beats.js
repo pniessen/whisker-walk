@@ -1,9 +1,9 @@
 // REDWOOD FOG'S STORY, "The Ranger's Lantern" (design 2026-12-10 section 6, walk-scoped): the beats, where each thing stands and the numbers, as plain data and pure functions (no THREE, no clock, no saved field).
 // Nobody speaks and no ranger is shown: a small jay leads, hops and points (a bubble: a trail, a slug, a lantern, a door). Five beats, any pace, always ending well, no fail, no timer:
 //   1 JAY       the jay waits near the creek landing and flutters up the trail a stretch at a time, waiting whenever she falls behind (never faster than a walk)
-//   2 SLUGS     five banana slugs have slid a little way from their hiding spots in the fern meadow: a glow shows the next one; coming near each is a find (nothing is dug)
+//   2 SLUGS     three banana slugs have slid a little way from their hiding spots in the fern meadow: a glow shows the next one; coming near each is a find (nothing is dug)
 //   3 LANTERN   the lantern lies in a hollow of the roots: pick it up (the walk's own pick-up)
-//   4 CARRY     carry it along the trail and over the footbridge to the empty hook by the cabin door; no spill, no timer
+//   4 CARRY     carry it east along the trail, on this side of the creek, to the empty hook by the cabin door; no spill, no timer
 //   5 DOOR      the jay sings, the fog turns golden, and the jay waits by the one tree with a door: the little green door opens by itself when she comes near (a tiny lit room, not a place)
 // The slug trail is the guide, so no goal arrow. The jay's trail, the meadow, the hook and the door tree are the plan's (redwoodfogplan.js, redwoodfoglifeplan.js).
 import { CABIN, DOOR_TREE } from '../../world/redwoodfogplan.js';
@@ -13,19 +13,19 @@ export const BEAT = Object.freeze({ JAY: 1, SLUGS: 2, LANTERN: 3, CARRY: 4, DOOR
 export const NUDGE_S = 90; // seconds without a step forward, and the story takes the next step itself (a walk can never stall)
 export const JAY_SPEED = 2.5; // metres per second leading her: slower than her walk
 export const JAY_FLY = 7; // metres per second when it flies on to wait somewhere new (she is not being led then)
-export const JAY_WAIT_R = 7; // the jay goes on only while she is this near
+export const JAY_WAIT_R = 10; // the jay goes on only while she is this near (play-fix 17: at 7 a careful newcomer stood still while it waited)
 export const GLINT_S = 2.5; // seconds between glints on a waiting jay, or on the next slug when she is near
-export const SLUG_GLINT_R = 12; // metres: a banana slug glints when she is this near
-export const JAY_FAR = 14; // farther than this from every cat and the jay flies back to her (nearer, it only waits)
+export const SLUG_GLINT_R = 16; // metres: a banana slug glints when she is this near (from the last find or the jay's end the next one always shows)
+export const JAY_FAR = 18; // farther than this from every cat and the jay flies back to her (nearer, it only waits)
 export const JAY_BACK = 3.5; // metres from her it lands when it comes back
 export const GOLD_S = 60; // seconds the fog stays golden after the lantern is hung
-export const REACH = Object.freeze({ slug: 2.2, hook: 3.4, door: 3.2 });
+export const REACH = Object.freeze({ slug: 3, hook: 4.4, door: 3.6 }); // generous from every side (play-fix 17)
 
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 /** The jay's waypoints: it starts by the creek landing and keeps to the plan's trail (its corners) up to the slug meadow. */
 export const JAY_ROUTE = Object.freeze([pt(-40.5, 31.5), pt(-34, 30), pt(-24, 26), pt(-14, 20), pt(-6, 12), pt(-2, 2), pt(-2, -8), pt(JOB_JAY_END.x, JOB_JAY_END.z)]);
-/** The slugs in the order the glow visits them (each a short step from the last); the plan's spots. */
-export const SLUG_ORDER = Object.freeze([4, 0, 1, 3, 2]);
+/** The slugs in the order the glow visits them (each 4.5 to 6 m from the last, the last by the lantern): three of the plan's five (play-fix 17: five took a newcomer 18 to 29 actions each). */
+export const SLUG_ORDER = Object.freeze([0, 1, 3]);
 export const SLUGS = Object.freeze(SLUG_ORDER.map((i) => pt(SLUG_SPOTS[i].x, SLUG_SPOTS[i].z)));
 /** The lantern, lying in a hollow of the roots, a little way from the meadow. */
 export const LANTERN_AT = pt(-3, -19);
