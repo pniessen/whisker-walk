@@ -49,9 +49,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
   // X on cat two's pad: the walk's own finds (src/coop/finds.js), told in its own words.
   function interact() {
     if (!w.finds || !w.cur) return;
-    if (w.acts?.first() && w.acts.press()) return; // a story's own line, or the way up to one of its things
-    if (w.areaOffer && w.seat) { w.seat.interact(); return; } // the seat's own offer (a seal, Dot's seat): it hears the press
-    if (w.acts?.take(w.finds.reach(w.cur, /** @type {NonNullable<typeof w.mover>} */ (w.mover), /** @type {NonNullable<typeof w.mover>} */ (w.mover).body))) return; // whatever else cat one's button would do here
+    if (w.acts?.square()) return; // whatever cat one's button would do here (src/coop/acts.js)
     const r = w.finds.interact(w.cur, /** @type {NonNullable<typeof w.mover>} */ (w.mover), /** @type {NonNullable<typeof w.mover>} */ (w.mover).body);
     if (r?.kind === 'sniff') ctx.toast?.(phrase(r.found ? 'coop.sniffed' : 'coop.nosniff'));
   }
@@ -62,7 +60,6 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     if (w.mover.player.canFloat) return; // under the sea A is the kick (setKick), as for cat one: no pounce hop there
     w.hopAt = w.clock + HOP_COOLDOWN;
     if (w.acts?.jump()) return; // a story's use of the button, or a perch: up, along or down
-    if (w.acts) w.acts.slots.pounceTime = 0.3; // (a story or a job that asks for a pounce hears this one)
     w.mover.player.pounce(/** @type {Parameters<typeof w.mover.player.pounce>[0]} */ (pounceArc(ctx.getState?.() ?? {}, { reducedMotion: !!/** @type {NonNullable<typeof w.cur>} */ (w.cur).reducedMotion })));
     w.hopT = 0.35;
   }

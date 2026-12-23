@@ -19,6 +19,7 @@ import { padText } from './finds.js';
 import { SECOND_ID } from './second.js';
 import { lendPlayer } from './lendplayer.js';
 import { createLead } from './lead.js';
+import { createFightMate } from './fightmate.js';
 import { phrase } from '../clanphrases.js';
 /** @typedef {ReturnType<typeof JSON.parse>} Loose the session is loose by nature here: every place hangs its own things on it */
 /** @typedef {{ kind: string, data?: Loose, text: string, line: string, blocked: boolean }} Offer */
@@ -242,6 +243,11 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     return true;
   }
 
+  /** Cat two's Square: a story's own line or the way up to one of its things, else whatever else is offered where it finds nothing itself. */
+  const square = () => (first() && press()) || take(/** @type {Loose} */ (w.finds)?.reach(w.cur, w.mover, w.mover?.body) ?? null);
+  /** Its half's prompt line, or null: `r` its own find in reach (finds.js), `seat` a ride's offer. */
+  const line = (/** @type {{ kind: string } | null} */ r, /** @type {unknown} */ seat) => (offer && !w.seat?.over && (wins(r) || (!r && !seat)) ? offer.line : null);
+
   /** Cat two's Cross: a story's own use of it, or a perch to get up on or down from. False: an ordinary hop. */
   function jump() {
     if (!s || !coop.hands) return false;
@@ -249,14 +255,17 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     hopped = false; own.pounceCooldown = 1; // (the ordinary hop is moves.js's)
     as(() => /** @type {Loose} */ (coop.hands).jump());
     own.pounceCooldown = 0;
-    return hopped || own.perched !== was;
+    if (hopped || own.perched !== was) return true;
+    own.pounceTime = 0.3; // (a story or a job that asks for a pounce hears this one)
+    return false;
   }
 
   /** Cat two's Circle: it asks the open step for help, and a story hears it. */
   function meow() { if (s) as(() => { s.cueAsk?.(); s.story?.meow?.(s.cat.position); }); }
 
   return {
-    as, attach, detach, frame, late, scan, press, take, wins, jump, meow, first, lead,
+    mate: createFightMate(), // the tag-team's pads in a flow fight (it rides in this chunk)
+    as, attach, detach, frame, late, scan, press, take, wins, square, line, jump, meow, first, lead,
     get offer() { return offer; },
     get perched() { return own.perched; },
     set perched(v) { own.perched = v; if (!v && w.mover) w.mover.player.perchY = 0; },
