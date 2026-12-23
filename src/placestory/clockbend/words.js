@@ -16,5 +16,6 @@ export const CLOCKBEND_LINES = Object.freeze({
   'clockbend.prompt.hello': 'E — say hello to Tuppence',
   'clockbend.prompt.raven': 'E — ask the oldest raven',
   'clockbend.prompt.hook': 'E — hang the key on the hook',
+  'clockbend.prompt.key': 'E — pick up the brass key',
 });
 addPhrases(CLOCKBEND_LINES);
