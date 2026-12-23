@@ -15,6 +15,7 @@ import { drawBrook } from './himalayantrailbrook.js';
 import { drawTeaHouse, drawYakShed } from './himalayantrailhouse.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 import { withTrailGreen, greenColliders } from './himalayantrailgreen.js';
+import { drawDress, dressColliders } from './himalayantraildress.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -144,11 +145,7 @@ function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   drawBrook(kit, M); // the whole course: the cleft's fall, the pool, the winding bed and its banks, the mouths under the legs, the run-out and the choke (himalayantrailbrook.js)
   const log = P.PLANK_LOG; // resting across the stream bed (its balance crossing is a later slice's press)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2, 0.2, log.len, 7), log.x, P.PIT + 0.3, log.z, { roll: Math.PI / 2 }), L.timber, 0.2));
-  for (let i = 0; i < 26; i++) { // boulders on the gorge floor, none on the trail or the stream
-    const x = -40 + hash01(i, 1, 60) * 80, z = -34 + hash01(i, 2, 61) * 68, s = 0.5 + hash01(i, 3, 62) * 1.1;
-    if (G.y(x, z) > P.PIT || P.inWater(x, z)) continue;
-    kit.put('rock', M.paint, K.paint(K.blob(x, P.PIT + 0.3 * s, z, s, 90 + i, { detail: 0, squash: 0.7 }), L.rock, hash01(i, 4, 63) - 0.5));
-  }
+  drawDress(kit, M, 0x9c8c7c); // flagstones and steps, the low walls, scree at every cliff foot, rock groups in three sizes (himalayantraildress.js)
 }
 
 /** The near mountains: ridged peaks of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
@@ -210,4 +207,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx) });
+ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx) });

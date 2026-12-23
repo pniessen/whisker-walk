@@ -56,6 +56,7 @@ export function floorRecipe() {
       { near: () => 0, within: 1, colour: 0xffffff, amount: 0, mode: 0.3, modeAmount: 1 }, // the open floor: gravel with grain
       { near: 'noise', scale: 9, within: 0.6, colour: 0xb4b4b2, amount: 0.8, mode: 1, modeAmount: 1 }, // greyer river gravel in broad patches
       { near: 'noise', scale: 4, within: 0.5, colour: 0xfff0d6, amount: 0.6, modeAmount: 0 }, // paler dry silt between
+      { near: 'noise', scale: 7, within: 0.55, colour: 0x8c9c68, amount: 0.85, modeAmount: 0.2 }, { near: 'noise', scale: 3, within: 0.3, colour: 0xb8a070, amount: 0.5, modeAmount: 0 }, // thin alpine turf in broad patches, straw-brown dry grass in small ones
       { near: walls, from: 0, within: 3.4, colour: 0xa8a098, amount: 0.8, mode: 1, modeAmount: 1, wobble: 1.4 }, // scree fallen from the rock
       { near: walls, from: 0, within: 1.1, colour: 0x8c8278, amount: 0.7, mode: 1, wobble: 0.6 }, // darker at the very foot
       { near: water, from: 0.2, within: 1.6, colour: 0xc0c0bc, amount: 0.8, mode: 1, modeAmount: 1, wobble: 0.7 }, // round cobbles on the banks
@@ -79,6 +80,7 @@ export function trailRecipe() {
     zones: /** @type {Zone[]} */ ([
       { near: () => 0, within: 1, colour: 0xffffff, amount: 0, mode: 0.2, modeAmount: 1 }, // packed earth with fine grain
       { near: 'noise', scale: 2.6, within: 0.55, colour: 0xc4b098, amount: 0.65, mode: 0.75, modeAmount: 0.9 }, // coarser, darker grit in small patches
+      { near: 'noise', scale: 4.5, within: 0.4, colour: 0xa4ac78, amount: 0.6, modeAmount: 0.2 }, // thin turf on the flats (the shelf, the landings, the village), under the worn line
       { near: edge, from: 0, within: 0.7, colour: 0xb09c84, amount: 0.75, mode: 0.95, modeAmount: 1, wobble: 0.35 }, // loose grit along the rim
       { near: worn, from: 0, within: 0.35, colour: 0xfff4e2, amount: 0.45, mode: 0.05, modeAmount: 0.5, wobble: 0.25 }, // the worn line, pale and smooth, where feet go
     ]),
