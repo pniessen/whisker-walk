@@ -68,5 +68,4 @@ html.tv .dr .shop-swatch { width: calc(64px * var(--tv-s, 1)); height: calc(64px
 html.tv .shop-grid { grid-template-columns: repeat(auto-fill, minmax(calc(220px * var(--tv-s, 1)), 1fr)); gap: calc(10px * var(--tv-s, 1)); }
 html.tv .shop-pic { width: calc(96px * var(--tv-s, 1)); height: calc(96px * var(--tv-s, 1)); font-size: calc(46px * var(--tv-s, 1)); }
 html.tv .shop-name, html.tv .shop-price, html.tv .shop-purse, html.tv .shop-bought { font-size: var(--tv-body) !important; }
-html.tv .shop-name small, html.tv .shop-short, html.tv .shop-new { font-size: calc(18px * var(--tv-s, 1)) !important; }
 html.tv .shop-head .dr-label { font-size: calc(30px * var(--tv-s, 1)) !important; }
