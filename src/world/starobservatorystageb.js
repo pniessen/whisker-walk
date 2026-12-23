@@ -10,6 +10,8 @@ import { ridges, skyDome, villageLights } from './starobservatoryhorizon.js';
 import { drawDressing, dressColliders } from './starobservatorydress.js';
 import { paintMeadow, withMeadow } from './starobservatorymeadow.js';
 import { mulberry32 } from '../rng.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/starobservatory.js';
 
 const L = P.LOOK;
 const BRASS = 0xd9b25f, STONE_TOP = 0xb8b0d0, WOOD_DARK = 0x7a5a3a, ROOF = 0x6a5a8a, HEDGE = [0x2f4f34, 0x37583a], LEAF = [0x34563f, 0x41664a], BARK = 0x7a6272, CHART = 0x2f3f86, LANTERN = 0xffc879;
@@ -194,6 +196,7 @@ function drawTrees(/** @type {Kit} */ kit) {
 const painted = new WeakMap(); // the meadow's painted ground, per scene, for life to set its tier and dress it
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const pm = paintMeadow(scene);
     if (pm) painted.set(scene, pm);

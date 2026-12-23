@@ -68,6 +68,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/tinytownplan.js')).inWater,
   },
+  starobservatory: {
+    build: async () => {
+      const { loadStarobservatoryStages } = await import('../src/world/starobservatorystages.js');
+      await loadStarobservatoryStages();
+      const { build } = await import('../src/world/starobservatory.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/starobservatoryplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
