@@ -41,7 +41,7 @@ export function fireflyPose(/** @type {number} */ i, /** @type {number} */ T, /*
   const a = hash(i, 1) * TAU + T * (0.05 + hash(i, 2) * 0.06), rr = cloud.r * (0.25 + 0.75 * hash(i, 3)) * (0.9 + 0.1 * Math.sin(T * 0.13 + i));
   out.x = cloud.x + Math.cos(a) * rr; out.z = cloud.z + Math.sin(a) * rr;
   out.y = FIREFLIES.y.lo + (FIREFLIES.y.hi - FIREFLIES.y.lo) * (0.5 + 0.5 * Math.sin(T * 0.3 + hash(i, 4) * TAU));
-  out.glow = 0.55 + 0.45 * Math.sin(T * (0.9 + hash(i, 5)) + i * 1.7); // a slow soft blink
+  out.glow = 0.04 + 0.96 * Math.max(0, Math.sin(T * (0.5 + hash(i, 5) * 0.5) + i * 1.7)) ** 2; // a slow soft glow that fades almost out between flashes
   return out;
 }
 
