@@ -104,7 +104,7 @@ describe('the per-place ready table', () => {
     const { readCards } = await import('../scripts/worldcards.mjs');
     const rows = [...Object.keys(COOP_READY), ...readCards().filter((c) => typeof c.card.coop === 'boolean').map((c) => c.id)];
     for (const id of ids) expect(rows, `${id} has no couch row`).toContain(id);
-    expect(Object.entries(COOP_READY).filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['crystal', 'den', 'docks', 'fair', 'farm', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'moor', 'neighborhood', 'park', 'pines', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse', 'venice', 'woods']); // M3 opened the open places
+    expect(Object.entries(COOP_READY).filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['crystal', 'den', 'docks', 'fair', 'farm', 'garden', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'moor', 'neighborhood', 'park', 'pines', 'playroom', 'reef', 'river', 'roofs', 'seaside', 'skyreach', 'snowville', 'treehouse', 'upstairs', 'venice', 'woods']); // M3 opened the open places
     expect(coopReady('neighborhood')).toBe(true);
     expect(coopReady('fair')).toBe(true);
     expect(coopReady('nowhere')).toBe(false);

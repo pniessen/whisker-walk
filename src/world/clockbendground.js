@@ -5,7 +5,8 @@
 // lawns only. The flat grey boxes the stage used to lay over the lawn for paving, street, court and sand are gone (clockbendstageb.js, clockbendtown.js): the painted floor is those places now.
 // Made at build (no tier is known yet: HIGH); the life sets the tier (LOW: less grain, half the dressing; LITE: colours only, no dressing). No light, no collider, no random number, nothing moves.
 import * as P from './clockbendplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const rectGap = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));

@@ -148,7 +148,7 @@ export function createGuideWalk({
     if (!L || !L.heldGoals || session.goals) return;
     session.goals = L.heldGoals;
     L.heldGoals = null;
-    hud.setGoals(goalRows(session.goals, session.errandRows, storyOpen(session)));
+    hud.setGoals(goalRows(session.goals, session.errandRows, storyOpen(session)), storyOpen(session));
   }
 
   const first = createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals, camera);

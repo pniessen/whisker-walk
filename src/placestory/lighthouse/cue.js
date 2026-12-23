@@ -11,25 +11,25 @@ const up = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: TOP });
 const near = up(NEAR_POST), far = up(FAR_POST), biscuit = up(BISCUIT_AT), pebble = up(PEBBLE_AT), lay = up(LAY_AT), rug = up(BLANKET_AT);
 const d2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-const SEE = { key: 'see', goal: pebble, take: COILS.map((c) => ({ x: c.x, z: c.z })), caller: biscuit }; // the mark sits on Pebble; the ropes twinkle from the start
-const SEE_HELD = { key: 'see', goal: pebble, caller: biscuit }; // a coil in her mouth: no star left where it lay
-const HOOK = { key: 'hook', goal: far, take: [far], caller: biscuit };
-const LAY = { key: 'lay', goal: lay, take: [lay], caller: biscuit };
-const WATCH = { key: 'watch', goal: near, caller: biscuit };
-const PUT = { key: 'put', goal: near, take: [near], caller: biscuit };
-const BLANKET = { key: 'blanket', goal: rug, take: [rug], caller: biscuit };
-const PULL = Array.from({ length: PULLS }, (_, i) => ({ key: `pull${i}`, goal: near, take: [near], beat: false }));
+const SEE = { key: 'see', cueText: 'Look out at Pebble on Gull Rock, then pick up a coil of rope', goal: pebble, take: COILS.map((c) => ({ x: c.x, z: c.z })), caller: biscuit }; // the mark sits on Pebble; the ropes twinkle from the start
+const SEE_HELD = { key: 'see', cueText: 'Look out at Pebble on Gull Rock, by Biscuit on the cliff top', goal: pebble, caller: biscuit }; // a coil in her mouth: no star left where it lay
+const HOOK = { key: 'hook', cueText: 'Carry the rope across and hook it on the post on Gull Rock', goal: far, take: [far], caller: biscuit };
+const LAY = { key: 'lay', cueText: 'Pick up the right rope, waiting by the near post', goal: lay, take: [lay], caller: biscuit };
+const WATCH = { key: 'watch', cueText: 'Wait by the near post and watch Pebble', goal: near, caller: biscuit };
+const PUT = { key: 'put', cueText: 'Put Pebble’s blanket in the basket by the near post', goal: near, take: [near], caller: biscuit };
+const BLANKET = { key: 'blanket', cueText: 'Fetch Pebble’s blanket and bring it to the basket', goal: rug, take: [rug], caller: biscuit };
+const PULL = Array.from({ length: PULLS }, (_, i) => ({ key: `pull${i}`, cueText: 'Pull the rope to bring the basket home', goal: near, take: [near], beat: false }));
 /** @type {Map<string, Cue>} */ const tries = new Map();
 const coilAt = COILS.map((c) => ({ x: c.x, z: c.z })), rightAt = coilAt[COILS.findIndex((c) => c.id === RIGHT)];
 const lying = [...coilAt]; // the coils, nearest first
-const ROPE = { key: 'rope0', goal: coilAt[0], take: lying, caller: biscuit };
+const ROPE = { key: 'rope0', cueText: 'Pick up a coil of rope on the cliff top', goal: coilAt[0], take: lying, caller: biscuit };
 let ropeWrong = 0;
 
 /** @typedef {{ step: number, held: string | null, tied: boolean, wrong: number, leaps: boolean, phase: string, pulls: number }} PebbleNow */
 
 function tryCue(/** @type {string} */ held) {
   let c = tries.get(held);
-  if (!c) tries.set(held, (c = { key: `try-${held}`, goal: near, caller: biscuit }));
+  if (!c) tries.set(held, (c = { key: `try-${held}`, cueText: 'Take the rope to the near post and tie it on', goal: near, caller: biscuit }));
   return c;
 }
 

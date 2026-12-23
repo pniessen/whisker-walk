@@ -4,7 +4,8 @@
 // Lazy: loaded with stage b (scentmeadowstageb.js). The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: one grain sample; LITE: colours only, no dressing).
 import * as P from './scentmeadowplan.js';
 import { trailGap } from './scentmeadowtrailplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const dist = (/** @type {{ x: number, z: number }} */ c, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - c.x, z - c.z);

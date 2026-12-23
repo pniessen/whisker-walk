@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { createSplitRule, dividerAt, viewRects, SPLIT_AT, MERGE_AT, HOLD_MS, TRANSITION_MS } from '../src/coop/splitrule.js';
+import { createSplitRule, dividerAt, viewRects, splitGap, SPLIT_AT, MERGE_AT, HOLD_MS, TRANSITION_MS } from '../src/coop/splitrule.js';
 
 const MAX = 40;
-const base = { maxSep: MAX, top: true, sameLevel: true, reducedMotion: false, dt: 0.016 };
+const base = { maxSep: MAX, sameLevel: true, reducedMotion: false, dt: 0.016 };
 /** run the rule for `ms` of game time with fixed inputs; returns the last output and the clock */
 function run(rule, clock, ms, inp) {
   let out;
@@ -12,26 +12,30 @@ function run(rule, clock, ms, inp) {
 
 describe('split rule thresholds', () => {
   it('constants are the owner-agreed ones', () => {
-    expect([SPLIT_AT, MERGE_AT, HOLD_MS, TRANSITION_MS]).toEqual([0.8, 0.5, 1000, 400]);
+    expect([SPLIT_AT, MERGE_AT, HOLD_MS, TRANSITION_MS]).toEqual([0.5, 0.65, 1000, 300]);
   });
-  it('stays shared under 0.8 maxSep and splits above it, only at the widest zoom', () => {
+  it('stays shared under half of maxSep and splits above it, without waiting for the zoom', () => {
     const c = { t: 0 }; const r = createSplitRule();
-    expect(run(r, c, 2000, { gap: 0.79 * MAX }).mode).toBe('shared');
-    expect(run(r, c, 2000, { gap: 0.9 * MAX, top: false }).mode).toBe('shared');
-    const o = run(r, c, 2000, { gap: 0.81 * MAX });
+    expect(run(r, c, 2000, { gap: 0.49 * MAX }).mode).toBe('shared');
+    const o = run(r, c, 2000, { gap: 0.51 * MAX });
     expect(o.mode).toBe('split'); expect(o.reason).toBe('apart'); expect(o.t).toBe(1); expect(o.dividerX).toBe(0.5);
   });
-  it('merges below 0.5 maxSep only (the band between keeps split)', () => {
+  it('merges below 0.65 of the split gap only (the band between keeps split)', () => {
     const c = { t: 0 }; const r = createSplitRule();
     run(r, c, 2000, { gap: 0.9 * MAX });
-    expect(run(r, c, 3000, { gap: 0.6 * MAX }).mode).toBe('split');
-    expect(run(r, c, 3000, { gap: 0.51 * MAX }).mode).toBe('split');
-    const o = run(r, c, 3000, { gap: 0.49 * MAX });
+    expect(run(r, c, 3000, { gap: 0.45 * MAX }).mode).toBe('split');
+    expect(run(r, c, 3000, { gap: 0.33 * MAX }).mode).toBe('split');
+    const o = run(r, c, 3000, { gap: 0.32 * MAX });
     expect(o.mode).toBe('shared'); expect(o.t).toBe(0); expect(o.dividerX).toBe(1);
+  });
+  it('a small room keeps its own line: 8 m in the Den (it frames 10.1 m), about 14 m on a widescreen TV outdoors', () => {
+    expect(splitGap(10.11)).toBe(8);
+    expect(splitGap(27.47)).toBeCloseTo(13.7, 1);
+    expect(splitGap(6)).toBeCloseTo(4.8, 6); // never more than the shared camera can frame
   });
   it('different levels force split at any distance, and block the merge', () => {
     const c = { t: 0 }; const r = createSplitRule();
-    const o = run(r, c, 2000, { gap: 1, sameLevel: false, top: false });
+    const o = run(r, c, 2000, { gap: 1, sameLevel: false });
     expect(o.mode).toBe('split'); expect(o.reason).toBe('levels');
     expect(run(r, c, 3000, { gap: 1, sameLevel: false }).mode).toBe('split');
     expect(run(r, c, 3000, { gap: 1, sameLevel: true }).mode).toBe('shared');
@@ -51,15 +55,15 @@ describe('hysteresis and hold', () => {
     expect(changes).toBeLessThanOrEqual(Math.ceil(9.6));
     expect(changes).toBeGreaterThan(0);
   });
-  it('a gap hovering at 0.8 (inside the band) never flickers', () => {
+  it('a gap hovering at the split line (inside the band) never flickers', () => {
     const c = { t: 0 }; const r = createSplitRule();
     let changes = 0; let prev = 'shared';
     for (let i = 0; i < 600; i++) {
       c.t += 16;
-      const o = r.step({ ...base, gap: (0.8 + (i % 2 ? 0.01 : -0.01)) * MAX, nowMs: c.t });
+      const o = r.step({ ...base, gap: (0.5 + (i % 2 ? 0.01 : -0.01)) * MAX, nowMs: c.t });
       if (o.mode !== prev) { changes++; prev = o.mode; }
     }
-    expect(changes).toBe(1); // splits once, then the 0.5 merge line keeps it split
+    expect(changes).toBe(1); // splits once, then the merge line keeps it split
   });
   it('holds a state at least HOLD_MS after a change, even if the inputs flip back at once', () => {
     const c = { t: 5000 }; const r = createSplitRule();
@@ -76,7 +80,7 @@ describe('hysteresis and hold', () => {
 });
 
 describe('transition', () => {
-  it('takes about 400 ms, progress monotone, divider slides 1 -> 0.5 and back', () => {
+  it('takes about 300 ms, progress monotone, divider slides 1 -> 0.5 and back', () => {
     const c = { t: 0 }; const r = createSplitRule();
     run(r, c, 1500, { gap: 1 });
     let prevT = 0; let prevD = 1; let n = 0;

@@ -6,7 +6,8 @@
 // with addUndergrowth); nothing here runs at start-up. No fern, shrub or vine (the kit is remaking them).
 import * as P from './floatingmarketplan.js';
 import { hash01 } from './hashmath.js';
-import { makeMeadow, makeFlowers } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { birdsPlan } from './floatingmarketbirds.js';
 import { tuftPlan } from './floatingmarketwind.js';
 

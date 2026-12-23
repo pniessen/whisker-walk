@@ -3,7 +3,8 @@
 // nature kit (docs/nature-kit/plants.md): makeMeadow for the dune grass (olive-straw, taken from the sand it stands on, tufts at the kit's own size) and makeFlowers' 'thistle' head for the sea holly (steel blue, a
 // little under its natural size). Two draw calls, no collider, no light, no see-through layer. Seeded only (the kit's own streams and hash01). The kit halves the count on LOW itself; LITE draws none (the kit's meadow
 // keeps a seventh there, so this file does not build it). Reduced motion holds the kit's still frame. Lazy: part of the story stage (lighthousestagestory.js), never the start-up.
-import { makeMeadow, makeFlowers, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
 import * as P from './lighthouseplan.js';

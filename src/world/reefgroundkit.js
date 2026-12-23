@@ -7,7 +7,8 @@ import * as P from './reefplan.js';
 import { causticGround } from './reefparts.js';
 import { sandPatch } from './reefdecor.js';
 import { storyColliders } from './reefstory.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.REEF_BOUNDS;

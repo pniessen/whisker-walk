@@ -7,8 +7,8 @@ const at = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
 
 /** @param {{ beat: number }} n @returns {Cue | null} */
 export function terracesCue({ beat }) {
-  if (beat === BEAT.CALL) return { key: 'terraces-bridge', goal: at(BRIDGE_MID), caller: at(LEDGE), beat: false };
-  if (beat === BEAT.CLIMB) return { key: 'terraces-ledge', goal: at(LEDGE), caller: at(LEDGE), beat: false };
-  if (beat === BEAT.FOLLOW) return { key: 'terraces-pen', goal: at(HOME_GATE) };
+  if (beat === BEAT.CALL) return { key: 'terraces-bridge', goal: at(BRIDGE_MID), caller: at(LEDGE), beat: false, cueText: 'Climb the stairs to the plank bridge on the third terrace' };
+  if (beat === BEAT.CLIMB) return { key: 'terraces-ledge', goal: at(LEDGE), caller: at(LEDGE), beat: false, cueText: 'Keep climbing to the little bleat on the high terrace, at the far end' };
+  if (beat === BEAT.FOLLOW) return { key: 'terraces-pen', goal: at(HOME_GATE), cueText: 'Walk Quilla down to the llama pen on the fourth terrace' };
   return null;
 }

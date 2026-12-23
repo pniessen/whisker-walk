@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createSplitHud, CSS } from '../src/coop/splithud.js';
 import { chipHook, createCoopHud } from '../src/coop/hud.js';
+import { LAYOUT_CSS } from '../src/coop/splitlayout.js';
 
 // Split screen S3: the per-half HUD. No jsdom in this project, so a small element stand-in carries the parts
 // splithud.js touches (children, classList, dataset, innerHTML as a string, getElementById, style custom properties).
@@ -18,6 +19,8 @@ class El {
   appendChild(c) { c.parentNode?.children.splice(c.parentNode.children.indexOf(c), 1); c.parentNode = this; this.children.push(c); return c; }
   append(...cs) { cs.forEach((c) => this.appendChild(c)); }
   insertBefore(c, ref) { c.parentNode?.children.splice(c.parentNode.children.indexOf(c), 1); c.parentNode = this; const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; }
+  cloneNode() { const e = new El(this.tag); e.className = this.className; e.textContent = this.textContent; this.children.forEach((c) => e.appendChild(c.cloneNode())); return e; }
+  replaceChildren(...cs) { this.children.slice().forEach((c) => c.remove()); cs.forEach((c) => this.appendChild(c)); }
   remove() { if (this.parentNode) { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; } }
   setAttribute(k, v) { this.attrs[k] = v; }
   contains(x) { return this === x || this.children.some((c) => c.contains?.(x)); }
@@ -123,8 +126,8 @@ describe('the walk HUD is copied to both halves', () => {
       const info = head.children[1];
       expect(info.children[0].innerHTML).toContain('Find the lost kitten');
       expect(info.children[0].classList.contains('hidden')).toBe(false);
-      expect(info.children[1].innerHTML).toContain('Sniff a daisy');
-      expect(info.children[1].classList.contains('hidden')).toBe(false);
+      expect(info.children[2].innerHTML).toContain('Sniff a daisy');
+      expect(info.children[2].classList.contains('hidden')).toBe(false);
       expect(head.children[0].children[0].textContent).toBe('Cozy Neighborhood');
     }
     d.obj.className = 'hud-objective hidden';
@@ -134,7 +137,54 @@ describe('the walk HUD is copied to both halves', () => {
   it('a goals column with nothing left to do stays hidden in the halves', () => {
     d.goals.className = 'hud-goals'; d.goals.innerHTML = '<div class="goal done">✓ a</div>';
     h.update(split(1), { session: sess });
-    expect(halves(d)[0].children[0].children[1].children[1].classList.contains('hidden')).toBe(true);
+    expect(halves(d)[0].children[0].children[1].children[2].classList.contains('hidden')).toBe(true);
+  });
+});
+
+describe('the story step', () => {
+  // jobbox.js builds its lines as elements with textContent; innerHTML stands in for "what the box says now"
+  const line = (cls, text) => { const e = new El(); e.className = cls; e.textContent = text; return e; };
+  const say = (job, ...lines) => { job.replaceChildren(...lines); job.innerHTML = lines.map((l) => l.textContent).join('|'); };
+  const jobBox = (d, ...texts) => { const e = new El(); e.className = 'hud-job'; say(e, ...texts.map((t) => line('job-head', t))); d.hud.appendChild(e); return e; };
+  const words = (half) => info(half).children[1].children.map((c) => c.textContent);
+  const info = (half) => half.children[0].children[1];
+  const goalsOn = () => { d.goals.className = 'hud-goals'; d.goals.innerHTML = '<div class="goal next">○ Sniff a daisy</div>'; };
+  it('each half shows the story box, as it is written, in place of the next goal', () => {
+    goalsOn();
+    const job = jobBox(d, 'A kite <b>', 'Climb.');
+    h.update(split(1), { session: sess });
+    for (const half of halves(d)) {
+      expect(words(half)).toEqual(['A kite <b>', 'Climb.']); // copied as nodes: a '<' stays text
+      expect(info(half).children[1].innerHTML).toBe('');
+      expect(info(half).children[1].classList.contains('hidden')).toBe(false);
+      expect(info(half).children[2].classList.contains('hidden')).toBe(true);
+    }
+    say(job, line('job-say', 'Carry it down.'));
+    h.update(split(1), { session: sess });
+    expect(halves(d).map(words)).toEqual([['Carry it down.'], ['Carry it down.']]);
+    expect(job.children).toHaveLength(1); // the walk's own box keeps its lines
+    job.className = 'hud-job hidden';
+    h.update(split(1), { session: sess });
+    for (const half of halves(d)) {
+      expect(info(half).children[1].classList.contains('hidden')).toBe(true);
+      expect(info(half).children[2].classList.contains('hidden')).toBe(false);
+    }
+  });
+  it('while the opening caption speaks, neither the step nor the goal shows', () => {
+    goalsOn(); jobBox(d, 'A kite'); d.hud.className = 'job-glimpse';
+    h.update(split(1), { session: sess });
+    expect(info(halves(d)[0]).children[1].classList.contains('hidden')).toBe(true);
+    expect(info(halves(d)[0]).children[2].classList.contains('hidden')).toBe(true);
+  });
+  it('the walk\'s own box is hidden while split, and the copies go when the split ends', () => {
+    const job = jobBox(d, 'A kite');
+    h.update(split(1), { session: sess });
+    expect(LAYOUT_CSS).toMatch(/coop-split-full #hud \.hud-job\{display:none !important\}/);
+    h.update(shared, { session: sess });
+    expect(halves(d)).toHaveLength(0);
+    expect(d.html.className).toBe('');
+    expect(job.parentNode).toBe(d.hud);
+    expect(job.className).toBe('hud-job');
   });
 });
 

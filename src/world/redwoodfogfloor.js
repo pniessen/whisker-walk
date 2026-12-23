@@ -9,13 +9,13 @@ import { hash01 } from './hashmath.js';
 import { mulberry32 } from '../rng.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
-// The nature kit comes in through its barrels (natureground.js, naturewater.js), as the other places' ground and water do: a direct
-// import of a kit file here split that file into its own download and grew the Great Wall's life stage by about 1 kB (greatwalllife 80.1 kB, over its 80 kB ceiling).
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+// The nature kit comes in by its own modules, not the barrels (test/nature-barrels.test.js), so a world loads only what it uses.
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { makeFern, makeFlowers } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
-import { makeStones } from './naturewater.js';
-import { makeMist } from './naturedriftmist.js'; // not in the naturewater barrel: re-exported there it was pulled into the shared water chunk (and the Great Wall's life stage past 80 kB)
+import { makeStones } from './naturewaterbed.js';
+import { makeMist } from './naturedriftmist.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('./naturegroundmat.js').TierLike} TierLike */
