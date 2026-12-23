@@ -274,6 +274,22 @@ describe('global overlays are untouched', () => {
   });
 });
 
+describe('tips and toasts stand inside one half', () => {
+  const rule = (/** @type {string} */ sel) => LAYOUT_CSS.split('\n').find((l) => l.startsWith(sel)) || '';
+  it('with the split fully on, the hint bubble and the loose toasts are centred in player one half (25vw)', () => {
+    expect(rule(':root.coop-split-full #hud .hud-toasts')).toMatch(/#cloud-toasts\{left:25vw !important;max-width:46vw\}/);
+    const hint = rule(':root.coop-split-full #hud .hud-hint');
+    expect(hint).toMatch(/left:25vw !important/);
+    expect(hint).toMatch(/translateX\(-50%\) !important/);
+    expect(hint).toMatch(/max-width:46vw !important/);
+    expect(hint).toMatch(/body\.touch-mode #hud \.hud-hint/);
+  });
+  it('only the full split moves them: the slide and the joined picture keep the middle', () => {
+    for (const l of LAYOUT_CSS.split('\n').filter((x) => /left:25vw/.test(x))) expect(l.startsWith(':root.coop-split-full ')).toBe(true);
+    expect(LAYOUT_CSS).not.toMatch(/coop-split-slide[^{]*(hud-hint|hud-toasts)/);
+  });
+});
+
 describe('maps', () => {
   it('each half gets its own minimap, centred on its own cat, with the other cat as a dot', async () => {
     h.update(split(1), { session: sess, camera: cam(0, 1), cam2: cam(1, 0), pos2: { x: -5, z: 9 } });
