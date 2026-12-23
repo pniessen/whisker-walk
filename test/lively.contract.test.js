@@ -49,6 +49,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/nightmarketplan.js')).inWater,
   },
+  floatingmarket: {
+    build: async () => {
+      const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
+      await loadFloatingmarketStages();
+      const { build } = await import('../src/world/floatingmarket.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const P = await import('../src/world/floatingmarketplan.js'); return (x, z) => P.inWater(x, z) && Math.abs(x - P.BRIDGE.x) > P.BRIDGE.w / 2 - 0.2; }, // the bridge crosses the canal on dry planks
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

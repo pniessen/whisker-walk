@@ -713,7 +713,7 @@ describe('Floating Market: the ground (beauty pass)', () => {
     const dressTris = d.filter((p) => p.kind === 'tuft').length * 54 + d.filter((p) => p.kind === 'stone').length * 21 + d.filter((p) => p.kind === 'pebble').length * 6;
     expect(tris(G.detailGeometry(hi)) + dressTris).toBeLessThanOrEqual(G.GROUND_LIMITS.triangles);
     expect(tris(G.detailGeometry(G.groundPlan('low')))).toBeLessThanOrEqual(tris(G.detailGeometry(hi)) / 2 + 1);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders());
+    expect(build(new THREE.Scene()).colliders.slice(0, P.floatingMarketColliders().length)).toEqual(P.floatingMarketColliders()); // the world's own colliders come first; the lively plan appends its stacks
     const { s, l } = life(null);
     const lawn = s.children.find((o) => o.isMesh && o.userData.ground && o.geometry.parameters?.width === 120);
     const plain = new THREE.Scene(); build(plain); const before = plain.children.find((o) => o.isMesh && o.userData.ground && o.geometry.parameters?.width === 120).material.constructor.name;
@@ -781,7 +781,7 @@ describe('Floating Market: nature corners (beauty pass)', () => {
   });
   it('stays under 2,500 new triangles in two new draws, no collider, no light, no shadow cast, and takes everything away on dispose', async () => {
     expect(N.natureGeometry('high').triangles + fernTris('high')).toBeLessThanOrEqual(N.NATURE_LIMITS.triangles);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders());
+    expect(build(new THREE.Scene()).colliders.slice(0, P.floatingMarketColliders().length)).toEqual(P.floatingMarketColliders()); // the world's own colliders come first; the lively plan appends its stacks
     const { s, l } = await life(null);
     const mesh = s.children.filter((o) => o.name === 'floatingmarket:nature');
     expect(mesh.length).toBe(1); expect(mesh[0].castShadow).toBe(false);
