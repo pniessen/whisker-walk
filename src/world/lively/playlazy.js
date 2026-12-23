@@ -11,13 +11,20 @@ export function lazyPlaythings(/** @type {Life} */ life, /** @type {Parameters<t
   let gone = false;
   const ready = import('./play.js').then((m) => { if (!gone) cur = m.joinedPlaythings(life, plan, ctx, mat, colliders); }, () => {});
   /** @type {Life & { ready: Promise<void> }} */
-  const out = {
-    ...life, ready,
+  const own = {
+    ready,
     update: (dt, t, pos, camera, s) => cur.update?.(dt, t, pos, camera, s),
     promptAt: (c) => cur.promptAt?.(c) ?? null,
     interact: () => cur.interact?.(),
     second: (c, s) => cur.second?.(c, s),
     dispose() { gone = true; cur.dispose?.(); },
   };
-  return out;
+  // a proxy, not a copy: what the world's own life gains later (a lazy chunk's natureStats) or computes live (a getter such as gateDown) still reads through
+  /** @type {(k: string | symbol) => object} */
+  const at = (k) => (k in own ? own : life);
+  // reads, writes and `in` go to the lively handles first, else to the world's own life (the other traps are left to the target, to stay under the arches stage ceiling)
+  /** @type {Record<string, (t: object, k: string | symbol, ...a: unknown[]) => unknown>} */
+  const h = {};
+  for (const f of ['get', 'set', 'defineProperty']) h[f] = (_, k, ...a) => /** @type {Function} */ (Reflect[/** @type {'get'} */ (f)])(at(k), k, ...a);
+  return /** @type {Life & { ready: Promise<void> }} */ (new Proxy(life, /** @type {ProxyHandler<object>} */ (h)));
 }

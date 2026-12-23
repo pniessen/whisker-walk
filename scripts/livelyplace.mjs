@@ -23,6 +23,10 @@ const WORLDS = {
   castlehill: { stages: ['castlehillstages', 'loadCastlehillStages'], plan: 'castlehillplan', water: 'inWater', ceiling: 5484, was: 10 },
   railwayhalt: { stages: ['railwayhaltstages', 'loadRailwayhaltStages'], plan: 'railwayhaltplan', water: 'inWater', ceiling: 4932, was: 10 },
   clockbend: { stages: ['clockbendstages', 'loadClockbendStages'], plan: 'clockbendplan', water: 'inWater', ceiling: 5000, was: 15 },
+  nightmarket: { stages: ['nightmarketstages', 'loadNightmarketStages'], plan: 'nightmarketplan', water: 'inWater', ceiling: 6304, was: 13 },
+  floatingmarket: { stages: ['floatingmarketstages', 'loadFloatingmarketStages'], plan: 'floatingmarketplan', water: 'inWater', ceiling: 9188, was: 14 },
+  paris: { stages: ['parisstages', 'loadParisStages'], plan: 'parisplan', water: 'inWater', ceiling: 8932, was: 13 },
+  greatwall: { stages: ['greatwallstages', 'loadGreatwallStages'], plan: 'greatwallplan', water: null, ceiling: 4376, was: 12 },
   alpine: { stages: ['alpinestages', 'loadAlpineStages'], plan: 'alpinevillageplan', water: 'inWater', ceiling: 6726, was: 14 },
   aurora: { stages: ['aurorastages', 'loadAuroraStages'], plan: 'auroraplan', water: null, ceiling: 4688, was: 12 },
   hillpath: { stages: ['hillpathstages', 'loadHillpathStages'], plan: 'hillpathplan', water: 'inWater', ceiling: 4636, was: 8 },
@@ -76,7 +80,10 @@ try {
     : w.water === 'granite' ? (x, z) => wp.riverGap(x, z) < 0.3 || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r // the shallow river and the falls pool
     : w.water === 'terraces' ? (x, z) => !inSlab(x, z, 1.8) || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r + 0.5 || (x > wp.GAP.x0 - 1 && x < wp.GAP.x1 + 1 && z > wp.GAP.z0 - 1 && z < wp.GAP.z1 + 1) // the terraces' edges, the pool and the pit are not ground to dress
     : w.water ? inWaterOf : () => false;
-  const pathGap = wp.pathGap ?? stairGap; // the terraces have no paths, only the four flights of stairs
+  // The Great Wall has no path function: its walks are the deck, the Gate's stair and the three tower stairs (bands, measured edge to edge).
+  const band = (x, z, cx, bw, z0, z1) => Math.max(Math.abs(x - cx) - bw / 2, z0 - z, z - z1);
+  const deckGap = (x, z) => Math.min(Math.abs(z - wp.DECK.z) - wp.DECK.w / 2, band(x, z, wp.GATE.x, wp.GATE.w, wp.GATE.zHead, wp.GATE.zFoot), ...wp.TOWER_XS.map((cx) => band(x, z, cx, wp.TOWER.stairW, wp.TOWER.zFoot, wp.TOWER.platZ1))); // a deck with stairs and towers
+  const pathGap = wp.pathGap ?? (wp.DECK ? deckGap : stairGap); // the terraces have no paths, only the four flights of stairs
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
@@ -156,6 +163,7 @@ try {
     for (const p of ps) {
       if (p.x < B.minX + 1 || p.x > B.maxX - 1 || p.z < B.minZ + 1 || p.z > B.maxZ - 1) return no('bounds');
       if (water(p.x, p.z)) return no('water');
+      if (!base[Math.round((p.x - B.minX) / STEP) * nz + Math.round((p.z - B.minZ) / STEP)]) return no('unreachable'); // ground the cat cannot walk from the spawn (the Wall's pit under the deck, a cell inside a wall)
       if (pathGap(p.x, p.z) < p.r + 0.3) return no('path');
       for (const c of theirs) if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + p.r + 0.02) return no('collider');
       for (const s of stacks) if (Math.hypot(p.x - s.x, p.z - s.z) < STACKS[s.kind].r + p.r + 0.05) return no('stack');

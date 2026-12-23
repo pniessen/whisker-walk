@@ -90,7 +90,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
     drawLand(kit, M);
     addKit(scene, kit);
     ST.b?.draw?.(scene, water.quality, water.reducedMotion);
-    return {
+    const area = {
       name: P.PARIS_NAME,
       bounds: { ...T.PARIS_WALK_BOUNDS }, // the old town and the tower's lawn to the west (paristowerplan.js)
       spawn: { ...P.PARIS_SPAWN },
@@ -112,5 +112,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, player: /** @type {import('./paristowerlife.js').RidePlayer | null} */ (ctx?.player ?? null) }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

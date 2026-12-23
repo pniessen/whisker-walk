@@ -258,6 +258,42 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/canallockplan.js')).inWater,
   },
+  nightmarket: {
+    build: async () => {
+      const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+      await loadNightmarketStages();
+      const { build } = await import('../src/world/nightmarket.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/nightmarketplan.js')).inWater,
+  },
+  floatingmarket: {
+    build: async () => {
+      const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
+      await loadFloatingmarketStages();
+      const { build } = await import('../src/world/floatingmarket.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const P = await import('../src/world/floatingmarketplan.js'); return (x, z) => P.inWater(x, z) && Math.abs(x - P.BRIDGE.x) > P.BRIDGE.w / 2 - 0.2; }, // the bridge crosses the canal on dry planks
+  },
+  paris: {
+    build: async () => {
+      const { loadParisStages } = await import('../src/world/parisstages.js');
+      await loadParisStages();
+      const { build } = await import('../src/world/paris.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/parisplan.js')).inWater,
+  },
+  greatwall: {
+    build: async () => {
+      const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+      await loadGreatwallStages();
+      const { build } = await import('../src/world/greatwall.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the pond is a collider ring, not a water area
+  },
   hollow: {
     build: async () => {
       const { loadHollowStages } = await import('../src/world/hollowstages.js');
