@@ -114,6 +114,42 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/greeceplan.js')).inWater,
   },
+  piratecove: {
+    build: async () => {
+      const { loadPiratecoveStages } = await import('../src/world/piratecovestages.js');
+      await loadPiratecoveStages();
+      const { build } = await import('../src/world/piratecove.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/piratecoveplan.js')).inWater,
+  },
+  castlehill: {
+    build: async () => {
+      const { loadCastlehillStages } = await import('../src/world/castlehillstages.js');
+      await loadCastlehillStages();
+      const { build } = await import('../src/world/castlehill.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/castlehillplan.js')).inWater,
+  },
+  railwayhalt: {
+    build: async () => {
+      const { loadRailwayhaltStages } = await import('../src/world/railwayhaltstages.js');
+      await loadRailwayhaltStages();
+      const { build } = await import('../src/world/railwayhalt.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/railwayhaltplan.js')).inWater,
+  },
+  clockbend: {
+    build: async () => {
+      const { loadClockbendStages } = await import('../src/world/clockbendstages.js');
+      await loadClockbendStages();
+      const { build } = await import('../src/world/clockbend.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/clockbendplan.js')).inWater,
+  },
   scentmeadow: {
     build: async () => {
       const { loadScentmeadowStages } = await import('../src/world/scentmeadowstages.js');

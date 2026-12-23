@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"piratecove stages","stageCeiling":65,"totalCeiling":150,"stages":[["piratecoveb","b",["src/world/piratecovestageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":8,"casters":3,"triangles":34300,"note":"slice 1 (layout): measured 7 meshes, 2 casters, 13,224 triangles (ceiling +12%) look pass (2026-12-22): cliffs, shore props, ship and gulls measured 30,608 triangles, meshes and casters unchanged; ceiling +12% = 34,300, under the 40,000 world budget"}
+  "budget": {"meshes":9,"casters":3,"triangles":38400,"note":"Livelier worlds (2026-12-23): the lively layer adds 1 mesh and 4,244 triangles (measured 38,390 built, +11.9%, after dropping far clusters, stacks and half the wall decor). slice 1 (layout): measured 7 meshes, 2 casters, 13,224 triangles (ceiling +12%) look pass (2026-12-22): cliffs, shore props, ship and gulls measured 30,608 triangles, meshes and casters unchanged; ceiling +12% = 34,300, under the 40,000 world budget"}
 }
