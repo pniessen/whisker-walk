@@ -115,6 +115,49 @@ describe('both cats at once', () => {
   });
 });
 
+describe('a skill card from cat two’s crossing, at the landing', () => {
+  const hop = () => c.session.areaData.traversal.hops.find((x) => x.id === 'return-1-east');
+  const leap = () => { const h = hop(); stand(1, h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0); c.frame(0.5); jumpTwo(); settle(1); };
+  it('cat two alone: the feat goes through the walk’s own tally, which shows the card', async () => {
+    await start('roofs', told);
+    const tally = vi.fn(); c.session.tallyFeat = tally;
+    leap();
+    expect(tally).toHaveBeenCalled();
+    expect(['leap', 'cross']).toContain(tally.mock.calls[0][0]);
+  }, 60_000);
+  it('in turns: a second leap by cat two tallies again, and cat one stays put', async () => {
+    await start('roofs', told);
+    const tally = vi.fn(); c.session.tallyFeat = tally;
+    const one = c.session.cat.position.clone();
+    leap();
+    const n = tally.mock.calls.length;
+    leap();
+    expect(tally.mock.calls.length).toBeGreaterThan(n);
+    expect(c.session.cat.position.distanceTo(one)).toBeLessThan(0.01);
+  }, 60_000);
+});
+
+describe('the split camera, each cat on a crossing', () => {
+  it('each half follows its own cat along its own plank, and neither camera jumps', async () => {
+    await start('roofs');
+    const { coop } = await import('../src/coopseam.js');
+    const [p1, p2] = ['plank-1', 'plank-2'].map((id) => c.session.areaData.traversal.crossings.find((x) => x.id === id));
+    for (const [i, x] of [[0, p1], [1, p2]]) { const e = x.ends[0]; stand(i, e.x - e.inX * 0.2, e.z - e.inZ * 0.2, e.inX, e.inZ); }
+    for (const [i, x] of [[0, p1], [1, p2]]) c.push(i, x.ends[0].inX, x.ends[0].inZ);
+    c.frame(1);
+    let last = [c.camera.position.clone(), coop.second().position.clone()];
+    for (let s = 0; s < 20 && (c.moves(0).busy || c.moves(1).busy); s += DT) {
+      c.frame();
+      const now = [c.camera.position.clone(), coop.second().position.clone()];
+      for (const k of [0, 1]) expect(now[k].distanceTo(last[k]), `camera ${k + 1} step`).toBeLessThan(3);
+      last = now;
+      expect(c.camera.position.distanceTo(c.session.cat.position), 'camera one near cat one').toBeLessThan(25);
+      expect(coop.second().position.distanceTo(c.mover().body.position), 'camera two near cat two').toBeLessThan(25);
+    }
+    c.push(0); c.push(1);
+  }, 60_000);
+});
+
 describe('the Rooftops, cat two alone', () => {
   it('its half says what the button does, and Square climbs from the alley to the garage roof', async () => {
     await start('roofs');

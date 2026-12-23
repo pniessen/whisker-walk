@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import { hasEntry } from './wearkind.js';
 import { suitPiece, suitKit } from '../suithook.js';
-import { FOUND_COLLARS } from './foundneck.js';
+import { FOUND_COLLARS } from './foundneck.js'; import { shopEntry } from '../shophook.js';
 import { faceWarp } from './face.js';
 import { mat, ball } from './catball.js';
 
@@ -85,7 +85,7 @@ export const SOCK_COLORS = [0xf27ab0, 0x7ec9b8, 0xf2c14e, 0xf5f5f5]; // mismatch
 // A found collar (foundneck.js FOUND_COLLARS) takes its own ring colour and
 // is dressed after the shop's styles; the whole group is tagged as found.
 /** @param {string} style @param {number} ringR @param {number} tubeR @param {THREE.Vector3} charmPos */ export function buildCollar(style, ringR, tubeR, charmPos) {
-  const found = hasEntry(FOUND_COLLARS, style) ? FOUND_COLLARS[/** @type {keyof typeof FOUND_COLLARS} */ (style)] : null;
+  const found = hasEntry(FOUND_COLLARS, style) ? FOUND_COLLARS[/** @type {keyof typeof FOUND_COLLARS} */ (style)] : shopEntry('COLLARS', style);
   const group = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 6, 12), mat(/** @type {Record<string, number | undefined>} */ (COLLAR_COLORS)[style] ?? found?.ring ?? 0xd84040));
   ring.rotation.x = Math.PI / 2 - NECK_RING_TILT;

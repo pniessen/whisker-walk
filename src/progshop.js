@@ -4,13 +4,13 @@
 /** @typedef {import('./types/save.js').ProgCtx} ProgCtx */
 import { CATALOG } from './progcatalogue.js';
 import { asFiniteNonNeg, asFiniteNonNegInt, REDEEMED_MAX, REDEEM_HASH_RE } from './progsanitize.js';
-import { cartOpen } from './cart.js';
+import { cartOpen } from './cart.js'; import { newshopOn } from './shophook.js';
 import { areaShown } from './edition.js';
 import { shelfOpen } from './holidays.js';
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventKey, eventPresent } from './giftevents.js';
 import { areaOffer } from './areaoffer.js';
 
-/** @typedef {{ name: string, price: number, slot: string, prize?: boolean, code?: boolean, season?: string, cart?: string, requires?: { area: string, walks: number } }} Item */
+/** @typedef {{ name: string, price: number, slot: string, prize?: boolean, code?: boolean, season?: string, cart?: string, shop?: string, requires?: { area: string, walks: number } }} Item */
 // The catalogue by any kind and id (the same object; typed for lookups by a string).
 const SHELVES = /** @type {Record<string, Record<string, Item>>} */ (/** @type {unknown} */ (CATALOG));
 
@@ -150,7 +150,7 @@ export function shopApi(ctx) {
       const item = SHELVES[kind][id];
       if (!item || item.prize || ctx.api.isUnlocked(kind, id)) return false;
       // A seasonal shop item is sold only while its shelf is open (its holiday's window and the week before).
-      if (kind === 'accessories' && ((item.season && !shelfOpen(item.season, new Date())) || !cartOpen(item.cart))) return false; // (a cart piece: only in its week, with the cart on)
+      if (kind === 'accessories' && ((item.season && !shelfOpen(item.season, new Date())) || !cartOpen(item.cart) || (item.shop && !newshopOn()))) return false; // (a cart piece: only in its week, with the cart on; a bigger-shop piece with ?newshop on)
       // A place asks areaOffer, which knows a kept offer; cats and wear their catalog entry.
       const offer = kind === 'areas' ? areaOffer(ctx.state, CATALOG, id) : item;
       if (!offer || ctx.state.points < offer.price) return false;

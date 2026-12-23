@@ -19,8 +19,8 @@ import { createHeading, maxSeparation } from './framing.js';
 import { bandFactor, createFollow, createToastQueue } from './rules.js';
 import { createCoopHud } from './hud.js';
 import { createCards } from './cards.js';
-import { createFights } from './fights.js';
-import { createRides } from './rides.js';
+import { createLazyFights } from './fightsstub.js';
+import { createLazyRides } from './ridesstub.js';
 import { createGroom, createTag } from './verbs.js';
 import { SECOND_ID } from './second.js';
 import { createRun, SIT_AT, GROOM_AT, NAP_AT, nowSec } from './run.js';
@@ -114,9 +114,9 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     },
   });
   const profile = ctx.profile ?? getProfile;
-  const fights = createFights({ ctx }); // one fight at a time; the challenger's pad drives (src/coop/fights.js)
+  const fights = createLazyFights({ ctx }); // one fight at a time; the challenger's pad drives (src/coop/fights.js)
   const groom = createGroom(), tagGame = createTag();
-  const rides = createRides(); // cat two on the rides of the Fairground (src/coop/rides.js)
+  const rides = createLazyRides(); // cat two on the rides of the Fairground (src/coop/rides.js, a lazy chunk of its own: ridesstub.js)
   const air = [false, false]; // each cat was in the air last frame (a landing beside the friend is a tag)
 
   const tally = [0, 0]; // finds this walk by cat one and cat two: said at the walk's end, never saved

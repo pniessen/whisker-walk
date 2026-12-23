@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bigger shop: the Shop in Dress up</title>
+<!-- The bigger shop's pictures, the screen side (2026-12-22): the real dressing room with the Shop door, on an in-memory
+     save with 400 paws and two shop pieces owned. Nothing is written to the page's save.
+     Run (vite on :5291; thumbnails render in software GL, so give it RECORD_READY_MS=400000):
+       node scripts/record-page.mjs --url "http://localhost:5291/tools/verify/shop-bigger-ui.html?newshop=1&tints=1&tv=1" \
+         --out tools/verify/shop-bigger-pics/tv --size 1920x1080 --shots open,space,afford,bought,paint
+       ... the same without &tv=1, --out .../ipad --size 1180x820, and --out .../ipad-tall --size 820x1180 -->
+</head>
+<body>
+<div id="homebase"><div id="root" style="height:100%"></div></div>
+<script>window.__shot = (n) => n; const bad = (m) => { document.body.prepend(String(m)); window.__ready = true; }; addEventListener("error", (e) => bad(e.message)); addEventListener("unhandledrejection", (e) => bad(e.reason && e.reason.stack || e.reason));</script>
+<script type="module">
+  import '/src/style.css';
+  import { CATALOG, createProgression, rankFor } from '/src/progression.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { menuThumbnails } from '/src/thumbnails.js';
+  import { createCatStage } from '/src/ui/catstage.js';
+  import { renderStartButtonHtml } from '/src/ui/colonypanel.js';
+  import { createDressingRoom } from '/src/ui/dressingroomview.js';
+  import { useSeenStore } from '/src/shopseen.js';
+  import { useTintStore } from '/src/shoptints.js';
+
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('tv') === '1') {
+    root.classList.add('tv');
+    root.style.setProperty('--tv-s', String(Math.min(2, Math.max(1, innerWidth / 1920))));
+    root.style.setProperty('--tv-safe-x', '5vw'); root.style.setProperty('--tv-safe-y', '5vh');
+    await import('/src/tv/fonts.css'); await import('/src/tv/tv.css');
+  }
+  function memoryStorage() {
+    const m = new Map();
+    return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  }
+  const seen = memoryStorage(); seen.setItem('whisker-walk-shop-seen', JSON.stringify(['harbour', 'peak', 'baker']));
+  useSeenStore(seen);
+  useTintStore(memoryStorage());
+
+  const blank = JSON.parse(JSON.stringify(createProgression(memoryStorage()).state));
+  Object.assign(blank, { points: 400, lifetimePoints: 1900, area: 'park' });
+  blank.unlocked = { ...blank.unlocked, cats: ['tabby', 'calico', 'siamese'], accessories: ['bell', 'bandana', 'harbourscarf', 'peakcord'], areas: ['neighborhood', 'park'] };
+  blank.equipped = { cat: 'tabby', collar: 'peakcord', head: null, face: null, neck: 'harbourscarf', body: null, back: null, feet: null };
+  const store = memoryStorage();
+  store.setItem('whisker-walk-save', JSON.stringify(blank));
+  const progression = createProgression(store);
+  const thumbs = menuThumbnails();
+  const stage = createCatStage({ buildCat, thumbs });
+  const $ = (s) => document.getElementById('root').querySelector(s);
+  let dressing;
+  function render() {
+    const s = progression.state;
+    const el = document.getElementById('root');
+    const header = `<h1 class="dr-title">🐾 Whisker Walk</h1><div class="hb-pill hb-points">🐾 ${Number(s.points)}</div><div class="hb-pill hb-rank">🏆 ${rankFor(s.lifetimePoints).title.replace(/[<>&"']/g, '')}</div>`;
+    el.innerHTML = dressing.html({ headerHtml: header, startHtml: `<div class="dr-start-row">${renderStartButtonHtml(null)}</div>`, extrasHtml: '', rankTitle: rankFor(s.lifetimePoints).title });
+    dressing.afterRender(el);
+  }
+  dressing = createDressingRoom({ progression, catalog: CATALOG, stage, thumbs, sync: { autoSync() {} }, onChange: render, onOpenSheet() {}, confirmSpend: (ask) => { setTimeout(() => ask.onYes(), 50); return true; } });
+  render();
+  document.getElementById('root').addEventListener('click', (e) => { dressing.handleClick(e); });
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (sel, ms = 15000) => { const end = Date.now() + ms; while (!$(sel)) { if (Date.now() > end) throw new Error('never saw ' + sel); await wait(50); } return $(sel); };
+  const tap = async (sel) => { (await until(sel)).click(); await wait(120); };
+  try {
+    $('[data-dr-wardrobe]')?.click();
+    await wait(200);
+    await tap('[data-dr-shop]');
+    await until('.shop-grid', 20000);
+    await wait(1200);
+  } catch (err) { console.error('setup:', String(err), document.getElementById('root').innerHTML.slice(0, 600)); }
+  window.__ready = true;
+  window.__shot = async (name) => {
+    if (name === 'open') await tap('[data-dr-shop-col="harbour"]');
+    if (name === 'space') { await tap('[data-dr-shop-col="comet"]'); await tap('[data-dr-acc="cometcape"][data-dr-act="try"]'); }
+    if (name === 'afford') { await tap('[data-dr-shop-col="afford"]'); await tap('[data-dr-shop-sort]'); }
+    if (name === 'bought') { await tap('[data-dr-shop-col="castle"]'); await tap('[data-dr-acc="castleboots"][data-dr-act="buy"]'); await wait(500); }
+    if (name === 'paint') { await tap('[data-dr-shop-col="harbour"]'); await tap('[data-dr-shop-paint="harbourscarf"]'); await tap('[data-dr-tint="7"]'); await tap('[data-dr-pattern="1"]'); }
+    await wait(Number(q.get('settle')) || 4000); // the tiles' thumbnails and the stage share one slow software GL here
+    return name;
+  };
+</script>
+</body>
+</html>
