@@ -200,7 +200,9 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     unlend = lendPlayer(ctx.player, two, () => on);
     const items = s.carry?.items, hold = items?.hold;
     if (hold) items.hold = (/** @type {string} */ id, /** @type {Loose} */ holder) => hold(id, on && holder === s.cat ? drawn() ?? holder : holder);
-    unwrap = () => { if (hold) items.hold = hold; lead.detach(); unhear?.(); };
+    const cc = s.clanCats, start = cc?.startBuddy; // a patrol buddy that cat two asked for follows cat two
+    if (start) cc.startBuddy = (/** @type {Loose} */ cat, /** @type {Loose} */ target, /** @type {Loose} */ o) => start.call(cc, cat, on && target === s.cat ? drawn() ?? w.mover?.body ?? target : target, o);
+    unwrap = () => { if (hold) items.hold = hold; if (start) cc.startBuddy = start; lead.detach(); unhear?.(); };
   }
   function detach() {
     own.traversal.dispose(); own.traversal = still;
