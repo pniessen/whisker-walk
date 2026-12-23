@@ -51,7 +51,7 @@ export const PLAN = {
     { id: 'dunes-pool', x: 10, z: 17, label: 'the pool in the sun' },
     { id: 'dunes-crest', x: -34, z: -31, label: 'the great dune' },
     { id: 'dunes-gate', x: 22, z: -12, label: 'the old gate from afar' },
-    { id: 'dunes-camp', x: -10, z: 13, label: 'the camp and its smoke' },
+    { id: 'dunes-camp', x: -10, z: 13, label: 'the tents and their warm lamp' },
     { id: 'dunes-ripples', x: 14, z: -6, label: 'the wind ripples' },
   ],
   animals: [
