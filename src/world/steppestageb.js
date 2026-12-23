@@ -7,6 +7,7 @@ import * as P from './steppeplan.js';
 import * as K from './hollowkit.js';
 import { steppeY } from './steppeground.js';
 import { createSteppeLife } from './steppelife.js';
+import { paintSteppe, withSteppeMeadow } from './steppemeadow.js';
 
 const FELT = 0xece6d6, ROOF = 0xe2d9c2, ROPE = 0x8a6a48, DOOR = 0x5e4430, RED = 0xa8402c, WOOD = 0x6b4a2e;
 const BARK = 0x6e5a42, LEAF = [0x7c9a4a, 0x8aa656, 0x6f8e44];
@@ -87,8 +88,11 @@ function drawCairn(kit, M) {
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.03, 0.04, 3, 5), x, y0 + 1.5 + 0.9, z), WOOD, 0));
 } // the strip of plain undyed felt on the pole moves in the wind, so the life draws it (steppelife.js)
 
+const painted = new WeakMap(); // the painted grass per scene, handed to that scene's life (which owns its tier and its dispose)
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const pg = paintSteppe(scene);
+    if (pg) painted.set(scene, pg);
     const M = K.hollowMaterials();
     const kit = K.createKit('steppe');
     for (const t of P.TENTS) drawTent(kit, M, t);
@@ -102,5 +106,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createSteppeLife,
+  life: (/** @type {Parameters<typeof createSteppeLife>[0] & { tier?: unknown }} */ ctx) => withSteppeMeadow(createSteppeLife(ctx), ctx, (ctx.scene && painted.get(ctx.scene)) ?? null),
 });
