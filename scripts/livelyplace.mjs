@@ -51,6 +51,10 @@ const WORLDS = {
   terraces: { stages: ['terracesstages', 'loadTerracesStages'], plan: 'terracesplan', water: 'terraces', ceiling: 3276, was: 13 },
   wattle: { stages: ['wattlestages', 'loadWattleStages'], plan: 'wattleplan', water: 'inWater', ceiling: 3116, was: 15 },
   windisle: { stages: ['windislestages', 'loadWindisleStages'], plan: 'windisleplan', water: 'inWater', ceiling: 2228, was: 12 },
+  tidepoolcove: { stages: ['tidepoolcovestages', 'loadTidepoolcoveStages'], plan: 'tidepoolcoveplan', water: 'inWater', ceiling: 6628, was: 12, gap: 2 },
+  mangroveboardwalk: { stages: ['mangroveboardwalkstages', 'loadMangroveboardwalkStages'], plan: 'mangroveboardwalkplan', water: 'inWater', ceiling: 5996, was: 12 },
+  tinytown: { stages: ['tinytownstages', 'loadTinytownStages'], plan: 'tinytownplan', water: 'inWater', ceiling: 5932, was: 12 },
+  starobservatory: { stages: ['starobservatorystages', 'loadStarobservatoryStages'], plan: 'starobservatoryplan', water: 'inWater', ceiling: 3608, was: 8 },
 };
 const id =process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
@@ -71,7 +75,8 @@ try {
   const load = (p) => vite.ssrLoadModule(p);
   await (await load(`/src/world/${w.stages[0]}.js`))[w.stages[1]]();
   const scene = new THREE.Scene();
-  const area = (await load(`/src/world/${id}.js`)).build(scene);
+  const worldMod = await load(`/src/world/${id}.js`), area = worldMod.build(scene);
+  const tidePois = id === 'tidepoolcove' ? [0, 0.5, 1].flatMap((level) => worldMod.build(new THREE.Scene(), { tide: { level } }).pois) : []; // the pois move with the tide
   const { PLAN } = await load(`/src/world/lively/plans/${id}.js`);
   const wp = await load(`/src/world/${w.plan}.js`);
   const { clusterColliders } = await load('/src/world/lively/plan.js');
@@ -105,10 +110,11 @@ try {
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
   const ni = process.argv.indexOf('--n');
-  const N = ni > 0 ? Number(process.argv[ni + 1]) : Math.max(w.min ?? 8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
+  const N = ni > 0 ? Number(process.argv[ni + 1]) : w.few != null ? w.few - kept.length : Math.max(w.min ?? 8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [
+    ...[...(area.pois ?? []), ...tidePois].map((p) => [p.x, p.z, 0.6]),
     [area.spawn.x, area.spawn.z, 4],
     ...[...(PLAN.tips ?? []), ...(PLAN.boxes ?? []), ...(PLAN.yarn ?? []), ...(PLAN.playthings ?? [])].map((p) => [p.x, p.z, 2.5]),
     ...(PLAN.finds ?? []).filter((f) => !f.on).map((f) => [f.x, f.z, 1.5]),

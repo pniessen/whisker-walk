@@ -10,6 +10,7 @@ import { createTidepoolcoveLife } from './tidepoolcovelife.js';
 import { drawPools } from './tidepoolcovepools.js';
 import { drawHeadlands } from './tidepoolcovecliffs.js';
 import { drawBeach, stoneFamilies, keepPebble } from './tidepoolcovebeach.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/tidepoolcove.js'; // the small things, finds, animals and strays
 import { litMaterial } from '../render/materials.js';
 import { drawShore } from './tidepoolcoveshore.js';
 
@@ -56,6 +57,7 @@ function drawScatter(kit, M, cove, fams = stoneFamilies()) {
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   /** Draws the stage into `scene`. @param {import('three').Scene} scene @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove @param {{ quality?: unknown, reducedMotion?: boolean }} [opts] */
   draw(scene, cove, opts = {}) {
     const M = { ...K.hollowMaterials(), water: litMaterial(0xffffff, { vertexColors: true, roughness: 0.55 }) }, kit = K.createKit('tidepoolcove');

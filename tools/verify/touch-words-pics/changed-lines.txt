@@ -1,0 +1,952 @@
+E — pick up the toy mouse
+  -> Pick up the toy mouse
+E — patrol with ${name}
+  -> Patrol with ${name}
+E — scratch your mark into it
+  -> Scratch your mark into it
+E — scent over their mark
+  -> Scent over their mark
+E — Blow out the candles 🎂
+  -> Blow out the candles 🎂
+E — Open ${name} for ${price} 🐾?
+  -> Open ${name} for ${price} 🐾?
+E — help the hen find her chicks
+  -> Help the hen find her chicks
+E — bring the cow in for milking
+  -> Bring the cow in for milking
+E — lap up the milk
+  -> Lap up the milk
+E — get the farmer’s hat back from the goat
+  -> Get the farmer’s hat back from the goat
+E — pick up the straw hat
+  -> Pick up the straw hat
+E — put the straw hat down
+  -> Put the straw hat down
+E — leave the hat at the farmhouse door
+  -> Leave the hat at the farmhouse door
+E — chase the mice out of the grain store
+  -> Chase the mice out of the grain store
+E — try on the scarecrow’s hat
+  -> Try on the scarecrow’s hat
+E — give the scarecrow his hat back
+  -> Give the scarecrow his hat back
+E — play Tin Can Alley
+  -> Play Tin Can Alley
+E — play Tin Can Alley again
+  -> Play Tin Can Alley again
+E — bat the tins
+  -> Bat the tins
+E — play Hook a Duck
+  -> Play Hook a Duck
+E — play Hook a Duck again
+  -> Play Hook a Duck again
+E — pick up the duck
+  -> Pick up the duck
+E — play Ring the Bell
+  -> Play Ring the Bell
+E — play Ring the Bell again
+  -> Play Ring the Bell again
+E — grab the fish head
+  -> Grab the fish head
+E — grab the sausage roll
+  -> Grab the sausage roll
+E — grab the cheddar
+  -> Grab the cheddar
+E — lap up the cream
+  -> Lap up the cream
+E — grab the crumbs
+  -> Grab the crumbs
+E — grab the wool
+  -> Grab the wool
+E — grab the sausages
+  -> Grab the sausages
+E — nibble the catnip
+  -> Nibble the catnip
+E — snaffle the sardines
+  -> Snaffle the sardines
+E — pick up the parcel
+  -> Pick up the parcel
+E — creep after it
+  -> Creep after it
+E — pick it up
+  -> Pick it up
+The long grass: get close, then press E to creep
+  -> The long grass: get close, then tap the yellow button to creep
+A parcel waits: get close, then press E
+  -> A parcel waits: get close, then tap the yellow button
+E — pick up ${c.label}
+  -> Pick up ${c.label}
+E — knock it off! 😼
+  -> Knock it off! 😼
+E — paw it over
+  -> Paw it over
+E — paw over the gnome
+  -> Paw over the gnome
+E — dig it up
+  -> Dig it up
+E — meow at the neighbor
+  -> Meow at the neighbor
+E — offer ${stray.name} a treat (${TREAT_COST} 🐾)
+  -> Offer ${stray.name} a treat (${TREAT_COST} 🐾)
+E — touch noses with ${stray.name}
+  -> Touch noses with ${stray.name}
+E — feed ${feedable.name} 🐟
+  -> Feed ${feedable.name} 🐟
+E — touch noses with ${mate.name}
+  -> Touch noses with ${mate.name}
+E — boop ${mate.name} 💕
+  -> Boop ${mate.name} 💕
+E — say goodbye to ${mate.name}
+  -> Say goodbye to ${mate.name}
+E — touch noses with ${ghost.petName} 👻
+  -> Touch noses with ${ghost.petName} 👻
+E — feed ${little.name} 🐟
+  -> Feed ${little.name} 🐟
+E — pet ${dc.name}
+  -> Pet ${dc.name}
+E — get head scratches
+  -> Get head scratches
+E — touch noses with ${remote.petName}
+  -> Touch noses with ${remote.petName}
+E — pick up the ${bare(item.label ?? carryLabel(item.kind))}
+  -> Pick up the ${bare(item.label ?? carryLabel(item.kind))}
+E — pick up the ${carryLabel('yarn')}
+  -> Pick up the ${carryLabel('yarn')}
+E — leave a gift at ${spot.label}
+  -> Leave a gift at ${spot.label}
+E — put the ${bare(carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind))} down
+  -> Put the ${bare(carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind))} down
+E — pounce!
+  -> Pounce!
+E — climb up
+  -> Climb up
+E — jump across
+  -> Jump across
+E — hop down
+  -> Hop down
+E — leave a gift here
+  -> Leave a gift here
+E — pick up the sardine
+  -> Pick up the sardine
+E — catch it
+  -> Catch it
+E — hop up
+  -> Hop up
+E — help here
+  -> Help here
+Creep to the crate while the man looks away. Press E to hide.
+  -> Creep to the crate while the man looks away. Tap the yellow button to hide.
+Go to the sardine and press E to pick it up.
+  -> Go to the sardine and tap the yellow button to pick it up.
+Take it up the crane. Press E to climb.
+  -> Take it up the crane. Tap the yellow button to climb.
+press Space
+  -> tap the paw
+E — investigate the tiny mew
+  -> Investigate the tiny mew
+E — comfort the kitten
+  -> Comfort the kitten
+E — nuzzle Mochi
+  -> Nuzzle Mochi
+E — walk the bounds with ${name}
+  -> Walk the bounds with ${name}
+E — call Bruna
+  -> Call Bruna
+E — call Heidi
+  -> Call Heidi
+E — call the tan cow
+  -> Call the tan cow
+Walk to the little stone window at the west end of the fins, where the wren sings, and press E to look in
+  -> Walk to the little stone window at the west end of the fins, where the wren sings, and tap the yellow button to look in
+Walk to the shade at the foot of the Balanced Rock, and press E to sit and wait for rain
+  -> Walk to the shade at the foot of the Balanced Rock, and tap the yellow button to sit and wait for rain
+Go round the rocks by the bare path to a pool in the flats, and press E to sit by it
+  -> Go round the rocks by the bare path to a pool in the flats, and tap the yellow button to sit by it
+Follow the pin to the worn stone on the bowl\'s east rim, facing the arch, and press E to sit on it
+  -> Follow the pin to the worn stone on the bowl\'s east rim, facing the arch, and tap the yellow button to sit on it
+E — sit in the shade and wait for rain
+  -> Sit in the shade and wait for rain
+E — sit by the pool and look
+  -> Sit by the pool and look
+E — sit on the stone and watch the sun
+  -> Sit on the stone and watch the sun
+E — look through the little window
+  -> Look through the little window
+E — hang the chime on the hook
+  -> Hang the chime on the hook
+E — sit by the basket
+  -> Sit by the basket
+Carry the toe bone to the museum frame, and press E
+  -> Carry the toe bone to the museum frame, and tap the yellow button
+Go to the big tree on the east side, stand still beside it, and press E to wait
+  -> Go to the big tree on the east side, stand still beside it, and tap the yellow button to wait
+E — sniff the cliff
+  -> Sniff the cliff
+E — dig here
+  -> Dig here
+E — fit the bone in the frame
+  -> Fit the bone in the frame
+E — sniff the big footprint
+  -> Sniff the big footprint
+E — sit quietly and wait
+  -> Sit quietly and wait
+Carry the crank east along the towpath to the windlass post by the lock, and press E
+  -> Carry the crank east along the towpath to the windlass post by the lock, and tap the yellow button
+Walk to the beam post at the lower gate, just west of the lock, and press E
+  -> Walk to the beam post at the lower gate, just west of the lock, and tap the yellow button
+Go back to the windlass post on the lawn by the lock, and press E to wind it
+  -> Go back to the windlass post on the lawn by the lock, and tap the yellow button to wind it
+Walk east along the upper towpath, and press E at each unlit lantern
+  -> Walk east along the upper towpath, and tap the yellow button at each unlit lantern
+Walk to the cottage on the east side, and press E at Tansy\'s supper bowl on its garden path
+  -> Walk to the cottage on the east side, and tap the yellow button at Tansy\'s supper bowl on its garden path
+E — fit the crank on the windlass
+  -> Fit the crank on the windlass
+E — wind the windlass
+  -> Wind the windlass
+E — push the beam
+  -> Push the beam
+E — light the lantern
+  -> Light the lantern
+E — fill Tansy\'s supper bowl
+  -> Fill Tansy\'s supper bowl
+E — touch the rim stone
+  -> Touch the rim stone
+E — touch the stone
+  -> Touch the stone
+E — set the jar down
+  -> Set the jar down
+E — light the lamp
+  -> Light the lamp
+E — say hello to Merlon
+  -> Say hello to Merlon
+E — sit and look
+  -> Sit and look
+E — swap the string for the rope
+  -> Swap the string for the rope
+E — ring the bell
+  -> Ring the bell
+E — ring the bell again
+  -> Ring the bell again
+Walk up the lane to the plaza at the top, and press E by Miel at the bell post
+  -> Walk up the lane to the plaza at the top, and tap the yellow button by Miel at the bell post
+Carry it up the lane to the bell post at the top, and press E
+  -> Carry it up the lane to the bell post at the top, and tap the yellow button
+E — say hello to Miel
+  -> Say hello to Miel
+E — hang the cord on the bell post
+  -> Hang the cord on the bell post
+E — hang the hook on the cord
+  -> Hang the hook on the cord
+E — hang the handle on the cord and ring the bell
+  -> Hang the handle on the cord and ring the bell
+Press E at the step by the basket
+  -> Tap the yellow button at the step by the basket
+E — give Berrin the bun
+  -> Give Berrin the bun
+E — tie it
+  -> Tie it
+E — step in
+  -> Step in
+E — come down
+  -> Come down
+Pick up the brass key, on the pebbles by the river wall, just below the raven: walk up to it and press E
+  -> Pick up the brass key, on the pebbles by the river wall, just below the raven: walk up to it and tap the yellow button
+E — say hello to Tuppence
+  -> Say hello to Tuppence
+E — ask the oldest raven
+  -> Ask the oldest raven
+E — hang the key on the hook
+  -> Hang the key on the hook
+E — pick up the brass key
+  -> Pick up the brass key
+E — give the old cat her things
+  -> Give the old cat her things
+E — climb into the punt
+  -> Climb into the punt
+E — hop ashore
+  -> Hop ashore
+E — see what washed up
+  -> See what washed up
+E — push off to ${MOORINGS[pick].name}
+  -> Push off to ${MOORINGS[pick].name}
+E — Talk to Sahar
+  -> Talk to Sahar
+E — Give Sahar the jar piece
+  -> Give Sahar the jar piece
+E — Give Sahar the jar pieces
+  -> Give Sahar the jar pieces
+E — Dig here
+  -> Dig here
+E — take up his challenge
+  -> Take up his challenge
+E — one more show
+  -> One more show
+E — ask for a rematch
+  -> Ask for a rematch
+E — start the show
+  -> Start the show
+E — stop the star hop
+  -> Stop the star hop
+E — practise the star hop
+  -> Practise the star hop
+E — sit on the chalk mark
+  -> Sit on the chalk mark
+E — pick up the straw
+  -> Pick up the straw
+E — say hello to Tangle
+  -> Say hello to Tangle
+E — hang the fish on the rack
+  -> Hang the fish on the rack
+E — pick up a silver fish
+  -> Pick up a silver fish
+E — pick up the glass float
+  -> Pick up the glass float
+Give the mango to Gran: cross the bridge to the far walk, and press E by her
+  -> Give the mango to Gran: cross the bridge to the far walk, and tap the yellow button by her
+Pick up the mango by the fruit seller: walk to the glint and press E
+  -> Pick up the mango by the fruit seller: walk to the glint and tap the yellow button
+Give the herbs to the noodle seller: press E beside the stall
+  -> Give the herbs to the noodle seller: tap the yellow button beside the stall
+Pick up the herbs on the far walk, where the blue bird hops: walk to the glint and press E
+  -> Pick up the herbs on the far walk, where the blue bird hops: walk to the glint and tap the yellow button
+Put the bowl of noodles on Gran\'s lunch mat, and press E there
+  -> Put the bowl of noodles on Gran\'s lunch mat, and tap the yellow button there
+Put the flowers in the jar on Gran\'s lunch mat, and press E there
+  -> Put the flowers in the jar on Gran\'s lunch mat, and tap the yellow button there
+Pick up the bowl of noodles by the noodle seller: press E at the glint
+  -> Pick up the bowl of noodles by the noodle seller: tap the yellow button at the glint
+Pick up the posy by the flower seller: press E at the glint
+  -> Pick up the posy by the flower seller: tap the yellow button at the glint
+E — give the mango to Gran
+  -> Give the mango to Gran
+E — give the herbs to the noodle seller
+  -> Give the herbs to the noodle seller
+E — set the bowl on the lunch mat
+  -> Set the bowl on the lunch mat
+E — put the flowers in the jar on the mat
+  -> Put the flowers in the jar on the mat
+E — put the hay in the pikas\' box
+  -> Put the hay in the pikas\' box
+E — set the basket down for supper
+  -> Set the basket down for supper
+E — give the rope a tug
+  -> Give the rope a tug
+Climb a tower’s stair and press E at its beacon. Momo will wait.
+  -> Climb a tower’s stair and tap the yellow button at its beacon. Momo will wait.
+E — Say hello to Momo
+  -> Say hello to Momo
+E — Pat Momo
+  -> Pat Momo
+E — pick up the can
+  -> Pick up the can
+E — water the bud
+  -> Water the bud
+E — hop up and bat the fluff down
+  -> Hop up and bat the fluff down
+E — say hello to the tea-house cat
+  -> Say hello to the tea-house cat
+E — sit beside the young fox
+  -> Sit beside the young fox
+E — pick up the fallen leaf
+  -> Pick up the fallen leaf
+E — rest in the bamboo grove
+  -> Rest in the bamboo grove
+E — set the tea tray down by the old cat
+  -> Set the tea tray down by the old cat
+E — pick up the flask of tea
+  -> Pick up the flask of tea
+E — say hello to Tufty
+  -> Say hello to Tufty
+E — call Tufty across
+  -> Call Tufty across
+E — set the flask on the stove
+  -> Set the flask on the stove
+E — pick up the wool
+  -> Pick up the wool
+E — hang the wool on the line
+  -> Hang the wool on the line
+Stand by the big apple tree (the ring) and press E to shake it
+  -> Stand by the big apple tree (the ring) and tap the yellow button to shake it
+Carry the apple to Burdock’s cart (the ring) and press E
+  -> Carry the apple to Burdock’s cart (the ring) and tap the yellow button
+Carry the acorn to the pantry shelf (the ring) and press E
+  -> Carry the acorn to the pantry shelf (the ring) and tap the yellow button
+E — hop and shake the tree
+  -> Hop and shake the tree
+E — put the apple in the cart
+  -> Put the apple in the cart
+E — put the acorn on the shelf
+  -> Put the acorn on the shelf
+E — look at the drawing
+  -> Look at the drawing
+E — wake ${NAME}
+  -> Wake ${NAME}
+E — put the drawing away
+  -> Put the drawing away
+E — try the little door
+  -> Try the little door
+E — lift the latch
+  -> Lift the latch
+The geyser has gone: go to the ranger on the deck and press E for the map stamp
+  -> The geyser has gone: go to the ranger on the deck and tap the yellow button for the map stamp
+E — say hello to Ranger Ivy
+  -> Say hello to Ranger Ivy
+E — read the map sign
+  -> Read the map sign
+E — stamp the map with the ranger
+  -> Stamp the map with the ranger
+E — sit down beside the kitten
+  -> Sit down beside the kitten
+E — sit down on the deck with the kitten
+  -> Sit down on the deck with the kitten
+E — set the spark in the big lantern
+  -> Set the spark in the big lantern
+E — set the spark in the little lantern
+  -> Set the spark in the little lantern
+E — hang the bunch on the rack
+  -> Hang the bunch on the rack
+E — sit still and let the bees come
+  -> Sit still and let the bees come
+E — pick up the ${what}
+  -> Pick up the ${what}
+E — pick up Pebble’s blanket
+  -> Pick up Pebble’s blanket
+E — take one end to the post
+  -> Take one end to the post
+E — hook the rope on the post
+  -> Hook the rope on the post
+E — carry Pebble
+  -> Carry Pebble
+E — put the blanket in the basket
+  -> Put the blanket in the basket
+E — pull the rope
+  -> Pull the rope
+E — step up to the tall rock
+  -> Step up to the tall rock
+E — listen
+  -> Listen
+E — say hello to the beavers
+  -> Say hello to the beavers
+E — lay down a clue
+  -> Lay down a clue
+E — see what is wrong
+  -> See what is wrong
+E — ask to pass
+  -> Ask to pass
+E — tell about the water
+  -> Tell about the water
+E — look out west
+  -> Look out west
+E — meow to the ${head()}
+  -> Meow to the ${head()}
+E — pick up the grey ${kit()}
+  -> Pick up the grey ${kit()}
+E — pick up the black ${kit()}
+  -> Pick up the black ${kit()}
+E — pick up the brown ${kit()}
+  -> Pick up the brown ${kit()}
+E — show him the key
+  -> Show him the key
+E — give him the flag
+  -> Give him the flag
+E — look at the boat
+  -> Look at the boat
+E — take the ${label(id)} from the basket
+  -> Take the ${label(id)} from the basket
+E — change keys
+  -> Change keys
+E — take this key
+  -> Take this key
+E — put the key back
+  -> Put the key back
+E — take the ${label(id)}
+  -> Take the ${label(id)}
+E — offer the ${label(gave)}
+  -> Offer the ${label(gave)}
+E — close the picture
+  -> Close the picture
+E — take the little flag
+  -> Take the little flag
+E — show her the stub of wool
+  -> Show her the stub of wool
+E — give her the sock
+  -> Give her the sock
+E — give her the button
+  -> Give her the button
+E — talk to her
+  -> Talk to her
+E — take a sock
+  -> Take a sock
+E — pick up the ${label(id)}
+  -> Pick up the ${label(id)}
+E — take this ${label(id)} instead
+  -> Take this ${label(id)} instead
+E — put it back
+  -> Put it back
+E — hook a strand of wool here
+  -> Hook a strand of wool here
+E — give it to the mouse
+  -> Give it to the mouse
+E — tug a sock
+  -> Tug a sock
+E — show the mouse
+  -> Show the mouse
+E — peek into the crack
+  -> Peek into the crack
+E — sniff the thread on the peg
+  -> Sniff the thread on the peg
+E — sniff the line in the dirt
+  -> Sniff the line in the dirt
+E — look in the crate
+  -> Look in the crate
+E — nudge the bell out from behind the tank
+  -> Nudge the bell out from behind the tank
+E — hang the bell on Kumquat\'s collar
+  -> Hang the bell on Kumquat\'s collar
+E — say hello to Zinc
+  -> Say hello to Zinc
+E — put the postcard in the box
+  -> Put the postcard in the box
+E — set the loaf down for the pigeon
+  -> Set the loaf down for the pigeon
+E — sit with Zinc by the carousel
+  -> Sit with Zinc by the carousel
+E — sit with Zinc again
+  -> Sit with Zinc again
+E — look through the telescope
+  -> Look through the telescope
+E — peek at the pigeons
+  -> Peek at the pigeons
+E — dab some paint
+  -> Dab some paint
+E — tap the loose rivet
+  -> Tap the loose rivet
+E — send the paper bird
+  -> Send the paper bird
+E — ride the basket up
+  -> Ride the basket up
+E — ride the basket down
+  -> Ride the basket down
+E — pick up the ${NAMES[/** @type {'wool'} */ (id)]}
+  -> Pick up the ${NAMES[/** @type {'wool'} */ (id)]}
+Walk up the ramp onto the ship\'s deck, and press E at the old map on the table
+  -> Walk up the ramp onto the ship\'s deck, and tap the yellow button at the old map on the table
+Walk to the red cross in the sand by the biggest tide pool, and press E
+  -> Walk to the red cross in the sand by the biggest tide pool, and tap the yellow button
+Walk up the ramp onto the ship\'s deck to the red cross by the glowing hatch, and press E
+  -> Walk up the ramp onto the ship\'s deck to the red cross by the glowing hatch, and tap the yellow button
+Walk to the tall red pole at the foot of the boardwalk, east of the ship. Climb it, cross the rope bridge to the far rock, and press E at red cross three
+  -> Walk to the tall red pole at the foot of the boardwalk, east of the ship. Climb it, cross the rope bridge to the far rock, and tap the yellow button at red cross three
+E — open the old map
+  -> Open the old map
+E — look at the glinting sand
+  -> Look at the glinting sand
+E — look at the scratched plank
+  -> Look at the scratched plank
+E — look at the last red cross
+  -> Look at the last red cross
+Pull the brake rope by the mill door: press E beside it
+  -> Pull the brake rope by the mill door: tap the yellow button beside it
+Turn the winch wheel by the mill: press E beside it
+  -> Turn the winch wheel by the mill: tap the yellow button beside it
+Carry the twigs to the tall stork pole by the barn: follow the pin over the bridge, and press E at its foot
+  -> Carry the twigs to the tall stork pole by the barn: follow the pin over the bridge, and tap the yellow button at its foot
+Pick up the wheel of twigs under the spinning windvane: walk to it and press E
+  -> Pick up the wheel of twigs under the spinning windvane: walk to it and tap the yellow button
+Sit on the bench by the stork pole, beside Wiek: press E there
+  -> Sit on the bench by the stork pole, beside Wiek: tap the yellow button there
+E — pull the brake rope
+  -> Pull the brake rope
+E — turn the winch wheel
+  -> Turn the winch wheel
+E — lift the nest onto the pole
+  -> Lift the nest onto the pole
+E — sit on the bench beside Wiek
+  -> Sit on the bench beside Wiek
+E — give the stationmaster the ticket
+  -> Give the stationmaster the ticket
+E — put the ticket in the post
+  -> Put the ticket in the post
+E — say hello to Mosey
+  -> Say hello to Mosey
+E — look into the pool
+  -> Look into the pool
+E — sit in the shade and watch the sky
+  -> Sit in the shade and watch the sky
+E — splash in the pool
+  -> Splash in the pool
+E — say hello to Rusk
+  -> Say hello to Rusk
+E — listen to the wren
+  -> Listen to the wren
+E — peek through the little window
+  -> Peek through the little window
+E — sit beside the pool
+  -> Sit beside the pool
+E — sit on the worn stone and watch the sun
+  -> Sit on the worn stone and watch the sun
+E — hang the lantern on the hook
+  -> Hang the lantern on the hook
+E — take the ${what} instead
+  -> Take the ${what} instead
+E — put the foil down here
+  -> Put the foil down here
+E — tip the nest
+  -> Tip the nest
+E — hang up the bell
+  -> Hang up the bell
+E — fit the eyepiece
+  -> Fit the eyepiece
+E — set it on the spike
+  -> Set it on the spike
+E — take the lantern
+  -> Take the lantern
+E — light the lantern at the fire
+  -> Light the lantern at the fire
+E — show Bramble the light
+  -> Show Bramble the light
+E — hang the lantern on its hook
+  -> Hang the lantern on its hook
+E — set the lantern down
+  -> Set the lantern down
+E — pick up the lantern
+  -> Pick up the lantern
+E — dig the sand away
+  -> Dig the sand away
+E — lay the plank on the raft
+  -> Lay the plank on the raft
+E — say hello to Saffron
+  -> Say hello to Saffron
+E — hand Saffron the jar
+  -> Hand Saffron the jar
+E — pour the oil into the lamp
+  -> Pour the oil into the lamp
+E — tip the tray to catch the sun
+  -> Tip the tray to catch the sun
+E — tip the roof tray down through the slats
+  -> Tip the roof tray down through the slats
+E — hang the skein on the dyer\'s pole
+  -> Hang the skein on the dyer\'s pole
+E — turn the tray toward the lamp
+  -> Turn the tray toward the lamp
+E — look at the star through the tube
+  -> Look at the star through the tube
+E — blink your lamps back at the Moon
+  -> Blink your lamps back at the Moon
+E — say hello to Felt
+  -> Say hello to Felt
+E — ask Felt the way
+  -> Ask Felt the way
+E — touch noses with Felt
+  -> Touch noses with Felt
+E — sit by the spring
+  -> Sit by the spring
+E — look all around
+  -> Look all around
+E — sit and listen
+  -> Sit and listen
+E — sit beside Mishmish
+  -> Sit beside Mishmish
+E — lay the reeds in the dry corner
+  -> Lay the reeds in the dry corner
+E — sit with Mishmish and look
+  -> Sit with Mishmish and look
+The pond\'s south bank: stand there and press E to sit still by the water
+  -> The pond\'s south bank: stand there and tap the yellow button to sit still by the water
+The water\'s edge: stand there and press E to float the leaf for Moss to ride
+  -> The water\'s edge: stand there and tap the yellow button to float the leaf for Moss to ride
+A fallen bamboo leaf by the grove path, west of the pond: walk to it and press E to pick it up
+  -> A fallen bamboo leaf by the grove path, west of the pond: walk to it and tap the yellow button to pick it up
+E — sit by the water and watch the koi
+  -> Sit by the water and watch the koi
+E — float the leaf for Moss
+  -> Float the leaf for Moss
+E — let Moss curl up on the cushion
+  -> Let Moss curl up on the cushion
+E — pat Quilla
+  -> Pat Quilla
+Carry the shell to Button, waiting by his pool, and press E
+  -> Carry the shell to Button, waiting by his pool, and tap the yellow button
+Walk to a shell on the dry sand and press E to pick it up (${n.brought} of ${SHELLS} shown to Button)
+  -> Walk to a shell on the dry sand and tap the yellow button to pick it up (${n.brought} of ${SHELLS} shown to Button)
+E — peek into Button’s pool
+  -> Peek into Button’s pool
+E — show Button the shell
+  -> Show Button the shell
+Carry the flag to the signal post, and press E
+  -> Carry the flag to the signal post, and tap the yellow button
+Walk to the small flag under the tall light on the Town platform, and press E to pick it up
+  -> Walk to the small flag under the tall light on the Town platform, and tap the yellow button to pick it up
+Walk to the blue points lever under the tall light, next to the signal post, and press E
+  -> Walk to the blue points lever under the tall light, next to the signal post, and tap the yellow button
+E — pat Clack
+  -> Pat Clack
+E — wind Clack with the key
+  -> Wind Clack with the key
+E — put the coal in the bunker
+  -> Put the coal in the bunker
+E — put the flag on the signal post
+  -> Put the flag on the signal post
+E — pull the lever
+  -> Pull the lever
+E — light the station lamp
+  -> Light the station lamp
+E — walk with Chaparral
+  -> Walk with Chaparral
+E — pounce on the stuck tumbleweed
+  -> Pounce on the stuck tumbleweed
+E — sit beside Saffron
+  -> Sit beside Saffron
+E — listen with Dusty
+  -> Listen with Dusty
+E — listen at the foot of the rock
+  -> Listen at the foot of the rock
+E — wade in beside Dusty
+  -> Wade in beside Dusty
+Take the cork float to the net basket by the jetty and press E
+  -> Take the cork float to the net basket by the jetty and tap the yellow button
+E — put the float in the net basket
+  -> Put the float in the net basket
+E — scoop up the kitten
+  -> Scoop up the kitten
+E — deliver the letter
+  -> Deliver the letter
+E — pick up the glasses
+  -> Pick up the glasses
+E — race to the clifftop! 🏁
+  -> Race to the clifftop! 🏁
+E — start today’s zoomies race! 🏁
+  -> Start today’s zoomies race! 🏁
+E — have a drink
+  -> Have a drink
+E — have a nibble
+  -> Have a nibble
+E — curl up for a nap
+  -> Curl up for a nap
+E — catch the golden mouse
+  -> Catch the golden mouse
+E — look closely
+  -> Look closely
+E — ${phrase('tele.go')}
+  -> ${phrase('tele.go')}
+E — try the skill course
+  -> Try the skill course
+E — ${phrase('tunnel.pill')}
+  -> ${phrase('tunnel.pill')}
+{name} is shy. Hold Shift to creep.
+  -> {name} is shy. Push gently to creep.
+Press Space to jump up.
+  -> Tap the paw to jump up.
+Hold Space to swim up.
+  -> Hold the paw to swim up.
+Press Space again to hop down.
+  -> Tap the paw again to hop down.
+Press C to take a photo.
+  -> Tap 📷 to take a photo.
+Press V to call a cat over.
+  -> Tap 😺 to call a cat over.
+Someone needs help. Walk up and press E.
+  -> Someone needs help. Walk up and tap the yellow button.
+Press Esc when you want to go home.
+  -> Tap ⏸ when you want to go home.
+Press Enter to say something.
+  -> Tap the yellow button to say something.
+Find something shiny. Press E.
+  -> Find something shiny. Tap the yellow button.
+Walk up to a pot or a bin. Press E.
+  -> Walk up to a pot or a bin. Tap the yellow button.
+Walk up to a cat. Press E.
+  -> Walk up to a cat. Tap the yellow button.
+Press C. Point at an animal. Click.
+  -> Tap 📷. Point at an animal. Tap.
+Find a person. Press E.
+  -> Find a person. Tap the yellow button.
+Hold Shift to creep close. Then press Space.
+  -> Push gently to creep close. Then tap the paw.
+Press the arrow keys to walk.
+  -> Push the circle to walk.
+The arrow keys are next to the letters.
+  -> The circle is next to the letters.
+Press E to say hello.
+  -> Tap the yellow button to say hello.
+{name} is hungry. Press E again.
+  -> {name} is hungry. Tap the yellow button again.
+Press E to pick it up.
+  -> Tap the yellow button to pick it up.
+Press Space to pounce!
+  -> Tap the paw to pounce!
+Arrow keys to walk
+  -> Push the circle to walk
+E — pet Mochi
+  -> Pet Mochi
+Press Esc, then 🛋️ Den shop to decorate
+  -> Tap ⏸, then 🛋️ Den shop to decorate
+Press E or Esc to close
+  -> Tap the yellow button to close
+E — open ${room} for ${n(price)} 🐾
+  -> Open ${room} for ${n(price)} 🐾
+E — Light the fish lamp
+  -> Light the fish lamp
+E — Dim the fish lamp
+  -> Dim the fish lamp
+E — Spin the ship's wheel
+  -> Spin the ship's wheel
+E — Open the shutters
+  -> Open the shutters
+E — Close the shutters
+  -> Close the shutters
+E — Spin the globe
+  -> Spin the globe
+E — Turn the star dome
+  -> Turn the star dome
+E — Tap the drum
+  -> Tap the drum
+E — Wind the music box
+  -> Wind the music box
+E — Play the piano
+  -> Play the piano
+E — Play a record
+  -> Play a record
+E — Spin the top
+  -> Spin the top
+E — Rock the horse
+  -> Rock the horse
+E — Run the train
+  -> Run the train
+E — shoo the rabbit 🐇
+  -> Shoo the rabbit 🐇
+E — plant a ${kind} seed 🌱
+  -> Plant a ${kind} seed 🌱
+E — gather the ${bed.kind} seeds 🌼
+  -> Gather the ${bed.kind} seeds 🌼
+E — water the ${bed.kind} 💧
+  -> Water the ${bed.kind} 💧
+E — ${line}
+  -> ${line}
+E — Light the beacon
+  -> Light the beacon
+E — Take the scroll
+  -> Take the scroll
+E — Put the scroll on the shelf
+  -> Put the scroll on the shelf
+E — Take the scroll on
+  -> Take the scroll on
+E — Say hello to the magpie
+  -> Say hello to the magpie
+E — Ring the wind chimes
+  -> Ring the wind chimes
+E — sow the seeds
+  -> Sow the seeds
+E — pick up the watering can
+  -> Pick up the watering can
+E — water the plant
+  -> Water the plant
+E — say hello to the little yak
+  -> Say hello to the little yak
+E — say hello to the big yak
+  -> Say hello to the big yak
+E — pull the lamp lever
+  -> Pull the lamp lever
+E — ring the fog bell
+  -> Ring the fog bell
+E — say hello to the kitten
+  -> Say hello to the kitten
+E — hop in and ring the bell
+  -> Hop in and ring the bell
+E — hop in Dot
+  -> Hop in Dot
+E — hop out
+  -> Hop out
+E — honk the horn
+  -> Honk the horn
+E — wake Pip
+  -> Wake Pip
+E — pick up the power cell
+  -> Pick up the power cell
+E — plug in the power cell
+  -> Plug in the power cell
+E — look at the mission board
+  -> Look at the mission board
+E — draw more star pictures
+  -> Draw more star pictures
+E — look at the Great Cat
+  -> Look at the Great Cat
+E — look at the star table
+  -> Look at the star table
+E — write a postcard
+  -> Write a postcard
+E — post the postcard in the rocket
+  -> Post the postcard in the rocket
+E — press the big red button to launch!
+  -> Press the big red button to launch!
+E — look at Earth
+  -> Look at Earth
+E — look at the tray
+  -> Look at the tray
+E — pick up the glove
+  -> Pick up the glove
+E — give Pip the glove
+  -> Give Pip the glove
+E — sniff the trail
+  -> Sniff the trail
+E — nose the lid
+  -> Nose the lid
+E — close the lid
+  -> Close the lid
+Press E at the paw prints, and follow them
+  -> Tap the yellow button at the paw prints, and follow them
+Press E at the basket lid, on the picnic rug
+  -> Tap the yellow button at the basket lid, on the picnic rug
+E — say hello to the lamb
+  -> Say hello to the lamb
+E — say hello to the sheep
+  -> Say hello to the sheep
+E — watch the heron
+  -> Watch the heron
+E — look at the deer
+  -> Look at the deer
+E — warm your paws by the peat fire
+  -> Warm your paws by the peat fire
+E — Ride the swirly updraft up to the high cloud
+  -> Ride the swirly updraft up to the high cloud
+E — Float back down to the island
+  -> Float back down to the island
+E — Put on the paw-print parachute
+  -> Put on the paw-print parachute
+E — Put on the rainbow parachute
+  -> Put on the rainbow parachute
+E — Put on the bumble-bee parachute
+  -> Put on the bumble-bee parachute
+E — Jump! (or hop)
+  -> Jump! (or hop)
+E — Curl up and look at the view
+  -> Curl up and look at the view
+Pop! Steer with the stick. Press E to swoop.
+  -> Pop! Steer with the stick. Tap the yellow button to swoop.
+E — Turn the weathervane
+  -> Turn the weathervane
+E — Blow bubbles
+  -> Blow bubbles
+E — Glide
+  -> Glide
+E — Gather the sky-flower
+  -> Gather the sky-flower
+E — Say hello to Wisp
+  -> Say hello to Wisp
+E — Ring the bell
+  -> Ring the bell
+E — Sit on the cloud cushion
+  -> Sit on the cloud cushion
+${T} waits by the fire. Stand close, or press E.
+  -> ${T} waits by the fire. Stand close, or tap the yellow button.
+E — say hello to Chaparral
+  -> Say hello to Chaparral
+E — say hello to the calf
+  -> Say hello to the calf
+E — chirp down the burrow
+  -> Chirp down the burrow
+E — pounce on the tumbleweed
+  -> Pounce on the tumbleweed
+E — pick up …
+  -> Pick up …

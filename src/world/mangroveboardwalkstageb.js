@@ -7,6 +7,7 @@ import * as K from './hollowkit.js';
 import { drawBoardwalk } from './mangroveboardwalkdraw.js';
 import { drawNature } from './mangroveboardwalknature.js';
 import { createMangroveBoardwalkLife } from './mangroveboardwalklife.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/mangroveboardwalk.js'; // the small things, finds, animals and strays
 import { drawMangroves, mangroveStands, backStands, rootColliders } from './mangroveboardwalktrees.js';
 import { drawWaterAndBank } from './mangroveboardwalkwater.js';
 
@@ -14,6 +15,7 @@ export const WATER_Y = 0.0; // the shallow sea and stream at low tide (the plan'
 export const MUD_Y = -0.35; // the mud under the water
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
     const glow = new THREE.MeshBasicMaterial({ vertexColors: true });

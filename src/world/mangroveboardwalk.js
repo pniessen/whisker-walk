@@ -27,7 +27,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     mud.position.y = -0.35; // the mud under the water; she walks on the shapes of mangroveboardwalkground.js
     scene.add(mud);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.MANGROVEBOARDWALK_NAME,
       bounds: { ...P.MANGROVEBOARDWALK_BOUNDS },
       spawn: { ...P.MANGROVEBOARDWALK_SPAWN },
@@ -53,5 +53,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} }, // the heron, the crabs and the mudskippers (lazy)
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/mangroveboardwalk.js), added by the stage that draws it
   });
 }
