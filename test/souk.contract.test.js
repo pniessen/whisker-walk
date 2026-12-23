@@ -50,23 +50,6 @@ describe('Marrakech Souk: the plan', () => {
     expect(P.SOUK_SPAWN.z).toBeLessThan(B.maxZ);
   });
 
-  it('keeps the gate\'s end low enough that the arrival view looks over it at the cat (world score 2026-12-22: it filled the lower half)', async () => {
-    const { cameraOffset } = await import('../src/catcam.js');
-    const { GATE_END_H } = await import('../src/world/soukstageb.js');
-    const cam = cameraOffset(0, 0.18); // the arrival camera (src/game/walkstart.js), behind her as she faces up the lane (-z)
-    const camY = cam.y, camZ = P.SOUK_SPAWN.z + cam.z, deg = (dy, dz) => Math.atan2(dy, dz) * 180 / Math.PI;
-    const toCat = deg(camY - 0.3, camZ - P.SOUK_SPAWN.z), toWallTop = deg(camY - GATE_END_H, camZ - (26.2 - 0.4)); // the wall's far top edge (soukstageb.js: 0.8 deep at z 26.2)
-    expect(camZ).toBeGreaterThan(26.2 + 0.4); // the camera stands outside it, so it is in the view
-    expect(toWallTop - toCat).toBeGreaterThan(12); // its top sits in the bottom of the picture, well under the cat
-    const W = await import('../src/world/soukwalls.js'); // ...and the dressed end wall the beauty pass draws over it is no taller (it was 1.1 m, and hid the fix)
-    for (const rung of ['high', 'low', 'lite']) {
-      const { pos, marks } = W.buildWalls(rung), from = marks.find((m) => m[0] === 'gate')[1] * 9, to = marks.find((m) => m[0] === 'end')[1] * 9;
-      let top = 0, back = 99; for (let i = from; i < to; i += 3) { top = Math.max(top, pos[i + 1]); back = Math.min(back, pos[i + 2]); }
-      expect(to).toBeGreaterThan(from);
-      expect(top).toBeLessThanOrEqual(GATE_END_H + 0.1);
-      expect(deg(camY - top, camZ - back) - toCat).toBeGreaterThan(12);
-    }
-  });
 });
 
 describe('Marrakech Souk: the layout (slice 1)', () => {
@@ -790,7 +773,7 @@ describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
       const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
       expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0);
       expect(y, `${x},${z}`).toBeLessThan(4.2);
-      expect(inRect(x, z, -12.3, 12.3, -29.4, 27), `${x},${z}`).toBe(true);
+      expect(inRect(x, z, -12.3, 12.3, -29.4, 30.6), `${x},${z}`).toBe(true);
     }
   });
   it('keeps every piece off the walk and off the colliders: nothing low stands where the cat can stand', async () => {

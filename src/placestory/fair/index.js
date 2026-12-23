@@ -19,7 +19,7 @@ import { createBusyCue } from './busy.js';
 import { fairCue } from './cue.js';
 import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
-import { coop } from '../../coopseam.js';
+import { solo } from '../../coopsolo.js';
 import { claimOwn, releaseOwn } from '../../jobgate.js';
 import { answer } from '../../answers/index.js';
 
@@ -129,8 +129,8 @@ export function start(host) {
     const turn = phase === 'herDing' ? 'hers' : phase === 'his' ? 'his' : null;
     view.update(dt, {
       turn,
-      pad: !coop.two && c.saved().step >= 1 && (!contest.show || turn !== null),
-      open: c.friend() && !coop.two,
+      pad: solo() && c.saved().step >= 1 && (!contest.show || turn !== null),
+      open: c.friend() && solo(),
       need: goes.need(),
       helped: goes.helped(),
       onRoof: legUp.onRoof,

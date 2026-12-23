@@ -319,6 +319,15 @@ describe('Greece: the story (The Jar in the Thread Garden, slice 3)', () => {
     expect(rig.writes).toEqual([]);
     expect(rig.items.size).toBe(0);
   });
+  it('words the overlook step with the action and a way-point round the garden (play-test 2026-12-22)', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().cueText).toMatch(/^Walk to Saffron/);
+    rig.at({ x: SR.SAFFRON_QUAY.x + 1, z: SR.SAFFRON_QUAY.z + 1 }); rig.press(); rig.frame();
+    const over = rig.story.cue();
+    expect(over.cueText).toMatch(/^Walk round the garden.s east side to the Tumble Yard, then hop up/);
+    expect(over.via.z).toBeLessThan(-27); // (in the Tumble Yard, north of the maze)
+  });
+
   it('gives the cue marks a goal at every beat, Saffron as the caller, a thing to take, and none once it is told', () => {
     const rig = storyRig();
     expect(rig.story.cue().goal).toEqual(rig.story.saffron);

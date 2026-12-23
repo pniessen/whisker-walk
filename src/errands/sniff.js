@@ -6,7 +6,8 @@ import { isWadeableAt } from '../player.js';
 import { revealRange } from '../catstats/effects.js';
 import { mulberry32 } from '../rng.js';
 import { createMarkErrand, flat } from './markerrand.js';
-import { hiddenThing, scentMark, trailPrints } from './errandprops.js';
+import { hiddenThing, trailPrints } from './errandprops.js';
+import { scentMark } from './startmarks.js';
 import { drop } from './lendprops.js';
 import { phrase } from '../clanphrases.js';
 

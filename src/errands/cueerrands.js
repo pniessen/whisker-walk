@@ -1,6 +1,6 @@
-// THE ERRANDS IN THE CUE LANGUAGE (?cues=1; docs/superpowers/specs/2026-12-08-cue-language-design.md). One look for all six: no start mark of its own,
-// the shared Pillar at errand level (after 30 s without progress, or when she asks by meowing), the paw trail on a second ask, a Twinkle on what can be
-// taken. No map pin and no character lines. The first errand of each kind gets job-level help (cueladder.js levelOf). Daily tallies are never marked:
+// THE ERRANDS IN THE CUE LANGUAGE (?cues=1; docs/superpowers/specs/2026-12-08-cue-language-design.md). One look for all six: each keeps its own start
+// mark (startmarks.js; the words name it), and on top of it the shared Pillar at errand level (after 30 s without progress, or when she asks by meowing), the paw trail on a second ask, a Twinkle on what can be
+// taken. No map pin (the start the list names has a dot, minimapmath.js) and no character lines. The first errand of each kind gets job-level help (cueladder.js levelOf). Daily tallies are never marked:
 // only the world errands are given to this file. One step at a time: the running errand, else the nearest start not yet done on this walk; none while a
 // job (or any other step with a map pin) is open, so there is never a second Pillar. Nothing is saved or sent. A lazy file (the errands chunk).
 import { openStep } from '../cueladder.js';

@@ -145,10 +145,11 @@ describe('the world registry and its cards (one world, its own files)', () => {
     }
     for (const id of reg) expect(IDS, `src/world/registry/${id}.js has no card (features/worlds/${id}.json)`).toContain(id);
   });
-  it('a card\'s couch play is the game\'s, and a solo world has no line in src/coop/table.js', () => {
+  it('a card\'s couch play is the game\'s: only a solo world has a line in src/coop/table.js', () => {
     for (const { id, card } of CARDS.filter((c) => reg.has(c.id))) {
       expect(coopReady(id), `features/worlds/${id}.json: "coop"`).toBe(card.coop);
-      expect(Object.hasOwn(COOP_READY, id), `src/coop/table.js: ${card.coop ? 'a ready world keeps its `true` line' : `'${id}' is solo: its line is the card's`}`).toBe(card.coop);
+      if (!card.coop) expect(COOP_READY[id], `src/coop/table.js: '${id}' is solo and needs a \`false\` line`).toBe(false);
+      else expect(COOP_READY[id], `src/coop/table.js: '${id}' is ready`).not.toBe(false);
     }
   });
   it('a card\'s gaps use the two words or a reason, and never twice', () => {

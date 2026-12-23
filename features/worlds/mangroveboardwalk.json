@@ -1,8 +1,8 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"mangroveboardwalk","jobs":null,"map":null,"modules":["src/world/mangroveboardwalk.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"mangroveboardwalk","walksKey":"mangroveboardwalk"},
-  "edition": {"id":"world-mangroveboardwalk","kind":"feature","desc":"Mangrove Boardwalk (a new world, behind a dev switch: the place, its life and its story The Lantern Walk, walk-scoped)","switches":["?mangroveboardwalk"],"default":"off; ?mangroveboardwalk=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-mangroveboardwalk","kind":"feature","desc":"Mangrove Boardwalk (on the maps; the place, its life and its story The Lantern Walk, walk-scoped)","switches":["?mangroveboardwalk"],"default":"on for everyone (on the maps); ?mangroveboardwalk=0 turns it off; ?mangroveboardwalk=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"mangroveboardwalk stages","stageCeiling":65,"totalCeiling":150,"stages":[["mangroveboardwalkb","b",["src/world/mangroveboardwalkstageb.js"],"the drawn pieces: out of the landing"]]},
   "budget": {"meshes":18,"casters":13,"triangles":40000,"note":"look 2 (sunset water shader, far haze, back wood, leaf crowns, the Landing): measured 17 meshes, 37,662 triangles, at the 40,000 world ceiling. Earlier: look pass (mangroves, water, mud bank, far shore; under the 40,000-triangle, 60-mesh world ceiling): measured 16 meshes, 12 casters, 33,298 triangles, +12%. Earlier: provisional slice 1 layout: measured 13 meshes, 7 casters, 19,070 triangles, +12% slice 1 layout: measured 13 meshes, 10 casters, 19,070 triangles, +12% (casters +1)"}

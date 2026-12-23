@@ -1,8 +1,8 @@
 {
-  "row": {"budget":"staged","flag":null,"gate":null,"id":"steppe","jobs":null,"map":null,"modules":["src/world/steppe.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"steppe"},
-  "edition": {"id":"world-steppe","kind":"feature","desc":"The Steppe (an open-sky grassland world, slice 1: the place only)","switches":["?steppe"],"default":"off; ?steppe=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"steppe","jobs":null,"map":null,"modules":["src/world/steppe.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"steppe","walksKey":"steppe"},
+  "edition": {"id":"world-steppe","kind":"feature","desc":"The Steppe (an open-sky grassland world, the place, its animals and its story, Where Did the Herd Go?; the story is walk-scoped, nothing saved)","switches":["?steppe"],"default":"off; ?steppe=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"steppe stages ","stageCeiling":65,"totalCeiling":150,"stages":[["steppeb","b",["src/world/steppestageb.js"],"the tents, the rack, the lone trees, the springs, the ford stones and the cairn (the landing holds the sky, the grass, the river and the tracks)"]]},
   "budget": {"meshes":26,"casters":11,"triangles":19600,"note":"The Steppe, slice 1 (2026-12-22). Measured 23 / 9 / 17,516 built (the grass heightfield 10,440 at a 5 m grid, the river ribbon 772, the far ridge 3,648, tents, rack, trees, stones and cairn in merged buckets), +12%. The design's proposed row was 30 / 14 / 20,000 (spec section 7); this is the measured row it said to re-set to."}

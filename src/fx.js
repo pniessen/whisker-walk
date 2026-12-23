@@ -1,5 +1,8 @@
 import * as THREE from 'three'; import { cuesOn, isCueGold } from './cues.js';
 import { tvState } from './tvseam.js';
+import { softPuff } from './softpuff.js';
+/** @type {THREE.DataTexture | null} */
+let dust = null; // one soft round puff for every burst (a disposed map is simply uploaded again)
 
 // Apple's 🐾 is near-black, so in a floater it vanished against the ground.
 // The canvas can't use the CSS paw mask, so the same five pads (the shapes in
@@ -274,7 +277,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const material = new THREE.PointsMaterial({ color, size, transparent: true });
+    const material = new THREE.PointsMaterial({ color, size, transparent: true, map: dust ??= softPuff(), depthWrite: false });
     if (cuesOn() && isCueGold(color)) confetti(geometry, material, count); // (?cues=1: a celebration is confetti, never the cue gold)
     const points = new THREE.Points(geometry, material);
     points.position.copy(position);
