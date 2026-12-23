@@ -71,16 +71,15 @@ function putShade(/** @type {Shader} */ kit, /** @type {number} */ x, /** @type 
   kit(paint(place(new THREE.CircleGeometry(1, 8), x, y + 0.014, z, { sx: rx, sy: rz, pitch: -Math.PI / 2, yaw }), hex));
 }
 
-/** A cluster, as its family has it: each piece turned its own way and sunk a little, a shadow under each solid one and one under the whole. */
+/** A cluster, as its family has it: each piece turned its own way and sunk a little, and a tight shadow just under each solid one (no mat under the whole: it read as a rug on the grass). */
 function drawCluster(/** @type {import('./plan.js').Cluster} */ cl, /** @type {import('./families.js').Family} */ fam, /** @type {Put} */ put, /** @type {GroundY} */ gy, /** @type {Shader} */ kit) {
   const yaw0 = cl.yaw ?? 0, cy = Math.cos(yaw0), sy = Math.sin(yaw0);
-  if (cl.y == null) putShade(kit, cl.x, gy(cl.x, cl.z), cl.z, 1.6 * 1.4, 1.1 * 1.4, yaw0, fam.shade);
   for (const [k0, dx, dz, o = {}] of cl.pieces) {
     const { kind, c } = familyPiece(fam, k0, o.c);
     const x = cl.x + dx * cy + dz * sy, z = cl.z - dx * sy + dz * cy, s = o.s ?? 1;
     const lifted = (o.y ?? 0) > 0.1, base = cl.y ?? gy(x, z);
     put(kind, x, base + (o.y ?? 0) - (lifted ? 0 : (SUNK.has(kind) ? 0.06 : 0.02) * s), z, { s, c, yaw: yaw0 + (o.yaw ?? 0) });
-    if (!lifted && cl.y == null && SOLID_R[kind]) putShade(kit, x, base, z, SOLID_R[kind] * s * 1.15, SOLID_R[kind] * s * 1.15, 0, fam.shade);
+    if (!lifted && cl.y == null && SOLID_R[kind]) putShade(kit, x, base, z, SOLID_R[kind] * s, SOLID_R[kind] * s, 0, fam.shade);
   }
 }
 
@@ -92,7 +91,7 @@ function drawStack(/** @type {Stack} */ st, /** @type {import('./families.js').F
     put(kind, st.x, y, st.z, { s: size, yaw: st.yaw ?? 0, c: st.c ?? fam.tint[kind] });
     y += TOP[kind] * size;
   }
-  putShade(kit, st.x, g, st.z, STACKS[st.kind].r * 2, STACKS[st.kind].r * 2, 0, fam.shade);
+  putShade(kit, st.x, g, st.z, STACKS[st.kind].r * 1.2, STACKS[st.kind].r * 1.2, 0, fam.shade);
 }
 
 /** The parts of a stack as its family builds it, bottom to top, each [piece, size]; the perch height and collider stay the stack kind's (STACKS). */
