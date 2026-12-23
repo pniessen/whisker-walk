@@ -13,7 +13,10 @@
     const L = M.gl || {};
     let info = null;
     try { info = window.__wwSoak && typeof window.__wwSoak.info === 'function' ? window.__wwSoak.info() : null; } catch (e) { /* optional */ }
+    let at = null; // where the game says the cat is: the place, and x/z so a walk can be seen to move
+    try { const w = window.__wwSoak && typeof window.__wwSoak.where === 'function' ? window.__wwSoak.where() : null; if (w) at = { area: w.area, phase: w.phase, x: w.x, z: w.z }; } catch (e) { /* optional */ }
     return JSON.stringify({
+      at,
       seq: seq++, t: Date.now() - state.started, step: state.step, phase: state.phase, cycles: state.cycles || 0, place: t.place, rung: t.rung,
       frames: F.total || 0, latest: F.latest || null, gl: L.summary ? L.summary() : null, info, ext: M.net ? M.net.count : 0, errors: M.console ? M.console.errors : 0,
     });

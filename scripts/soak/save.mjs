@@ -5,11 +5,10 @@
 export const SAVE_KEY = 'whisker-walk-save';
 export const SETTINGS_KEY = 'whisker-walk-settings';
 
-// Pinned to CATALOG.areas / CATALOG.cats by test/soakargs.test.js.
-export const ALL_PLACES = Object.freeze([
-  'reef', 'moon', 'neighborhood', 'park', 'farm', 'fair', 'roofs', 'market', 'house', 'seaside', 'lighthouse',
-  'treehouse', 'greenhouse', 'crystal', 'snowville', 'jungle', 'venice', 'savanna', 'hollow', 'lakefen', 'terraces', 'docks', 'dunes', 'woods', 'river', 'moor', 'pines', 'gorge',
-]);
+// Every place the soak can walk into, read from the game's own tables (scripts/soak/places.mjs).
+import { ALL_PLACES } from './places.mjs';
+export { ALL_PLACES };
+// Cats are pinned to CATALOG.cats by test/soakargs.test.js.
 export const PRESET_CATS = Object.freeze([
   'tabby', 'siamese', 'persian', 'black', 'calico', 'mainecoon', 'zeetoo', 'robbie', 'd2', 'digit', 'hagrid',
 ]);
