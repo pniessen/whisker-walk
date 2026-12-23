@@ -67,6 +67,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/parisplan.js')).inWater,
   },
+  greatwall: {
+    build: async () => {
+      const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+      await loadGreatwallStages();
+      const { build } = await import('../src/world/greatwall.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the pond is a collider ring, not a water area
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
