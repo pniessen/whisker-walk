@@ -8,7 +8,8 @@
 // =============================================================================
 import * as THREE from 'three';
 import * as P from './dunesplan.js';
-import { makeMeadow, meadowPlacements, tierName } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { tierName } from './natureplantbase.js';
 
 /** @typedef {{ x: number, z: number, rx: number, rz: number, yaw: number }} Drift */
 /** The dry drifts: ellipses on the dune slopes, off the walking lines (the arrival to the pool, and to the camp). */

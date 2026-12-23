@@ -12,19 +12,19 @@ const CRATE_AT = { x: 35.85, z: 8.15, level: 9.6 }; // the telescope's crate (wo
 // Asked every frame, so every step is one object made here, and the pile's take lists are made once (a pile step has its list set on it each time).
 const sunAt = on(FOIL_SPOTS[SUN]), nestAt = on(NEST), foilAt = on(FOIL_AT), spikeAt = on(SPIKE_AT);
 const bell = on(PILE.bell), eyepiece = on(PILE.eyepiece), cock = on(PILE.cock);
-const SUNNY = { key: 'sun', goal: sunAt, take: [sunAt] };
-const COURSE = { key: 'course', goal: on(THEFT_LAND) };
-const LEAP = { key: 'leap', goal: nestAt, take: [nestAt] };
-const FOIL = { key: 'foil', goal: foilAt, take: [foilAt] };
-const HOME_BELL = { key: 'bell-home', goal: LOFT_AT, caller: LOFT_AT, beat: false };
-const FIT = { key: 'fit', goal: on(TELESCOPE_AT) };
-const SPIKE = { key: 'spike', goal: spikeAt, take: [spikeAt] };
-const LOOK = { key: 'look', goal: CRATE_AT, take: [CRATE_AT] };
+const SUNNY = { key: 'sun', cueText: 'Put the foil down in the sunny spot, where it will flash', goal: sunAt, take: [sunAt] };
+const COURSE = { key: 'course', cueText: 'Run the rooftops over to the lantern roof', goal: on(THEFT_LAND) };
+const LEAP = { key: 'leap', cueText: 'Take the long leap to the magpie’s nest on the lantern roof', goal: nestAt, take: [nestAt] };
+const FOIL = { key: 'foil', cueText: 'Pick up the bright scrap of foil', goal: foilAt, take: [foilAt] };
+const HOME_BELL = { key: 'bell-home', cueText: 'Carry the bell home to the pigeon loft', goal: LOFT_AT, caller: LOFT_AT, beat: false };
+const FIT = { key: 'fit', cueText: 'Put the eyepiece back in the telescope', goal: on(TELESCOPE_AT) };
+const SPIKE = { key: 'spike', cueText: 'Set the weathercock on the empty spike of the clock tower', goal: spikeAt, take: [spikeAt] };
+const LOOK = { key: 'look', cueText: 'Look through the telescope on its crate', goal: CRATE_AT, take: [CRATE_AT] };
 // what still lies on the pile, by which of the three it is: 1 the bell, 2 the eyepiece, 4 the weathercock
 const PILES = Array.from({ length: 8 }, (_, m) => [bell, eyepiece, cock].filter((_p, i) => m & (1 << i)));
-const BELL = { key: 'bell', goal: bell, take: PILES[0] };
-const EYE = { key: 'eyepiece', goal: eyepiece, take: PILES[0] };
-const COCK = { key: 'cock', goal: cock, take: PILES[0] };
+const BELL = { key: 'bell', cueText: 'Take the pigeons’ bell from the tipped nest', goal: bell, take: PILES[0] };
+const EYE = { key: 'eyepiece', cueText: 'Take the telescope’s eyepiece from the tipped nest', goal: eyepiece, take: PILES[0] };
+const COCK = { key: 'cock', cueText: 'Take the little weathercock from the tipped nest', goal: cock, take: PILES[0] };
 
 // Before the nest is down.
 /** @returns {Cue} */

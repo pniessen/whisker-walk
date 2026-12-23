@@ -2,7 +2,8 @@
 // so they get the same floor); its material is swapped for the kit's painted meadow, read by world x and z: fresh green and dry straw knolls (the same fields as the grass tint, riverdress.js, so the blades and the
 // floor agree), damp moss in the wet hollows, peaty mud in the west reedbed, silt and cobbles at the water's edge, litter under the trees, and the paths' own calm, trodden strip. Then one merged mesh of tufts, half-sunk
 // river stones and pebbles (thicker at the path edges, the water and the tree feet) in the life. Seeded, no light, no collider, nothing moves. It takes the world's own records as arguments (river.js imports this file, never the other way).
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { smoothField } from './dressing.js';
 import { waterGap } from './builder.js';
 
