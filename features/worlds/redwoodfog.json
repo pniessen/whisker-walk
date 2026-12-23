@@ -1,6 +1,6 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"redwoodfog","jobs":null,"map":null,"modules":["src/world/redwoodfog.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"redwoodfog","walksKey":"redwoodfog"},
-  "edition": {"id":"world-redwoodfog","kind":"feature","desc":"Redwood Fog (a new world, behind a dev switch); the walk-scoped story The Ranger's Lantern (follow the jay, find five banana slugs, carry the lantern to the cabin hook, and find the little green door in the tree)","switches":["?redwoodfog"],"default":"off; ?redwoodfog=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-redwoodfog","kind":"feature","desc":"The Redwood Hollow (on the maps); the walk-scoped story The Ranger's Lantern (follow the jay, find five banana slugs, carry the lantern to the cabin hook, and find the little green door in the tree)","switches":["?redwoodfog"],"default":"on for everyone (on the maps); ?redwoodfog=0 turns it off; ?redwoodfog=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
