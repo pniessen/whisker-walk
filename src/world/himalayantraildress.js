@@ -49,7 +49,7 @@ export function cairnSpots() {
   return P.landings().flatMap((d) => {
     const dirs = strips.flatMap((s) => (s.x0 === d.x && s.z0 === d.z ? [[s.x1 - s.x0, s.z1 - s.z0]] : s.x1 === d.x && s.z1 === d.z ? [[s.x0 - s.x1, s.z0 - s.z1]] : []));
     let ox = 0, oz = 0; for (const [dx, dz] of dirs) { const l = Math.hypot(dx, dz); ox -= dx / l; oz -= dz / l; }
-    const l = Math.hypot(ox, oz); if (dirs.length !== 2 || l < 0.3) return [];
+    const l = Math.hypot(ox, oz); if (dirs.length !== 2 || l < 0.3 || d.y >= P.VILLAGE_FLAT.y - 0.1) return []; // (none on the level village: nothing drops there)
     const x = d.x + (ox / l) * (d.r - 0.45), z = d.z + (oz / l) * (d.r - 0.45);
     return P.pathGap(x, z) > 0.35 ? [/** @type {[number, number, number]} */ ([x, z, d.y])] : [];
   });
@@ -59,7 +59,7 @@ const QUARTZ = 0xe9e4d6; // the pale top stone that catches the light
 export function rimStones() {
   const cairns = cairnSpots();
   return P.landings().flatMap((d) => {
-    const n = Math.round((2 * Math.PI * (d.r - 0.1)) / 0.6), out = /** @type {[number, number, number, number][]} */ ([]);
+    const n = Math.round((2 * Math.PI * (d.r - 0.1)) / 0.7), out = /** @type {[number, number, number, number][]} */ ([]);
     for (let i = 0; i < n; i++) {
       const t = (i / n) * 2 * Math.PI, c = Math.cos(t), sn = Math.sin(t), x = d.x + c * (d.r - 0.1), z = d.z + sn * (d.r - 0.1); // on the very edge, so no strip is left outside them to be caught on
       if (G.y(d.x + c * (d.r + 0.6), d.z + sn * (d.r + 0.6)) > d.y - 1 || P.pathGap(x, z) <= 0.05 || cairns.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 0.45)) continue; // up to the trail's edge and close to the cairn: no lip a cat is caught on
@@ -74,24 +74,20 @@ export function dressColliders() {
   return [...wallStones().map(([x, z]) => ({ x, z, r: 0.34 })), ...cairnSpots().map(([x, z]) => ({ x, z, r: 0.32 })), ...rimStones().map(([x, z]) => ({ x, z, r: 0.3 }))];
 }
 
-/** A cairn: four flat stones stacked smaller as they go up, and a pale quartz one on top. */
+/** A cairn: a pointed pile of stone, and a pale quartz one on top. */
 function drawCairns(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   cairnSpots().forEach(([x, z, y], i) => {
-    let at = y;
-    for (let j = 0; j < 4; j++) {
-      const h = hash01(i, j, 481), r = 0.3 - 0.05 * j, t = 0.13 - 0.015 * j;
-      kit.put('rock', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r * 0.85, r, t, 7), x + 0.03 * (h - 0.5), at + t / 2, z, { yaw: h * 6.28, roll: 0.08 * (h - 0.5) }), WALL[(i + j) % 3], h - 0.5));
-      at += t;
-    }
-    kit.put('rock', M.paint, K.paint(K.place(new THREE.OctahedronGeometry(0.1, 0), x, at + 0.07, z, { sy: 0.8, yaw: i }), QUARTZ, 0.4));
+    const h = hash01(i, 0, 481); // (an open five-sided cone and a quartz tip: nine triangles, the area's triangle budget is tight)
+    kit.put('rock', M.paint, K.paint(K.place(new THREE.ConeGeometry(0.32, 0.5, 5, 1, true), x, y + 0.25, z, { yaw: h * 6.28, roll: 0.06 * (h - 0.5) }), WALL[i % 3], h - 0.5));
+    kit.put('rock', M.paint, K.paint(K.place(new THREE.TetrahedronGeometry(0.11, 0), x, y + 0.53, z, { yaw: i }), QUARTZ, 0.4));
   });
 }
 
-/** The rim stones: low rough blocks, dry laid, each a little different. */
+/** The rim stones: low rough stones, each a little different. */
 function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   rimStones().forEach(([x, z, y, yaw], i) => {
     const h = hash01(i, 2, 491);
-    kit.put('rock', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.5, 0.3 + 0.12 * h, 0.36), x, y + 0.15, z, { yaw: yaw + Math.PI / 2 + 0.3 * (h - 0.5), pitch: 0.06 * (h - 0.5) }), WALL[i % 3], h - 0.5));
+    kit.put('rock', M.paint, K.paint(K.place(new THREE.TetrahedronGeometry(0.3, 0), x, y + 0.08, z, { sx: 1.3, sy: 0.7, yaw: yaw + 0.6 * (h - 0.5) }), WALL[i % 3], h - 0.5)); // (four triangles a stone: the budget is tight)
   });
 }
 
