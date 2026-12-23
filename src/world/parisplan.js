@@ -21,7 +21,7 @@
 
 import { mulberry32 } from '../rng.js';
 import { createGround } from '../ground.js';
-import { towerFloors, GIRDER_GRADE } from './paristowerplan.js';
+import { towerFloors, GIRDER_GRADE, TOWER } from './paristowerplan.js';
 
 export const PARIS_NAME = 'The Zinc Quays';
 export const PARIS_BOUNDS = Object.freeze({ minX: -42, maxX: 42, minZ: -36, maxZ: 36 });
@@ -117,7 +117,7 @@ export const PARIS_GROUND = createGround(parisGroundSpec());
 // ---- the horizon (out of bounds: cut-out cards in fog, never walkable, never reached) -----------------------------------------------------------------------------
 export const HORIZON = freeze({
   skyline: freeze({ count: 8, minZ: -140, maxZ: -60 }), // about eight buildings with zinc roofs, flat cards in fog
-  tower: freeze({ x: -220, z: -20, h: 110, lit: false }), // the far tower, the iron tower's far form until its stage is drawn on the lawn (paristowerplan.js) (h was 320 m at 220 m, a third of the sky: drawn 110 m, a card in haze, about 24 degrees tall from the bridge): one plain iron cut-out card in the west by day, dark and unlit at night. No lights, no sparkle, never a prop, never climbable.
+  tower: freeze({ x: TOWER.x, z: TOWER.z, h: TOWER.top, lit: false }), // the iron tower's far form, a card on its own lawn (paristowerplan.js) until the real tower's stage is drawn and the card is hidden (never both; it was a card 110 m tall 220 m away, which the lawn now replaces): one plain iron cut-out card in the west by day, dark and unlit at night. No lights, no sparkle, never a prop, never climbable.
 });
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) --------------------------------------------------------------------------------------------------------------

@@ -209,7 +209,7 @@ describe('The Zinc Quays (Paris): the built place', () => {
     const water = /** @type {THREE.Mesh} */ (scene.getObjectByName('paris:water'));
     expect(water.geometry.attributes.position.count / 3).toBeLessThanOrEqual(8); // two flat quads: one for the river, one for its paler run
   });
-  it('draws the far tower plain and unlit: a flat card, an unlit material with no map, no emissive and no alpha, no light anywhere in the scene, and it is out of bounds', () => {
+  it('draws the far tower plain and unlit: a flat card, an unlit material with no map, no emissive and no alpha, no light anywhere in the scene, and it stands as the real tower’s far form on its own lawn', () => {
     const tower = /** @type {THREE.Mesh} */ (scene.getObjectByName('parisb:tower'));
     const m = /** @type {THREE.MeshBasicMaterial} */ (tower.material);
     expect(m.isMeshBasicMaterial).toBe(true);
@@ -221,7 +221,7 @@ describe('The Zinc Quays (Paris): the built place', () => {
     expect(/** @type {any} */ (m).emissive).toBeUndefined();
     scene.traverse((o) => { expect(/** @type {any} */ (o).isLight, o.name).not.toBe(true); });
     const box = new THREE.Box3().setFromObject(tower);
-    expect(box.max.x).toBeLessThan(P.PARIS_BOUNDS.minX - 100); // far in the west
+    expect((box.min.x + box.max.x) / 2).toBeCloseTo(T.TOWER.x, 0); expect((box.min.z + box.max.z) / 2).toBeCloseTo(T.TOWER.z, 0); expect(box.max.z - box.min.z).toBeGreaterThan(2 * T.TOWER.half - 1); // on the tower's own spot, as broad as its foot (the lazy stage hides it, test below)
     expect(box.max.y - box.min.y).toBeCloseTo(P.HORIZON.tower.h, 0);
   });
   it('draws the round lamp globes in white, never gold, and the sky in the plan\'s golden hour', () => {

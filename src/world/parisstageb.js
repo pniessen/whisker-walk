@@ -6,7 +6,7 @@ import { ST } from './parisstages.js';
 import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
-import { drawFar } from './parisfar.js';
+import { drawFar } from './parisfar.js'; import { drawLawn, drawLawnGround } from './parislawn.js'; // the tower's lawn to the west
 import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addParisLight } from './parislight.js'; import { addWater } from './pariswater.js'; // the rock-and-bark beauty pass; the light-and-colour pass
 import { addParisDetail } from './parisdetail.js'; import { addWild } from './parislifewild.js';
 import { drawCrowns, limeWall, tickCrowns } from './parisplants.js'; import { drawUndergrowth, tickUndergrowth } from './parisundergrowth.js';
@@ -155,14 +155,14 @@ function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set
   box(kit, M, 'walls', B.maxX + 1.4, 0, 0, 2.4, 3.6, 2 * B.maxZ + 8, 0xb7a98c);
   box(kit, M, 'walls', 0, 0, B.maxZ + 1.4, 2 * B.maxX + 8, 3.7 + 2.0, 2.4, 0xb7a98c);
   for (const t of limeWall()) if (!done.has(`${t.x},${t.z}`)) planeTree(kit, M, t.x, yAt(t.z), t.z, t.s, 0x8aa65a);
-  box(kit, M, 'walls', B.minX - 1.0, 0, 0, 0.8, 1.2, 2 * B.maxZ + 8, 0xb7a98c);
+  box(kit, M, 'walls', B.minX - 1.0, 0, (P.NORTH_WALL.z + B.maxZ + 4) / 2, 0.8, 1.2, B.maxZ + 4 - P.NORTH_WALL.z, 0xb7a98c); // the quays' west wall only: north of the river the lawn runs on
 }
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintParisGround>>>} */ const painted = new WeakMap(); // each build's painted lawn (parisground.js), tiered and dressed by that scene's life
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {boolean} */ reducedMotion) {
-    const paint = paintParisGround(scene);
+    drawLawnGround(scene); const paint = paintParisGround(scene); // the lawn's ground first, so it keeps the plain grass
     if (paint) painted.set(scene, paint);
     const M = parisMaterials();
     const kit = K.createKit('parisb');
@@ -177,7 +177,7 @@ ST.b = Object.freeze({
     drawTown(kit, M);
     drawBarge(kit, M);
     drawEdges(kit, M, done);
-    drawFar(kit, M);
+    drawFar(kit, M); drawLawn(kit, M, scene);
     addKit(scene, kit); RB.draw(scene); drawUndergrowth(scene, quality, reducedMotion);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk

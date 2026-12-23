@@ -134,6 +134,7 @@ export function lawnColliders() {
   return [
     ...line(-42.9, -11.6, -42.9, 36, 0.55), // the old west wall, south of the river wall: the river and the quays stay shut
     ...line(-46, -36.9, 42, -36.9, 0.55), // the garden's north hedge
+    ...line(-46.8, -50, -46.8, -37.4, 0.55), // the hedge from the lawn's north edge to the garden's: nobody slips behind the garden
     ...line(-112, -12, -43, -12, 0.4), // the river's north wall, run on west
     ...LIME_IN_LAWN,
     ...clippedTrees().map((t) => ({ x: t.x, z: t.z, r: r2(0.55 * t.s) })),
