@@ -3,7 +3,7 @@
 // with vertex colours ON, so its map is a near-white "grain map": meadow tussock texture across the whole shoulder, clods and fine cracks in the bare loess patches, bedded stones under the wall and
 // over the rock slope to the north, and a calm, smooth strip on the worn path. Same triangles as before (0 new), no new draw. LOW: less grain; LITE: the old colours only. Nothing moves.
 import { pathZ, PATH_HALF } from './greatwallground.js';
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** The worn path as the kit's path (a line of short segments along pathZ). */

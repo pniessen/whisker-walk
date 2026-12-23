@@ -343,3 +343,93 @@ describe('Star Observatory: the story (slice 3)', () => {
     expect(() => r.frame()).not.toThrow();
   });
 });
+
+const N = await import('../src/world/starobservatorynight.js');
+const M = await import('../src/world/starobservatorymeadow.js');
+describe('Star Observatory: the look (the night pass)', () => {
+  it('fills the sky with hundreds of cheap star points and the five pictures, and no sky mesh', () => {
+    const sky = N.buildNightSky();
+    const count = (/** @type {string} */ n) => /** @type {any} */ (sky.find((o) => o.name === n))?.geometry.attributes.position.count ?? 0;
+    expect(count('starobservatory-sky:stars0') + count('starobservatory-sky:stars1') + count('starobservatory-sky:stars2')).toBeGreaterThan(500);
+    expect(count('starobservatory-sky:milkyway')).toBeGreaterThan(300);
+    expect(count('starobservatory-sky:pictures')).toBeGreaterThan(5 * 3);
+    expect(sky.some((o) => /** @type {any} */ (o).isMesh)).toBe(false);
+  });
+  it('draws the thin cloud as soft sprites, not overlapping discs', () => {
+    const g = N.thinCloud().group, kinds = new Set();
+    g.traverse((o) => { if (o !== g) kinds.add(o.type); });
+    expect([...kinds]).toEqual(['Sprite']);
+  });
+  it('edges the paths with stones (off the paths, clear of the solids) and scatters flowers near them', () => {
+    const stones = M.meadowStones();
+    expect(stones.filter((s) => s.kind === 'stone').length).toBeGreaterThan(30);
+    for (const s of stones) { expect(hit(s.x, s.z, 0), `${s.x},${s.z}`).toBeUndefined(); expect(P.onPath(s.x, s.z)).toBe(false); }
+    expect(M.meadowFlowers().length).toBeGreaterThan(40);
+  });
+  it('clips the hedge as blocks, not capsules, and keeps the gate arch thin and high', () => {
+    const src = readSource('src/world/starobservatorystageb.js');
+    expect(src).not.toMatch(/CapsuleGeometry/);
+    expect(src).toMatch(/function hedgeBlock/);
+    expect(src).toMatch(/TorusGeometry\(w \/ 2, [\d.]+, \d+, \d+, Math\.PI\), x, 3\.3, z/);
+  });
+  it('tells the shadow budget which kit pieces cast none (userData.noCast), so the casters stay in the card', () => {
+    const sc = new THREE.Scene(); build(sc);
+    let casters = 0, flagged = 0;
+    sc.traverse((o) => { if (!o.name.startsWith('starobservatory:') || !(/** @type {any} */ (o).isMesh)) return; if (o.castShadow) casters++; else if (o.userData.noCast) flagged++; });
+    expect(casters).toBeLessThanOrEqual(17);
+    expect(flagged).toBeGreaterThanOrEqual(5); // the seams, the telescope, the gallery, the hills, the pond rim...
+  });
+  it('builds Quill as one joined white owl: the head sits into the body, no gold', () => {
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    const quill = sc.getObjectByName('starobservatory:quill');
+    expect(quill).toBeTruthy();
+    const [body, head] = /** @type {any[]} */ (quill?.children ?? []);
+    body.geometry.computeBoundingBox(); head.geometry.computeBoundingBox();
+    expect(head.position.y + head.geometry.boundingBox.min.y).toBeLessThan(body.geometry.boundingBox.max.y); // overlapping, not floating
+    expect(readSource('src/world/starobservatorylife.js')).not.toMatch(/0xf2cf6b|0xffd|0xf5c542/i);
+    life.dispose?.();
+  });
+});
+
+describe('Star Observatory: the look, pass 2 (sky, meadow, hills, gate, pond)', () => {
+  it('grades the sky on one back-facing dome that ignores fog and depth, rose at the hills to blue-black overhead', async () => {
+    const Hz = await import('../src/world/starobservatoryhorizon.js'), dome = Hz.skyDome(), mat = /** @type {any} */ (dome.material);
+    expect(mat.side).toBe(THREE.BackSide); expect(mat.fog).toBe(false); expect(mat.depthWrite).toBe(false);
+    const lum = (/** @type {number} */ h) => new THREE.Color(h).getHSL({ h: 0, s: 0, l: 0 }).l;
+    expect(lum(Hz.SKY_STOPS[0][1])).toBeGreaterThan(lum(Hz.SKY_STOPS[Hz.SKY_STOPS.length - 1][1]));
+    const hills = Hz.ridges();
+    expect(hills.userData.noCast).toBe(true);
+    expect(/** @type {any} */ (Hz.villageLights()).geometry.attributes.position.count).toBeGreaterThan(5);
+  });
+  it('stands the gate ahead of the spawn so it is seen whole, lines the path with lanterns, and finds the astronomer a corner', async () => {
+    expect(P.GATE.z).toBeLessThan(S.z);
+    const D = await import('../src/world/starobservatorydress.js');
+    expect(readSource('src/world/starobservatorystageb.js')).toMatch(/drawLanterns\(kit\)/);
+    expect(D.astronomerSpot()).toBeTruthy();
+  });
+  it('dresses the meadow only where it is free: off the paths, the solids, the water and the story\'s places', async () => {
+    const D = await import('../src/world/starobservatorydress.js');
+    let free = 0;
+    for (let x = -32; x <= 32; x += 1.5) for (let z = -32; z <= 32; z += 1.5) {
+      if (!D.dressFree(x, z, 0.8, [])) continue;
+      free++;
+      expect(P.onPath(x, z), `${x},${z}`).toBe(false); expect(hit(x, z, 0.8), `${x},${z}`).toBeUndefined(); expect(P.inWater(x, z)).toBe(false);
+    }
+    expect(free).toBeGreaterThan(40);
+    const a = D.astronomerSpot();
+    expect(a && Math.hypot(a.x - P.CHART_TABLE.x, a.z - P.CHART_TABLE.z)).toBeGreaterThanOrEqual(6.5);
+  });
+  it('keeps the pond dark and still and the fireflies tiny, fading almost out between flashes', () => {
+    expect(new THREE.Color(P.LOOK.water).getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(0.4);
+    const f = { x: 0, y: 0, z: 0, glow: 0 };
+    let lo = 1;
+    for (let T = 0; T < 20; T += 0.05) { Q.fireflyPose(0, T, f); lo = Math.min(lo, f.glow); }
+    expect(lo).toBeLessThan(0.1);
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    const core = /** @type {any} */ (sc.getObjectByName('starobservatory:fireflies')), halo = /** @type {any} */ (sc.getObjectByName('starobservatory:firefly-glow'));
+    core.geometry.computeBoundingSphere();
+    expect(core.geometry.boundingSphere.radius).toBeLessThan(0.08);
+    expect(halo?.isPoints).toBe(true);
+    life.dispose?.();
+  });
+});

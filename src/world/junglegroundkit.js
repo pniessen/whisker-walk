@@ -4,7 +4,8 @@
 // ring to the lodge steps and on to the bridge. Then one merged mesh of tufts, half-sunk stones and pebbles in the life (thicker at the path edges, the water and the tree feet).
 // Seeded, no light, no collider, nothing moves. Lazy: only stage b and the story stage import it.
 import * as P from './jungleplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const TREES = P.scatterTrees().filter((k) => !k.rim).map((k) => ({ x: k.x, z: k.z, r: Math.round(40 * k.s) / 100 }));

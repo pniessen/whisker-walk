@@ -12,6 +12,7 @@ import { storyLineOf, storyLineHtml } from '../ui/storylineseam.js';
 import { progressMarks } from './model.js';
 import { placeStatus } from './life/status.js';
 import { flagIcon, flagLabel, stopHtml } from './views.js'; // (views.js also puts words.js into the phrase table)
+import { padTag } from '../tvseam.js';
 import './card.css';
 
 addPhrases(CARD_LINES);
@@ -149,9 +150,9 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
   const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === id);
   const card = s ? placeCardFor(model.wm, id, state?.points) : null;
   if (!s || !card) return '';
-  const sid = escapeHtml(id);
-  const button = card.action === 'go' ? `<button type="button" class="wwm-go" data-dr-place="${sid}" data-pad-default>${escapeHtml(phrase('wwm.go'))}</button>`
-    : card.action === 'open' ? `<button type="button" class="wwm-go wwm-buy" data-dr-place-buy="${sid}" data-pad-default>${escapeHtml(phrase('wwm.open', s.price))}</button>` : '';
+  const sid = escapeHtml(id), key = `<kbd aria-hidden="true">E</kbd>${padTag('⟦confirm⟧')}`; // (what to press: the key on a laptop, card.css, or the pad's button on a TV)
+  const button = card.action === 'go' ? `<button type="button" class="wwm-go" data-dr-place="${sid}" data-pad-default>${escapeHtml(phrase('wwm.go'))}${key}</button>`
+    : card.action === 'open' ? `<button type="button" class="wwm-go wwm-buy" data-dr-place-buy="${sid}" data-pad-default>${escapeHtml(phrase('wwm.open', s.price))}${key}</button>` : '';
   const pic = picture(id), news = newsOf(state, s);
   return `<div class="wwm-card" role="dialog" aria-labelledby="wwm-card-name" data-wwm-card="${sid}">`
     + `<div class="wwm-pic" style="--wwm-flag:${escapeHtml(s.color)}">${pic ? `<img src="${escapeHtml(pic)}" alt="" data-hide-on-error>` : ''}</div>`
@@ -166,10 +167,35 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
 
 const focusOn = (/** @type {Element | null} */ el) => { try { /** @type {HTMLElement | null} */ (el)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } };
 
-/** The card's button takes the focus, unless the focus is on another part of the page. */
+/** E presses the open card's button, as it does everything in a walk, wherever the focus is (but not while typing, nor from a held key). */
+export function cardKey(/** @type {KeyboardEvent} */ ev) {
+  if (ev.key.toLowerCase() !== 'e' || ev.repeat || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return false;
+  const at = /** @type {Element | null} */ (ev.target);
+  if (at?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]:not(.wwm-card)')) return false;
+  const button = /** @type {HTMLElement | null} */ (/** @type {Document | undefined} */ (globalThis.document)?.querySelector?.('.wwm-card .wwm-go'));
+  if (!button) return false;
+  ev.preventDefault();
+  button.click();
+  return true;
+}
+globalThis.document?.addEventListener?.('keydown', cardKey); // (once, with this chunk; with no card up it does nothing)
+
+const onPad = (/** @type {Document | null | undefined} */ doc) => !!doc?.body?.classList?.contains?.('pad-focus');
+
+/** A pad's press on the place whose card is already up (its flag keeps the focus after a hop): that is "go there", so press the card's button. */
+export function padGo(/** @type {Element} */ root) {
+  const button = onPad(root.ownerDocument) ? /** @type {HTMLElement | null} */ (root.querySelector('.wwm-card .wwm-go')) : null;
+  button?.click();
+  return !!button;
+}
+
+/**
+ * The card's button takes the focus, unless the focus is on another part of the page. With a pad it always does: she was walked here
+ * with the stick, so the ring may still be on the sheet's Back button, and the press meant for "Go here" went back home.
+ */
 export function focusCardIn(/** @type {Element} */ root) {
   const doc = root.ownerDocument, button = root.querySelector('.wwm-card-slot')?.querySelector('.wwm-go, .wwm-x') ?? null;
-  if (!doc?.activeElement || doc.activeElement === doc.body || root.contains(doc.activeElement)) focusOn(button);
+  if (!doc?.activeElement || doc.activeElement === doc.body || root.contains(doc.activeElement) || onPad(doc)) focusOn(button);
 }
 
 /**

@@ -7,7 +7,7 @@
 //
 // Switch: ?cart=1 turns the cart on in a browser, ?cart=0 off; with nothing in the address (the iOS app, node tests) CART_DEFAULT_ON.
 // ?cartweek=1..8 pins the week (pictures and tests). Read at call time. A test forces both with setCartForced / setCartWeekForced.
-export const CART_DEFAULT_ON = false;
+export const CART_DEFAULT_ON = true; // on for everyone since 2026-12-22 (UNDO: false)
 export const CART_WEEKS = 8;
 const DAY_MS = 86400000;
 

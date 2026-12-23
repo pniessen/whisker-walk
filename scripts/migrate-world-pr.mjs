@@ -15,7 +15,7 @@
 //   features/worlds.json       its row                                           -> features/worlds/<id>.json, "row"
 //   features/editions.json     its world-<id> or place-<id> line                 -> the card's "edition"
 //   test/worldmanifest.test.js its KNOWN_GAPS entry                              -> the card's "gaps"
-//   src/coop/table.js          its COOP_READY line (a `true` line stays)         -> the card's "coop"
+//   src/coop/table.js          its COOP_READY line (the line stays)                -> the card's "coop"
 //   test/gorgelife.test.js     its id in the two lists of worlds with a life     -> the card's "life"
 //   scripts/buildjson.mjs      its STAGED_AREAS row                              -> the card's "staged"
 //   test/fixtures/area-budgets.json its row                                    -> the card's "budget" (when it has test/budgetworlds/<id>.js)
@@ -110,13 +110,12 @@ export function extractWorld(id, read, exists) {
   creates[`src/world/registry/${id}.js`] = registryText(id, said);
   notes.push(`src/world/areas.js: loader and entry modules -> src/world/registry/${id}.js`);
 
-  // couch play: a solo world needs no line (coopReady is false without one); a `true` line stays in the table the game reads
+  // couch play: the table's line stays where it is (a registry world is ready without one; a `false` line is what holds it solo)
   const coop = get('src/coop/table.js');
   const cl = new RegExp(`^  ${id}: (true|false),[^\\n]*\\n`, 'm').exec(coop);
   if (!cl) throw new Error(`src/coop/table.js: no COOP_READY line for '${id}'`);
   card.coop = cl[1] === 'true';
-  if (!card.coop) edits['src/coop/table.js'] = cutOut(coop, cl.index, cl.index + cl[0].length);
-  notes.push(`src/coop/table.js: ${card.coop ? 'its `true` line stays; ' : 'line -> '}the card's coop (${card.coop})`);
+  notes.push(`src/coop/table.js: its line stays; the card's coop is ${card.coop}`);
 
   // Winter Lights
   let spots = get('src/world/holidayspots.js');

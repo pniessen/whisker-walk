@@ -4,8 +4,8 @@
 import { PINES, FACE_PINES } from './greatwallplan.js';
 import { hash01 } from './hashmath.js';
 
-/** The plan's pines that get the kit's full shape, with their scale (1 is the kit's own 5 m): four clumps with gaps between them, the arrival group first (the walk starts at the west end). */
-const FULL = Object.freeze([[0, 1.9], [1, 1.5], [2, 2.3], [3, 1.7], [6, 1.6], [7, 2.0], [9, 1.8], [10, 2.5], [13, 2.2], [14, 1.6], [17, 1.7], [18, 2.1]]);
+/** The plan's pines that get the kit's full shape, with their scale (1 is the kit's own 5 m): four clumps with gaps between them, the arrival group first (the walk starts at the west end), past the two pines right behind the spawn's camera (a big crown there filled the arrival view). */
+const FULL = Object.freeze([[4, 1.9], [5, 1.5], [2, 2.3], [3, 1.7], [6, 1.6], [7, 2.0], [9, 1.8], [10, 2.5], [13, 2.2], [14, 1.6], [17, 1.7], [18, 2.1]]);
 const OAK = Object.freeze({ at: 0, scale: 1.5 });
 /** The kit keeps a plant in its LOW shape by this hash of the place (natureplantbase.js: `hash01(x, z, seed + 91) < 0.5`); a far tree is moved a hand's breadth until it is kept, so none is dropped. */
 export const FAR_SEED = 13;

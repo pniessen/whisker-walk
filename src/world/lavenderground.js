@@ -8,7 +8,9 @@
 import { hash01 } from './hashmath.js';
 import * as P from './lavenderplan.js';
 import { rowClear } from './lavenderland.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements, pathGap } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
+import { pathGap } from './naturegroundpaint.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('./naturegroundpaint.js').PathGroup} PathGroup */
