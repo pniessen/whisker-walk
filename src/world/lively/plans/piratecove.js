@@ -72,6 +72,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -33, z: 6 }, { x: 19, z: -9 }],
   yarn: [{ x: -8, z: 18 }, { x: 16, z: 12 }],
+  playthings: [ // things that answer (../playkinds.js): a beachcomber's telescope by the start, the dock's pulley, a kite on the open sand, a sand pile, a wind chime on the cliff path, a ball at the pools
+    { id: 'cove-scope', kind: 'telescope', x: -9, z: 24 },
+    { id: 'cove-pulley', kind: 'pulley', x: 22, z: 19 },
+    { id: 'cove-kite', kind: 'kite', x: -20, z: 10 },
+    { id: 'cove-sand', kind: 'pile', x: 24, z: 0 },
+    { id: 'cove-chimes', kind: 'chimes', x: -33, z: 16 },
+    { id: 'cove-ball', kind: 'ball', x: -14, z: 7, roam: 2.5 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -8, z: 19, roam: 4 }, { x: 20, z: 24, roam: 4 }, { x: -26, z: 10, roam: 4 }, { x: 28, z: 1, roam: 4 }],
 };

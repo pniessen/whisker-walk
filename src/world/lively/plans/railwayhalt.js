@@ -70,6 +70,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -26, z: -2 }, { x: 28, z: 8 }],
   yarn: [{ x: 14, z: -3 }, { x: -12, z: 17 }],
+  playthings: [ // things that answer (../playkinds.js): a bell and a lamp on the platform, a pulley for the luggage, a drum, a windmill and a ball on the meadow
+    { id: 'halt-bell', kind: 'bell', x: -5, z: -3 },
+    { id: 'halt-lamp', kind: 'lamp', x: 7, z: -4.6 },
+    { id: 'halt-pulley', kind: 'pulley', x: -14, z: 6 },
+    { id: 'halt-drum', kind: 'drum', x: 14, z: 13 },
+    { id: 'halt-windmill', kind: 'windmill', x: 26, z: 4 },
+    { id: 'halt-ball', kind: 'ball', x: -26, z: -10, roam: 2.5 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -12, z: -5, roam: 4 }, { x: 10, z: 14, roam: 4 }, { x: -28, z: 8, roam: 4 }],
 };

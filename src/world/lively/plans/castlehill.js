@@ -74,6 +74,14 @@ export const PLAN = {
   ],
   boxes: [{ x: 30, z: 6 }, { x: 10, z: -24 }],
   yarn: [{ x: -14, z: 34 }, { x: 18, z: 4 }],
+  playthings: [ // things that answer (../playkinds.js): a swing off the start path, a windmill, a seesaw, a kite, a pulley at the courtyard, a pile of leaves
+    { id: 'castle-swing', kind: 'swing', x: -6, z: 34 },
+    { id: 'castle-windmill', kind: 'windmill', x: 26, z: 28 },
+    { id: 'castle-seesaw', kind: 'seesaw', x: 34, z: 24 },
+    { id: 'castle-kite', kind: 'kite', x: -30, z: 8 },
+    { id: 'castle-pulley', kind: 'pulley', x: 4, z: -14 },
+    { id: 'castle-leaves', kind: 'pile', x: -26, z: -6 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -14, z: 32, roam: 4 }, { x: 22, z: 22, roam: 4 }, { x: -34, z: 12, roam: 4 }, { x: 4, z: -16, roam: 4 }],
 };

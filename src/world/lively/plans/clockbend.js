@@ -72,6 +72,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -20, z: 31 }, { x: 34, z: -30 }],
   yarn: [{ x: -6, z: 16 }, { x: 16, z: -16 }],
+  playthings: [ // things that answer (../playkinds.js): chimes by the landing, a lamp on the embankment, a bell, a drum at the market, a kite and a ball in the park
+    { id: 'clock-chimes', kind: 'chimes', x: 5, z: 14 },
+    { id: 'clock-lamp', kind: 'lamp', x: -8, z: 13.5 },
+    { id: 'clock-bell', kind: 'bell', x: 16, z: 15 },
+    { id: 'clock-drum', kind: 'drum', x: -26, z: 24 },
+    { id: 'clock-kite', kind: 'kite', x: 8, z: -22 },
+    { id: 'clock-ball', kind: 'ball', x: -20, z: -10, roam: 2.5 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -10, z: 24, roam: 4 }, { x: 34, z: 34, roam: 4 }, { x: -10, z: -30, roam: 4 }],
 };
