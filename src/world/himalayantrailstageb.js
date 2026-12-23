@@ -16,6 +16,7 @@ import { drawTeaHouse, drawYakShed } from './himalayantrailhouse.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 import { withTrailGreen, greenColliders } from './himalayantrailgreen.js';
 import { drawDress, dressColliders } from './himalayantraildress.js';
+import { drawShoulders } from './himalayantrailshoulders.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -202,6 +203,7 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   drawBenchAndStep(kit, M);
   drawGorgeFloor(kit, M);
   drawMassifs(kit, M);
+  drawShoulders(kit, M); // the middle distance: terraced green-brown shoulders, pine stands, three far roofs (himalayantrailshoulders.js)
   drawRidges(kit, far);
   const meshes = addKit(scene, kit);
   paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
