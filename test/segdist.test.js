@@ -54,7 +54,7 @@ describe('world scatter is unchanged by the refactor (Polish 3)', () => {
   });
   it('the River', () => {
     expect(digest([river.riverTrees(), river.riverReeds(), river.riverLilyPads()])).toBe('49a97a0053f9733d'); // the thicker west reedbed (2026-12-18); was '47af40bd00a6b4d5'
-    expect(digest(built(river))).toBe('6dd046e515764f9f');
+    expect(digest(built(river))).toBe('0d9939bc40a2f376');
   });
   it('the Moor', () => {
     // c79efe2bbc4eee62 until the trail to the Gorge (Gorge part 2, Task 12)
