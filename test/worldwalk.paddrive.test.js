@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { BUTTONS, STRIP, createPadMap } from '../src/worldwalk/padmap.js';
-import { pickToward, groupsOf } from '../src/worldwalk/padpick.js';
+import { pickToward, groupsOf, holdClock, holdPick } from '../src/worldwalk/padpick.js';
 import { joinPads, standardPads, oddPadLine, PAD_LINES } from '../src/worldwalk/padjoin.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { addPhrases } from '../src/clanphrases.js';
@@ -59,7 +59,7 @@ function rig() {
     visit(/** @type {string} */ id) { cardFor = id; }, apply() {},
   }));
   const lit = () => [...els].filter(([, e]) => e.lit).map(([id]) => id);
-  return { m, pm, lit, gone, looks, area, walker, home, get trip() { return trip; }, get entered() { return entered; }, get card() { return cardFor; }, get backs() { return backs; } };
+  return { m, pm, lit, gone, looks, area, walker, home, get trip() { return trip; }, get entered() { return entered; }, get card() { return cardFor; }, set card(v) { cardFor = v; }, get backs() { return backs; } };
 }
 
 beforeEach(() => { vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s }); });
@@ -96,7 +96,24 @@ describe('the pad on the map, a frame at a time', () => {
     r.pm.frame(pad([BUTTONS.cross]), 0.016);
     expect(r.entered).toBe(want);
   });
-  it('a held push slides on, quicker the longer it is held; a tap is one step', () => {
+  it('Cross on a place other than the first goes there, not into a card left open from the first', () => {
+    const r = rig();
+    r.pm.frame(pad(), 0.016);
+    r.pm.frame(pad([BUTTONS.right]), 0.016);
+    const first = r.lit()[0];
+    r.pm.frame(pad(), 0.016);
+    r.pm.frame(pad([BUTTONS.cross]), 0.016);
+    expect(r.entered).toBe(first);
+    r.pm.frame(pad(), 0.016);
+    r.pm.frame(pad([BUTTONS.down]), 0.016);
+    const second = r.lit()[0];
+    expect(second).not.toBe(first);
+    r.card = first; // (the first place's card still up, as after a shut place's Cross)
+    r.pm.frame(pad(), 0.016);
+    r.pm.frame(pad([BUTTONS.cross]), 0.016);
+    expect(r.entered).toBe(second);
+  });
+  it('a held push steps on and, after three hops, goes area to area that way; a tap is one step', () => {
     const r = rig();
     r.pm.frame(pad(), 0.016);
     for (let i = 0; i < 10; i++) r.pm.frame(pad([BUTTONS.right]), 0.016); // a tap: 0.16 s
@@ -105,6 +122,24 @@ describe('the pad on the map, a frame at a time', () => {
     r.pm.frame(pad(), 0.016);
     for (let i = 0; i < 125; i++) r.pm.frame(pad([BUTTONS.left]), 0.016); // held 2 s, back across the map
     expect(r.gone.length - t0).toBeGreaterThanOrEqual(3);
+    const c = holdClock(), kinds = [];
+    for (let i = 0; i < 150; i++) { const k = c.tick({ x: 1, y: 0 }, 0.02); if (k) kinds.push([k, i]); }
+    expect(kinds[0]).toEqual(['hop', 0]); // the first hop at once
+    expect(kinds.slice(0, 3).map((k) => k[0])).toEqual(['hop', 'hop', 'hop']);
+    expect(kinds.slice(3).every((k) => k[0] === 'area')).toBe(true); // then area to area
+    expect(kinds[2][1] - kinds[1][1]).toBeLessThan(kinds[1][1] - kinds[0][1]); // quicker
+    for (let i = 1; i < kinds.length; i++) expect((kinds[i][1] - kinds[i - 1][1]) * 0.02, 'never quicker than the eye').toBeGreaterThanOrEqual(0.3);
+    c.tick(null, 0.02);
+    expect(c.tick({ x: -1, y: 0 }, 0.02)).toBe('hop'); // let go and pushed again: a hop at once
+    expect(c.fresh).toBe(true);
+  });
+  it('held towards a place, each step is nearer it; nothing further that way is one shake', () => {
+    const row = [0, 10, 20, 30].map((x, i) => ({ id: `p${i}`, x, y: i % 2 }));
+    expect(pickToward(row, row[0], { x: 1, y: 0 }, 'p0')).toBe('p1');
+    expect(pickToward(row, row[3], { x: 1, y: 0 }, 'p3')).toBeNull();
+    const two = [{ id: 'h', x: 0, y: 0 }, { id: 'near', x: 10, y: 6 }, { id: 'far', x: 30, y: 0 }], area = (/** @type {string} */ id) => (id === 'far' ? 'b' : 'a');
+    expect(holdPick(two, two[0], { x: 1, y: 0 }, 'h', two[0], 'hop', area)).toBe('near');
+    expect(holdPick(two, two[0], { x: 1, y: 0 }, 'h', two[0], 'area', area)).toBe('far'); // an area step leaves her own area
   });
   it('L1 / R1 jump between lands, the land named large, its nearest open place lit', () => {
     const r = rig();

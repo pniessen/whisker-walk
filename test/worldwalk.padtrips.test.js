@@ -14,7 +14,7 @@ import { install, uninstall } from '../src/worldwalk/landscape/index.js';
 import { setLandscape } from '../src/landscapeflag.js';
 import { REGION_IDS, regionOf } from '../src/mapregions.js';
 import { BALLOON, balloonAnchor, neighbours, pushTarget, ringOrder, ringStep } from '../src/worldwalk/padmap.js';
-import { pickToward, slideGap, GROUP_GAP, groupsOf, groupStep, groupLanding, SHUT } from '../src/worldwalk/padpick.js';
+import { holdClock, holdPick, slideGap, AREA_AFTER, AREA_GAP, GROUP_GAP, groupsOf, groupStep, groupLanding, groupKey, SHUT } from '../src/worldwalk/padpick.js';
 
 const ids = Object.keys(CATALOG.areas);
 const full = () => ({
@@ -46,6 +46,8 @@ function padMoves(/** @type {ReturnType<typeof walkMapModel>} */ m, /** @type {{
   const spots = [...m.stops.map((s) => ({ id: s.id, x: s.x, y: s.z, far: s.open ? 1 : SHUT })), { id: BALLOON, x: spot.x, y: spot.z }];
   const pos = new Map(spots.map((s) => [s.id, s]));
   const groups = groupsOf(m, landscape);
+  const grp = new Map(m.stops.map((s) => [s.id, groupKey(s, landscape)]));
+  const groupOf = (/** @type {string} */ id) => grp.get(id) ?? id;
   const where = (/** @type {string} */ id) => { const s = pos.get(id); return s ? { x: s.x, z: s.y } : null; };
   return (/** @type {string} */ here) => {
     /** @type {[string, number, number][]} */
@@ -53,11 +55,11 @@ function padMoves(/** @type {ReturnType<typeof walkMapModel>} */ m, /** @type {{
     for (const dir of WAYS) {
       let at = here, s = PUSH;
       for (let k = 0; k < 40; k++) {
-        const next = pickToward(spots, /** @type {{ x: number, y: number }} */ (pos.get(at)), dir, at, /** @type {{ x: number, y: number }} */ (pos.get(here))); // (held: kept to the line from where it began)
+        const next = holdPick(spots, /** @type {{ x: number, y: number }} */ (pos.get(at)), dir, at, /** @type {{ x: number, y: number }} */ (pos.get(here)), k >= AREA_AFTER ? 'area' : 'hop', groupOf); // (held: kept to the line from where it began; after three hops, area to area)
         if (!next || next === here) break;
         at = next;
         out.push([at, 1, k ? s + LET_GO : s]);
-        s += slideGap(k);
+        s += k + 1 >= AREA_AFTER ? AREA_GAP : slideGap(k); // (holdClock's gaps)
       }
     }
     for (const step of [1, -1]) {
@@ -131,5 +133,39 @@ for (const [name, landscape, setup, spotOf] of MAPS) {
         expect(Math.max(...pad.map((t) => t.s)), 'the slowest is no worse than the list\'s plus 2 s').toBeLessThanOrEqual(Math.max(...list.map((t) => t.s)) + 2);
       });
     }
+  });
+}
+
+// The naive player (the owner's brief, 2026-12-23): only the stick, held straight at the place she wants, seen 0.3 s late (a child's
+// reaction), let go when she sees it lit. From home to every place on an all-open save: middle 2.5 s, worst 4 s, never stuck.
+const REACT = 0.3, DT = 1 / 60;
+function naive(/** @type {ReturnType<typeof walkMapModel>} */ m, /** @type {boolean} */ landscape, /** @type {string} */ target) {
+  const spots = m.stops.map((s) => ({ id: s.id, x: s.x, y: s.z, far: s.open ? 1 : SHUT }));
+  const pos = new Map(spots.map((s) => [s.id, s]));
+  const grp = new Map(m.stops.map((s) => [s.id, groupKey(s, landscape)]));
+  const groupOf = (/** @type {string} */ id) => grp.get(id) ?? id;
+  const clock = holdClock(), seen = /** @type {string[]} */ ([]), late = Math.round(REACT / DT);
+  let lit = 'neighborhood', rail = lit;
+  for (let t = 0; t < 12; t += DT) {
+    seen.push(lit);
+    const eye = seen[Math.max(0, seen.length - 1 - late)];
+    if (eye === target) { if (lit === target) return t; clock.tick(null, DT); continue; }
+    const a = /** @type {{ x: number, y: number }} */ (pos.get(lit)), b = /** @type {{ x: number, y: number }} */ (pos.get(target)), e = /** @type {{ x: number, y: number }} */ (pos.get(eye));
+    const n = Math.hypot(b.x - e.x, b.y - e.y), dir = { x: (b.x - e.x) / n, y: (b.y - e.y) / n };
+    const kind = clock.tick(dir, DT);
+    if (clock.fresh) rail = lit;
+    const next = kind ? holdPick(spots, a, dir, lit, /** @type {{ x: number, y: number }} */ (pos.get(rail)), kind, groupOf) : null;
+    if (next) lit = next;
+  }
+  return Infinity;
+}
+for (const [name, landscape, setup] of MAPS) {
+  it(`the ${name} map, the stick alone held at the place: every place from home, middle 2.5 s, worst 4 s`, () => {
+    setup();
+    const m = walkMapModel(full(), CATALOG);
+    const times = m.stops.filter((s) => s.id !== 'neighborhood').map((s) => ({ id: s.id, t: naive(m, landscape, s.id) }));
+    if (process.env.PADTRIPS) console.log(`${name}, naive: median ${median(times.map((x) => x.t)).toFixed(2)} s, slowest ${[...times].sort((a, b) => b.t - a.t).slice(0, 6).map((x) => `${x.id} ${x.t.toFixed(1)}s`).join(', ')}`);
+    for (const x of times) expect(x.t, `${x.id}: seconds`).toBeLessThanOrEqual(4);
+    expect(median(times.map((x) => x.t)), 'the middle place: seconds').toBeLessThanOrEqual(2.5);
   });
 }

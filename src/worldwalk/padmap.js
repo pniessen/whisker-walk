@@ -1,13 +1,13 @@
 // The world map with a game pad (a TV and a controller): fetched by input.js the first time a pad is seen on the map. While the pad is
 // the last input it owns the map: a push of the left stick or the D-pad lights the best place that way on the screen at once (padpick.js)
-// and she runs after it (leaping on when it is far), a held push slides on quicker and quicker, Cross goes into the lit place even
+// and she runs after it (leaping on when it is far), a held push steps on, then area to area that way (holdClock), Cross goes into the lit place even
 // while she runs, L1/R1 jump between the map's neighbourhoods (the name said large), Triangle lights the balloon, Square opens the
 // list, L2/R2 zoom, the right stick looks around, R3 goes back to her. The left stick never walks her here: it chooses.
 // Circle is the game's own back (gamepad.js, through padBack). Mouse, touch and keys are untouched. The board table keeps its own rules.
 import { padHtml } from '../tvseam.js';
 import { padCamera } from './padcam.js';
 import { tripTo, tripToPoint, targetNode } from './model.js';
-import { pickToward, slideGap, GROUP_GAP, SHUT, groupsOf, groupStep, groupLanding, groupName, groupKey } from './padpick.js';
+import { holdClock, holdPick, GROUP_GAP, SHUT, groupsOf, groupStep, groupLanding, groupName, groupKey } from './padpick.js';
 import { landscapeOn } from '../landscapeflag.js';
 import './padmap.css';
 import { oddPadLine, standardPads as joined } from './padjoin.js';
@@ -134,7 +134,7 @@ export function createPadMap(ctx) {
   const { root, doc, walker } = ctx;
   let prev = /** @type {boolean[]} */ ([]);
   let held = /** @type {number | null} */ (null); // the way the push is held (sector)
-  let slid = 0, slideWait = 0, rail = /** @type {string | null} */ (null); // the steps of a held push, the time to the next one, and where it began
+  let clock = holdClock(), shook = false, rail = /** @type {string | null} */ (null); // the steps of a held push, whether it shook, and where it began
   let shoulder = 0, groupWait = 0; // L1 (-1) or R1 (1) held, and the time to the next neighbourhood
   let lit = /** @type {string | null} */ (null); // the lit place (or the balloon): what Cross means, even while she runs there
   let follow = false; // the view keeps the lit place in sight while she goes
@@ -208,13 +208,14 @@ export function createPadMap(ctx) {
     else ctx.go(tripTo(m, walker.pos, id), id);
     if (walker.moving && walker.seconds > LEAP) walker.tick(walker.seconds - LEAP_LEFT);
   }
-  /** A push: the best place that way on the screen from the lit one, or a shake. */
-  function push(/** @type {Pt} */ dir, /** @type {boolean} */ fresh) {
+  const groupOf = (/** @type {string} */ id) => { const s = stopOf(id); return s ? groupKey(s, landscape()) : id; };
+  /** A push (a hop, or held long: an area step): the best place that way on the screen from the lit one, or one shake for nothing further. */
+  function push(/** @type {Pt} */ dir, /** @type {string} */ kind, /** @type {boolean} */ fresh) {
     const sc = scene();
     const origin = (lit && at(lit)) ?? (sc ? sc.project(walker.x, walker.z, walker.h) : null);
-    if (fresh) rail = lit; // (a held push keeps to the line from where it began: that place, seen where it is now)
-    const best = origin ? pickToward(spots(), origin, dir, lit, (rail ? at(rail) : null) ?? origin) : null;
-    if (best) choose(best); else if (fresh) shake();
+    if (fresh) { rail = lit; shook = false; } // (a held push keeps to the line from where it began: that place, seen where it is now)
+    const best = origin ? holdPick(spots(), origin, dir, lit, (rail ? at(rail) : null) ?? origin, kind, groupOf) : null;
+    if (best) choose(best); else if (!shook) { shook = true; shake(); }
   }
   /** L1 / R1: the next neighbourhood round the map, its name said large, lit on its open place nearest the middle. */
   function jump(/** @type {number} */ step) {
@@ -246,7 +247,7 @@ export function createPadMap(ctx) {
     const act = /** @type {HTMLElement | null} */ (doc.activeElement);
     if (act?.closest?.('.wwm-card-slot, .wwm-list-slot') && act.tagName === 'BUTTON') { act.click(); return; }
     const go = goButton();
-    if (go) { go.click(); return; }
+    if (go && (!lit || (go.getAttribute('data-dr-place') ?? go.getAttribute('data-dr-place-buy')) === lit)) { go.click(); return; } // (a card left from another place is not the choice)
     if (lit === BALLOON) { ctx.closeCard(); balloonEl()?.click(); return; }
     if (!lit) return;
     ctx.visit(lit, true); // (the card, at once; she goes on running)
@@ -279,13 +280,13 @@ export function createPadMap(ctx) {
       const own = owns();
       root.toggleAttribute('data-pad-own', own);
       if (!own) { // (the board, or a card's question on top: the pad's camera as before, L1 / R1 tilting)
-        held = null; shoulder = 0;
+        held = null; shoulder = 0; clock.tick(null, dt);
         prev = down.map(() => true); // (the press that shut the card on top was its own: none counts again when the map has the pad back)
         const cam = ctx.listOpen() || !scene() ? null : padCamera(pad, dt);
         if (cam) ctx.apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
         return !!cam?.pan;
       }
-      if (!was.length) { held = (padDir(pad) && sector(/** @type {Pt} */ (padDir(pad)))) ?? null; }
+      if (!was.length) { held = (padDir(pad) && sector(/** @type {Pt} */ (padDir(pad)))) ?? null; clock = holdClock(); }
       const edge = (/** @type {number} */ i) => down[i] && !was[i];
       const padUsed = !!doc.body?.classList?.contains('pad-focus');
       if (!started) { started = true; lit = nearPlace(); if (padUsed) ctx.closeCard(); } // (the map opens on her own place, lit, the card shut)
@@ -307,8 +308,8 @@ export function createPadMap(ctx) {
         light();
         return false;
       }
-      if (fresh) { slid = 0; slideWait = slideGap(0); if (dir) push(dir, true); } // (a push answers at once)
-      else if (dir && (slideWait -= dt) <= 0) { slideWait = slideGap(++slid); push(dir, false); } // (held: it slides on, quicker and quicker)
+      const kind = clock.tick(dir, dt); // (a push answers at once; held, it steps on, then area to area)
+      if (kind && dir) push(dir, kind, clock.fresh);
       const way = (down[BUTTONS.r1] ? 1 : 0) - (down[BUTTONS.l1] ? 1 : 0);
       if (way && way !== shoulder) { groupWait = GROUP_GAP; jump(way); }
       else if (way && (groupWait -= dt) <= 0) { groupWait = GROUP_GAP; jump(way); }
