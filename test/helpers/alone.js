@@ -22,5 +22,6 @@ export const NEW_WORLDS = list('../../src').flatMap((f) => (f.endsWith('flag.js'
 export function alone(search, keep) {
   const params = new URLSearchParams(search);
   for (const id of NEW_WORLDS) if (id !== keep && !params.has(id)) params.set(id, '0');
+  if (!params.has('landscape')) params.set('landscape', '0'); // these tests judge the old maps; the landscape map has its own tests (name ?landscape=1 to keep it on)
   return `?${params}`;
 }
