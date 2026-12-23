@@ -129,6 +129,7 @@ describe('one press, one pay', () => {
   it('a stray: cat two touches noses, and it is met for both', async () => {
     await park();
     const stray = c.session.strayCats.strays[0];
+    c.session.enemies = { ...c.session.enemies, wasForgiven: () => true }; // (a rare stray hisses at a hello, by the walk's stamp: not in this walk)
     expect(stray).toBeTruthy();
     const p = stray.group.position;
     c.session.strayCats.update = () => {};

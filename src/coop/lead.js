@@ -3,10 +3,10 @@
 //   the cat with its thing in the mouth; else the cat nearest the open target, and it stays that one until the other is clearly nearer.
 // The step runs once whichever cat it is for, so progress is shared and nothing is paid twice.
 import { coop } from '../coopseam.js';
-import { ERRAND_SPOTS } from '../errands/spots.js';
 /** @typedef {ReturnType<typeof JSON.parse>} Loose */
 /** @typedef {{ x: number, z: number }} XZ */
 
+let ERRAND_SPOTS = /** @type {typeof import('../errands/spots.js').ERRAND_SPOTS | null} */ (null); // (the errands are a lazy chunk: src/errands is only ever fetched)
 export const NEARER = 0.75; // metres the other cat must be nearer by before the lead changes
 const GONE = 4; // metres from a thing it began
 const RESTS = 2, BOTH = 3; // seconds still; metres: both of them at the open step (two things to stand by, a cat at each)
@@ -124,6 +124,7 @@ export function createLead(/** @type {{ as: <T>(fn: () => T) => T, session: () =
     const at = run(e.lend) ? e.lend.point?.() : run(e.hop) ? e.hop.hoops[e.hop.at()] : run(e.sniff) ? e.sniff.target?.() : run(e.brave) ? e.brave.goal?.position : null;
     if (at) return [at];
     if (run(e.stalk)) return []; // one hunter: whoever began it creeps on
+    if (!ERRAND_SPOTS) { import('../errands/spots.js').then((m) => { ERRAND_SPOTS = m.ERRAND_SPOTS; }, () => {}); return []; }
     if (starts.id !== s.areaId) { const row = Object.hasOwn(ERRAND_SPOTS, s.areaId) ? ERRAND_SPOTS[/** @type {keyof typeof ERRAND_SPOTS} */ (s.areaId)] : {}; starts = { id: s.areaId, at: /** @type {XZ[]} */ (Object.values(row).filter((/** @type {Loose} */ r) => Number.isFinite(r?.x))) }; }
     return starts.at;
   }
