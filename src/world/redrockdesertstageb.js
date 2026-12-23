@@ -31,7 +31,7 @@ function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const F = P.FINS, len = Math.abs(F.maxZ - F.minZ) + F.w, cz = (F.minZ + F.maxZ) / 2;
-  F.cols.forEach((x, i) => kit.put('fins', M.paint, R.fin(x, cz, F.w, len, F.h + 0.02, 30 + i))); // courses of sandstone, flat on top (the hop gaps are a later slice)
+  F.cols.forEach((x, i) => kit.put('fins', M.paint, R.fin(x, cz, F.w, len, F.h * 1.3 + 0.02, 30 + i))); // courses of sandstone, standing 3.1 m (look round two: taller walls read as fins, the plan's 2.4 m read as logs; the colliders are the plan's)
 }
 
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {

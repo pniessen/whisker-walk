@@ -69,7 +69,8 @@ export function build(/** @type {import('three').Scene} */ scene) {
       critterSpawns: copy(things.critterSpawns),
       moments: (things.moments ?? []).map((/** @type {{ from: object }} */ m) => ({ ...m, from: { ...m.from } })),
       puddles: [],
-      groundBounce: P.LOOK.sand,
+      groundBounce: 0xd88a5c, // a warm red-orange bounce off the red rock and sand into the shadow sides (look round two; the plan's pale sand read grey)
+      mapGround: P.LOOK.sand, // the minimap keeps the sand colour
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       strayCap: 0, // no strays: the desert's own animals are the life (drawn by the lazy stage)
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },

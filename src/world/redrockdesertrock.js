@@ -82,12 +82,12 @@ export function fin(x, cz, w, len, h, salt) {
   const B = BEDS, NS = 14; // stations along the fin
   const LV = [0, 0.3, 0.72, 1.15, 1.55, 1.92].map((y) => (y * h) / 2.4); // the beds' tops, level across the fin
   const FR = [0, 0.15, 0.38, 0.6, 0.8, 0.93]; // ...squeezed to these shares of a low station's top
-  const WD = [1.04, 0.95, 1.0, 0.88, 0.84, 0.58]; // half-width at each bed: a skirt, a soft bed cut back, a rounded shoulder
+  const WD = [1.04, 0.96, 1.0, 0.93, 0.95, 0.82]; // half-width at each bed: a skirt, a soft bed cut back, near-sheer walls and a squared, worn shoulder (look round two: a wall, not a log)
   const COL = [B.scree, B.mid1, B.maroon, B.mid3, B.mid2, B.cream, B.cap];
   const tall = 0.86 + hash01(x, salt, 21) * 0.2, notch = [2 + Math.floor(hash01(x, salt, 22) * 4), 8 + Math.floor(hash01(x, salt, 23) * 4)];
   const st = Array.from({ length: NS }, (_, i) => {
-    const t = i / (NS - 1), end = Math.pow(Math.sin(Math.PI * t), 0.45);
-    const worn = notch.includes(i) ? 0.62 : notch.includes(i - 1) || notch.includes(i + 1) ? 0.86 : 1;
+    const t = i / (NS - 1), end = Math.pow(Math.sin(Math.PI * t), 0.28);
+    const worn = notch.includes(i) ? 0.55 : notch.includes(i - 1) || notch.includes(i + 1) ? 0.9 : 1;
     const top = h * Math.min(1.08, tall * (0.38 + 0.62 * end) * worn * (0.9 + hash01(x + i, salt, 24) * 0.14));
     const half = (w / 2) * (0.72 + 0.28 * end) * (1 + (hash01(x - i, salt, 25) - 0.5) * 0.1);
     const z = cz - len / 2 + len * t + (i > 0 && i < NS - 1 ? (hash01(x, i, 26) - 0.5) * 0.3 : 0);

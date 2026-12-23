@@ -13,7 +13,7 @@ import { middleColliders } from './redrockdesertmiddle.js';
 /** @typedef {{ x: number, z: number, s: number, yaw: number, seed: number, kind: string }} Spot */
 /** @typedef {{ tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} LifeCtx */
 
-const BARK = [0x6e4e3a, 0x957a62], SNAG = [0x9d9282, 0xd2c9b8], JUNIPER = [0x56704a, 0x667e52, 0x4b6142];
+const BARK = [0x6e4e3a, 0x957a62], SNAG = [0x9d9282, 0xd2c9b8], JUNIPER = [0x5a7253, 0x6b8262, 0x4f6549];
 const SAGE = [0x8a9a6a, 0xa2ae82], PEAR = [0x6f8f4a, 0x8aa65a], GRASS = [0xb9a66a, 0xd8c78c], REED = [0x7a8a48, 0xa9a35e];
 const BLOOM = { mallow: 0xe8743a, brittle: 0xf0c83c, pear: 0xf2a0b8 };
 
@@ -43,7 +43,7 @@ export function softSpots() {
   anchors.forEach(([x, z], g) => {
     for (let k = 0; k < 3; k++) {
       const a = rnd() * 6.283, d = 2.6 + rnd() * 1.6, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-      if (clear(px, pz)) out.push({ x: px, z: pz, s: 0.8 + rnd() * 0.4, yaw: a, seed: 200 + g * 5 + k, kind: kinds[(g + k) % kinds.length] });
+      if (clear(px, pz)) out.push({ x: px, z: pz, s: 1.05 + rnd() * 0.45, yaw: a, seed: 200 + g * 5 + k, kind: kinds[(g + k) % kinds.length] });
     }
   });
   const R = P.ROCK_POOL; // reeds along the pool's west side, standing in its damp edge
@@ -69,11 +69,11 @@ function drawPlant(m, s) {
     limb([[0, -0.15, 0], [lx * 0.2, h * 0.3, lz * 0.2], [lx * 0.6, h * 0.65, lz * 0.5], [lx, h, lz]], 0.36, BARK, 5, 0.2); // a twisted, fluted trunk with a flared foot
     const arms = old ? 3 : 2;
     for (let k = 0; k < arms; k++) {
-      const a = k * (6.283 / arms) + rnd() * 1.0, ex = lx + Math.cos(a) * 0.95, ez = lz + Math.sin(a) * 0.95, ey = h + 0.3 + rnd() * 0.3;
-      limb([[lx * 0.7, h * 0.6 + k * 0.15, lz * 0.7], [lx + Math.cos(a) * 0.45, h + 0.1, lz + Math.sin(a) * 0.45], [ex, ey, ez]], 0.18, BARK, 4);
-      mass(ex, ey + 0.3, ez, 0.85 + rnd() * 0.25, JUNIPER[k % 3], 10 + k * 3, 3.2, 0.8);
+      const a = k * (6.283 / arms) + rnd() * 1.0, ex = lx + Math.cos(a) * 0.7, ez = lz + Math.sin(a) * 0.7, ey = h - 0.1 + k * 0.45 + rnd() * 0.25;
+      limb([[lx * 0.7, h * 0.5 + k * 0.15, lz * 0.7], [lx + Math.cos(a) * 0.4, ey - 0.15, lz + Math.sin(a) * 0.4], [ex, ey + 0.2, ez]], 0.18, BARK, 4);
+      mass(ex, ey + 0.45, ez, 0.78 + rnd() * 0.22, JUNIPER[k % 3], 10 + k * 3, 3.2, 1.08); // round, uneven clumps at staggered heights, not a flat umbrella
     }
-    mass(lx, h + 0.9, lz, 1.1 + rnd() * 0.2, JUNIPER[1], 30, 3.2, 0.85, old ? 1 : 0); // the crown
+    mass(lx + 0.15, h + 1.35, lz - 0.1, 0.95 + rnd() * 0.2, JUNIPER[1], 30, 3.2, 1.2, old ? 1 : 0); // the crown: taller than wide
     const a = rnd() * 6.283; // a dead limb, bleached silver, out of the crown
     limb([[lx, h * 0.8, lz], [lx + Math.cos(a) * 0.5, h + 0.9, lz + Math.sin(a) * 0.5], [lx + Math.cos(a) * 0.95, h + 1.8, lz + Math.sin(a) * 0.95]], 0.09, SNAG, 3);
   } else if (s.kind === 'snag') { // a dead juniper: a silver trunk, twisted, with bare reaching limbs
@@ -82,8 +82,8 @@ function drawPlant(m, s) {
       const a = k * 2.3 + rnd(), y0 = 0.8 + k * 0.4;
       limb([[0, y0, 0], [Math.cos(a) * 0.45, y0 + 0.4, Math.sin(a) * 0.45], [Math.cos(a) * 0.95, y0 + 0.85 + rnd() * 0.4, Math.sin(a) * 0.95]], 0.09, SNAG, 3);
     }
-  } else if (s.kind === 'sage') { // three low grey-green mounds
-    for (let k = 0; k < 2; k++) { const a = k * 3.1 + rnd(); mass(Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3, 0.55 + rnd() * 0.15, SAGE[k % 2], 40 + k, 1.0, 0.7); }
+  } else if (s.kind === 'sage') { // two round grey-green mounds
+    for (let k = 0; k < 2; k++) { const a = k * 3.1 + rnd(); mass(Math.cos(a) * 0.26, 0.42 + k * 0.12, Math.sin(a) * 0.26, 0.5 + rnd() * 0.15, SAGE[k % 2], 40 + k, 1.0, 1.0); } // round shrubby mounds standing up off the sand, not flat discs
   } else if (s.kind === 'pear') { // flat pads standing on edge, a bloom on two of them
     for (let k = 0; k < 4; k++) {
       const a = k * 1.3 + rnd() * 0.5, r = k < 2 ? 0 : 0.35, py = k < 2 ? 0.3 : 0.55 + (k - 2) * 0.12;
