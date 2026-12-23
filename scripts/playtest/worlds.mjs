@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ERRAND_SPOTS, errandsFor } from '../../src/errands/spots.js';
 
-export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'piratecove', 'tumbleford', 'steppe', 'redrockdesert', 'scentmeadow', 'fjord', 'redwoodfog', 'himalayantrail']);
+export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'piratecove', 'tumbleford', 'steppe', 'redrockdesert', 'scentmeadow', 'fjord', 'redwoodfog', 'himalayantrail', 'scottishhighlands']);
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const read = (/** @type {string} */ p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '');
@@ -27,7 +27,7 @@ const fresh = (/** @type {string} */ world) => (/** @type {Record<string, any>} 
 
 /** @returns {import('./items.mjs').Item[]} */
 export function worldItems(/** @type {string} */ world) {
-  const base = { place: world, released: true, query: ['canyon','clockbend','dunes','fjord'].includes(world) ? { [world]: '1' } : world === 'redrockdesert' ? { redrockdesert: '1' } : world === 'steppe' ? { steppe: '1' } : {}, world };
+  const base = { place: world, released: world !== 'scottishhighlands', query: ['canyon','clockbend','dunes','fjord'].includes(world) ? { [world]: '1' } : world === 'redrockdesert' ? { redrockdesert: '1' } : world === 'steppe' ? { steppe: '1' } : world === 'scottishhighlands' ? { scottishhighlands: '1' } : {}, world };
   /** @type {import('./items.mjs').Item[]} */ const out = [];
   // Scent Meadow has no story, job or errand: its three smell trails and the shared picnic are the walk (a solo walk there: ?scentmeadow=1)
   if (world === 'scentmeadow') out.push({ ...base, id: 'scentmeadow-trails', group: 'story', name: 'the three trails and the picnic', query: { scentmeadow: '1' }, watch: { type: 'scent' } });
