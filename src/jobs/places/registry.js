@@ -32,6 +32,7 @@ export const PLACE_LOADERS = Object.freeze({
   terraces: () => import('./terraces.js'),
   redrockdesert: () => import('./redrockdesert.js'),
   tumbleford: () => import('./tumbleford.js'),
+  scottishhighlands: () => import('./scottishhighlands.js'),
   // The job-set batches add one line each for their places inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
   // batch-A
   // batch-A end
