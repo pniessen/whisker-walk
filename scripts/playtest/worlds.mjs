@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ERRAND_SPOTS, errandsFor } from '../../src/errands/spots.js';
 
-export const WORLDS = Object.freeze(['castlehill', 'granite', 'venice']);
+export const WORLDS = Object.freeze(['castlehill', 'granite', 'venice', 'kettle', 'windisle', 'hollow', 'lakefen']);
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const read = (/** @type {string} */ p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '');
