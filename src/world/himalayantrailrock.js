@@ -1,6 +1,6 @@
 // Himalayan Trail, the trail's rock faces (the look pass): the walls under every strip and round under every landing, built as a weathered cliff, not a painted box.
 // Each wall is cut into rows at fixed heights of the world (so the layers run on from one wall to the next, like real bedded rock), and each row stands out or back by its own small
-// amount, with a little roughness along it, so the layers read as ledges. The colour comes in bands by height: rust and dun layers, a pale band just under the lip, darker and cooler at the foot.
+// amount, with a little roughness along it, so the layers read as ledges. The colour comes in bands by height (grey-brown and dun layers, a pale band under the lip, darker at the foot), and each cell has its lit ledge foot, its shaded head and now and then a crack.
 // Rock only ever leans OUT from the old flat wall, and never at its top edge or near its ends, so no edge the walk uses moves and nothing pokes over a lower strip where two meet.
 // Plain geometry with vertex colours (one flat-shaded geometry per call, for hollowkit's 'rock' bucket). No random number, no clock: every bump is a hash of where it is.
 import * as THREE from 'three';
@@ -9,8 +9,16 @@ import { hash01 } from './hashmath.js';
 const ROW = 1.15; // metres between the rows of a face
 const COL = 1.8; // metres between the columns of a face, at most
 const LEAN = 0.34; // the most a ledge stands out, in metres
-const BANDS = [0x9c6c4e, 0xb48a64, 0xa37452, 0xc2a07a, 0x8f6448, 0xaa7e5c, 0xbb9470]; // the layers, bottom to top, repeating
-const FOOT = new THREE.Color(0x6c5a4e), LIP = new THREE.Color(0xd2b48e);
+const BANDS = [0x8c7564, 0xa08870, 0x857164, 0xab9478, 0x7d6a5d, 0x9a826c, 0xa69076]; // the layers, bottom to top, repeating: grey-browns and duns, only a little rust
+const FOOT = new THREE.Color(0x5e5048), LIP = new THREE.Color(0xbcab90);
+
+/** One cell's four corner colours (p, q at the row's foot; s, t at its head): the ledge top lit, the head in the shade of the overhang above, a wander per cell, and dark crack lines down some column edges. */
+function cellColours(/** @type {THREE.Color[]} */ cs, /** @type {number} */ j, /** @type {number} */ r, /** @type {boolean} */ last, /** @type {number} */ salt) {
+  const v = 0.9 + 0.2 * hash01(j + salt * 7, r, 61), foot = v * 1.12, head = v * (last ? 0.86 : 0.66);
+  const crack = (/** @type {number} */ c) => (hash01(c + salt * 7, Math.floor(r / 2), 67) < 0.17 ? 0.5 : 1); // a crack runs two rows down its column edge, on both cells that share it
+  const L = crack(j), R = crack(j + 1);
+  return [cs[0].clone().multiplyScalar(foot * L), cs[1].clone().multiplyScalar(foot * R), cs[2].clone().multiplyScalar(head * R), cs[3].clone().multiplyScalar(head * L)];
+}
 
 /** How far the ledge at this world height stands out (0..1), the same on every wall, so the layers line up. */
 function ledge(/** @type {number} */ y) {
@@ -89,8 +97,9 @@ function face(/** @type {ReturnType<typeof collector>} */ C, /** @type {number[]
     for (let r = 0; r < R.length - 1; r++) {
       const p = grid[j][r], q = grid[j + 1][r], s = grid[j + 1][r + 1], t = grid[j][r + 1];
       if (Math.abs(t.p[1] - p.p[1]) < 1e-4 && Math.abs(s.p[1] - q.p[1]) < 1e-4) continue; // a row clipped flat under a low top
-      C.tri(p.p, q.p, s.p, out, [p.c, q.c, s.c]);
-      C.tri(p.p, s.p, t.p, out, [p.c, s.c, t.c]);
+      const [cp, cq, cs, ct] = cellColours([p.c, q.c, s.c, t.c], j, r, r === R.length - 2, salt);
+      C.tri(p.p, q.p, s.p, out, [cp, cq, cs]);
+      C.tri(p.p, s.p, t.p, out, [cp, cs, ct]);
     }
   }
 }
@@ -141,8 +150,9 @@ export function rockDrum(d, bot, top, salt) {
     const mid = ((j + 0.5) / segs) * Math.PI * 2, out = [Math.cos(mid), 0, Math.sin(mid)];
     for (let r = 0; r < R.length - 1; r++) {
       const p = grid[j][r], q = grid[j + 1][r], s = grid[j + 1][r + 1], t = grid[j][r + 1];
-      C.tri(p.p, q.p, s.p, out, [p.c, q.c, s.c]);
-      C.tri(p.p, s.p, t.p, out, [p.c, s.c, t.c]);
+      const [cp, cq, cs, ct] = cellColours([p.c, q.c, s.c, t.c], j % segs, r, r === R.length - 2, salt);
+      C.tri(p.p, q.p, s.p, out, [cp, cq, cs]);
+      C.tri(p.p, s.p, t.p, out, [cp, cs, ct]);
     }
   }
   return finish(C);
