@@ -65,7 +65,7 @@ export const STORY_HOOKS = Object.freeze({
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
-  starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
+  starobservatory: 'an owl nods at the first dark lamp on the hill', // (on for everyone; ?starobservatory=0 turns it off; Light the Hill)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
   steppe: 'a tent cat looks out at a far cloud of dust', // (a dev-switch world: nothing points here yet; Where Did the Herd Go?, ?steppe=1)
 });
