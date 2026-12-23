@@ -352,6 +352,31 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
     expect(Math.hypot(SB.JAY_ROUTE[0].x - S.x, SB.JAY_ROUTE[0].z - S.z)).toBeLessThanOrEqual(SB.JAY_WAIT_R);
     for (let i = 1; i < SB.JAY_ROUTE.length; i++) expect(Math.hypot(SB.JAY_ROUTE[i].x - SB.JAY_ROUTE[i - 1].x, SB.JAY_ROUTE[i].z - SB.JAY_ROUTE[i - 1].z), `leg ${i}`).toBeLessThan(2 * SB.JAY_WAIT_R);
   });
+  it('flies the jay back to a cat that has wandered off, calls, and leads again; the second cat counts equally', async () => {
+    const { coop } = await import('../src/coopseam.js');
+    const r0 = SB.JAY_ROUTE[0], gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    const farA = { x: r0.x + SB.JAY_FAR + 10, z: r0.z }, farB = { x: r0.x, z: r0.z + SB.JAY_FAR + 6 };
+    const rig = storyRig();
+    rig.at(farA);
+    expect(gap(rig.story.state.jay, farA)).toBeLessThanOrEqual(SB.JAY_BACK + 0.01); // (it came back to her)
+    expect(rig.said).toContain(phrase('redwoodfog.story.jaycall'));
+    const wp = rig.story.state.wp;
+    rig.frame(); rig.frame();
+    expect(rig.story.state.wp).toBeGreaterThan(wp); // (and leads again from there)
+    const rig2 = storyRig(), before = coop.secondPos;
+    try {
+      coop.secondPos = () => ({ x: farB.x, y: 0, z: farB.z });
+      rig2.at(farA); // cat one is further off than cat two: the jay goes to cat two
+      expect(gap(rig2.story.state.jay, farB)).toBeLessThanOrEqual(SB.JAY_BACK + 0.01);
+    } finally { coop.secondPos = before; }
+  });
+  it('names the cabin and which side of the footbridge it is on, and says what to press', () => {
+    expect(REDWOODFOG_LINES['redwoodfog.story.carry']).toMatch(/far side of the creek.*footbridge.*cabin/);
+    const rig = storyRig();
+    toCarry(rig);
+    expect(rig.story.cue().cueText).toMatch(/cabin.*far side of the creek.*footbridge/);
+    expect(REDWOODFOG_LINES['redwoodfog.prompt.hang']).toMatch(/^E — /);
+  });
   it('plays the five beats in order, any pace, with every press answered and nothing saved', () => {
     const rig = storyRig();
     expect(rig.said[0]).toBe(REDWOODFOG_LINES['redwoodfog.story.look']);
@@ -441,7 +466,9 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
   it('draws the jay clear of the camera (6 m or more), without moving where it waits in the story', () => {
     const camera = { position: new THREE.Vector3() };
     const rig = storyRig({ camera });
+    for (const p of SB.JAY_ROUTE) { rig.at(p); rig.at(p); } // she follows it to the meadow, where it waits (a cat far off would call it back: its own test above)
     const spot = { ...rig.story.state.jay };
+    rig.at(spot);
     camera.position.set(spot.x + 0.4, 2, spot.z - 0.3); // the follow camera swings right past the bird
     rig.frame();
     const jay = rig.sc.children.find((c) => c.name === 'redwoodfog-story:jay');
