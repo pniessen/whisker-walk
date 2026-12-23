@@ -82,6 +82,7 @@ const FIELDS = [
   'notice', // late (jobs/ladderlive.js): { at, until, kind } a job cue she perks at, until on the walk clock; avatar.js ages it out, or null
   'cueAsk', // late (cueladder.js, ?cues=1): asks the open step for help (the meow calls it), or null
   'cuePin', // late (cueladder.js, ?cues=1): { x, z, place } the map pin: where the open job or story step waits, or null
+  'cueRoute', // late (placestory/cuestory.js, cueroute.js): { pinFor(pos, pin) } the second cat's own pin on the way round, or null
   'autoTrot', // late (jobs/ladderlive.js): { to, left } the help ladder rung 2 trot; avatar.js walks it and clears it, or null
   'jobLies', // late (jobs/kindslive.js): { x, z } where a place job's item she put down lies, or null
   'freezeTime', // seconds the cat is frozen (a scuffle, a fright)
