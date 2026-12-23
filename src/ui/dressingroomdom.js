@@ -37,7 +37,7 @@ export function revealStrip(rootEl, stripScroll, equipped, previewCat, revealedF
 /** @param {Element | null | undefined} root @param {string | null} twin @param {{ pose?: boolean, start?: number | null, end?: number | null } | null} saved */
 export function applyFocus(root, twin, saved) {
   if (twin) {
-    try { root?.querySelector?.(twin)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+    try { const t = root?.querySelector?.(twin); t?.focus?.({ preventScroll: true }); t?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* a nicety */ } // a pad's ring never left off screen
   }
   if (!saved) return;
   if (saved.pose) {

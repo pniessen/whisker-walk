@@ -59,7 +59,7 @@ export function start(host) {
   const order = orderFrom(() => host.rng());
   let beat = /** @type {number} */ (BEAT.WATER);
   let idle = 0, clock = 0, brimT = -1, litT = -1, rimmed = false, door = false, jarred = false, lit = false, jarOut = false, got = 0, told = -1;
-  let showT = -1, wait = SHOW_AGAIN_S, lastShown = -1, tuneSaid = false;
+  let showT = -1, wait = SHOW_AGAIN_S, lastShown = -1, tuneSaid = false, atStones = false; // (atStones: the cat is where the tune shows, so the card says it waits)
   const woken = glints.map(() => false);
   const progress = () => { idle = 0; };
 
@@ -125,7 +125,7 @@ export function start(host) {
       const on = shownAt(order, showT);
       if (on !== lastShown) { lastShown = on; if (on >= 0) walk.audio?.trill?.(PITCH[on]); }
       if (showT >= showLength(order) + 0.4) { showT = -1; wait = 0; lastShown = -1; }
-    } else if (dist(p, STONE_SPOTS[1]) <= SHOW_R) {
+    } else if ((atStones = dist(p, STONE_SPOTS[1]) <= SHOW_R)) {
       wait += d;
       if (wait >= SHOW_AGAIN_S) { showT = 0; got = 0; if (!tuneSaid) { tuneSaid = true; host.say(phrase('canyon.story.tune')); } }
     }
@@ -181,7 +181,7 @@ export function start(host) {
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() {}, // (calling: the help is the cue marks'; the kit only points)
-    cue: () => canyonCue({ beat, kit: kitAt(), holding: host.holding(), woken, got, next: order[Math.min(got, order.length - 1)], jarOut }),
+    cue: () => canyonCue({ beat, kit: kitAt(), holding: host.holding(), woken, got, next: order[Math.min(got, order.length - 1)], jarOut, showing: showing(), near: atStones }),
     dispose() {
       gone = true;
       if (running.now === live) running.now = null;

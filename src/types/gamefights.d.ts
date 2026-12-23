@@ -96,6 +96,7 @@ export interface TipsSession {
   questGiver?: unknown;
   job?: { active?: boolean; done?: boolean; over?: boolean } | null;
   hints?: unknown;
+  storyCard?: { isOpen?(): boolean; isPending?(): boolean } | null;
 }
 /** The facts src/hints.js asks about, written in place by tips.js walkFacts. */
 export interface WalkFacts {
@@ -103,6 +104,7 @@ export interface WalkFacts {
   place?: string; findNear?: boolean; room?: boolean; stalking?: boolean; perched?: boolean; camera?: boolean; inWater?: boolean;
   carrying?: boolean; yarnHeld?: boolean; toy?: boolean; yarnNear?: boolean; bats?: number; inBox?: boolean; idleOpen?: number;
   challenge?: boolean; canJump?: boolean; critterNear?: boolean; strayFar?: boolean; nearBox?: boolean; helpInView?: boolean;
+  card?: boolean;
 }
 /** A hint the engine asks to be shown. */
 export interface HintShown { id: string; slots?: object; ring?: string }
