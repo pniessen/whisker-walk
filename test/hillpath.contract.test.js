@@ -1186,3 +1186,24 @@ describe('The Long Hill: water and weather (beauty pass)', () => {
     expect(lights).toBe(0);
   });
 });
+
+describe('Hill Path play-test 14: the leaves are seen from the path, the gates let a cat through', () => {
+  it('lets a cat (radius 0.35) walk the middle of every gate: the opening is wide and nothing else stands in it', () => {
+    expect(2 * P.POSTS.off - 2 * P.POSTS.r, 'clear opening between the two feet').toBeGreaterThanOrEqual(1.4);
+    const cols = P.hillPathColliders();
+    for (const g of P.gates()) for (const o of [-0.8, 0, 0.8]) {
+      const x = g.x + g.dx * o, z = g.z + g.dz * o; // (along the gate's own line, across the path)
+      const hit = cols.find((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.35);
+      expect(hit, `gate at ${g.x},${g.z} offset ${o} is clear`).toBeUndefined();
+    }
+  });
+  it('gives the leaf prompt a generous reach, and a glint at the side track\'s foot that the update draws', async () => {
+    const B = await import('../src/placestory/hillpath/beats.js');
+    expect(B.LEAF_REACH).toBeGreaterThanOrEqual(3);
+    expect(B.GLINT_EVERY).toBeLessThanOrEqual(3);
+    expect(Math.hypot(B.TRACK_FOOT.x - P.SIDE_TRACK.from[0], B.TRACK_FOOT.z - P.SIDE_TRACK.from[1])).toBeLessThan(3); // (where the side track begins)
+    const src = readSource('src/placestory/hillpath/index.js');
+    expect(src).toMatch(/glint >= GLINT_EVERY/);
+    expect(src).toMatch(/dist\(p, l\) > GLINT_NEAR \? TRACK_FOOT : l/);
+  });
+});

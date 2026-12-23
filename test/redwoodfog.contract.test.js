@@ -531,3 +531,16 @@ describe('Redwood Fog: the look', async () => {
     for (const f of ['src/world/redwoodfogtrees.js', 'src/world/redwoodfogfloor.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+describe('Redwood Fog play-test 14: the jay waits in sight, slugs glint', async () => {
+  const { readSource } = await import('./helpers/readsrc.js');
+  it('glints the waiting jay and the next slug, not when motion is reduced', async () => {
+    const B = await import('../src/placestory/redwoodfog/beats.js');
+    expect(B.GLINT_S).toBeLessThanOrEqual(3);
+    expect(B.SLUG_GLINT_R).toBeGreaterThanOrEqual(10);
+    const src = readSource('src/placestory/redwoodfog/index.js');
+    expect(src).toMatch(/!reduced && glintT >= GLINT_S/);
+    expect(src).toMatch(/SLUG_GLINT_R\) sparkle/);
+    expect(src).toMatch(/dist\(p, jayAt\) <= JAY_WAIT_R \? JAY_ROUTE\[wp\] : p/);
+  });
+});
