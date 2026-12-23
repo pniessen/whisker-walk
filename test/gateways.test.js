@@ -198,4 +198,12 @@ describe('gateways', () => {
     expect(liveEndsFor('neighborhood', noRoofs, table)).toEqual([]);
     expect(gatewayNear('neighborhood', -30, 20, noRoofs, { table })).toBeNull();
   });
+  it('the start hold keeps a gate prompt quiet within 6 m of the walk\'s start, and never again after she walks away (play-test batch 5)', async () => {
+    const { holdAtStart } = await import('../src/game/startgate.js');
+    const s = {};
+    expect(holdAtStart(s, { x: 0, z: 24 })).toBe(true);
+    expect(holdAtStart(s, { x: 0, z: 20 })).toBe(true);
+    expect(holdAtStart(s, { x: 0, z: 10 })).toBe(false);
+    expect(holdAtStart(s, { x: 0, z: 24 })).toBe(false);
+  });
 });

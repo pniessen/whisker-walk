@@ -19,6 +19,7 @@ import { fairPromptText } from './fairplay.js';
 import { JOB_WORDS } from '../farmwords.js';
 import { postNear } from '../borderposts.js';
 import { postStatus, promptFor, hidePost } from '../bordercross.js';
+import { holdAtStart } from './startgate.js';
 import { gatewayNear } from '../gateways.js';
 import { gateStatus, gatePrompt } from '../gatecross.js';
 import { phrase } from '../clanphrases.js';
@@ -551,7 +552,8 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // Its sign, or "Head to ...?", or the "Get it?" question for a place she
   // can open now; a room's guest reads the sign only (gatePrompt).
   prefetchNearGates(s, catP);
-  if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
+  const stayAtStart = !!s.story && holdAtStart(s, catP); // (a place story's first steps first)
+  if (!s.prompt && !stayAtStart && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
     const end = gatewayNear(s.areaId, catP.x, catP.z, CATALOG);
     if (end) {
       const status = gateStatus(end, progression.state, CATALOG);
@@ -569,7 +571,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // Border crossings: a waymark post. After the rest (so
   // anything a kid walked up to comes first) and before gift-leave and the
   // drop (so a held thing never hides a post). Never mid-fight.
-  if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
+  if (!s.prompt && !stayAtStart && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
     const post = postNear(s.areaId, catP.x, catP.z);
     const status = post && postStatus(post, progression.state, CATALOG, s.areaId);
     if (post && !hidePost(status, lesson)) { // (the guided first walk shows no locked post: it would name places she has not heard of)
