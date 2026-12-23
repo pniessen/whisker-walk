@@ -40,6 +40,16 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  tidepoolcove: {
+    build: async () => {
+      const { loadTidepoolcoveStages } = await import('../src/world/tidepoolcovestages.js');
+      await loadTidepoolcoveStages();
+      const { build } = await import('../src/world/tidepoolcove.js');
+      return build(new THREE.Scene());
+    },
+    // the sea comes and goes with the real clock: the plan must be dry at the HIGHEST tide (level 1), so the walk is too
+    water: async () => { const { inSea } = await import('../src/world/tidepoolcovetide.js'); return (/** @type {number} */ x, /** @type {number} */ z) => inSea(x, z, 1); },
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

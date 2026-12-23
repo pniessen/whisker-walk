@@ -53,7 +53,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     scene.add(sea.mesh);
     const shore = ST.b?.draw?.(scene, cove, { quality: water.quality, reducedMotion: water.reducedMotion ?? false });
     if (shore) { const up = sea.update.bind(sea), off = sea.dispose.bind(sea); Object.assign(sea, { update: (/** @type {number} */ dt) => { up(dt); shore.update(dt); }, dispose: () => { off(); shore.dispose(); } }); }
-    return {
+    const area = {
       name: P.TIDEPOOLCOVE_NAME,
       bounds: { ...P.TIDEPOOLCOVE_BOUNDS },
       spawn: { ...P.TIDEPOOLCOVE_SPAWN },
@@ -75,5 +75,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, cove, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/tidepoolcove.js), added by the stage that draws it
   });
 }
