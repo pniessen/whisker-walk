@@ -5,10 +5,12 @@
 import { arrowFor, edgePoint, makeArrow, makeView, viewOf } from './world/guidegeo.js';
 
 const STYLE_ID = 'edge-pointer-style';
-const CSS = '.edge-pointer{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;pointer-events:none;z-index:3;'
-  + 'border-top:3px solid rgba(255,247,222,.9);border-left:3px solid rgba(255,247,222,.9);border-radius:3px 0 0 0;'
-  + 'filter:drop-shadow(0 0 2px rgba(40,30,10,.55));opacity:0;transition:opacity .35s ease}'
-  + '.edge-pointer.on{opacity:.8}';
+// A little larger than a HUD tick, and it breathes twice when it comes (round 1 of the play-tests walked past a still 16 px one); then it is still.
+const CSS = '.edge-pointer{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:3;'
+  + 'border-top:4px solid rgba(255,247,222,.92);border-left:4px solid rgba(255,247,222,.92);border-radius:3px 0 0 0;'
+  + 'filter:drop-shadow(0 0 3px rgba(40,30,10,.6));opacity:0;transition:opacity .35s ease}'
+  + '.edge-pointer.on{opacity:.85;animation:edge-pointer-in 1.1s ease-in-out 2}'
+  + '@keyframes edge-pointer-in{0%,100%{opacity:.85}50%{opacity:.4}}';
 const INSET = { side: 34, top: 64, bottom: 54 }; // pixels from the edges: clear of the top bar and the bottom prompt
 
 function ensureStyle(/** @type {Document} */ doc) {
@@ -44,8 +46,10 @@ export function edgePointer(parent) {
       const W = parent.clientWidth || doc.defaultView?.innerWidth || 0, H = parent.clientHeight || doc.defaultView?.innerHeight || 0;
       if (W < 120 || H < 120) { hide(); return; }
       if (!el) { ensureStyle(doc); el = doc.createElement('div'); el.className = 'edge-pointer'; el.setAttribute('aria-hidden', 'true'); parent.appendChild(el); }
-      edgePoint(arrow.rel, { l: INSET.side, t: INSET.top, r: W - INSET.side, b: H - INSET.bottom }, spot);
-      el.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px) rotate(${(arrow.rel + Math.PI / 4).toFixed(3)}rad)`;
+      // Behind her: "turn this way", at the middle of that side, pointing sideways (round 1 did not see one in a bottom corner).
+      const rel = Math.abs(arrow.rel) > Math.PI / 2 ? (arrow.rel < 0 ? -1 : 1) * Math.PI / 2 : arrow.rel;
+      edgePoint(rel, { l: INSET.side, t: INSET.top, r: W - INSET.side, b: H - INSET.bottom }, spot);
+      el.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px) rotate(${(rel + Math.PI / 4).toFixed(3)}rad)`;
       if (!on) { el.classList.add('on'); on = true; }
     },
     hide,

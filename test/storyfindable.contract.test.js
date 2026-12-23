@@ -9,6 +9,7 @@ import { readSource } from './helpers/readsrc.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
 import { BEACON_HEIGHT, beaconLook } from '../src/placestory/goalmark.js';
 import { setCuesForced } from '../src/cues.js';
+import { edgePointer } from '../src/edgepointer.js';
 
 afterEach(() => { setCuesForced(null); delete globalThis.document; });
 
@@ -88,5 +89,23 @@ describe('every story step with a place has a mark in the world', () => {
     const a = beaconLook(dim), m = beaconLook(mist);
     expect(m.opacity).toBeGreaterThan(a.opacity);
     expect(m.color).not.toBe(a.color);
+  });
+
+  it('the edge pointer shows only while the goal is off screen, and a goal behind her points to the middle of a side', () => {
+    /** @type {any[]} */ const kids = [];
+    const mkEl = () => { const cls = new Set(); return { style: /** @type {Record<string, string>} */ ({}), className: '', textContent: '', id: '', setAttribute() {}, remove() {}, classList: { add: (/** @type {string} */ c) => cls.add(c), remove: (/** @type {string} */ c) => cls.delete(c), contains: (/** @type {string} */ c) => cls.has(c) } }; };
+    const doc = { getElementById: () => null, createElement: mkEl, head: { appendChild() {} }, defaultView: null };
+    const parent = /** @type {any} */ ({ ownerDocument: doc, clientWidth: 800, clientHeight: 600, appendChild: (/** @type {any} */ e) => kids.push(e) });
+    const cam = new PerspectiveCamera(60, 800 / 600, 0.1, 500); cam.position.set(0, 2, 5); cam.lookAt(0, 1, 0); cam.updateMatrixWorld();
+    const p = edgePointer(parent);
+    p.update(cam, { x: 0, z: 0 }, { x: 0, z: -20 });
+    expect(p.on).toBe(false); // ahead, on screen: no pointer
+    p.update(cam, { x: 0, z: 0 }, { x: -3, z: 30 });
+    expect(p.on).toBe(true);
+    const m = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(kids[0].style.transform);
+    expect(Number(m?.[1])).toBeLessThan(60); // the left side, where she should turn
+    expect(Math.abs(Number(m?.[2]) - (64 + (600 - 54)) / 2)).toBeLessThan(2); // its middle, not a bottom corner
+    p.update(cam, { x: 0, z: 0 }, null);
+    expect(p.on).toBe(false);
   });
 });
