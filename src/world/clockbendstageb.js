@@ -14,7 +14,6 @@ import { drawRock, rockLevel } from './clockbendrock.js'; import { drawLandmark 
 import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawCorners } from './clockbendcorners.js'; import { drawWind } from './clockbendwind.js'; import { drawFirst } from './clockbendfirst.js'; import { drawUndergrowth } from './clockbendundergrowth.js';
 import { paintClockbendGround, withGround } from './clockbendground.js';
 import { livelyStage } from './lively/plan.js';
-import { PLAN as LIVELY } from './lively/plans/clockbend.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
@@ -152,6 +151,6 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  lively: livelyStage(LIVELY),
+  lively: (/** @type {import('three').Object3D} */ scene, /** @type {Record<string, unknown>} */ area, /** @type {import('./lively/plan.js').Plan} */ plan) => livelyStage(plan)(scene, area), // the plan itself rides in the landing (clockbend.js), which has room
   life: (/** @type {Parameters<typeof createClockbendLife>[0]} */ ctx) => withGround(createClockbendLife(ctx), ctx, painted.get(ctx.scene) ?? null),
 });
