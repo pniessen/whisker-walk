@@ -69,6 +69,18 @@ describe("Scottish Highlands: the life (slice 2)", () => {
     expect(life.state().heron.away).toBe(0);
     life.dispose();
   });
+  it("the heron flies clear of the reeds with its legs trailing, and stands on them on the ground (look pass 2)", () => {
+    const mid = Q.heronAt(0.5, { x: 0, y: 0, z: 0 });
+    expect(mid.y).toBeGreaterThan(2.2);
+    expect(Q.heronTuckAt(0) + Q.heronTuckAt(1)).toBeLessThan(1e-9);
+    expect(Q.heronTuckAt(0.2)).toBe(1);
+    const { scene, life } = make();
+    run(life, { x: P.HERON_SPOT.x + 1, z: P.HERON_SPOT.z }, 1.2);
+    const bird = scene.getObjectByName("scottishhighlands:heron");
+    const legs = bird.children.filter((c) => c.rotation.x > 1.2);
+    expect(legs.length).toBe(1);
+    life.dispose();
+  });
   it("says what to press at each, and every press answers", () => {
     const bleat = vi.fn(), tick = vi.fn();
     const { life } = make(false, { bleat, tick });
