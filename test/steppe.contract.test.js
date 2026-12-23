@@ -155,10 +155,11 @@ describe('Steppe: the layout (slice 1)', () => {
 // ---- the look pass: painted grass, ankle-high dressing, rounded springs, a river with depth -------------------------------------------------
 const MEADOW = await import('../src/world/steppemeadow.js');
 describe('Steppe: the look pass', () => {
-  it('paints the grass through the nature kit\'s ground (natureground.js), never the old grass or the kit barrels', () => {
+  it('paints the grass through the nature kit\'s own ground modules, never the old grass or the kit barrels', () => {
     const src = readSource('src/world/steppemeadow.js');
-    expect(src).toMatch(/from '\.\/natureground\.js'/);
-    for (const f of ['src/world/steppemeadow.js', 'src/world/steppestageb.js', 'src/world/steppeland.js']) expect(readSource(f)).not.toMatch(/natureplant\.js'|naturewater\.js'|render\/grass\.js'/);
+    expect(src).toMatch(/from '\.\/naturegroundmat\.js'/);
+    expect(src).toMatch(/from '\.\/naturegrounddress\.js'/);
+    for (const f of ['src/world/steppemeadow.js', 'src/world/steppestageb.js', 'src/world/steppeland.js']) expect(readSource(f)).not.toMatch(/natureplant\.js'|naturewater\.js'|natureground\.js'|render\/grass\.js'/);
     expect(MEADOW.STEPPE_RECIPE.paths).toBe(MEADOW.STEPPE_TRACKS);
     expect(MEADOW.STEPPE_TRACKS.length).toBe(P.PATHS.length);
   });

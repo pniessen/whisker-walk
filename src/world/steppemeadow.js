@@ -6,7 +6,8 @@
 // white and pale yellow. All of it is walk-over (no collider: ankle-high or less). Seeded, no clock; nothing moves under reduced motion. LITE: the colours only.
 // =============================================================================
 
-import { makePaintedGround, makeGroundDressing } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing } from './naturegrounddress.js';
 import { makeFlowers } from './natureplantflora.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './steppeplan.js';
