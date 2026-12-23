@@ -184,7 +184,7 @@ export function createPadMap(ctx) {
     else if (cur && !ctx.cardOpen()) ctx.visit(cur); // (already there: the card)
   }
   /** A push: the best place that way, or a shake. */
-  function push(/** @type {Pt} */ dir) {
+  function push(/** @type {Pt} */ dir, /** @type {boolean} */ fresh) {
     const here = cur ?? target;
     if (!here) return;
     const a = anchor();
@@ -196,7 +196,7 @@ export function createPadMap(ctx) {
       list = [...new Set([...(from ? [from, ...neighbours(ctx.getModel(), from, a)] : []), target, ...neighbours(ctx.getModel(), target, a)])].filter((id) => id !== target);
     }
     const best = origin ? pushTarget(list, origin, dir, at) : null;
-    if (best) send(best); else shake();
+    if (best) send(best); else if (fresh) shake(); // (held on: it shook once)
   }
   function stepList(/** @type {number} */ step) {
     const rows = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.wwm-list-slot .wwm-row')]);
@@ -230,6 +230,7 @@ export function createPadMap(ctx) {
       root.toggleAttribute('data-pad-own', own);
       if (!own) { // (the board, or a card's question on top: the pad's camera as before, L1 / R1 tilting)
         held = null;
+        prev = down.map(() => true); // (the press that shut the card on top was its own: none counts again when the map has the pad back)
         const cam = ctx.listOpen() || !scene() ? null : padCamera(pad, dt);
         if (cam) ctx.apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
         return !!cam?.pan;
@@ -257,7 +258,7 @@ export function createPadMap(ctx) {
         light();
         return false;
       }
-      if (dir && (fresh || (!target && !walker.moving))) push(dir);
+      if (dir && (fresh || (!target && !walker.moving))) push(dir, fresh);
       if (edge(BUTTONS.cross)) cross();
       if (edge(BUTTONS.triangle) && balloonEl()) send(BALLOON);
       if (edge(BUTTONS.square)) list();

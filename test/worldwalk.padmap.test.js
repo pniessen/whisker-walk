@@ -1,14 +1,14 @@
 // The world map with a controller (src/worldwalk/padmap.js): a push of the stick or the D-pad sends her to the place that way on
 // the screen, along the real roads. On both maps (today's and ?landscape=1), a fresh save and an all-open one: every open place is
 // reached by pushes from every other, no place is a dead end, the balloon is one push from its place, L1 / R1 visit every open place.
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { MAP_SPOT } from '../src/tour/stops.js';
 import { SCALE } from '../src/worldwalk/graph.js';
 import { install, uninstall } from '../src/worldwalk/landscape/index.js';
 import { setLandscape } from '../src/landscapeflag.js';
-import { BALLOON, BUTTONS, STRIP, CONE, padDir, sector, balloonAnchor, neighbours, pushTarget, ringOrder, ringStep } from '../src/worldwalk/padmap.js';
+import { BALLOON, BUTTONS, STRIP, CONE, createPadMap, padDir, sector, balloonAnchor, neighbours, pushTarget, ringOrder, ringStep } from '../src/worldwalk/padmap.js';
 import { PAD_BUTTONS } from '../src/gamepadinput.js';
 
 const ids = Object.keys(CATALOG.areas);
@@ -117,5 +117,25 @@ describe('the pad on the map', () => {
     expect(pushTarget(['b', 'c'], { x: 0, y: 0 }, { x: 0, y: 1 }, at)).toBe('b'); // 45° off: in
     expect(pushTarget(['c'], { x: 0, y: 0 }, { x: 0, y: 1 }, at)).toBeNull(); // 90° off: the place shakes
     expect(CONE).toBeCloseTo(0.5);
+  });
+  it('the Cross that shuts a card on top of the map (the World Tour) is not pressed again on the map below', () => {
+    const cls = (/** @type {string[]} */ names) => ({ contains: (/** @type {string} */ c) => names.includes(c), add() {}, remove() {}, toggle() {} });
+    let goes = 0;
+    const root = { classList: cls(['wwm']), closest: () => null, lastChild: null, tabIndex: 0, focus() {}, toggleAttribute() {}, removeAttribute() {}, querySelectorAll: () => [],
+      querySelector: (/** @type {string} */ s) => (s === '.wwm-card .wwm-go' ? { click: () => { goes++; } } : null) };
+    const layers = [root, { classList: cls([]), closest: () => null, querySelector: () => null }]; // (the map, the World Tour over it)
+    const doc = { body: { classList: cls(['pad-focus']) }, activeElement: root, createElement: () => ({ setAttribute() {} }), getElementById: () => null, querySelectorAll: () => layers };
+    vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s });
+    const walker = { pos: { node: 'park', x: 0, z: 0 }, moving: false, cancel() {}, tick() {} };
+    const pm = createPadMap(/** @type {any} */ ({ root, doc, walker, getScene: () => null, getModel: () => ({ stops: [] }), listOpen: () => false, cardOpen: () => true, closeCard() {}, go() {}, visit() {}, apply() {} }));
+    const pad = (/** @type {number[]} */ held) => /** @type {Gamepad} */ (/** @type {unknown} */ ({ axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: held.includes(i), value: held.includes(i) ? 1 : 0 })) }));
+    pm.frame(pad([]), 0.016); // the World Tour is up: not the map's
+    layers.pop(); // Cross shut it (gamepad.js, the card's Back) ...
+    pm.frame(pad([BUTTONS.cross]), 0.016); // ... and the same Cross reaches the map
+    expect(goes).toBe(0);
+    pm.frame(pad([]), 0.016);
+    pm.frame(pad([BUTTONS.cross]), 0.016); // the next Cross is the map's
+    expect(goes).toBe(1);
+    vi.unstubAllGlobals();
   });
 });
